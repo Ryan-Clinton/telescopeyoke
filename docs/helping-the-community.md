@@ -6,8 +6,21 @@ found places where those tools fall short. This page lists each case, what was m
 we could build and give back: a fix, an option or a feature, with the measurements to show it
 works. A bare bug report is only the fallback, when a fix isn't ours to make.
 
-Nothing goes to any project without the owner's go. Each contribution is measured first, on data
-not used to build it, the same way the research was (`docs/research/free-tools-2026-11-23/`).
+Nothing goes to any project without the owner's go: no issue, no message to a developer, no pull
+request. Each contribution is measured first, on data not used to build it, the same way the
+research was (`docs/research/free-tools-2026-11-23/`).
+
+Rules for all of it:
+
+- **Separate from production.** This work runs on copies, in its own folder under
+  `docs/research/`, and changes nothing in `colour.py`, `stacking.py` or the rest of the pipeline.
+- **Development and held-out data stay apart.** Held-out stacks are chosen before work starts,
+  used once for the final check, and never tuned against.
+- **Negative results are kept**, beside the positive ones, as the research already does.
+- **Before any upstream work:** read the project's licence and contribution guidelines, and
+  search its existing issues and pull requests for the same fault.
+- **Data:** a contribution includes astronomical data only when we may redistribute it. Ours
+  may go; contributors' data may not without their permission, so their cases go as figures only.
 
 The tools and versions measured: GraXpert 3.0.2, Siril 1.4.5, Seti Astro Suite Pro 1.24.8
 (Dark Star, the AI4 models, the statistical stretch), Cosmic Clarity AI3.6, DeepSNR 1.3.2.
@@ -29,9 +42,14 @@ tiles, the stretch applied before the model and taken off after it, or the mode 
 2. If a change in the code around the model fixes it, write that change in Seti Astro Suite Pro's
    own code (Python), check it on crowded fields kept back for the purpose, and offer it as a pull
    request with the before-and-after scores and pictures.
-3. If no setting helps, the fault is in the model, which needs retraining. That job is its
-   author's. What we can give then is the failing cases and our scoring code (planted lines,
-   star residue), so the next model can be measured on them.
+3. If none of those helps, go through the rest of the path from input to output before
+   blaming the model: how the image is normalised before the model and scaled back after, its
+   dynamic range (clipped or very bright nebula), the numbers' precision, and how the tiles are
+   put back together. The model is named as the cause only on evidence that it is: the same
+   input reaching the model, correctly prepared, and the stars still left in its output.
+4. If it is the model, retraining is its author's job. What we give then is a reproducible case
+   with figures and our scoring code (planted lines, star residue), which is worth giving in
+   itself.
 
 **Ours, not theirs.** In M101 Dark Star removes the stars and our blend puts a share back. That
 fault is in `freetools.remove_stars` and is fixed here, not sent anywhere.
@@ -49,7 +67,9 @@ did not install.
 downloaded). That is settled first, before anyone is told anything.
 
 **What we could do.**
-1. Install the Gaia photometric catalogue the way Siril's documentation says, and run again.
+1. Install Siril cleanly from an official release, with every catalogue and dependency its
+   documentation asks for (the Gaia photometric catalogue, its Python module), and run again.
+   Only a failure there counts as Siril's.
 2. If it runs, the problem was ours: compare SPCC against our own balance on the same 135 Gaia
    stars (ours: Sun-like stars 0.073 magnitudes from white, none 0.195). If the missing file
    crashes Siril instead of giving a clear message, a patch that makes it say what is missing is
@@ -67,8 +87,11 @@ statistical stretch 5.4. Theirs kept more bright detail (0.013 to 0.014 against 
 gap may be that alone.
 
 **What we could do.**
-1. Run theirs again with the sky put where ours puts it, and score again.
-2. If the gap closes, there is nothing to give, and that is recorded.
+1. Run theirs again with the sky put where ours puts it, and score more than the faint lines:
+   bright-core detail (already measured), highlight clipping, background noise, local contrast,
+   and colour on colour stacks (the 53 are single-channel stacks, so colour needs its own set),
+   across different kinds of target.
+2. If our advantage does not survive that, there is nothing to give, and that is recorded.
 3. If it stays, write what makes ours keep the faint end as an option in their stretch (Siril's
    C, or Seti Astro's Python) that keeps their bright detail too, check it on stacks not used to
    build it, and offer it with the scores.
@@ -79,10 +102,26 @@ gap may be that alone.
 `rgbcomp` only puts given channels together. The plain free workflow on NGC 2174 (`palette.py`)
 left a purple gradient across the sky. `colour.py` does this itself and keeps the palette.
 
-**What we could do.** Port `colour.py`'s palette combination to Seti Astro Suite Pro, whose code
+**What we could do.** First, look for what exists: scripts and palette tools already shared
+for Siril, Seti Astro Suite Pro and the other free tools. Build only what the community does
+not already have. Then test our method on several fields never used to build it, with SHO,
+HOO and SII/OIII combinations, including weak channels, strong gradients and filters of very
+different depth. Only if it holds, port `colour.py`'s palette combination to Seti Astro Suite Pro, whose code
 is Python, as a new tool, and offer it with NGC 2174 and other fields as examples. This is a
 feature rather than a fix, and a bigger job than the others. Only by eye on one stack so far, so
 it is measured on more fields first.
+
+## 5. A benchmark others can run
+
+**What we have.** The methods behind every result above: faint structure planted in real
+stacks, independent half-stacks to judge against, star residue measured, and held-out sets
+used once. At present they are scripts written for our own files.
+
+**What we could do.** Find out whether they can be packaged as a standalone toolkit that a
+tool's developer runs on their own changes, with reference data that may be shared (ours, and
+anyone else's given with permission). It would help projects TelescopeYoke does not use, and
+replace before-and-after pictures with numbers. Publishing the method (for example with a
+Zenodo DOI, as the research report has) is the owner's choice.
 
 ## Cases with nothing to give
 
@@ -102,4 +141,5 @@ coverage-edge correction that failed its held-out test on Thor's Helmet (not ado
 1. Case 2, step 1: quick, and settles whether there is a Siril fault at all.
 2. Case 1: the most useful fix if the cause is in the code around the model.
 3. Case 3: the fair rerun first; a contribution only if the gap stays.
-4. Case 4: the largest, after the others.
+4. Case 4: the search for existing tools first, then the largest job.
+5. Case 5: alongside, since every other case uses the same scoring.
