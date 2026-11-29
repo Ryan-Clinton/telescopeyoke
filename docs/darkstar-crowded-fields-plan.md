@@ -1,7 +1,7 @@
 # Dark Star in crowded fields: a research plan
 
-Status: **a plan, nothing run, nothing sent.** Written 29 November 2026, revised twice the same day
-after review. Case 1 of `docs/helping-the-community.md`, split out.
+Status: **a plan, nothing run, nothing sent.** Written 29 November 2026, revised three times the same day
+after review. The data search has started (below); no experiment has. Case 1 of `docs/helping-the-community.md`, split out.
 
 The aim is a finding the suite's author can reproduce, understand and trust: where Dark Star's
 star removal fails, why, and, if the cause is in code, a small fix with the evidence for it.
@@ -65,12 +65,38 @@ data (its field rotated between nights), which matters for the stretch decision 
 "Crowded fields" bundles several things (star density, nebula brightness, star width,
 saturation, the stretch); separating them is part of the work.
 
+**The missing denominator.** By the private register, **all 17 collections were taken with
+colour sensors** (ZWO 533MC and 2600MC, an SV605CC, Nikon and Canon DSLRs; one, D44, not said).
+None of the 53 stacks is native mono. So "all four failures are colour channels" explains
+nothing yet: 49 colour-channel stacks passed. The dual-band collections are D07, D18, D37, D41,
+D43, D49, D65, D74 and D78; the four failures come from three of those nine. The first job is
+the full table from the kept scores, classified on **Dark Star alone**, not the blend:
+
+| Input type | Passed | Failed | Total |
+|---|---|---|---|
+| Native mono narrowband | 0 | 0 | 0 (none in the 53) |
+| Colour camera, dual-band, a channel | to count | 4 (3 targets) | to count |
+| Colour camera, broadband, a channel | to count | 0 | to count |
+
+counted by target as well as by stack, since a target's channels are not independent. The
+camera question can only be asked with mono data added (set 9, below).
+
+**Two kinds of failure, perhaps.** D74 "Ha" is close to a whole-image failure (94% left even
+for a typical star). D78 and D18 remove typical stars almost perfectly (0.3%, 0%) and leave
+only the worst tenth. These may be different mechanisms, and no single cause is required to
+explain all of them. For each field, the stars it failed on are compared with the stars it
+removed **in the same image**, which holds the camera, optics and processing fixed: local
+background and its gradient, width and ellipticity, peak and total flux, distance to the
+nearest star, saturation, distance to a tile edge, and the nebula's structure round each.
+Residuals over 100% are checked to be extra star light, not a changed background or nebula
+inside the aperture.
+
 ## What Dark Star's code does (read 29 November 2026)
 
 From `src/setiastro/saspro/cosmicclarity_engines/darkstar_engine.py` and `cli.py` on the
-suite's public repository (`setiastro/setiastrosuitepro`, GPL-3.0, main branch that day).
-Releases have moved from 1.24.8 to **V2.1.1**: these are today's lines, which may differ from
-the code measured.
+suite's public repository (`setiastro/setiastrosuitepro`, GPL-3.0, commit `22b9e9f0c0514dc536d6e076c6b9681f1c40d39b` of 29 November 2026).
+Releases have moved from 1.24.8 to **V2.1.1**: these lines are that commit's, which may differ from
+the code measured. Every finding from the source names the commit it was read at.
 
 | Step | What the code does | The question it raises |
 |---|---|---|
@@ -121,11 +147,22 @@ Each is read for what it offers here; none is assumed to transfer.
   undersampled. **The development and validation generators differ**, not only in their random
   seed: validation uses PSF families, nebula structures, parameter combinations and measured
   profiles never used while developing.
+  **What the right answer is.** The ideal starless image is not the noiseless nebula: Dark Star
+  is not a denoiser and must not be marked down for leaving the noise. Each synthetic scene keeps
+  the noiseless nebula, the noiseless stars, the combined noiseless scene, the noise realisation
+  (with the stars' own shot noise apart), the observed input, a saturation mask, star footprint
+  masks and a coverage mask. Saturated regions hold no unique answer and are scored and reported
+  apart.
 - **B. Real backgrounds with planted stars.** With B the real stack, S the planted stars and F
   Dark Star, the measure is D = F(B + S) - F(B). Inside the planted stars' footprints D is the
-  planted light left behind; **outside them** it is what planting stars changed elsewhere, since
+  planted light left behind **plus** any change to the nebula there, and the two can cancel (a
+  star left over a darkened patch reads as clean). So D is scored as its signed sum, its
+  absolute sum, its projection on the planted PSF (star-shaped leftovers), the difference
+  outside the masks, and a local structural error; the synthetic stream, where the nebula is
+  known, settles what B cannot; **outside them** it is what planting stars changed elsewhere, since
   Dark Star is not linear. The second is a direct measure of context: planting stars in one
-  part of a tile changing the nebula in another is evidence for the tile-wide attention question.
+  part of a tile changing the nebula in another shows context sensitivity; that the attention is
+  the cause needs the replay test below.
 - **C. Real, unmodified stacks**, for whether the findings hold on the sky.
 
 No other star remover's output is used as ground truth. For the Tarantula, the Hubble
@@ -144,8 +181,9 @@ Phases 0 and 1.
   numbered sets in our private register, about 25 of them downloaded, and only 207 of its
   roughly 650 threads have been read. Those read already include crowded and bright-nebula
   fields of exactly the kind needed: a second Tarantula of 37 hours in **mono** SHO (3 nm, a
-  2600MM at 700 mm, from D74's imager: the failing field through a mono camera, which separates
-  "colour channels" from "crowded field"), a wide 250 mm Tarantula, the Lagoon and Trifid, the
+  2600MM at 700 mm, from D74's imager: the failing field through a mono camera, an association
+  worth having, though it does not separate "colour channels" from "crowded field" alone: the
+  optics, focal length, pixel scale, filters, integration, stacking and coverage all differ too), a wide 250 mm Tarantula, the Lagoon and Trifid, the
   Prawn (IC 4628), M16 (four threads), M17 (three), M20, the Lobster (NGC 6357), the Fighting
   Dragons (NGC 6188), the Keyhole and Gem Cluster (NGC 3293, by Carina), the Cygnus Wall, the
   Monkey Head, the Heart and Soul, the Cave and the Running Chicken. So the 20 to 30 unseen
@@ -189,6 +227,11 @@ a diagnostic, and is reported as such.
 unchanged (must fail star removal), a black image (must fail nebula kept), a heavy blur (must
 fail fine detail), filaments added (must fail false structure), stars removed with tile seams
 added (must fail seams). If any of these passes, the measures are fixed before Dark Star is run.
+**And with good results of known size**, to check the measures are calibrated, not only
+discriminating: the exact synthetic starless image (best possible score); known 1%, 5% and 20%
+star residue (read back as about 1%, 5%, 20%); a known 5% loss of nebula; a known background
+offset; a known seam. And defects combined so that they could cancel (stars left beside
+star-shaped holes): the measures must catch both.
 
 **Statistics.** Paired comparisons (old against new on the same data), with confidence
 intervals from resampling whole targets. Stars, pixels and channels of one target are not
@@ -202,6 +245,54 @@ only averages, and every result is reported.
 failed run is (a crash or an invalid output counts as a failure, it never drops out of the
 figures); how missing measurements are handled; whether saturated stars count in each measure;
 how overlapping star apertures and masks are treated.
+
+## Order of work
+
+The phases below are the full programme; the order of work follows the evidence, and the
+sophistication follows the problem. If D74 turns out to be black edges tipping the stretch,
+the attention study is not run to complete the plan.
+
+1. **The baseline**: all seven stacks, the 53-stack table above, the 1.24.8 environment.
+2. **Cheap, high-value checks**: black edges, one low pixel, forced stretch branches, the exact
+   inverse (Phase 2 items 1 to 3, and D74's variants below).
+3. **The camera question**: set 9's mono Tarantula, colour-channel stacks that passed as
+   controls, and a controlled Bayer experiment (below).
+4. **Where removal fails**: the instrumented stages of Phase 1.
+5. **A minimal benchmark**, its measures checked by the controls above.
+6. **Then as the evidence says**: precision, tile context, attention, the screening.
+7. **Freeze and validate** on the reserved data, and publish every outcome.
+
+The data search, the reading and the records start alongside step 1.
+
+**D74's uncovered edges, first.** The stretch decision is median minus minimum of the whole
+image against 0.125. Black uncovered pixels lower the minimum (one is enough) and, when there
+are many, the median too, so the two can push the decision opposite ways. Development-only
+variants of D74, all scored on the same covered region:
+
+| Variant | Change |
+|---|---|
+| A | unchanged |
+| B | cropped to the fully covered region (moves the tiles too, so not decisive alone) |
+| C | same size, uncovered pixels replaced by representative background |
+| D | uncovered pixels left out of the stretch statistics only |
+| E | stretch forced on |
+| F | stretch forced off |
+| G | black borders added to a field that passed |
+| H | one very low pixel added to a field that passed |
+
+and the uncovered fraction varied step by step. If this is the cause, the fix may be a few
+lines (statistics over covered pixels only) and helps everyone whose stacks have ragged edges.
+
+**The camera question, controlled.** From set 9's mono stacks: sample a reference through a
+simulated Bayer pattern, rebuild it with documented demosaicing methods, take the channel out,
+match its scale, resolution and noise to the mono original, and run Dark Star on both. It cannot
+copy a real colour camera's spectral response, but it isolates sampling and reconstruction. A
+reproducible effect there would matter to every one-shot-colour user.
+
+**Interactions to keep unaliased** in the screening, once the cheap results are in (its matrix
+is reviewed when made): camera type with star width; camera type with noise structure; nebula
+brightness with the stretch branch; uncovered fraction with the stretch branch; star contrast
+with precision; star density with tile context; image scale with saturation.
 
 ## The programme
 
@@ -223,11 +314,19 @@ whether the weights changed; where possible, separate a code change from a weigh
 A result that now passes is not proof of an upstream fix until the change responsible is found.
 *Exit:* the failure reproduced, or an explanation of why it cannot be.
 
+Phase 0 also records the path actually taken, not the flags given: the device, tensor types,
+autocast, the tile size used (after any cap), the batch size, and any fallback. GPU results may
+not be byte-identical across hardware and libraries, so numerical tolerances are set, and what
+must reproduce is the scientific conclusion.
+
 **Phase 1: instrument.** On a fork of the suite, save the floating-point arrays and their
 statistics at each stage: the FITS input, our stretch, Dark Star's input conversion, its
 stretch decision, the exact model input tensors, the raw model outputs, the stitched output,
 the inverse stretch and the final starless image. *Exit:* the stage where the stars first
 survive.
+
+The instrumented fork is first shown to give the same output as the unmodified code, within
+those tolerances, before its intermediate arrays are trusted.
 
 **Phase 2: controlled experiments**, one cause at a time:
 
@@ -287,6 +386,14 @@ background bias within a stated tolerance; no new severe artefacts seen; run tim
 more than 20% longer; finite output. A candidate that improves the failure but misses the
 absolute levels is reported as an improvement, never as a fix.
 
+**How the result is aggregated**, fixed before validation, so one dramatic recovery cannot hide
+losses elsewhere: an aggregate primary improvement; a limit on how much worse any one target may
+get; a separate catastrophic-failure rule (any target made unusable fails the candidate); and a
+non-inferiority margin for structure kept. A candidate that takes two fields from 100% and 80%
+to 10% while taking two others from 40% and 20% to 60% and 40% fails the per-target limit,
+however good its average. The levels for residue and structure are set separately for synthetic,
+planted and natural data, whose truth and uncertainty differ.
+
 **Phase 4: validation**, once, on the reserved targets, other cameras and a frozen synthetic
 set. *Exit:* the improvement shown without unacceptable loss elsewhere, or the failure recorded.
 
@@ -309,6 +416,15 @@ default settings and its tuned settings are reported separately, so a tuned Dark
 compared with an untuned rival. Two write-ups may follow, the Dark Star investigation and the
 benchmark method, with no claim of novelty before a literature search for each. A Zenodo deposit is the owner's choice.
 
+## What goes to the author
+
+Besides the full evidence: **a minimal public reproducer**, one small FITS image (ours or
+synthetic, freely redistributable), the exact configuration, the suite's commit, the model's
+identifier and hash, and one command that shows the failure, needing neither TelescopeYoke nor
+any private data. Beside it a public validation set of licensed images and synthetic scenes; the
+contributors' data stays private, with its provenance kept privately. Public logs, FITS headers,
+paths, figures and metadata are checked before release so that none identifies a contributor.
+
 ## Records
 
 Built in Phase 0, not at the end. In `docs/research/darkstar-2026-11/`: `README.md`,
@@ -322,6 +438,12 @@ Large arrays and the contributors' data stay out of git, on the desktop, with th
 and hashes in the repository. A hash only says a file is the same; it does not make a lost file
 reproducible, so any array that is essential evidence is either kept or can be made again
 exactly from kept inputs and code.
+
+## Data search, started 29 November 2026
+
+At the owner's go: the dataset forum's remaining threads are being read (a script in the owner's
+browser, text only), and set 9, the 37-hour mono SHO Tarantula, is downloading to the desktop.
+New sets are added to the private register with their roles chosen from their listings alone.
 
 ## What it needs
 
