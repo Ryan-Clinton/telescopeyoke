@@ -190,6 +190,15 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
 22. **The real/bogus model is stale** (trained on uncommitted code):
     `./realbogus.py train`, minutes of computing, not while imaging.
 
+43. **Campaign mode, after Gary fixes the Dec drive** (owner's yes, 29
+    November 2026, from a ChatGPT chat on selling data on
+    AstrophotoMarket): long campaigns kept across nights, each target's
+    accepted hours per filter totalled, the planner choosing which to
+    advance on time the discovery programmes leave (narrowband such as
+    Sh2-173 on moonlit nights; galaxies such as NGC 2403 only once Dec
+    guides). Output for sale: linear, calibrated, un-denoised masters
+    with the acquisition record. A small trial first; nothing bought for it.
+
 ## In the next clear gap
 
 19. **Collimation** for Gary: 14% off centre, towards the left of the
