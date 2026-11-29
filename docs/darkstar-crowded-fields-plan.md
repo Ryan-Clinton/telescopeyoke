@@ -1,7 +1,7 @@
 # Dark Star in crowded fields: a research plan
 
-Status: **a plan, nothing run, nothing sent.** Written 29 November 2026, revised three times the same day
-after review. The data search has started (below); no experiment has. Case 1 of `docs/helping-the-community.md`, split out.
+Status: **a plan, nothing run, nothing sent.** Written 29 November 2026, revised four times the same day
+after review; the planning reviews are finished, and the next review is of results (gate 1). The data search has started (below); no experiment has. Case 1 of `docs/helping-the-community.md`, split out.
 
 The aim is a finding the suite's author can reproduce, understand and trust: where Dark Star's
 star removal fails, why, and, if the cause is in code, a small fix with the evidence for it.
@@ -415,6 +415,38 @@ benchmark: built there, used here. Both use one interface from the start: a stan
 default settings and its tuned settings are reported separately, so a tuned Dark Star is never
 compared with an untuned rival. Two write-ups may follow, the Dark Star investigation and the
 benchmark method, with no claim of novelty before a literature search for each. A Zenodo deposit is the owner's choice.
+
+## Review gates
+
+Seven independent reviews of the committed evidence, at milestones, not after each experiment.
+Work goes on between gates; it does not pass a gate until the owner has had its evidence reviewed
+and said to go on. Gates may be merged when the evidence allows (a simple cause may make 3 and 4
+one review).
+
+| Gate | After | What is reviewed | It decides |
+|---|---|---|---|
+| 1 | Phase 0, baseline | versions and weights; all 53 measurements and all seven failures, raw and blended; the camera-type table; reproduction outside TelescopeYoke; the first coverage and normalisation checks | the problem is real and correctly described |
+| 2 | Phase 1, readiness | instrumentation neutrality; intermediate outputs; the scoring's maths; positive and negative controls; the synthetic data's realism; the data split; the statistical design | the measurements show what is happening |
+| 3 | Phase 2, cause | the stretch, inverse, coverage and minimum-pixel results; colour against mono; precision; context and attention where run; contradictory evidence and other explanations | whether the evidence supports the cause |
+| 4 | Phase 3, freeze | the actual code change; candidates that worked and did not; development results; overhead; the regression tests; the frozen criteria; the held-out data still untouched | whether validation may run |
+| 5 | Phase 4, validation | every held-out result, per target; the statistics; regressions; structure kept; failure rates; the frozen criteria | a fix, an improvement or a failure |
+| 6 | Phase 5, reproduction | the clean-environment run; code and dependencies; manifests and checksums; instructions; the minimal reproducer; licences and contributors' privacy; the benchmark's portability | someone outside can verify it |
+| 7 | Phase 6, release | the report, reading and novelty claims; every figure; the conclusions' strength; the patch, its tests and the pull request's wording; the evidence deposit | ready to release (still the owner's go) |
+
+**For each gate**, committed and pushed: the commit, the gate number, the experiment ledger, raw
+measurements, analysis scripts, any source changes, negative and contradictory results,
+deviations from this plan, conclusions with their evidence, open questions and the next steps.
+The reviewer reads the files, not a summary.
+
+**Findings are graded:** critical (invalidates the work or its integrity: stop), major (must be
+dealt with before the next gate), minor (to correct, does not hold up progress), observation (a
+possible improvement or opening).
+
+**An unscheduled review is asked for at once** after: a possibly new scientific finding; an
+unexpectedly large improvement; evidence against an established conclusion; any change to this
+plan; a suspected flaw in the measures; any accidental sight of held-out results; a proposal to
+drop an important line of work; or a proposal to change Dark Star's network. A promising line is
+not dropped because its first experiments fail, nor kept going when the evidence is against it.
 
 ## What goes to the author
 
