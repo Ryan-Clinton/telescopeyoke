@@ -908,6 +908,34 @@ def dawn_filters(now=None):
     return list(DAWN_FILTERS) + [f for f in night_filters(now) if f not in DAWN_FILTERS]
 
 
+COMING_IN = config.DATA / "cache" / "coming-in.json"   # what the person said about bringing the scope in tonight
+
+
+def coming_in(when, why="", now=None):
+    """Keep what the person said about the scope tonight: a time they will
+    bring it in (HH:MM, local), or "all-night" when it stays out till dawn.
+    29 November 2026: rain was due at 05:00 and the person was coming out at
+    03:30, but the night's end queued dawn flats for 07:00 and held the
+    camera's warm-up behind them, so they waited in the rain's way."""
+    now = now or time.time()
+    if when != "all-night":
+        time.strptime(when, "%H:%M")        # refuses anything else
+    record = {"when": when, "why": why, "said": now}
+    records.write(COMING_IN, record)
+    return record
+
+
+def coming_in_tonight(now=None, hours=NIGHT_HOURS):
+    """What the person said tonight about bringing the scope in, or None
+    when nothing was said this night (then the flats are taken as before)."""
+    now = now or time.time()
+    try:
+        record = json.loads(COMING_IN.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return record if now - float(record.get("said", 0)) < hours * 3600 else None
+
+
 def dawn_flats(popen=subprocess.Popen):
     """After a night with a cooled camera behind a filter wheel, take dawn
     sky flats in LRGB from where the telescope is parked, with nothing over
@@ -1053,14 +1081,19 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
                  if parked else
                  f"Observation is over. Tonight: {got}. The telescope could NOT be parked: it is still "
                  f"{state.get('state', 'where it was')}. Please check it.")
+        said = coming_in_tonight(now)
+        bringing_in = said and said.get("when") != "all-night"
         try:
-            flats = (start_flats or dawn_flats)() if parked and sessions else None
+            flats = (start_flats or dawn_flats)() if parked and sessions and not bringing_in else None
         except OSError as problem:      # could not start: the camera is still warmed below
             say(f"The dawn flats could not be started ({problem}).")
             flats = None
         if flats:
             words += f" {flats}"
-        elif release_camera():
+        if bringing_in:
+            words += (f" No dawn flats: you are bringing the scope in at {said['when']}"
+                      + (f" ({said['why']})" if said.get("why") else "") + ".")
+        if not flats and release_camera():
             words += " The camera is being warmed slowly, then let go."
     say(words)
     send(words, say=say)
@@ -1518,6 +1551,10 @@ def main(argv=None):
     sub.add_parser("run")
     sub.add_parser("clear")
     sub.add_parser("end")
+    ci = sub.add_parser("coming-in", help="when the person will bring the scope in tonight (HH:MM), or all-night; "
+                                          "a time means no dawn flats and the camera warmed as soon as it parks")
+    ci.add_argument("when", nargs="?", help="HH:MM local, or all-night; left out, what was said tonight")
+    ci.add_argument("why", nargs="?", default="")
     sub.add_parser("tidy", help="stop what was left watching for the night (the guider, sky, rain and run "
                                 "watches, the mount probe); the services stay")
     g = sub.add_parser("guard")
@@ -1581,6 +1618,13 @@ def main(argv=None):
             save({"steps": [], "made": time.time()})
     elif args.action == "end":
         sys.exit(0 if end() else 1)
+    elif args.action == "coming-in":
+        if args.when:
+            coming_in(args.when, args.why)
+        said = coming_in_tonight()
+        print("Nothing said tonight: dawn flats after the night." if not said else
+              "Out all night: dawn flats after the night." if said["when"] == "all-night" else
+              f"Coming in at {said['when']}: no dawn flats; the camera warms as soon as it parks.")
     elif args.action == "tidy":
         if not tidy():
             print("Nothing was left watching.")

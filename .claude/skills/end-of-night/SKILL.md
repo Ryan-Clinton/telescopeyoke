@@ -46,6 +46,14 @@ Only on the person's word. The imaging run stops at its own limits
 5. One line on what the night got: frames kept, total time, and anything
    the patrol found. The full summary is `morning-summary`, tomorrow.
 6. Flats for a camera with matched calibration (the owner's 183M):
+   whenever the person says during the night when they will bring the
+   scope in ("alarm for 3:30", "in before the rain"), record it at once:
+   `./schedule.py coming-in HH:MM "why"`; if they say it stays out all
+   night, `./schedule.py coming-in all-night`. With a time recorded,
+   `schedule.py end` takes no flats and warms the camera as soon as it
+   parks, so it is ready when they come out (29 November 2026: flats
+   queued for 07:00 held the warm-up while they waited at 03:30, rain due
+   05:00). With nothing said, or all-night,
    `schedule.py end` starts the dawn sky flats itself after parking
    (cache/dawn-flats.log): never start them a second time. Only when the
    night was ended without `schedule.py end`, or its message says the flats
