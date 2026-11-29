@@ -21,9 +21,10 @@ an equally valid result. Nothing is assumed defective before the evidence says s
   chosen before work starts and their results are not looked at until a candidate fix and its
   acceptance criteria are frozen. A candidate that fails validation is recorded as failed; any
   further attempt needs newly reserved targets.
-- **This repository keeps no tests** (the owner's decision, 4 November 2026). The checks
-  below are experiments, recorded in the ledger. A pull request to the suite follows the
-  suite's own conventions.
+- **Tests are allowed here.** The owner made this work an exception to the project's no-tests
+  rule (29 November 2026). It covers only this research and what is offered upstream from it:
+  the tests live in the research folder or the suite's fork, never run on TelescopeYoke's own
+  commits, and the rule stands for the rest of the project.
 
 ## What was measured
 
@@ -150,12 +151,12 @@ survive.
    stars where they are, across the 0.125 boundary (0.100, 0.120, 0.124, 0.1249, 0.1250,
    0.1251, 0.126, 0.130, 0.150), and force each branch on identical pixels in the fork. A
    collapse at the boundary that forcing the other branch rescues is evidence for this cause.
-2. *The inverse stretch*, with no network and no GPU: forward and back on a known synthetic
+2. *The inverse stretch*, as unit tests with no network and no GPU: forward and back on a known synthetic
    image; again after stars are taken out of the stretched image; the current inverse against
    the exact inverse from the forward figures; photometric error, background shift and faint
    structure measured, with clipping (which cannot be undone) kept apart.
-3. *The mode*: confirm from the code, and once on one image, that the starless output is
-   identical in both modes. No GPU time beyond that.
+3. *The mode*: confirm from the code, and with a unit test on one image, that the starless
+   output is identical in both modes. No GPU time beyond that.
 4. *Precision*: CPU FP32, GPU FP32 with TF32 off, and GPU autocast, with the weights, batch
    size and input tensors held the same. Only that comparison isolates half precision.
 5. *Tile context*: the same star and its near surroundings, with the wider tile around it
@@ -192,7 +193,8 @@ clean environment with no TelescopeYoke installed. Reproduction by another perso
 can find one. *Exit:* the findings reproduced.
 
 **Phase 6: what we offer** (all with the owner's go): a minimal pull request with its
-justification and the evidence that existing users lose nothing, following the suite's own
+justification, regression tests that show existing users lose nothing (the stretch, the
+inverse, the branch decision, the starless output on reference tiles), following the suite's own
 conventions (it has `PUBLISHING.md` and no contribution guide; it has merged outside pull
 requests this month; on 29 November 2026 no issue mentioned Dark Star leaving stars); or, for a
 settings cause, the setting and the figures as advice; or, for the model, the failure envelope,
@@ -205,7 +207,7 @@ benchmark: built there, used here. A Zenodo deposit is the owner's choice.
 Kept in the research folder from the first run: the protocol (this plan, versioned), the
 reading notes, dataset manifests with each set's permission, the hypothesis register (each
 question above, with its status), the experiment ledger, the deviation register, raw results and
-intermediate arrays (or their hashes where too large), the benchmark's own checks, the frozen
+intermediate arrays (or their hashes where too large), the tests and the benchmark's own checks, the frozen
 criteria, reproduction instructions, and the final report.
 
 ## What it needs

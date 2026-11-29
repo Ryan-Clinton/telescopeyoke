@@ -16,6 +16,9 @@ Rules for all of it:
   `docs/research/`, and changes nothing in `colour.py`, `stacking.py` or the rest of the pipeline.
 - **Development and held-out data stay apart.** Held-out stacks are chosen before work starts,
   used once for the final check, and never tuned against.
+- **Tests are allowed for this work**, an exception to the project's no-tests rule made by the
+  owner on 29 November 2026: in the research folders and the tools' forks only, never on
+  TelescopeYoke's own commits.
 - **Negative results are kept**, beside the positive ones, as the research already does.
 - **Before any upstream work:** read the project's licence and contribution guidelines, and
   search its existing issues and pull requests for the same fault.
