@@ -231,6 +231,17 @@ a motor's creep rate. `mount.py stop` is always allowed.
   the work that does not need the answer goes on; never saved for the end
   (24 November 2026). A new long-running script reports through
   `activity.job` from its first commit.
+- When the person says when they will bring the scope in tonight (an
+  alarm, rain coming), record it at once: `./schedule.py coming-in HH:MM
+  "why"` (`all-night` when it stays out). With a time recorded, the night's
+  end takes no dawn flats and warms the camera as soon as it parks
+  (29 November 2026: flats queued for 07:00 held the warm-up while the
+  person waited at 03:30, rain due 05:00).
+- Agents other than Claude Code (ChatGPT through Codex ran the night of
+  28 November 2026) get this file but not `.claude/`'s hooks and skills.
+  The skills in `.claude/skills/*/SKILL.md` are plain procedures: read the
+  one for the job (nightly-setup, focus, polar-align, imaging-run,
+  end-of-night) before doing it.
 - What goes to the person's phone (`notify.send`) is copied to
   `cache/sent.jsonl`; `.claude/hooks/news.py` puts anything new from it in
   front of the agent at the start of a session and with each message, so

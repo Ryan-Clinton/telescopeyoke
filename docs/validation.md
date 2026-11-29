@@ -98,6 +98,33 @@ The account of everything tried so far, feature by feature, is at the end:
 | 16 | Does the handset take its clock from the computer? | `./mount.py settime` with the handset at its main menu, then read its date on its own screen. | Yes, once: 7 October 2026, at the main menu, it read back the computer's time to the second and its sidereal clock came to 0.01° from true. The date on its own screen was not looked at. |
 | 17 | Can it predict what a turn of a bolt does? | During polar alignment: measure; turn the left azimuth bolt in exactly half a turn; measure again saying so (`--turned 0.5 0`, or the screen); then another half turn the same way and measure again. | Partly, 17 October 2026, not in exact half turns: a quarter turn moved the axis about 0.2° east (the program learnt 0.72° a turn from it), and the next adjustment, told nothing, moved it 2.9°, about 1.7° a turn if it was the advised one and three quarters. The learnt figure was too small: the advice in turns is not yet to be believed. |
 
+### The night of 28 November 2026: run by ChatGPT, not Claude
+
+The whole night was run by ChatGPT through OpenAI's Codex CLI, reading
+`AGENTS.md`, with none of Claude Code's hooks or skills. The person was
+at the telescope for setup. Codex's own approval rules stood in for the
+hooks. The code's own protections (limits, motion lock, dry runs,
+`may_move`, the keeper's cooling) held as they do with Claude.
+
+- ✅ **Another AI agent can run a night.** Setup, a polar alignment from
+  9.9° to 0.6° with true home recorded (8 places, 0.04° scatter), Tabby's
+  star (78 of 92 frames kept), IC 405 in SII (68 min) and OIII (90 min),
+  NGC 2174 in SII (112 min), parking, and the camera's warm-up. The only
+  record is ChatGPT's own session log (`~/.codex/sessions/2026/11/28/`).
+- ✅ **North-only Dec guiding on IC 405**, east of the meridian: 2.8″ total
+  guide RMS against 5.7″ with RA only, on the first frame of each. One jump
+  of about 10″ north came after it (the sticking drive). The drive measured
+  23″ north and 32″ south for 213″ asked for.
+- ❌ **The picture at the end.** ChatGPT's SHO and later renders of
+  418 min on IC 405 were dark, kept a gradient and lost the Hα filaments.
+  Processing without Claude is not proven.
+- ❌ **Dawn flats queued with rain due before twilight** held the camera's
+  warm-up until they were cancelled. Fixed the next day by
+  `schedule.py coming-in` (8393873), not yet tried on a night's end.
+- ⚠️ **Focus far out** gave up too early. ChatGPT widened the search
+  during the night (uncommitted changes to `focus.py`). It reached focus
+  only after a hand focus with the spoken aid.
+
 ### The night of 22 November 2026
 
 - ✅ **True home on the Wi-Fi link.** With every place reached moving west,
