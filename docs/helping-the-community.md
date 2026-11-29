@@ -27,6 +27,9 @@ The tools and versions measured: GraXpert 3.0.2, Siril 1.4.5, Seti Astro Suite P
 
 ## 1. Dark Star leaves the stars in crowded fields (Seti Astro Suite Pro)
 
+The full plan, with what Dark Star's code does and the experiments in order, is
+`docs/darkstar-crowded-fields-plan.md`.
+
 **Measured.** Across 53 stacks, Dark Star kept a planted faint line in all 53, and left a typical
 star 0.2% of its brightness (our old code left 1.1%). But on crowded fields with bright nebula
 behind the stars (the Tarantula, M42 and NGC 7822) its own output, before any blending of ours,
