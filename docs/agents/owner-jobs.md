@@ -10,13 +10,20 @@ result is recorded.
 ## Pictures in progress
 
 Minutes in each filter's best stack on the 183M, as of the night of
-22 November 2026 (cloud: one 2-minute SII frame of IC 405, not added). Brought up to date at each night's end; the plan for a
-night reads it.
+22 November 2026 (cloud: one 2-minute SII frame of IC 405, not added), then
+what was shot on 28 November 2026 under a bright Moon (ChatGPT's run, figures
+from its session log in [validation.md](../validation.md); not yet checked
+or stacked into the best stacks). Brought up to date at each night's end;
+the plan for a night reads it.
+
+**Next (the owner, 29 November 2026): a couple of good moonless hours on
+OIII.** The Moon rises later each night that week: from 5 December it is
+down all night.
 
 | Target | Ha | OIII | SII | Next |
 |---|---|---|---|---|
-| IC 405, Flaming Star | 178 | none | 58 | SII under a bright Moon, OIII when the Moon is low or down. No more Ha for now |
-| NGC 2174, Monkey Head | 39 | 74 | 48 | Ha, its shortest stack, then SII |
+| IC 405, Flaming Star | 178 | none, + 90 on 28 Nov | 58, + 68 on 28 Nov | A couple of good moonless hours on OIII. No more Ha for now |
+| NGC 2174, Monkey Head | 39 | 74 | 48, + 112 on 28 Nov | Ha, its shortest stack |
 
 OIII suffers most from moonlight. A narrowband filter's first use in a
 queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
@@ -43,17 +50,19 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    ([dec-one-way.md](../nights/2026-11-20/dec-one-way.md)).
 3. **The balance**, checked and recorded both ways before the next Dec
    test: on 20 November the 700 g of sand at the back came off and the tube
-   was rebalanced (the change not recorded).
+   was rebalanced (the change not recorded). On 28 November the owner
+   reported better balance by eye with the guide scope mounted on top
+   toward the rear ([rig notes](owner-rig.md)).
 4. **The Dec drive-response test**: tube on a distant landmark, clutch
    tight: a tape flag on the Dec motor shaft or worm end, a chalk line
    across the Dec axis, `./guidecam.py pulse --seconds 5` one way then the
    other while the owner watches, the main camera on the landmark before
    and after (`moved.py`). Then, only if the drive is sound,
    `./guidecam.py dectest --engage` and `--native` back to back.
-5. **The new rear latitude bolt** fitted. The old one rises for a quarter
-   to half a turn, then jerks lower. Then start the altitude record in
-   `cache/polar_bolts.json` again: its entries disagree with the 13 October
-   notes (rear bolt in lowers the axis, front bolt in raises it).
+5. **Restart the altitude adjustment record** in `cache/polar_bolts.json`
+   now that the [rear elevation bolt has been replaced](owner-rig.md).
+   The old entries disagree with the 13 October notes (rear bolt in
+   lowers the axis, front bolt in raises it).
 6. **The SV241 power box** (arrived 20 November 2026), tested indoors
    before any night depends on it (`docs/usb-hub.md`, "Bought: the Svbony
    SV241"). Its USB ports switch from the laptop (uhubctl -e, 24
