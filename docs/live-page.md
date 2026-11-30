@@ -2,7 +2,7 @@
 
 The telescope is public in two places while it works:
 
-- **https://ryanclinton.uk/astrophotography/live/**, the person's own site.
+- **https://ryanclinton.uk/astro/live/**, the person's own site.
   It went live on 20 October 2026.
 - **Twitch** (and YouTube once its streaming check clears), sent by
   `stream.py`. It went live on 20 October 2026 at 01:20 UTC, on the WASP-12 b
