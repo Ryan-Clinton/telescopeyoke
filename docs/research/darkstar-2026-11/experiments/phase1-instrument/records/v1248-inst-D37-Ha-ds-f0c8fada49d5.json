@@ -1,0 +1,758 @@
+{
+ "run_id": "v1248-inst-D37-Ha-ds-f0c8fada49d5",
+ "suite": "v1248",
+ "stem": "D37-Ha-ds",
+ "input_set": "phase0",
+ "instrumented": true,
+ "command": [
+  "/home/facepipe/telescopeyoke-laptop/freetools/sas/bin/python",
+  "/home/facepipe/telescopeyoke-laptop/freetools/code/phase1/instrument.py",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/D37-Ha-ds.fits",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-inst-D37-Ha-ds-f0c8fada49d5/out.fits",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-inst-D37-Ha-ds-f0c8fada49d5"
+ ],
+ "child_env": {
+  "QT_QPA_PLATFORM": "offscreen",
+  "CUDA_VISIBLE_DEVICES": null,
+  "PYTHONPATH": null,
+  "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+ },
+ "input_file_sha256": "b093f3629a93fad114c3553c6daf7a900a9f4f4758f9c673def9ca06129f3188",
+ "started": "2026-11-30T12:13:05",
+ "valid": true,
+ "returncode": 0,
+ "seconds": 38.3,
+ "output_file_sha256": "0aa494bcdca2ba4222fb10af921640a68db32715e8068ba93706ce3682dca484",
+ "output_array_sha256": "73ee1eff25dc53b035f2ad9dab0e3aee1d58d51ce6f5c18bae87d7807ad37cb3",
+ "scores": {
+  "stars": 288,
+  "star_left": 0.016,
+  "brightest_20_left": 0.025,
+  "worst_tenth_left": 0.039,
+  "dark_patch": -17.6
+ },
+ "stages": {
+  "batches": [
+   8,
+   8
+  ],
+  "tiles": [
+   {
+    "call": 0,
+    "model": "mono",
+    "n": 64,
+    "padded": [
+     512,
+     512
+    ],
+    "batch_size_asked": 8,
+    "shapes": [
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      458
+     ],
+     [
+      458,
+      10
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      458
+     ],
+     [
+      10,
+      10
+     ]
+    ]
+   },
+   {
+    "call": 1,
+    "model": "colour",
+    "n": 64,
+    "padded": [
+     512,
+     512
+    ],
+    "batch_size_asked": 8,
+    "shapes": [
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      458
+     ],
+     [
+      458,
+      10
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      458
+     ],
+     [
+      10,
+      10
+     ]
+    ]
+   }
+  ],
+  "autocast_entered": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "calls": [
+   "_darkstar_impl",
+   "_infer_tiles_rgb_batched",
+   "_recombine_luminance_linear_scale",
+   "_run_channel_chunked",
+   "_run_rgb_chunked_with_model",
+   "stitch_chunks_soft_blend",
+   "stretch_image_unlinked_rgb",
+   "unstretch_image_unlinked_rgb"
+  ],
+  "engine_input": {
+   "shape": [
+    3136,
+    3136,
+    3
+   ],
+   "min": 0.0,
+   "max": 1.0,
+   "median": 0.10886624455451965,
+   "channel_spread_max": 0.0
+  },
+  "params": {
+   "use_gpu": true,
+   "chunk_size": 512,
+   "overlap_frac": 0.125,
+   "mode": "unscreen",
+   "output_stars_only": false,
+   "processing_path": "hybrid_luma_color",
+   "edge_padding": 64,
+   "compatibility_mode": false
+  },
+  "device": "cuda",
+  "is_onnx": false,
+  "decision": {
+   "min": 0.0,
+   "median_minus_min": 0.10886624455451965,
+   "stretched": true
+  },
+  "stretch": [
+   {
+    "orig_min": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "orig_med": [
+     0.10886624455451965,
+     0.10886624455451965,
+     0.10886624455451965
+    ],
+    "shape": [
+     3136,
+     3136,
+     3
+    ],
+    "min": 0.0,
+    "max": 1.0,
+    "median": 0.25,
+    "channel_spread_max": 0.0
+   }
+  ],
+  "tensor_dtype_from_numpy": "torch.float32",
+  "autocast_type": "contextlib.nullcontext",
+  "tiles_out_channel_spread_max": [
+   0.0185965895652771,
+   0.0840219259262085
+  ],
+  "stitch": [
+   {
+    "shape": [
+     3146,
+     3146
+    ],
+    "min": 0.0,
+    "max": 0.7223361730575562,
+    "median": 0.22617089748382568,
+    "chunk_size": 512,
+    "overlap": 64
+   },
+   {
+    "shape": [
+     3146,
+     3146,
+     3
+    ],
+    "min": 0.0,
+    "max": 0.6664969325065613,
+    "median": 0.2249198853969574,
+    "channel_spread_max": 0.07994648814201355,
+    "chunk_size": 512,
+    "overlap": 64
+   }
+  ],
+  "lane_mono": [
+   {
+    "shape": [
+     3136,
+     3136
+    ],
+    "min": 0.024316981434822083,
+    "max": 0.7223361730575562,
+    "median": 0.22619745135307312
+   }
+  ],
+  "lane_colour": [
+   {
+    "shape": [
+     3136,
+     3136,
+     3
+    ],
+    "min": 0.0,
+    "max": 0.6664969325065613,
+    "median": 0.2246776819229126,
+    "channel_spread_max": 0.07994648814201355
+   }
+  ],
+  "recombined": {
+   "shape": [
+    3136,
+    3136,
+    3
+   ],
+   "min": 0.0,
+   "max": 0.7456127405166626,
+   "median": 0.2250259518623352,
+   "channel_spread_max": 0.32733216881752014
+  },
+  "inverse": {
+   "median_now": [
+    0.21883344650268555,
+    0.22827862203121185,
+    0.2278173267841339
+   ],
+   "orig_med": [
+    0.10886624455451965,
+    0.10886624455451965,
+    0.10886624455451965
+   ],
+   "orig_min": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "shape": [
+    3136,
+    3136,
+    3
+   ],
+   "min": 0.0,
+   "max": 0.5610566139221191,
+   "median": 0.10886624455451965,
+   "channel_spread_max": 0.1677059382200241
+  },
+  "seconds": 36.0,
+  "returncode": 0,
+  "peak_gpu_bytes": 2541540352,
+  "gpu": "NVIDIA GeForce GTX 1080",
+  "capability": [
+   6,
+   1
+  ]
+ }
+}

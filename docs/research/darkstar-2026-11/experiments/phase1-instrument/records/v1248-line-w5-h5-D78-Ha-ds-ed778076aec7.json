@@ -1,0 +1,36 @@
+{
+ "run_id": "v1248-line-w5-h5-D78-Ha-ds-ed778076aec7",
+ "suite": "v1248",
+ "stem": "D78-Ha-ds",
+ "input_set": "line-w5-h5",
+ "instrumented": false,
+ "command": [
+  "/home/facepipe/telescopeyoke-laptop/freetools/sas/bin/cosmicclarity",
+  "darkstar",
+  "-i",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-frozen-line-w5-h5/D78-Ha-ds.fits",
+  "-o",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-line-w5-h5-D78-Ha-ds-ed778076aec7/out.fits",
+  "--gpu"
+ ],
+ "child_env": {
+  "QT_QPA_PLATFORM": "offscreen",
+  "CUDA_VISIBLE_DEVICES": null,
+  "PYTHONPATH": null,
+  "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+ },
+ "input_file_sha256": "35cad18e95f5280711bcd3317986093126eaafc3ea7ad1d59568a97d4feb2525",
+ "started": "2026-11-30T09:02:46",
+ "valid": true,
+ "returncode": 0,
+ "seconds": 66.3,
+ "output_file_sha256": "7d0743f7ed68207c59ef384955e1f08ba7326c67a84f88d230a0f0d03e050a37",
+ "output_array_sha256": "74e90c4d15cbb0b6c4dda00c41d231add29c64dfdf2c9176117be68288aea606",
+ "scores": {
+  "stars": 271,
+  "star_left": 0.003,
+  "brightest_20_left": 0.026,
+  "worst_tenth_left": 0.979,
+  "dark_patch": -17.48
+ }
+}

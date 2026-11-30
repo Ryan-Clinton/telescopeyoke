@@ -75,3 +75,14 @@ in choosing it. Predictions, written before those runs:
    minimum is 0.045 or more than where it is below.
 
 The frozen confirmation sets (the register's six, chosen 26 November) are not opened for this.
+
+## Planted stars on real fields (30 November 2026, before the second version is run)
+
+The first version (Gaussians as wide as the finder's FWHM) is rejected: its controls failed (D29
+"L" keeps 90% of planted stars where its real stars are removed to 1%), so its stars were not
+believable. Its records stay. Second version: the planted shape is the median of 10 or more of
+the field's own isolated, unsaturated, star-like objects (ring-subtracted, peak-normalised 31 px
+cutouts). **Rule:** a field is accepted only if its planted stars of height 0.25 are left at a
+median of 10% or less, and the results are read only if both controls, D29 "L" and IC 1848, are
+accepted. Others are reported as not accepted. Results: share of stars over half left, by height
+and by local sky third.

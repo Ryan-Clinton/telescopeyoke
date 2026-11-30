@@ -1,0 +1,36 @@
+{
+ "run_id": "v1248-starplant-AM207-Ha-am-119360b11dc5",
+ "suite": "v1248",
+ "stem": "AM207-Ha-am",
+ "input_set": "starplant",
+ "instrumented": false,
+ "command": [
+  "/home/facepipe/telescopeyoke-laptop/freetools/sas/bin/cosmicclarity",
+  "darkstar",
+  "-i",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-frozen-starplant/AM207-Ha-am.fits",
+  "-o",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-starplant-AM207-Ha-am-119360b11dc5/out.fits",
+  "--gpu"
+ ],
+ "child_env": {
+  "QT_QPA_PLATFORM": "offscreen",
+  "CUDA_VISIBLE_DEVICES": null,
+  "PYTHONPATH": null,
+  "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+ },
+ "input_file_sha256": "14c1d52e114c36419c4b8cdead271ba8e9eb97a0af85fdfc0c47c90cbdd89282",
+ "started": "2026-11-30T13:10:52",
+ "valid": true,
+ "returncode": 0,
+ "seconds": 28.0,
+ "output_file_sha256": "a61dc57e12ba2fbcf1d782a853bd3a57a1b47c7f8441d35080bef377ed18bd05",
+ "output_array_sha256": "6721cbd121bceedd0bc02a56f2ec9046a9564e7080b478d1b6238616282826dc",
+ "scores": {
+  "stars": 285,
+  "star_left": 0.013,
+  "brightest_20_left": 0.043,
+  "worst_tenth_left": 0.456,
+  "dark_patch": -14.11
+ }
+}

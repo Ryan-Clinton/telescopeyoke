@@ -4,6 +4,8 @@ The plan is `docs/darkstar-crowded-fields-plan.md`. This folder holds the eviden
 **Phase 0 complete, gate 1 passed. Phase 1 under way; its first results change the question**
 (30 November 2026).
 
+**Gate 2 packet: `GATE2.md`.** It supersedes the notes below where they differ.
+
 ## Phase 1 so far
 
 1. **The instrument is neutral.** Wrappers only, on the suite's own command line; on all 17

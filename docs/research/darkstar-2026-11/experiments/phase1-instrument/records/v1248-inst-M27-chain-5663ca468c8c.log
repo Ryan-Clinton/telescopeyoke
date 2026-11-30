@@ -1,0 +1,20 @@
+Loading FITS file: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/M27-chain.fits
+Identified 32-bit floating point FITS image.
+Loaded FITS image: shape=(1824, 2720), bit depth=32-bit floating point, mono=True
+[RT] Found runtime: /home/facepipe/.local/share/SASpro/runtime/py314 (Python 3.14)
+[RT] _user_runtime_dir() -> /home/facepipe/.local/share/SASpro/runtime/py314
+PROGRESS: 11%
+PROGRESS: 22%
+PROGRESS: 34%
+PROGRESS: 45%
+PROGRESS: 50%
+PROGRESS: 50%
+PROGRESS: 61%
+PROGRESS: 72%
+PROGRESS: 84%
+PROGRESS: 95%
+PROGRESS: 100%
+PROGRESS: 100%
+Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-inst-M27-chain-5663ca468c8c/out.fits
+
+--- stderr ---

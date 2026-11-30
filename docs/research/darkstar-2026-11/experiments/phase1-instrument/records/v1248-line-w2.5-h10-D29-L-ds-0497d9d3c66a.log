@@ -1,0 +1,10 @@
+Loading FITS file: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-frozen-line-w2.5-h10/D29-L-ds.fits
+Identified 32-bit floating point FITS image.
+Loaded FITS image: shape=(3008, 3008), bit depth=32-bit floating point, mono=True
+[RT] Found runtime: /home/facepipe/.local/share/SASpro/runtime/py314 (Python 3.14)
+[RT] _user_runtime_dir() -> /home/facepipe/.local/share/SASpro/runtime/py314
+
+--- stderr ---
+ERROR: CUDA error: out of memory
+Search for `cudaErrorMemoryAllocation' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+

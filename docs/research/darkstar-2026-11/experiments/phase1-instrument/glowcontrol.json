@@ -1,0 +1,42 @@
+{
+ "100%": {
+  "glow_kept": 1.0,
+  "abs_error": 0.0,
+  "far_level": 0.0
+ },
+ "75%": {
+  "glow_kept": 0.75,
+  "abs_error": 0.25,
+  "far_level": 0.0
+ },
+ "50%": {
+  "glow_kept": 0.5,
+  "abs_error": 0.5,
+  "far_level": 0.0
+ },
+ "10%": {
+  "glow_kept": 0.1,
+  "abs_error": 0.9,
+  "far_level": 0.0
+ },
+ "removed": {
+  "glow_kept": 0.0,
+  "abs_error": 1.0,
+  "far_level": 0.0
+ },
+ "kept, offset 0.01": {
+  "glow_kept": 1.257,
+  "abs_error": 0.287,
+  "far_level": 0.01
+ },
+ "both rescaled x0.8 (base too)": {
+  "glow_kept": 0.8,
+  "abs_error": 0.2,
+  "far_level": 0.0
+ },
+ "mixed signs, mean 50%": {
+  "glow_kept": 0.499,
+  "abs_error": 0.955,
+  "far_level": 0.0
+ }
+}

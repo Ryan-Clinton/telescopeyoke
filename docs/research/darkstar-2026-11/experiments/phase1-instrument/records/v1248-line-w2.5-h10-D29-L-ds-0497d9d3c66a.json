@@ -1,0 +1,28 @@
+{
+ "run_id": "v1248-line-w2.5-h10-D29-L-ds-0497d9d3c66a",
+ "suite": "v1248",
+ "stem": "D29-L-ds",
+ "input_set": "line-w2.5-h10",
+ "instrumented": false,
+ "command": [
+  "/home/facepipe/telescopeyoke-laptop/freetools/sas/bin/cosmicclarity",
+  "darkstar",
+  "-i",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-frozen-line-w2.5-h10/D29-L-ds.fits",
+  "-o",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-line-w2.5-h10-D29-L-ds-0497d9d3c66a/out.fits",
+  "--gpu"
+ ],
+ "child_env": {
+  "QT_QPA_PLATFORM": "offscreen",
+  "CUDA_VISIBLE_DEVICES": null,
+  "PYTHONPATH": null,
+  "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+ },
+ "input_file_sha256": "bd189d07f28907a6235b03e109402cb34989880270f58dde7ee11e21c0bbcf6b",
+ "started": "2026-11-30T09:23:20",
+ "valid": false,
+ "returncode": 2,
+ "seconds": 7.4,
+ "problem": "returned 2"
+}
