@@ -1,6 +1,6 @@
 # INDI #2517: the Alpaca server is found, then dropped
 
-Status: **a plan for review, 30 November 2026.** No INDI code has been written and nothing has been
+Status: **dropped by the owner, 30 November 2026: someone has it on their own fork.** No INDI code has been written and nothing has been
 sent to INDI or to anyone named here. INDI is on GitHub, so a pull request would be under the owner's GitHub name.
 
 Issue: https://github.com/indilib/indi/issues/2517 (25 October 2026, by hcomet, who found the cause and
