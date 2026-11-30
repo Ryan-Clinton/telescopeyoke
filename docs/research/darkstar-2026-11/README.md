@@ -18,13 +18,14 @@ The plan is `docs/darkstar-crowded-fields-plan.md`. This folder holds the eviden
    (D74 "Ha": 97% left by the mono model, 96% by the colour model, 94% in the end).
 4. **But what is left is not stars.** The per-star catalogue showed the objects left are faint,
    two to four times wider than the stars removed, on bright nebula. Looked at stamp by stamp
-   (D78, AM199, D74 "Ha"), each is a nebular knot, ridge or filament edge, and the real stars
-   beside it are removed. Counting only objects as narrow as the field's stars (a cut chosen after
+   (D78, AM199, D74 "Ha"), each centre is a nebular knot, ridge or filament edge. Many real stars beside
+   them are removed, but **not all: small stars on bright nebula visibly remain** (corrected 30
+   November; the first wording said all were removed). Counting only objects as narrow as the field's stars (a cut chosen after
    looking), **every one of the 15 failures removes its stars**: median 0 to 1.3% left, 90th
    percentile 1.3 to 10.1%; D74 "Ha" goes from 94% to 0.7% (`starlike.md`). H-MEASURE.
 
-If this holds on a star test fixed in advance, the crowded-field "failures" are our benchmark's,
-not Dark Star's: it counted nebula as stars, and our own removal scored better by taking that
+If this holds on a star test fixed in advance, much of the crowded-field "failure" is our benchmark's
+(the small stars left on bright nebula still need measuring, against a star catalogue): it counted nebula as stars, and our own removal scored better by taking that
 nebula out. It also explains the frame-floor association (frames full of nebula have more knots
 for the finder). Nothing goes upstream on the star residue. What stays open is the measure of
 faint structure kept (H-STRUCTURE) and the command line's path for mono data (H-PATH).
