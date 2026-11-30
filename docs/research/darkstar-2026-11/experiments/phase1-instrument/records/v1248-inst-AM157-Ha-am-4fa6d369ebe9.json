@@ -1,0 +1,559 @@
+{
+ "run_id": "v1248-inst-AM157-Ha-am-4fa6d369ebe9",
+ "suite": "v1248",
+ "stem": "AM157-Ha-am",
+ "instrumented": true,
+ "command": [
+  "/home/facepipe/telescopeyoke-laptop/freetools/sas/bin/python",
+  "/home/facepipe/telescopeyoke-laptop/freetools/code/phase1/instrument.py",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AM157-Ha-am.fits",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-inst-AM157-Ha-am-4fa6d369ebe9/out.fits",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-inst-AM157-Ha-am-4fa6d369ebe9"
+ ],
+ "child_env": {
+  "QT_QPA_PLATFORM": "offscreen",
+  "CUDA_VISIBLE_DEVICES": null,
+  "PYTHONPATH": null,
+  "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+ },
+ "input_file_sha256": "d54bed1837af25409904eff34fc3d0e8bd14164a387253bfc25e3b76b11b4edc",
+ "started": "2026-11-30T07:50:40",
+ "valid": true,
+ "returncode": 0,
+ "seconds": 24.8,
+ "output_file_sha256": "821f7fc5b987b6ee3a5c1117d49a0aa5d4ef3c629cf9edf83d41edaa790ac906",
+ "output_array_sha256": "bf176603689178a7a139998b205f2c78fcfe6165e3f0f6d6554a2dbdd80c8d48",
+ "scores": {
+  "stars": 287,
+  "star_left": 0.024,
+  "brightest_20_left": 0.97,
+  "worst_tenth_left": 1.05,
+  "dark_patch": -11.08
+ },
+ "stages": {
+  "batches": [
+   8,
+   8
+  ],
+  "tiles": [
+   {
+    "call": 0,
+    "model": "mono",
+    "n": 40,
+    "padded": [
+     512,
+     512
+    ],
+    "batch_size_asked": 8,
+    "shapes": [
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      85
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      85
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      85
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      85
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      85
+     ]
+    ]
+   },
+   {
+    "call": 1,
+    "model": "colour",
+    "n": 40,
+    "padded": [
+     512,
+     512
+    ],
+    "batch_size_asked": 8,
+    "shapes": [
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      85
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      85
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      85
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      85
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      512
+     ],
+     [
+      398,
+      85
+     ]
+    ]
+   }
+  ],
+  "autocast_entered": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "calls": [
+   "_darkstar_impl",
+   "_infer_tiles_rgb_batched",
+   "_recombine_luminance_linear_scale",
+   "_run_channel_chunked",
+   "_run_rgb_chunked_with_model",
+   "stitch_chunks_soft_blend",
+   "stretch_image_unlinked_rgb",
+   "unstretch_image_unlinked_rgb"
+  ],
+  "engine_input": {
+   "shape": [
+    2180,
+    3211,
+    3
+   ],
+   "min": 0.07988706231117249,
+   "max": 1.0,
+   "median": 0.13547447323799133,
+   "channel_spread_max": 0.0
+  },
+  "params": {
+   "use_gpu": true,
+   "chunk_size": 512,
+   "overlap_frac": 0.125,
+   "mode": "unscreen",
+   "output_stars_only": false,
+   "processing_path": "hybrid_luma_color",
+   "edge_padding": 64,
+   "compatibility_mode": false
+  },
+  "device": "cuda",
+  "is_onnx": false,
+  "decision": {
+   "min": 0.07988706231117249,
+   "median_minus_min": 0.05558741092681885,
+   "stretched": true
+  },
+  "stretch": [
+   {
+    "orig_min": [
+     0.07988706231117249,
+     0.07988706231117249,
+     0.07988706231117249
+    ],
+    "orig_med": [
+     0.05558741092681885,
+     0.05558741092681885,
+     0.05558741092681885
+    ],
+    "shape": [
+     2180,
+     3211,
+     3
+    ],
+    "min": 0.0,
+    "max": 0.9849004745483398,
+    "median": 0.25,
+    "channel_spread_max": 0.0
+   }
+  ],
+  "tensor_dtype_from_numpy": "torch.float32",
+  "autocast_type": "contextlib.nullcontext",
+  "tiles_out_channel_spread_max": [
+   0.021723926067352295,
+   0.13617059588432312
+  ],
+  "stitch": [
+   {
+    "shape": [
+     2190,
+     3221
+    ],
+    "min": 0.0,
+    "max": 0.870226263999939,
+    "median": 0.24156434834003448,
+    "chunk_size": 512,
+    "overlap": 64
+   },
+   {
+    "shape": [
+     2190,
+     3221,
+     3
+    ],
+    "min": 0.0,
+    "max": 0.8795303702354431,
+    "median": 0.23708575963974,
+    "channel_spread_max": 0.13617059588432312,
+    "chunk_size": 512,
+    "overlap": 64
+   }
+  ],
+  "lane_mono": [
+   {
+    "shape": [
+     2180,
+     3211
+    ],
+    "min": 0.0,
+    "max": 0.870226263999939,
+    "median": 0.24131017923355103
+   }
+  ],
+  "lane_colour": [
+   {
+    "shape": [
+     2180,
+     3211,
+     3
+    ],
+    "min": 0.0,
+    "max": 0.8795303702354431,
+    "median": 0.23724089562892914,
+    "channel_spread_max": 0.13617059588432312
+   }
+  ],
+  "recombined": {
+   "shape": [
+    2180,
+    3211,
+    3
+   ],
+   "min": 0.0,
+   "max": 1.0,
+   "median": 0.24187755584716797,
+   "channel_spread_max": 1.0
+  },
+  "inverse": {
+   "median_now": [
+    0.2416912317276001,
+    0.24133256077766418,
+    0.24261848628520966
+   ],
+   "orig_med": [
+    0.05558741092681885,
+    0.05558741092681885,
+    0.05558741092681885
+   ],
+   "orig_min": [
+    0.07988706231117249,
+    0.07988706231117249,
+    0.07988706231117249
+   ],
+   "shape": [
+    2180,
+    3211,
+    3
+   ],
+   "min": 0.07988706231117249,
+   "max": 1.0,
+   "median": 0.13547447323799133,
+   "channel_spread_max": 0.9201129674911499
+  },
+  "seconds": 22.4,
+  "returncode": 0,
+  "peak_gpu_bytes": 2541540352,
+  "gpu": "NVIDIA GeForce GTX 1080",
+  "capability": [
+   6,
+   1
+  ]
+ }
+}
