@@ -2,7 +2,7 @@
 
 > **Correction, 30 November 2026.** The scores behind the crowded-field result (worst tenth and brightest 20 stars left) count nebula knots as stars; a perfect remover reads 100%. The numbers are reproducible but do not show 15 (or 7) fields where Dark Star failed on stars. See `docs/research/darkstar-2026-11/GATE2.md`. Rankings resting on them, our own removal's among them, need reassessing. Nothing above or below was rewritten.
 
-Status: **Phase 0 done (30 November 2026), gate 1 passed; Phase 1 done, ready for review gate 2 (GATE2.md); nothing sent upstream.** Evidence in `docs/research/darkstar-2026-11/`. Written 29 November 2026, revised four times the same day
+Status: **Phases 0 to 2 done, ready for review gate 3 (`docs/research/darkstar-2026-11/GATE3.md`); nothing sent upstream.** Evidence in `docs/research/darkstar-2026-11/`. Written 29 November 2026, revised four times the same day
 after review; the planning reviews are finished, and the next review is of results (gate 1). The data search has started (below); no experiment has. Case 1 of `docs/helping-the-community.md`, split out.
 
 The aim is a finding the suite's author can reproduce, understand and trust: where Dark Star's
