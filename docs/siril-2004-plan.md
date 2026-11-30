@@ -104,13 +104,24 @@ file needs it.
 
 **What changes:** higher-is-better measures with some frames missing. **What must not:** the same
 threshold for lower-is-better measures (the model agreed in all eight cases), and for any
-measure with no frames missing. With no data at all the result is 0, as lower-is-better does
+measure with no frames missing (NaN and infinity are below). With no data at all the result is 0, as lower-is-better does
 now; the filters refuse every frame either way. The existing warning now also appears for the
 higher-is-better measures, which is right.
 
+**Callers.** All 18 calls are in `sequence_filtering.c`, `stacking.c` and `registration.c`; each only
+passes the result to the matching filter (the commands also log it). None tests for `DBL_MIN`
+or `DBL_MAX`. With no data, roundness and quality are refused before the threshold is read, and
+the star-count filter turns it into an integer: 0 from `DBL_MIN`, 0 from 0.
+
+**NaN and infinity.** Neither is expected in real data; this is from reading the code.
+- NaN: now goes into the sort, where its place is undefined. After, it is left out, as in the k-sigma
+  function. The roundness, FWHM, weighted FWHM and quality filters already refuse it.
+- Infinity: counted as a measurement before and after. With a lower-is-better measure and
+  frames missing, it now hides the stand-ins behind it, so they are counted; after, they aren't.
+
 **Left alone, on purpose:**
-- Percentages over 100 from a command are not refused in the parts read, and index outside the array
-  now and after. Worth telling the maintainers, not fixing here unasked.
+- Percentages over 100 from a command are refused neither where they are parsed nor where they are
+  used, and index outside the array now and after. 0% or less, or NaN, means no filter. Worth telling the maintainers, not fixing here unasked.
 - The background filter decides "measured" by roundness, the threshold by background above 0, so
   they can disagree on background-subtracted frames.
 - `convert_parsed_filter_to_filter()` checks "literal or percent" for four measures, not background or star count.
@@ -125,16 +136,22 @@ November 2025, so neither is used as proof.
 
 1. **Reproduce first** through `siril-cli`: small made-up star frames, some blank so registration
    fails, then `register -2pass` and `seqapplyreg` with each of `-filter-round=90%` and
-   `-filter-nbstars=90%`. The log must show `2.22507e-308`. **If it doesn't, stop and report.**
+   `-filter-nbstars=90%`. More frames than the hand count must be
+   kept; `2.22507e-308` in a verbose log would confirm the cause but isn't required.
+   **If too many frames aren't kept, stop and report.**
 2. **The same script after the fix:** finite thresholds, the kept count worked out by hand,
    failed frames still refused, and the missing-data warning.
 3. **Unchanged cases, before against after:** FWHM, weighted FWHM and background with missing
-   frames; all five with none missing; one k-sigma run; fixed values. Logged thresholds identical.
+   frames; all six with none missing; one k-sigma run; fixed values. Logged thresholds identical.
 4. **A Criterion test** in Siril's own `src/tests/`, registered in its `meson.build`, as their
    guide asks: the public `compute_lowest_accepted_*` and `compute_highest_accepted_fwhm`
    functions on a made-up sequence. Covers missing at the front, in the middle and at the end,
-   few and many missing, quality, one measured frame, none at 100% and none missing. It must fail
-   on unfixed master. (Upstream tests are allowed for this work; none goes into TelescopeYoke.)
+   few and many missing, quality, one measured frame, none at 100% and none missing. All six
+   measures; 0%, 1%, 50%, 99% and 100% (0% only in the function: commands ignore it). Star counts
+   sharing the threshold: all frames on it pass (`>=`), as now, so the kept count can exceed
+   the percentage without being this fault; checked with none missing too, identical before
+   and after. One NaN case, and one infinity case with frames missing. The missing-data cases must fail on
+   unfixed master; the unchanged ones must pass on both. (Upstream tests are allowed for this work; none goes into TelescopeYoke.)
 5. Siril's existing unit tests and its build without the GUI.
 
 ## Sending it
@@ -155,9 +172,9 @@ goes in with this one.
 About two hours of work. Stop and say so if step 1 doesn't reproduce, if building Siril master
 takes over an hour of fighting dependencies, or if a fix appears upstream first.
 
-## Questions for the reviewer
+## Settled
 
-1. Is leaving out missing values right, or is a smaller change (count from the front) safer to get merged?
-2. Is any caller relying on the old `DBL_MIN` result?
-3. Is the 100% read before the array better in this change, or mentioned separately?
-4. Is anything missing from step 3's unchanged cases?
+- Missing values are left out, rather than counted from the front.
+- No caller relies on the old `DBL_MIN` result (above).
+- The 100% read before the array goes in this change: the same lines fix it.
+- The patch and the merge request text are committed here for review before anything is sent.
