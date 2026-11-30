@@ -1,7 +1,7 @@
 # Dark Star in crowded fields: research records
 
 The plan is `docs/darkstar-crowded-fields-plan.md`. This folder holds the evidence. Status:
-**Phase 0 complete; ready for review gate 1** (30 November 2026).
+**Phase 0 complete; gate 1 passed on conditions, corrections below** (30 November 2026).
 
 - `LEDGER.md`: every experiment, in order. `HYPOTHESES.md`: each question and where it stands.
   `DEVIATIONS.md`: every departure from the plan.
@@ -17,13 +17,18 @@ normalisation checks.
 ### Findings
 
 1. **The problem is real and reproducible.** Six stacks (four failures across both kinds, two
-   passes) were rebuilt exactly and run through the suite's own command line with nothing of
-   TelescopeYoke between. Every score matches the kept one to the third decimal, on the GPU and on
-   the CPU (outputs at most 3e-5 apart). `repro.py`, `repro.json`.
+   passes) were rebuilt and run through the suite's own command line with nothing of
+   TelescopeYoke's wrapper between. The star measures and the dark-patch measure match the kept
+   ones to the third decimal, on the GPU and on the CPU (outputs at most 3e-5 apart). `repro.py`,
+   `repro.json`. The glow and line measures were not rerun. All 15 failures and both passes have
+   since been rerun on the GPU on frozen inputs (finding 8). This rules out the wrapper, not how
+   the input was prepared: GraXpert's denoise and our stretch are still under test (H-DENOISE,
+   H-PREP-STRETCH).
 2. **The current release fails the same way.** V2.1.1's model weights are byte-identical to
-   1.24.8's (SHA-256 recorded), its stretch decision and inverse are unchanged, and on the same six
-   stacks it gives the same scores; outputs differ by at most 1.3e-5. `repro-v211.json`,
-   `v211-vs-1248.json`.
+   1.24.8's (SHA-256 of the release archive's files), its stretch decision and inverse are
+   unchanged. The first comparison ran on regenerated inputs; on the same frozen files the outputs
+   are byte-identical on 16 of 17 stacks and at most 7.5e-8 apart on the last, with equal scores
+   (finding 8).
 3. **88 stacks, not 53.** The kept scores also hold 20 AstrophotoMarket and 15 of the owner's
    stacks run the same way. Judged on Dark Star alone by the 25 November rule, 15 fail
    (`baseline.md`):
@@ -44,7 +49,8 @@ normalisation checks.
    (D74 "Ha" 94%, D74 "OIII" 13%, the mono Tarantula 26%).
 5. **Precision and mode are ruled out** for every kept run: the GTX 1080 (capability 6.1) never
    takes the half-precision path; GPU and CPU agree; both modes give identical scores on 10 stacks.
-6. **Uncovered edges do not explain D74**: its input had no uncovered pixels (already cropped) and
+6. **Uncovered edges do not explain D74**: its linear stack has no zero-valued or non-finite
+   pixels (a proxy: no coverage map came with the set) and
    took the stretch branch. Across all 88, only D43 has a notable uncovered share (6%) and it passes.
 7. **An association to test, not a cause.** The stretch branch does not separate the failures
    (13 of 60 stretched fail, 2 of 28 not). But the input's floor does: where the lowest pixel
@@ -54,10 +60,28 @@ normalisation checks.
    than explains them. It is the first thing Phase 2 tests, with controlled changes to the same
    stack (`branch.md`).
 
+8. **Frozen inputs, corrected harness** (DS-P0-FROZEN-001). Each input was made once, kept
+   read-only with its hashes, and both releases run on the same file, each run in its own folder,
+   accepted only on success and a new, finite output of the right shape, with its full log. All 34
+   runs are valid and every star and dark-patch measure equals the kept one, so the nine failures
+   that rested on the kept scores are now reproduced. GraXpert's denoise is not bit-reproducible
+   (each regeneration gave new bytes), which did not move any score.
+9. **Other readings of the kept scores** (checked against them): the stricter cuts count 17
+   (worst tenth over 10%) and 19 (typical star over 1%), overlapping the 15; the 15 are
+   **comparative failures** (worse than our own removal), not 15 defects. The planted filament
+   kept has a median of 20% for ours, 62% for Dark Star alone and 99.8% blended (H-STRUCTURE).
+   The floor association holds within mono and within colour dual-band (H-FLOOR). Targets the
+   contributors did not name are now labelled as such and each stack carries a sky-region group
+   (`baseline.json`), so the 88 are not treated as 88 independent fields.
+
 ### Not done, and why
 
 - The suite's **graphical application** was not run; its command line (the same engine) was.
-- The other **nine failures** rest on the kept scores alone (each CPU run takes 7 to 11 minutes).
+- The **CPU** was not rerun for the other nine failures; GPU and CPU agreed on the six.
+- The **glow and line measures** were not rerun; Phase 1 calibrates them first.
+- The **research scripts** still borrow `load`, `stretcher` and `star_scores` from the committed
+  `docs/research/free-tools-2026-11-23/stars.py` by running its first part; their hashes are in
+  `manifests/environment.json`. Phase 1 gives them one entry point with explicit imports.
 - **Dataset search:** set 9 (mono Tarantula, 37 h) is downloaded and registered. The forum crawl
   read 20 more threads before the forum's layout changed; some were saved with their title only,
   so the crawl needs redoing before its results are trusted. Not part of gate 1's evidence.
@@ -67,6 +91,8 @@ normalisation checks.
 - Commit: the one that adds this folder (see `git log -- docs/research/darkstar-2026-11`).
 - Open questions: whether the 25 November fail rule (10 points over our own removal) is the right
   Phase 0 rule; whether frame-filling nebula should be a Phase 2 factor in its own right.
-- Proposed next: Phase 1 (instrumented fork, its neutrality check) and the cheap Phase 2 checks on
-  the frame-floor association: the same failing stack with dark sky added round it, the stretch
-  forced each way, and the exact inverse.
+- Proposed next: Phase 1 (instrumented fork recording the exact tensor the network receives, its
+  neutrality check, the per-star catalogue, the line measure's calibration), then first in Phase 2
+  the preparation ablation (with and without the denoise, linear and stretched, on the four
+  failures and two passes) and the floor checks (an offset added, the minimum subtracted, one
+  pixel changed, dark sky added round it, the stretch forced, the exact inverse).

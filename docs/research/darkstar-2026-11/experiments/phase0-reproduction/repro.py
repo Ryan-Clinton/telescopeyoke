@@ -1,4 +1,6 @@
-"""Phase 0: reproduce Dark Star's kept scores, and run it outside TelescopeYoke's wrapper.
+"""Superseded by frozen.py for every later run (it regenerated inputs and did not check the return code).
+
+Phase 0: reproduce Dark Star's kept scores, and run it outside TelescopeYoke's wrapper.
 
 For each stack, rebuild the exact input `stars_chain.py` gave Dark Star (GraXpert's denoise, then
 stars.py's asinh stretch), save it, and run the suite's own command line on it directly

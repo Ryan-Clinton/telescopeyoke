@@ -12,14 +12,14 @@ for all stars or the worst tenth. Run by `baseline.py`.
 
 | Stack | Target | Type | Ours: all, worst tenth | Dark Star alone | Blended | Line kept (alone, blended) | Fails alone | Fails blended | Additive same |
 |---|---|---|---|---|---|---|---|---|---|
-| D28-B-ds | galaxies | colour camera, broadband channel | 3.4%, 14.2% | 0.2%, 1.2% | -0.0%, 1.2% | 11.3%, 102.6% | no | no |  |
-| D28-G-ds | galaxies | colour camera, broadband channel | 3.2%, 14.5% | 0.7%, 1.6% | 0.4%, 1.6% | 3.9%, 93.7% | no | no |  |
-| D28-L-ds | galaxies | colour camera, broadband channel | 3.0%, 15.3% | 0.6%, 1.5% | 0.4%, 1.5% | 3.1%, 93.1% | no | no |  |
-| D28-R-ds | galaxies | colour camera, broadband channel | 2.8%, 14.0% | 0.6%, 1.7% | 0.3%, 1.7% | 8.4%, 92.5% | no | no |  |
-| D29-B-ds | planetary nebula | colour camera, broadband channel | 1.3%, 2.3% | 0.5%, 1.5% | 0.5%, 1.6% | 71.7%, 99.5% | no | no |  |
-| D29-G-ds | planetary nebula | colour camera, broadband channel | 1.5%, 3.8% | 0.5%, 1.7% | 0.5%, 1.7% | 73.5%, 101.8% | no | no |  |
-| D29-L-ds | planetary nebula | colour camera, broadband channel | 1.5%, 4.3% | 0.3%, 1.4% | 0.3%, 1.4% | 82.5%, 101.3% | no | no |  |
-| D29-R-ds | planetary nebula | colour camera, broadband channel | 1.6%, 4.8% | 0.4%, 1.7% | 0.4%, 1.7% | 70.8%, 100.5% | no | no |  |
+| D28-B-ds | D28 field (galaxies, not named) | colour camera, broadband channel | 3.4%, 14.2% | 0.2%, 1.2% | -0.0%, 1.2% | 11.3%, 102.6% | no | no |  |
+| D28-G-ds | D28 field (galaxies, not named) | colour camera, broadband channel | 3.2%, 14.5% | 0.7%, 1.6% | 0.4%, 1.6% | 3.9%, 93.7% | no | no |  |
+| D28-L-ds | D28 field (galaxies, not named) | colour camera, broadband channel | 3.0%, 15.3% | 0.6%, 1.5% | 0.4%, 1.5% | 3.1%, 93.1% | no | no |  |
+| D28-R-ds | D28 field (galaxies, not named) | colour camera, broadband channel | 2.8%, 14.0% | 0.6%, 1.7% | 0.3%, 1.7% | 8.4%, 92.5% | no | no |  |
+| D29-B-ds | D29 field (a planetary nebula, not named) | colour camera, broadband channel | 1.3%, 2.3% | 0.5%, 1.5% | 0.5%, 1.6% | 71.7%, 99.5% | no | no |  |
+| D29-G-ds | D29 field (a planetary nebula, not named) | colour camera, broadband channel | 1.5%, 3.8% | 0.5%, 1.7% | 0.5%, 1.7% | 73.5%, 101.8% | no | no |  |
+| D29-L-ds | D29 field (a planetary nebula, not named) | colour camera, broadband channel | 1.5%, 4.3% | 0.3%, 1.4% | 0.3%, 1.4% | 82.5%, 101.3% | no | no |  |
+| D29-R-ds | D29 field (a planetary nebula, not named) | colour camera, broadband channel | 1.6%, 4.8% | 0.4%, 1.7% | 0.4%, 1.7% | 70.8%, 100.5% | no | no |  |
 | D31-B-ds | M101 | colour camera, broadband channel | 0.9%, 17.4% | 1.4%, 30.5% | 1.5%, 64.6% | 50.4%, 101.2% | **yes** | yes |  |
 | D31-G-ds | M101 | colour camera, broadband channel | 0.8%, 13.9% | 1.4%, 28.9% | 1.5%, 54.6% | 48.3%, 101.3% | **yes** | yes |  |
 | D31-L-ds | M101 | colour camera, broadband channel | 0.8%, 12.9% | 1.3%, 19.1% | 1.4%, 39.8% | 49.1%, 101.4% | no | yes |  |
@@ -44,8 +44,8 @@ for all stars or the worst tenth. Run by `baseline.py`.
 | D72-G-ds | Rosette | colour camera, broadband channel | 0.3%, 0.6% | -0.9%, 1.4% | -0.9%, 1.5% | 32.3%, 98.9% | no | no |  |
 | D72-L-ds | Rosette | colour camera, broadband channel | 0.3%, 0.6% | -1.1%, 1.2% | -1.0%, 1.3% | 32.2%, 99.2% | no | no |  |
 | D72-R-ds | Rosette | colour camera, broadband channel | 0.4%, 0.8% | -1.0%, 1.0% | -1.0%, 1.0% | 32.9%, 100.1% | no | no |  |
-| D07-Ha-ds | unnoted | colour camera, dual-band channel | 3.8%, 11.7% | 0.5%, 1.8% | 0.3%, 1.5% | 81.6%, 97.2% | no | no |  |
-| D07-OIII-ds | unnoted | colour camera, dual-band channel | 3.4%, 10.3% | 0.2%, 1.1% | 0.0%, 1.2% | 90.9%, 97.2% | no | no |  |
+| D07-Ha-ds | D07 field (not named) | colour camera, dual-band channel | 3.8%, 11.7% | 0.5%, 1.8% | 0.3%, 1.5% | 81.6%, 97.2% | no | no |  |
+| D07-OIII-ds | D07 field (not named) | colour camera, dual-band channel | 3.4%, 10.3% | 0.2%, 1.1% | 0.0%, 1.2% | 90.9%, 97.2% | no | no |  |
 | D18-Ha-ds | NGC 7822 | colour camera, dual-band channel | 0.8%, 28.6% | -0.3%, 100.7% | -0.4%, 100.0% | 33.2%, 100.4% | **yes** | yes |  |
 | D18-OIII-ds | NGC 7822 | colour camera, dual-band channel | 1.3%, 3.6% | 0.2%, 2.5% | 0.1%, 2.6% | 99.2%, 100.1% | no | no |  |
 | D37-Ha-ds | Sh2-124 | colour camera, dual-band channel | 2.4%, 6.8% | 1.6%, 3.9% | 1.3%, 3.7% | 57.8%, 70.8% | no | no |  |

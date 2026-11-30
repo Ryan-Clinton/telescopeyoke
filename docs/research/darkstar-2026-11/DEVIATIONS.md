@@ -9,4 +9,6 @@
 | 2026-11-30 | The suite's graphical application was not run; its command line was | Same engine, scriptable, no clicking through a GUI | Reproduction "outside TelescopeYoke" rests on the command line |
 | 2026-11-30 | V2.1.1 was run on the GPU only | Its CPU run would take about an hour for six stacks and GPU and CPU agreed on 1.24.8 | No CPU check of V2.1.1 |
 | 2026-11-30 | V2.1.1 was installed in its own venv but shares the suite's runtime folder (`~/.local/share/SASpro/runtime`) | That is where the suite keeps its torch and models | The 1.24.8 runs were finished before it was installed; the runtime's torch version is unchanged (2.14.1) |
-
+| 2026-11-30 | DS-P0-V211-001 ran 2.1.1 on inputs regenerated, not on the 1.24.8 run's files, and the regenerated inputs overwrote those files (same name) | `repro.py` rebuilt the input each run | Only the hashes of the 1.24.8 run's inputs remain; their difference cannot be measured. Superseded by DS-P0-FROZEN-001 on frozen inputs |
+| 2026-11-30 | `repro.py` did not check the return code or remove an old output, and kept 12 log lines | Written for one pass | No run is known to have been scored stale (every one matched the kept scores); `frozen.py` replaces it for all later runs |
+| 2026-11-30 | The suite's log does not name the device or tile size | The command line does not print them | The device is known from `--gpu` and capability 6.1; tile size from the code (512) |

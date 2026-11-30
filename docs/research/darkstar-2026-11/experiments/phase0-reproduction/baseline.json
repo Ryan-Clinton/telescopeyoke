@@ -4,6 +4,7 @@
    "file": "chain-scores-am.json",
    "set": "AM152",
    "target": "LMC",
+   "group": "LMC",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 284,
@@ -40,6 +41,7 @@
    "file": "chain-scores-am.json",
    "set": "AM154",
    "target": "Eta Carinae",
+   "group": "Eta Carinae",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 274,
@@ -76,6 +78,7 @@
    "file": "chain-scores-am.json",
    "set": "AM157",
    "target": "IC 1318",
+   "group": "Sadr region",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 287,
@@ -112,6 +115,7 @@
    "file": "chain-scores-am.json",
    "set": "AM160",
    "target": "SMC",
+   "group": "SMC",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 290,
@@ -148,6 +152,7 @@
    "file": "chain-scores-am.json",
    "set": "AM161",
    "target": "Sh2-308",
+   "group": "Sh2-308",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 281,
@@ -184,6 +189,7 @@
    "file": "chain-scores-am.json",
    "set": "AM199",
    "target": "NGC 7822",
+   "group": "NGC 7822",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 292,
@@ -220,6 +226,7 @@
    "file": "chain-scores-am.json",
    "set": "AM203",
    "target": "Sh2-101",
+   "group": "Sh2-101",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 287,
@@ -256,6 +263,7 @@
    "file": "chain-scores-am.json",
    "set": "AM207",
    "target": "Sh2-114",
+   "group": "Sh2-114",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 285,
@@ -292,6 +300,7 @@
    "file": "chain-scores-am.json",
    "set": "AM229",
    "target": "Sh2-133",
+   "group": "Sh2-133",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 287,
@@ -328,6 +337,7 @@
    "file": "chain-scores-am.json",
    "set": "AM91",
    "target": "Heart",
+   "group": "Heart and Soul",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 279,
@@ -364,6 +374,7 @@
    "file": "chain-scores-am.json",
    "set": "AMX06c7c9ab",
    "target": "IC 2944",
+   "group": "IC 2944",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 285,
@@ -400,6 +411,7 @@
    "file": "chain-scores-am.json",
    "set": "AMX0aa3face",
    "target": "NGC 6188",
+   "group": "NGC 6188",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 280,
@@ -436,6 +448,7 @@
    "file": "chain-scores-am.json",
    "set": "AMX1d91df12",
    "target": "NGC 6188",
+   "group": "NGC 6188",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 281,
@@ -472,6 +485,7 @@
    "file": "chain-scores-am.json",
    "set": "AMX433e8cd4",
    "target": "Tarantula",
+   "group": "LMC",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 283,
@@ -508,6 +522,7 @@
    "file": "chain-scores-am.json",
    "set": "AMX7ccb9110",
    "target": "NGC 6164",
+   "group": "NGC 6164",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 286,
@@ -544,6 +559,7 @@
    "file": "chain-scores-am.json",
    "set": "AMX7da80fdf",
    "target": "NGC 6164",
+   "group": "NGC 6164",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 284,
@@ -580,6 +596,7 @@
    "file": "chain-scores-am.json",
    "set": "AMX933b6ee7",
    "target": "Sh2-173",
+   "group": "Sh2-173",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 287,
@@ -616,6 +633,7 @@
    "file": "chain-scores-am.json",
    "set": "AMXd3f8fd26",
    "target": "Eta Carinae",
+   "group": "Eta Carinae",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 286,
@@ -652,6 +670,7 @@
    "file": "chain-scores-am.json",
    "set": "AMXd44b69b1",
    "target": "NGC 6188",
+   "group": "NGC 6188",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 286,
@@ -688,6 +707,7 @@
    "file": "chain-scores-am.json",
    "set": "AMXebebcf00",
    "target": "Dark Wolf",
+   "group": "Dark Wolf",
    "kind": "mono narrowband master",
    "ours": {
     "stars": 283,
@@ -723,7 +743,8 @@
   "D07-Ha-ds": {
    "file": "chain-scores-ds.json",
    "set": "D07",
-   "target": "unnoted",
+   "target": "D07 field (not named)",
+   "group": "D07 field (not named)",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 291,
@@ -759,7 +780,8 @@
   "D07-OIII-ds": {
    "file": "chain-scores-ds.json",
    "set": "D07",
-   "target": "unnoted",
+   "target": "D07 field (not named)",
+   "group": "D07 field (not named)",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 290,
@@ -796,6 +818,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D18",
    "target": "NGC 7822",
+   "group": "NGC 7822",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 283,
@@ -832,6 +855,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D18",
    "target": "NGC 7822",
+   "group": "NGC 7822",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 281,
@@ -867,7 +891,8 @@
   "D28-B-ds": {
    "file": "chain-scores-ds2.json",
    "set": "D28",
-   "target": "galaxies",
+   "target": "D28 field (galaxies, not named)",
+   "group": "D28 field (galaxies, not named)",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 293,
@@ -903,7 +928,8 @@
   "D28-G-ds": {
    "file": "chain-scores-ds2.json",
    "set": "D28",
-   "target": "galaxies",
+   "target": "D28 field (galaxies, not named)",
+   "group": "D28 field (galaxies, not named)",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 293,
@@ -939,7 +965,8 @@
   "D28-L-ds": {
    "file": "chain-scores-ds2.json",
    "set": "D28",
-   "target": "galaxies",
+   "target": "D28 field (galaxies, not named)",
+   "group": "D28 field (galaxies, not named)",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 293,
@@ -975,7 +1002,8 @@
   "D28-R-ds": {
    "file": "chain-scores-ds2.json",
    "set": "D28",
-   "target": "galaxies",
+   "target": "D28 field (galaxies, not named)",
+   "group": "D28 field (galaxies, not named)",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 291,
@@ -1011,7 +1039,8 @@
   "D29-B-ds": {
    "file": "chain-scores-ds2.json",
    "set": "D29",
-   "target": "planetary nebula",
+   "target": "D29 field (a planetary nebula, not named)",
+   "group": "D29 field (a planetary nebula, not named)",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 292,
@@ -1047,7 +1076,8 @@
   "D29-G-ds": {
    "file": "chain-scores-ds2.json",
    "set": "D29",
-   "target": "planetary nebula",
+   "target": "D29 field (a planetary nebula, not named)",
+   "group": "D29 field (a planetary nebula, not named)",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 291,
@@ -1083,7 +1113,8 @@
   "D29-L-ds": {
    "file": "chain-scores-ds2.json",
    "set": "D29",
-   "target": "planetary nebula",
+   "target": "D29 field (a planetary nebula, not named)",
+   "group": "D29 field (a planetary nebula, not named)",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 291,
@@ -1119,7 +1150,8 @@
   "D29-R-ds": {
    "file": "chain-scores-ds2.json",
    "set": "D29",
-   "target": "planetary nebula",
+   "target": "D29 field (a planetary nebula, not named)",
+   "group": "D29 field (a planetary nebula, not named)",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 283,
@@ -1156,6 +1188,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D31",
    "target": "M101",
+   "group": "M101",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 281,
@@ -1192,6 +1225,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D31",
    "target": "M101",
+   "group": "M101",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 282,
@@ -1228,6 +1262,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D31",
    "target": "M101",
+   "group": "M101",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 282,
@@ -1264,6 +1299,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D31",
    "target": "M101",
+   "group": "M101",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 286,
@@ -1300,6 +1336,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D37",
    "target": "Sh2-124",
+   "group": "Sh2-124",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 288,
@@ -1336,6 +1373,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D37",
    "target": "Sh2-124",
+   "group": "Sh2-124",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 288,
@@ -1372,6 +1410,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D40",
    "target": "North America",
+   "group": "North America",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 284,
@@ -1408,6 +1447,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D40",
    "target": "North America",
+   "group": "North America",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 285,
@@ -1444,6 +1484,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D40",
    "target": "North America",
+   "group": "North America",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 285,
@@ -1480,6 +1521,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D40",
    "target": "North America",
+   "group": "North America",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 282,
@@ -1516,6 +1558,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D41",
    "target": "Monkey Head",
+   "group": "Monkey Head",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 272,
@@ -1552,6 +1595,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D41",
    "target": "Monkey Head",
+   "group": "Monkey Head",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 282,
@@ -1588,6 +1632,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D41",
    "target": "Monkey Head",
+   "group": "Monkey Head",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 282,
@@ -1624,6 +1669,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D43",
    "target": "Running Chicken",
+   "group": "Running Chicken",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 296,
@@ -1660,6 +1706,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D43",
    "target": "Running Chicken",
+   "group": "Running Chicken",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 300,
@@ -1696,6 +1743,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D44",
    "target": "M42",
+   "group": "M42",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 288,
@@ -1732,6 +1780,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D44",
    "target": "M42",
+   "group": "M42",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 284,
@@ -1768,6 +1817,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D44",
    "target": "M42",
+   "group": "M42",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 286,
@@ -1804,6 +1854,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D44",
    "target": "M42",
+   "group": "M42",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 283,
@@ -1840,6 +1891,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D49",
    "target": "California",
+   "group": "California",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 286,
@@ -1876,6 +1928,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D49",
    "target": "California",
+   "group": "California",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 286,
@@ -1912,6 +1965,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D49",
    "target": "California",
+   "group": "California",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 265,
@@ -1948,6 +2002,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D49",
    "target": "California",
+   "group": "California",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 255,
@@ -1984,6 +2039,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D56",
    "target": "Crescent and Sadr",
+   "group": "Sadr region",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 289,
@@ -2020,6 +2076,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D56",
    "target": "Crescent and Sadr",
+   "group": "Sadr region",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 290,
@@ -2056,6 +2113,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D56",
    "target": "Crescent and Sadr",
+   "group": "Sadr region",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 289,
@@ -2092,6 +2150,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D56",
    "target": "Crescent and Sadr",
+   "group": "Sadr region",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 287,
@@ -2128,6 +2187,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D57",
    "target": "M81/M82",
+   "group": "M81/M82",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 242,
@@ -2164,6 +2224,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D57",
    "target": "M81/M82",
+   "group": "M81/M82",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 263,
@@ -2200,6 +2261,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D57",
    "target": "M81/M82",
+   "group": "M81/M82",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 252,
@@ -2236,6 +2298,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D57",
    "target": "M81/M82",
+   "group": "M81/M82",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 216,
@@ -2272,6 +2335,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D65",
    "target": "Elephant's Trunk",
+   "group": "Elephant's Trunk",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 294,
@@ -2308,6 +2372,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D65",
    "target": "Elephant's Trunk",
+   "group": "Elephant's Trunk",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 292,
@@ -2344,6 +2409,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D72",
    "target": "Rosette",
+   "group": "Rosette",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 280,
@@ -2380,6 +2446,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D72",
    "target": "Rosette",
+   "group": "Rosette",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 289,
@@ -2416,6 +2483,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D72",
    "target": "Rosette",
+   "group": "Rosette",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 290,
@@ -2452,6 +2520,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D72",
    "target": "Rosette",
+   "group": "Rosette",
    "kind": "colour camera, broadband channel",
    "ours": {
     "stars": 290,
@@ -2488,6 +2557,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D74",
    "target": "Tarantula",
+   "group": "LMC",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 282,
@@ -2524,6 +2594,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D74",
    "target": "Tarantula",
+   "group": "LMC",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 288,
@@ -2560,6 +2631,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D78",
    "target": "M42",
+   "group": "M42",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 268,
@@ -2596,6 +2668,7 @@
    "file": "chain-scores-ds2.json",
    "set": "D78",
    "target": "M42",
+   "group": "M42",
    "kind": "colour camera, dual-band channel",
    "ours": {
     "stars": 280,
@@ -2632,6 +2705,7 @@
    "file": "chain-scores-v3.json",
    "set": "IC1848",
    "target": "IC1848",
+   "group": "Heart and Soul",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 280,
@@ -2668,6 +2742,7 @@
    "file": "chain-scores-v3.json",
    "set": "M1",
    "target": "M1",
+   "group": "M1",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 285,
@@ -2704,6 +2779,7 @@
    "file": "chain-scores-v3.json",
    "set": "M27",
    "target": "M27",
+   "group": "M27",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 289,
@@ -2740,6 +2816,7 @@
    "file": "chain-scores-v3.json",
    "set": "IC405x",
    "target": "IC405x",
+   "group": "IC 405",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 130,
@@ -2776,6 +2853,7 @@
    "file": "chain-scores-v3.json",
    "set": "M31x",
    "target": "M31x",
+   "group": "M31",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 226,
@@ -2812,6 +2890,7 @@
    "file": "chain-scores-v4.json",
    "set": "M45",
    "target": "M45",
+   "group": "M45",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 285,
@@ -2848,6 +2927,7 @@
    "file": "chain-scores-v4.json",
    "set": "NGC7000",
    "target": "NGC7000",
+   "group": "North America",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 278,
@@ -2884,6 +2964,7 @@
    "file": "chain-scores-v4.json",
    "set": "M37",
    "target": "M37",
+   "group": "M37",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 291,
@@ -2920,6 +3001,7 @@
    "file": "chain-scores-v4.json",
    "set": "NGC7331",
    "target": "NGC7331",
+   "group": "NGC7331",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 274,
@@ -2956,6 +3038,7 @@
    "file": "chain-scores-v4.json",
    "set": "M34",
    "target": "M34",
+   "group": "M34",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 292,
@@ -2992,6 +3075,7 @@
    "file": "chain-scores-v5.json",
    "set": "M31P2",
    "target": "M31P2",
+   "group": "M31",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 285,
@@ -3028,6 +3112,7 @@
    "file": "chain-scores-v5.json",
    "set": "M31P7",
    "target": "M31P7",
+   "group": "M31",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 282,
@@ -3064,6 +3149,7 @@
    "file": "chain-scores-v5.json",
    "set": "NGC3310",
    "target": "NGC3310",
+   "group": "NGC3310",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 224,
@@ -3100,6 +3186,7 @@
    "file": "chain-scores-v5.json",
    "set": "SN2026sqf",
    "target": "SN2026sqf",
+   "group": "SN2026sqf",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 230,
@@ -3136,6 +3223,7 @@
    "file": "chain-scores-v5.json",
    "set": "M33d",
    "target": "M33d",
+   "group": "M33",
    "kind": "owner's 183 camera",
    "ours": {
     "stars": 64,

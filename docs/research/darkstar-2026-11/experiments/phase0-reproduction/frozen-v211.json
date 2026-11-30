@@ -1,0 +1,682 @@
+{
+ "AM154-Ha-am": {
+  "input_file_sha256": "9d150abdd871f7aad6c3e135032ef8bea797e54ba374768061b29e9b177a1a38",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AM154-Ha-am.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM154-Ha-am-20261130T071516/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 17.3,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM154-Ha-am-20261130T071516",
+  "log_sha256": "6a61bf9e57bbcf0bb9afe199dc902d5066a7cd76f3493647597abd88399a2d56",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "e9fd153a21ab5d9cd2d283f548942f78bc01e7a2154b866fb74cc7bbe4e88715",
+  "output": {
+   "shape": [
+    1750,
+    2316
+   ],
+   "dtype": "float32",
+   "min": 0.06892424821853638,
+   "max": 0.9991979598999023,
+   "median": 0.14697954058647156,
+   "array_sha256": "617fb1672fb9c825227466ab428884d5d512bdb9f76a4f2cb2423ed9eb9dfd1a"
+  },
+  "scores": {
+   "stars": 274,
+   "star_left": 0.013,
+   "brightest_20_left": 0.904,
+   "worst_tenth_left": 1.053,
+   "dark_patch": -21.98
+  }
+ },
+ "AM157-Ha-am": {
+  "input_file_sha256": "d54bed1837af25409904eff34fc3d0e8bd14164a387253bfc25e3b76b11b4edc",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AM157-Ha-am.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM157-Ha-am-20261130T071538/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 20.8,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM157-Ha-am-20261130T071538",
+  "log_sha256": "bfcb67f34c975ed1af618ee5ac4b580fa63410682658fcbbfa131e62465bc027",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "821f7fc5b987b6ee3a5c1117d49a0aa5d4ef3c629cf9edf83d41edaa790ac906",
+  "output": {
+   "shape": [
+    2052,
+    3083
+   ],
+   "dtype": "float32",
+   "min": 0.07988706231117249,
+   "max": 0.661391019821167,
+   "median": 0.1366496980190277,
+   "array_sha256": "bf176603689178a7a139998b205f2c78fcfe6165e3f0f6d6554a2dbdd80c8d48"
+  },
+  "scores": {
+   "stars": 287,
+   "star_left": 0.024,
+   "brightest_20_left": 0.97,
+   "worst_tenth_left": 1.05,
+   "dark_patch": -11.08
+  }
+ },
+ "AM160-Ha-am": {
+  "input_file_sha256": "078f4593c45779a0b53171a78b3b1cdcd3f488474a4b5999d7deab86bc8fcd22",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AM160-Ha-am.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM160-Ha-am-20261130T071607/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 17.0,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM160-Ha-am-20261130T071607",
+  "log_sha256": "7b416390e341259499ed5f8162308acd9f946211d8e7348b5a562a9dbc62e41f",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "0f69f2489edcdd65f1b56fa1a533185128d88c077fc510e9aebfcc5c904792d9",
+  "output": {
+   "shape": [
+    1671,
+    2230
+   ],
+   "dtype": "float32",
+   "min": 0.04803704470396042,
+   "max": 0.8705447316169739,
+   "median": 0.15878741443157196,
+   "array_sha256": "dcf98700958e03610f92e631568075e7c6f03c81b4dc4c3c5982524bd0eed17d"
+  },
+  "scores": {
+   "stars": 290,
+   "star_left": 0.002,
+   "brightest_20_left": 0.738,
+   "worst_tenth_left": 0.734,
+   "dark_patch": -16.98
+  }
+ },
+ "AM199-Ha-am": {
+  "input_file_sha256": "5d01434452d1351d4a74eee1fec0c6d617139acfb103dfa929dcc756387229c5",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AM199-Ha-am.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM199-Ha-am-20261130T071629/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 19.9,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM199-Ha-am-20261130T071629",
+  "log_sha256": "1f5efb08a23d9725486c7279730aaa8724de4c816887b49d61d98bfc0eac0887",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "f5ce29257b129ff523aee8eecb3d591de39c196781b8279af1c2ecb41e153c83",
+  "output": {
+   "shape": [
+    1926,
+    3013
+   ],
+   "dtype": "float32",
+   "min": 0.07985225319862366,
+   "max": 0.6224355697631836,
+   "median": 0.15358559787273407,
+   "array_sha256": "4a5813c1baf8ca73fc9eeebb6c3a932483833708c229f479383e2299def7e84d"
+  },
+  "scores": {
+   "stars": 292,
+   "star_left": 0.016,
+   "brightest_20_left": 0.025,
+   "worst_tenth_left": 1.02,
+   "dark_patch": -9.74
+  }
+ },
+ "AM207-Ha-am": {
+  "input_file_sha256": "126c17f272032b9d0b795c18026d95c4816d78993acccd3a87775709aa77db1b",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AM207-Ha-am.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM207-Ha-am-20261130T071655/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 22.0,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM207-Ha-am-20261130T071655",
+  "log_sha256": "2506be0af717ab27b2817a09cc416f2155a9222a0548c3beb54886243090e72a",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "a56c450c0dfad95d536091583fde8bdc8407ee519ba7a4b1ec8e4e8b8dec6e2a",
+  "output": {
+   "shape": [
+    2012,
+    3069
+   ],
+   "dtype": "float32",
+   "min": 0.02846602350473404,
+   "max": 0.6745763421058655,
+   "median": 0.1002158671617508,
+   "array_sha256": "75fedabd199bf994ee02df708d4a00c9b5c2fe9f6de9e9fd7af540714f702549"
+  },
+  "scores": {
+   "stars": 285,
+   "star_left": 0.012,
+   "brightest_20_left": 0.039,
+   "worst_tenth_left": 0.72,
+   "dark_patch": -14.25
+  }
+ },
+ "AM91-Ha-am": {
+  "input_file_sha256": "2f411546936309694a9d04370bb388d036dd596ddd3c4493ab43cdff321d0bd6",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AM91-Ha-am.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM91-Ha-am-20261130T071725/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 15.5,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AM91-Ha-am-20261130T071725",
+  "log_sha256": "ce68f709ae7a1d409ada10cf28970d527e02e8834526bbd76211fe2037aaa924",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "75a2e9d4357fddeb73e17960fa52222002c0c065ad710bec92acf2d9a347a95d",
+  "output": {
+   "shape": [
+    1411,
+    2072
+   ],
+   "dtype": "float32",
+   "min": 0.06731144338846207,
+   "max": 0.690030574798584,
+   "median": 0.1461232304573059,
+   "array_sha256": "313e7dc35e42a53a70d6f293be5c9327867c8c4846921c4d068bb9505db643dc"
+  },
+  "scores": {
+   "stars": 279,
+   "star_left": 0.003,
+   "brightest_20_left": 1.004,
+   "worst_tenth_left": 1.012,
+   "dark_patch": -9.81
+  }
+ },
+ "AMX433e8cd4-Ha-am": {
+  "input_file_sha256": "96e0c989972954a4bb1be88e94c7175a20b20f65260f0552b316bb5608c45907",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AMX433e8cd4-Ha-am.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AMX433e8cd4-Ha-am-20261130T071744/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 15.7,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AMX433e8cd4-Ha-am-20261130T071744",
+  "log_sha256": "7d41e90ab795093c0d75c26dd3036c2b1ec2b01ccad46b308e412783020e0dd2",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "ab44227ca5a59117e6786e7429b180abd42a5cf8e6f2c2ae57a3723f4b707ef5",
+  "output": {
+   "shape": [
+    1564,
+    1927
+   ],
+   "dtype": "float32",
+   "min": 0.062225304543972015,
+   "max": 0.9984378814697266,
+   "median": 0.13483792543411255,
+   "array_sha256": "f7523910407f114de7c09211c7ff9c3d6cb7097059af79cc8cd93c9a7aaa6355"
+  },
+  "scores": {
+   "stars": 283,
+   "star_left": 0.258,
+   "brightest_20_left": 0.974,
+   "worst_tenth_left": 1.129,
+   "dark_patch": -19.9
+  }
+ },
+ "AMXd3f8fd26-Ha-am": {
+  "input_file_sha256": "ac1e2b341fa6500905cde64e9333773741c0707503320378b1e0e200a34c8ccb",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AMXd3f8fd26-Ha-am.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AMXd3f8fd26-Ha-am-20261130T071803/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 23.6,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AMXd3f8fd26-Ha-am-20261130T071803",
+  "log_sha256": "8cc51e44ae934bff854164ca33ce93fcb22915673967a017b47b42655c1a3ad5",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "939ba222264871c7df5e4afb3d4384d957c3f2a47ef0304f6aa9a2969d5146b3",
+  "output": {
+   "shape": [
+    2083,
+    3111
+   ],
+   "dtype": "float32",
+   "min": 0.05880219489336014,
+   "max": 1.0,
+   "median": 0.14906102418899536,
+   "array_sha256": "3eac8db075d35115fc8fc819e8f206176262e1ae3721a667f642a5e2782ab287"
+  },
+  "scores": {
+   "stars": 286,
+   "star_left": 0.02,
+   "brightest_20_left": 0.94,
+   "worst_tenth_left": 1.079,
+   "dark_patch": -42.64
+  }
+ },
+ "AMXd44b69b1-Ha-am": {
+  "input_file_sha256": "402fe500b5222a05207f6345cb13ef33853b6a20ad6a53bcb87fa835591a046d",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AMXd44b69b1-Ha-am.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AMXd44b69b1-Ha-am-20261130T071836/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 23.8,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-AMXd44b69b1-Ha-am-20261130T071836",
+  "log_sha256": "2efbc814a9e15a45961338b2cc8c7a7ae38f97ec2967f35aa93c555d09e338e3",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "e060d92f7bb73203ac458c86e2a4e30cb28f9964c08ddd5e82e8d654ea4c8f31",
+  "output": {
+   "shape": [
+    2083,
+    3111
+   ],
+   "dtype": "float32",
+   "min": 0.05016481876373291,
+   "max": 0.6651813983917236,
+   "median": 0.16234713792800903,
+   "array_sha256": "7e4749702d2ec1c453efbdfaedc87b5f97b190b7bfaa9785cf746bed1675256c"
+  },
+  "scores": {
+   "stars": 286,
+   "star_left": 0.002,
+   "brightest_20_left": 0.017,
+   "worst_tenth_left": 0.928,
+   "dark_patch": -10.54
+  }
+ },
+ "D18-Ha-ds": {
+  "input_file_sha256": "a68e59d6ffe8b1b2d8f529c20193a57f16efd565d3497d5e3129936799f3457c",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/D18-Ha-ds.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D18-Ha-ds-20261130T071908/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 23.3,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D18-Ha-ds-20261130T071908",
+  "log_sha256": "956edf0925898b57e4de0414677bf5d9330c0000162979dbdaa7455fd00e25cd",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "d538fd0bf809f02402192d5eaee0090732b77b460accdb4532f3784443aaa012",
+  "output": {
+   "shape": [
+    2088,
+    3124
+   ],
+   "dtype": "float32",
+   "min": 0.011832686141133308,
+   "max": 0.5794001221656799,
+   "median": 0.12540613114833832,
+   "array_sha256": "97831395cbb5088a5c0a38795750ee4b5ffa324ee44cbec51f8adc5f2e1cae7b"
+  },
+  "scores": {
+   "stars": 283,
+   "star_left": -0.003,
+   "brightest_20_left": 0.016,
+   "worst_tenth_left": 1.007,
+   "dark_patch": -19.69
+  }
+ },
+ "D31-B-ds": {
+  "input_file_sha256": "7c0d2ce8863e105b13181c604ae129bfa76fd83fa74675601048f531c1732d6b",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/D31-B-ds.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D31-B-ds-20261130T071940/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 31.5,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D31-B-ds-20261130T071940",
+  "log_sha256": "476be098bf0d7a87b0b1ee0505ed3ca903174a29cd659a77ae98f97f142a8dda",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "ed0c121cddcd73a6da9058c6727cfca43f416d32d11a3b5a38dfac0a5d88cfa1",
+  "output": {
+   "shape": [
+    3008,
+    3008
+   ],
+   "dtype": "float32",
+   "min": 0.0,
+   "max": 0.7264803647994995,
+   "median": 0.12491288781166077,
+   "array_sha256": "463df9c0b9eb7bd939365d741fa4a0aa781da7b418ad61689f72dc54de4ba3f3"
+  },
+  "scores": {
+   "stars": 281,
+   "star_left": 0.014,
+   "brightest_20_left": 0.027,
+   "worst_tenth_left": 0.305,
+   "dark_patch": -21.24
+  }
+ },
+ "D31-G-ds": {
+  "input_file_sha256": "dd239ea579ed473aeab26d83bb2512a01c47b3a1033c92ad94516713e5b9c775",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/D31-G-ds.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D31-G-ds-20261130T072024/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 31.3,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D31-G-ds-20261130T072024",
+  "log_sha256": "3ba35782399b6b5473876587a58d84f8af7ed60e7384fcafe9c8e49f1afd8501",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "4551d036b346f65d29b85dd8ba1bfc3279f821fea9f995f2f4f690abd81187f2",
+  "output": {
+   "shape": [
+    3008,
+    3008
+   ],
+   "dtype": "float32",
+   "min": 0.0,
+   "max": 0.7285034656524658,
+   "median": 0.1280834972858429,
+   "array_sha256": "1579172ae62b089aaad6361089a54f93371056393fd7ee851e99d378b67203cc"
+  },
+  "scores": {
+   "stars": 282,
+   "star_left": 0.014,
+   "brightest_20_left": 0.027,
+   "worst_tenth_left": 0.289,
+   "dark_patch": -26.55
+  }
+ },
+ "D74-Ha-ds": {
+  "input_file_sha256": "233ed67389d80eb93fae235d5ff8c41470d422439b44f7b7c095a89a54e2a29c",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/D74-Ha-ds.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D74-Ha-ds-20261130T072107/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 31.3,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D74-Ha-ds-20261130T072107",
+  "log_sha256": "b9b0e3f350528577fdaaeab957340c2ef670992462dbd2d85a0f4f9b10e227de",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "699538ac258cfa6fe8062862058381be3b2315065000b77eeb700e0e08bd6e73",
+  "output": {
+   "shape": [
+    3008,
+    3008
+   ],
+   "dtype": "float32",
+   "min": 0.0641266405582428,
+   "max": 0.9675643444061279,
+   "median": 0.135191410779953,
+   "array_sha256": "e2761f79b270a11d1a0f94e2547934f000ab0a809ae174498a7135b5c3afa5ee"
+  },
+  "scores": {
+   "stars": 282,
+   "star_left": 0.943,
+   "brightest_20_left": 0.918,
+   "worst_tenth_left": 1.063,
+   "dark_patch": -15.57
+  }
+ },
+ "D74-OIII-ds": {
+  "input_file_sha256": "5fe26f7029807f89ce1542ba4ce5a47d61d83b6f61fd00a5c504ac6afaf431c2",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/D74-OIII-ds.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D74-OIII-ds-20261130T072149/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 29.8,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D74-OIII-ds-20261130T072149",
+  "log_sha256": "f4fe96f6c6a1b6bb119a1aacccd4cd95169a9eb4391417b5b3fc1f129e1368ef",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "e8e49521b5cf9c92734e0c40ecd960b910e7344ef31e38f62234c0bd3fbd29fc",
+  "output": {
+   "shape": [
+    3008,
+    3008
+   ],
+   "dtype": "float32",
+   "min": 0.06174681708216667,
+   "max": 0.9774965047836304,
+   "median": 0.12732048332691193,
+   "array_sha256": "8301137d99791f6538066a646e117978b4d02f5728530aa5cf00af1d175a3c37"
+  },
+  "scores": {
+   "stars": 288,
+   "star_left": 0.128,
+   "brightest_20_left": 0.922,
+   "worst_tenth_left": 1.066,
+   "dark_patch": -19.7
+  }
+ },
+ "D78-Ha-ds": {
+  "input_file_sha256": "7b672698916152e0fae342dc8ab41721b7a9b31d79da801d14db433ed478ebad",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/D78-Ha-ds.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D78-Ha-ds-20261130T072229/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 28.1,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D78-Ha-ds-20261130T072229",
+  "log_sha256": "a84be4a4261241d1f1b6b0f4de52855bb69eeea33b19614bd4475bfa42cb1c25",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "f8f189ca125504a611edb37ab6062fb312b483616746d97b83300cc31b46c103",
+  "output": {
+   "shape": [
+    3008,
+    3008
+   ],
+   "dtype": "float32",
+   "min": 0.020319100469350815,
+   "max": 0.913212776184082,
+   "median": 0.09201709926128387,
+   "array_sha256": "0fc01f4a0ff65ec16865abba67d77cd32202c434ba6b8218a987adc958e56254"
+  },
+  "scores": {
+   "stars": 268,
+   "star_left": 0.003,
+   "brightest_20_left": 0.03,
+   "worst_tenth_left": 0.98,
+   "dark_patch": -17.6
+  }
+ },
+ "IC1848-chain": {
+  "input_file_sha256": "db0bdfa2085654fced0aedafef747d0ed6a740c873f77f393ff13761b383e829",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/IC1848-chain.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-IC1848-chain-20261130T072308/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 18.7,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-IC1848-chain-20261130T072308",
+  "log_sha256": "8a43f385bb82d0e793fa1e5832e10eeae189f7ce78bed46a434d9e2f61f54e70",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "8845487167a7f3cb7995e671ca8f727454c53ed72ad67fc3fc70c7a7bebcad0a",
+  "output": {
+   "shape": [
+    1737,
+    2700
+   ],
+   "dtype": "float32",
+   "min": 0.0,
+   "max": 0.5466136336326599,
+   "median": 0.15540733933448792,
+   "array_sha256": "d6ebc09c9a5974f8b46bd8d481d0dc7f156fa3f0c4d63de61654c1535fac2cc7"
+  },
+  "scores": {
+   "stars": 280,
+   "star_left": 0.003,
+   "brightest_20_left": -0.006,
+   "worst_tenth_left": 0.027,
+   "dark_patch": -7.35
+  }
+ },
+ "D29-L-ds": {
+  "input_file_sha256": "3975cc56b139b540b8b41778098ffffd6932be3a1701c85d06b537595c542ed1",
+  "command": [
+   "/home/facepipe/telescopeyoke-laptop/freetools/sas211/bin/cosmicclarity",
+   "darkstar",
+   "-i",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/D29-L-ds.fits",
+   "-o",
+   "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D29-L-ds-20261130T072333/out.fits",
+   "--gpu"
+  ],
+  "returncode": 0,
+  "seconds": 29.5,
+  "run_dir": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/runs/v211-D29-L-ds-20261130T072333",
+  "log_sha256": "ca6ce402c329a0cddf518b38d35eb95914b8a4e9f5bedb7cfb99fdd6e09a4558",
+  "env": {
+   "CUDA_VISIBLE_DEVICES": null,
+   "QT_QPA_PLATFORM": null
+  },
+  "valid": true,
+  "output_file_sha256": "d2c008df188a5594ff364510858fa68b7eef4d0ce60c031aee3dbddf5ae8f027",
+  "output": {
+   "shape": [
+    3008,
+    3008
+   ],
+   "dtype": "float32",
+   "min": 0.018461711704730988,
+   "max": 0.9687662124633789,
+   "median": 0.11214065551757812,
+   "array_sha256": "0b10455b703a010a438bbb9caff2c199a082b595045db2f12a0c50fb20ca560d"
+  },
+  "scores": {
+   "stars": 291,
+   "star_left": 0.003,
+   "brightest_20_left": 0.016,
+   "worst_tenth_left": 0.014,
+   "dark_patch": -12.66
+  }
+ }
+}

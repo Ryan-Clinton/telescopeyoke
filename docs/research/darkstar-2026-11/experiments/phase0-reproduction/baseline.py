@@ -16,7 +16,9 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 DUAL = {"D07", "D18", "D37", "D41", "D43", "D49", "D65", "D74", "D78"}    # dual-band filters (register)
-TARGET = {"D07": "unnoted", "D18": "NGC 7822", "D28": "galaxies", "D29": "planetary nebula", "D31": "M101",
+# D07, D28 and D29: the contributors did not name the field; each is its own group until plate-solved.
+TARGET = {"D07": "D07 field (not named)", "D18": "NGC 7822", "D28": "D28 field (galaxies, not named)",
+          "D29": "D29 field (a planetary nebula, not named)", "D31": "M101",
           "D37": "Sh2-124", "D40": "North America", "D41": "Monkey Head", "D43": "Running Chicken", "D44": "M42",
           "D49": "California", "D56": "Crescent and Sadr", "D57": "M81/M82", "D65": "Elephant's Trunk",
           "D72": "Rosette", "D74": "Tarantula", "D78": "M42",
@@ -25,6 +27,10 @@ TARGET = {"D07": "unnoted", "D18": "NGC 7822", "D28": "galaxies", "D29": "planet
           "AMX06c7c9ab": "IC 2944", "AMX0aa3face": "NGC 6188", "AMX1d91df12": "NGC 6188",
           "AMX433e8cd4": "Tarantula", "AMX7ccb9110": "NGC 6164", "AMX7da80fdf": "NGC 6164",
           "AMX933b6ee7": "Sh2-173", "AMXd3f8fd26": "Eta Carinae", "AMXd44b69b1": "NGC 6188", "AMXebebcf00": "Dark Wolf"}
+# Targets that share sky, for resampling by region: a stack's group is its target unless named here.
+GROUP = {"Tarantula": "LMC", "LMC": "LMC", "NGC7000": "North America", "IC 1318": "Sadr region",
+         "Crescent and Sadr": "Sadr region", "M31x": "M31", "M31P2": "M31", "M31P7": "M31", "M33d": "M33",
+         "IC405x": "IC 405", "IC1848": "Heart and Soul", "Heart": "Heart and Soul"}
 
 
 def kind(stem):
@@ -48,7 +54,7 @@ for f in sorted((HERE / "kept-scores").glob("chain-scores*.json")):
         blend_fail = ((blend["star_left"] - ours["star_left"] > 0.10)
                       or (blend["worst_tenth_left"] - ours["worst_tenth_left"] > 0.10))
         add = methods.get("graxpert-darkstar-additive")
-        rows[stem] = {"file": f.name, "set": head, "target": TARGET.get(head, head), "kind": k,
+        rows[stem] = {"file": f.name, "set": head, "target": TARGET.get(head, head), "group": GROUP.get(TARGET.get(head, head), TARGET.get(head, head)), "kind": k,
                       "ours": ours, "darkstar": raw, "blend": blend, "fails": fail, "blend_fails": blend_fail,
                       "additive_same": None if add is None else all(abs(add[x] - raw[x]) < 1e-9 for x in raw)}
 
