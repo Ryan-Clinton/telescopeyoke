@@ -1,0 +1,17 @@
+{
+ "recorded": "2026-11-29",
+ "machine": "the desktop (WSL2 Ubuntu on Windows), where every kept Dark Star score was made",
+ "gpu": {"name": "NVIDIA GeForce GTX 1080", "driver": "581.80", "compute_capability": "6.1"},
+ "suite": {"package": "setiastrosuitepro", "version": "1.24.8", "venv": "~/telescopeyoke-laptop/freetools/sas",
+           "command": "cosmicclarity darkstar -i IN -o OUT --gpu [--star-removal-mode unscreen|additive]"},
+ "suite_runtime_torch": {"venv": "~/.local/share/SASpro/runtime/py314/venv", "torch": "2.14.1+cu126", "cuda": "12.6",
+                         "cudnn": 91002, "cuda_available": true, "matmul_allow_tf32": false, "cudnn_allow_tf32": true},
+ "models": {"darkstar_mono_AI4.pt": "fe104a7ce589cdb976e322cb0cd1f4abfcfb7df52a688b4e296188e2c60c1602",
+            "darkstar_color_AI4.pt": "71ee1c76bd393013ef14fc7d77b86b280e681172a7afb01d8fd75b727cabb246",
+            "where": "~/.local/share/SASpro/runtime/py314/models/, downloaded in the suite 23 November 2026"},
+ "precision": "Autocast is used only on CUDA compute capability 8.0 or newer (_autocast_context, 1.24.8 line 80). The GTX 1080 is 6.1, so every kept GPU run was full precision (FP32); Pascal has no TF32 units, so cudnn_allow_tf32 has no effect. Half precision cannot be the cause of the kept failures.",
+ "current_release": {"version": "2.1.1", "commit_read": "22b9e9f0c0514dc536d6e076c6b9681f1c40d39b",
+                     "engine_changes_from_1.24.8": "faster medians and padding (_fastops), a short last batch filled to full size, non-finite outputs caught (_forward_finite), tile size capped by device; the stretch decision (median minus minimum < 0.125) and the inverse stretch are unchanged",
+                     "weights": "not yet compared: the suite downloads them in the application"},
+ "telescopeyoke_side": {"denoise": "GraXpert 3.0.2 (freetools.denoise)", "stretch": "stars.py stretcher: asinh, sky at the median, soft 3 sigma, top 0.01% clipped, output clipped to 0..1", "scoring": "stars.py star_scores"}
+}

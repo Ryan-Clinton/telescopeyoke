@@ -1,0 +1,21 @@
+{
+ "D74-Ha-ds": {
+  "uncovered_linear": 0.0,
+  "denoised": {
+   "min": 0.0641266405582428,
+   "median": 0.13501235842704773,
+   "median_minus_min": 0.07088571786880493,
+   "stretched_by_darkstar": true,
+   "zero_share": 0.0,
+   "one_share": 0.00010013191772295157
+  },
+  "plain": {
+   "min": 0.038101185113191605,
+   "median": 0.1353658139705658,
+   "median_minus_min": 0.09726462885737419,
+   "stretched_by_darkstar": true,
+   "zero_share": 0.0,
+   "one_share": 0.00010013191772295157
+  }
+ }
+}

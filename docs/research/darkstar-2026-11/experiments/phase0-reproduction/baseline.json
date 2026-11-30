@@ -1,0 +1,3213 @@
+{
+ "rows": {
+  "AM152-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AM152",
+   "target": "LMC",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 284,
+    "star_left": 0.006,
+    "brightest_20_left": 0.165,
+    "worst_tenth_left": 0.083,
+    "dark_patch": -7.96,
+    "glow_kept": 1.008,
+    "line_kept": 0.128
+   },
+   "darkstar": {
+    "stars": 284,
+    "star_left": -0.004,
+    "brightest_20_left": 0.1,
+    "worst_tenth_left": 0.155,
+    "dark_patch": -10.3,
+    "glow_kept": 1.054,
+    "line_kept": 0.424
+   },
+   "blend": {
+    "stars": 284,
+    "star_left": -0.003,
+    "brightest_20_left": 0.106,
+    "worst_tenth_left": 0.202,
+    "dark_patch": -10.49,
+    "glow_kept": 1.015,
+    "line_kept": 0.992
+   },
+   "fails": false,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "AM154-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AM154",
+   "target": "Eta Carinae",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 274,
+    "star_left": 0.013,
+    "brightest_20_left": 0.412,
+    "worst_tenth_left": 0.393,
+    "dark_patch": -16.11,
+    "glow_kept": 1.024,
+    "line_kept": 0.406
+   },
+   "darkstar": {
+    "stars": 274,
+    "star_left": 0.013,
+    "brightest_20_left": 0.904,
+    "worst_tenth_left": 1.053,
+    "dark_patch": -21.98,
+    "glow_kept": 1.363,
+    "line_kept": 1.154
+   },
+   "blend": {
+    "stars": 274,
+    "star_left": 0.009,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -13.23,
+    "glow_kept": 1.026,
+    "line_kept": 1.017
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "AM157-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AM157",
+   "target": "IC 1318",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 287,
+    "star_left": 0.017,
+    "brightest_20_left": 0.435,
+    "worst_tenth_left": 0.565,
+    "dark_patch": -10.73,
+    "glow_kept": 1.006,
+    "line_kept": 0.124
+   },
+   "darkstar": {
+    "stars": 287,
+    "star_left": 0.024,
+    "brightest_20_left": 0.97,
+    "worst_tenth_left": 1.05,
+    "dark_patch": -11.08,
+    "glow_kept": 1.086,
+    "line_kept": 0.466
+   },
+   "blend": {
+    "stars": 287,
+    "star_left": 0.023,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.014,
+    "dark_patch": -11.08,
+    "glow_kept": 1.014,
+    "line_kept": 1.021
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "AM160-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AM160",
+   "target": "SMC",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 290,
+    "star_left": 0.006,
+    "brightest_20_left": 0.276,
+    "worst_tenth_left": 0.177,
+    "dark_patch": -10.47,
+    "glow_kept": 1.011,
+    "line_kept": 0.192
+   },
+   "darkstar": {
+    "stars": 290,
+    "star_left": 0.002,
+    "brightest_20_left": 0.738,
+    "worst_tenth_left": 0.734,
+    "dark_patch": -16.98,
+    "glow_kept": 1.247,
+    "line_kept": 0.91
+   },
+   "blend": {
+    "stars": 290,
+    "star_left": 0.001,
+    "brightest_20_left": 0.827,
+    "worst_tenth_left": 0.855,
+    "dark_patch": -12.88,
+    "glow_kept": 1.024,
+    "line_kept": 1.061
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "AM161-OIII-am": {
+   "file": "chain-scores-am.json",
+   "set": "AM161",
+   "target": "Sh2-308",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 281,
+    "star_left": 0.016,
+    "brightest_20_left": 0.069,
+    "worst_tenth_left": 0.042,
+    "dark_patch": -4.12,
+    "glow_kept": 1.066,
+    "line_kept": 0.739
+   },
+   "darkstar": {
+    "stars": 281,
+    "star_left": 0.006,
+    "brightest_20_left": 0.019,
+    "worst_tenth_left": 0.018,
+    "dark_patch": -13.25,
+    "glow_kept": 1.444,
+    "line_kept": 0.909
+   },
+   "blend": {
+    "stars": 281,
+    "star_left": 0.01,
+    "brightest_20_left": 0.014,
+    "worst_tenth_left": 0.022,
+    "dark_patch": -5.03,
+    "glow_kept": 1.133,
+    "line_kept": 0.921
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "AM199-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AM199",
+   "target": "NGC 7822",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 292,
+    "star_left": 0.013,
+    "brightest_20_left": 0.033,
+    "worst_tenth_left": 0.507,
+    "dark_patch": -9.14,
+    "glow_kept": 1.002,
+    "line_kept": 0.21
+   },
+   "darkstar": {
+    "stars": 292,
+    "star_left": 0.016,
+    "brightest_20_left": 0.025,
+    "worst_tenth_left": 1.02,
+    "dark_patch": -9.74,
+    "glow_kept": 1.023,
+    "line_kept": 0.573
+   },
+   "blend": {
+    "stars": 292,
+    "star_left": 0.015,
+    "brightest_20_left": 0.025,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -9.78,
+    "glow_kept": 1.004,
+    "line_kept": 0.997
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "AM203-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AM203",
+   "target": "Sh2-101",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 287,
+    "star_left": 0.009,
+    "brightest_20_left": 0.023,
+    "worst_tenth_left": 0.045,
+    "dark_patch": -8.19,
+    "glow_kept": 1.021,
+    "line_kept": 0.117
+   },
+   "darkstar": {
+    "stars": 287,
+    "star_left": 0.01,
+    "brightest_20_left": 0.034,
+    "worst_tenth_left": 0.065,
+    "dark_patch": -9.4,
+    "glow_kept": 1.224,
+    "line_kept": 0.638
+   },
+   "blend": {
+    "stars": 287,
+    "star_left": 0.008,
+    "brightest_20_left": 0.037,
+    "worst_tenth_left": 0.072,
+    "dark_patch": -7.9,
+    "glow_kept": 1.044,
+    "line_kept": 0.882
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "AM207-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AM207",
+   "target": "Sh2-114",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 285,
+    "star_left": 0.022,
+    "brightest_20_left": 0.101,
+    "worst_tenth_left": 0.179,
+    "dark_patch": -8.98,
+    "glow_kept": 1.038,
+    "line_kept": 0.373
+   },
+   "darkstar": {
+    "stars": 285,
+    "star_left": 0.012,
+    "brightest_20_left": 0.039,
+    "worst_tenth_left": 0.72,
+    "dark_patch": -14.25,
+    "glow_kept": 1.321,
+    "line_kept": 0.875
+   },
+   "blend": {
+    "stars": 285,
+    "star_left": 0.01,
+    "brightest_20_left": 0.031,
+    "worst_tenth_left": 0.783,
+    "dark_patch": -11.42,
+    "glow_kept": 1.079,
+    "line_kept": 0.911
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "AM229-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AM229",
+   "target": "Sh2-133",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 287,
+    "star_left": 0.017,
+    "brightest_20_left": 0.049,
+    "worst_tenth_left": 0.04,
+    "dark_patch": -6.36,
+    "glow_kept": 1.034,
+    "line_kept": 0.261
+   },
+   "darkstar": {
+    "stars": 287,
+    "star_left": 0.013,
+    "brightest_20_left": 0.027,
+    "worst_tenth_left": 0.036,
+    "dark_patch": -8.71,
+    "glow_kept": 1.184,
+    "line_kept": 0.536
+   },
+   "blend": {
+    "stars": 287,
+    "star_left": 0.011,
+    "brightest_20_left": 0.019,
+    "worst_tenth_left": 0.034,
+    "dark_patch": -7.14,
+    "glow_kept": 1.072,
+    "line_kept": 0.764
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "AM91-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AM91",
+   "target": "Heart",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 279,
+    "star_left": 0.008,
+    "brightest_20_left": 0.238,
+    "worst_tenth_left": 0.285,
+    "dark_patch": -9.23,
+    "glow_kept": 1.006,
+    "line_kept": 0.125
+   },
+   "darkstar": {
+    "stars": 279,
+    "star_left": 0.003,
+    "brightest_20_left": 1.004,
+    "worst_tenth_left": 1.012,
+    "dark_patch": -9.81,
+    "glow_kept": 1.059,
+    "line_kept": 0.66
+   },
+   "blend": {
+    "stars": 279,
+    "star_left": 0.002,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -9.82,
+    "glow_kept": 1.014,
+    "line_kept": 0.991
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "AMX06c7c9ab-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AMX06c7c9ab",
+   "target": "IC 2944",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 285,
+    "star_left": 0.012,
+    "brightest_20_left": 0.049,
+    "worst_tenth_left": 0.055,
+    "dark_patch": -9.9,
+    "glow_kept": 1.033,
+    "line_kept": 0.201
+   },
+   "darkstar": {
+    "stars": 285,
+    "star_left": 0.012,
+    "brightest_20_left": 0.022,
+    "worst_tenth_left": 0.058,
+    "dark_patch": -20.25,
+    "glow_kept": 1.489,
+    "line_kept": 0.729
+   },
+   "blend": {
+    "stars": 285,
+    "star_left": 0.011,
+    "brightest_20_left": 0.021,
+    "worst_tenth_left": 0.079,
+    "dark_patch": -7.52,
+    "glow_kept": 1.044,
+    "line_kept": 0.857
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "AMX0aa3face-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AMX0aa3face",
+   "target": "NGC 6188",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 280,
+    "star_left": 0.008,
+    "brightest_20_left": 0.019,
+    "worst_tenth_left": 0.044,
+    "dark_patch": -11.78,
+    "glow_kept": 1.027,
+    "line_kept": 0.214
+   },
+   "darkstar": {
+    "stars": 280,
+    "star_left": 0.01,
+    "brightest_20_left": 0.018,
+    "worst_tenth_left": 0.059,
+    "dark_patch": -16.39,
+    "glow_kept": 1.316,
+    "line_kept": 0.951
+   },
+   "blend": {
+    "stars": 280,
+    "star_left": 0.009,
+    "brightest_20_left": 0.016,
+    "worst_tenth_left": 0.067,
+    "dark_patch": -9.9,
+    "glow_kept": 1.033,
+    "line_kept": 0.909
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "AMX1d91df12-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AMX1d91df12",
+   "target": "NGC 6188",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 281,
+    "star_left": 0.01,
+    "brightest_20_left": 0.019,
+    "worst_tenth_left": 0.048,
+    "dark_patch": -11.75,
+    "glow_kept": 1.027,
+    "line_kept": 0.197
+   },
+   "darkstar": {
+    "stars": 281,
+    "star_left": 0.01,
+    "brightest_20_left": 0.018,
+    "worst_tenth_left": 0.067,
+    "dark_patch": -16.14,
+    "glow_kept": 1.33,
+    "line_kept": 0.938
+   },
+   "blend": {
+    "stars": 281,
+    "star_left": 0.009,
+    "brightest_20_left": 0.014,
+    "worst_tenth_left": 0.067,
+    "dark_patch": -9.7,
+    "glow_kept": 1.032,
+    "line_kept": 0.883
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "AMX433e8cd4-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AMX433e8cd4",
+   "target": "Tarantula",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 283,
+    "star_left": 0.063,
+    "brightest_20_left": 0.522,
+    "worst_tenth_left": 0.398,
+    "dark_patch": -12.8,
+    "glow_kept": 1.012,
+    "line_kept": 0.284
+   },
+   "darkstar": {
+    "stars": 283,
+    "star_left": 0.258,
+    "brightest_20_left": 0.974,
+    "worst_tenth_left": 1.129,
+    "dark_patch": -19.9,
+    "glow_kept": 1.247,
+    "line_kept": 1.182
+   },
+   "blend": {
+    "stars": 283,
+    "star_left": 0.258,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.012,
+    "dark_patch": -14.93,
+    "glow_kept": 1.015,
+    "line_kept": 1.017
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "AMX7ccb9110-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AMX7ccb9110",
+   "target": "NGC 6164",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 286,
+    "star_left": 0.009,
+    "brightest_20_left": 0.025,
+    "worst_tenth_left": 0.025,
+    "dark_patch": -9.44,
+    "glow_kept": 1.012,
+    "line_kept": 0.107
+   },
+   "darkstar": {
+    "stars": 286,
+    "star_left": 0.007,
+    "brightest_20_left": 0.019,
+    "worst_tenth_left": 0.033,
+    "dark_patch": -11.32,
+    "glow_kept": 1.071,
+    "line_kept": 0.506
+   },
+   "blend": {
+    "stars": 286,
+    "star_left": 0.008,
+    "brightest_20_left": 0.019,
+    "worst_tenth_left": 0.034,
+    "dark_patch": -11.35,
+    "glow_kept": 1.02,
+    "line_kept": 1.052
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "AMX7da80fdf-OIII-am": {
+   "file": "chain-scores-am.json",
+   "set": "AMX7da80fdf",
+   "target": "NGC 6164",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 284,
+    "star_left": 0.007,
+    "brightest_20_left": 0.031,
+    "worst_tenth_left": 0.025,
+    "dark_patch": -6.65,
+    "glow_kept": 1.019,
+    "line_kept": 0.124
+   },
+   "darkstar": {
+    "stars": 284,
+    "star_left": 0.005,
+    "brightest_20_left": 0.021,
+    "worst_tenth_left": 0.047,
+    "dark_patch": -7.67,
+    "glow_kept": 1.198,
+    "line_kept": 0.344
+   },
+   "blend": {
+    "stars": 284,
+    "star_left": 0.006,
+    "brightest_20_left": 0.021,
+    "worst_tenth_left": 0.051,
+    "dark_patch": -7.56,
+    "glow_kept": 1.03,
+    "line_kept": 1.017
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "AMX933b6ee7-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AMX933b6ee7",
+   "target": "Sh2-173",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 287,
+    "star_left": 0.009,
+    "brightest_20_left": 0.034,
+    "worst_tenth_left": 0.028,
+    "dark_patch": -10.99,
+    "glow_kept": 1.019,
+    "line_kept": 0.173
+   },
+   "darkstar": {
+    "stars": 287,
+    "star_left": 0.004,
+    "brightest_20_left": 0.013,
+    "worst_tenth_left": 0.019,
+    "dark_patch": -12.46,
+    "glow_kept": 1.232,
+    "line_kept": 0.623
+   },
+   "blend": {
+    "stars": 287,
+    "star_left": 0.002,
+    "brightest_20_left": 0.006,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -11.02,
+    "glow_kept": 1.036,
+    "line_kept": 1.052
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "AMXd3f8fd26-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AMXd3f8fd26",
+   "target": "Eta Carinae",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 286,
+    "star_left": 0.02,
+    "brightest_20_left": 0.402,
+    "worst_tenth_left": 0.411,
+    "dark_patch": -23.55,
+    "glow_kept": 1.017,
+    "line_kept": 0.205
+   },
+   "darkstar": {
+    "stars": 286,
+    "star_left": 0.02,
+    "brightest_20_left": 0.94,
+    "worst_tenth_left": 1.079,
+    "dark_patch": -42.64,
+    "glow_kept": 1.202,
+    "line_kept": 1.024
+   },
+   "blend": {
+    "stars": 286,
+    "star_left": 0.02,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.006,
+    "dark_patch": -24.41,
+    "glow_kept": 1.036,
+    "line_kept": 1.059
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "AMXd44b69b1-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AMXd44b69b1",
+   "target": "NGC 6188",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 286,
+    "star_left": 0.01,
+    "brightest_20_left": 0.038,
+    "worst_tenth_left": 0.278,
+    "dark_patch": -9.17,
+    "glow_kept": 1.005,
+    "line_kept": 0.168
+   },
+   "darkstar": {
+    "stars": 286,
+    "star_left": 0.002,
+    "brightest_20_left": 0.017,
+    "worst_tenth_left": 0.928,
+    "dark_patch": -10.54,
+    "glow_kept": 1.066,
+    "line_kept": 0.245
+   },
+   "blend": {
+    "stars": 286,
+    "star_left": 0.001,
+    "brightest_20_left": 0.017,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -10.38,
+    "glow_kept": 1.009,
+    "line_kept": 0.999
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "AMXebebcf00-Ha-am": {
+   "file": "chain-scores-am.json",
+   "set": "AMXebebcf00",
+   "target": "Dark Wolf",
+   "kind": "mono narrowband master",
+   "ours": {
+    "stars": 283,
+    "star_left": 0.013,
+    "brightest_20_left": 0.033,
+    "worst_tenth_left": 0.036,
+    "dark_patch": -5.52,
+    "glow_kept": 1.023,
+    "line_kept": 0.168
+   },
+   "darkstar": {
+    "stars": 283,
+    "star_left": 0.004,
+    "brightest_20_left": 0.017,
+    "worst_tenth_left": 0.024,
+    "dark_patch": -6.33,
+    "glow_kept": 1.197,
+    "line_kept": 0.414
+   },
+   "blend": {
+    "stars": 283,
+    "star_left": 0.003,
+    "brightest_20_left": 0.012,
+    "worst_tenth_left": 0.022,
+    "dark_patch": -5.59,
+    "glow_kept": 1.05,
+    "line_kept": 0.887
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D07-Ha-ds": {
+   "file": "chain-scores-ds.json",
+   "set": "D07",
+   "target": "unnoted",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 291,
+    "star_left": 0.038,
+    "brightest_20_left": 0.231,
+    "worst_tenth_left": 0.117,
+    "dark_patch": -6.41,
+    "glow_kept": 1.028,
+    "line_kept": 0.293
+   },
+   "darkstar": {
+    "stars": 291,
+    "star_left": 0.005,
+    "brightest_20_left": 0.006,
+    "worst_tenth_left": 0.018,
+    "dark_patch": -12.29,
+    "glow_kept": 1.138,
+    "line_kept": 0.816
+   },
+   "blend": {
+    "stars": 291,
+    "star_left": 0.003,
+    "brightest_20_left": 0.006,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -10.33,
+    "glow_kept": 1.046,
+    "line_kept": 0.972
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D07-OIII-ds": {
+   "file": "chain-scores-ds.json",
+   "set": "D07",
+   "target": "unnoted",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 290,
+    "star_left": 0.034,
+    "brightest_20_left": 0.161,
+    "worst_tenth_left": 0.103,
+    "dark_patch": -3.38,
+    "glow_kept": 1.032,
+    "line_kept": 0.463
+   },
+   "darkstar": {
+    "stars": 290,
+    "star_left": 0.002,
+    "brightest_20_left": 0.001,
+    "worst_tenth_left": 0.011,
+    "dark_patch": -3.8,
+    "glow_kept": 1.097,
+    "line_kept": 0.909
+   },
+   "blend": {
+    "stars": 290,
+    "star_left": 0.0,
+    "brightest_20_left": 0.001,
+    "worst_tenth_left": 0.012,
+    "dark_patch": -3.87,
+    "glow_kept": 1.047,
+    "line_kept": 0.972
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D18-Ha-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D18",
+   "target": "NGC 7822",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 283,
+    "star_left": 0.008,
+    "brightest_20_left": 0.017,
+    "worst_tenth_left": 0.286,
+    "dark_patch": -16.4,
+    "glow_kept": 1.011,
+    "line_kept": 0.158
+   },
+   "darkstar": {
+    "stars": 283,
+    "star_left": -0.003,
+    "brightest_20_left": 0.016,
+    "worst_tenth_left": 1.007,
+    "dark_patch": -19.69,
+    "glow_kept": 1.069,
+    "line_kept": 0.332
+   },
+   "blend": {
+    "stars": 283,
+    "star_left": -0.004,
+    "brightest_20_left": 0.013,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -18.76,
+    "glow_kept": 1.023,
+    "line_kept": 1.004
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "D18-OIII-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D18",
+   "target": "NGC 7822",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 281,
+    "star_left": 0.013,
+    "brightest_20_left": 0.042,
+    "worst_tenth_left": 0.036,
+    "dark_patch": -11.38,
+    "glow_kept": 1.023,
+    "line_kept": 0.32
+   },
+   "darkstar": {
+    "stars": 281,
+    "star_left": 0.002,
+    "brightest_20_left": 0.009,
+    "worst_tenth_left": 0.025,
+    "dark_patch": -18.56,
+    "glow_kept": 1.131,
+    "line_kept": 0.992
+   },
+   "blend": {
+    "stars": 281,
+    "star_left": 0.001,
+    "brightest_20_left": 0.009,
+    "worst_tenth_left": 0.026,
+    "dark_patch": -16.5,
+    "glow_kept": 1.05,
+    "line_kept": 1.001
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D28-B-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D28",
+   "target": "galaxies",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 293,
+    "star_left": 0.034,
+    "brightest_20_left": 0.215,
+    "worst_tenth_left": 0.142,
+    "dark_patch": -6.97,
+    "glow_kept": 1.013,
+    "line_kept": 0.154
+   },
+   "darkstar": {
+    "stars": 293,
+    "star_left": 0.002,
+    "brightest_20_left": 0.007,
+    "worst_tenth_left": 0.012,
+    "dark_patch": -7.97,
+    "glow_kept": 1.085,
+    "line_kept": 0.113
+   },
+   "blend": {
+    "stars": 293,
+    "star_left": -0.0,
+    "brightest_20_left": 0.008,
+    "worst_tenth_left": 0.012,
+    "dark_patch": -9.3,
+    "glow_kept": 1.017,
+    "line_kept": 1.026
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D28-G-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D28",
+   "target": "galaxies",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 293,
+    "star_left": 0.032,
+    "brightest_20_left": 0.19,
+    "worst_tenth_left": 0.145,
+    "dark_patch": -8.2,
+    "glow_kept": 1.011,
+    "line_kept": 0.11
+   },
+   "darkstar": {
+    "stars": 293,
+    "star_left": 0.007,
+    "brightest_20_left": 0.009,
+    "worst_tenth_left": 0.016,
+    "dark_patch": -13.89,
+    "glow_kept": 1.059,
+    "line_kept": 0.039
+   },
+   "blend": {
+    "stars": 293,
+    "star_left": 0.004,
+    "brightest_20_left": 0.009,
+    "worst_tenth_left": 0.016,
+    "dark_patch": -11.47,
+    "glow_kept": 1.014,
+    "line_kept": 0.937
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D28-L-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D28",
+   "target": "galaxies",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 293,
+    "star_left": 0.03,
+    "brightest_20_left": 0.205,
+    "worst_tenth_left": 0.153,
+    "dark_patch": -7.21,
+    "glow_kept": 1.011,
+    "line_kept": 0.117
+   },
+   "darkstar": {
+    "stars": 293,
+    "star_left": 0.006,
+    "brightest_20_left": 0.007,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -12.56,
+    "glow_kept": 1.054,
+    "line_kept": 0.031
+   },
+   "blend": {
+    "stars": 293,
+    "star_left": 0.004,
+    "brightest_20_left": 0.007,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -10.41,
+    "glow_kept": 1.014,
+    "line_kept": 0.931
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D28-R-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D28",
+   "target": "galaxies",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 291,
+    "star_left": 0.028,
+    "brightest_20_left": 0.198,
+    "worst_tenth_left": 0.14,
+    "dark_patch": -8.3,
+    "glow_kept": 1.011,
+    "line_kept": 0.124
+   },
+   "darkstar": {
+    "stars": 291,
+    "star_left": 0.006,
+    "brightest_20_left": 0.01,
+    "worst_tenth_left": 0.017,
+    "dark_patch": -12.06,
+    "glow_kept": 1.071,
+    "line_kept": 0.084
+   },
+   "blend": {
+    "stars": 291,
+    "star_left": 0.003,
+    "brightest_20_left": 0.01,
+    "worst_tenth_left": 0.017,
+    "dark_patch": -13.43,
+    "glow_kept": 1.013,
+    "line_kept": 0.925
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D29-B-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D29",
+   "target": "planetary nebula",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 292,
+    "star_left": 0.013,
+    "brightest_20_left": 0.048,
+    "worst_tenth_left": 0.023,
+    "dark_patch": -7.85,
+    "glow_kept": 1.02,
+    "line_kept": 0.287
+   },
+   "darkstar": {
+    "stars": 292,
+    "star_left": 0.005,
+    "brightest_20_left": 0.008,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -9.04,
+    "glow_kept": 1.053,
+    "line_kept": 0.717
+   },
+   "blend": {
+    "stars": 292,
+    "star_left": 0.005,
+    "brightest_20_left": 0.008,
+    "worst_tenth_left": 0.016,
+    "dark_patch": -8.94,
+    "glow_kept": 1.023,
+    "line_kept": 0.995
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D29-G-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D29",
+   "target": "planetary nebula",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 291,
+    "star_left": 0.015,
+    "brightest_20_left": 0.099,
+    "worst_tenth_left": 0.038,
+    "dark_patch": -7.65,
+    "glow_kept": 1.022,
+    "line_kept": 0.394
+   },
+   "darkstar": {
+    "stars": 291,
+    "star_left": 0.005,
+    "brightest_20_left": 0.021,
+    "worst_tenth_left": 0.017,
+    "dark_patch": -9.04,
+    "glow_kept": 1.101,
+    "line_kept": 0.735
+   },
+   "blend": {
+    "stars": 291,
+    "star_left": 0.005,
+    "brightest_20_left": 0.021,
+    "worst_tenth_left": 0.017,
+    "dark_patch": -8.74,
+    "glow_kept": 1.028,
+    "line_kept": 1.018
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D29-L-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D29",
+   "target": "planetary nebula",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 291,
+    "star_left": 0.015,
+    "brightest_20_left": 0.099,
+    "worst_tenth_left": 0.043,
+    "dark_patch": -9.93,
+    "glow_kept": 1.02,
+    "line_kept": 0.318
+   },
+   "darkstar": {
+    "stars": 291,
+    "star_left": 0.003,
+    "brightest_20_left": 0.016,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -12.66,
+    "glow_kept": 1.086,
+    "line_kept": 0.825
+   },
+   "blend": {
+    "stars": 291,
+    "star_left": 0.003,
+    "brightest_20_left": 0.016,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -12.55,
+    "glow_kept": 1.026,
+    "line_kept": 1.013
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D29-R-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D29",
+   "target": "planetary nebula",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 283,
+    "star_left": 0.016,
+    "brightest_20_left": 0.096,
+    "worst_tenth_left": 0.048,
+    "dark_patch": -11.88,
+    "glow_kept": 1.021,
+    "line_kept": 0.437
+   },
+   "darkstar": {
+    "stars": 283,
+    "star_left": 0.004,
+    "brightest_20_left": 0.018,
+    "worst_tenth_left": 0.017,
+    "dark_patch": -15.31,
+    "glow_kept": 1.095,
+    "line_kept": 0.708
+   },
+   "blend": {
+    "stars": 283,
+    "star_left": 0.004,
+    "brightest_20_left": 0.018,
+    "worst_tenth_left": 0.017,
+    "dark_patch": -15.17,
+    "glow_kept": 1.028,
+    "line_kept": 1.005
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D31-B-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D31",
+   "target": "M101",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 281,
+    "star_left": 0.009,
+    "brightest_20_left": 0.082,
+    "worst_tenth_left": 0.174,
+    "dark_patch": -18.76,
+    "glow_kept": 1.006,
+    "line_kept": 0.128
+   },
+   "darkstar": {
+    "stars": 281,
+    "star_left": 0.014,
+    "brightest_20_left": 0.027,
+    "worst_tenth_left": 0.305,
+    "dark_patch": -21.24,
+    "glow_kept": 1.086,
+    "line_kept": 0.504
+   },
+   "blend": {
+    "stars": 281,
+    "star_left": 0.015,
+    "brightest_20_left": 0.026,
+    "worst_tenth_left": 0.646,
+    "dark_patch": -22.68,
+    "glow_kept": 1.013,
+    "line_kept": 1.012
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "D31-G-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D31",
+   "target": "M101",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 282,
+    "star_left": 0.008,
+    "brightest_20_left": 0.1,
+    "worst_tenth_left": 0.139,
+    "dark_patch": -22.72,
+    "glow_kept": 1.006,
+    "line_kept": 0.104
+   },
+   "darkstar": {
+    "stars": 282,
+    "star_left": 0.014,
+    "brightest_20_left": 0.027,
+    "worst_tenth_left": 0.289,
+    "dark_patch": -26.55,
+    "glow_kept": 1.083,
+    "line_kept": 0.483
+   },
+   "blend": {
+    "stars": 282,
+    "star_left": 0.015,
+    "brightest_20_left": 0.027,
+    "worst_tenth_left": 0.546,
+    "dark_patch": -28.23,
+    "glow_kept": 1.013,
+    "line_kept": 1.013
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "D31-L-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D31",
+   "target": "M101",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 282,
+    "star_left": 0.008,
+    "brightest_20_left": 0.109,
+    "worst_tenth_left": 0.129,
+    "dark_patch": -24.86,
+    "glow_kept": 1.006,
+    "line_kept": 0.11
+   },
+   "darkstar": {
+    "stars": 282,
+    "star_left": 0.013,
+    "brightest_20_left": 0.027,
+    "worst_tenth_left": 0.191,
+    "dark_patch": -29.67,
+    "glow_kept": 1.088,
+    "line_kept": 0.491
+   },
+   "blend": {
+    "stars": 282,
+    "star_left": 0.014,
+    "brightest_20_left": 0.028,
+    "worst_tenth_left": 0.398,
+    "dark_patch": -31.17,
+    "glow_kept": 1.014,
+    "line_kept": 1.014
+   },
+   "fails": false,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "D31-R-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D31",
+   "target": "M101",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 286,
+    "star_left": 0.01,
+    "brightest_20_left": 0.122,
+    "worst_tenth_left": 0.106,
+    "dark_patch": -14.12,
+    "glow_kept": 1.007,
+    "line_kept": 0.125
+   },
+   "darkstar": {
+    "stars": 286,
+    "star_left": 0.0,
+    "brightest_20_left": 0.003,
+    "worst_tenth_left": 0.06,
+    "dark_patch": -18.58,
+    "glow_kept": 1.038,
+    "line_kept": 0.616
+   },
+   "blend": {
+    "stars": 286,
+    "star_left": 0.0,
+    "brightest_20_left": 0.004,
+    "worst_tenth_left": 0.059,
+    "dark_patch": -18.45,
+    "glow_kept": 1.015,
+    "line_kept": 1.009
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D37-Ha-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D37",
+   "target": "Sh2-124",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 288,
+    "star_left": 0.024,
+    "brightest_20_left": 0.093,
+    "worst_tenth_left": 0.068,
+    "dark_patch": -8.83,
+    "glow_kept": 1.033,
+    "line_kept": 0.308
+   },
+   "darkstar": {
+    "stars": 288,
+    "star_left": 0.016,
+    "brightest_20_left": 0.025,
+    "worst_tenth_left": 0.039,
+    "dark_patch": -17.6,
+    "glow_kept": 1.221,
+    "line_kept": 0.578
+   },
+   "blend": {
+    "stars": 288,
+    "star_left": 0.013,
+    "brightest_20_left": 0.022,
+    "worst_tenth_left": 0.037,
+    "dark_patch": -12.14,
+    "glow_kept": 1.065,
+    "line_kept": 0.708
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D37-OIII-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D37",
+   "target": "Sh2-124",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 288,
+    "star_left": 0.033,
+    "brightest_20_left": 0.13,
+    "worst_tenth_left": 0.085,
+    "dark_patch": -4.36,
+    "glow_kept": 1.047,
+    "line_kept": 0.573
+   },
+   "darkstar": {
+    "stars": 288,
+    "star_left": 0.021,
+    "brightest_20_left": 0.024,
+    "worst_tenth_left": 0.052,
+    "dark_patch": -10.31,
+    "glow_kept": 1.176,
+    "line_kept": 0.629
+   },
+   "blend": {
+    "stars": 288,
+    "star_left": 0.02,
+    "brightest_20_left": 0.024,
+    "worst_tenth_left": 0.049,
+    "dark_patch": -6.22,
+    "glow_kept": 1.072,
+    "line_kept": 0.731
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D40-B-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D40",
+   "target": "North America",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 284,
+    "star_left": 0.005,
+    "brightest_20_left": 0.007,
+    "worst_tenth_left": 0.013,
+    "dark_patch": -3.8,
+    "glow_kept": 1.011,
+    "line_kept": 0.11
+   },
+   "darkstar": {
+    "stars": 284,
+    "star_left": -0.004,
+    "brightest_20_left": 0.001,
+    "worst_tenth_left": 0.008,
+    "dark_patch": -4.86,
+    "glow_kept": 1.147,
+    "line_kept": 0.673
+   },
+   "blend": {
+    "stars": 284,
+    "star_left": -0.005,
+    "brightest_20_left": -0.001,
+    "worst_tenth_left": 0.009,
+    "dark_patch": -4.18,
+    "glow_kept": 1.026,
+    "line_kept": 1.039
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D40-G-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D40",
+   "target": "North America",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 285,
+    "star_left": 0.004,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.01,
+    "dark_patch": -4.48,
+    "glow_kept": 1.012,
+    "line_kept": 0.108
+   },
+   "darkstar": {
+    "stars": 285,
+    "star_left": -0.005,
+    "brightest_20_left": 0.002,
+    "worst_tenth_left": 0.011,
+    "dark_patch": -4.78,
+    "glow_kept": 1.151,
+    "line_kept": 0.696
+   },
+   "blend": {
+    "stars": 285,
+    "star_left": -0.005,
+    "brightest_20_left": 0.001,
+    "worst_tenth_left": 0.013,
+    "dark_patch": -4.02,
+    "glow_kept": 1.025,
+    "line_kept": 1.033
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D40-L-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D40",
+   "target": "North America",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 285,
+    "star_left": 0.004,
+    "brightest_20_left": 0.006,
+    "worst_tenth_left": 0.01,
+    "dark_patch": -4.37,
+    "glow_kept": 1.013,
+    "line_kept": 0.109
+   },
+   "darkstar": {
+    "stars": 285,
+    "star_left": -0.002,
+    "brightest_20_left": 0.002,
+    "worst_tenth_left": 0.013,
+    "dark_patch": -5.06,
+    "glow_kept": 1.157,
+    "line_kept": 0.693
+   },
+   "blend": {
+    "stars": 285,
+    "star_left": -0.003,
+    "brightest_20_left": 0.001,
+    "worst_tenth_left": 0.013,
+    "dark_patch": -3.99,
+    "glow_kept": 1.026,
+    "line_kept": 1.043
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D40-R-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D40",
+   "target": "North America",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 282,
+    "star_left": 0.007,
+    "brightest_20_left": 0.008,
+    "worst_tenth_left": 0.019,
+    "dark_patch": -3.57,
+    "glow_kept": 1.01,
+    "line_kept": 0.116
+   },
+   "darkstar": {
+    "stars": 282,
+    "star_left": -0.002,
+    "brightest_20_left": 0.001,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -4.53,
+    "glow_kept": 1.133,
+    "line_kept": 0.771
+   },
+   "blend": {
+    "stars": 282,
+    "star_left": -0.003,
+    "brightest_20_left": 0.002,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -3.7,
+    "glow_kept": 1.029,
+    "line_kept": 1.032
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D41-Ha-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D41",
+   "target": "Monkey Head",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 272,
+    "star_left": 0.015,
+    "brightest_20_left": 0.031,
+    "worst_tenth_left": 0.03,
+    "dark_patch": -11.74,
+    "glow_kept": 1.027,
+    "line_kept": 0.491
+   },
+   "darkstar": {
+    "stars": 272,
+    "star_left": 0.002,
+    "brightest_20_left": 0.004,
+    "worst_tenth_left": 0.01,
+    "dark_patch": -26.57,
+    "glow_kept": 1.158,
+    "line_kept": 0.995
+   },
+   "blend": {
+    "stars": 272,
+    "star_left": 0.001,
+    "brightest_20_left": 0.003,
+    "worst_tenth_left": 0.009,
+    "dark_patch": -23.66,
+    "glow_kept": 1.051,
+    "line_kept": 1.038
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D41-OIII-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D41",
+   "target": "Monkey Head",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 282,
+    "star_left": 0.014,
+    "brightest_20_left": 0.037,
+    "worst_tenth_left": 0.03,
+    "dark_patch": -12.3,
+    "glow_kept": 1.029,
+    "line_kept": 0.402
+   },
+   "darkstar": {
+    "stars": 282,
+    "star_left": 0.002,
+    "brightest_20_left": 0.008,
+    "worst_tenth_left": 0.007,
+    "dark_patch": -28.17,
+    "glow_kept": 1.176,
+    "line_kept": 1.002
+   },
+   "blend": {
+    "stars": 282,
+    "star_left": 0.001,
+    "brightest_20_left": 0.006,
+    "worst_tenth_left": 0.006,
+    "dark_patch": -25.1,
+    "glow_kept": 1.05,
+    "line_kept": 1.035
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D41-SII-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D41",
+   "target": "Monkey Head",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 282,
+    "star_left": 0.018,
+    "brightest_20_left": 0.057,
+    "worst_tenth_left": 0.052,
+    "dark_patch": -10.91,
+    "glow_kept": 1.033,
+    "line_kept": 0.53
+   },
+   "darkstar": {
+    "stars": 282,
+    "star_left": 0.002,
+    "brightest_20_left": 0.008,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -29.63,
+    "glow_kept": 1.195,
+    "line_kept": 0.987
+   },
+   "blend": {
+    "stars": 282,
+    "star_left": 0.0,
+    "brightest_20_left": 0.007,
+    "worst_tenth_left": 0.013,
+    "dark_patch": -23.4,
+    "glow_kept": 1.061,
+    "line_kept": 0.97
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D43-Ha-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D43",
+   "target": "Running Chicken",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 296,
+    "star_left": 0.015,
+    "brightest_20_left": 0.073,
+    "worst_tenth_left": 0.09,
+    "dark_patch": -24.12,
+    "glow_kept": 1.026,
+    "line_kept": 0.159
+   },
+   "darkstar": {
+    "stars": 296,
+    "star_left": 0.009,
+    "brightest_20_left": 0.022,
+    "worst_tenth_left": 0.042,
+    "dark_patch": -26.96,
+    "glow_kept": 1.133,
+    "line_kept": 0.635
+   },
+   "blend": {
+    "stars": 296,
+    "star_left": 0.009,
+    "brightest_20_left": 0.023,
+    "worst_tenth_left": 0.053,
+    "dark_patch": -21.59,
+    "glow_kept": 1.037,
+    "line_kept": 0.999
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D43-OIII-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D43",
+   "target": "Running Chicken",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 300,
+    "star_left": 0.023,
+    "brightest_20_left": 0.109,
+    "worst_tenth_left": 0.074,
+    "dark_patch": -22.95,
+    "glow_kept": 1.036,
+    "line_kept": 0.241
+   },
+   "darkstar": {
+    "stars": 300,
+    "star_left": 0.015,
+    "brightest_20_left": 0.03,
+    "worst_tenth_left": 0.039,
+    "dark_patch": -32.36,
+    "glow_kept": 1.059,
+    "line_kept": 0.63
+   },
+   "blend": {
+    "stars": 300,
+    "star_left": 0.015,
+    "brightest_20_left": 0.03,
+    "worst_tenth_left": 0.042,
+    "dark_patch": -22.08,
+    "glow_kept": 1.048,
+    "line_kept": 0.802
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D44-B-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D44",
+   "target": "M42",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 288,
+    "star_left": 0.006,
+    "brightest_20_left": 0.022,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -13.98,
+    "glow_kept": 1.006,
+    "line_kept": 0.11
+   },
+   "darkstar": {
+    "stars": 288,
+    "star_left": 0.006,
+    "brightest_20_left": 0.007,
+    "worst_tenth_left": 0.018,
+    "dark_patch": -17.66,
+    "glow_kept": 1.079,
+    "line_kept": 0.462
+   },
+   "blend": {
+    "stars": 288,
+    "star_left": 0.006,
+    "brightest_20_left": 0.007,
+    "worst_tenth_left": 0.019,
+    "dark_patch": -17.68,
+    "glow_kept": 1.01,
+    "line_kept": 0.977
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D44-G-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D44",
+   "target": "M42",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 284,
+    "star_left": 0.005,
+    "brightest_20_left": 0.019,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -24.96,
+    "glow_kept": 1.005,
+    "line_kept": 0.101
+   },
+   "darkstar": {
+    "stars": 284,
+    "star_left": 0.003,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.016,
+    "dark_patch": -32.44,
+    "glow_kept": 1.067,
+    "line_kept": 0.51
+   },
+   "blend": {
+    "stars": 284,
+    "star_left": 0.003,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.017,
+    "dark_patch": -31.8,
+    "glow_kept": 1.008,
+    "line_kept": 0.982
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D44-L-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D44",
+   "target": "M42",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 286,
+    "star_left": 0.005,
+    "brightest_20_left": 0.019,
+    "worst_tenth_left": 0.018,
+    "dark_patch": -30.86,
+    "glow_kept": 1.005,
+    "line_kept": 0.098
+   },
+   "darkstar": {
+    "stars": 286,
+    "star_left": 0.003,
+    "brightest_20_left": 0.006,
+    "worst_tenth_left": 0.018,
+    "dark_patch": -40.0,
+    "glow_kept": 1.1,
+    "line_kept": 0.338
+   },
+   "blend": {
+    "stars": 286,
+    "star_left": 0.002,
+    "brightest_20_left": 0.006,
+    "worst_tenth_left": 0.018,
+    "dark_patch": -40.79,
+    "glow_kept": 1.009,
+    "line_kept": 0.97
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D44-R-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D44",
+   "target": "M42",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 283,
+    "star_left": 0.007,
+    "brightest_20_left": 0.02,
+    "worst_tenth_left": 0.018,
+    "dark_patch": -18.19,
+    "glow_kept": 1.007,
+    "line_kept": 0.128
+   },
+   "darkstar": {
+    "stars": 283,
+    "star_left": 0.003,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -22.13,
+    "glow_kept": 1.101,
+    "line_kept": 0.592
+   },
+   "blend": {
+    "stars": 283,
+    "star_left": 0.003,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.016,
+    "dark_patch": -22.24,
+    "glow_kept": 1.013,
+    "line_kept": 0.988
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D49-B-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D49",
+   "target": "California",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 286,
+    "star_left": 0.011,
+    "brightest_20_left": 0.016,
+    "worst_tenth_left": 0.028,
+    "dark_patch": -3.06,
+    "glow_kept": 1.026,
+    "line_kept": 0.481
+   },
+   "darkstar": {
+    "stars": 286,
+    "star_left": 0.001,
+    "brightest_20_left": 0.003,
+    "worst_tenth_left": 0.009,
+    "dark_patch": -3.93,
+    "glow_kept": 1.11,
+    "line_kept": 0.86
+   },
+   "blend": {
+    "stars": 286,
+    "star_left": 0.001,
+    "brightest_20_left": 0.003,
+    "worst_tenth_left": 0.01,
+    "dark_patch": -3.86,
+    "glow_kept": 1.039,
+    "line_kept": 1.006
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D49-G-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D49",
+   "target": "California",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 286,
+    "star_left": 0.009,
+    "brightest_20_left": 0.018,
+    "worst_tenth_left": 0.021,
+    "dark_patch": -4.19,
+    "glow_kept": 1.02,
+    "line_kept": 0.29
+   },
+   "darkstar": {
+    "stars": 286,
+    "star_left": 0.002,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.01,
+    "dark_patch": -7.02,
+    "glow_kept": 1.108,
+    "line_kept": 0.94
+   },
+   "blend": {
+    "stars": 286,
+    "star_left": 0.002,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.01,
+    "dark_patch": -6.66,
+    "glow_kept": 1.035,
+    "line_kept": 1.009
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D49-L-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D49",
+   "target": "California",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 265,
+    "star_left": 0.007,
+    "brightest_20_left": 0.014,
+    "worst_tenth_left": 0.019,
+    "dark_patch": -10.87,
+    "glow_kept": 1.011,
+    "line_kept": 0.149
+   },
+   "darkstar": {
+    "stars": 265,
+    "star_left": -0.0,
+    "brightest_20_left": 0.004,
+    "worst_tenth_left": 0.01,
+    "dark_patch": -17.78,
+    "glow_kept": 1.091,
+    "line_kept": 0.951
+   },
+   "blend": {
+    "stars": 265,
+    "star_left": -0.001,
+    "brightest_20_left": 0.002,
+    "worst_tenth_left": 0.01,
+    "dark_patch": -17.39,
+    "glow_kept": 1.023,
+    "line_kept": 0.997
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D49-R-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D49",
+   "target": "California",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 255,
+    "star_left": 0.007,
+    "brightest_20_left": 0.039,
+    "worst_tenth_left": 0.031,
+    "dark_patch": -13.83,
+    "glow_kept": 1.007,
+    "line_kept": 0.123
+   },
+   "darkstar": {
+    "stars": 255,
+    "star_left": -0.0,
+    "brightest_20_left": 0.018,
+    "worst_tenth_left": 0.028,
+    "dark_patch": -19.25,
+    "glow_kept": 1.078,
+    "line_kept": 0.476
+   },
+   "blend": {
+    "stars": 255,
+    "star_left": -0.0,
+    "brightest_20_left": 0.013,
+    "worst_tenth_left": 0.028,
+    "dark_patch": -19.06,
+    "glow_kept": 1.017,
+    "line_kept": 1.008
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D56-B-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D56",
+   "target": "Crescent and Sadr",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 289,
+    "star_left": 0.023,
+    "brightest_20_left": 0.089,
+    "worst_tenth_left": 0.057,
+    "dark_patch": -4.34,
+    "glow_kept": 1.045,
+    "line_kept": 0.446
+   },
+   "darkstar": {
+    "stars": 289,
+    "star_left": -0.002,
+    "brightest_20_left": 0.018,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -6.43,
+    "glow_kept": 1.358,
+    "line_kept": 0.635
+   },
+   "blend": {
+    "stars": 289,
+    "star_left": 0.0,
+    "brightest_20_left": 0.013,
+    "worst_tenth_left": 0.019,
+    "dark_patch": -4.43,
+    "glow_kept": 1.082,
+    "line_kept": 0.841
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D56-G-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D56",
+   "target": "Crescent and Sadr",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 290,
+    "star_left": 0.022,
+    "brightest_20_left": 0.06,
+    "worst_tenth_left": 0.055,
+    "dark_patch": -5.18,
+    "glow_kept": 1.049,
+    "line_kept": 0.398
+   },
+   "darkstar": {
+    "stars": 290,
+    "star_left": 0.01,
+    "brightest_20_left": 0.024,
+    "worst_tenth_left": 0.025,
+    "dark_patch": -7.29,
+    "glow_kept": 0.923,
+    "line_kept": 0.829
+   },
+   "blend": {
+    "stars": 290,
+    "star_left": 0.01,
+    "brightest_20_left": 0.013,
+    "worst_tenth_left": 0.027,
+    "dark_patch": -4.24,
+    "glow_kept": 1.037,
+    "line_kept": 0.871
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D56-L-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D56",
+   "target": "Crescent and Sadr",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 289,
+    "star_left": 0.022,
+    "brightest_20_left": 0.064,
+    "worst_tenth_left": 0.058,
+    "dark_patch": -4.58,
+    "glow_kept": 1.043,
+    "line_kept": 0.452
+   },
+   "darkstar": {
+    "stars": 289,
+    "star_left": 0.008,
+    "brightest_20_left": 0.03,
+    "worst_tenth_left": 0.028,
+    "dark_patch": -5.62,
+    "glow_kept": 1.21,
+    "line_kept": 0.66
+   },
+   "blend": {
+    "stars": 289,
+    "star_left": 0.014,
+    "brightest_20_left": 0.029,
+    "worst_tenth_left": 0.034,
+    "dark_patch": -4.32,
+    "glow_kept": 1.069,
+    "line_kept": 0.866
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D56-R-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D56",
+   "target": "Crescent and Sadr",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 287,
+    "star_left": 0.022,
+    "brightest_20_left": 0.06,
+    "worst_tenth_left": 0.053,
+    "dark_patch": -4.69,
+    "glow_kept": 1.036,
+    "line_kept": 0.473
+   },
+   "darkstar": {
+    "stars": 287,
+    "star_left": 0.008,
+    "brightest_20_left": 0.031,
+    "worst_tenth_left": 0.03,
+    "dark_patch": -6.26,
+    "glow_kept": 1.19,
+    "line_kept": 0.709
+   },
+   "blend": {
+    "stars": 287,
+    "star_left": 0.013,
+    "brightest_20_left": 0.031,
+    "worst_tenth_left": 0.033,
+    "dark_patch": -4.58,
+    "glow_kept": 1.065,
+    "line_kept": 0.881
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D57-B-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D57",
+   "target": "M81/M82",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 242,
+    "star_left": 0.011,
+    "brightest_20_left": 0.011,
+    "worst_tenth_left": 0.028,
+    "dark_patch": -9.37,
+    "glow_kept": 1.011,
+    "line_kept": 0.114
+   },
+   "darkstar": {
+    "stars": 242,
+    "star_left": -0.004,
+    "brightest_20_left": -0.002,
+    "worst_tenth_left": 0.023,
+    "dark_patch": -6.21,
+    "glow_kept": 1.054,
+    "line_kept": 0.326
+   },
+   "blend": {
+    "stars": 242,
+    "star_left": -0.003,
+    "brightest_20_left": -0.002,
+    "worst_tenth_left": 0.024,
+    "dark_patch": -6.6,
+    "glow_kept": 1.013,
+    "line_kept": 1.011
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D57-G-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D57",
+   "target": "M81/M82",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 263,
+    "star_left": 0.005,
+    "brightest_20_left": 0.009,
+    "worst_tenth_left": 0.013,
+    "dark_patch": -8.45,
+    "glow_kept": 1.006,
+    "line_kept": 0.086
+   },
+   "darkstar": {
+    "stars": 263,
+    "star_left": -0.006,
+    "brightest_20_left": -0.004,
+    "worst_tenth_left": 0.028,
+    "dark_patch": -7.38,
+    "glow_kept": 1.06,
+    "line_kept": 0.313
+   },
+   "blend": {
+    "stars": 263,
+    "star_left": -0.006,
+    "brightest_20_left": -0.002,
+    "worst_tenth_left": 0.028,
+    "dark_patch": -7.8,
+    "glow_kept": 1.009,
+    "line_kept": 1.017
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D57-L-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D57",
+   "target": "M81/M82",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 252,
+    "star_left": 0.006,
+    "brightest_20_left": 0.007,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -8.37,
+    "glow_kept": 1.005,
+    "line_kept": 0.082
+   },
+   "darkstar": {
+    "stars": 252,
+    "star_left": -0.006,
+    "brightest_20_left": -0.002,
+    "worst_tenth_left": 0.027,
+    "dark_patch": -9.13,
+    "glow_kept": 1.058,
+    "line_kept": 0.309
+   },
+   "blend": {
+    "stars": 252,
+    "star_left": -0.006,
+    "brightest_20_left": -0.0,
+    "worst_tenth_left": 0.028,
+    "dark_patch": -9.18,
+    "glow_kept": 1.008,
+    "line_kept": 1.014
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D57-R-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D57",
+   "target": "M81/M82",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 216,
+    "star_left": 0.008,
+    "brightest_20_left": 0.009,
+    "worst_tenth_left": 0.022,
+    "dark_patch": -11.35,
+    "glow_kept": 1.013,
+    "line_kept": 0.12
+   },
+   "darkstar": {
+    "stars": 216,
+    "star_left": 0.002,
+    "brightest_20_left": 0.001,
+    "worst_tenth_left": 0.026,
+    "dark_patch": -6.36,
+    "glow_kept": 1.061,
+    "line_kept": 0.432
+   },
+   "blend": {
+    "stars": 216,
+    "star_left": 0.004,
+    "brightest_20_left": 0.0,
+    "worst_tenth_left": 0.027,
+    "dark_patch": -7.37,
+    "glow_kept": 1.015,
+    "line_kept": 1.014
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D65-Ha-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D65",
+   "target": "Elephant's Trunk",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 294,
+    "star_left": 0.02,
+    "brightest_20_left": 0.058,
+    "worst_tenth_left": 0.048,
+    "dark_patch": -6.27,
+    "glow_kept": 1.017,
+    "line_kept": 0.455
+   },
+   "darkstar": {
+    "stars": 294,
+    "star_left": 0.002,
+    "brightest_20_left": 0.009,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -7.41,
+    "glow_kept": 1.153,
+    "line_kept": 0.954
+   },
+   "blend": {
+    "stars": 294,
+    "star_left": -0.001,
+    "brightest_20_left": 0.008,
+    "worst_tenth_left": 0.013,
+    "dark_patch": -6.66,
+    "glow_kept": 1.042,
+    "line_kept": 0.971
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D65-OIII-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D65",
+   "target": "Elephant's Trunk",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 292,
+    "star_left": 0.036,
+    "brightest_20_left": 0.183,
+    "worst_tenth_left": 0.115,
+    "dark_patch": -12.21,
+    "glow_kept": 1.021,
+    "line_kept": 0.196
+   },
+   "darkstar": {
+    "stars": 292,
+    "star_left": 0.011,
+    "brightest_20_left": 0.021,
+    "worst_tenth_left": 0.037,
+    "dark_patch": -16.25,
+    "glow_kept": 1.157,
+    "line_kept": 0.434
+   },
+   "blend": {
+    "stars": 292,
+    "star_left": 0.008,
+    "brightest_20_left": 0.021,
+    "worst_tenth_left": 0.034,
+    "dark_patch": -14.08,
+    "glow_kept": 1.039,
+    "line_kept": 0.962
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D72-B-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D72",
+   "target": "Rosette",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 280,
+    "star_left": 0.003,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.005,
+    "dark_patch": -117.11,
+    "glow_kept": 1.003,
+    "line_kept": 0.065
+   },
+   "darkstar": {
+    "stars": 280,
+    "star_left": -0.011,
+    "brightest_20_left": -0.006,
+    "worst_tenth_left": 0.012,
+    "dark_patch": -87.98,
+    "glow_kept": 1.029,
+    "line_kept": 0.327
+   },
+   "blend": {
+    "stars": 280,
+    "star_left": -0.01,
+    "brightest_20_left": -0.005,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -95.95,
+    "glow_kept": 1.006,
+    "line_kept": 0.919
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D72-G-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D72",
+   "target": "Rosette",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 289,
+    "star_left": 0.003,
+    "brightest_20_left": 0.006,
+    "worst_tenth_left": 0.006,
+    "dark_patch": -108.19,
+    "glow_kept": 1.002,
+    "line_kept": 0.066
+   },
+   "darkstar": {
+    "stars": 289,
+    "star_left": -0.009,
+    "brightest_20_left": -0.003,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -69.03,
+    "glow_kept": 1.039,
+    "line_kept": 0.323
+   },
+   "blend": {
+    "stars": 289,
+    "star_left": -0.009,
+    "brightest_20_left": -0.003,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -75.96,
+    "glow_kept": 1.006,
+    "line_kept": 0.989
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D72-L-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D72",
+   "target": "Rosette",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 290,
+    "star_left": 0.003,
+    "brightest_20_left": 0.006,
+    "worst_tenth_left": 0.006,
+    "dark_patch": -114.97,
+    "glow_kept": 1.001,
+    "line_kept": 0.067
+   },
+   "darkstar": {
+    "stars": 290,
+    "star_left": -0.011,
+    "brightest_20_left": -0.004,
+    "worst_tenth_left": 0.012,
+    "dark_patch": -73.37,
+    "glow_kept": 1.034,
+    "line_kept": 0.322
+   },
+   "blend": {
+    "stars": 290,
+    "star_left": -0.01,
+    "brightest_20_left": -0.003,
+    "worst_tenth_left": 0.013,
+    "dark_patch": -80.43,
+    "glow_kept": 1.006,
+    "line_kept": 0.992
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D72-R-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D72",
+   "target": "Rosette",
+   "kind": "colour camera, broadband channel",
+   "ours": {
+    "stars": 290,
+    "star_left": 0.004,
+    "brightest_20_left": 0.008,
+    "worst_tenth_left": 0.008,
+    "dark_patch": -62.98,
+    "glow_kept": 1.005,
+    "line_kept": 0.079
+   },
+   "darkstar": {
+    "stars": 290,
+    "star_left": -0.01,
+    "brightest_20_left": -0.003,
+    "worst_tenth_left": 0.01,
+    "dark_patch": -52.82,
+    "glow_kept": 1.039,
+    "line_kept": 0.329
+   },
+   "blend": {
+    "stars": 290,
+    "star_left": -0.01,
+    "brightest_20_left": -0.003,
+    "worst_tenth_left": 0.01,
+    "dark_patch": -56.47,
+    "glow_kept": 1.01,
+    "line_kept": 1.001
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "D74-Ha-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D74",
+   "target": "Tarantula",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 282,
+    "star_left": 0.283,
+    "brightest_20_left": 0.395,
+    "worst_tenth_left": 0.737,
+    "dark_patch": -14.41,
+    "glow_kept": 1.01,
+    "line_kept": 0.244
+   },
+   "darkstar": {
+    "stars": 282,
+    "star_left": 0.943,
+    "brightest_20_left": 0.918,
+    "worst_tenth_left": 1.063,
+    "dark_patch": -15.57,
+    "glow_kept": 1.104,
+    "line_kept": 0.606
+   },
+   "blend": {
+    "stars": 282,
+    "star_left": 1.0,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.012,
+    "dark_patch": -15.8,
+    "glow_kept": 1.015,
+    "line_kept": 0.996
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "D74-OIII-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D74",
+   "target": "Tarantula",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 288,
+    "star_left": 0.096,
+    "brightest_20_left": 0.49,
+    "worst_tenth_left": 0.632,
+    "dark_patch": -16.84,
+    "glow_kept": 1.011,
+    "line_kept": 0.24
+   },
+   "darkstar": {
+    "stars": 288,
+    "star_left": 0.128,
+    "brightest_20_left": 0.922,
+    "worst_tenth_left": 1.066,
+    "dark_patch": -19.7,
+    "glow_kept": 1.133,
+    "line_kept": 0.616
+   },
+   "blend": {
+    "stars": 288,
+    "star_left": 0.139,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.011,
+    "dark_patch": -18.81,
+    "glow_kept": 1.017,
+    "line_kept": 0.992
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "D78-Ha-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D78",
+   "target": "M42",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 268,
+    "star_left": 0.007,
+    "brightest_20_left": 0.035,
+    "worst_tenth_left": 0.236,
+    "dark_patch": -15.55,
+    "glow_kept": 1.007,
+    "line_kept": 0.174
+   },
+   "darkstar": {
+    "stars": 268,
+    "star_left": 0.003,
+    "brightest_20_left": 0.03,
+    "worst_tenth_left": 0.98,
+    "dark_patch": -17.6,
+    "glow_kept": 1.03,
+    "line_kept": 0.604
+   },
+   "blend": {
+    "stars": 268,
+    "star_left": 0.002,
+    "brightest_20_left": 0.03,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -17.76,
+    "glow_kept": 1.013,
+    "line_kept": 1.013
+   },
+   "fails": true,
+   "blend_fails": true,
+   "additive_same": null
+  },
+  "D78-OIII-ds": {
+   "file": "chain-scores-ds2.json",
+   "set": "D78",
+   "target": "M42",
+   "kind": "colour camera, dual-band channel",
+   "ours": {
+    "stars": 280,
+    "star_left": 0.01,
+    "brightest_20_left": 0.056,
+    "worst_tenth_left": 0.041,
+    "dark_patch": -20.43,
+    "glow_kept": 1.016,
+    "line_kept": 0.251
+   },
+   "darkstar": {
+    "stars": 280,
+    "star_left": 0.007,
+    "brightest_20_left": 0.029,
+    "worst_tenth_left": 0.044,
+    "dark_patch": -25.73,
+    "glow_kept": 1.065,
+    "line_kept": 0.811
+   },
+   "blend": {
+    "stars": 280,
+    "star_left": 0.007,
+    "brightest_20_left": 0.029,
+    "worst_tenth_left": 0.044,
+    "dark_patch": -25.65,
+    "glow_kept": 1.027,
+    "line_kept": 1.027
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "IC1848-chain": {
+   "file": "chain-scores-v3.json",
+   "set": "IC1848",
+   "target": "IC1848",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 280,
+    "star_left": 0.023,
+    "brightest_20_left": 0.047,
+    "worst_tenth_left": 0.046,
+    "dark_patch": -6.29,
+    "glow_kept": 1.023,
+    "line_kept": 0.523
+   },
+   "darkstar": {
+    "stars": 280,
+    "star_left": 0.003,
+    "brightest_20_left": -0.006,
+    "worst_tenth_left": 0.027,
+    "dark_patch": -7.35,
+    "glow_kept": 1.129,
+    "line_kept": 0.444
+   },
+   "blend": {
+    "stars": 280,
+    "star_left": 0.005,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 0.041,
+    "dark_patch": -7.37,
+    "glow_kept": 1.029,
+    "line_kept": 1.011
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": true
+  },
+  "M1-chain": {
+   "file": "chain-scores-v3.json",
+   "set": "M1",
+   "target": "M1",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 285,
+    "star_left": 0.014,
+    "brightest_20_left": 0.026,
+    "worst_tenth_left": 0.029,
+    "dark_patch": -3.96,
+    "glow_kept": 1.028,
+    "line_kept": 0.603
+   },
+   "darkstar": {
+    "stars": 285,
+    "star_left": -0.003,
+    "brightest_20_left": -0.001,
+    "worst_tenth_left": 0.008,
+    "dark_patch": -4.56,
+    "glow_kept": 1.129,
+    "line_kept": 0.629
+   },
+   "blend": {
+    "stars": 285,
+    "star_left": -0.001,
+    "brightest_20_left": -0.0,
+    "worst_tenth_left": 0.011,
+    "dark_patch": -4.5,
+    "glow_kept": 1.039,
+    "line_kept": 1.012
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": true
+  },
+  "M27-chain": {
+   "file": "chain-scores-v3.json",
+   "set": "M27",
+   "target": "M27",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 289,
+    "star_left": 0.026,
+    "brightest_20_left": 0.034,
+    "worst_tenth_left": 0.05,
+    "dark_patch": -2.46,
+    "glow_kept": 1.029,
+    "line_kept": 0.646
+   },
+   "darkstar": {
+    "stars": 289,
+    "star_left": -0.012,
+    "brightest_20_left": -0.01,
+    "worst_tenth_left": 0.031,
+    "dark_patch": -3.61,
+    "glow_kept": 1.197,
+    "line_kept": 0.247
+   },
+   "blend": {
+    "stars": 289,
+    "star_left": -0.005,
+    "brightest_20_left": -0.007,
+    "worst_tenth_left": 0.043,
+    "dark_patch": -3.39,
+    "glow_kept": 1.052,
+    "line_kept": 0.935
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": true
+  },
+  "IC405x-chain": {
+   "file": "chain-scores-v3.json",
+   "set": "IC405x",
+   "target": "IC405x",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 130,
+    "star_left": 0.033,
+    "brightest_20_left": 0.022,
+    "worst_tenth_left": 0.092,
+    "dark_patch": -3.05,
+    "glow_kept": 1.022,
+    "line_kept": 0.566
+   },
+   "darkstar": {
+    "stars": 130,
+    "star_left": -0.004,
+    "brightest_20_left": 0.004,
+    "worst_tenth_left": 0.011,
+    "dark_patch": -3.25,
+    "glow_kept": 1.049,
+    "line_kept": 0.455
+   },
+   "blend": {
+    "stars": 130,
+    "star_left": -0.004,
+    "brightest_20_left": 0.004,
+    "worst_tenth_left": 0.013,
+    "dark_patch": -3.18,
+    "glow_kept": 1.022,
+    "line_kept": 1.02
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": true
+  },
+  "M31x-chain": {
+   "file": "chain-scores-v3.json",
+   "set": "M31x",
+   "target": "M31x",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 226,
+    "star_left": 0.021,
+    "brightest_20_left": 0.019,
+    "worst_tenth_left": 0.093,
+    "dark_patch": -3.24,
+    "glow_kept": 1.025,
+    "line_kept": 0.638
+   },
+   "darkstar": {
+    "stars": 226,
+    "star_left": 0.009,
+    "brightest_20_left": 0.008,
+    "worst_tenth_left": 0.03,
+    "dark_patch": -3.43,
+    "glow_kept": 1.054,
+    "line_kept": 0.642
+   },
+   "blend": {
+    "stars": 226,
+    "star_left": 0.01,
+    "brightest_20_left": 0.008,
+    "worst_tenth_left": 0.031,
+    "dark_patch": -3.36,
+    "glow_kept": 1.025,
+    "line_kept": 1.012
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": true
+  },
+  "M45-v4": {
+   "file": "chain-scores-v4.json",
+   "set": "M45",
+   "target": "M45",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 285,
+    "star_left": 0.013,
+    "brightest_20_left": 0.146,
+    "worst_tenth_left": 0.035,
+    "dark_patch": -6.25,
+    "glow_kept": 1.015,
+    "line_kept": 0.264
+   },
+   "darkstar": {
+    "stars": 285,
+    "star_left": 0.001,
+    "brightest_20_left": 0.013,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -7.67,
+    "glow_kept": 1.06,
+    "line_kept": 0.458
+   },
+   "blend": {
+    "stars": 285,
+    "star_left": 0.001,
+    "brightest_20_left": 0.013,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -6.01,
+    "glow_kept": 1.021,
+    "line_kept": 0.997
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": true
+  },
+  "NGC7000-v4": {
+   "file": "chain-scores-v4.json",
+   "set": "NGC7000",
+   "target": "NGC7000",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 278,
+    "star_left": 0.014,
+    "brightest_20_left": 0.035,
+    "worst_tenth_left": 0.031,
+    "dark_patch": -3.07,
+    "glow_kept": 1.028,
+    "line_kept": 0.587
+   },
+   "darkstar": {
+    "stars": 278,
+    "star_left": -0.002,
+    "brightest_20_left": 0.007,
+    "worst_tenth_left": 0.009,
+    "dark_patch": -3.44,
+    "glow_kept": 1.142,
+    "line_kept": 0.516
+   },
+   "blend": {
+    "stars": 278,
+    "star_left": -0.0,
+    "brightest_20_left": 0.007,
+    "worst_tenth_left": 0.012,
+    "dark_patch": -3.5,
+    "glow_kept": 1.038,
+    "line_kept": 1.022
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": true
+  },
+  "M37-v4": {
+   "file": "chain-scores-v4.json",
+   "set": "M37",
+   "target": "M37",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 291,
+    "star_left": 0.018,
+    "brightest_20_left": 0.06,
+    "worst_tenth_left": 0.052,
+    "dark_patch": -4.22,
+    "glow_kept": 1.031,
+    "line_kept": 0.634
+   },
+   "darkstar": {
+    "stars": 291,
+    "star_left": -0.003,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.006,
+    "dark_patch": -5.21,
+    "glow_kept": 1.177,
+    "line_kept": 0.619
+   },
+   "blend": {
+    "stars": 291,
+    "star_left": -0.003,
+    "brightest_20_left": 0.004,
+    "worst_tenth_left": 0.009,
+    "dark_patch": -5.03,
+    "glow_kept": 1.053,
+    "line_kept": 0.771
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": true
+  },
+  "NGC7331-v4": {
+   "file": "chain-scores-v4.json",
+   "set": "NGC7331",
+   "target": "NGC7331",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 274,
+    "star_left": 0.011,
+    "brightest_20_left": 0.024,
+    "worst_tenth_left": 0.025,
+    "dark_patch": -4.87,
+    "glow_kept": 1.022,
+    "line_kept": 0.364
+   },
+   "darkstar": {
+    "stars": 274,
+    "star_left": -0.005,
+    "brightest_20_left": -0.0,
+    "worst_tenth_left": 0.011,
+    "dark_patch": -5.65,
+    "glow_kept": 1.112,
+    "line_kept": 0.44
+   },
+   "blend": {
+    "stars": 274,
+    "star_left": -0.003,
+    "brightest_20_left": 0.003,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -7.81,
+    "glow_kept": 1.031,
+    "line_kept": 0.994
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": true
+  },
+  "M34-v4": {
+   "file": "chain-scores-v4.json",
+   "set": "M34",
+   "target": "M34",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 292,
+    "star_left": 0.031,
+    "brightest_20_left": 0.065,
+    "worst_tenth_left": 0.054,
+    "dark_patch": -3.26,
+    "glow_kept": 1.024,
+    "line_kept": 0.654
+   },
+   "darkstar": {
+    "stars": 292,
+    "star_left": 0.0,
+    "brightest_20_left": 0.01,
+    "worst_tenth_left": 0.009,
+    "dark_patch": -3.71,
+    "glow_kept": 0.981,
+    "line_kept": 0.007
+   },
+   "blend": {
+    "stars": 292,
+    "star_left": 0.001,
+    "brightest_20_left": 0.01,
+    "worst_tenth_left": 0.013,
+    "dark_patch": -3.56,
+    "glow_kept": 1.029,
+    "line_kept": 0.892
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": true
+  },
+  "M31P2-v5": {
+   "file": "chain-scores-v5.json",
+   "set": "M31P2",
+   "target": "M31P2",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 285,
+    "star_left": 0.011,
+    "brightest_20_left": 0.017,
+    "worst_tenth_left": 0.024,
+    "dark_patch": -4.69,
+    "glow_kept": 1.017,
+    "line_kept": 0.202
+   },
+   "darkstar": {
+    "stars": 285,
+    "star_left": -0.0,
+    "brightest_20_left": -0.002,
+    "worst_tenth_left": 0.015,
+    "dark_patch": -5.02,
+    "glow_kept": 1.086,
+    "line_kept": 0.634
+   },
+   "blend": {
+    "stars": 285,
+    "star_left": 0.001,
+    "brightest_20_left": -0.002,
+    "worst_tenth_left": 0.016,
+    "dark_patch": -5.35,
+    "glow_kept": 1.019,
+    "line_kept": 0.986
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "M31P7-v5": {
+   "file": "chain-scores-v5.json",
+   "set": "M31P7",
+   "target": "M31P7",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 282,
+    "star_left": 0.011,
+    "brightest_20_left": 0.016,
+    "worst_tenth_left": 0.022,
+    "dark_patch": -4.41,
+    "glow_kept": 1.016,
+    "line_kept": 0.157
+   },
+   "darkstar": {
+    "stars": 282,
+    "star_left": -0.008,
+    "brightest_20_left": 0.001,
+    "worst_tenth_left": 0.008,
+    "dark_patch": -4.77,
+    "glow_kept": 1.095,
+    "line_kept": 0.698
+   },
+   "blend": {
+    "stars": 282,
+    "star_left": -0.007,
+    "brightest_20_left": 0.001,
+    "worst_tenth_left": 0.009,
+    "dark_patch": -4.89,
+    "glow_kept": 1.019,
+    "line_kept": 0.995
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "NGC3310-v5": {
+   "file": "chain-scores-v5.json",
+   "set": "NGC3310",
+   "target": "NGC3310",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 224,
+    "star_left": 0.01,
+    "brightest_20_left": 0.014,
+    "worst_tenth_left": 0.076,
+    "dark_patch": -4.74,
+    "glow_kept": 1.012,
+    "line_kept": 0.145
+   },
+   "darkstar": {
+    "stars": 224,
+    "star_left": 0.011,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.036,
+    "dark_patch": -4.73,
+    "glow_kept": 1.076,
+    "line_kept": 0.702
+   },
+   "blend": {
+    "stars": 224,
+    "star_left": 0.012,
+    "brightest_20_left": 0.005,
+    "worst_tenth_left": 0.037,
+    "dark_patch": -4.82,
+    "glow_kept": 1.012,
+    "line_kept": 1.014
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "SN2026sqf-v5": {
+   "file": "chain-scores-v5.json",
+   "set": "SN2026sqf",
+   "target": "SN2026sqf",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 230,
+    "star_left": 0.014,
+    "brightest_20_left": 0.021,
+    "worst_tenth_left": 0.074,
+    "dark_patch": -4.52,
+    "glow_kept": 1.018,
+    "line_kept": 0.4
+   },
+   "darkstar": {
+    "stars": 230,
+    "star_left": 0.014,
+    "brightest_20_left": 0.011,
+    "worst_tenth_left": 0.042,
+    "dark_patch": -4.37,
+    "glow_kept": 1.077,
+    "line_kept": 0.584
+   },
+   "blend": {
+    "stars": 230,
+    "star_left": 0.014,
+    "brightest_20_left": 0.013,
+    "worst_tenth_left": 0.043,
+    "dark_patch": -4.56,
+    "glow_kept": 1.019,
+    "line_kept": 1.02
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  },
+  "M33d-v5": {
+   "file": "chain-scores-v5.json",
+   "set": "M33d",
+   "target": "M33d",
+   "kind": "owner's 183 camera",
+   "ours": {
+    "stars": 64,
+    "star_left": 0.025,
+    "brightest_20_left": 0.01,
+    "worst_tenth_left": 0.098,
+    "dark_patch": -4.97,
+    "glow_kept": 1.015,
+    "line_kept": 0.284
+   },
+   "darkstar": {
+    "stars": 64,
+    "star_left": -0.007,
+    "brightest_20_left": -0.002,
+    "worst_tenth_left": 0.012,
+    "dark_patch": -5.12,
+    "glow_kept": 1.003,
+    "line_kept": 0.265
+   },
+   "blend": {
+    "stars": 64,
+    "star_left": -0.006,
+    "brightest_20_left": -0.002,
+    "worst_tenth_left": 0.012,
+    "dark_patch": -5.08,
+    "glow_kept": 1.015,
+    "line_kept": 1.009
+   },
+   "fails": false,
+   "blend_fails": false,
+   "additive_same": null
+  }
+ },
+ "summary": {
+  "mono narrowband master": {
+   "stacks": 20,
+   "failed": 9,
+   "targets": 16,
+   "failed_targets": [
+    "Eta Carinae",
+    "Heart",
+    "IC 1318",
+    "NGC 6188",
+    "NGC 7822",
+    "SMC",
+    "Sh2-114",
+    "Tarantula"
+   ]
+  },
+  "colour camera, dual-band channel": {
+   "stacks": 21,
+   "failed": 4,
+   "targets": 9,
+   "failed_targets": [
+    "M42",
+    "NGC 7822",
+    "Tarantula"
+   ]
+  },
+  "colour camera, broadband channel": {
+   "stacks": 32,
+   "failed": 2,
+   "targets": 8,
+   "failed_targets": [
+    "M101"
+   ]
+  },
+  "owner's 183 camera": {
+   "stacks": 15,
+   "failed": 0,
+   "targets": 15,
+   "failed_targets": []
+  }
+ }
+}

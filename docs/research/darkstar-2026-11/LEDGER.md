@@ -1,0 +1,12 @@
+# Experiment ledger
+
+One line per experiment, in the order run. Records and raw results are in `experiments/`.
+
+| ID | Date (UT) | Hypothesis | What | Data | Result | Files |
+|---|---|---|---|---|---|---|
+| DS-P0-ENV-001 | 2026-11-29 19:20 | H-PREC, H-VERSION | Record the environment that made every kept score | desktop | Suite 1.24.8; runtime torch 2.14.1+cu126, cuDNN 9.10.2; GTX 1080, capability 6.1 (no autocast: FP32); model hashes recorded | `manifests/environment.json` |
+| DS-P0-BASE-001 | 2026-11-29 19:25 | H-CAMERA, H-MODE, H-BLEND, H-ENVELOPE | Every kept Dark Star score (88 stacks: 53 shared, 20 AstrophotoMarket, 15 the owner's), classed by input type, judged on Dark Star alone; nothing rerun | kept scores, copied unchanged | 15 fail: colour dual-band 4 of 21, colour broadband 2 of 32 (M101 B, G), mono narrowband 9 of 20, owner's 0 of 15. Both modes identical on 10 stacks | `experiments/phase0-reproduction/baseline.py`, `baseline.md`, `baseline.json`, `kept-scores/` |
+| DS-P0-BRANCH-001 | 2026-11-29 19:33 | H-EDGE | D74 "Ha": uncovered pixels and the stretch decision on the exact input | D74 | No uncovered pixels; input minimum 0.064, median 0.135, median minus minimum 0.071: Dark Star stretched it | `experiments/phase0-reproduction/branch.py`, `branch-D74.json` |
+| DS-P0-REPRO-001 | 2026-11-29 19:33 to 20:38 | H-WRAP, H-PREC | The exact input rebuilt, the suite's own command line run directly, GPU and `--no-gpu` | D74 "Ha", AMX433e8cd4 "Ha", D78 "Ha", AM199 "Ha"; controls IC1848, D29 "L" | All six reproduce the kept scores to the third decimal on both; GPU against CPU at most 3e-5 apart | `experiments/phase0-reproduction/repro.py`, `repro.json` |
+| DS-P0-BRANCH-002 | 2026-11-29 20:38 to 2026-11-30 00:28 | H-BRANCH, H-EDGE, H-FLOOR | The stretch decision, input statistics and uncovered share for all 88 stacks | all 88 | Stretched: 13 of 60 fail; not: 2 of 28. Input floor 0.045 or more: 10 of 18 fail; below: 5 of 70 (cut chosen after looking). Uncovered share notable only in D43 (6%, passes) | `branch.py`, `branch.json`, `branch_summary.py`, `branch.md` |
+| DS-P0-V211-001 | 2026-11-29 20:39 to 2026-11-30 00:44 | H-VERSION | V2.1.1's engine compared with 1.24.8's; its model archive's weights hashed; the six stacks run on it (GPU) | the 6 above | Weights byte-identical; stretch decision and inverse unchanged; same scores on all six; outputs at most 1.3e-5 apart | `manifests/environment.json`, `repro-v211.json`, `v211-vs-1248.json` |

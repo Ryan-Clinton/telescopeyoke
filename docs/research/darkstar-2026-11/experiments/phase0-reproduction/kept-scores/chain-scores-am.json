@@ -1,0 +1,582 @@
+{
+ "AM152-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 284,
+   "star_left": 0.006,
+   "brightest_20_left": 0.165,
+   "worst_tenth_left": 0.083,
+   "dark_patch": -7.96,
+   "glow_kept": 1.008,
+   "line_kept": 0.128
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 284,
+   "star_left": -0.004,
+   "brightest_20_left": 0.1,
+   "worst_tenth_left": 0.155,
+   "dark_patch": -10.3,
+   "glow_kept": 1.054,
+   "line_kept": 0.424
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 284,
+   "star_left": -0.003,
+   "brightest_20_left": 0.106,
+   "worst_tenth_left": 0.202,
+   "dark_patch": -10.49,
+   "glow_kept": 1.015,
+   "line_kept": 0.992
+  }
+ },
+ "AM154-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 274,
+   "star_left": 0.013,
+   "brightest_20_left": 0.412,
+   "worst_tenth_left": 0.393,
+   "dark_patch": -16.11,
+   "glow_kept": 1.024,
+   "line_kept": 0.406
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 274,
+   "star_left": 0.013,
+   "brightest_20_left": 0.904,
+   "worst_tenth_left": 1.053,
+   "dark_patch": -21.98,
+   "glow_kept": 1.363,
+   "line_kept": 1.154
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 274,
+   "star_left": 0.009,
+   "brightest_20_left": 1.0,
+   "worst_tenth_left": 1.0,
+   "dark_patch": -13.23,
+   "glow_kept": 1.026,
+   "line_kept": 1.017
+  }
+ },
+ "AM157-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 287,
+   "star_left": 0.017,
+   "brightest_20_left": 0.435,
+   "worst_tenth_left": 0.565,
+   "dark_patch": -10.73,
+   "glow_kept": 1.006,
+   "line_kept": 0.124
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 287,
+   "star_left": 0.024,
+   "brightest_20_left": 0.97,
+   "worst_tenth_left": 1.05,
+   "dark_patch": -11.08,
+   "glow_kept": 1.086,
+   "line_kept": 0.466
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 287,
+   "star_left": 0.023,
+   "brightest_20_left": 1.0,
+   "worst_tenth_left": 1.014,
+   "dark_patch": -11.08,
+   "glow_kept": 1.014,
+   "line_kept": 1.021
+  }
+ },
+ "AM160-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 290,
+   "star_left": 0.006,
+   "brightest_20_left": 0.276,
+   "worst_tenth_left": 0.177,
+   "dark_patch": -10.47,
+   "glow_kept": 1.011,
+   "line_kept": 0.192
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 290,
+   "star_left": 0.002,
+   "brightest_20_left": 0.738,
+   "worst_tenth_left": 0.734,
+   "dark_patch": -16.98,
+   "glow_kept": 1.247,
+   "line_kept": 0.91
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 290,
+   "star_left": 0.001,
+   "brightest_20_left": 0.827,
+   "worst_tenth_left": 0.855,
+   "dark_patch": -12.88,
+   "glow_kept": 1.024,
+   "line_kept": 1.061
+  }
+ },
+ "AM161-OIII-am": {
+  "ours-after-graxpert": {
+   "stars": 281,
+   "star_left": 0.016,
+   "brightest_20_left": 0.069,
+   "worst_tenth_left": 0.042,
+   "dark_patch": -4.12,
+   "glow_kept": 1.066,
+   "line_kept": 0.739
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 281,
+   "star_left": 0.006,
+   "brightest_20_left": 0.019,
+   "worst_tenth_left": 0.018,
+   "dark_patch": -13.25,
+   "glow_kept": 1.444,
+   "line_kept": 0.909
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 281,
+   "star_left": 0.01,
+   "brightest_20_left": 0.014,
+   "worst_tenth_left": 0.022,
+   "dark_patch": -5.03,
+   "glow_kept": 1.133,
+   "line_kept": 0.921
+  }
+ },
+ "AM199-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 292,
+   "star_left": 0.013,
+   "brightest_20_left": 0.033,
+   "worst_tenth_left": 0.507,
+   "dark_patch": -9.14,
+   "glow_kept": 1.002,
+   "line_kept": 0.21
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 292,
+   "star_left": 0.016,
+   "brightest_20_left": 0.025,
+   "worst_tenth_left": 1.02,
+   "dark_patch": -9.74,
+   "glow_kept": 1.023,
+   "line_kept": 0.573
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 292,
+   "star_left": 0.015,
+   "brightest_20_left": 0.025,
+   "worst_tenth_left": 1.0,
+   "dark_patch": -9.78,
+   "glow_kept": 1.004,
+   "line_kept": 0.997
+  }
+ },
+ "AM203-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 287,
+   "star_left": 0.009,
+   "brightest_20_left": 0.023,
+   "worst_tenth_left": 0.045,
+   "dark_patch": -8.19,
+   "glow_kept": 1.021,
+   "line_kept": 0.117
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 287,
+   "star_left": 0.01,
+   "brightest_20_left": 0.034,
+   "worst_tenth_left": 0.065,
+   "dark_patch": -9.4,
+   "glow_kept": 1.224,
+   "line_kept": 0.638
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 287,
+   "star_left": 0.008,
+   "brightest_20_left": 0.037,
+   "worst_tenth_left": 0.072,
+   "dark_patch": -7.9,
+   "glow_kept": 1.044,
+   "line_kept": 0.882
+  }
+ },
+ "AM207-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 285,
+   "star_left": 0.022,
+   "brightest_20_left": 0.101,
+   "worst_tenth_left": 0.179,
+   "dark_patch": -8.98,
+   "glow_kept": 1.038,
+   "line_kept": 0.373
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 285,
+   "star_left": 0.012,
+   "brightest_20_left": 0.039,
+   "worst_tenth_left": 0.72,
+   "dark_patch": -14.25,
+   "glow_kept": 1.321,
+   "line_kept": 0.875
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 285,
+   "star_left": 0.01,
+   "brightest_20_left": 0.031,
+   "worst_tenth_left": 0.783,
+   "dark_patch": -11.42,
+   "glow_kept": 1.079,
+   "line_kept": 0.911
+  }
+ },
+ "AM229-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 287,
+   "star_left": 0.017,
+   "brightest_20_left": 0.049,
+   "worst_tenth_left": 0.04,
+   "dark_patch": -6.36,
+   "glow_kept": 1.034,
+   "line_kept": 0.261
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 287,
+   "star_left": 0.013,
+   "brightest_20_left": 0.027,
+   "worst_tenth_left": 0.036,
+   "dark_patch": -8.71,
+   "glow_kept": 1.184,
+   "line_kept": 0.536
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 287,
+   "star_left": 0.011,
+   "brightest_20_left": 0.019,
+   "worst_tenth_left": 0.034,
+   "dark_patch": -7.14,
+   "glow_kept": 1.072,
+   "line_kept": 0.764
+  }
+ },
+ "AM91-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 279,
+   "star_left": 0.008,
+   "brightest_20_left": 0.238,
+   "worst_tenth_left": 0.285,
+   "dark_patch": -9.23,
+   "glow_kept": 1.006,
+   "line_kept": 0.125
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 279,
+   "star_left": 0.003,
+   "brightest_20_left": 1.004,
+   "worst_tenth_left": 1.012,
+   "dark_patch": -9.81,
+   "glow_kept": 1.059,
+   "line_kept": 0.66
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 279,
+   "star_left": 0.002,
+   "brightest_20_left": 1.0,
+   "worst_tenth_left": 1.0,
+   "dark_patch": -9.82,
+   "glow_kept": 1.014,
+   "line_kept": 0.991
+  }
+ },
+ "AMX06c7c9ab-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 285,
+   "star_left": 0.012,
+   "brightest_20_left": 0.049,
+   "worst_tenth_left": 0.055,
+   "dark_patch": -9.9,
+   "glow_kept": 1.033,
+   "line_kept": 0.201
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 285,
+   "star_left": 0.012,
+   "brightest_20_left": 0.022,
+   "worst_tenth_left": 0.058,
+   "dark_patch": -20.25,
+   "glow_kept": 1.489,
+   "line_kept": 0.729
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 285,
+   "star_left": 0.011,
+   "brightest_20_left": 0.021,
+   "worst_tenth_left": 0.079,
+   "dark_patch": -7.52,
+   "glow_kept": 1.044,
+   "line_kept": 0.857
+  }
+ },
+ "AMX0aa3face-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 280,
+   "star_left": 0.008,
+   "brightest_20_left": 0.019,
+   "worst_tenth_left": 0.044,
+   "dark_patch": -11.78,
+   "glow_kept": 1.027,
+   "line_kept": 0.214
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 280,
+   "star_left": 0.01,
+   "brightest_20_left": 0.018,
+   "worst_tenth_left": 0.059,
+   "dark_patch": -16.39,
+   "glow_kept": 1.316,
+   "line_kept": 0.951
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 280,
+   "star_left": 0.009,
+   "brightest_20_left": 0.016,
+   "worst_tenth_left": 0.067,
+   "dark_patch": -9.9,
+   "glow_kept": 1.033,
+   "line_kept": 0.909
+  }
+ },
+ "AMX1d91df12-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 281,
+   "star_left": 0.01,
+   "brightest_20_left": 0.019,
+   "worst_tenth_left": 0.048,
+   "dark_patch": -11.75,
+   "glow_kept": 1.027,
+   "line_kept": 0.197
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 281,
+   "star_left": 0.01,
+   "brightest_20_left": 0.018,
+   "worst_tenth_left": 0.067,
+   "dark_patch": -16.14,
+   "glow_kept": 1.33,
+   "line_kept": 0.938
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 281,
+   "star_left": 0.009,
+   "brightest_20_left": 0.014,
+   "worst_tenth_left": 0.067,
+   "dark_patch": -9.7,
+   "glow_kept": 1.032,
+   "line_kept": 0.883
+  }
+ },
+ "AMX433e8cd4-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 283,
+   "star_left": 0.063,
+   "brightest_20_left": 0.522,
+   "worst_tenth_left": 0.398,
+   "dark_patch": -12.8,
+   "glow_kept": 1.012,
+   "line_kept": 0.284
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 283,
+   "star_left": 0.258,
+   "brightest_20_left": 0.974,
+   "worst_tenth_left": 1.129,
+   "dark_patch": -19.9,
+   "glow_kept": 1.247,
+   "line_kept": 1.182
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 283,
+   "star_left": 0.258,
+   "brightest_20_left": 1.0,
+   "worst_tenth_left": 1.012,
+   "dark_patch": -14.93,
+   "glow_kept": 1.015,
+   "line_kept": 1.017
+  }
+ },
+ "AMX7ccb9110-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 286,
+   "star_left": 0.009,
+   "brightest_20_left": 0.025,
+   "worst_tenth_left": 0.025,
+   "dark_patch": -9.44,
+   "glow_kept": 1.012,
+   "line_kept": 0.107
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 286,
+   "star_left": 0.007,
+   "brightest_20_left": 0.019,
+   "worst_tenth_left": 0.033,
+   "dark_patch": -11.32,
+   "glow_kept": 1.071,
+   "line_kept": 0.506
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 286,
+   "star_left": 0.008,
+   "brightest_20_left": 0.019,
+   "worst_tenth_left": 0.034,
+   "dark_patch": -11.35,
+   "glow_kept": 1.02,
+   "line_kept": 1.052
+  }
+ },
+ "AMX7da80fdf-OIII-am": {
+  "ours-after-graxpert": {
+   "stars": 284,
+   "star_left": 0.007,
+   "brightest_20_left": 0.031,
+   "worst_tenth_left": 0.025,
+   "dark_patch": -6.65,
+   "glow_kept": 1.019,
+   "line_kept": 0.124
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 284,
+   "star_left": 0.005,
+   "brightest_20_left": 0.021,
+   "worst_tenth_left": 0.047,
+   "dark_patch": -7.67,
+   "glow_kept": 1.198,
+   "line_kept": 0.344
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 284,
+   "star_left": 0.006,
+   "brightest_20_left": 0.021,
+   "worst_tenth_left": 0.051,
+   "dark_patch": -7.56,
+   "glow_kept": 1.03,
+   "line_kept": 1.017
+  }
+ },
+ "AMX933b6ee7-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 287,
+   "star_left": 0.009,
+   "brightest_20_left": 0.034,
+   "worst_tenth_left": 0.028,
+   "dark_patch": -10.99,
+   "glow_kept": 1.019,
+   "line_kept": 0.173
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 287,
+   "star_left": 0.004,
+   "brightest_20_left": 0.013,
+   "worst_tenth_left": 0.019,
+   "dark_patch": -12.46,
+   "glow_kept": 1.232,
+   "line_kept": 0.623
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 287,
+   "star_left": 0.002,
+   "brightest_20_left": 0.006,
+   "worst_tenth_left": 0.015,
+   "dark_patch": -11.02,
+   "glow_kept": 1.036,
+   "line_kept": 1.052
+  }
+ },
+ "AMXd3f8fd26-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 286,
+   "star_left": 0.02,
+   "brightest_20_left": 0.402,
+   "worst_tenth_left": 0.411,
+   "dark_patch": -23.55,
+   "glow_kept": 1.017,
+   "line_kept": 0.205
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 286,
+   "star_left": 0.02,
+   "brightest_20_left": 0.94,
+   "worst_tenth_left": 1.079,
+   "dark_patch": -42.64,
+   "glow_kept": 1.202,
+   "line_kept": 1.024
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 286,
+   "star_left": 0.02,
+   "brightest_20_left": 1.0,
+   "worst_tenth_left": 1.006,
+   "dark_patch": -24.41,
+   "glow_kept": 1.036,
+   "line_kept": 1.059
+  }
+ },
+ "AMXd44b69b1-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 286,
+   "star_left": 0.01,
+   "brightest_20_left": 0.038,
+   "worst_tenth_left": 0.278,
+   "dark_patch": -9.17,
+   "glow_kept": 1.005,
+   "line_kept": 0.168
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 286,
+   "star_left": 0.002,
+   "brightest_20_left": 0.017,
+   "worst_tenth_left": 0.928,
+   "dark_patch": -10.54,
+   "glow_kept": 1.066,
+   "line_kept": 0.245
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 286,
+   "star_left": 0.001,
+   "brightest_20_left": 0.017,
+   "worst_tenth_left": 1.0,
+   "dark_patch": -10.38,
+   "glow_kept": 1.009,
+   "line_kept": 0.999
+  }
+ },
+ "AMXebebcf00-Ha-am": {
+  "ours-after-graxpert": {
+   "stars": 283,
+   "star_left": 0.013,
+   "brightest_20_left": 0.033,
+   "worst_tenth_left": 0.036,
+   "dark_patch": -5.52,
+   "glow_kept": 1.023,
+   "line_kept": 0.168
+  },
+  "graxpert-darkstar-unscreen": {
+   "stars": 283,
+   "star_left": 0.004,
+   "brightest_20_left": 0.017,
+   "worst_tenth_left": 0.024,
+   "dark_patch": -6.33,
+   "glow_kept": 1.197,
+   "line_kept": 0.414
+  },
+  "graxpert-darkstar-blend": {
+   "stars": 283,
+   "star_left": 0.003,
+   "brightest_20_left": 0.012,
+   "worst_tenth_left": 0.022,
+   "dark_patch": -5.59,
+   "glow_kept": 1.05,
+   "line_kept": 0.887
+  }
+ }
+}

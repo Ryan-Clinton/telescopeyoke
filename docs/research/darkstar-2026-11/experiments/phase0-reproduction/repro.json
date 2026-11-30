@@ -1,0 +1,356 @@
+{
+ "D74-Ha-ds": {
+  "input_sha256": "2dc79b663589617151b7aa3e9be93c8436eeb7a9272105d04bd4c2ca7be07469",
+  "input_min": 0.0641266405582428,
+  "input_median": 0.13501234352588654,
+  "gpu": {
+   "seconds": 32.4,
+   "log": [
+    "PROGRESS: 50%",
+    "PROGRESS: 50%",
+    "PROGRESS: 56%",
+    "PROGRESS: 62%",
+    "PROGRESS: 68%",
+    "PROGRESS: 75%",
+    "PROGRESS: 81%",
+    "PROGRESS: 87%",
+    "PROGRESS: 93%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/D74-Ha-ds-gpu.fits"
+   ],
+   "scores": {
+    "stars": 282,
+    "star_left": 0.943,
+    "brightest_20_left": 0.918,
+    "worst_tenth_left": 1.063,
+    "dark_patch": -15.57
+   },
+   "output_sha256": "6e4c0ab2c813a171640aaf6e3de747f600c116290ea4f8349c5a703dbbdacb00"
+  },
+  "cpu": {
+   "seconds": 639.9,
+   "log": [
+    "PROGRESS: 71%",
+    "PROGRESS: 75%",
+    "PROGRESS: 78%",
+    "PROGRESS: 81%",
+    "PROGRESS: 84%",
+    "PROGRESS: 87%",
+    "PROGRESS: 90%",
+    "PROGRESS: 93%",
+    "PROGRESS: 96%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/D74-Ha-ds-cpu.fits"
+   ],
+   "scores": {
+    "stars": 282,
+    "star_left": 0.943,
+    "brightest_20_left": 0.918,
+    "worst_tenth_left": 1.063,
+    "dark_patch": -15.57
+   },
+   "output_sha256": "d197bb84802195a548c26fa25891f2384b52e7442d8ae881f14210f18bfc2229"
+  },
+  "gpu_minus_cpu": {
+   "max": 9.5367431640625e-07,
+   "mean": 1.2280557903920908e-08
+  }
+ },
+ "AMX433e8cd4-Ha-am": {
+  "input_sha256": "b3b09537861faa6de41857a97b6dcf07381cac40ae0a0fc4fa7f5b81854e6576",
+  "input_min": 0.062225304543972015,
+  "input_median": 0.13446222245693207,
+  "gpu": {
+   "seconds": 15.5,
+   "log": [
+    "Loaded FITS image: shape=(1564, 1927), bit depth=32-bit floating point, mono=True",
+    "[RT] Found runtime: /home/facepipe/.local/share/SASpro/runtime/py314 (Python 3.14)",
+    "[RT] _user_runtime_dir() -> /home/facepipe/.local/share/SASpro/runtime/py314",
+    "PROGRESS: 20%",
+    "PROGRESS: 40%",
+    "PROGRESS: 50%",
+    "PROGRESS: 50%",
+    "PROGRESS: 70%",
+    "PROGRESS: 90%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/AMX433e8cd4-Ha-am-gpu.fits"
+   ],
+   "scores": {
+    "stars": 283,
+    "star_left": 0.258,
+    "brightest_20_left": 0.974,
+    "worst_tenth_left": 1.129,
+    "dark_patch": -19.9
+   },
+   "output_sha256": "d32e7ae61685511bb48c855898e08c1156233228b800a03eac12dc5a78b8a580"
+  },
+  "cpu": {
+   "seconds": 220.6,
+   "log": [
+    "[RT] _user_runtime_dir() -> /home/facepipe/.local/share/SASpro/runtime/py314",
+    "PROGRESS: 20%",
+    "PROGRESS: 40%",
+    "PROGRESS: 50%",
+    "PROGRESS: 50%",
+    "PROGRESS: 60%",
+    "PROGRESS: 70%",
+    "PROGRESS: 80%",
+    "PROGRESS: 90%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/AMX433e8cd4-Ha-am-cpu.fits"
+   ],
+   "scores": {
+    "stars": 283,
+    "star_left": 0.258,
+    "brightest_20_left": 0.974,
+    "worst_tenth_left": 1.129,
+    "dark_patch": -19.9
+   },
+   "output_sha256": "8060cd746540d96ab3a28e04e41d3d7028192563897ee67ad02e9a4f2ce6e594"
+  },
+  "gpu_minus_cpu": {
+   "max": 1.0132789611816406e-06,
+   "mean": 2.193582560039431e-08
+  }
+ },
+ "D78-Ha-ds": {
+  "input_sha256": "c01b09dea449b84edacdc902333fea3292b49abc902d1a9ee6d02627a6653485",
+  "input_min": 0.020319100469350815,
+  "input_median": 0.09197407215833664,
+  "gpu": {
+   "seconds": 38.2,
+   "log": [
+    "PROGRESS: 50%",
+    "PROGRESS: 50%",
+    "PROGRESS: 56%",
+    "PROGRESS: 62%",
+    "PROGRESS: 68%",
+    "PROGRESS: 75%",
+    "PROGRESS: 81%",
+    "PROGRESS: 87%",
+    "PROGRESS: 93%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/D78-Ha-ds-gpu.fits"
+   ],
+   "scores": {
+    "stars": 268,
+    "star_left": 0.003,
+    "brightest_20_left": 0.03,
+    "worst_tenth_left": 0.98,
+    "dark_patch": -17.6
+   },
+   "output_sha256": "57d9395410afd8423a1b4551b93f26173efd2acf929bb5bdad7ca684b9f0c47e"
+  },
+  "cpu": {
+   "seconds": 656.5,
+   "log": [
+    "PROGRESS: 71%",
+    "PROGRESS: 75%",
+    "PROGRESS: 78%",
+    "PROGRESS: 81%",
+    "PROGRESS: 84%",
+    "PROGRESS: 87%",
+    "PROGRESS: 90%",
+    "PROGRESS: 93%",
+    "PROGRESS: 96%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/D78-Ha-ds-cpu.fits"
+   ],
+   "scores": {
+    "stars": 268,
+    "star_left": 0.003,
+    "brightest_20_left": 0.03,
+    "worst_tenth_left": 0.98,
+    "dark_patch": -17.6
+   },
+   "output_sha256": "6a5ddd08f133b4d0520cccf245a799d2fdd4bd0042aeaf6aab572064e070a908"
+  },
+  "gpu_minus_cpu": {
+   "max": 1.1920928955078125e-06,
+   "mean": 9.861793159871013e-09
+  }
+ },
+ "AM199-Ha-am": {
+  "input_sha256": "aedcf9bb88f2ef24c0c9011c6e4f5cbb067ae397e81699aad23b0767885920f4",
+  "input_min": 0.07985225319862366,
+  "input_median": 0.15363550186157227,
+  "gpu": {
+   "seconds": 23.2,
+   "log": [
+    "PROGRESS: 20%",
+    "PROGRESS: 30%",
+    "PROGRESS: 40%",
+    "PROGRESS: 50%",
+    "PROGRESS: 50%",
+    "PROGRESS: 60%",
+    "PROGRESS: 70%",
+    "PROGRESS: 80%",
+    "PROGRESS: 90%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/AM199-Ha-am-gpu.fits"
+   ],
+   "scores": {
+    "stars": 292,
+    "star_left": 0.016,
+    "brightest_20_left": 0.025,
+    "worst_tenth_left": 1.02,
+    "dark_patch": -9.74
+   },
+   "output_sha256": "e85e5282f2e3cb80bce680c05681d6410e926211d40a0f8a962b4fadceab46a4"
+  },
+  "cpu": {
+   "seconds": 419.8,
+   "log": [
+    "PROGRESS: 55%",
+    "PROGRESS: 60%",
+    "PROGRESS: 65%",
+    "PROGRESS: 70%",
+    "PROGRESS: 75%",
+    "PROGRESS: 80%",
+    "PROGRESS: 85%",
+    "PROGRESS: 90%",
+    "PROGRESS: 95%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/AM199-Ha-am-cpu.fits"
+   ],
+   "scores": {
+    "stars": 292,
+    "star_left": 0.016,
+    "brightest_20_left": 0.025,
+    "worst_tenth_left": 1.02,
+    "dark_patch": -9.74
+   },
+   "output_sha256": "de641bf97f63c18932bdc972e08d9ed1c67e9ea1ecf881f78dd00eb42a140188"
+  },
+  "gpu_minus_cpu": {
+   "max": 6.258487701416016e-07,
+   "mean": 2.0443660986302348e-08
+  }
+ },
+ "IC1848-chain": {
+  "input_sha256": "56ccc3dd8c7e3fca502b2edd366ee4e9386f188fa046b3fed38d3749e3dacd62",
+  "input_min": 0.0,
+  "input_median": 0.16356101632118225,
+  "gpu": {
+   "seconds": 21.2,
+   "log": [
+    "PROGRESS: 22%",
+    "PROGRESS: 34%",
+    "PROGRESS: 45%",
+    "PROGRESS: 50%",
+    "PROGRESS: 50%",
+    "PROGRESS: 61%",
+    "PROGRESS: 72%",
+    "PROGRESS: 84%",
+    "PROGRESS: 95%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/IC1848-chain-gpu.fits"
+   ],
+   "scores": {
+    "stars": 280,
+    "star_left": 0.003,
+    "brightest_20_left": -0.006,
+    "worst_tenth_left": 0.027,
+    "dark_patch": -7.35
+   },
+   "output_sha256": "a432d6e830d565afc3311aa2e284c33b4c32e443fa936057b80aa3b6efd2c1fb"
+  },
+  "cpu": {
+   "seconds": 377.9,
+   "log": [
+    "PROGRESS: 50%",
+    "PROGRESS: 55%",
+    "PROGRESS: 61%",
+    "PROGRESS: 67%",
+    "PROGRESS: 72%",
+    "PROGRESS: 78%",
+    "PROGRESS: 84%",
+    "PROGRESS: 90%",
+    "PROGRESS: 95%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/IC1848-chain-cpu.fits"
+   ],
+   "scores": {
+    "stars": 280,
+    "star_left": 0.003,
+    "brightest_20_left": -0.006,
+    "worst_tenth_left": 0.027,
+    "dark_patch": -7.35
+   },
+   "output_sha256": "982c4859a4202ef3b30b163c9d1728bbeb8e45e9ccd16a08c1c7e678bdeaddfe"
+  },
+  "gpu_minus_cpu": {
+   "max": 3.0219554901123047e-05,
+   "mean": 1.8455933670225022e-08
+  }
+ },
+ "D29-L-ds": {
+  "input_sha256": "9ab5f43268abefecde047331229a1b46ab331d5d333a4a3bc5f32825aa433738",
+  "input_min": 0.018461711704730988,
+  "input_median": 0.11211714148521423,
+  "gpu": {
+   "seconds": 33.9,
+   "log": [
+    "PROGRESS: 50%",
+    "PROGRESS: 50%",
+    "PROGRESS: 56%",
+    "PROGRESS: 62%",
+    "PROGRESS: 68%",
+    "PROGRESS: 75%",
+    "PROGRESS: 81%",
+    "PROGRESS: 87%",
+    "PROGRESS: 93%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/D29-L-ds-gpu.fits"
+   ],
+   "scores": {
+    "stars": 291,
+    "star_left": 0.003,
+    "brightest_20_left": 0.016,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -12.66
+   },
+   "output_sha256": "0568cc086928cd7afd8f3615380c878ecdde52ba0323ad08d36a6fe1a829b444"
+  },
+  "cpu": {
+   "seconds": 560.8,
+   "log": [
+    "PROGRESS: 71%",
+    "PROGRESS: 75%",
+    "PROGRESS: 78%",
+    "PROGRESS: 81%",
+    "PROGRESS: 84%",
+    "PROGRESS: 87%",
+    "PROGRESS: 90%",
+    "PROGRESS: 93%",
+    "PROGRESS: 96%",
+    "PROGRESS: 100%",
+    "PROGRESS: 100%",
+    "Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0/D29-L-ds-cpu.fits"
+   ],
+   "scores": {
+    "stars": 291,
+    "star_left": 0.003,
+    "brightest_20_left": 0.016,
+    "worst_tenth_left": 0.014,
+    "dark_patch": -12.66
+   },
+   "output_sha256": "978d4f2fdce39892f34210b2f258c02cb614e5f145355dcc9ab96290ef72131e"
+  },
+  "gpu_minus_cpu": {
+   "max": 8.344650268554688e-07,
+   "mean": 1.2749335809303375e-08
+  }
+ }
+}

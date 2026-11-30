@@ -1,6 +1,6 @@
 # Dark Star in crowded fields: a research plan
 
-Status: **a plan, nothing run, nothing sent.** Written 29 November 2026, revised four times the same day
+Status: **Phase 0 done (30 November 2026), ready for review gate 1; nothing sent upstream.** Evidence in `docs/research/darkstar-2026-11/`. Written 29 November 2026, revised four times the same day
 after review; the planning reviews are finished, and the next review is of results (gate 1). The data search has started (below); no experiment has. Case 1 of `docs/helping-the-community.md`, split out.
 
 The aim is a finding the suite's author can reproduce, understand and trust: where Dark Star's
