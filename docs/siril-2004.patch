@@ -1,0 +1,335 @@
+diff --git a/ChangeLog b/ChangeLog
+index 6b679204d..d63c3873a 100644
+--- a/ChangeLog
++++ b/ChangeLog
+@@ -19,6 +19,7 @@ siril-1.5.0
+ * Fixed aperture photometry and its uncertainties and the e-/ADU value of the last opened image no longer overwrites the gain set in preferences (#1211)
+ * Fixed seq file corruption (#1934)
+ * Fixed Pixel Math presets, functions, operators and variables always being inserted in the R expression instead of the focused G or B one (#2023)
++* Fixed percentage filters on roundness, number of stars and quality keeping too many images when some have no registration data (#2004)
+ 
+ **Improvements**
+ * Vectorized rejection stacking hotspot with portable SIMD, ~13% cold / ~22% warm stacking speedup (!1032)
+diff --git a/src/core/sequence_filtering.c b/src/core/sequence_filtering.c
+index f8758d27a..3165ac717 100644
+--- a/src/core/sequence_filtering.c
++++ b/src/core/sequence_filtering.c
+@@ -20,7 +20,6 @@
+ 
+ #include <assert.h>
+ #include <ctype.h>
+-#include <float.h> // DBL_MIN, DBL_MAX
+ #include <stdarg.h>
+ #include <stdio.h>
+ #include <string.h>
+@@ -371,45 +370,36 @@ static double regdata_nbstars(regdata *reg) { return (double)reg->number_of_star
+ /* from a percentage, find the lowest or highest accepted registration property
+  * value for image filtering in sequences. */
+ static double generic_compute_accepted_value(sequence *seq, int layer, double percent, gboolean lower_is_better, regdata_selector datasel) {
+-	int i, number_images_with_data;
+ 	double threshold, *val;
+-	double extreme_value = lower_is_better ? DBL_MAX : DBL_MIN;
+ 	if (layer < 0 || !seq->regparam || !seq->regparam[layer]) {
+ 		return 0.0;
+ 	}
+ 	val = malloc(seq->number * sizeof(double));
+ 	if (!val) return 0.0;
+ 
+-	// copy values
+-	for (i = 0; i < seq->number; i++) {
++	// copy the available values only
++	int n = 0;
++	for (int i = 0; i < seq->number; i++) {
+ 		double data = datasel(&seq->regparam[layer][i]);
+-		val[i] = data <= 0.0f ? extreme_value : data;
++		if (data > 0.0)
++			val[n++] = data;
+ 	}
+-
+-	//sort values
+-	quicksort_d(val, seq->number);
+-
+-	if (val[seq->number-1] != extreme_value) {
+-		number_images_with_data = seq->number;
+-	} else {
+-		for (i = 0; i < seq->number; i++)
+-			if (val[i] == extreme_value)
+-				break;
+-		number_images_with_data = i;
++	if (!n) {
++		free(val);
++		return 0.0;
++	}
++	if (n < seq->number) {
+ 		siril_log_warning(_("Warning: some images don't have information available for best "
+ 				"images selection, using only available data (%d images on %d).\n"),
+-				number_images_with_data, seq->number);
++				n, seq->number);
+ 	}
+ 
++	//sort values
++	quicksort_d(val, n);
++
+ 	// get highest or lowest accepted (threshold)
+-	double images_number = (double)(number_images_with_data - 1);
+-	if (lower_is_better) {
+-		threshold = val[(int)(percent * images_number / 100.0)];
+-		if (threshold == extreme_value)
+-			threshold = 0.0;
+-	} else {
+-		threshold = val[(int)((100.0 - percent) * images_number / 100.0)];
+-	}
++	double last = (double)(n - 1);
++	threshold = val[(int)((lower_is_better ? percent : 100.0 - percent) * last / 100.0)];
+ 
+ 	free(val);
+ 	return threshold;
+diff --git a/src/tests/meson.build b/src/tests/meson.build
+index 8129f89e3..f40fbc1bb 100644
+--- a/src/tests/meson.build
++++ b/src/tests/meson.build
+@@ -95,6 +95,15 @@ if criterion_dep.found()
+ 
+      test('rejection_test', rejection_exec, suite: 'arithmetic')
+ 
++     sequence_filtering_exec = executable('sequence_filtering_test',
++                                          'sequence_filtering_test.c',
++                                          dependencies : [siril_dep, criterion_dep],
++                                          link_args : siril_link_arg,
++                                          c_args : siril_c_flag,
++                                          cpp_args : siril_cpp_flag)
++
++     test('sequence_filtering_test', sequence_filtering_exec)
++
+      ser_exec = executable('ser_test',
+                            'ser_test.c',
+                            dependencies : [siril_dep, criterion_dep],
+diff --git a/src/tests/sequence_filtering_test.c b/src/tests/sequence_filtering_test.c
+new file mode 100644
+index 000000000..9ae48594e
+--- /dev/null
++++ b/src/tests/sequence_filtering_test.c
+@@ -0,0 +1,223 @@
++/*
++ * This file is part of Siril, an astronomy image processor.
++ * Copyright (C) 2005-2011 Francois Meyer (dulle at free.fr)
++ * Copyright (C) 2012-2026 team free-astro (see more in AUTHORS file)
++ * Reference site is https://siril.org
++ *
++ * Siril is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * Siril is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with Siril. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++/* Tests of the percentage filters of sequences, in particular when some images
++ * have no registration data (#2004).
++ */
++
++#include <criterion/criterion.h>
++#include <math.h>
++
++#include "core/siril.h"
++#include "core/sequence_filtering.h"
++
++cominfo com;	// the core data struct
++fits *gfit;	// currently loaded image
++
++#define MAX_IMAGES 100
++
++typedef double (*threshold_func)(sequence *, int, double, gboolean);
++
++/* the measures: the first three are lower-is-better */
++static const struct {
++	const char *name;
++	gboolean lower_is_better;
++	threshold_func threshold;
++	seq_image_filter filter;
++} measures[] = {
++	{ "fwhm", TRUE, compute_highest_accepted_fwhm, seq_filter_fwhm },
++	{ "weighted fwhm", TRUE, compute_highest_accepted_weighted_fwhm, seq_filter_weighted_fwhm },
++	{ "background", TRUE, compute_highest_accepted_background, seq_filter_background },
++	{ "roundness", FALSE, compute_lowest_accepted_roundness, seq_filter_roundness },
++	{ "number of stars", FALSE, compute_lowest_accepted_nbstars, seq_filter_nbstars },
++	{ "quality", FALSE, compute_lowest_accepted_quality, seq_filter_quality },
++};
++#define NB_MEASURES 6
++#define NB_LOWER 3
++
++static regdata reg[MAX_IMAGES];
++static regdata *layers[1] = { reg };
++static sequence seq;
++
++static void init_sequence(int number) {
++	memset(reg, 0, sizeof reg);
++	memset(&seq, 0, sizeof seq);
++	seq.number = number;
++	seq.nb_layers = 1;
++	seq.regparam = layers;
++	com.headless = TRUE;
++}
++
++/* sets all measures of an image; a value of 0 is an image without data */
++static void set_image(int i, double value) {
++	reg[i].fwhm = value;
++	reg[i].weighted_fwhm = value;
++	reg[i].background_lvl = value;
++	reg[i].roundness = value;
++	reg[i].number_of_stars = isfinite(value) ? (int)value : 0;
++	reg[i].quality = value;
++}
++
++/* images with data get 1, 2, 3... in a shuffled order, so that the thresholds
++ * and numbers of images can be worked out by hand */
++static int fill(int number, gboolean (*missing)(int, int)) {
++	int n = 0, rank = 0;
++	init_sequence(number);
++	for (int i = 0; i < number; i++)
++		n += !missing(i, number);
++	int step = 1;
++	for (int s = 7; s < 100; s += 2) {	// a step coprime to n, to shuffle
++		int a = n, b = s;
++		while (b) { int t = a % b; a = b; b = t; }
++		if (a == 1) { step = s; break; }
++	}
++	for (int i = 0; i < number; i++) {
++		if (missing(i, number))
++			continue;
++		set_image(i, 1 + (rank * step) % n);
++		rank++;
++	}
++	return n;
++}
++
++static gboolean none_missing(int i, int n) { return FALSE; }
++static gboolean five_front(int i, int n) { return i < 5; }
++static gboolean five_middle(int i, int n) { return i >= n / 2 && i < n / 2 + 5; }
++static gboolean five_end(int i, int n) { return i >= n - 5; }
++static gboolean most_missing(int i, int n) { return i % 4 != 1; }
++static gboolean all_but_one(int i, int n) { return i != 7; }
++static gboolean all_missing(int i, int n) { return TRUE; }
++
++static const double percents[] = { 0.0, 1.0, 50.0, 90.0, 99.0, 100.0 };
++
++/* with n images measuring 1..n, the threshold is the value at the truncated
++ * index in the sorted list of n */
++static void check_all(int n, int first, int last) {
++	for (int m = first; m < last; m++) {
++		for (int p = 0; p < (int)G_N_ELEMENTS(percents); p++) {
++			double percent = percents[p];
++			gboolean low = measures[m].lower_is_better;
++			int index = (int)((low ? percent : 100.0 - percent) * (n - 1) / 100.0);
++			double threshold = measures[m].threshold(&seq, 0, percent, FALSE);
++			cr_expect_eq(threshold, index + 1.0, "%s %g%%: threshold %g instead of %g",
++					measures[m].name, percent, threshold, index + 1.0);
++			int kept = 0, expected = low ? index + 1 : n - index;
++			for (int i = 0; i < seq.number; i++)
++				kept += measures[m].filter(&seq, i, threshold);
++			cr_expect_eq(kept, expected, "%s %g%%: %d images kept instead of %d",
++					measures[m].name, percent, kept, expected);
++		}
++	}
++}
++
++#define CASE(casename, number, missing) \
++	Test(seq_filter, lower_##casename) { check_all(fill(number, missing), 0, NB_LOWER); } \
++	Test(seq_filter, higher_##casename) { check_all(fill(number, missing), NB_LOWER, NB_MEASURES); }
++
++CASE(none_missing, 100, none_missing)
++CASE(missing_at_front, 100, five_front)
++CASE(missing_in_middle, 100, five_middle)
++CASE(missing_at_end, 100, five_end)
++CASE(most_missing, 100, most_missing)
++CASE(one_measured, 20, all_but_one)
++
++/* hand-computed example of #2004: 95 images with data of 100, best 90% */
++Test(seq_filter, known_result) {
++	fill(100, five_front);
++	double threshold = compute_lowest_accepted_roundness(&seq, 0, 90.0, FALSE);
++	cr_expect_eq(threshold, 10.0);	// (int)(0.1 * 94) is 9
++	cr_expect_eq(compute_nb_filtered_images(&seq, seq_filter_roundness, threshold), 86);
++}
++
++static void check_none_at_all(int first, int last) {
++	fill(20, all_missing);
++	for (int m = first; m < last; m++) {
++		for (int p = 0; p < (int)G_N_ELEMENTS(percents); p++) {
++			double threshold = measures[m].threshold(&seq, 0, percents[p], FALSE);
++			cr_expect_eq(threshold, 0.0, "%s %g%%: %g", measures[m].name, percents[p], threshold);
++			for (int i = 0; i < seq.number; i++)
++				cr_expect_eq(measures[m].filter(&seq, i, threshold), 0);
++		}
++	}
++}
++
++Test(seq_filter, lower_all_missing) { check_none_at_all(0, NB_LOWER); }
++Test(seq_filter, higher_all_missing) { check_none_at_all(NB_LOWER, NB_MEASURES); }
++
++/* images sharing the threshold value are all kept: 20 images measure 10, 20
++ * measure 20... 100; index (int)(0.5 * 99) = 49 is one of the 30s */
++Test(seq_filter, duplicates) {
++	init_sequence(100);
++	for (int i = 0; i < 100; i++)
++		set_image(i, 10.0 * (1 + i % 5));
++	for (int m = 0; m < NB_MEASURES; m++) {
++		double threshold = measures[m].threshold(&seq, 0, 50.0, FALSE);
++		cr_expect_eq(threshold, 30.0, "%s: %g", measures[m].name, threshold);
++		cr_expect_eq(compute_nb_filtered_images(&seq, measures[m].filter, threshold), 60);
++	}
++}
++
++/* same with 10 of the images that measured 10 without data: 90 images, best 60%.
++ * lower is better: index (int)(0.6 * 89) = 53 is one of the 40s, 70 at or below;
++ * higher is better: index (int)(0.4 * 89) = 35 is one of the 30s, 60 at or above */
++static void check_duplicates_missing(int first, int last) {
++	init_sequence(100);
++	for (int i = 0; i < 100; i++)
++		set_image(i, i % 10 ? 10.0 * (1 + i % 5) : 0.0);
++	for (int m = first; m < last; m++) {
++		gboolean low = measures[m].lower_is_better;
++		double threshold = measures[m].threshold(&seq, 0, 60.0, FALSE);
++		cr_expect_eq(threshold, low ? 40.0 : 30.0, "%s: %g", measures[m].name, threshold);
++		cr_expect_eq(compute_nb_filtered_images(&seq, measures[m].filter, threshold),
++				low ? 70 : 60);
++	}
++}
++
++Test(seq_filter, lower_duplicates_missing) { check_duplicates_missing(0, NB_LOWER); }
++Test(seq_filter, higher_duplicates_missing) { check_duplicates_missing(NB_LOWER, NB_MEASURES); }
++
++/* NaN is left out, as missing data is (the number of stars is an integer) */
++Test(seq_filter, nan_left_out) {
++	fill(100, five_front);
++	for (int i = 0; i < 5; i++)
++		set_image(i, NAN);
++	for (int m = 0; m < NB_MEASURES; m++) {
++		if (measures[m].threshold == compute_lowest_accepted_nbstars)
++			continue;
++		double threshold = measures[m].threshold(&seq, 0, 90.0, FALSE);
++		cr_expect_eq(threshold, measures[m].lower_is_better ? 85.0 : 10.0,
++				"%s: %g", measures[m].name, threshold);
++	}
++}
++
++/* infinity counts as a measurement and does not make missing data count */
++Test(seq_filter, infinity_with_missing) {
++	fill(100, five_front);
++	for (int i = 5; i < 100; i++)
++		if (reg[i].quality == 95.0)
++			set_image(i, INFINITY);
++	for (int m = 0; m < NB_MEASURES; m++) {
++		if (measures[m].threshold == compute_lowest_accepted_nbstars)
++			continue;
++		double threshold = measures[m].threshold(&seq, 0, 90.0, FALSE);
++		cr_expect_eq(threshold, measures[m].lower_is_better ? 85.0 : 10.0,
++				"%s: %g", measures[m].name, threshold);
++	}
++}

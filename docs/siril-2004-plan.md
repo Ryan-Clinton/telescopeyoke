@@ -1,8 +1,14 @@
 # Siril #2004: percentage filters accept too many frames
 
-Status: **a plan for review, 30 November 2026.** No Siril code has been written and nothing has
-been sent to Siril. Work starts only on the owner's go. The fix is small and nothing here needs
-research beyond it.
+Status: **written and tested on the desktop, 30 November 2026; nothing sent to Siril.** The patch is
+`docs/siril-2004.patch` (against `53828abe`, still upstream's `master` that day) and the merge
+request text, with the results, `docs/siril-2004-merge-request.md`. Both wait for review.
+
+**How it went.** Reproduced through `siril-cli`, with the issue's own 2.22507e-308. Both versions were
+built together, so the fix was already compiled when the reproduction was run. On unfixed master
+10 of the new test's 20 cases fail; with the fix all 31 of Siril's tests pass. The NaN case
+passes on both, so it shows the behaviour but not a fault. Quality is covered by the test only.
+Issue #2004 was rechecked: open, unassigned, no merge request. The screens were not built or run.
 
 Issue: https://gitlab.com/free-astro/siril/-/work_items/2004 (11 October 2026). Its reporter found
 the cause and is credited for it. Upstream's `master` was read at `53828abe` and `1.4` at `42ec35c6`.
