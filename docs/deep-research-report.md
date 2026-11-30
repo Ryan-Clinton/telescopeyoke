@@ -1,3 +1,16 @@
+> **Checked on 30 November 2026.** The report below is as it was received; these points correct it. Its citation markers are not links and its acceptance chances are guesses.
+>
+> | Item | What was found |
+> |---|---|
+> | ConformU for TelescopeYoke | Does not apply: `alpaca.py` is an Alpaca client, and ConformU tests devices and drivers. No Alpaca server is to be written for it, and this project has no CI |
+> | [NetBox MCP #179](https://github.com/netboxlabs/netbox-mcp-server/issues/179) | Gone: given to someone else on 27 November, merged as #231 on 30 November |
+> | [NINA #401](https://github.com/isbeorn/nina/issues/401) | Open, unassigned, no maintainer reply; no pull request, and no fork branch whose name suggests it. Confirmed by reading `develop` at db6b909: no per-channel statistics, and all three flat instructions accept on the whole-image mean alone (`AutoExposureFlat.cs:357`, `AutoBrightnessFlat.cs:352`, `SkyFlat.cs:314` and `:610`). Not reproduced by running it. The issue as written asks for far more than one fix |
+> | [NINA #455](https://github.com/isbeorn/nina/issues/455) | Open, unassigned; the maintainer has only translated it. No pull request or fork branch by name. `NINA/View/Imaging/OverView.xaml:237` and the tools strip beside it; a remembered setting would also touch the profile and the wording file, and it must be looked at in three themes |
+> | NINA's rules | AI help is allowed if disclosed and understood by the person submitting it. [#461](https://github.com/isbeorn/nina/pull/461), disclosed as written with Claude Code, was merged on 19 November. Builds need Windows and the .NET 10 SDK |
+> | [music21 #2085](https://github.com/cuthbertLab/music21/issues/2085) | Open, unassigned, no pull request. Confirmed by reading: `setSound` handles only `tempo`. The reproducer was not run. The maintainer asked the reporter for no more AI-written issues; AI pull requests must be declared in the title and may be closed without comment |
+> | music21 #2055 and #2084 | #2055 closed on 1 November; #2084 is open, but a fork has the branch `fix-2084-piano-midiprogram` |
+> | Home Assistant #181685 | Open, but assigned to a maintainer |
+
 # Strategic open-source contribution and project visibility research
 
 ## Portfolio assessment and strategic positioning
