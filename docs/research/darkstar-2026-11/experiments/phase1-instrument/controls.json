@@ -1,0 +1,317 @@
+{
+ "run": "v1248-inst-D78-Ha-ds-62b1df96e674",
+ "stars": {
+  "finder": {
+   "objects": 300,
+   "of_them_planted_stars": 141,
+   "star_like": 139,
+   "star_like_and_planted": 139,
+   "field_width_px": 5.12
+  },
+  "truth (all stars removed)": {
+   "star_scores": {
+    "stars": 226,
+    "star_left": 0.014,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -17.6
+   },
+   "planted_truth": {
+    "median": -0.002,
+    "p10": -0.046,
+    "p90": 0.046
+   },
+   "planted_abs_median": 0.019,
+   "seam": 1.15,
+   "fine_detail": 1.0,
+   "knots_kept": 1.0,
+   "star_test": {
+    "median": -0.002,
+    "p10": -0.025,
+    "p90": 0.028
+   },
+   "dark_patch": -17.6
+  },
+  "1% left": {
+   "star_scores": {
+    "stars": 226,
+    "star_left": 0.024,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -17.6
+   },
+   "planted_truth": {
+    "median": 0.008,
+    "p10": -0.035,
+    "p90": 0.055
+   },
+   "planted_abs_median": 0.018,
+   "seam": 1.15,
+   "fine_detail": 1.0,
+   "knots_kept": 1.0,
+   "star_test": {
+    "median": 0.008,
+    "p10": -0.015,
+    "p90": 0.038
+   },
+   "dark_patch": -17.6
+  },
+  "5% left": {
+   "star_scores": {
+    "stars": 226,
+    "star_left": 0.063,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -17.58
+   },
+   "planted_truth": {
+    "median": 0.048,
+    "p10": 0.007,
+    "p90": 0.094
+   },
+   "planted_abs_median": 0.05,
+   "seam": 1.17,
+   "fine_detail": 1.0,
+   "knots_kept": 1.0,
+   "star_test": {
+    "median": 0.048,
+    "p10": 0.026,
+    "p90": 0.077
+   },
+   "dark_patch": -17.58
+  },
+  "20% left": {
+   "star_scores": {
+    "stars": 226,
+    "star_left": 0.211,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -17.46
+   },
+   "planted_truth": {
+    "median": 0.198,
+    "p10": 0.164,
+    "p90": 0.237
+   },
+   "planted_abs_median": 0.198,
+   "seam": 1.17,
+   "fine_detail": 1.0,
+   "knots_kept": 1.0,
+   "star_test": {
+    "median": 0.198,
+    "p10": 0.18,
+    "p90": 0.223
+   },
+   "dark_patch": -17.46
+  },
+  "unchanged": {
+   "star_scores": {
+    "stars": 226,
+    "star_left": 1.0,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -17.18
+   },
+   "planted_truth": {
+    "median": 1.0,
+    "p10": 1.0,
+    "p90": 1.0
+   },
+   "planted_abs_median": 1.0,
+   "seam": 1.2,
+   "fine_detail": 1.0,
+   "knots_kept": 1.0,
+   "star_test": {
+    "median": 1.0,
+    "p10": 1.0,
+    "p90": 1.0
+   },
+   "dark_patch": -17.18
+  },
+  "black": {
+   "star_scores": {
+    "stars": 226,
+    "star_left": 0.0,
+    "brightest_20_left": 0.0,
+    "worst_tenth_left": 0.0,
+    "dark_patch": 0.0
+   },
+   "planted_truth": {
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.0
+   },
+   "planted_abs_median": 0.0,
+   "seam": 0.0,
+   "fine_detail": 0.0,
+   "knots_kept": 0.0,
+   "star_test": {
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.0
+   },
+   "dark_patch": 0.0
+  },
+  "heavy blur": {
+   "star_scores": {
+    "stars": 226,
+    "star_left": 0.181,
+    "brightest_20_left": 0.62,
+    "worst_tenth_left": 0.656,
+    "dark_patch": -16.98
+   },
+   "planted_truth": {
+    "median": 0.171,
+    "p10": 0.145,
+    "p90": 0.195
+   },
+   "planted_abs_median": 0.171,
+   "seam": 1.43,
+   "fine_detail": 0.0,
+   "knots_kept": 0.618,
+   "star_test": {
+    "median": 0.171,
+    "p10": 0.155,
+    "p90": 0.187
+   },
+   "dark_patch": -16.98
+  },
+  "+30% and -30% (holes)": {
+   "star_scores": {
+    "stars": 226,
+    "star_left": 0.302,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -17.51
+   },
+   "planted_truth": {
+    "median": -0.008,
+    "p10": -0.331,
+    "p90": 0.32
+   },
+   "planted_abs_median": 0.3,
+   "seam": 1.13,
+   "fine_detail": 1.0,
+   "knots_kept": 1.0,
+   "star_test": {
+    "median": -0.253,
+    "p10": -0.324,
+    "p90": 0.309
+   },
+   "dark_patch": -17.51
+  },
+  "seams, stars removed": {
+   "star_scores": {
+    "stars": 226,
+    "star_left": 0.02,
+    "brightest_20_left": 1.0,
+    "worst_tenth_left": 1.0,
+    "dark_patch": -16.54
+   },
+   "planted_truth": {
+    "median": -0.003,
+    "p10": -0.047,
+    "p90": 0.047
+   },
+   "planted_abs_median": 0.02,
+   "seam": 176.36,
+   "fine_detail": 1.443,
+   "knots_kept": 1.0,
+   "star_test": {
+    "median": -0.002,
+    "p10": -0.024,
+    "p90": 0.033
+   },
+   "dark_patch": -16.54
+  },
+  "stars removed, knots flattened": {
+   "star_scores": {
+    "stars": 226,
+    "star_left": 0.0,
+    "brightest_20_left": 0.0,
+    "worst_tenth_left": 0.031,
+    "dark_patch": -17.25
+   },
+   "planted_truth": {
+    "median": -0.002,
+    "p10": -0.046,
+    "p90": 0.046
+   },
+   "planted_abs_median": 0.019,
+   "seam": 1.15,
+   "fine_detail": 1.011,
+   "knots_kept": 0.0,
+   "star_test": {
+    "median": -0.002,
+    "p10": -0.024,
+    "p90": 0.026
+   },
+   "dark_patch": -17.25
+  }
+ },
+ "line": {
+  "100% kept": {
+   "line_kept": 1.0,
+   "abs_error": 0.0,
+   "line_kept_local": 0.995,
+   "abs_error_local": 0.006,
+   "false_structure": 0.029
+  },
+  "75%": {
+   "line_kept": 0.75,
+   "abs_error": 0.25,
+   "line_kept_local": 0.746,
+   "abs_error_local": 0.254,
+   "false_structure": 0.022
+  },
+  "50%": {
+   "line_kept": 0.5,
+   "abs_error": 0.5,
+   "line_kept_local": 0.497,
+   "abs_error_local": 0.503,
+   "false_structure": 0.015
+  },
+  "10%": {
+   "line_kept": 0.1,
+   "abs_error": 0.9,
+   "line_kept_local": 0.099,
+   "abs_error_local": 0.901,
+   "false_structure": 0.003
+  },
+  "removed": {
+   "line_kept": 0.0,
+   "abs_error": 1.0,
+   "line_kept_local": 0.0,
+   "abs_error_local": 1.0,
+   "false_structure": 0.0
+  },
+  "kept, offset 0.01 on the line image": {
+   "line_kept": 1.162,
+   "abs_error": 0.168,
+   "line_kept_local": 0.995,
+   "abs_error_local": 0.006,
+   "false_structure": 0.029
+  },
+  "kept, both rescaled x0.8": {
+   "line_kept": 0.8,
+   "abs_error": 0.2,
+   "line_kept_local": 0.796,
+   "abs_error_local": 0.204,
+   "false_structure": 0.023
+  },
+  "kept plus a copy elsewhere": {
+   "line_kept": 1.0,
+   "abs_error": 0.0,
+   "line_kept_local": 0.991,
+   "abs_error_local": 0.009,
+   "false_structure": 2.405
+  },
+  "mixed signs, mean 50%": {
+   "line_kept": 0.454,
+   "abs_error": 0.956,
+   "line_kept_local": 0.454,
+   "abs_error_local": 0.956,
+   "false_structure": 0.029
+  }
+ }
+}

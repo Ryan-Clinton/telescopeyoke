@@ -16,12 +16,14 @@ from astropy.io import fits
 HOME = Path.home() / "telescopeyoke-laptop"
 CONFIG = {
     "suites": {"v1248": HOME / "freetools/sas", "v211": HOME / "freetools/sas211"},
-    "frozen": HOME / "freetools/stars/phase0-frozen/inputs",
+    "frozen": HOME / "freetools/stars/phase0-frozen/inputs",       # TY_DS_INPUTS=line: the filament-planted copies
     "runs": HOME / "freetools/stars/phase1-runs",
     "stars_py": HOME / "remote/code/docs/research/free-tools-2026-11-23/stars.py",
     "stars_py_sha256": "b1c0fa8d7c3561a73a0e5427dee7343ca51e62996e7822b317acbbc5648214ea",
     "timeout_s": 1800,
 }
+if os.environ.get("TY_DS_INPUTS"):
+    CONFIG["frozen"] = HOME / f"freetools/stars/phase1-frozen-{os.environ['TY_DS_INPUTS']}"
 HERE = Path(__file__).parent; RECORDS = HERE / "records"
 
 
@@ -46,13 +48,14 @@ def scorer():
 def run(suite, stem, instrument, star_scores):
     book = json.loads((CONFIG["frozen"] / "inputs.json").read_text())
     src = CONFIG["frozen"] / f"{stem}.fits"; want = book[stem]["file_sha256"]
-    rid = f"{suite}{'-inst' if instrument else ''}-{stem}-{uuid.uuid4().hex[:12]}"
+    tag = os.environ.get("TY_DS_INPUTS", "")
+    rid = f"{suite}{'-inst' if instrument else ''}{'-' + tag if tag else ''}-{stem}-{uuid.uuid4().hex[:12]}"
     d = CONFIG["runs"] / rid; d.mkdir(parents=True); dst = d / "out.fits"
     py = CONFIG["suites"][suite] / "bin/python"
     command = ([str(py), str(HERE / "instrument.py"), str(src), str(dst), str(d)] if instrument else
                [str(CONFIG["suites"][suite] / "bin/cosmicclarity"), "darkstar", "-i", str(src), "-o", str(dst), "--gpu"])
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
-    rec = {"run_id": rid, "suite": suite, "stem": stem, "instrumented": instrument, "command": command,
+    rec = {"run_id": rid, "suite": suite, "stem": stem, "input_set": tag or "phase0", "instrumented": instrument, "command": command,
            "child_env": {k: env.get(k) for k in ("QT_QPA_PLATFORM", "CUDA_VISIBLE_DEVICES", "PYTHONPATH", "PATH")},
            "input_file_sha256": want, "started": time.strftime("%Y-%m-%dT%H:%M:%S"), "valid": False}
     t = time.time()

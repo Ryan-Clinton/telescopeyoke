@@ -1,0 +1,68 @@
+{
+ "D74-Ha-ds": {
+  "base_run": "v1248-inst-D74-Ha-ds-9981e1de313b",
+  "line_run": "v1248-line-w10-h5-D74-Ha-ds-395f9a19573b",
+  "line_kept": 1.001,
+  "line_kept_local": 0.719,
+  "abs_error_local": 0.307,
+  "false_structure": 0.09,
+  "level_shift_far": 1.4831142834736966e-05,
+  "level_shift_near": 0.03261185809969902,
+  "plant_peak": 0.24943605065345764
+ },
+ "AMX433e8cd4-Ha-am": {
+  "base_run": "v1248-inst-AMX433e8cd4-Ha-am-dbefedde368d",
+  "line_run": "v1248-line-w10-h5-AMX433e8cd4-Ha-am-de2203705505",
+  "line_kept": 1.108,
+  "line_kept_local": 0.778,
+  "abs_error_local": 0.245,
+  "false_structure": 0.092,
+  "level_shift_far": -1.797402546799276e-05,
+  "level_shift_near": 0.037684954702854156,
+  "plant_peak": 0.24645861983299255
+ },
+ "D78-Ha-ds": {
+  "base_run": "v1248-inst-D78-Ha-ds-62b1df96e674",
+  "line_run": "v1248-line-w10-h5-D78-Ha-ds-366a06521e7b",
+  "line_kept": 0.963,
+  "line_kept_local": 0.691,
+  "abs_error_local": 0.332,
+  "false_structure": 0.065,
+  "level_shift_far": 1.654482502999599e-06,
+  "level_shift_near": 0.020092174410820007,
+  "plant_peak": 0.15887176990509033
+ },
+ "AM199-Ha-am": {
+  "base_run": "v1248-inst-AM199-Ha-am-1c166b784824",
+  "line_run": "v1248-line-w10-h5-AM199-Ha-am-43df857de259",
+  "line_kept": 1.0,
+  "line_kept_local": 0.713,
+  "abs_error_local": 0.308,
+  "false_structure": 0.059,
+  "level_shift_far": 6.310115168162156e-06,
+  "level_shift_near": 0.037520911544561386,
+  "plant_peak": 0.28202202916145325
+ },
+ "IC1848-chain": {
+  "base_run": "v1248-inst-IC1848-chain-a1a0f18c06e8",
+  "line_run": "v1248-line-w10-h5-IC1848-chain-dd6864d14297",
+  "line_kept": 0.873,
+  "line_kept_local": 0.609,
+  "abs_error_local": 0.423,
+  "false_structure": 0.499,
+  "level_shift_far": -5.771113933406014e-07,
+  "level_shift_near": 0.023002849891781807,
+  "plant_peak": 0.1880321502685547
+ },
+ "D29-L-ds": {
+  "base_run": "v1248-inst-D29-L-ds-fa5eaa818f78",
+  "line_run": "v1248-line-w10-h5-D29-L-ds-147ac628a5ad",
+  "line_kept": 1.014,
+  "line_kept_local": 0.728,
+  "abs_error_local": 0.292,
+  "false_structure": 0.095,
+  "level_shift_far": 3.112941158178728e-06,
+  "level_shift_near": 0.019770074635744095,
+  "plant_peak": 0.14849649369716644
+ }
+}

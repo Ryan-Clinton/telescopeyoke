@@ -1,0 +1,7 @@
+# Run on the desktop: freeze the other 71 development stacks, then the instrumented 1.24.8 on each (Phase 1 star-test check).
+cd ~/telescopeyoke-laptop/freetools/code
+export TY_CAMERA=183m TY_NO_WATCH=1 PYTHONWARNINGS=ignore TY_GRAXPERT=$HOME/telescopeyoke-laptop/freetools/dl/graxpert/GraXpert-linux/GraXpert TY_GRAXPERT_LIBS=$(cat ../graxpert_cuda_path) TY_SETIASTRO=$HOME/telescopeyoke-laptop/freetools/sas/bin/cosmicclarity
+F=$HOME/telescopeyoke-laptop/freetools
+S="AM152-Ha-am AM161-OIII-am AM203-Ha-am AM229-Ha-am AMX06c7c9ab-Ha-am AMX0aa3face-Ha-am AMX1d91df12-Ha-am AMX7ccb9110-Ha-am AMX7da80fdf-OIII-am AMX933b6ee7-Ha-am AMXebebcf00-Ha-am D07-Ha-ds D07-OIII-ds D18-OIII-ds D28-B-ds D28-G-ds D28-L-ds D28-R-ds D29-B-ds D29-G-ds D29-R-ds D31-L-ds D31-R-ds D37-Ha-ds D37-OIII-ds D40-B-ds D40-G-ds D40-L-ds D40-R-ds D41-Ha-ds D41-OIII-ds D41-SII-ds D43-Ha-ds D43-OIII-ds D44-B-ds D44-G-ds D44-L-ds D44-R-ds D49-B-ds D49-G-ds D49-L-ds D49-R-ds D56-B-ds D56-G-ds D56-L-ds D56-R-ds D57-B-ds D57-G-ds D57-L-ds D57-R-ds D65-Ha-ds D65-OIII-ds D72-B-ds D72-G-ds D72-L-ds D72-R-ds D78-OIII-ds M1-chain M27-chain IC405x-chain M31x-chain M45-v4 NGC7000-v4 M37-v4 NGC7331-v4 M34-v4 M31P2-v5 M31P7-v5 NGC3310-v5 SN2026sqf-v5 M33d-v5"
+../../venv/bin/python -W ignore frozen.py freeze $S
+cd ~/telescopeyoke-laptop/freetools/code/phase1 && ../../../venv/bin/python -W ignore dsresearch.py run v1248 $S --instrument

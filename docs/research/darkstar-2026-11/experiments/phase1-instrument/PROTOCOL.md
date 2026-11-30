@@ -59,3 +59,19 @@ takes the mono path. The instrument now also wraps `stretch_image_unlinked_rgb`,
 keeps the first channel of three-channel arrays and records how far the channels differ. The
 neutrality rule is unchanged. The first run's arrays were not kept (the first version's capture
 missed these stages); its record stands.
+
+## Star test, fixed 30 November 2026 before it is run on the other 71 stacks
+
+Chosen on the 17 stacks (after seeing their stamps), and now fixed: an object in the catalogue is
+**star-like** when its FWHM (find_stars) is at most 1.5 times the median FWHM of the field's 50
+tallest valid objects. It is checked on the other 71 development stacks, which played no part
+in choosing it. Predictions, written before those runs:
+
+1. In every one of the 71, star-like objects are removed: their 90th percentile left is at most
+   10% (the 25 November rule's margin). A stack over it is reported by name and looked at.
+2. Wider objects carry the residue: where a stack's worst tenth over all objects is above 50%,
+   the wider objects' median left is above 50%.
+3. Frames with no dark sky have more wide objects: the wide share is higher where the input
+   minimum is 0.045 or more than where it is below.
+
+The frozen confirmation sets (the register's six, chosen 26 November) are not opened for this.

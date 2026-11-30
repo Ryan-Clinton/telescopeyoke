@@ -1,0 +1,538 @@
+{
+ "made": "2026-11-30",
+ "role": "development: looked at, used to find causes and design the measures; never counted as validation",
+ "source": "the kept scores (experiments/phase0-reproduction/kept-scores/) and the Phase 0 frozen inputs",
+ "stacks": {
+  "AM152-Ha-am": {
+   "set": "AM152",
+   "target": "LMC",
+   "group": "LMC",
+   "kind": "mono narrowband master"
+  },
+  "AM154-Ha-am": {
+   "set": "AM154",
+   "target": "Eta Carinae",
+   "group": "Eta Carinae",
+   "kind": "mono narrowband master"
+  },
+  "AM157-Ha-am": {
+   "set": "AM157",
+   "target": "IC 1318",
+   "group": "Sadr region",
+   "kind": "mono narrowband master"
+  },
+  "AM160-Ha-am": {
+   "set": "AM160",
+   "target": "SMC",
+   "group": "SMC",
+   "kind": "mono narrowband master"
+  },
+  "AM161-OIII-am": {
+   "set": "AM161",
+   "target": "Sh2-308",
+   "group": "Sh2-308",
+   "kind": "mono narrowband master"
+  },
+  "AM199-Ha-am": {
+   "set": "AM199",
+   "target": "NGC 7822",
+   "group": "NGC 7822",
+   "kind": "mono narrowband master"
+  },
+  "AM203-Ha-am": {
+   "set": "AM203",
+   "target": "Sh2-101",
+   "group": "Sh2-101",
+   "kind": "mono narrowband master"
+  },
+  "AM207-Ha-am": {
+   "set": "AM207",
+   "target": "Sh2-114",
+   "group": "Sh2-114",
+   "kind": "mono narrowband master"
+  },
+  "AM229-Ha-am": {
+   "set": "AM229",
+   "target": "Sh2-133",
+   "group": "Sh2-133",
+   "kind": "mono narrowband master"
+  },
+  "AM91-Ha-am": {
+   "set": "AM91",
+   "target": "Heart",
+   "group": "Heart and Soul",
+   "kind": "mono narrowband master"
+  },
+  "AMX06c7c9ab-Ha-am": {
+   "set": "AMX06c7c9ab",
+   "target": "IC 2944",
+   "group": "IC 2944",
+   "kind": "mono narrowband master"
+  },
+  "AMX0aa3face-Ha-am": {
+   "set": "AMX0aa3face",
+   "target": "NGC 6188",
+   "group": "NGC 6188",
+   "kind": "mono narrowband master"
+  },
+  "AMX1d91df12-Ha-am": {
+   "set": "AMX1d91df12",
+   "target": "NGC 6188",
+   "group": "NGC 6188",
+   "kind": "mono narrowband master"
+  },
+  "AMX433e8cd4-Ha-am": {
+   "set": "AMX433e8cd4",
+   "target": "Tarantula",
+   "group": "LMC",
+   "kind": "mono narrowband master"
+  },
+  "AMX7ccb9110-Ha-am": {
+   "set": "AMX7ccb9110",
+   "target": "NGC 6164",
+   "group": "NGC 6164",
+   "kind": "mono narrowband master"
+  },
+  "AMX7da80fdf-OIII-am": {
+   "set": "AMX7da80fdf",
+   "target": "NGC 6164",
+   "group": "NGC 6164",
+   "kind": "mono narrowband master"
+  },
+  "AMX933b6ee7-Ha-am": {
+   "set": "AMX933b6ee7",
+   "target": "Sh2-173",
+   "group": "Sh2-173",
+   "kind": "mono narrowband master"
+  },
+  "AMXd3f8fd26-Ha-am": {
+   "set": "AMXd3f8fd26",
+   "target": "Eta Carinae",
+   "group": "Eta Carinae",
+   "kind": "mono narrowband master"
+  },
+  "AMXd44b69b1-Ha-am": {
+   "set": "AMXd44b69b1",
+   "target": "NGC 6188",
+   "group": "NGC 6188",
+   "kind": "mono narrowband master"
+  },
+  "AMXebebcf00-Ha-am": {
+   "set": "AMXebebcf00",
+   "target": "Dark Wolf",
+   "group": "Dark Wolf",
+   "kind": "mono narrowband master"
+  },
+  "D07-Ha-ds": {
+   "set": "D07",
+   "target": "D07 field (not named)",
+   "group": "D07 field (not named)",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D07-OIII-ds": {
+   "set": "D07",
+   "target": "D07 field (not named)",
+   "group": "D07 field (not named)",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D18-Ha-ds": {
+   "set": "D18",
+   "target": "NGC 7822",
+   "group": "NGC 7822",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D18-OIII-ds": {
+   "set": "D18",
+   "target": "NGC 7822",
+   "group": "NGC 7822",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D28-B-ds": {
+   "set": "D28",
+   "target": "D28 field (galaxies, not named)",
+   "group": "D28 field (galaxies, not named)",
+   "kind": "colour camera, broadband channel"
+  },
+  "D28-G-ds": {
+   "set": "D28",
+   "target": "D28 field (galaxies, not named)",
+   "group": "D28 field (galaxies, not named)",
+   "kind": "colour camera, broadband channel"
+  },
+  "D28-L-ds": {
+   "set": "D28",
+   "target": "D28 field (galaxies, not named)",
+   "group": "D28 field (galaxies, not named)",
+   "kind": "colour camera, broadband channel"
+  },
+  "D28-R-ds": {
+   "set": "D28",
+   "target": "D28 field (galaxies, not named)",
+   "group": "D28 field (galaxies, not named)",
+   "kind": "colour camera, broadband channel"
+  },
+  "D29-B-ds": {
+   "set": "D29",
+   "target": "D29 field (a planetary nebula, not named)",
+   "group": "D29 field (a planetary nebula, not named)",
+   "kind": "colour camera, broadband channel"
+  },
+  "D29-G-ds": {
+   "set": "D29",
+   "target": "D29 field (a planetary nebula, not named)",
+   "group": "D29 field (a planetary nebula, not named)",
+   "kind": "colour camera, broadband channel"
+  },
+  "D29-L-ds": {
+   "set": "D29",
+   "target": "D29 field (a planetary nebula, not named)",
+   "group": "D29 field (a planetary nebula, not named)",
+   "kind": "colour camera, broadband channel"
+  },
+  "D29-R-ds": {
+   "set": "D29",
+   "target": "D29 field (a planetary nebula, not named)",
+   "group": "D29 field (a planetary nebula, not named)",
+   "kind": "colour camera, broadband channel"
+  },
+  "D31-B-ds": {
+   "set": "D31",
+   "target": "M101",
+   "group": "M101",
+   "kind": "colour camera, broadband channel"
+  },
+  "D31-G-ds": {
+   "set": "D31",
+   "target": "M101",
+   "group": "M101",
+   "kind": "colour camera, broadband channel"
+  },
+  "D31-L-ds": {
+   "set": "D31",
+   "target": "M101",
+   "group": "M101",
+   "kind": "colour camera, broadband channel"
+  },
+  "D31-R-ds": {
+   "set": "D31",
+   "target": "M101",
+   "group": "M101",
+   "kind": "colour camera, broadband channel"
+  },
+  "D37-Ha-ds": {
+   "set": "D37",
+   "target": "Sh2-124",
+   "group": "Sh2-124",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D37-OIII-ds": {
+   "set": "D37",
+   "target": "Sh2-124",
+   "group": "Sh2-124",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D40-B-ds": {
+   "set": "D40",
+   "target": "North America",
+   "group": "North America",
+   "kind": "colour camera, broadband channel"
+  },
+  "D40-G-ds": {
+   "set": "D40",
+   "target": "North America",
+   "group": "North America",
+   "kind": "colour camera, broadband channel"
+  },
+  "D40-L-ds": {
+   "set": "D40",
+   "target": "North America",
+   "group": "North America",
+   "kind": "colour camera, broadband channel"
+  },
+  "D40-R-ds": {
+   "set": "D40",
+   "target": "North America",
+   "group": "North America",
+   "kind": "colour camera, broadband channel"
+  },
+  "D41-Ha-ds": {
+   "set": "D41",
+   "target": "Monkey Head",
+   "group": "Monkey Head",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D41-OIII-ds": {
+   "set": "D41",
+   "target": "Monkey Head",
+   "group": "Monkey Head",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D41-SII-ds": {
+   "set": "D41",
+   "target": "Monkey Head",
+   "group": "Monkey Head",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D43-Ha-ds": {
+   "set": "D43",
+   "target": "Running Chicken",
+   "group": "Running Chicken",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D43-OIII-ds": {
+   "set": "D43",
+   "target": "Running Chicken",
+   "group": "Running Chicken",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D44-B-ds": {
+   "set": "D44",
+   "target": "M42",
+   "group": "M42",
+   "kind": "colour camera, broadband channel"
+  },
+  "D44-G-ds": {
+   "set": "D44",
+   "target": "M42",
+   "group": "M42",
+   "kind": "colour camera, broadband channel"
+  },
+  "D44-L-ds": {
+   "set": "D44",
+   "target": "M42",
+   "group": "M42",
+   "kind": "colour camera, broadband channel"
+  },
+  "D44-R-ds": {
+   "set": "D44",
+   "target": "M42",
+   "group": "M42",
+   "kind": "colour camera, broadband channel"
+  },
+  "D49-B-ds": {
+   "set": "D49",
+   "target": "California",
+   "group": "California",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D49-G-ds": {
+   "set": "D49",
+   "target": "California",
+   "group": "California",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D49-L-ds": {
+   "set": "D49",
+   "target": "California",
+   "group": "California",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D49-R-ds": {
+   "set": "D49",
+   "target": "California",
+   "group": "California",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D56-B-ds": {
+   "set": "D56",
+   "target": "Crescent and Sadr",
+   "group": "Sadr region",
+   "kind": "colour camera, broadband channel"
+  },
+  "D56-G-ds": {
+   "set": "D56",
+   "target": "Crescent and Sadr",
+   "group": "Sadr region",
+   "kind": "colour camera, broadband channel"
+  },
+  "D56-L-ds": {
+   "set": "D56",
+   "target": "Crescent and Sadr",
+   "group": "Sadr region",
+   "kind": "colour camera, broadband channel"
+  },
+  "D56-R-ds": {
+   "set": "D56",
+   "target": "Crescent and Sadr",
+   "group": "Sadr region",
+   "kind": "colour camera, broadband channel"
+  },
+  "D57-B-ds": {
+   "set": "D57",
+   "target": "M81/M82",
+   "group": "M81/M82",
+   "kind": "colour camera, broadband channel"
+  },
+  "D57-G-ds": {
+   "set": "D57",
+   "target": "M81/M82",
+   "group": "M81/M82",
+   "kind": "colour camera, broadband channel"
+  },
+  "D57-L-ds": {
+   "set": "D57",
+   "target": "M81/M82",
+   "group": "M81/M82",
+   "kind": "colour camera, broadband channel"
+  },
+  "D57-R-ds": {
+   "set": "D57",
+   "target": "M81/M82",
+   "group": "M81/M82",
+   "kind": "colour camera, broadband channel"
+  },
+  "D65-Ha-ds": {
+   "set": "D65",
+   "target": "Elephant's Trunk",
+   "group": "Elephant's Trunk",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D65-OIII-ds": {
+   "set": "D65",
+   "target": "Elephant's Trunk",
+   "group": "Elephant's Trunk",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D72-B-ds": {
+   "set": "D72",
+   "target": "Rosette",
+   "group": "Rosette",
+   "kind": "colour camera, broadband channel"
+  },
+  "D72-G-ds": {
+   "set": "D72",
+   "target": "Rosette",
+   "group": "Rosette",
+   "kind": "colour camera, broadband channel"
+  },
+  "D72-L-ds": {
+   "set": "D72",
+   "target": "Rosette",
+   "group": "Rosette",
+   "kind": "colour camera, broadband channel"
+  },
+  "D72-R-ds": {
+   "set": "D72",
+   "target": "Rosette",
+   "group": "Rosette",
+   "kind": "colour camera, broadband channel"
+  },
+  "D74-Ha-ds": {
+   "set": "D74",
+   "target": "Tarantula",
+   "group": "LMC",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D74-OIII-ds": {
+   "set": "D74",
+   "target": "Tarantula",
+   "group": "LMC",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D78-Ha-ds": {
+   "set": "D78",
+   "target": "M42",
+   "group": "M42",
+   "kind": "colour camera, dual-band channel"
+  },
+  "D78-OIII-ds": {
+   "set": "D78",
+   "target": "M42",
+   "group": "M42",
+   "kind": "colour camera, dual-band channel"
+  },
+  "IC1848-chain": {
+   "set": "IC1848",
+   "target": "IC1848",
+   "group": "Heart and Soul",
+   "kind": "owner's 183 camera"
+  },
+  "IC405x-chain": {
+   "set": "IC405x",
+   "target": "IC405x",
+   "group": "IC 405",
+   "kind": "owner's 183 camera"
+  },
+  "M1-chain": {
+   "set": "M1",
+   "target": "M1",
+   "group": "M1",
+   "kind": "owner's 183 camera"
+  },
+  "M27-chain": {
+   "set": "M27",
+   "target": "M27",
+   "group": "M27",
+   "kind": "owner's 183 camera"
+  },
+  "M31P2-v5": {
+   "set": "M31P2",
+   "target": "M31P2",
+   "group": "M31",
+   "kind": "owner's 183 camera"
+  },
+  "M31P7-v5": {
+   "set": "M31P7",
+   "target": "M31P7",
+   "group": "M31",
+   "kind": "owner's 183 camera"
+  },
+  "M31x-chain": {
+   "set": "M31x",
+   "target": "M31x",
+   "group": "M31",
+   "kind": "owner's 183 camera"
+  },
+  "M33d-v5": {
+   "set": "M33d",
+   "target": "M33d",
+   "group": "M33",
+   "kind": "owner's 183 camera"
+  },
+  "M34-v4": {
+   "set": "M34",
+   "target": "M34",
+   "group": "M34",
+   "kind": "owner's 183 camera"
+  },
+  "M37-v4": {
+   "set": "M37",
+   "target": "M37",
+   "group": "M37",
+   "kind": "owner's 183 camera"
+  },
+  "M45-v4": {
+   "set": "M45",
+   "target": "M45",
+   "group": "M45",
+   "kind": "owner's 183 camera"
+  },
+  "NGC3310-v5": {
+   "set": "NGC3310",
+   "target": "NGC3310",
+   "group": "NGC3310",
+   "kind": "owner's 183 camera"
+  },
+  "NGC7000-v4": {
+   "set": "NGC7000",
+   "target": "NGC7000",
+   "group": "North America",
+   "kind": "owner's 183 camera"
+  },
+  "NGC7331-v4": {
+   "set": "NGC7331",
+   "target": "NGC7331",
+   "group": "NGC7331",
+   "kind": "owner's 183 camera"
+  },
+  "SN2026sqf-v5": {
+   "set": "SN2026sqf",
+   "target": "SN2026sqf",
+   "group": "SN2026sqf",
+   "kind": "owner's 183 camera"
+  }
+ },
+ "also_development": [
+  "D09 (37 h mono Tarantula, downloaded 29 November 2026, not yet run)"
+ ]
+}
