@@ -76,6 +76,16 @@ The six planted lines of stars.py (sigma 2.5 px across), and the old formula `li
   over the plant's own size) catches it.
 - Mixed signs hide in the projection (45%); the absolute error (96%) catches them.
 
+## Corrections, 30 November 2026
+
+The table's "background's own knots" is an inference: some of the 159 may be real stars Dark Star
+left. The exact-truth scenes replace this field as the reference (`synth2-controls.json`): star
+and knot identities known, residue by projection on the part itself, signed and absolute. The old
+columns called "left" are a core-height response, not flux. Filament widths here are sigma (FWHM
+2.355 times as wide). Fine detail falls to 0.12 on a light denoise, so it is a diagnostic only. The glow
+measure is exact for partial loss; an offset of 0.01 reads 126%. The tile-edge finding is no detected
+association with an approximate tile-grid distance; the catalogue's uncertainty is a diagnostic estimate.
+
 ## Still missing
 
 The glow measure's checks; fine detail on real outputs is not yet split from noise removal (a

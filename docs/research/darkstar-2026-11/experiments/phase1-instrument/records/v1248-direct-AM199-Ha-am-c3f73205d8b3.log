@@ -1,0 +1,14 @@
+[RT] Found runtime: /home/facepipe/.local/share/SASpro/runtime/py314 (Python 3.14)
+[RT] _user_runtime_dir() -> /home/facepipe/.local/share/SASpro/runtime/py314
+[RT] sys.frozen=False
+[RT] sys.executable=/home/facepipe/telescopeyoke-laptop/freetools/sas/bin/python
+[RT] sys.version=3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]
+[RT] SASPRO_RUNTIME_DIR=None
+[RT] prefs: cuda=True xpu=False dml=False rocm=False allow_install=False
+[RT] File cache hit; attempting zero-subprocess import.
+Dark Star: using CUDA (NVIDIA GeForce GTX 1080)
+Dark Star: loaded mono-triplicated model from darkstar_mono_AI4.pt
+Dark Star: loaded color model from darkstar_color_AI4.pt
+engine says mono: True shape (1926, 3013)
+
+--- stderr ---

@@ -1,0 +1,14 @@
+Loading FITS file: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/AM199-Ha-am.fits
+Identified 32-bit floating point FITS image.
+Loaded FITS image: shape=(1926, 3013), bit depth=32-bit floating point, mono=True
+[RT] Found runtime: /home/facepipe/.local/share/SASpro/runtime/py314 (Python 3.14)
+[RT] _user_runtime_dir() -> /home/facepipe/.local/share/SASpro/runtime/py314
+PROGRESS: 20%
+PROGRESS: 40%
+PROGRESS: 60%
+PROGRESS: 80%
+PROGRESS: 100%
+PROGRESS: 100%
+Saved FITS image to: /home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-colour-AM199-Ha-am-a03f893a8e27/out.fits
+
+--- stderr ---

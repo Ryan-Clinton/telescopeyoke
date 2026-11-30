@@ -27,3 +27,29 @@ conclusion about Dark Star in general.
 | H-MEASURE | The failures are in our measure: the star finder counts compact nebula as stars, and Dark Star rightly keeps it | **supported in part, on 17 stacks** | Most of the wide objects counted are nebula, but small real stars visibly remain on bright nebula in several sheets, and the finder's 300-object limit and the width cut can miss them: a real failure on faint stars is NOT ruled out. By eye on three stacks' 48 stamps; by width on all 17: star-like objects are removed in every failure, the residue is all in wider objects (DS-P1-STAR-001). Not yet: a star test fixed in advance and checked on stacks not used to choose it, and the same on the other 71 stacks. If it holds, the 15 "comparative failures" are not Dark Star's, and our own removal scored better by taking out nebula |
 | H-PATH | The command line's hybrid path for mono data (colour model on grey channels, first channel kept) differs from the graphical tool's mono path | new | The command line takes the hybrid path for mono (DS-P1-INST-001); D31 B: colour model leaves 54% of the worst tenth, mono model 26% (`stages.json`). The graphical path not yet run; `--darkstar-processing-path mono_per_channel` is the cheap test |
 | H-FAINT | Dark Star leaves faint stars, more where the local sky is bright (low star-to-sky contrast) | **supported** (planted stars, 16 real fields and synthetic) | DS-P1-PLANT-002, DS-P1-SYNTH-001. Cause (branch, contrast, context) open |
+
+## Superseding notes, 30 November 2026 (after gate 2's review; the rows above stay as written)
+
+The kept worst-tenth and brightest-20 scores count nebula knots as stars, so anything resting on
+the 15 failures is suspended, not supported:
+
+- **H-FLOOR, H-FILL, H-CAMERA, H-BRANCH, H-ENVELOPE, H-EDGE, H-BLEND**: their evidence used those
+  scores. The 0.045 cut is retired as an explanation of genuine star residue; the association may be
+  the benchmark's contamination. H-FAINT's dependence on local sky is separate evidence, not joined to it.
+- **H-INVERSE**: open for stars and structure. What was shown is that the detected objects' response is
+  already there before the inverse stretch, not that genuine star residue is. Paired instrumented
+  planted runs are needed (Phase 2).
+- **H-MEASURE**: the score failing a perfect remover is shown. That all 159 unmatched objects were knots
+  is not: some may be real stars. The width cut is a star-like selection, not a star classifier.
+- **H-STRUCTURE**: attenuation of a planted filament's local amplitude, not yet physical loss. By noise
+  (high-pass, 6 stacks) the faint ones are mostly kept (median 95% and 98% at 3 and 10 times the noise) and
+  the bright ones are not (60% at 30 times, 7 of 18 under half); on exact-truth scenes 92%, 87% and 13% at heights 0.03, 0.06, 0.15.
+  The earlier "65%" planted at 5 times the whole image's variation, up to 22 times the real noise: not faint. 2.5 px was sigma (FWHM 5.89).
+- **H-FAINT**: supported, by projection: planted real fields over half left 40/17/2/0% (by sky third at 0.03: 8, 29, 77%),
+  and no different for isolated injections. On exact-truth scenes faint stars are kept more as the nebula brightens
+  (0.02 to 0.05: 11 to 12% over half, then 62 to 69%, then 88 to 98%).
+- **New, H-MORPH**: round knots as wide as stars are removed like stars of the same height (kept median at 0.05 to 0.1:
+  3 to 4%, 10 to 14%, 59 to 80% at the three nebula levels); a trade-off between removing and preserving, to be mapped.
+- **H-PATH**: measured. `mono_per_channel` and the engine on a true 2-D plane are byte-identical on 7 stacks; both differ from the command
+  line's default (largest pixel difference 0.05 to 0.43) and leave slightly fewer faint stars (9 scenes: none more). Colour-only leaves fewer faint stars on most scenes, more at 8 px (74% against 67%) and keeps bright-nebula knots
+  less. Mono input is identical in all three channels at every forward pass (D74). No variant is chosen; the graphical tool is not run.

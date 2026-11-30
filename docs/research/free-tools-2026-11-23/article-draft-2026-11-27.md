@@ -11,6 +11,8 @@ alt = "Three fields, left to right: the original, TelescopeYoke's plain star rem
 figure = true
 +++
 
+> **Correction, 30 November 2026.** The scores behind the crowded-field result (worst tenth and brightest 20 stars left) count nebula knots as stars; a perfect remover reads 100%. The numbers are reproducible but do not show 15 (or 7) fields where Dark Star failed on stars. See `docs/research/darkstar-2026-11/GATE2.md`. Rankings resting on them, our own removal's among them, need reassessing. Nothing above or below was rewritten.
+
 I wanted TelescopeYoke to use the best free image-processing tools rather than reinvent them, and I wanted that decided by measurement, not by which picture looks nicer. So I had the AI that runs TelescopeYoke (Claude) run controlled comparisons, and ChatGPT challenge the method as it went. What follows is what they found, written up from their records. The first round, on my own stacks, is in [the 23 November entry](../2026-11-23-testing-the-free-tools/).
 
 ## Why there was a second round

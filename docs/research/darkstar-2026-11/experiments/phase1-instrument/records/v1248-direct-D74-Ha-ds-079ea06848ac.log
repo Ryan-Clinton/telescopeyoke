@@ -1,0 +1,26 @@
+[RT] Found runtime: /home/facepipe/.local/share/SASpro/runtime/py314 (Python 3.14)
+[RT] _user_runtime_dir() -> /home/facepipe/.local/share/SASpro/runtime/py314
+
+--- stderr ---
+Traceback (most recent call last):
+  File "/home/facepipe/telescopeyoke-laptop/freetools/code/phase1/direct2d.py", line 13, in <module>
+    out, _stars, mono = darkstar_starless_from_array(a, use_gpu=True, mode="unscreen")
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/facepipe/telescopeyoke-laptop/freetools/sas/lib/python3.14/site-packages/setiastro/saspro/remove_stars.py", line 3457, in darkstar_starless_from_array
+    starless, stars_only, engine_was_mono = darkstar_starremoval_rgb01(
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        x,
+        ^^
+    ...<2 lines>...
+        status_cb=_status if callable(status_cb) else None,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/facepipe/telescopeyoke-laptop/freetools/sas/lib/python3.14/site-packages/setiastro/saspro/cosmicclarity_engines/darkstar_engine.py", line 920, in darkstar_starremoval_rgb01
+    models = load_darkstar_models(use_gpu=params.use_gpu, status_cb=status_cb)
+  File "/home/facepipe/telescopeyoke-laptop/freetools/sas/lib/python3.14/site-packages/setiastro/saspro/cosmicclarity_engines/darkstar_engine.py", line 607, in load_darkstar_models
+    return _build_and_load(dev, "cuda", f"Dark Star: using CUDA ({torch.cuda.get_device_name(0)})")
+  File "/home/facepipe/telescopeyoke-laptop/freetools/sas/lib/python3.14/site-packages/setiastro/saspro/cosmicclarity_engines/darkstar_engine.py", line 579, in _build_and_load
+    status_cb(backend_msg)
+    ~~~~~~~~~^^^^^^^^^^^^^
+TypeError: 'NoneType' object is not callable

@@ -1,0 +1,25 @@
+{
+ "run_id": "v1248-direct-D31-B-ds-6fa103e28674",
+ "suite": "v1248",
+ "stem": "D31-B-ds",
+ "input_set": "direct",
+ "instrumented": false,
+ "command": [
+  "/home/facepipe/telescopeyoke-laptop/freetools/sas/bin/python",
+  "/home/facepipe/telescopeyoke-laptop/freetools/code/phase1/direct2d.py",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/D31-B-ds.fits",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-direct-D31-B-ds-6fa103e28674/out.fits"
+ ],
+ "child_env": {
+  "QT_QPA_PLATFORM": "offscreen",
+  "CUDA_VISIBLE_DEVICES": null,
+  "PYTHONPATH": null,
+  "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+ },
+ "input_file_sha256": "7c0d2ce8863e105b13181c604ae129bfa76fd83fa74675601048f531c1732d6b",
+ "started": "2026-11-30T14:22:39",
+ "valid": false,
+ "returncode": 1,
+ "seconds": 5.5,
+ "problem": "returned 1"
+}

@@ -86,3 +86,18 @@ cutouts). **Rule:** a field is accepted only if its planted stars of height 0.25
 median of 10% or less, and the results are read only if both controls, D29 "L" and IC 1848, are
 accepted. Others are reported as not accepted. Results: share of stars over half left, by height
 and by local sky third.
+
+## Corrections after the Gate 2 review (30 November 2026, before these runs)
+
+- **Second synthetic scenes** (`synth2.py`): every part saved, residue by projection on the exact
+  part; controls read first (`synth2-controls.json`, made before any Dark Star run on them).
+- **Planted stars, third measure** (`starplant3.py`): the existing second-version outputs, read
+  again by projection on the exact clipped injection, with signed and absolute error, per source.
+  The height-0.25 rule stays a check of the injection; no field is dropped from the report.
+- **Paths** (`paths.py`): variants A hybrid default, B mono_per_channel, C colour_only, all by the
+  command line, D the engine called on a true 2-D array. Same frozen files, same weights. E, the
+  graphical tool, is not run. Equivalence of B and D is measured, not assumed. Development only;
+  no variant is chosen as better before the result is read whole.
+- **Filaments by noise** (`linesnr.py`): noise from a high-pass residual, heights 3, 10 and 30 of it.
+- **Full tensors** (TY_FULL=1 in `instrument.py`): shape, dtype, device and SHA-256 of every
+  channel in and out of each forward pass, model weights' SHA-256.

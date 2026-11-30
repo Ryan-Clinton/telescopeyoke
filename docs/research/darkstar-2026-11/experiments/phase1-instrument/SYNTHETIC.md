@@ -14,7 +14,7 @@ is never evidence that a remover works on real data.
 2. **Planted filaments** (`controls.py`, `lineplant.py`): stars.py's six lines (Gaussian across,
    sigma 2.5 px, 120 px along, seed 11) at 5 times the input's robust noise, in Dark Star's
    input domain. Truth: the plant as it went in, after clipping.
-3. **Fully synthetic fields** (not yet made): a background from a random-phase power-law field
+3. **Fully synthetic fields** (made 30 November: `synthfield.py` first version, `synth2.py` second, every part kept; a prototype, not the full suite): a background from a random-phase power-law field
    with a nebula's slope, stars with a measured PSF (Moffat), knots of star-like size but of
    nebula's profile, and noise from a measured stack. The only kind that can be published, so the
    minimal public reproducer comes from here.

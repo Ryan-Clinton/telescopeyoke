@@ -1,0 +1,33 @@
+{
+ "run_id": "v1248-direct-IC1848-chain-65dc3d27c7ed",
+ "suite": "v1248",
+ "stem": "IC1848-chain",
+ "input_set": "direct",
+ "instrumented": false,
+ "command": [
+  "/home/facepipe/telescopeyoke-laptop/freetools/sas/bin/python",
+  "/home/facepipe/telescopeyoke-laptop/freetools/code/phase1/direct2d.py",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/IC1848-chain.fits",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-direct-IC1848-chain-65dc3d27c7ed/out.fits"
+ ],
+ "child_env": {
+  "QT_QPA_PLATFORM": "offscreen",
+  "CUDA_VISIBLE_DEVICES": null,
+  "PYTHONPATH": null,
+  "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+ },
+ "input_file_sha256": "db0bdfa2085654fced0aedafef747d0ed6a740c873f77f393ff13761b383e829",
+ "started": "2026-11-30T14:27:05",
+ "valid": true,
+ "returncode": 0,
+ "seconds": 12.8,
+ "output_file_sha256": "960f42b058cdf97e381df0397f0cda512e2729440c7f0416abc979c43958452b",
+ "output_array_sha256": "ab473989572b40e69fda141d9eb29bf7670323797b00341928534adb31a3f37c",
+ "scores": {
+  "stars": 280,
+  "star_left": 0.004,
+  "brightest_20_left": -0.008,
+  "worst_tenth_left": 0.027,
+  "dark_patch": -7.8
+ }
+}

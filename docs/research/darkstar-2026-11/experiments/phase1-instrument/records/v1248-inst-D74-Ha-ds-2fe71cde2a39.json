@@ -1,0 +1,1116 @@
+{
+ "run_id": "v1248-inst-D74-Ha-ds-2fe71cde2a39",
+ "suite": "v1248",
+ "stem": "D74-Ha-ds",
+ "input_set": "phase0",
+ "instrumented": true,
+ "command": [
+  "/home/facepipe/telescopeyoke-laptop/freetools/sas/bin/python",
+  "/home/facepipe/telescopeyoke-laptop/freetools/code/phase1/instrument.py",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase0-frozen/inputs/D74-Ha-ds.fits",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-inst-D74-Ha-ds-2fe71cde2a39/out.fits",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-inst-D74-Ha-ds-2fe71cde2a39"
+ ],
+ "child_env": {
+  "QT_QPA_PLATFORM": "offscreen",
+  "CUDA_VISIBLE_DEVICES": null,
+  "PYTHONPATH": null,
+  "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+ },
+ "input_file_sha256": "233ed67389d80eb93fae235d5ff8c41470d422439b44f7b7c095a89a54e2a29c",
+ "started": "2026-11-30T14:23:34",
+ "valid": true,
+ "returncode": 0,
+ "seconds": 48.3,
+ "output_file_sha256": "699538ac258cfa6fe8062862058381be3b2315065000b77eeb700e0e08bd6e73",
+ "output_array_sha256": "e2761f79b270a11d1a0f94e2547934f000ab0a809ae174498a7135b5c3afa5ee",
+ "scores": {
+  "stars": 282,
+  "star_left": 0.943,
+  "brightest_20_left": 0.918,
+  "worst_tenth_left": 1.063,
+  "dark_patch": -15.57
+ },
+ "stages": {
+  "batches": [
+   8,
+   8
+  ],
+  "tiles": [
+   {
+    "call": 0,
+    "model": "mono",
+    "n": 64,
+    "padded": [
+     512,
+     512
+    ],
+    "batch_size_asked": 8,
+    "shapes": [
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      458
+     ],
+     [
+      458,
+      10
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      458
+     ],
+     [
+      10,
+      10
+     ]
+    ]
+   },
+   {
+    "call": 1,
+    "model": "colour",
+    "n": 64,
+    "padded": [
+     512,
+     512
+    ],
+    "batch_size_asked": 8,
+    "shapes": [
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      512
+     ],
+     [
+      512,
+      458
+     ],
+     [
+      512,
+      10
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      512
+     ],
+     [
+      458,
+      458
+     ],
+     [
+      458,
+      10
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      512
+     ],
+     [
+      10,
+      458
+     ],
+     [
+      10,
+      10
+     ]
+    ]
+   }
+  ],
+  "autocast_entered": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "calls": [
+   "_darkstar_impl",
+   "_infer_tiles_rgb_batched",
+   "_recombine_luminance_linear_scale",
+   "_run_channel_chunked",
+   "_run_rgb_chunked_with_model",
+   "stitch_chunks_soft_blend",
+   "stretch_image_unlinked_rgb",
+   "unstretch_image_unlinked_rgb"
+  ],
+  "weights_sha256": {
+   "mono_model": "5e4872a7690c1e6192a9f39ce003ce1fb9c054bdec79effb1542aaad6da662bd",
+   "color_model": "65e7be3d87f48dd3bead563b2e78298254b6f669b88f973d22f34cfe3f5a4823"
+  },
+  "engine_input": {
+   "shape": [
+    3136,
+    3136,
+    3
+   ],
+   "min": 0.0641266405582428,
+   "max": 1.0,
+   "median": 0.13137274980545044,
+   "channel_spread_max": 0.0
+  },
+  "params": {
+   "use_gpu": true,
+   "chunk_size": 512,
+   "overlap_frac": 0.125,
+   "mode": "unscreen",
+   "output_stars_only": false,
+   "processing_path": "hybrid_luma_color",
+   "edge_padding": 64,
+   "compatibility_mode": false
+  },
+  "device": "cuda",
+  "is_onnx": false,
+  "decision": {
+   "min": 0.0641266405582428,
+   "median_minus_min": 0.06724610924720764,
+   "stretched": true
+  },
+  "stretch": [
+   {
+    "orig_min": [
+     0.0641266405582428,
+     0.0641266405582428,
+     0.0641266405582428
+    ],
+    "orig_med": [
+     0.06724610924720764,
+     0.06724610924720764,
+     0.06724610924720764
+    ],
+    "shape": [
+     3136,
+     3136,
+     3
+    ],
+    "min": 0.0,
+    "max": 0.9853966236114502,
+    "median": 0.25,
+    "channel_spread_max": 0.0
+   }
+  ],
+  "tensor_dtype_from_numpy": "torch.float32",
+  "autocast_type": "contextlib.nullcontext",
+  "forward": [
+   {
+    "model": "mono_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "118e5a359072a7c970660a727b8982a160eb98c18ffcd9910016de78467f8d56",
+    "out_sha256": "67083c5e1adb7cfc3677d5d053e7b43b3bde0b7b9e0a619464bce0866de1b53a",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.014932572841644287
+   },
+   {
+    "model": "mono_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "01416e2d02323b9cca168791a42149351f9280cc86d0ee48fef3559fdf63f659",
+    "out_sha256": "c7ee711848388e53cff7c3413562189646db60b78effddf5c4fd05e041188ed6",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.014696240425109863
+   },
+   {
+    "model": "mono_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "3502f02ac311cfdac0c9dcd21d26724c78bdf262e90404a08a72d7ba25a6a651",
+    "out_sha256": "f39f2f0aa39805dfc3970f85d4c95aa1720b7ea9eb520b321b57942c1dc416cd",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.01811230182647705
+   },
+   {
+    "model": "mono_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "4c1574ab6aae301174caff0a79bd100f62fbf7c940d715e3f76644a64416677c",
+    "out_sha256": "bfbfe4bd4f453b4794a40fc89c3960af9739156ceec2a45dd7506203cc23b2d0",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.017249703407287598
+   },
+   {
+    "model": "mono_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "10c95ec3597f4779e5717e18c51356b48e310dcbde9ee03101a987da2e04133c",
+    "out_sha256": "4c2e06246e116fc821e5124861a9205726e07b0a69a286cf5654501a8c647324",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.020860612392425537
+   },
+   {
+    "model": "mono_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "6bb1c72c9234cb8bea3d997693d4b2b72e3d330678877db7a541849139454ae3",
+    "out_sha256": "f34f6b52b455c4932c7888f76f593e3b9bc9903e3db80bd204c78b47ffc2ce9f",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.018441736698150635
+   },
+   {
+    "model": "mono_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "2d3c83e3a8a84341d2b8bd30fefacfe4cf467bd487ea0786c86507518477c448",
+    "out_sha256": "d77ee791a7982b5a44c705dffbd15fbd621e2b51924b354e83a7a670b3fbc400",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.016552448272705078
+   },
+   {
+    "model": "mono_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "06f9bf770e1208fa8fa3fbee2c36bbf779e2033d14f7a0103c45a77617fd269a",
+    "out_sha256": "c671b93edf08518114c53c10a132e05d399c9dea451dd110811c225558b4fc00",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.011180520057678223
+   },
+   {
+    "model": "color_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "2ded7b7da0b96566b80c35d61b81b18cdf089df0f7d676a8f7eda1fe43a4baa0",
+    "out_sha256": "6d653dd80853f39b97647b7c5bb68c3565f35630a3e6acacd03d80f083c6fc14",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.06210854649543762
+   },
+   {
+    "model": "color_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "102a06de4f3ab81e6d42aa125ab4fe295b886c8e28f753a4fdeb777514b1e045",
+    "out_sha256": "8604d96a2ed1f95ec92b1162391c888ffda664231eaafc0782b8c8246ca5c1c8",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.0734439492225647
+   },
+   {
+    "model": "color_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "0b3b8b2c0c28a04846c2741f7da7f05831da98662eddb52bacb63524b21d7d3b",
+    "out_sha256": "ee9adf06d706caa2d588d3b48ba64204725c9f86f08a58342be5f96da474fc50",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.07933859527111053
+   },
+   {
+    "model": "color_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "53aef1e56326a6a8b3b1d78df8f6e88a0b6f5777e01690af8b9b38136530b525",
+    "out_sha256": "d28b9f92a2945fd2e18fef25d8b82d78a3463dd276211deabc5a54efa0988f84",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.09781251847743988
+   },
+   {
+    "model": "color_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "d89e27936c9415dd14cbe8be78137c679efb64277d57dd4ffb943d26a9401f58",
+    "out_sha256": "c362b960894bfb60739e5c0c1a70f0811f7753200c8924e2cfaa97665a116b12",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.07892102003097534
+   },
+   {
+    "model": "color_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "c5082eb76de55ef0a23c67523b454322d9c01f89218b160e67f37fcfe930b5cc",
+    "out_sha256": "10a02d4d4c58ad64ba6cda70c5e4b70bec58dc843c18796c4c370d31c1dfbd44",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.10921046137809753
+   },
+   {
+    "model": "color_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "9dc786f909358f9852bf80301c5a4cc69b997049c15715c819e8a411e25ea3ed",
+    "out_sha256": "10bcee9edcd00fac5bca18bf8456b2fb33a1f061835455b47b97ca3e0b0a6dfc",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.10291427373886108
+   },
+   {
+    "model": "color_model",
+    "in_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "in_dtype": "torch.float32",
+    "in_device": "cuda:0",
+    "out_shape": [
+     8,
+     3,
+     512,
+     512
+    ],
+    "out_dtype": "torch.float32",
+    "in_sha256": "1490b2aef0d335ac41e15facf17a0d810e7b30e8a736629ce26c1ec0256d5028",
+    "out_sha256": "219f759f008c45b7a23f48bcd8c195f65d53d3913be3e83f3067f2adbb2fe050",
+    "in_channel_spread": 0.0,
+    "out_channel_spread": 0.0672186017036438
+   }
+  ],
+  "tiles_out_channel_spread_max": [
+   0.020860612392425537,
+   0.10921046137809753
+  ],
+  "stitch": [
+   {
+    "shape": [
+     3146,
+     3146
+    ],
+    "min": 0.0,
+    "max": 0.9862534999847412,
+    "median": 0.2351069450378418,
+    "chunk_size": 512,
+    "overlap": 64
+   },
+   {
+    "shape": [
+     3146,
+     3146,
+     3
+    ],
+    "min": 0.0,
+    "max": 0.9782229661941528,
+    "median": 0.23451581597328186,
+    "channel_spread_max": 0.10169431567192078,
+    "chunk_size": 512,
+    "overlap": 64
+   }
+  ],
+  "lane_mono": [
+   {
+    "shape": [
+     3136,
+     3136
+    ],
+    "min": 0.019718322902917862,
+    "max": 0.9862534999847412,
+    "median": 0.23517823219299316
+   }
+  ],
+  "lane_colour": [
+   {
+    "shape": [
+     3136,
+     3136,
+     3
+    ],
+    "min": 0.0,
+    "max": 0.9782229661941528,
+    "median": 0.23486460745334625,
+    "channel_spread_max": 0.10169431567192078
+   }
+  ],
+  "recombined": {
+   "shape": [
+    3136,
+    3136,
+    3
+   ],
+   "min": 0.0,
+   "max": 1.0,
+   "median": 0.23569518327713013,
+   "channel_spread_max": 0.11578601598739624
+  },
+  "inverse": {
+   "median_now": [
+    0.23448428511619568,
+    0.23519504070281982,
+    0.23736466467380524
+   ],
+   "orig_med": [
+    0.06724610924720764,
+    0.06724610924720764,
+    0.06724610924720764
+   ],
+   "orig_min": [
+    0.0641266405582428,
+    0.0641266405582428,
+    0.0641266405582428
+   ],
+   "shape": [
+    3136,
+    3136,
+    3
+   ],
+   "min": 0.0641266405582428,
+   "max": 1.0,
+   "median": 0.13137274980545044,
+   "channel_spread_max": 0.1299588680267334
+  },
+  "seconds": 44.4,
+  "returncode": 0,
+  "peak_gpu_bytes": 2541540352,
+  "gpu": "NVIDIA GeForce GTX 1080",
+  "capability": [
+   6,
+   1
+  ]
+ }
+}

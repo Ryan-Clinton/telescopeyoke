@@ -2,14 +2,41 @@
  "made": "2026-11-30",
  "role": "frozen confirmation: chosen from their listings on 26 November 2026, before any pixel was read; opened once, after a candidate is final (gate 4), never to tune",
  "sets": [
-  "AstrophotoMarket id 405",
-  "id 422",
-  "id 467",
-  "id 510",
-  "id 572",
-  "id 583"
+  {
+   "id": 405,
+   "target": "Sh2-101",
+   "category": "same target, different acquisition (AM203 is development)"
+  },
+  {
+   "id": 422,
+   "target": "IC 4628",
+   "category": "unseen target"
+  },
+  {
+   "id": 467,
+   "target": "NGC 3572/3576",
+   "category": "unseen target, but the same Carina region as the development Eta Carinae stacks: overlap of fields to be checked by plate solve at opening"
+  },
+  {
+   "id": 510,
+   "target": "Veil complex",
+   "category": "unseen target; L and dual narrowband"
+  },
+  {
+   "id": 572,
+   "target": "NGC 2359",
+   "category": "unseen target"
+  },
+  {
+   "id": 583,
+   "target": "IC 1484 as listed (no OBJECT card, identified by elimination)",
+   "category": "identity uncertain until opened: not counted as an unseen target"
+  }
  ],
  "what_has_been_done_to_them": "unzipped, file names listed, the first 200 kB of one file each read for its OBJECT card; no pixel read",
  "caution": "405 is Sh2-101, a field already in development (AM203, another photographer's data): unseen data, not an unseen field",
- "where": "the private dataset register (cache/handover/dataset-register.md), by number only here"
+ "where": "the private dataset register (cache/handover/dataset-register.md), by number only here",
+ "independence": "422, 467 share a photographer, so they are not independent of each other in equipment; each target counts once",
+ "header_reading": "200 kB of one file per set was read for its OBJECT card; that range can hold image data. No pixel was decoded. From now on headers are read header-only (astropy getheader), with the cards read listed",
+ "independent_synthetic": "not yet specified; to be a generator not written from the development scenes, before gate 4"
 }

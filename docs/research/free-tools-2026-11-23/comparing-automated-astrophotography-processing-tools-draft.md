@@ -1,5 +1,7 @@
 # Comparing Automated Astrophotography Image-Processing Tools
 
+> **Correction, 30 November 2026.** The scores behind the crowded-field result (worst tenth and brightest 20 stars left) count nebula knots as stars; a perfect remover reads 100%. The numbers are reproducible but do not show 15 (or 7) fields where Dark Star failed on stars. See `docs/research/darkstar-2026-11/GATE2.md`. Rankings resting on them, our own removal's among them, need reassessing. Nothing above or below was rewritten.
+
 **Draft technical report — 27 November 2026 · For review, not publication**
 
 ## Summary

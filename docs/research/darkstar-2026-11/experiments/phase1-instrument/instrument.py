@@ -135,6 +135,32 @@ def to_torch(arr, *a, **k):
 
 E.np_to_torch = to_torch
 
+if __import__("os").environ.get("TY_FULL"):                     # the model's own boundary, every channel
+    import hashlib
+    _load = E.load_darkstar_models
+
+    def load_models(**k):
+        m = _load(**k)
+        for nm in ("mono_model", "color_model"):
+            mod = getattr(m, nm, None)
+            if mod is None or not hasattr(mod, "register_forward_hook") or getattr(mod, "_ty", None):
+                continue
+            mod._ty = True
+            w = hashlib.sha256()
+            for _, v in sorted(mod.state_dict().items()):
+                w.update(v.detach().cpu().float().contiguous().numpy().tobytes())
+            info.setdefault("weights_sha256", {})[nm] = w.hexdigest()
+
+            def hook(_m, args, out, nm=nm):
+                dig = lambda x: hashlib.sha256(x.detach().cpu().contiguous().numpy().tobytes()).hexdigest()
+                info.setdefault("forward", []).append({"model": nm, "in_shape": list(args[0].shape), "in_dtype": str(args[0].dtype),
+                    "in_device": str(args[0].device), "out_shape": list(out.shape), "out_dtype": str(out.dtype),
+                    "in_sha256": dig(args[0]), "out_sha256": dig(out), "in_channel_spread": float((args[0] - args[0][:, :1]).abs().max()),
+                    "out_channel_spread": float((out - out[:, :1]).abs().max())})
+            mod.register_forward_hook(hook)
+        return m
+    E.load_darkstar_models = load_models
+
 t0 = time.time()
 code = cli.main(["darkstar", "-i", src, "-o", dst, "--gpu", *sys.argv[4:]])
 info["seconds"] = round(time.time() - t0, 1); info["returncode"] = code

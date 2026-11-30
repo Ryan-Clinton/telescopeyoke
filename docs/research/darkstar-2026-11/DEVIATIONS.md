@@ -12,3 +12,10 @@
 | 2026-11-30 | DS-P0-V211-001 ran 2.1.1 on inputs regenerated, not on the 1.24.8 run's files, and the regenerated inputs overwrote those files (same name) | `repro.py` rebuilt the input each run | Only the hashes of the 1.24.8 run's inputs remain; their difference cannot be measured. Superseded by DS-P0-FROZEN-001 on frozen inputs |
 | 2026-11-30 | `repro.py` did not check the return code or remove an old output, and kept 12 log lines | Written for one pass | No run is known to have been scored stale (every one matched the kept scores); `frozen.py` replaces it for all later runs |
 | 2026-11-30 | The suite's log does not name the device or tile size | The command line does not print them | The device is known from `--gpu` and capability 6.1; tile size from the code (512) |
+| 2026-11-30 | First planted-star generator (wide Gaussians) failed its controls and was replaced; records kept | Its stars were not believable | Second version used, then read again by projection |
+| 2026-11-30 | The instrument changed after the first D29 run, and that run's arrays were deleted | It missed the hybrid path's stages | Its output and record remain; its output is the base run of the D29 filament series |
+| 2026-11-30 | `dsresearch.py` gained input sets, variants and a direct call between runs; `SOURCES.sha256` is the final code only | Built as needed | Not every run's exact script is recoverable from the manifest; git history has the commits |
+| 2026-11-30 | One filament run (D29, height 10) and all 16 first runs of path D failed | GPU memory shared with another job; a missing callback in `direct2d.py` | Records kept as failures; rerun |
+| 2026-11-30 | The synthetic scenes are a small own generator, not the plan's GalSim-based suite | Mathematically exact truth first | To be widened before gate 4 |
+| 2026-11-30 | The first gain figures were wrong (single-precision line fit: 0.505 for a slope of 1.05) | My error | Corrected and remeasured before being reported |
+| 2026-11-30 | Full-tensor hashes were taken on D74 only | The neutrality check | Representative causal runs will all take them |

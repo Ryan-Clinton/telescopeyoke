@@ -1,5 +1,14 @@
 # Gate 2: benchmark and experimental readiness (30 November 2026)
 
+**Corrected 30 November after review; where it differs, HYPOTHESES' superseding notes are the current
+reading.** In short: the stars finding stands and is now by projection on exact truth; finding 4's
+65% filament loss is replaced (faint filaments are mostly kept, bright narrow ones are not);
+finding 5 is withdrawn for genuine stars (open); finding 1's "nebula knots" is partly inference.
+Closed here: G2-01 (notices), 02 (relabelled; known-truth scenes), 03, 04, 05, 06 (wording), 07 (classified; independent
+generator outstanding), 08 (D74), 09, 10 (wording; exact tiles outstanding), 11, 13 (A to D), 14 (scenes publishable).
+12 is measured but not mapped. Not done: a real sparse and bright field control, saturated and blended
+sets, the graphical tool, paired instrumented tracking.
+
 | Requirement | State | Evidence (in `experiments/phase1-instrument/`) |
 |---|---|---|
 | Instrument neutral | done, 17 byte-identical to unmodified; the other 71 equal the kept scores (no unmodified output was kept to compare bytes) | `PROTOCOL.md`, `records/` |

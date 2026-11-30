@@ -1,0 +1,38 @@
+{
+ "run_id": "v1248-synth2-colour-s32-n0.1-w5-96a73a8c6e6a",
+ "suite": "v1248",
+ "stem": "s32-n0.1-w5",
+ "input_set": "synth2-colour",
+ "instrumented": false,
+ "command": [
+  "/home/facepipe/telescopeyoke-laptop/freetools/sas/bin/cosmicclarity",
+  "darkstar",
+  "-i",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-frozen-synth2/s32-n0.1-w5.fits",
+  "-o",
+  "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase1-runs/v1248-synth2-colour-s32-n0.1-w5-96a73a8c6e6a/out.fits",
+  "--gpu",
+  "--processing-path",
+  "color_only"
+ ],
+ "child_env": {
+  "QT_QPA_PLATFORM": "offscreen",
+  "CUDA_VISIBLE_DEVICES": null,
+  "PYTHONPATH": null,
+  "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+ },
+ "input_file_sha256": "73c343aaeaf55fbe8b4c818b07176dd3fa26ee84ad4cef17b03c391bcf080ec6",
+ "started": "2026-11-30T14:19:51",
+ "valid": true,
+ "returncode": 0,
+ "seconds": 16.2,
+ "output_file_sha256": "882863ddb7537ba10122afa8f388c22793f09efd5f644f647ebc4ca10c63452c",
+ "output_array_sha256": "0715007ec80846fa47df7fd71477a9a8114a707da3fb40700efa1fbde203d95f",
+ "scores": {
+  "stars": 297,
+  "star_left": 0.013,
+  "brightest_20_left": 0.0,
+  "worst_tenth_left": 0.159,
+  "dark_patch": -3.5
+ }
+}
