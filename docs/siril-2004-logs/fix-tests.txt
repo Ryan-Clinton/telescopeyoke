@@ -1,0 +1,36 @@
+ 1/31 siril:siril_date_test                  OK              0.26s
+ 2/31 siril:siril_world_cs_test              OK              0.25s
+ 3/31 siril:siril_spawn_test                 OK              0.17s
+ 4/31 siril:sorting                          OK              0.43s
+ 5/31 mpp - siril:mpp_pipeline_test          OK              0.15s
+ 6/31 arithmetic - siril:imoper_test         OK              0.77s
+ 7/31 arithmetic - siril:soper_test          OK              1.15s
+ 8/31 science - siril:photometry_test        OK              1.17s
+ 9/31 siril:healpix_cat_test                 OK              1.21s
+10/31 siril:test_op_descriptor               OK              1.45s
+11/31 arithmetic - siril:rejection_test      OK              1.58s
+12/31 mpp - siril:mpp_ap_test                OK              1.43s
+13/31 arithmetic - siril:homography_test     OK              0.92s
+14/31 mpp - siril:mpp_sidecar_test           OK              1.28s
+15/31 siril:ser_test                         OK              2.12s
+16/31 mpp - siril:mpp_rank_test              OK              2.38s
+17/31 siril:stacking_blocks_test             OK              2.92s
+18/31 siril:unbanding_test                   OK              2.11s
+19/31 siril:sequence_filtering_test          OK              3.70s
+20/31 siril:qhy_gps_test                     OK              2.87s
+21/31 mpp - siril:mpp_shift_test             OK              5.80s
+22/31 mpp - siril:mpp_align_test             OK              7.16s
+23/31 harmonize - siril:harmonize_img_t_test OK              5.96s
+24/31 mpp - siril:mpp_stack_test             OK              8.91s
+25/31 science - siril:wavelet_denoise_test   OK              9.56s
+26/31 siril:streaks_test                     OK              8.57s
+27/31 perfs - siril:da3d_dft_perf            OK              1.28s
+28/31 siril:test_icc_state                   OK              0.20s
+29/31 siril:fits_header_test                 OK              0.52s
+30/31 siril:fits_scaling_test                OK              0.56s
+31/31 perfs - siril:sorting_perf             OK              4.47s
+
+Ok:                31
+Fail:              0
+
+Full log written to ./src-fix/_b/meson-logs/testlog.txt

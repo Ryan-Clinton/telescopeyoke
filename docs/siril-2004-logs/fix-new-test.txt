@@ -1,0 +1,289 @@
+[----] Criterion v2.4.2
+[====] Running 20 tests from seq_filter:
+[RUN ] seq_filter::higher_all_missing
+[RUN ] seq_filter::higher_missing_in_middle
+[RUN ] seq_filter::higher_most_missing
+[RUN ] seq_filter::higher_none_missing
+[RUN ] seq_filter::higher_one_measured
+[RUN ] seq_filter::lower_duplicates_missing
+[RUN ] seq_filter::lower_missing_at_end
+[RUN ] seq_filter::lower_missing_at_front
+[RUN ] seq_filter::infinity_with_missing
+[RUN ] seq_filter::higher_duplicates_missing
+[RUN ] seq_filter::higher_missing_at_end
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (90 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+number of filtered-in images: 70
+log: Warning: some images don't have information available for best images selection, using only available data (90 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+number of filtered-in images: 70
+log: Warning: some images don't have information available for best images selection, using only available data (90 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (90 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+number of filtered-in images: 60
+log: Warning: some images don't have information available for best images selection, using only available data (90 images on 100).
+number of filtered-in images: 60
+log: Warning: some images don't have information available for best images selection, using only available data (90 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[PASS] seq_filter::higher_all_missing: (0.00s)
+[PASS] seq_filter::higher_most_missing: (0.00s)
+[PASS] seq_filter::higher_missing_in_middle: (0.00s)
+[PASS] seq_filter::lower_duplicates_missing: (0.00s)
+[PASS] seq_filter::higher_none_missing: (0.00s)
+[PASS] seq_filter::lower_missing_at_front: (0.00s)
+[PASS] seq_filter::infinity_with_missing: (0.00s)
+[RUN ] seq_filter::known_result
+[RUN ] seq_filter::lower_all_missing
+[RUN ] seq_filter::duplicates
+[RUN ] seq_filter::higher_missing_at_front
+[PASS] seq_filter::higher_missing_at_end: (0.01s)
+[PASS] seq_filter::higher_duplicates_missing: (0.01s)
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+number of filtered-in images: 70
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[PASS] seq_filter::higher_one_measured: (0.00s)
+[RUN ] seq_filter::lower_missing_in_middle
+[PASS] seq_filter::lower_missing_at_end: (0.00s)
+number of filtered-in images: 60
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[PASS] seq_filter::higher_missing_at_front: (0.00s)
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[PASS] seq_filter::duplicates: (0.00s)
+[PASS] seq_filter::lower_all_missing: (0.00s)
+[PASS] seq_filter::lower_missing_in_middle: (0.00s)
+number of filtered-in images: 60
+number of filtered-in images: 60
+number of filtered-in images: 60
+number of filtered-in images: 60
+number of filtered-in images: 60
+number of filtered-in images: 60
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[PASS] seq_filter::known_result: (0.00s)
+number of filtered-in images: 86
+[RUN ] seq_filter::lower_most_missing
+[RUN ] seq_filter::lower_none_missing
+[RUN ] seq_filter::lower_one_measured
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+[PASS] seq_filter::lower_most_missing: (0.01s)
+[RUN ] seq_filter::nan_left_out
+[PASS] seq_filter::lower_one_measured: (0.01s)
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[PASS] seq_filter::lower_none_missing: (0.01s)
+[PASS] seq_filter::nan_left_out: (0.00s)
+[====] Synthesis: Tested: 20 | Passing: 20 | Failing: 0 | Crashing: 0

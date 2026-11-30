@@ -11,7 +11,7 @@ index 6b679204d..d63c3873a 100644
  **Improvements**
  * Vectorized rejection stacking hotspot with portable SIMD, ~13% cold / ~22% warm stacking speedup (!1032)
 diff --git a/src/core/sequence_filtering.c b/src/core/sequence_filtering.c
-index f8758d27a..3165ac717 100644
+index f8758d27a..47cbf0f16 100644
 --- a/src/core/sequence_filtering.c
 +++ b/src/core/sequence_filtering.c
 @@ -20,7 +20,6 @@
@@ -56,15 +56,15 @@ index f8758d27a..3165ac717 100644
 -			if (val[i] == extreme_value)
 -				break;
 -		number_images_with_data = i;
-+	if (!n) {
-+		free(val);
-+		return 0.0;
-+	}
 +	if (n < seq->number) {
  		siril_log_warning(_("Warning: some images don't have information available for best "
  				"images selection, using only available data (%d images on %d).\n"),
 -				number_images_with_data, seq->number);
 +				n, seq->number);
++	}
++	if (!n) {
++		free(val);
++		return 0.0;
  	}
  
 +	//sort values
@@ -106,10 +106,10 @@ index 8129f89e3..f40fbc1bb 100644
                             dependencies : [siril_dep, criterion_dep],
 diff --git a/src/tests/sequence_filtering_test.c b/src/tests/sequence_filtering_test.c
 new file mode 100644
-index 000000000..9ae48594e
+index 000000000..ca4dfabf2
 --- /dev/null
 +++ b/src/tests/sequence_filtering_test.c
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,224 @@
 +/*
 + * This file is part of Siril, an astronomy image processor.
 + * Copyright (C) 2005-2011 Francois Meyer (dulle at free.fr)
@@ -136,6 +136,7 @@ index 000000000..9ae48594e
 +
 +#include <criterion/criterion.h>
 +#include <math.h>
++#include <string.h>
 +
 +#include "core/siril.h"
 +#include "core/sequence_filtering.h"

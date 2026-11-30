@@ -1,0 +1,669 @@
+[----] Criterion v2.4.2
+[====] Running 20 tests from seq_filter:
+[RUN ] seq_filter::higher_all_missing
+[RUN ] seq_filter::higher_missing_at_end
+[RUN ] seq_filter::infinity_with_missing
+[RUN ] seq_filter::higher_most_missing
+[RUN ] seq_filter::higher_missing_in_middle
+[RUN ] seq_filter::lower_all_missing
+[RUN ] seq_filter::known_result
+[RUN ] seq_filter::duplicates
+[RUN ] seq_filter::lower_missing_at_end
+[RUN ] seq_filter::higher_duplicates_missing
+[RUN ] seq_filter::higher_one_measured
+[RUN ] seq_filter::higher_none_missing
+[RUN ] seq_filter::higher_missing_at_front
+[RUN ] seq_filter::lower_missing_at_front
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[RUN ] seq_filter::lower_missing_in_middle
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   roundness 0%: 8.74496e-322
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 50%: threshold 45 instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 50%: threshold 2.22507e-308 instead of 13
+[----]
+[RUN ] seq_filter::lower_duplicates_missing
+[----] ../src/tests/sequence_filtering_test.c:146: Assertion Failed
+[----]
+[----]   The expression (threshold) == (10.0) is false.
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 1%: threshold 2.22507e-308 instead of 1
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:188: Assertion Failed
+[----]
+[----]   roundness: 20
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 50%: threshold 45 instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   roundness 50%: 51 images kept instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:221: Assertion Failed
+[----]
+[----]   fwhm: 90
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 50%: threshold 2.22507e-308 instead of 1
+[----]
+[PASS] seq_filter::higher_none_missing: (0.01s)
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   fwhm 100%: 8.74496e-322
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 90%: threshold 5 instead of 10
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[PASS] seq_filter::duplicates: (0.01s)
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[----] ../src/tests/sequence_filtering_test.c:189: Assertion Failed
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[----]
+[----]   The expression (compute_nb_filtered_images(&seq, measures[m].filter, threshold)) == (low ? 70 : 60) is false.
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   roundness 50%: 51 images kept instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   weighted fwhm 100%: 8.74496e-322
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (90 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+number of filtered-in images: 70
+log: Warning: some images don't have information available for best images selection, using only available data (90 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+number of filtered-in images: 70
+log: Warning: some images don't have information available for best images selection, using only available data (90 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   roundness 90%: 91 images kept instead of 86
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   background 100%: 8.74496e-322
+[----]
+[----] ../src/tests/sequence_filtering_test.c:188: Assertion Failed
+[----]
+[----]   number of stars: 20
+[----]
+[----] ../src/tests/sequence_filtering_test.c:221: Assertion Failed
+[----]
+[----]   weighted fwhm: 90
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 90%: threshold 5 instead of 10
+[----]
+number of filtered-in images: 60
+number of filtered-in images: 60
+number of filtered-in images: 60
+number of filtered-in images: 60
+number of filtered-in images: 60
+number of filtered-in images: 60
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 90%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 99%: threshold 2.22507e-308 instead of 1
+[----]
+[PASS] seq_filter::lower_missing_in_middle: (0.01s)
+[PASS] seq_filter::lower_duplicates_missing: (0.00s)
+[----] ../src/tests/sequence_filtering_test.c:221: Assertion Failed
+[----]
+[----]   background: 90
+[----]
+[----] ../src/tests/sequence_filtering_test.c:189: Assertion Failed
+[----]
+[----]   The expression (compute_nb_filtered_images(&seq, measures[m].filter, threshold)) == (low ? 70 : 60) is false.
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 50%: threshold 45 instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   roundness 90%: 91 images kept instead of 86
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 100%: threshold 2.22507e-308 instead of 1
+[----]
+[FAIL] seq_filter::lower_all_missing: (0.01s)
+[----] ../src/tests/sequence_filtering_test.c:221: Assertion Failed
+[----]
+[----]   roundness: 5
+[----]
+[PASS] seq_filter::lower_missing_at_end: (0.01s)
+[----] ../src/tests/sequence_filtering_test.c:147: Assertion Failed
+[----]
+[----]   The expression (compute_nb_filtered_images(&seq, seq_filter_roundness, threshold)) == (86) is false.
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   roundness 50%: 51 images kept instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 100%: threshold 2.22507e-308 instead of 1
+[----]
+number of filtered-in images: 70
+[----] ../src/tests/sequence_filtering_test.c:188: Assertion Failed
+[----]
+[----]   quality: 20
+[----]
+[----] ../src/tests/sequence_filtering_test.c:221: Assertion Failed
+[----]
+[----]   quality: 5
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 90%: threshold 5 instead of 10
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 99%: threshold 2.22507e-308 instead of 1
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (95 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 1%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 50%: threshold 45 instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   roundness 50%: 25 images kept instead of 13
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   roundness 1%: 2.22507e-308
+[----]
+[----] ../src/tests/sequence_filtering_test.c:189: Assertion Failed
+[----]
+[----]   The expression (compute_nb_filtered_images(&seq, measures[m].filter, threshold)) == (low ? 70 : 60) is false.
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   roundness 90%: 91 images kept instead of 86
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 100%: threshold 2.22507e-308 instead of 1
+[----]
+[FAIL] seq_filter::known_result: (0.02s)
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 50%: threshold 2.22507e-308 instead of 1
+[----]
+[PASS] seq_filter::lower_missing_at_front: (0.02s)
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   number of stars 50%: 51 images kept instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 90%: threshold 2.22507e-308 instead of 3
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   roundness 50%: 2.22507e-308
+[----]
+[FAIL] seq_filter::infinity_with_missing: (0.02s)
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 50%: threshold 45 instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 90%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 90%: threshold 5 instead of 10
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   roundness 90%: 25 images kept instead of 23
+[----]
+number of filtered-in images: 91
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[FAIL] seq_filter::higher_duplicates_missing: (0.04s)
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   number of stars 50%: 51 images kept instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   number of stars 90%: 91 images kept instead of 86
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 100%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   roundness 90%: 2.22507e-308
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 90%: threshold 5 instead of 10
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 50%: threshold 45 instead of 48
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 99%: threshold 2.22507e-308 instead of 1
+[----]
+number of filtered-in images: 80
+number of filtered-in images: 80
+number of filtered-in images: 80
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   roundness 100%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 100%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   number of stars 90%: 91 images kept instead of 86
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 100%: threshold 2.22507e-308 instead of 1
+[----]
+[RUN ] seq_filter::lower_most_missing
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   number of stars 50%: 51 images kept instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   roundness 99%: 2.22507e-308
+[----]
+[RUN ] seq_filter::lower_none_missing
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 50%: threshold 2.22507e-308 instead of 13
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 1%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 50%: threshold 45 instead of 48
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 90%: threshold 5 instead of 10
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   number of stars 50%: 25 images kept instead of 13
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   roundness 100%: 2.22507e-308
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 100%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 50%: threshold 2.22507e-308 instead of 1
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+log: Warning: some images don't have information available for best images selection, using only available data (25 images on 100).
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   quality 50%: 51 images kept instead of 48
+[----]
+[RUN ] seq_filter::nan_left_out
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   number of stars 90%: 91 images kept instead of 86
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 90%: threshold 2.22507e-308 instead of 3
+[----]
+[RUN ] seq_filter::lower_one_measured
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 50%: threshold 45 instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   number of stars 0%: 8.74496e-322
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 90%: threshold 2.22507e-308 instead of 1
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 90%: threshold 5 instead of 10
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   number of stars 90%: 25 images kept instead of 23
+[----]
+[PASS] seq_filter::lower_none_missing: (0.01s)
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   quality 50%: 51 images kept instead of 48
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   number of stars 1%: 2.22507e-308
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   quality 90%: 91 images kept instead of 86
+[----]
+[PASS] seq_filter::lower_most_missing: (0.01s)
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (1 images on 20).
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 100%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 90%: threshold 5 instead of 10
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 100%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   number of stars 50%: 2.22507e-308
+[----]
+[PASS] seq_filter::nan_left_out: (0.01s)
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   number of stars 100%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 100%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 50%: threshold 45 instead of 48
+[----]
+[PASS] seq_filter::lower_one_measured: (0.01s)
+[FAIL] seq_filter::higher_one_measured: (0.26s)
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   quality 90%: 91 images kept instead of 86
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   number of stars 90%: 2.22507e-308
+[----]
+[FAIL] seq_filter::higher_missing_at_end: (0.27s)
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   number of stars 99%: 2.22507e-308
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   quality 50%: 51 images kept instead of 48
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 50%: threshold 2.22507e-308 instead of 13
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 100%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   number of stars 100%: 2.22507e-308
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 90%: threshold 5 instead of 10
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   quality 50%: 25 images kept instead of 13
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   quality 0%: 8.74496e-322
+[----]
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   quality 90%: 91 images kept instead of 86
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 90%: threshold 2.22507e-308 instead of 3
+[----]
+[FAIL] seq_filter::higher_missing_at_front: (0.27s)
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   quality 1%: 2.22507e-308
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 99%: threshold 2.22507e-308 instead of 1
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:125: Assertion Failed
+[----]
+[----]   quality 90%: 25 images kept instead of 23
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   quality 50%: 2.22507e-308
+[----]
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 100%: threshold 2.22507e-308 instead of 1
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 99%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   quality 90%: 2.22507e-308
+[----]
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:120: Assertion Failed
+[----]
+[----]   quality 100%: threshold 2.22507e-308 instead of 1
+[----]
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   quality 99%: 2.22507e-308
+[----]
+[FAIL] seq_filter::higher_missing_in_middle: (0.27s)
+log: Warning: some images don't have information available for best images selection, using only available data (0 images on 20).
+[----] ../src/tests/sequence_filtering_test.c:155: Assertion Failed
+[----]
+[----]   quality 100%: 2.22507e-308
+[----]
+[FAIL] seq_filter::higher_most_missing: (0.27s)
+[FAIL] seq_filter::higher_all_missing: (0.27s)
+[====] Synthesis: Tested: 20 | Passing: 10 | Failing: 10 | Crashing: 0

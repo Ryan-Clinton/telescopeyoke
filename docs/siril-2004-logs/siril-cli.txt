@@ -1,0 +1,58 @@
+missing 18 18
+round=90%     ('0.000000', '40', False) ('0.647998', '37', True) CHANGED
+round=50%     ('0.725813', '26', False) ('0.764766', '21', True) CHANGED
+round=99%     ('0.000000', '40', False) ('0.631040', '40', True) CHANGED
+round=100%    ('0.000000', '40', False) ('0.631040', '40', True) CHANGED
+nbstars=90%   ('0.000000', '40', False) ('66.000000', '37', True) CHANGED
+nbstars=50%   ('78.000000', '26', False) ('83.000000', '21', True) CHANGED
+nbstars=100%  ('0.000000', '40', False) ('62.000000', '40', True) CHANGED
+fwhm=90%      ('8.774710', '36', True) ('8.774710', '36', True) SAME
+fwhm=100%     ('9.485320', '40', True) ('9.485320', '40', True) SAME
+wfwhm=90%     ('12.432800', '36', True) ('12.432800', '36', True) SAME
+bkg=90%       ('1384.369995', '36', True) ('1384.369995', '36', True) SAME
+bkg=100%      ('1418.910034', '40', True) ('1418.910034', '40', True) SAME
+round=2k      ('0.631040', '40', True) ('0.631040', '40', True) SAME
+nbstars=2k    ('62.000000', '40', True) ('62.000000', '40', True) SAME
+fwhm=2k       ('9.485320', '40', True) ('9.485320', '40', True) SAME
+round=0.6     ('0.600000', '40', False) ('0.600000', '40', False) SAME
+nbstars=100   ('100.000000', '3', False) ('100.000000', '3', False) SAME
+fwhm=5.5      ('5.500000', '3', False) ('5.500000', '3', False) SAME
+50 ['4.53953', '4.53953', '0.983544', '0', '1007.96', '107', 'H', '1', '0', '0', '0', '1', '0', '0', '0', '1', 'P', '0.080028', '0.080028']
+50 True
+  by hand round 90 0.647998 37 of 40
+  by hand round 50 0.764766 21 of 40
+  by hand round 99 0.63104 40 of 40
+  by hand round 100 0.63104 40 of 40
+  by hand nbstars 90 66.0 37 of 40
+  by hand nbstars 50 83.0 21 of 40
+  by hand nbstars 99 62.0 40 of 40
+  by hand nbstars 100 62.0 40 of 40
+full 18 18
+round=90%     ('0.647998', '46', False) ('0.647998', '46', False) SAME
+round=50%     ('0.764766', '26', False) ('0.764766', '26', False) SAME
+round=99%     ('0.631040', '50', False) ('0.631040', '50', False) SAME
+round=100%    ('0.631040', '50', False) ('0.631040', '50', False) SAME
+nbstars=90%   ('66.000000', '46', False) ('66.000000', '46', False) SAME
+nbstars=50%   ('83.000000', '26', False) ('83.000000', '26', False) SAME
+nbstars=100%  ('62.000000', '50', False) ('62.000000', '50', False) SAME
+fwhm=90%      ('8.917350', '45', False) ('8.917350', '45', False) SAME
+fwhm=100%     ('9.569260', '50', False) ('9.569260', '50', False) SAME
+wfwhm=90%     ('12.432800', '45', False) ('12.432800', '45', False) SAME
+bkg=90%       ('1384.369995', '45', False) ('1384.369995', '45', False) SAME
+bkg=100%      ('1420.750000', '50', False) ('1420.750000', '50', False) SAME
+round=2k      ('0.631040', '50', False) ('0.631040', '50', False) SAME
+nbstars=2k    ('62.000000', '50', False) ('62.000000', '50', False) SAME
+fwhm=2k       ('9.067250', '46', False) ('9.067250', '46', False) SAME
+round=0.6     ('0.600000', '50', False) ('0.600000', '50', False) SAME
+nbstars=100   ('100.000000', '3', False) ('100.000000', '3', False) SAME
+fwhm=5.5      ('5.500000', '3', False) ('5.500000', '3', False) SAME
+50 ['4.53953', '4.53953', '0.983544', '0', '1007.96', '107', 'H', '1', '0', '0', '0', '1', '0', '0', '0', '1', 'P', '0.080028', '0.080028']
+50 True
+  by hand round 90 0.647998 46 of 50
+  by hand round 50 0.764766 26 of 50
+  by hand round 99 0.63104 50 of 50
+  by hand round 100 0.63104 50 of 50
+  by hand nbstars 90 66.0 46 of 50
+  by hand nbstars 50 83.0 26 of 50
+  by hand nbstars 99 62.0 50 of 50
+  by hand nbstars 100 62.0 50 of 50

@@ -1,0 +1,38 @@
+ 1/31 siril:siril_date_test                  OK              0.31s
+ 2/31 siril:siril_world_cs_test              OK              0.31s
+ 3/31 siril:siril_spawn_test                 OK              0.20s
+ 4/31 siril:sorting                          OK              0.43s
+ 5/31 mpp - siril:mpp_pipeline_test          OK              0.21s
+ 6/31 arithmetic - siril:soper_test          OK              0.80s
+ 7/31 arithmetic - siril:imoper_test         OK              1.04s
+ 8/31 science - siril:photometry_test        OK              1.08s
+ 9/31 siril:healpix_cat_test                 OK              1.09s
+10/31 siril:test_op_descriptor               OK              1.27s
+11/31 arithmetic - siril:rejection_test      OK              1.27s
+12/31 mpp - siril:mpp_sidecar_test           OK              1.18s
+13/31 arithmetic - siril:homography_test     OK              1.19s
+14/31 mpp - siril:mpp_ap_test                OK              1.76s
+15/31 mpp - siril:mpp_rank_test              OK              2.24s
+16/31 siril:ser_test                         OK              2.41s
+17/31 siril:stacking_blocks_test             OK              2.93s
+18/31 siril:qhy_gps_test                     OK              2.51s
+19/31 siril:unbanding_test                   OK              2.64s
+20/31 siril:sequence_filtering_test          FAIL            3.94s   exit status 1
+>>> MESON_TEST_ITERATION=1 UBSAN_OPTIONS=halt_on_error=1:abort_on_error=1:print_summary=1:print_stacktrace=1 MSAN_OPTIONS=halt_on_error=1:abort_on_error=1:print_summary=1:print_stacktrace=1 MALLOC_PERTURB_=172 ASAN_OPTIONS=halt_on_error=1:abort_on_error=1:print_summary=1 ./src-base/_b/src/tests/sequence_filtering_test
+
+21/31 mpp - siril:mpp_shift_test             OK              5.53s
+22/31 harmonize - siril:harmonize_img_t_test OK              5.52s
+23/31 mpp - siril:mpp_align_test             OK              7.40s
+24/31 mpp - siril:mpp_stack_test             OK              9.05s
+25/31 siril:streaks_test                     OK              8.39s
+26/31 science - siril:wavelet_denoise_test   OK              9.49s
+27/31 perfs - siril:da3d_dft_perf            OK              1.27s
+28/31 siril:test_icc_state                   OK              0.32s
+29/31 siril:fits_header_test                 OK              0.45s
+30/31 siril:fits_scaling_test                OK              0.59s
+31/31 perfs - siril:sorting_perf             OK              4.51s
+
+Ok:                30
+Fail:              1
+
+Full log written to ./src-base/_b/meson-logs/testlog.txt

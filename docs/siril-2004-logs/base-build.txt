@@ -1,0 +1,36 @@
+ninja: Entering directory `_b'
+[1/35] Compiling C object src/tests/sequence_filtering_test.p/sequence_filtering_test.c.o
+[2/35] Compiling C object src/libsiril.a.p/core_sequence_filtering.c.o
+[3/35] Linking static target src/libsiril.a
+[4/35] Linking target src/tests/siril_date_test
+[5/35] Linking target src/tests/siril_world_cs_test
+[6/35] Linking target src/tests/siril_spawn_test
+[7/35] Linking target src/tests/wavelet_denoise_test
+[8/35] Linking target src/tests/healpix_cat_test
+[9/35] Linking target src/tests/ser_test
+[10/35] Linking target src/tests/sorting
+[11/35] Linking target src/tests/photometry_test
+[12/35] Linking target src/tests/rejection_test
+[13/35] Linking target src/tests/sequence_filtering_test
+[14/35] Linking target src/siril-cli
+[15/35] Linking target src/tests/imoper_test
+[16/35] Linking target src/tests/test_op_descriptor
+[17/35] Linking target src/tests/mpp_rank_test
+[18/35] Linking target src/tests/soper_test
+[19/35] Linking target src/tests/mpp_align_test
+[20/35] Linking target src/tests/stacking_blocks_test
+[21/35] Linking target src/tests/mpp_pipeline_test
+[22/35] Linking target src/tests/da3d_dft_perf
+[23/35] Linking target src/tests/mpp_ap_test
+[24/35] Linking target src/tests/mpp_shift_test
+[25/35] Linking target src/tests/harmonize_img_t_test
+[26/35] Linking target src/tests/mpp_stack_test
+[27/35] Linking target src/tests/mpp_sidecar_test
+[28/35] Linking target src/tests/homography_test
+[29/35] Linking target src/tests/test_icc_state
+[30/35] Linking target src/tests/fits_header_test
+[31/35] Linking target src/tests/fits_scaling_test
+[32/35] Linking target src/tests/streaks_test
+[33/35] Linking target src/tests/unbanding_test
+[34/35] Linking target src/tests/qhy_gps_test
+[35/35] Linking target src/tests/sorting_perf

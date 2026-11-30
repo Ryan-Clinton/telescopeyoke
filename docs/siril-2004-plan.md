@@ -10,6 +10,20 @@ built together, so the fix was already compiled when the reproduction was run. O
 passes on both, so it shows the behaviour but not a fault. Quality is covered by the test only.
 Issue #2004 was rechecked: open, unassigned, no merge request. The screens were not built or run.
 
+After review: the warning is now given before the early return, so it still appears when no frame
+has data (36 such warnings from the new test on both builds), and the test includes `string.h`. Built and
+run again with the same results; `docs/siril-2004-logs/` has the logs (the build logs are of
+the changed files being recompiled, not whole builds; paths shortened). The branch
+`fix-2004-percent-filters` is ready on the desktop, in `siril-2004/submit`, not pushed.
+
+## Submission steps
+
+1. Sign in to GitLab and fork https://gitlab.com/free-astro/siril (a public fork).
+2. Push `fix-2004-percent-filters` to the fork.
+3. Open a merge request to free-astro/siril `master` with the title and text in
+   `docs/siril-2004-merge-request.md`, keeping `Draft:`, "allow commits from members" ticked.
+4. Once their pipeline has run, mark it ready.
+
 Issue: https://gitlab.com/free-astro/siril/-/work_items/2004 (11 October 2026). Its reporter found
 the cause and is credited for it. Upstream's `master` was read at `53828abe` and `1.4` at `42ec35c6`.
 
