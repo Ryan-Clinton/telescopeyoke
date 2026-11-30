@@ -1,6 +1,6 @@
 # Siril #2004: percentage filters accept too many frames
 
-Status: **written and tested on the desktop, 30 November 2026; nothing sent to Siril.** The patch is
+Status: **dropped by the owner, 30 November 2026: Siril is on GitLab, and the work was meant to be on GitHub. Written and tested; nothing sent to Siril.** The patch is
 `docs/siril-2004.patch` (against `53828abe`, still upstream's `master` that day) and the merge
 request text, with the results, `docs/siril-2004-merge-request.md`. Both wait for review.
 
