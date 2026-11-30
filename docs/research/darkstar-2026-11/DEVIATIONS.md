@@ -19,3 +19,4 @@
 | 2026-11-30 | The synthetic scenes are a small own generator, not the plan's GalSim-based suite | Mathematically exact truth first | To be widened before gate 4 |
 | 2026-11-30 | The first gain figures were wrong (single-precision line fit: 0.505 for a slope of 1.05) | My error | Corrected and remeasured before being reported |
 | 2026-11-30 | Full-tensor hashes were taken on D74 only | The neutrality check | Representative causal runs will all take them |
+| 2026-11-30 | The validation manifest called six sets unopened; they were opened on 27 November for another fix | Written from the register's 26 November entry without reading what came after | No validation data is reserved; gates 1 and 2 were told otherwise. Development results are unaffected. New data before gate 4 |

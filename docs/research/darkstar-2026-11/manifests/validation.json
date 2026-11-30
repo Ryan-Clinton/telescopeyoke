@@ -38,5 +38,7 @@
  "where": "the private dataset register (cache/handover/dataset-register.md), by number only here",
  "independence": "422, 467 share a photographer, so they are not independent of each other in equipment; each target counts once",
  "header_reading": "200 kB of one file per set was read for its OBJECT card; that range can hold image data. No pixel was decoded. From now on headers are read header-only (astropy getheader), with the cards read listed",
- "independent_synthetic": "not yet specified; to be a generator not written from the development scenes, before gate 4"
+ "independent_synthetic": "not yet specified; to be a generator not written from the development scenes, before gate 4",
+ "CORRECTION_2026-11-30": "These six sets are NOT untouched. They were opened once on 27 November 2026 for another fix (docs/research/free-tools-2026-11-23/confirmation-results.md, 'The covered-area fix on the frozen stacks'): four were read and made into pictures, two could not be read. They cannot serve as this programme's independent validation. 'what_has_been_done_to_them' and 'role' below are as first written on 30 November and are wrong.",
+ "validation_data_now": "none reserved. New data must be chosen from listings, unread, before gate 4. The register's frozen raw sessions and cross-camera sets are candidates only once their own records show they are unopened."
 }

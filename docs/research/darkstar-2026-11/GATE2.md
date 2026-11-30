@@ -61,3 +61,5 @@ sets, the graphical tool, paired instrumented tracking.
 Star contrast against local sky and stretch branch, crossed (forced branch; the synthetic fields);
 `mono_per_channel`; then the preparation ablation. The floor and fill questions fold into the
 first.
+
+**Correction, 30 November:** 'validation sets unopened' is wrong, see `manifests/validation.json`: they were opened on 27 November. None is reserved now.
