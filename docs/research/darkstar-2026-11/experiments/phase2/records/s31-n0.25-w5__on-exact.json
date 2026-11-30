@@ -1,0 +1,1 @@
+{"id": "s31-n0.25-w5__on-exact", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/s31-n0.25-w5.npy", "branch": "on", "inverse": "exact", "stretched": true, "auto_would": false, "min": 0.03617078810930252, "median": 0.3169216811656952, "net_median": 0.2474406659603119, "seconds": 5.6, "device": "cuda"}

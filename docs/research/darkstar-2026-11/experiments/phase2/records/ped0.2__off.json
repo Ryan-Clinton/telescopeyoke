@@ -1,0 +1,1 @@
+{"id": "ped0.2__off", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/ped0.2.npy", "branch": "off", "stretched": false, "auto_would": true, "min": null, "median": null, "net_median": 0.3116341829299927, "seconds": 4.9, "device": "cuda"}

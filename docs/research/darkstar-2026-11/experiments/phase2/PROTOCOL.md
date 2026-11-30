@@ -25,6 +25,12 @@ domain, where the truth is the same stretch applied to the truth.
 7. **Preparation.** 6 real stacks, field-shaped stars planted in the LINEAR stack at 10, 30, 100, 300 times its noise, before
    everything; four preparations: A linear scaled 0..1, B our stretch, C denoised linear scaled, D denoised and
    stretched (the kept chain). Paired with and without; left by projection in that preparation's own domain
-   and, for B and D, after undoing our stretch.
+   (the linear-domain reading of B and D was dropped before the run: projections in each own domain only.)
 
 No result is turned into a setting here. A cause is named only where a controlled change moved it.
+
+## Added after experiments 1 to 6 were read, before these runs (30 November 2026)
+
+8. **Brightness against texture.** synth2 scene 31 and 32, nebula mean 0.03 or 0.25, texture spread 0.015 or 0.125 apart (2 x 2),
+   the same random field; plus mean 0.25, spread 0.125 with the texture's structure under 8 px removed and with only it kept. If texture
+   drives, the left shares follow the spread, not the mean; if brightness does, the mean. Prediction from the pedestal: spread.

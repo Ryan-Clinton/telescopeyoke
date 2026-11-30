@@ -1,0 +1,1 @@
+{"id": "shift37__off", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/shift37.npy", "branch": "off", "stretched": false, "auto_would": false, "min": null, "median": null, "net_median": 0.1882048398256302, "seconds": 4.2, "device": "cuda"}

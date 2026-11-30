@@ -1,0 +1,1 @@
+{"id": "prep-AMX433e8cd4-Ha-am-D-w1", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/prep-AMX433e8cd4-Ha-am-D-w1.npy", "branch": "auto", "stretched": true, "auto_would": true, "min": 0.06221948564052582, "median": 0.06909757852554321, "net_median": 0.22398170828819275, "seconds": 3.4, "device": "cuda"}

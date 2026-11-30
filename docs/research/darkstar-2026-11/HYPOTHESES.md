@@ -53,3 +53,8 @@ the 15 failures is suspended, not supported:
 - **H-PATH**: measured. `mono_per_channel` and the engine on a true 2-D plane are byte-identical on 7 stacks; both differ from the command
   line's default (largest pixel difference 0.05 to 0.43) and leave slightly fewer faint stars (9 scenes: none more). Colour-only leaves fewer faint stars on most scenes, more at 8 px (74% against 67%) and keeps bright-nebula knots
   less. Mono input is identical in all three channels at every forward pass (D74). No variant is chosen; the graphical tool is not run.
+
+## After Phase 2 (30 November 2026)
+
+H-INVERSE: ruled out as the cause of faint stars in these tests. H-DENOISE, H-PREP-STRETCH: not causes. H-BRANCH: minor, on dark scenes.
+H-FLOOR: brightness alone does nothing (pedestal). H-FAINT: local texture moves it in synthetic scenes. H-CONTEXT: no evidence, not excluded. H-MORPH: roundness is not what separates.

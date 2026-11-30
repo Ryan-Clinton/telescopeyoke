@@ -1,0 +1,1 @@
+{"id": "prep-AM199-Ha-am-C-w1", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/prep-AM199-Ha-am-C-w1.npy", "branch": "auto", "stretched": true, "auto_would": true, "min": 0.0, "median": 0.0063745323568582535, "net_median": 0.24595999717712402, "seconds": 7.6, "device": "cuda"}

@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import scipy.ndimage as N
 
 sys.path.insert(0, str(Path(__file__).parent)); import synth2 as S  # noqa: E402
 
@@ -83,7 +82,7 @@ def patch(d, t, sl):
 
 
 def get(i):
-    z = np.load(OUT / f"{i}.npz"); return z, json.loads((OUT / f"{i}.json").read_text())
+    z = dict(np.load(OUT / f"{i}.npz")); return z, json.loads((OUT / f"{i}.json").read_text())
 
 
 def summary(rows, key):
@@ -106,11 +105,11 @@ def measure():
         for br in ("on", "off", "on-exact"):
             r, m = get(f"{n}__{br}"); fin, net, stretch = r["final"], r["net"], m["stretched"]; R_ = []
             tn, tb = (mtf(z["full"], m["min"], m["median"]), mtf(z["B"], m["min"], m["median"])) if stretch else (z["full"], z["B"])
+            bk = z["B"] - z["K"]; kb = mtf(np.clip(bk, 0, 1), m["min"], m["median"]) if stretch else bk
+            df, dk, nf, nk, ts, tk = fin - z["B"], fin - bk, net - tb, net - kb, tn - tb, tb - kb
             for i, (kind, y, x, h, q) in enumerate(src):
                 rr, cc = int(round(y)), int(round(x)); sl = np.s_[rr - H:rr + H + 1, cc - H:cc + H + 1]; star = kind == "star"
-                t = z["Sc"] if star else z["K"]; ref = z["B"] if star else z["B"] - z["K"]; tt = tn - tb if star else tb - (mtf(np.clip(z["B"] - z["K"], 0, 1), m["min"], m["median"]) if stretch else z["B"] - z["K"])
-                refn = tb if star else (mtf(np.clip(z["B"] - z["K"], 0, 1), m["min"], m["median"]) if stretch else ref)
-                f, ab = patch(fin - ref, t, sl); nn, _ = patch(net - refn, tt, sl)
+                f, ab = patch(df if star else dk, z["Sc"] if star else z["K"], sl); nn, _ = patch(nf if star else nk, ts if star else tk, sl)
                 R_.append({"scene": n, "branch": br, "id": i, "kind": kind, "height": h, "level": float(np.median(z["B"][sl][RIM])), "sat": bool((z["full"][sl] >= .999).any()), "final": f, "network": nn, "abs": ab})
             res[n][br] = {"stretched": stretch, "final": summary(R_, "final"), "network": summary(R_, "network")}; rows += R_
     for pd in (.1, .2):

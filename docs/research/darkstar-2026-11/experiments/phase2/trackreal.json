@@ -1,0 +1,122 @@
+{
+ "D74-Ha-ds": {
+  "10": {
+   "n": 60,
+   "network_over_half": 0.317,
+   "final_over_half": 0.35,
+   "median_abs_difference": 0.0074
+  },
+  "30": {
+   "n": 60,
+   "network_over_half": 0.15,
+   "final_over_half": 0.15,
+   "median_abs_difference": 0.0106
+  },
+  "100": {
+   "n": 60,
+   "network_over_half": 0.067,
+   "final_over_half": 0.067,
+   "median_abs_difference": 0.0163
+  }
+ },
+ "AMX433e8cd4-Ha-am": {
+  "10": {
+   "n": 60,
+   "network_over_half": 0.283,
+   "final_over_half": 0.3,
+   "median_abs_difference": 0.0116
+  },
+  "30": {
+   "n": 59,
+   "network_over_half": 0.102,
+   "final_over_half": 0.102,
+   "median_abs_difference": 0.014
+  },
+  "100": {
+   "n": 60,
+   "network_over_half": 0.033,
+   "final_over_half": 0.033,
+   "median_abs_difference": 0.0174
+  }
+ },
+ "D78-Ha-ds": {
+  "10": {
+   "n": 60,
+   "network_over_half": 0.1,
+   "final_over_half": 0.1,
+   "median_abs_difference": 0.0062
+  },
+  "30": {
+   "n": 60,
+   "network_over_half": 0.033,
+   "final_over_half": 0.05,
+   "median_abs_difference": 0.0064
+  },
+  "100": {
+   "n": 60,
+   "network_over_half": 0.05,
+   "final_over_half": 0.05,
+   "median_abs_difference": 0.0064
+  }
+ },
+ "AM199-Ha-am": {
+  "10": {
+   "n": 59,
+   "network_over_half": 0.441,
+   "final_over_half": 0.424,
+   "median_abs_difference": 0.007
+  },
+  "30": {
+   "n": 60,
+   "network_over_half": 0.183,
+   "final_over_half": 0.183,
+   "median_abs_difference": 0.0077
+  },
+  "100": {
+   "n": 60,
+   "network_over_half": 0.017,
+   "final_over_half": 0.017,
+   "median_abs_difference": 0.0098
+  }
+ },
+ "IC1848-chain": {
+  "10": {
+   "n": 60,
+   "network_over_half": 0.0,
+   "final_over_half": 0.0,
+   "median_abs_difference": 0.0
+  },
+  "30": {
+   "n": 59,
+   "network_over_half": 0.0,
+   "final_over_half": 0.0,
+   "median_abs_difference": 0.0
+  },
+  "100": {
+   "n": 60,
+   "network_over_half": 0.0,
+   "final_over_half": 0.0,
+   "median_abs_difference": 0.0
+  }
+ },
+ "D29-L-ds": {
+  "10": {
+   "n": 60,
+   "network_over_half": 0.067,
+   "final_over_half": 0.067,
+   "median_abs_difference": 0.0086
+  },
+  "30": {
+   "n": 60,
+   "network_over_half": 0.017,
+   "final_over_half": 0.0,
+   "median_abs_difference": 0.0088
+  },
+  "100": {
+   "n": 60,
+   "network_over_half": 0.05,
+   "final_over_half": 0.017,
+   "median_abs_difference": 0.011
+  }
+ }
+}

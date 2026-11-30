@@ -1,0 +1,1 @@
+{"id": "prep-D29-L-ds-D-w1", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/prep-D29-L-ds-D-w1.npy", "branch": "auto", "stretched": true, "auto_would": true, "min": 0.019086457788944244, "median": 0.09568296372890472, "net_median": 0.2452637255191803, "seconds": 11.4, "device": "cuda"}

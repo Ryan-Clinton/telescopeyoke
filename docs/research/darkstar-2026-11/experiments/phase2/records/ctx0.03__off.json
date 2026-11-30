@@ -1,0 +1,1 @@
+{"id": "ctx0.03__off", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/ctx0.03.npy", "branch": "off", "stretched": false, "auto_would": true, "min": null, "median": null, "net_median": 0.11246173083782196, "seconds": 4.6, "device": "cuda"}

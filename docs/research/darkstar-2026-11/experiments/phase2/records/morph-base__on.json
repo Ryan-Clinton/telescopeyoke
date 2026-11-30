@@ -1,0 +1,1 @@
+{"id": "morph-base__on", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/morph-base.npy", "branch": "on", "stretched": true, "auto_would": false, "min": 0.03617078810930252, "median": 0.15242184698581696, "net_median": 0.24790646135807037, "seconds": 4.4, "device": "cuda"}

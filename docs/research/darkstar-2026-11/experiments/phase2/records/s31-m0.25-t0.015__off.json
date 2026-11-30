@@ -1,0 +1,1 @@
+{"id": "s31-m0.25-t0.015__off", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/s31-m0.25-t0.015.npy", "branch": "off", "stretched": false, "auto_would": true, "min": null, "median": null, "net_median": 0.33155542612075806, "seconds": 5.0, "device": "cuda"}

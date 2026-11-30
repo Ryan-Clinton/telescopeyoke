@@ -1,0 +1,1 @@
+{"id": "prep-IC1848-chain-A-w1", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/prep-IC1848-chain-A-w1.npy", "branch": "auto", "stretched": true, "auto_would": true, "min": 0.0, "median": 0.024447962641716003, "net_median": 0.24379795789718628, "seconds": 6.5, "device": "cuda"}

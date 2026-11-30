@@ -1,0 +1,1 @@
+{"id": "prep-D78-Ha-ds-D-w0", "input": "/home/facepipe/telescopeyoke-laptop/freetools/stars/phase2/in/prep-D78-Ha-ds-D-w0.npy", "branch": "auto", "stretched": true, "auto_would": true, "min": 0.020319100469350815, "median": 0.06924200057983398, "net_median": 0.24720144271850586, "seconds": 11.4, "device": "cuda"}
