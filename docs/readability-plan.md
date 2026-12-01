@@ -1,6 +1,6 @@
 # Readability plan
 
-Status: **for review, nothing started.** Written 1 December 2026 from ChatGPT's
+Status: **approved with amendments, 1 December 2026; R00, R04 and R01 done, stopped at Gate 1 for review.** Written 1 December 2026 from ChatGPT's
 human readability audit of commit `27f2592`. Each of its points below was checked
 by reading the repository at that commit. "Decide" marks what the owner settles.
 
@@ -125,10 +125,24 @@ The measured list is in verdict 4. Stays as agreed at audit 18: split a piece ou
 when its feature needs work, starting with `shoot.image()`, whose blocks CLAUDE.md
 guards: any split there states its effect on framing, temperature, minutes and the mount's safety.
 
-## To decide
+## Decided, 1 December 2026 (ChatGPT's review, passed on by the owner)
 
-1. Siril and INDI files: index in place (recommended) or move?
-2. Root audit and record files: move (recommended) or leave?
-3. Divide `validation.md` by month, last, or leave (recommended for now)?
-4. Release zip without `docs/research/` (recommended), or whole?
-5. R06 and R07 left as above?
+These change what is above where they differ.
+
+1. Siril and INDI files: indexed in place.
+2. `telescopeyokeaudits.md` to `docs/audits/`; `WINDOWS-RESULTS.md` and the Altair
+   diagnosis to `docs/records/`, with a pointer left at the old place where needed.
+3. `validation.md` left whole.
+4. Release zip: leave out bulky experimental evidence only, by pathspecs in
+   `release.py`, the Dark Star raw logs first; the research index, main reports and
+   links to the full evidence stay in.
+5. R06 and R07 deferred.
+
+- R00: both refusals are 40° from the Sun when its calculated altitude is above -1°;
+  the destination is checked, not the path.
+- R04: a diagram, a table of where to start, one module inventory (`docs/architecture.md`).
+- R01: data sources and licence kept; 1,200 words is a target.
+- R03 is done when no active reference is broken and no evidence is altered.
+
+Gates, each ending in a push, the commit and a short summary, then a stop for review:
+1 after R00, R04, R01; 2 after R02, R03, R08; 3 after R05, with an overall assessment.
