@@ -8,7 +8,7 @@ import re
 
 import config
 import interface
-import mount
+from planning import targets
 import stacking
 
 PROGRAMMES = config.ROOT / "programmes"
@@ -33,7 +33,7 @@ def discovery_tonight(demo=False):
         # A watched star is placed by its watch (Tabby is in no catalogue).
         found = next((s for s in watchedstars.STARS.values() if s["name"] == field), None)
         try:
-            found = found or mount.find_target(field)
+            found = found or targets.find_target(field)
         except (interface.Refusal, Exception):
             continue
         alt, az = night.altaz_fixed([found["ra"]], [found["dec"]])

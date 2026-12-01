@@ -55,8 +55,8 @@ def camera_axes(angle=None):
     height. From --angle (degrees from east towards north) if given, else
     from the last plate solve's CD matrix, else the camera square to RA."""
     if angle is None:
-        import mount
-        cd = (mount.last_solve() or {}).get("cd")
+        from planning import targets
+        cd = (targets.last_solve() or {}).get("cd")
         if cd:
             return _unit((cd[0][0], cd[1][0])), _unit((cd[0][1], cd[1][1])), "the last plate solve"
         angle, source = 0.0, "no plate solve by this camera yet, so square to RA and Dec"
@@ -176,8 +176,8 @@ def main():
     ap.add_argument("--demo", action="store_true", help="the example camera and telescope; keeps nothing")
     args = ap.parse_args()
 
-    import mount
-    target = mount.find_target(args.target)
+    from planning import targets
+    target = targets.find_target(args.target)
     kept = load(target["id"])
     cfg = config.example() if args.demo else None
     if args.grid:

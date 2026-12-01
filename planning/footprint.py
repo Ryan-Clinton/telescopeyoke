@@ -59,12 +59,12 @@ def of_field(name, cfg=None):
     """[the footprint] of one frame's field (an object, or a mosaic panel
     such as M31-P3): its reference's solve, else nominal at the catalogue's
     centre. [] if nothing places it."""
-    import mount
+    from planning import targets
     kept = of_reference(name)
     if kept:
         return [kept]
     try:
-        found = mount.find_target(name)
+        found = targets.find_target(name)
     except (Exception, interface.Refusal):      # not in the catalogue
         return []
     return [nominal(found["ra"], found["dec"], cfg)]
@@ -74,11 +74,11 @@ def of_mosaic(name, grid, cfg=None):
     """Every panel's footprint of a mosaic: the kept plan's, else the plan
     mosaic.py would make for this grid ("4x2")."""
     import mosaic
-    import mount
+    from planning import targets
     plan = mosaic.load(name)
     if not plan:
         try:
-            target = mount.find_target(name)
+            target = targets.find_target(name)
         except (Exception, interface.Refusal):      # not in the catalogue
             return []
         columns, rows = (int(v) for v in grid.lower().split("x"))

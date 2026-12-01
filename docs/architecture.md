@@ -191,6 +191,7 @@ a missed one fails only when that line runs.
 | [`companion.py`](../companion.py) | Reads another observatory's night |
 | **Mount and pointing** | |
 | [`mount.py`](../mount.py) | Mount control and its limits |
+| [`planning/targets.py`](../planning/targets.py) | Named objects, the last solve, angles |
 | [`direct.py`](../direct.py) | The mount without its handset |
 | [`alpaca.py`](../alpaca.py) | Mount, camera, wheel, focuser through ASCOM Alpaca |
 | [`tracking.py`](../tracking.py) | Drift from a rough polar alignment |

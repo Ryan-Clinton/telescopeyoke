@@ -80,9 +80,9 @@ class Sky:
         can't be found."""
         if target in self.cache:
             return self.cache[target]
-        import mount
+        from planning import targets
         try:
-            t = mount.find_target(target)
+            t = targets.find_target(target)
         except (Exception, interface.Refusal):     # a Refusal is a SystemExit: named, so it is caught
             t = None
         if not t:
