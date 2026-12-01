@@ -21,10 +21,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from onair import (_kept, focus_card, focus_stream_state, polar_card, polar_stream_state,  # noqa: F401
-                   steps_of, transit_for)
+import config
+from broadcast.onair import (_kept, focus_card, focus_stream_state, polar_card, polar_stream_state,  # noqa: F401
+                             steps_of, transit_for)
 
-ROOT = Path(__file__).resolve().parent
+ROOT = config.ROOT
 TARGETS = ROOT / "stream-targets.toml"
 
 WIDTH, HEIGHT = 1920, 1080
@@ -1913,7 +1914,7 @@ def depth_of(discovery):
 
 def told(s, st, now):
     """The presenter's additions for this picture (streamstory.py)."""
-    import streamstory
+    from broadcast import streamstory
     live = dict(st, depth_mag=depth_of(st.get("discovery")) if s.get("kind") == "patrol" else None)
     return streamstory.plan(s, live, now)
 
@@ -1975,7 +1976,7 @@ def lucky_stage(now, fresh=120):
     elif stage == "colour":
         words = f"colour video {p.get('done', 1)} of {p.get('videos', 3)} · 16-bit, exposed so nothing clips"
     elif stage == "done" and p.get("kind") == "mineral":
-        import mission
+        from broadcast import mission
         words = mission.result_words("mineral", p) or f"from {p.get('videos', 0)} colour videos"
     elif stage == "done":
         words = f"best {p.get('kept', 0):,} of {p.get('frames', 0):,} frames"
@@ -2015,8 +2016,8 @@ def from_status(st, now=None, session=None):
 def with_mission(s, now, lucky=None):
     """`s` with its mission and context line added; neither ever stops the picture."""
     try:
-        import director
-        import mission
+        from broadcast import director
+        from broadcast import mission
         s["mission"] = mission.of(s, now, lucky)
         s["context"] = mission.context(s["mission"], s, now)
         s["reveal"] = mission.reveal(s, now)
@@ -2072,7 +2073,7 @@ def picture_state(st, now=None, session=None):
     except Exception:     # noqa: BLE001 - the picture never waits on the light path's line
         s["instruments"] = None
     if d:
-        import director
+        from broadcast import director
         s["show_latest"] = d["image"] == "latest"
         # A Moon video being stacked or made into the mineral Moon: the camera is
         # done with, so its last frame is not a paused one.
@@ -2117,7 +2118,7 @@ def scenes(out, now=None, say=print):
     would draw it, as OUT/NAME.png, on made-up pictures: a grey disc for
     the Moon, the example star field for the rest. Focusing and polar
     alignment are drawn by `preview`."""
-    import director
+    from broadcast import director
     from PIL import ImageDraw
     now = now or time.time()
     out.mkdir(parents=True, exist_ok=True)

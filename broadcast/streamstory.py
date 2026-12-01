@@ -129,7 +129,7 @@ def tonight_lines(s, live):
     if s.get("stage"):
         lines.append(s["stage"])
     try:
-        import mission
+        from broadcast import mission
         return lines + mission.so_far(s.get("now") or time.time())
     except Exception:
         return lines
@@ -219,7 +219,7 @@ def plan(s, live, now=None, story=None, targets=None):
     story = story or STORY
     now = now or time.time()
     if targets is None:
-        import streamlook
+        from broadcast import streamlook
         targets = streamlook.targets()
     out = {"chapter": "NOW", "card": None, "line": None, "explainer": None, "crawl": None}
     if s.get("kind") in SEGMENTS:
@@ -249,7 +249,7 @@ def plan(s, live, now=None, story=None, targets=None):
         pool = prog.get("method", []) + [t for _, t in made(s, live)] + stories.get("stacking", []) \
             + stories.get("discovery", []) + stories.get("plate_solving", []) + stories.get("focus", []) \
             + stories.get("telescope", [])
-        import streamchat
+        from broadcast import streamchat
         try:
             voted = streamchat.tally(now)
         except Exception:
@@ -267,7 +267,7 @@ def plan(s, live, now=None, story=None, targets=None):
         out["card"] = ("SO FAR TONIGHT", lines) if lines else None
     elif chapter == "RESULT":
         # One raw frame and what has been made of it (mission.reveal), when something has.
-        import mission
+        from broadcast import mission
         try:
             shown = s.get("reveal") or mission.reveal(s, now)
         except Exception:

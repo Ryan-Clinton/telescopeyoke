@@ -503,7 +503,7 @@ def second_look(p, name, say=print, dry_run=False, run_command=None, search=None
     room = (f"at most {cap:.0f} min" if cap >= minutes else f"only {cap:.0f} min of it available before the next step")
     say(f"== a second look at {name}: {minutes:g} minutes of exposure asked ({frames} frames), {room}")
     if not dry_run:
-        import director
+        from broadcast import director
         director.decide("Something unexplained turned up in this field",
                         f"Asking {minutes:g} minutes more exposure of it, {room}",
                         "A real new star will be there again on other pixels; a glitch of the camera will not.")

@@ -43,7 +43,7 @@ def describe(state, targets=None):
     """(title, tags) for the channel, from the stream's picture state
     (streamlook.from_status). Nothing that names the place."""
     if targets is None:
-        import streamlook
+        from broadcast import streamlook
         targets = streamlook.targets()
     target = state.get("target") or ""
     entry = targets.get("targets", {}).get(target, {})
@@ -173,7 +173,7 @@ def refreshed(post=requests.post):
 
 def chat_tokens():
     """The tokens when the sign-in allows the chat's commands, else None."""
-    import streamchat
+    from broadcast import streamchat
     tokens = _tokens()
     return tokens if tokens and streamchat.CHAT_SCOPES <= set(tokens.get("scopes") or []) else None
 

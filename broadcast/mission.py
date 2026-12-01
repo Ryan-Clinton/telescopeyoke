@@ -30,7 +30,7 @@ FRESH_S = 120             # lucky.json older than this says nothing about now
 
 
 def missions():
-    import streamlook
+    from broadcast import streamlook
     return streamlook.targets().get("missions", {})
 
 
@@ -197,7 +197,7 @@ def title_words(s, target):
     """What a stream title may name: the target as given, its common name with
     the catalogue name ("Andromeda Galaxy (M31)"), and a transit's planet.
     Searchers type the subject, so the titles lead with it (1 November 2026)."""
-    import streamlook
+    from broadcast import streamlook
     entry = streamlook.targets().get("targets", {}).get(target, {})
     name = f"{entry['common']} ({target})" if entry.get("common") and target else target
     planet = (s.get("transit") or {}).get("planet") or target or "an exoplanet"

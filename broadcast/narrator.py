@@ -28,12 +28,12 @@ RATE = 22050               # the stream's sound (stream.TONE_RATE)
 
 
 def templates():
-    import streamlook
+    from broadcast import streamlook
     return streamlook.targets().get("voice", {})
 
 
 def _target_words(event):
-    import director
+    from broadcast import director
     return director.target_words(event.get("target"), "moon" if event.get("target") == "Moon" else None) \
         .replace("THE MOON", "the Moon")
 
@@ -52,7 +52,7 @@ def sentence(event, voice=None):
         if words.startswith(prefix):
             line = voice.get(key)
             return line.format(target=target) if line else None
-    import director
+    from broadcast import director
     phase = next((p for p, w in director.HEADLINES.items() if w == words), None)
     line = voice.get(phase) if phase else None
     return line.format(target=target) if line else None
@@ -101,7 +101,7 @@ class Narrator:
 
     def tick(self, mission=None, now=None):
         """Look at what has happened since last time and perhaps say one thing."""
-        import director
+        from broadcast import director
         now = now or self.clock()
         if now - self.spoke < GAP_S:
             return None            # events since `seen` wait for the gap to end, not dropped

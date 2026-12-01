@@ -204,7 +204,7 @@ def gather(st, now=None, procedure=False):
     (`procedure`, when the caller has just read it), and whether tonight's
     schedule has more due or has run out."""
     import activity
-    import onair
+    from broadcast import onair
     now = now or time.time()
     if procedure is False:
         procedure, _, _ = onair.broadcasting(now)
@@ -374,7 +374,7 @@ def update(st, now=None, procedure=False):
     try:
         answer = direct(gather(st, now, procedure), last())
     except Exception as error:
-        import onair
+        from broadcast import onair
         answer = {"scene": "unknown", "target": st.get("name"), "target_kind": st.get("object_kind"),
                   "target_state": None, "confirmed": None,
                   "programme": None, "activity": "unknown", "image": "stack", "image_age": None,

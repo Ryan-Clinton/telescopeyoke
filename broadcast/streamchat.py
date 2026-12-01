@@ -32,9 +32,9 @@ VOTE_TOPICS = {"stacking": "stacking", "focus": "focus", "polar": "polar", "tele
 
 def answer(command, st, now=None):
     """The reply to `!command`, from what is running now; None for one it does not know."""
-    import onair
-    import streamlook
-    import streamstory
+    from broadcast import onair
+    from broadcast import streamlook
+    from broadcast import streamstory
     now = now or time.time()
     found = streamlook.targets()
     s = streamlook.from_status(st, now) if st.get("name") or st.get("director") else {"kind": None, "target": None}
@@ -112,7 +112,7 @@ def answer(command, st, now=None):
 
 
 def streamlook_confidence(k):
-    import mission
+    from broadcast import mission
     return mission.confidence(None, candidate=k)
 
 
@@ -195,7 +195,7 @@ def focus_answer(f, now):
                    else " The first reading is being taken.")
         return f"Focusing now{where}.{figures}{usual}"
     if f.get("ended"):
-        import onair
+        from broadcast import onair
         title, line, _ = onair.focus_card(f)
         return f"The last focus run ended at {clock_words(f['ended'])}: {title.lower()}, {line}".rstrip(", ")
     return "No focus run is going just now." + usual
@@ -254,7 +254,7 @@ def command_of(line, channel):
 def run(status, tokens, say=print, stop=None, connect=None, clock=time.time):
     """Stay in the channel's chat and answer, until `stop` is set; reconnect
     after a failure, waiting longer each time (at most 5 minutes)."""
-    import twitch
+    from broadcast import twitch
     wait = 10
     while stop is None or not stop.is_set():
         try:

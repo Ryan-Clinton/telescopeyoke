@@ -1334,7 +1334,7 @@ class Mount:
             self.save_clock(site)
         offset = json.loads(CLOCK_FILE.read_text(encoding="utf-8"))["offset_deg"]
         plan = plan_goto(name, site)
-        import director
+        from broadcast import director
         # What the telescope is aimed at, for the stream (director.py): a
         # file only, never an error, and nothing about the move. A small
         # move about a target already reached (a dither, centring the Moon)
@@ -1353,7 +1353,7 @@ class Mount:
     def _goto_target(self, name, site, solve, aim_off, plan, offset):
         """goto_target's move: "reached" once the mount has arrived, or
         "centred" once a plate solve has found the object in the middle."""
-        import director
+        from broadcast import director
         target = find_target(name)
         if any(aim_off):
             # The place actually aimed at is held to the same limits as the
@@ -1423,7 +1423,7 @@ class Mount:
         points is within director.NEAR_DEG of the object, else "off". Reads
         the mount, never moves it, and is never an error."""
         try:
-            import director
+            from broadcast import director
             miss = None
             if outcome == "reached":
                 try:
@@ -2556,7 +2556,7 @@ def act(args, site):
     if args.record:
         mount.record(args.record)
     if args.command in AWAY:
-        import director
+        from broadcast import director
         director.clear()        # the telescope leaves its target: the stream names none
     try:
         if args.command == "stop":

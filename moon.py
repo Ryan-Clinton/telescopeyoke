@@ -179,7 +179,7 @@ def video(s, cam, path, frames, bursts_wanted, exposure, region, depth, matrix, 
                     continue
                 down, right = lunar.offset(found, last.shape)
                 if np.hypot(down, right) > CENTRED * found["r"]:
-                    import director
+                    from broadcast import director
                     director.decide(f"The Moon has drifted {np.hypot(down, right):.0f} pixels in the picture",
                                     "Re-centring it before the next burst",
                                     "The same part of the Moon has to stay inside the camera's fast region.")
@@ -229,7 +229,7 @@ def colour_videos(s, cam, stamp, args, exposure, shape, matrix, white, say):
         raise SystemExit("The Moon was lost before the colour videos: cloud?")
     _, _, w, h = lunar.roi(disc, shape)
     out = []
-    import director
+    from broadcast import director
     for n, (right, down) in enumerate(dither_steps(args.colour_videos, (shape[1] - w) / 2, (shape[0] - h) / 2)):
         lucky.progress("colour", done=n + 1, videos=args.colour_videos)
         if n:
@@ -267,7 +267,7 @@ def run(args, scope=None, cam=None, site=None, say=print):
     import shoot
     site = site or config.load()["site"]
     _rig = shoot.hold_the_rig("Moon")
-    import director
+    from broadcast import director
     white = 2 ** config.hardware()["camera"]["bit_depth"] - 1
     if args.focus_check:
         if scope is None:

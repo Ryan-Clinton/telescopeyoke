@@ -12,7 +12,7 @@ and polar alignment looks and the focus tones were built on 22 October
 
 ## What a viewer sees
 
-A 1080p picture at 30 frames a second, made by `streamlook.py` from the
+A 1080p picture at 30 frames a second, made by `broadcast/streamlook.py` (the stream's other files are beside it) from the
 status page's own data:
 
 - the running stack filling most of the screen, with the newest single

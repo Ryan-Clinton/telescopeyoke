@@ -1075,7 +1075,7 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
             state = mount_state(run) or {}
         parked = bool(state.get("at_home"))
         if parked:
-            import director
+            from broadcast import director
             director.clear()                # parked: the stream names no target now
         words = (f"Observation is over. Tonight: {got}. The telescope is parked at home (by its axis readouts)."
                  if parked else

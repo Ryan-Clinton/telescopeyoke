@@ -632,7 +632,7 @@ def write_notes(path, notes):
 
 @activity.during("Taking a lucky-imaging video", "{target}")
 def capture(target, frames, exposure, gain, roi=None, depth=8, band=None):
-    import director
+    from broadcast import director
     import shoot
     from camera import Camera
     _rig = shoot.hold_the_rig(f"{target} video")

@@ -72,8 +72,8 @@ import numpy as np
 from PIL import Image
 
 import config
-from onair import (BETWEEN_S, START_S, broadcasting, due_soon, imaging, latest_age, night_over,  # noqa: F401
-                   observatory, phase, runner_alive, seeing)
+from broadcast.onair import (BETWEEN_S, START_S, broadcasting, due_soon, imaging, latest_age,  # noqa: F401
+                             night_over, observatory, phase, runner_alive, seeing)
 
 WEB = config.DATA / "web"
 KEY_FILE = Path(os.path.expanduser("~/.config/telescopeyoke/stream-key"))
@@ -353,7 +353,7 @@ def hope_words(step, names=None):
     hopes to find, in words for someone who has never used a telescope."""
     import re
     if names is None:
-        import streamlook
+        from broadcast import streamlook
         names = {k: v.get("common") for k, v in streamlook.targets().get("targets", {}).items()}
     what, why = step.get("what") or "", step.get("why") or ""
     field = what.split("-")[0].upper() if what.lower().startswith(("m31", "m33")) else what
@@ -470,7 +470,7 @@ SETUP_S = 90 * 60
 
 
 def _cloud_words():
-    import director
+    from broadcast import director
     return director.CLOUD
 
 
@@ -547,8 +547,8 @@ def frame(st, now=None, mode="imaging"):
     summary; while focusing or polar aligning ("focus", "polar"), their
     looks. What it shows is the director's answer (st["director"], worked
     out here when not given). Never anything that names the place."""
-    import director
-    import streamlook
+    from broadcast import director
+    from broadcast import streamlook
     now = now or time.time()
     if "director" not in st:
         st = dict(st, director=director.direct(director.gather(st, now), director.last()))
@@ -556,7 +556,7 @@ def frame(st, now=None, mode="imaging"):
     if not st["director"]["run_current"] and st["director"]["image"] != "stack":
         stack = None                    # an earlier run's stack, of what the telescope has left
     if mode in ("focus", "polar"):
-        import streamstory
+        from broadcast import streamstory
         found = (streamlook.focus_stream_state if mode == "focus" else streamlook.polar_stream_state)(now)
         if found is not None:
             state = {"kind": mode, "target": "", "now": now, mode: found,
@@ -610,7 +610,7 @@ def command(target, device=None, size=(WIDTH, HEIGHT), audio_fd=None, record=Fal
              else ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"])
     targets = [target] if isinstance(target, str) else list(target)
     if len(targets) > 1 or record:
-        import clips
+        from broadcast import clips
         sent = [f"[f=flv:onfail=ignore]{t}" if t.startswith("rtmp") else f"[onfail=ignore]{t}" for t in targets]
         out = ["-map", "0:v", "-map", "1:a", "-flags", "+global_header", "-f", "tee",
                "|".join(sent + ([clips.output()] if record else []))]
@@ -789,7 +789,7 @@ def bandwidth_test(target, device=None, run=subprocess.run, seconds=TEST_S, vert
 def measure_transit(st, running, say=print):
     """Start `transits.py measure` on the run at low priority, in its own
     process, if the run is a transit and none is going; returns it."""
-    import streamlook
+    from broadcast import streamlook
     if running is not None and running.poll() is None:
         return running
     p = streamlook.transit_for(st.get("name") or "")
@@ -829,8 +829,8 @@ def announce(st, now, say=print, twitch_on=True, youtube_on=False):
 
     import config
 
-    import streamlook
-    import twitch
+    from broadcast import streamlook
+    from broadcast import twitch
 
     def run():
         state = dict(streamlook.from_status(st, now, session_of(st)), setup=bool(st.get("setup_card")))
@@ -952,8 +952,8 @@ def chat(say=print):
     streaming; False when the sign-in does not allow it (said once)."""
     import threading
 
-    import streamchat
-    import twitch
+    from broadcast import streamchat
+    from broadcast import twitch
     tokens = twitch.chat_tokens()
     if tokens is None:
         say("The chat's commands are off: sign in again with ./stream.py twitch-login to allow them.")
@@ -993,7 +993,7 @@ class Composer:
                         self.ready = out
                         self.base = np.asarray(new) if crawl else None
                         if crawl and crawl != self.crawl:
-                            import streamlook
+                            from broadcast import streamlook
                             self.strip, self.crawl, self.crawl_from = streamlook.crawl_strip(crawl), crawl, time.time()
                         elif not crawl:
                             self.strip, self.crawl = None, None
@@ -1007,7 +1007,7 @@ class Composer:
     def next(self, current):
         """The next picture's bytes: the next of a fade, else the newest with
         the crawl moved along, else `current`."""
-        import streamlook
+        from broadcast import streamlook
         with self.lock:
             if len(self.ready) > 1:
                 return self.ready.pop(0)
@@ -1025,8 +1025,8 @@ class Composer:
 def frame_vertical(st, now=None, mode="imaging"):
     """The 9:16 picture (streamlook.vertical): the camera's newest picture,
     or the stack while a run is imaging, with the mission's words."""
-    import director
-    import streamlook
+    from broadcast import director
+    from broadcast import streamlook
     now = now or time.time()
     if "director" not in st:
         st = dict(st, director=director.direct(director.gather(st, now), director.last()))
@@ -1170,7 +1170,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
     composer = Composer(draw=frame)
     tick = clock()
     hopes = Hopes()
-    import director
+    from broadcast import director
     import testmode
     testing = None
     segment, segment_state, directed, looked_at, tones, voice = None, None, None, -1e9, None, None
@@ -1258,7 +1258,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                     os.close(listen[0])                 # ffmpeg has its own copy
                     tones = Tones(listen[1]).start()
                     if s["narration"]:
-                        import narrator
+                        from broadcast import narrator
                         voice = narrator.Narrator(tones.add)
                 passed_on(process, stream_keys, say)
                 if on_youtube is not None:
@@ -1406,8 +1406,8 @@ def opening(st, directed, now):
     a line across the top for a few seconds, then straight on with the
     picture (director.opening). Never a card in place of the picture."""
     try:
-        import director
-        import streamlook
+        from broadcast import director
+        from broadcast import streamlook
         m = streamlook.from_status(dict(st, director=directed), now).get("mission")
         director.opening("TELESCOPEYOKE LIVE" + (f" · TONIGHT: {m['title']}" if m else ""), now)
         director.event("TELESCOPEYOKE LIVE", now)
@@ -1424,12 +1424,12 @@ def side_jobs(st, directed, now, voice, clipping, say=print):
     import threading
     if voice is not None:
         try:
-            import streamlook
+            from broadcast import streamlook
             voice.tick(streamlook.from_status(dict(st, director=directed), now).get("mission"), now)
         except Exception:
             pass
     if clipping and not (_CUTTING["thread"] and _CUTTING["thread"].is_alive()):
-        import clips
+        from broadcast import clips
 
         def cut():
             try:
@@ -1536,7 +1536,7 @@ def main(argv=None):
     if args.action == "watch":
         return watch(args.to)
     if args.action == "twitch-login":
-        import twitch
+        from broadcast import twitch
         return 0 if twitch.login() else 1
     if args.action == "youtube-login":
         import youtube
@@ -1555,15 +1555,15 @@ def main(argv=None):
               else "Nothing pasted: the key is unchanged.")
         return
     if args.action == "preview":
-        import streamlook
+        from broadcast import streamlook
         streamlook.preview(config.DATA / "cache" / "stream-preview", WEB)
         return
     if args.action == "scenes":
-        import streamlook
+        from broadcast import streamlook
         streamlook.scenes(config.DATA / "cache" / "stream-scenes")
         return
     if args.action == "director":
-        import director
+        from broadcast import director
         if args.clear:
             director.clear()
             print("No target now: the next GoTo, Moon video or imaging run names one.")
@@ -1571,8 +1571,8 @@ def main(argv=None):
         print(director.report(director.direct(director.gather(status()), director.last())))
         return
     if args.action == "frame":
-        import director
-        import streamlook
+        from broadcast import director
+        from broadcast import streamlook
         PREVIEW.parent.mkdir(parents=True, exist_ok=True)
         st = status()
         st = dict(st, director=director.direct(director.gather(st), director.last()))

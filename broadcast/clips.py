@@ -110,7 +110,7 @@ TRIES = {}            # tries so far of each moment not yet cut, by its time
 
 def cut_due(now=None, say=print, run=subprocess.run):
     """Cut every clip that is due (stream.py, on a thread of its own)."""
-    import director
+    from broadcast import director
     import records
     now = now or time.time()
     done = _done()

@@ -4,7 +4,8 @@
 
 For anyone reading the code. TelescopeYoke is a set of Python scripts in the
 repository root that import one another, over a few small libraries in
-`tylib/` (no state, no command, no import of the rest). There is no build step and no
+`tylib/` (no state, no command, no import of the rest) and the stream's
+own files in `broadcast/`. There is no build step and no
 framework. Most files can be run as a command and imported as a module.
 **The list of modules [at the end](#every-module) is the one full inventory.**
 
@@ -53,7 +54,7 @@ A picture of the main routes, not of every import.
 | How nova candidates are found and vetted | `patrol.py`, `difference.py`, `vet.py` |
 | How Kepler and TESS are searched | `archive.py`, `investigate.py` |
 | How a command's permission is decided | `policy.py` |
-| How the broadcast is drawn | `streamlook.py`; what it shows, `director.py` |
+| How the broadcast is drawn | `broadcast/streamlook.py`; what it shows, `broadcast/director.py` |
 | How the window gets its buttons | `console.py`, `console/index.html` |
 | How settings are read and checked | `config.py`: `SETTINGS` |
 | How the demo pretends | `simulator.py`, `demo.py` |
@@ -303,16 +304,16 @@ a missed one fails only when that line runs.
 | [`literature.py`](../literature.py) | New papers |
 | **Broadcast** | |
 | [`stream.py`](../stream.py) | The live stream |
-| [`onair.py`](../onair.py) | What the observatory is doing, for the stream |
+| [`broadcast/onair.py`](../broadcast/onair.py) | What the observatory is doing, for the stream |
 | [`procedures.py`](../procedures.py) | Where focusing and polar alignment say what they do |
-| [`director.py`](../director.py) | What it shows |
-| [`streamlook.py`](../streamlook.py) | Draws it |
-| [`streamstory.py`](../streamstory.py) | The presenter's words |
-| [`streamchat.py`](../streamchat.py) | Chat commands |
-| [`narrator.py`](../narrator.py) | Its voice |
-| [`mission.py`](../mission.py) | Programmes as missions |
-| [`clips.py`](../clips.py) | Cuts clips |
-| [`twitch.py`](../twitch.py) | Twitch details |
+| [`broadcast/director.py`](../broadcast/director.py) | What it shows |
+| [`broadcast/streamlook.py`](../broadcast/streamlook.py) | Draws it |
+| [`broadcast/streamstory.py`](../broadcast/streamstory.py) | The presenter's words |
+| [`broadcast/streamchat.py`](../broadcast/streamchat.py) | Chat commands |
+| [`broadcast/narrator.py`](../broadcast/narrator.py) | Its voice |
+| [`broadcast/mission.py`](../broadcast/mission.py) | Programmes as missions |
+| [`broadcast/clips.py`](../broadcast/clips.py) | Cuts clips |
+| [`broadcast/twitch.py`](../broadcast/twitch.py) | Twitch details |
 | [`youtube.py`](../youtube.py) | YouTube details |
 | [`testmode.py`](../testmode.py) | Keeps tests off air |
 | **Simulation and project tools** | |
