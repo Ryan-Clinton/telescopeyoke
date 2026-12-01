@@ -785,6 +785,23 @@ def shoot_minutes(minutes, deadline, now):
     return minutes if deadline is None else max(1.0, min(minutes, (deadline - now) / 60))
 
 
+def within_time(cmd, deadline, now):
+    """A shoot.py command with its --minutes held to the time left."""
+    at = cmd.index("--minutes") + 1
+    return [*cmd[:at], f"{shoot_minutes(float(cmd[at]), deadline, now):.1f}", *cmd[at + 1:]]
+
+
+def place_of(text):
+    """--colour-at's "RA,DEC" in degrees, or a refusal."""
+    try:
+        place = tuple(float(v) for v in text.split(","))
+        if len(place) != 2 or not (0 <= place[0] < 360 and -90 <= place[1] <= 90):
+            raise ValueError
+    except ValueError:
+        raise interface.Refusal("INVALID_REQUEST", "--colour-at wants RA,DEC in degrees.") from None
+    return place
+
+
 def second_look_put_off(waiting, room_left, enabled=True, budget=None, weighed=(True, None)):
     """Why a second look at a field with something unexplained is not taken
     now, or None to take it: the plan's next step is due, too little of the
@@ -1065,13 +1082,7 @@ def run(args, say=print):
     if getattr(args, "characterise", None):
         return characterise(args.programme, args.characterise, args.dry_run, say)
     if getattr(args, "colour_at", None):
-        try:
-            place = tuple(float(v) for v in args.colour_at.split(","))
-            if len(place) != 2 or not (0 <= place[0] < 360 and -90 <= place[1] <= 90):
-                raise ValueError
-        except ValueError:
-            raise interface.Refusal("INVALID_REQUEST", "--colour-at wants RA,DEC in degrees.") from None
-        return characterise(args.programme, None, args.dry_run, say, bands=COLOUR_AT, place=place)
+        return characterise(args.programme, None, args.dry_run, say, bands=COLOUR_AT, place=place_of(args.colour_at))
     if getattr(args, "sweep", False):
         return sweep(args.all_history, say=say, dry_run=args.dry_run)
     if args.analyse:
@@ -1202,8 +1213,7 @@ def run(args, say=print):
                 cmd = [*cmd, "--no-restack"]       # the final picture is made in the background
             if deadline is not None and Path(cmd[1]).name == "shoot.py" and "--minutes" in cmd:
                 # Making up stalled frames never runs past the step's budget.
-                at = cmd.index("--minutes") + 1
-                cmd = [*cmd[:at], f"{shoot_minutes(float(cmd[at]), deadline, clock()):.1f}", *cmd[at + 1:]]
+                cmd = within_time(cmd, deadline, clock())
             say("$ " + " ".join(Path(c).name if c.endswith(".py") else c for c in cmd[1:]))
             # Through sys.stdout as it stands: with --json that is stderr, and
             # the commands' own lines must not land in the middle of the answer.
