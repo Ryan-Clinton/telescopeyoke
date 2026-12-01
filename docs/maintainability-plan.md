@@ -1,6 +1,6 @@
 # Maintainability plan
 
-Status: **M1 and M2 done, 1 December 2026; M3, M4 and M5 too; M6 to M8 not started.** Written 1 December 2026, after the
+Status: **M1 and M2 done, 1 December 2026; M3 to M5 too; M6 to M8 read and reported, nothing they found is started.** Written 1 December 2026, after the
 [readability plan](readability-plan.md), from an outside follow-up (R09 to R17) and
 a read-only look at the source at `9327553`. The owner decides what is marked **Decide**.
 
@@ -133,8 +133,8 @@ row alone is 199. Every agent loads it all each session.
   the module's own docstring, leaving a sentence and a pointer.
 - The safety invariants, the no-testing section and the conventions are **not
   touched**: they are rules, and shortening one changes it.
-- CLAUDE.md repeats the jobs rules AGENTS.md has. **Decide** which keeps them;
-  recommended: AGENTS.md, as Codex reads only that.
+- CLAUDE.md repeats the jobs rules AGENTS.md has. They go in AGENTS.md, as Codex reads
+  only that.
 
 **Done, 1 December 2026.** Seven rows shortened; their detail is in the modules' opening
 lines and `docs/skills-and-agents.md`. No row is over 70 words. CLAUDE.md keeps only
@@ -152,7 +152,9 @@ no change in order, arithmetic or messages.
 Compared once, on copies of one session and the masters (IC 405, 21 November 2026, 15
 frames of 120 s in Ha, 12 stacked): the two `final.fits` equal in every pixel and every
 header card, `final.jpg` the same bytes, the same messages, and `restack.json` the same
-but for the time taken and the provenance's time. Not compared: several sessions, a
+but for the time taken and the provenance's time. Both
+named commit `2669ed4` with uncommitted changes: both ran from that one checkout, the old
+`restack.py` as a copy beside it. Not compared: several sessions, a
 colour camera, frames that would not line up, missing masters. `run` needs a job
 round it, as `main` gives it, and did before.
 
@@ -190,6 +192,116 @@ group, or no, with the reason.
 
 M6, M7 and M8 each name the commit they examined.
 
+## What M6 to M8 found
+
+Read at `ee34be0`, 1 December 2026. Nothing was changed.
+
+### M6: pages and records
+Counted by file name in the tracked text (Dark Star's raw output apart), in our GitHub
+releases, issues and discussions, and in the owner's site. A common name (`README.md`,
+`data.md`) counts too high.
+
+- Our GitHub has no issues or discussions. Release notes name about 24 of the files; the
+  owner's site links `focuser.md` and `results.md`. GitHub's two-week traffic shows single
+  visits to eight pages, two of them night files. Other sites' links cannot be counted.
+- **Tied by code:** `research/` (investigate.py writes the leads and its README; `agent.py`
+  fetches the folder), and the pages named in modules' comments.
+- **Free to move, cited only from the index or one other page:** `cloudsensor`,
+  `latitude-bolts`, `deep-research-report`, `indi-2517-plan`, the three `siril-2004` pieces
+  and logs, `focuser-build`, the incident of 24 November, `helping-the-community`, this
+  plan and the readability plan. `handset-setup.mp4` is named by nothing in it.
+- **Gain:** about 12 fewer of 68 files at the top of `docs/`. **Worth doing only for** the
+  Siril, INDI and outside-report files, which are work on other projects
+  (`docs/upstream/`). The rest are guides or faults people search for: leave.
+- Nights and research: leave. 16 of 20 nights' folders or files are named in three or more
+  places, and nothing is gained by moving the others.
+
+### M7: code
+**Unused.** Following names from the commands, `ty`, the console and the hooks through
+3,434 functions and methods leaves 12 never reached by name. Read: five are the web
+handlers' `do_GET`, `do_POST` and the like, called by Python; three more are called only by
+those; `host.open_file` is called by one of those; and `picture_from`, `quick_depth` and
+`PretendPhd2.lose_star` are kept on purpose (M1). **So none found to remove.** A name
+shared with something used hides an unused one, so this is not proof.
+
+**The same job, different code.**
+
+| Job | Where | Deliberate? | Worth doing |
+|---|---|---|---|
+| Reading a run's `frames.jsonl` | `stacking.read_log`; again in `goals._log`, `outcome.frames_log`, `precision` (twice) | **No.** `read_log` leaves a damaged line out and says so, and takes a frame's later entry; the others stop on a damaged line and keep both | **Yes, first.** Use `read_log`. It changes what they do with a damaged or repeated line, so each is read |
+| Reading a file of JSON lines | `jobs._lines`, `agentlog`, `clouds` (several), `guidelog`, `ladder` and others, about 30 places; some skip a bad line, some drop the whole file | Mixed | Yes: one reader in `records.py` that skips and counts bad lines; moved to as each is touched |
+| Angle between two places | `sky.separation`, `streak.separation` (the same sum), `moved.separation` (plain numbers), `vet.separation` (arcseconds) | `vet`: yes, the haversine form, and it says why. `moved`: yes, no numpy. `streak`: no | `streak` only, small |
+| The Sun's height | `polaris.sun_now`, `calibrate.sun_altitude`, and inside `mount` twice | `mount`: yes, it is safety. `calibrate`: no | Yes: one `sun` function beside the sky's sums, which is also the `patrol` to `polaris` link. `calibrate.py` does not itself import `sky`, which is what keeps astropy offline; whether something it imports does was not followed |
+| Bearing from hour angle and Dec | `focus.bearing` and `landmark.altaz` through `polaralign`, `mount.behind` by its own sum | `mount`: safety, leave | No |
+| Spread by 1.4826 x MAD | 67 places in 29 modules, three of them functions (`darktest.robust`, `precision.robust`, `guider.background`) | Mostly: different samples, floors and empty cases | No: one line each, and the differences are the point |
+| Finding stars | `stacking.find_stars`, `skywatch.star_places`, `guider.find_star`, `focus`'s own | Yes: round stars, any star in cloud, one guide star, doughnuts | No |
+| Reading one JSON file or nothing | `_read` in `jobs`, `activity`, `live`, `obligations`, `director`, `agent` | Each gives a different empty answer | No |
+| Clock words | `jobs._clock` ("UT"), `streamchat.clock_words` and `streamlook.utc` ("UTC"), `companion._clock` (its zone) | Two stream ones: no | `streamchat` to `streamlook.utc`, only if touched |
+
+**Names.**
+
+| Finding | Worth doing |
+|---|---|
+| 52 modules have a `run`: each is that command's work, reached as `module.run`. 12 have `measure`, 7 `watch` | No: the module says which |
+| `restack.calibration_cards` (new in M5) and `stacking.calibration_cards` are different things | **Yes**, mine to fix: `restack.calibration_of` or the like |
+| `focus.find_stars` turns the motor until stars show; `stacking.find_stars` finds them in a picture | **Yes**: `focus.search_for_stars`; private to `focus.py`'s commands, check the stream's use |
+| `horizon.eye` makes the function that looks; `horizon.moved` moves a skyline, beside the module `moved` | Yes, small: `looker`, `skyline_from_elsewhere` |
+| `live.py` (settings), `liveview.py`, `watch.py` (webcam), `skywatch`, `starwatch`, `runwatch` | No: file names are commands |
+
+**Found on the way:** with no job open, `jobs.current().progress` is a function, so code that
+sets `progress["steps"]` fails. `restack.run` does that; its callers were looked at by
+name only (`plant`, `starwatch`, `shoot` and `patrol` each open a job somewhere).
+One line in `_NoJob` mends it.
+
+**Functions over 100 lines: 40** (methods included, `restack.run` gone).
+
+| Kind | Which |
+|---|---|
+| Offline, no hardware | `clouds.approach` 189, `difference.subtract` 125, `colour.linear_narrowband` 121, `tonight.weather_report` 115, `rain.look` 113, `colour.combine` 111, `colour.run` 110, `agent.recommend` 108, `clouds.score_lines` 104, `guidegraph.draw` 102 |
+| The job supervisor | `jobs.supervise` 153 |
+| Sums for the mount's home | `mount.home_fit` 108 |
+| Hardware, or runs the night | the other 28: the seven named above, `schedule.run` 192, `keeper.serve` 182, `horizon.run` and `trace`, `polaralign.run`, `polaris.align`, the guider's, the focuser's and focus's others, `camera_test.run`, `mount`'s others, `AltairCamera.frame`, `main`s of `shoot`, `schedule`, `guidecam`, `focuser` |
+
+| Next, offline | Piece to come out first | Check |
+|---|---|---|
+| `clouds.score_lines` | Its 66-line loop over predictions: judge one | Its lines the same before and after on the kept records |
+| `colour.combine`, then `run` | Reading and denoising each band; matching; writing | One kept picture remade, as M5 was |
+| `difference.subtract` | Alignment and scale, the subtraction, reading the peaks | One kept pair subtracted again |
+| `clouds.approach` | Its two inner functions, and the steering | Harder: it reads live pictures. Later |
+
+The rest read in order and are long for their steps; leave.
+
+### M8: packages
+140 modules: 67 in the cycle; 34 below it or beside it that others import; the rest commands
+above it or on their own.
+
+| Group outside the cycle | Examples | What ties their names |
+|---|---|---|
+| Below, libraries only | `config`, `host`, `interface`, `records`, `activity`, `indi`, `guidemath`, `moved`, `tracking`, `rawimage`, `skyline`, `watchedstars`, `cameralock`, `usbpower`, `stacking`, `sky`, `feeds`, `demo`, `direct` | Imports only, in 114, 79 and 64 modules for the first few; `ROOT` from `__file__` in several |
+| On their own, commands | `build_catalogue`, `focusdial`, `replay`, `desktopqueue`, `cameras`, `lighttest`, `guidelog` | `policy.py`, schemas, docs |
+| Above, commands | `app`, `compare`, `corners`, `darktest`, `streak`, `moon`, `planet`, `panorama`, `precision` | `policy.py`, the console, the runner's lists, launchers |
+
+**Answer: not a package yet; one small group could be.** Commands gain nothing by moving: each needs
+a file of its name left in the root. A library moves with no command to keep, so the group that could go first is
+the six with no state and no command: `rawimage`, `skyline`, `watchedstars`, `guidemath`,
+`moved`, `tracking`. That takes six files of 140 from the root, touches about 25 modules'
+imports, and needs `remote.py`, the zip and Windows to take the folder (they follow git's
+list, so should). `stacking`, `config` and `records` are used everywhere and stay until
+such a move has been lived with. **Recommended: do the next links first** (67 to 41),
+because what is in the cycle cannot be grouped at all.
+
+## Proposed next, for the owner's word
+
+| | Work | Risk |
+|---|---|---|
+| N1 | `_NoJob` fixed; `restack.calibration_cards` renamed | Low |
+| N2 | `frames.jsonl` read by `stacking.read_log` everywhere | Low to medium: science reads it |
+| N3 | The three small links, with one Sun function for `patrol` and `calibrate` | Low to medium |
+| N4 | `clouds.score_lines`, `colour.combine` split, each compared once if allowed | Medium |
+| N5 | The stream's facts out of `stream` and `streamlook`; `discovery_tonight` out of `agent` | Medium to high: runs at night |
+| N6 | The six small libraries in a folder | Medium: after N5 |
+| N7 | Siril, INDI and the outside report to `docs/upstream/` | Low |
+
 ## Not in this plan
 
 Splitting `shoot.image`, `focus.run_motor` or `guider.guide`: they run the night, they
@@ -199,4 +311,5 @@ M33's framing on 5 November. When a feature next needs `shoot.image`, its run st
 
 ## To decide
 
-M6 to M8 change nothing and can run at any time. (Recommended: M7 first.)
+Which of N1 to N7 to do. (Recommended: N1, N2 and N3 now; N4 with its one comparison;
+N5 on a run of cloudy nights; N6 after it; N7 any time.)
