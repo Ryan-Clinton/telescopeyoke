@@ -188,7 +188,7 @@ QUESTION_TRIES = 4
 def _whole(letter, text):
     """Whether an answer is the shape its question's answer always is."""
     if letter not in ANSWER_DIGITS:
-        return True
+        return not text         # an order's answer is a bare "=": anything else answered something else
     digits = ANSWER_DIGITS[letter]
     return bool(text) and (not digits or len(text) == digits) and all(c in "0123456789ABCDEFabcdef" for c in text)
 
@@ -240,7 +240,15 @@ class Board:
         return int(text[4:6], 16), f"{int(text[0:2], 16)}.{int(text[2:4], 16):02d}"
 
     def position(self, axis):
-        return self.number("j", axis)
+        # Believed once two readings agree (1 December 2026: the answer to
+        # another question, the firmware's 010703, was read as a position).
+        last = self.number("j", axis)
+        for _ in range(6):
+            here = self.number("j", axis)
+            if abs(here - last) <= self.counts(axis, 3):
+                return here
+            last = here
+        raise Refusal("HANDSET_NOT_ANSWERING", "The motor board's position readings do not agree.")
 
     def status(self, axis):
         a, b, c = (int(ch, 16) for ch in self.ask("f", axis)[:3])
