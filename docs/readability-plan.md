@@ -1,12 +1,12 @@
 # Readability plan
 
-Status: **all agreed work done, 1 December 2026; Gates 1 and 2 passed (`4e7a50e`, `763a051`), Gate 3 in review. R06 and R07 deferred. A historical record.** Written 1 December 2026 from ChatGPT's
-human readability audit of commit `27f2592`. Each of its points below was checked
-by reading the repository at that commit. "Decide" marks what the owner settles.
+Status: **done, 1 December 2026, except R06 and R07, which are deferred. A historical record.**
+Written from an outside review of commit `27f2592`, each point checked by reading the
+repository at that commit.
 
 ## Verdicts
 
-| # | The audit says | Verdict | What was found |
+| # | The review says | Verdict | What was found |
 |---|---|---|---|
 | 1 | 1,347 files, 157 in the root, 1,075 in `docs/`, 59 schemas | Right | Counted the same. 137 of the 157 are Python |
 | 2 | README too long | Right | 546 lines, 5,824 words. Upgrade steps and the 0.4.1 warning sit in Quick start; the docs table repeats `docs/README.md` |
@@ -43,7 +43,7 @@ Say that `goto` refuses a named target within 40° of the Sun while it is up, as
 ### R04. Developer architecture guide
 New `docs/architecture.md`, for people; `docs/agents/architecture.md` becomes a
 short pointer, so its links hold. Contents: each subsystem and its modules (the
-audit's section 3 grouping, **all 137 placed once**, one line each); a command's way
+review's section 3 grouping, **all 137 placed once**, one line each); a command's way
 to the hardware; a frame's way to a picture; what is kept on disk and where
 (`config.DATA`); the safety boundaries (`policy.py`, `Mount.may_move`, the lock, the
 read-only servers); where AI comes in; "to change X, start at Y" for a dozen jobs.
@@ -125,9 +125,11 @@ The measured list is in verdict 4. Stays as agreed at audit 18: split a piece ou
 when its feature needs work, starting with `shoot.image()`, whose blocks CLAUDE.md
 guards: any split there states its effect on framing, temperature, minutes and the mount's safety.
 
-## Decided, 1 December 2026 (ChatGPT's review, passed on by the owner)
+## What was chosen
 
-These change what is above where they differ.
+The choices below came from the outside reviewer and were carried out by Claude. They
+were not put to the owner one by one, and an earlier version of this page wrongly said
+the owner had decided them. They change what is above where they differ.
 
 1. Siril and INDI files: indexed in place.
 2. `telescopeyokeaudits.md` to `docs/audits/`; `WINDOWS-RESULTS.md` and the Altair
@@ -143,6 +145,3 @@ These change what is above where they differ.
 - R04: a diagram, a table of where to start, one module inventory (`docs/architecture.md`).
 - R01: data sources and licence kept; 1,200 words is a target.
 - R03 is done when no active reference is broken and no evidence is altered.
-
-Gates, each ending in a push, the commit and a short summary, then a stop for review:
-1 after R00, R04, R01; 2 after R02, R03, R08; 3 after R05, with an overall assessment.

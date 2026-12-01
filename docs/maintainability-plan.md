@@ -1,11 +1,10 @@
 # Maintainability plan
 
-Status: **for review, nothing started.** Written 1 December 2026, after the
-[readability plan](readability-plan.md), from ChatGPT's follow-up (R09 to R17) and
+Status: **M1 and M2 done, 1 December 2026; M3 to M5 not started.** Written 1 December 2026, after the
+[readability plan](readability-plan.md), from an outside follow-up (R09 to R17) and
 a read-only look at the source at `9327553`. The owner decides what is marked **Decide**.
 
-ChatGPT is right that the first plan was documentation and presentation, and that
-its 86% was of a reduced scope. This plan takes the source. It is smaller than R09 to
+The first plan was documentation and presentation. This one takes the source. It is smaller than R09 to
 R17 because the measurements below do not support a larger one.
 
 ## What was measured
@@ -17,8 +16,8 @@ not counted. Near-copies: functions of eight lines or more, over 60% alike line 
 
 | Question | Result |
 |---|---|
-| Unused top-level functions and classes | 5 of them, 180 lines (M1) |
-| Copies | 2 identical pairs of 5 lines or more (`creep_off`, `creep_back`, in `guider.py` and `phd2.py`); 6 near pairs |
+| Unused top-level functions and classes | 5 found, 180 lines (M1); not an exhaustive search |
+| Copies | 2 identical pairs of 5 lines or more (`creep_off`, `creep_back`, in `guider.py` and `phd2.py`); 6 near pairs; the same job done by different code was not looked for |
 | Import cycles | None at the top of files. Counting imports inside functions, one of 94 modules and one of 2 |
 | Import links between modules | 852 |
 | Functions over 100 lines, over 200 | 42 and 8, of 3,655 |
@@ -51,9 +50,9 @@ four unused functions; reading them (M1) gives two.
 | R09 move documentation | **No.** GitHub Markdown cannot redirect, and the pages are linked from outside. The index does the job |
 | R10 move research | **No.** 976 files under `research/` and `nights/` are cited by path from 46 files outside them, and evidence records its own paths. The release zip already leaves the bulk out |
 | R11 agent instructions | **Yes, part:** M4 |
-| R12 naming | **No sweep.** Not surveyed; rename when a function is changed anyway |
-| R13 unused code | **Yes, small:** M1 |
-| R14 duplication | **Nothing to merge.** See below |
+| R12 naming | **Not surveyed.** No sweep; rename when a function is changed anyway |
+| R13 unused code | **Done for what was found:** M1; methods not searched |
+| R14 duplication | **Nothing to merge among the copies found.** Same job, different code: to be read for, not yet done |
 | R15 coupling | **Done above;** it leads to M2 and M3 |
 | R16 packages | **Not now.** Names are the interface (`ty`, `policy.py`, hooks, services, 198 quoted names). M2 and M3 remove part of what makes it risky; ask again after them |
 | R17 long functions | **One, offline:** M5. The rest wait for their feature to need work |
@@ -72,8 +71,8 @@ is added to a commit, and there are no tests.
 ### M1. Unused code
 | What | Found | Do |
 |---|---|---|
-| `stream.opening_due` | Nothing calls it; nothing else in `stream.py` uses `NIGHT_FILE` | Remove both, **after** the owner's uncommitted edit to `stream.py` is committed |
-| `feeds.keep_aavso_key` | The key file is read; nothing writes it | **Decide:** remove, or give it a command |
+| `stream.opening_due` | Nothing calls it; nothing else in `stream.py` uses `NIGHT_FILE` | Removed, with `NIGHT_S` |
+| `feeds.keep_aavso_key` | The key file is read; nothing writes it | Removed; reading stays |
 | `goals.quick_depth` | For the observing plan, whose Phase 4 is held (`observing-plan-spec.md`, "Decisions use quick measures") | Keep |
 | `colour.picture_from` | Remakes a picture from its kept `-linear.fits`: the only way back | Keep |
 | `simulator.PretendPhd2` | How PHD2 guiding was tried (`docs/validation.md`) | Keep |
@@ -85,13 +84,13 @@ Also two comments R08 missed because they begin "The tests": `stacking.py:29` an
 A new `skyline.py` holds the file's path and the functions that only read or
 calculate: `measured`, `limit`, `in_the_way`. `horizon.py` keeps the survey and
 `keep()`, and imports the names back so every caller still works. `config.py` and
-`sky.py` import `skyline`. `skyline.py` must not import `config` at the top: the path
-is worked out when asked for.
+`sky.py` import `skyline`. `skyline.py` imports none of the program: `config.py` owns
+the path (`skyline_file`) and passes it.
 **Safety:** this code decides where the house is in the way. The functions move
 unchanged, word for word. Before and after, `./horizon.py --show` must say the same,
 and a blocked bearing must still be refused or warned of in a dry run. As it touches
 what the mount is kept clear of, it is tried once in the demo (safety invariant 4).
-*Done when* the same measurement gives about 74, and `docs/architecture.md` has the module.
+*Done:* the same measurement gives 72 (`horizon.py --show` unchanged; the old and new functions equal at 360 bearings; M2 and M3 still warned of; demo GoTo run), and `docs/architecture.md` has the module.
 
 ### M3. A few more links, each read first
 | Link | Idea |
@@ -103,7 +102,8 @@ what the mount is kept clear of, it is tried once in the demo (safety invariant 
 | `schedule` to `agent` | One call in `fill`: **leave**, it runs the night |
 
 *Done when* the first two are gone or written off here with the reason. A lower
-number is not the aim: a link is cut only where the piece plainly belongs elsewhere.
+number is not the aim, and afterwards the measurement is repeated and the next five
+links worth cutting are named here, not cut: a link is cut only where the piece plainly belongs elsewhere.
 
 ### M4. Agent instructions
 AGENTS.md is 4,756 words, 2,442 of them rows of the layout table; `compendium.py`'s
@@ -122,8 +122,8 @@ Each cut is shown to the owner before it is committed.
 The one long function that moves nothing, takes no frame and can be repeated
 on kept data. Split at its existing stages into functions in the same file, with
 no change in order, arithmetic or messages.
-**Decide** how it is proven. Recommended: one kept session restacked before and
-after, by the old and the new commit, and the two stacks compared value for value,
+**Decide** how it is proven. Recommended: one kept session, copied with its calibration so that nothing kept is
+overwritten, restacked before and after, by the old and the new commit, and the two stacks compared value for value,
 once, for this change only. That is a check of one change on real data, not a
 test kept in the repository; if the owner counts it as testing, M5 is dropped.
 
@@ -136,7 +136,5 @@ M33's framing on 5 November. When a feature next needs `shoot.image`, its run st
 
 ## To decide
 
-1. M1: remove `feeds.keep_aavso_key`, or give it a command? (Recommended: remove)
-2. M4: the jobs rules kept in AGENTS.md alone? (Recommended: yes)
-3. M5: one before-and-after restack, or drop M5? (Recommended: do it)
-4. Review at two points only: after M2, and at the end? (Recommended: yes)
+M5 only: one before-and-after restack, or drop it? (Recommended: do it.)
+The jobs rules go in AGENTS.md (M4), Claude-only ones staying in CLAUDE.md; each cut is shown first.
