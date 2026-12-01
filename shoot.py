@@ -1487,8 +1487,8 @@ def in_blocks(args):
         if schedule is not None and ids[index]:
             try:
                 schedule.mark_block(ids[index], status, kept_minutes)
-            except Exception:
-                pass
+            except Exception as problem:     # the console's, never a reason to stop
+                print(f"  (the block is not marked {status} on the schedule: {problem})", flush=True)
 
     try:
         # The camera opened once for the whole session and lent to every
@@ -1508,8 +1508,8 @@ def in_blocks(args):
         if schedule is not None:
             try:
                 schedule.end_session(os.getpid())
-            except Exception:
-                pass
+            except Exception as problem:
+                print(f"  (the session's end is not marked on the schedule: {problem})", flush=True)
 
 
 def run_blocks(args, mount, results, skipping, mark):

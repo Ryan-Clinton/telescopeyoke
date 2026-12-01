@@ -1920,7 +1920,8 @@ def narrowband_in_path():
             return None
         name = here[1]
         return name if name not in filters.sets()[0] else None
-    except Exception:
+    except (Exception, SystemExit) as problem:      # a setting refused is a SystemExit
+        print(f"  (the filter in the light path not read: {problem})", flush=True)
         return None
 
 

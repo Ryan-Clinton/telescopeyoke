@@ -416,8 +416,10 @@ class AltairCamera:
                 if option is not None and self.flags & TEC:
                     try:
                         handle.put_Option(option, 0)
-                    except Exception:
-                        pass
+                    except Exception as problem:
+                        # Opened all the same: who asked is watching it, and alarms if it cools.
+                        print(f"camera: the cooler would not be told to stay off ({_reason(problem)})",
+                              file=sys.stderr, flush=True)
             self.target = None
             if not hasattr(self, "ambient"):
                 # Before the cooler starts, the first time only (not when opened

@@ -851,8 +851,12 @@ def known_novae(ra, dec, within=2.0):
         year = time.gmtime().tm_year
         try:
             rows = [[r["ra"], r["dec"]] for r in vet.reported((year - 1, year))]
-        except Exception:
-            rows = []
+        except (Exception, interface.Refusal) as problem:     # a Refusal is a SystemExit
+            # The lists not fetched never stop a patrol: the last ones kept, if any.
+            rows = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else []
+            print(f"  (the reported novae could not be fetched: {problem}; "
+                  + ("the last list kept is used)" if rows else "none counted)"), flush=True)
+            return [(a, d) for a, d in rows if vet.separation(ra, dec, a, d) <= within * 3600]
         if rows:
             cache.parent.mkdir(parents=True, exist_ok=True)
             records.write(cache, rows, indent=None)
@@ -1265,7 +1269,7 @@ def run(args, say=print):
         for done in finishing:
             try:
                 entry = done.result()
-            except Exception as problem:     # one panel's search failing is not the night's
+            except (Exception, interface.Refusal) as problem:     # one panel's search failing is not the night's
                 say(f"  a panel's search failed: {problem}")
                 continue
             if not unexplained(entry["analysis"]):
@@ -1468,7 +1472,7 @@ def sweep(all_history=False, days=SWEEP_DAYS, say=print, search=None, now=None, 
         say(f"== {session.parent.name} {session.name}")
         try:
             result = search(session)
-        except Exception as problem:       # one session's fault must not stop the rest
+        except (Exception, interface.Refusal) as problem:       # one session's fault must not stop the rest
             say(f"  stopped: {problem.__class__.__name__}: {problem}")
             result = {"summary": [f"stopped: {problem.__class__.__name__}: {problem}"]}
         searched.append({"session": str(session), "summary": (result or {}).get("summary")})

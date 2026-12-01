@@ -318,7 +318,7 @@ def say_outcomes(step, say=print):
         for session in sessions:
             for line in outcome.words(outcome.of_session(session)):
                 say("    " + line)
-    except Exception as problem:      # a report, never a reason to stop
+    except (Exception, interface.Refusal) as problem:      # a report, never a reason to stop
         say(f"    outcome not said: {problem.__class__.__name__}: {problem}")
 
 
@@ -381,7 +381,7 @@ def choose_step(steps, say=print, now=None, cfg=None, sky=None, owed=None, costs
             if sky is None:
                 try:
                     sky = dispatch.Sky(cfg, now)
-                except Exception as problem:   # no sky: every target counts as up
+                except (Exception, interface.Refusal) as problem:   # no sky: every target counts as up
                     say(f"{datetime.now():%H:%M} the sky not worked out ({problem.__class__.__name__}); "
                         "every target counts as up")
                     sky = None
@@ -402,7 +402,7 @@ def choose_step(steps, say=print, now=None, cfg=None, sky=None, owed=None, costs
             say(f"{datetime.now():%H:%M} {step['label']}: ends by {datetime.fromtimestamp(cut):%H:%M}, before the "
                 "next protected start and its setup")
         return step, cut, hold
-    except Exception as problem:     # never a reason to stop the night
+    except (Exception, interface.Refusal) as problem:     # never a reason to stop the night
         # The ranking failed: the protected windows still hold (windows.choose,
         # no ranking), and only if that fails too the list in order.
         try:
@@ -410,7 +410,7 @@ def choose_step(steps, say=print, now=None, cfg=None, sky=None, owed=None, costs
             say(f"{datetime.now():%H:%M} next step not ranked ({problem.__class__.__name__}: {problem}); "
                 "taken by the protected windows alone")
             return step, cut, hold
-        except Exception as again:
+        except (Exception, interface.Refusal) as again:
             say(f"{datetime.now():%H:%M} next step not chosen ({again.__class__.__name__}: {again}); "
                 "taking the list in order")
             return next((s for s in steps if s.get("status") == "queued"), None), None, None
@@ -429,7 +429,7 @@ def owe_interrupted(step, code, say=print):
                         "its window was missed: it could not start in time" if code == "missed"
                         else f"its protected window ended with an error (exit {code})",
                         (date.today() + days(days=30)).isoformat(), ref=step.get("id", ""))
-    except Exception as problem:     # a record, never a reason to stop
+    except (Exception, interface.Refusal) as problem:     # a record, never a reason to stop
         say(f"    not recorded as owed: {problem.__class__.__name__}: {problem}")
 
 
@@ -1511,7 +1511,7 @@ def show(say=print, check=None):
                 if check is None:
                     cfg = cfg or settings()
                 words = path_words((check or (lambda step: path(step, cfg)))(s))
-            except Exception as problem:    # the check is a help: the schedule shows all the same
+            except (Exception, interface.Refusal) as problem:    # the check is a help: the schedule shows all the same
                 words = f"path not checked: {problem.__class__.__name__}: {problem}"
             if words:
                 say(f"             ! {words}")
@@ -1595,7 +1595,7 @@ def main(argv=None):
         step = next((s for s in view()["steps"] if s.get("id") == added), None)
         try:
             words = path_words(path(step, settings())) if step else None
-        except Exception as problem:     # the check is a help: the step is added all the same
+        except (Exception, interface.Refusal) as problem:     # the check is a help: the step is added all the same
             words = f"path not checked: {problem.__class__.__name__}: {problem}"
         if words:
             print(f"! {words}")

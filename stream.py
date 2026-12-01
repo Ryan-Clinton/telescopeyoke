@@ -814,8 +814,8 @@ def open_youtube_first(st, now, say=print, wait=20):
         try:
             youtube.ensure_broadcast(f"{st.get('name') or 'The telescope'} LIVE | TelescopeYoke",
                                      "Live from a 150 mm telescope in a back garden.", say=say, before_start=True)
-        except Exception:
-            pass
+        except Exception as problem:       # the stream starts all the same
+            say(f"the YouTube broadcast could not be opened: {type(problem).__name__}")
     worker = threading.Thread(target=run, daemon=True)
     worker.start()
     worker.join(wait)

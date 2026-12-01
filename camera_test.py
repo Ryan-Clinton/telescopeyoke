@@ -632,8 +632,8 @@ def cooler_on_test(setpoint=None, minutes=15, every=2, below=3.0, still_falling_
         if option is not None:
             try:
                 cam.handle.put_Option(option, 0)
-            except Exception:
-                pass
+            except Exception as problem:      # closing the camera stops it too
+                print(f"the cooler would not be told to go off ({problem})", flush=True)
     try:
         start = None
         for _ in range(15):        # it reads 0.0 for a moment after opening
@@ -642,11 +642,11 @@ def cooler_on_test(setpoint=None, minutes=15, every=2, below=3.0, still_falling_
                 break
             time.sleep(1)
         if not start and setpoint is None:
-            raise SystemExit("no sensor reading: give --setpoint to start with the 12 V out")
+            raise interface.Refusal("INVALID_REQUEST", "no sensor reading: give --setpoint to start with the 12 V out")
         start = start or setpoint + 4          # the 12 V out: the sensor may not say
         setpoint = round(start - 4) if setpoint is None else setpoint
         if setpoint < 10:
-            raise SystemExit("this test keeps the set point at 10 °C or warmer, indoors")
+            raise interface.Refusal("INVALID_REQUEST", "this test keeps the set point at 10 °C or warmer, indoors")
         cam.cool(setpoint)
         # Straight to the set point, not the ramp's first step (0.5 °C below
         # the sensor drew nothing): 4 °C from a room is not a frosting jump.
@@ -731,8 +731,8 @@ def watch_cooler(every=10, drop=2.0):
             if option is not None:
                 try:
                     cam.handle.put_Option(option, 0)
-                except Exception:
-                    pass
+                except Exception as problem:      # the look goes on: the alarm above is what matters
+                    print(f"the cooler would not be told to stay off ({problem})", flush=True)
             time.sleep(every)
 
 
@@ -1355,7 +1355,9 @@ def run(args):
         state = usb_state()
         device = args.device or (int((USB / state["port"] / "devnum").read_text()) if state else None)
         if device is None:
-            raise SystemExit("--device: the camera's device number (lsusb), as it is not plugged in now")
+            raise interface.Refusal(
+                "INVALID_REQUEST",
+                "--device: the camera's device number (lsusb), as it is not plugged in now")
         found = usb_report(lines, device)
         print(json.dumps(found, indent=1))
         return found

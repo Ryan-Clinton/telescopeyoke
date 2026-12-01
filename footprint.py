@@ -98,7 +98,7 @@ def of_field(name, cfg=None):
         return [kept]
     try:
         found = mount.find_target(name)
-    except Exception:
+    except (Exception, SystemExit):      # not in the catalogue: a Refusal, which is a SystemExit
         return []
     return [nominal(found["ra"], found["dec"], cfg)]
 
@@ -112,7 +112,7 @@ def of_mosaic(name, grid, cfg=None):
     if not plan:
         try:
             target = mount.find_target(name)
-        except Exception:
+        except (Exception, SystemExit):      # not in the catalogue: a Refusal, which is a SystemExit
             return []
         columns, rows = (int(v) for v in grid.lower().split("x"))
         plan = mosaic.plan(target, columns, rows, cfg=cfg)

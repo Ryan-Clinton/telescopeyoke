@@ -1824,8 +1824,9 @@ def run_motor(args, mode="focus"):
                     # Once, the first clear night: focus in every filter (filters.py).
                     try:
                         thermistor = motor.temperature()
-                    except Exception:
+                    except Exception as problem:
                         thermistor = None
+                        progress(f"the focuser's temperature could not be read ({problem}): kept without it")
                     return filters.prove_all(
                         drive, lambda d: focus_motor(d, read, usual, say=say, ring=ring, live=live),
                         lambda name: filters.turn_wheel(name, say=progress), say=progress, temperature=thermistor)
@@ -1833,8 +1834,9 @@ def run_motor(args, mode="focus"):
                     # A filter's focus offset from L: focus in each (filters.py).
                     try:
                         thermistor = motor.temperature()
-                    except Exception:
+                    except Exception as problem:
                         thermistor = None
+                        progress(f"the focuser's temperature could not be read ({problem}): kept without it")
                     return filters.measure_offset(
                         args.offset, drive, lambda d: focus_motor(d, read, usual, say=say, ring=ring, live=live),
                         lambda name: filters.turn_wheel(name, say=progress), say=progress, temperature=thermistor,
