@@ -172,8 +172,7 @@ def measure_night(session, planet, say=print, again=False, workers=None, first=N
         if current and saved["flux"].shape[2] == len(frames) and saved["flux"].shape[3] == len(xy):
             say(f"{session.name}: {len(frames)} frames, as measured before")
             return p, stars, {k: saved[k] for k in saved.files if k != "version"}
-    log = {r["index"]: r for r in (json.loads(line) for line in
-                                   (session / "frames.jsonl").read_text(encoding="utf-8").splitlines() if line)}
+    log = {r["index"]: r for r in stacking.log_entries(session / "frames.jsonl")}
     head = stacking.load_light(frames[0])[1]
     exposure, gain = float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0)))
     rows, began = [], time.monotonic()
@@ -296,8 +295,8 @@ def accepted_only(session, data, frames):
     """The measurements of the frames the run kept (frames.jsonl
     "accepted"): a frame thrown out for cloud is not the star's light.
     20 October 2026: the 19 cloudy frames at the end made the depths nonsense."""
-    log = {r["index"]: r for r in (json.loads(line) for line in
-                                   (session / "frames.jsonl").read_text(encoding="utf-8").splitlines() if line)}
+    import stacking
+    log = {r["index"]: r for r in stacking.log_entries(session / "frames.jsonl")}
     keep = np.array([log.get(int(f.stem.split("-")[1]), {}).get("accepted", False) for f in frames])
     out = dict(data)
     out["flux"] = data["flux"][:, :, keep]

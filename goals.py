@@ -328,11 +328,9 @@ def prior_for(field, data=None):
 
 
 def _log(folder):
-    import json
+    import stacking
     path = Path(folder) / "frames.jsonl"
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return stacking.log_entries(path) if path.exists() else []
 
 
 def quick_depth(log, exposure, model, prior, share=STACKED_SHARE):

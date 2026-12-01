@@ -55,11 +55,10 @@ def _json(path):
 
 
 def frames_log(session):
-    """Each frame's line, as the run wrote it."""
+    """Each frame's entry, as the run wrote it, once."""
+    import stacking
     path = Path(session) / "frames.jsonl"
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return stacking.log_entries(path) if path.exists() else []
 
 
 def cause(entry):

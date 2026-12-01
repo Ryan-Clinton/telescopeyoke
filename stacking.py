@@ -1391,29 +1391,35 @@ def last_capture(session):
     return max(times, default=0)
 
 
+def log_entries(lines):
+    """The entries of a frames.jsonl, which must exist. A later entry for the
+    same frame replaces the earlier one (a deferred frame whose raw file could
+    not be written); a damaged line is left out and said."""
+    found, bad = {}, []
+    text = [line for line in lines.read_text(encoding="utf-8").splitlines() if line.strip()]
+    for number, line in enumerate(text):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            bad.append(number)  # left out, never made up
+            continue
+        found[entry.get("index", len(found))] = entry
+    if bad == [len(text) - 1]:
+        print(f"{lines}: its last line was cut short (an interrupted write) and is left out", file=sys.stderr)
+    elif bad:
+        # Damage before the end: frames' records may be missing, said
+        # loudly; the file itself is kept as it is.
+        print(f"{lines}: {len(bad)} damaged line(s) inside the log (line(s) "
+              f"{', '.join(str(n + 1) for n in bad[:5])}): those frames' records are missing from it",
+              file=sys.stderr)
+    return list(found.values())
+
+
 def read_log(session):
-    """Every frame's entry so far. A later entry for the same frame replaces
-    the earlier one (a deferred frame whose raw file could not be written)."""
+    """Every frame's entry so far (log_entries)."""
     lines = Path(session) / "frames.jsonl"
     if lines.exists():
-        found, bad = {}, []
-        text = [line for line in lines.read_text(encoding="utf-8").splitlines() if line.strip()]
-        for number, line in enumerate(text):
-            try:
-                entry = json.loads(line)
-            except ValueError:
-                bad.append(number)  # left out, never made up
-                continue
-            found[entry.get("index", len(found))] = entry
-        if bad == [len(text) - 1]:
-            print(f"{lines}: its last line was cut short (an interrupted write) and is left out", file=sys.stderr)
-        elif bad:
-            # Damage before the end: frames' records may be missing, said
-            # loudly; the file itself is kept as it is.
-            print(f"{lines}: {len(bad)} damaged line(s) inside the log (line(s) "
-                  f"{', '.join(str(n + 1) for n in bad[:5])}): those frames' records are missing from it",
-                  file=sys.stderr)
-        return list(found.values())
+        return log_entries(lines)
     path = Path(session) / "frames.json"   # sessions from before the line-per-frame log
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
 
