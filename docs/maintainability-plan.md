@@ -315,8 +315,55 @@ M33's framing on 5 November. When a feature next needs `shoot.image`, its run st
 1 December 2026: **N1**, **N2** (its two changes accepted by the owner; all 159 logs read the
 same; a missing log is treated as before), **N3** (`camerainfo.py`, `sky.sun_now`, `ONE_HALF` in
 `candidates`; the cycle is **59** of 141 modules) and **N7** (`docs/upstream/`, no pointers left: nothing
-of ours was found to link the old places). N4 to N6 not started.
+of ours was found to link the old places). N5 and N6 not started.
+
+`polaris.sun_now` is gone: nothing in the repository calls it. The log reader leaves out a line that is not
+JSON; a line that is JSON but not a record would still stop it.
+
+**N4.** Bodies moved as they were:
+
+| Function | Lines before | Now | Moved out |
+|---|---|---|---|
+| `clouds.score_lines` | 104 | 40 | `_judged`, one prediction |
+| `colour.combine` | 111 | 56 | `_denoised`, `_line_up`, `_with_detail`, `_cropped` |
+| `colour.run` | 110 | 51 | `_refuse_no_effect`, `_suffix`, `_settings`, `_keep_linear` |
+| `difference.subtract` | 125 | 97 | `_plant_fakes`, `_candidate`, `_count_planted` |
+
+Compared once, old against new, on copies. The scores: the same 2,541 lines over 60 days. IC 405
+in SHO: the picture and its linear file the same bytes, the record the same but for its time. M33
+on its reference, with and without 200 planted stars: the same significance image and record.
+Not compared: LRGB, the stretched mix, GraXpert, Dark Star, filters that do not overlap.
+
+## N5: what would move (for agreement, nothing moved)
+
+**A. `onair.py`, what is happening, as the stream sees it.**
+
+| From | What |
+|---|---|
+| `stream.py` | `broadcasting`, `observatory`, `phase`, `imaging`, `latest_age`, `seeing`, `runner_alive`, `due_soon`, `night_over`, and the constants `BETWEEN_S`, `START_S`, `SCHEDULE_OLD_S` |
+| `streamlook.py` | `focus_stream_state` and `polar_stream_state` with what they read files with, and `transit_for` |
+
+`director` then imports `onair`, not the sender or the drawing; `stream`, `streamlook` and
+`streamchat` take the same names from it, so what is said and when it goes on air is the same code.
+Stays: sending, drawing, the presenter, the chat. To look at first: the two state functions
+import `focus` and `polaralign` for their file names, so `onair` is not low-level until those
+names are somewhere lighter, and the constants are used by both files.
+**On a night:** on air or not, and which scene, must not change; no frames, mount or sensor are touched.
+
+**B. `programmeplan.py`, the discovery fields' times tonight.**
+
+| From | What |
+|---|---|
+| `agent.py` | `discovery_tonight`, `watches`, `programme_fields`, `last_run`, `PROGRAMMES` |
+
+`schedule.fill` imports it instead of `agent`, so the runner no longer needs what serves programs.
+`agent` takes the names from it, and its answers, its schemas and `ty night` do not change. The site
+is chosen as `agent._site` does it, demo or real. `recommend`, `night` and the rest stay in `agent`:
+they are its answers.
+**On a night:** which step fills a gap must be the same: compared on tonight's plan, old against new.
+
+**Order:** B first, small and checked by day. A after it, by day, then looked at on the first night on air.
 
 ## To decide
 
-N4's one comparison of each. N5's list of what moves comes before any of it.
+Whether N5's two lists are right, and whether to do B, then A.
