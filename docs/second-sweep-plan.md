@@ -1,6 +1,6 @@
 # Second sweep: plan
 
-Status: **Q1 to Q5 done, 1 December 2026, Q3 not yet seen on a night; Q6 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
+Status: **Q1 to Q7 done, 1 December 2026, Q3 and Q6 not yet seen on a night; Q8 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
 [maintainability plan](maintainability-plan.md). It covers the twelve questions (S01 to S12) raised
 from outside, each measured here; the work is in stages at the end. "**Decide**" is the owner's.
 Code not named below was not read. No tests, no CI; `ruff check`
@@ -280,8 +280,47 @@ bad line. The rest would change, so are as they were:
 | `ladder` | The frames after it are not counted | That line left out, and a longer exposure may pass |
 | `collimation --history`, `streak`, `lighttest` | The command fails | That line left out |
 
-Recommended: the `clouds` ones, `collimation` and `streak`. Not `ladder` or `lighttest`, where a missing frame should
-be said.
+The `clouds` ones, `collimation` and `streak` were then moved, each saying how many lines it left out (`records.lines`
+tells its caller if asked). `ladder` and `lighttest` stay: a missing frame there should stop it. `live.py` changes its
+settings under the file's lock; a missing or damaged file is begun again, as before.
+
+**Q6, done.** Every handler of `BaseException` was read: each raises again or hands the failure on. Of the silent ones
+with no comment, most are under a docstring that says why, or guard a record or a picture. Changed:
+
+| Where | Now |
+|---|---|
+| `altair`, `camera_test`: the cooler told to stay off, and it would not | Said. The camera is still opened: the watch's own alarm, when the sensor falls or the cooler draws, is what it is for, and refusing would take that away. Nothing sent to the cooler changes |
+| `shoot`: a block or the session not marked on the schedule | Said |
+| `focus`: a filter's offset kept with no temperature | Said |
+| `mount.narrowband_in_path` | Says why; same answer |
+| `stream`: the YouTube broadcast not opened | Said |
+
+**A fault found.** A `Refusal` is a `SystemExit`, so `except Exception` does not catch it, and some handlers meant
+to carry on did not. Mended:
+
+| Where | Before, on a refusal | Now |
+|---|---|---|
+| `patrol.known_novae` | A mosaic patrol did not start if the Rochester lists could not be fetched | The last list kept, or none, and said |
+| `patrol`: a panel's search in the background; `--sweep` | The rest of the patrol or sweep ended | That panel or session is said, and the rest go on |
+| `schedule`: ranking, the sky, what is owed, the outcome, the path's words | The runner ended | Carries on as its comment says |
+| `footprint` (two), `programmeplan` | Refused for a name not in the catalogue | No place; the one name |
+
+Handlers elsewhere that may meet a refusal were not all followed. **On a night:** no change to framing, the sensor's
+temperature or the mount's safety; a patrol or the runner goes on where it ended, so minutes are saved.
+
+**Q7, done.** Sixteen plain exits are refusals with codes; the words and the exit code (1) are the same.
+
+| Code | Was `INTERNAL_ERROR` |
+|---|---|
+| `INVALID_REQUEST` | `calibrate`: bias or several exposures for the wrong camera, a bad-pixel map for the 183C, the Sun up, bright darks (two), a bias at zero; `camera_test`: no reading, set point too cold, no device |
+| `CALIBRATION_MISSING` | `calibrate badpixels` with no darks |
+| `FILTER_NOT_CONFIRMED` | `calibrate flat` with no filter confirmed |
+| `NO_SKY` | `calibrate flat`: the sky never bright enough, hardly any light |
+| `NO_USABLE_FRAMES` | `calibrate`: no flat kept; `restack`: too few stars in every frame |
+
+In a schedule step, a filter not confirmed or a calibration missing now counts as a fault, not as cloud.
+The commands that print JSON of their own give an object, not the envelope, so `interface.main` would change every one:
+all stay.
 
 **The core and the hardware** are not ruled out for ever: not in this plan.
 
