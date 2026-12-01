@@ -134,12 +134,8 @@ def flat_exposure(cam, target=0.4, twilight=False, sleep=time.sleep, most=TWILIG
 
 def sun_altitude(when=None):
     """The Sun's altitude at the site now, in degrees."""
-    import mount
-    from astropy.coordinates import AltAz, get_sun
-    from astropy.time import Time
-    when = when or Time.now()
-    place = mount.location(config.load()["site"])
-    return float(get_sun(when).transform_to(AltAz(obstime=when, location=place)).alt.deg)
+    import sky
+    return sky.sun_now(config.load()["site"], when)[0]
 
 
 def wait_for_twilight(sleep=time.sleep, altitude=sun_altitude):

@@ -642,7 +642,7 @@ class Camera:
 
     def use(self, profile):
         """As camera.Camera.use: binned on a mono sensor where the driver can."""
-        from camera import PROFILES
+        from camerainfo import PROFILES
         wanted = PROFILES[profile]
         if wanted != self.binning and wanted <= self.most_binning:
             try:
@@ -718,7 +718,7 @@ class Camera:
                 header["TY_ONTGT"] = (abs(float(degrees) - float(self.target)) <= ON_TARGET_C,
                                       f"sensor within {ON_TARGET_C:g} C of SET-TEMP")
         header["XBINNING"] = (int(self.binning), "binning the camera applied")
-        from camera import SETTINGS, identify
+        from camerainfo import SETTINGS, identify
         identify(header, SETTINGS, model=self.name)
         return mosaic, header
 

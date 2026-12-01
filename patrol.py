@@ -149,8 +149,8 @@ def sky_now(p, when=None):
     """Whether the field can be reached and whether it is dark, now, and how
     long the run would last before dawn or the mount's limit ends it."""
     import mount
-    import polaris
     import shoot
+    import sky
     from astropy import units as u
     from astropy.time import Time
     try:
@@ -166,7 +166,7 @@ def sky_now(p, when=None):
                                 f"{plan['hour_angle_hours']:+.1f} h, {plan['pier_side']} side"})
     except interface.Refusal as refused:
         items.append({"what": "field", "ok": False, "stops": True, "kind": "inferred", "detail": refused.message})
-    sun = polaris.sun_now(site, when)[0]
+    sun = sky.sun_now(site, when)[0]
     items.append({"what": "darkness", "ok": sun < DARK, "stops": sun > DAY, "kind": "inferred",
                   "detail": f"the Sun at {sun:.0f}°" + ("" if sun < DARK else
                                                        "; too light to patrol" if sun > DAY else "; twilight")})

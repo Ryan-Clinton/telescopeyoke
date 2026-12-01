@@ -328,7 +328,7 @@ class SimulatedCamera:
 
     def use(self, profile):
         """As camera.Camera.use: the binning its frames now come with."""
-        from camera import PROFILES
+        from camerainfo import PROFILES
         self.binning = PROFILES[profile]
         return self.binning
 

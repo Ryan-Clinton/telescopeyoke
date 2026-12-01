@@ -24,11 +24,11 @@ import numpy as np
 from astropy.io import fits
 
 import config
+from camerainfo import PROFILES, SETTINGS, identify
 from indi import Indi, IndiError
 from interface import Refusal
 from rawimage import colour, is_mono, luminance  # noqa: F401  callers ask for these here
 
-SETTINGS = config.hardware()
 DRIVER = SETTINGS["camera"]["driver"]
 PORT = SETTINGS["indi"]["port"]
 # Whether this project may start and restart the INDI server itself. Leave it
@@ -43,22 +43,6 @@ WHITE = 2 ** SETTINGS["camera"]["bit_depth"] - 1  # brightest raw value
 
 BACKEND = SETTINGS["camera"]["backend"]   # "indi", "altair" for Altair's own library, or "alpaca"
 
-# What a caller wants its frames for, and the binning that asks of the
-# camera. A caller names the purpose with cam.use(); only this layer and the
-# routes under it know a camera's own settings. Focusing judges brightness
-# alone, so its quick frames may be binned whatever that does to the colour
-# pattern. Imaging is never binned: the darks, the colour and the plate
-# scale all assume the full sensor. Plate-solve frames (mount.where_really)
-# are binned on a mono camera that says it is one (Altair's library and the
-# keeper do; through INDI they stay unbinned, as before): a quarter of the data down the lead (a 1 s
-# frame 1.12 s where the full sensor took 1.54 s, 6 October 2026), and the
-# solver is given the field's size, not the pixel scale (1.46"/px on the
-# 183M's 2x2 frames, solved). Off unless [camera] solve_binning = 2: on the
-# sky through the keeper, 19 November 2026, switching the binning on and
-# back cost 2.8-3.0 s a picture and made each solve's frame 4.6 s, slower
-# than the full sensor's 1.5-3.6 s.
-PROFILES = {"imaging": 1, "focus_fine": 1, "focus_fast": 2,
-            "solve": int(SETTINGS["camera"].get("solve_binning", 1))}
 
 
 # What camera_test.py --trail measured: how long the shutter was really open.
@@ -430,24 +414,6 @@ def start_driver(port=PORT):
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
     time.sleep(4)
-
-
-def identify(header, cfg=None, model=None):
-    """Write into a frame's header which camera took it and through which
-    light path: INSTRUME the camera's profile (183c, 183m), TELESCOP the
-    train, FOCALLEN its effective focal length in mm, and TY_MODEL the name
-    the camera itself gives. A stack never mixes cameras or trains by
-    accident (stacking.same_camera)."""
-    cfg = cfg or SETTINGS
-    if "scope" not in cfg:              # settings made by hand: the rest as configured
-        cfg = dict(config.hardware(), camera=cfg.get("camera", {}))
-    header["INSTRUME"] = (cfg["camera"].get("name", config.LEGACY_CAMERA), "camera profile")
-    train = cfg.get("train") or {"name": header["INSTRUME"]}
-    header["TELESCOP"] = (str(train["name"]), "light path (train)")
-    header["FOCALLEN"] = (round(config.focal_length(cfg), 1), "effective focal length, mm")
-    if model:
-        header["TY_MODEL"] = (str(model), "the camera's own name for itself")
-    return header
 
 
 def stretch(image):

@@ -119,6 +119,18 @@ def separation(ra1, dec1, ra2, dec2):
     return np.degrees(np.arccos(np.clip(cos_sep, -1, 1)))
 
 
+def sun_now(site, when=None):
+    """(the Sun's height, its distance from the pole) in degrees."""
+    from astropy.coordinates import get_sun
+    when = when or Time.now()
+    place = EarthLocation(lat=site["latitude"] * u.deg, lon=site["longitude"] * u.deg,
+                          height=site.get("elevation_m", 0) * u.m)
+    frame = AltAz(obstime=when, location=place)
+    sun = get_sun(when).transform_to(frame)
+    pole = SkyCoord(az=0 * u.deg, alt=site["latitude"] * u.deg, frame=frame)
+    return float(sun.alt.deg), float(sun.separation(pole).deg)
+
+
 def air_mass(alt):
     zenith = np.radians(90 - np.asarray(alt, dtype=float))
     return (1 - 0.96 * np.sin(zenith) ** 2) ** -0.5

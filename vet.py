@@ -47,6 +47,7 @@ import difference
 import interface
 import records
 import stacking
+from candidates import ONE_HALF
 
 SKYBOT_URL = "https://ssp.imcce.fr/webservices/skybot/api/conesearch.php"
 VIZIER_URL = "https://vizier.cds.unistra.fr/viz-bin/asu-tsv"
@@ -292,7 +293,6 @@ def in_reference(ref, c, radius, zeropoint):
 
 # --- the verdict ----------------------------------------------------------------------
 
-ONE_HALF = "in one half of the night only"
 UNEXPLAINED = "unexplained: worth a person's eyes"
 
 

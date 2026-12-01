@@ -212,6 +212,7 @@ a missed one fails only when that line runs.
 | [`ladder.py`](../ladder.py) | The longest sub a rig can take |
 | **Cameras and other hardware** | |
 | [`camera.py`](../camera.py) | Gives a frame from any backend |
+| [`camerainfo.py`](../camerainfo.py) | Frame purposes and the names a camera writes |
 | [`altair.py`](../altair.py) | Altair's own library |
 | [`indi.py`](../indi.py) | Small INDI client |
 | [`cameras.py`](../cameras.py) | Camera profiles and light paths |

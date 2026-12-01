@@ -457,7 +457,7 @@ class AltairCamera:
         """Set the camera up for what its frames are for (a name in
         camera.PROFILES) and return the binning now in effect. A camera that
         will not bin stays on the full sensor and the answer is 1."""
-        from camera import PROFILES
+        from camerainfo import PROFILES
         lib, handle, wanted = self.lib, self.handle, PROFILES[profile]
         if wanted == self.binning or (wanted > 1 and self.refuses_binning):
             return self.binning
@@ -1165,7 +1165,7 @@ class AltairCamera:
                 # Kept either way; one off target is left out of science stacks.
                 header["TY_ONTGT"] = (abs(degrees - self.target) <= ON_TARGET,
                                       f"sensor within {ON_TARGET:g} C of SET-TEMP")
-        from camera import identify
+        from camerainfo import identify
         identify(header, SETTINGS, model=self.name)
         try:
             header["READSPD"] = (int(self.handle.get_Speed()), "readout speed")

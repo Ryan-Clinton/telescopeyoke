@@ -36,6 +36,7 @@ import interface
 import records
 import stacking
 
+ONE_HALF = "in one half of the night only"     # vet.py's verdict on a candidate one half of the frames shows
 JOIN = 5.0         # arcsec: a detection this close to a candidate on file is the same object
 CLOSE_AFTER = 3    # nights in a row unseen, each deep enough to have shown it, and it is closed
 FADE = 0.2         # mag a day it may have faded since last seen: as fast as a quick nova near its peak
@@ -89,10 +90,9 @@ def add_night(book, night, vetted, both_halves=True):
     candidate it lies on, or as a new one. With `both_halves` (the nova
     programmes' rule) one seen in one half of the night only is not kept: a
     nova lasts the night. Returns the ids touched."""
-    import vet
     touched = []
     for c in vetted:
-        if c.get("ra") is None or (both_halves and c["verdict"] == vet.ONE_HALF):
+        if c.get("ra") is None or (both_halves and c["verdict"] == ONE_HALF):
             continue
         where = (c["ra"], c["dec"])
         match = next((k for k in book["candidates"] if k["open"] and arcsec(where, (k["ra"], k["dec"])) <= JOIN), None)

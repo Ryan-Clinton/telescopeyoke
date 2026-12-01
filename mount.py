@@ -1931,7 +1931,7 @@ def solve_frame(cam, exposure):
     not binned: its pattern would be mixed. Returns (frame, binning used,
     seconds spent switching), the switching kept apart so the night shows
     whether binning pays for itself."""
-    from camera import PROFILES
+    from camerainfo import PROFILES
     mono = getattr(cam, "mono", False) or config.DEMO
     # Judged here, not in the camera's process: a keeper started with
     # another setting would otherwise bin all the same.

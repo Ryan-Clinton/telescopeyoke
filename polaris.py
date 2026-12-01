@@ -280,19 +280,6 @@ def aim_roughly(scope, ra_axis, dec_axis):
 
 # --- is it worth trying ---------------------------------------------------------
 
-def sun_now(site, when=None):
-    """(the Sun's height, its distance from the pole) in degrees."""
-    import sky  # noqa: F401  (configures astropy to stay offline)
-    from astropy import units as u
-    from astropy.coordinates import AltAz, SkyCoord, get_sun
-    from astropy.time import Time
-    when = when or Time.now()
-    frame = AltAz(obstime=when, location=mount.location(site))
-    sun = get_sun(when).transform_to(frame)
-    pole = SkyCoord(az=0 * u.deg, alt=site["latitude"] * u.deg, frame=frame)
-    return float(sun.alt.deg), float(sun.separation(pole).deg)
-
-
 def rating(sun_height):
     """How likely the star is to show, by the Sun's height alone. These steps
     are a first guess, to be set from real attempts as they are recorded."""
@@ -382,13 +369,14 @@ def check(site, cam_class=None, frames=10):
         return cut / cut.mean()
     drift = float(np.abs(patches(taken[-1]) - patches(taken[0])).max())
     point = brightest(stack)
-    sun_height, sun_from_pole = sun_now(site)
+    import sky
+    sun_height, sun_from_pole = sky.sun_now(site)
     sky_dark = exposure > DARK
     clear = blue >= BLUE and drift < 0.03
     focus = focus_checked()
     later = []
     for minutes in (30, 60, 90):
-        height = sun_now(site, Time.now() + minutes * u.min)[0]
+        height = sky.sun_now(site, Time.now() + minutes * u.min)[0]
         if height > -4:
             later.append({"in_minutes": minutes, "sun_height_deg": round(height, 1), "rating": rating(height)})
     if sky_dark:
