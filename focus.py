@@ -1708,6 +1708,37 @@ MODE_WORDS = {"focus": "to the sharpest", "auto": "focusing either way", "find":
               "backlash": "measuring the backlash"}
 
 
+def _motor_dry_run(args, mode, usual, settings):
+    """What run_motor would do, said and returned; nothing is opened."""
+    import focuser
+    if mode == "auto":
+        port = focuser.find_port()
+        start_direction = getattr(args, "start_direction", None)
+        if start_direction:
+            print(f"Would probe {start_direction} first if the stars need a focus search.")
+        print(f"Would turn the focuser on {port} either way at {MOTOR_MS} ms a half-step: the far search first if "
+              "no star measures; far out, 64 half-steps at a time the way the stars shrink; near focus, 7 places "
+              f"32 half-steps apart measured moving inward ({AUTO_FRAMES} frames each) and a curve fitted; then "
+              f"to its focus. Every place measured and the end are arrived at moving inward with the gears' slack "
+              f"({settings['backlash']} half-steps{'' if settings['backlash_measured'] else ', a guess until measured'}) "
+              "taken up. The mount does not move.")
+        return {"would_move": True, "port": port, "usual_hfr": round(usual, 2), "motor_ms": MOTOR_MS}
+    if mode == "practise":
+        import filters
+        names = [part.partition("=")[0].strip() for part in args.practise.split(",")]
+        order = practise_order(names, filters.sets())
+        print(f"Would move between filters by their places alone, no curve: {' '.join(order)}; each arrived at "
+              f"moving inward with the gears' slack ({settings['backlash']} half-steps) taken up, one reading of "
+              "3 frames at each. The mount does not move.")
+        return {"would_move": True, "order": order}
+    port = focuser.find_port()
+    print(f"Would turn the focuser on {port}: {SWEEP_POINTS} positions {settings['step']} half-steps apart "
+          f"through focus, every one reached moving in after {settings['backlash']} half-steps out for the "
+          f"gears' slack, {SWEEP_FRAMES} frames each; then a curve fitted and one move, inward, to its "
+          f"lowest point, checked with {CHECK_FRAMES} frames. The mount does not move.")
+    return {"would_move": True, "port": port, "usual_hfr": round(usual, 2), **settings}
+
+
 @activity.during("Focusing with the motor", lambda a: MODE_WORDS.get(a["mode"], a["mode"]))
 def run_motor(args, mode="focus"):
     """./focus.py --motor: focus with the motor by a measured focus curve,
@@ -1738,33 +1769,8 @@ def run_motor(args, mode="focus"):
                   f"{args.offset} and focus again, and keep the difference as one measurement of {args.offset}'s "
                   "offset. The mount does not move.")
             return {"would_move": True, "offset": args.offset}
-    if args.dry_run and mode == "auto":
-        port = focuser.find_port()
-        start_direction = getattr(args, "start_direction", None)
-        if start_direction:
-            print(f"Would probe {start_direction} first if the stars need a focus search.")
-        print(f"Would turn the focuser on {port} either way at {MOTOR_MS} ms a half-step: the far search first if "
-              "no star measures; far out, 64 half-steps at a time the way the stars shrink; near focus, 7 places "
-              f"32 half-steps apart measured moving inward ({AUTO_FRAMES} frames each) and a curve fitted; then "
-              f"to its focus. Every place measured and the end are arrived at moving inward with the gears' slack "
-              f"({settings['backlash']} half-steps{'' if settings['backlash_measured'] else ', a guess until measured'}) "
-              "taken up. The mount does not move.")
-        return {"would_move": True, "port": port, "usual_hfr": round(usual, 2), "motor_ms": MOTOR_MS}
-    if args.dry_run and mode == "practise":
-        import filters
-        names = [part.partition("=")[0].strip() for part in args.practise.split(",")]
-        order = practise_order(names, filters.sets())
-        print(f"Would move between filters by their places alone, no curve: {' '.join(order)}; each arrived at "
-              f"moving inward with the gears' slack ({settings['backlash']} half-steps) taken up, one reading of "
-              "3 frames at each. The mount does not move.")
-        return {"would_move": True, "order": order}
     if args.dry_run:
-        port = focuser.find_port()
-        print(f"Would turn the focuser on {port}: {SWEEP_POINTS} positions {settings['step']} half-steps apart "
-              f"through focus, every one reached moving in after {settings['backlash']} half-steps out for the "
-              f"gears' slack, {SWEEP_FRAMES} frames each; then a curve fitted and one move, inward, to its "
-              f"lowest point, checked with {CHECK_FRAMES} frames. The mount does not move.")
-        return {"would_move": True, "port": port, "usual_hfr": round(usual, 2), **settings}
+        return _motor_dry_run(args, mode, usual, settings)
     # Every stage says so as it starts, so a log is never empty while the
     # run waits on the focuser or the camera.
     progress("opening the focuser")
