@@ -88,14 +88,9 @@ def _field(session):
     return Path(first).parent.name
 
 
-@activity.during("Quality pass", lambda a: f"{_field(a['session'])}: restacking every frame, keeping the best")
-def run(session, keep=0.85, say=print, workers=None, profile=False):
-    """Stack one session, or a list of sessions into one picture."""
-    sessions = [Path(s) for s in session] if isinstance(session, (list, tuple)) else [Path(session)]
-    several = len(sessions) > 1
-    began = time.perf_counter()
-    timings = stacking.Timings()
-    workers = workers or stacking.cores()
+def collect(sessions, say):
+    """(raw frames, each one's exposure, the gain, each session's calibration
+    and header) of the sessions, refused if they cannot go into one picture."""
     lights, exposures, gains, calibrations = [], [], set(), []
     for one in sessions:
         found = stacking.one_setting(stacking.on_target(sorted(one.glob("light-*.fits")), say), say)
@@ -114,150 +109,160 @@ def run(session, keep=0.85, say=print, workers=None, profile=False):
     if len(gains) > 1:
         raise interface.Refusal("INVALID_REQUEST", "These sessions were taken at different gains "
                                 f"({sorted(gains)}); they cannot go into one picture.")
-    # Frames of other lengths are scaled to the first session's, so a 4 s
-    # frame and a 2 s frame of the same star agree before they are averaged.
-    exposure = exposures[0]
-    scales = [exposure / e if e else 1.0 for e in exposures]
-    # One filter's sessions combined go to combined-FILTER (5 November 2026: a
-    # mono camera's L and R combinations in the one folder overwrote each other).
-    bands = {str(h.get("FILTER")) for _, h in calibrations if h.get("FILTER")}
-    folder = COMBINED + (f"-{bands.pop()}" if len(bands) == 1 else "")
-    session = sessions[0].parent / folder if several else sessions[0]
-    session.mkdir(exist_ok=True)
-    say(f"{len(lights)} frames in all; {workers} workers")
-    job = jobs.current()
-    job.progress["steps"], job.progress["of"] = ["measuring", "registering", "stacking", "saving"], 4
-    job.step(1, f"measuring {len(lights)} frames")
-    job.expect(len(lights) * 20 / max(workers, 1) + 300, f"measuring {len(lights)} frames")
+    return lights, exposures, gain, calibrations
 
-    work = session / "registered.dat"
-    with stacking.worker_pool(workers) as pool:
-        # First pass, every frame, cheaply: is it worth stacking?
-        frames = []
-        measured = pool.map(stacking.measure_file, [str(p) for p in lights],
-                            exposures, [gain] * len(lights))
-        for (q, spent), path, seconds, scale in zip(measured, lights, exposures, scales):
-            for key in ("flux", "background", "noise"):
-                if q.get(key) is not None:
-                    q[key] *= scale
-            q.update(path=str(path), exposure=seconds, scale=scale)
-            if several:
-                q["file"] = f"{path.parent.name}/{path.name}"
-            frames.append(q)
-            timings.add(spent)
-        chosen = select(frames, keep)
-        if not chosen:
-            raise SystemExit("No frame had enough stars to stack.")
-        best = chosen[0]
-        say(f"{len(chosen)} of {len(frames)} frames kept; best FWHM {best['fwhm']:.1f}, "
-            f"typical {np.median([f['fwhm'] for f in chosen]):.1f}")
 
-        # Second pass, the kept frames only, in full: line everything up on
-        # the sharpest frame. The results go into one file shared between the
-        # workers, so memory holds a frame per worker and not the whole run.
-        with timings.phase("map the sensor's defects"):
-            # Defects the dark missed, from the frames themselves: cleaning
-            # them frame by frame cut star cores (24 November 2026).
-            found = stacking.defect_map(pool, [f["path"] for f in chosen], [f["exposure"] for f in chosen], gain)
-            defects = None
-            if found is not None:
-                defects = str(session / "defects.npy")
-                np.save(defects, found)
-                say(f"{int(found[..., 0].sum())} sensor defects mapped from the frames")
-        with timings.phase("calibrate and clean"):
-            mosaic, header = stacking.load_light(Path(best["path"]))
-            rgb = stacking.prepare(mosaic, stacking.Calibration(best["exposure"], gain, header),
-                                   mono=stacking.is_mono(header), defects=found)
-            lum = rgb.sum(axis=2)
-        reference = {"square": stacking.centre_square(lum), "stars": stacking.find_stars(lum)}
-        # Line up on the sharpest frame, but frame the picture where most of
-        # the frames sat: the sharpest may be one that had drifted.
-        moved = stacking.framing([f.get("spots", []) for f in chosen], best.get("spots", []))
-        if moved is not None:
-            reference["stars"] = reference["stars"].copy()
-            reference["stars"][:, :2] += moved
-            reference["moved"] = (float(moved[0]), float(moved[1]))
-            say(f"framed where most frames sat, {np.hypot(*moved):.0f} pixels from the sharpest")
-        for f in frames:
-            f.pop("spots", None)    # not worth keeping in the session's record
-        # A mono frame's three planes are the same: one is kept, at float32.
-        mono = stacking.is_mono(header)
-        plane = (*rgb.shape[:2], 1 if mono else rgb.shape[2])
-        shape = (len(chosen), *plane)
-        dtype = stacking.store_dtype(shape)
-        np.memmap(work, dtype=dtype, mode="w+", shape=shape).flush()
-        try:
-            n = len(chosen)
-            job.step(2, f"registering {n} frames")
-            job.expect(n * 30 / max(workers, 1) + 300, f"registering {n} frames")
-            results = pool.map(stacking.register_file, [f["path"] for f in chosen],
-                               [f["exposure"] for f in chosen], [gain] * n, [reference] * n,
-                               [str(work)] * n, range(n), [shape] * n, [f["scale"] for f in chosen],
-                               [defects] * n)
-            residuals = []
-            for f, (info, spent) in zip(chosen, results):
-                f.update(info)
-                timings.add(spent)
-                if info["residual"] is not None:
-                    residuals.append(info["residual"])
-            weights = [stacking.weight(f, best) for f in chosen]
-            # A frame that found too few of the reference's stars has not lined
-            # up (it drifted out of the field, cloud took its stars, the camera
-            # was turned, or it is a different field), in one session or
-            # several: its place is a guess and it would only smear the picture.
-            turned = sum(f["flipped"] for f in chosen)
-            if turned:
-                say(f"{turned} frames were taken on the other side of the meridian and "
-                    "were turned the right way up")
-            lost = [i for i, f in enumerate(chosen) if not stacking.lined_up(f["matched"])]
-            for i in lost:
-                weights[i] = 0.0
-                chosen[i]["left_out"] = f"would not line up on the reference ({chosen[i]['matched']} stars matched)"
-            if lost:
-                say(f"{len(lost)} frames would not line up on the reference and were left out "
-                    "(their raw files are kept)")
-            if several and len(lost) == n - 1 and n > 1:
-                say("Nothing from the other sessions lined up: was the camera turned?")
+def measure(pool, lights, exposures, gain, scales, several, timings):
+    """Every frame's quality, measured cheaply: is it worth stacking?"""
+    frames = []
+    measured = pool.map(stacking.measure_file, [str(p) for p in lights],
+                        exposures, [gain] * len(lights))
+    for (q, spent), path, seconds, scale in zip(measured, lights, exposures, scales):
+        for key in ("flux", "background", "noise"):
+            if q.get(key) is not None:
+                q[key] *= scale
+        q.update(path=str(path), exposure=seconds, scale=scale)
+        if several:
+            q["file"] = f"{path.parent.name}/{path.name}"
+        frames.append(q)
+        timings.add(spent)
+    return frames
 
-            registered = np.memmap(work, dtype=dtype, mode="r", shape=shape)
-            with timings.phase("stack"):
-                job.step(3, f"stacking {sum(1 for w in weights if w)} frames, two passes")
-                job.expect(n * 10 + 300, f"stacking {n} frames")
-                first = stacking.Stack(plane, after=10 ** 9)   # no clipping yet
-                for i in range(n):
-                    if weights[i]:
-                        first.add(registered[i].astype(np.float32), weights[i])
-                    if i % 25 == 24:
-                        job.reading(f"first pass: {i + 1} of {n} frames")
-                # Now that the average and its spread are known, leave out
-                # whatever strays too far from them.
-                final = stacking.Stack(plane)
-                used = [bool(w) for w in weights]
-                final.reference = (stacking.robust_reference(registered, n, used)
-                                   if SHORT_STACK[0] <= sum(used) <= SHORT_STACK[1] else (first.mean(), first.spread()))
-                for i in range(n):
-                    if weights[i]:
-                        final.add(registered[i].astype(np.float32), weights[i])
-                    if i % 25 == 24:
-                        job.reading(f"second pass, clipping: {i + 1} of {n} frames")
-            del registered
-        finally:
-            work.unlink(missing_ok=True)
-            if defects:
-                Path(defects).unlink(missing_ok=True)   # 15 MB a session; its count is in the log
 
-    job.step(4, "saving the stack and its picture")
-    job.expect(600, "saving the stack and its picture")
+def choose(frames, keep, say):
+    """The frames to stack, best first, or a refusal when none will do."""
+    chosen = select(frames, keep)
+    if not chosen:
+        raise SystemExit("No frame had enough stars to stack.")
+    best = chosen[0]
+    say(f"{len(chosen)} of {len(frames)} frames kept; best FWHM {best['fwhm']:.1f}, "
+        f"typical {np.median([f['fwhm'] for f in chosen]):.1f}")
+    return chosen
+
+
+def map_defects(pool, chosen, gain, session, say):
+    """(the sensor's defects found from the frames, the file they are kept in
+    while the workers need it), or (None, None)."""
+    # Defects the dark missed, from the frames themselves: cleaning
+    # them frame by frame cut star cores (24 November 2026).
+    found = stacking.defect_map(pool, [f["path"] for f in chosen], [f["exposure"] for f in chosen], gain)
+    defects = None
+    if found is not None:
+        defects = str(session / "defects.npy")
+        np.save(defects, found)
+        say(f"{int(found[..., 0].sum())} sensor defects mapped from the frames")
+    return found, defects
+
+
+def prepare_best(best, gain, found):
+    """(the sharpest frame in full, its brightness, its header)."""
+    mosaic, header = stacking.load_light(Path(best["path"]))
+    rgb = stacking.prepare(mosaic, stacking.Calibration(best["exposure"], gain, header),
+                           mono=stacking.is_mono(header), defects=found)
+    lum = rgb.sum(axis=2)
+    return rgb, lum, header
+
+
+def make_reference(lum, chosen, say):
+    """What every frame is lined up on: the sharpest, framed where most sat."""
+    best = chosen[0]
+    reference = {"square": stacking.centre_square(lum), "stars": stacking.find_stars(lum)}
+    # Line up on the sharpest frame, but frame the picture where most of
+    # the frames sat: the sharpest may be one that had drifted.
+    moved = stacking.framing([f.get("spots", []) for f in chosen], best.get("spots", []))
+    if moved is not None:
+        reference["stars"] = reference["stars"].copy()
+        reference["stars"][:, :2] += moved
+        reference["moved"] = (float(moved[0]), float(moved[1]))
+        say(f"framed where most frames sat, {np.hypot(*moved):.0f} pixels from the sharpest")
+    return reference
+
+
+def register(pool, chosen, gain, reference, work, shape, defects, workers, timings, job):
+    """Line the frames up into the shared file. How each lined up is written
+    into it; returns the star residuals."""
+    n = len(chosen)
+    job.step(2, f"registering {n} frames")
+    job.expect(n * 30 / max(workers, 1) + 300, f"registering {n} frames")
+    results = pool.map(stacking.register_file, [f["path"] for f in chosen],
+                       [f["exposure"] for f in chosen], [gain] * n, [reference] * n,
+                       [str(work)] * n, range(n), [shape] * n, [f["scale"] for f in chosen],
+                       [defects] * n)
+    residuals = []
+    for f, (info, spent) in zip(chosen, results):
+        f.update(info)
+        timings.add(spent)
+        if info["residual"] is not None:
+            residuals.append(info["residual"])
+    return residuals
+
+
+def weigh(chosen, several, say):
+    """(each frame's weight, 0 if it did not line up; which those were)."""
+    best, n = chosen[0], len(chosen)
+    weights = [stacking.weight(f, best) for f in chosen]
+    # A frame that found too few of the reference's stars has not lined
+    # up (it drifted out of the field, cloud took its stars, the camera
+    # was turned, or it is a different field), in one session or
+    # several: its place is a guess and it would only smear the picture.
+    turned = sum(f["flipped"] for f in chosen)
+    if turned:
+        say(f"{turned} frames were taken on the other side of the meridian and "
+            "were turned the right way up")
+    lost = [i for i, f in enumerate(chosen) if not stacking.lined_up(f["matched"])]
+    for i in lost:
+        weights[i] = 0.0
+        chosen[i]["left_out"] = f"would not line up on the reference ({chosen[i]['matched']} stars matched)"
+    if lost:
+        say(f"{len(lost)} frames would not line up on the reference and were left out "
+            "(their raw files are kept)")
+    if several and len(lost) == n - 1 and n > 1:
+        say("Nothing from the other sessions lined up: was the camera turned?")
+    return weights, lost
+
+
+def average(work, dtype, shape, weights, timings, job):
+    """The weighted average, in two passes: the second leaves out what strays."""
+    n, plane = shape[0], shape[1:]
+    registered = np.memmap(work, dtype=dtype, mode="r", shape=shape)
+    with timings.phase("stack"):
+        job.step(3, f"stacking {sum(1 for w in weights if w)} frames, two passes")
+        job.expect(n * 10 + 300, f"stacking {n} frames")
+        first = stacking.Stack(plane, after=10 ** 9)   # no clipping yet
+        for i in range(n):
+            if weights[i]:
+                first.add(registered[i].astype(np.float32), weights[i])
+            if i % 25 == 24:
+                job.reading(f"first pass: {i + 1} of {n} frames")
+        # Now that the average and its spread are known, leave out
+        # whatever strays too far from them.
+        final = stacking.Stack(plane)
+        used = [bool(w) for w in weights]
+        final.reference = (stacking.robust_reference(registered, n, used)
+                           if SHORT_STACK[0] <= sum(used) <= SHORT_STACK[1] else (first.mean(), first.spread()))
+        for i in range(n):
+            if weights[i]:
+                final.add(registered[i].astype(np.float32), weights[i])
+            if i % 25 == 24:
+                job.reading(f"second pass, clipping: {i + 1} of {n} frames")
+    return final
+
+
+def trim(final):
+    """(the stack without the edges only some frames reached, how much went)."""
     stacked = final.result()
-    chosen = [f for f, w in zip(chosen, weights) if w]
-    total = sum(f["exposure"] for f in chosen)
     # Trim the edges that only some of the frames reached.
     rows, cols = final.covered()
     trimmed = stacked.shape[0] - (rows.stop - rows.start), stacked.shape[1] - (cols.stop - cols.start)
     stacked = stacked[rows, cols]
     if stacked.shape[2] == 1:
         stacked = np.repeat(stacked, 3, axis=2)   # written as a mono stack always is: three equal planes
-    stack_file = session / "final.fits"
+    return stacked, trimmed
+
+
+def calibration_cards(chosen, calibrations, say):
+    """(header cards, whether calibrated, masters missing, the calibrations
+    used) for the stack of these frames."""
     # Which masters went in, and whether the stack is calibrated: a matched
     # camera's (the 183M's) stack with any master missing is labelled
     # uncalibrated, a quick look that never enters science or a search.
@@ -279,6 +284,70 @@ def run(session, keep=0.85, say=print, workers=None, profile=False):
         cards["TY_MISS"] = "; ".join(dict.fromkeys(missing))[:68]
         say(f"UNCALIBRATED stack, for a quick look only (missing {'; '.join(dict.fromkeys(missing))}): "
             "it never enters a search, photometry or a depth measurement")
+    return cards, calibrated, missing, calibrations
+
+
+@activity.during("Quality pass", lambda a: f"{_field(a['session'])}: restacking every frame, keeping the best")
+def run(session, keep=0.85, say=print, workers=None, profile=False):
+    """Stack one session, or a list of sessions into one picture."""
+    sessions = [Path(s) for s in session] if isinstance(session, (list, tuple)) else [Path(session)]
+    several = len(sessions) > 1
+    began = time.perf_counter()
+    timings = stacking.Timings()
+    workers = workers or stacking.cores()
+    lights, exposures, gain, calibrations = collect(sessions, say)
+    # Frames of other lengths are scaled to the first session's, so a 4 s
+    # frame and a 2 s frame of the same star agree before they are averaged.
+    exposure = exposures[0]
+    scales = [exposure / e if e else 1.0 for e in exposures]
+    # One filter's sessions combined go to combined-FILTER (5 November 2026: a
+    # mono camera's L and R combinations in the one folder overwrote each other).
+    bands = {str(h.get("FILTER")) for _, h in calibrations if h.get("FILTER")}
+    folder = COMBINED + (f"-{bands.pop()}" if len(bands) == 1 else "")
+    session = sessions[0].parent / folder if several else sessions[0]
+    session.mkdir(exist_ok=True)
+    say(f"{len(lights)} frames in all; {workers} workers")
+    job = jobs.current()
+    job.progress["steps"], job.progress["of"] = ["measuring", "registering", "stacking", "saving"], 4
+    job.step(1, f"measuring {len(lights)} frames")
+    job.expect(len(lights) * 20 / max(workers, 1) + 300, f"measuring {len(lights)} frames")
+
+    work = session / "registered.dat"
+    with stacking.worker_pool(workers) as pool:
+        frames = measure(pool, lights, exposures, gain, scales, several, timings)
+        chosen = choose(frames, keep, say)
+        # Second pass, the kept frames only, in full: line everything up on
+        # the sharpest frame. The results go into one file shared between the
+        # workers, so memory holds a frame per worker and not the whole run.
+        with timings.phase("map the sensor's defects"):
+            found, defects = map_defects(pool, chosen, gain, session, say)
+        with timings.phase("calibrate and clean"):
+            rgb, lum, header = prepare_best(chosen[0], gain, found)
+        reference = make_reference(lum, chosen, say)
+        for f in frames:
+            f.pop("spots", None)    # not worth keeping in the session's record
+        # A mono frame's three planes are the same: one is kept, at float32.
+        mono = stacking.is_mono(header)
+        plane = (*rgb.shape[:2], 1 if mono else rgb.shape[2])
+        shape = (len(chosen), *plane)
+        dtype = stacking.store_dtype(shape)
+        np.memmap(work, dtype=dtype, mode="w+", shape=shape).flush()
+        try:
+            residuals = register(pool, chosen, gain, reference, work, shape, defects, workers, timings, job)
+            weights, lost = weigh(chosen, several, say)
+            final = average(work, dtype, shape, weights, timings, job)
+        finally:
+            work.unlink(missing_ok=True)
+            if defects:
+                Path(defects).unlink(missing_ok=True)   # 15 MB a session; its count is in the log
+
+    job.step(4, "saving the stack and its picture")
+    job.expect(600, "saving the stack and its picture")
+    chosen = [f for f, w in zip(chosen, weights) if w]
+    total = sum(f["exposure"] for f in chosen)
+    stacked, trimmed = trim(final)
+    stack_file = session / "final.fits"
+    cards, calibrated, missing, calibrations = calibration_cards(chosen, calibrations, say)
     with timings.phase("finish the picture"):
         stacking.write_stack(stack_file, stacked,
                              {"EXPTIME": total, "NFRAMES": len(chosen), "GAIN": gain, **cards})
