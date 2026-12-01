@@ -1242,7 +1242,7 @@ class Mount:
     def dec_counts(self, site, camera=True):
         """Where a Dec move is lost (1 December 2026, outside review of
         docs/nights/2026-12-01/dec-after-service.md): moves one way at guide rate,
-        four times it and as a position move, then back, each with the board's
+        and four times it, then back, each with the board's
         own Dec count and a plate solve before and after. A count short of what
         was asked is the orders or the board; a full count with the tube short
         is the motor or the gears. Not through pulse(), which stops at 10 s.
@@ -1277,25 +1277,25 @@ class Mount:
             drift = (last["dec"] - was["dec"]) * 3600 / (last["when"] - was["when"]).sec
         self.say(f"Natural Dec drift {drift:+.2f}\"/s")
         moves = [("take-up", 30.0, 10.0), ("7.5\"/s, 10 s", 7.5, 10.0), ("7.5\"/s, 60 s", 7.5, 60.0),
-                 ("30\"/s, 15 s", 30.0, 15.0), ("position 450\"", 450.0, None),
-                 ("back, position 450\"", -450.0, None), ("back, 30\"/s, 15 s", -30.0, 15.0)]
+                 ("30\"/s, 15 s", 30.0, 15.0), ("30\"/s, 15 s again", 30.0, 15.0),
+                 ("back, 30\"/s, 15 s", -30.0, 15.0), ("back, 30\"/s, 15 s again", -30.0, 15.0)]
         out = []
         for label, rate, seconds in moves:
             began_at, t = board.position(direct.DEC), time.monotonic()
             try:
-                if seconds is None:
-                    board.move(direct.DEC, dec_sign * board.counts(direct.DEC, rate / 3600))
-                    while board.status(direct.DEC)["running"]:
-                        if time.monotonic() - t > 60:
-                            raise Refusal("SLEW_TIMED_OUT", "The Dec position move did not end in 60 s.")
-                        time.sleep(0.1)
-                else:
-                    board.turn(direct.DEC, dec_sign * rate / 3600)
-                    time.sleep(seconds)
+                # No position moves: on 1 December 2026 one of 450" ran on 18 degrees
+                # (cause unknown) and a time limit alone stopped it. The count is
+                # watched as it turns.
+                board.turn(direct.DEC, dec_sign * rate / 3600)
+                most = board.counts(direct.DEC, (abs(rate) * seconds + 200) / 3600)
+                while time.monotonic() - t < seconds:
+                    time.sleep(0.25)
+                    if abs(board.position(direct.DEC) - began_at) > most:
+                        raise Refusal("SLEW_TIMED_OUT", "Dec went further than it was told: stopped.")
             finally:
                 self.halt_dec(board)
             took, ended_at = time.monotonic() - t, board.position(direct.DEC)
-            asked = rate * (seconds or 1)
+            asked = rate * seconds
             board_moved = dec_sign * board.degrees(direct.DEC, ended_at - began_at) * 3600
             here, tube = sky(last), None
             if camera:
