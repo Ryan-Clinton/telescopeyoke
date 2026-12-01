@@ -1,6 +1,6 @@
 # Maintainability plan
 
-Status: **M1 and M2 done, 1 December 2026; M3 to M5 too; M6 to M8 read and reported, nothing they found is started.** Written 1 December 2026, after the
+Status: **M1 to M8 and N1 to N7 done, 1 December 2026; what is left by choice is at the end.** Written 1 December 2026, after the
 [readability plan](readability-plan.md), from an outside follow-up (R09 to R17) and
 a read-only look at the source at `9327553`. The owner decides what is marked **Decide**.
 
@@ -374,8 +374,15 @@ states at 40 and 30 made-up moments, the schedule's, and the pictures of the dir
 (itself in it) was a module.
 
 Found, not changed: `tonight_best` reads `cache/focus_runs.jsonl`, where the 183M's runs are in
-`183m/cache/`, so the stream's "best tonight" leaves them out. N6 is not started.
+`183m/cache/`, so the stream's "best tonight" leaves them out. Since mended: the stream reads the camera's
+own runs, and a focus run names its camera for it.
 
-## To decide
+**N6, done 1 December 2026.** `tylib/` holds `guidemath`, `rawimage`, `skyline` and `watchedstars`, the same files
+byte for byte, with their imports changed in 18 modules and nothing left in the root. Every root
+module but `tour` imports, from another folder too; `horizon.py --show`, a dry run behind the skyline
+and the demo GoTo are as before. `remote.py` and the release follow git's list; `pip install .`
+installs libraries only, as before. Not run: Windows, a restack on the desktop, the telescope.
 
-N6, the four libraries in a folder. Whether `tonight_best` should read the camera's own record.
+M1 to M8 and N1 to N7 are done. **Left, by choice:** `shoot.image`, `focus.run_motor`, `guider.guide`
+and the other long functions that run the night; the 46 modules still in one cycle; the pages
+and records left where they are; N5 to be seen on air.
