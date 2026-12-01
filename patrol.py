@@ -848,7 +848,9 @@ def known_novae(ra, dec, within=2.0):
 
     def last_kept():
         try:
-            return [[float(a), float(d)] for a, d in json.loads(cache.read_text(encoding="utf-8"))]
+            kept = [[float(a), float(d)] for a, d in json.loads(cache.read_text(encoding="utf-8"))]
+            # A place off the sky, or not a number, is a damaged list.
+            return kept if all(0 <= a < 360 and -90 <= d <= 90 for a, d in kept) else None
         except (OSError, ValueError, TypeError):      # none kept, or damaged: fetched again
             return None
     rows = None
@@ -862,9 +864,9 @@ def known_novae(ra, dec, within=2.0):
             # The lists not fetched never stop a patrol: the last ones kept, if any.
             rows = last_kept()
             print(f"  (the reported novae could not be fetched: {problem}; "
-                  + ("the last list kept is used)" if rows else "which are reported is not known, so the order "
+                  + ("the last list kept is used)" if rows is not None else "which are reported is not known, so the order "
                      "goes without them)"), flush=True)
-            if not rows:
+            if rows is None:
                 return None
         else:
             if rows:

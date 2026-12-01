@@ -147,7 +147,7 @@ def wait_for_twilight(sleep=time.sleep, altitude=sun_altitude):
     while True:
         sun = altitude()
         if sun > 0:
-            raise interface.Refusal("INVALID_REQUEST", f"The Sun is {sun:.0f}° up: too late for sky flats.")
+            raise interface.Refusal("CALIBRATION_REFUSED", f"The Sun is {sun:.0f}° up: too late for sky flats.")
         if sun >= TWILIGHT_SUN:
             return
         print(f"  the Sun is {-sun:.0f}° below the horizon; waiting for {-TWILIGHT_SUN:.0f}°", flush=True)

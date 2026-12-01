@@ -2,7 +2,6 @@
 
 storage.py is the command, and says why.
 """
-import fcntl
 import os
 import shutil
 import time
@@ -111,6 +110,7 @@ def tidy(store=None, data=None, say=print, dry_run=False, now=None, stacked=Fals
     lock_path = Path(data or config.DATA) / "cache" / "storage-tidy.lock"
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with open(lock_path, "w") as lock:
+        import fcntl        # here, as it is Unix's: the rest of this works anywhere
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
