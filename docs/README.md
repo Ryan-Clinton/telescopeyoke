@@ -135,7 +135,8 @@ Each is a record of a real fault on the author's equipment: the symptom, what wa
 | [Flexible plans](flexible-plans.md) | specification | Changing a night's plan when it goes wrong. |
 | [Free tools for pictures](free-tools-plan.md) | specification | Which free image tools it uses, and why. Partly built. |
 | [Finished pictures](image-processing-spec.md) | specification | What paid tools do; our own models, tried and retired. |
-| [Maintainability plan](maintainability-plan.md) | specification | What the source needs, measured. For review. |
+| [Second sweep](second-sweep-plan.md) | specification | Packages, long functions, records, errors: what is worth doing. For review. |
+| [Maintainability plan](maintainability-plan.md) | record | What the source needed, and what was done. |
 | [Roadmap](roadmap.md) | guide | What is next on the sky, and what is not planned. |
 | [Changelog](../CHANGELOG.md) | record | What each release added. |
 | [Where it is listed](listings.md) | record | The entry pages, GitHub's description and topics, and the directories it has been sent to, with where each stands. |
