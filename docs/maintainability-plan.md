@@ -108,7 +108,7 @@ number is not the aim: a link is cut only where the piece plainly belongs elsewh
 ### M4. Agent instructions
 AGENTS.md is 4,756 words, 2,442 of them rows of the layout table; `compendium.py`'s
 row alone is 199. Every agent loads it all each session.
-- Rows over 70 words (8 of them) move their detail to a page for that subject, or to
+- Rows over 70 words (7 of them) move their detail to a page for that subject, or to
   the module's own docstring, leaving a sentence and a pointer.
 - The safety invariants, the no-testing section and the conventions are **not
   touched**: they are rules, and shortening one changes it.
@@ -116,7 +116,7 @@ row alone is 199. Every agent loads it all each session.
   recommended: AGENTS.md, as Codex reads only that.
 
 Each cut is shown to the owner before it is committed.
-*Done when* no fact is lost, and the table is about half its length.
+*Done when* no fact is lost and no row is over 70 words.
 
 ### M5. `restack.run`
 The one long function that moves nothing, takes no frame and can be repeated
