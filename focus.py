@@ -1132,33 +1132,20 @@ def motor_focus(motor, read, usual, say=progress, step=None, backlash=None, swee
     return dict(result, hfr=None, moved=0, found=False)
 
 
-def find_stars(motor, read, usual, say=progress, stride=128, turns=0.5, ring=None, live=None):
-    """Far out of focus, where no star measures: a thirty-second of a turn at a
-    time in, then out, to half a turn each way (on past it while the
-    doughnuts keep shrinking), a check after each, until
-    stars measure (HFR under CEILING), so a sweep has something to fit.
-    18 November 2026: on the NEMA 17, coupled one to one, half a turn of the
-    knob is about half the drawtube's whole travel (the person's measure),
-    so the old half-turn steps and two turns each way were far too big.
-    18 October 2026: after the focuser was
-    refitted, stars were found again 1.5 turns in. Leaves the focuser where
-    they showed, or back at the start. Returns that place, or None.
+def find_stars(motor, read, usual, say=progress, stride=128, turns=0.5, ring=None, live=None,
+               start_direction=None):
+    """Find sharp enough stars for autofocus using bounded moves in each direction.
 
-    `ring(frames)` gives the size of the defocused stars' doughnuts, which
-    no HFR can measure but which shrink steadily towards focus: a way they
-    grow on from the start is the wrong way, and is left at once for the
-    other (19 October 2026: a search went a turn and a half in while the
-    doughnuts did not shrink). Doughnuts that shrank and then grew have
-    passed their smallest: the search ends there, at the smallest, rather
-    than going back to the start for the other way (18 November 2026: 142,
-    50, 61 px going in, and it went back and searched outward). Doughnuts
-    that were there and are gone mean the star has left the frame or the
-    cloud has covered it: the search stops and says so, back at the start
-    (the same night, the readings went on after the star had drifted out).
+    Start with three small probes. When they show no clear trend, try a
+    larger step. Require two readings above the best ring size to reject
+    a direction or return to the smallest rings after passing focus.
+    A ring can disappear for one reading before the search treats it as
+    lost. The search can pass half a turn only while the rings shrink.
 
-    Returns {"at": the place it is left, "how": "found" (stars measure
-    there), "smallest" (the smallest doughnuts, no star measuring yet),
-    "lost" or "not_found" (both back at the start)}."""
+    Return the position left and how it ended: found, smallest, lost or
+    not_found. Keep the best improvement of 5% or more even if the rings are
+    lost or the travel limit is reached before stars measure.
+    """
     drive = Drive(motor)
     # No further than the focuser's travel ([focuser] travel, which the
     # Settled motor holds a run to): turn round at it rather than be stopped
@@ -1169,71 +1156,90 @@ def find_stars(motor, read, usual, say=progress, stride=128, turns=0.5, ring=Non
     # with the doughnuts still shrinking, 159 to 48 px, and went back).
     travel = getattr(motor, "travel", None) or MOTOR_TRAVEL
     limit = min(int(turns * 4096), travel)
-    reach = limit // stride
-    furthest = travel // stride
+    probes = 3
     live = live or Broadcast("find", usual, path=None)
     live.stage("searching")
     start = ring(SWEEP_FRAMES) if ring else None
     live.reading(0, None, "start", ring=start)
-    for way in (-1, 1):
+    directions = ((-1, "in"), (1, "out"))
+    if start_direction == "out":
+        directions = directions[::-1]
+    for way, direction in directions:
         before, smallest = start, (start, 0)
-        shrinking = False
-        for k in range(1, furthest + 1):
-            if k > reach and not shrinking:
-                break
-            live.stage("searching", k, reach)
-            drive.to(way * k * stride)
+        distance = readings = worse = missing = flat = 0
+        shrinking = lost = False
+        while distance < (travel if shrinking else limit):
+            step = 2 * stride if readings >= probes and not shrinking else stride
+            distance = min(distance + step, travel if shrinking else limit)
+            readings += 1
+            live.stage("searching", distance, limit)
+            drive.to(way * distance)
             found = sample(read, SWEEP_FRAMES, usual)
             size = ring(SWEEP_FRAMES) if ring and found["hfr"] is None else None
-            live.reading(drive.at, found["hfr"], "in" if way < 0 else "out", ring=size)
-            say(f"  {'in' if way < 0 else 'out'} {k * stride:5d}: HFR {found['hfr'] or 'none'}"
+            live.reading(drive.at, found["hfr"], direction, ring=size)
+            say(f"  {direction:3} {distance:5d}: HFR {found['hfr'] or 'none'}"
                 + (f", doughnuts {size:.0f} px" if size else ""))
             if found["hfr"] is not None:
-                live.done("found", f"Stars measure again {abs(drive.at)} half-steps "
-                                   f"{'in' if drive.at < 0 else 'out'} from the start.")
+                live.done("found", f"Stars measure again {distance} half-steps {direction} from the start.")
                 return {"at": drive.at, "how": "found"}
-            if ring and before and not size:
-                drive.to(0)
-                live.done("lost", "The doughnuts went from the frame (the star drifted out, or cloud): the "
-                                  "focuser is back where it started.")
-                return {"at": 0, "how": "lost"}
-            # Real doughnuts change size as the focuser moves; ones that stay
-            # the same over two moves of a stride are not stars (20 November
-            # 2026: "30 px" at every place from +60 to -452 with the tube
-            # dewed over, and the search went 512 half-steps chasing them).
-            if size and start and k >= 2 and abs(size - start) <= 0.05 * start:
-                drive.to(0)
-                say(f"  the doughnuts stayed {size:.0f} px over {k * stride} half-steps: not stars (cloud, dew "
-                    "or nothing in view); back at the start")
-                live.done("lost", "Nothing that changes with focus: no stars in view (cloud or dew). The focuser "
-                                  "is back where it started.")
-                return {"at": 0, "how": "lost"}
-            if size and (smallest[0] is None or size < smallest[0]):
+            if size is None:
+                missing += 1
+                worse = flat = 0
+                if before is not None and readings >= probes and missing >= 2:
+                    lost = True
+                    break
+                continue
+            missing = 0
+            if smallest[0] is None or size < smallest[0]:
                 smallest = (size, drive.at)
-            if size and before and size > 1.05 * before:
-                if smallest[1] != 0:
-                    drive.to(smallest[1])
-                    say(f"  the doughnuts grew from {before:.0f} to {size:.0f} px after shrinking: left at the "
-                        f"smallest, {smallest[0]:.0f} px, {abs(smallest[1])} half-steps "
-                        f"{'in' if smallest[1] < 0 else 'out'}")
-                    live.done("smallest", f"Smallest doughnuts {abs(smallest[1])} half-steps "
-                                          f"{'in' if smallest[1] < 0 else 'out'} from the start; no star measures yet.")
-                    return {"at": smallest[1], "how": "smallest"}
-                say(f"  the doughnuts grew from {before:.0f} to {size:.0f} px: focus is the other way")
+            worse = worse + 1 if size > 1.05 * smallest[0] else 0
+            if readings >= probes and worse >= 2:
+                best, at = smallest
+                if at and (start is None or best < 0.95 * start):
+                    drive.to(at)
+                    say(f"  two larger readings: left at the smallest doughnuts, "
+                        f"{best:.0f} px, {abs(at)} half-steps {direction}")
+                    live.done("smallest", f"Smallest doughnuts {abs(at)} half-steps "
+                              f"{direction} from the start; no star measures yet.")
+                    return {"at": at, "how": "smallest"}
+                say(f"  two readings above the smallest doughnuts ({best:.0f} px): "
+                    f"ending the search {direction}")
                 break
-            shrinking = bool(size and before and size < before)
-            if k == reach and shrinking:
-                say(f"  half a turn {'in' if way < 0 else 'out'} and the doughnuts still shrinking: "
-                    "on while they shrink")
-            before = size or before
+            # Flat readings can be spurious. Check two larger moves before
+            # giving up on a ring that barely responds to the focuser.
+            flat = flat + 1 if start and abs(size - start) <= 0.05 * start else 0
+            if distance >= 7 * stride and flat >= probes:
+                say(f"  the doughnuts stayed near {start:.0f} px over {distance} half-steps: "
+                    f"ending the search {direction}")
+                break
+            shrinking = before is not None and size < before
+            before = size
+        best, at = smallest
+        # Less than 5% is noise (dew, or the wrong way): back to the start instead.
+        if start is not None and at and best < 0.95 * start:
+            drive.to(at)
+            reason = "Far search ended"
+            if lost:
+                reason = "The doughnuts disappeared in consecutive readings"
+            elif distance >= travel:
+                reason = "Travel limit reached"
+            note = (f"{reason}: left at the smallest doughnuts, {best:.0f} px from "
+                    f"{start:.0f} px at the start ({abs(at)} half-steps {direction}). "
+                    "Sharp focus has not been reached.")
+            say(f"  {note}")
+            live.done("smallest", note)
+            return {"at": at, "how": "smallest"}
         drive.to(0)
-    live.done("not_found", f"No stars measured within {reach * stride} half-steps either way (further only while the doughnuts shrank): the focuser went "
-                           "back to where it started.")
+        if lost:
+            live.done("lost", "The doughnuts disappeared in consecutive readings. "
+                      "The focuser is back where it started.")
+            return {"at": 0, "how": "lost"}
+    live.done("not_found", "No stars measured in either direction. The focuser went back to where it started.")
     return {"at": 0, "how": "not_found"}
 
 
 def focus_motor(motor, read, usual, say=progress, coarse=64, step=32, points=7, far=1.5, most=40, patience=2,
-                tries=3, sweeps=3, ring=None, live=None, slack=None):
+                tries=3, sweeps=3, ring=None, live=None, slack=None, start_direction=None):
     """Focus with the motor, moving either way: the NEMA 17 lifts the drawtube
     as well as lowering it (18 November 2026), so nothing is set out of focus
     first and no move is bigger than the stars call for.
@@ -1291,13 +1297,18 @@ def focus_motor(motor, read, usual, say=progress, coarse=64, step=32, points=7, 
         return found
 
     now = sample(read, SWEEP_FRAMES, usual)["hfr"]
+    found = None
     if now is None and ring:
         live.stage("finding stars")
         say("  no star measures here: the far search first")
-        found = find_stars(motor, read, usual, say=say, ring=ring, live=live)
+        found = find_stars(motor, read, usual, say=say, ring=ring, live=live, start_direction=start_direction)
         state["at"] = found["at"]
         now = sample(read, SWEEP_FRAMES, usual)["hfr"]
     if now is None:
+        if found and found["how"] == "smallest":
+            note = f"Sharp stars do not measure yet. The focuser was left at the smallest rings ({found['at']:+d} half-steps)."
+            live.done("failed", note)
+            raise interface.Refusal("NO_STARS", note)
         live.done("failed", "No stars measured here, so focusing could not start.")
         raise interface.Refusal("NO_STARS", "No stars measure here, near or far out of focus: point at a rich "
                                             "star field (the line at the start names one) and run this again.")
@@ -1310,7 +1321,8 @@ def focus_motor(motor, read, usual, say=progress, coarse=64, step=32, points=7, 
     # Far out: big steps, which change the stars far more than the seeing.
     if best > far * usual:
         live.stage("coming to focus")
-        for trial in (1, -1):
+        trials = (-1, 1) if start_direction == "in" else (1, -1)
+        for trial in trials:
             arrive(start_at + trial * coarse) if trial < 0 else go(start_at + coarse)
             here = measure("out" if trial > 0 else "in")["hfr"]
             if here is not None and here < best:
@@ -1676,13 +1688,15 @@ class Settled:
             self.move(-self.moved)
 
 
-def stop_on_term():
-    """Until the function returned is called, SIGTERM stops the run as
-    Ctrl-C does, so a run stopped in the background still tidies up."""
+def stop_on_term(request_stop=None):
+    """Handle a job stop until the returned function restores the handler."""
     if threading.current_thread() is not threading.main_thread():
         return lambda: None
 
     def interrupt(signum, frame):
+        if request_stop is not None:
+            request_stop()
+            return
         raise KeyboardInterrupt
     before = signal.signal(signal.SIGTERM, interrupt)
     return lambda: signal.signal(signal.SIGTERM, before)
@@ -1726,6 +1740,9 @@ def run_motor(args, mode="focus"):
             return {"would_move": True, "offset": args.offset}
     if args.dry_run and mode == "auto":
         port = focuser.find_port()
+        start_direction = getattr(args, "start_direction", None)
+        if start_direction:
+            print(f"Would probe {start_direction} first if the stars need a focus search.")
         print(f"Would turn the focuser on {port} either way at {MOTOR_MS} ms a half-step: the far search first if "
               "no star measures; far out, 64 half-steps at a time the way the stars shrink; near focus, 7 places "
               f"32 half-steps apart measured moving inward ({AUTO_FRAMES} frames each) and a curve fitted; then "
@@ -1831,7 +1848,11 @@ def run_motor(args, mode="focus"):
                     if not result["kept"]:
                         return result
                 else:
-                    result = focus_motor(drive, read, usual, say=say, ring=ring, live=live)
+                    start_direction = getattr(args, "start_direction", None)
+                    if start_direction:
+                        progress(f"Starting the focus search {start_direction} if a search is needed.")
+                    result = focus_motor(drive, read, usual, say=say, ring=ring, live=live,
+                                         start_direction=start_direction)
                 here = None
                 if filters.wheel_in_train():
                     # What the drawtube is now focused for: the filter the wheel says
@@ -1887,14 +1908,14 @@ def run_motor(args, mode="focus"):
                 progress("by filter: " + "; ".join(f"{n} {', '.join(str(h) for h in v)}" for n, v in by.items()))
                 return {"practise": done, "positions": positions, "start": here}
             if mode == "find":
-                progress("looking for stars: a thirty-second of a turn at a time, in and then out, to half a turn each way, further while the doughnuts shrink")
+                progress("looking for stars: small steps first, then larger steps if the rings give no clear trend")
                 found = find_stars(drive, read, usual, say=say, ring=ring, live=live)
                 progress({"found": f"Stars measure {found['at']:+d} half-steps from the start.",
                           "smallest": f"Left at the smallest doughnuts, {found['at']:+d} half-steps from the start; "
                                       "focus is close: ./focus.py --auto, or --find again.",
                           "lost": "The star left the frame or was clouded over: back where it started. Put it back "
                                   "in view and run it again.",
-                          "not_found": "No stars within half a turn either way: the focuser is back where it "
+                          "not_found": "No stars measured in either direction: the focuser is back where it "
                                        "started."}[found["how"]])
                 return {"found_at": found["at"] if found["how"] == "found" else None, "left_at": found["at"],
                         "how": found["how"]}
@@ -2020,12 +2041,14 @@ def main():
                     help="from focus, measure how far the motor must turn to grow the stars 2.5 times; keeps a "
                          "quarter of it as the sweep step")
     ap.add_argument("--find", action="store_true",
-                    help="far out of focus: a thirty-second of a turn at a time in, then out (half a turn each way, further while the doughnuts shrink), "
+                    help="far out of focus: start with small steps in both directions, then try larger steps if needed, "
                          "until stars measure")
     ap.add_argument("--auto", action="store_true",
                     help="focus with the motor from wherever it is, moving either way: the far search first if no "
                          "star measures, then small steps the way the stars get sharper, ending on the best with "
                          "the gears' slack taken up")
+    ap.add_argument("--start-direction", choices=("in", "out"),
+                    help="with --auto: try this direction first when searching for focus")
     ap.add_argument("--only-if-better", action="store_true",
                     help="with --auto: keep the new focus only if a curve fitted and it ended sharper than it began; "
                          "otherwise back to where it started. No far search. What an imaging run uses to focus "
@@ -2049,6 +2072,9 @@ def main():
                     help="measure the focuser gears' slack on the steep side of the curve; keeps half as much "
                          "again as the overshoot")
     args = ap.parse_args()
+    if args.start_direction and (not args.auto or any((args.sweep, args.find, args.measure_step, args.measure_backlash,
+                                                      args.only_if_better, args.offset, args.prove_sets))):
+        ap.error("--start-direction requires a single --auto focus run")
     global STARTED
     STARTED = time.time()
     # Written to a file, stdout is held back in blocks: line by line, a log
@@ -2081,13 +2107,23 @@ def run(args):
         if args.dry_run:
             return {"would_move": True, "field": name}
     cam = Camera(args.port, args.gain)
+    stop_requested = False
+
+    def request_stop():
+        nonlocal stop_requested
+        stop_requested = True
+
+    stopped = stop_on_term(request_stop)
+    pending, original_profile = None, None
     try:
-        # Everything between the open and the loop's own cleanup: a failure
-        # here still lets the camera go warmed (let_go), as the loop's does.
         reading, live = {}, {}
         scale = arcsec_per_pixel()
         tracker = FocusTracker(usual_best() / scale)
         if not args.scene:
+            binning = cam.binning
+            if binning not in (1, 2):
+                raise interface.Refusal("INVALID_REQUEST", f"The spoken aid cannot restore {binning}×{binning} binning.")
+            original_profile = "focus_fast" if binning == 2 else "imaging"
             cam.use("focus_fast")
 
         exposure, best = args.exposure, None
@@ -2096,13 +2132,9 @@ def run(args):
         FRAMES_FILE.parent.mkdir(parents=True, exist_ok=True)
         FRAMES_FILE.write_text("", encoding="utf-8")
         end = time.monotonic() + args.minutes * 60
-        pending = ahead(cam, exposure)
-    except BaseException:
-        let_go(cam)
-        cam.close()
-        raise
-    try:
-        while True:
+        if not stop_requested:
+            pending = ahead(cam, exposure)
+        while pending is not None and not stop_requested:
             got, pending = collect(pending), None
             if isinstance(got, BaseException):
                 raise got
@@ -2195,11 +2227,12 @@ def run(args):
                     words = "Exposure increasing."
             rising = exposure > shot
             # The camera starts on the next frame before this one is heard.
-            more = time.monotonic() < end and not (args.frames and frame >= args.frames)
+            more = not stop_requested and time.monotonic() < end and not (args.frames and frame >= args.frames)
             if more:
                 if not args.scene:
                     cam.use("focus_fine" if tracker.level == 3 else "focus_fast")
-                pending = ahead(cam, exposure)
+                if not stop_requested:
+                    pending = ahead(cam, exposure)
             numbers = getattr(args, "numbers", False) and not args.scene
             spoken = live.get("hfr") if numbers else None
             if not args.quiet and spoken:
@@ -2256,17 +2289,29 @@ def run(args):
                       file=sys.stderr, flush=True)
                 pending.get()
         try:
-            cam.use("imaging")      # leave it as every other script expects to find it
-        except Exception:
-            pass
-        let_go(cam)
-        cam.close()
+            if original_profile:
+                restored = cam.use(original_profile)
+                if restored != binning:
+                    print(f"camera: could not restore {binning}×{binning} binning (now {restored}×{restored})",
+                          file=sys.stderr, flush=True)
+        except Exception as problem:  # a fault should be visible even when the aid was stopped
+            print(f"camera: could not restore its original binning: {problem}", file=sys.stderr, flush=True)
+        finally:
+            try:
+                let_go(cam)
+            finally:
+                try:
+                    cam.close()
+                finally:
+                    stopped()
     # The middle figure of each timing over the run.
     timing = {}
     for key in ("capture_s", "process_s", "feedback_s", "cycle_s"):
         found = [t[key] for t in timings if t[key] is not None]
         timing[key] = round(float(np.median(found)), 3) if found else None
     if not reading:
+        if stop_requested:
+            return {"frames": frame, "timing": timing}
         if args.scene:
             # A note that the focus was looked at by day: ./polaris.py will
             # not search on a focus nobody has checked.
