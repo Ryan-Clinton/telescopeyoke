@@ -739,7 +739,7 @@ class Broadcast:
         self.path = STREAM_FILE if path == "stream" else path       # looked up now, not when defined
         self.picture, self.clock = picture, clock
         now = clock()
-        self.state = {"kind": kind, "steps": STAGES.get(kind, []), "stage": STAGES.get(kind, [None])[0],
+        self.state = {"kind": kind, "camera": config.camera_name(), "steps": STAGES.get(kind, []), "stage": STAGES.get(kind, [None])[0],
                       "usual_hfr": round(usual, 2) if usual else None, "start_hfr": None, "hfr": None,
                       "best_hfr": None, "best_at": None, "at": 0, "position": None, "positions": None,
                       "readings": [], "fit": None, "outcome": None, "words": None, "pid": os.getpid(),

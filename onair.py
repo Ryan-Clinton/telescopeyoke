@@ -218,10 +218,12 @@ def focus_stream_state(now=None, path=None):
     focuser is, the fit, every reading, the star at the start and now, and
     once it has ended the card saying how. None when there is no such file.
     "showing" says whether the stream should show it now."""
-    path = Path(path or procedures.FOCUS_STREAM)
+    given, path = path, Path(path or procedures.FOCUS_STREAM)
     f = _kept(path)
     if not f:
         return None
+    # Each camera keeps its own runs; a run from before it named its camera is the one in use's.
+    runs = (path.parent if given else config.camera_folder(f.get("camera")) / "cache") / "focus_runs.jsonl"
     now = now or time.time()
     ended = f.get("ended")
     running = ended is None and _alive(f.get("pid")) and now - f.get("updated", 0) < LIVE_S
@@ -236,7 +238,7 @@ def focus_stream_state(now=None, path=None):
                rings=[(r["at"], r["ring"]) for r in f.get("readings") or [] if r.get("ring")],
                count=len(f.get("readings") or []),
                last_hfr=(f.get("readings") or [{}])[-1].get("hfr"),
-               tonight_best_hfr=tonight_best(f.get("best_hfr"), now, path.with_name("focus_runs.jsonl")),
+               tonight_best_hfr=tonight_best(f.get("best_hfr"), now, runs),
                stars={"start": _picture(path.with_name("focus_star_start.png"), f.get("started", 0)),
                       "now": _picture(path.with_name("focus_star_now.png"), f.get("started", 0))})
     return out
