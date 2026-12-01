@@ -198,6 +198,7 @@ class Board:
 
     def __init__(self, link):
         self.link = link
+        self.going = {}         # axis: (start, steps) of a move under way, for status() to watch
         self.counts_per_turn = {a: self.number("a", a) for a in (RA, DEC)}
         self.clock = {a: self.number("b", a) for a in (RA, DEC)}
         self.high_ratio = {a: int(self.ask("g", a), 16) for a in (RA, DEC)}
@@ -207,7 +208,10 @@ class Board:
         # garbled (22 November 2026: '03', '85=101' and an empty one each ended
         # a run). An order is never sent twice.
         for _ in range(QUESTION_TRIES if letter in ANSWER_DIGITS else 1):
+            began = time.monotonic()
             reply = self.link.exchange(f":{letter}{axis}{data}\r".encode()).decode("ascii", "replace").strip()
+            if letter in "GHMIJKL":
+                self.note(f"{letter}{axis}{data} -> {reply!r} in {time.monotonic() - began:.3f} s")
             if reply.startswith("!"):
                 raise Refusal("GOTO_REFUSED", f"The motor board refused '{letter}{axis}{data}' (error "
                               f"{reply[1:] or '?'}).")
@@ -215,6 +219,15 @@ class Board:
                 return reply[1:]
             time.sleep(0.05)
         raise Refusal("HANDSET_NOT_ANSWERING", f"The motor board's answer made no sense: {reply!r}")
+
+    def note(self, line):
+        """Each order that moves something and its answer, kept to explain a
+        move that runs on (1 December 2026). Never stops a move."""
+        try:
+            with (config.DATA / "cache" / "mount-orders.log").open("a", encoding="utf-8") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {line}\n")
+        except OSError:
+            pass
 
     def number(self, letter, axis):
         return decode(self.ask(letter, axis))
@@ -231,8 +244,28 @@ class Board:
 
     def status(self, axis):
         a, b, c = (int(ch, 16) for ch in self.ask("f", axis)[:3])
+        if axis in self.going:
+            if b & 1:
+                self.overrun(axis)
+            else:
+                del self.going[axis]
         return {"running": bool(b & 1), "blocked": bool(b & 2), "goto": not a & 1,
                 "backward": bool(a & 2), "fast": bool(a & 4), "ready": bool(c & 1)}
+
+    def overrun(self, axis):
+        """Stop a move that has passed where it was told to go, or is going
+        the other way (1 December 2026: Dec ran on 18 and 30 degrees)."""
+        start, steps = self.going[axis]
+        gone = (self.position(axis) - start) * (1 if steps > 0 else -1)
+        spare = self.counts(axis, 0.25)
+        if -spare <= gone <= abs(steps) + spare:
+            return
+        del self.going[axis]
+        self.note(f"OVERRUN axis {axis}: told {steps}, went {gone}: stopped")
+        for letter in ("K", "L"):
+            self.ask(letter, axis)
+        raise Refusal("SLEW_TIMED_OUT", f"The {'RA' if axis == RA else 'Dec'} motor passed where it was told to go "
+                      f"({self.degrees(axis, gone):.2f}° of {self.degrees(axis, abs(steps)):.2f}°): stopped.")
 
     def degrees(self, axis, counts):
         return 360.0 * counts / self.counts_per_turn[axis]
@@ -251,6 +284,7 @@ class Board:
     def halt(self, axis, wait=6.0):
         """Slow the axis to a stop and wait until it has: the board refuses a
         new kind of movement while the motor is still turning."""
+        self.going.pop(axis, None)
         if not self.status(axis)["running"]:
             return
         self.ask("K", axis)
@@ -284,6 +318,7 @@ class Board:
         if not steps:
             return
         self.halt(axis)
+        self.going[axis] = (self.position(axis), steps)
         far = abs(steps) > self.counts(axis, LONG_WAY)
         self.ask("G", axis, f"{'0' if far else '2'}{'1' if steps < 0 else '0'}")
         self.ask("H", axis, encode(abs(steps)))
