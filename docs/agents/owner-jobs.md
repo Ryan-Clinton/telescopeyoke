@@ -24,6 +24,7 @@ down all night.
 |---|---|---|---|---|
 | IC 405, Flaming Star | 178 | none, + 90 on 28 Nov | 58, + 68 on 28 Nov | A couple of good moonless hours on OIII. No more Ha for now |
 | NGC 2174, Monkey Head | 39 | 74 | 48, + 112 on 28 Nov | Ha, its shortest stack |
+| NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | none | - | - | Not started: L, R, G, B and Ha. Moonless for LRGB; best with Dec guiding working |
 
 OIII suffers most from moonlight. A narrowband filter's first use in a
 queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
