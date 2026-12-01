@@ -436,13 +436,7 @@ def run_going(now=None, frames=FRAMES):
     logs = sorted(frames.glob("*/*/frames.jsonl"), key=lambda p: p.stat().st_mtime) if frames.exists() else []
     if not logs or now - logs[-1].stat().st_mtime > STALE:
         return None
-    counts = []
-    for line in logs[-1].read_text(encoding="utf-8").splitlines():
-        try:
-            counts.append(json.loads(line).get("flux"))
-        except ValueError:
-            pass
-    return counts
+    return [entry.get("flux") for entry in records.lines(logs[-1])]
 
 
 def forecast(weather, now=None):

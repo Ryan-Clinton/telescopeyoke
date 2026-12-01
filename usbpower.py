@@ -27,6 +27,7 @@ import subprocess
 import time
 
 import config
+import records
 
 USB = Path("/sys/bus/usb/devices")
 VENDOR = "16d0"                     # the camera's USB vendor (MCS, which Altair's cameras use)
@@ -91,10 +92,7 @@ def speed(hub, root=USB):
 
 
 def remember(place, path=None):
-    path = Path(path or REMEMBERED)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"place": place, "seen": time.strftime("%Y-%m-%d %H:%M:%S")}) + "\n",
-                    encoding="utf-8")
+    records.write(path or REMEMBERED, {"place": place, "seen": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=None)
 
 
 def remembered(path=None):

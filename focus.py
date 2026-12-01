@@ -53,6 +53,7 @@ from pathlib import Path
 
 import activity
 import config
+import records
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -149,12 +150,11 @@ def last_focused():
             times.append(float(json.loads(FOCUS_FILE.read_text(encoding="utf-8")).get("saved", 0)))
         except (ValueError, OSError):
             pass
-    if RUNS_FILE.exists():
-        for line in RUNS_FILE.read_text(encoding="utf-8").splitlines():
-            try:
-                times.append(float(json.loads(line)["saved"]))
-            except (ValueError, KeyError):
-                pass
+    for run in records.lines(RUNS_FILE):
+        try:
+            times.append(float(run["saved"]))
+        except (ValueError, KeyError):
+            pass
     return max(times) if times else None
 
 
@@ -163,12 +163,11 @@ def usual_best():
     middle one of the last five runs that reached "Focus good", or the
     starting figure when there has been none."""
     reached = []
-    if RUNS_FILE.exists():
-        for line in RUNS_FILE.read_text(encoding="utf-8").splitlines():
-            try:
-                reached.append(float(json.loads(line)["best_arcsec"]))
-            except (ValueError, KeyError, TypeError):
-                pass
+    for run in records.lines(RUNS_FILE):
+        try:
+            reached.append(float(run["best_arcsec"]))
+        except (ValueError, KeyError, TypeError):
+            pass
     return float(np.median(reached[-5:])) if reached else USUAL_BEST
 
 

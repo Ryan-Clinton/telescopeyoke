@@ -33,6 +33,7 @@ from pathlib import Path
 
 import config
 import interface
+import records
 import policy
 
 INTERRUPTED = "[Request interrupted by user"
@@ -63,19 +64,8 @@ def redact(text):
 
 
 def read(days=None, now=None):
-    p = path()
-    if not p.exists():
-        return []
     since = (now or time.time()) - days * 86400 if days else 0
-    rows = []
-    for line in p.read_text(encoding="utf-8").splitlines():
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
-        if row.get("time", 0) >= since:
-            rows.append(row)
-    return rows
+    return [row for row in records.lines(path()) if row.get("time", 0) >= since]
 
 
 def write(row):

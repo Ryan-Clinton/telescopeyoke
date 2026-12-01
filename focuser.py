@@ -37,6 +37,7 @@ from pathlib import Path
 
 import config
 import host
+import records
 
 ROOT = Path(__file__).parent
 SKETCH = ROOT / "firmware" / "focuser"
@@ -731,7 +732,6 @@ def run_bench(focuser, source, test=None):
     """bench() with a camera, its pictures and its answer kept under
     config.DATA/cache: the answer in focuser-bench-DATE.json, the pictures
     in focuser-bench/ with each one's marked copy beside it."""
-    import json
     stamp = time.strftime("%Y%m%d-%H%M")
     folder = config.DATA / "cache" / "focuser-bench" / stamp
     folder.mkdir(parents=True, exist_ok=True)
@@ -749,7 +749,7 @@ def run_bench(focuser, source, test=None):
         focuser.close()
     answer["source"], answer["pictures"] = str(source), str(folder)
     log = config.DATA / "cache" / f"focuser-bench-{stamp}.json"
-    log.write_text(json.dumps(answer, indent=1), encoding="utf-8")
+    records.write(log, answer)
     print(f"kept in {log}")
     return answer
 

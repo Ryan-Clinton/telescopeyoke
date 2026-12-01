@@ -226,6 +226,22 @@ def read(path, empty=None):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else empty
 
 
+def lines(path):
+    """The entries of a file of JSON lines, in order; a line that is not JSON
+    (half written when the power went) is left out. Empty with no file."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return []
+    found = []
+    for line in text.splitlines():
+        try:
+            found.append(json.loads(line))
+        except ValueError:
+            pass
+    return found
+
+
 def change(path, how, empty=None, **options):
     """Read the record at `path` (or `empty` if there is none yet), let
     how(record) change it in place, and write it, all

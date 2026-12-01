@@ -28,7 +28,6 @@ main camera borrowed like any frame, the filter wheel turned to L.
 """
 
 import argparse
-import json
 import math
 import sys
 import threading
@@ -39,6 +38,7 @@ import numpy as np
 
 import config
 import interface
+import records
 
 GUIDE_EXPOSURE = 2.0
 GUIDE_GAIN = 400
@@ -253,7 +253,7 @@ def record(guide_track, main_track, problems, ra0, dec0, west, minutes):
               "guide_points": len(guide_track), "main_points": len(main_track),
               "guide": g, "main": m, "parting": apart, "flex_threshold": round(flex_as, 2),
               "problems": problems, "reading": reading, "raw": str(raw)}
-    raw.write_text(json.dumps({**answer, "guide_track": guide_track, "main_track": main_track}), encoding="utf-8")
+    records.write(raw, {**answer, "guide_track": guide_track, "main_track": main_track}, indent=None)
     return answer
 
 

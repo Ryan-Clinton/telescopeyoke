@@ -148,12 +148,10 @@ def checked():
     """How many moves have been judged so far, by verdict: {"same": n,
     "changed": n, "undecided": n}."""
     counts = {"same": 0, "changed": 0, "undecided": 0}
-    if LOG_FILE.exists():
-        for line in LOG_FILE.read_text(encoding="utf-8").splitlines():
-            try:
-                counts[json.loads(line).get("verdict") or "undecided"] += 1
-            except (ValueError, KeyError):
-                pass
+    for entry in records.lines(LOG_FILE):
+        verdict = entry.get("verdict") or "undecided"
+        if verdict in counts:
+            counts[verdict] += 1
     return counts
 
 

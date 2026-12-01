@@ -33,6 +33,7 @@ from scipy import ndimage
 
 import config
 import filepaths
+import records
 from tylib import guidemath
 import interface
 
@@ -448,11 +449,10 @@ def calibrate(cam, seconds, dec, west, gain=None, say=print, rate=GUIDE_RATE, ti
     finally:
         ra_step, dec_step = step_seconds(dec, rate)
         try:
-            CAL_STEPS_FILE.parent.mkdir(parents=True, exist_ok=True)
-            CAL_STEPS_FILE.write_text(json.dumps({
+            records.write(CAL_STEPS_FILE, {
                 "made": datetime.now(timezone.utc).isoformat(timespec="seconds"), "dec": dec, "west": west,
                 "scale": SCALE, "rate": rate, "step_ms": {"ra": round(ra_step * 1000), "dec": round(dec_step * 1000)},
-                "outcome": outcome, "looks": looks}, indent=1), encoding="utf-8")
+                "outcome": outcome, "looks": looks})
         except OSError:
             pass
 
@@ -606,12 +606,11 @@ def dec_engage_test(cam, seconds, dec, west, gain=None, cycles=1, rate=GUIDE_RAT
         outcome = f"Dec engage test stopped: {problem}"
     finally:
         try:
-            CAL_STEPS_FILE.parent.mkdir(parents=True, exist_ok=True)
-            CAL_STEPS_FILE.write_text(json.dumps({
+            records.write(CAL_STEPS_FILE, {
                 "kind": "Dec engage test", "made": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "dec": dec, "west": west, "scale": SCALE, "rate": rate,
                 "step_ms": {"ra": 0, "dec": round(dec_step * 1000)}, "outcome": outcome,
-                "results": results, "looks": looks}, indent=1), encoding="utf-8")
+                "results": results, "looks": looks})
         except OSError:
             pass
     say(outcome)
@@ -653,12 +652,10 @@ def dec_test(cam, seconds, dec, west, gain=None, steps=DEC_TEST_STEPS, rate=GUID
                    f"{math.hypot(end[0] - start[0], end[1] - start[1]) * SCALE:.0f}\" from its start")
     finally:
         try:
-            CAL_STEPS_FILE.parent.mkdir(parents=True, exist_ok=True)
-            CAL_STEPS_FILE.write_text(json.dumps({
+            records.write(CAL_STEPS_FILE, {
                 "kind": "Dec test", "made": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "dec": dec, "west": west, "scale": SCALE, "rate": rate,
-                "step_ms": {"ra": 0, "dec": round(dec_step * 1000)}, "outcome": outcome, "looks": looks},
-                indent=1), encoding="utf-8")
+                "step_ms": {"ra": 0, "dec": round(dec_step * 1000)}, "outcome": outcome, "looks": looks})
         except OSError:
             pass
     say(outcome)
@@ -1747,10 +1744,8 @@ CHECK_RMS = 2.5            # arcsec total RMS: the first night's pass (docs/auto
 def keep_check(minutes, rms, run, path=None):
     """A guiding run of CHECK_MINUTES or more, kept with its RMS, for the
     ladder to say before it starts."""
-    path = path or CHECK_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"at": time.time(), "minutes": round(minutes, 1), "rms": rms, "run": run,
-                                **light_path()}), encoding="utf-8")
+    records.write(path or CHECK_FILE, {"at": time.time(), "minutes": round(minutes, 1), "rms": rms, "run": run,
+                                       **light_path()}, indent=None)
 
 
 def check_note(path=None, now=None):

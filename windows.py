@@ -63,11 +63,11 @@ def focus_seconds(at=None, runs=None, last=None):
             import focus
             last = focus.last_focused() if last is None else last
             runs = [] if runs is None else runs
-            if not runs and focus.RUNS_FILE.exists():
-                import json
-                for line in focus.RUNS_FILE.read_text(encoding="utf-8").splitlines():
+            if not runs:
+                import records
+                for run in records.lines(focus.RUNS_FILE):
                     try:
-                        runs.append(float(json.loads(line)["seconds"]))
+                        runs.append(float(run["seconds"]))
                     except (ValueError, KeyError, TypeError):
                         pass
     except Exception:

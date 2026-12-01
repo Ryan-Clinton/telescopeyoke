@@ -38,6 +38,7 @@ import numpy as np
 
 import activity
 import config
+import records
 import lucky
 import storage
 import lunar
@@ -97,8 +98,7 @@ def save_calibration(side, matrix):
     except (OSError, ValueError):
         kept = {}
     kept[side] = {"matrix": np.asarray(matrix).tolist(), "saved": time.time()}
-    CALIBRATION.parent.mkdir(parents=True, exist_ok=True)
-    CALIBRATION.write_text(json.dumps(kept, indent=1), encoding="utf-8")
+    records.write(CALIBRATION, kept)
 
 
 class Session:

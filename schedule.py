@@ -1131,9 +1131,7 @@ def unmoved(state, now):
     except (OSError, ValueError):
         pass
     try:
-        LOOKED.parent.mkdir(parents=True, exist_ok=True)
-        LOOKED.write_text(json.dumps({"time": now, "ra": state.get("ra_hours"), "dec": state.get("dec_deg")}),
-                          encoding="utf-8")
+        records.write(LOOKED, {"time": now, "ra": state.get("ra_hours"), "dec": state.get("dec_deg")}, indent=None)
     except OSError:
         pass
     if not last or state.get("state") != "tracking" or None in (last.get("ra"), state.get("ra_hours")):

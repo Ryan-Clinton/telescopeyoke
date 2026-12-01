@@ -37,13 +37,13 @@ for steps 1 and 2 (passwordless sudo); without it those parts are left out
 and the rest still runs. The results go to cache/camera-probes/STAMP/, a
 line in the camera-fault log, and the person's phone.
 """
-import json
 import subprocess
 import time
 from datetime import datetime
 from pathlib import Path
 
 import config
+import records
 
 PROBES = config.camera_folder() / "cache" / "camera-probes"   # each camera its own
 EXPOSURES = (0.5, 1.0, 1.5, 2.0, 4.0, 8.0)     # step 4, shortest first
@@ -276,7 +276,7 @@ def probe(cam, seconds=16.0, folder=None, say=print, take=snapshot, recorder=Rec
             found["usb_traffic"] = camera_test.usb_report(lines, device)
     found["summary"] = summary(found)
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "probe.json").write_text(json.dumps(found, indent=1, default=str), encoding="utf-8")
+    records.write(folder / "probe.json", found, default=str)
     say(found["summary"])
     return found
 
@@ -452,7 +452,7 @@ def timed_light(cam, switch, seconds=12.0, pulse=PULSE, speeds=(0, 1, 2), say=pr
         switch(False)
         cam.handle.put_Speed(was)
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "timed-light.json").write_text(json.dumps(found, indent=1, default=str), encoding="utf-8")
+    records.write(folder / "timed-light.json", found, default=str)
     found["summary"] = "\n".join([f"Timed light, {seconds:g} s asked:"] + [timed_words(r) for r in found["speeds"]]
                                  + [f"Kept in {folder}"])
     return found
@@ -506,7 +506,7 @@ def scan(cam, switch, seconds=8.0, pulse=1.0, step=1.0, speeds=(0, 1, 2), say=pr
         switch(False)
         cam.handle.put_Speed(was)
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "scan.json").write_text(json.dumps(found, indent=1, default=str), encoding="utf-8")
+    records.write(folder / "scan.json", found, default=str)
     found["summary"] = "\n".join([f"Scan, {seconds:g} s asked:"] + [scan_words(r) for r in found["speeds"]]
                                  + [f"Kept in {folder}"])
     return found

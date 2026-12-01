@@ -51,6 +51,7 @@ from scipy import ndimage
 
 import activity
 import config
+import records
 
 OUT = config.DATA / "frames" / "lucky"
 PREVIEW = config.DATA / "web" / "stack.jpg"
@@ -585,7 +586,7 @@ def stack_file(path, keeps=KEEPS, in_colour=False, publish=True, pixels="green",
     done["mono"] = code == SER_MONO
     notes = path.with_suffix(".json")
     done["filter"] = json.loads(notes.read_text(encoding="utf-8")).get("filter") if notes.exists() else None
-    (path.with_suffix(".stack.json")).write_text(json.dumps(done, indent=1), encoding="utf-8")
+    records.write(path.with_suffix(".stack.json"), done)
     progress("done", frames=done["frames"], kept=done["kept"][shown], points=done["alignment_points"], share=shown)
     if publish:
         import notify
@@ -626,8 +627,7 @@ def capture_into(cam, path, frames, exposure, roi=None, depth=8, writer=None, pu
 
 
 def write_notes(path, notes):
-    path = Path(path)
-    path.with_suffix(".json").write_text(json.dumps(notes, indent=1, default=str), encoding="utf-8")
+    records.write(Path(path).with_suffix(".json"), notes, default=str)
 
 
 @activity.during("Taking a lucky-imaging video", "{target}")

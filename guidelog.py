@@ -20,7 +20,6 @@ Read-only: it never touches the camera, the mount or the guider's settings.
 """
 
 import argparse
-import json
 import math
 import sys
 from datetime import datetime
@@ -29,6 +28,7 @@ import numpy as np
 
 import config
 import interface
+import records
 
 LOG_FOLDER = config.DATA / "frames" / "guide"
 FEW = 20        # frames: fewer in a run and it is not judged
@@ -40,11 +40,7 @@ def runs(date):
     if not path.exists():
         raise interface.Refusal("NOT_FOUND", f"No guide log for {date} ({path}).")
     found = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        try:
-            frame = json.loads(line)
-        except ValueError:
-            continue
+    for frame in records.lines(path):
         found.setdefault(frame.get("run") or "?", []).append(frame)
     return found
 

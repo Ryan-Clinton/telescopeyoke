@@ -84,6 +84,7 @@ from scipy import ndimage
 import activity
 import config
 import filepaths
+import records
 import lucky
 import lunar
 
@@ -664,7 +665,7 @@ def compare_flats(sers, flats, details=None, share=40, site=None, say=print):
         rows.append(row)
         say(f"{choice}: the videos agree at r {', '.join(f'{r:.2f}' for r in f['agreement']) or 'not measured'}; "
             f"{f['confident_share']:.0%} of the disc sure; the colour follows {f['follows']['verdict']}")
-    Path(f"{stems[0]}-mineral-flats.json").write_text(json.dumps(rows, indent=1, default=str), encoding="utf-8")
+    records.write(f"{stems[0]}-mineral-flats.json", rows, default=str)
     measured = [r for r in rows if r["agreement"]]
     if measured:
         best = max(measured, key=lambda r: float(np.mean(r["agreement"])))
@@ -737,7 +738,7 @@ def _written(out, facts, stems, geometry, placed, strength, say):
     Image.fromarray(colours_of[out["confidence"]]).save(f"{stem}-confidence.jpg", quality=90)
     if out["difference"] is not None:
         fits.PrimaryHDU(out["difference"].astype(np.float32)).writeto(f"{stem}-difference.fits", overwrite=True)
-    Path(f"{stem}.json").write_text(json.dumps(facts, indent=1, default=str), encoding="utf-8")
+    records.write(f"{stem}.json", facts, default=str)
     say(f"colour as measured: the strongest 1 % at {facts['native_colour']['p99_percent']} %; "
         f"turned up {facts['display_gain']:g} times ({strength}): {jpg}")
     for check in facts.get("seas", []):

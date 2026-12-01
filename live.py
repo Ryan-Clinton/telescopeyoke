@@ -15,6 +15,7 @@ import argparse
 import json
 
 import config
+import records
 
 FILE = config.DATA / "cache" / "live.json"
 
@@ -61,15 +62,13 @@ def parse(name, text):
 def set_(name, value):
     found = _read()
     found[name] = value
-    FILE.parent.mkdir(parents=True, exist_ok=True)
-    FILE.write_text(json.dumps(found, indent=1), encoding="utf-8")
+    records.write(FILE, found)
 
 
 def clear(name):
     found = _read()
     found.pop(name, None)
-    FILE.parent.mkdir(parents=True, exist_ok=True)
-    FILE.write_text(json.dumps(found, indent=1), encoding="utf-8")
+    records.write(FILE, found)
 
 
 def main(argv=None):

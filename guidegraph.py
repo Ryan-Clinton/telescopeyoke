@@ -31,6 +31,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import config
 import filepaths
+import records
 
 LOG_FOLDER = config.DATA / "frames" / "guide"
 OUT = config.DATA / "web" / "guide-graph.png"
@@ -344,8 +345,7 @@ def main():
         went = notify.send(words, pictures=[(str(out), words)], documents=[(str(out), out.name)])
         print("sent by Telegram" if went else "not sent by Telegram (the bot is not set up here, or it failed)")
         if went:
-            SENT.parent.mkdir(parents=True, exist_ok=True)
-            SENT.write_text(json.dumps((sent + [run_id])[-200:]), encoding="utf-8")
+            records.write(SENT, (sent + [run_id])[-200:], indent=None)
 
 
 if __name__ == "__main__":

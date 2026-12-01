@@ -31,6 +31,7 @@ import numpy as np
 
 import config
 import interface
+import records
 
 LENGTHS = (30, 60, 120, 180, 300)   # seconds: the spec's ladder
 FRAMES = 3                          # guided frames at each length
@@ -151,8 +152,7 @@ def keep(target, band, rows, longest, path=None):
     result = {"made": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "target": target, "filter": band,
               "camera": camera, "focal_mm": focal, "rows": rows, "longest_s": longest}
     path = path or RESULT
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, indent=1), encoding="utf-8")
+    records.write(path, result)
     return result
 
 
