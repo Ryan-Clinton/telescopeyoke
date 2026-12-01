@@ -44,6 +44,8 @@ from pathlib import Path
 
 import config
 import records
+from camerainfo import keep_fault
+from tylib.cameraport import usb_report, usb_state
 
 PROBES = config.camera_folder() / "cache" / "camera-probes"   # each camera its own
 EXPOSURES = (0.5, 1.0, 1.5, 2.0, 4.0, 8.0)     # step 4, shortest first
@@ -67,7 +69,6 @@ def snapshot(run=subprocess.run):
     (xHCI PORTSC, decoded by the kernel: speed, link state U0 to U3,
     error flags), the camera's place on USB, and the kernel's USB lines
     of the last ten minutes."""
-    import camera_test
     ports = sudo("for p in /sys/kernel/debug/usb/xhci/*/ports/port*; do echo \"$p $(cat $p/portsc)\"; done", run)
     kernel = None
     try:
@@ -75,7 +76,7 @@ def snapshot(run=subprocess.run):
                      capture_output=True, text=True, timeout=30).stdout
     except (OSError, subprocess.TimeoutExpired):
         pass
-    return {"time": datetime.now().isoformat(timespec="seconds"), "usb": camera_test.usb_state(),
+    return {"time": datetime.now().isoformat(timespec="seconds"), "usb": usb_state(),
             "ports": [line.split("/ports/")[-1] for line in (ports or "").splitlines() if "Speed=0" not in line]
             if ports is not None else None,
             "kernel_usb": [line for line in (kernel or "").splitlines() if "usb" in line.lower()][-30:]}
@@ -269,11 +270,10 @@ def probe(cam, seconds=16.0, folder=None, say=print, take=snapshot, recorder=Rec
                                  for key, value in found["settings_after"].items()
                                  if found["settings_before"].get(key) != value}
     if "usbmon.txt" in found["captured"]:
-        import camera_test
         device = device_number(usb.get("port"))
         if device is not None:
             lines = (folder / "usbmon.txt").read_text(encoding="utf-8", errors="replace").splitlines()
-            found["usb_traffic"] = camera_test.usb_report(lines, device)
+            found["usb_traffic"] = usb_report(lines, device)
     found["summary"] = summary(found)
     folder.mkdir(parents=True, exist_ok=True)
     records.write(folder / "probe.json", found, default=str)
@@ -696,7 +696,6 @@ def after_loss(cam, seconds, problem, say=print):
     """Called by altair.py the first time a frame is lost while [camera]
     probe_on_loss is set: the probe, a line in the fault log, the person
     told, and the camera put back as config.toml has it."""
-    import camera_test
     import notify
     say(f"camera: a {seconds:g} s frame was lost ({problem}); probing it before it clears")
     try:
@@ -704,8 +703,8 @@ def after_loss(cam, seconds, problem, say=print):
     finally:
         cam.close()
         cam._open()
-    camera_test.keep_fault({"probe": found["folder"], "speed": found["speed"], "exposure_s": seconds,
-                            "summary": found["summary"]}, note="probe after a lost frame")
+    keep_fault({"probe": found["folder"], "speed": found["speed"], "exposure_s": seconds,
+                "summary": found["summary"]}, note="probe after a lost frame")
     notify.send(found["summary"], say=say)
     return found
 

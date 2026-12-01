@@ -300,6 +300,7 @@ a missed one fails only when that line runs.
 | [`brokers.py`](../brokers.py) | Public alerts |
 | [`tylib/watchedstars.py`](../tylib/watchedstars.py) | The watched stars, a table |
 | [`tylib/planets.py`](../tylib/planets.py) | The kept planets, read as a table |
+| [`tylib/cameraport.py`](../tylib/cameraport.py) | The camera on USB |
 | [`starwatch.py`](../starwatch.py) | Watches a dimming star |
 | [`transits.py`](../transits.py) | Exoplanet transits |
 | [`variables.py`](../variables.py) | Variable stars |

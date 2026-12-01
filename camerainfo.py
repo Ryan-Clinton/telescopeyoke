@@ -4,7 +4,12 @@ of it, and the names it writes into a frame's header.
 For the routes to a camera, which camera.py chooses between; it offers these
 names too.
 """
+import json
+import time
+from pathlib import Path
+
 import config
+from tylib.cameraport import usb_state
 
 SETTINGS = config.hardware()
 
@@ -44,3 +49,16 @@ def identify(header, cfg=None, model=None):
     return header
 
 GUIDE_CAMERA = "GPCAMMT9M034M"     # the one guide camera guidecam.py drives
+
+FAULT_LOG = config.camera_folder() / "cache" / "camera-fault.jsonl"   # each camera its own
+
+
+def keep_fault(result, note="", log=None):
+    """One line in the camera-fault log for a speed test, with where the
+    camera was on USB: docs/camera-fault.md is written from these."""
+    log = Path(log or FAULT_LOG)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "note": note, "usb": usb_state(),
+                            **result}) + "\n")
+    return log
