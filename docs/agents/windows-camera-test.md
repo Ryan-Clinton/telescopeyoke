@@ -52,7 +52,7 @@ roll. No mount, no focuser: nothing here moves anything.
 
 Write what was found, with the figures (each frame's mean, the times, the
 library version AltairCapture shows, the Diagnose file's path) in
-`WINDOWS-RESULTS.md`, commit and push it (title by what it found; no
+`docs/records/WINDOWS-RESULTS.md`, commit and push it (title by what it found; no
 "round", "audit" or "ChatGPT" in the message). Then tell Ryan in two or
 three lines, and that he can boot back into Ubuntu.
 

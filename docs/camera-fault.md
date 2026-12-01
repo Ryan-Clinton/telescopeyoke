@@ -588,7 +588,7 @@ in another), so the camera's own readable settings are compared instead.
 
 0. **AltairCapture on Windows, the same light comparison** (brief:
    `docs/agents/windows-camera-test.md`). Tried 31 October, 22:25 to
-   23:28 (`WINDOWS-RESULTS.md`, `altaircapture-diagnose-2026-10-31.txt`):
+   23:28 (`docs/records/WINDOWS-RESULTS.md`, `docs/records/altaircapture-diagnose-2026-10-31.txt`):
    the project's `--order` test through Altair's Windows library gave 10.4 s
    for every 16 s frame at speed 2, all five ways, as on Linux. In
    AltairCapture itself (4.12, the same library), Trigger Mode, 8 s at
@@ -794,7 +794,7 @@ The camera is Gary's; the ticket is ours, and paying for a repair would be his c
 | Sent to Altair | 1 Nov 2026 02:22 on #3470: the early frames, the timed light and scan, the state surviving reopening and a power cut, the same in Altair's library and AltairCapture, the cold night, the SharpCap report, and three questions |
 | Sent to Altair, again | 2 Nov 2026 02:14 on #3470 (the person said to send it): speed 2 short on every port and through or without the hub; speed 0 losing 4, 16 and 32 s frames (more the longer the frame) straight into the laptop; four jams in a night, cleared by opening the camera again or cutting its power at the hub, not by the SDK's Replug; and three questions (newer firmware, a known hardware fault and its repair, what else to run) |
 | Altair's answer, 2 Nov 2026 14:40 | given the age of the camera and the intermittent fault, probably memory or other chip failure; replacing the whole board is usually the fix. They are checking whether a new board can be sourced, or an old one reprinted, and which is cheaper, warning that if a new board does not fit this old unit a new camera may cost less. No firmware offered. Ticket "Awaiting customer reply"; any repair is the owner's call |
-| Altair's own program | AltairCapture 4.12 with altaircam.dll 60.31589 on Windows 11 (31 Oct): two 8 s Trigger Mode frames at Frame Speed 0 never arrived, the live view frozen; Altair's Windows library gave the same short 16 s frames at speed 2 as on Linux. Diagnose output attached (`altaircapture-diagnose-2026-10-31.txt`) |
+| Altair's own program | AltairCapture 4.12 with altaircam.dll 60.31589 on Windows 11 (31 Oct): two 8 s Trigger Mode frames at Frame Speed 0 never arrived, the live view frozen; Altair's Windows library gave the same short 16 s frames at speed 2 as on Linux. Diagnose output attached (`docs/records/altaircapture-diagnose-2026-10-31.txt`) |
 | Started | 04:59 on 20 Oct 2026, at dawn after a cold night |
 | Comes and goes | gone 26 Oct; back 30 Oct 10:46; gone again by 11:02, nothing touched; back 31 Oct 17:28 just after the camera was handled and replugged, and still there after closing and opening it |
 | Speed 0 | kept every frame from 23 Oct to 31 Oct; outside on 1 Nov at 6 °C it lost 16 s frames and the first frames after each opening, and jammed until its power was cut; on the night of 1 to 2 Nov, plugged straight into the laptop at 5000 Mb/s, it lost 2 to 23 % of 16 s frames, 3 of 4 32 s frames and some 4 s ones, and jammed four times (frames never arrive; opening it again or cutting its power clears it) |

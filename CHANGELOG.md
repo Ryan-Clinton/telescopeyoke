@@ -7,7 +7,7 @@ proven is `docs/validation.md` ("Current conclusions").
 ## Not yet released
 
 What is left of the eighteen reviews' plan, done on 20 November 2026
-(`telescopeyokeaudits.md`), and that night's Dec drive work.
+(`docs/audits/telescopeyokeaudits.md`), and that night's Dec drive work.
 
 - **Free image-processing tools** (`freetools.py`, `colour.py`, 23 to 25 November
   2026; `docs/free-tools-plan.md`): GraXpert's denoise and Seti Astro Suite Pro's
@@ -64,7 +64,7 @@ What is left of the eighteen reviews' plan, done on 20 November 2026
 
 The fixes from eighteen reviews of the whole project, made on 20 November
 2026; each finding, its verdict and its commit are in
-`telescopeyokeaudits.md`.
+`docs/audits/telescopeyokeaudits.md`.
 
 - **A GoTo by name keeps 40° from the Sun** (`mount.py`): pointing by
   bearing always refused anywhere within 40° of the Sun while it is up, but
