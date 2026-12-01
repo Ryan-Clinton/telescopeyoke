@@ -78,7 +78,7 @@ ROOT = Path(__file__).parent
 # How far the handset's idea of sidereal time is from the true one, in degrees.
 # Its clock and location are wrong, so every GoTo is corrected by this. It
 # holds until the handset is switched off.
-CLOCK_FILE = config.DATA / "cache" / "handset_clock.json"
+CLOCK_FILE = filepaths.HANDSET_CLOCK
 MIN_ALTITUDE = 20
 # Furthest from the meridian a GoTo may point, in hours. Beyond 6 h the
 # counterweight is above the tube, which is normal for this kind of mount;

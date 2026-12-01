@@ -415,14 +415,15 @@ def solve(image, ra_hint=None, dec_hint=None, radius=30, **_):
     from astropy.time import Time
 
     import config
-    import mount
+    import filepaths
+    from planning import targets
     site = config.load()["site"]
-    offset = json.loads(mount.CLOCK_FILE.read_text(encoding="utf-8"))["offset_deg"] if mount.CLOCK_FILE.exists() else 0.0
+    offset = json.loads(filepaths.HANDSET_CLOCK.read_text(encoding="utf-8"))["offset_deg"] if filepaths.HANDSET_CLOCK.exists() else 0.0
     ra_handset, dec_handset = scope.radec()
-    hour_angle = mount.wrap(mount.true_sidereal(site) + offset - ra_handset) + HOME_ERROR[0]
-    hour_angle, dec = tilted(hour_angle, mount.wrap(dec_handset) + HOME_ERROR[1], site["latitude"])
+    hour_angle = targets.wrap(targets.true_sidereal(site) + offset - ra_handset) + HOME_ERROR[0]
+    hour_angle, dec = tilted(hour_angle, targets.wrap(dec_handset) + HOME_ERROR[1], site["latitude"])
     spot = SkyCoord(HADec(ha=hour_angle * u.deg, dec=dec * u.deg,
-                          obstime=Time.now(), location=mount.location(site))).transform_to(ICRS())
+                          obstime=Time.now(), location=targets.location(site))).transform_to(ICRS())
     return dict(answer, ra=spot.ra.deg, dec=spot.dec.deg)
 
 

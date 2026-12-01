@@ -8,6 +8,7 @@ import config
 CACHE = config.DATA / "cache"
 
 # The mount
+HANDSET_CLOCK = CACHE / "handset_clock.json"
 LAST_SOLVE = CACHE / "last_solve.json"
 POINTING = CACHE / "pointing.json"
 DRIFT_MODEL = CACHE / "drift_model.json"
