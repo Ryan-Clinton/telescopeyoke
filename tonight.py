@@ -49,16 +49,13 @@ def foggy(h):
 GUST_SHAKES = 35     # km/h: gusts this strong shake the scope, and a night with them is not a GO
 
 
-def weather_report(night, lat, lon, source=feeds):
-    """Hourly conditions through the night plus a go/no-go verdict."""
-    w = source.weather(lat, lon)
-    if not w:
-        return None
+def _night_hours(night, w, blocks):
+    """The dark hours still to come, a row of the forecast `w` each with the
+    nearest of the seeing `blocks`; and which of `w`'s times they are."""
     t = np.array(w["time"], dtype=float)
     keep = (night.at(t, night.sun_alt) < sky.BODY_SUN_LIMIT) \
         & (t >= night.unix[0]) & (t <= night.unix[-1]) \
         & (t >= datetime.now(timezone.utc).timestamp() - 3600)
-    blocks = source.seeing(lat, lon) or []
     hours = []
     for i in np.flatnonzero(keep):
         near = min(blocks, key=lambda b: abs(b["time"] - t[i]), default=None)
@@ -80,13 +77,81 @@ def weather_report(night, lat, lon, source=feeds):
             "seeing": near and near["seeing"],
             "transparency": near and near["transparency"],
         })
+    return hours, t[keep]
+
+
+# Rain, fog, dew and the cloud by the same evidence as the spell: at least
+# half the centres when they are here, the one forecast when not. 4 November
+# 2026: the one forecast's rain could still have made a night the centres
+# agreed was clear NO-GO.
+def _most(h, key, own):
+    c = h["centres"]
+    return c[key] * 2 >= c["of"] if c and c["of"] else own
+
+
+def _by(key, fs):
+    n = max((h["centres"][key] for h in fs if h["centres"]), default=None)
+    return None if n is None else f"{n} of {max(h['centres']['of'] for h in fs if h['centres'])} centres"
+
+
+def _hazards(hours):
+    """What may spoil the night besides cloud: the notes on it, the wet hours,
+    the foggy ones, and the strongest gust (km/h)."""
+    wet = [h for h in hours if _most(h, "wet", h["rain_chance"] >= 30 or h["rain_mm"] > 0)]
+    notes = []
+    if wet:
+        notes.append(f"rain possible from {wet[0]['time']:%H:%M} "
+                     f"({_by('wet', wet) or str(max(h['rain_chance'] for h in wet)) + '% chance'})")
+    gust = max(h["gust"] for h in hours)
+    if gust >= GUST_SHAKES:
+        notes.append(f"gusts to {gust:.0f} km/h will shake the scope")
+    elif gust >= 25:
+        notes.append(f"breezy, gusts to {gust:.0f} km/h")
+    fog = [h for h in hours if _most(h, "fog", h["fog"])]
+    if fog:
+        seen = [h["visibility"] for h in fog if h["visibility"] is not None]
+        notes.append(f"fog likely from {fog[0]['time']:%H:%M}"
+                     + (f" ({_by('fog', fog)})" if _by("fog", fog) else
+                        f" (visibility down to {min(seen) / 1000:.1f} km)" if seen else
+                        " (air at its dew point with hardly any wind)"))
+    damp = [h for h in hours if _most(h, "damp", h["temp"] - h["dew_point"] <= 2)]
+    if damp:
+        notes.append(f"dew likely from {damp[0]['time']:%H:%M}; cover the laptop")
+    return notes, wet, fog, gust
+
+
+def verdict_for(clear_hours, split, mean_cloud, mostly_wet, gust, weak):
+    """GO, MARGINAL or NO-GO, and whether a GO was held back because the
+    forecast is `weak`: an old copy (its source not answering), or one centre
+    left of several, is not enough for a GO."""
+    if clear_hours >= 3 and not split:
+        verdict = "GO"
+    elif clear_hours >= 1 or mean_cloud < 60:
+        verdict = "MARGINAL"
+    else:
+        verdict = "NO-GO"
+    if mostly_wet:
+        verdict = "NO-GO"
+    held = verdict == "GO" and bool(weak)
+    # Gusts that shake the scope spoil a clear night as much as cloud would.
+    if held or (verdict == "GO" and gust >= GUST_SHAKES):
+        verdict = "MARGINAL"
+    return verdict, held
+
+
+def weather_report(night, lat, lon, source=feeds):
+    """Hourly conditions through the night plus a go/no-go verdict."""
+    w = source.weather(lat, lon)
+    if not w:
+        return None
+    hours, times = _night_hours(night, w, source.seeing(lat, lon) or [])
     if not hours:
         return None
 
     for h in hours:
         h["fog"] = foggy(h)
         h["clear"] = clear_hour(h)
-    centres = _centres(source, lat, lon, t[keep])
+    centres = _centres(source, lat, lon, times)
     for h, c in zip(hours, centres or [None] * len(hours)):
         h["centres"] = c
     single = _longest(hours, lambda h: h["clear"])
@@ -96,66 +161,22 @@ def weather_report(night, lat, lon, source=feeds):
     agreed = (lambda h: h["centres"] is not None and h["centres"]["of"] > 0
               and h["centres"]["clear"] * 2 >= h["centres"]["of"])
     best = _longest(hours, agreed) if centres else single
-    # Rain, fog, dew and the cloud by the same evidence as the spell: at least
-    # half the centres when they are here, the one forecast when not. 4 November
-    # 2026: the one forecast's rain could still have made a night the centres
-    # agreed was clear NO-GO.
-    def most(h, key, own):
-        c = h["centres"]
-        return c[key] * 2 >= c["of"] if c and c["of"] else own
-
-    def by(key, fs):
-        n = max((h["centres"][key] for h in fs if h["centres"]), default=None)
-        return None if n is None else f"{n} of {max(h['centres']['of'] for h in fs if h['centres'])} centres"
     mean_cloud = statistics.mean(h["centres"]["cloud"] if h["centres"] and h["centres"]["of"] else h["cloud"]
                                  for h in hours)
-    wet = [h for h in hours if most(h, "wet", h["rain_chance"] >= 30 or h["rain_mm"] > 0)]
-    notes = []
-    if wet:
-        notes.append(f"rain possible from {wet[0]['time']:%H:%M} "
-                     f"({by('wet', wet) or str(max(h['rain_chance'] for h in wet)) + '% chance'})")
-    gust = max(h["gust"] for h in hours)
-    if gust >= GUST_SHAKES:
-        notes.append(f"gusts to {gust:.0f} km/h will shake the scope")
-    elif gust >= 25:
-        notes.append(f"breezy, gusts to {gust:.0f} km/h")
-    fog = [h for h in hours if most(h, "fog", h["fog"])]
-    if fog:
-        seen = [h["visibility"] for h in fog if h["visibility"] is not None]
-        notes.append(f"fog likely from {fog[0]['time']:%H:%M}"
-                     + (f" ({by('fog', fog)})" if by("fog", fog) else
-                        f" (visibility down to {min(seen) / 1000:.1f} km)" if seen else
-                        " (air at its dew point with hardly any wind)"))
-    damp = [h for h in hours if most(h, "damp", h["temp"] - h["dew_point"] <= 2)]
-    if damp:
-        notes.append(f"dew likely from {damp[0]['time']:%H:%M}; cover the laptop")
-
+    notes, wet, fog, gust = _hazards(hours)
     split = any(h["centres"] and h["centres"]["clear"] * 4 < h["centres"]["of"] * 3 for h in best)
     if centres and [h["time"] for h in best] != [h["time"] for h in single]:
         notes.insert(0, "forecasts disagree: " + spell_words(best, "the four centres", centres=True)
                      + "; the default forecast alone: " + spell_words(single, ""))
     elif split:
         notes.insert(0, "the centres are split: " + spell_words(best, "half or more", centres=True))
-    if len(best) >= 3 and not split:
-        verdict = "GO"
-    elif len(best) >= 1 or mean_cloud < 60:
-        verdict = "MARGINAL"
-    else:
-        verdict = "NO-GO"
-    if len(wet) > len(hours) / 2:
-        verdict = "NO-GO"
-    # A forecast that is only an old copy (its source not answering), or one
-    # centre left of several, is not enough for a GO: said, and MARGINAL.
     stale = [u["source"] for u in getattr(source, "used", {}).values()
              if u.get("state") in ("stale", "unavailable") and u["source"].startswith("Open-Meteo")]
     lone = centres and best and min((h["centres"] or {}).get("of", 0) for h in best) <= 1   # the spell's weakest hour
-    if verdict == "GO" and (stale or lone):
-        verdict = "MARGINAL"
+    verdict, held = verdict_for(len(best), split, mean_cloud, len(wet) > len(hours) / 2, gust, stale or lone)
+    if held:
         notes.insert(0, "GO held back: " + ("the forecast is an old copy (its source did not answer)" if stale else
                                             "only one forecast centre answered, so no agreement to go by"))
-    # Gusts that shake the scope spoil a clear night as much as cloud would.
-    if gust >= GUST_SHAKES and verdict == "GO":
-        verdict = "MARGINAL"
     return {
         "verdict": verdict, "mean_cloud": round(mean_cloud),
         "clear_from": best[0]["time"] if best else None,

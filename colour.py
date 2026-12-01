@@ -419,18 +419,9 @@ def contrast_gain(nebula, where):
     return gain
 
 
-def linear_narrowband(rgb, channels, saturation, background=2, say=print, quiet=False, contrast=True,
-                      star_power=1.0, sharpen=0, ghs=False, grains=None, star_removal=True, sky="auto"):
-    """The narrowband picture made in the light's own units: sky off, star
-    widths matched, the palette mixed, and one stretch at the very end.
-    Nebula and stars are balanced apart: the nebula on its own strength, so
-    faint OIII and SII show, the stars on their own flux, so they stay near
-    white. One scale for both turned every star cyan (21 November 2026: OIII's
-    nebula is weak, so scaling it up scaled its stars up too). Brightness
-    comes from the unblurred filters, so matching widths costs no sharpness.
-    Returns the picture (0 to 255, unrounded), the linear colour, and what
-    was done. `grains` is each filter's grain before any noise reduction,
-    which sets the stretch the star removal works in."""
+def _sky_off(rgb, channels, background, sky, say):
+    """Each filter's plane with its sky taken off, the filter that said where
+    the sky is, where it is clear of nebula, and the share of the frame that is."""
     planes = {}
     for c, band in enumerate(channels):
         if band not in planes:
@@ -462,13 +453,14 @@ def linear_narrowband(rgb, channels, saturation, background=2, say=print, quiet=
             planes = {b: process.remove_sky(p[..., None].copy(), 1)[..., 0] for b, p in planes.items()}
         say(f"  only {open_sky:.0%} of the frame is clear of nebula: no sky map, "
             + ("only the tilt" if background else "only the level"))
-    scale = {b: nebula_level(p) for b, p in planes.items()}
-    even, before, after = matched_widths(planes, say)
-    star = star_mask(np.mean([p / scale[b] for b, p in planes.items()], axis=0))
-    core = star > 0.5
-    starless = without_stars(planes, before, grains or {}, say) if star_removal else None
-    if not star_removal:
-        say("  stars left in the nebula (--star-removal none): no star balancing or star reduction")
+    return planes, guide, clear, open_sky
+
+
+def _nebula_and_stars(planes, even, before, starless, clear, core, quiet, sharpen):
+    """Each filter's nebula and stars apart: with its stars' widths matched
+    (`nebula`, `stars`), as sharp as it came (`sharp_nebula`, `sharp_stars`),
+    and the sharp nebula before any noise reduction (`untouched`); its stars'
+    flux, and what is left of its grain."""
     nebula, stars, sharp_nebula, sharp_stars, flux, grain, untouched = {}, {}, {}, {}, {}, {}, {}
     for band in planes:
         nebula[band], sharp_nebula[band] = starless[band] if starless else (even[band], planes[band])
@@ -483,8 +475,11 @@ def linear_narrowband(rgb, channels, saturation, background=2, say=print, quiet=
             sharp_nebula[band] = sharpened(sharp_nebula[band], before[band], sharpen)
         bright = stars[band][core]
         flux[band] = max(float(bright[bright > 0].mean()) if (bright > 0).any() else 0.0, 1e-6)
-    # The stars' overall brightness, as they would have had on the nebula's scales.
-    level = float(np.mean([flux[b] / scale[b] for b in planes]))
+    return nebula, stars, sharp_nebula, sharp_stars, untouched, flux, grain
+
+
+def _mixed(nebula, scale, channels):
+    """The nebula's colour: the filters on one scale, in the palette's order."""
     colour = np.stack([nebula[b] / scale[b] for b in channels], axis=2)
     if channels[1] == "Ha":
         total = colour.mean(axis=2)
@@ -494,11 +489,16 @@ def linear_narrowband(rgb, channels, saturation, background=2, say=print, quiet=
         colour *= np.clip(np.where(total > 0, total / positive, 1), 1.0, 1.6)[..., None]
     else:
         colour[..., 1:] *= LINEAR_OIII
+    return colour
+
+
+def _starlight(stars, sharp_stars, flux, level, channels, plain_light, star_power):
+    """The stars' colour and brightness, made smaller if asked, and the white
+    point the full stars set (None when they are not made smaller)."""
     even_stars = np.stack([stars[b] / flux[b] * level for b in channels], axis=2)
     white = even_stars.mean(axis=2, keepdims=True)
     star_colour = white + STAR_TINT * (even_stars - white)
     star_light = np.mean([sharp_stars[b] / flux[b] * level for b in channels], axis=0)
-    plain_light = np.mean([sharp_nebula[b] / scale[b] for b in channels], axis=0)
     # The white point stays where the full stars put it, so the nebula's
     # stretch does not change when the stars are made smaller.
     white_level = None
@@ -510,13 +510,42 @@ def linear_narrowband(rgb, channels, saturation, background=2, say=print, quiet=
         # star in purple, so it is kept to the star's core.
         star_colour = white * kept + STAR_TINT * (even_stars - white) * kept ** 3
         star_light = star_light * star_gain(star_light, star_power)
-    colour += star_colour
+    return star_colour, star_light, white_level
+
+
+def linear_narrowband(rgb, channels, saturation, background=2, say=print, quiet=False, contrast=True,
+                      star_power=1.0, sharpen=0, ghs=False, grains=None, star_removal=True, sky="auto"):
+    """The narrowband picture made in the light's own units: sky off, star
+    widths matched, the palette mixed, and one stretch at the very end.
+    Nebula and stars are balanced apart: the nebula on its own strength, so
+    faint OIII and SII show, the stars on their own flux, so they stay near
+    white. One scale for both turned every star cyan (21 November 2026: OIII's
+    nebula is weak, so scaling it up scaled its stars up too). Brightness
+    comes from the unblurred filters, so matching widths costs no sharpness.
+    Returns the picture (0 to 255, unrounded), the linear colour, and what
+    was done. `grains` is each filter's grain before any noise reduction,
+    which sets the stretch the star removal works in."""
+    planes, guide, clear, open_sky = _sky_off(rgb, channels, background, sky, say)
+    scale = {b: nebula_level(p) for b, p in planes.items()}
+    even, before, after = matched_widths(planes, say)
+    star = star_mask(np.mean([p / scale[b] for b, p in planes.items()], axis=0))
+    core = star > 0.5
+    starless = without_stars(planes, before, grains or {}, say) if star_removal else None
+    if not star_removal:
+        say("  stars left in the nebula (--star-removal none): no star balancing or star reduction")
+    nebula, stars, sharp_nebula, sharp_stars, untouched, flux, grain = _nebula_and_stars(
+        planes, even, before, starless, clear, core, quiet, sharpen)
+    # The stars' overall brightness, as they would have had on the nebula's scales.
+    level = float(np.mean([flux[b] / scale[b] for b in planes]))
+    plain_light = np.mean([sharp_nebula[b] / scale[b] for b in channels], axis=0)
+    star_colour, star_light, white_level = _starlight(stars, sharp_stars, flux, level, channels, plain_light, star_power)
+    colour = _mixed(nebula, scale, channels) + star_colour
     light = plain_light + star_light
     # The stretch is set by the grain as it was: set by the reduced grain, it
     # lifted the sky's blotches along with the nebula.
     raw = np.mean([untouched[b] / scale[b] + sharp_stars[b] / flux[b] * level for b in channels], axis=0)
-    sky = raw[clear & (star < 0.1)] if open_sky >= MIN_CLEAR else raw     # nebula would count as grain
-    noise = 1.4826 * np.median(np.abs(sky - np.median(sky))) + 1e-6
+    ground = raw[clear & (star < 0.1)] if open_sky >= MIN_CLEAR else raw     # nebula would count as grain
+    noise = 1.4826 * np.median(np.abs(ground - np.median(ground))) + 1e-6
     bright_part = ndimage.gaussian_filter((~clear).astype(np.float32), 16) if open_sky >= MIN_CLEAR else np.ones_like(light)
     # All in single precision, as the FITS keeps them, and the level
     # process.display would choose: so the file makes this picture exactly.

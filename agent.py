@@ -834,6 +834,98 @@ def ready(now=None):
         return False
 
 
+HAZY = "fog forecast: a brightness measurement needs a steady sky"
+
+
+class _Plan:
+    """recommend()'s plan as it fills: the steps taken, each after the one
+    before and inside the clear spell `clear`, and what is left out with why."""
+
+    def __init__(self, clear, begin, finish, fog):
+        self.clear, self.cursor, self.finish, self.fog = clear, begin, finish, fog
+        self.steps, self.left, self.taken = [], [], set()
+
+    def leave(self, what, why):
+        self.left.append({"what": what, "why": why})
+
+    def take(self, what, window, minutes, command, why, panel=None):
+        start = max(self.cursor, window[0])
+        fits = (min(window[1], self.finish) - start).total_seconds() / 60
+        if panel and fits < minutes:
+            minutes = panel * int(fits // panel)
+        if not minutes or fits < minutes:
+            return False
+        self.steps.append({"what": what, "start": start, "minutes": minutes, "command": command, "why": why})
+        self.cursor = start + timedelta(minutes=minutes)
+        self.taken.add(what)
+        return True
+
+    def programme(self, p, why):
+        import patrol
+        if self.fog and photometry(p["command"]):
+            self.leave(p["programme"], HAZY)
+            return
+        each = patrol.visit_minutes(p["minutes"] or 0)
+        total = each * (p.get("panels") or 1)
+        if not self.take(p["programme"], p["in_clear"], total, p["command"], why,
+                         panel=each if p.get("mosaic") else None):
+            self.leave(p["programme"], f"needs {total:g} min with its GoTos, cannot finish in the clear time left")
+
+    def watches(self, discovery):
+        """The programmes inside a watch window tonight."""
+        import patrol
+        for p in discovery:
+            if _watched(p) and p.get("in_clear"):
+                why = "inside a watch window tonight" + (f"; {HAZY}" if self.fog and photometry(p["command"]) else "")
+                if not self.take(p["programme"], p["in_clear"], patrol.visit_minutes(p["minutes"] or 10), p["command"], why):
+                    self.leave(p["programme"], "no clear time left")
+
+    def second_looks(self, discovery, followups):
+        """The programmes whose field holds a candidate seen on more than one night."""
+        import patrol
+        for p in discovery:
+            held = [f for f in followups if f["programme"] == p["programme"]]
+            if not held or not p.get("in_clear") or p["programme"] in self.taken:
+                continue
+            if p.get("mosaic"):
+                # The panels that fit are chosen by their own priority and may
+                # not hold the candidate: its panel alone, longer, first.
+                for field in dict.fromkeys(f["field"] for f in held):
+                    why = "a second look at " + ", ".join(f"{f['candidate']} (seen on {f['nights']} nights)"
+                                                         for f in held if f["field"] == field)
+                    if not self.take(field, p["in_clear"], patrol.visit_minutes(FOLLOW_MINUTES),
+                                     f"./patrol.py {field} --minutes {FOLLOW_MINUTES}", why):
+                        self.leave(field, "no clear time left")
+            else:
+                self.programme(p, "a second look at " + ", ".join(f"{f['candidate']} (seen on {f['nights']} nights)"
+                                                                 for f in held))
+
+    def leads(self, research):
+        """The research leads up tonight."""
+        import patrol
+        for lead in (research or {}).get("observe_tonight") or []:
+            if self.fog:
+                self.leave(lead["star"], HAZY)
+                continue
+            why = f"research lead, {lead['verdict']}: " + "; ".join(lead.get("why_interesting") or [])
+            if not self.take(lead["star"], self.clear, patrol.visit_minutes(10), lead["command"], why):
+                self.leave(lead["star"], "no clear time left")
+
+    def the_rest(self, discovery):
+        """The other programmes, in the order their fields come best."""
+        for p in discovery:
+            if p["programme"] in self.taken or any(s["what"] == p["programme"] for s in self.left):
+                continue
+            if not p.get("in_clear"):
+                self.leave(p["programme"], "not up while clear" if p.get("window") else "not up tonight")
+                continue
+            self.programme(p, f"last run {p['last_run']:%d %b}" if p.get("last_run") else "never run")
+
+
+def _watched(p):
+    return any(w.get("tonight") for w in p.get("watch") or [])
+
+
 def recommend(discovery, clear, research=None, fog=False, now=None, is_ready=True, marginal=False,
               followups=()):
     """What to do with tonight's clear spell, in order, said before the
@@ -857,7 +949,6 @@ def recommend(discovery, clear, research=None, fog=False, now=None, is_ready=Tru
     3 November 2026: the outlook listed every programme for a one-hour
     spell and chose none; then, asked at 23:00 with nothing set up, it
     said start at 23:00 and filled all sixty minutes."""
-    import patrol
     if not clear:
         return {"clear_minutes": None, "from": None, "ready": is_ready, "steps": [], "left_out": [],
                 "note": "no clear spell forecast: if the sky is clear where the telescope is, go by each "
@@ -875,72 +966,12 @@ def recommend(discovery, clear, research=None, fog=False, now=None, is_ready=Tru
                        + (" to set up and finish anything" if not is_ready else " to finish anything")
                        + ": if the sky is clear where the telescope is, go by the sky itself")
         return out
-    cursor = [begin]
-    steps, left = out["steps"], out["left_out"]
-    hazy = "fog forecast: a brightness measurement needs a steady sky"
-    taken = set()
-
-    def take(what, window, minutes, command, why, panel=None):
-        start = max(cursor[0], window[0])
-        fits = (min(window[1], finish) - start).total_seconds() / 60
-        if panel and fits < minutes:
-            minutes = panel * int(fits // panel)
-        if not minutes or fits < minutes:
-            return False
-        steps.append({"what": what, "start": start, "minutes": minutes, "command": command, "why": why})
-        cursor[0] = start + timedelta(minutes=minutes)
-        taken.add(what)
-        return True
-
-    def watched(p):
-        return any(w.get("tonight") for w in p.get("watch") or [])
-
-    def programme(p, why):
-        if fog and photometry(p["command"]):
-            left.append({"what": p["programme"], "why": hazy})
-            return
-        each = patrol.visit_minutes(p["minutes"] or 0)
-        total = each * (p.get("panels") or 1)
-        if not take(p["programme"], p["in_clear"], total, p["command"], why,
-                    panel=each if p.get("mosaic") else None):
-            left.append({"what": p["programme"], "why": f"needs {total:g} min with its GoTos, cannot finish "
-                                                          f"in the clear time left"})
-
-    for p in discovery:
-        if watched(p) and p.get("in_clear"):
-            why = "inside a watch window tonight" + (f"; {hazy}" if fog and photometry(p["command"]) else "")
-            if not take(p["programme"], p["in_clear"], patrol.visit_minutes(p["minutes"] or 10), p["command"], why):
-                left.append({"what": p["programme"], "why": "no clear time left"})
-    for p in discovery:
-        held = [f for f in followups if f["programme"] == p["programme"]]
-        if not held or not p.get("in_clear") or p["programme"] in taken:
-            continue
-        if p.get("mosaic"):
-            # The panels that fit are chosen by their own priority and may
-            # not hold the candidate: its panel alone, longer, first.
-            for field in dict.fromkeys(f["field"] for f in held):
-                why = "a second look at " + ", ".join(f"{f['candidate']} (seen on {f['nights']} nights)"
-                                                     for f in held if f["field"] == field)
-                if not take(field, p["in_clear"], patrol.visit_minutes(FOLLOW_MINUTES),
-                            f"./patrol.py {field} --minutes {FOLLOW_MINUTES}", why):
-                    left.append({"what": field, "why": "no clear time left"})
-        else:
-            programme(p, "a second look at " + ", ".join(f"{f['candidate']} (seen on {f['nights']} nights)"
-                                                        for f in held))
-    for lead in (research or {}).get("observe_tonight") or []:
-        if fog:
-            left.append({"what": lead["star"], "why": hazy})
-            continue
-        why = f"research lead, {lead['verdict']}: " + "; ".join(lead.get("why_interesting") or [])
-        if not take(lead["star"], clear, patrol.visit_minutes(10), lead["command"], why):
-            left.append({"what": lead["star"], "why": "no clear time left"})
-    for p in discovery:
-        if p["programme"] in taken or any(s["what"] == p["programme"] for s in left):
-            continue
-        if not p.get("in_clear"):
-            left.append({"what": p["programme"], "why": "not up while clear" if p.get("window") else "not up tonight"})
-            continue
-        programme(p, f"last run {p['last_run']:%d %b}" if p.get("last_run") else "never run")
+    plan = _Plan(clear, begin, finish, fog)
+    plan.watches(discovery)
+    plan.second_looks(discovery, followups)
+    plan.leads(research)
+    plan.the_rest(discovery)
+    out.update(steps=plan.steps, left_out=plan.left)
     return out
 
 
