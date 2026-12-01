@@ -20,32 +20,17 @@ from pathlib import Path
 from datetime import datetime, timedelta
 
 import numpy as np
-from scipy import ndimage
 
 import activity
 from camera import Camera, luminance
 from snap import publish, save
+from tylib.rawimage import star_places
 
 ENOUGH_STARS = 8  # in two frames running; a plate solve needs about this many
 # Said with every clearing, for whoever (or whatever agent) started the watch
 # (4 November 2026: a gap came and the polar check waited for "go").
 GO_NOW = ("Gaps in the cloud can be small. In live observation (anything past setting "
           "the handset) start the next step now: do not wait for the person to say go.")
-
-
-def star_places(lum):
-    """Where the star-like spots standing clear of the sky background are:
-    an array of (row, column), one line per star."""
-    lum = ndimage.median_filter(lum, 3)  # drop hot pixels
-    flat = lum - ndimage.uniform_filter(lum, 64)  # drop the sky gradient
-    noise = 1.4826 * float(np.median(np.abs(flat - np.median(flat))))
-    spots, count = ndimage.label(flat > 6 * max(noise, 1.0))
-    if not count:
-        return np.zeros((0, 2))
-    sizes = ndimage.sum(np.ones_like(spots), spots, range(1, count + 1))
-    # Stars cover a few pixels; anything huge is cloud edge or glare.
-    stars = np.flatnonzero((sizes >= 3) & (sizes < 5000)) + 1
-    return np.array(ndimage.center_of_mass(flat, spots, stars)).reshape(-1, 2)
 
 
 def count_stars(lum):

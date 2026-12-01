@@ -52,12 +52,13 @@ from pathlib import Path
 
 import activity
 import config
+import filepaths
 import interface
 import records
 import storage
 
 FILE = config.DATA / "cache" / "schedule.json"
-RUNNER = config.DATA / "cache" / "schedule.runner"     # the process id of `schedule.py run` while it runs
+RUNNER = filepaths.SCHEDULE_RUNNER
 ENDED = config.DATA / "cache" / "night.ended"          # when a night was last ended (parked and told)
 MORNING = (3, 9)           # local hours in which a night may be ended: after it, the person may be at the scope
 IDLE_MINUTES = 30          # guard: no frame kept for this long
@@ -659,7 +660,7 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             try:
                 # TY_SCHEDULED: the step runs unattended, so what needs a person
                 # watching (a focus offset measured only once) is refused in it.
-                refused = config.DATA / "cache" / "step-refusal.json"
+                refused = filepaths.STEP_REFUSAL
                 refused.unlink(missing_ok=True)
                 # Through the job launcher (jobs.py), in the foreground: the
                 # step's lines still come here, and it is a job of its own that
@@ -724,7 +725,7 @@ def step_refusal(since=None):
     on ({"code", "message"}), from interface.REFUSAL_FILE, or None (none
     kept, or one kept before the step started)."""
     try:
-        why = json.loads((config.DATA / "cache" / "step-refusal.json").read_text(encoding="utf-8"))
+        why = json.loads(filepaths.STEP_REFUSAL.read_text(encoding="utf-8"))
         return why if since is None or why.get("at", 0) >= since else None
     except (OSError, ValueError):
         return None
@@ -1149,8 +1150,8 @@ def last_activity():
     ended a night of guide-scope tests in a clear spell (calibration at
     03:49, guiding at 04:02), parked the mount and warmed the camera, since
     none of that kept a frame."""
-    places = [config.DATA / "cache" / "guide.json", config.DATA / "cache" / "guide-run.log",
-              config.DATA / "cache" / "sky_seen.jsonl", config.DATA / "web" / "latest.jpg"]
+    places = [filepaths.GUIDE, filepaths.GUIDE_RUN_LOG,
+              filepaths.SKY_SEEN, config.DATA / "web" / "latest.jpg"]
     places += list((config.DATA / "frames" / "guide").glob("*"))
     times = []
     for place in places:

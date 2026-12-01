@@ -30,6 +30,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 import config
+import filepaths
 
 LOG_FOLDER = config.DATA / "frames" / "guide"
 OUT = config.DATA / "web" / "guide-graph.png"
@@ -181,7 +182,7 @@ def draw(rows, run_id, out, span=None):
     return out, s
 
 
-CAL_STEPS = config.DATA / "cache" / "guide-cal-steps.json"     # guider.CAL_STEPS_FILE
+CAL_STEPS = filepaths.GUIDE_CAL_STEPS     # guider.CAL_STEPS_FILE
 CAL_OUT = config.DATA / "web" / "guide-calibration.png"
 LEG_COLOURS = {"west": (60, 130, 230), "east": (90, 170, 250), "north": (220, 60, 60), "south": (250, 140, 110),
                "start": (120, 120, 130)}

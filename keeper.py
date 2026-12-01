@@ -33,10 +33,11 @@ import threading
 import time
 
 import config
+import filepaths
 
 SOCKET = config.DATA / "cache" / "camera.sock"
 KEY = config.DATA / "cache" / "camera.key"
-STATE = config.DATA / "cache" / "keeper.json"
+STATE = filepaths.KEEPER
 POLL_S = 5          # seconds between the cooler's ramp steps and temperature checks
 SAY_EVERY_S = 60
 SEND_WAIT_S = 30    # a video frame a borrower has not taken after this long ends the video

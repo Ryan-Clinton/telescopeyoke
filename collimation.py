@@ -165,7 +165,7 @@ def main(argv=None):
                 print(f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(e['at']))}  {100 * e['offset']:4.0f}%  "
                       f"{e['towards']:5}  {e['verdict']}")
         return 0
-    from focus import luminance
+    from tylib.rawimage import luminance
     results = []
     if args.file:
         from astropy.io import fits

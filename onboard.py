@@ -27,6 +27,7 @@ import sys
 from datetime import datetime, timezone
 
 import config
+import filepaths
 import interface
 import records
 
@@ -113,7 +114,7 @@ def solved_scale():
     (arcseconds a pixel), or None. Read from the file mount.py keeps, the
     same test as mount.last_solve, without importing the mount."""
     try:
-        record = json.loads((config.DATA / "cache" / "last_solve.json").read_text(encoding="utf-8"))
+        record = json.loads(filepaths.LAST_SOLVE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     if [record.get("camera"), record.get("focal_mm")] != list(config.light_path()):
@@ -258,7 +259,7 @@ def steps(check=True):
         "kept on disk" if frame else "the person's word",
         f"a frame by {camera_now}" if frame or word("frame", True) else f"no frame yet by {camera_now}",
         "./snap.py indoors (a lens cap on is fine), then --confirm frame once they have seen it")
-    used = (config.DATA / "cache" / "pointing.json").exists()
+    used = filepaths.POINTING.exists()
     add("first moves", used or word("moves"), "proven by use" if used else "the person's word",
         "GoTos corrected by plate solving (not the same as someone watching)" if used else
         "watched by the person" if word("moves") else "nobody has said they watched the mount move",

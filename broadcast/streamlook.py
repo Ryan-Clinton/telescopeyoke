@@ -22,6 +22,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import config
+import filepaths
 from broadcast.onair import (_kept, focus_card, focus_stream_state, polar_card, polar_stream_state,  # noqa: F401
                              steps_of, transit_for)
 
@@ -541,8 +542,7 @@ def newest_filter(session, now):
 def sensor_now(now):
     """The cooled camera's sensor as keeper.py last wrote it, or None when
     nothing holds the camera cold."""
-    import config
-    k = _kept(config.DATA / "cache" / "keeper.json")
+    k = _kept(filepaths.KEEPER)
     if not k or k.get("sensor_c") is None or now - (k.get("updated") or 0) > SENSOR_S:
         return None
     return {"c": k["sensor_c"], "target": k.get("target_c"), "ready": bool(k.get("ready")),
@@ -556,7 +556,7 @@ def guiding_now(now):
     import json
 
     import config
-    g = _kept(config.DATA / "cache" / "guide.json")
+    g = _kept(filepaths.GUIDE)
     if not g or g.get("state") not in GUIDING or now - (g.get("heartbeat") or 0) > GUIDE_S:
         return None
     logs = sorted((config.DATA / "frames" / "guide").glob("guide-????????.jsonl"))

@@ -42,3 +42,5 @@ def identify(header, cfg=None, model=None):
     if model:
         header["TY_MODEL"] = (str(model), "the camera's own name for itself")
     return header
+
+GUIDE_CAMERA = "GPCAMMT9M034M"     # the one guide camera guidecam.py drives

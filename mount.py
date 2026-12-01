@@ -65,6 +65,7 @@ import serial
 
 import activity
 import config
+import filepaths
 import records
 import host
 import tracking
@@ -100,7 +101,7 @@ CLEARANCE_TEST_HOURS = 8.0
 # say why. Delete it only once the cause has been dealt with.
 LOCK_FILE = ROOT / "MOTION_LOCKED"
 # Pointing error found by plate solving, carried into later GoTos.
-POINTING_FILE = config.DATA / "cache" / "pointing.json"
+POINTING_FILE = filepaths.POINTING
 # Which process is commanding the mount: one at a time. The first to move it
 # holds it until that process ends, and its children (a patrol's GoTos and
 # imaging runs, a run's guiding) hold it through TY_MOUNT_OWNER, which it
@@ -174,7 +175,7 @@ def _release(pid):
 
 
 CENTRED = 2 / 60  # degrees; close enough to stop correcting
-LAST_SOLVE = config.DATA / "cache" / "last_solve.json"
+LAST_SOLVE = filepaths.LAST_SOLVE
 
 
 def last_solve(cfg=None):
@@ -193,7 +194,7 @@ def last_solve(cfg=None):
     return record
 FRAME_TRIES = 3   # pictures tried for one plate solve before the camera counts as gone
 # What has been learned about the drift, and the Dec creep now running.
-DRIFT_FILE = config.DATA / "cache" / "drift_model.json"
+DRIFT_FILE = filepaths.DRIFT_MODEL
 # What `pointing` found, for looking at afterwards.
 SURVEY_FILE = config.DATA / "cache" / "pointing_survey.json"
 HOME_FILE = config.DATA / "cache" / "home_fit.json"      # what `findhome` found, for `truehome`
@@ -2072,7 +2073,7 @@ def home_reference():
     if not board and (config.DEMO or mount_settings().get("link", "handset") == "handset"):
         return "handset", None
     import direct
-    state = config.DATA / "cache" / "demo_direct_mount.json" if config.DEMO else direct.STATE_FILE
+    state = filepaths.DEMO_DIRECT_MOUNT if config.DEMO else direct.STATE_FILE
     try:
         return "direct", json.loads(state.read_text(encoding="utf-8")).get("home")
     except (OSError, ValueError):
@@ -2284,7 +2285,7 @@ def find_target(name):
         return {"id": wanted.capitalize(), "alt_id": "", "name": "planet",
                 "ra": float(body.ra.deg), "dec": float(body.dec.deg)}
     # A transient a person chose to follow (brokers.py --follow), by its name.
-    kept = config.DATA / "cache" / "transients.json"
+    kept = filepaths.TRANSIENTS
     if kept.exists():
         for key, t in json.loads(kept.read_text(encoding="utf-8")).items():
             if key.replace(" ", "").lower() == wanted:

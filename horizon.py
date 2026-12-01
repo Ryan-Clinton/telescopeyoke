@@ -144,7 +144,7 @@ def distance_at(az, distances):
     return None
 
 
-def moved(skyline, metres, bearing, distances, step=5, doubt=MOVED_DOUBT):
+def skyline_elsewhere(skyline, metres, bearing, distances, step=5, doubt=MOVED_DOUBT):
     """The skyline from another spot, `metres` away at `bearing` from where
     `skyline` was measured, worked out by geometry: each top is put at its
     distance (`distances`, from the old spot), its height kept, and seen
@@ -490,16 +490,16 @@ def band_ratio(blue, red, mask):
 
 
 @contextmanager
-def eye(site, exposure, gain, daylight=False, torch=False, colour_check=None):
+def looker(site, exposure, gain, daylight=False, torch=False, colour_check=None):
     """The mount and camera as one function: look(az, alt) aims there, takes a
     frame and returns True for open sky, False for something in the way, None
     where the mount may not go, or, when the frame shows the top itself, the
     height of that top as a float. `look.log` lists every look made.
     `colour_check` (FROM, TO) bearings: B and R frames there too, recorded."""
     import mount
-    import skywatch
     import snap
     from camera import Camera, luminance
+    from tylib.rawimage import star_places
 
     scope = mount.Mount()
     if not mount.CLOCK_FILE.exists():
@@ -667,7 +667,7 @@ def eye(site, exposure, gain, daylight=False, torch=False, colour_check=None):
             time.sleep(STEADY)   # let the tube stop shaking
             mosaic, _ = look.cam.frame(state["exposure"])
             lum = luminance(mosaic)
-            seen = read_night(skywatch.star_places(lum), lum.shape)
+            seen = read_night(star_places(lum), lum.shape)
             detail = f"{seen['stars']} stars"
             if torch:
                 from camera import WHITE
@@ -680,7 +680,7 @@ def eye(site, exposure, gain, daylight=False, torch=False, colour_check=None):
                     longer = min(state["exposure"] * LONGER, LONGEST_S)
                     mosaic, _ = look.cam.frame(longer)
                     lum = luminance(mosaic)
-                    again = read_night(skywatch.star_places(lum), lum.shape)
+                    again = read_night(star_places(lum), lum.shape)
                     if again["view"] != "blocked":
                         seen = dict(again, level=round(float(np.median(mosaic)), 1), longer_s=longer)
                         detail = f"{again['stars']} stars at {longer:g} s"
@@ -1539,7 +1539,7 @@ def use_aside(path, checked, low, margin, bearings=None, dry_run=False):
 
 
 def move_from(spot, offset, distances, low, margin):
-    """This spot's skyline from another spot's, by `moved`, kept for the
+    """This spot's skyline from another spot's, by `skyline_elsewhere`, kept for the
     planner until a survey from here replaces it."""
     if not config.SPOT or spot == config.SPOT:
         raise interface.Refusal("INVALID_REQUEST", "Name where the telescope stands first (./ty spot NAME), "
@@ -1559,7 +1559,7 @@ def move_from(spot, offset, distances, low, margin):
             stretches.append((float(lo), float(hi), float(metres)))
         except ValueError:
             raise interface.Refusal("INVALID_REQUEST", f"A distance is FROM-TO:METRES, e.g. 270-330:4: not {text!r}.")
-    skyline = moved(old, offset[0], offset[1], stretches)
+    skyline = skyline_elsewhere(old, offset[0], offset[1], stretches)
     warning = (f"Worked out from {spot}'s skyline, {offset[0]:g} m away at {offset[1]:g}°, with distances "
                f"guessed by eye; {MOVED_DOUBT:g}° of doubt added. Survey from here by daylight to replace it.")
     keep(skyline, f"moved from {spot}", warnings=[warning], offset_m=offset[0], offset_bearing=offset[1],
@@ -1643,7 +1643,7 @@ def run(args):
         raise interface.Refusal("INVALID_REQUEST", "--only looks again at bearings of a skyline in use; there is none.")
     if args.fresh and PARTIAL.exists():
         PARTIAL.unlink()
-    with eye(site, exposure, gain, args.daylight, args.torch and not args.daylight,
+    with looker(site, exposure, gain, args.daylight, args.torch and not args.daylight,
              span(args.colour_check) if args.daylight else None) as look:
         if args.trace:
             done = None

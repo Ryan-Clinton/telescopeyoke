@@ -293,6 +293,7 @@ a missed one fails only when that line runs.
 | [`report.py`](../report.py) | Report packet for a person to send |
 | [`brokers.py`](../brokers.py) | Public alerts |
 | [`tylib/watchedstars.py`](../tylib/watchedstars.py) | The watched stars, a table |
+| [`tylib/planets.py`](../tylib/planets.py) | The kept planets, read as a table |
 | [`starwatch.py`](../starwatch.py) | Watches a dimming star |
 | [`transits.py`](../transits.py) | Exoplanet transits |
 | [`variables.py`](../variables.py) | Variable stars |
@@ -305,7 +306,7 @@ a missed one fails only when that line runs.
 | **Broadcast** | |
 | [`stream.py`](../stream.py) | The live stream |
 | [`broadcast/onair.py`](../broadcast/onair.py) | What the observatory is doing, for the stream |
-| [`procedures.py`](../procedures.py) | Where focusing and polar alignment say what they do |
+| [`filepaths.py`](../filepaths.py) | Where files more than one module reads are kept |
 | [`broadcast/director.py`](../broadcast/director.py) | What it shows |
 | [`broadcast/streamlook.py`](../broadcast/streamlook.py) | Draws it |
 | [`broadcast/streamstory.py`](../broadcast/streamstory.py) | The presenter's words |

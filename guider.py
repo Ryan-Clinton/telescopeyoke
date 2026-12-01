@@ -32,6 +32,7 @@ import numpy as np
 from scipy import ndimage
 
 import config
+import filepaths
 from tylib import guidemath
 import interface
 
@@ -117,7 +118,7 @@ DITHER_SETTLED_PX = 0.5    # guide px: a dither is done once the star is this cl
 DITHER_SETTLED_FRAMES = 2  # ...for this many guide frames running
 DITHER_SETTLE_MAX = 50.0   # seconds a dither may take to settle (its order times out at 60)
 
-STATE_FILE = config.DATA / "cache" / "guide.json"
+STATE_FILE = filepaths.GUIDE
 PID_FILE = config.DATA / "cache" / "guide.pid"          # who holds the guide camera (information only)
 CAMERA_LOCK = config.DATA / "cache" / "guide.lock"      # the kernel lock that decides it
 ORDER_DIR = config.DATA / "cache" / "guide-orders"      # one file per order, and one per result
@@ -138,8 +139,8 @@ class Fault(interface.Refusal):
 
 def light_path():
     """What a calibration was made with: it is used again only on the same."""
-    import guidecam
-    return {"camera": guidecam.MODEL, "focal_mm": round(FOCAL_MM), "binning": BIN}
+    import camerainfo
+    return {"camera": camerainfo.GUIDE_CAMERA, "focal_mm": round(FOCAL_MM), "binning": BIN}
 
 
 def motion_check():
@@ -428,7 +429,7 @@ def _slack_of(points, step, strength, unit):
     return max((len(points) - 1) * step - max(went, 0.0) / strength, 0.0)
 
 
-CAL_STEPS_FILE = config.DATA / "cache" / "guide-cal-steps.json"
+CAL_STEPS_FILE = filepaths.GUIDE_CAL_STEPS
 
 
 def calibrate(cam, seconds, dec, west, gain=None, say=print, rate=GUIDE_RATE, tick=None):
@@ -1737,7 +1738,7 @@ SETTLE_FRAMES = 2          # ...for this many guide frames running, spanning at 
 SETTLE_SPAN = 3.0          # seconds
 SETTLE_S = 30.0            # still guiding but not settled after this: the frame is taken and marked
 LOST_WAIT_S = 300.0        # lost (cloud), relocking or calibrating this long: guided imaging stops
-RUN_LOG = config.DATA / "cache" / "guide-run.log"
+RUN_LOG = filepaths.GUIDE_RUN_LOG
 CHECK_FILE = config.DATA / "cache" / "guide-check.json"   # the last guiding check of 10 minutes or more
 CHECK_MINUTES = 10
 CHECK_RMS = 2.5            # arcsec total RMS: the first night's pass (docs/autoguiding.md, proof step 2)

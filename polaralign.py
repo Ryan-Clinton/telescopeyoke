@@ -40,7 +40,7 @@ import numpy as np
 import activity
 import config
 import interface
-import procedures
+import filepaths
 import records
 import mount
 
@@ -129,8 +129,8 @@ SIDES = {"left": "east-side", "right": "west-side", "rear": "rear", "front": "fr
 # (onair.polar_stream_state): which picture is being taken, each
 # round's error tonight, the newest advice and the drift it causes, or why
 # a measurement failed. polar.json keeps only the newest measurement.
-STREAM_FILE = procedures.POLAR_STREAM
-NIGHT_S = procedures.POLAR_NIGHT_S
+STREAM_FILE = filepaths.POLAR_STREAM
+NIGHT_S = filepaths.POLAR_NIGHT_S
 
 
 def vector(hour_angle, dec):

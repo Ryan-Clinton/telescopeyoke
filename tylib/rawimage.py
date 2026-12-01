@@ -34,3 +34,19 @@ def colour(mosaic, mono=False, block=2):
         return np.dstack([grey, grey, grey])
     green = (m[0::2, 1::2] + m[1::2, 0::2]) / 2
     return np.dstack([m[0::2, 0::2], green, m[1::2, 1::2]])
+
+
+def star_places(lum):
+    """Where the star-like spots standing clear of the sky background are:
+    an array of (row, column), one line per star."""
+    from scipy import ndimage
+    lum = ndimage.median_filter(lum, 3)  # drop hot pixels
+    flat = lum - ndimage.uniform_filter(lum, 64)  # drop the sky gradient
+    noise = 1.4826 * float(np.median(np.abs(flat - np.median(flat))))
+    spots, count = ndimage.label(flat > 6 * max(noise, 1.0))
+    if not count:
+        return np.zeros((0, 2))
+    sizes = ndimage.sum(np.ones_like(spots), spots, range(1, count + 1))
+    # Stars cover a few pixels; anything huge is cloud edge or glare.
+    stars = np.flatnonzero((sizes >= 3) & (sizes < 5000)) + 1
+    return np.array(ndimage.center_of_mass(flat, spots, stars)).reshape(-1, 2)

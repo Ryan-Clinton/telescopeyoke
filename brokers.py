@@ -69,6 +69,7 @@ import requests
 from astropy.time import Time
 
 import config
+import filepaths
 import interface
 import jobs
 import records
@@ -202,7 +203,7 @@ def reported_near(ra, dec, rows, within=REPORTED_WITHIN):
 
 
 def transients_file():
-    return config.DATA / "cache" / "transients.json"
+    return filepaths.TRANSIENTS
 
 
 def keep_target(oid, ra, dec, note):

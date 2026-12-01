@@ -38,6 +38,7 @@ from pathlib import Path
 
 import numpy as np
 
+import camerainfo
 import config
 import interface
 
@@ -45,7 +46,7 @@ VENDOR = config.ROOT / "vendor" / "altair-legacy"
 LIBRARY = VENDOR / "libaltaircamlegacy.so.1.24.11330"
 PACKAGE = ("http://www.openastroproject.org/wp-content/uploads/2020/12/ubuntu-20.04-amd64/"
            "libaltaircamlegacy_1.24.11330-2_amd64.deb")
-MODEL = "GPCAMMT9M034M"
+MODEL = camerainfo.GUIDE_CAMERA
 USB_ID = "16d0:0b2a"
 FOLDER = config.DATA / "frames" / "guide"
 WAIT_S = 5.0          # beyond the exposure, how long a frame may take to come

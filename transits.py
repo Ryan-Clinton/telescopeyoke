@@ -28,8 +28,6 @@ the mount or uses the camera; submitting a timing to ExoClock is a
 person's decision, through its own site.
 """
 import argparse
-import csv
-import io
 import json
 import math
 import time
@@ -39,9 +37,11 @@ import numpy as np
 import requests
 
 import config
+import filepaths
 import interface
 import jobs
 import records
+from tylib.planets import err, table
 
 ARCHIVE = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
 QUERY = ("select pl_name,hostname,ra,dec,sy_vmag,pl_orbper,pl_tranmid,pl_trandur,pl_trandep,"
@@ -68,10 +68,6 @@ def store():
     return config.DATA / "cache" / "transiting.csv"
 
 
-def _err(text):
-    return abs(float(text)) if text else None
-
-
 def planets(get=requests.get, now=None):
     """The transiting planets round stars bright enough, from the archive or
     the copy kept this week."""
@@ -83,20 +79,7 @@ def planets(get=requests.get, now=None):
         reply.raise_for_status()
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(reply.text, encoding="utf-8")
-    rows = []
-    for r in csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))):
-        try:
-            rows.append({"planet": r["pl_name"], "star": r["hostname"], "ra": float(r["ra"]), "dec": float(r["dec"]),
-                         "v": float(r["sy_vmag"]) if r["sy_vmag"] else None, "period": float(r["pl_orbper"]),
-                         "epoch": float(r["pl_tranmid"]), "hours": float(r["pl_trandur"]),
-                         "depth": float(r["pl_trandep"]),
-                         "period_error": _err(r.get("pl_orbpererr1")), "epoch_error": _err(r.get("pl_tranmiderr1")),
-                         # The archive does not put every middle in one standard
-                         # (20 Nov 2026: 2,733 BJD, 796 BJD-TDB, 1,436 JD, 112 HJD, 49 blank).
-                         "epoch_standard": (r.get("pl_tranmid_systemref") or "").strip() or None})
-        except (KeyError, ValueError):
-            continue
-    return rows
+    return table(path.read_text(encoding="utf-8"))
 
 
 def _key(name):
@@ -128,8 +111,8 @@ def exoclock(get=requests.get, now=None):
         try:
             out[_key(name)] = {"priority": r.get("priority"), "recent": r.get("total_observations_recent"),
                                "inches": r.get("min_telescope_inches"),
-                               "epoch": float(r["ephem_mid_time"]), "epoch_error": _err(r.get("ephem_mid_time_e1")),
-                               "period": float(r["ephem_period"]), "period_error": _err(r.get("ephem_period_e1"))}
+                               "epoch": float(r["ephem_mid_time"]), "epoch_error": err(r.get("ephem_mid_time_e1")),
+                               "period": float(r["ephem_period"]), "period_error": err(r.get("ephem_period_e1"))}
         except (KeyError, TypeError, ValueError):
             continue
     return out
@@ -200,7 +183,7 @@ def tonight(cfg, rows, deeper=DEEPER, now=None, say=print, listed=None):
 
 def keep(transits):
     """Each listed star by name, for mount.py and shoot.py."""
-    path = config.DATA / "cache" / "transients.json"
+    path = filepaths.TRANSIENTS
     kept = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     for t in transits:
         kept[t["star"]] = {"ra": round(t["ra"], 6), "dec": round(t["dec"], 6), "kept_by": "transits.py",

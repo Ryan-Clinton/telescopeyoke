@@ -83,6 +83,7 @@ from scipy import ndimage
 
 import activity
 import config
+import filepaths
 import lucky
 import lunar
 
@@ -565,7 +566,7 @@ def solved_turn(site, when, look, path=None):
     meridian for the Moon. Only a solve by the camera in use through its
     present light path counts (mount.last_solve's rule): another camera sits
     at its own angle. Assumes the camera was not turned in between."""
-    path = Path(path or config.DATA / "cache" / "last_solve.json")
+    path = Path(path or filepaths.LAST_SOLVE)
     try:
         solve = json.loads(path.read_text(encoding="utf-8"))
         cd, saved, ra = solve["cd"], float(solve["saved"]), float(solve["ra"])

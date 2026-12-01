@@ -9,7 +9,8 @@ import time
 from pathlib import Path
 
 import config
-import procedures
+import filepaths
+from tylib.planets import table
 
 WEB = config.DATA / "web"
 SCHEDULE_OLD_S = 18 * 3600   # a schedule last started longer ago than this is another night's
@@ -26,7 +27,7 @@ def imaging(st, now=None):
 def runner_alive():
     """Whether tonight's schedule runner is still going (schedule.py run)."""
     try:
-        pid = int((config.DATA / "cache" / "schedule.runner").read_text().split()[0])
+        pid = int(filepaths.SCHEDULE_RUNNER.read_text().split()[0])
     except (OSError, ValueError, IndexError):
         return False
     import host
@@ -218,7 +219,7 @@ def focus_stream_state(now=None, path=None):
     focuser is, the fit, every reading, the star at the start and now, and
     once it has ended the card saying how. None when there is no such file.
     "showing" says whether the stream should show it now."""
-    given, path = path, Path(path or procedures.FOCUS_STREAM)
+    given, path = path, Path(path or filepaths.FOCUS_STREAM)
     f = _kept(path)
     if not f:
         return None
@@ -259,7 +260,7 @@ def polar_stream_state(now=None, path=None):
     of three, the error now and the round before, tonight's rounds, the
     drift each axis causes, the drift limit and the advice; and a card once
     it is complete or has failed. None when there is no such file."""
-    p = _kept(Path(path or procedures.POLAR_STREAM))
+    p = _kept(Path(path or filepaths.POLAR_STREAM))
     if not p:
         return None
     now = now or time.time()
@@ -268,7 +269,7 @@ def polar_stream_state(now=None, path=None):
     adjusting = stage == "adjust" and 0 <= now - updated < ADJUST_S
     card = polar_card(p) if stage in ("complete", "failed") and ended and 0 <= now - ended < CARD_S else None
     rounds = p.get("rounds") or []
-    if rounds and now - rounds[-1].get("measured", 0) > procedures.POLAR_NIGHT_S:
+    if rounds and now - rounds[-1].get("measured", 0) > filepaths.POLAR_NIGHT_S:
         rounds = []
     picture, taken = p.get("picture") or 1, p.get("taken") or 0
     out = dict(p, rounds=rounds, running=running, adjusting=adjusting, card=card,
@@ -287,15 +288,13 @@ def polar_stream_state(now=None, path=None):
 def transit_for(name):
     """The planet `transits.py` kept for this star tonight, with its archive
     figures, or None."""
-    import json
-
-    import config
-    import transits
     try:
-        kept = json.loads((config.DATA / "cache" / "transients.json").read_text(encoding="utf-8"))
-        planet = kept.get(name, {}).get("planet")
+        named = json.loads(filepaths.TRANSIENTS.read_text(encoding="utf-8"))
+        planet = named.get(name, {}).get("planet")
         if not planet:
             return None
-        return next((r for r in transits.planets() if r["planet"] == planet), None)
+        # The copy as kept, however old: nothing here asks the archive.
+        listed = table((config.DATA / "cache" / "transiting.csv").read_text(encoding="utf-8"))
+        return next((r for r in listed if r["planet"] == planet), None)
     except Exception:
         return None

@@ -59,7 +59,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 import host
-import procedures
+import filepaths
 import interface
 import snap
 import stacking
@@ -110,7 +110,7 @@ def took():
 # drawtube ended (focuser.position(), from its kept zero) and how sharp, so
 # focus can be set against the temperature through a night and across nights
 # (19 November 2026: focus crept outward about 6 half-steps a minute).
-FOCUS_LOG = config.camera_folder() / "cache" / "focus-log.jsonl"
+FOCUS_LOG = filepaths.focus_log()
 SOUNDS = config.DATA / "cache" / "sounds"
 CROP = 300          # half-width in pixels of the box shown around the star
 MIN_EXPOSURE, MAX_EXPOSURE = 0.001, 2.0
@@ -703,7 +703,7 @@ def motor_refusal(mode, settings, travel):
 # focuser was, the fit, and how it ended. Before 22 October 2026 a motor run
 # left only lines of log, and the stream could show nothing of a focus run.
 # The brightest star's square, at the start and now, is kept beside it.
-STREAM_FILE = procedures.FOCUS_STREAM
+STREAM_FILE = filepaths.FOCUS_STREAM
 STAR_START = STREAM_FILE.with_name("focus_star_start.png")
 STAR_NOW = STREAM_FILE.with_name("focus_star_now.png")
 STAGES = {"check": ["measure"],
@@ -1132,7 +1132,7 @@ def motor_focus(motor, read, usual, say=progress, step=None, backlash=None, swee
     return dict(result, hfr=None, moved=0, found=False)
 
 
-def find_stars(motor, read, usual, say=progress, stride=128, turns=0.5, ring=None, live=None,
+def search_for_stars(motor, read, usual, say=progress, stride=128, turns=0.5, ring=None, live=None,
                start_direction=None):
     """Find sharp enough stars for autofocus using bounded moves in each direction.
 
@@ -1301,7 +1301,7 @@ def focus_motor(motor, read, usual, say=progress, coarse=64, step=32, points=7, 
     if now is None and ring:
         live.stage("finding stars")
         say("  no star measures here: the far search first")
-        found = find_stars(motor, read, usual, say=say, ring=ring, live=live, start_direction=start_direction)
+        found = search_for_stars(motor, read, usual, say=say, ring=ring, live=live, start_direction=start_direction)
         state["at"] = found["at"]
         now = sample(read, SWEEP_FRAMES, usual)["hfr"]
     if now is None:
@@ -1915,7 +1915,7 @@ def run_motor(args, mode="focus"):
                 return {"practise": done, "positions": positions, "start": here}
             if mode == "find":
                 progress("looking for stars: small steps first, then larger steps if the rings give no clear trend")
-                found = find_stars(drive, read, usual, say=say, ring=ring, live=live)
+                found = search_for_stars(drive, read, usual, say=say, ring=ring, live=live)
                 progress({"found": f"Stars measure {found['at']:+d} half-steps from the start.",
                           "smallest": f"Left at the smallest doughnuts, {found['at']:+d} half-steps from the start; "
                                       "focus is close: ./focus.py --auto, or --find again.",

@@ -33,6 +33,7 @@ import time
 from pathlib import Path
 
 import config
+import filepaths
 
 ROOT = Path(__file__).parent
 
@@ -101,10 +102,9 @@ def temperature():
 
 def last_focus(now=None):
     """(when, °C) of the newest motor focus logged lately, or (None, None)."""
-    import focus
     now = time.time() if now is None else now
     try:
-        lines = focus.FOCUS_LOG.read_text(encoding="utf-8").strip().splitlines()
+        lines = filepaths.focus_log().read_text(encoding="utf-8").strip().splitlines()
         line = json.loads(lines[-1])
     except (OSError, ValueError, IndexError):
         return None, None

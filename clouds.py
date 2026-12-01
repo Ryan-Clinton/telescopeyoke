@@ -74,6 +74,7 @@ import requests
 from PIL import Image, ImageDraw
 
 import config
+import filepaths
 
 ROOT = Path(__file__).parent
 PICTURE = config.DATA / "web" / "clouds.jpg"
@@ -1148,7 +1149,7 @@ def _note_gap(answer):
 # be scored against what happened (--scores). 12 November 2026, the
 # person: record the cloud predictions against reality for calibration.
 PREDICTIONS = config.DATA / "cache" / "sky_predictions.jsonl"
-SEEN = config.DATA / "cache" / "sky_seen.jsonl"
+SEEN = filepaths.SKY_SEEN
 CLEAR_STARS = 20       # stars in a sky-check frame counted as clear here
 CLOUD_STARS = 8        # under this, cloud (skywatch's ENOUGH_STARS, its mark to start); between: unknown
 COVER_GAP_S = 3600     # a stretch is covered when no hour in it (edges included) went without a look
