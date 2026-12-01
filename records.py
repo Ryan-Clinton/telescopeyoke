@@ -226,19 +226,23 @@ def read(path, empty=None):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else empty
 
 
-def lines(path):
-    """The entries of a file of JSON lines, in order; a line that is not JSON
-    (half written when the power went) is left out. Empty with no file."""
+def lines(path, last=None, bad=None):
+    """The entries of a file of JSON lines, in order (of its `last` lines
+    only, if given); a line that is not JSON (half written when the power
+    went) is left out, and bad(how many) is called if there are any. Empty
+    with no file."""
     try:
         text = Path(path).read_text(encoding="utf-8")
     except FileNotFoundError:
         return []
-    found = []
-    for line in text.splitlines():
+    found, damaged = [], 0
+    for line in text.splitlines()[-last if last else None:]:
         try:
             found.append(json.loads(line))
         except ValueError:
-            pass
+            damaged += bool(line.strip())
+    if damaged and bad:
+        bad(damaged)
     return found
 
 

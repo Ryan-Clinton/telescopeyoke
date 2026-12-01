@@ -60,15 +60,17 @@ def parse(name, text):
 
 
 def set_(name, value):
-    found = _read()
-    found[name] = value
-    records.write(FILE, found)
+    with records.locked(FILE):      # another change made meanwhile is not lost
+        found = _read()
+        found[name] = value
+        records.write(FILE, found)
 
 
 def clear(name):
-    found = _read()
-    found.pop(name, None)
-    records.write(FILE, found)
+    with records.locked(FILE):
+        found = _read()
+        found.pop(name, None)
+        records.write(FILE, found)
 
 
 def main(argv=None):

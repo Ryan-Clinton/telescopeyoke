@@ -66,6 +66,7 @@ a file for 5 minutes by everything that reports dimmed or missing stars.
 import io
 import math
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -75,6 +76,7 @@ from PIL import Image, ImageDraw
 
 import config
 import filepaths
+import records
 
 ROOT = Path(__file__).parent
 PICTURE = config.DATA / "web" / "clouds.jpg"
@@ -547,17 +549,24 @@ def evidence_words(found=None):
     return f"satellite: {sat}" + (f"; airports: {near}" if near else "") + f". {found['together']}"
 
 
+def _rows(path, last=None):
+    """The entries of one of the sky's records (its `last` lines); a damaged
+    line is left out and said, so one does not lose the rest. None readable: none."""
+    try:
+        return records.lines(path, last, lambda n: print(f"clouds: {n} damaged line{'s' if n > 1 else ''} left out "
+                                                         f"of {path.name}", file=sys.stderr))
+    except (OSError, ValueError):
+        return []
+
+
 def history_lines(hours=24):
     """The kept looks of the last `hours`, with what the camera measured, one
     line each: the record for checking the satellite against the frames."""
     import datetime as dt
-    import json
     out = []
-    try:
-        rows = [json.loads(line) for line in HISTORY.read_text().splitlines() if line.strip()]
-    except (OSError, ValueError):
+    if not HISTORY.exists():
         return ["no looks kept yet"]
-    for r in rows:
+    for r in _rows(HISTORY):
         if r["t"] < time.time() - hours * 3600:
             continue
         c = r.get("context") or {}
@@ -1176,14 +1185,9 @@ def _at(picture, minutes):
 
 def note_prediction(kind, picture, minutes, span, lasts, **extra):
     """One prediction ("clear" or "rain") from one picture, kept once."""
-    import json
-    try:
-        for line in PREDICTIONS.read_text(encoding="utf-8").splitlines()[-50:]:
-            row = json.loads(line)
-            if row.get("kind") == kind and row.get("picture") == picture and row.get("view") == extra.get("view"):
-                return                       # this picture's prediction is already kept
-    except (OSError, ValueError):
-        pass
+    for row in _rows(PREDICTIONS, 50):
+        if row.get("kind") == kind and row.get("picture") == picture and row.get("view") == extra.get("view"):
+            return                       # this picture's prediction is already kept
     _append(PREDICTIONS, {"t": time.time(), "kind": kind, "picture": picture,
                           "arrives": _at(picture, minutes).isoformat() if minutes is not None else None,
                           "range": [_at(picture, m).isoformat() for m in span] if span else None,
@@ -1197,14 +1201,9 @@ HORIZON_MATCH_MIN = 10     # a look this near a horizon's time judges it
 
 def _note_horizons(answer, ahead, site, taken):
     """Each horizon's forecast from this picture, with the two baselines, kept once."""
-    import json
-    try:
-        for line in HORIZONS.read_text(encoding="utf-8").splitlines()[-30:]:
-            row = json.loads(line)
-            if row.get("picture") == answer["picture"] and row.get("view") == answer.get("view"):
-                return
-    except (OSError, ValueError):
-        pass
+    for row in _rows(HORIZONS, 30):
+        if row.get("picture") == answer["picture"] and row.get("view") == answer.get("view"):
+            return
     import feeds
     said = {}                  # each forecast centre's clear or not at each horizon
     try:
@@ -1236,19 +1235,12 @@ def horizon_lines(days=14):
     making, or past. The question this answers: does our own nowcast beat a
     national forecast for this garden, and how far ahead."""
     import datetime as dt
-    import json
-
-    def rows(path):
-        try:
-            return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-        except (OSError, ValueError):
-            return []
     since = time.time() - days * 86400
     looks = [r for r in _looks(since) if r["kind"] == "clear"]
     import feeds
     tally = {m: {name: [0, 0] for name in ("satellite", "as the picture", "as last seen", *feeds.CENTRES.values())}
              for m in HORIZONS_MIN}
-    for h in (r for r in rows(HORIZONS) if r["t"] >= since):
+    for h in (r for r in _rows(HORIZONS) if r["t"] >= since):
         made = dt.datetime.fromisoformat(h["picture"]).timestamp()
         for m in HORIZONS_MIN:
             t = made + m * 60
@@ -1330,9 +1322,9 @@ def _imaging_looks(since):
         try:
             if log.stat().st_mtime < since:
                 continue
-            rows = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
-        except (OSError, ValueError):
+        except OSError:
             continue
+        rows = _rows(log)
         try:
             exposure = float(json.loads((log.parent / "session.json").read_text(encoding="utf-8"))["exposure"])
         except (OSError, ValueError, KeyError, TypeError):
@@ -1361,11 +1353,7 @@ def _looks(since):
     """The sky seen since `since`, known looks only, oldest first: the sky
     checks (each judged again by today's rule) and radar kept in
     sky_seen.jsonl, and the imaging frames."""
-    import json
-    try:
-        kept = [json.loads(line) for line in SEEN.read_text(encoding="utf-8").splitlines() if line.strip()]
-    except (OSError, ValueError):
-        kept = []
+    kept = _rows(SEEN)
     kept = [_sky_check(r) if r.get("source") == "camera" else r for r in kept if r["t"] >= since]
     rows = [r for r in kept if r.get("yes") is not None] + _imaging_looks(since)
     return sorted(rows, key=lambda r: r["t"])
@@ -1471,20 +1459,13 @@ def score_lines(days=14):
     covered (a false alarm, however soon clear sky came after). Unjudged
     when the looks leave more than an hour of a stretch unseen or it made
     no forecast (no movement)."""
-    import json
-
-    def rows(path):
-        try:
-            return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-        except (OSError, ValueError):
-            return []
     since = time.time() - days * 86400
     seen = _looks(since)
     out, summary = [], []
     kinds = ("on time", "early or late", "false alarm", "missed", "right, none came", "already so",
              "not enough looks", "no forecast")
     stats = {}
-    for p in (r for r in rows(PREDICTIONS) if r["t"] >= since):
+    for p in (r for r in _rows(PREDICTIONS) if r["t"] >= since):
         st = stats.setdefault(p["kind"], {"tally": dict.fromkeys(kinds, 0), "errors": [], "spans": [],
                                           "events": set()})
         out.append(_judged(p, seen, st))
@@ -1571,11 +1552,7 @@ def _earlier(answer):
     """The last clear-sky arrival kept from an earlier picture in the last 3
     hours, in this view: so a changed estimate is said as changed."""
     import datetime as dt
-    import json
-    try:
-        rows = [json.loads(line) for line in PREDICTIONS.read_text(encoding="utf-8").splitlines()[-200:]]
-    except (OSError, ValueError):
-        return None
+    rows = _rows(PREDICTIONS, 200)
     now = dt.datetime.fromisoformat(answer["picture"])
     for r in reversed(rows):
         if r.get("kind") != "clear" or r.get("view") != answer.get("view") or r.get("picture") == answer["picture"]:

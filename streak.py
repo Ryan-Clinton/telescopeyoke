@@ -28,6 +28,7 @@ import io
 import json
 import math
 import os
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -38,6 +39,7 @@ from scipy import ndimage
 
 import config
 import interface
+import records
 
 ORBITS_URL = "https://celestrak.org/NORAD/elements/gp.php"
 ORBITS = config.DATA / "cache" / "satellites"
@@ -133,8 +135,7 @@ def exposure(path, header):
     log = Path(path).parent / "frames.jsonl"
     index = int("".join(ch for ch in Path(path).stem if ch.isdigit()) or 0)
     if seconds and log.exists():
-        for line in log.read_text(encoding="utf-8").splitlines():
-            row = json.loads(line)
+        for row in records.lines(log, bad=lambda n: print(f"{n} damaged left out of {log}", file=sys.stderr)):
             if row.get("index") == index and row.get("taken"):
                 landed = datetime.fromtimestamp(row["taken"], timezone.utc)
                 return landed - timedelta(seconds=seconds), seconds, "when the frame arrived, less its exposure"

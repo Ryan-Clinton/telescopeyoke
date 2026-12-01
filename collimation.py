@@ -34,6 +34,7 @@ import numpy as np
 from scipy import ndimage
 
 import config
+import records
 
 HISTORY = config.DATA / "cache" / "collimation.jsonl"
 FINE, SLIGHT = 0.05, 0.10
@@ -159,11 +160,9 @@ def main(argv=None):
     ap.add_argument("--history", action="store_true", help="every check so far")
     args = ap.parse_args(argv)
     if args.history:
-        if HISTORY.exists():
-            for line in HISTORY.read_text(encoding="utf-8").splitlines():
-                e = json.loads(line)
-                print(f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(e['at']))}  {100 * e['offset']:4.0f}%  "
-                      f"{e['towards']:5}  {e['verdict']}")
+        for e in records.lines(HISTORY, bad=lambda n: print(f"{n} damaged left out of {HISTORY.name}", file=sys.stderr)):
+            print(f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(e['at']))}  {100 * e['offset']:4.0f}%  "
+                  f"{e['towards']:5}  {e['verdict']}")
         return 0
     from tylib.rawimage import luminance
     results = []
