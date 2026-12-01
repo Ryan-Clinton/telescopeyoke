@@ -4,8 +4,7 @@
     ./focus.py                 on stars: a click and a tone for every frame measured
     ./focus.py --quiet         no sound; the readings are printed and shown
     ./focus.py --tones         the click and rising tone for each reading, in place of
-                               the spoken number (the number is the default: 1 November
-                               2026, "all i hear are beeps i want numbers")
+                               the spoken number, which is the default
     ./focus.py --field         first slew to a rich star field (the Double
                                Cluster first; a bright star when none is up)
                                (this MOVES the telescope)
@@ -558,7 +557,7 @@ def field(site, skyline, west=None, placed=None):
     first; within each, one on the side of the meridian
     the tube is already on (`west`) is taken first if it is high enough, so
     that the tube need not swing over the pole and back. `skyline` is
-    config's [horizon]; `placed` stands in for mount.plan_goto in the tests."""
+    config's [horizon]; `placed` can stand in for mount.plan_goto."""
     import horizon
     import mount
     import polaralign

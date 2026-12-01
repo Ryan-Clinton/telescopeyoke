@@ -72,8 +72,8 @@ CASES = {
 
 def enabled(phase, cfg=None):
     """Whether a phase of the plan is switched on in [plan] (goals, windows,
-    dispatch). Off unless the person turned it on; the tests and the demo
-    use config.example(), where all are off."""
+    dispatch). Off unless the person turned it on; the demo
+    uses config.example(), where all are off."""
     if cfg is None:
         cfg = plan_config()
     return bool((cfg.get("plan") or {}).get(phase, False))
@@ -81,7 +81,7 @@ def enabled(phase, cfg=None):
 
 def plan_config():
     """The settings the plan's phases are read from: config.toml, or the
-    example's (all off) with no config.toml or with TY_PLAN=off (the tests)."""
+    example's (all off) with no config.toml or with TY_PLAN=off."""
     import os
     if os.environ.get("TY_PLAN") == "off" or not config.FILE.exists():
         return config.example()

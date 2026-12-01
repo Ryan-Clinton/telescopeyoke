@@ -484,7 +484,7 @@ def report(answer):
 
 def examples(now):
     """The scenes the stream has, each as what `gather` would read: for
-    `./stream.py scenes` and the tests. Made up for the look only."""
+    `./stream.py scenes`. Made up for the look only."""
     old_m31 = {"name": "M31", "age": 9000, "accepted": 50, "captured": 60, "exposure": 16,
                "running": False, "stack": {"current": True},
                "schedule": {"steps": [{"label": "M31, 30 min", "status": "done"}]}}

@@ -238,7 +238,7 @@ def search_job(session, state, **fields):
                                        "reference, and vetting what is left")
 def analyse(session, say=print, chain=None, both_halves=True, alerting=True):
     """Depth, difference and vetting on a session, and the answer. `chain`
-    replaces the three steps (for the tests). Its state is kept in
+    replaces the three steps. Its state is kept in
     search.json: running while it works, then done or failed."""
     search_job(session, "running")
     try:
@@ -444,7 +444,7 @@ def alert(name, session, result, say=print, packet=None, send=None):
     """The person told at once of the unexplained candidates: each one's
     report packet made (report.py), and the text and pictures sent
     (notify.py). Returns the book's IDs alerted. `packet` and `send` stand
-    in for report.py and notify.py (for the tests)."""
+    in for report.py and notify.py."""
     import candidates
     import notify
     vetted = unexplained(result)
@@ -477,7 +477,7 @@ def alert(name, session, result, say=print, packet=None, send=None):
 
 
 CONFIRM_MINUTES = 10   # a second look at a field with an unexplained candidate, while the telescope is there
-clock = time.monotonic  # the patrol's budget is kept on this (the tests move it on by hand)
+clock = time.monotonic  # the patrol's budget is kept on this
 
 
 def second_look(p, name, say=print, dry_run=False, run_command=None, search=None, most_minutes=None):

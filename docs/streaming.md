@@ -8,7 +8,7 @@ On air since 20 October 2026 on Twitch, from the WASP-12 b transit run
 Twitch, since 1 November 2026 at 23:05, once YouTube's Dual stream was
 turned off (below): the M31 nova patrol went out on both together. The focus
 and polar alignment looks and the focus tones were built on 22 October
-2026 and have been seen only in the preview and the tests, not yet on air.
+2026 and have been seen only in the preview, not yet on air.
 
 ## What a viewer sees
 

@@ -438,7 +438,7 @@ def identify(header, cfg=None, model=None):
     the camera itself gives. A stack never mixes cameras or trains by
     accident (stacking.same_camera)."""
     cfg = cfg or SETTINGS
-    if "scope" not in cfg:              # settings made by hand (the tests): the rest as configured
+    if "scope" not in cfg:              # settings made by hand: the rest as configured
         cfg = dict(config.hardware(), camera=cfg.get("camera", {}))
     header["INSTRUME"] = (cfg["camera"].get("name", config.LEGACY_CAMERA), "camera profile")
     train = cfg.get("train") or {"name": header["INSTRUME"]}

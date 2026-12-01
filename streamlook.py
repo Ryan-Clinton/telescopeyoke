@@ -6,8 +6,8 @@
 `compose(state, stack, single)` draws one picture from a state (what is
 running, its figures and its programme) and the two pictures (the stack and
 one exposure). Every piece of text goes through `Canvas.text`, which keeps
-what was written, where, and on what, so the tests can check the words,
-the margins and the contrast without reading pixels.
+what was written, where, and on what, so the words, the
+margins and the contrast can be checked without reading pixels.
 
 `stream.py` sends it (drawn on its own thread); `from_status()` turns the
 status page's web/status.json into the state.
@@ -1949,7 +1949,7 @@ def held_star_size(fwhm, scale, now):
 
 def moon_now(now):
     """sky.moon_state at the observatory's own site (the example site in the
-    demo and the tests), or {} if it cannot be worked out."""
+    demo), or {} if it cannot be worked out."""
     import config
     import sky
     from datetime import datetime, timezone

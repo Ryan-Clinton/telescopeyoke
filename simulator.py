@@ -137,8 +137,8 @@ class SimulatedBoard:
 
     It keeps a count for each axis and obeys the orders direct.Board gives:
     turn at a rate, or turn by so many counts and stop. `dec_sign` is which
-    way counting up turns the Dec axis on this pretend mount, so the tests
-    can check that both kinds of mount are handled.
+    way counting up turns the Dec axis on this pretend mount: both
+    kinds of mount can be tried.
     """
     COUNTS, CLOCK, RATIO = 4576000, 35477, 16     # an EQ3's, as read from a real one
 
@@ -148,7 +148,7 @@ class SimulatedBoard:
                          "running": False, "until": 0.0, "from": 0.0, "to": 0.0, "began": 0.0, "ready": False}
                      for i, a in enumerate("12")}
         self.updated = clock()
-        self.orders = []      # every message that was not a question, for the tests to read
+        self.orders = []      # every message that was not a question
 
     def name(self):
         return "simulated motor board"
@@ -322,7 +322,7 @@ class SimulatedCamera:
 
     def __init__(self, port=None, gain=300, wait=None):
         import os
-        # TY_DEMO_FAST skips the waiting, for the tests.
+        # TY_DEMO_FAST skips the waiting.
         self.gain, self.wait = gain, os.environ.get("TY_DEMO_FAST") != "1" if wait is None else wait
         self.binning = 1
 

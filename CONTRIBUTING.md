@@ -46,13 +46,13 @@ to start at.
   in the same pull request.
 - **Keep `--demo` working.** New features should run, or decline politely,
   with no telescope attached.
-- **Match the surrounding code.** Plain functions, short modules, comments
+- **Match the surrounding code.** Plain functions, comments
   that say why. No new dependencies without a good reason.
 - **Hardware details go in `config.toml`,** with a default in `config.py`
   that keeps the original setup working.
 - **Say what you tested on.** A change proven on real equipment and one only
   run against the simulator are both welcome; [docs/validation.md](docs/validation.md#current-conclusions)
-  and the README's "What has been proven" should stay true about which is
+  and the README's short "What has been proven" should stay true about which is
   which. A fix is not proven until it has been seen working again.
 
 ## Safety

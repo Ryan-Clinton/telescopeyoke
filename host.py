@@ -216,7 +216,7 @@ def ascom_drivers(registered=None):
     ["ASCOM Platform", "EQMOD", ...]. It reads the registry and changes
     nothing; telescopeyoke does not use ASCOM, and only says what it sees so
     that two programs are not left fighting over one COM port. `registered`
-    stands in for the registry in the tests."""
+    can stand in for the registry."""
     if registered is None:
         if not WINDOWS:
             return []

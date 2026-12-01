@@ -97,7 +97,7 @@ class Narrator:
         now = clock()
         self.seen, self.spoke, self.said_status = now, 0.0, now
         self.busy, self.began = threading.Lock(), 0.0
-        self.said = []             # (at, words), for the tests and the log
+        self.said = []             # (at, words), for the log
 
     def tick(self, mission=None, now=None):
         """Look at what has happened since last time and perhaps say one thing."""

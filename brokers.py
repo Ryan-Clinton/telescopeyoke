@@ -217,7 +217,7 @@ def keep_target(oid, ra, dec, note):
 def follow(oid, minutes, plan=False, dry_run=False, say=print, get=requests.get, patrol_run=None, measure=None):
     """Point at one of the broker's objects, image it through the patrol, and
     measure it there. `patrol_run` and `measure` stand in for the patrol
-    and forced photometry (for the tests)."""
+    and forced photometry."""
     import argparse as _argparse
     import forced
     import patrol

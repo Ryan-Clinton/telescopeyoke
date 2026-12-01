@@ -57,7 +57,7 @@ What was seen:
   two files from a zip the person has downloaded.
 - **The frame buffer is passed as a C string pointer.** The wrapper declares
   it `c_char_p` and refuses a ctypes array ("argument 2: wrong type"); the
-  array's memory is cast. The made-up wrapper in the tests refuses the same.
+  array's memory is cast.
 - **Frames are 5440 x 3648, RGGB, 12 bits at the bottom of each 16-bit
   value** (0 to 4094 seen, bottom bits in use). Nothing has to be shifted on
   this camera with this SDK. The code still checks every session.

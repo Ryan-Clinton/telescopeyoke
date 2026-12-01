@@ -17,7 +17,7 @@ config.toml, which git ignores:
 
 or in TY_TELEGRAM_TOKEN and TY_TELEGRAM_CHAT. Without them nothing is sent
 and the callers carry on: an alert is a help, never a step anything waits
-on. Nothing is sent from the tests or the demo.
+on. Nothing is sent from the demo.
 
 What is sent: the patrol's unexplained candidates once vetted (with the
 night, the reference and the difference side by side, and the report

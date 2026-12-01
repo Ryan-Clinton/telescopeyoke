@@ -182,7 +182,7 @@ def matched_profile(device, serial):
     next command and refused for this one, whose figures (focal length,
     darks, focus) were worked out for the other."""
     using = SETTINGS["camera"]
-    if "cameras" not in SETTINGS:          # settings made by hand (the tests): one camera, as it was
+    if "cameras" not in SETTINGS:          # settings made by hand: one camera, as it was
         return using.get("name", config.LEGACY_CAMERA), using
     found = config.match_camera(device.displayname, serial, SETTINGS)
     if found is None:

@@ -1440,7 +1440,7 @@ def fill(plan=None, now=None, programmes=None, check=None):
     clear of everything known to be in the way. Returns {"label", "minutes",
     "command", "at", "words": the one command that takes it} or None.
     `programmes` and `check` stand in for agent.discovery_tonight() and
-    path() (for the tests). 1 November 2026: when TOI-2046 b went behind the
+    path(). 1 November 2026: when TOI-2046 b went behind the
     house, the telescope waited for a person to choose what next."""
     plan = load() if plan is None else plan
     now = time.time() if now is None else now
