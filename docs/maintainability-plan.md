@@ -154,9 +154,12 @@ that nothing is. Nothing moves in this stage.
 changing becomes a stage of its own, on the owner's word.
 
 ### M8. Packages, judged again
-After M3's measurement: which modules neither reach nor are reached by the remaining
-cycle, and for those, what their file names are tied to. Then say yes, with a first
+After M3's measurement: which modules lie outside the remaining cycle, whether cut off
+from it or with imports running one way only (they use it, or it uses them), and for
+those, what their file names are tied to. Then say yes, with a first
 group, or no, with the reason.
+
+M6, M7 and M8 each name the commit they examined.
 
 ## Not in this plan
 
