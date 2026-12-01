@@ -363,8 +363,11 @@ The laptop cannot see what the telescope is about to hit.
   the mount was turned, the command stops the mount and refuses with
   `MOUNT_NOT_MOVING`. Then watch one small move yourself: if the tube does
   not turn, switch the mount off and on.
-- **Never point near the Sun.** `mount.py point` refuses within 40° of it
-  while it is up; `goto` only knows night-sky objects.
+- **Never point near the Sun.** `mount.py point` and a `goto` to a named
+  target both refuse a target within 40° of the Sun when its calculated
+  altitude is above -1°. They check where the telescope is being sent, not
+  the path it takes to get there: watch it, and keep it covered or capped by
+  day. This does not replace your own responsibility for moving it safely.
 - Creating a file called `MOTION_LOCKED` in this folder blocks all movement.
 - `mount.py` will not go below 20° altitude or more than 7.5 hours from the
   meridian.
