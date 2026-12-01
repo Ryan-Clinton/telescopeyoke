@@ -1,8 +1,8 @@
 # Siril #2004: percentage filters accept too many frames
 
 Status: **dropped by the owner, 30 November 2026: Siril is on GitLab, and the work was meant to be on GitHub. Written and tested; nothing sent to Siril.** The patch is
-`docs/siril-2004.patch` (against `53828abe`, still upstream's `master` that day) and the merge
-request text, with the results, `docs/siril-2004-merge-request.md`. Both wait for review.
+`docs/upstream/siril-2004.patch` (against `53828abe`, still upstream's `master` that day) and the merge
+request text, with the results, `docs/upstream/siril-2004-merge-request.md`. Both wait for review.
 
 **How it went.** Reproduced through `siril-cli`, with the issue's own 2.22507e-308. Both versions were
 built together, so the fix was already compiled when the reproduction was run. On unfixed master
@@ -12,7 +12,7 @@ Issue #2004 was rechecked: open, unassigned, no merge request. The screens were 
 
 After review: the warning is now given before the early return, so it still appears when no frame
 has data (36 such warnings from the new test on both builds), and the test includes `string.h`. Built and
-run again with the same results; `docs/siril-2004-logs/` has the logs (the build logs are of
+run again with the same results; `docs/upstream/siril-2004-logs/` has the logs (the build logs are of
 the changed files being recompiled, not whole builds; paths shortened). The branch
 `fix-2004-percent-filters` is ready on the desktop, in `siril-2004/submit`, not pushed.
 
@@ -21,7 +21,7 @@ the changed files being recompiled, not whole builds; paths shortened). The bran
 1. Sign in to GitLab and fork https://gitlab.com/free-astro/siril (a public fork).
 2. Push `fix-2004-percent-filters` to the fork.
 3. Open a merge request to free-astro/siril `master` with the title and text in
-   `docs/siril-2004-merge-request.md`, keeping `Draft:`, "allow commits from members" ticked.
+   `docs/upstream/siril-2004-merge-request.md`, keeping `Draft:`, "allow commits from members" ticked.
 4. Once their pipeline has run, mark it ready.
 
 Issue: https://gitlab.com/free-astro/siril/-/work_items/2004 (11 October 2026). Its reporter found

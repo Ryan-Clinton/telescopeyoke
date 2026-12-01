@@ -148,9 +148,9 @@ Work on other people's free software. Each page opens with its own status.
 |---|---|---|
 | [Helping the free tools](helping-the-community.md) | plan | Each case found, and the rules for the work. |
 | [Dark Star in crowded fields](darkstar-crowded-fields-plan.md) | plan | The star-removal investigation; its evidence is in [research](research/INDEX.md). |
-| [Siril #2004: the plan](siril-2004-plan.md) | record | Dropped. With [the merge request's text](siril-2004-merge-request.md), [the patch](siril-2004.patch) and [the logs](siril-2004-logs/). |
-| [INDI #2517](indi-2517-plan.md) | record | Dropped. |
-| [Which issues could be helped](deep-research-report.md) | record | An outside report, with corrections at its head. |
+| [Siril #2004: the plan](upstream/siril-2004-plan.md) | record | Dropped. With [the merge request's text](upstream/siril-2004-merge-request.md), [the patch](upstream/siril-2004.patch) and [the logs](upstream/siril-2004-logs/). |
+| [INDI #2517](upstream/indi-2517-plan.md) | record | Dropped. |
+| [Which issues could be helped](upstream/deep-research-report.md) | record | An outside report, with corrections at its head. |
 
 ## Research, audits and records
 

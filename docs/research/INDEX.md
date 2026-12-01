@@ -21,6 +21,6 @@ choose the release's tag there for the files as they were.
 | Free image tools | 23 to 27 November 2026 | Which free tools serve the picture pipeline? | Some used; star-removal scores corrected 30 November | [its README](free-tools-2026-11-23/README.md), [confirmation results](free-tools-2026-11-23/confirmation-results.md) |
 | Dark Star in crowded fields | 29 November 2026 on | Where and why does its star removal fail? | Phases 0 to 2 done, gate 3 review; nothing sent | [its README](darkstar-2026-11/README.md), [gate 2](darkstar-2026-11/GATE2.md), [gate 3](darkstar-2026-11/GATE3.md), [plan](../darkstar-crowded-fields-plan.md) |
 
-Siril and INDI work is [with the pages on helping other projects](../README.md#helping-other-projects).
+Siril and INDI work (`docs/upstream/`) is [with the pages on helping other projects](../README.md#helping-other-projects).
 Observing records are in [nights](../nights/), the rig's own proofs in
 [Validation](../validation.md).
