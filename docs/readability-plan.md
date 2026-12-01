@@ -1,6 +1,6 @@
 # Readability plan
 
-Status: **approved with amendments, 1 December 2026; R00 to R04 and R08 done, stopped at Gate 2 for review; Gate 1 passed at `4e7a50e`.** Written 1 December 2026 from ChatGPT's
+Status: **all agreed work done, 1 December 2026; Gates 1 and 2 passed (`4e7a50e`, `763a051`), Gate 3 in review. R06 and R07 deferred. A historical record.** Written 1 December 2026 from ChatGPT's
 human readability audit of commit `27f2592`. Each of its points below was checked
 by reading the repository at that commit. "Decide" marks what the owner settles.
 

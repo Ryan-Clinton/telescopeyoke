@@ -84,7 +84,6 @@ Want to read or change the code: [Architecture](architecture.md).
 | [Contributing](../CONTRIBUTING.md) | guide | What is useful, and the rules for a change. |
 | [How a long job reports](job-reporting-spec.md) | specification | The jobs, their queue and their events. |
 | [Windows](windows-port.md) | specification | Where Windows code goes, and what is proven. |
-| [Readability plan](readability-plan.md) | specification | The tidy-up of December 2026. |
 
 ## I build with AI agents
 
@@ -160,4 +159,5 @@ Work on other people's free software. Each page opens with its own status.
 | [Discovery: design](discovery/design.md), [reporting](discovery/reporting.md) | specification | The discovery station's detail. |
 | [The eighteen audits](audits/telescopeyokeaudits.md) | record | November 2026's reviews, each point with its verdict. |
 | [Windows camera test results](records/WINDOWS-RESULTS.md) | record | 31 October 2026, with [Altair's diagnosis](records/altaircapture-diagnose-2026-10-31.txt). |
+| [Readability plan](readability-plan.md) | record | The tidy-up of December 2026, as agreed and done. |
 | [Three idle hours](incident-2026-11-24-idle-after-star-test.md) | record | Why a finished job was not noticed. |
