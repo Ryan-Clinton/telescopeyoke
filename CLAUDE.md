@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 @AGENTS.md
 
 `AGENTS.md`, imported above, has the layout, the commands, the safety rules
-and the conventions, and applies to every agent. `docs/agents/architecture.md` is
-the one-page picture of how the scripts fit together. This file only adds
+and the conventions, and applies to every agent. `docs/architecture.md` is
+the picture of how the scripts fit together. This file only adds
 what is specific to Claude.
 
 ## Working on this project

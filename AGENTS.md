@@ -73,6 +73,9 @@ them and every file kept under `demo/`.
 
 ## Layout
 
+The one full list of modules is `docs/architecture.md`; this table adds what an
+agent needs to know to operate them. A new module gets its line there.
+
 | Files | What they are |
 |---|---|
 | `ty` | One command over everything; `--json` on any subcommand |

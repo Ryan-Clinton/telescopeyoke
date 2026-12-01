@@ -1,14 +1,11 @@
 # Architecture
 
-One implementation, several ways in:
+How the parts fit together, for people and agents alike, is
+[docs/architecture.md](../architecture.md): the picture, the routes to the
+hardware and to a picture, what is kept, the safety boundaries, and the one
+full list of modules.
 
-```
-                  ┌── scripts' human output
-core functions ───┼── --json (interface.py envelope)
-(sky, mount,      ├── ty (one command)
- stacking, ...)   ├── serve.py: status page and read-only /api/v1
-                  └── mcp_server.py: read-only MCP tools
-```
+A few details worth knowing while working on them:
 
 - `sky.py` computes positions and scores targets with astropy; `feeds.py`
   fetches weather, seeing, light pollution and comets, cached on disk.

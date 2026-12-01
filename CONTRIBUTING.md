@@ -34,6 +34,9 @@ an issue: ask in
 
 ## Code
 
+[Architecture](docs/architecture.md) says how it fits together and which file
+to start at.
+
 - **Run `ruff check` on the files you changed before sending a pull request.**
   There are no automated tests and no CI (removed on 4 November 2026);
   what works is what has been seen to work, on real equipment or in the

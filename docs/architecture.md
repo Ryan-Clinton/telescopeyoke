@@ -1,0 +1,288 @@
+# Architecture
+
+[README](../README.md) · [All docs](README.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Commands](commands.md) · [Safety](agents/safety.md) · [Agents](agents/README.md)
+
+For anyone reading the code. TelescopeYoke is a set of Python scripts in the
+repository root that import one another. There is no build step and no
+framework. Most files can be run as a command and imported as a module.
+**The list of modules [at the end](#every-module) is the one full inventory.**
+
+## The shape of it
+
+```mermaid
+flowchart TD
+    person["Person"] --> ways
+    agent["AI agent"] --> hooks[".claude hooks<br>(Claude Code only)"] --> ways
+    subgraph ways["Ways in"]
+        scripts["scripts and ty"]
+        console["console.py, app.py<br>(a plan, then a confirm)"]
+        ro["serve.py, mcp_server.py<br>(read only)"]
+    end
+    scripts --> night["Night: schedule.py, patrol.py, shoot.py"]
+    console --> scripts
+    ro --> facts["agent.py: facts"]
+    scripts --> mount
+    night --> mount["mount.py: limits, lock, one owner"]
+    night --> camera["camera.py: one frame"]
+    mount --> links["handset, direct.py, alpaca.py, or simulator.py"]
+    camera --> backends["altair.py, indi.py, alpaca.py, keeper.py, or simulator.py"]
+    camera --> frames["frames/ raw files"]
+    frames --> stacking["stacking.py: calibrate, judge, align, stack"]
+    stacking --> pictures["restack.py, colour.py, process.py"]
+    stacking --> science["depth.py, difference.py, vet.py, candidates.py"]
+    science --> tell["notify.py, report.py: a person decides"]
+```
+
+A picture of the main routes, not of every import.
+
+## I want to understand...
+
+| ... | Start at |
+|---|---|
+| How a GoTo works, and what refuses one | `mount.py`: `plan_goto`, `check_target`, `Mount.may_move` |
+| How a GoTo centres itself | `mount.py` and `solve.py` |
+| How an imaging run goes | `shoot.py`: `image` |
+| How a whole night runs | `schedule.py`, then `dispatch.py` |
+| How tonight's targets are chosen | `tonight.py`, `sky.py`, `goals.py` |
+| How the camera is kept cold | `keeper.py` |
+| How a frame is taken | `camera.py`, then `altair.py` or `indi.py` |
+| How an image is stacked | `stacking.py`; afterwards, `restack.py` |
+| How focusing works | `focus.py`; the motor itself, `focuser.py` |
+| How guiding works | `guider.py`, `guidemath.py`; PHD2, `phd2.py` |
+| How nova candidates are found and vetted | `patrol.py`, `difference.py`, `vet.py` |
+| How Kepler and TESS are searched | `archive.py`, `investigate.py` |
+| How a command's permission is decided | `policy.py` |
+| How the broadcast is drawn | `streamlook.py`; what it shows, `director.py` |
+| How the window gets its buttons | `console.py`, `console/index.html` |
+| How settings are read and checked | `config.py`: `SETTINGS` |
+| How the demo pretends | `simulator.py`, `demo.py` |
+
+## A command's way to the hardware
+
+1. A person types `./mount.py goto M27` or `./ty mount goto M27`, or confirms
+   a plan in the application. The night's runner (`schedule.py`) and
+   `patrol.py` start the same scripts as separate processes, so there is one
+   implementation of each job.
+2. `mount.py` finds the target and checks the altitude, the Sun and the hour
+   angle (`check_target`). `--dry-run` stops here.
+3. Every movement passes `Mount.may_move`: the motion lock, a suspected stall,
+   the claim on the mount (`MOUNT_IN_USE` for anyone else) and a real site.
+   Stopping never passes through it.
+4. The order goes to the handset by serial line, or to `direct.py` (no
+   handset) or `alpaca.py` (an ASCOM driver), which answer as the handset
+   does, or to `simulator.py` in the demo.
+5. Where a camera can check that the telescope turned, `moved.py` judges it.
+
+## A frame's way to a picture
+
+`camera.py` gives a frame from whichever backend the profile names
+(`cameras.py`); on a cooled camera `keeper.py` holds it open and cold for
+every command. `shoot.py` keeps each raw frame, and `stacking.py` calibrates,
+measures, judges and lines it up for the live stack. Later `restack.py` does
+it again from the raw frames, better. `colour.py` joins filters. For science,
+`depth.py` measures how faint a stack reaches and `difference.py` subtracts a
+reference. `vet.py` gathers the evidence on what is left. `candidates.py`
+keeps each one from night to night. `notify.py` tells a person, and
+`report.py` fills a report that only a person sends.
+
+## What is kept, and where
+
+Everything kept is under `config.DATA`: the repository root, the user's data
+folder for a fresh install, `rigs/NAME/` for a named rig, or `demo/`. Never
+build such a path from `ROOT`.
+
+| Place | What |
+|---|---|
+| `config.toml`, `rigs/NAME.toml`, `spots/` | Settings and the site. Never in the repository |
+| `frames/NAME/DATE-TIME/` | Raw frames, logs, stacks |
+| `calibration/`, `reference/` | Master frames; each field's reference picture |
+| `candidates/`, `mosaics/` | What has been found; mosaic plans |
+| `cache/` | Pointing, drift, skyline, last plate solve, jobs, the mount's owner |
+| `web/` | The status page, its pictures and `status.json` |
+| `MOTION_LOCKED` | The motion lock, in the repository root; its text is the reason |
+
+JSON records are written whole or not at all by `records.py`. The shapes of
+`--json` answers and kept records are in `schemas/`.
+
+## Where the safety boundaries are
+
+- **The mount's limits** are in `mount.py`, in the plan every aimed move
+  passes and in `Mount.may_move`, not in whatever calls it. They judge the
+  destination: nothing models the whole path of a slew.
+- **The camera's cooling** (the floor, the slow ramp, the warm-up) is kept by
+  the camera layer and `keeper.py`.
+- **`policy.py`** classes every command as `read_only`, `local_write`,
+  `hardware` or `external`; an unknown one counts as `hardware`.
+- **The web server and the MCP server are read-only.** Buttons exist only in
+  `console.py`, which answers this computer, needs a key, and moves the mount
+  on a confirmed plan.
+- **Calibration and science fail closed**: an unconfirmed filter, a sensor
+  off target or unmatched masters is refused.
+- **AI** uses the same commands and limits as a person. `.claude/` adds hooks
+  that refuse ways round the rules, for Claude Code only; another agent has
+  `AGENTS.md` and the limits in the code.
+
+Why each exists: [Safety](agents/safety.md). Permission for each command:
+`./policy.py COMMAND`.
+
+## Before changing a file's name or place
+
+Names are part of the interface: `ty` and `policy.py` find scripts by file
+name, the safety hooks recognise them, the runner starts them as processes,
+installers and services name them, and many imports are inside functions, so
+a missed one fails only when that line runs.
+
+## Every module
+
+| Module | What it does |
+|---|---|
+| **Core** | |
+| [`config.py`](../config.py) | Settings, and where everything is kept |
+| [`interface.py`](../interface.py) | The JSON envelope, error codes and states |
+| [`records.py`](../records.py) | Safe, checked JSON files |
+| [`policy.py`](../policy.py) | What each command may do |
+| [`jobs.py`](../jobs.py) | Long jobs, their queue and report |
+| [`activity.py`](../activity.py) | What is being done now |
+| [`host.py`](../host.py) | What differs between Linux and Windows |
+| [`storage.py`](../storage.py) | Moving finished raw files to another disk |
+| [`agentlog.py`](../agentlog.py) | Record of what agents ran and were refused |
+| [`live.py`](../live.py) | Settings a run re-reads while going |
+| **Ways in** | |
+| [`agent.py`](../agent.py) | Read-only facts for programs |
+| [`app.py`](../app.py) | The application's window |
+| [`console.py`](../console.py) | The server behind the application |
+| [`serve.py`](../serve.py) | Status page and read-only web API |
+| [`page.py`](../page.py) | The status page's layout |
+| [`mcp_server.py`](../mcp_server.py) | Read-only MCP server |
+| [`doctor.py`](../doctor.py) | What is installed and connected |
+| [`onboard.py`](../onboard.py) | How far a first setup has got |
+| [`newhardware.py`](../newhardware.py) | Notices and identifies new devices |
+| [`companion.py`](../companion.py) | Reads another observatory's night |
+| **Mount and pointing** | |
+| [`mount.py`](../mount.py) | Mount control and its limits |
+| [`direct.py`](../direct.py) | The mount without its handset |
+| [`alpaca.py`](../alpaca.py) | Mount, camera, wheel, focuser through ASCOM Alpaca |
+| [`tracking.py`](../tracking.py) | Drift from a rough polar alignment |
+| [`moved.py`](../moved.py) | Whether the telescope really turned |
+| [`solve.py`](../solve.py) | Plate solving |
+| [`polaralign.py`](../polaralign.py) | Polar alignment by the stars |
+| [`polaris.py`](../polaris.py) | Polar alignment before dark (experimental) |
+| [`landmark.py`](../landmark.py) | Azimuth by a landmark |
+| [`horizon.py`](../horizon.py) | The skyline, measured |
+| [`panorama.py`](../panorama.py) | The skyline from a phone |
+| [`skylinecheck.py`](../skylinecheck.py) | The skyline against a night's frames |
+| [`mountprobe.py`](../mountprobe.py) | Drift and flex, both cameras |
+| [`replay.py`](../replay.py) | A recorded GoTo as a GIF |
+| **Guiding** | |
+| [`guider.py`](../guider.py) | Autoguiding through ST4 |
+| [`guidecam.py`](../guidecam.py) | The guide camera |
+| [`guidemath.py`](../guidemath.py) | A guider's arithmetic |
+| [`guidelog.py`](../guidelog.py) | How well guiding went |
+| [`guidegraph.py`](../guidegraph.py) | Draws guiding |
+| [`phd2.py`](../phd2.py) | Guiding by PHD2 |
+| [`ladder.py`](../ladder.py) | The longest sub a rig can take |
+| **Cameras and other hardware** | |
+| [`camera.py`](../camera.py) | Gives a frame from any backend |
+| [`altair.py`](../altair.py) | Altair's own library |
+| [`indi.py`](../indi.py) | Small INDI client |
+| [`cameras.py`](../cameras.py) | Camera profiles and light paths |
+| [`cameralock.py`](../cameralock.py) | One command has the camera |
+| [`keeper.py`](../keeper.py) | Keeps the cooled camera open and cold |
+| [`camera_setup.py`](../camera_setup.py) | Gets the camera ready |
+| [`camera_test.py`](../camera_test.py) | Finds good camera settings |
+| [`camera_probe.py`](../camera_probe.py) | Records a camera losing frames |
+| [`darktest.py`](../darktest.py) | Dark frames by temperature |
+| [`snap.py`](../snap.py) | One frame |
+| [`liveview.py`](../liveview.py) | A fresh frame every few seconds |
+| [`sxwheel.py`](../sxwheel.py) | The filter wheel |
+| [`filters.py`](../filters.py) | Changing filter safely |
+| [`focuser.py`](../focuser.py) | The focuser's motor |
+| [`focus.py`](../focus.py) | Focusing |
+| [`refocus.py`](../refocus.py) | Focusing again during a run |
+| [`focusdial.py`](../focusdial.py) | A printable dial |
+| [`collimation.py`](../collimation.py) | Whether the mirrors are lined up |
+| [`corners.py`](../corners.py) | Star shapes across the frame |
+| [`usbguard.py`](../usbguard.py) | Brings back a dropped USB lead |
+| [`usbpower.py`](../usbpower.py) | Cuts a hub port's power |
+| [`instrument.py`](../instrument.py) | What tonight's equipment can do |
+| [`watch.py`](../watch.py) | Webcam pictures of the telescope |
+| **Planning and running a night** | |
+| [`tonight.py`](../tonight.py) | Tonight's report |
+| [`sky.py`](../sky.py) | Positions, darkness, target scores |
+| [`feeds.py`](../feeds.py) | Network data |
+| [`clouds.py`](../clouds.py) | Satellite cloud |
+| [`rain.py`](../rain.py) | Rain on the radar |
+| [`skywatch.py`](../skywatch.py) | Watches for stars |
+| [`compendium.py`](../compendium.py) | Gary Imm's ratings |
+| [`build_catalogue.py`](../build_catalogue.py) | Builds the target catalogue |
+| [`schedule.py`](../schedule.py) | Runs the agreed steps |
+| [`dispatch.py`](../dispatch.py) | Chooses the next step |
+| [`goals.py`](../goals.py) | What each observation is for |
+| [`obligations.py`](../obligations.py) | What the night owes |
+| [`outcome.py`](../outcome.py) | What each observation got |
+| [`windows.py`](../windows.py) | Protected times |
+| [`history.py`](../history.py) | What observing really costs |
+| [`nightreplay.py`](../nightreplay.py) | Replays a night under another policy |
+| [`mosaic.py`](../mosaic.py) | Panels for a big object |
+| [`footprint.py`](../footprint.py) | Where pictures fall on the sky |
+| [`runwatch.py`](../runwatch.py) | Says when a run changes |
+| [`alert.py`](../alert.py) | Lights and speaker for cloud and rain |
+| [`notify.py`](../notify.py) | Messages to the phone |
+| **Imaging and processing** | |
+| [`shoot.py`](../shoot.py) | An imaging run |
+| [`calibrate.py`](../calibrate.py) | Darks and flats |
+| [`stacking.py`](../stacking.py) | Calibration, measuring, alignment, stacking |
+| [`restack.py`](../restack.py) | Best picture from the raw frames |
+| [`remote.py`](../remote.py) | Stacking on another computer |
+| [`desktopqueue.py`](../desktopqueue.py) | The desktop's queue |
+| [`process.py`](../process.py) | A cleaner picture |
+| [`colour.py`](../colour.py) | Colour from filters |
+| [`freetools.py`](../freetools.py) | Outside image tools |
+| [`compare.py`](../compare.py) | Stacks side by side |
+| [`stitch.py`](../stitch.py) | A mosaic as one picture |
+| **Moon and planets** | |
+| [`moon.py`](../moon.py) | The Moon, end to end |
+| [`lunar.py`](../lunar.py) | The Moon's disc and geometry |
+| [`lucky.py`](../lucky.py) | Lucky imaging |
+| [`mineral.py`](../mineral.py) | The mineral Moon |
+| [`planet.py`](../planet.py) | A planet |
+| **Discovery and measurement** | |
+| [`patrol.py`](../patrol.py) | A discovery patrol |
+| [`reference.py`](../reference.py) | Each field's reference |
+| [`difference.py`](../difference.py) | Image subtraction |
+| [`depth.py`](../depth.py) | How faint a stack reaches |
+| [`vet.py`](../vet.py) | Evidence on a candidate |
+| [`candidates.py`](../candidates.py) | Candidates night to night |
+| [`realbogus.py`](../realbogus.py) | Real or bogus classifier |
+| [`plant.py`](../plant.py) | Planted fakes, whole pipeline |
+| [`forced.py`](../forced.py) | One place's brightness history |
+| [`report.py`](../report.py) | Report packet for a person to send |
+| [`brokers.py`](../brokers.py) | Public alerts |
+| [`starwatch.py`](../starwatch.py) | Watches a dimming star |
+| [`transits.py`](../transits.py) | Exoplanet transits |
+| [`variables.py`](../variables.py) | Variable stars |
+| [`precision.py`](../precision.py) | Photometric precision |
+| [`lighttest.py`](../lighttest.py) | Effect of a light |
+| [`streak.py`](../streak.py) | Names a satellite |
+| [`archive.py`](../archive.py) | Kepler and TESS dips |
+| [`investigate.py`](../investigate.py) | Looks into a lead |
+| [`literature.py`](../literature.py) | New papers |
+| **Broadcast** | |
+| [`stream.py`](../stream.py) | The live stream |
+| [`director.py`](../director.py) | What it shows |
+| [`streamlook.py`](../streamlook.py) | Draws it |
+| [`streamstory.py`](../streamstory.py) | The presenter's words |
+| [`streamchat.py`](../streamchat.py) | Chat commands |
+| [`narrator.py`](../narrator.py) | Its voice |
+| [`mission.py`](../mission.py) | Programmes as missions |
+| [`clips.py`](../clips.py) | Cuts clips |
+| [`twitch.py`](../twitch.py) | Twitch details |
+| [`youtube.py`](../youtube.py) | YouTube details |
+| [`testmode.py`](../testmode.py) | Keeps tests off air |
+| **Simulation and project tools** | |
+| [`simulator.py`](../simulator.py) | Pretend mount, camera and sky |
+| [`demo.py`](../demo.py) | Made-up data |
+| [`tour.py`](../tour.py) | Records the README's tour |
+| [`release.py`](../release.py) | Makes a release |
+
+`ty` is the one command over them. `console/` is the application's page, `firmware/` the focuser's, `programmes/` the discovery fields, `schemas/` the JSON shapes, `.claude/` Claude Code's hooks, skills and agents.

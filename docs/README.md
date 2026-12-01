@@ -64,7 +64,7 @@ is built). What is proven is decided in one place,
 | [For programs and AI agents](agents/README.md) | guide | `--json`, `--dry-run`, the `ty` command, the web API and the MCP server. |
 | [Commands for agents](agents/commands.md) | reference | Every `ty` command, classed by what it may do. |
 | [Safety](agents/safety.md) | specification | Why the language model never decides what may move. |
-| [Architecture](agents/architecture.md) | reference | How the scripts fit together, on one page. |
+| [Architecture](architecture.md) | reference | How it fits together, where to start for each task, and every module. |
 | [Skills, agents and hooks](skills-and-agents.md) | specification | The Claude skills and specialist agents that hold the routines. |
 | [The setup routine](agents/setup-routine.md) | guide | The order an agent follows at the telescope. |
 
