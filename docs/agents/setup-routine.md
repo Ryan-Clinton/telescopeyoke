@@ -19,6 +19,9 @@ a new one, say the swing in the same line, the first few times. So is telling yo
 can see: "it's clear to the north, can see Polaris" means they are outside,
 and the next step that fits that sky starts now, without asking.
 
+How long it takes is measured in [setup-times.md](setup-times.md): read it
+before estimating, and add a row after each ordinary setup.
+
 **Look before asking.** `lsusb`, `./doctor.py --offline` and `./mount.py
 status` (which only reads) say what is plugged in, whether the handset is
 past its start-up screens, and where the axes are. Name every device `lsusb`
