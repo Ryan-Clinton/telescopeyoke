@@ -1,6 +1,6 @@
 # Second sweep: plan
 
-Status: **for review, nothing started.** Written 1 December 2026, read at `e815d13`, after the
+Status: **Q1 and the safety hook done, 1 December 2026; Q2 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
 [maintainability plan](maintainability-plan.md). It covers the twelve questions (S01 to S12) raised
 from outside, each measured here; the work is in stages at the end. "**Decide**" is the owner's.
 Code not named below was not read. No tests, no CI; `ruff check`
@@ -42,7 +42,8 @@ A command in a package needs a launcher left at its old name, which takes no fil
 
 **Decide:** eight rarely typed tools (`build_catalogue`, `focusdial`, `replay`, `compare`, `lighttest`,
 `skylinecheck`, `tour`, `release`) could live in `tools/`. It breaks their names in docs, skills and `policy.py`,
-and each needs the root put on its path. Recommended: no.
+and each needs the root put on its path. They are used only by the docs, `policy.py`,
+two schemas, the release skill and (`tour`) the runner's list. Possible; recommended: after the rest.
 
 ## S02 Long functions
 
@@ -98,10 +99,15 @@ nothing, but `mount.py` is the mount's safety, so taking them out is a stage by 
   `camera_probe` (three), `usbguard`, `usbpower`. Each to `records.write`, with no schema added. `guider`, `clouds`
   and `serve` also write a scratch file and swap it, which is safe: leave those. Low risk; the guider's files are
   used while it guides, so they are done by themselves.
+- Before any of them moves, each is put in a table here: who writes it (one process or several), how often, and whether
+  it is waited on. `records.write` uses one `.part` name for a file, so two writers at once would meet in it, waits for
+  the disk, and on Windows may wait 5 s for a reader. A file written by two, or many times a minute, may be better
+  as it is.
 - **Reading.** One `records.lines(path)`: the entries, with bad lines left out and counted, nothing if there is no
   file. For `agentlog`, `clouds` (seven), `guidelog`, `ladder`, `collimation`, `alert`, `moved`, `focus` (two),
   `windows`, `streak` and `lighttest`. **It changes what some do with a bad line** (a whole file dropped becomes
-  one line dropped), so each change is listed in its commit. `stacking.log_entries` stays: it also keeps one entry
+  one line dropped), so each change is listed
+  here and agreed first. `stacking.log_entries` stays: it also keeps one entry
   a frame.
 
 ## S05 Names
@@ -125,7 +131,7 @@ that is never worth stopping for, and are right. To change:
 
 | Where | Now | Change |
 |---|---|---|
-| `altair.py:419` | A camera opened only to watch is told to hold its cooler off; if that fails nothing is said | Say it, and go on. It is the cooler, so this is first |
+| `altair.py:419` | A camera opened only to watch is told to hold its cooler off; if that fails nothing is said | First, what going on means: `camera_test.py --watch-cooler` asks for the cooler off, and only watches. Refuse, warn or try again is the owner's, once that is set out |
 | `shoot.py:1490`, `1511` | A block's or a session's end not marked in the schedule, silently | Say it once |
 | `mount.narrowband_in_path` | Any failure reads as "no narrowband filter" | Say why, same answer |
 | `jobs.py`, `put` and `_save` | A job's record not written, silently | Shared core: raised there, not here |
@@ -175,7 +181,7 @@ Each time: AGENTS.md 4,257, CLAUDE.md 1,105, the owner's local file 600, the mem
 - **Refusals.** A `raise SystemExit("words")` in a command that has `--json` becomes `INTERNAL_ERROR`, though it is a
   plain refusal. `calibrate.py` has 12, `camera_test.py` three, `restack.py` one. Each gets a `Refusal` with an existing
   code; a new code only where none fits, with its row in `interface.py` and `docs/agents/state-model.md`. The
-  words do not change.
+  words and the exit code do not change; each changed code is listed.
 - **Eleven commands make their own JSON** (`alpaca`, `companion`, `console`, `doctor`, `jobs`, `ladder`, `mount`,
   `phd2`, `policy`, `schedule`, `tonight`). `mount` and `doctor` stay. The others are read, and changed only if
   `interface.main` gives the same answer.
@@ -190,7 +196,7 @@ Each is its own commit or few.
 |---|---|---|---|
 | Q1 | `broadcast/` | S01, P1 | Medium: the director's answers and scenes compared; `mount` imports `director` |
 | Q2 | `colour.linear_narrowband`, `tonight.weather_report`, `agent.recommend` split | S02 | Low; one comparison each if allowed |
-| Q3 | Long functions that run hardware read, and what is pure listed here; then `shoot.image`'s two | S02 | Reading: none. The two: medium |
+| Q3 | Long functions that run hardware read, and what is pure listed here with what it would do to the code round it; agreed before any of it, `shoot.image`'s two included, is moved | S02 | Reading: none. The two: medium |
 | Q4 | Five small links, `kept.py`, names | S03, S05, S06 | Low |
 | Q5 | `records.write` where it is missing; `records.lines` | S04 | Low to medium |
 | Q6 | The cooler's silence and the others named; then the unread handlers | S07 | Low to medium |
@@ -211,11 +217,19 @@ on 1 December. They are restarted straight after each stage that moves a file, n
 **On a night.** No stage goes in while the telescope is out. Q1, Q3, Q8, Q10 and Q11 are watched on the first
 night after.
 
+**Q1, done.** `broadcast/` holds the nine files, moved whole but for their imports, and `streamlook` takes the root from
+`config`. 131 files in the root. The director's answers, the focus and polar states, tonight's plan and the 16 scenes are
+the same before and after. Not seen on air.
+
+**The core and the hardware** are not ruled out for ever: not in this plan.
+
 ## Found on the way
 
-- The safety hook's list of hardware modules lacks `guider`, `guidecam`, `sxwheel`, `filters`, `keeper` and `alpaca`,
-  which also drive equipment: that rule does not refuse an inline script importing those. **Decide:** add them
-  (recommended).
+- The safety hook's list lacked eight modules that drive equipment, and missed one imported from a package or in a
+  list. Mended 1 December 2026. It does not stop a script in a file, and is not meant to: the limits are in the code.
+- `./mount.py --demo goto` writes the real `cache/target.json` (what the telescope is aimed at, for the stream): only
+  `TY_DEMO=1` keeps the demo's files apart. Found by a demo GoTo of 1 December showing as the stream's target; cleared. **To
+  mend:** `--demo` tells the stream nothing.
 - `onair.transit_for` may ask the archive over the network when the kept copy is over its age, from inside the
   stream's own look.
 
@@ -223,5 +237,5 @@ night after.
 
 1. Q1 to Q12 in that order? (Recommended: Q1 to Q7, then look again.)
 2. One before-and-after comparison on copies for each of Q2's three?
-3. The safety hook's list. (Recommended: add them.)
+3. `--demo` and the stream's target: mend it? (Recommended: yes.)
 4. The tools, `validation.md`, `handset-setup.mp4` and the 183C's move, above.
