@@ -70,6 +70,9 @@ can be: a plate solve of the same night with the same camera
 (cache/last_solve.json), turned 180 degrees if the mount was on the other
 side of the meridian.
 
+A spacecraft colour map (`lucky.py reference`, Clementine's) is compared by rank, and
+--compare-flats says what the flat changes.
+
 30 October 2026: the first was made from that night's three 8-bit videos.
 """
 import json

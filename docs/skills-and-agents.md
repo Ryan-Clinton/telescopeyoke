@@ -522,3 +522,7 @@ finished what it set out to do still needs the person's word.
 - [MCP security best practices](https://modelcontextprotocol.io/specification/2025-06-18/basic/security_best_practices): least privilege
 - [StarWhisper Telescope](https://arxiv.org/abs/2412.06412), Wang and others; the [journal version](https://www.nature.com/articles/s44172-025-00520-4)
 - [JW-ASTClaw](https://arxiv.org/abs/2607.13549): a multi-agent framework for an autonomous solar telescope
+
+## What is in `.claude/`, in one place
+
+Claude Code's side: `settings.json` and `hooks/guard.py`, the safety hooks (fail closed: the motion lock, no inline hardware scripts, no subagent moving anything, no `pkill -f`, no secrets printed, no project command left in the background outside `./ty bg`), `hooks/log.py`, the decision record, `hooks/running.py`, the jobs and their open events with each message, `hooks/keepgoing.py`, which sends the agent back once when it would stop with the person's work undone, `hooks/sky.py`, which adds `./clouds.py --approach` (when clear sky gets here) and `./rain.py` (when rain does) to any message of the person's about the sky, read from the answers the satellite timer keeps when they are recent, `skills/`, fourteen procedures, and `agents/`, six agents that read and advise and never move anything (`docs/skills-and-agents.md`)

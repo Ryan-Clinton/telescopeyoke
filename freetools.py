@@ -5,6 +5,12 @@
     ./freetools.py denoise IN.fits OUT.fits       GraXpert's noise reduction on a copy of a stack
     ./freetools.py stars IN.fits OUT.fits         Dark Star's star removal on a copy of a stack
 
+colour.py uses each when it is installed: GraXpert on each filter's linear stack
+(--denoise none leaves it out), and in a narrowband picture Seti Astro Suite Pro's Dark
+Star to take the stars off the nebula, each star decided once for all filters
+(--star-removal none). Each step is recorded with its tool, version and model, and
+skipped, and said, when its tool is missing.
+
 The tools are separate programs and are never bundled. They work on temporary copies: a
 stack is only read, and what they make is for pictures, never for measurements.
 TY_GRAXPERT, TY_SIRIL and TY_SETIASTRO (its cosmicclarity command) name a program not on the PATH.

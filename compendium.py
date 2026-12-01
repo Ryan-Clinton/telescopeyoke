@@ -13,6 +13,19 @@ works as it always has when it does not.
   ./compendium.py import FILE    read in a copy downloaded by hand
   ./compendium.py status         whether it is here, which edition, how much
 
+The planner counts the rating as half of a target's appeal. The table also adds
+his other objects 1' or larger, gives each target his rating, note, subtype and
+the palette he gives for that kind of nebula (his, as advice), and makes his
+cross-references (Caldwell, Sharpless, Barnard, LBN, vdB, Arp, HCG...) names
+mount.find_target knows. A row matches a target by its own name first, then
+alternative, Messier, NGC, IC; rows that name two targets and names that already
+belong to another are reported by `status`, and a row naming two targets by
+neither's own name adds to neither. A matched target keeps the catalogue's
+position: only his own objects use his. Rows with no type or position, or
+impossible positions, ratings or sizes, are left out and listed in
+cache/compendium-import.json (more than 2% refuses the import). A kept table
+from an older version is read again from the kept workbook, or left unused.
+
 The workbook carries Excel macros; nothing here runs them. Only the cells
 are read, with the standard library.
 """

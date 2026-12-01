@@ -12,7 +12,8 @@ whole Moon night through it; this is the engine underneath.
 `capture` takes the frames back to back in the camera's video mode and
 writes them as one SER file, the format every planetary stacker reads, with
 what was asked and what came (frames a second, frames the camera dropped)
-in a JSON file beside it.
+in a JSON file beside it. Frames are 8-bit, or 16-bit with the header saying 12.
+`stack --flat` divides by the flat.
 
 `stack` ranks every frame by its sharpness, then works patch by patch
 (alignment points, placed where the surface has detail): each patch of the

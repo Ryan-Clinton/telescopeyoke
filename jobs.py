@@ -12,6 +12,10 @@
     ./ty jobs --busy-until 08:00 WORDS   the owner asked for work until then: an idle event when none runs
     ./ty jobs --stop JOB         end a job as a kill would (its own warm-up and tidying run)
 
+--after JOB alone or JOB:ended, :released or :MILESTONE; --needs takes cpu:N; --quiet MIN
+is for long silent steps. Output is never held back. jobs.run_as keeps a job only once it
+has run a minute; `activity.job` takes steps, deadlines, milestones and waits.
+
 A job is one run of a command, kept in cache/jobs/ID/: process.json (the
 launcher's alone), progress.json and heartbeat (the job's own), events.jsonl
 (the job's own), log.txt (what it printed, as it printed it). The reader
