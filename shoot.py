@@ -942,7 +942,7 @@ def what_dimmed(log, last=CLOUD_STOP):
                                 {"stars_pct": round(100 * levels[0]), "sky_pct": round(100 * levels[1]),
                                  **{k: f.get(k) for f in log[-1:] for k in ("exposure", "filter")
                                     if f.get(k) is not None}})
-    except Exception:     # noqa: BLE001 - the message goes out without it
+    except (Exception, SystemExit):     # noqa: BLE001 - no config.toml is a SystemExit: the message goes out without it
         pass
     said = what_dimmed_frames(levels, found["satellite"] if found else None)
     return f"{said}. {clouds.evidence_words(found)}" if found else f"{said}. No cloud data: unknown, not clear"
