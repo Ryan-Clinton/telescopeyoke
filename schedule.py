@@ -1439,7 +1439,7 @@ def fill(plan=None, now=None, programmes=None, check=None):
     start of the gap, fits it, has not been done tonight, and whose path is
     clear of everything known to be in the way. Returns {"label", "minutes",
     "command", "at", "words": the one command that takes it} or None.
-    `programmes` and `check` stand in for agent.discovery_tonight() and
+    `programmes` and `check` stand in for programmeplan.discovery_tonight() and
     path(). 1 November 2026: when TOI-2046 b went behind the
     house, the telescope waited for a person to choose what next."""
     plan = load() if plan is None else plan
@@ -1450,8 +1450,8 @@ def fill(plan=None, now=None, programmes=None, check=None):
     start, end, place = found
     room = (end - start) / 60 if end else FILL_OPEN_S / 60
     if programmes is None:
-        import agent
-        programmes = agent.discovery_tonight()
+        import programmeplan
+        programmes = programmeplan.discovery_tonight()
     done = " ".join(" ".join(s.get("command") or []) for s in plan["steps"] if s.get("status") == "done")
     cfg = None
     for p in programmes:

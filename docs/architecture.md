@@ -247,6 +247,7 @@ a missed one fails only when that line runs.
 | [`build_catalogue.py`](../build_catalogue.py) | Builds the target catalogue |
 | [`schedule.py`](../schedule.py) | Runs the agreed steps |
 | [`dispatch.py`](../dispatch.py) | Chooses the next step |
+| [`programmeplan.py`](../programmeplan.py) | The discovery fields tonight |
 | [`goals.py`](../goals.py) | What each observation is for |
 | [`obligations.py`](../obligations.py) | What the night owes |
 | [`outcome.py`](../outcome.py) | What each observation got |
