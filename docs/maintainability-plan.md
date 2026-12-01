@@ -364,6 +364,18 @@ they are its answers.
 
 **Order:** B first, small and checked by day. A after it, by day, then looked at on the first night on air.
 
+**Done, 1 December 2026.** B: `programmeplan.py`, tonight's answers the same, real site and demo. A: `onair.py`, with
+the helpers the list above left out (`_kept`, `_picture`, `_alive`, `steps_of`, `tonight_best`,
+`focus_card`, `polar_card`, `LIVE_S`, `CARD_S`, `ADJUST_S` and focus's `NIGHT_S` of 12 hours), and
+`procedures.py`, the two files focusing and polar alignment write and polar alignment's 6 hours,
+so `onair` needs neither of them. Before and after: the director's answers, focus and polar
+states at 40 and 30 made-up moments, the schedule's, and the pictures of the director's scenes.
+**Not seen on air.** The largest cycle is **46** of 144 modules; 41 was forecast, before `programmeplan`
+(itself in it) was a module.
+
+Found, not changed: `tonight_best` reads `cache/focus_runs.jsonl`, where the 183M's runs are in
+`183m/cache/`, so the stream's "best tonight" leaves them out. N6 is not started.
+
 ## To decide
 
-Whether N5's two lists are right, and whether to do B, then A.
+N6, the four libraries in a folder. Whether `tonight_best` should read the camera's own record.
