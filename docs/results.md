@@ -173,3 +173,37 @@ yet found anything new.
   with the title, category and tags set for each target, the presenter and
   the chat's commands; one 9-minute freeze. YouTube from 1 November.
 - **Record:** [streaming](streaming.md).
+
+## The milestones so far
+
+Each of these is recorded in [the validation record](validation.md).
+
+- **3 October 2026:** first light; a GoTo from a home set 10° out by eye
+  centred by plate solving in three corrections.
+- **13 October:** polar alignment measured and corrected from 3.3° to 0.1°.
+- **17 October:** the true home found from 10.66° out to 0.19°, one
+  pointing correction per side shown to be enough, and the garden's skyline
+  measured by the telescope itself.
+- **20 October:** live on Twitch; a first exoplanet transit attempt on
+  WASP-12 b, rejected by its own measurement as not a detection, and the
+  reasons found and worked on the same day.
+- **1-2 November:** live on YouTube; the polar measurement shown to repeat
+  to 0.06-0.11°; a subtraction fix cut the nova patrol's false candidates
+  from 23 to 5.
+- **3 November:** the Kepler archive search found Tabby's star's four known
+  dips and nothing else; 16 leads from it looked into, none yet a discovery.
+- **4-5 November:** the cooled mono camera's first night: held at -5 °C all
+  session, seven filters, plate solves in 0.3 s, and M33 in 34 minutes.
+
+| Science | New camera |
+|---|---|
+| ![WASP-12's light through the night, scattered points slightly lower after the first forty minutes, with the fitted box](results/wasp12b-2026-10-20.jpg) | ![M33 in L from the cooled mono camera, its spiral arms and NGC 604 showing](results/m33-183m-l-2026-11-05.jpg) |
+| The first exoplanet transit attempt, WASP-12 b, 20 October 2026: dimming seen, not a detection | M33 from the 183M's first night, 4-5 November 2026: 126 frames of 16 s in L, darks only, no flats yet |
+
+**Why it is unusual.** No one of these functions is new. What is unusual
+is that one inexpensive amateur rig combines measuring its own faults,
+robotic observing, searches for new objects with their vetting, research in
+public archives, AI-agent workflows, alerts in the house and a public
+science broadcast, and keeps physical safety outside the language model.
+Its failures are kept as carefully as its successes: a transit that was
+not a detection says so, and why.

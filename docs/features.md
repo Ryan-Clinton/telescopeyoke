@@ -12,7 +12,7 @@ below says, in italics, how far it has been proven; the evidence is in
 error and how well it repeats, how the drift answers the motor, the skyline)
 and the command for each thing it has not; in the application that is the
 Rig knowledge screen, with a "Measure this" button on each line. Each of these
-says how far it has been proven; [What has been proven](../README.md#what-has-been-proven) has the
+says how far it has been proven; [What has been proven](validation.md#what-has-been-proven-feature-by-feature) has the
 table and [docs/validation.md](validation.md) the full account.
 
 **Home position set by eye?** It photographs the sky, plate-solves where the
@@ -95,3 +95,67 @@ pass goes back over them afterwards to choose, weight and clip, so a better
 method next month can remake last night's picture
 ([How a picture is made](imaging.md)). *Real runs of 48 and 207 frames
 have been stacked; the newest fixes have not yet been through a real run.*
+
+## Everything it does
+
+```
+OBSERVE   plan → schedule → GoTo and centre → focus → image → hold → park
+MEASURE   pointing · polar error · true home · drift · focus · shutter · depth · precision
+DISCOVER  patrol → subtract → vet → second look → follow night to night → report
+RESEARCH  Kepler and TESS dips
+OPERATE   cloud and rain · stopped runs · alerts by phone, lights and speaker
+REASON    JSON for every command · ty · MCP · skills and specialist agents
+SHARE     status page · public live page · YouTube and Twitch broadcast with a presenter and chat
+```
+
+**Observe**
+
+- 🌙 **Plans tonight's observing**: darkness, Moon, and a GO / MARGINAL / NO-GO verdict, with the discovery programmes timed into the clear spell
+- 🗓️ **Runs the whole night** (`schedule.py`): the agreed steps in order, not before their times; a failed step stops the rest and fetches you; at the end it parks the mount and tells you (each piece proven; a whole night ended by it alone, not yet)
+- 🧭 **Plate-solves and centres GoTos automatically** (`goto M27 --solve`)
+- 🔭 **Controls SynScan mounts** through the handset, with the handset's clock errors corrected
+- 📷 **Captures and stacks images**: every raw frame kept, poor frames rejected, stars lined up to a fraction of a pixel, satellite trails clipped out, and the whole stack rebuilt from the raw frames afterwards
+- ❄️ **Runs a cooled mono camera and filter wheel**: cooled slowly once and held cold all night (`keeper.py`), several filters and targets in one cold session (`shoot.py --blocks`), a colour picture from L, R, G and B (`colour.py`; the first real try failed, its fix not yet rerun)
+- 🎯 **Holds a transit's target on the same pixels all night** (`shoot.py --hold`), learning how the mount answers first (simulator only so far)
+
+**Measure** ([what makes it different](features.md))
+
+- 📐 **Measures the polar alignment**, by night from three plate solves, and says which way to turn each adjuster; before dark from Polaris alone is experimental (not yet found by day)
+- 🧮 **Makes the best of a rough polar alignment**: predicts the drift it causes anywhere in the sky and creeps a motor against it
+- 🔊 **Focuses**: with a motor focuser by itself, or by ear with your hand on the knob: a click and a tone for every frame, and a few words at the turning points
+- 📏 **Measures itself**: the true home, the pointing on each side, the camera's real shutter time and stripes, how deep each picture reaches (planted fake stars) and how precise its photometry is
+- 🎯 **Ranks targets for your actual sky**: altitude, moonlight, light pollution, and your own skyline, measured from a phone panorama or by the telescope
+
+**Discover** ([the discovery station](discovery.md))
+
+- 🌌 **Patrols M31 and M33 for novae**: subtracts a reference, vets every candidate against catalogues, asteroids and a classifier trained on its own pictures, takes a second look, and follows candidates from night to night
+- 🪐 **Measures exoplanet transits and variable stars**, with the verdict before any fitted number
+- 🔁 **Searches public survey alerts and its own old pictures again** as its methods improve, and prepares a report packet for a person to check and send
+
+**Research without the telescope** ([archive](archive.md), [leads](research/README.md))
+
+- 📉 **Searches Kepler's and TESS's light curves for stars like Tabby's** (`archive.py`), ruling out the spacecraft's own events and eclipsing binaries
+- 🔎 **Looks into each lead by one fixed procedure** (`investigate.py`) against Gaia, SIMBAD and VSX, and says whether it is explained, an artefact or unexplained, and whether this telescope could watch it
+
+**Operate** ([alerts](alerts.md))
+
+- ☁️ **Checks cloud, rain, wind, dew and seeing**, from the forecast and from its own frames, plus a live satellite cloud picture
+- 📱 **Tells you what matters, by the right channel**: candidates and the end of the night on Telegram with the evidence; for hands now, every light in the house, a spoken sentence on a speaker, and your phone
+- 🛑 **Keeps the mount inside physical limits**, with a motion lock, the handset's state checked before each move, and moves checked against what the camera saw
+
+**Reason** ([for programs and AI agents](agents/README.md))
+
+- 🤖 **Built to be operated with an AI agent**: every command answers in one JSON shape, `ty` is one front door, the web API and MCP server are read-only, and skills and specialist agents hold the routines
+
+**Share** ([streaming](streaming.md))
+
+- 🏠 **Shows it all on a status page** you can watch from indoors, and a public live page with the place left out
+- 📺 **Broadcasts the night live on YouTube and Twitch**: the stack building up, what the object is and why it matters, a presenter that explains the method, cards between targets, and chat commands that let viewers ask but not operate
+- 🧪 **Has a complete pretend rig built in**: the demo runs the real centring, focusing and imaging code against a simulated mount, camera and sky
+
+Every script and what it does: [Commands](commands.md).
+
+**Planned.** This is what `./serve.py` shows, to watch from indoors:
+tonight's verdict and the targets worth pointing at, ranked for your sky.
+
+![The status page: tonight's verdict, a live imaging run with its quality readings, the stacked picture, the best targets, the night's timeline and the state of the kit](dashboard.jpg)

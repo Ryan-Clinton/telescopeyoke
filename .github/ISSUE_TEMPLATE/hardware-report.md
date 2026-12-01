@@ -52,5 +52,5 @@ and anything that went wrong.
 
 **Credit**
 
-If your equipment goes into the README's table, may your GitHub name go
+If your equipment goes into the table in docs/hardware.md, may your GitHub name go
 beside it? (yes / no)

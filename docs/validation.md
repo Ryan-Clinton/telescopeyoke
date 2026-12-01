@@ -398,9 +398,81 @@ views share nothing to measure a shift by.
   two disagree by half. A step at every second frame can still pass for
   jitter; a pause of two frames or more after each turn does not.
 
+## What has been proven, feature by feature
+
+What has been proven, and where. "Real stars" means on the author's EQ3 Pro
+and 150P on Ubuntu, at night, with the Hypercam 183C unless the row says
+the 183M; "real equipment" means the hardware answered or moved but no star
+was involved. Most of it also runs against the simulated rig; the last column says which, and
+real archive data (not this rig's) is said as such.
+
+| Feature | Under real stars | On real equipment | Simulated rig |
+|---|---|---|---|
+| Night report and status page | ✅ | ✅ | ✅ |
+| Mount moves through the handset, `sync` | ✅ | ✅ | ✅ |
+| GoTo centred by plate solving | ✅ to about an arcminute, from 10° out | ✅ | ✅ |
+| Polar alignment from three plate solves | ✅ 3.3° to 0.1° over six rounds; it repeats to 0.06-0.11° (1-2 November 2026) | ✅ | ✅ |
+| Finding and marking the true home (`findhome`, `truehome`) | ✅ 17 October 2026: from 10.66° out by eye to 0.19° on the marks | ✅ | ✅ |
+| Pointing survey: one correction for each side | ✅ 17 October 2026 | ✅ | ✅ |
+| Imaging and stacking | ⚠️ runs of 48 and 207 frames, M31 and M33 runs since; long stacks reach a noise floor | ✅ | ✅ |
+| The cooled mono camera (183M) and filter wheel | ✅ 4-5 November 2026: held at -5 °C all session with the camera kept open, all seven filters, plate solves in 0.2-0.3 s, M33 in L. ❌ Colour from L, R, G and B: the first try's filters drifted apart (fixed, not yet rerun); filter focus offsets not measured | ✅ | ✅ |
+| Focusing: measuring the stars | ✅ the reading fell from 11 to about 2 as focus was reached; HFR 2.0 by hand on the 183M | ✅ | ✅ |
+| Focusing: click, tone and three levels | not yet | not yet | ✅ |
+| Motor focuser (`focus.py --auto`, `--find`) | ✅ focused the 150P with the 183C to HFR 2.47 (15 October 2026, a 28BYJ-48); ✅ with the 183M's heavier train to HFR 1.67 on a NEMA 17 and TMC2209 (18 November 2026). The full sweep (`--motor`) waits for the gear slack to be measured | ✅ | ✅ |
+| Shutter time corrected (`camera.py`) | ✅ a 10 s frame's trails show 9.6 s open, from 6.4 s | ✅ | ✅ |
+| Drift model and Dec correction | ⚠️ an earlier, cruder version only | ⚠️ the same | ✅ |
+| Daytime Polaris | ⚠️ searched three times, Polaris not found | ⚠️ the search only | ✅ |
+| Skyline from a phone panorama | does not need them | ⚠️ three real panoramas; not yet tied to the compass | ✅ |
+| The telescope's own skyline survey | ⚠️ by night, a torch trial only | ✅ by day, 17 October 2026: 28 bearings in 34 minutes; 2 November, a second spot's skyline | ✅ |
+| Azimuth from a landmark | not yet | not yet | ✅ |
+| Control without the handset (Wi-Fi, EQDIR) | not yet | ⚠️ the Wi-Fi adapter: Dec direction checked, one GoTo and home, no tube on (16 November 2026) | ✅ |
+| The application window | not yet | ⚠️ opened on Ubuntu, in the demo only | ✅ |
+| Windows | not yet | ⚠️ camera frames indoors; no mount driven | ✅ |
+| Checking that the telescope really turned | not yet | ⚠️ by day: one real record, and it caught a real fault; 109 checked looks on a working mount, none stopped wrongly | ✅ |
+| Discovery: subtraction, candidates, vetting | ⚠️ on real M31 and M33 stacks, with planted fakes; no find of our own yet | ✅ | ✅ planted fakes |
+| Kepler and TESS archive search (`archive.py`, `investigate.py`) | does not need them | ✅ Tabby's star's four known dips found and nothing else (3 November 2026); 16 leads looked into, none unexplained | ✅ |
+| Lights, speaker and phone alerts (`alert.py`) | does not need them | ✅ cloud and rain alerts on a real light and speaker; the call that woke the author when a run stopped (20 October 2026) | ✅ |
+| Live stream on Twitch and YouTube (`stream.py`) | ✅ Twitch on air 20 October 2026 on the WASP-12 b run; YouTube on air 1 November 2026 | ✅ | ✅ |
+| Exoplanet transit photometry | ⚠️ one attempt (WASP-12 b): dimming seen, not a detection | ✅ | ✅ |
+| Photometric hold (`shoot.py --hold`) | not yet | not yet | ✅ |
+| The night's end: parked and told | not yet | ⚠️ `mount.py home` only | ✅ |
+| Several rigs, `--probe` | not yet | not yet | ✅ |
+| Dark frames | does not need them | ✅ 183M master darks at -5 °C, 4 November 2026 | ✅ |
+| Flat frames, gain sweep | not yet | not yet | ✅ |
+
+Real astronomy that is neither this rig nor the simulator: the discovery search found a known nova again in ZTF's archive images ([results](discovery/results.md)).
+
+**[docs/validation.md](#current-conclusions) is the one
+record of what has been proven**: this table follows its "Current
+conclusions", and the account under them says, night by night, what was
+tried, what it showed, and what is still a guess. Two things from it that
+anyone using the software should know: the 183C exposed for less time
+than it was asked (about two thirds at 10 s) until `camera.py` learnt to ask
+for more, so stacks from before 13 October 2026 overstate their integration;
+and on one night the motors stopped while the handset went on reporting every move
+as made. A GoTo with centring, a polar measurement and the skyline survey now
+check that the view changed, and stop if it did not; a plain GoTo with no
+plate solve still takes the handset's word.
+
+There are no automated tests: what works is what has been seen to work, on
+the real rig or in the demo against the simulated one.
+
+Known limits:
+
+- The 183C's frames are slow through INDI on a USB 2 lead (about 4 s plus
+  five times the exposure); on the USB 3 lead it has used since 6 October
+  2026 a 1 s frame takes about 1.5 s. The 183M adds 0.43 s to each frame.
+- After a slew the stars streak for up to half a minute while the gears
+  settle (rarely: 97% of the time they are steady at once); a plate-solve picture is taken again while its stars are trailed.
+- With a rough polar alignment the aim drifts by an arcsecond or more per
+  second, which limits exposures to a couple of seconds.
+- The handset's GoTo overshoots right next to the pole, so `home` steers by
+  the axis readout instead.
+- The target ranking in `tonight.py` uses weights chosen by judgement.
+
 ## What has and has not been proven, in full
 
-The README's "What has been proven" has the table. This is the account behind it.
+The table above is the short form. This is the account behind it.
 
 Working on real hardware and real stars: the night report and web page,
 mount moves through the handset, camera frames, focusing, plate solving,

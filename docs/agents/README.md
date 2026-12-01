@@ -54,6 +54,59 @@ checked the interface against them was removed with all the tests on
   form in the browser and stops for the person
   to press send.
 
+## A person and an AI, together
+
+**AI proposes; deterministic code decides what is safe; a person decides
+what the telescope does.** An AI agent can read
+everything the observatory knows, plan a night, investigate a candidate and
+propose the next step: fourteen skills hold the routines (setup at the
+telescope, focusing, polar alignment, a discovery night, a claim) and
+six specialist agents do focused jobs (vetting a candidate,
+researching a place in catalogues, reviewing a
+change that moves the mount, analysing a night). What may move is decided by
+code that does not depend on the agent: the Sun and altitude limits, the
+motion lock, the handset's state, dry runs, moves checked against the
+camera, and hooks that refuse any attempt to work round them. The MCP server
+and web API are read-only, every agent action is logged, and every move is
+one the person asked for, or part of a night's plan they agreed.
+[AGENTS.md](../../AGENTS.md) has the detail, and [worked examples](examples.md) show what an agent is asked and what it runs.
+
+Which AI it is matters less than it might seem. The author mostly uses
+Claude, through Claude Code. On 28 November 2026 ChatGPT, through OpenAI's
+Codex, ran a whole night instead: focus, polar alignment, Tabby's star,
+two nebulae in three filters, and parking
+([validation](../validation.md#the-night-of-28-november-2026-run-by-chatgpt-not-claude)).
+The protections in the code held for it just the same. What only Claude
+Code has are the extras in `.claude/`: the skills, the specialist agents,
+and the hooks that refuse a way round the rules before it runs. Any other
+agent reads `AGENTS.md` and works through the same commands. Its pictures
+that night were poor, so processing without Claude is not yet proven.
+
+It learns from real nights: a transit
+that could not be measured became a precision diagnosis, a hold on the same
+pixels and a recipe the same day; a colour picture whose filters drifted
+apart became a refusal (`FRAMES_APART`) and a fix by morning.
+
+## Setting it up with an AI agent
+
+```bash
+git clone https://github.com/Ryan-Clinton/telescopeyoke
+cd telescopeyoke
+claude
+```
+
+Then ask it to set up your telescope. It looks at what is plugged in
+without sending it anything, says for each device whether TelescopeYoke has
+driven one like it, has not yet, or cannot, and only then installs and
+writes your settings (the `first-night` skill). On Windows, Claude Code's safety hooks
+need Git Bash and Python 3.11 or later as `python` or `py`
+([Setup](../setup.md#with-claude-code)).
+
+With ChatGPT, run `codex` in the same folder instead of `claude`. It reads
+`AGENTS.md`, not the skills, so ask it to read that and the docs first, and
+set Codex's own approval rules for the routine commands. Without them it
+asks before every script.
+
 ## The schemas are a public interface
 
 Field names in `schemas/` do not change casually. New fields may be added

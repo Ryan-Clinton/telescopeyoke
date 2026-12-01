@@ -9,6 +9,18 @@ a **record** says what happened on a dated night or test, and a
 is built). What is proven is decided in one place,
 [Validation](validation.md).
 
+## What brought you here?
+
+| I want to... | Start with |
+|---|---|
+| Make my Sky-Watcher SynScan mount's GoTos land on target | [SynScan automation](https://ryan-clinton.github.io/telescopeyoke/synscan-automation.html), then [From box to first galaxy](first-night.md) |
+| Fix a home position or polar alignment set by eye | [Calibrating a mount](calibration.md): home found from 10.66° out to 0.19° on a real EQ3 |
+| Know why a night run by NINA and PHD2 went wrong | [The companion](https://ryan-clinton.github.io/telescopeyoke/nina-phd2-night-analysis.html) |
+| Have an AI agent (Claude Code or ChatGPT's Codex) help run a telescope, with code keeping control of what moves | [With an AI agent](../README.md#with-an-ai-agent), [A person and an AI, together](agents/README.md#a-person-and-an-ai-together), [For programs and AI agents](agents/README.md) |
+| Hunt for novae and new transients, or time exoplanet transits | [Discovery](discovery.md) and [results so far](results.md), each with its limits: no transient of its own found yet |
+| Search Kepler and TESS light curves for strange dips, with no telescope | [Searching the Kepler archive](archive.md) |
+| Build a motor focuser, or fix a camera, guide camera or USB fault | [The motor focuser](focuser.md), and [faults by hardware](#faults-by-hardware) |
+
 ## I already run an observatory
 
 | Page | Kind | What it is |
@@ -99,5 +111,6 @@ Each is a record of a real fault on the author's equipment: the symptom, what wa
 | [Running on Windows](windows-port.md) | specification | The Windows port. |
 | [Planning a night by what it gets](observing-plan-spec.md) | specification | The outcome-led planner, phase by phase. |
 | [Flexible plans](flexible-plans.md) | specification | Changing a night's plan when it goes wrong. |
+| [Roadmap](roadmap.md) | guide | What is next on the sky, and what is not planned. |
 | [Changelog](../CHANGELOG.md) | record | What each release added. |
 | [Where it is listed](listings.md) | record | The entry pages, GitHub's description and topics, and the directories it has been sent to, with where each stands. |

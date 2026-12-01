@@ -200,7 +200,7 @@ cameras through INDI need a different `[indi] port` each.
 telescopeyoke runs natively on Windows 10 and 11: no WSL, and no ASCOM unless
 you choose to reach your ASCOM drivers through Alpaca ([Hardware](hardware.md#already-using-eqmod-or-ascom),
 0.4.1 and later, tried on simulators only). What
-has and has not been proven there is in the README's "What has been proven" and, in full, in
+has and has not been proven there is in [the table](validation.md#what-has-been-proven-feature-by-feature) and, in full, in
 [validation.md](validation.md#what-has-and-has-not-been-proven-in-full).
 
 Commands in these documents are written for Linux. On Windows `./mount.py
@@ -267,6 +267,69 @@ goto M27` is typed `python mount.py goto M27`, and `./ty status` is
    5.1 re-encodes what a program prints before `>` writes it; to keep it
    exact use `cmd /c "python doctor.py --json > result.json"`, or PowerShell
    7.
+
+## The demo and the application, in brief
+
+A window opens on a pretend mount, camera and sky: a GoTo is
+centred by plate solving (the demo's solves are the simulator's answers, worked out from the pretend
+mount; the centring that uses them is the real code, and ASTAP's solving of real skies is proven
+apart), the focusing aid follows a focuser you turn with
+a button, and an imaging run stacks frames and rejects the ones taken after
+you bring the cloud over. It runs the same commands as a real night and
+keeps its files in a folder of its own (`demo/`), apart from anything real.
+It is in the applications menu (or Start Menu) from then on as
+**TelescopeYoke (demo)**.
+
+The same from a terminal, a piece at a time:
+
+```bash
+./doctor.py                   # what is installed and connected
+./tonight.py --demo           # tonight's report with made-up weather
+./serve.py --demo             # the web page, on http://localhost:8080
+./mount.py --demo goto M27    # drive a simulated mount
+```
+
+On Windows these are written `python doctor.py`, `python tonight.py --demo`
+and so on, and `.\ty.cmd` (or `python ty`) for `./ty`. See
+[Setup](setup.md#windows).
+
+**The application.** `./install.sh` puts **TelescopeYoke** and **TelescopeYoke
+(demo)** in the applications menu (on Windows, `install.ps1` puts them in the
+Start Menu). It opens in a window of its own, with no terminal and no
+browser: Tonight, Targets, Imaging, Focus and Mount for observing; Camera,
+Telescope, Plate solver and Webcam for setting the equipment up; the tools;
+and the doctor, settings and logs. With a real mount, a move you make in
+the application is checked with a dry run and shown as a plan, and goes
+only when you confirm it. A night's schedule you have agreed runs its own
+moves, each through the same limits and dry runs.
+From a terminal it is `./app.py`, or `./app.py --demo`. It has not yet been
+used with a real mount or camera.
+
+## Moving to a newer release
+
+To move to a newer release, close TelescopeYoke and stop anything running
+from the old folder (an imaging run, the status page's service) and unpack
+the new one beside it. An install made fresh from 0.4.3 on keeps your
+settings and files apart from the program, in
+`~/.local/share/telescopeyoke/data` (on Windows,
+`%LOCALAPPDATA%\TelescopeYoke\data`): the new folder finds them there, so
+copy only `vendor/` and the motion lock (below), and run its installer. An
+older install keeps them in its own folder: copy across what it keeps of
+yours, none of which is in the zip:
+
+- your settings and place: `config.toml`, `rigs/`, `spots/`, `horizon/`;
+- your records: `calibration/`, `reference/`, `candidates/`, `mosaics/`,
+  `frames/`, `reports/`, `logs/`, `polaris-runs/`, `recordings/`, `clips/`;
+- the camera makers' libraries you installed: `vendor/`;
+- remembered measurements, which can be made again: `cache/`, `web/`.
+
+Copy the motion lock, `MOTION_LOCKED`, too if there is one: it stops the
+mount for a reason, and a new folder without it would not. Leave behind
+files ending `.lock` or `.part` (left by programs now stopped). Then run
+the new folder's `install.sh` (or `install.ps1`), which points the launchers
+at it. The old folder is the way back. `git clone https://github.com/Ryan-Clinton/telescopeyoke` gets the newest
+code instead, which changes from day to day. Either is proven on one
+telescope (see [What it has been tried on](hardware.md)).
 
 ## What it needs from the computer
 
