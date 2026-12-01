@@ -265,7 +265,7 @@ def serve(cam, say=print, job=None):
                 status["was_ready"] = True
             if job is not None and degrees is not None:
                 job.reading(f"sensor {degrees:.1f} °C, target {target} °C" + ("" if ready else ", cooling"))
-            elif time.monotonic() - said >= SAY_EVERY_S and not ready:
+            if time.monotonic() - said >= SAY_EVERY_S and not ready:
                 unpowered = getattr(cam, "cooler_unpowered", lambda: False)()
                 note = ("; NOT FOLLOWING: the cooler draws nothing, set point held near the sensor: "
                         "is the camera's 12 V lead plugged in?") if unpowered else ""

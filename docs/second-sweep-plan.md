@@ -258,9 +258,8 @@ the same before and after. Not seen on air.
 - `./mount.py --demo` wrote the real `cache/target.json` and the activity files: a demo GoTo of 1 December showed as
   the stream's target. Mended that day: both go under `cache/demo/`, so setting, marking, reading and clearing are all
   apart. `TY_DEMO=1` already kept its own. A demo GoTo and home left the real ones unchanged.
-- In `keeper.serve` the line "cooling ..., is the camera's 12 V lead plugged in?" is under an `elif` that is never
-  reached when the keeper runs as a job with a temperature to read. `./keeper.py status` and the stream still show an
-  unpowered cooler, and the ramp still stops the camera for it. **Decide:** mend it? (Recommended: yes, by itself.)
+- In `keeper.serve` the printed cooling line, with "is the camera's 12 V lead plugged in?", was under an `elif` never
+  reached when the keeper runs as a job with a temperature to read. Mended 1 December 2026; not yet seen on the camera.
 - `onair.transit_for` may ask the archive over the network when the kept copy is over its age, from inside the
   stream's own look.
 
@@ -268,5 +267,4 @@ the same before and after. Not seen on air.
 
 1. Q1 to Q12 in that order? (Recommended: Q1 to Q7, then look again.)
 2. Q3's a, b, c, d, f and i: move them, in that order but f last? (Recommended: yes.)
-3. `keeper.serve`'s unreachable line, above.
-4. The tools, `validation.md`, `handset-setup.mp4` and the 183C's move, above.
+3. The tools, `validation.md`, `handset-setup.mp4` and the 183C's move, above.
