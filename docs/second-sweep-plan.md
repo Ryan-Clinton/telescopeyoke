@@ -1,6 +1,6 @@
 # Second sweep: plan
 
-Status: **Q1 and the safety hook done, 1 December 2026; Q2 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
+Status: **Q1, Q2, the safety hook and the mount's demo done, 1 December 2026; Q3 read and listed below, nothing of it moved; Q4 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
 [maintainability plan](maintainability-plan.md). It covers the twelve questions (S01 to S12) raised
 from outside, each measured here; the work is in stages at the end. "**Decide**" is the owner's.
 Code not named below was not read. No tests, no CI; `ruff check`
@@ -65,7 +65,7 @@ touches nothing.
 | Function | What can come out | What stays |
 |---|---|---|
 | `shoot.image` | The guiding cards written into a frame's header, about 20 lines from plain values; `more`'s cloud and time decisions, as a function of plain values giving an answer and its words | The order of re-centring, dithering, opening and warming the camera, and every `break` |
-| `focus.run_motor`, `guider.guide`, `horizon.eye`, `keeper.serve`, `schedule.run`, `patrol.run` | Not read for this. Q3 reads each for pure sums and decisions and lists them here before any is moved | The same |
+| `focus.run_motor`, `guider.guide`, `horizon.eye`, `keeper.serve`, `schedule.run`, `patrol.run` | "Q3: what can come out", below | The same |
 
 A change to `shoot.image` says in its commit what it does to framing, temperature, minutes and the mount's safety.
 
@@ -188,6 +188,30 @@ Each time: AGENTS.md 4,257, CLAUDE.md 1,105, the owner's local file 600, the mem
 - 37 commands have no `--json`. Not a fault: added when something needs it.
 - Options that mean one thing under several names were not surveyed.
 
+## Q3: what can come out
+
+Each function read in full. "Pure" is plain values in, a value or words out: no device, file, clock or message. Nothing
+here is moved until agreed.
+
+| | From | What comes out | Lines | Stays, and must be in the same order | Recommended |
+|---|---|---|---|---|---|
+| a | `shoot.image` | The guiding cards: from `went` and `settled`, the header's cards in their order | 17 | `supervisor.during` called before it; the wheel asked again before that; `sxwheel.cards` | **Yes.** Pure |
+| b | `shoot.image` | The cloud part of `more`: from whether the run goes through cloud, whether it is already waiting and for how long, whether the last frame was kept: stop, wait, say it again, or re-centre | 20 | Every check before it, in its order: told to stop, orders, focus, time, accepted frames, the Sun and the limits. The words, and `told`, are set where they are now | **Yes.** Pure if the words stay |
+| c | `keeper.serve` | The words of how the warm-up ended, from its four figures and flags | 25 | `warm_up`, the last reading and the close; the phone told after | **Yes.** Pure; the words say when it is safe to switch off, so not one may change |
+| d | `focus.run_motor` | The dry run's answers | 45 | The refusals before it; nothing is opened before it | **Yes.** It looks for the port, and opens nothing |
+| e | `focus.run_motor` | Reading `--practise`'s places | 4 | The refusal after it | No: too small |
+| f | `guider.guide` | The RMS of the last frames; a dither's part along RA; why a star found is not used (saturated, jumped) | 14 | The pulses, the orders and the heartbeat: the loop as it is | **Yes,** three small ones. Pure. The guider closes a loop on the mount, so after a through d |
+| g | `horizon.eye` | Nothing: what is pure is already out (`read_day`, `read_night`, `read_torch`, `aim_doubt`); the rest is moves, frames and one shared state | 0 | All of it | No |
+| h | `schedule.run` | Whether a step ended well, from its exit code and command | 3 | All of it | No: too small |
+| i | `patrol.run` | Putting the time left into a `shoot.py` command; reading `--colour-at` | 12 | The GoTo, the frames and the search | **Yes.** Pure, the time left being worked out before |
+| j | `patrol.run` | The plan (up to `--plan`'s answer) | 45 | The claim on the mount, after the lock and the readiness are checked | Not now: it reads the network and the devices, and the readiness it finds is what stops a patrol |
+| k | `shoot.image` | Why a frame's end means a pause (re-centre, dither, drift, hold, focus) | 25 | | No: each test calls the next only if it must, and two of them change what is kept |
+
+**What each would do on a night.** a, b: framing, sensor temperature, minutes and the mount's safety the same,
+as no order of exposing, dithering, centring or cooling changes; b is the one to watch, as its answer ends or goes on
+with a run in cloud. c: the cooler's ramp and the close are not touched. d, i: nothing before a move changes. f: the
+pulses sent are the same. Each is its own commit, read against the old lines, and seen on the first night after.
+
 ## Stages
 
 Each is its own commit or few.
@@ -217,6 +241,10 @@ on 1 December. They are restarted straight after each stage that moves a file, n
 **On a night.** No stage goes in while the telescope is out. Q1, Q3, Q8, Q10 and Q11 are watched on the first
 night after.
 
+**Q2, done.** The three functions are 56, 46 and 47 lines, from 121, 115 and 108. The same before and after on 24
+pictures from a crop of IC 405's real stacks (12 with a stand-in for Dark Star, which is not installed here, 12 without
+star removal), 3,000 made-up nights' reports, every input of the verdict (320) and 5,000 made-up plans.
+
 **Q1, done.** `broadcast/` holds the nine files, moved whole but for their imports, and `streamlook` takes the root from
 `config`. 131 files in the root. The director's answers, the focus and polar states, tonight's plan and the 16 scenes are
 the same before and after. Not seen on air.
@@ -227,15 +255,18 @@ the same before and after. Not seen on air.
 
 - The safety hook's list lacked eight modules that drive equipment, and missed one imported from a package or in a
   list. Mended 1 December 2026. It does not stop a script in a file, and is not meant to: the limits are in the code.
-- `./mount.py --demo goto` writes the real `cache/target.json` (what the telescope is aimed at, for the stream): only
-  `TY_DEMO=1` keeps the demo's files apart. Found by a demo GoTo of 1 December showing as the stream's target; cleared. **To
-  mend:** `--demo` tells the stream nothing.
+- `./mount.py --demo` wrote the real `cache/target.json` and the activity files: a demo GoTo of 1 December showed as
+  the stream's target. Mended that day: both go under `cache/demo/`, so setting, marking, reading and clearing are all
+  apart. `TY_DEMO=1` already kept its own. A demo GoTo and home left the real ones unchanged.
+- In `keeper.serve` the line "cooling ..., is the camera's 12 V lead plugged in?" is under an `elif` that is never
+  reached when the keeper runs as a job with a temperature to read. `./keeper.py status` and the stream still show an
+  unpowered cooler, and the ramp still stops the camera for it. **Decide:** mend it? (Recommended: yes, by itself.)
 - `onair.transit_for` may ask the archive over the network when the kept copy is over its age, from inside the
   stream's own look.
 
 ## To decide
 
 1. Q1 to Q12 in that order? (Recommended: Q1 to Q7, then look again.)
-2. One before-and-after comparison on copies for each of Q2's three?
-3. `--demo` and the stream's target: mend it? (Recommended: yes.)
+2. Q3's a, b, c, d, f and i: move them, in that order but f last? (Recommended: yes.)
+3. `keeper.serve`'s unreachable line, above.
 4. The tools, `validation.md`, `handset-setup.mp4` and the 183C's move, above.
