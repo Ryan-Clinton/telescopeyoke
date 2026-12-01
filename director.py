@@ -204,11 +204,10 @@ def gather(st, now=None, procedure=False):
     (`procedure`, when the caller has just read it), and whether tonight's
     schedule has more due or has run out."""
     import activity
-    import stream
-    import streamlook
+    import onair
     now = now or time.time()
     if procedure is False:
-        procedure, _, _ = stream.broadcasting(now)
+        procedure, _, _ = onair.broadcasting(now)
     try:
         p = json.loads((config.DATA / "web" / "lucky.json").read_text(encoding="utf-8"))
         lucky = p.get("stage") if now - p.get("at", 0) <= FRESH_S else None
@@ -218,10 +217,10 @@ def gather(st, now=None, procedure=False):
     return {"now": now, "status": st, "target": aimed(now), "phase": activity.phase(entries),
             # A skyline survey, whatever its GoTos and frames say in between (horizon.py).
             "skyline": any(activity.PHASES.get(e.get("what")) == "skyline" for e in entries),
-            "image_age": stream.latest_age(now), "lucky": lucky, "procedure": procedure,
-            "run_imaging": stream.imaging(st), "between": not stream.imaging(st) and stream.runner_alive()
-            and stream.due_soon(st, now), "schedule_over": stream.night_over(st),
-            "transit": bool(streamlook.transit_for(st.get("name") or ""))}
+            "image_age": onair.latest_age(now), "lucky": lucky, "procedure": procedure,
+            "run_imaging": onair.imaging(st), "between": not onair.imaging(st) and onair.runner_alive()
+            and onair.due_soon(st, now), "schedule_over": onair.night_over(st),
+            "transit": bool(onair.transit_for(st.get("name") or ""))}
 
 
 def _family(name, kind, given):
@@ -375,11 +374,11 @@ def update(st, now=None, procedure=False):
     try:
         answer = direct(gather(st, now, procedure), last())
     except Exception as error:
-        import stream
+        import onair
         answer = {"scene": "unknown", "target": st.get("name"), "target_kind": st.get("object_kind"),
                   "target_state": None, "confirmed": None,
                   "programme": None, "activity": "unknown", "image": "stack", "image_age": None,
-                  "run_current": True, "priority": 0, "on_air": bool(procedure) or stream.seeing(now),
+                  "run_current": True, "priority": 0, "on_air": bool(procedure) or onair.seeing(now),
                   "updated": now or time.time(), "headline": None, "ignored": [f"not worked out: {error}"]}
     told = (answer.get("headline") or {}).get("words")
     if told and told != ((last() or {}).get("headline") or {}).get("words"):

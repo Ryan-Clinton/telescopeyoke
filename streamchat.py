@@ -32,6 +32,7 @@ VOTE_TOPICS = {"stacking": "stacking", "focus": "focus", "polar": "polar", "tele
 
 def answer(command, st, now=None):
     """The reply to `!command`, from what is running now; None for one it does not know."""
+    import onair
     import streamlook
     import streamstory
     now = now or time.time()
@@ -71,11 +72,11 @@ def answer(command, st, now=None):
         line = streamstory.moon_line(moon)
         return " ".join(x for x in [line, notices[0] if notices else None] if x) or None
     if command == "focus":
-        return focus_answer(streamlook.focus_stream_state(now), now)
+        return focus_answer(onair.focus_stream_state(now), now)
     if command == "polar":
-        return polar_answer(streamlook.polar_stream_state(now), now)
+        return polar_answer(onair.polar_stream_state(now), now)
     if command == "what":
-        f, p = streamlook.focus_stream_state(now), streamlook.polar_stream_state(now)
+        f, p = onair.focus_stream_state(now), onair.polar_stream_state(now)
         if f and f["running"]:
             return "Focusing the telescope with its motor focuser: !focus says how it is going."
         if p and (p["running"] or p["adjusting"]):
@@ -183,7 +184,7 @@ def clock_words(t):
 
 def focus_answer(f, now):
     """!focus: what the focus run is doing now, or how the last one tonight
-    ended, from focus.py's own file (streamlook.focus_stream_state)."""
+    ended, from focus.py's own file (onair.focus_stream_state)."""
     if not f or now - (f.get("ended") or f.get("started") or 0) > TONIGHT_S:
         return "No focus run tonight yet."
     usual = f" The usual best is {f['usual_hfr']:.2f}." if f.get("usual_hfr") else ""
@@ -194,15 +195,15 @@ def focus_answer(f, now):
                    else " The first reading is being taken.")
         return f"Focusing now{where}.{figures}{usual}"
     if f.get("ended"):
-        import streamlook
-        title, line, _ = streamlook.focus_card(f)
+        import onair
+        title, line, _ = onair.focus_card(f)
         return f"The last focus run ended at {clock_words(f['ended'])}: {title.lower()}, {line}".rstrip(", ")
     return "No focus run is going just now." + usual
 
 
 def polar_answer(p, now):
     """!polar: where tonight's polar alignment has got, from polaralign.py's
-    own file (streamlook.polar_stream_state)."""
+    own file (onair.polar_stream_state)."""
     rounds = (p or {}).get("rounds") or []
     if not p or (not rounds and p.get("stage") != "measuring"):
         return "No polar alignment tonight yet."

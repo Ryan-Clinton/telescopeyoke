@@ -40,6 +40,7 @@ import numpy as np
 import activity
 import config
 import interface
+import procedures
 import records
 import mount
 
@@ -125,11 +126,11 @@ VIEW = "standing in front of the mount at the bolts, facing south"
 # the left one is on the east side.
 SIDES = {"left": "east-side", "right": "west-side", "rear": "rear", "front": "front"}
 # Where a polar alignment has got, for the live stream
-# (streamlook.polar_stream_state): which picture is being taken, each
+# (onair.polar_stream_state): which picture is being taken, each
 # round's error tonight, the newest advice and the drift it causes, or why
 # a measurement failed. polar.json keeps only the newest measurement.
-STREAM_FILE = config.DATA / "cache" / "polar_stream.json"
-NIGHT_S = 6 * 3600       # a round further back than this is from another night: the history starts again
+STREAM_FILE = procedures.POLAR_STREAM
+NIGHT_S = procedures.POLAR_NIGHT_S
 
 
 def vector(hour_angle, dec):

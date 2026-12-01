@@ -21,6 +21,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from onair import (_kept, focus_card, focus_stream_state, polar_card, polar_stream_state,  # noqa: F401
+                   steps_of, transit_for)
+
 ROOT = Path(__file__).resolve().parent
 TARGETS = ROOT / "stream-targets.toml"
 
@@ -1775,23 +1778,6 @@ def unix(jd):
     return (jd - 2440587.5) * 86400
 
 
-def transit_for(name):
-    """The planet `transits.py` kept for this star tonight, with its archive
-    figures, or None."""
-    import json
-
-    import config
-    import transits
-    try:
-        kept = json.loads((config.DATA / "cache" / "transients.json").read_text(encoding="utf-8"))
-        planet = kept.get(name, {}).get("planet")
-        if not planet:
-            return None
-        return next((r for r in transits.planets() if r["planet"] == planet), None)
-    except Exception:
-        return None
-
-
 def measured(session, p):
     """The light curve `transits.py measure` last wrote for this session, as
     (unix time, relative flux) points, or []."""
@@ -2124,171 +2110,6 @@ def picture_state(st, now=None, session=None):
             s["candidate"] = candidate
     s["story"] = told(s, st, now)
     return s
-
-
-# --- the state of a focus run or a polar alignment, from their own files ----------
-
-LIVE_S = 600              # a run that has written nothing for this long has stopped, whatever it said
-CARD_S = 10               # a finished run's card is held this long
-ADJUST_S = 15 * 60        # after a polar measurement, the bolts are being turned for up to this long
-
-
-def _kept(path):
-    import json
-    try:
-        found = json.loads(Path(path).read_text(encoding="utf-8"))
-        return found if isinstance(found, dict) else None
-    except (OSError, ValueError):
-        return None
-
-
-def _picture(path, since):
-    """A small picture written since `since`, or None."""
-    try:
-        if Path(path).stat().st_mtime < since - 1:
-            return None
-        with Image.open(path) as im:
-            return im.convert("L").copy()
-    except OSError:
-        return None
-
-
-def _alive(pid):
-    import activity
-    return pid is not None and activity._alive(pid)
-
-
-def steps_of(steps, stage, ended=False, failed=False):
-    """[(step, "done" | "now" | "open" | "failed")] for a run at `stage`."""
-    at = steps.index(stage) if stage in steps else -1
-    out = []
-    for i, name in enumerate(steps):
-        if ended and not failed:
-            status = "done"
-        elif i < at:
-            status = "done"
-        elif i == at:
-            status = "failed" if failed else "now"
-        else:
-            status = "open"
-        out.append((name, status))
-    return out
-
-
-NIGHT_S = 12 * 3600       # a focus run further back than this was another night
-
-
-def tonight_best(this_run, now, runs_file):
-    """The sharpest HFR tonight: this run's best and every run or check
-    kept in focus.py's RUNS_FILE in the last NIGHT_S. None if none."""
-    import json
-    found = [this_run] if this_run is not None else []
-    try:
-        for line in Path(runs_file).read_text(encoding="utf-8").splitlines():
-            try:
-                run = json.loads(line)
-            except ValueError:
-                continue
-            value = run.get("best_hfr", run.get("checked_hfr"))
-            if value is not None and 0 <= now - float(run.get("saved", 0)) <= NIGHT_S:
-                found.append(float(value))
-    except OSError:
-        pass
-    return round(min(found), 2) if found else None
-
-
-def focus_card(f):
-    """(title, line, colour) for how a focus run ended, said plainly."""
-    start, end, usual = f.get("start_hfr"), f.get("end_hfr"), f.get("usual_hfr")
-    outcome = f.get("outcome")
-    if outcome == "complete" and start and end:
-        smaller = round(100 * (1 - end / start))
-        return ("FOCUS COMPLETE", f"{start:.2f} → {end:.2f} HFR" + (f", {smaller}% smaller stars" if smaller > 0
-                                                                   else ": as sharp as it was"), "live")
-    if outcome in ("left_alone", "passed") and end:
-        return ("FOCUS CHECK PASSED", f"HFR {end:.2f}" + (f", as good as the usual best of {usual:.2f}" if usual
-                                                          else "") + ": left as it is.", "live")
-    if outcome == "soft" and end:
-        return ("FOCUS IS SOFT", f"HFR {end:.2f}" + (f" against the usual best of {usual:.2f}" if usual else "")
-                + ": worth focusing.", "attention")
-    titles = {"rejected": ("FOCUS CURVE REJECTED", "attention"), "returned": ("FOCUS RETURNED TO START", "attention"),
-              "failed": ("FOCUS RUN STOPPED", "attention"), "swept": ("FOCUS CURVE MEASURED", "live"),
-              "found": ("STARS FOUND", "live"), "not_found": ("NO STARS FOUND", "attention"),
-              "complete": ("FOCUS COMPLETE", "live")}
-    title, colour = titles.get(outcome, ("FOCUS RUN ENDED", "attention"))
-    return title, f.get("words") or "", colour
-
-
-def focus_stream_state(now=None, path=None):
-    """What a focus run is doing, from focus.py's STREAM_FILE: its kind,
-    stage and steps, the start, current, best and usual HFR, where the
-    focuser is, the fit, every reading, the star at the start and now, and
-    once it has ended the card saying how. None when there is no such file.
-    "showing" says whether the stream should show it now."""
-    import focus
-    path = Path(path or focus.STREAM_FILE)
-    f = _kept(path)
-    if not f:
-        return None
-    now = now or time.time()
-    ended = f.get("ended")
-    running = ended is None and _alive(f.get("pid")) and now - f.get("updated", 0) < LIVE_S
-    card = focus_card(f) if ended is not None and 0 <= now - ended < CARD_S else None
-    steps = f.get("steps") or []
-    out = {k: f.get(k) for k in ("kind", "stage", "start_hfr", "hfr", "best_hfr", "best_at", "usual_hfr", "at",
-                                 "position", "positions", "fit", "outcome", "words", "end_hfr", "started", "ended")}
-    out.update(running=running, card=card, showing=bool(running or card),
-               steps=steps_of(steps, f.get("stage"), ended is not None,
-                              f.get("outcome") in ("failed", "rejected", "returned", "not_found")),
-               readings=[(r["at"], r["hfr"]) for r in f.get("readings") or [] if r.get("hfr") is not None],
-               rings=[(r["at"], r["ring"]) for r in f.get("readings") or [] if r.get("ring")],
-               count=len(f.get("readings") or []),
-               last_hfr=(f.get("readings") or [{}])[-1].get("hfr"),
-               tonight_best_hfr=tonight_best(f.get("best_hfr"), now, path.with_name("focus_runs.jsonl")),
-               stars={"start": _picture(path.with_name("focus_star_start.png"), f.get("started", 0)),
-                      "now": _picture(path.with_name("focus_star_now.png"), f.get("started", 0))})
-    return out
-
-
-def polar_card(p):
-    if p["stage"] == "complete":
-        totals = [r["total_deg"] for r in p.get("rounds") or []]
-        line = (f"{totals[0]:.1f}° → {totals[-1]:.1f}° from the pole" if len(totals) > 1
-                else f"{p['total_deg']:.1f}° from the pole") + ": under the drift limit on both axes."
-        return "POLAR ALIGNMENT COMPLETE", line, "live"
-    return "POLAR MEASUREMENT FAILED", p.get("words") or "Nothing was measured.", "attention"
-
-
-def polar_stream_state(now=None, path=None):
-    """Where a polar alignment has got, from polaralign.py's STREAM_FILE:
-    the stage (measuring, adjust, complete, failed), the picture being taken
-    of three, the error now and the round before, tonight's rounds, the
-    drift each axis causes, the drift limit and the advice; and a card once
-    it is complete or has failed. None when there is no such file."""
-    import polaralign
-    p = _kept(Path(path or polaralign.STREAM_FILE))
-    if not p:
-        return None
-    now = now or time.time()
-    stage, updated, ended = p.get("stage"), p.get("updated", 0), p.get("ended")
-    running = stage == "measuring" and _alive(p.get("pid")) and now - updated < LIVE_S
-    adjusting = stage == "adjust" and 0 <= now - updated < ADJUST_S
-    card = polar_card(p) if stage in ("complete", "failed") and ended and 0 <= now - ended < CARD_S else None
-    rounds = p.get("rounds") or []
-    if rounds and now - rounds[-1].get("measured", 0) > polaralign.NIGHT_S:
-        rounds = []
-    picture, taken = p.get("picture") or 1, p.get("taken") or 0
-    out = dict(p, rounds=rounds, running=running, adjusting=adjusting, card=card,
-               showing=bool(running or adjusting or card),
-               pictures_steps=[(f"picture {n}", "done" if n <= taken else ("now" if n == picture else "open"))
-                               for n in (1, 2, 3)])
-    recheck = "Recheck" if p.get("recheck") else "Measuring"
-    out["doing"] = {"measuring": f"{recheck}: picture {picture} of 3",
-                    "adjust": "Waiting for the mount to be adjusted, then it measures again",
-                    "complete": "Complete: the axis is close enough",
-                    "failed": "The measurement failed",
-                    "measured": "Measured"}.get(stage, "")
-    return out
 
 
 def scenes(out, now=None, say=print):

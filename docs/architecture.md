@@ -302,6 +302,8 @@ a missed one fails only when that line runs.
 | [`literature.py`](../literature.py) | New papers |
 | **Broadcast** | |
 | [`stream.py`](../stream.py) | The live stream |
+| [`onair.py`](../onair.py) | What the observatory is doing, for the stream |
+| [`procedures.py`](../procedures.py) | Where focusing and polar alignment say what they do |
 | [`director.py`](../director.py) | What it shows |
 | [`streamlook.py`](../streamlook.py) | Draws it |
 | [`streamstory.py`](../streamstory.py) | The presenter's words |

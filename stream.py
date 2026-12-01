@@ -72,6 +72,8 @@ import numpy as np
 from PIL import Image
 
 import config
+from onair import (BETWEEN_S, START_S, broadcasting, due_soon, imaging, latest_age, night_over,  # noqa: F401
+                   observatory, phase, runner_alive, seeing)
 
 WEB = config.DATA / "web"
 KEY_FILE = Path(os.path.expanduser("~/.config/telescopeyoke/stream-key"))
@@ -88,12 +90,9 @@ SLOW_S = 60             # falling behind this long (sustained, not a blip): go d
 BREAKS = 3              # the stream breaking off this often within BREAKS_S at 1080p: go down too
 BREAKS_S = 600
 TEST_S = 20             # Twitch's bandwidth test at the start: seconds of 1080p sent and not shown
-BETWEEN_S = 15 * 60     # stay on air between targets when the next step is due within this
 MEASURE_S = 300         # a transit's light curve is measured again this often
-START_S = 120           # a run whose newest frame is younger than this is imaging
 LOOK_S = 2              # how often the focus and polar files are looked at while watching
 STOP_S = 300            # no new frame for this long: stop streaming
-SCHEDULE_OLD_S = 18 * 3600   # a schedule last started longer ago than this is another night's
 # RTMPS (TLS): the stream key is in the address, and plain RTMP sends it
 # unencrypted. Both services publish these secure ingest points.
 INGEST = {
@@ -224,66 +223,6 @@ def status():
         return {}
 
 
-def imaging(st, now=None):
-    """Whether a run is imaging: it has a name and its newest frame is recent."""
-    age = st.get("age")
-    return bool(st.get("name")) and isinstance(age, (int, float)) and age < START_S
-
-
-def runner_alive():
-    """Whether tonight's schedule runner is still going (schedule.py run)."""
-    try:
-        pid = int((config.DATA / "cache" / "schedule.runner").read_text().split()[0])
-    except (OSError, ValueError, IndexError):
-        return False
-    import host
-    return host.alive(pid)
-
-
-def due_soon(st, now, within=BETWEEN_S):
-    """Whether the schedule has a step starting within `within` seconds."""
-    steps = (st.get("schedule") or {}).get("steps") or []
-    upcoming = next((s for s in steps if s.get("status") in ("queued", "running")), None)
-    return bool(upcoming) and (upcoming.get("status") == "running" or (upcoming.get("start") or now) - now <= within)
-
-
-def night_over(st, now=None):
-    """Whether tonight's schedule has run to its end. A schedule whose steps
-    all began more than SCHEDULE_OLD_S ago is another night's, and says
-    nothing about tonight (1 November 2026: one from 20 October, all done,
-    stopped the stream at every pause between focus and imaging steps,
-    ten times in an hour)."""
-    now = now or time.time()
-    steps = (st.get("schedule") or {}).get("steps") or []
-    starts = [s.get("start") for s in steps if isinstance(s.get("start"), (int, float))]
-    if starts and now - max(starts) > SCHEDULE_OLD_S:
-        return False
-    return bool(steps) and all(s.get("status") in ("done", "failed", "skipped") for s in steps)
-
-
-def latest_age(now=None):
-    """Seconds since the camera's newest picture (web/latest.jpg), or None.
-    None too when that picture is skywatch's cloud check: watching for a
-    clearing is not worth going on air for (12 November 2026, the person:
-    the stream was on air for 40 minutes of black frames)."""
-    try:
-        if json.loads((WEB / "latest.json").read_text(encoding="utf-8")).get("kind") == "sky check":
-            return None
-    except (OSError, ValueError, AttributeError):
-        pass
-    try:
-        return (now or time.time()) - (WEB / "latest.jpg").stat().st_mtime
-    except OSError:
-        return None
-
-
-def seeing(now=None):
-    """Whether the camera has a fresh picture: the telescope is looking at
-    something, whatever is taking the picture."""
-    age = latest_age(now)
-    return age is not None and age < START_S
-
-
 def night_ending(st, between, active):
     """Whether the night is done with the stream: no run imaging, nothing else
     worth going on air for (a lucky-imaging video of the Moon, the live view,
@@ -292,48 +231,6 @@ def night_ending(st, between, active):
     figures came from the last run's status and were often another night's
     (30 October 2026)."""
     return not imaging(st) and not active and not between and night_over(st)
-
-
-def observatory(now=None):
-    """("focus" | "polar", its state) while a focus run or a polar alignment
-    is worth showing (running, a person turning the bolts between rounds,
-    or its result card), from their own files (streamlook.focus_stream_state,
-    polar_stream_state); else (None, None). Focus first: polar alignment
-    needs focus, and the two never run at once."""
-    import streamlook
-    now = now or time.time()
-    try:
-        found = streamlook.focus_stream_state(now)
-        if found and found["showing"]:
-            return "focus", found
-        found = streamlook.polar_stream_state(now)
-        # The bolts-being-turned look holds for a while after a measurement,
-        # but not once the telescope has gone on to a target (4 November
-        # 2026: the M31 patrol went out under the polar alignment's look).
-        moved_on = (found or {}).get("stage") == "adjust" and phase() in ("goto", "solve", "imaging")
-        if found and found["showing"] and not moved_on:
-            return "polar", found
-    except Exception:            # a file half-read is never worth the stream
-        pass
-    return None, None
-
-
-def phase():
-    """What the activity lines say is being done (activity.phase), or None."""
-    import activity
-    try:
-        return activity.phase()
-    except Exception:
-        return None
-
-
-def broadcasting(now=None):
-    """(the segment to show or None, whether the observatory is doing
-    something worth going on air for): a focus run or polar alignment by its
-    file, or any broadcast activity line (activity.BROADCAST)."""
-    import activity
-    kind, found = observatory(now)
-    return kind, found, kind is not None or activity.phase() in activity.BROADCAST
 
 
 def decide(streaming, st, quiet_since, now, between=False, ending=False, active=False):

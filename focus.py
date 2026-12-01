@@ -59,6 +59,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 import host
+import procedures
 import interface
 import snap
 import stacking
@@ -698,11 +699,11 @@ def motor_refusal(mode, settings, travel):
 
 
 # What a focus run is doing, as one small file for the live stream
-# (streamlook.focus_stream_state): its stage, every reading with where the
+# (onair.focus_stream_state): its stage, every reading with where the
 # focuser was, the fit, and how it ended. Before 22 October 2026 a motor run
 # left only lines of log, and the stream could show nothing of a focus run.
 # The brightest star's square, at the start and now, is kept beside it.
-STREAM_FILE = config.DATA / "cache" / "focus_stream.json"
+STREAM_FILE = procedures.FOCUS_STREAM
 STAR_START = STREAM_FILE.with_name("focus_star_start.png")
 STAR_NOW = STREAM_FILE.with_name("focus_star_now.png")
 STAGES = {"check": ["measure"],
