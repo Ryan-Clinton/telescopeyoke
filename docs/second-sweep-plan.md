@@ -1,6 +1,6 @@
 # Second sweep: plan
 
-Status: **Q1, Q2, Q3, the safety hook and the mount's demo done, 1 December 2026; Q3 done as listed below, not yet seen on a night; Q4 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
+Status: **Q1 to Q5 done, 1 December 2026, Q3 not yet seen on a night; Q6 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
 [maintainability plan](maintainability-plan.md). It covers the twelve questions (S01 to S12) raised
 from outside, each measured here; the work is in stages at the end. "**Decide**" is the owner's.
 Code not named below was not read. No tests, no CI; `ruff check`
@@ -249,6 +249,40 @@ star removal), 3,000 made-up nights' reports, every input of the verdict (320) a
 `config`. 131 files in the root. The director's answers, the focus and polar states, tonight's plan and the 16 scenes are
 the same before and after. Not seen on air.
 
+**Q4, done.** The five links are cut: the cycle is 40, from 46, counted over the root and both packages (it was 46 before
+Q1 as well; an earlier figure of 42 left the packages out). Shared paths are in `filepaths.py`, which was
+`procedures.py`; the name `kept` is a local in too many places. `jobs.py` keeps its two paths (a shared core), and
+the agents' hook its one. `focus.search_for_stars`, `horizon.looker` and `horizon.skyline_elsewhere` (`skyline_from`
+was taken). The stream now reads the kept list of planets as it is, however old, and never asks the archive.
+
+**Q5, done but for what changes an answer.**
+
+| Writer | Who writes it | How often | Done |
+|---|---|---|---|
+| `live` | A person's command | Seldom | `records.write` |
+| `moon`, `ladder`, `lucky` (two), `mineral` (two), `mountprobe`, `focuser`'s bench, `camera_probe` (three) | The one command running | Once or a few times a run, after the frames | `records.write` |
+| `guidegraph` | One command | After a graph is sent | `records.write` |
+| `guider`: calibration steps (three), the check | Who holds the guide camera | At the end of a calibration, test or check | `records.write` |
+| `schedule`, the guard's last look | The guard's timer | Each look | `records.write` |
+| `usbpower` | One command | When a camera's port is found | `records.write` |
+| `guider`: state, orders, answers, who holds it | Several processes; the state each second | Many times a minute | As they are: a scratch file and a swap, no wait for the disk |
+| `usbguard` | Several processes, while the mount or the wheel is opened | Each opening | As it is: two writers would meet in one `.part`, and a lock there could hold up the mount |
+| `starwatch`'s manifest | One command | Once | As it is: a published file, its bytes unchanged |
+| `mount`'s recording, first line | One process | Once, before anything reads it | As it is |
+
+`records.lines` reads for `agentlog`, `guidelog`, `alert`, `moved`, `focus` (two) and `windows`, which already left out a
+bad line. The rest would change, so are as they were:
+
+| Reader | A bad line now | With `records.lines` |
+|---|---|---|
+| `clouds`: the history, scores, looks and frames (five) | The whole file counts as empty | That line left out |
+| `clouds`: the last predictions and horizons (three) | Reading stops there, so a prediction may be kept twice, or no earlier one found | That line left out |
+| `ladder` | The frames after it are not counted | That line left out, and a longer exposure may pass |
+| `collimation --history`, `streak`, `lighttest` | The command fails | That line left out |
+
+Recommended: the `clouds` ones, `collimation` and `streak`. Not `ladder` or `lighttest`, where a missing frame should
+be said.
+
 **The core and the hardware** are not ruled out for ever: not in this plan.
 
 ## Found on the way
@@ -260,8 +294,7 @@ the same before and after. Not seen on air.
   apart. `TY_DEMO=1` already kept its own. A demo GoTo and home left the real ones unchanged.
 - In `keeper.serve` the printed cooling line, with "is the camera's 12 V lead plugged in?", was under an `elif` never
   reached when the keeper runs as a job with a temperature to read. Mended 1 December 2026; not yet seen on the camera.
-- `onair.transit_for` may ask the archive over the network when the kept copy is over its age, from inside the
-  stream's own look.
+- `onair.transit_for` could ask the archive over the network from inside the stream's own look. Mended with Q4.
 
 ## To decide
 
