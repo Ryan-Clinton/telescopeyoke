@@ -1450,6 +1450,31 @@ class OrderDesk:
 
 # ------------------------------------------------- the loop
 
+def along_ra(ra, dx, dy):
+    """The part of a move (pixels) along RA, `ra` being where an RA pulse takes the star."""
+    unit = ra / max(float(np.hypot(*ra)), 1e-9)
+    along = dx * unit[0] + dy * unit[1]
+    return along * unit[0], along * unit[1]
+
+
+def not_used(found, where, lost):
+    """Why a star found is not guided on, or None: saturated, or too far from
+    `where` it last was (unless it is being looked for, `lost`)."""
+    if found.peak >= 250:
+        return "saturated"
+    jump = math.hypot(found.x - where[0], found.y - where[1])
+    return f"jumped {jump:.1f} px" if not lost and jump > JUMP else None
+
+
+def rms_of(errors):
+    """The RMS of (RA, Dec) errors in arcseconds, or None with none."""
+    if not errors:
+        return None
+    e = np.array(errors)
+    ra_rms, dec_rms = (float(np.sqrt(np.mean(e[:, k] ** 2))) for k in (0, 1))
+    return {"ra": round(ra_rms, 2), "dec": round(dec_rms, 2), "total": round(math.hypot(ra_rms, dec_rms), 2)}
+
+
 def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, say=print,
           state_path=None, log_folder=None, run_id=None, desk=None, stuck_s=None):
     """The closed loop, with its heartbeat and its orders. Finds a star,
@@ -1571,10 +1596,7 @@ def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, sa
                         if not ctl.dec_guided:
                             # RA alone: a lock moved in Dec could never be reached, so
                             # only the dither's RA part is made.
-                            ra = ctl.columns[("RA", 1)]
-                            unit = ra / max(float(np.hypot(*ra)), 1e-9)
-                            along = dx * unit[0] + dy * unit[1]
-                            dx, dy = along * unit[0], along * unit[1]
+                            dx, dy = along_ra(ctl.columns[("RA", 1)], dx, dy)
                         if dithering:
                             answer(dithering["order"], False, "a newer dither came before it settled")
                         lock = (origin[0] + dx, origin[1] + dy)
@@ -1604,10 +1626,8 @@ def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, sa
             row = {"time": times, "state": state}
             looking = (lock, RELOCK_RADIUS) if state == "lost" else (where, WINDOW)
             found, why = follow(frame, looking[0], looking[1])
-            if found and found.peak >= 250:
-                found, why = None, "saturated"
-            if found and state != "lost" and math.hypot(found.x - where[0], found.y - where[1]) > JUMP:
-                found, why = None, f"jumped {math.hypot(found.x - where[0], found.y - where[1]):.1f} px"
+            if found and (refused := not_used(found, where, state == "lost")):
+                found, why = None, refused
             sent = (0.0, 0.0)
             if found is None:
                 lost += 1
@@ -1652,11 +1672,7 @@ def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, sa
                            pulse_s=[round(sent[0], 3), round(sent[1], 3)], pulsed=pulsed,
                            delay_s=round(pulsed - times["mid"], 3), reversal=info["reversal"],
                            slack_share=info["slack_share"], dec_held=info["dec_held"], dec_stuck_s=stuck_s)
-            rms = None
-            if errors:
-                e = np.array(errors)
-                ra_rms, dec_rms = (float(np.sqrt(np.mean(e[:, k] ** 2))) for k in (0, 1))
-                rms = {"ra": round(ra_rms, 2), "dec": round(dec_rms, 2), "total": round(math.hypot(ra_rms, dec_rms), 2)}
+            rms = rms_of(errors)
             row["state"] = state
             with log.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({**row, "run": run_id}) + "\n")
