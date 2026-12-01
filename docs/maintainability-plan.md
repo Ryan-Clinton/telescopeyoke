@@ -1,6 +1,6 @@
 # Maintainability plan
 
-Status: **M1 and M2 done, 1 December 2026; M3 and M4 too; M5 to M8 not started.** Written 1 December 2026, after the
+Status: **M1 and M2 done, 1 December 2026; M3, M4 and M5 too; M6 to M8 not started.** Written 1 December 2026, after the
 [readability plan](readability-plan.md), from an outside follow-up (R09 to R17) and
 a read-only look at the source at `9327553`. The owner decides what is marked **Decide**.
 
@@ -119,7 +119,7 @@ little; "after" is the cycle with it and those above it gone.
 |---|---|---|
 | `candidates` to `vet` | One constant, `ONE_HALF` | 64 |
 | `patrol` to `polaris` | One function, `sun_now`, which belongs with the sky's sums | 62 |
-| `alpaca` to `camera` | `PROFILES` and `identify`, in three lines | 59 |
+| `alpaca` to `camera` | `PROFILES`, `identify` and `SETTINGS`, in three lines; an extraction must keep which camera a frame names itself as, its settings and its header cards | 59 |
 | `director` to `stream` and `streamlook` | The stream's facts (on air, imaging, due soon, night over, transit), apart from the sender and the drawing | 41, with the next |
 | `schedule` to `agent` | `discovery_tonight`: the planner's part of `agent` | in the 41 |
 
@@ -145,10 +145,16 @@ testing rule was touched. The row for `.claude/` is in one place, unchanged.
 The one long function that moves nothing, takes no frame and can be repeated
 on kept data. Split at its existing stages into functions in the same file, with
 no change in order, arithmetic or messages.
-**Decide** how it is proven. Recommended: one kept session, copied with its calibration so that nothing kept is
-overwritten, restacked before and after, by the old and the new commit, and the two stacks compared value for value,
-once, for this change only. That is a check of one change on real data, not a
-test kept in the repository; if the owner counts it as testing, M5 is dropped.
+**Done, 1 December 2026.** `run` is the order of work; the stages are `collect`, `measure`,
+`choose`, `map_defects`, `prepare_best`, `make_reference`, `register`, `weigh`, `average`,
+`trim` and `calibration_cards`, their bodies moved as they were. Saving stays in `run`.
+
+Compared once, on copies of one session and the masters (IC 405, 21 November 2026, 15
+frames of 120 s in Ha, 12 stacked): the two `final.fits` equal in every pixel and every
+header card, `final.jpg` the same bytes, the same messages, and `restack.json` the same
+but for the time taken and the provenance's time. Not compared: several sessions, a
+colour camera, frames that would not line up, missing masters. `run` needs a job
+round it, as `main` gives it, and did before.
 
 ### M6. Can any page or record move? (reading only)
 For each page under `docs/`, each folder under `docs/research/` and each night: the
@@ -193,5 +199,4 @@ M33's framing on 5 November. When a feature next needs `shoot.image`, its run st
 
 ## To decide
 
-1. M5: one before-and-after restack of a copied session, or drop it? (Recommended: do it.)
-2. M6 to M8 change nothing and can run at any time. (Recommended: M7 first.)
+M6 to M8 change nothing and can run at any time. (Recommended: M7 first.)
