@@ -2143,8 +2143,14 @@ def plan_true_home():
 
 
 def use_demo_cache():
-    """Keep the simulated mount's measurements apart from the real one's."""
+    """Keep the simulated mount's measurements apart from the real one's, and
+    what it is doing and aimed at too: on 1 December 2026 a pretend GoTo became
+    the live stream's target."""
     global CLOCK_FILE, POINTING_FILE, DRIFT_FILE
+    from broadcast import director
+    apart = config.DATA / "cache" / "demo"
+    activity.FILE = apart / "activity.json"         # its other two files are kept beside it
+    director.TARGET_FILE = apart / "target.json"
     CLOCK_FILE = config.DATA / "cache" / "demo_handset_clock.json"
     POINTING_FILE = config.DATA / "cache" / "demo_pointing.json"
     DRIFT_FILE = config.DATA / "cache" / "demo_drift_model.json"
