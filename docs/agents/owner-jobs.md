@@ -162,7 +162,15 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
       job system (`cj`) and its hooks for the other projects, the Windows
       half not yet run anywhere.
     - `docs/tabby-plan.md` is uncommitted on purpose: the freeze, the post
-      and Zenodo wait for the owner.
+      and Zenodo wait for the owner. The public copy is needed before 14 January 2027.
+
+45. **The first night after the tidy-up of 1 December 2026**: watch what it
+    touched and note it in `docs/validation.md`. The stream (`broadcast/` and the
+    scenes); a run's cloud stop and its guiding cards (`shoot.py`); the keeper's
+    cooling line and its warm-up words; a focus; the guider; a lost frame's probe
+    if one comes; a GoTo by name centred by its plate solve; the runner's choice
+    of step. Each was compared on copies or in the demo only
+    (`docs/development/second-sweep-plan.md`).
 
 16. **The demo drives the real focuser**: on 20 November `TY_DEMO=1
     ./focus.py --auto` opened the real Nano while `--measure-backlash` was

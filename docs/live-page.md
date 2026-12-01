@@ -56,7 +56,7 @@ sent as it is), so keep everything in it fit to publish.
 
 ## The Twitch channel's title, category and tags
 
-`twitch.py` sets them each time the stream starts and each time it moves to a
+`broadcast/twitch.py` sets them each time the stream starts and each time it moves to a
 new target. A transit gets "Live telescope: timing a transit of the exoplanet
 WASP-12 b, as it happens | TelescopeYoke", a patrol names the galaxy, and a
 picture names its object. The category is always Science & Technology, and

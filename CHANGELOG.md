@@ -6,6 +6,18 @@ proven is `docs/validation.md` ("Current conclusions").
 
 ## Not yet released
 
+- **The source tidied** (1 December 2026; `docs/development/`): the stream's, the
+  planner's and the Moon's modules are in `broadcast/`, `planning/` and
+  `moonwork/`, and small libraries in `tylib/`; every command stays where it was.
+  With it, faults mended: `mount.py --demo` no longer writes the real stream
+  target and activity; a refusal no longer ends a patrol, a sweep or the
+  schedule's runner where it was meant to go on; a damaged line no longer empties
+  the sky's records; live settings are changed under a lock; the list of reported
+  novae is "not known" when it cannot be had; the safety hook covers every hardware
+  module. `calibrate.py` and `restack.py` refuse with codes
+  (`CALIBRATION_REFUSED` is new). The release zip leaves out the focuser box's
+  print files. Not yet seen on a night or on Windows.
+
 What is left of the eighteen reviews' plan, done on 20 November 2026
 (`docs/audits/telescopeyokeaudits.md`), and that night's Dec drive work.
 

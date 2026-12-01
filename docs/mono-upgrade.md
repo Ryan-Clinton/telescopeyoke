@@ -263,7 +263,7 @@ item files its settings and records by camera.
    (most light) or R (less scintillation and red-star bias), chosen per
    target, with an ensemble of comparison stars. A candidate nova can be
    checked in Ha, where novae are bright.
-9. **Stream and page** (`stream.py`, `streamlook.py`, `page.py`). Name the
+9. **Stream and page** (`stream.py`, `broadcast/streamlook.py`, `page.py`). Name the
    camera in use. With the 183M the live picture is grey; show the filter
    and the sensor temperature beside it. With the 183C, as now.
    Colour stacks come later from LRGB runs.

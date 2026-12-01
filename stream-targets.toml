@@ -1,5 +1,5 @@
 # What the live stream says about each object, programme and the telescope
-# (docs/stream-look.md; shown by streamstory.py).
+# (docs/stream-look.md; shown by broadcast/streamstory.py).
 # Plain words for someone who knows no astronomy; never catalogue prose. `words` is one
 # short sentence, always on screen. The rest is shown a card at a time:
 #   facts   - SCIENCE cards: what the object is
@@ -7,7 +7,7 @@
 #   notice  - LOOK CLOSELY lines across the picture: what to look for in it
 # Every figure here is checked against a published source before it goes in.
 # An object with no entry shows its name and its catalogue type only. Figures that
-# change (exposures, depth, star size) are never written here: streamstory.py
+# change (exposures, depth, star size) are never written here: broadcast/streamstory.py
 # makes them from the night's own measurements.
 
 [targets.M31]
@@ -132,7 +132,7 @@ explainers = [
 ]
 method = []
 
-# Each programme as a mission (mission.py): its goal in one plain sentence,
+# Each programme as a mission (broadcast/mission.py): its goal in one plain sentence,
 # the open question while it is unanswered ({figures} are tonight's own,
 # and the _plain question is asked when the figure is not known), and the
 # channel's title while it runs. Real questions only: nothing here is
@@ -192,7 +192,7 @@ title = "POLAR ALIGNMENT"
 goal = "Get the mount's axis pointing at the sky's pole."
 question = "Can it get both axes under the drift limit?"
 
-# TelescopeYoke's voice (narrator.py): a sentence now and then over the
+# TelescopeYoke's voice (broadcast/narrator.py): a sentence now and then over the
 # stream's sound, first person, calm, plain about what is not known. Each is
 # filled with the measured state; nothing else is said.
 [voice]

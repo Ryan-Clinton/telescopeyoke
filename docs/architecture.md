@@ -147,8 +147,8 @@ Why each exists: [Safety](agents/safety.md). Permission for each command:
   `cam.use("focus_fast")`, and the camera layer sets the binning. `focus.py`
   is the only such caller.
 - **The Moon** has its own path, with no stars: `moon.py` finds the disc
-  (`lunar.py`) and holds it there between bursts, `lucky.py` takes the fast
-  video and stacks it on alignment points, and `mineral.py` joins several
+  (`moonwork/lunar.py`) and holds it there between bursts, `lucky.py` takes the fast
+  video and stacks it on alignment points, and `moonwork/mineral.py` joins several
   colour stacks.
 - **The skyline** is one list of points. `horizon.py` and `panorama.py` each
   make it, `horizon.keep()` saves it, `config.load()` hands it to the

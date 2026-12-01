@@ -8,12 +8,12 @@
 Why the stream looks as it does, as specified and reviewed.
 
 Status: built and on air on 20 October 2026, from 01:43 UTC on the WASP-12 b
-transit. `streamlook.py` draws the picture, `stream-targets.toml` holds the words
+transit. `broadcast/streamlook.py` draws the picture, `stream-targets.toml` holds the words
 about each object, and `stream.py` sends it; `./stream.py preview` draws each
 state at full size and at a phone's size, on the night's real pictures where
 there are some, with `cache/stream-preview/index.html` showing them all
-together. The presenter (`streamstory.py`, "The story") and the chat's
-commands (`streamchat.py`) were added the same night. Not built yet: the
+together. The presenter (`broadcast/streamstory.py`, "The story") and the chat's
+commands (`broadcast/streamchat.py`) were added the same night. Not built yet: the
 target introduction, the tonight ribbon outside the between-targets card, the
 reference/tonight view, the variable-star curve, and a catalogue's reason in a
 candidate's result.
@@ -355,7 +355,7 @@ a Moon run's panel said STAR SIZE 9.3″):
 > TONIGHT'S MOON · Waxing · 97% illuminated · 12.9 days after new Moon
 
 It is the Moon whenever the telescope was last aimed at it and got there
-(`director.py`), not only when the last run's name says so; while the GoTo
+(`broadcast/director.py`), not only when the last run's name says so; while the GoTo
 is still moving the headline says MOVING TO THE MOON, and a GoTo that
 failed or landed far off names no target. In the live
 view, **LIVE VIEW** and "What the telescope sees now: a fresh frame every
@@ -471,7 +471,7 @@ few seconds and then fade:
 
 The director says what the telescope is doing. A stranger also needs to
 know what it is trying to achieve, how far it has got and whether it will
-work. `mission.py` makes each programme a mission, from the curated words
+work. `broadcast/mission.py` makes each programme a mission, from the curated words
 in `stream-targets.toml` (`[missions.NAME]`) and the measured state only:
 
 | Mission | Goal | The open question |
@@ -570,7 +570,7 @@ display. Someone arriving takes it all in within 30 seconds, and nothing
 says that anything else is coming. NASA's and ESA's launch broadcasts keep
 an audience through a long wait in the same way: they keep saying what you
 are watching, why it matters, what has happened and what comes next.
-`streamstory.py` is that presenter. It never adds a permanent ticker,
+`broadcast/streamstory.py` is that presenter. It never adds a permanent ticker,
 because a ticker becomes wallpaper.
 
 **The broadcast clock.** From the stream's start, round and round (`CLOCK`,
@@ -671,7 +671,7 @@ with the code, and restart the stream. A drawing error is now said once
 
 ## Chat
 
-`streamchat.py` answers a few commands in the Twitch chat, from the same
+`broadcast/streamchat.py` answers a few commands in the Twitch chat, from the same
 curated words and measured figures, so that a curious viewer can dig deeper
 without the picture filling up: `!what`, `!target`, `!next`, `!focus`,
 `!polar`, `!telescope`, `!camera`, `!nova`, `!transit` and `!help`. `!focus`
@@ -701,7 +701,7 @@ need an Affiliate channel, so the chat's own vote stands in for them.
 ## What wins the screen
 
 Which picture is the main one, and which target it is, is the director's
-answer (`director.py`; the order is in [streaming.md](streaming.md#what-is-on-screen-and-why-the-director)):
+answer (`broadcast/director.py`; the order is in [streaming.md](streaming.md#what-is-on-screen-and-why-the-director)):
 focusing or polar alignment, then a fresh frame from the camera, then a
 Moon video being processed, then the GoTo, then a stopped run's stack. A
 stale run's stack or figures never outrank the camera's fresh frame.
@@ -943,9 +943,9 @@ bouncing LIVE badge, glowing borders, or any games-overlay effect.
 ## Not in this change
 
 Two of the items first listed here have since been built: the Twitch
-title, category and tags set for each target (`twitch.py`, through an app
+title, category and tags set for each target (`broadcast/twitch.py`, through an app
 registered for the channel), and the chat's read-only commands
-(`streamchat.py`). Still not done:
+(`broadcast/streamchat.py`). Still not done:
 
 - The same for YouTube's title and category: setting them needs the
   YouTube Data API, with an OAuth client made in Google's console and a

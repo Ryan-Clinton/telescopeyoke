@@ -78,17 +78,13 @@ agent needs to know to operate them. A new module gets its line there.
 
 | Files | What they are |
 |---|---|
+| `broadcast/`, `planning/`, `moonwork/`, `tylib/` | Modules only, no commands: the stream's, the planner's and the runner's, the Moon's, and small libraries with no state. A command stays in the root |
 | `ty` | One command over everything; `--json` on any subcommand |
-| `agent.py`, `interface.py` | Read-only facts for programs; the JSON envelope, error codes, states |
-| `mcp_server.py` | Read-only MCP server over `agent.py` |
-| `tonight.py`, `sky.py`, `feeds.py`, `page.py`, `serve.py` | Planner, status page, read-only web API |
 | `compendium.py` | Gary Imm's Deep Sky Compendium, his and never in the repository: `fetch`, `import FILE`, `status`; its ratings, notes, palettes and names go to the planner. Without it, nothing changes. The matching rules are in its own opening lines |
-| `app.py` | TelescopeYoke, the application: a window of its own over `console.py`'s server, with every screen |
 | `console.py`, `console/` | The server and the page behind the application; run by itself, the companion page in a browser (observing only). This computer only; runs the other scripts |
 | `mount.py`, `tracking.py`, `polaralign.py`, `polaris.py`, `landmark.py`, `simulator.py` | Mount control, drift model, polar alignment by the stars, the same by day from Polaris alone (experimental: not yet found on the real sky), azimuth by a remembered landmark, simulated handset and motor board |
 | `moved.py` | Whether the telescope really turned, judged from two pictures or two plate solves; raises `MOUNT_NOT_MOVING` |
 | `horizon.py`, `tylib/skyline.py`, `panorama.py` | The skyline from where the telescope stands: measured by the telescope, or taken from a phone panorama. Kept in `cache/horizon.json`; the planner keeps targets above it |
-| `direct.py` | The mount without its handset (Wi-Fi adapter or EQDIR lead): stands in for the handset so `mount.py` is unchanged |
 | `companion.py` | A companion for someone else's observatory (`docs/companion.md`): reads its frames, PHD2's guiding and NINA's log, and says what spoiled the night, measured apart from inferred; the `night-review` skill runs it. Sends nothing to any device |
 | `phd2.py` | `shoot.py --guide` through PHD2 (`[guider] backend = "phd2"`): asks it to guide, dither, stop around GoTos, and measures each frame's guiding from PHD2's own guide steps, answering as `guider.Supervisor` does. Built to PHD2's published protocol and tried against `simulator.PretendPhd2`, not yet PHD2 itself |
 | `alpaca.py` | The mount through its ASCOM driver over the network (Alpaca, `link = "alpaca"`): stands in for the handset the same way; `find` and `status` only read. Also another maker's camera, filter wheel and focuser (`backend = "alpaca"`), answering as `altair.py`, `sxwheel.py` and `focuser.py` do. Tried on ASCOM's simulator, no real device yet |
@@ -114,26 +110,18 @@ agent needs to know to operate them. A new module gets its line there.
 | `planet.py` | A planet: thousands of a second per frame, a square round it kept from each, the sharpest stacked. Uses the camera only |
 | `moon.py` | `ty moon`: the Moon end to end. GoTo, find the disc in the picture and centre it from that (the first time on each side, two test moves measure the picture's directions), set the exposure from the surface, read only the region round the disc, take the video in bursts with the Moon put back between them, stack (`docs/lucky-imaging.md`). Moves the mount; `--dry-run` moves nothing |
 | `collimation.py` | `ty collimation`: whether the mirrors are still lined up, from how far the secondary's shadow sits off the middle of a defocused star's doughnut; a motor focus (`focus.py --auto`) runs it on its first doughnuts; history in `cache/collimation.jsonl` (`docs/collimation.md`). Uses the camera only, or `--file` |
-| `moonwork/lunar.py` | The Moon in a picture: its disc (a circle fitted to the sunlit limb), the region round it, the exposure, the centring sums; tonight's Moon from `sky.moon_state`; the Moon's orientation (IAU model), each pixel's latitude, longitude and light angles, the named seas, and the picture's turn found from the terminator and the seas |
 | `moonwork/mineral.py` | The mineral Moon, run by `ty lucky mineral` and `ty moon --mineral`: the Moon's faint colour measured and turned up, with its checks (`docs/lucky-imaging.md`; its own opening lines) |
 | `lucky.py` | `ty lucky`: the lucky-imaging engine: `capture` a fast video, `stack` the sharpest patches (`docs/lucky-imaging.md`; its own opening lines). Uses the camera only |
-| `difference.py` | Proper image subtraction (ZOGY) of a reference stack from a new one: what is brighter now (`docs/discovery.md`, phase 1) |
 | `patrol.py`, `programmes/` | A discovery patrol of one field: readiness, point and image (through `mount.py` and `shoot.py`), then depth, subtraction, vetting and a short answer |
 | `realbogus.py` | Real or bogus: a logistic model trained on stars planted in this rig's own subtractions and on the peaks the subtraction leaves, tested night by night; its probability goes into each vetted candidate's evidence, as advice (`docs/discovery.md`, phase 8) |
 | `reference.py`, `vet.py`, `plant.py` | Each field's kept reference; the evidence for each candidate and its verdict; fake novae through the whole pipeline for the discovery completeness (`docs/discovery.md`, phase 1) |
-| `streak.py` | Which satellite made the streak across a frame: finds the line, plate-solves the frame, and places every active satellite (CelesTrak's orbits, SGP4) through the exposure; names one only when it alone fits (`docs/satellites.md`) |
 | `brokers.py` | Public alerts: ALeRCE's new supernova-like transients, bright enough and up here tonight, not on the Rochester lists; `--unreported` searches the last month for bright ones on neither list (`docs/discovery.md`, phase 6) |
 | `notify.py` | Alerts to the person's phone by their own Telegram bot (`[telegram]` in config.toml): the patrol's unexplained candidates with their pictures and report packet, every finished stack's picture with the same picture attached at full size (Telegram shrinks a photo); claiming them is `docs/agents/claiming.md` |
 | `starwatch.py` | A watch on a star that dims without warning, Tabby's star first: a short look through the patrol, measured against the stars round it, and a warning when it is fainter than usual (`docs/discovery.md`, phase 9) |
 | `transits.py` | Known exoplanet transits: which can be taken whole from here tonight (NASA's Exoplanet Archive), and from a night's frames its verdict, the fitted depth and timing, the light curve drawn, the calibration and timing checks, BJD_TDB and the exposure headroom (`docs/discovery.md`, phase 9) |
 | `onboard.py` | `ty onboard`: how far a rig's first setup has got and the next step, each step with how it is known (checked, measured, kept on disk, or the person's word, kept by `--confirm`), and the rig's kit, which the skills choose their steps by. `docs/agents/owner-rig.md` is the owner's rig's devices and figures |
 | `newhardware.py` | Notices a new serial device or SynScan Wi-Fi network without sending it anything; on the person's choice asks it what it is (only reads: SynScan handset, motor board, LX200 family), writes the report with serial numbers left out, and gives the Mount support form filled in, never sent. `--watch --install` runs from boot |
-| `lighttest.py` | What a light round the house does to the sky: a run's frames with the light on against those with it off (sky level, stars, their brightness and width), in multiples of the frames' own scatter. Reads only |
-| `precision.py` | How precise a night's photometry is and what limits it: the frames measured with every aperture, colour channel, stripe treatment and comparison set, ranked by their scatter, with how it falls with averaging (beta) and what it follows (drift, star width, sky, airmass) |
-| `variables.py` | Variable stars in frames already taken: light curves from batches of each night's frames, the stars that scatter more than their brightness allows, checked against VSX (`docs/discovery.md`, phase 9) |
 | `mosaic.py` | Panels for an object bigger than the frame, kept in `mosaics/`; `mount.find_target` turns a panel name (`M31-P2`) into its centre |
-| `tour.py` | Records the demo being used, for the README: `docs/tour.gif` and `docs/screens/` (Ubuntu) |
-| `docs/index.html` | The project's home page, served by GitHub Pages from `docs/` |
 | `schemas/`, `evals/` | Output schemas, agent scenarios |
 
 A **rig** is one telescope: `TY_RIG=name`, `ty --rig name` or `app.py --rig

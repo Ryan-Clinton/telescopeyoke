@@ -700,459 +700,60 @@ nothing checks.
 
 ### By day, 7 October 2026
 
-Two hours of blue sky and then cloud and rain, with the mount set down on
-the marks made on the ground the night before, home set by eye, and the
-focuser not touched since the stars.
+[The account](validation/2026-10.md#by-day-7-october-2026)
 
-- **`mount.py nudge`** was written that morning because there was no small
-  move among the checked commands. Its first run on the real mount tipped
-  the tube 5° and brought it back; the person beside it saw it turn.
-- **`mount.py settime`** was run once with the handset at its main menu. The
-  handset took the date, time and position, read the time back to the
-  second, and its sidereal clock then stood 0.01° from the true one.
-- **A third daytime search for Polaris**: 246 looks in 40 minutes, about
-  seven seconds each, under clear sky (blue over red about 2.4, exposures of
-  13 ms), out to nearly 3° from the home position, ended by cloud over the
-  pole. No star. Twenty-one points crossed the threshold, and every one was
-  one of three blemishes that sit at the same place in the frame wherever
-  the tube points (near pixels 2704, 545; 2675, 1408; and 1930, 1810 of the
-  half-size picture); each was thrown out, either for not being there twice
-  or because it did not move when the tube was tipped. That was the first
-  use of the tipping on the real mount, and it rejected what it should.
-  Nothing else in any frame stood out more than 9, and nothing was narrower
-  than 24 pixels, where a focused star would be about 5. So either Polaris
-  lay outside 3° of where the tube pointed at home, or the focus is out; the
-  frames cannot say which. The search spends about a quarter of its looks
-  re-testing those three blemishes, which it could learn to leave alone.
 ### 2 November 2026
 
-- **`horizon.py --trace --daylight` from ralphie-side, 2 November 2026,
-  08:39-08:50**, with the Sun just risen in the east-south-east: 38 looks
-  over 12 bearings, every one read as sky. After the first, metered high in
-  the north, nearly every frame was burnt out (297% of the high sky, the
-  ceiling), and burnt out scored as bright, smooth sky; the pictures in
-  `horizon/ralphie-side/looks/` show flat glare with nothing to read. The
-  skyline it kept was set aside unused
-  (`cache/horizon-ralphie-side.not-used-20261102.json`), so the planner still
-  has no skyline for this spot. Since then a mostly burnt-out frame is
-  "burnt", never sky; each look starts at the high sky's exposure and one
-  that burns out is metered again where it points, its brightness compared
-  with the high sky's for the same time; one still burnt out at the shortest
-  exposure is left out as glare. The rule since: what a survey cannot read
-  is never open sky. A bearing it could not measure goes into the skyline
-  blocked and marked unmeasured, not filled from its neighbours; a dark
-  night look with no stars is tried again 4 times longer, then counted as
-  unknown, not cloud; every bearing with an unread look is looked at again
-  once the rest is done (cloud drifts, the Sun moves on, a wall stays); and
-  a survey with more than a quarter of its looks still unread keeps
-  nothing. A survey that fails its last check (back at the first bearing it
-  reads differently: the mount slipped or the light changed) or reads too
-  little is set aside as `cache/horizon-SPOT.not-used-TIME.json` to look
-  into, never in place of the skyline in use. By day the high sky is looked
-  at again every 5 minutes, where it was first, since it brightens as the
-  Sun climbs. Every skyline point now says what measured it: the telescope,
-  an earlier skyline moved by the looks nearby, a corner put between two
-  looks, or nothing; a bearing the telescope could not look at keeps an
-  earlier skyline's height, marked not rechecked, and with none is blocked.
-  How a top in the frame is read was checked with the camera turned to
-  eight angles: the right side every time, within 0.15 of a frame (a tenth
-  of a degree). The re-referencing by day is not covered by a test (it
-  needs the mount); none of this has yet run on the real mount.
-- **`horizon.py --trace --daylight`** made three looks, all at bearing 0°,
-  72° to 75° up, all read as open sky under cloud, before rain stopped it.
-  No skyline was kept.
-- **`horizon.py --trace --daylight` from ralphie-side, 2 November 2026,
-  15:59-16:32**, the Sun low in the south-west: 102 looks over 24 bearings,
-  none burnt out or unread, and the fixes above all worked: no glare read as
-  sky, the high sky re-referenced as it dimmed. It kept nothing: its last
-  check, back at due north 72° up, read sky (76% of the high sky) where the
-  first look had read blocked (17%), and the survey was set aside
-  (`cache/horizon-ralphie-side.not-used-20261102-163232.json`). The light
-  alone does not explain it: 75° up beside it read the same both times
-  relative to the high sky, and 7.5° found a top at 75°. Due north is on the
-  meridian, where the mount may come over either side of the pole, and its
-  pointing differs between the sides by degrees; which side it took each
-  time was not recorded. Since then every look records the mount's axes and
-  which side the tube came over, the last check is made at a bearing at
-  least 30° off the meridian, and its warning says when the tube changed
-  sides. Two bearings, 97.5° and 172.5°, read open to 20° between tops near
-  40°; the pictures are plain blurs (by day the garden is far out of focus),
-  so a gap and a lit wall look alike. Such a lone opening is now kept in
-  doubt with a warning to look that way. A survey cut short now carries on
-  the same day from what it had measured. Then the person outside looked:
-  the house is due north (the first look, blocked, was right), north-north-east
-  and south-south-west are open but not low, and neither due east nor due
-  south is open low down. So both lone openings were lit walls read as sky:
-  such an opening is now put at the lower of its neighbours' tops, not just
-  doubted. The survey was then kept on that word (`./horizon.py --use-aside
-  ... --checked "..."`): ralphie-side's first skyline, the house to 75° from
-  north to 7.5° and 72-75° at 300-330°, 36-45° from east to south-south-west,
-  open from 30-36° in the west-south-west and west. Side-of-pole recording
-  not yet run on the real mount.
-- **Mount clearance past 6 h, 2 November 2026, about 17:15**, with the
-  person beside the mount: `./mount.py point --clearance-test` to 6.0, 6.5,
-  7.0 and 7.5 h from the meridian on each side at Dec +40° (32° down to 21°
-  up). The camera, its lead and the counterweights stayed clear of the legs
-  at every step (the counterweights 22 cm away at the closest, the camera
-  level and well clear at 7.5 h), and the way back home was clear. The
-  hour-angle limit, 5.75 h before,
-  is now 7.5 h.
-- **Mount clearance across the range, 17 November 2026, about 21:55**,
-  indoors, through the Wi-Fi adapter, with the person beside the mount
-  ([the record](nights/2026-11-17/clearance.md)): with the tube moved a few
-  centimetres up its rings, straight up, 20° up in the south, east and west,
-  Dec +40° at 1.5 h either side (where the tube caught the north leg on 12
-  November) and 7.4 h either side, each followed by `home`, all clear of the
-  legs and the RA motor, and the link held throughout. Before the tube was
-  moved, straight up put the mirror end on a leg and low south put the
-  camera on the RA motor.
-- **The NEMA 17 focuser on the sky, 18 November 2026, 20:46-20:51 UT**
-  ([the record](nights/2026-11-18/focuser.md)): with the 183M, the wheel and
-  the corrector on the drawtube, through thin cloud on one bright star near
-  Mirfak. Motor moves measured on the star's ring (470, 303, 82, 29, then
-  50 px past focus) took it about 0.4 turn outward, lifting the train; the
-  walk-in then went from HFR 10.89 to its best 1.71 and ended at 1.67 after
-  its move back out, which lifted the drawtube. The far-focus search
-  (`--find`) was confused that night by the star leaving the frame and is
-  fixed since, untried on the sky; the gear slack and sweep step are still
-  to measure.
-- **The two low gaps, 16:47-16:53**, from the person's phone photos and
-  sky-map screenshots. The **south-west gap**, at bearings 210-228°, is open
-  to about 20° (±5°, from a phone photo), where the kept skyline says 54°,
-  because the survey avoided the low Sun there. The planner is too cautious
-  at those bearings until a morning survey measures them. The **north-east
-  gap**, at 40-55° low above the shed, is mostly beyond the mount's
-  hour-angle limit: 7.5 h reaches bearing 49° only at about 21° up.
-- **The Moon time-lapse, morning, not explained.** Picture 1 at 05:22 was a
-  blur; picture 2 at 06:02 was dimmer by about 80 times, with the Moon off
-  the frame. The notes said something was in the way at bearings 147-165°,
-  48-51° up. The kept skyline puts 36-45° there, so it does **not** explain
-  this. Cause unknown.
-- **Disk full at 06:12.** An 11.9 GB Moon `.ser` file filled the disk and
-  stopped time-lapse pictures 3 to 5. It was moved to `/mnt/storage` with a
-  link back, leaving 15 GB free. `storage.py` came from it: it tidies before
-  each step, and `schedule.py show` warns when space is short.
-- **Dark frames, 15:51:** the 16 s darks at gain 1500 were taken in
-  daylight and the first frame read 4094 of 4095: daylight gets past the
-  cap on the tube through the open mirror cell. Only 1 s and 4 s darks at
-  gain 1500 exist, and the M31 and M33 patrols shoot 16 s
-  ([calibration](calibration.md#dark-frames-2-november-2026)).
-- **Polar alignment:** `--repeat 3` gave scatter of 0.06-0.11°; the
-  tripod moves and the stickered baseline are in
-  [calibration](calibration.md#polar-alignment-2-november-2026).
-- **A stuck camera, 15:56:** a dark run stopped by killing only its wrapper
-  left `calibrate.py` holding the camera; the camera's own lock and a clean
-  close came from it ([camera-fault.md](camera-fault.md#the-afternoon-of-2-november-2026)).
-- **Guide camera:** the GPCAM MT9M034M opened only through
-  libaltaircamlegacy 1.24, by `./guidecam.py`, giving frames of 17, 151 and
-  255 at 1, 10 and 100 ms. No guiding then: the guide scope had not
-  come (it came on 6 November; see that day below).
-- **YouTube** went on air at 23:05 on 1 November with its title set
-  automatically.
+[The account](validation/2026-11.md#2-november-2026)
 
 ### 8 November 2026: guide scope focus and calibration tries
 
-Gaps in the cloud ([the record](nights/2026-11-08/guide-focus.md)). Polar
-axis 7.9° from the pole, brought to 1.7°. Guide scope focused on stars for
-the first time with `./guidecam.py focus` (new that evening), to about 3.1
-to 3.5 px HFD binned through haze; the guide camera needs gain 400 % (at
-100 % stars were SNR 7 to 18). Calibration: the west leg passed twice
-(0.48 and 0.67 px/s, about 0.42 expected), then the star was lost, once
-to a crowded field (the Double Cluster) and once to haze; not proven.
+[The account](validation/2026-11.md#8-november-2026-guide-scope-focus-and-calibration-tries)
 
 ### 24 November 2026: the 183M's cooler and its 12 V going in
 
-Indoors ([the record](nights/2026-11-24/cooler-runaway-test.md)). Not reproduced: with the set point 3 °C below a 22 °C room, the 12 V going out and back in mid-cooling, and the cooler started with no 12 V and then the 12 V in, each gave a 2 °C overshoot and control again, no runaway. So the 19 November runaway needs more than the 12 V going in with the cooler on; which of that night's other conditions matters is unknown.
+[The account](validation/2026-11.md#24-november-2026-the-183ms-cooler-and-its-12-v-going-in)
 
 ### 24 November 2026: the SV241's USB ports switched from the laptop
 
-Indoors, the cooler off. Proven: each USB port's power switches from the laptop with `uhubctl -e` on each half (`docs/usb-hub.md`); the guide camera (port 1) and the 183M (port 3, with its own hub and the focuser's Nano) each dropped off and came back as new devices, the 183M at 5 Gb/s with a normal frame after, the focuser answering with its kept position unchanged. `./camera_test.py --power-cycle` does the 183M's port. Two faults found and fixed on the way: `usbpower.py` picked the guide camera (same vendor) as "the camera", and without `-e` only the USB 2 half was switched. Not proven: a power cycle with the cooler running, so `power_cycle_on_jam` stays off; the 12 V outputs cannot be switched. The same afternoon the focuser ran from one of the SV241's 12 V outputs on the owner's homemade lead (`./focuser.py test`: out a quarter turn and back, seen to turn).
+[The account](validation/2026-11.md#24-november-2026-the-sv241s-usb-ports-switched-from-the-laptop)
 
 ### 24 November 2026: the 183M's video through the keeper at -5 °C
 
-Indoors, cap on, the camera through the SV241 on the owner's shorter lead. Proven: with the keeper holding the sensor at -5 °C (it read -4.2 to -4.7 °C), three 2,400-frame videos (512 x 512, 10 ms, gain 100) came through the keeper at 87.3, 85.6 and 85.0 frames a second, none dropped, each started by itself as the one before ended (the first runs of `./ty bg --after`), and the keeper then warmed the sensor slowly. With the earlier tries (22 to 23 November: the keeper streaming frames one at a time; the longer lead found to be what stalled long videos), the mono Moon video works under the keeper. Not proven: `./ty moon`'s centring, which lost the Moon on 22 November on its test moves in Dec, the drive that is faulty (job 2).
+[The account](validation/2026-11.md#24-november-2026-the-183ms-video-through-the-keeper-at--5-c)
 
 ### 24 November 2026: is -5 °C enough for the 183M?
 
-Indoors, cap on, gain 1500, six 120 s darks against 1 s at each temperature (`./darktest.py`, kept in `cache/darktest/`). First run, +5 to -5 °C: the noise was 7.34 ADU at +5 °C and 6.29 ADU at 0, -1.9 and -5.1 °C, so it had stopped falling by 0 °C. Second run, `--colder`, which allows -10 °C for that run only, with clipped means:
-
-| Sensor | Dark signal | Noise | Hot pixels (>200 ADU) |
-|---|---|---|---|
-| -5.0 °C | 0.020 ADU/s | 6.71 ADU | 1,613 |
-| -7.0 °C | 0.031 ADU/s | 6.66 ADU | 1,387 |
-| -9.9 °C | 0.030 ADU/s | 6.60 ADU | 1,051 |
-
-Proven: going from -5 to -10 °C lowers a 120 s dark's noise by 1.6% and leaves the dark signal (about 3 ADU in 120 s) within its own scatter. The hot pixels fall by a third, but the matched darks take them out anyway. Gary's -5 °C stands. The cooler held -10 °C at 46% of its power in a warm room, with no fault. Each run ended with the slow warm-up, and the second held the sensor cold for its 4 hours first.
+[The account](validation/2026-11.md#24-november-2026-is--5-c-enough-for-the-183m)
 
 ### 24 November 2026: the guide camera through the SV241 hub
 
-Indoors, no sky ([the record](nights/2026-11-23/guide-camera-driver.md)). Proven: through the hub, the guider's binned 640 x 480 mode and a full-resolution 512 x 960 window each kept 149 of 150 2 s frames over 5 minutes, with no USB error. Full-width frames still fail in every mode tried, and delivery falls off from 544 pixels wide. Not proven: that a window guides better than binned, or that any driver could fix full width.
+[The account](validation/2026-11.md#24-november-2026-the-guide-camera-through-the-sv241-hub)
 
 ### 6 November 2026: the guide camera
 
-Indoors, no sky ([the record](nights/2026-11-06/guide-camera.md)). Proven: the GPCAM's ST4 lead moves the mount north, south, east and west, about 7.1"/s (`./guidecam.py pulse`). Failed: the guide camera and the filter wheel together on the unpowered Trust hub; and, with the wheel unplugged, a steady supply of frames: gaps of about 3 s even at 0.1 s and no 2 s frame at all, in video and in software trigger mode (`./guidecam.py probe`). Later that evening: raising `usbfs_memory_mb` to 200 MB and raw mode changed nothing, and the library reported no errors; 2 x 2 binned (640 x 480) at USB speed 0 it sent 149 of 150 2 s frames in 5 minutes, no gap over 2.08 s (`./guidecam.py probe --size 1 --speed 0`). Built, not proven: the guider's first three stages (`./guidecam.py star`, `calibrate`, `guide`), dry runs only. Overnight the guide camera sent 14,399 of 14,400 2 s frames in 8 hours, no gap over 2.08 s, no library error. That night the 183M's 120 s and 300 s darks at -5 °C: dark current at most about 0.002 ADU/s, about 0.3 % of the R sky in the M33 frames, so colder gains nothing for LRGB and at most a few per cent for narrowband ([record](nights/2026-11-06/darks-183m.md)).
+[The account](validation/2026-11.md#6-november-2026-the-guide-camera)
 
 ### 4 November 2026: the 183M mono rig
 
-First night of the Hypercam 183M PRO TEC, the SX filter wheel and the 0.9x corrector on the 150P ([the record](nights/2026-11-04/183m-first-night.md)). Proven: every frame arrives at every readout speed; the cooler holds 0 °C within 0.4 °C on 13% of its power; the wheel confirms all seven slots; focus reached by hand (HFR 2.0) after the 20 mm tube mod; plate solving at 1.46"/px (675 mm) in 0.2-0.3 s; a three-point polar check in 60 s. Not proven: the motor focuser with this train (it could not move it), the cooler's warm-up after a reopen, imaging runs, calibration and the corners.
+[The account](validation/2026-11.md#4-november-2026-the-183m-mono-rig)
 
 ### 3 November 2026
 
-- **`horizon.py --trace --daylight` from ralphie-side, 3 November 2026,
-  08:45-09:42** ([the record](nights/2026-11-02/skyline-survey.md)): 184
-  looks; due south read blocked to 75° in frames 1-5% as bright as the high
-  sky, and it replaced the skyline checked by eye the day before. The
-  mount's axes show the 180° looks aimed about 30° from the 187.5° ones on
-  the same side of the pole: each look's pointing correction (+15.6° and
-  -14.3° in Dec, home not set since 20 October) is chosen by the target's
-  side of the meridian, not by the side the tube came over. The checked
-  skyline is back; a survey can no longer raise one checked by eye, a
-  jammed camera is reopened, and the stream stays off air for a survey.
-  Every corrected slew (GoTo and the survey) now reads the axes after it
-  and, if the tube came over the other side, goes again with that side's
-  correction; by day a look whose correction was never plate-solved on its
-  side (over 2°), or whose side changed twice, is not made; a bearing
-  blocked to the top of the survey is warned about; a replaced skyline is
-  kept as `horizon-SPOT.replaced-TIME.json`. Tested in the simulator; not
-  yet run on the real mount.
+[The account](validation/2026-11.md#3-november-2026)
 
 ### By day, 7 October 2026 (continued)
 
-- **The movement check's first real record** came from those looks, and it
-  was nearly wrong. Going by "stars", it found 60 specks in each of two
-  bright frames 3° apart, and 47% of them were in the same place: the
-  sensor's and the optics' own marks, not the sky's. At 60% it would have
-  called a working mount stuck. So by day the check no longer goes by stars
-  at all, and what it makes of the detail is recorded
-  (`cache/moved_log.jsonl`, `cache/moved/`) and never stops anything, until
-  real frames have shown how to tell dust shadows from a view that has not
-  changed. By night it is as it was, and still untried.
-- **A lead was knocked out during a move home.** The command died with a
-  traceback. It is now a refusal, `MOUNT_NOT_CONNECTED`, that says nothing
-  more can be sent, a stop included, and to switch the mount off at the
-  mount if a motor is still turning.
+[The account](validation/2026-10.md#by-day-7-october-2026-continued)
 
 ### 3 November 2026
 
-- **`horizon.py --trace --daylight` from ralphie-side, 3 November 2026,
-  08:45-09:42** ([the record](nights/2026-11-02/skyline-survey.md)): 184
-  looks; due south read blocked to 75° in frames 1-5% as bright as the high
-  sky, and it replaced the skyline checked by eye the day before. The
-  mount's axes show the 180° looks aimed about 30° from the 187.5° ones on
-  the same side of the pole: each look's pointing correction (+15.6° and
-  -14.3° in Dec, home not set since 20 October) is chosen by the target's
-  side of the meridian, not by the side the tube came over. The checked
-  skyline is back; a survey can no longer raise one checked by eye, a
-  jammed camera is reopened, and the stream stays off air for a survey.
-  Every corrected slew (GoTo and the survey) now reads the axes after it
-  and, if the tube came over the other side, goes again with that side's
-  correction; by day a look whose correction was never plate-solved on its
-  side (over 2°), or whose side changed twice, is not made; a bearing
-  blocked to the top of the survey is warned about; a replaced skyline is
-  kept as `horizon-SPOT.replaced-TIME.json`. Tested in the simulator; not
-  yet run on the real mount.
+[The account](validation/2026-11.md#3-november-2026-1)
 
 ### Night of 13 October 2026
 
-**The polar measurement was wrong, and why.** `polaralign.py` turns the RA
-axis to three places and fits the circle the three plate solves lie on. It
-took it that only the RA axis turned. The handset does not keep to that: a
-GoTo to the Dec it has just reported moved the Dec axis 0.10° with the tube
-west of the mount and 0.15° east, about the size of precession since 2000.
-The fit is touchy (0.01° on one picture's Dec moves the answer a third of a
-degree), so the same axis read 1.2° west and 0.5° low from the east side and
-4.8° east and 0.2° high from the west, each repeating to 0.03°. With the Dec
-axis's own movement taken out of each picture, the four measurements gave
-2.2° to 2.6° east and 2.7° to 3.0° high: one axis, about 3° from the pole.
-A drift test that uses none of this (the mount tracking, four plate solves
-over six and a half minutes) had said 3.2°.
-
-So every polar figure before this night was out by degrees: the 0.2° of
-6 October, and the drift then and on 3 October that the figure could not
-explain. `polaralign.py` now reads the Dec axis at each picture and takes its
-movement out. With that, six rounds of bolt turning went from 3.3° to 0.1°,
-and the picture's drift across the sensor fell from 0.30 pixels a second to
-0.07.
-
-What is not done: nothing checks one side of the mount against the other by
-itself, and nothing says why the handset moves the Dec axis.
-
-**Longer frames.** With the axis at 0.1°, three frames at each length on M31:
-stars 2.8 pixels wide at 2 s, 3.4 at 4 s, 3.7 at 8 s, 4.0 at 12 s and 4.2 at
-16 s, as round at 16 s as at 2 s. `shoot.py --exposure auto` still tries
-only 1 to 4 seconds and judges widening against the shortest, so it picked
-3 s; the run was given 12 s and then 16 s by hand.
-
-**The camera's short exposures** are measured and corrected: row 8 above.
-
-**The mount's altitude bolts**, standing south of it and facing north: the
-rear one going in lowers the axis, about 2.2° a turn once it is pushing; the
-front one raises it. On this mount the rear bolt stuck part way, after which
-the axis was lowered on the bolt and raised by hand.
-
-**A motor on the focuser** (`focuser.py`) found focus from far out by
-stepping inward and stopping at the smallest stars, 15 pixels to 2.2. It
-would not drive outward reliably and has well over a quarter turn of slack.
-
-**A satellite** crossed the first frame of a run; by hand it was matched to
-ONEWEB-0331 (`docs/satellites.md`).
-
-Two warnings were added to `mount.py`: a target behind something noted in
-`[horizon]`, and a target within 20 minutes of the meridian, where the
-handset chose the other side of the mount from the one predicted.
+[The account](validation/2026-10.md#night-of-13-october-2026)
 
 ### Night of 17 October 2026
 
-Clear all night. The setup was run through the Claude Code skills for the
-first time (`nightly-setup`, `focus`, `polar-align`): see
-`docs/skills-and-agents.md`, "First use".
-
-**The skyline**, by day before dark: the telescope's own survey, 100 looks
-over 28 bearings in 34 minutes, one look checked by eye (the hedge at
-120°, 39° up, "blocked"). The house closes the west to more than 75°, the
-hedge the east and south-east to 39-48°, the low gap is south-south-west
-(22° at 195°). The trace kept the skyline and then failed printing its
-summary; fixed.
-
-**Focus** held from the night before: HFR 1.86 at the start, better than
-the usual 2.38. The motor run went ahead anyway (it had no "measure first"
-then), was stopped part way, and left the focuser at HFR 3.52; a full run
-took it to 2.14 (+128 half-steps from where it started). `focus.py --check`
-and a run that leaves good focus alone came from this.
-
-**Polar alignment**, the tripod not moved since 13 October: 1.0° (1.5°
-west, 0.5° low) where it had been 0.1°. Three adjustments of the azimuth
-bolts: 0.9°, 0.9° (overshot to the east), 0.4°, 0.5°; the altitude left
-0.4° low. Measured from Deneb, as from Vega the second and third pictures
-were behind the house.
-
-**Home** was 10.66° out on the RA axis and 5.12° on the Dec axis, set by
-eye: the reason the first GoTo of a night misses by about 10°. Marked, and
-measured again on the marks: 0.19° and 0.05° (rows 10 and 15 above).
-
-**House lights**, 18 October, at ralphie-side, during the M31 patrol
-([the record](nights/2026-10-18/tests.md); `./lighttest.py SESSION --on
-HH:MM:SS --off HH:MM:SS` measures it now): the kitchen light raised the sky
-7.5%, 18 times the frames' own scatter, with the stars unchanged, and the
-cloud check did not catch it; the upstairs bathroom and the utility room
-lights made no measurable change.
-
-**Tabby's star**, first night: G 11.655 ± 0.019 over ten batches of ten 4 s
-frames; the stack, to G 16.1, is now its reference. Two frames were
-rejected for a kitchen light.
-
-**Dithering's cost**: 80 frames of 16 s on M31 dithered every 10 frames
-took 57 minutes, where a frame alone takes about 20 s: each dither was a
-plate-solved GoTo with a 30 s wait after each slew, 1 to 3 minutes for a
-move of an arcminute. A dither is now one GoTo without solving, and the
-wait after a slew 10 s. The undithered run of the same field follows, for
-the noise-floor comparison.
-
-**The camera hung** during the patrol: on M31-P3 after 11 frames and on
-P7 after 4 the 16 s frames stopped arriving ("timed out waiting for the
-image") while the short plate-solving frames went on working; P1 got none.
-The camera never left USB (the kernel log has no disconnect); the driver,
-restarted by `camera.py` once a frame times out, came back by P4. Not
-understood: the open "camera hang".
-
-**Stripes**: broad horizontal bands, magenta and green, showed hard in P4's
-picture. `camera_test.py --banding` (new) scored them at the fan on and off
-and the black level at 0 and 50: 4.1 to 5.5 where 1 is none, no setting
-better than the driver's own (fan on, offset 0). Scored on the saved
-frames, every run tonight is the same, 4 to 6: the stripes were there all
-night, and only show in a sparse field's hard stretch. They survive
-stacking, so part is fixed in the sensor: dark frames should take that out
-(taken at dawn), and dithering spread the rest (the dithered and plain M31
-runs of tonight are the test). The fan and black level are now set from
-config.toml every time the camera opens.
-
-
-**The stripes are row read noise, new in every frame** (`camera_test.py
---stripes`): alike from one frame to the next 0.01 to 0.13, 2.1 to 2.4 ADU
-in one frame and a third of that averaged over twelve. Dark frames will not
-take them out; more sky signal a frame beats them down. A gain sweep on M33
-(`--gain-sweep --gains 900 1500 --exposures 16 32`), stripes against the
-sky's grain, 1 being none: gain 900 at 16 s 6.2, 1500 at 16 s 4.8, 900 at
-32 s 5.3, 1500 at 32 s 3.2, stars a little less round at 32 s (0.82 against
-0.91). A lower gain made them worse, as this sensor's read noise rises
-there; a longer frame made them weaker. M33's patrol now takes 32 s frames.
-
-**The camera, later**: the stripes measure 2.0 to 2.4 ADU a frame tonight
-against 1.4 to 1.6 on every earlier night (4 to 16 October). Corrected
-19 October from the kernel log, which keeps each connection's port and
-speed: on 3 and 4 October the camera was linked at USB 2 (480 Mb/s, port
-1-5) on the lead it came with, and from 6 October at USB 3 (5000 Mb/s) on a
-new 3 m USB 3 lead, on ports 2-4 (13 and 17 October), 2-5 (15 and 18
-October) and 2-1 (18 October, indoors). The stripes were 1.4 to 1.6 on
-the USB 2 night and the USB 3 nights alike, and 13 and 17 October used the
-same port: neither the link speed nor the port made the difference. The
-other port (2-5) gave 2.2 on the cold night. The readout speed gave 4.9, 3.6 and 5.6 at Speed 0, 1
-and 2, one frame each. `camera_test.py --timing` now finds each second asked
-adds 0.48 s, where on 13 October at the same Speed 2 it was 0.63. Through
-Altair's own library (SDK 60.31589, no INDI) short exposures arrived (0.1
-and 0.5 s) and a 2 s one did not, as under INDI all night: the camera, not
-the driver. The last frames' stars were 18 pixels wide, not 5, and the
-night the coldest yet (about -1°C, dew margin under 1°). Firmware 1.4.1 of
-2017. Not yet known whether cold, damp or a fault.
-
-**Dithering, measured** (the noise-floor question, P0): two M31 runs of 80
-frames of 16 s, one dithered every 10 frames and one not, taken one after the
-other (not the same frames stacked two ways); restack kept 68 of each. The
-5-sigma estimate said 17.50 dithered against 17.27, and on the night that was
-written up as dithering going 0.23 mag deeper. Planted stars (`depth.py
---plant`, 10 trials of 400, scatter by redrawing the planted stars) do not
-bear it out: half found at G 17.38 ± 0.02 dithered and 17.36 ± 0.02 not, in
-the open sky 17.40 ± 0.04 against 17.38 ± 0.03. No difference this test can
-see. Stars 6.3" in both, sky 19.0 against 19.2 mag per square arcsecond.
-Not yet tried: darks and flats, which this test lacked, and longer stacks,
-where a fixed pattern would matter more than in 18 minutes.
-
-**Warm, the camera works** (18 October, indoors, cap on): every
-16 and 32 s frame arrived, stripes 1.0 to 1.3 on `camera_test.py
---gain-sweep`'s scale (1 is none), and `--timing` gave 0.63 s per second
-asked, as on 13 October (0.48 in the cold). The kernel log of the night
-holds no USB error, reset or disconnect. So the fault follows the cold or
-the damp (dew margin under 1°, and the fan draws outside air through the
-body), not the lead, the port or the software. The camera reports no
-temperature of its own. Next: the same capped test outdoors on a cold dry
-evening, every ten minutes, beside the temperature and dew point, to find
-which one it follows.
-
-Not the motor focuser: its lead (the CH341 serial adapter) left USB at
-19:52 by the kernel log, and every frame scored for stripes that night was
-taken after it. To rule out coupling on other nights, the same capped
-stripes test three ways, 20 frames each, same port and lead: focuser
-unplugged, plugged in and idle, and moving.
-
-**A second spot, 18 October.** Louie side, where every night so far was
-set up, was chosen for its view of Polaris, and is beside the oil boiler's
-flue; on 17 October, the coldest night, the heating ran much of the night.
-Warm damp exhaust near the camera fits the fault (long frames failing,
-stripes, the timing shifted) as well as the cold does, and the camera
-worked indoors next morning. The next nights are set up at Ralphie side,
-across the garden, away from the flue and without Polaris, which polar
-alignment by plate solving does not need. Each spot keeps its own skyline
-and blocked directions (`./ty spot`); Ralphie side's skyline is surveyed
-by daylight before its first night. If the camera behaves there on a night
-as cold, the flue is the likelier cause.
-
-**Camera stalls, warm camera, 1 m lead**, 21 October 2026 ([the record](nights/2026-10-21/camera-stalls.md)): 1 s frames stopped arriving within a minute or two on a 1 m USB 3 lead at 5000 Mbps with the camera warm, with no USB disconnect; single frames mostly came in their normal time, or in about 43 s.
-
-**Motor focus, walk-in only**, 21 to 22 October 2026 ([the record](nights/2026-10-21/focuser.md)): the motor still turned inward only with the camera on. Set out by hand, the walk-in reached HFR 2.19 (usual 2.28, sharpest 1.58 on 19 October), and each run ended 24 to 64 half-steps past its best.
-
-**A night lost to the focuser**, 23 October 2026 ([the record](nights/2026-10-23/focus-runaway.md)): with focus set a touch out by the person, Claude ran the `--motor` sweep on guessed sizes, blamed the vanishing stars on cloud, stopped it twice, and left the drawtube about an inch from the Sharpie line. Nothing imaged. The sweep is now refused by a hook, and `focus.py` holds every move within 512 half-steps of the start.
-
-**Camera on Windows**, 23 October 2026 ([the record](nights/2026-10-21/windows-camera-test.md)): on the laptop under Windows 11 and WinUSB, 1 s frames arrived 6 of 6, 2 s 0 of 6 and 16 s 0 of 10. That is the same cut-off as on Ubuntu, so the fault is the camera.
-
-**Camera USB 2 against USB 3**, 23 October 2026 ([the record](nights/2026-10-21/camera-stalls.md#usb-2-against-usb-3-on-the-desktop-pc-23-october-0136-to-0151)): on one PC and port, 2 s frames arrived 6 of 6 in USB 2 mode and 0 of 5 in USB 3 mode, on the 3 m and the 1 m lead. The same camera kept long frames at USB 3 until 04:59 on 20 October ([when it started](nights/2026-10-21/camera-stalls.md#when-it-started-0459-on-20-october)). At readout speed 0 it kept 20 of 20 16 s frames at USB 3, where Speed 1 lost 16 s frames and Speed 2 lost 2 s ones ([the speeds](nights/2026-10-21/camera-stalls.md#the-readout-speed-decides-it-23-october-0210-to-0300)).
-
-**Lucky imaging of the Moon**, 24 October 2026 ([the record](lucky-imaging.md#the-first-result-24-october-2026)): `lucky.py` took 300 frames of 20 ms in the camera's video mode at 4.2 frames a second (Speed 0), kept the best 60 and stacked them on 1329 alignment points: no stripes, and rays and small craters much crisper than the deep-sky stack of the same night. `./ty moon` (centring from the picture, the lunar hold, automatic exposure and region, part-by-part frame choice) is tested on made-up frames only.
-
-**Long frames at Speed 2 again, either lead**, 26 October 2026 ([the record](nights/2026-10-26/camera-lead.md)): straight from the laptop's port 2-4 at 5000 Mb/s, cap on, the camera kept 3 of 3 and 8 of 8 16 s frames and 10 of 10 2 s frames at readout speed 2, where both older leads had kept none since 20 October. The old 3 m lead then kept the same 21 of 21 on the same port: the lead was not the cause, and the camera's fault comes and goes. `readout_speed` stays 0.
-
-**Speed 2 after a night outside**, 30 October 2026 ([the record](nights/2026-10-30/camera-speed.md)): at 03:09, after five hours outside at about 11.4 °C, dew point 7.7 °C, 78 % humidity (the forecast for the site), the speed ladder kept 8 of 8 16 s frames at readout speed 2; a mild night, so cold is still untested. Back to `readout_speed = 2` until the fault reappeared, which it did at 10:46 the same morning, indoors and warm: the first 16 s frame lost at speeds 2 and 1 (the test stops a speed at its first loss), 8 of 8 at speed 0. Back to `readout_speed = 0`; cold is not what brings it on. Long frames for guiding the same day: 5 each of 60, 120 and 300 s all arrived at speed 0, and at speed 2 too, about 15 minutes after speed 2 lost a 16 s frame, the camera plugged in throughout; at 14:40 speed 2 kept 8 of 8 16 s frames, so the fault comes and goes, is not about the length of the frame and clears without unplugging. The whole fault in one page: [camera-fault.md](camera-fault.md). **Through a powered USB 3.2 hub**, the same evening: with the 3 m lead from the laptop to the hub the camera dropped off USB within two minutes at speed 0, three times; on two 1 m leads, either way round, speed 0 kept 50 of 50, speed 2 kept 50 of 50, then 720 of 720 16 s frames at speed 2 over 4 h 16 min; but the 3 m lead straight to the laptop kept 720 of 720 too, 22:57 to 03:13, and again 03:13 to 07:29, and once more on 31 October 08:49 to 13:05 with every USB transfer recorded (2,880 speed 2 frames in a row without a loss), so the fault was simply away that night; but on 31 October at 17:28 it came back, and the USB traffic recorded in it showed a 16 s frame sent back after 10.3 s instead of 20.5 s and thrown away as too soon, and that the counts above did not count a frame lost and kept on a second try ([what the recording showed](camera-fault.md#what-the-recording-showed-31-october-2026)); that evening, with light on the sensor, the frames sent too soon held 0.51 (speed 2) and 0.67 (speed 1) of a speed 0 frame's light: the exposures really are cut short ([the light test](camera-fault.md#the-light-test-31-october-2026-evening)); timed against a clock with flashes from the laptop's screen, a 12 s exposure gathered light for 15.4 s at speed 0, 10.4 s at speed 1 and 8.3 s at speed 2 ([the timed light](camera-fault.md#the-timed-light-31-october-2026-evening)); and a flash moved through 8 s exposures showed every speed starting 0.4 to 0.5 s after the request and stopping at 10.7 s (speed 0), 7.3 s (1) and 5.5 s (2): shortened, not moved, speed 2 exactly half of speed 0 ([the scan](camera-fault.md#the-scan-31-october-2026-night)) ([hubs and leads](camera-fault.md#hubs-and-leads-how-to-plug-the-camera-in)).
-
-**The jam cleared from the laptop**, 1 November 2026, evening ([the record](camera-fault.md#the-evening-of-1-november-2026)): speed 2 sent its 16 s frames back after 10.4 s on the hub at laptop port 2-5 and again with the hub moved to the USB-C port, so the laptop's port is not the cause; speed 0 jammed (no frame in 108 s) twice in 20 minutes. Each time, cutting the camera's power at its hub port from the laptop (`./camera_test.py --power-cycle`, uhubctl; off 12 s and 18 s by the kernel log) cleared it, after which speed 0 kept 5 of 5 16 s frames; with `power_cycle_on_jam = true` the camera code made the cut by itself at 19:41 after a frame was lost twice, and speed 0 then kept 20 of 20 16 s frames. Later that evening the hub's USB 3 half dropped off the USB-C port 35 times and left the camera on USB 2, where it sent no frames; the camera went onto the 3 m lead straight into the laptop (every 1 s frame kept at 5000 Mb/s) and the hub is being returned ([the hub's record](usb-hub.md)). The motor focuser turned and the knob did not ([focuser.md](focuser.md#when-the-motor-cannot-lift-the-drawtube)).
-
-**The mineral Moon**, 30 October 2026 ([the record](nights/2026-10-30/mineral-moon.md), [how it is made](lucky-imaging.md#the-mineral-moon-mineralpy)): from three 8-bit videos of the night, `mineral.py` found the picture's orientation from the terminator and the seas (213°; the night's plate solve of M34, allowing for the meridian flip, gives 212.9°), and the check agreed with spacecraft maps: Mare Tranquillitatis bluer than Mare Serenitatis by 2.0 % and than the uplands by 2.3 %, in all three videos and with any one left out. Against Clementine's whole colour map the agreement is weak: rank correlation 0.38 over 2,739 cells of 2° (0.19 with the slope fitted on mapped highlands, so the brighter half stays). `./ty moon --mineral` (16-bit colour videos, the disc moved to the sensor's corners, flats) and `--compare-flats` are tested on made-up frames only.
-
+[The account](validation/2026-10.md#night-of-17-october-2026)

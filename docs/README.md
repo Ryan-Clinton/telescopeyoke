@@ -57,7 +57,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | Page | Kind | What is in it |
 |---|---|---|
 | [Results so far](results.md) | record | Each real result as question, method, result and limits: the self-centring GoTo, the mount measured, WASP-12 b, the nova patrol, Kepler, the 183M's first M33. |
-| [Validation](validation.md) | record | Exactly what has and has not been proven, night by night. |
+| [Validation](validation.md) | record | Exactly what has and has not been proven; the dated accounts are by month ([October](validation/2026-10.md), [November](validation/2026-11.md)). |
 | [Looking for something new](discovery.md) | guide and specification | The discovery station: novae in M31 and M33, transits, public alerts, and its phases. |
 | [Discovery results](discovery/results.md) | record | What each phase measured. |
 | [The WASP-12 b transit](discovery/transit-wasp12b-2026-10-20/README.md) | record | The evidence from 20 October 2026: dimming seen, not a detection. |

@@ -97,7 +97,7 @@
       }
     },
     "other_fields": {
-      "description": "Galaxies up in darkness tonight, 8 arcmin or larger, whose centres lie in no discovery programme's frame (the camera's rectangle, footprint.py): fresh patrol fields, ranked by value: searchable tonight (a usable reference kept) or not (half), days since watched up to 20 (a supernova stays near its peak about three weeks), the share of the galaxy the frame holds, and the planner's score. field is what to patrol (a kept reference's field when the galaxy lies in its frame); reference false means tonight's stack becomes the reference and only later nights are searched; supernova names a bright one listed in it now, which the reference will then contain; why gives the reasons in words.",
+      "description": "Galaxies up in darkness tonight, 8 arcmin or larger, whose centres lie in no discovery programme's frame (the camera's rectangle, planning/footprint.py): fresh patrol fields, ranked by value: searchable tonight (a usable reference kept) or not (half), days since watched up to 20 (a supernova stays near its peak about three weeks), the share of the galaxy the frame holds, and the planner's score. field is what to patrol (a kept reference's field when the galaxy lies in its frame); reference false means tonight's stack becomes the reference and only later nights are searched; supernova names a bright one listed in it now, which the reference will then contain; why gives the reasons in words.",
       "type": "array",
       "items": {
         "type": "object",

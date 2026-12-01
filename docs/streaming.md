@@ -21,7 +21,7 @@ status page's own data:
   `stream-targets.toml`, the programme (a nova patrol's mosaic of fields, a
   transit's times and, once it is steady, its light curve) and the night's
   figures (frames kept, light collected, star size);
-- a presenter (`streamstory.py`) that changes the panel's chapter in a loose
+- a presenter (`broadcast/streamstory.py`) that changes the panel's chapter in a loose
   broadcast clock: NOW, SCIENCE, HOW IT WORKS, TONIGHT and COMING UP; a LOOK
   CLOSELY or TELESCOPEYOKE line across the picture now and then; a larger
   explainer every five minutes (stacking, a transit, a nova and how the
@@ -79,7 +79,7 @@ nothing new has come for five. For each target it sets the Twitch title, categor
 ## What is on screen, and why: the director
 
 What the observatory is doing, and so what the stream shows, is decided in
-one place, `director.py`, and kept in `cache/broadcast.json` every two
+one place, `broadcast/director.py`, and kept in `cache/broadcast.json` every two
 seconds. Before 31 October 2026 the stream read status.json, the activity
 lines, the newest picture's age, the schedule and the lucky imaging's file
 and worked it out afresh in several places. On 30 October the telescope was
@@ -345,7 +345,7 @@ breaks in ten minutes), never on a blip.
 
 ### The voice
 
-TelescopeYoke speaks now and then over the stream's sound (`narrator.py`):
+TelescopeYoke speaks now and then over the stream's sound (`broadcast/narrator.py`):
 a sentence when something happens, never a running commentary. On a target
 reached ("I've reached the Moon."), a GoTo setting off, a stage begun
 ("I'm lining up and combining the sharpest frames now."), a result, and a
@@ -373,7 +373,7 @@ Every moment of the night (a target reached, a stage begun, a result, a
 decision, the stream going on air) is kept in `cache/events.jsonl` by the
 director. While on air, ffmpeg also writes what it sends into a rolling
 ten-minute buffer (`cache/stream-buffer/`, 10 s pieces, overwritten as it
-goes). A minute after each moment, `clips.py` joins the pieces from 20 s
+goes). A minute after each moment, `broadcast/clips.py` joins the pieces from 20 s
 before it to 60 s after into `clips/DATE-TIME-WORDS.mp4`, without encoding
 again. Moments less than a minute apart share a clip, and the newest 40
 clips are kept. A clip that cannot be cut is tried on three looks
@@ -403,7 +403,7 @@ out.
 
 ## The chat
 
-`streamchat.py` answers a few commands in the Twitch chat, from the same
+`broadcast/streamchat.py` answers a few commands in the Twitch chat, from the same
 curated words and measured figures, at most one reply every 3 s and each
 command once in 30 s:
 
