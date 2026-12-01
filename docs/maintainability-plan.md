@@ -1,6 +1,6 @@
 # Maintainability plan
 
-Status: **M1 and M2 done, 1 December 2026; M3 to M8 not started.** Written 1 December 2026, after the
+Status: **M1 and M2 done, 1 December 2026; M3 and M4 too; M5 to M8 not started.** Written 1 December 2026, after the
 [readability plan](readability-plan.md), from an outside follow-up (R09 to R17) and
 a read-only look at the source at `9327553`. The owner decides what is marked **Decide**.
 
@@ -105,6 +105,27 @@ what the mount is kept clear of, it is tried once in the demo (safety invariant 
 number is not the aim, and afterwards the measurement is repeated and the next five
 links worth cutting are named here, not cut: a link is cut only where the piece plainly belongs elsewhere.
 
+**Done, 1 December 2026.** `rawimage.py` holds the three image functions, and the
+measuring modules that wanted only those (`depth`, `plant`, `precision`, `streak`,
+`companion`, `corners`) take them from it. `watchedstars.py` holds the table, which
+`process`, `agent` and `streamlook` read. Both moved unchanged; the largest cycle goes
+from 72 to **67** (140 modules, 855 links). `simulator` to `mount` left: the pretend plate
+solve needs the mount's clock file, sidereal time and place.
+
+The next five worth cutting, measured on that code and **not cut**. Alone each saves
+little; "after" is the cycle with it and those above it gone.
+
+| Link | What it is | After |
+|---|---|---|
+| `candidates` to `vet` | One constant, `ONE_HALF` | 64 |
+| `patrol` to `polaris` | One function, `sun_now`, which belongs with the sky's sums | 62 |
+| `alpaca` to `camera` | `PROFILES` and `identify`, in three lines | 59 |
+| `director` to `stream` and `streamlook` | The stream's facts (on air, imaging, due soon, night over, transit), apart from the sender and the drawing | 41, with the next |
+| `schedule` to `agent` | `discovery_tonight`: the planner's part of `agent` | in the 41 |
+
+The first three are small. The last two are the ones that matter, and both touch code
+that runs during a night.
+
 ### M4. Agent instructions
 AGENTS.md is 4,756 words, 2,442 of them rows of the layout table; `compendium.py`'s
 row alone is 199. Every agent loads it all each session.
@@ -115,8 +136,10 @@ row alone is 199. Every agent loads it all each session.
 - CLAUDE.md repeats the jobs rules AGENTS.md has. **Decide** which keeps them;
   recommended: AGENTS.md, as Codex reads only that.
 
-Each cut is shown to the owner before it is committed.
-*Done when* no fact is lost and no row is over 70 words.
+**Done, 1 December 2026.** Seven rows shortened; their detail is in the modules' opening
+lines and `docs/skills-and-agents.md`. No row is over 70 words. CLAUDE.md keeps only
+Claude's part of the jobs rules. AGENTS.md is 4,257 words, from 4,756; no safety or
+testing rule was touched. The row for `.claude/` is in one place, unchanged.
 
 ### M5. `restack.run`
 The one long function that moves nothing, takes no frame and can be repeated
@@ -170,6 +193,5 @@ M33's framing on 5 November. When a feature next needs `shoot.image`, its run st
 
 ## To decide
 
-1. M3 and M4: start? (Recommended: yes.) M4's cuts are shown to the owner first.
-2. M5: one before-and-after restack of a copied session, or drop it? (Recommended: do it.)
-3. M6 to M8 change nothing and can run at any time. (Recommended: M7 first.)
+1. M5: one before-and-after restack of a copied session, or drop it? (Recommended: do it.)
+2. M6 to M8 change nothing and can run at any time. (Recommended: M7 first.)
