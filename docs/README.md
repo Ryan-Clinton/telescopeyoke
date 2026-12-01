@@ -9,6 +9,12 @@ a **record** says what happened on a dated night or test, and a
 is built). What is proven is decided in one place,
 [Validation](validation.md).
 
+## Start here
+
+Never used a motorised telescope: [From box to first galaxy](first-night.md).
+Want to try it with nothing plugged in: the [Quick start](../README.md#quick-start).
+Want to read or change the code: [Architecture](architecture.md).
+
 ## What brought you here?
 
 | I want to... | Start with |
@@ -69,6 +75,16 @@ is built). What is proven is decided in one place,
 | [The stream's design record](stream-look.md) | specification | Why the broadcast looks as it does. |
 | [Alerts](alerts.md) | guide | The house's lights and speaker, the phone, and calling the person. |
 
+## I want to read or change the code
+
+| Page | Kind | What is in it |
+|---|---|---|
+| [Architecture](architecture.md) | reference | How it fits together, where to start for each task, and every module. |
+| [Contributing](../CONTRIBUTING.md) | guide | What is useful, and the rules for a change. |
+| [How a long job reports](job-reporting-spec.md) | specification | The jobs, their queue and their events. |
+| [Windows](windows-port.md) | specification | Where Windows code goes, and what is proven. |
+| [Readability plan](readability-plan.md) | specification | The tidy-up of December 2026. |
+
 ## I build with AI agents
 
 | Page | Kind | What is in it |
@@ -76,9 +92,15 @@ is built). What is proven is decided in one place,
 | [For programs and AI agents](agents/README.md) | guide | `--json`, `--dry-run`, the `ty` command, the web API and the MCP server. |
 | [Commands for agents](agents/commands.md) | reference | Every `ty` command, classed by what it may do. |
 | [Safety](agents/safety.md) | specification | Why the language model never decides what may move. |
-| [Architecture](architecture.md) | reference | How it fits together, where to start for each task, and every module. |
 | [Skills, agents and hooks](skills-and-agents.md) | specification | The Claude skills and specialist agents that hold the routines. |
 | [The setup routine](agents/setup-routine.md) | guide | The order an agent follows at the telescope. |
+| [Worked examples](agents/examples.md) | guide | Common requests, and what an agent runs. |
+| [States, errors and the envelope](agents/state-model.md) | reference | What each answer can say. |
+| [MCP and the web API](agents/mcp.md) | reference | The read-only interfaces. |
+| [Claiming a find](agents/claiming.md) | guide | The agent fills the form, the person sends it. |
+| [Hardware notes](agents/hardware.md) | reference | For an agent at the equipment. |
+| [Owner's rig](agents/owner-rig.md), [jobs owed](agents/owner-jobs.md), [setup times](agents/setup-times.md) | record | One telescope's own figures; another rig ignores them. |
+| [Windows camera test](agents/windows-camera-test.md) | record | The brief for the test of 31 October 2026. |
 
 ## The equipment's own records
 
@@ -111,6 +133,30 @@ Each is a record of a real fault on the author's equipment: the symptom, what wa
 | [Running on Windows](windows-port.md) | specification | The Windows port. |
 | [Planning a night by what it gets](observing-plan-spec.md) | specification | The outcome-led planner, phase by phase. |
 | [Flexible plans](flexible-plans.md) | specification | Changing a night's plan when it goes wrong. |
+| [Free tools for pictures](free-tools-plan.md) | specification | Which free image tools it uses, and why. Partly built. |
+| [Finished pictures](image-processing-spec.md) | specification | What paid tools do; our own models, tried and retired. |
 | [Roadmap](roadmap.md) | guide | What is next on the sky, and what is not planned. |
 | [Changelog](../CHANGELOG.md) | record | What each release added. |
 | [Where it is listed](listings.md) | record | The entry pages, GitHub's description and topics, and the directories it has been sent to, with where each stands. |
+
+## Helping other projects
+
+Work on other people's free software. Each page opens with its own status.
+
+| Page | Kind | What is in it |
+|---|---|---|
+| [Helping the free tools](helping-the-community.md) | plan | Each case found, and the rules for the work. |
+| [Dark Star in crowded fields](darkstar-crowded-fields-plan.md) | plan | The star-removal investigation; its evidence is in [research](research/INDEX.md). |
+| [Siril #2004: the plan](siril-2004-plan.md) | record | Dropped. With [the merge request's text](siril-2004-merge-request.md), [the patch](siril-2004.patch) and [the logs](siril-2004-logs/). |
+| [INDI #2517](indi-2517-plan.md) | record | Dropped. |
+| [Which issues could be helped](deep-research-report.md) | record | An outside report, with corrections at its head. |
+
+## Research, audits and records
+
+| Page | Kind | What is in it |
+|---|---|---|
+| [Research index](research/INDEX.md) | record | Every investigation, its question and where its answer is. |
+| [Discovery: design](discovery/design.md), [reporting](discovery/reporting.md) | specification | The discovery station's detail. |
+| [The eighteen audits](audits/telescopeyokeaudits.md) | record | November 2026's reviews, each point with its verdict. |
+| [Windows camera test results](records/WINDOWS-RESULTS.md) | record | 31 October 2026, with [Altair's diagnosis](records/altaircapture-diagnose-2026-10-31.txt). |
+| [Three idle hours](incident-2026-11-24-idle-after-star-test.md) | record | Why a finished job was not noticed. |

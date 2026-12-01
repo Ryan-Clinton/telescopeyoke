@@ -36,6 +36,9 @@ camera has taken frames, but no mount has been driven yet.
 > You do not have to let it move your mount: `./doctor.py --report` only
 > looks at what is connected. See [Hardware](docs/hardware.md#to-add-a-row).
 
+<a id="the-observatory-at-a-glance"></a>
+<a id="what-it-has-done"></a>
+
 ## What it does
 
 - **Observes:** plans the night, centres GoTos by plate solving, focuses, images and stacks.
@@ -96,6 +99,8 @@ use 0.4.1's GoTo by night only.
 follow [Setup](docs/setup.md). Upgrading:
 [Moving to a newer release](docs/setup.md#moving-to-a-newer-release).
 
+<a id="a-person-and-an-ai-together"></a>
+
 ### With an AI agent
 
 **AI proposes; deterministic code decides what is safe; a person decides
@@ -150,6 +155,8 @@ The laptop cannot see what the telescope is about to hit.
   needs a key made each time it starts, shows every move as a plan first,
   and moves the mount only when that plan is confirmed.
 
+<a id="roadmap"></a>
+
 ## What has been proven
 
 On the author's rig under real stars: plate-solved centring to about an
@@ -164,6 +171,8 @@ moved. There are no automated tests.
 with the known limits; [Validation](docs/validation.md#current-conclusions) is
 the one record, and where this page differs, it is right.
 [Results](docs/results.md) gives methods and limits, [Roadmap](docs/roadmap.md) what is next.
+
+<a id="the-documentation"></a>
 
 ## Contributing
 

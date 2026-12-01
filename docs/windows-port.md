@@ -1,5 +1,7 @@
 # Running on Windows: specification
 
+**Status: partly proven.** The demo runs and the camera has taken frames indoors; no mount has been driven from Windows. Its tests and CI were removed on 4 November 2026: the parts about them are history.
+
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
 This is a work order for an agent (or a person) working on a Windows machine.

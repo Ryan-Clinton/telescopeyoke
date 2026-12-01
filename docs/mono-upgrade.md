@@ -1,5 +1,7 @@
 # More than one camera: adding the 183M PRO TEC, filter wheel and corrector
 
+**Status: in use since 4 November 2026.** What has been proven is in [Validation](validation.md#the-183m-from-4-november-2026); read what follows as the design.
+
 Spec for adding Gary's mono imaging train to the 150P, bought 4 November
 2026 and fitted that day. It says what the hardware is, what changes on the
 telescope, what every part of the software has to do differently, and how

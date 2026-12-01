@@ -1,5 +1,7 @@
 # The application and its companion page: specification
 
+**Status: built; opened on Ubuntu in the demo only, not yet used with a real mount or camera.** What is and is not built is listed [below](#what-is-built-and-what-is-not).
+
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
 **Since this was first written the shape has changed.** A page that is

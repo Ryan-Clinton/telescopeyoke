@@ -1,5 +1,7 @@
 # Flexible plans
 
+**Status: partly built;** see [Built](#built).
+
 Things go wrong at night and plans change: a camera jams, cloud comes over,
 the house turns out to be in the way, a candidate needs a second look. A
 change of plan should be one command, made while the night runs, never a

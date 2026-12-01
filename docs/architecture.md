@@ -67,7 +67,9 @@ A picture of the main routes, not of every import.
    angle (`check_target`). `--dry-run` stops here.
 3. Every movement passes `Mount.may_move`: the motion lock, a suspected stall,
    the claim on the mount (`MOUNT_IN_USE` for anyone else) and a real site.
-   Stopping never passes through it.
+   A suspected stall refuses a scheduled move (`TY_SCHEDULED` set); a move
+   without it, taken as a person's, clears the mark and goes on to the other
+   checks. Stopping never passes through it.
 4. The order goes to the handset by serial line, or to `direct.py` (no
    handset) or `alpaca.py` (an ASCOM driver), which answer as the handset
    does, or to `simulator.py` in the demo.
@@ -87,13 +89,24 @@ keeps each one from night to night. `notify.py` tells a person, and
 
 ## What is kept, and where
 
-Everything kept is under `config.DATA`: the repository root, the user's data
-folder for a fresh install, `rigs/NAME/` for a named rig, or `demo/`. Never
-build such a path from `ROOT`.
+`config.py` works out five places, once, as a program starts:
+
+| Name | What it is |
+|---|---|
+| `config.ROOT` | The program: the folder the scripts are in |
+| `config.HOME` | The person's own folder: `ROOT` when it has a `config.toml`, else `USER_DATA` when that has one, else `ROOT` |
+| `config.FILE` | The settings in use: `HOME/config.toml`, or `HOME/rigs/NAME.toml` for a named rig |
+| `config.DATA` | Frames, pictures and remembered measurements: `TY_DATA` when set, else `ROOT/demo` in the demo, else `HOME/rigs/NAME` for a rig, else `HOME` |
+| `config.SPOTS` | The places in the garden the telescope stands |
+
+Never build a path to frames, pictures or caches from `ROOT`. Two things are
+under `ROOT` on purpose: the motion lock, and the archive leads' reports
+(`investigate.py` writes them to `docs/research/`). Settings follow `HOME`,
+not `TY_DATA`.
 
 | Place | What |
 |---|---|
-| `config.toml`, `rigs/NAME.toml`, `spots/` | Settings and the site. Never in the repository |
+| `config.toml`, `rigs/NAME.toml`, `spots/` (by `HOME`) | Settings and the site. Never in the repository |
 | `frames/NAME/DATE-TIME/` | Raw frames, logs, stacks |
 | `calibration/`, `reference/` | Master frames; each field's reference picture |
 | `candidates/`, `mosaics/` | What has been found; mosaic plans |
@@ -124,6 +137,21 @@ JSON records are written whole or not at all by `records.py`. The shapes of
 
 Why each exists: [Safety](agents/safety.md). Permission for each command:
 `./policy.py COMMAND`.
+
+## Details that span files
+
+- **Binning.** A caller that wants other than the full sensor names a purpose,
+  `cam.use("focus_fast")`, and the camera layer sets the binning. `focus.py`
+  is the only such caller.
+- **The Moon** has its own path, with no stars: `moon.py` finds the disc
+  (`lunar.py`) and holds it there between bursts, `lucky.py` takes the fast
+  video and stacks it on alignment points, and `mineral.py` joins several
+  colour stacks.
+- **The skyline** is one list of points. `horizon.py` and `panorama.py` each
+  make it, `horizon.keep()` saves it, `config.load()` hands it to the
+  planner, and `horizon.limit()` alone turns it into a height at a bearing.
+- **The handset's faults** (its clock, its pointing) are measured by
+  `mount.py` and kept; `tracking.py` models the drift.
 
 ## Before changing a file's name or place
 
