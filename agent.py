@@ -510,7 +510,7 @@ def discovery_tonight(demo=False):
     import tomllib
     import numpy as np
     import sky
-    import starwatch
+    import watchedstars
     cfg = _site(demo)
     night = sky.Night(cfg)
     n = len(night.unix)
@@ -520,7 +520,7 @@ def discovery_tonight(demo=False):
         p = tomllib.loads(text)
         field = p.get("target") or p.get("mosaic")
         # A watched star is placed by its watch (Tabby is in no catalogue).
-        found = next((s for s in starwatch.STARS.values() if s["name"] == field), None)
+        found = next((s for s in watchedstars.STARS.values() if s["name"] == field), None)
         try:
             found = found or mount.find_target(field)
         except (interface.Refusal, Exception):
@@ -621,14 +621,14 @@ def watched_footprints():
     import tomllib
 
     import footprint
-    import starwatch
+    import watchedstars
     out = []
     for path in PROGRAMMES.glob("*.toml"):
         p = tomllib.loads(path.read_text(encoding="utf-8"))
         if p.get("mosaic"):
             out += footprint.of_mosaic(p["mosaic"], p.get("grid", "1x1"))
             continue
-        star = next((s for s in starwatch.STARS.values() if s["name"] == p.get("target")), None)
+        star = next((s for s in watchedstars.STARS.values() if s["name"] == p.get("target")), None)
         if star and not footprint.of_reference(star["name"]):
             out.append(footprint.nominal(star["ra"], star["dec"]))
         elif p.get("target"):

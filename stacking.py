@@ -23,7 +23,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 import config
-from camera import colour, is_mono, luminance
+from rawimage import colour, is_mono, luminance
 
 ROOT = Path(__file__).parent
 # Where the master dark, bias and flat frames are kept. TY_CALIBRATION
@@ -687,7 +687,7 @@ def level_rows(frame, sections=STRIPE_SECTIONS, light=None):
 def prepare(mosaic, calibration, mono=False, defects=None):
     """A raw frame, calibrated and destriped, as half-size RGB with hot
     pixels removed (and the session's `defects`, a defect_map); grey RGB from
-    a mono camera (camera.is_mono), at PROCESSING_SCALE."""
+    a mono camera (rawimage.is_mono), at PROCESSING_SCALE."""
     return clean(colour(destripe(calibration.apply(mosaic)), mono=mono, block=PROCESSING_SCALE if mono else 2),
                  defects)
 

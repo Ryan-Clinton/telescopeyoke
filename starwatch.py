@@ -46,11 +46,8 @@ import config
 import interface
 import jobs
 import records
+from watchedstars import STARS
 
-STARS = {
-    "tabby": {"name": "Tabby", "programme": "tabby", "id": "KIC 8462852", "aka": "Tabby's star, Boyajian's star",
-              "ra": 301.564392, "dec": 44.456839, "v": 11.7},
-}
 MINUTES = 10.0
 BIN = 10
 TRANSIT_DEPTH = 0.012    # mag: the proposed companion's 1.1% transit (programmes/tabby.toml)

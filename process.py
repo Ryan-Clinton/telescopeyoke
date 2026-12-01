@@ -172,7 +172,7 @@ def point_of(name):
     name not known."""
     import interface
     import mount
-    import starwatch
+    import watchedstars
     try:
         target = mount.find_target(name)
     except interface.Refusal:      # no such object
@@ -181,7 +181,7 @@ def point_of(name):
         return None
     if target.get("kind") == "field":      # a place kept by name for a field (M81-M82): nothing to point at
         return None
-    watched = next((s for s in starwatch.STARS.values() if s["name"].lower() == str(name).lower()), None)
+    watched = next((s for s in watchedstars.STARS.values() if s["name"].lower() == str(name).lower()), None)
     if watched:
         return watched["ra"], watched["dec"], f"{watched['aka'].split(',')[0]} ({watched['id']})"
     other = target.get("alt_id") or ""

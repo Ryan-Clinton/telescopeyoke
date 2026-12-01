@@ -260,6 +260,7 @@ a missed one fails only when that line runs.
 | **Imaging and processing** | |
 | [`shoot.py`](../shoot.py) | An imaging run |
 | [`calibrate.py`](../calibrate.py) | Darks and flats |
+| [`rawimage.py`](../rawimage.py) | Arithmetic on one raw frame |
 | [`stacking.py`](../stacking.py) | Calibration, measuring, alignment, stacking |
 | [`restack.py`](../restack.py) | Best picture from the raw frames |
 | [`remote.py`](../remote.py) | Stacking on another computer |
@@ -287,6 +288,7 @@ a missed one fails only when that line runs.
 | [`forced.py`](../forced.py) | One place's brightness history |
 | [`report.py`](../report.py) | Report packet for a person to send |
 | [`brokers.py`](../brokers.py) | Public alerts |
+| [`watchedstars.py`](../watchedstars.py) | The watched stars, a table |
 | [`starwatch.py`](../starwatch.py) | Watches a dimming star |
 | [`transits.py`](../transits.py) | Exoplanet transits |
 | [`variables.py`](../variables.py) | Variable stars |

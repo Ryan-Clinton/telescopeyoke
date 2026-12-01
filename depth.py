@@ -51,7 +51,7 @@ import interface
 import jobs
 import records
 import stacking
-from camera import luminance
+from rawimage import luminance
 
 GAIA_URL = "https://vizier.cds.unistra.fr/viz-bin/asu-tsv"
 FAINTEST = 19.5           # Gaia stars fainter than this are no use to a 150P

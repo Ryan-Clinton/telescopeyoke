@@ -2108,8 +2108,8 @@ def picture_state(st, now=None, session=None):
         s["target_at"] = target_place(session, p["ra"], p["dec"]) if "ra" in p and "dec" in p else None
         s["story"] = told(s, st, now)
         return s
-    import starwatch
-    watched = next((w for w in starwatch.STARS.values() if w["name"] == name), None)
+    import watchedstars
+    watched = next((w for w in watchedstars.STARS.values() if w["name"] == name), None)
     if watched:
         # A star watched for dips (Tabby's star) is measured, not searched for
         # anything new: on 2 November 2026 it was told on the stream as a

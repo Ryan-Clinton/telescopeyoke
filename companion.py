@@ -5,7 +5,8 @@ what went wrong and why, and never touches it.
 It reads only what the observatory already writes: the frames its capture
 program saves (NINA, SGP, APT, SharpCap, Ekos: any FITS with the usual
 headers) and PHD2's guiding (its live event server, listened to, or its
-guide log afterwards). It sends nothing to any camera, mount, focuser,
+guide log afterwards). XISF frames are read too, and NINA's own log
+(--nina-log) explains the gaps, or gives the night alone. It sends nothing to any camera, mount, focuser,
 wheel or program: no command it has can move, expose or change anything,
 so it can run beside a working setup on its first night.
 
@@ -137,7 +138,7 @@ def measure(path):
     from astropy.io import fits
 
     import stacking
-    from camera import luminance
+    from rawimage import luminance
     if Path(path).suffix.lower() == ".xisf":
         found = read_xisf(path)
         if found is None:
