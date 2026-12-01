@@ -273,7 +273,7 @@ class Night:
             limit[inside] = np.maximum(limit[inside], block["altitude"])
         if self.skyline:
             # The skyline measured from the garden, with its margin on.
-            from skyline import limit as measured
+            from tylib.skyline import limit as measured
             limit = np.maximum(limit, measured(self.skyline, az, self.margin))
         return limit
 

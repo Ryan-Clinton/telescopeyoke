@@ -57,8 +57,8 @@ import numpy as np
 import config
 import interface
 import records
-import skyline as skyline_lib      # many names here are a skyline
-from skyline import in_the_way, limit  # noqa: F401  callers ask for these here
+from tylib import skyline as skyline_lib      # many names here are a skyline
+from tylib.skyline import in_the_way, limit  # noqa: F401  callers ask for these here
 
 ROOT = Path(__file__).parent
 # Each spot in the garden has its own skyline and pictures (config.SPOT).

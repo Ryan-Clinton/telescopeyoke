@@ -107,7 +107,7 @@ def measure_frame(path, exposure, gain, xy, shift, rotation, fwhm):
     """One frame, every way: [variants, channels, stars, apertures]."""
     import forced
     import stacking
-    from rawimage import colour, is_mono
+    from tylib.rawimage import colour, is_mono
     mosaic, header = stacking.load_light(path)
     # The frame's own header chooses its masters (camera, filter, settings)
     # and says whether its pixels are a Bayer mosaic at all.

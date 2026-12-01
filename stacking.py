@@ -23,7 +23,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 import config
-from rawimage import colour, is_mono, luminance
+from tylib.rawimage import colour, is_mono, luminance
 
 ROOT = Path(__file__).parent
 # Where the master dark, bias and flat frames are kept. TY_CALIBRATION

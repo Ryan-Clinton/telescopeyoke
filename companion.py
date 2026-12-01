@@ -138,7 +138,7 @@ def measure(path):
     from astropy.io import fits
 
     import stacking
-    from rawimage import luminance
+    from tylib.rawimage import luminance
     if Path(path).suffix.lower() == ".xisf":
         found = read_xisf(path)
         if found is None:

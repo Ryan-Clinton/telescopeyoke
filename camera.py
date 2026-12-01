@@ -27,7 +27,7 @@ import config
 from camerainfo import PROFILES, SETTINGS, identify
 from indi import Indi, IndiError
 from interface import Refusal
-from rawimage import colour, is_mono, luminance  # noqa: F401  callers ask for these here
+from tylib.rawimage import colour, is_mono, luminance  # noqa: F401  callers ask for these here
 
 DRIVER = SETTINGS["camera"]["driver"]
 PORT = SETTINGS["indi"]["port"]

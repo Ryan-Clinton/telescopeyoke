@@ -172,7 +172,7 @@ def point_of(name):
     name not known."""
     import interface
     import mount
-    import watchedstars
+    from tylib import watchedstars
     try:
         target = mount.find_target(name)
     except interface.Refusal:      # no such object

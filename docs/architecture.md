@@ -3,7 +3,8 @@
 [README](../README.md) · [All docs](README.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Commands](commands.md) · [Safety](agents/safety.md) · [Agents](agents/README.md)
 
 For anyone reading the code. TelescopeYoke is a set of Python scripts in the
-repository root that import one another. There is no build step and no
+repository root that import one another, over a few small libraries in
+`tylib/` (no state, no command, no import of the rest). There is no build step and no
 framework. Most files can be run as a command and imported as a module.
 **The list of modules [at the end](#every-module) is the one full inventory.**
 
@@ -48,7 +49,7 @@ A picture of the main routes, not of every import.
 | How a frame is taken | `camera.py`, then `altair.py` or `indi.py` |
 | How an image is stacked | `stacking.py`; afterwards, `restack.py` |
 | How focusing works | `focus.py`; the motor itself, `focuser.py` |
-| How guiding works | `guider.py`, `guidemath.py`; PHD2, `phd2.py` |
+| How guiding works | `guider.py`, `tylib/guidemath.py`; PHD2, `phd2.py` |
 | How nova candidates are found and vetted | `patrol.py`, `difference.py`, `vet.py` |
 | How Kepler and TESS are searched | `archive.py`, `investigate.py` |
 | How a command's permission is decided | `policy.py` |
@@ -149,7 +150,7 @@ Why each exists: [Safety](agents/safety.md). Permission for each command:
   colour stacks.
 - **The skyline** is one list of points. `horizon.py` and `panorama.py` each
   make it, `horizon.keep()` saves it, `config.load()` hands it to the
-  planner, and `skyline.limit()` alone turns it into a height at a bearing.
+  planner, and `tylib.skyline.limit()` alone turns it into a height at a bearing.
 - **The handset's faults** (its clock, its pointing) are measured by
   `mount.py` and kept; `tracking.py` models the drift.
 
@@ -197,7 +198,7 @@ a missed one fails only when that line runs.
 | [`polaris.py`](../polaris.py) | Polar alignment before dark (experimental) |
 | [`landmark.py`](../landmark.py) | Azimuth by a landmark |
 | [`horizon.py`](../horizon.py) | The skyline, measured |
-| [`skyline.py`](../skyline.py) | Reads the measured skyline |
+| [`tylib/skyline.py`](../tylib/skyline.py) | Reads the measured skyline |
 | [`panorama.py`](../panorama.py) | The skyline from a phone |
 | [`skylinecheck.py`](../skylinecheck.py) | The skyline against a night's frames |
 | [`mountprobe.py`](../mountprobe.py) | Drift and flex, both cameras |
@@ -205,7 +206,7 @@ a missed one fails only when that line runs.
 | **Guiding** | |
 | [`guider.py`](../guider.py) | Autoguiding through ST4 |
 | [`guidecam.py`](../guidecam.py) | The guide camera |
-| [`guidemath.py`](../guidemath.py) | A guider's arithmetic |
+| [`tylib/guidemath.py`](../tylib/guidemath.py) | A guider's arithmetic |
 | [`guidelog.py`](../guidelog.py) | How well guiding went |
 | [`guidegraph.py`](../guidegraph.py) | Draws guiding |
 | [`phd2.py`](../phd2.py) | Guiding by PHD2 |
@@ -262,7 +263,7 @@ a missed one fails only when that line runs.
 | **Imaging and processing** | |
 | [`shoot.py`](../shoot.py) | An imaging run |
 | [`calibrate.py`](../calibrate.py) | Darks and flats |
-| [`rawimage.py`](../rawimage.py) | Arithmetic on one raw frame |
+| [`tylib/rawimage.py`](../tylib/rawimage.py) | Arithmetic on one raw frame |
 | [`stacking.py`](../stacking.py) | Calibration, measuring, alignment, stacking |
 | [`restack.py`](../restack.py) | Best picture from the raw frames |
 | [`remote.py`](../remote.py) | Stacking on another computer |
@@ -290,7 +291,7 @@ a missed one fails only when that line runs.
 | [`forced.py`](../forced.py) | One place's brightness history |
 | [`report.py`](../report.py) | Report packet for a person to send |
 | [`brokers.py`](../brokers.py) | Public alerts |
-| [`watchedstars.py`](../watchedstars.py) | The watched stars, a table |
+| [`tylib/watchedstars.py`](../tylib/watchedstars.py) | The watched stars, a table |
 | [`starwatch.py`](../starwatch.py) | Watches a dimming star |
 | [`transits.py`](../transits.py) | Exoplanet transits |
 | [`variables.py`](../variables.py) | Variable stars |

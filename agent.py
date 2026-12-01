@@ -536,7 +536,7 @@ def watched_footprints():
     import tomllib
 
     import footprint
-    import watchedstars
+    from tylib import watchedstars
     out = []
     for path in PROGRAMMES.glob("*.toml"):
         p = tomllib.loads(path.read_text(encoding="utf-8"))

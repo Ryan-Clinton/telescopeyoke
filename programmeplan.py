@@ -22,7 +22,7 @@ def discovery_tonight(demo=False):
     import tomllib
     import numpy as np
     import sky
-    import watchedstars
+    from tylib import watchedstars
     cfg = config.example() if demo or not config.FILE.exists() else config.load()
     night = sky.Night(cfg)
     n = len(night.unix)

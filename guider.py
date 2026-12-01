@@ -32,7 +32,7 @@ import numpy as np
 from scipy import ndimage
 
 import config
-import guidemath
+from tylib import guidemath
 import interface
 
 # The guide scope's focal length is the rig's ([guider] focal_mm); the

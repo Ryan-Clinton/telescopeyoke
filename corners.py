@@ -130,7 +130,7 @@ def run(args, say=print):
         with Camera(gain=args.gain) as cam:
             mosaic, header = cam.frame(args.exposure)
     mono = stacking.is_mono(header)
-    from rawimage import luminance
+    from tylib.rawimage import luminance
     lum = mosaic.astype(np.float32) if mono else luminance(mosaic)
     focal = header.get("FOCALLEN")
     pixel = 2.4 * (1 if mono else 2)

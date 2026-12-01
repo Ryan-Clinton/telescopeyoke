@@ -335,7 +335,7 @@ def load():
     if cfg["horizon"]["use_survey"]:
         # The skyline measured from where this telescope stands (horizon.py,
         # panorama.py). The example site has none: it is not that garden.
-        import skyline
+        from tylib import skyline
         cfg["horizon"]["skyline"] = skyline.measured(skyline_file()).get("skyline", [])
     return cfg
 

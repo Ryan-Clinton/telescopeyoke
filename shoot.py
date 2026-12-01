@@ -59,7 +59,7 @@ import stacking
 import tracking
 import sxwheel
 import filters
-import guidemath
+from tylib import guidemath
 from camera import Camera, is_mono, stretch
 from indi import IndiError as CameraError
 

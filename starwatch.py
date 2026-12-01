@@ -46,7 +46,7 @@ import config
 import interface
 import jobs
 import records
-from watchedstars import STARS
+from tylib.watchedstars import STARS
 
 MINUTES = 10.0
 BIN = 10

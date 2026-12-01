@@ -48,7 +48,7 @@ import interface
 import jobs
 import records
 import stacking
-from rawimage import luminance
+from tylib.rawimage import luminance
 
 MAGNITUDES = tuple(np.arange(15.0, 19.51, 0.5))   # fakes from easy to hopeless
 FOUND_WITHIN = 2.5     # pixels on the reference between a fake and the candidate that is it

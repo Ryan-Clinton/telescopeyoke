@@ -112,7 +112,7 @@ ruff check FILE.py                          # before a commit: mistakes, not sty
   written by `horizon.keep()` from either `horizon.py --trace` or
   `panorama.py save`. `config.load()` puts it in `cfg["horizon"]["skyline"]`
   (never `config.example()`), `sky.Night.horizon()` adds the margin with
-  `skyline.limit()`, and the Horizon screen draws the same list.
+  `tylib.skyline.limit()`, and the Horizon screen draws the same list.
 - A setting the application can change is one row in `config.SETTINGS`
   (label, kind, help, limits); the Settings form, the checking and the
   writing all follow from that row.

@@ -374,7 +374,7 @@ def verdict(streak, matches, scale):
 def newest_with_streak(limit=40):
     """The newest frame of the newest run that has a streak in it, looking
     back at most `limit` frames."""
-    from rawimage import luminance
+    from tylib.rawimage import luminance
     sessions = sorted((config.DATA / "frames").glob("*/*/session.json"), key=lambda p: p.stat().st_mtime)
     if not sessions:
         raise interface.Refusal("NO_SESSION", "No imaging run has been recorded yet.")
@@ -388,7 +388,7 @@ def newest_with_streak(limit=40):
 
 def check(path, offline=False, say=print):
     """The streaks in one frame and the satellite each was, if any."""
-    from rawimage import luminance
+    from tylib.rawimage import luminance
     sgp4_or_refuse()
     path = Path(path)
     with fits.open(path) as hdul:
