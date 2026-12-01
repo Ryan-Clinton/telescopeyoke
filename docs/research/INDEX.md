@@ -4,6 +4,11 @@ Kept by hand. [README.md](README.md) beside it is only the archive leads, and
 `./investigate.py --summary` rewrites it. Nothing here is moved or rewritten:
 other records cite these files by path. Corrections are added, dated.
 
+A downloaded release leaves out the raw tables and logs (csv, json, log) under
+`darkstar-2026-11/experiments/`. Everything is
+[on GitHub](https://github.com/Ryan-Clinton/telescopeyoke/tree/main/docs/research);
+choose the release's tag there for the files as they were.
+
 | Investigation | Dates | The question | Where it stands | Start at |
 |---|---|---|---|---|
 | Archive leads | 3 November 2026 | What explains each dip found in Kepler's light curves? | None is a discovery | [README.md](README.md), then one `KIC-*.md` each |

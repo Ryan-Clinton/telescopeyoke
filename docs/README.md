@@ -60,6 +60,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | [Validation](validation.md) | record | Exactly what has and has not been proven, night by night. |
 | [Looking for something new](discovery.md) | guide and specification | The discovery station: novae in M31 and M33, transits, public alerts, and its phases. |
 | [Discovery results](discovery/results.md) | record | What each phase measured. |
+| [The WASP-12 b transit](discovery/transit-wasp12b-2026-10-20/README.md) | record | The evidence from 20 October 2026: dimming seen, not a detection. |
 | [Searching the Kepler archive](archive.md) | guide and record | Tabby-like dips in Kepler's and TESS's light curves. |
 | [The leads](research/README.md) | record | Each lead from the archive searches, and what explains it. |
 | [What is kept, and what a find needs](data.md) | reference | The files behind a claim. |

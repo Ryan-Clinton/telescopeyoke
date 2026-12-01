@@ -4,9 +4,10 @@
     ./release.py             build TelescopeYoke-vX.Y.Z.zip and the notes, and check everything agrees
     ./release.py --publish   the same, then tag this commit and publish the release on GitHub
 
-The version is agent.VERSION. The zip is this commit exactly as git has it,
-in a folder named after the version, so a report from someone who downloaded
-it says which code they ran. Nothing is published without --publish, and
+The version is agent.VERSION. The zip is this commit as git has it, less
+the raw research output in LEFT_OUT (which stays on GitHub at the tag), in a
+folder named after the version, so a report from someone who downloaded it
+says which code they ran. Nothing is published without --publish, and
 that refuses unless the work is committed and pushed.
 """
 import argparse
@@ -20,6 +21,10 @@ import agent
 ROOT = Path(__file__).parent
 REPO = "https://github.com/Ryan-Clinton/telescopeyoke"
 OUT = ROOT / "dist"
+# Raw output of experiments, no use to someone running a telescope. Their
+# reports, scripts and every other research file stay in the zip.
+EXPERIMENTS = "docs/research/darkstar-2026-11/experiments"
+LEFT_OUT = [f":(exclude,glob){EXPERIMENTS}/**/*.{kind}" for kind in ("csv", "json", "log")]
 
 
 def names(version=agent.VERSION):
@@ -69,7 +74,11 @@ sky open in a window; nothing real is connected or moved.
 [hardware report]({REPO}/issues/new?template=hardware-report.md). It only
 looks at what is connected; you do not have to let it move the mount.
 
-{text}{check}"""
+{text}
+
+The zip leaves out the Dark Star investigation's raw tables and logs; they are
+[here]({REPO}/tree/{tag}/{EXPERIMENTS}).
+{check}"""
 
 
 def git(*args):
@@ -79,7 +88,7 @@ def git(*args):
 def build(version=agent.VERSION):
     tag, name, _ = names(version)
     OUT.mkdir(exist_ok=True)
-    git("archive", "--format=zip", f"--prefix={name[:-4]}/", "-o", str(OUT / name), "HEAD")
+    git("archive", "--format=zip", f"--prefix={name[:-4]}/", "-o", str(OUT / name), "HEAD", "--", ".", *LEFT_OUT)
     # Which release and commit the zip is, for doctor.py's hardware report: a
     # zip of main downloaded from GitHub has no such file, and says so.
     import zipfile
