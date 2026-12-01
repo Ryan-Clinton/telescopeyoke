@@ -15,7 +15,7 @@ by reading the repository at that commit. "Decide" marks what the owner settles.
 | 5 | Research mixed into docs | Partly | 900 files, of which 794 are `darkstar-2026-11` (406 json, 244 logs, 94 csv), already in their own folder. The loose ones are INDI and Siril plans and logs in `docs/` itself |
 | 5 | `docs/validation.md` is 16,760 words | Right | It opens on current conclusions; the rest is the dated evidence |
 | 6 | `pyproject.toml` mentions CI | Right | Line 9 |
-| 6 | `streamlook.py` mentions the tests | Right, and there are more | So do comments or docstrings in 14 other modules, among them `brokers`, `camera`, `altair`, `focus`, `goals`, `host`, `notify`, `patrol`, `schedule` and `simulator`. Some "tests" there mean experiments: read each. Some describe an argument only the tests passed |
+| 6 | `streamlook.py` mentions the tests | Right, and there are more | So do comments or docstrings in 13 other modules, among them `brokers`, `camera`, `altair`, `focus`, `goals`, `host`, `notify`, `patrol`, `schedule` and `simulator`. Some "tests" there mean experiments: read each. Some describe an argument only the tests passed |
 | 6 | README's Sun safety line is out of date | **Right, and it is safety text** | It says `goto` "only knows night-sky objects". `mount.refuse_near_sun` has refused named GoTos within 40° of the Sun since 0.4.2 |
 | 6 | Research index covers only the Kepler leads | Right | `investigate.py --summary` writes `docs/research/README.md`, so a hand-written index there would be overwritten |
 | 6 | CONTRIBUTING says "short modules" | Right | |
