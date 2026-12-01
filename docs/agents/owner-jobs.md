@@ -199,6 +199,16 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
     guides). Output for sale: linear, calibrated, un-denoised masters
     with the acquisition record. A small trial first; nothing bought for it.
 
+44. **An INDI driver for the early GPCAM** (owner's yes, 1 December 2026),
+    to try PHD2 on the laptop and to share: no current Altair or ToupTek
+    library opens the camera. A small driver round the legacy library
+    `guidecam.py` uses: frames, exposure, gain, ST4. First it works indoors,
+    then PHD2 guides with it on a clear night, compared with ours; then a
+    small separate project, offered to INDI. Check first whether the library
+    may be redistributed (closed, x86 only). PHD2 2.6.14 is in
+    `~/.local/opt/phd2` with its own INDI library (run `phd2`; the system
+    INDI stays 1.9.9, so the driver is built against that). Not on a night.
+
 ## In the next clear gap
 
 19. **Collimation** for Gary: 14% off centre, towards the left of the
