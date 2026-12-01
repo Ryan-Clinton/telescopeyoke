@@ -1,11 +1,11 @@
 # Maintainability plan
 
-Status: **M1 and M2 done, 1 December 2026; M3 to M5 not started.** Written 1 December 2026, after the
+Status: **M1 and M2 done, 1 December 2026; M3 to M8 not started.** Written 1 December 2026, after the
 [readability plan](readability-plan.md), from an outside follow-up (R09 to R17) and
 a read-only look at the source at `9327553`. The owner decides what is marked **Decide**.
 
 The first plan was documentation and presentation. This one takes the source. It is smaller than R09 to
-R17 because the measurements below do not support a larger one.
+R17 in what it changes so far; M6 to M8 look at what it had left out.
 
 ## What was measured
 
@@ -23,7 +23,7 @@ not counted. Near-copies: functions of eight lines or more, over 60% alike line 
 | Functions over 100 lines, over 200 | 42 and 8, of 3,655 |
 
 **The cycle hangs on few links.** Removing one link, `config.load()` importing
-`horizon`, takes 94 to 74. No other single link saves more than 4. Taken greedily the
+`horizon`, takes 94 to 74 (done in M2, which gave 72; the figures after it are from before). No other single link saves more than 4. Taken greedily the
 next are `director` to `stream` (71), `schedule` to `agent` (64), `director` to
 `streamlook` (58), `process` to `starwatch` (55), `sky` to `horizon` (52), and down to
 34 after twelve.
@@ -47,15 +47,15 @@ four unused functions; reading them (M1) gives two.
 
 | ID | Verdict |
 |---|---|
-| R09 move documentation | **No.** GitHub Markdown cannot redirect, and the pages are linked from outside. The index does the job |
-| R10 move research | **No.** 976 files under `research/` and `nights/` are cited by path from 46 files outside them, and evidence records its own paths. The release zip already leaves the bulk out |
+| R09 move documentation | **Open: M6.** GitHub Markdown cannot redirect, but which pages are linked from outside was never counted |
+| R10 move research | **Open: M6.** 976 files under `research/` and `nights/` are cited by path from 46 files outside them, and evidence records its own paths; whether any part is free to move is not known |
 | R11 agent instructions | **Yes, part:** M4 |
-| R12 naming | **Not surveyed.** No sweep; rename when a function is changed anyway |
-| R13 unused code | **Done for what was found:** M1; methods not searched |
-| R14 duplication | **Nothing to merge among the copies found.** Same job, different code: to be read for, not yet done |
+| R12 naming | **Open: M7.** Not surveyed |
+| R13 unused code | **Part done:** M1 for what was found; methods and code only unused code calls are M7 |
+| R14 duplication | **Part done:** nothing to merge among the copies found; the same job done by different code is M7 |
 | R15 coupling | **Done above;** it leads to M2 and M3 |
-| R16 packages | **Not now.** Names are the interface (`ty`, `policy.py`, hooks, services, 198 quoted names). M2 and M3 remove part of what makes it risky; ask again after them |
-| R17 long functions | **One, offline:** M5. The rest wait for their feature to need work |
+| R16 packages | **Deferred; judged again in M8.** Names are the interface (`ty`, `policy.py`, hooks, services, 198 quoted names) |
+| R17 long functions | **Open:** M5 first; the other 41 over 100 lines are sorted in M7 |
 
 R14: `creep_off` and `creep_back` are the same in both guiders because `phd2.py` answers
 as `guider.Supervisor` does; a shared base would tie the PHD2 route, not yet proven with
@@ -127,6 +127,37 @@ overwritten, restacked before and after, by the old and the new commit, and the 
 once, for this change only. That is a check of one change on real data, not a
 test kept in the repository; if the owner counts it as testing, M5 is dropped.
 
+### M6. Can any page or record move? (reading only)
+For each page under `docs/`, each folder under `docs/research/` and each night: the
+tracked files that cite it, whether code reads or writes it, whether the home page,
+`docs/listings.md` or a GitHub issue or release of ours links to it, and, for evidence,
+whether a record inside names its own path.
+*Done when* this page lists what is free to move and what would be gained, or says
+that nothing is. Nothing moves in this stage.
+
+### M7. What the first search could not see (reading only)
+- **Unused methods, and chains of unused code:** start from the commands, `ty`, the
+  console's table, the hooks and services, and follow calls by name; each candidate
+  is read before it is called unused, as `picture_from` and `quick_depth` showed why.
+- **The same job in different code:** list the functions of each subject side by side
+  and read them: star finding and HFR; sky background and noise; angles, sidereal time
+  and separation; frame headers; JSON and log reading; time formatting; waiting for a
+  device. Say for each whether the difference is deliberate.
+- **Names:** module-level functions whose name does not say what they do where they are
+  called (`run`, `guide`, `watch`, `eye`, `image` among them), and one word used for
+  two things. Private names are cheap to change; commands, `--json` fields, header
+  keys and settings are not and stay.
+- **The other 41 functions over 100 lines:** each marked as offline, or running the
+  night or hardware, with the piece that would come out first.
+
+*Done when* each has a short table here with the files and lines. What is worth
+changing becomes a stage of its own, on the owner's word.
+
+### M8. Packages, judged again
+After M3's measurement: which modules neither reach nor are reached by the remaining
+cycle, and for those, what their file names are tied to. Then say yes, with a first
+group, or no, with the reason.
+
 ## Not in this plan
 
 Splitting `shoot.image`, `focus.run_motor` or `guider.guide`: they run the night, they
@@ -136,5 +167,6 @@ M33's framing on 5 November. When a feature next needs `shoot.image`, its run st
 
 ## To decide
 
-M5 only: one before-and-after restack, or drop it? (Recommended: do it.)
-The jobs rules go in AGENTS.md (M4), Claude-only ones staying in CLAUDE.md; each cut is shown first.
+1. M3 and M4: start? (Recommended: yes.) M4's cuts are shown to the owner first.
+2. M5: one before-and-after restack of a copied session, or drop it? (Recommended: do it.)
+3. M6 to M8 change nothing and can run at any time. (Recommended: M7 first.)
