@@ -14,8 +14,10 @@ starting, a timeout). The rules (docs/skills-and-agents.md):
   by any path or pattern that would reach it, and no edit takes the code
   that reads it out.
 - no-inline-hardware: no python -c, python -, or here-document that imports
-  the mount, the focuser, the camera or the serial port: hardware only
-  through the project's commands.
+  the mount, the focuser, the camera, the wheel, the guider or the serial
+  port (HARDWARE_MODULES), in a package or not: hardware only through the
+  project's commands. One more safeguard, not a wall: the mount's limits
+  and the lock are in the code the script would call.
 - no-motion: a subagent runs nothing policy.py calls hardware or external.
 - no-self-kill: no pkill -f or pgrep -f, which match their own command line.
 - no-secrets-out: nothing prints config.toml whole, its Telegram section,
@@ -50,7 +52,15 @@ LOCK = "MOTION_LOCKED"
 LOCK_AS_FILE = re.compile(r"""['"/\\]""" + LOCK + "|" + LOCK + r"""['"]|LOCK_FILE""")
 SHELL_TOOLS = ("Bash", "PowerShell")
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
-HARDWARE_MODULES = ("mount", "direct", "focuser", "camera", "indi", "altair", "serial", "simulator")
+HARDWARE_MODULES = ("mount", "direct", "focuser", "camera", "indi", "altair", "serial", "simulator",
+                    "alpaca", "filters", "guidecam", "guider", "keeper", "phd2", "sxwheel", "usbpower")
+# One of them imported: alone, in a list, inside a package, out of a package, or by name in a string.
+_MODULE = "(?:" + "|".join(HARDWARE_MODULES) + r")\b"
+IMPORTS_HARDWARE = re.compile(
+    r"\bimport\s+(?:[\w.]+(?:\s+as\s+\w+)?\s*,\s*)*(?:\w+\.)*" + _MODULE
+    + r"|\bfrom\s+(?:\w+\.)*" + _MODULE
+    + r"|\bfrom\s+[\w.]+\s+import\b[^\n;#]*\b" + _MODULE
+    + r"|(?:__import__|import_module)\(\s*['\"](?:\w+\.)*" + _MODULE)
 READERS = {"cat", "ls", "stat", "test", "[", "head", "tail", "grep", "rg", "file", "wc", "less", "more",
            "git", "gc", "get-content", "get-item", "test-path", "dir", "type", "echo"}
 CHANGERS = {"rm", "unlink", "mv", "cp", "ln", "truncate", "shred", "install", "dd", "tee", "touch", "chmod",
@@ -220,9 +230,7 @@ def no_inline_hardware(payload):
     run = r"(?:^|[\s;&|(])(?:[\w./-]*/)?(?:python3?|py)(?:\.exe)?(?=\s|$)"
     inline = re.search(run + r"[^;&|\n]*(\s-c\b|\s-\s|\s-$|<<|<\s*\S+\.py)", command, re.M) or \
         re.search(r"\|\s*(?:[\w./-]*/)?(?:python3?|py)(?:\.exe)?(\s+-\w+)*\s*(-\s*)?($|[;&|])", command, re.M)
-    imports = re.search(r"\b(import|from)\s+(" + "|".join(HARDWARE_MODULES) + r")\b|"
-                        r"(__import__|import_module)\(\s*['\"](" + "|".join(HARDWARE_MODULES) + r")['\"]", command)
-    if inline and imports:
+    if inline and IMPORTS_HARDWARE.search(command):
         raise Refused("Hardware only through the project's commands (CLAUDE.md: no one-off scripts for the "
                       "mount, focuser or camera). Use or write a command, with its test.")
 
