@@ -285,6 +285,8 @@ def serve(cam, say=print, job=None):
                 # Kept so the cooler's draw in normal running is on record
                 # (does it ever read 0 while holding? the power-loss check assumes not).
                 status["tec_power"] = getattr(cam, "tec_power", lambda: None)()
+                # Once, while no borrower is at the camera: it may ask the cooler.
+                unpowered = bool(getattr(cam, "cooler_unpowered", lambda: False)())
             target = getattr(cam, "target", None)
             ready = ramped and degrees is not None and target is not None \
                 and abs(degrees - target) <= altair.TEC_READY
@@ -297,13 +299,12 @@ def serve(cam, say=print, job=None):
             if job is not None and degrees is not None:
                 job.reading(f"sensor {degrees:.1f} °C, target {target} °C" + ("" if ready else ", cooling"))
             if time.monotonic() - said >= SAY_EVERY_S and not ready:
-                unpowered = getattr(cam, "cooler_unpowered", lambda: False)()
                 note = ("; NOT FOLLOWING: the cooler draws nothing, set point held near the sensor: "
                         "is the camera's 12 V lead plugged in?") if unpowered else ""
                 say(f"camera: cooling, sensor at {degrees} °C, set point {getattr(cam, 'level', None)} °C, "
                     f"target {target} °C{note}")
                 said = time.monotonic()
-            status["unpowered"] = bool(getattr(cam, "cooler_unpowered", lambda: False)())
+            status["unpowered"] = unpowered
             status.update(ready=ready, sensor_c=degrees, target_c=target, level_c=getattr(cam, "level", None))
             write_state(**status, pid=os.getpid())
             stopping.wait(POLL_S)

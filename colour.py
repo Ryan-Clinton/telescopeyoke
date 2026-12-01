@@ -539,7 +539,8 @@ def linear_narrowband(rgb, channels, saturation, background=2, say=print, quiet=
     level = float(np.mean([flux[b] / scale[b] for b in planes]))
     plain_light = np.mean([sharp_nebula[b] / scale[b] for b in channels], axis=0)
     star_colour, star_light, white_level = _starlight(stars, sharp_stars, flux, level, channels, plain_light, star_power)
-    colour = _mixed(nebula, scale, channels) + star_colour
+    colour = _mixed(nebula, scale, channels)
+    colour += star_colour        # in place: a whole picture less in memory
     light = plain_light + star_light
     # The stretch is set by the grain as it was: set by the reduced grain, it
     # lifted the sky's blotches along with the nebula.
