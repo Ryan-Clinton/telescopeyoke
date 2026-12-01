@@ -25,6 +25,9 @@ OUT = ROOT / "dist"
 # reports, scripts and every other research file stay in the zip.
 EXPERIMENTS = "docs/research/darkstar-2026-11/experiments"
 LEFT_OUT = [f":(exclude,glob){EXPERIMENTS}/**/*.{kind}" for kind in ("csv", "json", "log")]
+# The focuser box's print files: 2.4 MB, made from the .scad beside them.
+PRINTS = "hardware/focuser-box"
+LEFT_OUT.append(f":(exclude,glob){PRINTS}/*.stl")
 
 
 def names(version=agent.VERSION):
@@ -77,7 +80,8 @@ looks at what is connected; you do not have to let it move the mount.
 {text}
 
 The zip leaves out the Dark Star investigation's raw tables and logs; they are
-[here]({REPO}/tree/{tag}/{EXPERIMENTS}).
+[here]({REPO}/tree/{tag}/{EXPERIMENTS}). The focuser box's files for printing are
+[here]({REPO}/tree/{tag}/{PRINTS}).
 {check}"""
 
 

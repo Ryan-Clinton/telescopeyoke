@@ -108,11 +108,9 @@ ruff check FILE.py                          # before a commit: mistakes, not sty
   `console.py` alone serves the same page in "companion" mode, where the
   actions in `console.WORKSTATION` are refused. A screen for the application
   only is marked `data-only="app"` in the page.
-- The measured skyline is one list of points in `cache/horizon.json`,
-  written by `horizon.keep()` from either `horizon.py --trace` or
-  `panorama.py save`. `config.load()` puts it in `cfg["horizon"]["skyline"]`
-  (never `config.example()`), `sky.Night.horizon()` adds the margin with
-  `tylib.skyline.limit()`, and the Horizon screen draws the same list.
+- The measured skyline is one list of points, `cache/horizon.json`, written
+  only by `horizon.keep()`; never read by `config.example()`. How it is used:
+  `docs/architecture.md`.
 - A setting the application can change is one row in `config.SETTINGS`
   (label, kind, help, limits); the Settings form, the checking and the
   writing all follow from that row.

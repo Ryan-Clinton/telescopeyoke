@@ -5,7 +5,7 @@ screw-terminal board and the TMC2209 carrier (`docs/focuser.md`), with a
 shelter for the BME280, and places for a sky sensor later. Print in PETG or ASA.
 
 - `focuser_box_shoe.scad`: the source (OpenSCAD).
-- Four STLs: box, lid, screen (the BME280 shelter), and slice
+- Four STLs (on GitHub, not in the release zip): box, lid, screen (the BME280 shelter), and slice
   (the bottom 16 mm of the box, to try the foot and the Nano's holes first).
 - The foot is not here (CC BY-NC-SA): Printables
   [1295293](https://www.printables.com/model/1295293-svbony-sv241-powerbox-finder-foot),

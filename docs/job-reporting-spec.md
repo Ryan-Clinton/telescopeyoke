@@ -576,7 +576,7 @@ protections.
   drops. `desktopqueue.py` runs each of its jobs through the launcher.
 
 - **Waiters** (24 November 2026, after
-  `docs/incident-2026-11-24-idle-after-star-test.md`: a session's job ended
+  `docs/records/incident-2026-11-24-idle-after-star-test.md`: a session's job ended
   at 20:37 with nothing armed to wake its ended turn, and it sat idle until
   23:31). `./ty jobs --wait JOB` blocks until the job ends, by the reader's
   own phases; `--wait-event` blocks until an event needs the session,

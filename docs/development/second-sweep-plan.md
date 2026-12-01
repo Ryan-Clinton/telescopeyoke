@@ -1,6 +1,6 @@
 # Second sweep: plan
 
-Status: **Q1 to Q9 done, 1 December 2026, Q3, Q6, Q8 and Q9 not yet seen on a night; Q10 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
+Status: **Q1 to Q12 done, 1 December 2026, but for what is left to the owner below; what runs the equipment is not yet seen on a night.** Written 1 December 2026, read at `e815d13`, after the
 [maintainability plan](maintainability-plan.md). It covers the twelve questions (S01 to S12) raised
 from outside, each measured here; the work is in stages at the end. "**Decide**" is the owner's.
 Code not named below was not read. No tests, no CI; `ruff check`
@@ -171,7 +171,7 @@ Each time: AGENTS.md 4,257, CLAUDE.md 1,105, the owner's local file 600, the mem
 ## S11 Assets
 
 - `docs/handset-setup.mp4` (0.5 MB) is linked by nothing in the repository but the plans. **Decide:** link it from
-  [First night](first-night.md), recommended if it still shows the handset rightly, or drop it.
+  [First night](../first-night.md), recommended if it still shows the handset rightly, or drop it.
 - The print files (2.4 MB) could be left out of the zip: GitHub keeps them, and the design's source (`.scad`, the
   README) stays in.
 - `tour.gif` is the README's: stays. The history keeps every old file; it is not rewritten.
@@ -338,6 +338,23 @@ files in the root. `lunar` and `windows` moved without a change, `mineral` with 
 Q8 and Q9 before and after, with the same settings: the depth model from 71 measurements, every goal, the footprints,
 the programmes' fields, the disk's answers, the setup costs and a made-up Moon's disc are the same. A demo GoTo ran.
 
+**Q10, done.** `planning/targets.py` has `find_target`, `last_solve` and the place's angles; `mount.py` offers the same names,
+and the limits, the Sun, the lock and every move stay in it. All 3,522 known names, the last solve and five dry
+runs are the same; a demo GoTo, and one centred by the pretend solve, ran.
+
+**Q11, done,** in two commits. The simulator takes its clock's path from `filepaths` and its angles from `planning.targets`.
+The camera's link was cut a step further on than planned: `camera_probe` no longer needs `camera_test`, so `altair`
+still calls the probe itself after a lost frame and `altair.py` is unchanged. The cycle is **24**. Root files: **125**.
+
+**Q12, done in part.** The finished plans are in `docs/development/`, the incident of 24 November in `docs/records/`. The four
+long lines of the agents' commands are points with the same words, but one stale sentence (that guiding was not
+built). CLAUDE.md's skyline item points to the architecture page. The release zip leaves out the focuser box's print
+files, and says where they are.
+
+AGENTS.md's table is as it was: its rows are the owner's to see first. These only describe, and the architecture page has
+each: `agent.py`/`interface.py`, `tonight.py` and its row, `mcp_server.py`, `app.py`, `direct.py`, `difference.py`, `lunar.py`,
+`streak.py`, `precision.py`, `variables.py`, `lighttest.py`, `tour.py`, `docs/index.html`. About 250 words.
+
 **The core and the hardware** are not ruled out for ever: not in this plan.
 
 ## Found on the way
@@ -351,7 +368,9 @@ the programmes' fields, the disk's answers, the setup costs and a made-up Moon's
   reached when the keeper runs as a job with a temperature to read. Mended 1 December 2026; not yet seen on the camera.
 - `onair.transit_for` could ask the archive over the network from inside the stream's own look. Mended with Q4.
 
-## To decide
+## Left to the owner
 
-1. Q1 to Q12 in that order? (Recommended: Q1 to Q7, then look again.)
-2. The tools, `validation.md`, `handset-setup.mp4` and the 183C's move, above.
+None of these holds anything else up.
+
+1. The rows of AGENTS.md's table named under Q12.
+2. The tools, splitting `validation.md`, `handset-setup.mp4` and the 183C's move, above.

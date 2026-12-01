@@ -135,8 +135,8 @@ Each is a record of a real fault on the author's equipment: the symptom, what wa
 | [Flexible plans](flexible-plans.md) | specification | Changing a night's plan when it goes wrong. |
 | [Free tools for pictures](free-tools-plan.md) | specification | Which free image tools it uses, and why. Partly built. |
 | [Finished pictures](image-processing-spec.md) | specification | What paid tools do; our own models, tried and retired. |
-| [Second sweep](second-sweep-plan.md) | specification | Packages, long functions, records, errors: what is worth doing. For review. |
-| [Maintainability plan](maintainability-plan.md) | record | What the source needed, and what was done. |
+| [Second sweep](development/second-sweep-plan.md) | record | Packages, long functions, records, errors: what was done, and what was left. |
+| [Maintainability plan](development/maintainability-plan.md) | record | What the source needed, and what was done. |
 | [Roadmap](roadmap.md) | guide | What is next on the sky, and what is not planned. |
 | [Changelog](../CHANGELOG.md) | record | What each release added. |
 | [Where it is listed](listings.md) | record | The entry pages, GitHub's description and topics, and the directories it has been sent to, with where each stands. |
@@ -161,5 +161,5 @@ Work on other people's free software. Each page opens with its own status.
 | [Discovery: design](discovery/design.md), [reporting](discovery/reporting.md) | specification | The discovery station's detail. |
 | [The eighteen audits](audits/telescopeyokeaudits.md) | record | November 2026's reviews, each point with its verdict. |
 | [Windows camera test results](records/WINDOWS-RESULTS.md) | record | 31 October 2026, with [Altair's diagnosis](records/altaircapture-diagnose-2026-10-31.txt). |
-| [Readability plan](readability-plan.md) | record | The tidy-up of December 2026, as agreed and done. |
-| [Three idle hours](incident-2026-11-24-idle-after-star-test.md) | record | Why a finished job was not noticed. |
+| [Readability plan](development/readability-plan.md) | record | The tidy-up of December 2026, as agreed and done. |
+| [Three idle hours](records/incident-2026-11-24-idle-after-star-test.md) | record | Why a finished job was not noticed. |
