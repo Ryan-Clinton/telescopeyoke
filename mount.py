@@ -1207,6 +1207,84 @@ class Mount:
                          f"{each:.1f}\" sent.")
         return {"drift_arcsec_s": round(drift, 3), "pulse_arcsec": each, "readings": readings}
 
+    def dec_counts(self, site, camera=True):
+        """Where a Dec move is lost (1 December 2026, outside review of
+        docs/nights/2026-12-01/dec-after-service.md): moves one way at guide rate,
+        four times it and as a position move, then back, each with the board's
+        own Dec count and a plate solve before and after. A count short of what
+        was asked is the orders or the board; a full count with the tube short
+        is the motor or the gears. Not through pulse(), which stops at 10 s.
+        Moves at most half a degree; any end halts the axis."""
+        import direct
+        self.may_move()
+        board = self.direct().board
+        self.tracking(True)
+        dec_sign = self.s.state["dec_sign"] or 1
+        model, firmware = board.version()
+        self.say(f"Board model {model}, firmware {firmware}; Dec {board.counts_per_turn[direct.DEC]} counts a turn, "
+                 f"clock {board.clock[direct.DEC]}; RA {board.counts_per_turn[direct.RA]}, {board.clock[direct.RA]}")
+
+        def sky(near=None):
+            if not camera:
+                return None
+            for _ in range(2):
+                if near:
+                    found = self.where_really(near["ra"], near["dec"], radius=5)
+                else:
+                    found = self.where_really(true_sidereal(site) - self.true_hour_angle(site),
+                                              wrap(self.radec()[1]) + load_pointing_error(self.west())[1], radius=20)
+                if found:
+                    return found
+            raise Refusal("PLATE_SOLVE_FAILED", "Could not plate-solve: the Dec count test stopped (cloud?).")
+
+        def halt():
+            # A stop that meets a Wi-Fi drop is asked again, never left.
+            for left in range(20, -1, -1):
+                try:
+                    return board.halt(direct.DEC)
+                except (Refusal, OSError):
+                    if not left:
+                        raise
+                    time.sleep(0.5)
+
+        was = last = sky()
+        drift = 0.0
+        if camera:
+            time.sleep(30)
+            last = sky(was)
+            drift = (last["dec"] - was["dec"]) * 3600 / (last["when"] - was["when"]).sec
+        self.say(f"Natural Dec drift {drift:+.2f}\"/s")
+        moves = [("take-up", 30.0, 10.0), ("7.5\"/s, 10 s", 7.5, 10.0), ("7.5\"/s, 60 s", 7.5, 60.0),
+                 ("30\"/s, 15 s", 30.0, 15.0), ("position 450\"", 450.0, None),
+                 ("back, position 450\"", -450.0, None), ("back, 30\"/s, 15 s", -30.0, 15.0)]
+        out = []
+        for label, rate, seconds in moves:
+            began_at, t = board.position(direct.DEC), time.monotonic()
+            try:
+                if seconds is None:
+                    board.move(direct.DEC, dec_sign * board.counts(direct.DEC, rate / 3600))
+                    while board.status(direct.DEC)["running"]:
+                        if time.monotonic() - t > 60:
+                            raise Refusal("SLEW_TIMED_OUT", "The Dec position move did not end in 60 s.")
+                        time.sleep(0.1)
+                else:
+                    board.turn(direct.DEC, dec_sign * rate / 3600)
+                    time.sleep(seconds)
+            finally:
+                halt()
+            took, ended_at = time.monotonic() - t, board.position(direct.DEC)
+            asked = rate * (seconds or 1)
+            board_moved = dec_sign * board.degrees(direct.DEC, ended_at - began_at) * 3600
+            here, tube = sky(last), None
+            if camera:
+                tube = round((here["dec"] - last["dec"]) * 3600 - drift * (here["when"] - last["when"]).sec, 1)
+            last = here
+            out.append({"move": label, "asked_arcsec": asked, "counts": ended_at - began_at,
+                        "board_arcsec": round(board_moved, 1), "seconds": round(took, 2), "tube_arcsec": tube})
+            self.say(f"  {label:22} asked {asked:+7.1f}\"  board {board_moved:+7.1f}\" ({ended_at - began_at:+d} "
+                     f"counts, {took:.1f} s)  tube " + ("not measured" if tube is None else f"{tube:+7.1f}\""))
+        return out
+
     def nudge(self, degrees=NUDGE, hold=3):
         """From home, tip the tube `degrees` away from the pole on the Dec
         axis, hold, and bring it back. The counterweight bar does not move.
@@ -2279,6 +2357,9 @@ def main():
                          "(findhome keeps its own under cache/findhome/ unasked)")
     ap.add_argument("--pulses", type=int, default=12, choices=range(4, 61), metavar="N",
                     help="with dectest: Dec pulses each way, 4 to 60 (12); each is about 11\"")
+    ap.add_argument("--counts", action="store_true",
+                    help="with dectest: seven longer Dec moves instead, the motor board's own count and a plate "
+                         "solve round each (at most half a degree or so)")
     ap.add_argument("--clearance-test", action="store_true",
                     help=f"with point: go past the hour-angle limit, up to {CLEARANCE_TEST_HOURS:g} h and no lower "
                          f"than {MIN_ALTITUDE}°, to find with someone watching where the tube meets the tripod")
@@ -2289,7 +2370,8 @@ def main():
 
     args.demo = args.demo or config.DEMO
     if args.demo and not config.DEMO:
-        if args.command in ("sync", "drift", "compensate", "pointing", "findhome", "dectest") and not args.dry_run:
+        if args.command in ("sync", "drift", "compensate", "pointing", "findhome", "dectest") and not args.dry_run \
+                and not args.counts:
             ap.error(f"{args.command} needs the real camera; there is no demo of it")
         if args.command in ("sethome", "directions"):
             ap.error(f"{args.command} is for a real mount reached without its handset")
@@ -2374,7 +2456,8 @@ def dry_run(args, site):
                                "then returns.",
                  "directions": "Tips the tube 5° from home on the Dec axis, asks which way it "
                                "went, and puts it back. Someone must be watching the mount.",
-                 "dectest": f"Stays where it is: two plate solves 30 s apart for the Dec drift, then "
+                 "dectest": "Dec about 31 arcminutes one way in five moves, then 15 back, the board's count and a "
+                            "plate solve round each." if args.counts else f"Stays where it is: two plate solves 30 s apart for the Dec drift, then "
                             f"{args.pulses} Dec pulses of 1.5 s at 7.5\"/s one way and {args.pulses} the other "
                             f"(about 11\" each, {args.pulses * 11.2 / 60:.1f} arcminutes at most), a "
                             "main-camera plate solve after each."}
@@ -2500,7 +2583,10 @@ def act(args, site):
             elif args.command == "directions":
                 mount.check_directions()
             elif args.command == "dectest":
-                mount.dec_test(site, steps=args.pulses)
+                if args.counts:
+                    mount.dec_counts(site, camera=not args.demo)
+                else:
+                    mount.dec_test(site, steps=args.pulses)
     except BaseException:
         # Never leave a motor running after an error or Ctrl+C.
         mount.stop()
