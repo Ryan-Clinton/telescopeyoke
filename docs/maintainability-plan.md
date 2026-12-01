@@ -310,7 +310,13 @@ are proven only on the telescope, and CLAUDE.md records what three quick fixes d
 M33's framing on 5 November. When a feature next needs `shoot.image`, its run state
 (the dict and the one-item lists) is the first piece to take out.
 
+## Done since
+
+1 December 2026: **N1**, **N2** (its two changes accepted by the owner; all 159 logs read the
+same; a missing log is treated as before), **N3** (`camerainfo.py`, `sky.sun_now`, `ONE_HALF` in
+`candidates`; the cycle is **59** of 141 modules) and **N7** (`docs/upstream/`, no pointers left: nothing
+of ours was found to link the old places). N4 to N6 not started.
+
 ## To decide
 
-Which of N1 to N7 to do. (Recommended: N1, N2 and N3 now; N4 with its one comparison;
-N5 on a run of cloudy nights; N6 after it; N7 any time.)
+N4's one comparison of each. N5's list of what moves comes before any of it.
