@@ -782,6 +782,9 @@ def run_as(name, work, lazy_s=60):
 class _NoJob:
     """Stands in when no job is open: every call does nothing."""
 
+    def __init__(self):
+        self.progress = {}      # set by some callers, and read by nobody
+
     def __getattr__(self, _name):
         return lambda *args, **kwargs: None
 

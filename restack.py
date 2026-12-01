@@ -260,7 +260,7 @@ def trim(final):
     return stacked, trimmed
 
 
-def calibration_cards(chosen, calibrations, say):
+def calibration_of(chosen, calibrations, say):
     """(header cards, whether calibrated, masters missing, the calibrations
     used) for the stack of these frames."""
     # Which masters went in, and whether the stack is calibrated: a matched
@@ -347,7 +347,7 @@ def run(session, keep=0.85, say=print, workers=None, profile=False):
     total = sum(f["exposure"] for f in chosen)
     stacked, trimmed = trim(final)
     stack_file = session / "final.fits"
-    cards, calibrated, missing, calibrations = calibration_cards(chosen, calibrations, say)
+    cards, calibrated, missing, calibrations = calibration_of(chosen, calibrations, say)
     with timings.phase("finish the picture"):
         stacking.write_stack(stack_file, stacked,
                              {"EXPTIME": total, "NFRAMES": len(chosen), "GAIN": gain, **cards})
