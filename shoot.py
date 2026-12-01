@@ -1708,6 +1708,42 @@ def held(args):
         return image(args, session, exposure, moving, holding, tracker)
 
 
+def guide_cards(went, settled):
+    """A guided frame's header cards, {card: (value, comment)} in their order,
+    from how guiding `went` (Supervisor.during) and whether it had `settled`."""
+    cards = {}
+    # Guided only if the guider was still healthy and guiding as
+    # the frame ended, with guide frames during it.
+    cards["GUIDED"] = (bool(went["guided"]), f"autoguided by {went.get('by', 'the guider')}"[:68]
+                        if went["guided"] else f"not guided to its end: {went['why']}"[:68])
+    if went.get("by"):
+        cards["GUIDER"] = (str(went["by"])[:68], "what guided")
+    if went.get("mode"):
+        cards["GUIDEMOD"] = (str(went["mode"]), "axes the guider corrected: RA, RA+Dec or PHD2")
+    cards["GUIDESET"] = (bool(settled), "guiding had settled when the frame began")
+    if went["rms"] is not None:
+        cards["GUIDERMS"] = (went["rms"], "guide error RMS during the frame, arcsec")
+        cards["GUIDEMAX"] = (went["max"], "largest guide error during it, arcsec")
+    cards["GUIDELST"] = (went["lost_s"], "seconds of it no good guide frame covered")
+    cards["GUIDEREJ"] = (went["rejected"], "guide frames without the star during it")
+    if went["coverage"] is not None:
+        cards["GUIDECOV"] = (went["coverage"], "share of it covered by good guide frames")
+    return cards
+
+
+def cloud_step(stop, through_cloud, cloudy, paused_s, last_kept):
+    """What cloud asks of a run: "stop" it; "wait" for it to clear, going on
+    taking frames; "remind", that it is still waiting; "clear", the stars are
+    back; or None. `paused_s` is how long since waiting was last said."""
+    if stop == "cloud":
+        if not through_cloud:
+            return "stop"
+        if not cloudy:
+            return "wait"
+        return "remind" if paused_s >= PAUSED_NOTE else None
+    return "clear" if cloudy and last_kept else None
+
+
 def image(args, session, exposure, moving, holding, tracker):
     """The run's frames, from the first to the quality pass."""
     workers = max(1, stacking.cores() - 1)   # one core stays free for the camera and the stack
@@ -1779,22 +1815,23 @@ def image(args, session, exposure, moving, holding, tracker):
                 # not the night; the Sun ends everything.
                 told["limit"] = "past the meridian" in why
                 return False
-        if stop == "cloud":
-            if not args.through_cloud:
-                print(f"  the last {cloud_stop} frames were all rejected ({what_dimmed(session.log)}); stopping",
-                      flush=True)
-                told["cloud"] = True
-                return False
-            if not told["cloudy"]:
-                print(f"  the last {cloud_stop} frames were all rejected ({what_dimmed(session.log)}); "
-                      "carrying on until it clears", flush=True)
-                told["cloudy"], paused[0] = True, time.monotonic()
-            elif time.monotonic() - paused[0] >= PAUSED_NOTE:
-                # A pause nobody hears about looks like a run that is working.
-                kept = sum(f["accepted"] for f in session.log)
-                print(f"  still paused, {kept} frames kept so far ({what_dimmed(session.log)})", flush=True)
-                paused[0] = time.monotonic()
-        elif told["cloudy"] and session.log and session.log[-1]["accepted"]:
+        step = cloud_step(stop, args.through_cloud, told["cloudy"], time.monotonic() - paused[0],
+                          bool(session.log and session.log[-1]["accepted"]))
+        if step == "stop":
+            print(f"  the last {cloud_stop} frames were all rejected ({what_dimmed(session.log)}); stopping",
+                  flush=True)
+            told["cloud"] = True
+            return False
+        if step == "wait":
+            print(f"  the last {cloud_stop} frames were all rejected ({what_dimmed(session.log)}); "
+                  "carrying on until it clears", flush=True)
+            told["cloudy"], paused[0] = True, time.monotonic()
+        elif step == "remind":
+            # A pause nobody hears about looks like a run that is working.
+            kept = sum(f["accepted"] for f in session.log)
+            print(f"  still paused, {kept} frames kept so far ({what_dimmed(session.log)})", flush=True)
+            paused[0] = time.monotonic()
+        elif step == "clear":
             # The mount kept tracking, but drift went unmeasured: centre again.
             print("  stars again; re-centring", flush=True)
             told["cloudy"], told["recentre"] = False, True
@@ -1938,22 +1975,8 @@ def image(args, session, exposure, moving, holding, tracker):
                         sxwheel.cards(header, in_path)
                         if supervisor:
                             went = supervisor.during(exposed, time.time())
-                            # Guided only if the guider was still healthy and guiding as
-                            # the frame ended, with guide frames during it.
-                            header["GUIDED"] = (bool(went["guided"]), f"autoguided by {went.get('by', 'the guider')}"[:68]
-                                                if went["guided"] else f"not guided to its end: {went['why']}"[:68])
-                            if went.get("by"):
-                                header["GUIDER"] = (str(went["by"])[:68], "what guided")
-                            if went.get("mode"):
-                                header["GUIDEMOD"] = (str(went["mode"]), "axes the guider corrected: RA, RA+Dec or PHD2")
-                            header["GUIDESET"] = (bool(settled), "guiding had settled when the frame began")
-                            if went["rms"] is not None:
-                                header["GUIDERMS"] = (went["rms"], "guide error RMS during the frame, arcsec")
-                                header["GUIDEMAX"] = (went["max"], "largest guide error during it, arcsec")
-                            header["GUIDELST"] = (went["lost_s"], "seconds of it no good guide frame covered")
-                            header["GUIDEREJ"] = (went["rejected"], "guide frames without the star during it")
-                            if went["coverage"] is not None:
-                                header["GUIDECOV"] = (went["coverage"], "share of it covered by good guide frames")
+                            for card, value in guide_cards(went, settled).items():
+                                header[card] = value
                         if getattr(args, "focus_fixed", None):
                             header["TY_FOCFIX"] = (str(args.focus_fixed),
                                                    "focus left as set for this filter, not proven in FILTER")
