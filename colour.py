@@ -568,22 +568,8 @@ def narrowband(rgb, channels, saturation, background=2):
     return grey + saturation * (colour - grey)
 
 
-def combine(stacks, saturation=1.25, say=print, min_covered=MIN_COVERED, palette="LRGB", background=2,
-            stretched=False, quiet=False, contrast=True, linear_background=None, star_power=1.0, sharpen=0,
-            ghs=False, denoise=None, denoise_strength=freetools.STRENGTH, star_removal=True, sky="auto"):
-    """The colour picture (8-bit RGB array) and what went into it."""
-    channels, base, detail_band = PALETTES[palette]
-    needed = tuple(dict.fromkeys(channels))
-    extra = (detail_band,) if detail_band else ()
-    have = [b for b in extra + needed if b in stacks]
-    if not all(b in stacks for b in needed):
-        missing = ", ".join(b for b in needed if b not in stacks)
-        raise interface.Refusal("NO_SESSION", f"No stack in {missing}: a {palette} picture needs "
-                                f"{', '.join(needed)} (have {', '.join(have) or 'none'}).")
-    if base not in stacks:
-        base = channels[0]
-    images = {b: brightness(stacks[b]) for b in have}
-    grains = {b: freetools.grain(i) for b, i in images.items()}
+def _denoised(images, stacks, have, denoise, denoise_strength, say):
+    """(each filter's image, denoised when asked; what did it, or None)."""
     tool_used = None
     if denoise:
         # Each filter on its own while still linear and unmoved: a resampled stack's
@@ -597,18 +583,11 @@ def combine(stacks, saturation=1.25, say=print, min_covered=MIN_COVERED, palette
         except freetools.ToolUnavailable as e:
             say(f"  NOT denoised: {e}. Making the picture without it.")
             images = {b: brightness(stacks[b]) for b in have}
-    rows = min(i.shape[0] for i in images.values())
-    cols = min(i.shape[1] for i in images.values())
-    images = {b: i[:rows, :cols] for b, i in images.items()}
-    ref_image = np.nan_to_num(images[base])
-    reference = {"square": stacking.centre_square(ref_image), "stars": stacking.find_stars(ref_image)}
-    images[base] = np.where(covered(images[base]), images[base], np.nan)
-    used = {"palette": palette, "denoise": tool_used, base: {"stack": str(stacks[base]), "matched": None}}
-    # A stack labelled uncalibrated is allowed, as a preview, and called one.
-    raw = [b for b in have if fits.getheader(stacks[b]).get("TY_CALIB") is not True]
-    used["calibrated"] = not raw
-    if raw:
-        say(f"  PREVIEW: {', '.join(raw)} not calibrated; this is not a finished picture")
+    return images, tool_used
+
+
+def _line_up(images, reference, base, have, stacks, used, say):
+    """Every filter laid on the base one, in `images`, and said in `used`."""
     for band in have:
         if band == base:
             continue
@@ -623,29 +602,23 @@ def combine(stacks, saturation=1.25, say=print, min_covered=MIN_COVERED, palette
                                     f"stack, {info['residual'] if info['residual'] is None else round(info['residual'], 2)} "
                                     f"px apart (needs {stacking.LINED_UP} stars within {stacking.FLIP_RESIDUAL:g} px): "
                                     "the colours would not line up.")
-    linear = None
-    crop = [0, images[base].shape[0], 0, images[base].shape[1]]
-    valid = np.all([np.isfinite(i) for i in images.values()], axis=0)
-    rgb = np.stack([np.where(valid, images[b], 0) for b in channels], axis=2)
-    if palette == "LRGB":
-        colour = process.process(rgb, saturation=saturation, background=background, whole=False)
-    elif stretched:
-        colour = narrowband(rgb, channels, saturation, background)
-        used["method"] = "stretched"
-    else:
-        colour, linear, done = linear_narrowband(rgb, channels, saturation,
-                                                 background if linear_background is None else linear_background,
-                                                 say, quiet, contrast, star_power, sharpen, ghs, grains, star_removal, sky)
-        used.update(done)
-    if detail_band in images:
-        grey = np.where(valid, images[detail_band], 0)
-        detail = process.process(np.repeat(grey[..., None], 3, axis=2), saturation=1.0, background=background,
-                                 whole=False)[..., 0]
-        # The colour's own brightness swapped for L's: hue and saturation from
-        # R, G and B, detail and depth from L.
-        light = colour.mean(axis=2, keepdims=True)
-        colour = colour * (detail[..., None] / np.maximum(light, 1.0))
-    colour[~valid] = 0
+
+
+def _with_detail(colour, light_band, valid, background):
+    """The colour picture with its brightness taken from the detail filter."""
+    grey = np.where(valid, light_band, 0)
+    detail = process.process(np.repeat(grey[..., None], 3, axis=2), saturation=1.0, background=background,
+                             whole=False)[..., 0]
+    # The colour's own brightness swapped for L's: hue and saturation from
+    # R, G and B, detail and depth from L.
+    light = colour.mean(axis=2, keepdims=True)
+    colour = colour * (detail[..., None] / np.maximum(light, 1.0))
+    return colour
+
+
+def _cropped(colour, valid, used, min_covered, say):
+    """(the picture cropped to what every filter covers, the crop)."""
+    crop = [0, valid.shape[0], 0, valid.shape[1]]
     # Cropped to the rectangle every filter covers, not padded with black:
     # 5 November 2026, M33's filters drifted apart and three quarters of the
     # picture was black. What was cropped is said, as a share of the L frame.
@@ -670,6 +643,56 @@ def combine(stacks, saturation=1.25, say=print, min_covered=MIN_COVERED, palette
                                         f"(at least {min_covered:.0%} keeps the target, framed in the middle "
                                         "of each): the colour picture would cut it off. --any-coverage makes "
                                         "it anyway.")
+    return colour, crop
+
+
+def combine(stacks, saturation=1.25, say=print, min_covered=MIN_COVERED, palette="LRGB", background=2,
+            stretched=False, quiet=False, contrast=True, linear_background=None, star_power=1.0, sharpen=0,
+            ghs=False, denoise=None, denoise_strength=freetools.STRENGTH, star_removal=True, sky="auto"):
+    """The colour picture (8-bit RGB array) and what went into it."""
+    channels, base, detail_band = PALETTES[palette]
+    needed = tuple(dict.fromkeys(channels))
+    extra = (detail_band,) if detail_band else ()
+    have = [b for b in extra + needed if b in stacks]
+    if not all(b in stacks for b in needed):
+        missing = ", ".join(b for b in needed if b not in stacks)
+        raise interface.Refusal("NO_SESSION", f"No stack in {missing}: a {palette} picture needs "
+                                f"{', '.join(needed)} (have {', '.join(have) or 'none'}).")
+    if base not in stacks:
+        base = channels[0]
+    images = {b: brightness(stacks[b]) for b in have}
+    grains = {b: freetools.grain(i) for b, i in images.items()}
+    images, tool_used = _denoised(images, stacks, have, denoise, denoise_strength, say)
+    rows = min(i.shape[0] for i in images.values())
+    cols = min(i.shape[1] for i in images.values())
+    images = {b: i[:rows, :cols] for b, i in images.items()}
+    ref_image = np.nan_to_num(images[base])
+    reference = {"square": stacking.centre_square(ref_image), "stars": stacking.find_stars(ref_image)}
+    images[base] = np.where(covered(images[base]), images[base], np.nan)
+    used = {"palette": palette, "denoise": tool_used, base: {"stack": str(stacks[base]), "matched": None}}
+    # A stack labelled uncalibrated is allowed, as a preview, and called one.
+    raw = [b for b in have if fits.getheader(stacks[b]).get("TY_CALIB") is not True]
+    used["calibrated"] = not raw
+    if raw:
+        say(f"  PREVIEW: {', '.join(raw)} not calibrated; this is not a finished picture")
+    _line_up(images, reference, base, have, stacks, used, say)
+    linear = None
+    valid = np.all([np.isfinite(i) for i in images.values()], axis=0)
+    rgb = np.stack([np.where(valid, images[b], 0) for b in channels], axis=2)
+    if palette == "LRGB":
+        colour = process.process(rgb, saturation=saturation, background=background, whole=False)
+    elif stretched:
+        colour = narrowband(rgb, channels, saturation, background)
+        used["method"] = "stretched"
+    else:
+        colour, linear, done = linear_narrowband(rgb, channels, saturation,
+                                                 background if linear_background is None else linear_background,
+                                                 say, quiet, contrast, star_power, sharpen, ghs, grains, star_removal, sky)
+        used.update(done)
+    if detail_band in images:
+        colour = _with_detail(colour, images[detail_band], valid, background)
+    colour[~valid] = 0
+    colour, crop = _cropped(colour, valid, used, min_covered, say)
     if linear is not None:
         # The stacks' outer edge is covered by only some of the frames and
         # shows as thin bright strips (21 November 2026, NGC 2174).
@@ -812,7 +835,8 @@ def show_plan(name):
     return {"name": name, "plan": plan}
 
 
-def run(args):
+def _refuse_no_effect(args):
+    """Refuse a choice that would change nothing in this picture."""
     # At least a tilt: a level alone left NGC 2174's sky teal on one side and red on
     # the other (21 November 2026), and a flat plane cannot take a nebula away.
     # These choices act only in the linear narrowband mix: an LRGB or --stretched picture would be made
@@ -825,23 +849,10 @@ def run(args):
             raise interface.Refusal("INVALID_REQUEST", f"{' and '.join(asked)} act only on a narrowband picture "
                                     "made linear (SHO, HOO and the like, without --stretched); this one would be "
                                     "made the same without them.")
-    stacks = sessions(args.name, args.night, say=print)
-    print("stacks: " + (", ".join(f"{b} {p.parent.name}" for b, p in sorted(stacks.items())) or "none"))
-    linear_mix = args.palette != "LRGB" and not args.stretched
-    saturation = args.saturation or (NARROWBAND_SATURATION if linear_mix else 1.25)
-    background = max(process.sky_for(args.name), 1)
-    # GraXpert is used when it is installed, unless asked not to; asked for and missing, the picture says so.
-    denoise = None if args.denoise == "none" else "graxpert" if args.denoise or freetools.find("graxpert") else None
-    if args.denoise is None and denoise is None:
-        print(f"  GraXpert is not installed: the picture is made without noise reduction "
-              f"(get it from {freetools.TOOLS['graxpert']['url']})")
-    picture, used, linear = combine(stacks, saturation, min_covered=0.0 if args.any_coverage else MIN_COVERED,
-                            palette=args.palette, background=background,
-                            stretched=args.stretched, quiet=args.noise_reduction,
-                            contrast=not args.no_contrast, linear_background=process.sky_for(args.name),
-                            star_power=args.star_reduction, sharpen=args.sharpen, ghs=args.ghs,
-                            denoise=denoise, denoise_strength=args.denoise_strength,
-                            star_removal=args.star_removal != "none", sky=args.background)
+
+
+def _suffix(args, used):
+    """What the picture's file is called after the object's name."""
     suffix = "colour" if args.palette == "LRGB" else args.palette
     # A comparison keeps its own files, so it never replaces the picture.
     if args.stretched:
@@ -873,11 +884,11 @@ def run(args):
         suffix += f"-{args.night}"
     if args.any_coverage:
         suffix += "-anycoverage"
-    out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{suffix}.jpg"
-    out.parent.mkdir(exist_ok=True)
-    keep_replaced(out)
-    Image.fromarray(picture).save(out, quality=93)
-    print(f"saved {out}")
+    return suffix
+
+
+def _settings(args, used, saturation, background, linear_mix):
+    """What the picture was made with, for its record."""
     settings = {"saturation": saturation, "background": background, "stretched": args.stretched,
                 "noise_reduction": args.noise_reduction, "local_contrast": not args.no_contrast, "star_power": args.star_reduction, "ghs": args.ghs, "sharpen_steps": args.sharpen, "night": args.night,
                 "any_coverage": args.any_coverage, "background_choice": args.background}
@@ -888,6 +899,50 @@ def run(args):
     if linear_mix:
         settings.update(green_kept=GREEN_KEPT, linear_oiii=LINEAR_OIII, star_tint=STAR_TINT, edge_trim=EDGE_TRIM,
                         sky_cells=SKY_CELLS, min_clear=MIN_CLEAR, contrast=CONTRAST, quiet=list(QUIET))
+    return settings
+
+
+def _keep_linear(out, copy, linear, palette):
+    """(the latest linear file, this make's own copy of it)."""
+    # For processing again without restacking. A picture product: every
+    # measurement keeps reading the filters' own final.fits.
+    kept = out.with_name(out.stem + "-linear.fits")
+    kept_linear = copy.with_name(copy.stem + "-linear.fits")
+    if not kept_linear.exists():
+        write_linear(kept_linear, linear, palette)
+    swap = kept.with_name(kept.name + ".new")
+    swap.unlink(missing_ok=True)
+    os.link(kept_linear, swap)
+    os.replace(swap, kept)
+    return kept, kept_linear
+
+
+def run(args):
+    _refuse_no_effect(args)
+    stacks = sessions(args.name, args.night, say=print)
+    print("stacks: " + (", ".join(f"{b} {p.parent.name}" for b, p in sorted(stacks.items())) or "none"))
+    linear_mix = args.palette != "LRGB" and not args.stretched
+    saturation = args.saturation or (NARROWBAND_SATURATION if linear_mix else 1.25)
+    background = max(process.sky_for(args.name), 1)
+    # GraXpert is used when it is installed, unless asked not to; asked for and missing, the picture says so.
+    denoise = None if args.denoise == "none" else "graxpert" if args.denoise or freetools.find("graxpert") else None
+    if args.denoise is None and denoise is None:
+        print(f"  GraXpert is not installed: the picture is made without noise reduction "
+              f"(get it from {freetools.TOOLS['graxpert']['url']})")
+    picture, used, linear = combine(stacks, saturation, min_covered=0.0 if args.any_coverage else MIN_COVERED,
+                            palette=args.palette, background=background,
+                            stretched=args.stretched, quiet=args.noise_reduction,
+                            contrast=not args.no_contrast, linear_background=process.sky_for(args.name),
+                            star_power=args.star_reduction, sharpen=args.sharpen, ghs=args.ghs,
+                            denoise=denoise, denoise_strength=args.denoise_strength,
+                            star_removal=args.star_removal != "none", sky=args.background)
+    suffix = _suffix(args, used)
+    out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{suffix}.jpg"
+    out.parent.mkdir(exist_ok=True)
+    keep_replaced(out)
+    Image.fromarray(picture).save(out, quality=93)
+    print(f"saved {out}")
+    settings = _settings(args, used, saturation, background, linear_mix)
     for band, stack in stacks.items():
         if isinstance(used.get(band), dict):
             used[band]["sha256"] = storage.digest(stack)
@@ -907,16 +962,7 @@ def run(args):
               "kept_copy": str(copy), "settings": settings, "filters": used}
     kept_result = {**result, "picture": str(copy)}
     if linear is not None:
-        # For processing again without restacking. A picture product: every
-        # measurement keeps reading the filters' own final.fits.
-        kept = out.with_name(out.stem + "-linear.fits")
-        kept_linear = copy.with_name(copy.stem + "-linear.fits")
-        if not kept_linear.exists():
-            write_linear(kept_linear, linear, args.palette)
-        swap = kept.with_name(kept.name + ".new")
-        swap.unlink(missing_ok=True)
-        os.link(kept_linear, swap)
-        os.replace(swap, kept)
+        kept, kept_linear = _keep_linear(out, copy, linear, args.palette)
         result["linear"] = str(kept)
         kept_result["linear"] = str(kept_linear)
     if new_make:

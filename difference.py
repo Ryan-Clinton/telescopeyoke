@@ -466,6 +466,50 @@ def spikes(new_flat, ref_flat, fwhm, bright=BRIGHT):
 
 # --- putting it together ---------------------------------------------------------
 
+def _plant_fakes(new_flat, shape, usable, psf_new, plant_count, seed, zeropoint):
+    """(the new image with fake new stars added, their places and magnitudes)."""
+    rng = np.random.default_rng(seed)
+    spots = depth.places(shape, plant_count, rng, edge=EDGE + depth.PSF_HALF + 2)
+    spots = spots[usable[np.rint(spots[:, 1]).astype(int), np.rint(spots[:, 0]).astype(int)]]
+    mags = rng.choice(depth.MAGNITUDES, len(spots))
+    zp = zeropoint if zeropoint is not None else 22.0
+    flux = 10 ** (-0.4 * (mags - zp))
+    new_flat = depth.plant(new_flat, psf_new, spots, flux)
+    return new_flat, (spots, mags)
+
+
+def _candidate(cx, cy, significance, around, fading, ref_wcs, new_flat, ref_flat, scale, radius,
+               noise_new, noise_ref, zeropoint, zeropoint_error):
+    """One peak as a candidate: its place, scores and brightness."""
+    c = {"x": int(cx), "y": int(cy), "score": round(float(significance[cy, cx]), 1),
+         "local_score": round(float(significance[cy, cx] / around[cy, cx]), 1)}
+    c["as_strong_fading"] = int(len(fading) - np.searchsorted(fading, significance[cy, cx]))
+    if ref_wcs is not None:
+        ra, dec = ref_wcs.pixel_to_world_values(float(cx), float(cy))
+        c.update(ra=round(float(ra), 6), dec=round(float(dec), 6))
+    # Brightness of what is new, in the new stack's units, through the
+    # same aperture as the zero point.
+    extra = depth.photometry(new_flat - scale * ref_flat, np.array([[cx, cy]], float), radius)[0]
+    if zeropoint is not None and extra > 0:
+        c["mag"] = round(zeropoint - 2.5 * math.log10(extra), 2)
+        # Its uncertainty: the aperture's noise in both stacks, and the zero point's.
+        noise = math.sqrt(math.pi * radius ** 2 * (noise_new ** 2 + (scale * noise_ref) ** 2))
+        c["mag_error"] = round(math.hypot(1.0857 * noise / extra, zeropoint_error), 3)
+    return c
+
+
+def _count_planted(record, planted):
+    """How many of the fakes were found, and how many candidates were none."""
+    candidates = record["candidates"]
+    spots, mags = planted
+    found = np.zeros(len(spots), bool)
+    if candidates:
+        d, _ = cKDTree([[c["x"], c["y"]] for c in candidates]).query(spots, distance_upper_bound=2.5)
+        found = np.isfinite(d)
+    record["planted"] = curve(mags, found)
+    record["false_candidates"] = int(len(candidates) - found.sum())
+
+
 def subtract(new, ref, new_wcs=None, ref_wcs=None, zeropoint=None, plant_count=0, seed=3, finder=None,
              workings=None, zeropoint_error=0.0):
     """Lay the new image on the reference, subtract properly, and list what
@@ -505,14 +549,7 @@ def subtract(new, ref, new_wcs=None, ref_wcs=None, zeropoint=None, plant_count=0
     psf_new = shape_of(new_flat, finder(new_flat), radius)
     planted = None
     if plant_count:
-        rng = np.random.default_rng(seed)
-        spots = depth.places(ref.shape, plant_count, rng, edge=EDGE + depth.PSF_HALF + 2)
-        spots = spots[usable[np.rint(spots[:, 1]).astype(int), np.rint(spots[:, 0]).astype(int)]]
-        mags = rng.choice(depth.MAGNITUDES, len(spots))
-        zp = zeropoint if zeropoint is not None else 22.0
-        flux = 10 ** (-0.4 * (mags - zp))
-        new_flat = depth.plant(new_flat, psf_new, spots, flux)
-        planted = (spots, mags)
+        new_flat, planted = _plant_fakes(new_flat, ref.shape, usable, psf_new, plant_count, seed, zeropoint)
     # Each pixel's variance: the sky's, measured, scaled up where there is
     # more light (glow or star) to bring photon noise of its own.
     noise_new, noise_ref = sky_noise(new_flat), sky_noise(ref_flat)
@@ -554,23 +591,8 @@ def subtract(new, ref, new_wcs=None, ref_wcs=None, zeropoint=None, plant_count=0
     # A star out of place leaves its dark leftover on the star itself; the
     # leftovers of a galaxy's own structure, or of noise, fall anywhere.
     on_stars = fading_on_stars(fx, fy, stars_ref, fwhm)
-    candidates = []
-    for cx, cy in zip(x, y):
-        c = {"x": int(cx), "y": int(cy), "score": round(float(significance[cy, cx]), 1),
-             "local_score": round(float(significance[cy, cx] / around[cy, cx]), 1)}
-        c["as_strong_fading"] = int(len(fading) - np.searchsorted(fading, significance[cy, cx]))
-        if ref_wcs is not None:
-            ra, dec = ref_wcs.pixel_to_world_values(float(cx), float(cy))
-            c.update(ra=round(float(ra), 6), dec=round(float(dec), 6))
-        # Brightness of what is new, in the new stack's units, through the
-        # same aperture as the zero point.
-        extra = depth.photometry(new_flat - scale * ref_flat, np.array([[cx, cy]], float), radius)[0]
-        if zeropoint is not None and extra > 0:
-            c["mag"] = round(zeropoint - 2.5 * math.log10(extra), 2)
-            # Its uncertainty: the aperture's noise in both stacks, and the zero point's.
-            noise = math.sqrt(math.pi * radius ** 2 * (noise_new ** 2 + (scale * noise_ref) ** 2))
-            c["mag_error"] = round(math.hypot(1.0857 * noise / extra, zeropoint_error), 3)
-        candidates.append(c)
+    candidates = [_candidate(cx, cy, significance, around, fading, ref_wcs, new_flat, ref_flat, scale, radius,
+                             noise_new, noise_ref, zeropoint, zeropoint_error) for cx, cy in zip(x, y)]
     record = {"candidates": candidates, "matched_stars": matched,
               "alignment_residual_px": round(residual, 3), "flux_ratio": round(scale, 4),
               "fwhm_px": round(fwhm, 2), "noise_new": round(noise_new, 3), "noise_ref": round(noise_ref, 3),
@@ -583,13 +605,7 @@ def subtract(new, ref, new_wcs=None, ref_wcs=None, zeropoint=None, plant_count=0
         workings.update(significance=significance, usable=usable, ref=ref_flat, fwhm=fwhm,
                     planted=planted, wcs=ref_wcs)
     if planted is not None:
-        spots, mags = planted
-        found = np.zeros(len(spots), bool)
-        if candidates:
-            d, _ = cKDTree([[c["x"], c["y"]] for c in candidates]).query(spots, distance_upper_bound=2.5)
-            found = np.isfinite(d)
-        record["planted"] = curve(mags, found)
-        record["false_candidates"] = int(len(candidates) - found.sum())
+        _count_planted(record, planted)
     return record, significance
 
 

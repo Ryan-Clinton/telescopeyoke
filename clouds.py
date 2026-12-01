@@ -1390,6 +1390,76 @@ def _clearing(looks):
             return cloudy, s["t"]
     return None
 
+
+def _hm(t):
+    import datetime as dt
+    return f"{dt.datetime.fromtimestamp(t):%H:%M}"
+
+
+def _judged(p, seen, st):
+    """One prediction's line, and its place in its kind's tally `st`."""
+    import datetime as dt
+    tally = st["tally"]
+    # Judged only by what was seen after it was made (its own time, not
+    # its picture's, which is 10-40 minutes earlier).
+    issued = max(dt.datetime.fromisoformat(p["picture"]).timestamp(), p["t"])
+    looks = [s for s in seen if s["kind"] == p["kind"] and issued <= s["t"] <= issued + APPROACH_HOURS * 3600]
+    change = _clearing(looks)
+    said = dt.datetime.fromisoformat(p["arrives"]).strftime("%H:%M") if p.get("arrives") else "none due"
+    head = (f"{dt.datetime.fromisoformat(p['picture']).astimezone():%d %b %H:%M} {p['kind']}"
+            + (f" ({p['by']})" if p.get("by") else "") + f": predicted {said}")
+    came = (f"came between {_hm(change[0])} and {_hm(change[1])}" if change else "")
+    if p.get("abstain") or (p["kind"] == "clear" and not p.get("arrives") and "by" in p and p["by"] is None):
+        tally["no forecast"] += 1
+        return head.replace("predicted none due", "no forecast (no movement to carry clear sky by)")
+    if not p.get("arrives"):
+        if change:
+            tally["missed"] += 1
+            st["events"].add(round(change[1]))
+            return head + f"; MISSED, {came}"
+        elif looks and looks[0]["yes"]:
+            tally["already so"] += 1
+            return head + f"; unjudged, already so at the first look ({_hm(looks[0]['t'])})"
+        elif _covered(looks, issued, issued + APPROACH_HOURS * 3600):
+            tally["right, none came"] += 1
+            return head + f"; right, none in {len(looks)} looks"
+        else:
+            tally["not enough looks"] += 1
+            return head + f"; not enough looks ({len(looks)}, an hour or more unseen)"
+    lo, hi = (dt.datetime.fromisoformat(v).timestamp() for v in p["range"])
+    w_end = hi + 60 * (p.get("lasts_min") or 60)
+    during = [s for s in looks if lo <= s["t"] <= w_end]
+    promised = dt.datetime.fromisoformat(p["arrives"]).timestamp()
+    timing = ""
+    if change:
+        st["events"].add(round(change[1]))
+        late = (change[1] - promised) / 60
+        st["errors"].append(late)
+        timing = f"; {came}: {abs(late):.0f} min " + ("late" if late > 0 else "early")
+    if not any(s["yes"] for s in during):
+        if during and _covered(during, lo, w_end):
+            tally["false alarm"] += 1
+            return head + f"; FALSE ALARM, not seen in {len(during)} looks during its window{timing}"
+        else:
+            tally["not enough looks"] += 1
+            return head + f"; not enough looks during its window ({len(during)} in it){timing}"
+    if change and lo <= change[1] <= hi:
+        tally["on time"] += 1
+        line = head + f"; ON TIME{timing}, inside its range"
+    elif change:
+        tally["early or late"] += 1
+        line = head + f"; seen in its window{timing}, OUTSIDE its range"
+    else:
+        tally["already so"] += 1
+        return head + "; unjudged, already so when it was made"
+    gone = next((s for s in looks if s["t"] > change[1] and not s["yes"]), None)
+    if gone and p.get("lasts_min"):
+        lasted = (gone["t"] - change[1]) / 60
+        st["spans"].append(lasted - p["lasts_min"])
+        line += f"; lasted about {lasted:.0f} min against {p['lasts_min']} said"
+    return line
+
+
 def score_lines(days=14):
     """Each prediction against what was seen after it was made, clear-sky and
     rain apart. The arrival is the first change from cloud to clear (dry to
@@ -1400,7 +1470,6 @@ def score_lines(days=14):
     covered (a false alarm, however soon clear sky came after). Unjudged
     when the looks leave more than an hour of a stretch unseen or it made
     no forecast (no movement)."""
-    import datetime as dt
     import json
 
     def rows(path):
@@ -1408,7 +1477,6 @@ def score_lines(days=14):
             return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
         except (OSError, ValueError):
             return []
-    clock = lambda t: f"{dt.datetime.fromtimestamp(t):%H:%M}"  # noqa: E731
     since = time.time() - days * 86400
     seen = _looks(since)
     out, summary = [], []
@@ -1418,69 +1486,7 @@ def score_lines(days=14):
     for p in (r for r in rows(PREDICTIONS) if r["t"] >= since):
         st = stats.setdefault(p["kind"], {"tally": dict.fromkeys(kinds, 0), "errors": [], "spans": [],
                                           "events": set()})
-        tally = st["tally"]
-        # Judged only by what was seen after it was made (its own time, not
-        # its picture's, which is 10-40 minutes earlier).
-        issued = max(dt.datetime.fromisoformat(p["picture"]).timestamp(), p["t"])
-        looks = [s for s in seen if s["kind"] == p["kind"] and issued <= s["t"] <= issued + APPROACH_HOURS * 3600]
-        change = _clearing(looks)
-        said = dt.datetime.fromisoformat(p["arrives"]).strftime("%H:%M") if p.get("arrives") else "none due"
-        head = (f"{dt.datetime.fromisoformat(p['picture']).astimezone():%d %b %H:%M} {p['kind']}"
-                + (f" ({p['by']})" if p.get("by") else "") + f": predicted {said}")
-        came = (f"came between {clock(change[0])} and {clock(change[1])}" if change else "")
-        if p.get("abstain") or (p["kind"] == "clear" and not p.get("arrives") and "by" in p and p["by"] is None):
-            tally["no forecast"] += 1
-            out.append(head.replace("predicted none due", "no forecast (no movement to carry clear sky by)"))
-            continue
-        if not p.get("arrives"):
-            if change:
-                tally["missed"] += 1
-                st["events"].add(round(change[1]))
-                out.append(head + f"; MISSED, {came}")
-            elif looks and looks[0]["yes"]:
-                tally["already so"] += 1
-                out.append(head + f"; unjudged, already so at the first look ({clock(looks[0]['t'])})")
-            elif _covered(looks, issued, issued + APPROACH_HOURS * 3600):
-                tally["right, none came"] += 1
-                out.append(head + f"; right, none in {len(looks)} looks")
-            else:
-                tally["not enough looks"] += 1
-                out.append(head + f"; not enough looks ({len(looks)}, an hour or more unseen)")
-            continue
-        lo, hi = (dt.datetime.fromisoformat(v).timestamp() for v in p["range"])
-        w_end = hi + 60 * (p.get("lasts_min") or 60)
-        during = [s for s in looks if lo <= s["t"] <= w_end]
-        promised = dt.datetime.fromisoformat(p["arrives"]).timestamp()
-        timing = ""
-        if change:
-            st["events"].add(round(change[1]))
-            late = (change[1] - promised) / 60
-            st["errors"].append(late)
-            timing = f"; {came}: {abs(late):.0f} min " + ("late" if late > 0 else "early")
-        if not any(s["yes"] for s in during):
-            if during and _covered(during, lo, w_end):
-                tally["false alarm"] += 1
-                out.append(head + f"; FALSE ALARM, not seen in {len(during)} looks during its window{timing}")
-            else:
-                tally["not enough looks"] += 1
-                out.append(head + f"; not enough looks during its window ({len(during)} in it){timing}")
-            continue
-        if change and lo <= change[1] <= hi:
-            tally["on time"] += 1
-            line = head + f"; ON TIME{timing}, inside its range"
-        elif change:
-            tally["early or late"] += 1
-            line = head + f"; seen in its window{timing}, OUTSIDE its range"
-        else:
-            tally["already so"] += 1
-            out.append(head + "; unjudged, already so when it was made")
-            continue
-        gone = next((s for s in looks if s["t"] > change[1] and not s["yes"]), None)
-        if gone and p.get("lasts_min"):
-            lasted = (gone["t"] - change[1]) / 60
-            st["spans"].append(lasted - p["lasts_min"])
-            line += f"; lasted about {lasted:.0f} min against {p['lasts_min']} said"
-        out.append(line)
+        out.append(_judged(p, seen, st))
     for kind, st in stats.items():
         n = sum(st["tally"].values())
         summary.append(f"{kind}: {n} forecasts: " + ", ".join(f"{v} {k}" for k, v in st["tally"].items() if v)
