@@ -228,7 +228,7 @@ shared with something used hides an unused one, so this is not proof.
 
 | Job | Where | Deliberate? | Worth doing |
 |---|---|---|---|
-| Reading a run's `frames.jsonl` | `stacking.read_log`; again in `goals._log`, `outcome.frames_log`, `precision` (twice) | **No.** `read_log` leaves a damaged line out and says so, and takes a frame's later entry; the others stop on a damaged line and keep both | **Yes, first.** Use `read_log`. It changes what they do with a damaged or repeated line, so each is read |
+| Reading a run's `frames.jsonl` | `stacking.read_log`; again in `goals._log`, `outcome.frames_log`, `precision` (twice) | **No.** `read_log` leaves a damaged line out and says so, and takes a frame's later entry. All the others stop on a damaged line; `goals` and `outcome` keep both of a repeated frame's entries, `precision` the later. In the 159 logs on the laptop on 1 December there is no damaged line and no repeated frame | **Yes:** N2 |
 | Reading a file of JSON lines | `jobs._lines`, `agentlog`, `clouds` (several), `guidelog`, `ladder` and others, about 30 places; some skip a bad line, some drop the whole file | Mixed | Yes: one reader in `records.py` that skips and counts bad lines; moved to as each is touched |
 | Angle between two places | `sky.separation`, `streak.separation` (the same sum), `moved.separation` (plain numbers), `vet.separation` (arcseconds) | `vet`: yes, the haversine form, and it says why. `moved`: yes, no numpy. `streak`: no | `streak` only, small |
 | The Sun's height | `polaris.sun_now`, `calibrate.sun_altitude`, and inside `mount` twice | `mount`: yes, it is safety. `calibrate`: no | Yes: one `sun` function beside the sky's sums, which is also the `patrol` to `polaris` link. `calibrate.py` does not itself import `sky`, which is what keeps astropy offline; whether something it imports does was not followed |
@@ -282,24 +282,25 @@ above it or on their own.
 | Above, commands | `app`, `compare`, `corners`, `darktest`, `streak`, `moon`, `planet`, `panorama`, `precision` | `policy.py`, the console, the runner's lists, launchers |
 
 **Answer: not a package yet; one small group could be.** Commands gain nothing by moving: each needs
-a file of its name left in the root. A library moves with no command to keep, so the group that could go first is
-the six with no state and no command: `rawimage`, `skyline`, `watchedstars`, `guidemath`,
-`moved`, `tracking`. That takes six files of 140 from the root, touches about 25 modules'
-imports, and needs `remote.py`, the zip and Windows to take the folder (they follow git's
-list, so should). `stacking`, `config` and `records` are used everywhere and stay until
-such a move has been lived with. **Recommended: do the next links first** (67 to 41),
-because what is in the cycle cannot be grouped at all.
+a file of its name left in the root. A library moves with no command to keep. The group that could go first is the four with no
+state, no command and no import of the rest of the program: `rawimage`, `skyline`,
+`watchedstars` and `guidemath`. `moved` and `tracking`, named here before, are out: `moved`
+keeps the suspected stall the mount refuses on, `tracking` the drift model and a `ROOT` of its
+own. The four take four files of 140 from the root and touch about 17 modules' imports;
+`remote.py`, the zip and Windows follow git's list, so should take the folder. Being in the
+cycle does not stop a module being grouped; it makes the group pull in the rest, so the
+**recommendation is still the next links first** (67 to 41).
 
 ## Proposed next, for the owner's word
 
 | | Work | Risk |
 |---|---|---|
-| N1 | `_NoJob` fixed; `restack.calibration_cards` renamed | Low |
-| N2 | `frames.jsonl` read by `stacking.read_log` everywhere | Low to medium: science reads it |
-| N3 | The three small links, with one Sun function for `patrol` and `calibrate` | Low to medium |
-| N4 | `clouds.score_lines`, `colour.combine` split, each compared once if allowed | Medium |
-| N5 | The stream's facts out of `stream` and `streamlook`; `discovery_tonight` out of `agent` | Medium to high: runs at night |
-| N6 | The six small libraries in a folder | Medium: after N5 |
+| N1 | `_NoJob` given a `progress` of its own, one to each instance; `restack.calibration_cards` renamed | Low |
+| N2 | `frames.jsonl` read by `stacking.read_log` in `goals`, `outcome` and `precision`. On every log kept here the answer is the same. A damaged line would be left out and said, where today those three stop; a repeated frame would count once in `goals` and `outcome`, where today it counts twice. **Those two changes are for the owner to accept** | Low to medium: science reads it |
+| N3 | The three small links, with one Sun function for `patrol`, `polaris` and `calibrate`: the same place, astropy settings and frame as now. `mount`'s own Sun checks are not touched. The `alpaca` link keeps which camera a frame names, its settings and its cards | Low to medium |
+| N4 | `clouds.score_lines`, then `colour.combine` and `colour.run`, split, each compared once if allowed; `difference.subtract` after them | Medium |
+| N5 | The stream's facts out of `stream` and `streamlook`; `discovery_tonight` out of `agent`. What moves is written here and agreed before any of it does | Medium to high: runs at night |
+| N6 | The four libraries in a folder, with their imports changed and no copies left in the root | Medium: after N5 |
 | N7 | Siril, INDI and the outside report to `docs/upstream/` | Low |
 
 ## Not in this plan
