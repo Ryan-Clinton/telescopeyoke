@@ -14,6 +14,10 @@ parfocal); a home-built motor focuser (`docs/focuser.md`); an Altair GPCAM
 guide camera (`./guidecam.py`) on an Orion Deluxe Mini 50 mm guide scope
 (162 mm, f/3.2: about 4.8"/px, a field of 1.7° by 1.3° full size). The 183C (colour) was its first camera.
 
+On 28 November 2026 the owner reported that the top dovetail bar and
+guide-scope shoe had arrived. The guide scope is now mounted on top of
+the main tube, toward the rear. The rig looks better balanced to the owner.
+
 The EQ3 Pro was serviced by Gary on 16 November 2026: the motors taken off,
 all the old yellow and brown grease cleaned out, new grease put in and the
 worm gears set (no thrust bearings fitted: Gary says they are not needed);
@@ -220,8 +224,10 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   altitude axis itself rocking left and right on that pivot.
   Neither explains Dec pulses south moving nothing; both can shift the
   polar alignment and give jumps. Polar align again once they are tight.
-- **Latitude bolts**: the rear bolt in lowers the axis, the front bolt in
-  raises it (13 October 2026); the old rear bolt rises then jerks lower.
+- **Latitude bolts**: the owner reported the rear elevation bolt replaced
+  on 28 November 2026. The old rear bolt rose then jerked lower. Turning
+  the rear bolt in lowers the axis, and turning the front bolt in raises
+  it (13 October 2026).
 - **Focuser**: backlash 16 and 32 half-steps at two reversals, 48 kept
   (measured 20 November, after the owner tightened the four screws holding
   the wheel to the barrel and adjusted the tension screw; 156 on 19

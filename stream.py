@@ -495,16 +495,29 @@ def hope_words(step, names=None):
     return f"Photograph {name}"
 
 
-def cloud_lines(brief):
+def cloud_lines(brief, schedule=None):
     """The waiting-for-cloud card (4 November 2026: "a card saying what we
     hope to achieve if the cloud clears"): [(time, hope)] for tonight's plan
-    and the forecast's clear spell in words, from agent.night(). Never the site."""
-    steps = ((brief or {}).get("recommendation") or {}).get("steps") or []
-    hopes = [((utc_clock(s.get("start")) or "")[:5], hope_words(s)) for s in steps[:5]]
+    and the forecast's clear spell. Prefer the actual queue to the planner's
+    recommendations. Never show the site."""
+    queued = (schedule or {}).get("steps") or []
+    if queued:
+        hopes = []
+        for step in queued:
+            if step.get("status") not in ("queued", "running"):
+                continue
+            command = step.get("command") or []
+            if command and Path(command[0]).stem in ("focus", "mount", "sxwheel"):
+                continue
+            clock = time.strftime("%H:%M", time.gmtime(step["start"])) if step.get("start") else ""
+            hopes.append((clock, step["label"]))
+    else:
+        steps = ((brief or {}).get("recommendation") or {}).get("steps") or []
+        hopes = [((utc_clock(s.get("start")) or "")[:5], hope_words(s)) for s in steps]
     window = (brief or {}).get("clear_window") or []
     sky = (f"The forecast gives a clear spell {utc_clock(window[0])[:5]} to {utc_clock(window[1])}"
            if len(window) == 2 and all(utc_clock(t) for t in window) else None)
-    return {"hopes": hopes, "sky": sky}
+    return {"hopes": hopes[:5], "sky": sky}
 
 
 def night_began(now):
@@ -515,10 +528,9 @@ def night_began(now):
     return (noon if local >= noon else noon - datetime.timedelta(days=1)).timestamp()
 
 
-def _record(name, key):
+def _record(name, key, folder=None):
     """A cache record's time (its `key`) and the record, or (None, {})."""
-    import config
-    path = config.DATA / "cache" / name
+    path = (folder or config.DATA) / "cache" / name
     try:
         if name.endswith(".jsonl"):
             lines = path.read_text(encoding="utf-8").strip().splitlines()
@@ -538,7 +550,7 @@ def setup_steps(now, imaging_now=False):
     measurement (polaralign.py), and a run imaging the first target."""
     began = night_began(now)
     clock, _ = _record("handset_clock.json", "saved")
-    focused, f = _record("focus_runs.jsonl", "saved")
+    focused, f = _record("focus_runs.jsonl", "saved", config.camera_folder())
     polar, p = _record("polar.json", "measured")
     hfr = f.get("checked_hfr") or f.get("hfr") or f.get("best_hfr")
     found = [("Set the handset", bool(clock and clock >= began), None),
@@ -569,9 +581,10 @@ def setup_card_due(directed, segment, now):
     # Only once tonight's setting up has begun (the handset set) and while it
     # goes on (a step within SETUP_S): never all afternoon, nor after packing up.
     began = night_began(now)
-    times = [t for t in (_record(n, k)[0] for n, k in (("handset_clock.json", "saved"),
-             ("focus_runs.jsonl", "saved"), ("polar.json", "measured"))) if t and t >= began]
     clock, _ = _record("handset_clock.json", "saved")
+    focused, _ = _record("focus_runs.jsonl", "saved", config.camera_folder())
+    polar, _ = _record("polar.json", "measured")
+    times = [t for t in (clock, focused, polar) if t and t >= began]
     if not (clock and clock >= began) or now - max(times) > SETUP_S:
         return False
     return any(state != "done" for _, state, _ in setup_steps(now)[:3])
@@ -679,7 +692,7 @@ def frame(st, now=None, mode="imaging"):
         # Setting up or waiting for a gap: no telescope picture, the setup's
         # steps and what tonight hopes for instead.
         state = {"kind": "cloud", "target": "", "now": now,
-                 "cloud": dict(cloud_lines(st.get("night_brief")),
+                 "cloud": dict(cloud_lines(st.get("night_brief"), st.get("schedule")),
                                waiting=st["director"].get("programme") == director.CLOUD,
                                steps=setup_steps(now, st["director"].get("run_current")))}
         return streamlook.compose(state).image
@@ -1149,7 +1162,7 @@ def frame_vertical(st, now=None, mode="imaging"):
         state = dict(state, kind=mode)
     if mode == "cloud":
         state, picture = dict(state, kind="cloud", cloud=dict(
-            cloud_lines(st.get("night_brief")), waiting=d.get("programme") == director.CLOUD,
+            cloud_lines(st.get("night_brief"), st.get("schedule")), waiting=d.get("programme") == director.CLOUD,
             steps=setup_steps(now, d.get("run_current")))), None
     return streamlook.vertical(state, picture).image
 
