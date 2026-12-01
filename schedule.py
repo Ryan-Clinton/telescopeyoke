@@ -55,7 +55,7 @@ import config
 import filepaths
 import interface
 import records
-import storage
+from planning import disk
 
 FILE = config.DATA / "cache" / "schedule.json"
 RUNNER = filepaths.SCHEDULE_RUNNER
@@ -377,7 +377,7 @@ def choose_step(steps, say=print, now=None, cfg=None, sky=None, owed=None, costs
     hold before asking again. A help that must never stop the night: if
     choosing fails, the first queued step goes as before."""
     import goals
-    import windows
+    from planning import windows
     now = now or time.time()
     try:
         costs = windows.costs() if costs is None else costs
@@ -431,7 +431,7 @@ def choose_step(steps, say=print, now=None, cfg=None, sky=None, owed=None, costs
 def owe_interrupted(step, code, say=print):
     """A hard window that failed is owed (Phase 4): an interrupted transit
     can't be repeated tonight, and is said so for the next chance."""
-    import windows
+    from planning import windows
     if windows.protection(step) != "hard":
         return
     try:
@@ -641,7 +641,7 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
                 # A minute at a time, then the plan again: it may have changed.
                 sleep(min(60, until - time.time()))
                 continue
-        import windows
+        from planning import windows
         late = windows.missed(step, time.time())
         if late:
             # A transit or a deadline started too late gets too little of its
@@ -657,11 +657,11 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             say(f"{datetime.now():%H:%M} {step['label']}: skipped, {max(left, 0)} s left")
             continue
         try:
-            if storage.words():
+            if disk.words():
                 # Room first: finished Moon videos go to the storage disk.
-                storage.tidy(say=say)
-                if storage.words():
-                    say(f"{datetime.now():%H:%M} {storage.words()}")
+                disk.tidy(say=say)
+                if disk.words():
+                    say(f"{datetime.now():%H:%M} {disk.words()}")
         except Exception as problem:     # room is a help: the step runs all the same
             say(f"{datetime.now():%H:%M} disk not checked: {problem.__class__.__name__}: {problem}")
         say(f"{datetime.now():%H:%M} starting {step['label']}")
@@ -1461,7 +1461,7 @@ def fill(plan=None, now=None, programmes=None, check=None):
     start, end, place = found
     room = (end - start) / 60 if end else FILL_OPEN_S / 60
     if programmes is None:
-        import programmeplan
+        from planning import programmeplan
         programmes = programmeplan.discovery_tonight()
     done = " ".join(" ".join(s.get("command") or []) for s in plan["steps"] if s.get("status") == "done")
     cfg = None
@@ -1509,7 +1509,7 @@ def show(say=print, check=None):
     steps = view()["steps"]
     if any(s.get("status") == "queued" for s in steps):
         try:
-            low = storage.words()
+            low = disk.words()
         except OSError:
             low = None
         if low:

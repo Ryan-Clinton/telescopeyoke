@@ -195,7 +195,7 @@ def steps(p, dry_run=False):
     rule = None
     if goals.enabled("goals"):
         import stacking
-        import windows
+        from planning import windows
         field = stacking.folder_name(p["target"])
         model = (windows.costs() or {}).get("depth_model")
         rule = goals.capture_rule(goals.from_programme(p.get("name", ""), p, field), p["minutes"],

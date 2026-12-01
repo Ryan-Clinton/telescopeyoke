@@ -232,7 +232,7 @@ def choose(steps, now=None, sky=None, owed=None, costs=None, last_target=None, k
     the steps stay queued and the runner says so). A protected step is
     windows.choose's to start when its time comes, up or not: the mount's
     own limits still refuse a target below them."""
-    import windows
+    from planning import windows
     now = now or time.time()
     ranked = rank(items_for(steps, now, sky, owed, data), now, last_target)
     by_index = {i: s for i, s in enumerate(steps)}
@@ -264,7 +264,7 @@ def last_target_of(steps):
 def run(args, say=print):
     import obligations
     import schedule
-    import windows
+    from planning import windows
     plan = schedule.load()
     now = time.time()
     store = obligations.refresh()

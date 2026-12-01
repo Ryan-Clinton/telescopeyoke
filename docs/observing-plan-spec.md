@@ -6,7 +6,7 @@ the night of 3 to 4 November (docs/nights/2026-11-04/replay-check.md), deep
 audited (changes required), corrected (the same file, "Correction round").
 At the person's word the re-audit was not waited for: Phases 2, 3 and 4
 were built on 4 November on the corrected engine (`goals.py`,
-`windows.py`, `obligations.py`, `dispatch.py`), each off until switched on
+`planning/windows.py`, `obligations.py`, `dispatch.py`), each off until switched on
 in `[plan]`, and replayed on the same night
 (docs/nights/2026-11-04/phases-2-4-replay.md), then reviewed and
 corrected. None has run on the sky. Phases 2 and 3 are for one controlled

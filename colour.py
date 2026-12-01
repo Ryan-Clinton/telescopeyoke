@@ -50,7 +50,7 @@ import interface
 import process
 import records
 import stacking
-import storage
+from planning import disk
 
 COLOURS = ("R", "G", "B")
 # palette: (the filter in red, in green, in blue), the filter lined up on,
@@ -975,7 +975,7 @@ def run(args):
     settings = _settings(args, used, saturation, background, linear_mix)
     for band, stack in stacks.items():
         if isinstance(used.get(band), dict):
-            used[band]["sha256"] = storage.digest(stack)
+            used[band]["sha256"] = disk.digest(stack)
     # The usual name is always the latest. Each different make is kept too,
     # identified by its method, settings, stacks, code and the picture itself,
     # and never written over.

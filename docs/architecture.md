@@ -4,8 +4,9 @@
 
 For anyone reading the code. TelescopeYoke is a set of Python scripts in the
 repository root that import one another, over a few small libraries in
-`tylib/` (no state, no command, no import of the rest) and the stream's
-own files in `broadcast/`. There is no build step and no
+`tylib/` (no state, no command, no import of the rest), the stream's
+own files in `broadcast/`, the planner's and the runner's in `planning/` and
+the Moon's in `moonwork/`. There is no build step and no
 framework. Most files can be run as a command and imported as a module.
 **The list of modules [at the end](#every-module) is the one full inventory.**
 
@@ -57,7 +58,7 @@ A picture of the main routes, not of every import.
 | How the broadcast is drawn | `broadcast/streamlook.py`; what it shows, `broadcast/director.py` |
 | How the window gets its buttons | `console.py`, `console/index.html` |
 | How settings are read and checked | `config.py`: `SETTINGS` |
-| How the demo pretends | `simulator.py`, `demo.py` |
+| How the demo pretends | `simulator.py`, `planning/demo.py` |
 
 ## A command's way to the hardware
 
@@ -249,15 +250,19 @@ a missed one fails only when that line runs.
 | [`build_catalogue.py`](../build_catalogue.py) | Builds the target catalogue |
 | [`schedule.py`](../schedule.py) | Runs the agreed steps |
 | [`dispatch.py`](../dispatch.py) | Chooses the next step |
-| [`programmeplan.py`](../programmeplan.py) | The discovery fields tonight |
+| [`planning/programmeplan.py`](../planning/programmeplan.py) | The discovery fields tonight |
 | [`goals.py`](../goals.py) | What each observation is for |
 | [`obligations.py`](../obligations.py) | What the night owes |
 | [`outcome.py`](../outcome.py) | What each observation got |
-| [`windows.py`](../windows.py) | Protected times |
+| [`planning/windows.py`](../planning/windows.py) | Protected times |
 | [`history.py`](../history.py) | What observing really costs |
 | [`nightreplay.py`](../nightreplay.py) | Replays a night under another policy |
 | [`mosaic.py`](../mosaic.py) | Panels for a big object |
-| [`footprint.py`](../footprint.py) | Where pictures fall on the sky |
+| [`planning/footprint.py`](../planning/footprint.py) | Where pictures fall on the sky |
+| [`planning/depthmodel.py`](../planning/depthmodel.py) | The depth model |
+| [`planning/keptrefs.py`](../planning/keptrefs.py) | The kept references' records |
+| [`planning/disk.py`](../planning/disk.py) | Room on the disk |
+| [`tylib/skyframe.py`](../tylib/skyframe.py) | A frame on the sky |
 | [`runwatch.py`](../runwatch.py) | Says when a run changes |
 | [`alert.py`](../alert.py) | Lights and speaker for cloud and rain |
 | [`notify.py`](../notify.py) | Messages to the phone |
@@ -276,9 +281,9 @@ a missed one fails only when that line runs.
 | [`stitch.py`](../stitch.py) | A mosaic as one picture |
 | **Moon and planets** | |
 | [`moon.py`](../moon.py) | The Moon, end to end |
-| [`lunar.py`](../lunar.py) | The Moon's disc and geometry |
+| [`moonwork/lunar.py`](../moonwork/lunar.py) | The Moon's disc and geometry |
 | [`lucky.py`](../lucky.py) | Lucky imaging |
-| [`mineral.py`](../mineral.py) | The mineral Moon |
+| [`moonwork/mineral.py`](../moonwork/mineral.py) | The mineral Moon |
 | [`planet.py`](../planet.py) | A planet |
 | **Discovery and measurement** | |
 | [`patrol.py`](../patrol.py) | A discovery patrol |
@@ -319,7 +324,7 @@ a missed one fails only when that line runs.
 | [`testmode.py`](../testmode.py) | Keeps tests off air |
 | **Simulation and project tools** | |
 | [`simulator.py`](../simulator.py) | Pretend mount, camera and sky |
-| [`demo.py`](../demo.py) | Made-up data |
+| [`planning/demo.py`](../planning/demo.py) | Made-up data |
 | [`tour.py`](../tour.py) | Records the README's tour |
 | [`release.py`](../release.py) | Makes a release |
 

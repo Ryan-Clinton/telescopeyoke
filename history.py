@@ -212,12 +212,12 @@ def depth_error(rows, data=None, before=None):
     """Measured depth less the depth model's prediction for the same stack:
     how far a modelled depth can be trusted. With `before`, the model is
     fitted only to stacks from nights before that evening."""
-    import depth
-    measured = depth.measurements((data or config.DATA) / "frames")
+    from planning import depthmodel
+    measured = depthmodel.measurements((data or config.DATA) / "frames")
     if before:
         measured = [m for m in measured if (session_night(m["session"]) or before) < before]
     try:
-        model, _ = depth.fit(measured)
+        model, _ = depthmodel.fit(measured)
     except interface.Refusal:
         return None, []
     out = []
@@ -226,7 +226,7 @@ def depth_error(rows, data=None, before=None):
         half = r.get("completeness", {}).get("all", {}).get("mag_50")
         if half is None or not r.get("fwhm_arcsec") or not r.get("sky_mag_per_arcsec2") or not r.get("exposure_s"):
             continue
-        out.append(half - depth.predict(model, r["fwhm_arcsec"], r["sky_mag_per_arcsec2"], r["exposure_s"]))
+        out.append(half - depthmodel.predict(model, r["fwhm_arcsec"], r["sky_mag_per_arcsec2"], r["exposure_s"]))
     return model, out
 
 

@@ -104,6 +104,8 @@ Never the Sun: nothing here knows whether a solar filter is fitted, and
 
 ## The mineral Moon (mineral.py)
 
+The code is `moonwork/mineral.py`.
+
     ./ty moon --mineral                       take the videos for it and make it
     ./ty lucky mineral COLOUR.ser ... [--detail DETAIL.ser] [--strength mild|standard|strong|auto|N]
     ./ty lucky stack VIDEO.ser --colour --flat   a colour stack divided by the flat

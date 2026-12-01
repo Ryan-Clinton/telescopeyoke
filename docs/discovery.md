@@ -192,7 +192,7 @@ What a person does; everything else is automatic.
    lies in one of its frames: the camera's rectangle, placed by the
    reference's own plate solve (`./reference.py NAME --locate`; `depth.py`
    keeps the solve of every stack it measures), by a mosaic's plan, or at
-   the catalogue centre turned as at the last solve (`footprint.py`). A
+   the catalogue centre turned as at the last solve (`planning/footprint.py`). A
    reference counts only when a numbered version is kept with its
    picture, not because a folder exists. The fields are ranked by what
    a watch adds tonight, each with its reasons (`why`): searchable tonight

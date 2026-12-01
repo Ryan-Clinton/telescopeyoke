@@ -33,42 +33,9 @@ from pathlib import Path
 import config
 import depth
 import interface
+from planning.keptrefs import CURRENT, VERSION_SHAPE, default_band, folder, kept  # noqa: F401
 import records
 import stacking
-
-
-CURRENT = object()     # the band of the light path in use (default_band)
-VERSION_SHAPE = 1      # a kept version's record shape; a newer one is refused (records.readable)
-
-
-def default_band():
-    """The band references are kept in when none is named: none for a light
-    path without the wheel (the 183C's unfiltered references, where they
-    always were); L, the patrols' band, through one with the wheel."""
-    import filters
-    return filters.DEFAULT if filters.wheel_in_train() else None
-
-
-def folder(name, band=CURRENT):
-    """Each camera its own references, and within a filtered camera each
-    band its own (reference/M31/L/): a difference pairs only the same
-    camera and band (docs/mono-upgrade.md, item 8)."""
-    band = default_band() if band is CURRENT else band
-    base = config.camera_folder() / "reference" / stacking.folder_name(name)
-    return base / stacking.folder_name(band) if band else base
-
-
-def kept(name, band=CURRENT):
-    """Every version kept for a field, oldest first, as their records."""
-    out = []
-    versions = [p for p in folder(name, band).glob("v*.json") if p.stem[1:].isdigit()]   # not v1-depth.json
-    for path in sorted(versions, key=lambda p: int(p.stem[1:])):
-        try:
-            out.append(records.readable(json.loads(path.read_text(encoding="utf-8")), f"Reference {path}",
-                                        VERSION_SHAPE))
-        except records.TooNew as why:
-            raise interface.Refusal("INVALID_REQUEST", str(why)) from None
-    return out
 
 
 def newest(name, band=CURRENT):
@@ -190,7 +157,7 @@ def stack_footprint(stack, record=None, name=None, solver=None):
     """Where a stack's frame lies on the sky (footprint.py's form): the
     plate solve kept in its depth record, or a solve made now and kept in
     the record for next time; None if it cannot be placed."""
-    import footprint
+    from tylib import skyframe
     record = Path(record) if record else None
     kept = json.loads(record.read_text(encoding="utf-8")) if record and record.is_file() else {}
     solve = kept.get("footprint")
@@ -206,7 +173,7 @@ def stack_footprint(stack, record=None, name=None, solver=None):
             import records
             # Under the record's lock and whole: a depth record is a result.
             records.change(record, lambda r: r.__setitem__("footprint", solve), empty={})
-    return footprint.from_solve(solve, f"plate solve of {stack}")
+    return skyframe.from_solve(solve, f"plate solve of {stack}")
 
 
 def contaminated(name, sessions, frame=None):
@@ -219,7 +186,7 @@ def contaminated(name, sessions, frame=None):
     circle held back M31-P8's clean 20 October stack for a candidate that
     lies outside that stack's frame."""
     import candidates
-    import footprint
+    from tylib import skyframe
     import mount
     import vet
     try:
@@ -231,7 +198,7 @@ def contaminated(name, sessions, frame=None):
     for book_name in dict.fromkeys((name, name.rsplit("-P", 1)[0] if "-P" in name else name)):
         for k in candidates.load(book_name)["candidates"]:
             if frame is not None:
-                near = footprint.contains(frame, k["ra"], k["dec"], margin=EDGE_MARGIN)
+                near = skyframe.contains(frame, k["ra"], k["dec"], margin=EDGE_MARGIN)
             else:
                 near = vet.separation(centre["ra"], centre["dec"], k["ra"], k["dec"]) <= FIELD_REACH * 3600
             if k["open"] and near and k["first"] <= last:

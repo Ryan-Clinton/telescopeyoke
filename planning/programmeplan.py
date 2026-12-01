@@ -5,14 +5,13 @@ For the night's runner (schedule.py) and for agent.py's answers alike.
 Reads only.
 """
 import re
-from pathlib import Path
 
 import config
 import interface
 import mount
 import stacking
 
-PROGRAMMES = Path(__file__).resolve().parent / "programmes"
+PROGRAMMES = config.ROOT / "programmes"
 
 
 def discovery_tonight(demo=False):

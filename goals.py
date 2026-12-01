@@ -156,8 +156,8 @@ def reference_case(field, g, kept=None):
     if g.get("archive_reference"):
         return 1, f"an archive picture of the host from before it: {g['archive_reference']}"
     if kept is None:
-        import reference
-        kept = reference.kept(field)
+        from planning import keptrefs
+        kept = keptrefs.kept(field)
     if discovered:
         when = date.fromisoformat(str(discovered))
         for version in kept:
@@ -340,14 +340,14 @@ def quick_depth(log, exposure, model, prior, share=STACKED_SHARE):
     Star width from pixels by the field's measured scale; the sky from the
     field's last measured sky, brighter or darker by the ratio of the sky's
     counts. Modelled, and said so; the measured depth replaces it."""
-    import depth
+    from planning import depthmodel
     kept = [f for f in log if f.get("accepted") and f.get("fwhm") and f.get("background")]
     if not kept or not model or not prior:
         return None
     fwhm = statistics.median(f["fwhm"] for f in kept) * prior["scale"]
     background = statistics.median(f["background"] for f in kept)
     sky = prior["sky"] - 2.5 * math.log10(max(background, 1e-3) / max(prior["background"], 1e-3))
-    return round(depth.predict(model, fwhm, sky, len(kept) * share * exposure), 2)
+    return round(depthmodel.predict(model, fwhm, sky, len(kept) * share * exposure), 2)
 
 
 def words(g):

@@ -11,7 +11,7 @@ targets are still computed for tonight, at the example site.
 import shutil
 from pathlib import Path
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_FRAME = ROOT / "docs" / "m27-result.jpg"
 
 SEEING = {}        # same lookups as feeds, filled below

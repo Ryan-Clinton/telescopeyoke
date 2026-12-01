@@ -68,7 +68,7 @@ def hold_moon(scope, site, aim, matrix, mosaic, say=print):
     found in the frame and, once it has drifted, the mount is moved back by
     the picture's measured directions (moon.py's calibration). Returns the aim."""
     import lucky
-    import lunar
+    from moonwork import lunar
     image = lucky.green(mosaic)
     disc = lunar.find_disc(image)
     if disc is None:

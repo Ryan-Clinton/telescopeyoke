@@ -276,7 +276,7 @@ def week(cfg, demo=False, nights=7):
     a guide and no more."""
     source = feeds
     if demo:
-        import demo as source
+        from planning import demo as source
     site = cfg["site"]
     first = sky.Night(cfg).date
     out = []
@@ -445,7 +445,7 @@ def build(cfg, date=None, offline=False, demo=False):
     source = feeds
     feeds.used.clear()
     if demo:
-        import demo as source
+        from planning import demo as source
     site = cfg["site"]
     lat, lon = site["latitude"], site["longitude"]
     night = sky.Night(cfg, date)

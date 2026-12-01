@@ -477,7 +477,7 @@ class Windows(Goals):
     chooses = True
 
     def choose(self, run, pending):
-        import windows
+        from planning import windows
         return windows.choose(pending, run.t, run.cond.costs, run.when)
 
 

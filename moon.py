@@ -40,8 +40,8 @@ import activity
 import config
 import records
 import lucky
-import storage
-import lunar
+from planning import disk
+from moonwork import lunar
 
 ROOT = Path(__file__).parent
 CALIBRATION = config.DATA / "cache" / "moon_calibration.json"
@@ -311,10 +311,10 @@ def run(args, scope=None, cam=None, site=None, say=print):
     region = lunar.roi(disc, shape) if not args.full_frame else None
     side_px = (region[2], region[3]) if region else (shape[1], shape[0])
     frame_bytes = side_px[0] * side_px[1] * (1 if args.depth == 8 else 2)
-    if free_disk() < storage.LOW:
+    if free_disk() < disk.LOW:
         # Earlier videos, their pictures made, go to the storage disk first:
         # on 2 November 2026 the third picture of a time-lapse found no room.
-        storage.tidy(say=say)
+        disk.tidy(say=say)
     frames = frames_that_fit(args.frames, frame_bytes, free_disk())
     if frames < min(50, args.frames):
         raise SystemExit(f"Only {frames} frames fit on the disk: free some space first.")
@@ -337,7 +337,7 @@ def run(args, scope=None, cam=None, site=None, say=print):
     done = lucky.stack_file(path, keeps=args.keep, in_colour=args.colour, pixels=args.pixels)
     if not args.mineral:
         return {"video": str(path), **notes, "stack": done}
-    import mineral
+    from moonwork import mineral
     for c in colours:
         lucky.stack_file(c["video"], keeps=(10, 40), in_colour=True, publish=False, flat=True)
     jpg, facts = mineral.run([c["video"] for c in colours], details=[path], strength=args.strength)

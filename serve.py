@@ -30,7 +30,7 @@ import records
 import schedule
 import activity
 import agent
-import demo
+from planning import demo
 import host
 import sky
 import stacking

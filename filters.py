@@ -49,9 +49,10 @@ from datetime import datetime
 
 import config
 import interface
+from planning.keptrefs import DEFAULT_FILTER
 import records
 
-DEFAULT = "L"          # a step that names no filter: the most light, and the patrols' band
+DEFAULT = DEFAULT_FILTER      # a step that names no filter: the most light, and the patrols' band
 NEEDED = 3             # measurements of an offset, on different nights, before it is used
 OFFSET_TOLERANCE = 16  # half-steps: the motor focus's fine move; provisional until steps per mm are measured
 SIZE_TOLERANCE = 1.25  # a first frame this many times wider than the last in L means refocus

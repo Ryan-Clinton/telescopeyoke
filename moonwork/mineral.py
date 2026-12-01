@@ -86,7 +86,7 @@ import config
 import filepaths
 import records
 import lucky
-import lunar
+from moonwork import lunar
 
 STRENGTHS = {"mild": 8.0, "standard": 15.0, "strong": 25.0}    # how many times the colour is turned up
 AUTO_SPREAD = 0.35        # "auto": the strongest 1 % of the colour turned up to this share of the brightness

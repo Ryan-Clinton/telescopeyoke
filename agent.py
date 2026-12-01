@@ -17,7 +17,7 @@ import doctor
 import interface
 import mount
 import stacking
-from programmeplan import PROGRAMMES, discovery_tonight, last_run, programme_fields, watches  # noqa: F401
+from planning.programmeplan import PROGRAMMES, discovery_tonight, last_run, programme_fields, watches  # noqa: F401
 
 ROOT = Path(__file__).parent
 WEB = config.DATA / "web"
@@ -535,7 +535,7 @@ def watched_footprints():
     at the catalogue's centre, a star's at its place."""
     import tomllib
 
-    import footprint
+    from planning import footprint
     from tylib import watchedstars
     out = []
     for path in PROGRAMMES.glob("*.toml"):
@@ -556,7 +556,7 @@ def kept_references():
     numbered version whose picture is on disk (reference.newest), not merely
     a folder. Placed by the reference's own plate solve when kept, else at
     the catalogue's centre."""
-    import footprint
+    from planning import footprint
     import reference
     root = config.DATA / "reference"
     out = {}
@@ -620,7 +620,7 @@ def other_fields(rep, limit=4, data=None, now=None):
     the reference then holds it, its fading measured, not its arrival.
     2 November 2026: asked "can we not do fresh patrols on anything else?",
     the outlook had only the programmes."""
-    import footprint
+    from planning import footprint
     import mosaic
     now = now or time.time()
     data = data or config.DATA

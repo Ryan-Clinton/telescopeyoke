@@ -698,11 +698,11 @@ def main():
             print(picture(fits.getdata(name), Path(name).with_suffix(".jpg")))
         return
     if args.command == "reference":
-        import mineral
+        from moonwork import mineral
         mineral.reference_from(args.target[0])
         return
     if args.command == "mineral":
-        import mineral
+        from moonwork import mineral
         if args.mono and (len(args.target) != 3 or args.compare_flats):
             ap.error("--mono takes exactly three videos (B, G, R) and no --compare-flats")
         if args.compare_flats:

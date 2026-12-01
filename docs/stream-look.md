@@ -371,7 +371,7 @@ combined afterwards, and under them where it has got (`web/lucky.json`):
 | ranking | RANKING EVERY FRAME | 1,200 / 2,000 |
 | stacking | CORRECTING THE ATMOSPHERE | 400 / 2,000 · 742 alignment regions |
 | done | RESULT READY | best 400 of 2,000 frames |
-| mineral (`mineral.py`, phase `mineral`) | REVEALING THE MOON'S SUBTLE COLOUR | 3 colour videos · checking the colour repeats from video to video |
+| mineral (`moonwork/mineral.py`, phase `mineral`) | REVEALING THE MOON'S SUBTLE COLOUR | 3 colour videos · checking the colour repeats from video to video |
 
 While a video is stacked or made into the mineral Moon the camera is done
 with: the header says ● PROCESSING, and its last frame stays the picture,
