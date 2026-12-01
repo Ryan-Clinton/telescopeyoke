@@ -13,8 +13,7 @@ proven is `docs/validation.md` ("Current conclusions").
   target and activity; a refusal no longer ends a patrol, a sweep or the
   schedule's runner where it was meant to go on; a damaged line no longer empties
   the sky's records; live settings are changed under a lock; the list of reported
-  novae is "not known" when it cannot be had; the safety hook covers every hardware
-  module. `calibrate.py` and `restack.py` refuse with codes
+  novae is "not known" when it cannot be had. `calibrate.py` and `restack.py` refuse with codes
   (`CALIBRATION_REFUSED` is new). The release zip leaves out the focuser box's
   print files. Not yet seen on a night or on Windows.
 

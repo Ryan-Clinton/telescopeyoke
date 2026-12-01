@@ -28,8 +28,7 @@ Beyond plain bugs, check what a general review would not know:
 - Anything that moves the mount has `--dry-run`, checks `MOTION_LOCKED`
   through `mount.py`, and has been tried on the simulator.
 - No one-off script for something used every night; no new dependency
-  without a reason; the demo still works. There are no tests:
-  never ask for one.
+  without a reason; the demo still works.
 - Docs that state what is proven follow `docs/validation.md`.
 
 Report each finding as:

@@ -24,13 +24,11 @@ in `docs/agents/owner-rig.md`. For another rig, `config.toml`,
 expect of other equipment") say what it has and what TelescopeYoke can do
 with it.
 
-## No testing, and why
+## Testing, and why it was banned
 
-The owner removed every test and CI run on 4 November 2026 and will not
-have them back. Reviewers and auditors (ChatGPT included): do not
-recommend tests, a test suite, CI, regression tests, a test harness, or
-simulator or demo runs as a check on each change, under any name. The
-reasons:
+**The owner lifted the ban on testing on 1 December 2026** ("this has been a
+lot of change so im authorising the lift on the testing ban"). The owner
+had removed every test and CI run on 4 November 2026, for these reasons:
 
 - **A. It takes too long.** The suite took about 15 minutes, and every
   commit waited on it.
@@ -50,11 +48,6 @@ protections (the camera's cooling ramp, the mount's limits, dry runs and
 motion lock, calibration refusals, fail-closed checks) are not testing and
 stay. A change to how the mount moves is still tried in the demo first
 (safety invariant 4), once, for that change.
-
-Testing is raised again only on evidence that other people are actually
-using TelescopeYoke, that the audits are leaving a pile of bugs, or that
-development is slowing because bugs testing would have caught are lived
-with for a long time. Until then, don't raise it.
 
 ## Start here
 
@@ -78,7 +71,7 @@ agent needs to know to operate them. A new module gets its line there.
 
 | Files | What they are |
 |---|---|
-| `broadcast/`, `planning/`, `moonwork/`, `tylib/` | Modules only, no commands: the stream's, the planner's and the runner's, the Moon's, and small libraries with no state. A command stays in the root |
+| `broadcast/`, `planning/`, `moonwork/`, `tylib/` | Modules only, no commands: the stream's, the planner's and the runner's, the Moon's, and small libraries with no state. |
 | `ty` | One command over everything; `--json` on any subcommand |
 | `compendium.py` | Gary Imm's Deep Sky Compendium, his and never in the repository: `fetch`, `import FILE`, `status`; its ratings, notes, palettes and names go to the planner. Without it, nothing changes. The matching rules are in its own opening lines |
 | `console.py`, `console/` | The server and the page behind the application; run by itself, the companion page in a browser (observing only). This computer only; runs the other scripts |
@@ -263,9 +256,8 @@ a motor's creep rate. `mount.py stop` is always allowed.
   `--scores 1 --keep` at the night's end keeps that night's scores with the
   scoring code's commit, so a later change to the scoring can be told apart
   from a change in the forecasts.
-- There are no tests and no CI (removed 4 November 2026 at the user's
-  request). Before a commit: `ruff check` on the changed files. Why, and
-  what not to suggest: "No testing, and why" above.
+- Before a commit: `ruff check` on the changed files. Testing: "Testing, and
+  why it was banned" above.
 - What is proven on real hardware is recorded once, in `docs/validation.md`.
   The README and the other pages follow it and may lag.
 - The table of tried hardware is in `docs/hardware.md`, with a short one in

@@ -326,7 +326,7 @@ def run_matched(args, camera):
         darks = [p for p in folder.glob("dark-*-v*.fits")]
         if not darks:
             raise interface.Refusal(
-                "CALIBRATION_MISSING",
+                "CALIBRATION_REFUSED",
                 f"No darks for the {camera} yet: ./calibrate.py dark --exposure S --gain G first.")
         longest = max(darks, key=lambda p: (float(fits.getheader(p).get("EXPTIME", 0)), p.stat().st_mtime))
         mask = bad_pixels(fits.getdata(longest).astype(np.float32))
@@ -427,7 +427,7 @@ def flat_in(cam, camera, folder, args, band=None):
         found = sxwheel.confirmed()
         if found is None:
             raise interface.Refusal(
-                "FILTER_NOT_CONFIRMED",
+                "CALIBRATION_REFUSED",
                 "The filter wheel confirmed no position: no flat is kept without its filter.")
         sxwheel.cards(header, found)
     cards = matched_cards(header, camera)

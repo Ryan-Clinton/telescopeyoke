@@ -368,6 +368,10 @@ to its account. `handset-setup.mp4` is gone: nothing linked to it, and it showed
   reached when the keeper runs as a job with a temperature to read. Mended 1 December 2026; not yet seen on the camera.
 - `onair.transit_for` could ask the archive over the network from inside the stream's own look. Mended with Q4.
 
+**Taken back,** 1 December 2026, at the owner's word: the safety hook's longer list (it is as it was before this sweep);
+calibration refusals counting as faults and not as cloud; the runner ending on a refusal while choosing a step, which it
+now says and goes on.
+
 ## Left as it is
 
 The eight tools stay in the root: moving them changes eight commands' names for no clearer code. The 183C's files stay

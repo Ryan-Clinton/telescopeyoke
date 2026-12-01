@@ -377,8 +377,7 @@ differently).
 | `keepgoing.py` | Stop | Sends the agent back once, with the reason, when the person asked for work until a time and nothing runs or is queued, or when a job event has not been acted on and acked |
 
 The hooks are meant to refuse every one of these, fed the JSON Claude Code
-sends, and let through their read-only twins (checked when they were built;
-there are no tests now):
+sends, and let through their read-only twins (checked when they were built):
 
 ```
 rm ./MOTION_LOCKED           truncate -s 0 MOTION_LOCKED     : > MOTION_LOCKED

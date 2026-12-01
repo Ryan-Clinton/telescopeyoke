@@ -16,8 +16,7 @@ what is specific to Claude.
   runs as a Monitor from the start of the session; and `./ty jobs --wait-event`
   runs in the background, its exit waking you (the Stop hook checks), or
   `./ty jobs --wait JOB` for one job.
-- There are no tests and no CI, by the maintainer's choice: do not write,
-  run or restore them, add CI, or make a commit wait on anything. Before a
+- The ban on testing was lifted on 1 December 2026 (AGENTS.md). Before a
   commit: `ruff check` on the changed files, then commit and push. What is
   proven is proven on the telescope, and recorded in `docs/validation.md`.
 - The telescope's operational protections are not testing and stay:
@@ -67,7 +66,7 @@ checkout has none of it. Some suggestions for a new rig:
 
 ## Commands
 
-There is no build step; the scripts run from the checkout. `ruff check` is the one check.
+There is no build step; the scripts run from the checkout.
 
 ```bash
 ./install.sh                                # distro packages

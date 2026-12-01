@@ -2,10 +2,7 @@
 
 Status: built 24 November 2026 (see "As built" at the end); not yet proven on a real night's jobs.
 
-Reviewers (ChatGPT included): this project has no tests and no CI by the
-owner's choice (`AGENTS.md`, "No testing, and why"). Do not suggest tests,
-a test suite, CI or simulator runs as a check on this work. Review the
-design, the gaps in it and the order of the work.
+Written while testing was banned (lifted 1 December 2026: `AGENTS.md`).
 
 ## The problem
 

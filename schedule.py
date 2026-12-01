@@ -363,14 +363,6 @@ def choosing(cfg=None):
     return goals.enabled("windows", cfg) or goals.enabled("dispatch", cfg)
 
 
-def not_planning(problem):
-    """Whether what went wrong in planning is a refusal that is not planning's
-    to pass over: the mount's safety, or the settings themselves. Any of these
-    ends the runner, as it did before planning was made to carry on."""
-    return isinstance(problem, interface.Refusal) and problem.code_name in (
-        "MOTION_LOCKED", "SITE_NOT_SET", "NO_CONFIG", "TARGET_NEAR_SUN")
-
-
 def choose_step(steps, say=print, now=None, cfg=None, sky=None, owed=None, costs=None):
     """(step, cutoff, hold): the step to start now and the time it must end
     by (unix seconds, before a protected start), or no step and how long to
@@ -390,8 +382,6 @@ def choose_step(steps, say=print, now=None, cfg=None, sky=None, owed=None, costs
                 try:
                     sky = dispatch.Sky(cfg, now)
                 except (Exception, interface.Refusal) as problem:   # no sky: every target counts as up
-                    if not_planning(problem):
-                        raise
                     say(f"{datetime.now():%H:%M} the sky not worked out ({problem.__class__.__name__}); "
                         "every target counts as up")
                     sky = None
@@ -413,8 +403,6 @@ def choose_step(steps, say=print, now=None, cfg=None, sky=None, owed=None, costs
                 "next protected start and its setup")
         return step, cut, hold
     except (Exception, interface.Refusal) as problem:     # never a reason to stop the night
-        if not_planning(problem):
-            raise
         # The ranking failed: the protected windows still hold (windows.choose,
         # no ranking), and only if that fails too the list in order.
         try:
@@ -422,7 +410,7 @@ def choose_step(steps, say=print, now=None, cfg=None, sky=None, owed=None, costs
             say(f"{datetime.now():%H:%M} next step not ranked ({problem.__class__.__name__}: {problem}); "
                 "taken by the protected windows alone")
             return step, cut, hold
-        except Exception as again:
+        except (Exception, interface.Refusal) as again:
             say(f"{datetime.now():%H:%M} next step not chosen ({again.__class__.__name__}: {again}); "
                 "taking the list in order")
             return next((s for s in steps if s.get("status") == "queued"), None), None, None

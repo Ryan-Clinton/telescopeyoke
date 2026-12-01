@@ -75,7 +75,7 @@ ERRORS = {
 # fault to be told, whatever the satellite shows (schedule.py's runner).
 NOT_CLOUD = {"MOTION_LOCKED", "HANDSET_NOT_ANSWERING", "HANDSET_NOT_SET_UP", "HANDSET_NOT_SUPPORTED",
              "MOUNT_NOT_CONNECTED", "SLEW_TIMED_OUT", "GOTO_REFUSED", "MOUNT_NOT_MOVING", "MOUNT_IN_USE", "FOCUSER_NOT_MOVING",
-             "FILTER_NOT_CONFIRMED", "CALIBRATION_MISSING", "CALIBRATION_REFUSED", "CAMERA_BUSY", "CAMERA_NOT_CONNECTED", "SITE_NOT_SET",
+             "FILTER_NOT_CONFIRMED", "CALIBRATION_MISSING", "CAMERA_BUSY", "CAMERA_NOT_CONNECTED", "SITE_NOT_SET",
              "NO_CONFIG"}
 # Set by the runner for each step it starts: where a refusal's code is kept,
 # so it knows why a step failed and not only that it did.

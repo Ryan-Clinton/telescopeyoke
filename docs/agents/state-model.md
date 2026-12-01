@@ -52,7 +52,7 @@ Defined in `interface.py`; `schemas/errors.schema.json` lists them.
 | `FILTER_NOT_CONFIRMED` | yes | A light path with the filter wheel and no position the wheel confirmed (not answering, turning, still on its power-up turn), or not the filter the step asked for: no frame was kept. |
 | `REFOCUS_NEEDED` | no | A filter change needed a focus offset that is not usable (fewer than three nights measured, or too spread), the focuser could not make the move, or the first frame after the change was wider than the last run in L by more than the tolerance; or a focus during a run (`refocus.py`) left the drawtube's place unknown. Focus with that filter in the light path (`./focus.py --auto`). |
 | `CALIBRATION_MISSING` | no | Science (a difference image, photometry, a transit, a depth measurement) on frames or a stack from a camera with matched darks (the 183M) whose dark, flat, flat-dark or bad-pixel map is missing or does not match; the message says which. |
-| `CALIBRATION_REFUSED` | no | The calibration frames asked for cannot be made as asked: the wrong kind for the camera, bright darks, a bias at zero. Never put down to cloud. |
+| `CALIBRATION_REFUSED` | no | The calibration frames asked for cannot be made as asked: the wrong kind for the camera, bright darks, a bias at zero, no darks for a bad-pixel map, no filter confirmed for a flat, the Sun up. |
 | `PLATE_SOLVE_FAILED` | yes | Cloud, focus, or too few stars. Take a frame and look. |
 | `NO_USABLE_FRAMES` | yes | Every frame was rejected, too few stars to stack in any, or no flat was kept. |
 | `NO_SESSION` | no | No imaging run recorded yet. |
