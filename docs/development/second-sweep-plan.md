@@ -372,6 +372,32 @@ to its account. `handset-setup.mp4` is gone: nothing linked to it, and it showed
 calibration refusals counting as faults and not as cloud; the runner ending on a refusal while choosing a step, which it
 now says and goes on.
 
+## The old tests, run once
+
+On 1 December 2026, the ban on testing lifted, the suite removed on 4 November (`506e75b^`) ran on copies with no
+network, devices or settings: before both sweeps (`27f2592`) and after (`b94f3b2`). It is not in the repository.
+
+| | Run | Pass | Fail | Skipped |
+|---|---|---|---|---|
+| `27f2592` | 2,340 | 2,095 | 232 | 13 |
+| `b94f3b2` | 2,360 | 2,099 | 248 | 13 |
+
+- **20 more run.** Two tests run once for each documentation page: 30 for pages new since, 10 for pages gone. All pass.
+  The other 2,330 are the same tests.
+- **225 fail on both,** 23 only after, 7 only before. Of the 225, 214 give the same first error. Of the other 11, five
+  look for `focus.find_stars` by its old name; two stop on the Rochester lists before, and get past them after; one is the
+  cloud words with no settings, below; three differ in a name, a text or the order of a list.
+- **The 23:** 18 patch or call something at its old name or place, two were the harness's, one needed a camera in its
+  made-up settings, one calls `opening_due`, removed as unused. The last is `shoot.what_dimmed` ending a run when there
+  is no `config.toml`: it fails on the old code too when run alone, so it was there before; mended in `59651af`. The
+  other 21 pass once pointed at the right place, `opening_due`'s aside.
+- **The 7 that pass only after:** four stopped on the Rochester lists, so the mend to `patrol.known_novae` is seen to work; two
+  met a difference in how the code is laid out that they patch; one, a run waiting out cloud, was not followed.
+- **What it does not show:** the 225 say nothing new of what they cover, the tests know nothing after 4 November, and no
+  equipment was used.
+- The full run was at `b94f3b2`. After it came `58d3266` (the rules taken back) and `59651af`; on those only the hook,
+  policy, interface, calibration, schedule and dispatch tests and the 23 were run: no new failure.
+
 ## Left as it is
 
 The eight tools stay in the root: moving them changes eight commands' names for no clearer code. The 183C's files stay
