@@ -145,6 +145,37 @@ def write_state(**fields):
         pass
 
 
+def warmed_words(off, degrees, ambient, finished, warm_from):
+    """How the warm-up ended, for the person: whether it is safe to switch off.
+    `off` False is a cooler that did not take the off command; `finished` is
+    every step taken, beginning at `warm_from`."""
+    import altair
+    if off is False or degrees is None:
+        # What is known, said as known: the cooler's off command refused,
+        # or the sensor not read, is not a finished warm-up.
+        warmed = ("The camera is closing, but " + ("its cooler did not take the off command (closing the "
+                  "camera stops it)" if off is False else "its sensor's temperature could not be read")
+                  + ": whether it has warmed up is not known. Leave it a few minutes before switching off.")
+    elif (degrees < (ambient if ambient is not None else degrees) - 2 * altair.WARM_STEP_C
+          and finished and warm_from is not None
+          and degrees >= warm_from + altair.WARM_STEP_C):
+        # Every step taken and the sensor rose with them, but it began
+        # the night warmer than the air is now (21 November 2026: 1.7 °C
+        # against 13.3 °C, the air about -2.5 °C). Not a fault.
+        warmed = (f"The camera's warm-up finished at {degrees:.1f} °C, below the {ambient:.1f} °C it started "
+                  "from, most likely because the night air is colder now. Its cooler is off: safe to "
+                  "switch off.")
+    elif degrees is not None and ambient is not None and degrees < ambient - 2 * altair.WARM_STEP_C:
+        # The warm-up was cut short (its time up, a refused step, a
+        # faulted cooler): said as it is, not as a finished warm-up.
+        warmed = (f"The camera's warm-up was cut short at {degrees:.1f} °C, below the {ambient:.1f} °C it "
+                  "started from; its cooler is off. Leave it a few minutes before switching off.")
+    else:
+        warmed = ("The camera has warmed up" + (f" ({degrees:.1f} °C)" if degrees is not None else "")
+                  + " and its cooler is off: safe to switch off.")
+    return warmed
+
+
 def serve(cam, say=print, job=None):
     """Hold `cam` and answer borrowers until told to stop or killed. `job`
     (jobs.py) is told the sensor's state, and when it first reaches its target."""
@@ -290,29 +321,8 @@ def serve(cam, say=print, job=None):
             except Exception:       # noqa: BLE001 - the message goes either way
                 degrees = None
         ambient = getattr(cam, "ambient", None)
-        if off is False or degrees is None:
-            # What is known, said as known: the cooler's off command refused,
-            # or the sensor not read, is not a finished warm-up.
-            warmed = ("The camera is closing, but " + ("its cooler did not take the off command (closing the "
-                      "camera stops it)" if off is False else "its sensor's temperature could not be read")
-                      + ": whether it has warmed up is not known. Leave it a few minutes before switching off.")
-        elif (degrees < (ambient if ambient is not None else degrees) - 2 * altair.WARM_STEP_C
-              and getattr(cam, "warm_finished", False) and getattr(cam, "warm_from", None) is not None
-              and degrees >= cam.warm_from + altair.WARM_STEP_C):
-            # Every step taken and the sensor rose with them, but it began
-            # the night warmer than the air is now (21 November 2026: 1.7 °C
-            # against 13.3 °C, the air about -2.5 °C). Not a fault.
-            warmed = (f"The camera's warm-up finished at {degrees:.1f} °C, below the {ambient:.1f} °C it started "
-                      "from, most likely because the night air is colder now. Its cooler is off: safe to "
-                      "switch off.")
-        elif degrees is not None and ambient is not None and degrees < ambient - 2 * altair.WARM_STEP_C:
-            # The warm-up was cut short (its time up, a refused step, a
-            # faulted cooler): said as it is, not as a finished warm-up.
-            warmed = (f"The camera's warm-up was cut short at {degrees:.1f} °C, below the {ambient:.1f} °C it "
-                      "started from; its cooler is off. Leave it a few minutes before switching off.")
-        else:
-            warmed = ("The camera has warmed up" + (f" ({degrees:.1f} °C)" if degrees is not None else "")
-                      + " and its cooler is off: safe to switch off.")
+        warmed = warmed_words(off, degrees, ambient, getattr(cam, "warm_finished", False),
+                              getattr(cam, "warm_from", None))
         say(f"camera: {warmed}")
         try:
             # The person asked to be told (18 November 2026): it is the last
