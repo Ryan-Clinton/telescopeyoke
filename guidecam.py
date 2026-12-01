@@ -64,8 +64,8 @@ def refuse(why):
 
 
 class Driver:
-    """The legacy library through ctypes, as plain Python calls. The tests
-    stand in their own object with the same methods."""
+    """The legacy library through ctypes, as plain Python calls. Another
+    object with the same methods can stand in."""
 
     class _Model(ctypes.Structure):
         _fields_ = [("name", ctypes.c_char_p)]

@@ -382,8 +382,6 @@ def pictures(st=None):
 
 
 OPEN_S = 60               # the night-opens card is held this long when the stream first goes on air
-NIGHT_S = 12 * 3600       # the stream going on air this long after the last opening is a new night
-NIGHT_FILE = config.DATA / "cache" / "stream-night.json"
 
 
 def utc_clock(value):
@@ -396,25 +394,6 @@ def utc_clock(value):
         return when.astimezone(datetime.timezone.utc).strftime("%H:%M UTC")
     except (TypeError, ValueError):
         return None
-
-
-def opening_due(now, path=None):
-    """Whether this is the stream's first time on air tonight; noting that it is."""
-    import json
-    path = path or NIGHT_FILE
-    try:
-        last = json.loads(path.read_text(encoding="utf-8")).get("opened", 0)
-    except (OSError, ValueError, AttributeError):
-        last = 0
-    if now - last < NIGHT_S:
-        return False
-    try:
-        import records
-        path.parent.mkdir(parents=True, exist_ok=True)
-        records.write(path, {"opened": now}, indent=None)
-    except Exception:
-        pass
-    return True
 
 
 def programme_words(p):

@@ -26,8 +26,8 @@ import config
 from camera import colour, is_mono, luminance
 
 ROOT = Path(__file__).parent
-# Where the master dark, bias and flat frames are kept. The tests point this
-# at an empty folder, for the worker processes too, through TY_CALIBRATION.
+# Where the master dark, bias and flat frames are kept. TY_CALIBRATION
+# names another folder, for the worker processes too.
 CALIBRATION = Path(os.environ.get("TY_CALIBRATION") or config.camera_folder() / "calibration")   # each camera its own
 REGISTER = 1024     # side of the central square used for the first rough line-up
 MIN_MATCHES = 6     # stars needed to trust a star-by-star alignment

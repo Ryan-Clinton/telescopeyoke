@@ -478,15 +478,6 @@ def aavso_key():
         return None
 
 
-def keep_aavso_key(text):
-    """Keep the Target Tool key, readable only by its owner."""
-    AAVSO_KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    descriptor = os.open(AAVSO_KEY_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(descriptor, "w", encoding="utf-8") as out:
-        out.write(text.strip() + "\n")
-    os.chmod(AAVSO_KEY_FILE, 0o600)
-
-
 def aavso_targets(lat, lon, min_alt=20):
     """Every Target Tool star up here in the coming night, all sections
     (alerts and campaigns among them), kept for 6 hours; None without a key."""
