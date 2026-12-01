@@ -1,6 +1,6 @@
 # Second sweep: plan
 
-Status: **Q1, Q2, the safety hook and the mount's demo done, 1 December 2026; Q3 read and listed below, nothing of it moved; Q4 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
+Status: **Q1, Q2, Q3, the safety hook and the mount's demo done, 1 December 2026; Q3 done as listed below, not yet seen on a night; Q4 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
 [maintainability plan](maintainability-plan.md). It covers the twelve questions (S01 to S12) raised
 from outside, each measured here; the work is in stages at the end. "**Decide**" is the owner's.
 Code not named below was not read. No tests, no CI; `ruff check`
@@ -190,8 +190,8 @@ Each time: AGENTS.md 4,257, CLAUDE.md 1,105, the owner's local file 600, the mem
 
 ## Q3: what can come out
 
-Each function read in full. "Pure" is plain values in, a value or words out: no device, file, clock or message. Nothing
-here is moved until agreed.
+Each function read in full. "Pure" is plain values in, a value or words out: no device, file, clock or message. The ones
+marked Yes (a, b, c, d, f, i) were moved on 1 December 2026, each its own commit.
 
 | | From | What comes out | Lines | Stays, and must be in the same order | Recommended |
 |---|---|---|---|---|---|
@@ -266,5 +266,4 @@ the same before and after. Not seen on air.
 ## To decide
 
 1. Q1 to Q12 in that order? (Recommended: Q1 to Q7, then look again.)
-2. Q3's a, b, c, d, f and i: move them, in that order but f last? (Recommended: yes.)
-3. The tools, `validation.md`, `handset-setup.mp4` and the 183C's move, above.
+2. The tools, `validation.md`, `handset-setup.mp4` and the 183C's move, above.
