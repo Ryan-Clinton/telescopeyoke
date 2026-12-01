@@ -42,9 +42,9 @@ lid_screws = [[3.2, 3.2], [3.2, in_y - 3.2], [in_x - drv_off - 1.6 - 9, 3.2], [i
 module rr(l, w, h, r=3) { hull() for (x=[r, l-r], y=[r, w-r]) translate([x,y,0]) cylinder(r=r, h=h); }
 module at_in(p) translate([wall + p[0], wall + p[1], floor_t]) children();
 
-tilt = 35;      // the pod's lean outward: the dew shield reaches 250 past the front,
-                // its rim about 15 degrees below a level sensor's line, so this
-                // puts the rim 50 off axis, outside the BAA's 45 half view
+tilt = 15;      // the pod's lean outward, and the height of its post: together
+riser = 50;     // they keep the dew shield (250 past the front) to about 5% of
+                // what the sensor sees, by calculation
 skirt = 3; skirt_t = 1.6; skirt_fit = 0.4;  // the lid's lip outside the walls
 
 // the BME280 shelter on the front wall, in the driver's half, and the
@@ -124,7 +124,7 @@ module lid() {
 
 // The pod, modelled as it sits on the lid's top face (z=0), looking along
 // -y out past the box's front end.
-module lean() translate([0, pod_y + pod_l, 0]) rotate([-tilt, 0, 0]) translate([0, -pod_y - pod_l, 0]) children();
+module lean() translate([0, pod_y + pod_l, riser]) rotate([-tilt, 0, 0]) translate([0, -pod_y - pod_l, 0]) children();
 
 module pod() {
   fit = 0.4;
@@ -133,14 +133,14 @@ module pod() {
       lean() translate([pod_x - pod_w/2, pod_y, 0]) rr(pod_w, pod_l, pod_h, 2);
       hull() {          // the wedge under it
         lean() translate([pod_x - pod_w/2, pod_y, 0]) rr(pod_w, pod_l, 2, 2);
-        translate([pod_x - pod_w/2, pod_y + pod_l*(1 - cos(tilt)), 0]) rr(pod_w, pod_l*cos(tilt), 2, 2);
+        translate([pod_x - pod_w/2, pod_y + pod_l*(1 - cos(tilt)), 0]) rr(pod_w, pod_l*cos(tilt), riser, 2);
       }
       hull() for (p = pod_screws) translate([p[0], p[1], 0]) cylinder(d=9, h=4);
       lean() translate([pod_x, pod_y + 0.01, sens_z]) rotate([90, 0, 0])
         cylinder(d1=can_d + 6, d2=can_d + 6 + 2*5*tan(hood_half), h=5);
     }
-    for (p = pod_screws) { translate([p[0], p[1], -1]) cylinder(d=3.4, h=6); translate([p[0], p[1], 4]) cylinder(d=7, h=30); }
-    translate([pod_wire[0], pod_wire[1], -1]) cylinder(d=6, h=14);
+    for (p = pod_screws) { translate([p[0], p[1], -1]) cylinder(d=3.4, h=6); translate([p[0], p[1], 4]) cylinder(d=7, h=riser); }
+    translate([pod_wire[0], pod_wire[1], -1]) cylinder(d=6, h=riser + 8);
     lean() {
       // the opening flares wider than the BAA's 45 degree half view
       translate([pod_x, pod_y + 0.02, sens_z]) rotate([90, 0, 0])

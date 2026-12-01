@@ -22,14 +22,13 @@ down. The thermistor lead goes through a PG7 gland; the motor lead's plug is
 too big for one, so a grommet or hot glue, and a cable tie inside. A cord
 goes from the lug to the tube ring.
 
-Sky sensor: the dew shield reaches 250 mm past the front of the tube. Its rim
-is then about 15 degrees below a level sensor's line (assuming the sensor is
-about 80 mm behind the front and 90 above the shield: neither measured), so
-the pod leans 35 degrees outward and the rim is about 50 off its axis. The
-BAA's 45 degree half view is where it is half as sensitive, so the rim can
-still count a little: compare readings with the shield on and off. It no
-longer looks exactly where the telescope does, and at some pointings it
-leans towards the horizon. Check both sensors against readings taken outside
+Sky sensor: the dew shield reaches 250 mm past the front of the tube. It
+would fill about 15% of what a level sensor on the lid sees (calculated,
+weighting by the BAA's half sensitivity at 45 degrees; the shoe is 80 mm back
+from the front edge, the other sizes assumed). Moving it to the front edge
+gains only 1%. So the pod stands on a 50 mm post and leans 15 degrees
+outward, for about 5%; compare readings with the shield on and off.
+Check both sensors against readings taken outside
 the box before relying on them.
 
 Print: 0.2 mm layers, 4 walls, 25-35% infill, the foot more. The pod needs
