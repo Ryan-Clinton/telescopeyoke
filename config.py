@@ -304,6 +304,11 @@ SPOT_PROBLEM = None
 SPOT = _spot()
 
 
+def skyline_file():
+    """Where the skyline measured from this spot is kept."""
+    return DATA / "cache" / (f"horizon-{SPOT}.json" if SPOT else "horizon.json")
+
+
 def spot_file(name):
     return SPOTS / f"{name}.toml"
 
@@ -330,8 +335,8 @@ def load():
     if cfg["horizon"]["use_survey"]:
         # The skyline measured from where this telescope stands (horizon.py,
         # panorama.py). The example site has none: it is not that garden.
-        import horizon
-        cfg["horizon"]["skyline"] = horizon.measured().get("skyline", [])
+        import skyline
+        cfg["horizon"]["skyline"] = skyline.measured(skyline_file()).get("skyline", [])
     return cfg
 
 

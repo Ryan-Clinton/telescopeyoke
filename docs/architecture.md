@@ -149,7 +149,7 @@ Why each exists: [Safety](agents/safety.md). Permission for each command:
   colour stacks.
 - **The skyline** is one list of points. `horizon.py` and `panorama.py` each
   make it, `horizon.keep()` saves it, `config.load()` hands it to the
-  planner, and `horizon.limit()` alone turns it into a height at a bearing.
+  planner, and `skyline.limit()` alone turns it into a height at a bearing.
 - **The handset's faults** (its clock, its pointing) are measured by
   `mount.py` and kept; `tracking.py` models the drift.
 
@@ -197,6 +197,7 @@ a missed one fails only when that line runs.
 | [`polaris.py`](../polaris.py) | Polar alignment before dark (experimental) |
 | [`landmark.py`](../landmark.py) | Azimuth by a landmark |
 | [`horizon.py`](../horizon.py) | The skyline, measured |
+| [`skyline.py`](../skyline.py) | Reads the measured skyline |
 | [`panorama.py`](../panorama.py) | The skyline from a phone |
 | [`skylinecheck.py`](../skylinecheck.py) | The skyline against a night's frames |
 | [`mountprobe.py`](../mountprobe.py) | Drift and flex, both cameras |
