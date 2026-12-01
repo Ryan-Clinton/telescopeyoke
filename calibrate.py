@@ -319,7 +319,7 @@ def run_matched(args, camera):
     folder = stacking.library(camera)
     if args.kind == "bias":
         raise interface.Refusal(
-            "INVALID_REQUEST",
+            "CALIBRATION_REFUSED",
             f"The {camera}'s darks are matched to each exposure and carry the offset with them: "
             "it takes no bias. Make darks (and flat-darks) instead.")
     if args.kind == "badpixels":
@@ -359,7 +359,7 @@ def run_matched(args, camera):
                         print(f"  {seconds:g} s dark {i + 1} of {args.frames}  "
                               f"(median {np.median(mosaic[::8, ::8]):.0f})", flush=True)
                     if np.median(frames[0][::8, ::8]) > 0.2 * WHITE:
-                        raise interface.Refusal("INVALID_REQUEST", "Those frames are bright. Darks need the cap on.")
+                        raise interface.Refusal("CALIBRATION_REFUSED", "Those frames are bright. Darks need the cap on.")
                     cards = matched_cards(header, camera)
                     path = stacking.keep_master(folder, stacking.dark_stem(cards), master(frames),
                                                 dict(cards, NFRAMES=args.frames))
@@ -445,12 +445,12 @@ def run(args):
         return run_matched(args, camera)
     if args.kind == "badpixels":
         raise interface.Refusal(
-            "INVALID_REQUEST",
+            "CALIBRATION_REFUSED",
             "The 183C's hot pixels are taken out by its scaled dark and the stack's own cleaning: "
             "a bad-pixel map is for a camera with matched darks.")
     if len(args.exposure) > 1:
         raise interface.Refusal(
-            "INVALID_REQUEST",
+            "CALIBRATION_REFUSED",
             "Several exposures in one run are for a cooled camera's matched darks: "
             "take this camera's darks one exposure at a time.")
     args.exposure = args.exposure[0]
@@ -458,7 +458,7 @@ def run(args):
         if args.kind == "dark":
             frames = capture(cam, args.exposure, args.frames, "dark")
             if np.median(frames[0][::8, ::8]) > 0.2 * WHITE:
-                raise interface.Refusal("INVALID_REQUEST", "Those frames are bright. Darks need the cap on.")
+                raise interface.Refusal("CALIBRATION_REFUSED", "Those frames are bright. Darks need the cap on.")
             save(stacking.master_path("dark", args.exposure, args.gain), master(frames),
                  EXPTIME=args.exposure, GAIN=args.gain, NFRAMES=args.frames)
         elif args.kind == "bias":
@@ -468,7 +468,7 @@ def run(args):
                 # 18 October 2026: the offset was 0 and a bias read 1, so the
                 # sky's grain was cut off at zero and the sky measured negative.
                 raise interface.Refusal(
-                    "INVALID_REQUEST",
+                    "CALIBRATION_REFUSED",
                     f"That bias reads {level:.0f} with the cap on: the black level is at zero and "
                     "faint signal is cut off. Raise the camera's offset in the settings (46 on the "
                     "Altair 183C) and take the bias again.")

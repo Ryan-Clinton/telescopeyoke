@@ -43,6 +43,8 @@ ERRORS = {
                                    "check its lead through the camera's hub, then run the step again."),
     "REFOCUS_NEEDED": (False, "After a filter change the focus is not known to be right: focus with that filter "
                               "in the light path (./focus.py --auto), or measure its offset from L."),
+    "CALIBRATION_REFUSED": (False, "The calibration frames asked for cannot be made as asked; the message says "
+                                   "why. Change the request, the cap or the camera's settings."),
     "CALIBRATION_MISSING": (False, "A camera with matched darks (the 183M) has no matching dark, flat, "
                                    "flat-dark or bad-pixel map for these frames: make it with ./calibrate.py."),
     "PLATE_SOLVE_FAILED": (True, "Usual causes: cloud, focus, too few stars. Take a frame and look."),
@@ -51,9 +53,10 @@ ERRORS = {
                                     "see what doctor.py says about the camera."),
     "NO_STARS": (True, "No stars in the frame: cloud, the cap, or far out of focus. Look at "
                        "the newest frame, then try again."),
-    "NO_SKY": (True, "The camera saw no open sky high up: the cap, thick cloud, or the exposure. "
+    "NO_SKY": (True, "The camera saw no open sky, or too little light for flats: the cap, thick cloud, the hour or the exposure. "
                      "Look at the newest frame, then try again."),
-    "NO_USABLE_FRAMES": (True, "Every frame was rejected; see the reasons in the session log."),
+    "NO_USABLE_FRAMES": (True, "Every frame was rejected, or none could be stacked, or no flat was kept; the message and the "
+                                "session log say why."),
     "FRAMES_APART": (False, "The filters' stacks frame different parts of the sky, so the target may be cut off: "
                             "take the colour again with a re-centre at each filter, or ask for it anyway."),
     "NO_SESSION": (False, "No imaging run has been recorded yet."),
@@ -72,7 +75,7 @@ ERRORS = {
 # fault to be told, whatever the satellite shows (schedule.py's runner).
 NOT_CLOUD = {"MOTION_LOCKED", "HANDSET_NOT_ANSWERING", "HANDSET_NOT_SET_UP", "HANDSET_NOT_SUPPORTED",
              "MOUNT_NOT_CONNECTED", "SLEW_TIMED_OUT", "GOTO_REFUSED", "MOUNT_NOT_MOVING", "MOUNT_IN_USE", "FOCUSER_NOT_MOVING",
-             "FILTER_NOT_CONFIRMED", "CALIBRATION_MISSING", "CAMERA_BUSY", "CAMERA_NOT_CONNECTED", "SITE_NOT_SET",
+             "FILTER_NOT_CONFIRMED", "CALIBRATION_MISSING", "CALIBRATION_REFUSED", "CAMERA_BUSY", "CAMERA_NOT_CONNECTED", "SITE_NOT_SET",
              "NO_CONFIG"}
 # Set by the runner for each step it starts: where a refusal's code is kept,
 # so it knows why a step failed and not only that it did.

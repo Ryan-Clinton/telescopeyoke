@@ -17,6 +17,7 @@
         "CAMERA_BUSY",
         "CAMERA_NOT_CONNECTED",
         "CALIBRATION_MISSING",
+        "CALIBRATION_REFUSED",
         "DEMO_UNSUPPORTED",
         "GOTO_REFUSED",
         "MOUNT_NOT_MOVING",
