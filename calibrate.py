@@ -120,14 +120,16 @@ def flat_exposure(cam, target=0.4, twilight=False, sleep=time.sleep, most=TWILIG
         wanted = seconds * target / max(level, 1e-6)
         if twilight and (level < 0.005 or wanted > LONGEST):
             if waited >= most:
-                raise SystemExit(f"The sky never grew bright enough for flats in {most / 60:.0f} minutes.")
+                raise interface.Refusal(
+                    "NO_SKY",
+                    f"The sky never grew bright enough for flats in {most / 60:.0f} minutes.")
             print("  the sky is still too dark for flats; waiting a minute", flush=True)
             sleep(60)
             waited += 60
             seconds = LONGEST if level >= 0.005 else 0.01
             continue
         if level < 0.005:
-            raise SystemExit("Hardly any light is reaching the camera. Is the cap off?")
+            raise interface.Refusal("NO_SKY", "Hardly any light is reaching the camera. Is the cap off?")
         seconds = float(np.clip(wanted, SHORTEST, LONGEST))
     return seconds
 
@@ -145,7 +147,7 @@ def wait_for_twilight(sleep=time.sleep, altitude=sun_altitude):
     while True:
         sun = altitude()
         if sun > 0:
-            raise SystemExit(f"The Sun is {sun:.0f}° up: too late for sky flats.")
+            raise interface.Refusal("INVALID_REQUEST", f"The Sun is {sun:.0f}° up: too late for sky flats.")
         if sun >= TWILIGHT_SUN:
             return
         print(f"  the Sun is {-sun:.0f}° below the horizon; waiting for {-TWILIGHT_SUN:.0f}°", flush=True)
@@ -316,12 +318,16 @@ def run_matched(args, camera):
     exposure (./calibrate.py dark --exposure S), taken off when it is used."""
     folder = stacking.library(camera)
     if args.kind == "bias":
-        raise SystemExit(f"The {camera}'s darks are matched to each exposure and carry the offset with them: "
-                         "it takes no bias. Make darks (and flat-darks) instead.")
+        raise interface.Refusal(
+            "INVALID_REQUEST",
+            f"The {camera}'s darks are matched to each exposure and carry the offset with them: "
+            "it takes no bias. Make darks (and flat-darks) instead.")
     if args.kind == "badpixels":
         darks = [p for p in folder.glob("dark-*-v*.fits")]
         if not darks:
-            raise SystemExit(f"No darks for the {camera} yet: ./calibrate.py dark --exposure S --gain G first.")
+            raise interface.Refusal(
+                "CALIBRATION_MISSING",
+                f"No darks for the {camera} yet: ./calibrate.py dark --exposure S --gain G first.")
         longest = max(darks, key=lambda p: (float(fits.getheader(p).get("EXPTIME", 0)), p.stat().st_mtime))
         mask = bad_pixels(fits.getdata(longest).astype(np.float32))
         path = stacking.keep_master(folder, "badpixels", mask, {"INSTRUME": camera, "SOURCE": longest.name,
@@ -353,7 +359,7 @@ def run_matched(args, camera):
                         print(f"  {seconds:g} s dark {i + 1} of {args.frames}  "
                               f"(median {np.median(mosaic[::8, ::8]):.0f})", flush=True)
                     if np.median(frames[0][::8, ::8]) > 0.2 * WHITE:
-                        raise SystemExit("Those frames are bright. Darks need the cap on.")
+                        raise interface.Refusal("INVALID_REQUEST", "Those frames are bright. Darks need the cap on.")
                     cards = matched_cards(header, camera)
                     path = stacking.keep_master(folder, stacking.dark_stem(cards), master(frames),
                                                 dict(cards, NFRAMES=args.frames))
@@ -396,7 +402,7 @@ def run_matched(args, camera):
                     except Exception as problem:
                         print(f"  camera: the warm-up failed ({problem}); closing the camera turns the cooler off")
             if not kept:
-                raise SystemExit("No flat was kept.")
+                raise interface.Refusal("NO_USABLE_FRAMES", "No flat was kept.")
             print("Their flat-darks: with the cap on, ./calibrate.py dark --exposure "
                   + " ".join(repr(float(s)) for s in sorted(set(exposures))) + f" --gain {args.gain}")
             return {"kind": "flat", "frames": args.frames, "gain": args.gain, "files": kept,
@@ -420,7 +426,9 @@ def flat_in(cam, camera, folder, args, band=None):
     if config.hardware()["train"].get("filterwheel"):
         found = sxwheel.confirmed()
         if found is None:
-            raise SystemExit("The filter wheel confirmed no position: no flat is kept without its filter.")
+            raise interface.Refusal(
+                "FILTER_NOT_CONFIRMED",
+                "The filter wheel confirmed no position: no flat is kept without its filter.")
         sxwheel.cards(header, found)
     cards = matched_cards(header, camera)
     cards.setdefault("TELESCOP", config.hardware()["train"]["name"])
@@ -436,17 +444,21 @@ def run(args):
     if stacking.dark_method(camera) == "matched":
         return run_matched(args, camera)
     if args.kind == "badpixels":
-        raise SystemExit("The 183C's hot pixels are taken out by its scaled dark and the stack's own cleaning: "
-                         "a bad-pixel map is for a camera with matched darks.")
+        raise interface.Refusal(
+            "INVALID_REQUEST",
+            "The 183C's hot pixels are taken out by its scaled dark and the stack's own cleaning: "
+            "a bad-pixel map is for a camera with matched darks.")
     if len(args.exposure) > 1:
-        raise SystemExit("Several exposures in one run are for a cooled camera's matched darks: "
-                         "take this camera's darks one exposure at a time.")
+        raise interface.Refusal(
+            "INVALID_REQUEST",
+            "Several exposures in one run are for a cooled camera's matched darks: "
+            "take this camera's darks one exposure at a time.")
     args.exposure = args.exposure[0]
     with Camera(gain=args.gain) as cam:
         if args.kind == "dark":
             frames = capture(cam, args.exposure, args.frames, "dark")
             if np.median(frames[0][::8, ::8]) > 0.2 * WHITE:
-                raise SystemExit("Those frames are bright. Darks need the cap on.")
+                raise interface.Refusal("INVALID_REQUEST", "Those frames are bright. Darks need the cap on.")
             save(stacking.master_path("dark", args.exposure, args.gain), master(frames),
                  EXPTIME=args.exposure, GAIN=args.gain, NFRAMES=args.frames)
         elif args.kind == "bias":
@@ -455,9 +467,11 @@ def run(args):
             if level < LOWEST_BIAS:
                 # 18 October 2026: the offset was 0 and a bias read 1, so the
                 # sky's grain was cut off at zero and the sky measured negative.
-                raise SystemExit(f"That bias reads {level:.0f} with the cap on: the black level is at zero and "
-                                 "faint signal is cut off. Raise the camera's offset in the settings (46 on the "
-                                 "Altair 183C) and take the bias again.")
+                raise interface.Refusal(
+                    "INVALID_REQUEST",
+                    f"That bias reads {level:.0f} with the cap on: the black level is at zero and "
+                    "faint signal is cut off. Raise the camera's offset in the settings (46 on the "
+                    "Altair 183C) and take the bias again.")
             save(stacking.master_path("bias", gain=args.gain), master(frames),
                  GAIN=args.gain, NFRAMES=args.frames)
         else:

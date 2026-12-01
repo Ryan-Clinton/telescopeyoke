@@ -133,7 +133,7 @@ def choose(frames, keep, say):
     """The frames to stack, best first, or a refusal when none will do."""
     chosen = select(frames, keep)
     if not chosen:
-        raise SystemExit("No frame had enough stars to stack.")
+        raise interface.Refusal("NO_USABLE_FRAMES", "No frame had enough stars to stack.")
     best = chosen[0]
     say(f"{len(chosen)} of {len(frames)} frames kept; best FWHM {best['fwhm']:.1f}, "
         f"typical {np.median([f['fwhm'] for f in chosen]):.1f}")

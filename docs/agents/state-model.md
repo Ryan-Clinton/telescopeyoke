@@ -53,8 +53,9 @@ Defined in `interface.py`; `schemas/errors.schema.json` lists them.
 | `REFOCUS_NEEDED` | no | A filter change needed a focus offset that is not usable (fewer than three nights measured, or too spread), the focuser could not make the move, or the first frame after the change was wider than the last run in L by more than the tolerance; or a focus during a run (`refocus.py`) left the drawtube's place unknown. Focus with that filter in the light path (`./focus.py --auto`). |
 | `CALIBRATION_MISSING` | no | Science (a difference image, photometry, a transit, a depth measurement) on frames or a stack from a camera with matched darks (the 183M) whose dark, flat, flat-dark or bad-pixel map is missing or does not match; the message says which. |
 | `PLATE_SOLVE_FAILED` | yes | Cloud, focus, or too few stars. Take a frame and look. |
+| `NO_USABLE_FRAMES` | yes | Every frame was rejected, too few stars to stack in any, or no flat was kept. |
 | `NO_SESSION` | no | No imaging run recorded yet. |
-| `NO_SKY` | yes | The horizon survey saw no open sky high up: cap, cloud or exposure. |
+| `NO_SKY` | yes | The horizon survey saw no open sky high up, or too little light reached the camera for flats: cap, cloud or exposure. |
 | `REMOTE_FAILED` | yes | The other computer given to `--on` could not be reached, or the work failed there. |
 | `INVALID_REQUEST`, `INTERNAL_ERROR` | no | Bad arguments; unexpected failure. |
 
