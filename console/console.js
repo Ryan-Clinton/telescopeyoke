@@ -174,7 +174,7 @@ function patrolLines(p) {
   if (p.order) {
     lines.push(el("p", { class: "quiet", text: "Panels, in order of priority" }));
     const order = el("ol");
-    for (const r of p.order) order.append(el("li", { text: `${r.field}: ${r.novae_reported} novae reported, catches ${Math.round(100 * r.share_of_novae)}% at G ${r.expected_mag_50}, ${r.days_unwatched} days unwatched` }));
+    for (const r of p.order) order.append(el("li", { text: `${r.field}: ${r.novae_reported ?? "not known how many"} novae reported, catches ${Math.round(100 * r.share_of_novae)}% at G ${r.expected_mag_50}, ${r.days_unwatched} days unwatched` }));
     lines.push(order);
   }
   lines.push(el("p", { class: "quiet", text: "Then" }),

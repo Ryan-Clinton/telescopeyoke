@@ -79,7 +79,7 @@ def programme_fields(name, p):
     import patrol
     try:
         return patrol.fields(dict(p, name=name), keep=False)
-    except (Exception, SystemExit):      # no such object (a Refusal, which is a SystemExit), or no plan: the one name
+    except (Exception, interface.Refusal):      # no such object, or no plan: the one name
         return [p["mosaic"]]
 
 

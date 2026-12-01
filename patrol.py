@@ -841,25 +841,35 @@ def fields(p, keep=True):
 
 def known_novae(ra, dec, within=2.0):
     """Where novae have been reported near a field, this year and last
-    (the Rochester lists, kept for a day), as (ra, dec) rows."""
+    (the Rochester lists, kept for a day), as (ra, dec) rows; None when that
+    is not known (the lists not fetched, and none kept)."""
     import vet
     cache = config.DATA / "cache" / "known-novae.json"
+
+    def last_kept():
+        try:
+            return [[float(a), float(d)] for a, d in json.loads(cache.read_text(encoding="utf-8"))]
+        except (OSError, ValueError, TypeError):      # none kept, or damaged: fetched again
+            return None
     rows = None
     if cache.exists() and time.time() - cache.stat().st_mtime < KNOWN_FRESH:
-        rows = json.loads(cache.read_text(encoding="utf-8"))
+        rows = last_kept()
     if rows is None:
         year = time.gmtime().tm_year
         try:
             rows = [[r["ra"], r["dec"]] for r in vet.reported((year - 1, year))]
         except (Exception, interface.Refusal) as problem:     # a Refusal is a SystemExit
             # The lists not fetched never stop a patrol: the last ones kept, if any.
-            rows = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else []
+            rows = last_kept()
             print(f"  (the reported novae could not be fetched: {problem}; "
-                  + ("the last list kept is used)" if rows else "none counted)"), flush=True)
-            return [(a, d) for a, d in rows if vet.separation(ra, dec, a, d) <= within * 3600]
-        if rows:
-            cache.parent.mkdir(parents=True, exist_ok=True)
-            records.write(cache, rows, indent=None)
+                  + ("the last list kept is used)" if rows else "which are reported is not known, so the order "
+                     "goes without them)"), flush=True)
+            if not rows:
+                return None
+        else:
+            if rows:
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                records.write(cache, rows, indent=None)
     return [(a, d) for a, d in rows if vet.separation(ra, dec, a, d) <= within * 3600]
 
 
@@ -886,7 +896,7 @@ def priorities(p, names, known, expected, last_seen, now=None):
     rows = []
     for name in names:
         t = mount.find_target(name)
-        inside = sum(1 for a, d in known if vet.separation(t["ra"], t["dec"], a, d) <= reach)
+        inside = None if known is None else sum(1 for a, d in known if vet.separation(t["ra"], t["dec"], a, d) <= reach)
         depth50 = expected(name)
         share = completeness(depth50)
         seen = last_seen(name)
@@ -894,8 +904,8 @@ def priorities(p, names, known, expected, last_seen, now=None):
         minutes = visit_minutes(p["minutes"])
         rows.append({"field": name, "novae_reported": inside, "expected_mag_50": round(depth50, 2),
                      "share_of_novae": round(share, 3), "days_unwatched": round(days, 1),
-                     "minutes": minutes, "priority": round((inside + 1) * share * days / minutes, 4),
-                     "kinds": {"novae_reported": "reported", "expected_mag_50": "inferred",
+                     "minutes": minutes, "priority": round(((inside or 0) + 1) * share * days / minutes, 4),
+                     "kinds": {"novae_reported": "not known" if inside is None else "reported", "expected_mag_50": "inferred",
                                "share_of_novae": "estimated", "days_unwatched": "measured"}})
         rows[-1]["second_look_owed"] = second_look_owed(name)
     # A field whose second look was put off (no time left, or the next step
@@ -1135,7 +1145,7 @@ def run(args, say=print):
     if order is not None:
         say(f"  order, by novae reported x share caught x days unwatched / minutes ({left} minutes of night left):")
         for r in order:
-            say(f"    {r['field']:<8} priority {r['priority']:.3f}: {r['novae_reported']} novae reported, "
+            say(f"    {r['field']:<8} priority {r['priority']:.3f}: {'not known how many' if r['novae_reported'] is None else r['novae_reported']} novae reported, "
                 f"catch {100 * r['share_of_novae']:.0f}% at G {r['expected_mag_50']}, {r['days_unwatched']} days unwatched")
     chosen = [r["field"] for r in order] if order is not None else [p["target"]]
     plans = {name: steps(dict(p, target=name), dry_run=args.dry_run) for name in chosen}

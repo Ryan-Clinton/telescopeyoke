@@ -19,6 +19,8 @@ mosaic) and which reference field a galaxy belongs to (M81 in M81-M82).
 import json
 import math
 
+import interface
+
 
 def tangent(ra0, dec0, ra, dec):
     """(east, north) in degrees of (ra, dec) on the tangent plane at (ra0, dec0)."""
@@ -98,7 +100,7 @@ def of_field(name, cfg=None):
         return [kept]
     try:
         found = mount.find_target(name)
-    except (Exception, SystemExit):      # not in the catalogue: a Refusal, which is a SystemExit
+    except (Exception, interface.Refusal):      # not in the catalogue
         return []
     return [nominal(found["ra"], found["dec"], cfg)]
 
@@ -112,7 +114,7 @@ def of_mosaic(name, grid, cfg=None):
     if not plan:
         try:
             target = mount.find_target(name)
-        except (Exception, SystemExit):      # not in the catalogue: a Refusal, which is a SystemExit
+        except (Exception, interface.Refusal):      # not in the catalogue
             return []
         columns, rows = (int(v) for v in grid.lower().split("x"))
         plan = mosaic.plan(target, columns, rows, cfg=cfg)
