@@ -1,6 +1,6 @@
 # Second sweep: plan
 
-Status: **Q1 to Q7 done, 1 December 2026, Q3 and Q6 not yet seen on a night; Q8 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
+Status: **Q1 to Q9 done, 1 December 2026, Q3, Q6, Q8 and Q9 not yet seen on a night; Q10 to Q12 not started.** Written 1 December 2026, read at `e815d13`, after the
 [maintainability plan](maintainability-plan.md). It covers the twelve questions (S01 to S12) raised
 from outside, each measured here; the work is in stages at the end. "**Decide**" is the owner's.
 Code not named below was not read. No tests, no CI; `ruff check`
@@ -321,6 +321,22 @@ temperature or the mount's safety; a patrol or the runner goes on where it ended
 In a schedule step, a filter not confirmed or a calibration missing now counts as a fault, not as cloud.
 The commands that print JSON of their own give an object, not the envelope, so `interface.main` would change every one:
 all stay.
+
+**After Q7, changed.** `CALIBRATION_REFUSED` is the code of six of `calibrate`'s refusals, and is never put down to cloud.
+`INVALID_REQUEST` itself can be: the guider's lost star and a step whose own command stopped both use it. A list of
+novae that cannot be had is "not known", in the order and on the console. A refusal about the motion lock, the site, the
+settings or the Sun is not passed over while choosing a step.
+
+**Q8, done.** `planning/` has `windows`, `programmeplan`, `footprint` and `demo`; `moonwork/` has `lunar` and `mineral`. 125
+files in the root. `lunar` and `windows` moved without a change, `mineral` with one import.
+
+**Q9, done.** The cycle is 34, from 40, over the root and the packages. `goals` is out of it: what it takes from `depth` and
+`reference` is in `planning/depthmodel.py` and `planning/keptrefs.py`. `reference` takes a frame's geometry from
+`tylib/skyframe.py`, `history` the depth model, and `schedule`, `moon` and `colour` the disk from `planning/disk.py`;
+`storage.py` is the command. The old names still answer.
+
+Q8 and Q9 before and after, with the same settings: the depth model from 71 measurements, every goal, the footprints,
+the programmes' fields, the disk's answers, the setup costs and a made-up Moon's disc are the same. A demo GoTo ran.
 
 **The core and the hardware** are not ruled out for ever: not in this plan.
 
