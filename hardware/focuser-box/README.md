@@ -1,11 +1,11 @@
 # The focuser's electronics box (finder-shoe version)
 
 Designed 1 December 2026; not printed or fitted yet. It holds the Nano's
-screw-terminal board and the TMC2209 carrier (`docs/focuser.md`), with a pod
-for the MLX90614 and a shelter for the BME280. Print in PETG or ASA.
+screw-terminal board and the TMC2209 carrier (`docs/focuser.md`), with a
+shelter for the BME280, and places for a sky sensor later. Print in PETG or ASA.
 
 - `focuser_box_shoe.scad`: the source (OpenSCAD).
-- Six STLs: box, lid, pod, podback, screen (the BME280 shelter), and slice
+- Four STLs: box, lid, screen (the BME280 shelter), and slice
   (the bottom 16 mm of the box, to try the foot and the Nano's holes first).
 - The foot is not here (CC BY-NC-SA): Printables
   [1295293](https://www.printables.com/model/1295293-svbony-sv241-powerbox-finder-foot),
@@ -22,18 +22,14 @@ down. The thermistor lead goes through a PG7 gland; the motor lead's plug is
 too big for one, so a grommet or hot glue, and a cable tie inside. A cord
 goes from the lug to the tube ring.
 
-Sky sensor: the dew shield reaches 250 mm past the front of the tube. It
-would fill about 15% of what a level sensor on the lid sees (calculated,
-weighting by the BAA's half sensitivity at 45 degrees; the shoe is 80 mm back
-from the front edge, the other sizes assumed). Moving it to the front edge
-gains only 1%. So the pod stands on a 50 mm post and leans 15 degrees
-outward, for about 5%; compare readings with the shield on and off.
-Check both sensors against readings taken outside
-the box before relying on them.
+Sky sensor: none yet. Two places are left for one (MLX90614 on the Nano's
+I2C pins), each closed by 0.8 mm of plastic to drill out when wanted:
+- the lid, for a post: two M3 holes 38 mm apart and a 6 mm wire hole between;
+- the front wall, a second PG7 gland, for a sensor on a lead (the guide
+  scope's bar, or the front of the dew shield).
 
-Print: 0.2 mm layers, 4 walls, 25-35% infill, the foot more. The pod needs
-supports. Foot and slice first.
+Print: 0.2 mm layers, 4 walls, 25-35% infill, the foot more. Foot and slice first.
 
 Not yet checked: clearance to the focuser, motor and tube ring; the foot's
 fit in the shoe and its stiffness under the loaded box; the driver's real
-size (42 mm square, 24 deep assumed); the GY-906 board's size.
+size (42 mm square, 24 deep assumed).

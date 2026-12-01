@@ -1,12 +1,12 @@
 // The NEMA 17 focuser's electronics box for the 150P's finder shoe, with the
-// sky sensors on it. Across the tube is x, along it y (y = 0 towards the
+// BME280 on it and places for a sky sensor later. Across the tube is x, along it y (y = 0 towards the
 // front), outward z. The driver's end (large x) is the focuser's side.
 // The foot is Printables 1295293 (31 wide, holes 20 apart), on two M4 x 16
 // screws into M4 nuts dropped in the floor before the driver goes in.
 //
-// Parts, each printed on its own (PETG or ASA, not PLA): "box", "lid", "pod"
-// (MLX90614), "podback", "screen" (BME280), "slice" (the bottom 16 mm of the
-// box, to try the foot and the Nano's holes first), "all" to look at.
+// Parts, each printed on its own (PETG or ASA, not PLA): "box", "lid", "screen" (BME280), "slice" (the bottom 16 mm of the
+// box, to try the foot and the Nano's holes first), "all" to look at. "pod" and
+// "podback" are a draft for a 90 degree sensor on a post: not for printing.
 // openscad -D 'part="box"' -o focuser_box_shoe_box.stl focuser_box_shoe.scad
 part = "all";
 $fn = 48;
@@ -42,6 +42,7 @@ lid_screws = [[3.2, 3.2], [3.2, in_y - 3.2], [in_x - drv_off - 1.6 - 9, 3.2], [i
 module rr(l, w, h, r=3) { hull() for (x=[r, l-r], y=[r, w-r]) translate([x,y,0]) cylinder(r=r, h=h); }
 module at_in(p) translate([wall + p[0], wall + p[1], floor_t]) children();
 
+skin = 0.8;     // left over each blind hole, to be drilled out when wanted
 tilt = 15;      // the pod's lean outward, and the height of its post: together
 riser = 50;     // they keep the dew shield (250 past the front) to about 5% of
                 // what the sensor sees, by calculation
@@ -75,6 +76,8 @@ module box() {
     // down and the motor lead (its plug through 10 mm) high up
     translate([wall + nano[0] + 20, out_y - wall - 1, floor_t + 9]) rotate([-90, 0, 0]) cylinder(d=11, h=wall + 2);
     translate([wall + nano[0] + 20, out_y - wall - 1, floor_t + 38]) rotate([-90, 0, 0]) cylinder(d=10, h=wall + 2);
+    // for a sky sensor mounted elsewhere: a second PG7 hole, blind from inside
+    translate([wall + 18, skin, floor_t + 38]) rotate([-90, 0, 0]) cylinder(d=12.6, h=wall + 2);
     // the BME280's wires into its shelter, and the shelter's two screws
     translate([scr_x, -1, scr_z + scr[2] - 9]) rotate([-90, 0, 0]) cylinder(d=5, h=wall + 2);
     for (dx = [-scr[0]/2 - 4, scr[0]/2 + 4]) translate([scr_x + dx, -1, scr_z + scr[2]/2]) rotate([-90, 0, 0]) cylinder(d=3.4, h=wall + 2);
@@ -116,9 +119,10 @@ module lid() {
       translate([wall + p[0], wall + p[1], -1]) cylinder(d=3.4, h=lid_t + 5);
       translate([wall + p[0], wall + p[1], lid_t]) cylinder(d=8, h=4);
     }
-    // pod screws and wire hole (the lid's y is mirrored when it is turned over)
-    for (p = pod_screws) translate([p[0], out_y - p[1], -1]) cylinder(d=3.4, h=lid_t + 5);
-    translate([pod_wire[0], out_y - pod_wire[1], -1]) cylinder(d=6, h=lid_t + 5);
+    // for a sky sensor's post later: two M3 holes 38 apart and a wire hole,
+    // blind from outside, to be drilled through when wanted
+    for (p = pod_screws) translate([p[0], out_y - p[1], skin]) cylinder(d=3.4, h=lid_t + 5);
+    translate([pod_wire[0], out_y - pod_wire[1], skin]) cylinder(d=6, h=lid_t + 5);
   }
 }
 
@@ -211,7 +215,6 @@ else {
   color("dimgray") box();
   boards();
   color("silver") translate([0, out_y, out_h + lid_t]) rotate([180, 0, 0]) lid();
-  color("orange") translate([0, 0, out_h + lid_t]) { pod(); lean() podback(); }
   color("orange") screen();
   // the foot, as measured from its file: 31 wide at the shoe, 18 at the box
   color("green") translate([wall + bar_x, wall + in_y/2 + 20, -20]) rotate([90, 0, 0]) linear_extrude(40)
