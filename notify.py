@@ -79,6 +79,15 @@ def send(text, pictures=(), animations=(), post=requests.post, say=print, sleep=
     token, chat = settings()
     if not token or quiet():
         return 0
+    # A colour picture made without the validated tools (colour.py --preview)
+    # is never sent as the night's picture (2 December 2026).
+    held = [p for p in list(pictures) + list(documents)
+            if "-preview" in Path(p[0] if isinstance(p, (tuple, list)) else p).name]
+    if held:
+        say(f"not sent: {', '.join(Path(p[0] if isinstance(p, (tuple, list)) else p).name for p in held)} "
+            "is a preview made without the free tools")
+        pictures = [p for p in pictures if p not in held]
+        documents = [p for p in documents if p not in held]
     sent = 0
     try:
         for part in [text[i:i + LONGEST] for i in range(0, len(text), LONGEST)] or [""]:

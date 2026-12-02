@@ -747,6 +747,9 @@ def main():
     ap.add_argument("--noise-reduction", action="store_true",
                     help="narrowband: wavelet noise reduction (off by default: on NGC 2174 and NGC 281 it kept no more "
                          "faint detail than a plain blur)")
+    ap.add_argument("--preview", action="store_true",
+                    help="a quick look without the free tools that are missing here, saved as NAME-PALETTE-preview "
+                         "and never sent or published; without it a missing tool refuses the picture")
     ap.add_argument("--denoise", choices=("graxpert", "none"),
                     help="noise reduction by GraXpert, for the picture only (the stacks are not touched): used by "
                          "default when it is installed (./freetools.py status); none leaves it out")
@@ -884,6 +887,8 @@ def _refuse_no_effect(args):
 def _suffix(args, used):
     """What the picture's file is called after the object's name."""
     suffix = "colour" if args.palette == "LRGB" else args.palette
+    if getattr(args, "preview", False):
+        suffix += "-preview"
     # A comparison keeps its own files, so it never replaces the picture.
     if args.stretched:
         suffix += "-stretched"
@@ -947,8 +952,30 @@ def _keep_linear(out, copy, linear, palette):
     return kept, kept_linear
 
 
+def _refuse_missing_tools(args):
+    """A picture is made with the validated tools or not at all: on 2 December
+    2026 pictures made on the laptop, which has neither tool (they are on the
+    desktop), were sent to the owner without noise reduction or star
+    separation, the warning printed and passed over. A tool left out on
+    purpose is --denoise none or --star-removal none; a quick look without
+    them is --preview, named apart and never the picture."""
+    if getattr(args, "preview", False):
+        return
+    missing = []
+    if args.denoise != "none" and not freetools.find("graxpert"):
+        missing.append("GraXpert (noise reduction)")
+    narrowband_linear = args.palette != "LRGB" and not args.stretched
+    if narrowband_linear and args.star_removal != "none" and not freetools.find("setiastro"):
+        missing.append("Seti Astro Suite Pro (Dark Star star separation)")
+    if missing:
+        raise interface.Refusal("TOOL_MISSING", f"Not on this computer: {', '.join(missing)} "
+                                "(./freetools.py status). Make the picture where they are installed (the owner's "
+                                "desktop), or pass --preview for a look without them, named apart and never sent.")
+
+
 def run(args):
     _refuse_no_effect(args)
+    _refuse_missing_tools(args)
     stacks = sessions(args.name, args.night, say=print)
     print("stacks: " + (", ".join(f"{b} {p.parent.name}" for b, p in sorted(stacks.items())) or "none"))
     linear_mix = args.palette != "LRGB" and not args.stretched
