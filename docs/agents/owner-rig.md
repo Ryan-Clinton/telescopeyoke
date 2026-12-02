@@ -23,7 +23,11 @@ all the old yellow and brown grease cleaned out, new grease put in and the
 worm gears set (no thrust bearings fitted: Gary says they are not needed);
 the bent south latitude bolt straightened the same evening. Gary said on
 20 November that he did not work on the Dec axis that night, and that the
-Dec fault is probably its gears not meshing right.
+Dec fault is probably its gears not meshing right. The owner then serviced
+Dec himself on 30 November (worm cleaned and re-greased, clutch degreased, a
+thrust bearing fitted after all, the shim not recorded) and eased the
+worm-block bolts on 1 December; about 460-570" of Dec backlash remains
+([dec-after-service.md](../nights/2026-12-01/dec-after-service.md)).
 Guiding figures from before that date (Dec slack, RMS) are from the old
 grease and worm settings.
 
@@ -187,7 +191,7 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   night-end timer (`ty-night-end.timer`) and the satellite keeper
   (`ty-satellite.timer`).
 
-## As of 20 November 2026
+## Dec guiding: as of 2 December 2026 (the 20 November notes below it)
 
 - **Dec guiding, until Gary has fixed the Dec drive (job 2)**: on the
   east side Dec does not move south at all and moving north sticks then
