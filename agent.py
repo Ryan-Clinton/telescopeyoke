@@ -685,6 +685,44 @@ def _span(group):
                                              for i, a in enumerate(group) for b in group[i + 1:]])
 
 
+IN_PROGRESS_DAYS = 60   # a picture last added to within this is still in progress
+
+
+def in_progress(rep, data=None, now=None, limit=5):
+    """The pictures being built up that are up tonight: a target with a
+    combined stack in some filter (frames/NAME/combined-BAND, restack.py's)
+    added to within IN_PROGRESS_DAYS, the most recently added to first.
+    The minutes stacked in each filter are from each combined stack's
+    restack.json, and the thinnest filter is given with the minutes it
+    needs to match the deepest. 2 December 2026: IC 405 had 178 min of Ha
+    and 79 of OIII, and the plan never named it."""
+    base = (data or config.DATA) / "frames"
+    out = []
+    for t in rep["targets"]:
+        folder = base / stacking.folder_name(t["id"])
+        if not folder.is_dir():
+            continue
+        nights, days = history(t["id"], data, now)
+        if days is None or days > IN_PROGRESS_DAYS:
+            continue
+        minutes = {}
+        for c in folder.glob("combined-*/restack.json"):
+            try:
+                seconds = json.loads(c.read_text(encoding="utf-8"))["summary"]["total_exposure_s"]
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            minutes[c.parent.name.removeprefix("combined-")] = round(seconds / 60)
+        if not minutes:
+            continue
+        minutes = dict(sorted(minutes.items(), key=lambda kv: -kv[1]))
+        thin = min(minutes, key=minutes.get) if len(minutes) > 1 else None
+        out.append(dict(_target(t), what=describe(t), minutes=minutes, nights_imaged=nights,
+                        days_since_imaged=round(days, 1), thinnest=thin,
+                        needs_minutes=max(minutes.values()) - minutes[thin] if thin else 0))
+    out.sort(key=lambda p: p["days_since_imaged"])
+    return out[:limit]
+
+
 def big_targets(rep, limit=5, data=None, now=None):
     """The night's best targets that fill a decent share of the frame
     (BIG_SHARE of its width or more), in the planner's order, each with the
@@ -1043,6 +1081,10 @@ def night(demo=False):
     rec = recommend(discovery, clear, research, fog=foggy(w, clear), now=now, is_ready=demo or ready(),
                     marginal=bool(w) and w["verdict"] != "GO", followups=held)
     rec["alternatives"] = alternatives(big, rec, clear)
+    try:
+        rec["in_progress"] = in_progress(rep, data=None if not demo else config.DATA)
+    except Exception:     # noqa: BLE001 - a bad frame folder must not take the plan with it
+        rec["in_progress"] = []
     return {
         "site": rep["site"], "date": rep["date"],
         "verdict": w["verdict"] if w else None,
@@ -1172,6 +1214,11 @@ def outlook(demo=False, tonight=None, open_candidates=None):
     for a in rec.get("alternatives") or []:
         out.append(f"  OR {a['what']}: {a['about']}; {a['size']}, best {hm(a['best'])}"
                    + ("; new" if a["new"] else "; adds to its stack"))
+    for p in rec.get("in_progress") or []:
+        made = ", ".join(f"{m} min {b}" for b, m in p["minutes"].items())
+        more = (f"; {p['thinnest']} thinnest, {p['needs_minutes']} min more to match" if p["thinnest"]
+                and p["needs_minutes"] else "")
+        out.append(f"  IN PROGRESS {p['id']}" + (f" ({p['name']})" if p['name'] else "") + f": {made}{more}; best {hm(p['best_time'])}")
     if rec.get("left_out"):
         out.append("  not tonight: " + "; ".join(f"{s['what']} ({s['why']})" for s in rec["left_out"]))
     moon = t["moon"]

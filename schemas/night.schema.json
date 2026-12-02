@@ -184,6 +184,8 @@
                      "ready": {"type": "boolean", "description": "Whether the telescope is set up now (a plate solve in the last hour)."},
                      "alternatives": {"type": "array", "description": "Big targets up in the plan's time, the other choice to the patrols: what, about, size, best, new.",
                                       "items": {"type": "object", "required": ["what", "about", "size", "best", "new"]}},
+                     "in_progress": {"type": "array", "description": "Pictures being built up (a kept stack added to within agent.IN_PROGRESS_DAYS) up tonight, in the planner's order: minutes per filter from the frames' headers, the thinnest filter and the minutes it needs to match the deepest.",
+                                     "items": {"type": "object", "required": ["what", "minutes", "thinnest", "needs_minutes"]}},
                      "steps": {"type": "array", "items": {"type": "object",
                                "required": ["what", "start", "minutes", "command", "why"]}},
                      "left_out": {"type": "array", "items": {"type": "object", "required": ["what", "why"]}},

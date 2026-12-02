@@ -29,6 +29,14 @@ EXTINCTION = 0.25
 # strongly (1 = fully, 0.5 = half the object is stars).
 DIFFUSE = {"galaxy": 1.0, "nebula": 1.0, "dark nebula": 1.0,
            "planetary nebula": 1.0, "cluster+nebula": 0.5, "comet": 1.0}
+# Through a narrowband filter (Ha, OIII, SII: a few nm against a broadband
+# filter's few hundred) the sky darkens by about 4 magnitudes and an
+# emission nebula keeps most of its light, so its contrast gains about 3
+# magnitudes. Used only when the rig's wheel holds one of these filters
+# (2 December 2026: IC 405, a picture in progress in HOO, ranked 1494th of
+# 1574 because it was judged against the broadband sky).
+NARROWBAND = ("Ha", "OIII", "SII")
+NARROWBAND_GAIN = 3.0
 # Surface brightness assumed when the catalogue lacks a magnitude or size.
 DEFAULT_SURFACE_BRIGHTNESS = 22.0
 
@@ -177,6 +185,8 @@ class Night:
         self.skyline = cfg["horizon"].get("skyline", [])
         self.margin = cfg["horizon"].get("margin", 0)
         self.sqm = site.get("sqm", 21.0)
+        wheel = [f.strip() for f in str((cfg.get("filterwheel") or {}).get("filters") or "").split(",")]
+        self.narrowband = any(f in NARROWBAND for f in wheel)
 
         now = now or datetime.now(timezone.utc)
         if date is None:
@@ -305,6 +315,8 @@ class Night:
         elif kind in DIFFUSE:
             surface = surface_brightness(target) + dimming
             contrast = surface - sky  # > 0: fainter than the sky background
+            if self.narrowband and emission(target):
+                contrast -= NARROWBAND_GAIN
             # Catalogue sizes take in faint outskirts, so a mean surface
             # brightness a magnitude below the sky still shows a bright core.
             lost = np.clip((contrast - 1.0) / 5, 0, 0.85)
@@ -359,3 +371,12 @@ def surface_brightness(target):
         return DEFAULT_SURFACE_BRIGHTNESS
     minor = target.get("minor") or major
     return mag + 2.5 * math.log10(math.pi / 4 * major * minor * 3600)
+
+
+def emission(target):
+    """Whether a target shines in emission lines, so a narrowband filter
+    helps it: a planetary nebula, or one whose notes (the compendium's
+    type, or its palette) say emission."""
+    palette = (target.get("palette") or {}).get("filters") or []
+    return (target.get("kind") == "planetary nebula" or "Em" in (target.get("sub") or "")
+            or any(f in NARROWBAND for f in palette))
