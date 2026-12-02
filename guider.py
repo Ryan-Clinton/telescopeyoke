@@ -770,8 +770,8 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks):
         # North was measured, so north can be guided one way only, against a
         # drift that carries the star south (Gary, 20 November 2026: guide
         # Dec one way, against the drift, so the motor never turns back into
-        # the slack). `guide --dec-one-way north` uses it; without that Dec
-        # stays unguided as before. South is north turned round, only to
+        # the slack). guide() uses it by itself (2 December 2026); against a
+        # drift north it simply sends nothing. South is north turned round, only to
         # split the star's error into its two parts.
         north = [float(v) for v in columns["north"]]
         cal["columns"]["north"] = north
@@ -1518,11 +1518,20 @@ def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, sa
     log = folder / f"guide-{datetime.now():%Y%m%d}.jsonl"
     # A Dec that answered one way only is guided that way when asked to
     # (cal["dec_works"], 20 November 2026), and not at all otherwise.
-    one_way_ok = bool(one_way) and cal.get("dec_works") == one_way
-    ctl = Controller(cols, cal.get("backlash_s", 0.0), cal.get("backlash_spread_s", 0.0), seconds, one_way, stuck_s,
+    # Not asked either way, a Dec the calibration found answering one way
+    # only is guided that way by itself: on 1-2 December 2026 plain --guide
+    # sent Dec nothing all night while each run's calibration named north,
+    # the drift reached 15 px every hour, and north alone then held Dec to
+    # 2.6" RMS (docs/nights/2026-12-02-dec-north-test.md).
+    chosen = one_way
+    if not chosen and not cal.get("dec_guided", True) and cal.get("dec_works") in ("north", "south"):
+        chosen = cal["dec_works"]
+    one_way_ok = bool(chosen) and cal.get("dec_works") == chosen
+    ctl = Controller(cols, cal.get("backlash_s", 0.0), cal.get("backlash_spread_s", 0.0), seconds, chosen, stuck_s,
                      dec_guided=cal.get("dec_guided", True) or one_way_ok)
     if one_way_ok and not cal.get("dec_guided", True):
-        say(f"guiding Dec {one_way} only: the calibration found Dec answers {one_way} only")
+        say(f"guiding Dec {chosen} only: the calibration found Dec answers {chosen} only"
+            + ("" if one_way else " (chosen by itself; --dec-one-way not given)"))
     if not ctl.dec_guided:
         say("guiding RA only: the calibration found Dec does not follow guide pulses; Dec is sent none")
     stuck_after = 3 * seconds + 5 + RETRY_S + 2 * LONGEST_PULSE
