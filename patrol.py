@@ -210,7 +210,8 @@ def steps(p, dry_run=False):
              "--minutes", f"{rule['cap_minutes'] if rule else p['minutes'] * SHOOT_CAP:g}",   # the programme's own cap
              "--exposure", str(p["exposure"]), "--gain", str(p["gain"]), "--no-refocus",   # measured against a reference
              *(["--filter", p["filter"]] if p.get("filter") else []),
-             *(["--dither", str(p["dither"])] if p.get("dither") else []), *extra]]
+             *(["--dither", str(p["dither"])] if p.get("dither") else []),
+             *(["--guide"] if p.get("guide") else []), *extra]]
 
 
 def newest_session(target, after):
@@ -497,6 +498,7 @@ def second_look(p, name, say=print, dry_run=False, run_command=None, search=None
     cmd = [sys.executable, str(ROOT / "shoot.py"), name, "--frames", str(frames), "--exposure", str(p["exposure"]),
            "--gain", str(p["gain"]), "--minutes", f"{cap:.1f}", "--dither-first", "--no-refocus",
            *(["--filter", p["filter"]] if p.get("filter") else []),
+           *(["--guide"] if p.get("guide") else []),
            *(["--dry-run"] if dry_run else [])]
     # Its exposure and its time said apart: the frames are the minutes of
     # exposure, the clock may run to the cap.
@@ -767,7 +769,10 @@ def second_look_frames(minutes, exposure):
     """A second look's frames: its minutes over the exposure alone; its time
     is capped apart (SHOOT_CAP times its minutes) so it cannot run on into
     the next step."""
-    return max(1, round(60 * minutes / exposure))
+    # Never fewer than the search needs: at 16 s ten minutes gave 38, at
+    # 180 s it would give 3, and vet.py searches nothing under HALVES_FROM.
+    import vet
+    return max(vet.HALVES_FROM, round(60 * minutes / exposure))
 
 
 def field_minutes(minutes, budget):

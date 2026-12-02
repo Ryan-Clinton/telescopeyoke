@@ -27,6 +27,10 @@ dither = 15
 # A nova lasts the night: a candidate in one half of the night only is set
 # aside (vet.py says so either way; this is where it is decided).
 both_halves = true
+# guide = true: shoot.py --guide for the visit and its second look. Off
+# while frames are 16 s: the measured Dec drift (0.03-0.06"/s, 1 December
+# 2026) trails a 16 s frame under 1", and the guider hung four times that
+# night. Wanted once frames are 60 s or longer.
 
 # What each visit must get (docs/observing-plan-spec.md, decisions approved 4 Nov 2026).
 # searchable_frames: stacked frames the search needs (vet.HALVES_FROM).

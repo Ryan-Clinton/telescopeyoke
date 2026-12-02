@@ -10,6 +10,33 @@ import interface
 DARKEST_SKY = 23.0   # mag per square arcsecond: fainter than any real night sky
 
 
+NARROWBAND = ("Ha", "OIII", "SII")
+
+
+def broadband_here(session):
+    """Whether a session's frames were taken by the camera in use, through
+    its present light path, without a narrowband filter: the only depths
+    that say anything about this rig's patrols (G against Gaia). The 183C's
+    and the 183M's, L and Ha, were pooled until 2 December 2026. A session
+    with no frame left to read cannot say and is passed over."""
+    from astropy.io import fits
+    import stacking
+    frame = next(iter(sorted(session.glob("light-*.fits"))), None)
+    if frame is None:
+        return False
+    try:
+        header = fits.getheader(frame, 1)
+    except (OSError, IndexError):
+        try:
+            header = fits.getheader(frame)
+        except OSError:
+            return False
+    camera, focal = config.light_path()
+    took, at = stacking.camera_of(header)
+    return (took == camera and (at is None or at == focal)
+            and str(header.get("FILTER") or "").strip() not in NARROWBAND)
+
+
 def measurements(folder=None):
     """Every kept measurement of a stack's depth, as rows of (seconds, star
     width in arcseconds, sky in mag per square arcsecond, magnitude at which
@@ -17,6 +44,8 @@ def measurements(folder=None):
     the whole stack and each step of a sweep."""
     rows = []
     for path in sorted((folder or config.DATA / "frames").glob("**/*depth.json")):
+        if not broadband_here(path.parent):
+            continue
         r = json.loads(path.read_text(encoding="utf-8"))
         width, sky = r.get("fwhm_arcsec"), r.get("sky_mag_per_arcsec2")
         whole = r.get("completeness", {}).get("all", {}).get("mag_50")
