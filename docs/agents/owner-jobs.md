@@ -22,9 +22,9 @@ down all night.
 
 | Target | Ha | OIII | SII | Next |
 |---|---|---|---|---|
-| IC 405, Flaming Star | 178 | none, + 90 on 28 Nov | 58, + 68 on 28 Nov | A couple of good moonless hours on OIII. No more Ha for now |
+| IC 405, Flaming Star | 178 | none, + 90 on 28 Nov, + 25 on 1 Dec (stacked alone: 17 min) | 58, + 68 on 28 Nov | A couple of good moonless hours on OIII. No more Ha for now |
 | NGC 2174, Monkey Head | 39 | 74 | 48, + 112 on 28 Nov | Ha, its shortest stack |
-| NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | none | - | - | Not started: L, R, G, B and Ha. Moonless for LRGB; best with Dec guiding working |
+| NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | 144 (48 of 83 frames, 1-2 Dec; 10 good ones left out, job 46) | - | - | L, R, G, B moonless; more Ha |
 
 OIII suffers most from moonlight. A narrowband filter's first use in a
 queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
@@ -49,6 +49,17 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    (`./mount.py dectest`): south moves nothing at all, north sticks then
    jumps 20-50"; west of the meridian neither way moved more than about 17" for 403"
    ([dec-one-way.md](../nights/2026-11-20/dec-one-way.md)).
+   **Since then** (30 November service: worm cleaned, clutch degreased, a
+   thrust bearing fitted, the shim not recorded; 1 December: worm-block
+   bolts eased, binding gone, one way following at 97%): about 460-570"
+   of backlash, after the motor's own gears. North-only Dec guiding copes
+   with it (2 December test; the guider now picks it itself). Optional:
+   measure the thrust bearing and washers against what they replaced, or
+   refit the old washers and remeasure the backlash
+   ([dec-after-service.md](../nights/2026-12-01/dec-after-service.md)).
+   Polar axis 0.3° off on 2 December (0.4° west, 0.2° low): a better
+   alignment shortens the drift before north pulses bite.
+
 3. **The balance**, checked and recorded both ways before the next Dec
    test: on 20 November the 700 g of sand at the back came off and the tube
    was rebalanced (the change not recorded). On 28 November the owner
@@ -165,13 +176,39 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
     - `docs/tabby-plan.md` is uncommitted on purpose: the freeze, the post
       and Zenodo wait for the owner. The public copy is needed before 14 January 2027.
 
-45. **The first night after the tidy-up of 1 December 2026**: watch what it
-    touched and note it in `docs/validation.md`. The stream (`broadcast/` and the
-    scenes); a run's cloud stop and its guiding cards (`shoot.py`); the keeper's
-    cooling line and its warm-up words; a focus; the guider; a lost frame's probe
-    if one comes; a GoTo by name centred by its plate solve; the runner's choice
-    of step. Each was compared on copies or in the demo only
-    (`docs/development/second-sweep-plan.md`).
+45. **The tidy-up of 1 December, what is still unseen**: the night of 1-2
+    December ran the rest ([validation](../validation.md)). Not yet seen:
+    the stream (`broadcast/` and the scenes), a lost frame's probe, the
+    runner's choice of step.
+
+46. **Imaging and guiding from 1-2 December** ([guiding.md](../nights/2026-12-01/guiding.md)):
+    - The stack left out 10 good NGC 2403 frames (105-173 stars against
+      about 300; `find_stars` stops at 300): check the star-count rule in
+      restack's path, and have `restack.json` record each frame's reason.
+    - A run restarted on the same target and filter starts its quality
+      baseline again: carry it, after trying it on this night's frames.
+    - Re-centre during a long run before Dec drift reaches the guider's
+      limit (now 40 px RA-only), from the measured drift.
+    - Comparison stacks (all frames, the selection, stricter) and star
+      shapes measured in the FITS frames, for the exposure length.
+    - The mount's address in config so nothing broadcasts to find it
+      (1,191 searches in six hours), and nothing reads the mount while a
+      run holds it (job 40).
+    - North-only Dec guiding chosen automatically (2 December): see it
+      both sides of the meridian on a night.
+    - From the read-only comparison with PHD2 2.6.14 (1 December):
+      (1) settling judges RA and Dec together, so 74% of RA-only frames
+      began "not settled" (median 32 s wait); (2) a lost star is looked for
+      within 48" of the first lock even after Dec has drifted past it;
+      (3) done 2 December (RA-only faults on RA). Once Dec guides both ways:
+      (4) RA + Dec pulses are capped at the exposure together, cutting a
+      backlash pulse; (5) backlash judged from one frame, no sticking
+      check; (6) Dec reverses on three wrong-side frames not in a row;
+      (7) one good move taken as the slack cleared. Accuracy: (8) a 121 s
+      RA ripple of 1.0-1.3" in most long runs; (9) a 2 s exposure but a
+      correction every 4 s; (10) one guide star, PHD2 averages several;
+      (11) no brightness check or dark frame. The guide star's size grew
+      from about 2.3 to 4.3 px since 20 November: guide scope focus or dew.
 
 16. **The demo drives the real focuser**: on 20 November `TY_DEMO=1
     ./focus.py --auto` opened the real Nano while `--measure-backlash` was
@@ -226,10 +263,6 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
 14. **The guide camera window on a star**: `./guidecam.py star --count 30
     --compare-window`, binned against the full-resolution window, then the
     ST4-pulse comparison before any guider change.
-15. **The Dec pile-up cap A/B**: run 20 November with Dec north only
-    ([dec-one-way.md](../nights/2026-11-20/dec-one-way.md)): `--dec-stuck
-    3` did not stop the jumps. Again only once job 2 is done.
-
 ## The filter science: built on 21 November, still to prove on the sky
 
 Each result goes in `docs/validation.md` when it has run on real data, and
