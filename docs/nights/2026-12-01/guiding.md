@@ -105,3 +105,21 @@ stack, so nothing was sent to Telegram but the 23:42 stack and the night's end.
   can be confirmed the next time.
 - Not done: settling still judges RA and Dec together (it waits only for
   the moments after a dither or relock, when Dec has had no time to drift).
+
+## The stack's 35 frames left out (from frames/NGC2403/combined-Ha/restack.json)
+
+restack.json records which frames were kept but not why. By their figures:
+
+- 10 from the 05:27 run: 3–11 stars (cloud and dawn). Right to leave out.
+- 14 with stretched or soft stars (roundness 0.70–0.82, FWHM 5.0–5.6),
+  mostly late in runs after 03:00. Right to leave out.
+- 10 from the 00:35 run that look good (roundness 0.87–0.90, FWHM
+  4.1–4.6) but have 105–173 stars against about 300 later. Suspected: a
+  star-count test against a typical of 300 (find_stars stops at 300), so a
+  frame with half the "typical" count is taken for cloud. Not yet checked
+  in the code path restack uses. If so, about 30 min of good frames were
+  lost from the stack.
+- 1 first frame of a run (02:11 frame 1).
+
+restack.json should record each frame's reason; owed, with the
+retrospective comparison stacks.
