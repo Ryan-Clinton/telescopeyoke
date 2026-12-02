@@ -43,6 +43,6 @@
     "dimmer": {"type": ["number", "null"], "description": "Magnitudes fainter than the baseline (negative: brighter)."},
     "dipping": {"type": "boolean"},
     "why": {"type": "string"},
-    "kind": {"enum": ["inferred", "measured"]}
+    "kind": {"enum": ["inferred", "measured", "compared"]}
   }
 }

@@ -400,6 +400,42 @@ def check_stars(n, j):
             round(float(np.median([np.nanmedian(mags[:, i]) - stars[i, 2] for i in near])), 4))
 
 
+def compare(key, session, size=BIN, say=print):
+    """One night measured four ways, to tell a change in calibration from a
+    change in frames (2 December 2026: 22 November's L moved 38 mmag when
+    measured again): the frames the quality pass kept or every frame, each
+    with the target and its checks in the Gaia fit or held out of it.
+    Every frame is read from links in cache/compare/, so the session's own
+    kept measurement is not replaced. Only reads the frames."""
+    import variables
+    import vet
+    s = star(key)
+    session = Path(session)
+    every = Path(config.DATA) / "cache" / "compare" / session.name
+    every.mkdir(parents=True, exist_ok=True)
+    for f in [*session.glob("light-*.fits"), *(session / n for n in ("session.json", "frames.json", "frames.jsonl"))]:
+        link = every / f.name
+        if f.exists() and not link.exists():
+            link.symlink_to(f.resolve())
+    rows = []
+    ways = [(frames, where, cal, hold) for frames, where in (("kept", session), ("every", every))
+            for cal, hold in (("in the fit", None), ("held out", (s["ra"], s["dec"], WITHIN)))]
+    if True:   # runs inside main()'s job (jobs.run_as): each say() is its progress
+        for i, (frames, where, cal, hold) in enumerate(ways):
+            say(f"{session.name}: {frames} frames, target and checks {cal} ({i + 1} of {len(ways)})")
+            n = variables.night(where, s["name"], size, say, brightest=BRIGHTEST, hold=hold)
+            st = np.asarray(n["stars"])
+            j = int(np.argmin(vet.separation(s["ra"], s["dec"], st[:, 0], st[:, 1])))
+            m = np.asarray(n["mags"])[:, j]
+            m = m[np.isfinite(m)]
+            row = {"frames": frames, "frame_count": len(vet.restack_frames(where)), "calibration": cal,
+                   "mag": round(float(np.median(m)), 4), "scatter": round(float(np.std(m, ddof=1)), 4),
+                   "batches": len(m)}
+            rows.append(row)
+            say(f"  {row['mag']:.4f} ± {row['scatter']:.4f} over {row['batches']} batches of {row['frame_count']} frames")
+    return {"session": session.name, "star": s["id"], "name": s["name"], "ways": rows, "kind": "compared"}
+
+
 def measure(key, session, size=BIN, say=print, night=None):
     """The star in one night's frames, added to its record."""
     import variables
@@ -562,6 +598,8 @@ def run(args, say=print):
         return {"star": s["id"], "name": s["name"], "nights": record["nights"], "kind": "measured"}
     if args.measure:
         return measure(args.star, args.measure, args.bin, say)
+    if args.compare:
+        return compare(args.star, args.compare, args.bin, say)
     return look(args.star, args.minutes, args.plan, args.dry_run, say)
 
 
@@ -573,6 +611,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="every step as it would be run")
     ap.add_argument("--measure", metavar="SESSION", help="only measure a night already taken")
     ap.add_argument("--history", action="store_true", help="every night measured so far")
+    ap.add_argument("--compare", metavar="SESSION",
+                    help="measure a night four ways (kept or every frame, target in or out of the fit); only reads")
     ap.add_argument("--colour", type=float, nargs="?", const=COLOUR_MINUTES, metavar="MINUTES",
                     help=f"image in {' then '.join(COLOUR_BANDS)}, this long each (default {COLOUR_MINUTES:g})")
     ap.add_argument("--transit-reach", action="store_true",

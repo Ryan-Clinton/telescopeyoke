@@ -218,7 +218,11 @@ a motor's creep rate. `mount.py stop` is always allowed.
   queued. A question for the person is asked the moment it arises, while
   the work that does not need the answer goes on; never saved for the end
   (24 November 2026). A new long-running script reports through
-  `activity.job` from its first commit.
+  `activity.job` from its first commit, and every progress line it is
+  given goes through: never pass a long step a `say` that drops them.
+  `./ty bg` refuses a script from outside the checkout when an agent starts
+  it (2 December 2026, the fourth time after 18, 19 and 24 November): an
+  analysis that runs for minutes is written as a project command first.
 - When the person says when they will bring the scope in tonight (an
   alarm, rain coming), record it at once: `./schedule.py coming-in HH:MM
   "why"` (`all-night` when it stays out). With a time recorded, the night's

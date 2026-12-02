@@ -805,6 +805,25 @@ def _hostname():
 
 # ---------------------------------------------------------------- the launcher and the queue
 
+def outside_script(command):
+    """The script a job's command runs, when it is a file outside this
+    checkout (a scratch script), else None."""
+    root = Path(__file__).resolve().parent
+    words = list(command)
+    if words and Path(words[0]).name.startswith("python"):
+        words = [w for w in words[1:] if not w.startswith("-")]
+    if not words:
+        return None
+    p = Path(words[0]).expanduser()
+    if p.suffix not in (".py", ".sh") or not p.exists():
+        return None
+    try:
+        p.resolve().relative_to(root)
+        return None
+    except ValueError:
+        return str(p)
+
+
 def launch(name, command, after=(), needs=(), kind="finite", why=None, wait=False, cwd=None, log=None, replaces=None,
            quiet_s=None):
     """Start COMMAND as a job; returns its ID (or its exit code with wait).
@@ -1900,6 +1919,14 @@ def main():
         unknown = [n for n in needs if n not in NEEDS and not (n.startswith("cpu:") and n[4:].isdigit() and int(n[4:]) > 0)]
         if unknown:
             ap.error(f"unknown needs: {', '.join(unknown)}")
+        loose = outside_script(argv[cut + 1:])
+        if loose and os.environ.get("CLAUDECODE"):
+            # 2 December 2026: an agent ran a scratch script as a job, with
+            # its progress thrown away, for the fourth time after the person
+            # asked (18, 19, 24 November). A job an agent starts runs code
+            # kept in the checkout, which reports through activity.job.
+            raise SystemExit(f"ty bg: {loose} is outside the checkout. Write it as a project command that "
+                             "reports its progress through activity.job (AGENTS.md, Conventions), then run that.")
         result = launch(args.name, argv[cut + 1:], args.after, needs, args.kind, args.why, args.wait,
                         quiet_s=args.quiet * 60 if args.quiet else None)
         if args.wait:
