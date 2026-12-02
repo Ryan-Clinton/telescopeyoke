@@ -46,3 +46,14 @@ tools absent) and seeing the second refused, and on the desktop by
 comparing with the 23-29 November renders made by hand there. Whether
 star separation removes the red rims, and whether SHO beats HOO for
 IC 405, is judged on those pictures, not assumed.
+
+## The same pictures on the desktop, 2 December (evidence)
+
+Made with GraXpert (OIII, strength 0.6) and Dark Star on every filter, the
+same stacks: IC 405 HOO's stars are white where the laptop's had red rims,
+so star separation did remove them. Still wrong in both: a smeared band
+down the right edge (inside the 87-93% "covered" crop, so the coverage test
+passes a region few frames reach), and SHO comes out green-heavy (Ha as
+green swamps it); HOO reads better for IC 405 at 79 min of OIII. NGC 2174
+SHO was refused: the new SII stack (six sessions) frames 450 px away from
+Ha, 58% shared. Both are owed before a picture is posted.
