@@ -494,6 +494,9 @@ def second_look(p, name, say=print, dry_run=False, run_command=None, search=None
     # next step's time.
     # ...and never more than the time left (`most_minutes`: the patrol's
     # budget, before the next step's start).
+    # Its time is what those frames take at the camera's pace (8 of 180 s
+    # are 24 minutes, past a 10-minute look's cap), never less than asked.
+    minutes = max(minutes, frames * (p["exposure"] + frame_gap(p["exposure"])) / 60)
     cap = minutes * SHOOT_CAP if most_minutes is None else max(1.0, min(minutes * SHOOT_CAP, most_minutes))
     cmd = [sys.executable, str(ROOT / "shoot.py"), name, "--frames", str(frames), "--exposure", str(p["exposure"]),
            "--gain", str(p["gain"]), "--minutes", f"{cap:.1f}", "--dither-first", "--no-refocus",

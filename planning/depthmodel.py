@@ -10,14 +10,14 @@ import interface
 DARKEST_SKY = 23.0   # mag per square arcsecond: fainter than any real night sky
 
 
-NARROWBAND = ("Ha", "OIII", "SII")
+PATROL_BANDS = ("L", "")   # the patrols' band; "" the 183C's unfiltered frames
 
 
 def broadband_here(session):
     """Whether a session's frames were taken by the camera in use, through
-    its present light path, without a narrowband filter: the only depths
+    its present light path, in the patrols' band (L): the only depths
     that say anything about this rig's patrols (G against Gaia). The 183C's
-    and the 183M's, L and Ha, were pooled until 2 December 2026. A session
+    and the 183M's, L, R, G, B and Ha, were pooled until 2 December 2026. A session
     with no frame left to read cannot say and is passed over."""
     from astropy.io import fits
     import stacking
@@ -34,7 +34,7 @@ def broadband_here(session):
     camera, focal = config.light_path()
     took, at = stacking.camera_of(header)
     return (took == camera and (at is None or at == focal)
-            and str(header.get("FILTER") or "").strip() not in NARROWBAND)
+            and str(header.get("FILTER") or "").strip() in PATROL_BANDS)
 
 
 def measurements(folder=None):
@@ -64,6 +64,8 @@ def measurements(folder=None):
     return rows
 
 
+TIME_AFTER = 5       # independent stacks needed before the time term is fitted
+SKY_LIMITED = 1.25   # mag per decade of time when only the sky's noise matters
 FREE_AFTER = 20      # independent stacks needed before the width and sky terms are fitted too
 
 
@@ -75,7 +77,7 @@ def fit(rows, free=False):
     and 0.5). With `free`, all four are fitted, which needs FREE_AFTER
     independent stacks: the steps of one sweep share their night's star
     width and sky, so they count as one."""
-    if len(rows) < 3 or len({r["seconds"] for r in rows}) < 2:
+    if not rows:
         raise interface.Refusal("INVALID_REQUEST", "Too few depth measurements to fit: run "
                                 "depth.py --plant on a few stacks, or --sweep on one.")
     independent = len({r.get("session", r["stack"]) for r in rows})
@@ -89,6 +91,12 @@ def fit(rows, free=False):
                                     f"stacks, nights of different focus and sky; there are {independent}.")
         terms, *_ = np.linalg.lstsq(np.column_stack([np.ones(len(m)), t, w, sky]), m, rcond=None)
         constant, slope, width, darkness = (float(v) for v in terms)
+    elif independent < TIME_AFTER:
+        # Too few stacks to say how depth grows with time (2 December 2026:
+        # three L stacks of different fields fitted -0.62 mag a doubling):
+        # held at the sky-limited 1.25, only the constant fitted.
+        slope, width, darkness = SKY_LIMITED, -2.5, 0.5
+        constant = float(np.mean(m - slope * t + 2.5 * w - 0.5 * sky))
     else:
         slope, constant = np.polyfit(t, m + 2.5 * w - 0.5 * sky, 1)
         width, darkness = -2.5, 0.5
