@@ -787,6 +787,9 @@ def run_guider(args):
                 cal = None if args.recalibrate else guider.load_calibration()
                 cols, why = guider.reuse(cal, dec, west) if cal else (
                     None, "a new calibration asked for" if args.recalibrate else "no calibration kept")
+                stale = guider.dec_limited_stale(cal, west) if cols is not None else None
+                if stale:
+                    cols, why = None, stale
                 if cols is not None:
                     print(f"checking the calibration of {cal['made']}")
                     ok, why = guider.verify(cam, args.exposure, cal, cols, west, args.gain, tick=tick)

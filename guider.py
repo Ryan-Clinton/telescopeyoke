@@ -848,6 +848,27 @@ def load_calibration(path=None):
         return None
 
 
+def dec_limited_stale(cal, west, now=None):
+    """Why a calibration that found Dec answering one way or not at all must
+    be measured again, or None. guide() picks its Dec mode from the
+    calibration, so that must be this side of the pier and this night: across
+    the pier which way "north" moves the star is not known until measured
+    (a wrong guess would push Dec the wrong way), and a mount worked on since
+    (the Dec drive, the thrust bearing) shows its change only to a new
+    calibration (2 December 2026)."""
+    if not cal or cal.get("dec_guided", True):
+        return None
+    if west != cal.get("west"):
+        return "Dec answered one way only on the other side of the pier: measured again on this side"
+    try:
+        made = datetime.fromisoformat(cal["made"]).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return "a Dec-limited calibration with no date: measured again"
+    if (now or time.time()) - made > 12 * 3600:
+        return "a Dec-limited calibration from an earlier night: measured again in case Dec has changed"
+    return None
+
+
 def reuse(cal, dec, west):
     """The calibration's columns for a target at `dec` on side `west`, or
     (None, why) when it cannot be reused. RA is scaled by
@@ -1502,6 +1523,17 @@ def rms_of(errors):
     return {"ra": round(ra_rms, 2), "dec": round(dec_rms, 2), "total": round(math.hypot(ra_rms, dec_rms), 2)}
 
 
+def dec_mode(cal, one_way=None):
+    """(the one way Dec is guided or None, whether that way was measured to
+    work). Asked a way, that way; not asked, a Dec the calibration found
+    answering one way only is guided that way; Dec answering both ways is
+    guided both ways (dec_guided) and this returns (None, False)."""
+    chosen = one_way
+    if not chosen and not cal.get("dec_guided", True) and cal.get("dec_works") in ("north", "south"):
+        chosen = cal["dec_works"]
+    return chosen, bool(chosen) and cal.get("dec_works") == chosen
+
+
 def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, say=print,
           state_path=None, log_folder=None, run_id=None, desk=None, stuck_s=None):
     """The closed loop, with its heartbeat and its orders. Finds a star,
@@ -1523,10 +1555,7 @@ def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, sa
     # sent Dec nothing all night while each run's calibration named north,
     # the drift reached 15 px every hour, and north alone then held Dec to
     # 2.6" RMS (docs/nights/2026-12-02-dec-north-test.md).
-    chosen = one_way
-    if not chosen and not cal.get("dec_guided", True) and cal.get("dec_works") in ("north", "south"):
-        chosen = cal["dec_works"]
-    one_way_ok = bool(chosen) and cal.get("dec_works") == chosen
+    chosen, one_way_ok = dec_mode(cal, one_way)
     ctl = Controller(cols, cal.get("backlash_s", 0.0), cal.get("backlash_spread_s", 0.0), seconds, chosen, stuck_s,
                      dec_guided=cal.get("dec_guided", True) or one_way_ok)
     if one_way_ok and not cal.get("dec_guided", True):
