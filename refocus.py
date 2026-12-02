@@ -79,12 +79,27 @@ def blocked(args):
     return None
 
 
+def can_read():
+    """Whether the focuser's thermistor can be read: a motor focuser plugged
+    in, outside the demo (whose readings would come from the real one)."""
+    if config.DEMO:
+        return False
+    import focuser
+    try:
+        focuser.find_port()
+    except (Exception, SystemExit):
+        return False
+    return True
+
+
 def start(args, say=print):
-    """A Watch for this run, or None, said either way."""
+    """A Watch for this run, said either way. With focusing off it still
+    reads the thermistor, so every frame carries FOCTEMP (Tabby's light
+    curve, 2 December 2026); None only where it cannot be read."""
     why = blocked(args)
     if why:
         say(f"  focus during the run: off ({why})", flush=True)
-        return None
+        return Watch(focusing=False) if can_read() else None
     say(f"  focus during the run: on (stars {WIDER:g} times wider, or the focuser {COOLER_C:g} °C from its last "
         f"focus; at most every {AT_MOST_S / 60:.0f} min)", flush=True)
     return Watch()
@@ -181,8 +196,8 @@ def widened(log, wider=WIDER):
 class Watch:
     """Whether this run should focus again, asked after each frame."""
 
-    def __init__(self, read=temperature, clock=time.time):
-        self.read, self.clock = read, clock
+    def __init__(self, read=temperature, clock=time.time, focusing=True):
+        self.read, self.clock, self.focusing = read, clock, focusing
         self.focused, self.focused_c = last_focus(clock())
         self.since = 0              # the log's length at the last focus
         self.read_at = 0.0
@@ -205,7 +220,7 @@ class Watch:
                 keep_reading(degrees, clock=self.clock)
                 if self.focused_c is None:
                     self.focused_c = degrees
-        if now - self.focused < AT_MOST_S:
+        if not self.focusing or now - self.focused < AT_MOST_S:
             return False
         self.why = widened(log[self.since:])
         if not self.why and degrees is not None and abs(degrees - self.focused_c) >= COOLER_C:

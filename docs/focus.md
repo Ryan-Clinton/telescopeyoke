@@ -153,7 +153,8 @@ or when the focuser's thermistor has moved 3 °C from its last focus or check
 (1 °C until 2 December 2026). It does this at most every 20 minutes, and
 each focus costs about 80 to 200 s. Every reading of the thermistor during
 a run is kept, in `focuser-temps.jsonl` beside the focus log, and each frame
-carries the newest as `FOCTEMP`.
+carries the newest as `FOCTEMP`, also when focusing during the run is off
+(a star watch, `--hold`, `--no-refocus`), wherever the motor focuser is plugged in.
 
 It runs `./focus.py --auto --only-if-better`, which measures first and turns
 nothing if focus is still within 10% of the usual best. A focus that fits no
