@@ -9,21 +9,18 @@ result is recorded.
 
 ## Pictures in progress
 
-Minutes in each filter's best stack on the 183M, as of the night of
-22 November 2026 (cloud: one 2-minute SII frame of IC 405, not added), then
-what was shot on 28 November 2026 under a bright Moon (ChatGPT's run, figures
-from its session log in [validation.md](../validation.md); not yet checked
-or stacked into the best stacks). Brought up to date at each night's end;
-the plan for a night reads it.
+Minutes in each filter's best stack on the 183M, as of 2 December 2026:
+every session so far restacked together that morning (the 28 November
+frames are now in). Brought up to date at each night's end; the plan for a
+night reads it.
 
-**Next (the owner, 29 November 2026): a couple of good moonless hours on
-OIII.** The Moon rises later each night that week: from 5 December it is
-down all night.
+**Next: moonless hours on OIII** (the owner, 29 November). The Moon rises
+later each night; from 5 December it is down all night.
 
 | Target | Ha | OIII | SII | Next |
 |---|---|---|---|---|
-| IC 405, Flaming Star | 178 | 79 (39 of 56 frames, 28 Nov + 1 Dec, 2 Dec) | 100 (50 of 75, 22 + 28 Nov, 2 Dec) | A couple of good moonless hours on OIII. No more Ha for now |
-| NGC 2174, Monkey Head | 39 | 74 | all six sessions stacked 2 Dec (85 frames measured) | Ha, its shortest stack |
+| IC 405, Flaming Star | 178 | 79 (39 of 56 frames, 28 Nov and 1 Dec) | 100 (50 of 75, 22 and 28 Nov) | More OIII, moonless. No more Ha for now |
+| NGC 2174, Monkey Head | 39 | 74 | 130 (65 of 85, 21 and 29 Nov) | Ha, its shortest stack |
 | NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | 144 (48 of 83 frames, 1-2 Dec; 10 good ones left out, job 46) | - | - | L, R, G, B moonless; more Ha |
 
 SHO renders of 2 December (`colour.py --palette SHO`, defaults): IC 405's is
