@@ -123,3 +123,38 @@ restack.json records which frames were kept but not why. By their figures:
 
 restack.json should record each frame's reason; owed, with the
 retrospective comparison stacks.
+
+## Main camera against guide camera, measured (2 December, morning)
+
+Every NGC 2403 frame plate-solved (`drift-main-vs-guide.py`, results in
+`drift-main-vs-guide.json`; the 05:27 run's cloudy frames did not solve),
+a straight line fitted to each run's RA and Dec, against the guide log's
+errors over the same minutes:
+
+| Run | Frames | Main camera, sky Dec drift | Guide camera, Dec error drift | Main RA drift |
+|---|---|---|---|---|
+| 00:35 | 24 | −0.026"/s | −0.030"/s | +0.006"/s |
+| 02:11 | 15 | −0.043"/s | −0.048"/s | −0.004"/s |
+| 03:08 | 10 | −0.052"/s | −0.060"/s | −0.010"/s |
+| 03:54 (after the flip) | 13 | −0.049"/s | +0.054"/s | −0.006"/s |
+| 04:44 | 11 | −0.056"/s | +0.062"/s | −0.005"/s |
+
+- **The two cameras agree** to about 12% (the guide camera a little
+  higher in every run: its 9.55"/px scale is probably about 10% large).
+  The "factor of 3–4" was not real; no flexure between the scopes shows
+  in Dec. In RA the main camera creeps 0.004–0.010"/s while the guide
+  star is held: a little differential flexure or the guide scale, about
+  20–35" an hour.
+- **The sky's Dec drift kept one sign all night** and grew from 0.026 to
+  0.056"/s as NGC 2403 moved west; the guide error changed sign only at
+  the flip. Steady drift that changes with hour angle is polar
+  misalignment: 0.05"/s is about 0.2° off the pole (Dec drift ≈ 15"/s ×
+  the error in radians), what the polar alignment of 20:18 left.
+- **What it does to a frame**: 0.05"/s over 180 s is 9" of trail, about
+  6 pixels at the stack's 1.46"/px, against stars about 4.8 px wide. That
+  matches the roundness falling from 0.89 (00:35) to 0.84 (04:44) as the
+  drift grew.
+
+So the mount's mechanics are not what spoiled the later frames: the polar
+alignment is. A better polar alignment (to about 0.05°) would bring the
+drift under 0.015"/s, 2–3" a frame.
