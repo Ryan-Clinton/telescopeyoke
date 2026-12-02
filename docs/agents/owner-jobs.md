@@ -19,15 +19,20 @@ later each night; from 5 December it is down all night.
 
 | Target | Ha | OIII | SII | Next |
 |---|---|---|---|---|
-| IC 405, Flaming Star | 178 | 79 (39 of 56 frames, 28 Nov and 1 Dec) | 100 (50 of 75, 22 and 28 Nov) | More OIII, moonless. No more Ha for now |
+| IC 405, Flaming Star | 178 | 79 (39 of 56 frames, 28 Nov and 1 Dec) | 100 (50 of 75, 22 and 28 Nov) | OIII first, moonless: 3-4 h (79 min is why the HOO is nearly all red). Then about 1 h of RGB (or B) for the blue reflection nebula round AE Aur, which narrowband cuts out. No more Ha |
 | NGC 2174, Monkey Head | 39 | 74 | 130 (65 of 85, 21 and 29 Nov) | Ha, its shortest stack |
 | NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | 144 (48 of 83 frames, 1-2 Dec; 10 good ones left out, job 46) | - | - | L, R, G, B moonless; more Ha |
 
-SHO renders of 2 December (`colour.py --palette SHO`, defaults): IC 405's is
-green-heavy with a bright smeared band down the right edge (frames that do
-not all cover it) and is not fit to post; NGC 2174's is better but its stars
-are magenta and red (no star separation: Seti Astro Suite Pro not installed).
-`colour.py` leaves out the 180 s OIII session (another length).
+Renders of 2 December, made properly on the desktop (GraXpert, Dark Star;
+`docs/development/processing-pipeline-plan.md`): IC 405 HOO is the best yet
+(`web/IC405-HOO-desktop-20261202-crop.jpg`, stars white) but needs a firmer
+stretch (faint outer Ha barely lifted, teal cast in the sky), and a smeared
+band down the right edge passes the coverage test (a code fault). SHO is
+green-heavy at this depth: HOO for IC 405 until the OIII catches up.
+NGC 2174 SHO refused: the new SII stack frames 450 px from Ha. Colour
+pictures are made on the desktop only: `colour.py` now refuses where the
+tools are missing. `colour.py` leaves out the 180 s OIII session (another
+length).
 
 OIII suffers most from moonlight. A narrowband filter's first use in a
 queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
