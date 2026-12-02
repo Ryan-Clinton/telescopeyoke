@@ -44,7 +44,11 @@ BASE_FRAMES = 5         # frames after a focus that say what the width was
 RECENT_FRAMES = 4       # newest frames, whose median is compared with it
 STARS_KEPT = 0.6        # fewer stars than this share of the start is cloud, not focus
 ROUND_KEPT = 0.9        # rounder than this share of the start, or it is trailing, not focus
-COOLER_C = 1.0          # °C the focuser's thermistor has moved since the last focus
+# °C the focuser's thermistor has moved since the last focus or check. 1 °C
+# was a first guess; on 1-2 December 2026 the focuser cooled 4.3 to 1.3 °C
+# through NGC 2403's Ha and every check found HFR 1.45-1.51, as good as
+# usual, so 1 °C only cost checks. The width trigger catches real softening.
+COOLER_C = 3.0
 AT_MOST_S = 1200        # never two in-run focuses closer than this
 TEMPERATURE_S = 600     # how often the thermistor is read, between frames
 LOG_FRESH_S = 6 * 3600  # a focus logged this recently is the one the temperature counts from
@@ -102,18 +106,53 @@ def temperature():
         motor.close()
 
 
-def last_focus(now=None):
-    """(when, °C) of the newest motor focus logged lately, or (None, None)."""
-    now = time.time() if now is None else now
+def temperature_log():
+    """Every reading of the focuser's thermistor during runs, one JSON line
+    each ({"time", "focuser_c", "position", "event"}: "read", or "checked"
+    after a focus during a run), beside the focus log, so each night's
+    temperatures are there to set COOLER_C from. Before 2 December 2026 the
+    readings were used and thrown away."""
+    return filepaths.focus_log().parent / "focuser-temps.jsonl"
+
+
+def keep_reading(degrees, event="read", clock=time.time):
+    """One line of temperature_log(). Never raises: a full disc must not stop
+    a run over a thermometer."""
+    import focuser
     try:
-        lines = filepaths.focus_log().read_text(encoding="utf-8").strip().splitlines()
-        line = json.loads(lines[-1])
+        kept = focuser.position()
+        line = {"time": clock(), "focuser_c": degrees, "event": event,
+                "position": kept["position"] if kept else None}
+        path = temperature_log()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(line) + "\n")
+    except Exception:     # noqa: BLE001
+        pass
+
+
+def last_focus(now=None):
+    """(when, °C) of the newest motor focus logged lately, or of the newest
+    check during a run that left focus as it was, or (None, None). Without
+    the checks each new run counted from the last focus that moved the
+    motor: on 1-2 December 2026 every restarted run counted from 4.3 °C."""
+    now = time.time() if now is None else now
+    found = []
+    try:
+        line = json.loads(filepaths.focus_log().read_text(encoding="utf-8").strip().splitlines()[-1])
+        found.append((line.get("time"), line.get("focuser_c")))
     except (OSError, ValueError, IndexError):
-        return None, None
-    when = line.get("time")
-    if not when or now - when > LOG_FRESH_S:
-        return None, None
-    return when, line.get("focuser_c")
+        pass
+    try:
+        for raw in reversed(temperature_log().read_text(encoding="utf-8").strip().splitlines()):
+            line = json.loads(raw)
+            if line.get("event") == "checked":
+                found.append((line.get("time"), line.get("focuser_c")))
+                break
+    except (OSError, ValueError):
+        pass
+    found = [f for f in found if f[0] and now - f[0] <= LOG_FRESH_S]
+    return max(found, key=lambda f: f[0]) if found else (None, None)
 
 
 def widened(log, wider=WIDER):
@@ -147,6 +186,7 @@ class Watch:
         self.focused, self.focused_c = last_focus(clock())
         self.since = 0              # the log's length at the last focus
         self.read_at = 0.0
+        self.last_c = None          # the newest reading, which each frame's header carries (FOCTEMP)
         self.why = None
         if self.focused is None:
             self.focused = clock()  # no focus logged lately: the run's start is the first chance to judge from
@@ -155,17 +195,21 @@ class Watch:
         if self.why:
             return True
         now = self.clock()
-        if now - self.focused < AT_MOST_S:
-            return False
-        self.why = widened(log[self.since:])
-        if not self.why and now - self.read_at >= TEMPERATURE_S:
+        degrees = None
+        if now - self.read_at >= TEMPERATURE_S:
+            # Read and kept every TEMPERATURE_S, whether a focus may follow or not.
             self.read_at = now
             degrees = self.read()
             if degrees is not None:
+                self.last_c = degrees
+                keep_reading(degrees, clock=self.clock)
                 if self.focused_c is None:
                     self.focused_c = degrees
-                elif abs(degrees - self.focused_c) >= COOLER_C:
-                    self.why = f"the focuser has gone from {self.focused_c:.1f} to {degrees:.1f} °C"
+        if now - self.focused < AT_MOST_S:
+            return False
+        self.why = widened(log[self.since:])
+        if not self.why and degrees is not None and abs(degrees - self.focused_c) >= COOLER_C:
+            self.why = f"the focuser has gone from {self.focused_c:.1f} to {degrees:.1f} °C"
         return bool(self.why)
 
     def done(self, log):
@@ -175,7 +219,8 @@ class Watch:
         self.why, self.since, self.focused = None, len(log), self.clock()
         degrees = self.read()
         if degrees is not None:
-            self.focused_c = degrees
+            self.focused_c = self.last_c = degrees
+            keep_reading(degrees, "checked", clock=self.clock)
 
 
 def focus_now(stop, say=print):

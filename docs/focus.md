@@ -143,11 +143,17 @@ at the start and speaks its changes of state without the click and tone.
 
 ## Focusing again during a run
 
-Not yet tried on the sky. `shoot.py` (through `refocus.py`) focuses again
-between frames when the stars are 1.25 times as wide as they began, with no
-fall in star count or roundness to explain it, or when the focuser's
-thermistor has moved 1 °C from its last focus. It does this at most every 20
-minutes, and each focus costs about 80 to 200 s.
+Tried on the sky on 1-2 December 2026 (NGC 2403, Ha): it checked six times
+as the focuser cooled 4.3 to 1.3 °C, and found HFR 1.45-1.51 each time, as
+good as usual, so it left focus alone; twice it found no stars to measure
+in that field. Not yet seen to improve focus. `shoot.py` (through
+`refocus.py`) focuses again between frames when the stars are 1.25 times as
+wide as they began, with no fall in star count or roundness to explain it,
+or when the focuser's thermistor has moved 3 °C from its last focus or check
+(1 °C until 2 December 2026). It does this at most every 20 minutes, and
+each focus costs about 80 to 200 s. Every reading of the thermistor during
+a run is kept, in `focuser-temps.jsonl` beside the focus log, and each frame
+carries the newest as `FOCTEMP`.
 
 It runs `./focus.py --auto --only-if-better`, which measures first and turns
 nothing if focus is still within 10% of the usual best. A focus that fits no

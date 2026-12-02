@@ -700,7 +700,7 @@ def prepare(mosaic, calibration, mono=False, defects=None):
 KEPT = ("EXPTIME", "GAIN", "DATE-OBS", "BAYERPAT", "TY_MONO", "INSTRUME", "TELESCOP", "FOCALLEN", "TY_MODEL",
         "FILTER", "FILTPOS", "CCD-TEMP", "SET-TEMP", "TY_ONTGT", "TY_TECV", "TY_TECP", "READSPD", "OFFSET",
         "XBINNING", "TY_FOCPRV", "TY_FOCFIX", "GUIDED", "GUIDESET", "GUIDERMS", "GUIDEMAX", "GUIDELST",
-        "GUIDEREJ", "GUIDECOV", "GUIDER", "GUIDEMOD")
+        "GUIDEREJ", "GUIDECOV", "GUIDER", "GUIDEMOD", "FOCTEMP")
 
 
 def camera_of(header):

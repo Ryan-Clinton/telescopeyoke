@@ -1972,6 +1972,10 @@ def image(args, session, exposure, moving, holding, tracker):
                         exposed = time.time()
                         try:
                             mosaic, header = cam.frame(exposure)
+                            if focus_watch and focus_watch.last_c is not None:
+                                # The focuser's thermistor, read at most refocus.TEMPERATURE_S
+                                # before: each frame keeps the temperature its focus met.
+                                header["FOCTEMP"] = (round(focus_watch.last_c, 2), "focuser thermistor, C")
                         except CameraError as problem:
                             jammed = problem          # the camera is closed on the way out of this block
                             reopening = jams < JAM_REOPENS
