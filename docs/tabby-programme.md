@@ -1,6 +1,7 @@
 # Tabby's star: the work before the January window
 
-Written 2 December 2026. The test itself is `docs/tabby-plan.md`; this page
+Written 2 December 2026. The test itself is `docs/tabby-plan.md`; the wider
+programme (window 4 in doubt, Gaia DR4, coverage) is `docs/tabby-flagship.md`; this page
 is the work that makes the instrument fit for it, in order, each item with
 the result that says it is done. The window opens 14 January 2027.
 

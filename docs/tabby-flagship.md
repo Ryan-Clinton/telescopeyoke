@@ -1,0 +1,221 @@
+# Tabby's star as a flagship programme
+
+Written 2 December 2026, for review. `docs/tabby-plan.md` is the test as
+it stands, and `docs/tabby-programme.md` is the work to make the instrument
+fit for it. This page widens both: what is known today, what we can add
+that nobody else has, and the order to do it in. Nothing here goes on
+the site, to the authors, to AAVSO or to Zenodo without Ryan's go.
+
+The aim is to be a source worth citing for what happens with KIC 8462852 in
+2027, because of our own measured evidence and calculations that can be
+checked. It does not need a discovery to succeed: a careful result of
+"no transit at this depth on these nights" counts.
+
+## What is known (checked 2 December 2026)
+
+Each item has been read at its source, and what was read is said.
+
+- **The companion.** Madurga-Favieres et al. 2026 (MNRAS 550, stag1273;
+  arXiv 2607.20643; the PDF has been read). The evidence:
+  - One TESS transit in sector 15: 1.1% deep, about 21 h long,
+    mid-time 2458730.164 ± 0.004 BJD.
+  - With radial velocities, the mass is 9.4 (+4.9/−4.1) M_Jup, at 2.3σ.
+  - The paper assumes the previous transit fell in a Kepler gap or
+    inside one of Kepler's deep dips. That leaves five period windows
+    (its Table 1). LCO watched windows 1 and 2 in April and May 2025
+    and narrowed them (Table 3).
+  - The three windows still ahead:
+
+  | Window | Period | Transit (Table 1, UTC) | BJD in Table 1 |
+  |---|---|---|---|
+  | 3 (the likeliest) | 1301.0–1303.6 d | 18–23 Oct 2026 (past) | 2461332.2–2461337.3 |
+  | 4 | 1345.648 ± 0.008 d | 15 Jan 07:47 to 16 Jan 08:15, 2027 | 2461419.8–2461421.8 |
+  | 5 | 1367.3–1368.3 d | 28 Feb to 2 Mar 2027 | 2461464.8–2461466.8 |
+
+- **Window 4 is in doubt, and the paper itself shows why.**
+  - Table 1 gives window 4's Kepler gap as "0.0 (23 min)". A 21 h
+    transit does not fit in a 23 min gap, so window 4 can only stand on
+    the paper's other assumption: that the earlier transit hid inside
+    a deep dip.
+  - Section 5.3.1 says there is a "~0.4 per cent transit found in the
+    Kepler data that agrees with the period of window 4".
+  - Two passes back from the TESS transit at 1345.648 d is BKJD 1205.9
+    (computed here).
+  - Table 1's BJD start (14 January, 07:12) and its UTC start
+    (15 January, 07:47) differ by a day.
+  - The Mysteries Department says the 1345.6 d window "is excluded by
+    Kepler and is probably a misprint", and proposes about 1355 d,
+    2–6 February 2027.
+  - Two periods of 1355 d after the TESS transit is 2461440.2 BJD,
+    3 February (computed here).
+  - The Mysteries Department page gives no Kepler working, and we have
+    not checked Kepler ourselves. So this is **unresolved**: neither a
+    known error nor a confirmed window.
+- **October 2026 (window 3).** The Mysteries Department says AAVSO
+  observers had at least one good point inside a 21 h transit over 74% of
+  the window. They say periods of 1301.0–1301.44 d and 1302.0–1303.6 d
+  are "disfavoured", which they rate "Suggestive", and they leave
+  1301.44–1301.99 d open. These are their figures; we have not
+  reproduced them. We took no frames in that window (our first 183M
+  look was 21 November).
+- **Gaia DR4.** The archive opened today at 12:00 CET. The paper
+  predicts an astrometric signature of α = 50.4 ± 16.3 µas, an S/N of
+  1.5 ± 0.5. It calls that "a detectable signal", but at S/N 1.5 a
+  null result in DR4 is the likeliest outcome and would say little. It
+  is worth a careful look today. It is not, as the review called it,
+  the critical item. The paper also found the M-dwarf neighbour's DR3
+  RUWE was 1.156, slightly high.
+- **The ring.** Zhu and Liu (arXiv 2610.34806) propose a ring round a
+  smaller planet. By their own figures the ring is only "marginally
+  favoured" (ΔBIC < 2), from one transit of "relatively poor data
+  quality", and the feature that drives it may be a spot crossing.
+- **Recurrence of the dips.** Socas-Navarro (arXiv 2609.02726, not yet
+  peer reviewed) finds a Bayes factor of 44.9 for the dip families
+  recurring with a period of about 781.6 ± 80 d. It concerns the
+  irregular dips, not the companion, and he says it "does not prove"
+  recurrence.
+- **Others watching:**
+  - AAVSO observers;
+  - the Mysteries Department, whose archive work is thorough and partly
+    behind a beta membership;
+  - Bruce Gary's group, whose historical work is the precision standard.
+
+  What we can add is our own observatory, our own raw frames, and code
+  anyone can run.
+
+## The workstreams, in order
+
+Each workstream says what it is and when it counts as done. Those marked
+**no sky** use archives or kept frames, so they can be done on cloudy days.
+
+### 1. Settle window 4 before 14 January (no sky; first)
+
+Download Kepler's long-cadence light curve and the TESS sectors from
+MAST, then rebuild Table 1 from the paper's own rule: a previous
+transit in a gap or inside a deep dip.
+
+**Done when:**
+- for each window, the Kepler data at its earlier passes are on a
+  plot, with the gaps marked;
+- it says whether 1345.648 d and 1355 d are allowed, and why;
+- the 0.4% Kepler event the paper cites is found and measured.
+
+If window 4 turns out to be a slip, the question to send the authors
+is written down (sending it is Ryan's decision). 2–6 February then
+becomes a watch window in `programmes/tabby.toml`, as a separate
+change that says why.
+
+Until then, the January window stays, and nights either side of it are
+baseline nights anyway.
+
+### 2. Gaia DR4 (no sky; today or this week)
+
+- Fetch DR4's records for KIC 8462852 and its M-dwarf neighbour by DR3
+  source ID: RUWE, excess noise, any non-single-star or acceleration
+  solution, and the epoch astrometry.
+- Keep the queries and the answers as records (`records.write`,
+  stamped).
+- Set what DR4 shows against the paper's α = 50 µas, and work out what
+  DR4 could have detected at Tabby's G magnitude before reading
+  anything into a missing solution.
+
+**Done when:** a short note says whether DR4 strengthens or weakens the
+companion, or leaves it as it was, with its limits.
+
+### 3. The instrument (`docs/tabby-programme.md`, items A1–A7 and S1–S5)
+
+This keeps everything already planned there. The review asked for four
+changes, and they are taken here:
+
+- **Baseline.** Three nights give a first estimate of the noise. They
+  are not enough to qualify the instrument. Qualifying needs at least
+  ten independent nights at 25–45°, with the night-to-night noise
+  reported with its confidence interval.
+
+  By 14 January there will be fewer than ten. So January is observed
+  whatever the count, and its result says what depth the nights could
+  have seen.
+- **Choosing and checking the comparison stars on different nights.**
+  The comparison set is chosen from some nights and judged on others,
+  so a star is never picked by the same data that prove it steady.
+- **A known transit as the benchmark.** Before asking whether we can
+  see an unknown 1.1% dip, show we recover a known transit of about
+  1% from here. `./transits.py` lists the candidates. One clear night
+  counts.
+- **An outside check.** Measure the same frames with Photutils or
+  AstroImageJ and compare depth, scatter and night-to-night
+  repeatability with our pipeline.
+
+  **Done when:** the two agree within their errors, or the difference
+  is explained.
+
+The 22 November L night is the first job here. It moved 38 mmag when
+re-measured, on a different set of frames, and the 21 and 22 November
+L nights now differ by 70 mmag. Until that is explained, the L baseline
+is not trustworthy.
+
+### 4. How completely each period is covered (no sky to build; then every night)
+
+Planting the proposed transit at each possible period and timing and
+seeing whether our looks would have caught it. For each period, this
+gives the chance that our looks would have seen the transit, from the
+real times of the looks, their measured noise and the correlated
+noise. It is built as `starwatch.py` reporting a curve, not a new
+script.
+
+**Done when:**
+- a planted transit is recovered where the curve says it should be;
+- the report never says "excluded" for a whole window on the strength
+  of a few hours.
+
+This replaces "excluded for the hours watched" with the figure that
+matters. It also says which future nights would teach the most.
+
+### 5. Reproducing the TESS transit (no sky; after 1–4)
+
+Fetch the sector 15 light curve (TIC 185336364) and reproduce the
+1.1%, 21 h transit with documented detrending.
+
+**Done when:**
+- the depth, duration and time agree with the paper within its errors,
+  under at least two detrendings;
+- the transit survives the detrending, or it does not.
+
+Comparing it against the ring and dust models is worth doing only if a
+single broadband transit can actually tell them apart, so that is
+checked first.
+
+### 6. The public pages (through the site session, claude-link)
+
+What is already built:
+- `/astro/tabby/plan/`, frozen once Ryan says go;
+- `/astro/tabby/results/`, built from the records, never typed by hand.
+
+What could be added, each only once it has substance, never as an empty
+page:
+- the windows and how much of each we covered (from 4);
+- a Gaia DR4 note (from 2);
+- a check of window 4 (from 1).
+
+Under the publication rules:
+- times in the public data are rounded as `posting-tabby.md` says;
+- no altitude or position goes beside a look's time;
+- precise BJD stays in the private records unless Ryan agrees a public
+  form with the site session.
+
+The plan document gets new versions only at milestones. The results
+are updated as nights come in.
+
+## What this needs from the sky
+
+Nothing more than what is already set: one short guided L look on every
+clear night at 25–45°, without displacing a patrol night, and the S-items
+in the programme. Tonight's is the first look under the new rules, at
+about 22:00.
+
+## Ryan's decisions
+
+- Freezing the plan, and whether it gets a Zenodo DOI.
+- Writing to the authors about window 4, once workstream 1 has an answer.
+- AAVSO submissions, once the instrument qualifies.
+- Adding 2–6 February as a watch window, if workstream 1 supports it.
