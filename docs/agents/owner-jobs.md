@@ -22,9 +22,15 @@ down all night.
 
 | Target | Ha | OIII | SII | Next |
 |---|---|---|---|---|
-| IC 405, Flaming Star | 178 | none, + 90 on 28 Nov, + 25 on 1 Dec (stacked alone: 17 min) | 58, + 68 on 28 Nov | A couple of good moonless hours on OIII. No more Ha for now |
-| NGC 2174, Monkey Head | 39 | 74 | 48, + 112 on 28 Nov | Ha, its shortest stack |
+| IC 405, Flaming Star | 178 | 79 (39 of 56 frames, 28 Nov + 1 Dec, 2 Dec) | 100 (50 of 75, 22 + 28 Nov, 2 Dec) | A couple of good moonless hours on OIII. No more Ha for now |
+| NGC 2174, Monkey Head | 39 | 74 | all six sessions stacked 2 Dec (85 frames measured) | Ha, its shortest stack |
 | NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | 144 (48 of 83 frames, 1-2 Dec; 10 good ones left out, job 46) | - | - | L, R, G, B moonless; more Ha |
+
+SHO renders of 2 December (`colour.py --palette SHO`, defaults): IC 405's is
+green-heavy with a bright smeared band down the right edge (frames that do
+not all cover it) and is not fit to post; NGC 2174's is better but its stars
+are magenta and red (no star separation: Seti Astro Suite Pro not installed).
+`colour.py` leaves out the 180 s OIII session (another length).
 
 OIII suffers most from moonlight. A narrowband filter's first use in a
 queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
