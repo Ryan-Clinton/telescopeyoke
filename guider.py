@@ -1208,6 +1208,19 @@ def process_start(pid):
     return int(fields[19])
 
 
+def process_state(pid):
+    """What Linux says the process is doing (/proc/PID/status State: "D (disk
+    sleep)" is stuck in the kernel, "Z (zombie)" dead and not yet reaped),
+    so a guider that would not end says which it was."""
+    try:
+        for line in Path(f"/proc/{int(pid)}/status").read_text().splitlines():
+            if line.startswith("State:"):
+                return "state " + line.split(":", 1)[1].strip()
+    except (OSError, TypeError, ValueError):
+        pass
+    return "state unknown"
+
+
 def terminate(pid, start, wait=10.0, sleep=time.sleep):
     """End a guider that cannot end itself (its loop hung inside the camera
     library: the heartbeat's watch writes `fault` but cannot interrupt the
@@ -1852,7 +1865,8 @@ class Supervisor:
             self.say(f"  guide: the guider running pulses Dec {state.get('dec_one_way') or 'both ways'}, this run "
                      f"asks {self.dec_one_way or 'both ways'}: starting one that does")
             if state.get("pid") and not terminate(state["pid"], state.get("pid_start")):
-                raise Fault(f"The guider (process {state['pid']}) could not be ended: guided imaging stops.")
+                raise Fault(f"The guider (process {state['pid']}, {process_state(state['pid'])}) could not be ended: "
+                            "guided imaging stops.")
         self.creep_off()
         self.launch(GUIDE_START_S)
 
@@ -2033,7 +2047,8 @@ class Supervisor:
         self.restarts += 1
         self.say(f"  guide: {why}; restarting the guider once")
         if self.pid and self.pid_start is not None and not terminate(self.pid, self.pid_start):
-            raise Fault(f"The guider (process {self.pid}) could not be ended: guided imaging stops.")
+            raise Fault(f"The guider (process {self.pid}, {process_state(self.pid)}) could not be ended: "
+                        "guided imaging stops.")
         self.active = False
         self.creep_off()
         self.launch(RESTART_S)

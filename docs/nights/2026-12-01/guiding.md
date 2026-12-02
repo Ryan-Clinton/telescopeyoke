@@ -84,11 +84,24 @@ stack, so nothing was sent to Telegram but the 23:42 stack and the night's end.
   in the background), and the fault is raised as before.
 - **Dec creep is not the answer here**: the handset sets creep in
   0.25"/s steps; the drift measured was up to 0.04"/s.
-- **Why the Dec drift changed sign** (−143" at 02:00 and 03:05, +144" at
-  04:40 and 05:25): NGC 2403 crossed the meridian about 03:30 with no flip
-  (RA axis 68° at 02:00, 95° at 03:49). Drift from a polar *altitude* error
-  goes as sin(hour angle) and changes sign at the meridian; drift from an
-  azimuth error does not. So the polar altitude is off. Inferred, from the
-  timing; not measured.
+- **Why the Dec drift changed sign** (negative in every run before 03:49,
+  positive in every run after): the 03:49 run's GoTo was on the west side
+  (hour angle +0.49 h, "a swing over the pole"), a meridian flip, and the
+  stack turned the 34 frames after it the right way up. The camera turned
+  180° on the sky, so the guider's Dec error changed sign: not a change in
+  the physical drift. (An earlier note here put it down to a polar altitude
+  error, from a misread axis angle; that was wrong.)
+- **Measured from the raw guide records afterwards**: RA RMS 1.22" over the
+  night (about 1.1" in most NGC 2403 runs), 95% of RA errors within 2.36",
+  RA no worse in the second half of a run than the first; Dec drift
+  0.014–0.062"/s, more than the 0.04"/s first reported.
+- **Owed**: the main camera's registration shows the field moving about
+  60–80 px (0.73"/px, so about 45–60") from first to last frame of a run,
+  a third of the guide camera's ~180" of Dec drift. Guide scale (9.55"/px
+  from 162 mm), the RA-only calibration's assumed Dec axis, or flexure
+  between the two: unknown which.
+- **A guider that cannot be ended now says its Linux state** (D: stuck in
+  the kernel; Z: dead, unreaped) in the fault, so the zombie finding above
+  can be confirmed the next time.
 - Not done: settling still judges RA and Dec together (it waits only for
   the moments after a dither or relock, when Dec has had no time to drift).
