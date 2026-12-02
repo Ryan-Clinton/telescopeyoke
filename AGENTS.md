@@ -170,10 +170,13 @@ a motor's creep rate. `mount.py stop` is always allowed.
    port a person named: never try ports in turn to see what is there.
 4. **Anything that changes how the mount moves is tried first in the demo
    (`--demo`, against `simulator.py`).**
-5. **The user's location never goes in the repository:** `config.toml`, `rigs/`,
-   `web/`, `frames/`, `cache/`, `calibration/`, `horizon/` are ignored. Do not publish
-   photos of the garden: a panorama for `panorama.py` is one, and so is
-   anything named `*.PANO.jpg`.
+5. **Each install's data stays out of the code:** `config.toml`, `rigs/`,
+   `web/`, `frames/`, `cache/`, `calibration/`, `horizon/` are ignored, so
+   someone who copies TelescopeYoke never publishes their own site by
+   accident. This is a default for other people's installs, not a secret:
+   the owner's location is not private (2 December 2026), and their logs,
+   frames and evidence may be shared or put
+   on GitHub when they ask (as a release when a file is over 100 MB).
 
 ## Design principles
 
