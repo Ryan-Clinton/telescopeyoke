@@ -405,34 +405,50 @@ def compare(key, session, size=BIN, say=print):
     change in frames (2 December 2026: 22 November's L moved 38 mmag when
     measured again): the frames the quality pass kept or every frame, each
     with the target and its checks in the Gaia fit or held out of it.
-    Every frame is read from links in cache/compare/, so the session's own
-    kept measurement is not replaced. Only reads the frames."""
+    Both frame sets are read through links made afresh in cache/compare/,
+    so nothing in the session is written or replaced; the two calibrations
+    of one frame set share its measurement (variables.measured)."""
+    import shutil
     import variables
     import vet
     s = star(key)
     session = Path(session)
-    every = Path(config.DATA) / "cache" / "compare" / session.name
-    every.mkdir(parents=True, exist_ok=True)
-    for f in [*session.glob("light-*.fits"), *(session / n for n in ("session.json", "frames.json", "frames.jsonl"))]:
-        link = every / f.name
-        if f.exists() and not link.exists():
-            link.symlink_to(f.resolve())
+    base = Path(config.DATA) / "cache" / "compare" / session.name
+    shutil.rmtree(base, ignore_errors=True)          # no stale links from an earlier run
+    kept_names = {f.name for f in vet.restack_frames(session)}
+    sets = {}
+    for frames in ("kept", "every"):
+        where = base / frames
+        where.mkdir(parents=True)
+        for f in sorted(session.glob("light-*.fits")):
+            if frames == "every" or f.name in kept_names:
+                (where / f.name).symlink_to(f.resolve())
+        for n in ("session.json", "frames.json", "frames.jsonl"):
+            if (session / n).exists():
+                (where / n).symlink_to((session / n).resolve())
+        sets[frames] = where
     rows = []
-    ways = [(frames, where, cal, hold) for frames, where in (("kept", session), ("every", every))
+    ways = [(frames, cal, hold) for frames in sets
             for cal, hold in (("in the fit", None), ("held out", (s["ra"], s["dec"], WITHIN)))]
-    if True:   # runs inside main()'s job (jobs.run_as): each say() is its progress
-        for i, (frames, where, cal, hold) in enumerate(ways):
-            say(f"{session.name}: {frames} frames, target and checks {cal} ({i + 1} of {len(ways)})")
-            n = variables.night(where, s["name"], size, say, brightest=BRIGHTEST, hold=hold)
-            st = np.asarray(n["stars"])
-            j = int(np.argmin(vet.separation(s["ra"], s["dec"], st[:, 0], st[:, 1])))
-            m = np.asarray(n["mags"])[:, j]
-            m = m[np.isfinite(m)]
-            row = {"frames": frames, "frame_count": len(vet.restack_frames(where)), "calibration": cal,
-                   "mag": round(float(np.median(m)), 4), "scatter": round(float(np.std(m, ddof=1)), 4),
-                   "batches": len(m)}
-            rows.append(row)
-            say(f"  {row['mag']:.4f} ± {row['scatter']:.4f} over {row['batches']} batches of {row['frame_count']} frames")
+    for i, (frames, cal, hold) in enumerate(ways):
+        where = sets[frames]
+        say(f"{session.name}: {frames} frames, target and checks {cal} ({i + 1} of {len(ways)})")
+        n = variables.night(where, s["name"], size, say, brightest=BRIGHTEST, hold=hold)
+        st = np.asarray(n["stars"])
+        near = vet.separation(s["ra"], s["dec"], st[:, 0], st[:, 1])
+        j = int(np.argmin(near))
+        if near[j] > WITHIN:
+            raise interface.Refusal("NO_SESSION", f"{s['id']} is not among the stars measured ({near[j]:.0f}\" away).")
+        m = np.asarray(n["mags"])[:, j]
+        m = m[np.isfinite(m)]
+        sd = float(np.std(m, ddof=1))
+        row = {"frames": frames, "frame_count": len(vet.restack_frames(where)), "calibration": cal,
+               "mag": round(float(np.median(m)), 4), "batch_scatter": round(sd, 4),
+               # the median's own error, for batches that scatter as noise does
+               "error": round(1.2533 * sd / np.sqrt(len(m)), 4), "batches": len(m)}
+        rows.append(row)
+        say(f"  {row['mag']:.4f} ± {row['error']:.4f} (batches scatter {sd:.4f}, {row['batches']} of "
+            f"{row['frame_count']} frames)")
     return {"session": session.name, "star": s["id"], "name": s["name"], "ways": rows, "kind": "compared"}
 
 

@@ -258,7 +258,25 @@ def progress(total, say, every=1, clock=time.monotonic):
     return done
 
 
-def measured(session, name, size, say=print, stack=None, solve=None, gaia=None):
+# The code a kept measurement depends on: any change to one of these files
+# makes it again. On 2 December 2026, 21 November's L was still read from a
+# measurement made on 21 November, before the 24 November fix to hot-pixel
+# cleaning cutting star cores (f266206), because only VERSION and the frame
+# count were checked; 22 November's, made again, had moved 38 mmag.
+MEASURED_BY = ("variables.py", "stacking.py", "vet.py", "calibrate.py", "difference.py", "depth.py")
+
+
+def fingerprint(frames):
+    """What a kept measurement must match: the code above, byte for byte,
+    and the exact frames by name and size."""
+    import hashlib
+    root = Path(__file__).resolve().parent
+    code = hashlib.sha256(b"".join((root / f).read_bytes() for f in MEASURED_BY)).hexdigest()
+    seen = hashlib.sha256("\n".join(f"{Path(f).name} {Path(f).stat().st_size}" for f in frames).encode()).hexdigest()
+    return {"code": code, "frame_list": seen}
+
+
+def measured(session, name, size, say=print, stack=None, solve=None, gaia=None, fresh=False):
     """One night's measurements of every Gaia star in range in every batch,
     kept in the session (variables-BIN.json) and read back from there while
     the session has the same frames (one measured during the run is made
@@ -268,11 +286,18 @@ def measured(session, name, size, say=print, stack=None, solve=None, gaia=None):
     import stacking
     import vet
     kept = session / f"variables-{size}.json"
+    print_ = fingerprint(vet.restack_frames(session))
     if kept.exists():
         record = json.loads(kept.read_text(encoding="utf-8"))
-        if record.get("version") == VERSION and record.get("frames") == len(vet.restack_frames(session)):
+        if not fresh and record.get("version") == VERSION and record.get("fingerprint") == print_:
             say(f"{session.name}: {len(record['jd'])} batches of {size} frames, as measured before")
             return record
+        # Kept beside, never overwritten: the evidence of what older code measured.
+        made = (record.get("provenance") or {}).get("git_commit", "unknown")[:8]
+        old = session / f"variables-{size}.{made}.json"
+        if not old.exists():
+            kept.rename(old)
+        say(f"{session.name}: measuring again (the kept one, by {made}, is not this code or these frames)")
     stack = stack or vet.stacked
     solve = solve or (lambda lum: depth.plate(lum, name))
     gaia = gaia or depth.gaia
@@ -296,7 +321,7 @@ def measured(session, name, size, say=print, stack=None, solve=None, gaia=None):
     sky = float(np.nanmedian(light))
     under = [float(light[int(round(y)), int(round(x))]) / sky if sky > 0 else 1.0 for x, y in xy]
     say(f"measuring {len(xy)} stars in {len(images)} stacks")
-    record = {"version": VERSION, "session": session.name, "bin": size, "frames": len(frames),
+    record = {"version": VERSION, "session": session.name, "bin": size, "frames": len(frames), "fingerprint": print_,
               "fwhm_px": round(fwhm, 2),
               "jd": [middle_time(g) for g in groups],
               "stars": [plain(row) + [None] * (4 - len(row)) for row in stars], "xy": [plain(p) for p in xy],
@@ -316,14 +341,15 @@ def trusted(exposure):
 CHECKS = 10     # check stars held out with a target: the nearest it in brightness
 
 
-def night(session, name, size, say=print, stack=None, solve=None, gaia=None, brightest=TRUSTED, hold=None):
+def night(session, name, size, say=print, stack=None, solve=None, gaia=None, brightest=TRUSTED, hold=None,
+          fresh=False):
     """One night's light curves: the batches' times, and their magnitudes
     for the stars alone, off any galaxy's glow, and no brighter than
     `brightest`. With `hold` ((ra, dec, within arcsec) of a target), the
     target and the CHECKS stars nearest it in brightness are left out of
     the fit that sets the scale, and named ("target", "checks": columns),
     so the checks are an independent test of it."""
-    r = measured(session, name, size, say, stack, solve, gaia)
+    r = measured(session, name, size, say, stack, solve, gaia, fresh)
     stars = np.array([[np.nan if v is None else v for v in row] for row in r["stars"]], float).reshape(-1, 4)
     flux = np.array([[np.nan if v is None else v for v in row] for row in r["flux"]], float)
     xy = np.array(r["xy"], float).reshape(-1, 2)
