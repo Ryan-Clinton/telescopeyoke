@@ -176,7 +176,7 @@ def surface(xy, values, extra=(), rounds=3):
     return design @ fit
 
 
-def on_gaia(fluxes, g, xy=None, glow=None, colour=None):
+def on_gaia(fluxes, g, xy=None, glow=None, colour=None, held=None):
     """Each batch's measured light put on Gaia's G scale: by a smooth
     surface over the picture through all its stars where they are many
     (with `xy`), also following the glow under each star (with `glow`) and
@@ -185,11 +185,16 @@ def on_gaia(fluxes, g, xy=None, glow=None, colour=None):
     `colour` (each star's Gaia BP-RP, for a filtered band, which is not G),
     the surface also follows the stars' colour, batch by batch, so a blue
     or red filter's colour term and its change with airmass do not move a
-    star's level. Rows of batches, columns of stars, NaN where unmeasured."""
+    star's level. Rows of batches, columns of stars, NaN where unmeasured.
+    `held` (a mask over the stars): measured on the scale but left out of
+    fitting it, so a target and its check stars cannot move the yardstick
+    they are read against (2 December 2026: Tabby's star was in its own fit)."""
     fluxes = np.asarray(fluxes, float)
     with np.errstate(invalid="ignore", divide="ignore"):
         inst = np.where(fluxes > 0, -2.5 * np.log10(fluxes), np.nan)
     offsets = g[None, :] - inst
+    if held is not None and np.any(held):
+        offsets = np.where(np.asarray(held, bool)[None, :], np.nan, offsets)
     out = np.empty_like(inst)
     tint = ()
     if colour is not None and np.isfinite(colour).any():
@@ -306,10 +311,16 @@ def trusted(exposure):
     return TRUSTED + 2.5 * math.log10(exposure / TRUSTED_FOR) if exposure else TRUSTED
 
 
-def night(session, name, size, say=print, stack=None, solve=None, gaia=None, brightest=TRUSTED):
+CHECKS = 10     # check stars held out with a target: the nearest it in brightness
+
+
+def night(session, name, size, say=print, stack=None, solve=None, gaia=None, brightest=TRUSTED, hold=None):
     """One night's light curves: the batches' times, and their magnitudes
     for the stars alone, off any galaxy's glow, and no brighter than
-    `brightest`."""
+    `brightest`. With `hold` ((ra, dec, within arcsec) of a target), the
+    target and the CHECKS stars nearest it in brightness are left out of
+    the fit that sets the scale, and named ("target", "checks": columns),
+    so the checks are an independent test of it."""
     r = measured(session, name, size, say, stack, solve, gaia)
     stars = np.array([[np.nan if v is None else v for v in row] for row in r["stars"]], float).reshape(-1, 4)
     flux = np.array([[np.nan if v is None else v for v in row] for row in r["flux"]], float)
@@ -317,9 +328,22 @@ def night(session, name, size, say=print, stack=None, solve=None, gaia=None, bri
     glow = np.array([np.inf if v is None else v for v in r["glow"]], float)
     keep = np.array(r["alone"], bool) & (glow <= GLOW) & (stars[:, 2] >= brightest)
     tint = stars[keep, 3] if session_series(session)[1] else None
-    mags = on_gaia(flux[:, keep], stars[keep, 2], xy[keep], glow[keep], tint)
+    target, checks, held = None, [], None
+    if hold is not None and keep.any():
+        import vet
+        kept = stars[keep]
+        near = vet.separation(hold[0], hold[1], kept[:, 0], kept[:, 1])
+        if float(near.min()) <= hold[2]:
+            target = int(np.argmin(near))
+            measured_in = np.isfinite(flux[:, keep]).sum(axis=0) >= 3
+            order = np.argsort(np.abs(kept[:, 2] - kept[target, 2]))
+            checks = [int(i) for i in order if i != target and measured_in[i]][:CHECKS]
+            held = np.zeros(len(kept), bool)
+            held[[target, *checks]] = True
+    mags = on_gaia(flux[:, keep], stars[keep, 2], xy[keep], glow[keep], tint, held=held)
     return {"session": r["session"], "jd": r["jd"], "stars": stars[keep], "mags": mags,
-            "noise": noise_of(mags, stars[keep, 2]), "fwhm_px": r["fwhm_px"]}
+            "noise": noise_of(mags, stars[keep, 2]), "fwhm_px": r["fwhm_px"],
+            "target": target, "checks": checks}
 
 
 # --- judging -----------------------------------------------------------------

@@ -14,6 +14,12 @@ minutes = 10
 # A dip lasts days; the patrol's halves-of-the-night check is not the test.
 both_halves = false
 
+# Guided, never dithered: the stars kept on the same pixels through a look
+# and night to night, so a flat's small errors do not move the level. The
+# measured Dec drift (0.03-0.06"/s, 1 December 2026) walks a star about
+# 30" over an unguided ten minutes (2 December 2026).
+guide = true
+
 # A giant companion proposed by Madurga-Favieres et al. 2026 (MNRAS 550,
 # stag1273, 6 July 2026; 2.3 sigma, not confirmed): one 1.1% deep, ~21 h
 # transit in TESS sector 15, and a period of 1030 to 1370 days. Its Table 1

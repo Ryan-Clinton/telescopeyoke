@@ -183,11 +183,25 @@ def left_out(night, nights, windows=()):
     return None
 
 
+def matched(n):
+    """Whether a look was taken at the altitude the window nights are seen at
+    (BASELINE_LOW-BASELINE_HIGH): a higher one sees less air, and its level
+    is not the window nights' (docs/tabby-plan.md)."""
+    up = n.get("altitude")
+    if up is None and n.get("jd") is not None:
+        up = altitude(star("tabby"), n["jd"])
+    return up is not None and BASELINE_LOW <= up <= BASELINE_HIGH
+
+
 def primary_looks(nights, windows=()):
-    """(looks that count, inside the windows; outside them): the plan's band only."""
+    """(looks that count, inside the windows; outside them): the plan's band
+    only, and outside them only those at the window nights' altitude
+    (matched): until 2 December 2026 any altitude counted, against the
+    plan's own rule."""
     used = [n for n in nights if series(n) == PRIMARY and n.get("jd") is not None
             and left_out(n, nights, windows) is None]
-    return [n for n in used if in_window(n["jd"], windows)], [n for n in used if not in_window(n["jd"], windows)]
+    return ([n for n in used if in_window(n["jd"], windows)],
+            [n for n in used if not in_window(n["jd"], windows) and matched(n)])
 
 
 def look_error(looks):
@@ -373,8 +387,13 @@ def check_stars(n, j):
     (their typical scatter, their typical level against Gaia), so a noisy
     night or a shifted scale is told from a change in the star."""
     stars, mags = np.asarray(n["stars"]), np.asarray(n["mags"])
-    near = np.argsort(np.abs(stars[:, 2] - stars[j, 2]))
-    near = [i for i in near if i != j and np.isfinite(mags[:, i]).sum() >= 3][:10]
+    if n.get("checks") and n.get("target") == j:
+        # Held out of the scale's fit with the target (variables.night): an
+        # independent test of it, not stars the fit was made to agree with.
+        near = list(n["checks"])
+    else:
+        near = np.argsort(np.abs(stars[:, 2] - stars[j, 2]))
+        near = [i for i in near if i != j and np.isfinite(mags[:, i]).sum() >= 3][:10]
     if not near:
         return None, None
     return (round(float(np.median([np.nanstd(mags[:, i], ddof=1) for i in near])), 4),
@@ -387,7 +406,8 @@ def measure(key, session, size=BIN, say=print, night=None):
     import vet
     s = star(key)
     session = Path(session)
-    n = night or variables.night(session, s["name"], size, say, brightest=BRIGHTEST)
+    n = night or variables.night(session, s["name"], size, say, brightest=BRIGHTEST,
+                                 hold=(s["ra"], s["dec"], WITHIN))
     stars = np.asarray(n["stars"])
     if not len(stars):
         raise interface.Refusal("NO_SESSION", f"No star measured in {session.name}.")
@@ -484,7 +504,7 @@ def colour_look(key, minutes=COLOUR_MINUTES, dry_run=False, say=print, run_comma
             # in, so neither holds the telescope (21 November 2026).
             step("shoot.py", s["name"], "--filter", band, "--frames", str(frames), "--minutes",
                  f"{minutes * patrol.SHOOT_CAP:g}", "--exposure", str(p["exposure"]), "--gain", str(p["gain"]),
-                 "--no-restack", "--no-refocus")
+                 "--no-restack", "--no-refocus", *(["--guide"] if p.get("guide") else []))
             if dry_run:
                 continue
             session = patrol.newest_session(s["name"], began)
