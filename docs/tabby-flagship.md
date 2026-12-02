@@ -46,35 +46,74 @@ Each item has been read at its source, and what was read is said.
     | 4 | 1345.53–1345.74 d | dip |
     | 5 | 1366.28–1368.10 d | gap |
   - **Window 4 is not a slip.** At 1345.648 d the earlier pass lands at
-    BKJD 1205.87 (April 2012). There Kepler has good data, and it shows
-    its own dip: about 0.35% deep and about 20 h long, at its deepest at
-    BKJD 1205.91. That is the "~0.4 per cent" Kepler event the paper
-    cites. The "0.0 (23 min)" in Table 1 is Kepler's 0.1 d gap at the
-    bottom of that dip. So window 4 rests on that dip being the same
-    companion at a third of the TESS depth.
+    BKJD 1205.87 (April 2012), where Kepler has data and its own dip,
+    about 20 h long and deepest at BKJD 1205.91: the paper's "~0.4 per
+    cent" event. Its depth depends on the baseline it is measured
+    against:
+    - against the quarter's median, about 0.35%;
+    - against a straight line fitted 0.6-2 d either side, 0.18 ± 0.03%,
+      because the flux round it is already low.
+
+    Either way, the TESS transit is 3 to 6 times deeper.
+  - **Table 1's "0.0 (23 min)" is still not explained.** At the bottom of
+    the dip Kepler lost two cadences (BKJD 1205.93 and 1205.97, quality
+    flags 32816 and 148, which include a reaction-wheel desaturation) and
+    flagged two more (quality 16). That leaves 2.4 h without a quality-0
+    point, or about 1 h with none at all. Neither is 23 min.
+
+    A thruster firing at the very bottom of the dip is a caution in its
+    own right. The dip lasts about 20 h, so it is not the firing itself,
+    but the detrending round it needs checking (workstream 1).
   - The Mysteries Department's "excluded by Kepler" is therefore true for
     a 1.1% transit and wrong under the paper's own rule. The question
-    that matters is ChatGPT's: can one object be 0.35% deep in Kepler's
-    band and 1.1% in TESS's?
-  - Table 1's BJD start (14 January) and its UTC start (15 January) do
-    still differ by a day. The rebuilt mid-transit times are
-    2461421.22–2461421.64, which is 15 January 17:00 UTC to 16 January
-    03:30 UTC, and the transit runs about 10.5 h either side of that.
-    Our watch window, 14 January 07:12 to 16 January 07:12 UTC, covers
-    every evening it touches.
-  - **An open window that is not in the paper: 1354.83–1355.69 d.**
-    Kepler has a 2.6 d gap at BKJD 1185.3–1187.9, which leaves that
-    period range open. Its next transit falls on 2461439.8–2461441.5,
-    which is **2 to 4 February 2027**. This is the Mysteries Department's
-    "about 1,355 d", found here independently.
-  - The scan also leaves many narrower ranges open that the paper drops.
-    Its radial velocities and later TESS sectors (41, 54, 55, 81, 82) cut
-    periods too, and those are not yet in the scan. Why 1355 d was left
-    out is **not known**. Adding the TESS sectors comes next. If 1355 d
-    survives them, it is a question worth sending the authors (Ryan's
-    decision).
-  - The February window is in `programmes/tabby.toml` for planning only,
-    as ChatGPT advised, and is not presented as a prediction.
+    that matters is whether one object can block a third or less of the
+    light in Kepler's band that it blocks in TESS's, seven years apart.
+  - Rebuilt mid-transit times: 2461421.22-2461421.64, 15 January
+    17:17 UTC to 16 January 03:22 UTC, and the transit runs about 10.5 h
+    either side of that.
+    - Table 1's BJD start (14 January) and its UTC start (15 January)
+      differ by a day.
+    - Our watch window, 14 January 07:10 to 16 January 07:10 UTC,
+      covers every evening the transit touches.
+    - Dates here now come from `./keplerwindows.py` (astropy, TDB to
+      UTC), not from working by hand.
+  - **An open window that is not in the paper: 1354.6-1356.0 d.** Kepler
+    has a 2.6 d gap at BKJD 1185.3-1187.9; counted as open, as here, when
+    Kepler covers under half the transit.
+    - Mid-transit 2461439.38-2461442.14, which is **2 February 21:10 UTC
+      to 5 February 15:20 UTC, 2027**. With half the transit either side,
+      the window runs 2 February 09:34 to 6 February 02:22 UTC.
+    - It agrees with the Mysteries Department's 1354.4-1356.1 d, who
+      found it first; this is an independent reproduction.
+    - An earlier version of this page said "2 to 4 February", which was
+      a slip worked by hand.
+  - **The result does not depend on the choices made.** Every one of the
+    six windows survives each of these:
+
+    | Change made | Paper's five windows | 1355 d |
+    |---|---|---|
+    | PDCSAP or raw SAP flux | all survive | survives |
+    | Quality 0 or every point kept | all survive | survives |
+    | Ruling out 1.1% or 0.35% | all survive | survives |
+  - **TESS cannot cut it.** The TESS sectors at MAST (14, 15, 40, 41,
+    53, 54, 55, 74, 80, 81, 82) cover first-return periods of 660-716,
+    1014-1094, 1583-1609 and 1750-1829 d. None covers 1290-1400 d, whose
+    first return fell in March to July 2023. So TESS cannot remove
+    1355 d, nor windows 3, 4 or 5.
+
+    Sector 53 (1014-1039 d) does cover windows 1 and 2, which the paper
+    says fall "right before sectors 54 and 55". It needs looking at.
+  - **The radial velocities are not yet applied.** The paper's period
+    posterior is 1211 (+89) d. On that alone 1355 d is no less likely
+    than window 5 (1368 d), which the paper keeps. So why 1355 d is
+    missing is **still not known**. This is now a fair question for the
+    authors (Ryan's decision).
+  - **The "dip" rule is too loose.** With the local baseline, 377 narrow
+    ranges count as "inside a dip", because any dip significant at
+    3 sigma qualifies. The paper's own words are "one of the deeper
+    photometric dips". The windows it lists, and 1355 d, are all
+    gap windows except 2 and 4. A rule for what counts as deep is
+    owed: either the paper's own figure, or one chosen and stated.
 - **October 2026 (window 3).** The Mysteries Department says AAVSO
   observers had at least one good point inside a 21 h transit over 74% of
   the window. They say periods of 1301.0–1301.44 d and 1302.0–1303.6 d

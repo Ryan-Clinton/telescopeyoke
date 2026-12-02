@@ -12,7 +12,10 @@ result too.
 
 The two figures that decide everything: **4 mmag** night-to-night noise in
 L at 25-45° to qualify for January (a 12 mmag transit at three sigma), and
-**2 mmag** as the aim. Neither is measured yet.
+**2 mmag** as the aim. Neither is measured yet. The 2 mmag matters more
+now: the Kepler dip that window 4 rests on is 0.18-0.35% (2-4 mmag), so
+seeing a Kepler-like event in one night needs about 1.3 mmag, and the
+injection tests (A5) are run at both depths.
 
 ## Done (2 December 2026)
 
