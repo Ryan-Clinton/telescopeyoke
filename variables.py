@@ -241,10 +241,12 @@ def plain(values):
     return [None if v is None or not np.isfinite(v) else round(float(v), 6) for v in values]
 
 
-def progress(total, say, every=5, clock=time.monotonic):
+def progress(total, say, every=1, clock=time.monotonic):
     """A `done` for vet.stacked that says how far the stacking has got and
     about how long is left, every `every` batches (20 October 2026: an
-    hour and more of stacking said nothing until the end)."""
+    hour and more of stacking said nothing until the end). Every batch:
+    one of the 183M's takes two minutes and more, so five said nothing for
+    longer than ./ty jobs waits before calling a job stalled (2 December 2026)."""
     began, count = clock(), [0]
 
     def done(part):
