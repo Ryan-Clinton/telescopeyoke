@@ -32,3 +32,13 @@ guide = true
 what = "a transit of the proposed giant companion: 1.1% deep (0.012 mag, too shallow for the 0.03 mag dip alert), about 21 hours"
 source = "https://doi.org/10.1093/mnras/stag1273"
 windows = [[2461332.2, 2461337.3], [2461419.8, 2461421.8], [2461464.8, 2461466.8]]
+
+# Not in the paper's Table 1, kept for planning only: Kepler has a 2.6 d gap
+# (BKJD 1185.3-1187.9) that leaves 1354.83-1355.69 d open, two passes after
+# TESS on 2461439.8-2461441.5, widened by half the transit
+# (./keplerwindows.py windows, 2 December 2026). Why the authors left it out
+# is not known; it may be their radial velocities.
+[[watch]]
+what = "a possible window not in the paper (1354.8-1355.7 d, open in Kepler's own data)"
+source = "keplerwindows.py"
+windows = [[2461439.3, 2461442.0]]

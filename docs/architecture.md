@@ -302,6 +302,7 @@ a missed one fails only when that line runs.
 | [`tylib/planets.py`](../tylib/planets.py) | The kept planets, read as a table |
 | [`tylib/cameraport.py`](../tylib/cameraport.py) | The camera on USB |
 | [`starwatch.py`](../starwatch.py) | Watches a dimming star |
+| [`keplerwindows.py`](../keplerwindows.py) | Which periods Kepler leaves open for the proposed companion of Tabby's star (the paper's Table 1, rebuilt) |
 | [`transits.py`](../transits.py) | Exoplanet transits |
 | [`variables.py`](../variables.py) | Variable stars |
 | [`precision.py`](../precision.py) | Photometric precision |

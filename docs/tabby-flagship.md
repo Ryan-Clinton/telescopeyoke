@@ -32,25 +32,49 @@ Each item has been read at its source, and what was read is said.
   | 4 | 1345.648 ± 0.008 d | 15 Jan 07:47 to 16 Jan 08:15, 2027 | 2461419.8–2461421.8 |
   | 5 | 1367.3–1368.3 d | 28 Feb to 2 Mar 2027 | 2461464.8–2461466.8 |
 
-- **Window 4 is in doubt, and the paper itself shows why.**
-  - Table 1 gives window 4's Kepler gap as "0.0 (23 min)". A 21 h
-    transit does not fit in a 23 min gap, so window 4 can only stand on
-    the paper's other assumption: that the earlier transit hid inside
-    a deep dip.
-  - Section 5.3.1 says there is a "~0.4 per cent transit found in the
-    Kepler data that agrees with the period of window 4".
-  - Two passes back from the TESS transit at 1345.648 d is BKJD 1205.9
-    (computed here).
-  - Table 1's BJD start (14 January, 07:12) and its UTC start
-    (15 January, 07:47) differ by a day.
-  - The Mysteries Department says the 1345.6 d window "is excluded by
-    Kepler and is probably a misprint", and proposes about 1355 d,
-    2–6 February 2027.
-  - Two periods of 1355 d after the TESS transit is 2461440.2 BJD,
-    3 February (computed here).
-  - The Mysteries Department page gives no Kepler working, and we have
-    not checked Kepler ourselves. So this is **unresolved**: neither a
-    known error nor a confirmed window.
+- **Window 4, settled from Kepler's own data** (`./keplerwindows.py`,
+  2 December 2026; 18 long-cadence files from MAST, PDCSAP, quality 0).
+  Applying the paper's rule (each earlier pass falls in a Kepler gap, or
+  where Kepler is already dimmed) to periods of 776 to 2000 d:
+  - **All five windows in Table 1 come back:**
+
+    | Paper's window | Rebuilt range | Why it is open |
+    |---|---|---|
+    | 1 | 1029.69–1031.46 d | gap |
+    | 2 | 1034.41–1035.52 d | dip |
+    | 3 | 1300.60–1303.65 d | gap |
+    | 4 | 1345.53–1345.74 d | dip |
+    | 5 | 1366.28–1368.10 d | gap |
+  - **Window 4 is not a slip.** At 1345.648 d the earlier pass lands at
+    BKJD 1205.87 (April 2012). There Kepler has good data, and it shows
+    its own dip: about 0.35% deep and about 20 h long, at its deepest at
+    BKJD 1205.91. That is the "~0.4 per cent" Kepler event the paper
+    cites. The "0.0 (23 min)" in Table 1 is Kepler's 0.1 d gap at the
+    bottom of that dip. So window 4 rests on that dip being the same
+    companion at a third of the TESS depth.
+  - The Mysteries Department's "excluded by Kepler" is therefore true for
+    a 1.1% transit and wrong under the paper's own rule. The question
+    that matters is ChatGPT's: can one object be 0.35% deep in Kepler's
+    band and 1.1% in TESS's?
+  - Table 1's BJD start (14 January) and its UTC start (15 January) do
+    still differ by a day. The rebuilt mid-transit times are
+    2461421.22–2461421.64, which is 15 January 17:00 UTC to 16 January
+    03:30 UTC, and the transit runs about 10.5 h either side of that.
+    Our watch window, 14 January 07:12 to 16 January 07:12 UTC, covers
+    every evening it touches.
+  - **An open window that is not in the paper: 1354.83–1355.69 d.**
+    Kepler has a 2.6 d gap at BKJD 1185.3–1187.9, which leaves that
+    period range open. Its next transit falls on 2461439.8–2461441.5,
+    which is **2 to 4 February 2027**. This is the Mysteries Department's
+    "about 1,355 d", found here independently.
+  - The scan also leaves many narrower ranges open that the paper drops.
+    Its radial velocities and later TESS sectors (41, 54, 55, 81, 82) cut
+    periods too, and those are not yet in the scan. Why 1355 d was left
+    out is **not known**. Adding the TESS sectors comes next. If 1355 d
+    survives them, it is a question worth sending the authors (Ryan's
+    decision).
+  - The February window is in `programmes/tabby.toml` for planning only,
+    as ChatGPT advised, and is not presented as a prediction.
 - **October 2026 (window 3).** The Mysteries Department says AAVSO
   observers had at least one good point inside a 21 h transit over 74% of
   the window. They say periods of 1301.0–1301.44 d and 1302.0–1303.6 d
@@ -88,7 +112,7 @@ Each item has been read at its source, and what was read is said.
 Each workstream says what it is and when it counts as done. Those marked
 **no sky** use archives or kept frames, so they can be done on cloudy days.
 
-### 1. Settle window 4 before 14 January (no sky; first)
+### 1. Settle window 4 before 14 January (no sky; first; begun 2 December)
 
 Download Kepler's long-cadence light curve and the TESS sectors from
 MAST, then rebuild Table 1 from the paper's own rule: a previous
