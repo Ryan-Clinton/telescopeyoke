@@ -13,7 +13,7 @@ gain = 1500
 
 # How long to look. depth.py measured 5 minutes reaching about G 17.0 and
 # 54 minutes about 17.6 on M31; longer gains little.
-minutes = 30
+minutes = 45
 
 # Reach of the search: candidates are what is brighter now than in the
 # field's kept reference (reference.py M31 --make).

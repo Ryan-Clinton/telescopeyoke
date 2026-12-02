@@ -13,15 +13,15 @@ grid = "4x2"
 # (from 17 October) was too few: on 4 November 2026 panels P3, P5 and P6
 # came out with 6 or 7 stacked frames and were never searched. Eight is
 # about 24 frames; a pass of eight panels is about 75 minutes.
-minutes = 8
+minutes = 12
 
 # 2 December 2026: set for the 183M (cooled, mono, no dropped frames) and
 # north-only Dec guiding; its first visit makes a new reference, so no older
-# night's length binds it. Darks for 30 s at gain 1500 and -5 °C are
+# night's length binds it. Darks for 60 s at gain 1500 and -5 °C are
 # kept; a new gain would need new darks.
-# 30 s, not 60: eight minutes a panel must still give the 8 frames the
-# search needs.
-exposure = 30
+# 60 s like the other patrols, with 12 minutes a panel so each still
+# gives more than the 8 frames the search needs (11; 8 minutes gave 7).
+exposure = 60
 gain = 1500
 
 # No dither within a short visit: each panel's GoTo lands a little
@@ -31,7 +31,7 @@ gain = 1500
 # aside (vet.py says so either way; this is where it is decided).
 both_halves = true
 # Guided (shoot.py --guide, the second look too): the measured Dec drift
-# (0.03-0.06"/s, 1 December 2026) would trail an unguided 30 s frame 1-2".
+# (0.03-0.06"/s, 1 December 2026) would trail an unguided 60 s frame 2-4".
 guide = true
 
 # What each visit must get (docs/observing-plan-spec.md, decisions approved 4 Nov 2026).
