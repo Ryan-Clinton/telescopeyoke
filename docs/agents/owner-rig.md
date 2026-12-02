@@ -252,9 +252,16 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   drawtube slipped about 4 half-steps a round trip on 19 November; not
   measured since the tension screw was adjusted again. `--measure-step` stays refused by the small-focus guard.
 - **Guide camera**: gain 400 (`[guider] gain`, the default since
-  20 November); the guide scope dews below about 2 °C, and its heater
-  strip is now due 4 December. 20 November its lens was misted inside
-  from the night before: the lens unscrews from the tube in its cell
+  20 November). Dew: none seen since the dew shields were fitted on
+  20 November (checked 2 December 2026). The nights of 20, 21, 22 and
+  28 November and 1 December ran up to 9 h with the air within about
+  1 °C of its dew point (the model's, 20-21 November), and the main
+  camera's star width did not grow through any of them (20 November
+  5.4 to 6.2 px over 9 h, 28 November 6.7 to 6.6). No guide-star loss
+  in the notes was put down to dew; those on 1-2 December were a hung
+  guider and cloud. The guide scope's heater strip is still due
+  4 December. Before the shields, 19-20 November, the 150P dewed and
+  the guide scope's lens misted inside: the lens unscrews from the tube in its cell
   (never take the glass out of the cell), and an hour or two warm and
   open dried it. After it is refitted the guide camera came up on USB
   only at the second plugging.
