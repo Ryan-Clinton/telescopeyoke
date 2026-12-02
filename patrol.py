@@ -208,7 +208,10 @@ def steps(p, dry_run=False):
     return [[sys.executable, str(ROOT / "mount.py"), "goto", p["target"], *extra],
             [sys.executable, str(ROOT / "shoot.py"), p["target"], *count,
              "--minutes", f"{rule['cap_minutes'] if rule else p['minutes'] * SHOOT_CAP:g}",   # the programme's own cap
-             "--exposure", str(p["exposure"]), "--gain", str(p["gain"]), "--no-refocus",   # measured against a reference
+             "--exposure", str(p["exposure"]), "--gain", str(p["gain"]),
+             # Focus again during the visit (refocus.py) when the stars widen or
+             # the tube cools: a drifting focus mixes wider and wider stars into
+             # the stack the reference is subtracted from; a refocus mixes fewer.
              *(["--filter", p["filter"]] if p.get("filter") else []),
              *(["--dither", str(p["dither"])] if p.get("dither") else []),
              *(["--guide"] if p.get("guide") else []), *extra]]
@@ -499,7 +502,7 @@ def second_look(p, name, say=print, dry_run=False, run_command=None, search=None
     minutes = max(minutes, frames * (p["exposure"] + frame_gap(p["exposure"])) / 60)
     cap = minutes * SHOOT_CAP if most_minutes is None else max(1.0, min(minutes * SHOOT_CAP, most_minutes))
     cmd = [sys.executable, str(ROOT / "shoot.py"), name, "--frames", str(frames), "--exposure", str(p["exposure"]),
-           "--gain", str(p["gain"]), "--minutes", f"{cap:.1f}", "--dither-first", "--no-refocus",
+           "--gain", str(p["gain"]), "--minutes", f"{cap:.1f}", "--dither-first",
            *(["--filter", p["filter"]] if p.get("filter") else []),
            *(["--guide"] if p.get("guide") else []),
            *(["--dry-run"] if dry_run else [])]

@@ -18,9 +18,11 @@ end sharper than it began goes back to where it started. A focus that fails
 with the drawtube's place unknown stops the run (REFOCUS_NEEDED), as a filter
 change's does, so no frames are kept at a focus nobody knows.
 
-Runs measuring brightness over time are left alone (--hold, and the patrols
-and star watches, which pass --no-refocus): a focus change part way through
-would change the stars' shape in the middle of their light curve.
+Runs measuring brightness over time are left alone (--hold, and the star
+watches, which pass --no-refocus): a focus change part way through would
+change the stars' shape in the middle of their light curve. The patrols
+refocus since 2 December 2026: a drifting focus already mixes star shapes
+in the stack they subtract, and a refocus narrows the mix.
 
 The figures are first estimates. WIDER is from 67 kept runs of 16 s or
 longer: at 1.15 six would have fired, at 1.25 three (M31-P1, M31-P8, M33).
