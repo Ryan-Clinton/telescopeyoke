@@ -266,6 +266,7 @@ a missed one fails only when that line runs.
 | [`tylib/skyframe.py`](../tylib/skyframe.py) | A frame on the sky |
 | [`runwatch.py`](../runwatch.py) | Says when a run changes |
 | [`alert.py`](../alert.py) | Lights and speaker for cloud and rain |
+| [`presence.py`](../presence.py) | The shared rooms' lights on and off at random while the house is empty |
 | [`notify.py`](../notify.py) | Messages to the phone |
 | **Imaging and processing** | |
 | [`shoot.py`](../shoot.py) | An imaging run |
