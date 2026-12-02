@@ -4,9 +4,11 @@
 # What to point at: a catalogue name, or a mosaic panel (M31-P3).
 target = "M31"
 
-# Frames as on 13 and 14 October 2026, which the first reference came from:
-# the same length and gain keep each night comparable with it.
-exposure = 16
+# 2 December 2026: set for the 183M (cooled, mono, no dropped frames) and
+# north-only Dec guiding; its first visit makes a new reference, so no older
+# night's length binds it. Darks for this length at gain 1500 and -5 °C are
+# kept; a new gain would need new darks.
+exposure = 60
 gain = 1500
 
 # How long to look. depth.py measured 5 minutes reaching about G 17.0 and
@@ -19,15 +21,14 @@ minutes = 30
 # Every this many frames, re-centre a little off the target (shoot.py
 # --dither): the camera's own pattern then falls on different stars and
 # averages away. Each dither is a plate-solved GoTo of half a minute or so.
-dither = 15
+dither = 5
 
 # A nova lasts the night: a candidate in one half of the night only is set
 # aside (vet.py says so either way; this is where it is decided).
 both_halves = true
-# guide = true: shoot.py --guide for the visit and its second look. Off
-# while frames are 16 s: the measured Dec drift (0.03-0.06"/s, 1 December
-# 2026) trails a 16 s frame under 1", and the guider hung four times that
-# night. Wanted once frames are 60 s or longer.
+# Guided (shoot.py --guide, the second look too): the measured Dec drift
+# (0.03-0.06"/s, 1 December 2026) would trail an unguided 60 s frame 2-4".
+guide = true
 
 # What each visit must get (docs/observing-plan-spec.md, decisions approved 4 Nov 2026).
 # searchable_frames: stacked frames the search needs (vet.HALVES_FROM).
