@@ -196,6 +196,19 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   (20 November, on the main camera and the guide camera:
   [dec-one-way.md](../nights/2026-11-20/dec-one-way.md); 19 November:
   [dec-slack.md](../nights/2026-11-19/dec-slack.md)). How to work with it:
+  - **Superseded 2 December 2026, pending tonight's proof:** Gary has
+    advised north-only Dec guiding repeatedly (the owner, 2 December: "gary
+    has repeatedly advised us to run north only guiding"), and it is the
+    standard answer for a mount with large Dec backlash: guide only against
+    the natural drift so Dec never reverses. The lines below are from 20
+    November, before the Dec service and the worm-block bolts eased on
+    1 December; on 1-2 December plain `--guide` sent Dec nothing all night,
+    the sky drifted south 0.026-0.056"/s (polar alignment 0.2-0.3° off;
+    plate-solved, `docs/nights/2026-12-01/guiding.md`) and every guided run
+    faulted after about an hour. Each run's calibration said "Dec answers
+    north only" and named `--dec-one-way north`. Use `--dec-one-way north`
+    where the drift is south (it was, on both sides of the meridian that
+    night); see that the Dec error comes back down in the first minutes.
   - **Guide with plain `--guide`**: the kept calibration (20 November)
     says Dec answers north only, so the guider guides RA and sends Dec
     nothing. RA holds 1-2" RMS; Dec drifts 0.07-0.2"/s, so frames of
