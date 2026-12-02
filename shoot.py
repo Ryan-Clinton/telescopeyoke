@@ -1705,7 +1705,18 @@ def held(args):
     # "Imaging M31-P6: 4 of 19 frames of 16 s" on the status page for as long
     # as the run lives, and a camera that has stopped sending said plainly.
     with activity.imaging(session.name, args.frames or None, exposure, session.folder) as tracker:
-        return image(args, session, exposure, moving, holding, tracker)
+        try:
+            return image(args, session, exposure, moving, holding, tracker)
+        except Exception:
+            # A run ended by a fault (the guider, the camera) still gets its
+            # quality pass and picture from the frames it kept: on 1-2 December
+            # 2026 eight guider faults left 229 min of frames unstacked and
+            # nothing sent. The fault itself is raised as before.
+            if session.save and session.accepted and not args.no_restack and not config.DEMO:
+                print(f"  the run ended on a fault; the {len(session.accepted)} frames kept are stacked anyway",
+                      flush=True)
+                restack_later(session.folder)
+            raise
 
 
 def guide_cards(went, settled):

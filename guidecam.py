@@ -233,6 +233,14 @@ class Driver:
         return None if hr < 0 else hr == 0
 
     def close(self, handle):
+        # The stream is stopped before the camera is closed, as altair.py does
+        # for the main camera: on 1-2 December 2026 the guider hung inside
+        # Altaircam_Close three times, each after a fault with the stream running.
+        try:
+            self.lib.Altaircam_Stop.argtypes = [ctypes.c_void_p]
+            self.lib.Altaircam_Stop(handle)
+        except AttributeError:
+            pass
         self.lib.Altaircam_Close(handle)
 
 

@@ -66,3 +66,29 @@ stack, so nothing was sent to Telegram but the 23:42 stack and the night's end.
    close, and put a time limit on the close.
 4. **Stack and send when a run ends on a guider fault** (all eight runs
    tonight skipped their stack and Telegram).
+
+## Found on a second look (2 December, morning)
+
+- **The stuck guider was a zombie, not a hung USB call.** The guider's
+  traceback goes on past `Altaircam_Close` to a KeyboardInterrupt: SIGTERM
+  did end it. It was started by shoot.py and not yet reaped, so
+  `/proc/PID/stat` still existed and `terminate()` took it for alive.
+  `process_start()` now counts a zombie as gone.
+- **The guide camera's stream is now stopped (`Altaircam_Stop`) before it
+  is closed**, as altair.py does for the main camera.
+- **RA-only guiding faults on RA alone** at 15 px; Dec, which gets no
+  pulses, faults only past `DEC_DRIFT_PX` (40 px, about 6'), so the hourly
+  Dec drift no longer ends the run. Re-centring before Dec reaches that is
+  still owed.
+- **A run ended by a fault still stacks** what it kept (the quality pass
+  in the background), and the fault is raised as before.
+- **Dec creep is not the answer here**: the handset sets creep in
+  0.25"/s steps; the drift measured was up to 0.04"/s.
+- **Why the Dec drift changed sign** (−143" at 02:00 and 03:05, +144" at
+  04:40 and 05:25): NGC 2403 crossed the meridian about 03:30 with no flip
+  (RA axis 68° at 02:00, 95° at 03:49). Drift from a polar *altitude* error
+  goes as sin(hour angle) and changes sign at the meridian; drift from an
+  azimuth error does not. So the polar altitude is off. Inferred, from the
+  timing; not measured.
+- Not done: settling still judges RA and Dec together (it waits only for
+  the moments after a dither or relock, when Dec has had no time to drift).

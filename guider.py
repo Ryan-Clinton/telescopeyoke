@@ -102,6 +102,7 @@ RMS_FRAMES = 30
 
 # Limits: each is a fault
 ERROR_FAULT_PX = 15
+DEC_DRIFT_PX = 40           # RA-only guiding: how far Dec may drift from the lock (about 6') before it is a fault
 ERROR_FAULT_FRAMES = 5
 CORRECTION_FAULT = 600.0   # arcseconds of signed correction on an axis since the lock was set
 RUNAWAY_FRAMES = 10        # frames running at the longest pulse the same way
@@ -1019,7 +1020,16 @@ class Controller:
     def pulses(self, error):
         """Signed seconds (RA, Dec) for this frame, and what was decided."""
         error = np.asarray(error, float)
-        self.far_frames = self.far_frames + 1 if np.hypot(*error) > ERROR_FAULT_PX else 0
+        if self.dec_guided:
+            far = np.hypot(*error) > ERROR_FAULT_PX
+        else:
+            # RA alone guided: Dec is left to drift, so it is held only to the
+            # wider DEC_DRIFT_PX (the framing), and RA to the usual limit. On
+            # 1-2 December 2026 Dec's slow drift reached 15 px about once an
+            # hour and ended each run while RA stayed within 2".
+            ra_px, dec_px = self.axis_errors(error)
+            far = abs(ra_px) > ERROR_FAULT_PX or abs(dec_px) > DEC_DRIFT_PX
+        self.far_frames = self.far_frames + 1 if far else 0
         if self.far_frames >= ERROR_FAULT_FRAMES:
             raise Fault(f"The star has been over {ERROR_FAULT_PX} px from the lock for {self.far_frames} frames.")
         ra_px, dec_px = self.axis_errors(error)
@@ -1189,7 +1199,13 @@ def process_start(pid):
         stat = Path(f"/proc/{int(pid)}/stat").read_text()
     except (OSError, TypeError, ValueError):
         return None
-    return int(stat.rsplit(")", 1)[1].split()[19])
+    fields = stat.rsplit(")", 1)[1].split()
+    if fields[0] in ("Z", "X"):
+        # Dead, waiting only for its parent to read its exit: gone. On 1-2
+        # December 2026 a guider ended by SIGTERM stayed a zombie of shoot.py,
+        # was taken for "could not be ended", and stopped the run three times.
+        return None
+    return int(fields[19])
 
 
 def terminate(pid, start, wait=10.0, sleep=time.sleep):
