@@ -5,6 +5,8 @@
     ./landmark.py check chimney        turn back to it and show where it sits now
     ./landmark.py check chimney --watch 20     keep looking, while you turn the bolts
     ./landmark.py list
+    ./landmark.py lash                 the Dec slack measured on whatever fixed light is in view
+    ./landmark.py lash --rounds 3 --pulse 60
     ./landmark.py check chimney --dry-run
 
 With the polar axis's height set once, the only thing that changes from one
@@ -233,6 +235,82 @@ def check(name, scope, site, watch=0, cam_class=None, pause=3.0):
     return dict(last, landmark=name, looks=len(seen), picture=str(VIEW))
 
 
+LASH = config.DATA / "cache" / "dec-lash"
+
+
+def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print):
+    """The Dec drive's slack on a fixed light (3 December 2026, under cloud):
+    tracking off, so only the tube moves the picture; `pulses` Dec moves of
+    `pulse` arcseconds one way, as many the other, `rounds` times. After each
+    the picture's shift from the frame before (shift_between) and the Dec
+    motor counts. The shifts are laid along the line they mostly follow,
+    whatever the camera's angle, signed so the first way is plus. The moves
+    sent after a reversal before the picture follows are the slack. Kept in
+    cache/dec-lash/. Never moves further than pulses x pulse from where it
+    began, and ends near there."""
+    from camera import luminance
+    rate = min(mount.PULSE_RATE, pulse / 2)
+    seconds = pulse / rate
+    per_px = scale() * 3600
+    scope.tracking(False)
+    scope.dec_creep(0)
+    time.sleep(settle)
+    last, exposure, _ = exposed(cam)
+    say(f"Exposure {exposure:g} s; {per_px:.2f}\" a pixel; {rounds} rounds of {pulses} moves of {pulse:g}\" "
+        f"each way ({rate:g}\"/s for {seconds:g} s).")
+    steps = []
+    for r in range(rounds):
+        for way in (1, -1):
+            for k in range(1, pulses + 1):
+                counts = scope.axes()[1]
+                scope.pulse(mount.DEC, way * rate, seconds, creep=0.0)
+                time.sleep(settle)
+                mosaic, _ = cam.frame(exposure)
+                now = luminance(mosaic)
+                dx, dy, sure = shift_between(last, now)
+                steps.append({"round": r + 1, "way": way, "move": k, "dx_px": dx, "dy_px": dy,
+                              "sure": round(sure, 1),
+                              "counts_arcsec": round((scope.axes()[1] - counts) * 3600, 1)})
+                last = now
+    # The line the picture moves along, from every believed shift, each
+    # turned to point the first way.
+    good = [s for s in steps if s["sure"] >= SURE and (s["dx_px"] or s["dy_px"])]
+    if len(good) < 4:
+        raise interface.Refusal("NOT_ENOUGH_STARS", "The light was not followed from frame to frame "
+                                "(too few matched pictures that moved): is it in view and steady?")
+    xy = np.array([[s["dx_px"], s["dy_px"]] for s in good]) * np.array([[s["way"]] for s in good])
+    line = np.linalg.svd(xy, full_matrices=False)[2][0]
+    if np.dot(xy.sum(0), line) < 0:
+        line = -line
+    for s in steps:
+        s["moved_arcsec"] = (round(float(np.dot([s["dx_px"], s["dy_px"]], line)) * per_px, 1)
+                             if s["sure"] >= SURE else None)
+    legs = []
+    for r in range(rounds):
+        for way in (1, -1):
+            leg = [s for s in steps if s["round"] == r + 1 and s["way"] == way]
+            seen = [s for s in leg if s["moved_arcsec"] is not None]
+            follows = [s for s in seen if s["moved_arcsec"] * way > pulse / 2]
+            first = follows[0]["move"] if follows else None
+            slack = (first - 1) * pulse if first else None
+            moving = [s["moved_arcsec"] * way for s in seen if first and s["move"] > first]
+            legs.append({"round": r + 1, "way": "plus" if way > 0 else "minus", "first_followed": first,
+                         "slack_arcsec": slack,
+                         "per_move_arcsec": round(float(np.mean(moving)), 1) if moving else None,
+                         "counts_per_move_arcsec": round(float(np.mean([abs(s["counts_arcsec"]) for s in leg])), 1)})
+            say(f"  round {r + 1} {'plus ' if way > 0 else 'minus'}: "
+                + (f"the picture followed from move {first}: slack about {slack:.0f}\"; then "
+                   f"{legs[-1]['per_move_arcsec']}\" a move for {pulse:g}\" sent"
+                   if first else f"the picture never followed in {len(leg)} moves")
+                + f" (counts {legs[-1]['counts_per_move_arcsec']}\" a move; "
+                f"{len(seen)} of {len(leg)} pictures matched)")
+    result = {"pulse_arcsec": pulse, "pulses": pulses, "rounds": rounds, "exposure_s": exposure,
+              "arcsec_per_px": round(per_px, 3), "legs": legs, "steps": steps, "when": time.time()}
+    LASH.mkdir(parents=True, exist_ok=True)
+    records.write(LASH / f"{time.strftime('%Y%m%d-%H%M%S')}.json", result, indent=None)
+    return result
+
+
 def listed():
     if not FOLDER.exists():
         return []
@@ -241,10 +319,13 @@ def listed():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["remember", "check", "list"])
+    ap.add_argument("command", choices=["remember", "check", "list", "lash"])
     ap.add_argument("name", nargs="?", default="landmark")
     ap.add_argument("--watch", type=int, default=0, metavar="N",
                     help="with check: look N times a few seconds apart, for adjusting by")
+    ap.add_argument("--pulses", type=int, default=12, help="with lash: Dec moves each way (12)")
+    ap.add_argument("--pulse", type=float, default=60.0, help="with lash: arcseconds a move (60)")
+    ap.add_argument("--rounds", type=int, default=2, help="with lash: out and back how many times (2)")
     ap.add_argument("--dry-run", action="store_true", help="say what it would do; no camera, no mount")
     ap.add_argument("--json", action="store_true", help="answer in JSON at the end")
     args = ap.parse_args()
@@ -271,6 +352,22 @@ def run(args):
         raise interface.Refusal("MOTION_LOCKED",
                                 f"Motion is locked: {mount.LOCK_FILE.read_text(encoding='utf-8').strip()}")
     site = config.load()["site"]
+    if args.command == "lash":
+        most = args.pulses * args.pulse
+        if args.dry_run:
+            print(f"Would turn tracking off and move Dec {args.pulses} x {args.pulse:g}\" ({most / 3600:.2f}°) "
+                  f"each way, {args.rounds} times, a picture after each; ends near where it began.")
+            return {"would_move": True, "most_deg": most / 3600}
+        if most > 3600:
+            raise interface.Refusal("INVALID_REQUEST", "lash moves at most 1° each way.")
+        from camera import Camera
+        scope = mount.Mount(watch=False)
+        try:
+            with Camera() as cam:
+                return lash(scope, cam, args.pulses, args.pulse, args.rounds)
+        except BaseException:
+            scope.stop()
+            raise
     if args.dry_run:
         found = plan(args.name, site)
         print(f"Would turn to {found['landmark']}: bearing {found['bearing_deg']:.1f}°, "
