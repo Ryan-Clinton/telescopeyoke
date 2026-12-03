@@ -59,6 +59,7 @@ import signal
 import sys
 import threading
 import time
+STARTED = time.monotonic()   # for the jog's timings: from the process starting, imports and all
 from pathlib import Path
 
 import serial
@@ -264,6 +265,7 @@ if config.DEMO:
 # Raw axis angles, in degrees, as the handset's "z" query reports them.
 HOME_RA_AXIS = 0.0
 HOME_DEC_AXIS = 90.0
+JOG_MAX = 10.0    # degrees: the most `jog` moves one axis
 NUDGE = 5.0       # degrees the tube is tipped by `nudge`
 # RA axis angle at which the tube is on the meridian.
 MERIDIAN_RA_AXIS = 90.0
@@ -1045,7 +1047,7 @@ class Mount:
             self.rate(axis, direction, 0)
             time.sleep(0.5)
 
-    def goto(self, ra, dec, catch_up=True):
+    def goto(self, ra, dec, catch_up=True, each_poll=None):
         """Handset GoTo to a sky position in degrees; waits until it stops.
         `catch_up` False, without a handset: no second move for the sky
         turned on during the slew (a survey measures from wherever the mount
@@ -1067,6 +1069,8 @@ class Mount:
                 if time.monotonic() - began > SLEW_TIMEOUT:
                     self.stop()
                     raise Refusal("SLEW_TIMED_OUT", "GoTo did not finish in time; stopped.")
+                if each_poll:
+                    each_poll()
                 # A quarter of a second: a whole second's poll left up to a
                 # second idle at the end of every slew (19 November 2026).
                 time.sleep(0.25)
@@ -1338,6 +1342,40 @@ class Mount:
                           f"{HOME_DEC_AXIS - degrees:.0f}° and {HOME_DEC_AXIS:.0f}°.")
         self.say(f"Back at home. The mount says the tube tipped {degrees:g}° and returned: did it, and did "
                  "the motor sound? If not, switch the mount off and on.")
+
+    def jog(self, axis, degrees, site, started, hold=2):
+        """For the owner beside the mount: one axis only, `degrees` (at most
+        JOG_MAX) at the handset's full slew, then back, with the time from
+        the command's start to the axis first turning said as it happens.
+        The target is checked as every GoTo is (altitude, Sun, hour angle).
+        3 December 2026: a slow Dec test kept the owner waiting two minutes
+        in the cold and never visibly moved."""
+        if not 0 < abs(degrees) <= JOG_MAX:
+            raise Refusal("GOTO_REFUSED", f"A jog is at most {JOG_MAX:g}°.")
+        if self.at_home():   # its RA and Dec there are the pole's, not a place to step from
+            raise Refusal("GOTO_REFUSED", "At home: ./mount.py nudge tips Dec from here; jog is for anywhere else.")
+        ra, dec = self.radec()
+        if axis == "dec":
+            to = {"ra": ra, "dec": max(-89.0, min(89.0, dec + degrees))}
+        else:
+            to = {"ra": (ra + degrees) % 360, "dec": dec}
+        check_target(to, site, f"{axis} {degrees:+g}°")
+        index = 0 if axis == "ra" else 1
+        first = self.axes()[index]
+        self.say(f"[{time.monotonic() - started:4.1f} s] {axis.upper()} {degrees:+g}° and back, at full slew")
+        seen = []
+
+        def turning():   # in goto's own loop: one conversation with the mount at a time
+            if not seen and abs(wrap(self.axes()[index] - first)) > 0.05:
+                seen.append(True)
+                self.say(f"[{time.monotonic() - started:4.1f} s] {axis.upper()} turning")
+        self.goto(to["ra"], to["dec"], catch_up=False, each_poll=turning)
+        moved = wrap(self.axes()[index] - first)
+        self.say(f"[{time.monotonic() - started:4.1f} s] there: the {axis.upper()} axis turned {moved:+.1f}°; "
+                 f"{hold} s, then back")
+        time.sleep(hold)
+        self.goto(ra, dec, catch_up=False)
+        self.say(f"[{time.monotonic() - started:4.1f} s] back")
 
     def zenith(self, site):
         # The handset's GoTo picks the correct side of the mount, but only
@@ -2374,7 +2412,7 @@ def main():
     ap.add_argument("command", choices=["status", "settime", "nudge", "zenith", "home", "stop", "goto", "point",
                                        "sync", "drift", "compensate", "pointing",
                                        "findhome", "truehome",
-                                       "sethome", "directions", "dectest"])
+                                       "sethome", "directions", "dectest", "jog"])
     ap.add_argument("target", nargs="*",
                     help="object for goto (e.g. M81), or bearing and height for point")
     ap.add_argument("--port", help="serial port (default: found by the adapter name "
@@ -2500,6 +2538,8 @@ def dry_run(args, site):
             raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
         notes = {"nudge": f"From home, tips the tube {NUDGE:g}° away from the pole on the Dec axis, holds "
                           "three seconds and brings it back. The counterweight bar does not move.",
+                 "jog": "One axis a few degrees at full slew and back; the place it goes is checked "
+                        "against the altitude, Sun and hour-angle limits before it moves.",
                  "home": "Returns to the home position, by the axis readouts.",
                  "zenith": "Goes home if not there, then slews to straight up.",
                  "compensate": "Slews about 25° twice on the side of the meridian it is on, "
@@ -2567,6 +2607,13 @@ def mount_settings():
         return config.example()["mount"]
 
 
+def jog_args(target):
+    """`jog dec 3` or `jog ra -2`: the axis and the degrees (3 when left out)."""
+    if not target or target[0].lower() not in ("ra", "dec"):
+        raise Refusal("GOTO_REFUSED", "jog AXIS [DEGREES]: AXIS is ra or dec, e.g. ./mount.py jog dec 3")
+    return target[0].lower(), float(target[1]) if len(target) > 1 else 3.0
+
+
 def refuse_example_site(site):
     """The limits (altitude, the meridian, the Sun) and the handset's time
     and place are worked out for the site: config.example.toml's, copied by
@@ -2584,10 +2631,10 @@ def act(args, site):
     if args.command not in ("status", "stop") and not args.demo:
         refuse_example_site(site)
 
-    if args.command in ("nudge", "zenith", "home", "goto", "point", "compensate", "pointing", "findhome",
+    if args.command in ("nudge", "jog", "zenith", "home", "goto", "point", "compensate", "pointing", "findhome",
                         "truehome", "directions") and LOCK_FILE.exists():
         raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
-    if args.command in AWAY + ("goto", "nudge", "compensate") and not sys.stdout.isatty() and not args.json:
+    if args.command in AWAY + ("goto", "nudge", "jog", "compensate") and not sys.stdout.isatty() and not args.json:
         # Read through a pipe (an agent's grep or tail), its lines are held
         # until the end unless the reader passes each on at once: 19 November
         # 2026, a findhome's progress sat unseen behind a plain grep.
@@ -2608,6 +2655,9 @@ def act(args, site):
                 mount.set_clock(site)
             elif args.command == "nudge":
                 mount.nudge()
+            elif args.command == "jog":
+                axis, degrees = jog_args(args.target)
+                mount.jog(axis, degrees, site, STARTED)
             elif args.command == "zenith":
                 mount.zenith(site)
             elif args.command == "goto":

@@ -405,6 +405,42 @@ def tracked_jobs(payload):
                       f"(--after JOB to queue it), so its progress is kept and ./ty jobs can say how it goes.")
 
 
+def unfiltered_hardware_output(payload):
+    """A command that drives the hardware (or dry-runs a move) shows its
+    output whole and as it comes: never piped into grep, head, tail, sed,
+    awk or anything else but tee, and never sent to a file or /dev/null.
+    3 December 2026: `./mount.py goto M31 2>&1 | grep -v ... | tail -2`
+    held every line back while the owner stood outside waiting, after being
+    told not to several times. ./ty bg keeps its own log and is exempt."""
+    if payload.get("tool_name") not in SHELL_TOOLS:
+        return
+    words = tokens(payload.get("tool_input", {}).get("command", ""))
+    part, i = [], 0
+    while i <= len(words):
+        w = words[i] if i < len(words) else ";"
+        if w not in SEPARATORS:
+            part.append(w)
+            i += 1
+            continue
+        bare = policy.unwrapped([x for x in part if x != "--dry-run"])
+        script = policy.script_of(bare[0]) if bare else None
+        exempt = script in ("ty", "jobs.py") and bare[1:2] in (["bg"], ["jobs"])
+        project = script in policy.COMMANDS or script == "ty"
+        if project and not exempt and policy.classify(bare) == "hardware":
+            name = " ".join(bare[:2])
+            if w == "|" and (words[i + 1:i + 2] or ["x"])[0].rsplit("/", 1)[-1] != "tee":
+                raise Refused(f"{name}'s output piped into {words[i + 1] if i + 1 < len(words) else 'something'}: "
+                              f"a hardware command's output is shown whole and live. Run it unpiped "
+                              f"(2>&1 is fine; | tee FILE to keep a copy).")
+            for k, x in enumerate(part):
+                target = part[k + 1] if k + 1 < len(part) else ""
+                if ">" in x and not (x == ">&" and target in ("1", "2")):
+                    raise Refused(f"{name}'s output redirected ({x} {target}): a hardware command's "
+                                  f"output is shown whole and live; ./ty bg NAME -- COMMAND keeps a log.")
+        part = []
+        i += 1
+
+
 def docs_only(payload):
     """docs-keeper's pen: docs/, README.md and CHANGELOG.md, nothing else."""
     if payload.get("tool_name") not in EDIT_TOOLS:
@@ -418,12 +454,13 @@ def docs_only(payload):
 
 RULES = {"motion-lock": motion_lock, "no-inline-hardware": no_inline_hardware, "no-motion": no_motion,
          "no-self-kill": no_self_kill, "no-secrets-out": no_secrets_out, "small-focus": small_focus,
-         "read-only-bash": read_only_bash, "docs-only": docs_only, "tracked-jobs": tracked_jobs}
+         "read-only-bash": read_only_bash, "docs-only": docs_only, "tracked-jobs": tracked_jobs,
+         "unfiltered-hardware-output": unfiltered_hardware_output}
 AGENT_RULES = {"read-only-bash", "docs-only"}
 
 
 EVERY_SESSION = ("motion-lock", "no-inline-hardware", "no-motion", "no-self-kill", "no-secrets-out", "small-focus",
-                 "tracked-jobs")
+                 "tracked-jobs", "unfiltered-hardware-output")
 
 
 def check(rule, payload):
