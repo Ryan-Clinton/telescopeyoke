@@ -247,19 +247,26 @@ def where(site, skyline=None, sidereal=None, fields=None, find=None):
     return sorted(out, key=lambda f: (f["step"] < STEP, f["rank"]))
 
 
-def clearest(site, skyline=None, sidereal=None, fields=None, find=None):
+LOOK_MARGIN = 10.0   # degrees: a look's field stands at least this far above the worst skyline reading near it
+
+
+def clearest(site, skyline=None, sidereal=None, fields=None, find=None, toward=None):
     """The rich fields for a look at the sky (do the stars show at all?),
     clearest first: how far each stands above what is in the way at its
     bearing, the house and the skyline's highest readings included. Not the
     polar check's choice (where): a look has no turns to make room for, and
     with the pointing in doubt the margin is what matters (3 December 2026:
     NGC 663, picked for polar alignment, stood near the house's skyline
-    while the mount's counts could not be trusted). Reads only."""
+    while the mount's counts could not be trusted). The rich fields and
+    the bright stars (planning.targets.STARS) both; one less than LOOK_MARGIN
+    clear is left out, never just ranked lower. `toward`, a bearing the
+    person says is clear, puts those within 45° of it first. Reads only."""
+    from planning.targets import STARS
     find = find or mount.find_target
     sidereal = mount.true_sidereal(site) if sidereal is None else sidereal
     import horizon
     out = []
-    for name in fields or RICH_FIELDS:
+    for name in fields or RICH_FIELDS + sorted(STARS):
         try:
             t = find(name)
         except interface.Refusal:
@@ -270,7 +277,7 @@ def clearest(site, skyline=None, sidereal=None, fields=None, find=None):
         if abs(ha) > mount.MAX_HOUR_ANGLE * 15 or abs(ha) < mount.NEAR_MERIDIAN * 15:
             continue
         altitude, azimuth = to_altaz(vector(ha, t["dec"]), site["latitude"])
-        if altitude < FOCUS_ALTITUDE:
+        if altitude < FOCUS_ALTITUDE and not (fields is None and name in STARS and altitude >= mount.MIN_ALTITUDE + 15):
             continue
         # The worst reading of the skyline near its bearing, not the settled one.
         worst = max(horizon.in_the_way(skyline or {}, (azimuth + d) % 360) for d in range(-20, 21, 5))
@@ -278,9 +285,12 @@ def clearest(site, skyline=None, sidereal=None, fields=None, find=None):
             if abs(mount.wrap(p["az"] - azimuth)) <= 20 and not p.get("open"):
                 worst = max([worst, p["alt"]] + [r if isinstance(r, (int, float)) else r.get("alt", 0)
                                                  for r in p.get("readings", [])])
+        if altitude - worst < LOOK_MARGIN:
+            continue
         out.append({"field": name, "altitude": round(float(altitude)), "bearing": round(float(azimuth) % 360),
                     "margin": round(float(altitude - worst)), "hour_angle_h": round(ha / 15, 2)})
-    return sorted(out, key=lambda f: -f["margin"])
+    near = (lambda f: abs(mount.wrap(f["bearing"] - toward)) > 45) if toward is not None else (lambda f: False)
+    return sorted(out, key=lambda f: (near(f), -f["margin"]))
 
 
 def told():
@@ -695,15 +705,17 @@ def main():
     ap.add_argument("--repeat", type=int, default=1, metavar="N",
                     help=f"measure N times (2 to {MOST_REPEATS}) without touching the bolts, and say how well "
                          "the answers agree")
+    ap.add_argument("--toward", type=float, metavar="BEARING",
+                    help="with --clearest: a compass bearing the person says is clear; fields within 45° first")
     ap.add_argument("--clearest", action="store_true",
                     help="the rich field furthest above what is in the way, for a look at the sky (do stars "
                          "show at all?), not for this check; nothing moves")
     args = ap.parse_args()
     if args.clearest:
         settings = config.load()
-        found = clearest(settings["site"], settings.get("horizon"))
+        found = clearest(settings["site"], settings.get("horizon"), toward=args.toward)
         if not found:
-            print("No rich field is high enough now.")
+            print(f"Nothing in the list stands {LOOK_MARGIN:g}° clear of what is in the way now.")
             return 0
         for f in found[:4]:
             print(f"{f['field']}: {f['altitude']}° up at bearing {f['bearing']}°, {f['margin']}° above the "

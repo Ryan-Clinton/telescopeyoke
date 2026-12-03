@@ -283,6 +283,7 @@ PULSE_LONGEST = 10.0        # seconds: its longest; a bigger miss is re-centred 
 # Fixed-rate stages for closing in on an axis angle: (rate 1-9, stop within °).
 STAGES = ((8, 2.0), (6, 0.25), (4, 0.03))
 SLEW_TIMEOUT = 150
+GENTLE_TIMEOUT = 900   # seconds: a gentle GoTo's allowance until its speed is measured
 ARRIVAL_TOLERANCE = 1.0  # degrees: a GoTo whose read-back position stops further off has not arrived (it allows a survey's uncaught-up slew)
 # Commands that send the tube away from whatever it was aimed at (not to a
 # named object): the stream stops naming a target (director.py).
@@ -336,10 +337,9 @@ def top_speeds(settings):
 class Mount:
     @property
     def slew_timeout(self):
-        """How long a GoTo may take: longer with a top speed set (direct.py),
-        half a turn at the slowest and a minute over."""
-        top = getattr(getattr(self.s, "board", None), "top", None)
-        return max(SLEW_TIMEOUT, 180 / min(top.values()) + 60) if top else SLEW_TIMEOUT
+        """How long a GoTo may take: longer for gentle GoTos (direct.py), whose
+        low-speed board moves have not been timed on the mount yet."""
+        return GENTLE_TIMEOUT if getattr(getattr(self.s, "board", None), "gentle", False) else SLEW_TIMEOUT
 
     def __init__(self, port=None, watch=True, demo=False, handset=None):
         """`demo` drives a simulated handset; `handset` supplies one directly
@@ -369,7 +369,8 @@ class Mount:
                 # angles ("RA,Dec" in degrees): to try a change to the Wi-Fi
                 # adapter's code before it goes near the mount.
                 self.s = simulator.direct_demo(board_at, slew_seconds=0.0 if quick else 2.0,
-                                               top=top_speeds(mount_settings()))
+                                               top=top_speeds(mount_settings()),
+                                               gentle=bool(mount_settings().get("gentle_goto")))
                 # The clock the real link is given, so the pretend board picks
                 # the side of the meridian as the real one does (it had a
                 # sidereal time of 0, and put a -1 h place on the west side).
@@ -397,7 +398,8 @@ class Mount:
             # The example's site only when there is none of its own, and then
             # may_move refuses everything but stop: the clock is never used.
             site = (config.load() if self.site_set else config.example())["site"]
-            self.s = direct.DirectHandset(direct.Board(direct.open_link(settings, port), top_speeds(settings)),
+            self.s = direct.DirectHandset(direct.Board(direct.open_link(settings, port), top_speeds(settings),
+                                                       bool(settings.get("gentle_goto"))),
                                           lambda: true_sidereal(site))
         else:
             # The handset's lead is recognised by its USB adapter's name.
@@ -556,7 +558,9 @@ class Mount:
             if os.environ.get("TY_SCHEDULED"):
                 raise Refusal("MOUNT_NOT_MOVING", f"Not moved unattended: the mount's counts are in doubt {doubt}. "
                               "A plate solve synced (./mount.py sync) or home recorded (./mount.py sethome) clears it.")
-            self.say(f"Note: where the tube points is in doubt {doubt}.")
+            if not getattr(self, "doubt_said", False):      # once a command, not at every step
+                self.say(f"Note: where the tube points is in doubt {doubt}.")
+                self.doubt_said = True
         if not self.demo or config.DEMO:
             # A simulated handset inside a real command (a plan's dry run)
             # moves nothing real, so it holds nothing; the full demo does,
