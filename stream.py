@@ -73,7 +73,7 @@ from PIL import Image
 
 import config
 from broadcast.onair import (BETWEEN_S, START_S, broadcasting, due_soon, imaging, latest_age,  # noqa: F401
-                             night_over, observatory, phase, runner_alive, seeing)
+                             night_over, observatory, phase, runner_alive, seeing, set_up)
 
 WEB = config.DATA / "web"
 KEY_FILE = Path(os.path.expanduser("~/.config/telescopeyoke/stream-key"))
@@ -1211,6 +1211,8 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             between = not surveying and not imaging(st) and runner_alive() and due_soon(st, now)
             ending = surveying or (directed["scene"] == "end" and not carded and night_ending(st, between, active))
             action, quiet_since = decide(process is not None, st, quiet_since, now, between, ending, active)
+            if action == "start" and not set_up(st, directed):
+                action = "carry on"      # setting up never goes on air (onair.set_up)
             if testing:          # darks, flats and tests never go on air (testmode.py)
                 action, quiet_since = ("stop" if process is not None else "carry on"), None
             # What the telescope sees, in the usual layout: no card ever takes

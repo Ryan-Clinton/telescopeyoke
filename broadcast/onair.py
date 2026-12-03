@@ -24,6 +24,17 @@ def imaging(st, now=None):
     return bool(st.get("name")) and isinstance(age, (int, float)) and age < START_S
 
 
+def set_up(st, directed):
+    """Whether tonight's setting up is over and there is something to show:
+    a run imaging, or the Moon or a stack on screen. Focusing, polar
+    alignment, the setup card and test frames alone never start the stream
+    (3 December 2026, the owner: no live stream during setup; it went on
+    air at 17:40 from the setup's frames while the Dec drive was being
+    tested). Once on air, the stream's usual rules keep it there."""
+    scene = (directed or {}).get("scene") or ""
+    return imaging(st) or scene.startswith("moon_") or scene.endswith("_stack")
+
+
 def runner_alive():
     """Whether tonight's schedule runner is still going (schedule.py run)."""
     try:
