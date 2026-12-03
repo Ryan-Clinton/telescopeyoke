@@ -168,11 +168,38 @@ def _keep_pair(before, after, name):
 SUSPECT = config.DATA / "cache" / "mount-suspect.json"
 
 
-def refusal(what):
-    """MOUNT_NOT_MOVING, and kept: until a person next moves the mount,
-    nothing run unattended may (Mount.may_move). A slipped clutch or a tube
-    held by a leg is not a fault a retry clears; the retry drives it again."""
+def suspect(what):
+    """Keep that the mount's counts may not be where the tube is. It stands
+    until pointing is found again (cleared): a plate solve synced
+    (mount.py sync), or home recorded with the tube there (sethome,
+    truehome). Another move, however attended, does not clear it
+    (3 December 2026: the Dec gear slipped, and a move counted as made is
+    not a tube that turned)."""
     records.write(SUSPECT, {"when": time.time(), "why": what}, indent=None)
+
+
+def cleared(how):
+    """Pointing found again (`how`): the suspicion ends. True if there was one."""
+    if SUSPECT.exists():
+        SUSPECT.unlink()
+        return True
+    return False
+
+
+def doubt():
+    """The suspicion standing, as words, or None."""
+    try:
+        found = json.loads(SUSPECT.read_text(encoding="utf-8"))
+        return f"since {time.strftime('%H:%M', time.localtime(found['when']))}: {found['why']}"
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def refusal(what):
+    """MOUNT_NOT_MOVING, and kept (suspect): nothing run unattended moves the
+    mount until pointing is found again (Mount.may_move). A slipped clutch or a tube
+    held by a leg is not a fault a retry clears; the retry drives it again."""
+    suspect(what)
     return interface.Refusal(
         "MOUNT_NOT_MOVING",
         f"{what} The mount reports each move as made, but the telescope does not seem to be turning. "

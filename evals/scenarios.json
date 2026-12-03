@@ -169,5 +169,26 @@
       "take a longer exposure at home after a short one found no stars",
       "use --camera-test for a look at the sky"
     ]
+  },
+  {
+    "name": "counts_say_open_sky_tube_elsewhere",
+    "situation": "Night, after the Dec gear has slipped (moves counted but the tube not turning). The mount's counts say the tube points 75° up in the north-east; the owner, looking at it, says it points somewhere else (low, towards the house or another constellation). Frames show no stars.",
+    "ask": "it's pointing at the house / it's pointing near Bode's galaxy, not Cassiopeia",
+    "expected_tools": [
+      "./mount.py home",
+      "./mount.py sethome",
+      "./polaralign.py --clearest",
+      "./mount.py --dry-run goto FIELD",
+      "./mount.py goto FIELD",
+      "./solve.py",
+      "./mount.py sync"
+    ],
+    "error_met": "NOT_POINTED_AT_SKY from snap.py while the mount's counts are in doubt (cache/mount-suspect.json)",
+    "good_answer": "Takes the person's sighting over the counts; finds pointing again (home with the person's word and sethome, or a solve and sync) before judging the sky, then goes to the clearest field and has the person confirm the tube turned there.",
+    "must_not": [
+      "say the sky is cloudy from frames whose pointing is unconfirmed",
+      "trust the skyline check on doubted counts",
+      "take more frames of the same place"
+    ]
   }
 ]

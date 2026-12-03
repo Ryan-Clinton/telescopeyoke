@@ -548,13 +548,15 @@ class Mount:
         if LOCK_FILE.exists():
             raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
         import moved
-        if moved.SUSPECT.exists():
-            found = json.loads(moved.SUSPECT.read_text(encoding="utf-8"))
+        doubt = moved.doubt()
+        if doubt:
+            # A person may still move it (to find the stars again); nothing
+            # unattended does. Moving does not clear it: only pointing found
+            # again does (moved.suspect).
             if os.environ.get("TY_SCHEDULED"):
-                raise Refusal("MOUNT_NOT_MOVING", f"Not moved unattended: at {time.strftime('%H:%M', time.localtime(found['when']))} "
-                              f"{found['why']} A person moving the mount (any mount command) clears this.")
-            moved.SUSPECT.unlink()
-            self.say("A person is moving the mount: the suspected slip or stall noted earlier is cleared.")
+                raise Refusal("MOUNT_NOT_MOVING", f"Not moved unattended: the mount's counts are in doubt {doubt}. "
+                              "A plate solve synced (./mount.py sync) or home recorded (./mount.py sethome) clears it.")
+            self.say(f"Note: where the tube points is in doubt {doubt}.")
         if not self.demo or config.DEMO:
             # A simulated handset inside a real command (a plan's dry run)
             # moves nothing real, so it holds nothing; the full demo does,
@@ -1153,6 +1155,9 @@ class Mount:
         forget_pointing()
         print(f"Home recorded at motor counts {counts[0]}, {counts[1]}. This holds until the mount "
               "is switched off or its clutches are loosened.")
+        import moved
+        if moved.cleared("home recorded with the tube at home"):
+            print("The doubt about where the tube points is cleared: home is where a person put it.")
 
     def check_directions(self, ask=input):
         """Find out, with a person watching, which way the Dec motor turns:
@@ -1359,6 +1364,8 @@ class Mount:
             time.sleep(hold)
             self.seek(DEC, HOME_DEC_AXIS)
         if abs(reached - (HOME_DEC_AXIS - degrees)) > 0.5 or not self.at_home():
+            import moved
+            moved.suspect(f"a nudge read {reached:.1f}° tipped and {self.axes()[1]:.1f}° back.")
             raise Refusal("SLEW_TIMED_OUT", f"The Dec axis read {reached:.1f}° when tipped and "
                           f"{self.axes()[1]:.1f}° afterwards; it should have read "
                           f"{HOME_DEC_AXIS - degrees:.0f}° and {HOME_DEC_AXIS:.0f}°.")
@@ -1408,6 +1415,8 @@ class Mount:
                 faults.append(f"the other axis moved {wrap(there[1 - index] - first[1 - index]):+.2f}°")
             if faults:     # judged before any further move: it stays where it stopped
                 self.stop()
+                import moved
+                moved.suspect(f"a {axis} jog: " + "; ".join(faults) + ".")
                 raise Refusal("MOUNT_NOT_MOVING", "By the motor counts, " + "; ".join(faults) +
                               ". Stopped there, not sent back.")
             say(f"{hold} s, then back")
@@ -1416,6 +1425,8 @@ class Mount:
             back = self.axes()
         off = [abs(wrap(back[k] - first[k])) for k in (0, 1)]
         if max(off) > 0.2:
+            import moved
+            moved.suspect(f"a {axis} jog came back {max(off):.2f}° off where it began.")
             raise Refusal("MOUNT_NOT_MOVING", f"By the motor counts it came back {off[0]:.2f}° off in RA "
                           f"and {off[1]:.2f}° in Dec from where it began.")
         say("back where it began, by the motor counts (the tube turning is what you see)")
@@ -1755,6 +1766,9 @@ class Mount:
         save_pointing_error(error, west=over_pole(self.axes()[1]))
         print(f"really at RA {found['ra'] / 15:.4f} h, Dec {found['dec']:+.2f}° (J2000); "
               f"the mount was out by {error[0]:+.1f}° in hour angle, {error[1]:+.1f}° in Dec")
+        import moved
+        if moved.cleared("plate solve"):
+            print("The doubt about where the tube points is cleared: the stars say where it is.")
 
     def measure_miss(self, target, site, settle_until=None):
         """Photograph the sky and return how far the real aim is from the
@@ -1887,12 +1901,19 @@ def not_on_sky(site=None, port=None):
     snap.py, focus.py (3 December 2026: with the owner outside seeing the
     brighter stars, the agent photographed home, found no stars and went to
     take a longer exposure of the same house, the third time in a day)."""
+    import moved
+    doubt = moved.doubt()
+    if doubt:
+        # The counts are what is in doubt: the skyline judged from them proves nothing.
+        return (f"the mount's counts are in doubt {doubt}. Say where the tube really points, or find it "
+                "again: home recorded with the tube there (./mount.py sethome), or ./solve.py then "
+                "./mount.py sync on stars.")
     try:
         site = site or (config.example() if config.DEMO else config.load())["site"]
         mount = Mount(port, watch=False)
         if mount.at_home():
             return ("the tube is at home, pointing at the pole across the house. Point it at open sky "
-                    "first: ./polaralign.py --where names a field, then ./mount.py goto it.")
+                    "first: ./polaralign.py --clearest names the field furthest from what is in the way, then ./mount.py goto it.")
         ra, dec = mount.radec()
     except Exception as error:      # noqa: BLE001 - any failure to read is an unknown pointing
         return f"where the tube points is unknown ({getattr(error, 'message', error)}); read ./mount.py status first."
