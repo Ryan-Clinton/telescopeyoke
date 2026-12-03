@@ -88,7 +88,8 @@ hand-turned aid instead of the motor).
 
 The SV241 power box is the hub since 23 November 2026 (the RSH-ST04 kept
 dropping off the laptop and went back to Amazon on 1 November,
-`docs/usb-hub.md`). As of 24 November its 12 V comes from the mount's
+`docs/usb-hub.md`). It is attached to the top dovetail (the owner's
+words, 3 December 2026). As of 24 November its 12 V comes from the mount's
 power supply, and one of the two new 1.5 m 5.5 × 2.1 leads runs between
 the mount and the SV241 (the owner's words). The focuser's 12 V comes
 from the SV241 too, on a lead the owner made (24 November: the motor
