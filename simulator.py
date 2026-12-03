@@ -201,7 +201,7 @@ class SimulatedBoard:
         elif letter in "GHIJ" and a["running"] and letter != "I":
             return b"!2\r"                         # the real board refuses these while turning
         elif letter == "G":
-            a["mode"], a["back"] = data[0], data[1] == "1"
+            a["mode"], a["back"], a["period"] = data[0], data[1] == "1", 0   # a speed is given after it
         elif letter == "H":
             a["steps"] = number()
         elif letter == "I":
@@ -214,6 +214,10 @@ class SimulatedBoard:
                 a["from"] = a["pos"]
                 a["to"] = a["pos"] + (-a["steps"] if a["back"] else a["steps"])
                 a["until"] = a["began"] + self.goto_seconds
+                if a["mode"] == "2" and a["period"]:
+                    # A low-speed GoTo given its speed (direct.Board.top) takes as
+                    # long as the real one would at it.
+                    a["until"] = a["began"] + max(self.goto_seconds, a["steps"] * a["period"] / self.CLOCK)
         elif letter == "E":
             a["pos"] = float(number())
         return b"=\r"
@@ -235,7 +239,7 @@ SKY = {"focus": 4, "cloud": False, "unplugged": False, "drift": True, "offset": 
 DEMO_SCOPE = None                 # the simulated mount in this program, if one has been opened
 
 
-def direct_demo(start, slew_seconds=2.0):
+def direct_demo(start, slew_seconds=2.0, top=None):
     """direct.py's stand-in for the handset on a SimulatedBoard, home
     recorded at the board's switch-on counts and the Dec direction checked,
     with the axes starting at `start` ("RA,Dec", the handset's axis angles in
@@ -250,7 +254,7 @@ def direct_demo(start, slew_seconds=2.0):
     state.parent.mkdir(parents=True, exist_ok=True)
     records.write(state, {"home": [direct.POWER_ON, direct.POWER_ON], "dec_sign": 1}, indent=None)
     board = SimulatedBoard(goto_seconds=slew_seconds, start=at)
-    return direct.DirectHandset(direct.Board(board), lambda: 0.0, state_file=state)
+    return direct.DirectHandset(direct.Board(board, top), lambda: 0.0, state_file=state)
 
 
 def _sky_file():

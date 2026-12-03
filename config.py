@@ -489,6 +489,13 @@ SETTINGS = (
      "Blank finds it by asking the network. The Wi-Fi adapter is 192.168.4.1 on the network it makes itself; "
      "an Alpaca server is HOST:PORT.",
      {"optional": True}),
+    ("mount", "max_slew", "Top speed of a move (Wi-Fi or EQDIR)", "number",
+     "Degrees a second, both axes. Blank lets the motor board go at its own full speed (3.4). Slower is "
+     "gentler on a stiff or slipping drive: below 0.5 every move stays in the motors' slow mode.",
+     {"min": 0.05, "max": 3.4, "optional": True}),
+    ("mount", "max_slew_dec", "Top speed of a Dec move", "number",
+     "Degrees a second, the Dec axis alone; blank uses the speed above.",
+     {"min": 0.05, "max": 3.4, "optional": True}),
     ("solver", "program", "Plate solver program", "text", "Blank uses astap_cli where it is usually installed.",
      {"optional": True}),
     ("solver", "database", "Star database folder", "text", "Blank uses the usual place for this system.",

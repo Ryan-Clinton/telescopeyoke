@@ -325,7 +325,22 @@ def stop_on_termination():
             signal.signal(number, _interrupted)
 
 
+def top_speeds(settings):
+    """[mount] max_slew (both axes) and max_slew_dec (Dec alone), in degrees
+    a second, as direct.Board takes them; none set, the board's own speeds."""
+    import direct
+    both = settings.get("max_slew")
+    return {direct.RA: both, direct.DEC: settings.get("max_slew_dec", both)}
+
+
 class Mount:
+    @property
+    def slew_timeout(self):
+        """How long a GoTo may take: longer with a top speed set (direct.py),
+        half a turn at the slowest and a minute over."""
+        top = getattr(getattr(self.s, "board", None), "top", None)
+        return max(SLEW_TIMEOUT, 180 / min(top.values()) + 60) if top else SLEW_TIMEOUT
+
     def __init__(self, port=None, watch=True, demo=False, handset=None):
         """`demo` drives a simulated handset; `handset` supplies one directly
         (anything with the serial port's write/read_until interface)."""
@@ -353,7 +368,8 @@ class Mount:
                 # direct.py on a pretend motor board, starting at these axis
                 # angles ("RA,Dec" in degrees): to try a change to the Wi-Fi
                 # adapter's code before it goes near the mount.
-                self.s = simulator.direct_demo(board_at, slew_seconds=0.0 if quick else 2.0)
+                self.s = simulator.direct_demo(board_at, slew_seconds=0.0 if quick else 2.0,
+                                               top=top_speeds(mount_settings()))
                 # The clock the real link is given, so the pretend board picks
                 # the side of the meridian as the real one does (it had a
                 # sidereal time of 0, and put a -1 h place on the west side).
@@ -381,7 +397,7 @@ class Mount:
             # The example's site only when there is none of its own, and then
             # may_move refuses everything but stop: the clock is never used.
             site = (config.load() if self.site_set else config.example())["site"]
-            self.s = direct.DirectHandset(direct.Board(direct.open_link(settings, port)),
+            self.s = direct.DirectHandset(direct.Board(direct.open_link(settings, port), top_speeds(settings)),
                                           lambda: true_sidereal(site))
         else:
             # The handset's lead is recognised by its USB adapter's name.
@@ -954,7 +970,7 @@ class Mount:
                 # The board's own moves, as home makes: the fixed-rate seek
                 # buzzed and stalled the motors on the Wi-Fi adapter.
                 self.may_move()
-                self.s.go_axes(*target, SLEW_TIMEOUT)
+                self.s.go_axes(*target, self.slew_timeout)
             else:
                 # The seek's last stage can stop a little short or past: one
                 # more try from there, then the readings decide.
@@ -1049,7 +1065,7 @@ class Mount:
                 best = min(best, abs(e))
                 if abs(e) > best + 0.2:
                     break
-                if time.monotonic() - began > SLEW_TIMEOUT:
+                if time.monotonic() - began > self.slew_timeout:
                     self.rate(axis, direction, 0)
                     raise Refusal("SLEW_TIMED_OUT", "Axis did not arrive in time; stopped.")
             self.rate(axis, direction, 0)
@@ -1074,7 +1090,7 @@ class Mount:
                 raise Refusal("GOTO_REFUSED", "The handset refused the GoTo.")
             began = time.monotonic()
             while self.slewing():
-                if time.monotonic() - began > SLEW_TIMEOUT:
+                if time.monotonic() - began > self.slew_timeout:
                     self.stop()
                     raise Refusal("SLEW_TIMED_OUT", "GoTo did not finish in time; stopped.")
                 # A quarter of a second: a whole second's poll left up to a
@@ -1116,7 +1132,7 @@ class Mount:
                 # on the Wi-Fi adapter (17 November 2026) the motors buzzed and
                 # stalled: the RA axis turned 11° in two and a half minutes.
                 self.may_move()
-                self.s.go_home(SLEW_TIMEOUT)
+                self.s.go_home(self.slew_timeout)
                 return
             # Dec first, so the tube is up by the pole before the RA axis swings.
             self.seek(DEC, HOME_DEC_AXIS)

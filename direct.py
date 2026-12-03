@@ -54,6 +54,7 @@ SIDEREAL = 360 / 86164.0905  # degrees per second
 RATES = {0: 0, 1: 0.002, 2: 0.004, 3: 0.008, 4: 0.07, 5: 0.13, 6: 0.27, 7: 1.0, 8: 2.5, 9: 3.4}
 FAST = 128 * SIDEREAL        # above this the motors need their high-speed mode
 LONG_WAY = 2.5               # degrees: a GoTo longer than this goes at high speed
+DEC_LAG = 1.5               # seconds: with a top speed set, Dec starts this long after RA
 ARRIVED = 0.05               # degrees: a move to counts that stops further off has not arrived
 
 
@@ -196,8 +197,15 @@ def _whole(letter, text):
 class Board:
     """The questions and orders the motor board understands."""
 
-    def __init__(self, link):
+    def __init__(self, link, top=None):
         self.link = link
+        # Top speed per axis in degrees a second, or none (the board's own
+        # GoTo speed). With one set, every move of that axis stays in the
+        # motors' low-speed mode at no more than that: no switch between
+        # modes, which stops and starts the motor (turn), and no full-speed
+        # start for a sticky axis to slip on (3 December 2026: the Dec gear
+        # slipped at the start of full-speed GoTos, the slow jog turned it).
+        self.top = {axis: min(float(speed), FAST * 0.95) for axis, speed in (top or {}).items() if speed}
         self.going = {}         # axis: (start, steps) of a move under way, for status() to watch
         self.counts_per_turn = {a: self.number("a", a) for a in (RA, DEC)}
         self.clock = {a: self.number("b", a) for a in (RA, DEC)}
@@ -308,6 +316,8 @@ class Board:
         is counting down); 0 stops."""
         if not rate:
             return self.halt(axis)
+        if axis in self.top:
+            rate = max(-self.top[axis], min(self.top[axis], rate))
         steps = abs(rate) * self.counts_per_turn[axis] / 360.0      # per second
         fast = abs(rate) > FAST
         period = self.clock[axis] / steps * (self.high_ratio[axis] if fast else 1)
@@ -327,10 +337,14 @@ class Board:
             return
         self.halt(axis)
         self.going[axis] = (self.position(axis), steps)
-        far = abs(steps) > self.counts(axis, LONG_WAY)
+        far = abs(steps) > self.counts(axis, LONG_WAY) and axis not in self.top
         self.ask("G", axis, f"{'0' if far else '2'}{'1' if steps < 0 else '0'}")
         self.ask("H", axis, encode(abs(steps)))
         self.ask("M", axis, encode(min(abs(steps), 3200 if far else 200)))   # where to start slowing
+        if axis in self.top:
+            # A low-speed GoTo goes at the speed its period sets.
+            per_second = self.top[axis] * self.counts_per_turn[axis] / 360.0
+            self.ask("I", axis, encode(max(6, min(round(self.clock[axis] / per_second), 0xFFFFFF))))
         self.ask("J", axis)
 
 
@@ -559,6 +573,8 @@ class DirectHandset:
         self.tracking = False
         self.slew = {RA: 0.0, DEC: 0.0}
         self.board.move(RA, self.board.counts(RA, turn_ra))
+        if self.board.top:
+            time.sleep(DEC_LAG)     # the two motors never start together
         self.board.move(DEC, self.state["dec_sign"] * self.board.counts(DEC, want_dec - have_dec))
         self.target = (ra, dec, corrections)
 
