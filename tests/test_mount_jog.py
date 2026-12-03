@@ -30,9 +30,19 @@ def test_ra_jog_moves_ra_only(scope):
 
 
 def test_refused_at_home():
+    """At home a Dec jog runs as the nudge; an RA jog, and a one-way Dec
+    step (which would not come back), are refused there."""
     m = mount.Mount(None, watch=False, demo=True)
     with pytest.raises(mount.Refusal):
-        m.jog("dec", 3, SITE, time.monotonic(), hold=0)
+        m.jog("ra", 3, SITE, time.monotonic(), hold=0)
+    with pytest.raises(mount.Refusal):
+        m.jog("dec", 3, SITE, time.monotonic(), hold=0, back=False)
+
+
+def test_one_way_jog_stays_there(scope):
+    before = scope.axes()
+    scope.jog("dec", 3, SITE, time.monotonic(), hold=0, back=False)
+    assert abs(abs(scope.axes()[1] - before[1]) - 3) < 0.5
 
 
 def test_stuck_axis_is_reported(scope, monkeypatch):
