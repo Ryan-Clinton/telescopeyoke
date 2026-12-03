@@ -99,7 +99,9 @@ MIN_ALTITUDE = 20
 # (docs/nights/2026-11-11/mount-collision.md).
 MAX_HOUR_ANGLE = 7.5
 # The clearance test may go this far, and no further, to find where it is.
-CLEARANCE_TEST_HOURS = 8.0
+# 9 h from 3 December 2026 (the owner watching): a light 18.6 m away low in
+# the north-east, 8.4 h out, for measuring the Dec slack under cloud.
+CLEARANCE_TEST_HOURS = 9.0
 # While this file exists, nothing that moves the mount will run. Its contents
 # say why. Delete it only once the cause has been dealt with.
 LOCK_FILE = ROOT / "MOTION_LOCKED"
@@ -1949,11 +1951,11 @@ def plan_point(azimuth, altitude, site, clearance_test=False, behind_ok=False):
     survey and a landmark, which look at what is in the way, pass
     `behind_ok`. With `clearance_test`, past the hour-angle limit up to
     CLEARANCE_TEST_HOURS, to find with a person watching where the tube
-    really meets the tripod; never lower than MIN_ALTITUDE then."""
+    really meets the tripod, as low as any pointing (3 December 2026, the
+    owner: the 20° floor had no reason behind it for a watched move; GoTos,
+    plans and runs keep it)."""
     if not 2 <= altitude <= 89:
         raise Refusal("ALTITUDE_OUT_OF_RANGE", "Altitude must be between 2° and 89°.")
-    if clearance_test and altitude < MIN_ALTITUDE:
-        raise Refusal("TARGET_BELOW_ALTITUDE_LIMIT", f"The clearance test goes no lower than {MIN_ALTITUDE}°.")
     hour_angle, dec = direction(azimuth, altitude, site)
     plan = _plan(hour_angle, dec, altitude, "That", CLEARANCE_TEST_HOURS if clearance_test else None)
     hidden = behind(hour_angle, dec, altitude, site, az=azimuth % 360)
@@ -2560,8 +2562,8 @@ def main():
                     help="with jog: stay where the step ends instead of coming back, to step through a "
                     "stretch of the axis (not from home)")
     ap.add_argument("--clearance-test", action="store_true",
-                    help=f"with point: go past the hour-angle limit, up to {CLEARANCE_TEST_HOURS:g} h and no lower "
-                         f"than {MIN_ALTITUDE}°, to find with someone watching where the tube meets the tripod")
+                    help=f"with point: go past the hour-angle limit, up to {CLEARANCE_TEST_HOURS:g} h, "
+                         "to find with someone watching where the tube meets the tripod")
     args = ap.parse_args()
     if args.clearance_test and args.command != "point":
         ap.error("--clearance-test goes with point only")
