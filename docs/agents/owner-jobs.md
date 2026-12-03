@@ -65,6 +65,12 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    measure the thrust bearing and washers against what they replaced, or
    refit the old washers and remeasure the backlash
    ([dec-after-service.md](../nights/2026-12-01/dec-after-service.md)).
+   **3 December: the thrust bearing taken out again** and the backlash
+   where the motor's gear meets the worm nearly removed (the owner); the
+   same night every full-speed GoTo crunched on Dec, the motor's gear was
+   seen slipping, and the RA clutch was found loose
+   ([dec-drive.md](../nights/2026-12-03/dec-drive.md)). The measuring
+   of the thrust bearing above no longer applies while it is out.
    Polar axis 0.3° off on 2 December (0.4° west, 0.2° low): a better
    alignment shortens the drift before north pulses bite.
 

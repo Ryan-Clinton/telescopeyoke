@@ -21,7 +21,7 @@ turned. Readings are main-camera plate solves; per-reading scatter about 1-2".
 - 30 November: worm cleaned and re-greased (it felt crunchy, the end plug was
   too tight), plug set just short of tight; the owner found no worm end-play
   before that; clutch found covered in grease and cleaned; a thrust bearing
-  fitted (a shim was also available: not recorded whether fitted). The motor
+  fitted (taken out again on 3 December: [dec-drive.md](../2026-12-03/dec-drive.md)) (a shim was also available: not recorded whether fitted). The motor
   mounting hole would not line up at first. A 5 degree move each way sounded smooth.
 - 1 December, about 21:15: the small Allen screw between the worm block's bolts
   backed off and the bolts snugged; by the owner's feel the tube was then rock

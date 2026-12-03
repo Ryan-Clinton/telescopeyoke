@@ -39,8 +39,12 @@ the bent south latitude bolt straightened the same evening. Gary said on
 Dec fault is probably its gears not meshing right. The owner then serviced
 Dec himself on 30 November (worm cleaned and re-greased, clutch degreased, a
 thrust bearing fitted after all, the shim not recorded) and eased the
-worm-block bolts on 1 December; about 460-570" of Dec backlash remains
+worm-block bolts on 1 December; about 460-570" of Dec backlash then
 ([dec-after-service.md](../nights/2026-12-01/dec-after-service.md)).
+On 3 December he took the thrust bearing out again and nearly removed the
+backlash where the motor's gear meets the worm; that night Dec crunched on
+every full-speed GoTo ([dec-drive.md](../nights/2026-12-03/dec-drive.md)).
+There is no thrust bearing in the Dec axis now.
 Guiding figures from before that date (Dec slack, RMS) are from the old
 grease and worm settings.
 
