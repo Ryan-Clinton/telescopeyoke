@@ -730,7 +730,12 @@ class AltairCamera:
         else:
             self.drawless_since = None
         if (settled and share is not None and share <= 0 and ambient is not None
-                and ambient > self.level + POWER_NEEDED_C and degrees is not None and degrees > self.level):
+                and ambient > self.level + POWER_NEEDED_C and degrees is not None
+                and degrees > self.level + POWER_NEEDED_C):
+            # Clearly above its set point, not just at it: 3 December 2026,
+            # carried out of the warm house, the sensor fell by itself to its
+            # set point (9.6 °C), the cooler rightly drew nothing, and the
+            # "air" was the sensor's own reading indoors (15 °C).
             self.powerless_since = getattr(self, "powerless_since", None) or clock()
             if clock() - self.powerless_since >= POWER_GONE_S:
                 self.fail_safe(f"the cooler has drawn nothing for {POWER_GONE_S:.0f} s with the air at about "
