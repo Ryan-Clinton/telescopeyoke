@@ -369,6 +369,8 @@ def main():
     ap.add_argument("--from", dest="start", nargs=2, type=float, metavar=("BEARING", "HEIGHT"),
                     help="with find: where to start, degrees")
     ap.add_argument("--radius", type=float, default=2.0, help="with find: how far to look each way (2°)")
+    ap.add_argument("--step", type=float, default=1.0,
+                    help="with find: degrees between looks (1°; 0.4° leaves no gap in the 183M's half-degree frame)")
     ap.add_argument("name", nargs="?", default="landmark")
     ap.add_argument("--watch", type=int, default=0, metavar="N",
                     help="with check: look N times a few seconds apart, for adjusting by")
@@ -404,7 +406,7 @@ def run(args):
     if args.command == "find":
         if not args.start:
             raise interface.Refusal("INVALID_REQUEST", "find needs --from BEARING HEIGHT.")
-        looks = spots(*args.start, args.radius)
+        looks = spots(*args.start, args.radius, args.step)
         for b, h in looks:                     # every spot checked before anything moves
             mount.plan_point(b, h, site, clearance_test=True, behind_ok=True)
         if args.dry_run:
@@ -415,7 +417,7 @@ def run(args):
         scope = mount.Mount()
         try:
             with Camera() as cam:
-                return find(scope, site, *args.start, cam, args.radius)
+                return find(scope, site, *args.start, cam, args.radius, args.step)
         except BaseException:
             scope.stop()
             raise
