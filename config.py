@@ -490,8 +490,8 @@ SETTINGS = (
      "an Alpaca server is HOST:PORT.",
      {"optional": True}),
     ("mount", "max_slew", "Top speed of a steady turn (Wi-Fi or EQDIR)", "number",
-     "Degrees a second, both axes, for the jog, the nudge and centring's fixed-rate turns; a GoTo goes at "
-     "the board's own speed whatever is set here. Blank: no limit.",
+     "Degrees a second, both axes: steady turns (the jog, the nudge) no faster, and each GoTo of the axis "
+     "one low-speed board GoTo at about it. Blank: the board's own speeds.",
      {"min": 0.05, "max": 3.4, "optional": True}),
     ("mount", "max_slew_dec", "Top speed of a Dec move", "number",
      "Degrees a second, the Dec axis alone; blank uses the speed above.",

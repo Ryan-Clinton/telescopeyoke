@@ -54,6 +54,10 @@ SIDEREAL = 360 / 86164.0905  # degrees per second
 RATES = {0: 0, 1: 0.002, 2: 0.004, 3: 0.008, 4: 0.07, 5: 0.13, 6: 0.27, 7: 1.0, 8: 2.5, 9: 3.4}
 FAST = 128 * SIDEREAL        # above this the motors need their high-speed mode
 LONG_WAY = 2.5               # degrees: a GoTo longer than this goes at high speed
+# A low-speed GoTo's speed times its step period, in degrees a second: one
+# measurement, the EQ3 over Wi-Fi on 3 December 2026 (period 6 turned RA 60°
+# in under 21 s, about 3°/s). To be measured again on the first capped Dec GoTo.
+LOW_GOTO = 18.0
 ARRIVED = 0.05               # degrees: a move to counts that stops further off has not arrived
 
 
@@ -198,12 +202,12 @@ class Board:
 
     def __init__(self, link, top=None):
         self.link = link
-        # Top speed per axis for steady turns only (turn: the jog, the nudge,
-        # the seek), in degrees a second, or none. Measured on the EQ3 over
-        # Wi-Fi on 3 December 2026: a 10° Dec jog took 27 s with 0.5 set,
-        # 13 s without. It does nothing to a GoTo: the board goes at its own
-        # speed in a GoTo whatever period is sent (home: 60° of RA in about
-        # 25 s with 0.5 set), and GoTos are left as the board makes them.
+        # Top speed per axis, in degrees a second, or none: [mount] max_slew_dec
+        # for Dec alone, RA left at the board's own speeds. Steady turns (the
+        # jog, the nudge, the seek) are clamped to it: measured on the EQ3 over
+        # Wi-Fi on 3 December 2026, a 10° Dec jog took 27 s with 0.5 set, 13 s
+        # without, and ran without the crunch full-speed GoTos made. A GoTo of
+        # that axis is one low-speed board GoTo at about that speed (move).
         self.top = {axis: min(float(speed), FAST * 0.95) for axis, speed in (top or {}).items() if speed}
         self.going = {}         # axis: (start, steps) of a move under way, for status() to watch
         # Where each moving order is kept; the demo's board keeps its own
@@ -339,6 +343,16 @@ class Board:
             return
         self.halt(axis)
         self.going[axis] = (self.position(axis), steps)
+        if axis in self.top:
+            # One low-speed GoTo, the board's own (it stops there by itself, link
+            # or no link; no stop and start on the way), its speed set by the
+            # step period: about LOW_GOTO / period degrees a second.
+            self.ask("G", axis, f"2{'1' if steps < 0 else '0'}")
+            self.ask("H", axis, encode(abs(steps)))
+            self.ask("M", axis, encode(min(abs(steps), 200)))
+            self.ask("I", axis, encode(max(6, min(round(LOW_GOTO / self.top[axis]), 0xFFFFFF))))
+            self.ask("J", axis)
+            return
         far = abs(steps) > self.counts(axis, LONG_WAY)
         self.ask("G", axis, f"{'0' if far else '2'}{'1' if steps < 0 else '0'}")
         self.ask("H", axis, encode(abs(steps)))

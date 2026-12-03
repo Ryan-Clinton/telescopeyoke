@@ -334,7 +334,12 @@ def top_speeds(settings):
 
 
 class Mount:
-    slew_timeout = SLEW_TIMEOUT      # how long a GoTo may take
+    @property
+    def slew_timeout(self):
+        """How long a GoTo may take: with a top speed on an axis (direct.py),
+        half a turn at it and a minute over."""
+        top = getattr(getattr(self.s, "board", None), "top", None)
+        return max(SLEW_TIMEOUT, 180 / min(top.values()) + 60) if top else SLEW_TIMEOUT
 
     def __init__(self, port=None, watch=True, demo=False, handset=None):
         """`demo` drives a simulated handset; `handset` supplies one directly
