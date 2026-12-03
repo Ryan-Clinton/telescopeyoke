@@ -5,6 +5,19 @@ This page is what they need to know about one rig in particular, the one
 TelescopeYoke was written at: read it when working at that rig (its
 `CLAUDE.local.md` says so), and never take any of it as true of another.
 
+<!-- rig-now: the block below is put in front of the agent by .claude/hooks/rig.py at the start of a session and with every message about the hardware. Keep it current: change a line when the owner says it changed, with the date; history goes in the sections after it. -->
+## As it is now
+
+- Mount: EQ3 Pro, reached over its SynScan Wi-Fi adapter (192.168.1.81 on the house router); no handset on the link (this computer's clock and site).
+- Dec drive: thrust bearing taken out again on 3 December 2026; backlash where the motor's gear meets the Dec worm nearly removed, a little slack left at the motor (the owner); the Dec jog sounded much better after (3 December). Before that: 460-570" of backlash (1-2 December).
+- Guiding: north-only Dec, picked by the guider itself when calibration finds Dec answering one way.
+- Power, one supply: AL-1250 (12 V, 5 A, 60 W, centre positive) up to the SV241 on the top dovetail; from the SV241 12 V back down to the mount, to the focuser (owner-made lead) and to the 183M's cooler. Every powered device runs through the SV241. The Mean Well GST40A12 (12 V, 3.34 A) is spare.
+- Leads across the Dec axis (three): 12 V up to the SV241, 12 V down to the mount, one USB 3 from the SV241 to the laptop; taped beside the Dec motor (2 December).
+- USB: everything through the SV241 (hub since 23 November): 183M, GPCAM guide camera, SX filter wheel, focuser's Nano (CH340).
+- Camera: 183M mono, cooled to -5 °C and never colder, held by the keeper; 675 mm with the 0.9 corrector; wheel 1 L 2 R 3 G 4 B 5 Ha 6 SII 7 OIII.
+- Focuser: home-built NEMA 17 motor focuser; position counted from a zero set by hand on 20 November.
+- Faults open (3 December 2026): GoTos counted by the board but the tube not turning (17:45, 18:31) while the slow Dec jog turned it; the cooler drew nothing at 17:45 (12 V lost); the Wi-Fi adapter stopped answering at 18:34. One shared supply and leads crossing Dec are the common points; cause not settled.
+
 ## What it is
 
 A Sky-Watcher 150P on an EQ3 Pro (on its SynScan Wi-Fi adapter since 16 November 2026); the cooled mono
