@@ -276,7 +276,7 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print):
     # turned to point the first way.
     good = [s for s in steps if s["sure"] >= SURE and (s["dx_px"] or s["dy_px"])]
     if len(good) < 4:
-        raise interface.Refusal("NOT_ENOUGH_STARS", "The light was not followed from frame to frame "
+        raise interface.Refusal("NO_STARS", "The light was not followed from frame to frame "
                                 "(too few matched pictures that moved): is it in view and steady?")
     xy = np.array([[s["dx_px"], s["dy_px"]] for s in good]) * np.array([[s["way"]] for s in good])
     line = np.linalg.svd(xy, full_matrices=False)[2][0]
