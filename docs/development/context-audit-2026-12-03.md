@@ -93,3 +93,19 @@ Expected effect: the every-session load from ~10,500 tokens to about
 6,000, and the per-message injections roughly halved in a long night.
 That is less than the conversation itself uses; the larger gain is one
 place to look for each fact, so the agent stops finding two answers.
+
+## Done the same evening (after the review approved it)
+
+- Memory: the stale `memory/CLAUDE.local.md` deleted; MEMORY.md 6,092 →
+  4,120 bytes (testing, setup order, mount moves, Dec, the 183M and the
+  releases taken out: each kept in its one home).
+- AGENTS.md: the testing section is its rule (8 lines); the story moved to
+  `docs/development/why-the-rules.md`. CLAUDE.md and CLAUDE.local.md point
+  to it instead of repeating it. Every-session load 42,118 → about 38,400
+  bytes. AGENTS.md's other histories are not yet moved (owed).
+- Hooks: sky.py no longer takes "clearly" or "clear the job" for the sky;
+  rig.py gives the rig block at the start of a session and after every
+  compaction (SessionStart fires then), and with a hardware message only
+  when this session has not had the block as it now stands.
+- owner-rig.md: the older sections are headed as history, "As it is now"
+  holding where they differ.

@@ -16,16 +16,7 @@ what is specific to Claude.
   runs as a Monitor from the start of the session; and `./ty jobs --wait-event`
   runs in the background, its exit waking you (the Stop hook checks), or
   `./ty jobs --wait JOB` for one job.
-- The ban on testing was lifted on 1 December 2026 (AGENTS.md). Before a
-  commit: `ruff check` on the changed files, then commit and push. What is
-  proven is proven on the telescope, and recorded in `docs/validation.md`.
-- The telescope's operational protections are not testing and stay:
-  camera cooling (the slow ramp, never below -5 °C, the warm-up, stopping
-  when the cooler fails), mount safety (`MOTION_LOCKED`, the limits, dry
-  runs before moves, the demo and simulator), calibration integrity
-  (matched masters, science refusing uncalibrated frames) and every
-  fail-closed check (a filter the wheel has not confirmed, a sensor off
-  target). Never weaken or remove one as part of cutting testing.
+- Testing and the telescope's protections: AGENTS.md ("Testing").
 - A change to how a night's imaging runs (shoot.py's blocks, re-centring,
   the camera kept open, cloud handling) says in its commit what it does to
   all four: the framing of the target, the sensor's temperature, the

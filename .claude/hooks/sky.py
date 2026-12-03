@@ -24,7 +24,7 @@ import sys
 import time
 from pathlib import Path
 
-WORDS = re.compile(r"\b(cloud\w*|gaps?|clear\w*|overcast|rain\w*|showers?|forecast|met office|"
+WORDS = re.compile(r"\b(cloud(?:s|y|ed|ing)?|gaps? in|clear(?:s|ing|er|est)?(?! (?:the|out|that|this|it|them)\b)|overcast|rain\w*|showers?|forecast|met office|"
                    r"sky|skies|haze|hazy|stars?)\b", re.I)
 
 

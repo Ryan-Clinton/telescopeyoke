@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """The owner's rig as it is now, in front of the agent without being asked.
 
-SessionStart and UserPromptSubmit. At the start of a session, and with
-every message about the hardware (the mount, power, leads, the camera,
-the focuser, the hub, Wi-Fi), the "As it is now" block of
-docs/agents/owner-rig.md is added before the reply is written. A message
+SessionStart and UserPromptSubmit. At the start of a session and after
+each compaction (SessionStart fires for both), the "As it is now" block of
+docs/agents/owner-rig.md is added; with a message about the hardware only
+when this session has not had the block as it now stands. A message
 that says the owner changed something on the rig also gets a line asking
 for that block to be updated in the same turn, so it is kept where every
 session reads it and not only in the conversation it was said in.
@@ -61,9 +61,21 @@ def main():
         lines = block()
         if not lines:
             return 0
+        # Once a session, and again after each compaction (SessionStart
+        # fires then too) or when the block itself changes: not with every
+        # message, which only repeats it (context audit, 3 December 2026).
+        import hashlib
+        digest = hashlib.sha1("\n".join(lines).encode()).hexdigest()
+        seen = ROOT / "cache" / "rig-hook" / re.sub(r"\W", "_", payload.get("session_id") or "none")
+        given = seen.read_text().strip() if seen.exists() else ""
+        changed = event == "UserPromptSubmit" and CHANGED.search(prompt)
+        if event == "UserPromptSubmit" and given == digest and not changed:
+            return 0
+        seen.parent.mkdir(parents=True, exist_ok=True)
+        seen.write_text(digest)
         text = ["The owner's rig as it is now (docs/agents/owner-rig.md, 'As it is now'; "
                 "use it, never ask what it says):"] + lines
-        if event == "UserPromptSubmit" and CHANGED.search(prompt):
+        if changed:
             text.append("The owner's message may say something on the rig changed: if so, update "
                         "'As it is now' in docs/agents/owner-rig.md this turn (dated, their words), "
                         "commit and push it.")

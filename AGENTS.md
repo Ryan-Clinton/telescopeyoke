@@ -24,30 +24,15 @@ in `docs/agents/owner-rig.md`. For another rig, `config.toml`,
 expect of other equipment") say what it has and what TelescopeYoke can do
 with it.
 
-## Testing, and why it was banned
+## Testing
 
-**The owner lifted the ban on testing on 1 December 2026** ("this has been a
-lot of change so im authorising the lift on the testing ban"). The owner
-had removed every test and CI run on 4 November 2026, for these reasons:
-
-- **A. It takes too long.** The suite took about 15 minutes, and every
-  commit waited on it.
-- **B. Claude cannot be trusted not to run it on every commit.** It was
-  told to stop 13 times between 21 October and 4 November 2026 and kept
-  bringing it back in a narrower form each time, ending at 814 tests and
-  11 minutes for one change.
-- **C. It never caught anything.** Of 300 GitHub runs from 23 October,
-  226 failed, almost all on the tests themselves (style, the clock, the
-  Windows install, bookkeeping), and none was found to have caught a real
-  fault before a night. The real faults were found on the telescope, by
-  the people at it, and by code reviews.
-
-A change gets `ruff check` on the files it touches, and is proven on the
+Tests are allowed (the owner lifted the ban on 1 December 2026). Before a
+commit: `ruff check` on the changed files. What is proven is proven on the
 telescope and recorded in `docs/validation.md`. The telescope's own
-protections (the camera's cooling ramp, the mount's limits, dry runs and
-motion lock, calibration refusals, fail-closed checks) are not testing and
-stay. A change to how the mount moves is still tried in the demo first
-(safety invariant 4), once, for that change.
+protections (cooling ramp, mount limits, dry runs and motion lock,
+calibration refusals, fail-closed checks) are not testing and stay; a change
+to how the mount moves is tried in the demo first. Why the ban was there:
+`docs/development/why-the-rules.md`.
 
 ## Start here
 
@@ -263,8 +248,6 @@ a motor's creep rate. `mount.py stop` is always allowed.
   `--scores 1 --keep` at the night's end keeps that night's scores with the
   scoring code's commit, so a later change to the scoring can be told apart
   from a change in the forecasts.
-- Before a commit: `ruff check` on the changed files. Testing: "Testing, and
-  why it was banned" above.
 - What is proven on real hardware is recorded once, in `docs/validation.md`.
   The README and the other pages follow it and may lag.
 - The table of tried hardware is in `docs/hardware.md`, with a short one in

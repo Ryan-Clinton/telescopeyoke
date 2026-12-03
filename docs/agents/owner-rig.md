@@ -18,7 +18,7 @@ TelescopeYoke was written at: read it when working at that rig (its
 - Focuser: home-built NEMA 17 motor focuser; position counted from a zero set by hand on 20 November.
 - Faults open (3 December 2026): GoTos counted by the board but the tube not turning (17:45, 18:31) while the slow Dec jog turned it; the cooler drew nothing at 17:45 (12 V lost); the Wi-Fi adapter stopped answering at 18:34. One shared supply and leads crossing Dec are the common points; cause not settled.
 
-## What it is
+## What it is (history and detail: where it differs from "As it is now", that block holds)
 
 A Sky-Watcher 150P on an EQ3 Pro (on its SynScan Wi-Fi adapter since 16 November 2026); the cooled mono
 Altair 183M behind a 0.9 coma corrector (675 mm) and a Starlight Xpress
