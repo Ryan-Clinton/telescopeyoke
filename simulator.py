@@ -238,7 +238,7 @@ SKY = {"focus": 4, "cloud": False, "unplugged": False, "drift": True, "offset": 
 DEMO_SCOPE = None                 # the simulated mount in this program, if one has been opened
 
 
-def direct_demo(start, slew_seconds=2.0, top=None, gentle=False):
+def direct_demo(start, slew_seconds=2.0, top=None):
     """direct.py's stand-in for the handset on a SimulatedBoard, home
     recorded at the board's switch-on counts and the Dec direction checked,
     with the axes starting at `start` ("RA,Dec", the handset's axis angles in
@@ -253,7 +253,9 @@ def direct_demo(start, slew_seconds=2.0, top=None, gentle=False):
     state.parent.mkdir(parents=True, exist_ok=True)
     records.write(state, {"home": [direct.POWER_ON, direct.POWER_ON], "dec_sign": 1}, indent=None)
     board = SimulatedBoard(goto_seconds=slew_seconds, start=at)
-    return direct.DirectHandset(direct.Board(board, top, gentle), lambda: 0.0, state_file=state)
+    real = direct.Board(board, top)
+    real.log = state.parent / "demo-mount-orders.log"     # never the real mount's log
+    return direct.DirectHandset(real, lambda: 0.0, state_file=state)
 
 
 def _sky_file():

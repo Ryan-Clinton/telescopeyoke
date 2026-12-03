@@ -283,7 +283,6 @@ PULSE_LONGEST = 10.0        # seconds: its longest; a bigger miss is re-centred 
 # Fixed-rate stages for closing in on an axis angle: (rate 1-9, stop within °).
 STAGES = ((8, 2.0), (6, 0.25), (4, 0.03))
 SLEW_TIMEOUT = 150
-GENTLE_TIMEOUT = 900   # seconds: a gentle GoTo's allowance until its speed is measured
 ARRIVAL_TOLERANCE = 1.0  # degrees: a GoTo whose read-back position stops further off has not arrived (it allows a survey's uncaught-up slew)
 # Commands that send the tube away from whatever it was aimed at (not to a
 # named object): the stream stops naming a target (director.py).
@@ -335,11 +334,7 @@ def top_speeds(settings):
 
 
 class Mount:
-    @property
-    def slew_timeout(self):
-        """How long a GoTo may take: longer for gentle GoTos (direct.py), whose
-        low-speed board moves have not been timed on the mount yet."""
-        return GENTLE_TIMEOUT if getattr(getattr(self.s, "board", None), "gentle", False) else SLEW_TIMEOUT
+    slew_timeout = SLEW_TIMEOUT      # how long a GoTo may take
 
     def __init__(self, port=None, watch=True, demo=False, handset=None):
         """`demo` drives a simulated handset; `handset` supplies one directly
@@ -369,8 +364,7 @@ class Mount:
                 # angles ("RA,Dec" in degrees): to try a change to the Wi-Fi
                 # adapter's code before it goes near the mount.
                 self.s = simulator.direct_demo(board_at, slew_seconds=0.0 if quick else 2.0,
-                                               top=top_speeds(mount_settings()),
-                                               gentle=bool(mount_settings().get("gentle_goto")))
+                                               top=top_speeds(mount_settings()))
                 # The clock the real link is given, so the pretend board picks
                 # the side of the meridian as the real one does (it had a
                 # sidereal time of 0, and put a -1 h place on the west side).
@@ -398,8 +392,7 @@ class Mount:
             # The example's site only when there is none of its own, and then
             # may_move refuses everything but stop: the clock is never used.
             site = (config.load() if self.site_set else config.example())["site"]
-            self.s = direct.DirectHandset(direct.Board(direct.open_link(settings, port), top_speeds(settings),
-                                                       bool(settings.get("gentle_goto"))),
+            self.s = direct.DirectHandset(direct.Board(direct.open_link(settings, port), top_speeds(settings)),
                                           lambda: true_sidereal(site))
         else:
             # The handset's lead is recognised by its USB adapter's name.
@@ -550,7 +543,7 @@ class Mount:
         if LOCK_FILE.exists():
             raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
         import moved
-        doubt = moved.doubt()
+        doubt = None if self.demo else moved.doubt()     # the real mount's doubt, never the demo's
         if doubt:
             # A person may still move it (to find the stars again); nothing
             # unattended does. Moving does not clear it: only pointing found
@@ -1369,7 +1362,7 @@ class Mount:
             self.seek(DEC, HOME_DEC_AXIS)
         if abs(reached - (HOME_DEC_AXIS - degrees)) > 0.5 or not self.at_home():
             import moved
-            moved.suspect(f"a nudge read {reached:.1f}° tipped and {self.axes()[1]:.1f}° back.")
+            self.demo or moved.suspect(f"a nudge read {reached:.1f}° tipped and {self.axes()[1]:.1f}° back.")
             raise Refusal("SLEW_TIMED_OUT", f"The Dec axis read {reached:.1f}° when tipped and "
                           f"{self.axes()[1]:.1f}° afterwards; it should have read "
                           f"{HOME_DEC_AXIS - degrees:.0f}° and {HOME_DEC_AXIS:.0f}°.")
@@ -1420,7 +1413,7 @@ class Mount:
             if faults:     # judged before any further move: it stays where it stopped
                 self.stop()
                 import moved
-                moved.suspect(f"a {axis} jog: " + "; ".join(faults) + ".")
+                self.demo or moved.suspect(f"a {axis} jog: " + "; ".join(faults) + ".")
                 raise Refusal("MOUNT_NOT_MOVING", "By the motor counts, " + "; ".join(faults) +
                               ". Stopped there, not sent back.")
             say(f"{hold} s, then back")
@@ -1430,7 +1423,7 @@ class Mount:
         off = [abs(wrap(back[k] - first[k])) for k in (0, 1)]
         if max(off) > 0.2:
             import moved
-            moved.suspect(f"a {axis} jog came back {max(off):.2f}° off where it began.")
+            self.demo or moved.suspect(f"a {axis} jog came back {max(off):.2f}° off where it began.")
             raise Refusal("MOUNT_NOT_MOVING", f"By the motor counts it came back {off[0]:.2f}° off in RA "
                           f"and {off[1]:.2f}° in Dec from where it began.")
         say("back where it began, by the motor counts (the tube turning is what you see)")

@@ -54,8 +54,6 @@ SIDEREAL = 360 / 86164.0905  # degrees per second
 RATES = {0: 0, 1: 0.002, 2: 0.004, 3: 0.008, 4: 0.07, 5: 0.13, 6: 0.27, 7: 1.0, 8: 2.5, 9: 3.4}
 FAST = 128 * SIDEREAL        # above this the motors need their high-speed mode
 LONG_WAY = 2.5               # degrees: a GoTo longer than this goes at high speed
-DEC_LAG = 1.5               # seconds: in a gentle GoTo, Dec starts this long after RA
-SEGMENT = 2.0               # degrees: a gentle GoTo's longest single board GoTo (under LONG_WAY: low speed)
 ARRIVED = 0.05               # degrees: a move to counts that stops further off has not arrived
 
 
@@ -198,25 +196,19 @@ def _whole(letter, text):
 class Board:
     """The questions and orders the motor board understands."""
 
-    def __init__(self, link, top=None, gentle=False):
+    def __init__(self, link, top=None):
         self.link = link
-        # Top speed per axis for steady turns (turn: the jog, the nudge, the
-        # seek), in degrees a second, or none. Measured on the EQ3 over Wi-Fi
-        # on 3 December 2026: a 10° Dec jog took 27 s with 0.5 set, 13 s without.
-        # It does nothing to a GoTo: the board goes at its own speed in a GoTo
-        # whatever period is sent (the same night: home in 25 s for 60° of RA
-        # with 0.5 set).
+        # Top speed per axis for steady turns only (turn: the jog, the nudge,
+        # the seek), in degrees a second, or none. Measured on the EQ3 over
+        # Wi-Fi on 3 December 2026: a 10° Dec jog took 27 s with 0.5 set,
+        # 13 s without. It does nothing to a GoTo: the board goes at its own
+        # speed in a GoTo whatever period is sent (home: 60° of RA in about
+        # 25 s with 0.5 set), and GoTos are left as the board makes them.
         self.top = {axis: min(float(speed), FAST * 0.95) for axis, speed in (top or {}).items() if speed}
-        # Gentle GoTos: every GoTo made as the board's own low-speed GoTos of
-        # at most SEGMENT each, one after another (status starts the next).
-        # Each ends by itself on the board, so a link lost mid-move leaves
-        # the motor at most one segment from where it was sent; no full-speed
-        # start for a sticky axis to slip on (3 December 2026: the Dec gear
-        # slipped and crunched on full-speed GoTos). Their speed is the
-        # board's, not yet measured on the mount.
-        self.gentle = bool(gentle)
-        self.queue = {}         # axis: counts still to go after the segment under way
         self.going = {}         # axis: (start, steps) of a move under way, for status() to watch
+        # Where each moving order is kept; the demo's board keeps its own
+        # (3 December 2026: a demo GoTo's orders went into the real mount's log).
+        self.log = config.DATA / "cache" / "mount-orders.log"
         self.counts_per_turn = {a: self.number("a", a) for a in (RA, DEC)}
         self.clock = {a: self.number("b", a) for a in (RA, DEC)}
         self.high_ratio = {a: int(self.ask("g", a), 16) for a in (RA, DEC)}
@@ -242,7 +234,7 @@ class Board:
         """Each order that moves something and its answer, kept to explain a
         move that runs on (1 December 2026). Never stops a move."""
         try:
-            with (config.DATA / "cache" / "mount-orders.log").open("a", encoding="utf-8") as f:
+            with self.log.open("a", encoding="utf-8") as f:
                 f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {line}\n")
         except OSError:
             pass
@@ -275,11 +267,6 @@ class Board:
                 self.overrun(axis)
             else:
                 del self.going[axis]
-        if not b & 1 and self.queue.get(axis):
-            # A gentle GoTo's segment has ended: the next one, and the move
-            # is still under way for whoever is waiting on it.
-            self._segment(axis, self.queue.pop(axis))
-            b |= 1
         return {"running": bool(b & 1), "blocked": bool(b & 2), "goto": not a & 1,
                 "backward": bool(a & 2), "fast": bool(a & 4), "ready": bool(c & 1)}
 
@@ -316,7 +303,6 @@ class Board:
         """Slow the axis to a stop and wait until it has: the board refuses a
         new kind of movement while the motor is still turning."""
         self.going.pop(axis, None)
-        self.queue.pop(axis, None)      # a stop ends a gentle GoTo's remaining segments
         if not self.status(axis)["running"]:
             return
         self.ask("K", axis)
@@ -352,16 +338,6 @@ class Board:
         if not steps:
             return
         self.halt(axis)
-        self._segment(axis, steps)
-
-    def _segment(self, axis, steps):
-        """Start one board GoTo of `steps` counts; gentle, at most SEGMENT of
-        it at low speed, the rest queued for status() to start next."""
-        if self.gentle:
-            most = self.counts(axis, SEGMENT)
-            if abs(steps) > most:
-                self.queue[axis] = steps - (most if steps > 0 else -most)
-                steps = most if steps > 0 else -most
         self.going[axis] = (self.position(axis), steps)
         far = abs(steps) > self.counts(axis, LONG_WAY)
         self.ask("G", axis, f"{'0' if far else '2'}{'1' if steps < 0 else '0'}")
@@ -595,8 +571,6 @@ class DirectHandset:
         self.tracking = False
         self.slew = {RA: 0.0, DEC: 0.0}
         self.board.move(RA, self.board.counts(RA, turn_ra))
-        if self.board.gentle:
-            time.sleep(DEC_LAG)     # the two motors never start together
         self.board.move(DEC, self.state["dec_sign"] * self.board.counts(DEC, want_dec - have_dec))
         self.target = (ra, dec, corrections)
 

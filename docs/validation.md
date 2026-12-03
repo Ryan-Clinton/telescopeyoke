@@ -107,8 +107,11 @@ The account of everything tried so far, feature by feature, is at the end:
   speed (home: 60° of RA in about 25 s). The demo had been made to obey
   it and passed; that was the simulator's doing, not the mount's
   (reverted in 4cf091b).
-- Not yet tried on the mount: gentle GoTos (`gentle_goto`, 2° low-speed
-  segments). The demo only shows the segments are sent and chained.
+- Tried and taken out: gentle GoTos (2° low-speed board GoTos one after
+  another, 4cf091b). On the mount each 2° took about 10.5 s and the axes
+  went in turn, so a GoTo to NGC 869 from home would have taken about
+  9 minutes; and `mount.py stop` did not end it, as the GoTo's own process
+  started the next segment. Removed; GoTos are the board's own again.
 - The Dec gear slipped on full-speed GoTos (17:45, 18:31, 19:51: counted,
   the tube barely turned, a lot of noise) and once ended a GoTo with a
   crunch (20:00). No plate solve tonight: no stars in any frame, the

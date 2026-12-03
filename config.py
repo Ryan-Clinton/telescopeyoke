@@ -489,10 +489,6 @@ SETTINGS = (
      "Blank finds it by asking the network. The Wi-Fi adapter is 192.168.4.1 on the network it makes itself; "
      "an Alpaca server is HOST:PORT.",
      {"optional": True}),
-    ("mount", "gentle_goto", "Gentle GoTos (Wi-Fi or EQDIR)", "yesno",
-     "Every GoTo made as short low-speed moves of 2° one after another, Dec starting after RA: slower, "
-     "and no full-speed start for a stiff or slipping drive. Each short move stops by itself if the link "
-     "is lost.", {}),
     ("mount", "max_slew", "Top speed of a steady turn (Wi-Fi or EQDIR)", "number",
      "Degrees a second, both axes, for the jog, the nudge and centring's fixed-rate turns; a GoTo goes at "
      "the board's own speed whatever is set here. Blank: no limit.",
