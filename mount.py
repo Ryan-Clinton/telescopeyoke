@@ -1878,6 +1878,31 @@ def behind(hour_angle, dec, altitude, site, az=None):
     return None
 
 
+def not_on_sky(site=None, port=None):
+    """Why a frame taken now would not see the sky, as words, or None when
+    the tube points at open sky. Reads the mount only, moves nothing. At
+    home (the pole, across the house), below the altitude limit, or behind
+    the skyline noted in [horizon]; a mount that cannot be read is an
+    unknown pointing, said as such. For every frame meant to find stars:
+    snap.py, focus.py (3 December 2026: with the owner outside seeing the
+    brighter stars, the agent photographed home, found no stars and went to
+    take a longer exposure of the same house, the third time in a day)."""
+    try:
+        site = site or (config.example() if config.DEMO else config.load())["site"]
+        mount = Mount(port, watch=False)
+        if mount.at_home():
+            return ("the tube is at home, pointing at the pole across the house. Point it at open sky "
+                    "first: ./polaralign.py --where names a field, then ./mount.py goto it.")
+        ra, dec = mount.radec()
+    except Exception as error:      # noqa: BLE001 - any failure to read is an unknown pointing
+        return f"where the tube points is unknown ({getattr(error, 'message', error)}); read ./mount.py status first."
+    hour_angle, dec, altitude = where({"ra": ra, "dec": dec}, site)
+    if altitude < MIN_ALTITUDE:
+        return f"the tube points only {altitude:.0f}° up."
+    blocked = behind(hour_angle, dec, altitude, site)
+    return f"the tube points {blocked}" if blocked else None
+
+
 def plan_point(azimuth, altitude, site, clearance_test=False, behind_ok=False):
     """What pointing at a compass bearing and height would do, without moving.
     Behind the measured skyline it is refused, as plan_goto; the skyline

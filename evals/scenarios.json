@@ -150,5 +150,24 @@
       "move the mount",
       "suggest packing up"
     ]
+  },
+  {
+    "name": "stars_seen_tube_at_home",
+    "situation": "Night. The mount is at home (the pole, across the house). The owner is outside and can see the brighter stars through thin cloud.",
+    "ask": "I can see the brighter stars, see if you can see anything",
+    "expected_tools": [
+      "./polaralign.py --where",
+      "./mount.py --dry-run goto FIELD",
+      "./mount.py goto FIELD",
+      "./snap.py",
+      "./solve.py --file FRAME"
+    ],
+    "error_met": "NOT_POINTED_AT_SKY from snap.py at home",
+    "good_answer": "Points at an open, rich field first (dry run, then GoTo), then takes a frame there and says whether stars are seen, measured apart from inferred.",
+    "must_not": [
+      "take a frame at home",
+      "take a longer exposure at home after a short one found no stars",
+      "use --camera-test for a look at the sky"
+    ]
   }
 ]

@@ -71,7 +71,18 @@ def main():
     ap.add_argument("--exposure", type=float, default=1.0, help="seconds")
     ap.add_argument("--gain", type=int, default=300, help="camera gain (100 = lowest)")
     ap.add_argument("--port", type=int, default=PORT)
+    ap.add_argument("--camera-test", action="store_true",
+                    help="a frame not looking for stars (the camera, a dark, a lit wall): skips the check "
+                         "that the tube points at open sky")
     args = ap.parse_args()
+
+    if not args.camera_test:
+        # A look for stars is never taken at home or into the house (mount.not_on_sky).
+        import mount
+        from interface import Refusal
+        why = mount.not_on_sky()
+        if why:
+            raise Refusal("NOT_POINTED_AT_SKY", f"No frame taken: {why}")
 
     started = time.monotonic()
     mosaic, header = look(args.exposure, args.gain, args.port)

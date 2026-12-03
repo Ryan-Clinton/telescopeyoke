@@ -2092,6 +2092,13 @@ def main():
         pass
     if not args.scene:
         say_where(file=sys.stderr if args.json else sys.stdout)
+    if not (args.scene or args.field or args.dry_run or args.only_if_better):
+        # Focus needs stars: never at home or into the house (mount.not_on_sky).
+        # --field goes to a star first; --only-if-better is a run's, already on its target.
+        import mount
+        why = mount.not_on_sky()
+        if why:
+            raise interface.Refusal("NOT_POINTED_AT_SKY", f"Not focusing: {why}")
     for flag, mode in (("sweep", "sweep"), ("find", "find"), ("measure_step", "step"),
                        ("measure_backlash", "backlash"), ("auto", "auto"), ("practise", "practise")):
         if getattr(args, flag):

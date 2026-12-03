@@ -42,6 +42,7 @@ Defined in `interface.py`; `schemas/errors.schema.json` lists them.
 | `HANDSET_NOT_SET_UP` | no | Handset still shows its default date; it would move the mount wrongly. |
 | `TARGET_UNKNOWN` | no | Not in the catalogue. |
 | `TARGET_BELOW_ALTITUDE_LIMIT` | no | Under 20° up. |
+| `NOT_POINTED_AT_SKY` | no | A frame meant to find stars (`snap.py`, `focus.py` without `--field`) with the tube at home, below 20°, behind the skyline, or its pointing unreadable (`mount.not_on_sky`). Point at open sky first; `snap.py --camera-test` for a frame not looking for stars. |
 | `TARGET_BEHIND_SKYLINE` | no | Behind the measured skyline or a `[horizon] blocked` direction: `mount.py goto` and `point` refuse it unless a person adds `--behind`; the skyline survey and landmarks look there on purpose. |
 | `GOTO_NOT_ARRIVED` | yes | The mount stopped more than 1° from where it was sent, by its own position read back after the slew; it proves the motors' count, not the tube (a plate solve does). |
 | `TARGET_BEYOND_HOUR_ANGLE_LIMIT` | no | More than 7.5 h from the meridian. |
