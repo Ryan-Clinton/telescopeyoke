@@ -98,6 +98,22 @@ The account of everything tried so far, feature by feature, is at the end:
 | 16 | Does the handset take its clock from the computer? | `./mount.py settime` with the handset at its main menu, then read its date on its own screen. | Yes, once: 7 October 2026, at the main menu, it read back the computer's time to the second and its sidereal clock came to 0.01° from true. The date on its own screen was not looked at. |
 | 17 | Can it predict what a turn of a bolt does? | During polar alignment: measure; turn the left azimuth bolt in exactly half a turn; measure again saying so (`--turned 0.5 0`, or the screen); then another half turn the same way and measure again. | Partly, 17 October 2026, not in exact half turns: a quarter turn moved the axis about 0.2° east (the program learnt 0.72° a turn from it), and the next adjustment, told nothing, moved it 2.9°, about 1.7° a turn if it was the advised one and three quarters. The learnt figure was too small: the advice in turns is not yet to be believed. |
 
+### The night of 3 December 2026: the Dec drive, slow moves (cloud, no stars)
+
+- Measured on the mount over Wi-Fi: `max_slew` 0.5 slows steady turns. A
+  10° Dec jog out and back took 27 s with it and 13 s without (the motor's
+  counts; the owner heard both run cleanly).
+- Not working: the same speed sent in a GoTo. The board went at its own
+  speed (home: 60° of RA in about 25 s). The demo had been made to obey
+  it and passed; that was the simulator's doing, not the mount's
+  (reverted in 4cf091b).
+- Not yet tried on the mount: gentle GoTos (`gentle_goto`, 2° low-speed
+  segments). The demo only shows the segments are sent and chained.
+- The Dec gear slipped on full-speed GoTos (17:45, 18:31, 19:51: counted,
+  the tube barely turned, a lot of noise) and once ended a GoTo with a
+  crunch (20:00). No plate solve tonight: no stars in any frame, the
+  pointing unconfirmed, so cloud and pointing are not told apart.
+
 ### The night of 1-2 December 2026: the first after the tidy-up
 
 The owner set up and focused, then left the run to Claude from 00:10 to
