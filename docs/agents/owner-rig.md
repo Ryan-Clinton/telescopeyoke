@@ -9,7 +9,7 @@ TelescopeYoke was written at: read it when working at that rig (its
 ## As it is now
 
 - Mount: EQ3 Pro, reached over its SynScan Wi-Fi adapter (192.168.1.81 on the house router); no handset on the link (this computer's clock and site).
-- Dec drive: thrust bearing taken out again on 3 December 2026; backlash where the motor's gear meets the Dec worm nearly removed, a little slack left at the motor (the owner); the Dec jog sounded much better after (3 December). Before that: 460-570" of backlash (1-2 December).
+- Dec drive: rebuilt by the owner on the evening of 3 December 2026, after the crunching GoTos: "took it all apart, set it all nice and loose but not too loose and put it back together again" (from a video he re-watched); not yet tried under power. Earlier that day: thrust bearing taken out again; backlash where the motor's gear meets the Dec worm nearly removed, a little slack left at the motor (the owner); the Dec jog sounded much better after (3 December). Before that: 460-570" of backlash (1-2 December).
 - Guiding: north-only Dec, picked by the guider itself when calibration finds Dec answering one way.
 - Power, one supply: AL-1250 (12 V, 5 A, 60 W, centre positive) up to the SV241 on the top dovetail; from the SV241 12 V back down to the mount, to the focuser (owner-made lead) and to the 183M's cooler. Every powered device runs through the SV241. The Mean Well GST40A12 (12 V, 3.34 A) is spare.
 - Leads across the Dec axis (three): 12 V up to the SV241, 12 V down to the mount, one USB 3 from the SV241 to the laptop; taped beside the Dec motor (2 December).
