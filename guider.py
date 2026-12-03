@@ -488,6 +488,68 @@ class _NativeDec:
         self.scope.pulse(mount.DEC, north if direction == "north" else -north, seconds, creep=0.0)
 
 
+PULSE_PATHS = ("st4", "mount")
+
+
+def pulse_path(asked=None):
+    """How guide pulses reach the mount: "st4" (the guide camera's ST4 lead,
+    the default) or "mount" (the mount's own link, both axes). --pulses
+    beats [guider] pulses."""
+    path = asked or config.hardware().get("guider", {}).get("pulses", "st4")
+    if path not in PULSE_PATHS:
+        raise Fault(f"[guider] pulses = {path!r}: it is one of {', '.join(PULSE_PATHS)}")
+    return path
+
+
+class MountPulses(_NativeDec):
+    """Both axes' guide pulses sent by the mount's own link (mount.Mount.pulse)
+    in place of the ST4 lead: the ST4 lead can be left out. RA is the guide
+    rate added to tracking (direct.py adds a slow move to tracking, as the
+    handset does), so west and east are sidereal plus and minus the rate,
+    as on ST4. On trial from 3 December 2026 (owner-jobs): the delay of the
+    link is inside each pulse, so a slow link makes pulses long; each pulse
+    ends with its axis put back (tracking on for RA, the Dec creep off), and
+    if that cannot be sent the stop is tried again before the fault stands.
+    The Dec creep of shoot --assist is set to 0 by each Dec pulse."""
+
+    def __init__(self, cam, scope, rate, west):
+        super().__init__(cam, scope, rate, west)
+        # A new link's handset (direct.py) starts believing tracking is off;
+        # the mount is tracking (guidecam.pointing checked), so say so, or an
+        # RA pulse would turn at the guide rate alone.
+        scope.tracking(True)
+
+    def pulse(self, direction, seconds):
+        import mount
+        if direction in ("north", "south"):
+            axis = mount.DEC
+            north = -self.rate if self.west else self.rate
+            rate = north if direction == "north" else -north
+        else:
+            axis = mount.RA
+            rate = self.rate if direction == "west" else -self.rate
+        try:
+            self.scope.pulse(axis, rate, seconds, creep=0.0)
+        except BaseException:
+            # The axis must not be left turning at the guide rate.
+            try:
+                self.scope.pulse(axis, 0.0, 0.0, creep=0.0)
+            except BaseException:
+                pass
+            raise
+
+    def stop_pulse(self):
+        import mount
+        for axis in (mount.RA, mount.DEC):
+            try:
+                self.scope.pulse(axis, 0.0, 0.0, creep=0.0)
+            except BaseException:
+                pass
+        stop = getattr(self.cam, "stop_pulse", None)
+        if stop:
+            stop()
+
+
 def dec_engage_test(cam, seconds, dec, west, gain=None, cycles=1, rate=GUIDE_RATE, say=print, tick=None,
                     sleep=time.sleep, native=False):
     """The controlled Dec test (docs/nights/2026-11-19/dec-slack.md): the

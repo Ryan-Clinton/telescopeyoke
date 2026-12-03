@@ -265,6 +265,20 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
 
 ## In the next clear gap
 
+47. **Guide pulses by the mount's link, no ST4 lead** (owner's ask, 3
+    December 2026; built and tried on the demo mount the same day). The ST4
+    lead's latch snapped on 2 December and it is one more lead across the
+    Dec axis. `./guidecam.py calibrate --pulses mount` then `guide --pulses
+    mount` (or `[guider] pulses = "mount"`), against the same with `st4`,
+    same target and exposure, one after the other: the calibration's rates
+    each way, then 20 minutes each, RMS and the frames' roundness. Before
+    it, the Wi-Fi link's delay (2 December: 19 ms typical, 33 ms for 9 in
+    10, with the power plug seated; far worse after it worked loose). Watch
+    for: pulses made long by a slow link, a Dec creep (`shoot --assist`)
+    that each Dec pulse sets to 0, and on the EQDIR lead, the serial port
+    opened by the guider beside shoot. The ST4 lead stays plugged in (taped)
+    until mount pulses have done a night of round stars.
+
 19. **Collimation** for Gary: 14% off centre, towards the left of the
     frame (20 November).
 

@@ -761,6 +761,10 @@ def run_guider(args):
         # The camera, and its lock, held for the whole of calibrate or guide.
         with GuideCamera(role="guider", run=run, size=GUIDE_SIZE, speed=GUIDE_SPEED) as cam:
             dec, west = pointing(args)
+            if guider.pulse_path(getattr(args, "pulses", None)) == "mount" and args.action != "dectest":
+                import mount
+                cam = guider.MountPulses(cam, mount.Mount(watch=False), guider.GUIDE_RATE, west)
+                print("guide pulses: by the mount's own link, both axes (no ST4 lead)", flush=True)
             # Calibration and its check have a heartbeat too, as `calibrating`,
             # and take a stop before every pulse.
             beat = guider.Heartbeat({"pid": os.getpid(), "pid_start": guider.process_start(os.getpid()),
@@ -906,6 +910,10 @@ def main(argv=None):
         g.add_argument("--dec", type=float, help="the target's Dec, in place of the handset's (the handset is still asked that the mount tracks)")
         g.add_argument("--side", choices=("east", "west"), help="side of the pier, in place of the handset's")
         g.add_argument("--dry-run", action="store_true", help="say what it would do, open nothing")
+        if name != "dectest":
+            g.add_argument("--pulses", choices=("st4", "mount"),
+                           help="how pulses reach the mount: st4 (the guide camera's lead) or mount (the "
+                                "mount's own link, both axes); default [guider] pulses, else st4")
         if name == "dectest":
             g.add_argument("--steps", type=int, default=80, help="steps each way (default 80: 2 minutes at 1.5 s)")
             g.add_argument("--engage", action="store_true",

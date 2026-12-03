@@ -677,6 +677,17 @@ spare. Results go in `docs/nights/DATE/` like the rest.
 12. [astrojolo: mount periodic error](https://astrojolo.com/gears/mount-periodic-error/)
 13. [EQMOD PECPrep](https://eq-mod.sourceforge.net/docs/PECPrep.pdf); EQ3-2's 130-tooth wheel: [IceInSpace](https://iceinspace.com.au/forum/archive/index.php/t-143412.html)
 
+## Pulses by the mount's link, without the ST4 lead
+
+`--pulses mount` on `./guidecam.py calibrate` and `guide` (or `[guider]
+pulses = "mount"`) sends both axes' guide pulses by the mount's own link
+(`guider.MountPulses`, through `mount.Mount.pulse`) in place of the ST4 lead:
+RA as the guide rate added to tracking, Dec as the guide rate, each axis put
+back after its pulse. The default stays `st4`. Tried on the demo mount on 3
+December 2026 (2 s pulses: RA 14" either side of tracking, Dec 14" each way,
+at 7.1"/s); not yet on the sky (owner-jobs job 47). The link's delay falls
+inside each pulse, so it suits a link answering in tens of milliseconds.
+
 ## Through PHD2
 
 For a rig whose guiding is PHD2 (any guide camera and mount connection PHD2
