@@ -172,7 +172,7 @@ class SimulatedBoard:
                 rate = self.CLOCK / a["period"] * (self.RATIO if a["mode"] == "3" else 1)
                 a["pos"] += (-rate if a["back"] else rate) * elapsed
 
-    def exchange(self, message):
+    def exchange(self, message, again=True):
         self._advance()
         text = message.decode().strip()
         letter, axis, data = text[1], text[2], text[3:]

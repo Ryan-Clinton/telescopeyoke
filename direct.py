@@ -65,7 +65,11 @@ ARRIVED = 0.05               # degrees: a move to counts that stops further off 
 
 class Udp:
     """The SynScan Wi-Fi adapter. One question, one answer, each in a packet.
-    Packets can be lost, so a question is asked again before giving up."""
+    Packets can be lost, so a question is asked again before giving up; an
+    order (`again` False) is sent once: its answer lost does not mean the
+    board did not take it, and sent again it could start or move twice
+    (3 December 2026: Board.ask said orders were never sent twice, while
+    this sent every message up to three times)."""
 
     def __init__(self, address, port=PORT, timeout=1.0):
         self.where, self.timeout = (address, port), timeout
@@ -74,7 +78,7 @@ class Udp:
     def name(self):
         return f"Wi-Fi adapter at {self.where[0]}"
 
-    def exchange(self, message):
+    def exchange(self, message, again=True):
         self.sock.setblocking(False)
         try:
             while True:
@@ -82,7 +86,7 @@ class Udp:
         except OSError:
             pass
         self.sock.settimeout(self.timeout)
-        for _ in range(3):
+        for _ in range(3 if again else 1):
             self.sock.sendto(message, self.where)
             try:
                 return self.sock.recv(256)
@@ -126,7 +130,7 @@ class Serial:
     def name(self):
         return f"EQDIR lead on {self.port.port}"
 
-    def exchange(self, message):
+    def exchange(self, message, again=True):      # a lead sends each message once anyway
         self.port.reset_input_buffer()
         self.port.write(message)
         reply = self.port.read_until(b"\r", 32)
@@ -223,7 +227,8 @@ class Board:
         # a run). An order is never sent twice.
         for _ in range(QUESTION_TRIES if letter in ANSWER_DIGITS else 1):
             began = time.monotonic()
-            reply = self.link.exchange(f":{letter}{axis}{data}\r".encode()).decode("ascii", "replace").strip()
+            reply = self.link.exchange(f":{letter}{axis}{data}\r".encode(),
+                                       again=letter in ANSWER_DIGITS).decode("ascii", "replace").strip()
             if letter in "GHMIJKL":
                 self.note(f"{letter}{axis}{data} -> {reply!r} in {time.monotonic() - began:.3f} s")
             if reply.startswith("!"):

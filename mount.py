@@ -501,8 +501,12 @@ class Mount:
         return self._pair(b"e")
 
     def axes(self):
-        """Raw (RA axis, Dec axis) angles in degrees."""
-        return self._pair(b"z")
+        """Raw (RA axis, Dec axis) angles in degrees; each read kept with its
+        time while a move is recorded (movesound.py: `trace`)."""
+        found = self._pair(b"z")
+        if getattr(self, "trace", None):
+            self.trace(found)
+        return found
 
     def slewing(self):
         """Whether a GoTo is still under way. A reply that is neither yes nor
@@ -1106,6 +1110,8 @@ class Mount:
                 if time.monotonic() - began > self.slew_timeout:
                     self.stop()
                     raise Refusal("SLEW_TIMED_OUT", "GoTo did not finish in time; stopped.")
+                if getattr(self, "trace", None):
+                    self.axes()         # the counts with their time, for the recording (movesound.py)
                 # A quarter of a second: a whole second's poll left up to a
                 # second idle at the end of every slew (19 November 2026).
                 time.sleep(0.25)
@@ -1383,7 +1389,7 @@ class Mount:
         self.say(f"Back at home. The mount says the tube tipped {degrees:g}° and returned: did it, and did "
                  "the motor sound? If not, switch the mount off and on.")
 
-    def jog(self, axis, degrees, site, started, hold=2):
+    def jog(self, axis, degrees, site, started, hold=2, back=True):
         """For the owner beside the mount: one axis only turns `degrees` (at
         most JOG_MAX) and back, by seek(), the same single-axis slews as the
         nudge: never a GoTo, so never a change of side. Both places the step
@@ -1395,12 +1401,12 @@ class Mount:
         3 December 2026: a slow Dec test kept the owner waiting two minutes
         in the cold and never visibly moved."""
         if self.at_home():   # its RA and Dec there are the pole's, not a place to step from
-            if axis == "dec":
+            if axis == "dec" and back:
                 # Away from the pole and back is always within the limits: the
                 # nudge, at the size asked for (3 December 2026, the owner: a
                 # 10° Dec test from home).
                 return self.nudge(abs(degrees), hold)
-            raise Refusal("GOTO_REFUSED", "At home: jog dec tips Dec from here; an RA jog starts anywhere else.")
+            raise Refusal("GOTO_REFUSED", "At home: jog dec tips Dec out and back from here (not --one-way); an RA jog or a one-way step starts anywhere else.")
         ra, dec = self.radec()
         for way in (1, -1):      # which sky way the axis turns depends on the side: check both
             to = {"ra": (ra + way * degrees) % 360, "dec": dec} if axis == "ra" else \
@@ -1413,7 +1419,7 @@ class Mount:
         if index == 1 and abs(mark) > 90:     # the Dec readout peaks at the pole: step the other way
             degrees, mark = -degrees, first[index] - degrees
         say = lambda text: self.say(f"[{time.monotonic() - started:4.1f} s] {text}")
-        say(f"{axis.upper()} {degrees:+g}° and back, one axis")
+        say(f"{axis.upper()} {degrees:+g}°" + (" and back" if back else ", staying there") + ", one axis")
         with self.watching(), self.stopped_if_it_fails():     # whatever ends it, even Ctrl-C held
             self.seek(RA if index == 0 else DEC, mark, turning=lambda: say(f"{axis.upper()} turning"))
             there = self.axes()
@@ -1430,6 +1436,8 @@ class Mount:
                 self.demo or moved.suspect(f"a {axis} jog: " + "; ".join(faults) + ".")
                 raise Refusal("MOUNT_NOT_MOVING", "By the motor counts, " + "; ".join(faults) +
                               ". Stopped there, not sent back.")
+            if not back:     # --one-way: steps through a stretch of the axis (3 December 2026)
+                return
             say(f"{hold} s, then back")
             time.sleep(hold)
             self.seek(RA if index == 0 else DEC, first[index])
@@ -2548,6 +2556,9 @@ def main():
                     help="with dectest: no camera, Dec 20 s each way at 30\"/s three times, to film the gears")
     ap.add_argument("--behind", action="store_true",
                     help="with goto or point: go even where the skyline says the house or a tree is in the way")
+    ap.add_argument("--one-way", action="store_true",
+                    help="with jog: stay where the step ends instead of coming back, to step through a "
+                    "stretch of the axis (not from home)")
     ap.add_argument("--clearance-test", action="store_true",
                     help=f"with point: go past the hour-angle limit, up to {CLEARANCE_TEST_HOURS:g} h and no lower "
                          f"than {MIN_ALTITUDE}°, to find with someone watching where the tube meets the tripod")
@@ -2767,6 +2778,8 @@ def act(args, site):
         import movesound
         if movesound.active() and args.command in movesound.MOVES:
             listening = movesound.start(args.command, _axes_or_none(mount))
+            if listening:
+                mount.trace = listening.mark
     try:
         if args.command == "stop":
             mount.stop()
@@ -2777,7 +2790,7 @@ def act(args, site):
                 mount.nudge()
             elif args.command == "jog":
                 axis, degrees = jog_args(args.target)
-                mount.jog(axis, degrees, site, STARTED)
+                mount.jog(axis, degrees, site, STARTED, back=not args.one_way)
             elif args.command == "zenith":
                 mount.zenith(site)
             elif args.command == "goto":
@@ -2817,6 +2830,7 @@ def act(args, site):
         raise
     finally:
         if listening:
+            mount.trace = None
             listening.finish(_axes_or_none(mount), outcome)
     if args.command == "stop" and (getattr(mount.s, "state", None) or {}).get("home", True) is None:
         # Stopped is the answer; where it points cannot be said without a home.

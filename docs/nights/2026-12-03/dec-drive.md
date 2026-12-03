@@ -48,8 +48,10 @@ dropped, and the Wi-Fi kept answering (the keeper's own readings).
 Measured or seen:
 
 - Every GoTo crunched or failed on Dec (17:45, 18:31, ~18:55, 19:51, 19:56,
-  20:19, 20:28). That includes the last one, at no more than about 1.5°/s
-  in the board's low-speed mode.
+  20:19, 20:28). That includes the last one, in the board's low-speed
+  mode, at **at least** 1.5°/s on average (32.8° in at most 22 s): its
+  real speed is not known, and the period it was given came from one RA
+  reading, never measured on Dec. Speed stays a suspect.
 - Every Dec jog of 10° or less was heard as fine or only sticky at the
   start, at 2.5°/s uncapped as well as at 0.5°/s.
 - The owner saw the gear from the motor to Dec slipping, once (about
@@ -60,8 +62,11 @@ Measured or seen:
 
 Inferred, not shown:
 
-- **Speed is not the whole story.** The 20:28 GoTo crunched at about
-  1.5°/s, slower than the uncapped jogs at 2.5°/s that were fine.
+- **Speed is not shown either way.** The 20:28 GoTo's speed is only a
+  lower bound, and a jog is not one steady speed: it finds its direction,
+  then turns in stages, stopping between them, steered by the counts,
+  while a GoTo is the board's own ramp up, run and brake. Jog against GoTo
+  changes speed, ramps and braking together.
 - **Where the axis is may matter as well as how fast it turns.** The jogs
   turned Dec over three short stretches of the axis: about 135° to 125°
   (at Deneb, the west side; the one that came back the wrong way was
@@ -82,12 +87,27 @@ Inferred, not shown:
 
 All by hand, or by jog, never another full GoTo until one is settled:
 
-1. Clutch off, turn Dec by hand from 90° down to 55° and back, slowly (the Dec axis reading; at home it is 90°).
-   A tight spot by position shows here with no motor at all.
-2. Clutch on, the motor's gear marked against its shaft (a pen line), then
-   jog Dec in 10° steps from 90° down to 55°. A crunch at one place, with
-   the mark not moved, is the worm or the wheel at that place; the mark
-   moved is the gear slipping on its shaft.
+1. Clutch off, turn Dec by hand from 90° down to 55° and back, slowly.
+   This tests the axis and its bearings only: the worm does not drive the
+   wheel with the clutch off, so a smooth result does not clear the worm.
+2. Motor's gear off the worm (or the motor unbolted), turn the worm by hand
+   with the clutch on through the same stretch: a tight spot in the worm
+   against the wheel shows as resistance changing.
+3. Motor running with its gear off the worm: the motor alone, by sound.
+4. Witness marks (a pen line across gear and shaft) on both spur gears, the
+   motor's and the worm's, then `./mount.py jog dec 10 --one-way` repeated
+   from 90° down to 55° (the first from a step off home: `jog` from home
+   comes back), with `./movesound.py on` recording sound and webcam. The
+   ordinary jog comes back each time, so it never reaches 80° to 67°. A
+   crunch at one place with the marks unmoved is the worm or the wheel
+   there; a moved mark is a gear slipping on its shaft.
+5. The same stretch back up, then at another speed, then as one bounded
+   board GoTo: one variable at a time.
+
+Five things could each make the noise: the motor losing steps, a spur
+gear slipping on its shaft, the spur gears binding or skipping teeth, the
+worm moving along its length, the worm too deep in the wheel. What settles
+it is which part stops turning while the board counts.
 
 ## What we would like advice on
 
@@ -98,4 +118,7 @@ All by hand, or by jog, never another full GoTo until one is settled:
   along its length, so it binds or skips under a GoTo's load and not
   under a jog's.
 - How tight the motor gear's mesh should be, given that the backlash there
-  was taken almost to nothing today.
+  was taken almost to nothing today: a little clearance all round the
+  gear's turn, not only at one place, is the usual advice.
+- Whether taking out the Dec main-axis thrust bearing moved the wheel
+  against the worm (a separate part from the worm's own end bearings).
