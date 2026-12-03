@@ -218,14 +218,22 @@ def orders_between(start, end, ordered):
 
 def read_sound(path):
     """Samples as floats in -1..1 at RATE, from any file ffmpeg reads."""
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0", "-f", "s16le", "-ac", "1",
+    # Gaps the microphone dropped (it does while the webcam records too) are
+    # filled with silence by their timestamps, so a time in the file stays a
+    # time in the move (3 December 2026: 60 s recorded read back as 37 s).
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0",
+                          "-af", "aresample=async=1:first_pts=0", "-f", "s16le", "-ac", "1",
                           "-ar", str(RATE), "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.int16).astype(float) / 32768.0
 
 
-def picture_change(path):
-    """How much the picture changed every STEP: the mean difference of
-    small grey frames, one per STEP. [] without a picture."""
+def picture_change(path, ordered_at=BEFORE):
+    """How far the picture is from the still one before the order, every
+    STEP: the mean difference of small grey frames from the frame just
+    before the order. A slow tilt hardly changes from one tenth of a second
+    to the next, so each frame is set against the start, not the frame
+    before (3 December 2026: a 10° Dec jog seen by eye in the frames, missed
+    frame to frame). [] without a picture."""
     w, h = 64, 48
     done = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0", "-vf",
                            f"fps={1 / STEP:g},scale={w}:{h},format=gray", "-f", "rawvideo", "-"],
@@ -233,7 +241,8 @@ def picture_change(path):
     if done.returncode != 0 or not done.stdout:
         return []
     frames = np.frombuffer(done.stdout, dtype=np.uint8).reshape(-1, h, w).astype(float)
-    return [0.0] + [round(float(np.mean(np.abs(frames[i] - frames[i - 1]))), 2) for i in range(1, len(frames))]
+    still = frames[max(0, min(len(frames) - 1, int(ordered_at / STEP) - 1))]
+    return [round(float(np.mean(np.abs(f - still))), 2) for f in frames]
 
 
 def analyse(path, ordered_at=BEFORE, picture=True):
@@ -281,10 +290,10 @@ def analyse(path, ordered_at=BEFORE, picture=True):
                "bands": bands, "events": events,
                "loudness": {name: [round(float(v), 2) for v in loudness[name]] for name in loudness}}
     if picture:
-        change = picture_change(path)
+        change = picture_change(path, ordered_at)
         if change:
-            first = change[1:quiet_frames] or change
-            still = float(np.median(first))
+            first = change[:max(1, quiet_frames - 1)] or change
+            still = float(np.median(first))     # the camera's own noise against the still frame
             moving, run = [], None
             for i, c in enumerate(change):
                 t = round(i * STEP - ordered_at, 2)
