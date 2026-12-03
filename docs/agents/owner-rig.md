@@ -168,7 +168,7 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   focused the 183M's train by itself, from rings 470 px across to HFR 1.67
   (`docs/nights/2026-11-18/focuser.md`). It lifts the drawtube, so
   `./focus.py --auto` moves it either way from wherever it is: no hand on
-  the knob, no move first. A plus move is out; 4096
+  the knob, no move first. **3 December 2026, 23:19, seen by the owner: `./focuser.py move 2048` took the drawtube IN.** Until `[focuser] reversed` in config.toml is put right, plus is in on this rig, whatever the code's words say; 4096
   half-steps is a turn of the knob, half a turn about half the travel.
 - Far out (rings, no star measuring): `./focus.py --find`, a thirty-second
   of a turn a step, half a turn each way, further only while the doughnuts
