@@ -1377,7 +1377,12 @@ class Mount:
         3 December 2026: a slow Dec test kept the owner waiting two minutes
         in the cold and never visibly moved."""
         if self.at_home():   # its RA and Dec there are the pole's, not a place to step from
-            raise Refusal("GOTO_REFUSED", "At home: ./mount.py nudge tips Dec from here; jog is for anywhere else.")
+            if axis == "dec":
+                # Away from the pole and back is always within the limits: the
+                # nudge, at the size asked for (3 December 2026, the owner: a
+                # 10° Dec test from home).
+                return self.nudge(abs(degrees), hold)
+            raise Refusal("GOTO_REFUSED", "At home: jog dec tips Dec from here; an RA jog starts anywhere else.")
         ra, dec = self.radec()
         for way in (1, -1):      # which sky way the axis turns depends on the side: check both
             to = {"ra": (ra + way * degrees) % 360, "dec": dec} if axis == "ra" else \
