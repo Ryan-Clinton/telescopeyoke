@@ -21,7 +21,7 @@ or heard at the mount, his words in quotes).
 
 | Time | Move | Counts / log | Owner / mic |
 |---|---|---|---|
-| 17:45 | GoTo, board's full speed | counted as arrived | tube did not turn. Same moment: the cooler drew nothing (12 V lost) |
+| 17:45 | GoTo, board's full speed | counted as arrived | tube did not turn. Same moment: the keeper's check said the 12 V lead was out; **not measured, and most likely a false alarm**: the sensor was at its set point (7.2 °C against 7.5 °C) and the cooler rightly idle (see below) |
 | 18:31 | GoTo, full speed | counted as arrived | tube did not turn |
 | 18:34 | — | the Wi-Fi adapter stopped answering | — |
 | ~18:45 | Dec jog 3°, steady rate 8 (2.5°/s) | Dec started 9.2 s after the order | turned; "sounds much better" |
@@ -40,8 +40,12 @@ or heard at the mount, his words in quotes).
 | 20:28 | GoTo home to NGC 869, **Dec as one low-speed board GoTo** | Dec 32.8° in at most 22 s (at least 1.5°/s), log | "dec was crunchy again" |
 
 The power, to keep apart from the drive: from 18:50 to the end the cooler
-held -5 °C on about 10% of its power through every move, the 12 V never
-dropped, and the Wi-Fi kept answering (the keeper's own readings).
+held -5 °C on about 10% of its power through every move, and the Wi-Fi kept
+answering (the keeper's own readings). The camera reports only the cooler's
+own output, never the 12 V itself. The 17:45 "12 V lost" was that output
+at nothing with the sensor already at its set point, the same as at 22:07
+the same night, when the owner found the lead in. So no loss of 12 V is
+shown at 17:45: the tube not turning then is not explained by power.
 
 ## What the pattern says, measured apart from inferred
 

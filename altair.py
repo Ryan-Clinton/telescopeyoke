@@ -59,6 +59,7 @@ POWER_GONE_S = 15.0    # the cooler drawing nothing this long, with the air warm
 POWER_SETTLE_S = 60.0  # ...judged only once the cooler has been on this long (19 November 2026)
 RUNAWAY_BELOW_C = 5.0  # the sensor this far below the set point twice running: a runaway (19 November 2026)
 RUNAWAY_POWER = 0.5    # ...with the cooler at this share of its power or more
+NO_POWER_MARGIN_C = 1.0  # the sensor this far above its set point before nothing drawn counts (3 December 2026)
 POWER_NEEDED_C = 3.0   # the air this much warmer than the set point: the cooler must always be drawing something
 UNREAD_S = 30.0        # no temperature reading this long with the cooler on: it fails safe
 FULL_POWER = 0.95      # a share of the cooler's most voltage taken as all it has
@@ -721,11 +722,18 @@ class AltairCamera:
         # near the sensor (so the air was never 3 °C above it) and each step
         # down reset held_since below. A cooler that is powered draws
         # something within a minute of a set point below the sensor.
-        if settled and share is not None and share <= 0 and degrees is not None and degrees > self.level:
+        # The camera reports only the cooler's own output, never the 12 V
+        # itself: nothing drawn is a guess at the lead, so each check below
+        # says "may be out" and waits for the sensor to be clearly above its
+        # set point (3 December 2026: twice it sat at its set point, carried
+        # out of the warm house, and the lead was blamed).
+        if (settled and share is not None and share <= 0 and degrees is not None
+                and degrees > self.level + NO_POWER_MARGIN_C):
             self.drawless_since = getattr(self, "drawless_since", None) or clock()
             if clock() - self.drawless_since >= NO_POWER_S:
                 self.fail_safe(f"the cooler has drawn nothing for {NO_POWER_S / 60:.0f} min with the sensor at "
-                               f"{degrees:.1f} °C, above its set point of {self.level:g} °C: its 12 V lead is out",
+                               f"{degrees:.1f} °C, above its set point of {self.level:g} °C: its 12 V lead may be out "
+                               "(not measured: the camera reports only the cooler's own output)",
                                kind=NO_POWER)
         else:
             self.drawless_since = None
@@ -739,7 +747,8 @@ class AltairCamera:
             self.powerless_since = getattr(self, "powerless_since", None) or clock()
             if clock() - self.powerless_since >= POWER_GONE_S:
                 self.fail_safe(f"the cooler has drawn nothing for {POWER_GONE_S:.0f} s with the air at about "
-                               f"{ambient:.0f} °C and its target {self.target:g} °C: its 12 V lead is out",
+                               f"{ambient:.0f} °C and its target {self.target:g} °C: its 12 V lead may be out "
+                               "(not measured: the camera reports only the cooler's own output)",
                                kind=NO_POWER)
         else:
             self.powerless_since = None
@@ -747,8 +756,11 @@ class AltairCamera:
             if getattr(self, "held_since", None) is None:
                 self.held_since = clock()
             if self.cooler_unpowered(clock):
-                self.fail_safe(f"the cooler has drawn nothing for {NO_POWER_S / 60:.0f} min with the sensor at "
-                               f"{degrees:.1f} °C: its 12 V lead is out", kind=NO_POWER)
+                power = self.tec_power()
+                said = ("has not said what it draws" if power is None or power[1] is None else "has drawn nothing")
+                self.fail_safe(f"the cooler {said} for {NO_POWER_S / 60:.0f} min with the sensor at "
+                               f"{degrees:.1f} °C, {degrees - self.level:.1f} °C above its set point: its 12 V "
+                               "lead may be out, or its readings lost (not measured)", kind=NO_POWER)
             level = degrees - RAMP_STEP_C
             try:
                 self._set_point(level)
