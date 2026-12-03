@@ -14,7 +14,24 @@ rig's; what this rig has is in `./ty onboard --no-check` and
 Look before asking: `./newhardware.py` (or `lsusb` on Ubuntu), `./doctor.py --offline`, `./ty mount
 status` and `./ty status` say what is plugged in and answering. Then go
 through the causes these have had before, in order, and say the first one
-the checks point to. Never touch `MOTION_LOCKED`: if it is there, say its
+the checks point to.
+
+Before naming a cause or asking the person anything (2-3 December 2026:
+`docs/nights/2026-12-02/what-went-wrong.md`):
+
+- Read the night first: the diary notes (`~/ryanclinton.uk/notes/DATE.md`),
+  the jobs' logs, a handover from another session. Say what last worked,
+  when it stopped, and what changed in between.
+- Drop a cause the night already rules out: a cap or a lead is not it
+  when the same kit worked earlier and nobody has touched it since.
+- Never judge the optics from a blank frame until where the tube points is
+  known. The mount's own position is a count, not a fact: the person's eyes
+  and a plate solve outrank it. A target goes past the skyline
+  (`cache/horizon.json`; `mount.py` refuses one behind it).
+- Never ask what a file, a log or an earlier measurement already says.
+  Ask only for a check software cannot make, and say why it is needed.
+- Never send the same failed move or frame again without something new to
+  learn from it. Never touch `MOTION_LOCKED`: if it is there, say its
 reason (`./ty capabilities`), and that only a person removes it.
 
 **The mount moved wrongly, or not at all**

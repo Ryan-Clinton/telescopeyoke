@@ -28,6 +28,8 @@ ERRORS = {
     "MOUNT_NOT_CONNECTED": (False, "Plug in the handset's serial lead."),
     "TARGET_UNKNOWN": (False, "Use a catalogue name such as M27, NGC 7000 or Vega."),
     "TARGET_BELOW_ALTITUDE_LIMIT": (False, "Wait for it to rise, or pick a higher target."),
+    "TARGET_BEHIND_SKYLINE": (False, "Pick a target in open sky, or --behind if the skyline is wrong there."),
+    "GOTO_NOT_ARRIVED": (True, "The mount stopped away from where it was sent: check it by eye or plate solve."),
     "TARGET_BEYOND_HOUR_ANGLE_LIMIT": (False, "Pick a target nearer the meridian."),
     "TARGET_NEAR_SUN": (False, "Never point near the Sun."),
     "ALTITUDE_OUT_OF_RANGE": (False, "Altitude must be between 2 and 89 degrees."),

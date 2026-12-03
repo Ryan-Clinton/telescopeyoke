@@ -42,7 +42,7 @@ answered, and let the camera's cooler cut out without a proper warm-up.
 | 02:18 | New session took a 10 s frame "due south", trusting the mount's count: it was still at home. |
 | 02:20 | New session: `sethome`, `point 200 55`; the Wi-Fi link dropped during the slew, and it could not tell whether it had moved. |
 | 02:22 | Owner turned the tube to the sky by hand. 10 s at gain 300: median 91, no stars, no solve. Guide camera 0.5 s: level 2.5 of 255. Both blank on a sky the owner could see stars in. |
-| ~02:25–02:30 | A guide-camera frame taken while the keeper held the 183M; at 02:30 the keeper lost the sensor's temperature for 30 s, switched the cooler off and closed the camera (fail-safe). No slow warm-up. Claude did not notice until asked. |
+| ~02:25–02:30 | A guide-camera frame taken while the keeper held the 183M; at 02:30 the keeper lost the sensor's temperature for 30 s, switched the cooler off and closed the camera (fail-safe, kept). No slow warm-up. The phone alert went at 02:30 (`cache/sent.jsonl`); the session that had taken over did not pass it on until asked. |
 | 02:35 | Mount parked at home. |
 
 ## What failed, measured apart from guessed
@@ -56,15 +56,20 @@ answered, and let the camera's cooler cut out without a proper warm-up.
 - Main camera had stars at 19:34 and 20:14–20:53, and none from about 21:00,
   including at 02:22 with the tube on clear sky.
 - Keeper fault at 02:30: sensor temperature unread for 30 s, cooler off.
-- Every GoTo after 01:57 except the last went at or behind the house; the
-  skyline file said so the whole time.
+- Capella, M33, M81 and home were behind the house or below the skyline by
+  `cache/horizon.json`, which was on disk the whole time.
+- Zenith, which cannot be behind the house, was on the house too by the
+  owner's word, and `point 180 50` left the tube at home while the mount
+  said it was there. So after 01:57 the mount's own position was not where
+  the tube was: what was commanded, what the motors reported and where the
+  tube really pointed were never told apart.
 
 **Inferred, not proven**
 - Main camera blank from 21:00: dew on the optics fits (airports at their
-  dew point). A cap or a slipped camera would look the same. Nobody has
-  looked yet.
-- Guide camera blank from 20:10, an hour before the main one: a cap left on
-  the guide scope fits better than dew.
+  dew point). It had stars at 20:53, so a cap or an unseated camera would
+  need someone to have touched it since; nobody had. Nobody has looked yet.
+- Guide camera blank from 20:10, an hour before the main one: a different
+  time, so not assumed to be the main camera's cause.
 - Tabby's frames not lining up: the mount not tracking after the link
   trouble.
 - The 17:34 loss: power to the mount (the hotspot vanishing).
@@ -82,8 +87,8 @@ answered, and let the camera's cooler cut out without a proper warm-up.
    the other way") when the owner said where the sky was.
 4. **Trusted the mount's count over the owner's eyes.** The 02:14 "south" and
    the new session's "due south" were never checked; the tube was at home.
-5. **Left the camera cold** for hours of failed attempts, then let the
-   keeper's fault go unreported until the owner asked.
+5. **Left the camera cold** through the failed attempts, then did not pass
+   on the keeper's fault, which had reached the phone, until the owner asked.
 6. **Slow:** frames chained with solves in one command, and a star-finder
    that hung, while the owner waited outside.
 7. **Earlier in the evening:** a fix offered without checking it would
@@ -98,6 +103,9 @@ answered, and let the camera's cooler cut out without a proper warm-up.
 - The mount's power lead and the Wi-Fi adapter: the EQDIR lead the session
   looked for at 17:56 takes the Wi-Fi out of it.
 - The 12 V lead to the 183M, and the USB hub's power.
-- In code: a hand-typed `mount.py goto`/`point` should refuse a target
-  below the measured skyline, as the planner already avoids one, and `home`
-  should say when home itself is behind it.
+- In code, done after the night: `mount.py goto` and `point` refuse a place
+  behind the skyline unless a person adds `--behind`; a GoTo refuses an
+  arrival its own read-back puts more than 1° off (it would not have caught
+  this night's: the counts agreed with themselves, only a plate solve or the
+  owner could); a run stops after 12 frames in a row that will not line up.
+  `home` is a fixed axis position, behind the house on this spot by design.

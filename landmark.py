@@ -167,7 +167,7 @@ def plan(name, site):
     """What turning back to a landmark would do, checked against the Sun, the
     meridian limit and the motion lock, without moving anything."""
     note = saved(name_ok(name))
-    found = mount.plan_point(note["bearing_deg"], max(2.0, min(89.0, note["height_deg"])), site)
+    found = mount.plan_point(note["bearing_deg"], max(2.0, min(89.0, note["height_deg"])), site, behind_ok=True)
     return dict(found, landmark=note["name"], bearing_deg=note["bearing_deg"], height_deg=note["height_deg"],
                 warnings=found.get("warnings", []) + ["The mount is turned to the axis readings it had "
                                                       "when the landmark was remembered, and held there."])

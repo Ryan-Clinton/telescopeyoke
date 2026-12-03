@@ -6,6 +6,13 @@ proven is `docs/validation.md` ("Current conclusions").
 
 ## Not yet released
 
+- **A GoTo behind the house is refused** (2-3 December 2026: Capella, M33,
+  M81 and home went at the house one after another): `mount.py goto` and
+  `point` refuse a place behind the measured skyline (`TARGET_BEHIND_SKYLINE`)
+  unless a person adds `--behind`. A GoTo reads back where it stopped and
+  refuses an arrival more than 1° off (`GOTO_NOT_ARRIVED`). An imaging run
+  stops when 12 good frames in a row will not line up after its re-centre,
+  frame count or not (Tabby that night: 92 frames, 1 usable).
 - **The source tidied** (1 December 2026; `docs/development/`): the stream's, the
   planner's and the Moon's modules are in `broadcast/`, `planning/` and
   `moonwork/`, and small libraries in `tylib/`; every command stays where it was.

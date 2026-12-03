@@ -281,6 +281,7 @@ PULSE_LONGEST = 10.0        # seconds: its longest; a bigger miss is re-centred 
 # Fixed-rate stages for closing in on an axis angle: (rate 1-9, stop within °).
 STAGES = ((8, 2.0), (6, 0.25), (4, 0.03))
 SLEW_TIMEOUT = 150
+ARRIVAL_TOLERANCE = 1.0  # degrees: a GoTo whose read-back position stops further off has not arrived (it allows a survey's uncaught-up slew)
 # Commands that send the tube away from whatever it was aimed at (not to a
 # named object): the stream stops naming a target (director.py).
 AWAY = ("zenith", "home", "point", "pointing", "findhome", "truehome", "directions")
@@ -1069,6 +1070,17 @@ class Mount:
                 # A quarter of a second: a whole second's poll left up to a
                 # second idle at the end of every slew (19 November 2026).
                 time.sleep(0.25)
+            # A stop is not an arrival (direct.py's _move_to says the same of
+            # its counts): read back where the mount believes it stopped. It
+            # proves the motors, not the tube; a plate solve proves that.
+            got_ra, got_dec = self.radec()
+            off = math.degrees(math.acos(max(-1.0, min(1.0,
+                math.sin(math.radians(dec)) * math.sin(math.radians(got_dec))
+                + math.cos(math.radians(dec)) * math.cos(math.radians(got_dec))
+                * math.cos(math.radians(got_ra - ra))))))
+            if off > ARRIVAL_TOLERANCE:
+                raise Refusal("GOTO_NOT_ARRIVED", f"The mount stopped {off:.1f}° from where it was sent "
+                                                  f"(RA {got_ra / 15:.2f} h, Dec {got_dec:+.1f}°); stopped.")
         if config.DEMO:
             import simulator
             simulator.recentred()    # the pretend sky is centred on wherever it was sent
@@ -1396,12 +1408,12 @@ class Mount:
         CLOCK_FILE.parent.mkdir(exist_ok=True)
         records.write(CLOCK_FILE, {"offset_deg": offset, "saved": time.time()}, indent=None)
 
-    def point(self, azimuth, altitude, site, clearance_test=False):
+    def point(self, azimuth, altitude, site, clearance_test=False, behind_ok=False):
         """Aim at a fixed direction, e.g. a distant rooftop, and hold there."""
         if not CLOCK_FILE.exists():
             # Reading the handset's clock needs no movement, so do it now.
             self.save_clock(site)
-        plan = plan_point(azimuth, altitude, site, clearance_test)
+        plan = plan_point(azimuth, altitude, site, clearance_test, behind_ok)
         offset = json.loads(CLOCK_FILE.read_text(encoding="utf-8"))["offset_deg"]
         hour_angle, dec = plan["hour_angle_hours"] * 15, plan["dec_deg"]
         print(f"bearing {azimuth:.0f}°, {altitude:.0f}° up: hour angle "
@@ -1410,7 +1422,7 @@ class Mount:
         self.tracking(False)
 
     @activity.during("Moving", "to {name}")
-    def goto_target(self, name, site, solve=False, aim_off=(0.0, 0.0)):
+    def goto_target(self, name, site, solve=False, aim_off=(0.0, 0.0), behind_ok=False):
         """GoTo a catalogue object, and with `solve` centre it by plate
         solving. `aim_off` is arcminutes east and north of the object to aim
         at instead: shoot.py --dither aims a little off it between frames, so
@@ -1419,7 +1431,7 @@ class Mount:
             # Reading the handset's clock needs no movement, so do it now.
             self.save_clock(site)
         offset = json.loads(CLOCK_FILE.read_text(encoding="utf-8"))["offset_deg"]
-        plan = plan_goto(name, site)
+        plan = plan_goto(name, site, behind_ok)
         from broadcast import director
         # What the telescope is aimed at, for the stream (director.py): a
         # file only, never an error, and nothing about the move. A small
@@ -1742,13 +1754,17 @@ def _plan(hour_angle, dec, altitude, label, limit=None):
     }
 
 
-def plan_goto(name, site):
+def plan_goto(name, site, behind_ok=False):
     """What a GoTo to a catalogue object would do, checked against the limits,
-    without moving anything."""
+    without moving anything. Behind the house or the tree it is refused
+    (2-3 December 2026: Capella, M33, M81 and home, one after another, all
+    behind the house): `behind_ok`, a person's --behind, only says it."""
     target = find_target(name)
     plan = check_target(target, site, target["id"])
     hidden = behind(plan["hour_angle_hours"] * 15, plan["dec_deg"], plan["altitude_deg"], site)
     if hidden:
+        if not behind_ok:
+            raise Refusal("TARGET_BEHIND_SKYLINE", f"{target['id']} is {hidden} Not slewing (--behind to go anyway).")
         plan = dict(plan, warnings=plan.get("warnings", []) + [f"{target['id']} is {hidden}"])
     return dict(plan, target=target["id"], name=target.get("name", ""))
 
@@ -1763,16 +1779,17 @@ def check_target(target, site, label):
     return _plan(hour_angle, dec, altitude, label)
 
 
-def behind(hour_angle, dec, altitude, site):
+def behind(hour_angle, dec, altitude, site, az=None):
     """What the settings say stands in front of a place in the sky, as words,
     or None. The house and the tree are noted in [horizon]; a GoTo behind one
-    is allowed, since the note may be rough, but it is said first."""
+    is refused unless a person says --behind, since the note may be rough."""
     if config.DEMO or not config.FILE.exists():
         return None
     import horizon
     lat, ha, d = math.radians(site["latitude"]), math.radians(hour_angle), math.radians(dec)
-    az = math.degrees(math.atan2(-math.cos(d) * math.sin(ha),
-                                 math.sin(d) * math.cos(lat) - math.cos(d) * math.cos(ha) * math.sin(lat))) % 360
+    if az is None:
+        az = math.degrees(math.atan2(-math.cos(d) * math.sin(ha),
+                                     math.sin(d) * math.cos(lat) - math.cos(d) * math.cos(ha) * math.sin(lat))) % 360
     top = horizon.in_the_way(config.load().get("horizon", {}), az)
     if altitude <= top:
         return (f"at bearing {az:.0f}°, {altitude:.0f}° up, where the view is noted as blocked "
@@ -1780,9 +1797,11 @@ def behind(hour_angle, dec, altitude, site):
     return None
 
 
-def plan_point(azimuth, altitude, site, clearance_test=False):
+def plan_point(azimuth, altitude, site, clearance_test=False, behind_ok=False):
     """What pointing at a compass bearing and height would do, without moving.
-    With `clearance_test`, past the hour-angle limit up to
+    Behind the measured skyline it is refused, as plan_goto; the skyline
+    survey and a landmark, which look at what is in the way, pass
+    `behind_ok`. With `clearance_test`, past the hour-angle limit up to
     CLEARANCE_TEST_HOURS, to find with a person watching where the tube
     really meets the tripod; never lower than MIN_ALTITUDE then."""
     if not 2 <= altitude <= 89:
@@ -1791,6 +1810,11 @@ def plan_point(azimuth, altitude, site, clearance_test=False):
         raise Refusal("TARGET_BELOW_ALTITUDE_LIMIT", f"The clearance test goes no lower than {MIN_ALTITUDE}°.")
     hour_angle, dec = direction(azimuth, altitude, site)
     plan = _plan(hour_angle, dec, altitude, "That", CLEARANCE_TEST_HOURS if clearance_test else None)
+    hidden = behind(hour_angle, dec, altitude, site, az=azimuth % 360)
+    if hidden:
+        if not behind_ok:
+            raise Refusal("TARGET_BEHIND_SKYLINE", f"That is {hidden} Not slewing (--behind to go anyway).")
+        plan["warnings"] = plan.get("warnings", []) + [f"That is {hidden}"]
     if clearance_test and abs(hour_angle) > MAX_HOUR_ANGLE * 15:
         plan["warnings"] = plan.get("warnings", []) + [
             f"Clearance test: {abs(hour_angle) / 15:.2f} h from the meridian, past the {MAX_HOUR_ANGLE} h limit."]
@@ -2384,6 +2408,8 @@ def main():
                          "solve round each (at most half a degree or so)")
     ap.add_argument("--gears", action="store_true",
                     help="with dectest: no camera, Dec 20 s each way at 30\"/s three times, to film the gears")
+    ap.add_argument("--behind", action="store_true",
+                    help="with goto or point: go even where the skyline says the house or a tree is in the way")
     ap.add_argument("--clearance-test", action="store_true",
                     help=f"with point: go past the hour-angle limit, up to {CLEARANCE_TEST_HOURS:g} h and no lower "
                          f"than {MIN_ALTITUDE}°, to find with someone watching where the tube meets the tripod")
@@ -2432,7 +2458,7 @@ def dry_run(args, site):
         if args.command not in ("status", "stop") and not args.demo:
             refuse_example_site(site)
         if args.command == "goto":
-            found = plan_goto(" ".join(args.target), site)
+            found = plan_goto(" ".join(args.target), site, args.behind)
             if any(args.aim_off):
                 # The altitude, hour angle and side of the place aimed at,
                 # which near the meridian can be the other side's.
@@ -2442,7 +2468,7 @@ def dry_run(args, site):
                 found = dict(found, **aimed, aim_off_arcmin=list(args.aim_off))
             return found
         if args.command == "point":
-            return plan_point(float(args.target[0]), float(args.target[1]), site, args.clearance_test)
+            return plan_point(float(args.target[0]), float(args.target[1]), site, args.clearance_test, args.behind)
         if args.command in ("status", "sync", "drift", "stop"):
             return {"would_move": False, "safe": True, "warnings": []}
         if args.command == "settime":
@@ -2586,9 +2612,9 @@ def act(args, site):
                 mount.zenith(site)
             elif args.command == "goto":
                 mount.goto_target(" ".join(args.target), site, solve=args.solve,
-                                  aim_off=tuple(args.aim_off))
+                                  aim_off=tuple(args.aim_off), behind_ok=args.behind)
             elif args.command == "point":
-                mount.point(float(args.target[0]), float(args.target[1]), site, args.clearance_test)
+                mount.point(float(args.target[0]), float(args.target[1]), site, args.clearance_test, args.behind)
             elif args.command == "home":
                 mount.home()
             elif args.command == "sync":

@@ -563,7 +563,7 @@ def looker(site, exposure, gain, daylight=False, torch=False, colour_check=None)
             finally:
                 state["refreshing"] = False
         try:
-            plan = mount.plan_point(az, alt, site)
+            plan = mount.plan_point(az, alt, site, behind_ok=True)
         except interface.Refusal as refusal:
             if refusal.code_name == "MOTION_LOCKED":
                 raise
@@ -1602,7 +1602,7 @@ def run(args):
         reachable, within = 0, set()
         for az, alt in wanted:
             try:
-                mount.plan_point(az, alt, site)
+                mount.plan_point(az, alt, site, behind_ok=True)
                 reachable += 1
                 within.add(az)
             except interface.Refusal as refusal:

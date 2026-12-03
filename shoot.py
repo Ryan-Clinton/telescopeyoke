@@ -82,6 +82,7 @@ ORDERS = config.DATA / "cache" / "run_order.txt"
 KNOWN_ORDERS = ("stop", "recentre", "assist-on", "assist-off")
 RETAKE_GIVE_UP = 3  # with --frames N, no more retakes after this many rejected frames in a row
 CLOUD_STOP = 20     # with --frames 0, stop after this many rejected frames in a row
+LOST_STOP = 12      # good frames in a row that will not line up, past the re-centre at UNALIGNED: the target is lost
 LONG_SUB_S = 60     # subs this long or longer count cloud by time, not by frames
 CLOUD_STOP_S = 320  # with long subs: rejected frames in a row covering this long (20 x 16 s) is cloud
 JAM_REOPENS = 3     # a jammed camera is opened again this many times in a row before the run stops
@@ -904,10 +905,17 @@ def stop_for(index, frames, log, elapsed_s, minutes=None, cloud_stop=CLOUD_STOP)
     the way (1 November 2026: lost frames stretched a 75-minute patrol
     towards three hours and the plan's next targets); "frames", its frames
     and their retakes are in; "cloud", with no fixed number, the last
-    `cloud_stop` measured frames were all rejected. The run's loop and
+    `cloud_stop` measured frames were all rejected; "lost", the last
+    LOST_STOP would not line up. The run's loop and
     nightreplay.py both ask this."""
     if minutes and elapsed_s >= 60 * minutes:
         return "time"
+    # "lost": frames that will not line up long after the plate-solved
+    # re-centre at UNALIGNED, with or without a frame count (2 December 2026:
+    # Tabby, 92 frames with round stars and 1 usable, the field moving).
+    lost = judged(log)[-LOST_STOP:]
+    if len(lost) == LOST_STOP and all(f.get("unaligned") for f in lost):
+        return "lost"
     if frames:
         return None if index < frames + retakes(log, frames) else "frames"
     latest = judged(log)[-cloud_stop:]
@@ -1805,6 +1813,11 @@ def image(args, session, exposure, moving, holding, tracker):
             cloud_stop = max(2, math.ceil(CLOUD_STOP_S / exposure))
         stop = stop_for(index, args.frames, session.log, time.monotonic() - started,
                         getattr(args, "minutes", None), cloud_stop)
+        if stop == "lost":
+            print(f"  the last {LOST_STOP} frames would not line up, after re-centring: the mount is not "
+                  "holding the target (tracking, or where it thinks it is); stopping", flush=True)
+            told["lost"] = True
+            return False
         if stop == "time":
             if not told.get("timed"):
                 told["timed"] = True
