@@ -125,7 +125,8 @@ The account of everything tried so far, feature by feature, is at the end:
   to 8.4 h from the meridian, Dec +24° to +37°, bearings 42° to 64° and
   6° to 15° up. "No issues with scope / mount / weights at this level /
   bearing." One side, one Dec range: not yet a reason to widen the 7.5 h
-  limit.
+  limit. The owner also sees no issue with it going a few degrees lower
+  there if a job needs it (the clearance test reaches 2° up).
 
 ### The night of 1-2 December 2026: the first after the tidy-up
 
