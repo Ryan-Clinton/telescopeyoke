@@ -45,3 +45,65 @@ def test_stuck_axis_is_reported(scope, monkeypatch):
 def test_bad_arguments(words):
     with pytest.raises(mount.Refusal):
         mount.jog_args(words)
+
+
+def test_motor_not_turning_stops_within_seconds(scope, monkeypatch):
+    monkeypatch.setattr(scope, "rate", lambda *a, **k: None)      # orders go, nothing turns
+    began = time.monotonic()
+    with pytest.raises(mount.Refusal, match="did not move"):
+        scope.jog("dec", 3, SITE, time.monotonic(), hold=0)
+    assert time.monotonic() - began < 15
+
+
+def test_other_axis_moving_stops_before_going_back(scope, monkeypatch):
+    real = scope.axes
+    calls = []
+    monkeypatch.setattr(scope, "seek", lambda *a, **k: calls.append(a))
+    monkeypatch.setattr(scope, "axes", lambda: (real()[0] + 0.5 * bool(calls), real()[1] + 3 * bool(calls)))
+    with pytest.raises(mount.Refusal, match="other axis"):
+        scope.jog("dec", 3, SITE, time.monotonic(), hold=0)
+    assert len(calls) == 1          # never sent back
+
+
+def _stops(scope, monkeypatch):
+    stopped = []
+    real = scope.stop
+    monkeypatch.setattr(scope, "stop", lambda *a, **k: (stopped.append(1), real()))
+    return stopped
+
+
+def test_link_lost_midway_stops(scope, monkeypatch):
+    stopped = _stops(scope, monkeypatch)
+    real, n = scope.axes, []
+
+    def flaky():
+        n.append(1)
+        if len(n) > 6:
+            raise OSError("link lost")
+        return real()
+    monkeypatch.setattr(scope, "axes", flaky)
+    with pytest.raises(Exception):
+        scope.jog("dec", 3, SITE, time.monotonic(), hold=0)
+    assert stopped
+
+
+def test_interrupted_while_held_stops(scope, monkeypatch):
+    stopped = _stops(scope, monkeypatch)
+    sleep = time.sleep
+
+    def interrupt(seconds):
+        if seconds == 5:
+            raise KeyboardInterrupt
+        sleep(seconds)
+    monkeypatch.setattr(mount.time, "sleep", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        scope.jog("dec", 3, SITE, time.monotonic(), hold=5)
+    assert stopped
+
+
+def test_ra_jog_at_the_meridian_keeps_its_side():
+    m = mount.Mount(None, watch=False, demo=True)
+    m.zenith(SITE)
+    before = m.axes()
+    m.jog("ra", 3, SITE, time.monotonic(), hold=0)
+    assert abs(m.axes()[1] - before[1]) < 0.2      # Dec axis untouched: no change of side

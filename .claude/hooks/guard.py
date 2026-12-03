@@ -453,10 +453,11 @@ def check_output_line(command):
         name = hardware_words(part)
         if name:
             held = name
+        if held:      # the hardware command, the tee after it, or the group round it
             for k, x in enumerate(part):
                 target = part[k + 1] if k + 1 < len(part) else ""
                 if ">" in x and not (x == ">&" and target in ("1", "2")):
-                    raise Refused(f"{name}'s output redirected ({x} {target}): a hardware command's "
+                    raise Refused(f"{held}'s output redirected ({x} {target}): a hardware command's "
                                   f"output is shown whole and live; ./ty bg NAME -- COMMAND keeps a log.")
         if w == "|" and held:
             after = words[i + 1] if i + 1 < len(words) else ""

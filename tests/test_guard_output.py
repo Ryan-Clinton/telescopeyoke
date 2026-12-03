@@ -18,6 +18,10 @@ REFUSED = [
     './mount.py goto M31 | tee x | tail',
     './mount.py goto M31 --dry-run | tee x && ./mount.py goto M31',   # tee would hide the dry run's failure
     './mount.py jog dec 3 2>/dev/null',
+    '{ ./mount.py goto M31; } > /dev/null',
+    '(./mount.py goto M31) 2> x.log',
+    './mount.py goto M31 | tee x > /dev/null',
+    'bash -c "./mount.py goto M31 > /dev/null"',
 ]
 ALLOWED = [
     'cd ~/telescopeyoke; ./mount.py goto M31 --dry-run 2>&1 && ./mount.py goto M31 2>&1',

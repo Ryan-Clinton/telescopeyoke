@@ -1028,7 +1028,11 @@ class Mount:
         began = time.monotonic()
         while abs(error() - start) < 0.05 and time.monotonic() - began < 8:
             time.sleep(0.2)
-        if turning and abs(error() - start) >= 0.05:
+        if turning:
+            if abs(error() - start) < 0.05:
+                self.rate(axis, direction, 0)
+                raise Refusal("MOUNT_NOT_MOVING", "The axis readout did not move in 8 s: the motor is not "
+                              "turning (power, its lead, or the drive).")
             turning()
         if abs(error()) > abs(start):
             self.rate(axis, direction, 0)
@@ -1370,23 +1374,28 @@ class Mount:
             degrees, mark = -degrees, first[index] - degrees
         say = lambda text: self.say(f"[{time.monotonic() - started:4.1f} s] {text}")
         say(f"{axis.upper()} {degrees:+g}° and back, one axis")
-        with self.watching():
+        with self.watching(), self.stopped_if_it_fails():     # whatever ends it, even Ctrl-C held
             self.seek(RA if index == 0 else DEC, mark, turning=lambda: say(f"{axis.upper()} turning"))
             there = self.axes()
             say(f"there: {axis.upper()} axis {wrap(there[index] - first[index]):+.2f}°, the other "
-                f"{wrap(there[1 - index] - first[1 - index]):+.2f}°; {hold} s, then back")
+                f"{wrap(there[1 - index] - first[1 - index]):+.2f}°")
+            faults = []
+            if abs(wrap(there[index] - mark)) > 0.5:
+                faults.append(f"it reached {wrap(there[index] - first[index]):+.2f}° of {degrees:+g}°")
+            if abs(wrap(there[1 - index] - first[1 - index])) > 0.2:
+                faults.append(f"the other axis moved {wrap(there[1 - index] - first[1 - index]):+.2f}°")
+            if faults:     # judged before any further move: it stays where it stopped
+                self.stop()
+                raise Refusal("MOUNT_NOT_MOVING", "By the motor counts, " + "; ".join(faults) +
+                              ". Stopped there, not sent back.")
+            say(f"{hold} s, then back")
             time.sleep(hold)
             self.seek(RA if index == 0 else DEC, first[index])
             back = self.axes()
-        faults = []
-        if abs(wrap(there[index] - mark)) > 0.5:
-            faults.append(f"it reached {wrap(there[index] - first[index]):+.2f}° of {degrees:+g}°")
-        if abs(wrap(there[1 - index] - first[1 - index])) > 0.2:
-            faults.append(f"the other axis moved {wrap(there[1 - index] - first[1 - index]):+.2f}°")
-        if abs(wrap(back[index] - first[index])) > 0.2:
-            faults.append(f"it came back {wrap(back[index] - first[index]):+.2f}° off where it began")
-        if faults:
-            raise Refusal("SLEW_TIMED_OUT", "By the motor counts, " + "; ".join(faults) + ".")
+        off = [abs(wrap(back[k] - first[k])) for k in (0, 1)]
+        if max(off) > 0.2:
+            raise Refusal("MOUNT_NOT_MOVING", f"By the motor counts it came back {off[0]:.2f}° off in RA "
+                          f"and {off[1]:.2f}° in Dec from where it began.")
         say("back where it began, by the motor counts (the tube turning is what you see)")
 
     def zenith(self, site):
@@ -2655,11 +2664,12 @@ def act(args, site):
                         "truehome", "directions") and LOCK_FILE.exists():
         raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
     if args.command in AWAY + ("goto", "nudge", "jog", "compensate") and not sys.stdout.isatty() and not args.json:
-        # Read through a pipe (an agent's grep or tail), its lines are held
-        # until the end unless the reader passes each on at once: 19 November
-        # 2026, a findhome's progress sat unseen behind a plain grep.
-        print("(Each line is printed as it happens. Read it as it comes: grep --line-buffered and nothing "
-              "after it; a plain grep, cut, tail or sort holds every line until the end.)", flush=True)
+        # Not a terminal: an agent reading it. Its lines are shown whole and
+        # unfiltered (19 November 2026, a findhome's progress sat unseen
+        # behind a grep; 3 December, a GoTo's behind grep and tail; the guard
+        # now refuses both).
+        print("(Each line is printed as it happens: read this command's output whole and unfiltered, "
+              "never through grep, head, tail or a redirect.)", flush=True)
 
     mount = Mount(args.port, watch=not args.no_watch, demo=args.demo)
     if args.record:
