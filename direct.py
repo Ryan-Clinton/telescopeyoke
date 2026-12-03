@@ -66,10 +66,13 @@ ARRIVED = 0.05               # degrees: a move to counts that stops further off 
 class Udp:
     """The SynScan Wi-Fi adapter. One question, one answer, each in a packet.
     Packets can be lost, so a question is asked again before giving up; an
-    order (`again` False) is sent once: its answer lost does not mean the
-    board did not take it, and sent again it could start or move twice
+    order to start a move (`again` False) is sent once: its answer lost does
+    not mean the board did not take it, and sent again it could start twice
     (3 December 2026: Board.ask said orders were never sent twice, while
-    this sent every message up to three times)."""
+    this sent every message up to three times). Orders that only set a
+    value or stop are asked again: twice gives the same result, and the
+    garden's Wi-Fi loses packets (the same night, a speed's lost answer
+    ended a GoTo's catch-up)."""
 
     def __init__(self, address, port=PORT, timeout=1.0):
         self.where, self.timeout = (address, port), timeout
@@ -224,11 +227,11 @@ class Board:
     def ask(self, letter, axis, data=""):
         # A question that only reads is asked again when its answer comes back
         # garbled (22 November 2026: '03', '85=101' and an empty one each ended
-        # a run). An order is never sent twice.
+        # a run). An order to start (J) is never sent twice.
         for _ in range(QUESTION_TRIES if letter in ANSWER_DIGITS else 1):
             began = time.monotonic()
             reply = self.link.exchange(f":{letter}{axis}{data}\r".encode(),
-                                       again=letter in ANSWER_DIGITS).decode("ascii", "replace").strip()
+                                       again=letter != "J").decode("ascii", "replace").strip()
             if letter in "GHMIJKL":
                 self.note(f"{letter}{axis}{data} -> {reply!r} in {time.monotonic() - began:.3f} s")
             if reply.startswith("!"):
