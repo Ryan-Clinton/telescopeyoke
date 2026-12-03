@@ -408,38 +408,66 @@ def tracked_jobs(payload):
 def unfiltered_hardware_output(payload):
     """A command that drives the hardware (or dry-runs a move) shows its
     output whole and as it comes: never piped into grep, head, tail, sed,
-    awk or anything else but tee, and never sent to a file or /dev/null.
+    awk or anything else but tee (and nothing after the tee), never sent to
+    a file or /dev/null, and a dry run never piped at all, so its failure
+    stops what follows it. Inside bash -c, after VAR=value, in ( ) or { }.
     3 December 2026: `./mount.py goto M31 2>&1 | grep -v ... | tail -2`
     held every line back while the owner stood outside waiting, after being
     told not to several times. ./ty bg keeps its own log and is exempt."""
     if payload.get("tool_name") not in SHELL_TOOLS:
         return
-    words = tokens(payload.get("tool_input", {}).get("command", ""))
-    part, i = [], 0
-    while i <= len(words):
-        w = words[i] if i < len(words) else ";"
+    check_output_line(payload.get("tool_input", {}).get("command", ""))
+
+
+def hardware_words(words):
+    """The command's name if these words run a project command classed
+    hardware (a move's dry run counts), else None."""
+    words = [w for w in words if w and not re.fullmatch(r"\w+=.*", w)]   # VAR=value before it
+    bare = policy.unwrapped([w for w in words if w != "--dry-run"])
+    script = policy.script_of(bare[0]) if bare else None
+    if script not in policy.COMMANDS and script != "ty":
+        return None
+    if script in ("ty", "jobs.py") and bare[1:2] in (["bg"], ["jobs"]):
+        return None
+    if policy.classify(bare) != "hardware":
+        return None
+    return " ".join(bare[:2]) + (" --dry-run" if "--dry-run" in words else "")
+
+
+def check_output_line(command):
+    raw = tokens(command)
+    depth, inside = 0, []     # how deep in ( ) or { } each word is: a group's output is piped as one
+    for w in raw:
+        depth += w.count("(") + w.count("{") - w.count(")") - w.count("}")
+        inside.append(depth)
+    words = ["|" if w == "|&" else w.strip("(){}") for w in raw]
+    for k, w in enumerate(words[:-2]):
+        if w in ("bash", "sh") and words[k + 1] == "-c":
+            check_output_line(words[k + 2])
+    held = None          # the hardware command whose output this statement carries
+    part = []
+    for i, w in enumerate(words + [";"]):
         if w not in SEPARATORS:
             part.append(w)
-            i += 1
             continue
-        bare = policy.unwrapped([x for x in part if x != "--dry-run"])
-        script = policy.script_of(bare[0]) if bare else None
-        exempt = script in ("ty", "jobs.py") and bare[1:2] in (["bg"], ["jobs"])
-        project = script in policy.COMMANDS or script == "ty"
-        if project and not exempt and policy.classify(bare) == "hardware":
-            name = " ".join(bare[:2])
-            if w == "|" and (words[i + 1:i + 2] or ["x"])[0].rsplit("/", 1)[-1] != "tee":
-                raise Refused(f"{name}'s output piped into {words[i + 1] if i + 1 < len(words) else 'something'}: "
-                              f"a hardware command's output is shown whole and live. Run it unpiped "
-                              f"(2>&1 is fine; | tee FILE to keep a copy).")
+        name = hardware_words(part)
+        if name:
+            held = name
             for k, x in enumerate(part):
                 target = part[k + 1] if k + 1 < len(part) else ""
                 if ">" in x and not (x == ">&" and target in ("1", "2")):
                     raise Refused(f"{name}'s output redirected ({x} {target}): a hardware command's "
                                   f"output is shown whole and live; ./ty bg NAME -- COMMAND keeps a log.")
+        if w == "|" and held:
+            after = words[i + 1] if i + 1 < len(words) else ""
+            if held.endswith("--dry-run") or after.rsplit("/", 1)[-1] != "tee" or \
+                    not name and part[:1] == ["tee"]:
+                raise Refused(f"{held}'s output piped into {after or 'something'}: a hardware command's "
+                              f"output is shown whole and live, and a dry run is never piped (its failure "
+                              f"must stop what follows). Run it unpiped; 2>&1 is fine, | tee FILE last.")
+        elif w in (";", "&&", "||", "&") and (inside[i] if i < len(inside) else 0) == 0:
+            held = None
         part = []
-        i += 1
-
 
 def docs_only(payload):
     """docs-keeper's pen: docs/, README.md and CHANGELOG.md, nothing else."""

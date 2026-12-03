@@ -1006,13 +1006,14 @@ class Mount:
                  f"{limit:.0f} s; the stacker's alignment deals with the slow turning "
                  "of the field that remains.")
 
-    def seek(self, axis, target):
+    def seek(self, axis, target, turning=None):
         """Turn one axis to a raw angle with fixed-rate slews, steering by the
-        axis readout rather than trusting the handset's GoTo."""
+        axis readout rather than trusting the handset's GoTo. `turning` is
+        called once, when the readout first moves."""
         with self.stopped_if_it_fails():
-            self._seek(axis, target)
+            self._seek(axis, target, turning)
 
-    def _seek(self, axis, target):
+    def _seek(self, axis, target, turning=None):
         index = 0 if axis == RA else 1
         error = lambda: wrap(target - self.axes()[index])
         start = error()
@@ -1027,6 +1028,8 @@ class Mount:
         began = time.monotonic()
         while abs(error() - start) < 0.05 and time.monotonic() - began < 8:
             time.sleep(0.2)
+        if turning and abs(error() - start) >= 0.05:
+            turning()
         if abs(error()) > abs(start):
             self.rate(axis, direction, 0)
             direction = NEGATIVE
@@ -1047,7 +1050,7 @@ class Mount:
             self.rate(axis, direction, 0)
             time.sleep(0.5)
 
-    def goto(self, ra, dec, catch_up=True, each_poll=None):
+    def goto(self, ra, dec, catch_up=True):
         """Handset GoTo to a sky position in degrees; waits until it stops.
         `catch_up` False, without a handset: no second move for the sky
         turned on during the slew (a survey measures from wherever the mount
@@ -1069,8 +1072,6 @@ class Mount:
                 if time.monotonic() - began > SLEW_TIMEOUT:
                     self.stop()
                     raise Refusal("SLEW_TIMED_OUT", "GoTo did not finish in time; stopped.")
-                if each_poll:
-                    each_poll()
                 # A quarter of a second: a whole second's poll left up to a
                 # second idle at the end of every slew (19 November 2026).
                 time.sleep(0.25)
@@ -1344,38 +1345,49 @@ class Mount:
                  "the motor sound? If not, switch the mount off and on.")
 
     def jog(self, axis, degrees, site, started, hold=2):
-        """For the owner beside the mount: one axis only, `degrees` (at most
-        JOG_MAX) at the handset's full slew, then back, with the time from
-        the command's start to the axis first turning said as it happens.
-        The target is checked as every GoTo is (altitude, Sun, hour angle).
+        """For the owner beside the mount: one axis only turns `degrees` (at
+        most JOG_MAX) and back, by seek(), the same single-axis slews as the
+        nudge: never a GoTo, so never a change of side. Both places the step
+        could reach on the sky are checked against the altitude, Sun and
+        hour-angle limits first. Says the seconds from the command's start
+        to the axis readout first moving, then checks that axis reached its
+        mark, the other stayed put, and it came back. The readouts are the
+        motors' counts: the tube turning is what the person sees.
         3 December 2026: a slow Dec test kept the owner waiting two minutes
         in the cold and never visibly moved."""
-        if not 0 < abs(degrees) <= JOG_MAX:
-            raise Refusal("GOTO_REFUSED", f"A jog is at most {JOG_MAX:g}°.")
         if self.at_home():   # its RA and Dec there are the pole's, not a place to step from
             raise Refusal("GOTO_REFUSED", "At home: ./mount.py nudge tips Dec from here; jog is for anywhere else.")
         ra, dec = self.radec()
-        if axis == "dec":
-            to = {"ra": ra, "dec": max(-89.0, min(89.0, dec + degrees))}
-        else:
-            to = {"ra": (ra + degrees) % 360, "dec": dec}
-        check_target(to, site, f"{axis} {degrees:+g}°")
+        for way in (1, -1):      # which sky way the axis turns depends on the side: check both
+            to = {"ra": (ra + way * degrees) % 360, "dec": dec} if axis == "ra" else \
+                {"ra": ra, "dec": max(-90.0, min(90.0, dec + way * degrees))}
+            check_target(to, site, f"{axis} {way * degrees:+g}° from here")
+        self.may_move()
         index = 0 if axis == "ra" else 1
-        first = self.axes()[index]
-        self.say(f"[{time.monotonic() - started:4.1f} s] {axis.upper()} {degrees:+g}° and back, at full slew")
-        seen = []
-
-        def turning():   # in goto's own loop: one conversation with the mount at a time
-            if not seen and abs(wrap(self.axes()[index] - first)) > 0.05:
-                seen.append(True)
-                self.say(f"[{time.monotonic() - started:4.1f} s] {axis.upper()} turning")
-        self.goto(to["ra"], to["dec"], catch_up=False, each_poll=turning)
-        moved = wrap(self.axes()[index] - first)
-        self.say(f"[{time.monotonic() - started:4.1f} s] there: the {axis.upper()} axis turned {moved:+.1f}°; "
-                 f"{hold} s, then back")
-        time.sleep(hold)
-        self.goto(ra, dec, catch_up=False)
-        self.say(f"[{time.monotonic() - started:4.1f} s] back")
+        first = self.axes()
+        mark = first[index] + degrees
+        if index == 1 and abs(mark) > 90:     # the Dec readout peaks at the pole: step the other way
+            degrees, mark = -degrees, first[index] - degrees
+        say = lambda text: self.say(f"[{time.monotonic() - started:4.1f} s] {text}")
+        say(f"{axis.upper()} {degrees:+g}° and back, one axis")
+        with self.watching():
+            self.seek(RA if index == 0 else DEC, mark, turning=lambda: say(f"{axis.upper()} turning"))
+            there = self.axes()
+            say(f"there: {axis.upper()} axis {wrap(there[index] - first[index]):+.2f}°, the other "
+                f"{wrap(there[1 - index] - first[1 - index]):+.2f}°; {hold} s, then back")
+            time.sleep(hold)
+            self.seek(RA if index == 0 else DEC, first[index])
+            back = self.axes()
+        faults = []
+        if abs(wrap(there[index] - mark)) > 0.5:
+            faults.append(f"it reached {wrap(there[index] - first[index]):+.2f}° of {degrees:+g}°")
+        if abs(wrap(there[1 - index] - first[1 - index])) > 0.2:
+            faults.append(f"the other axis moved {wrap(there[1 - index] - first[1 - index]):+.2f}°")
+        if abs(wrap(back[index] - first[index])) > 0.2:
+            faults.append(f"it came back {wrap(back[index] - first[index]):+.2f}° off where it began")
+        if faults:
+            raise Refusal("SLEW_TIMED_OUT", "By the motor counts, " + "; ".join(faults) + ".")
+        say("back where it began, by the motor counts (the tube turning is what you see)")
 
     def zenith(self, site):
         # The handset's GoTo picks the correct side of the mount, but only
@@ -2536,10 +2548,12 @@ def dry_run(args, site):
                                  "right if the mount really is at home."]}
         if LOCK_FILE.exists():
             raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
+        if args.command == "jog":
+            jog_args(args.target)    # a malformed jog is refused here, not only when it runs
         notes = {"nudge": f"From home, tips the tube {NUDGE:g}° away from the pole on the Dec axis, holds "
                           "three seconds and brings it back. The counterweight bar does not move.",
-                 "jog": "One axis a few degrees at full slew and back; the place it goes is checked "
-                        "against the altitude, Sun and hour-angle limits before it moves.",
+                 "jog": "One axis a few degrees and back, the other axis left still; the limits are "
+                        "checked against the mount's live position when it runs.",
                  "home": "Returns to the home position, by the axis readouts.",
                  "zenith": "Goes home if not there, then slews to straight up.",
                  "compensate": "Slews about 25° twice on the side of the meridian it is on, "
@@ -2611,7 +2625,13 @@ def jog_args(target):
     """`jog dec 3` or `jog ra -2`: the axis and the degrees (3 when left out)."""
     if not target or target[0].lower() not in ("ra", "dec"):
         raise Refusal("GOTO_REFUSED", "jog AXIS [DEGREES]: AXIS is ra or dec, e.g. ./mount.py jog dec 3")
-    return target[0].lower(), float(target[1]) if len(target) > 1 else 3.0
+    try:
+        degrees = float(target[1]) if len(target) > 1 else 3.0
+    except ValueError:
+        raise Refusal("GOTO_REFUSED", f"jog: {target[1]!r} is not a number of degrees") from None
+    if len(target) > 2 or not 0 < abs(degrees) <= JOG_MAX:
+        raise Refusal("GOTO_REFUSED", f"jog AXIS [DEGREES]: one axis, at most {JOG_MAX:g}° and not 0")
+    return target[0].lower(), degrees
 
 
 def refuse_example_site(site):

@@ -10,6 +10,14 @@ REFUSED = [
     './mount.py goto M31 --dry-run 2>&1 | head -1 && ./mount.py goto M31',
     './mount.py goto M31 > /dev/null 2>&1',
     './focus.py --check 2>&1 | tail -6',
+    'bash -c "./mount.py goto M31 | tail"',
+    'FOO=1 ./mount.py goto M31 | tail',
+    '(./mount.py goto M31) | tail',
+    '{ ./mount.py goto M31; } | tail',
+    './mount.py goto M31 |& tail',
+    './mount.py goto M31 | tee x | tail',
+    './mount.py goto M31 --dry-run | tee x && ./mount.py goto M31',   # tee would hide the dry run's failure
+    './mount.py jog dec 3 2>/dev/null',
 ]
 ALLOWED = [
     'cd ~/telescopeyoke; ./mount.py goto M31 --dry-run 2>&1 && ./mount.py goto M31 2>&1',
@@ -18,6 +26,8 @@ ALLOWED = [
     './ty bg keeper --kind service -- ./keeper.py start 2>&1 | tail -1',
     'grep -n x cache/guide-run.log | tail',
     './ty jobs 2>&1 | grep rain',
+    './mount.py goto M31 2>&1; ./ty jobs | grep rain',
+    './mount.py jog dec 3 2>&1',
 ]
 
 
