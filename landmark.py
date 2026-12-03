@@ -238,6 +238,52 @@ def check(name, scope, site, watch=0, cam_class=None, pause=3.0):
 LASH = config.DATA / "cache" / "dec-lash"
 
 
+def spots(bearing, height, radius=2.0, step=1.0):
+    """Bearing and height pairs in a square spiral out from the start, the
+    nearest first, `step` apart (under the frame's width, so nothing falls
+    between), out to `radius` each way."""
+    found = [(0, 0)]
+    x = y = 0
+    dx, dy, run = 1, 0, 1
+    n = int(radius / step)
+    while len(found) < (2 * n + 1) ** 2:
+        for _ in range(2):
+            for _ in range(run):
+                x, y = x + dx, y + dy
+                if abs(x) <= n and abs(y) <= n:
+                    found.append((x, y))
+            dx, dy = -dy, dx
+        run += 1
+    across = step / max(math.cos(math.radians(height)), 0.2)     # a degree of bearing is less sky when high
+    return [(round(bearing + x * across, 2), round(height + y * step, 2)) for x, y in found]
+
+
+def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, brighter=3.0, say=print):
+    """Look for a fixed light round a bearing and height, as polaris.py find
+    looks for Polaris (3 December 2026: the neighbour's alarm, for the Dec
+    slack under cloud): a picture at each spot of a spiral, pointed as the
+    clearance test points (the person watching), and a stop at the first
+    whose brightness stands `brighter` times above the darkest seen so far.
+    Moves nothing further than `radius` from the start."""
+    from camera import luminance
+    looks = spots(bearing, height, radius, step)
+    say(f"Looking for a light in up to {len(looks)} places within {radius:g}° of bearing {bearing:g}°, "
+        f"{height:g}° up, {step:g}° apart.")
+    darkest, seen = None, []
+    for i, (b, h) in enumerate(looks):
+        scope.point(b, h, site, clearance_test=True, behind_ok=True)
+        mosaic, _ = cam.frame(exposure)
+        level = float(np.percentile(luminance(mosaic), 99.5))
+        seen.append({"bearing": b, "height": h, "level": round(level, 1)})
+        darkest = level if darkest is None else min(darkest, level)
+        say(f"  {i + 1:2d}: bearing {b:.1f}°, {h:.1f}° up: brightest {level:.0f}")
+        if i and level >= brighter * darkest:
+            say(f"Found: bearing {b:.1f}°, {h:.1f}° up, {level / darkest:.1f} times the darkest. Left pointing there.")
+            return {"found": True, "bearing": b, "height": h, "looks": seen}
+    say("Nothing stood out: left at the last place looked at.")
+    return {"found": False, "looks": seen}
+
+
 def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print):
     """The Dec drive's slack on a fixed light (3 December 2026, under cloud):
     tracking off, so only the tube moves the picture; `pulses` Dec moves of
@@ -319,7 +365,10 @@ def listed():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["remember", "check", "list", "lash"])
+    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find"])
+    ap.add_argument("--from", dest="start", nargs=2, type=float, metavar=("BEARING", "HEIGHT"),
+                    help="with find: where to start, degrees")
+    ap.add_argument("--radius", type=float, default=2.0, help="with find: how far to look each way (2°)")
     ap.add_argument("name", nargs="?", default="landmark")
     ap.add_argument("--watch", type=int, default=0, metavar="N",
                     help="with check: look N times a few seconds apart, for adjusting by")
@@ -352,6 +401,24 @@ def run(args):
         raise interface.Refusal("MOTION_LOCKED",
                                 f"Motion is locked: {mount.LOCK_FILE.read_text(encoding='utf-8').strip()}")
     site = config.load()["site"]
+    if args.command == "find":
+        if not args.start:
+            raise interface.Refusal("INVALID_REQUEST", "find needs --from BEARING HEIGHT.")
+        looks = spots(*args.start, args.radius)
+        for b, h in looks:                     # every spot checked before anything moves
+            mount.plan_point(b, h, site, clearance_test=True, behind_ok=True)
+        if args.dry_run:
+            print(f"Would look in {len(looks)} places within {args.radius:g}° of bearing {args.start[0]:g}°, "
+                  f"{args.start[1]:g}° up, a picture at each; every place passes the clearance test's limits.")
+            return {"would_move": True, "looks": len(looks)}
+        from camera import Camera
+        scope = mount.Mount()
+        try:
+            with Camera() as cam:
+                return find(scope, site, *args.start, cam, args.radius)
+        except BaseException:
+            scope.stop()
+            raise
     if args.command == "lash":
         most = args.pulses * args.pulse
         if args.dry_run:
