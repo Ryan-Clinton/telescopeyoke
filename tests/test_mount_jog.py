@@ -12,11 +12,23 @@ SITE = config.example()["site"]
 pytestmark = pytest.mark.usefixtures("pretend_time")     # tests/conftest.py: no real waiting
 
 
-@pytest.fixture
-def scope():
+@pytest.fixture(params=["handset", "board"])
+def scope(request, monkeypatch):
+    """The pretend mount after a GoTo to M31: through the pretend handset,
+    and through direct.py on the pretend motor board, the Wi-Fi adapter's
+    path that the owner's mount uses (3 December 2026)."""
+    if request.param == "board":
+        monkeypatch.setenv("TY_DEMO_BOARD", "0,90")
     m = mount.Mount(None, watch=False, demo=True)
     m.goto_target("M31", SITE)
     return m
+
+
+def test_dec_jog_from_home_goes_and_comes_back(monkeypatch):
+    monkeypatch.setenv("TY_DEMO_BOARD", "0,90")
+    m = mount.Mount(None, watch=False, demo=True)
+    m.jog("dec", 10, SITE, time.monotonic(), hold=0)
+    assert m.at_home() and abs(m.axes()[1] - 90) < 0.2
 
 
 def test_dec_jog_moves_dec_only(scope):

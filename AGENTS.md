@@ -26,8 +26,20 @@ with it.
 
 ## Testing
 
-Tests are allowed (the owner lifted the ban on 1 December 2026). Before a
-commit: `ruff check` on the changed files. What is proven is proven on the
+The owner's testing policy (3 December 2026), replacing earlier ones:
+- The live safety checks and the dry run before every move stay as they are.
+- A change to how the mount moves is tried on the pretend mount first
+  (rule 4 below), on the pretend clock (`tests/conftest.py`), so it costs
+  seconds.
+- Tests aimed at the change in hand run without asking, when all of
+  them together take under 5 seconds. No re-running, widening, or mending
+  unrelated failures during a live session: write it down for daylight.
+- The full suite only when the owner says. Suggest it only in a daytime
+  session, with the commits since the last full run and the time until
+  dark. Cloud in a live session is not daytime.
+- No test runs left going unattended or in the background.
+- A passing check is not news: say only failures and warnings.
+Before a commit: `ruff check` on the changed files. What is proven is proven on the
 telescope and recorded in `docs/validation.md`. The telescope's own
 protections (cooling ramp, mount limits, dry runs and motion lock,
 calibration refusals, fail-closed checks) are not testing and stay; a change

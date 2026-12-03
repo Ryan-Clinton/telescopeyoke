@@ -341,3 +341,16 @@ its job comes off this list.
     (`docs/autoguiding.md`) and on the 183C for the Moon and planets
     (`docs/lucky-imaging.md`). Check its marking says 2×, and try focus by
     day first. The owner was thinking of sending it back: keep it until then.
+
+## The simulator (daylight; from 3 December 2026)
+
+The jog tests run on a pretend clock (2 min to 3 s), on both the pretend
+handset and direct.py's pretend motor board. Still to do:
+1. The pretend clock for the `--demo` commands, not only the tests.
+2. What the pretend board models against what the real one has been
+   measured doing (GoTo speed, ramps, stalls, lost answers, stops); never
+   a behaviour the real board has not shown.
+3. Every safety check, listed: dry run, simulator and real run, with gaps.
+4. A verbose mode: orders, positions, timings.
+5. That the demo can never reach real hardware or the real state files.
+6. The timings of the rest of the simulator.
