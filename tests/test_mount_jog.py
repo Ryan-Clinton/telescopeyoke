@@ -9,6 +9,7 @@ import config  # noqa: E402
 import mount  # noqa: E402
 
 SITE = config.example()["site"]
+pytestmark = pytest.mark.usefixtures("pretend_time")     # tests/conftest.py: no real waiting
 
 
 @pytest.fixture
