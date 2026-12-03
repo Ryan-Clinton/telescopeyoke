@@ -100,7 +100,10 @@ MIN_ALTITUDE = 20
 MAX_HOUR_ANGLE = 7.5
 # The clearance test may go this far, and no further, to find where it is.
 # 9 h from 3 December 2026 (the owner watching): a light 18.6 m away low in
-# the north-east, 8.4 h out, for measuring the Dec slack under cloud.
+# the north-east, 8.4 h out, for measuring the Dec slack under cloud. That
+# night the owner looked at it out there (east side, 6.9 to 8.4 h, Dec +24°
+# to +37°, bearings 42° to 64° and 6° to 15° up): no trouble with the tube,
+# the mount or the counterweights. Not yet a reason to move MAX_HOUR_ANGLE.
 CLEARANCE_TEST_HOURS = 9.0
 # While this file exists, nothing that moves the mount will run. Its contents
 # say why. Delete it only once the cause has been dealt with.

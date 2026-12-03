@@ -116,6 +116,16 @@ The account of everything tried so far, feature by feature, is at the end:
   the tube barely turned, a lot of noise) and once ended a GoTo with a
   crunch (20:00). No plate solve tonight: no stars in any frame, the
   pointing unconfirmed, so cloud and pointing are not told apart.
+- After the owner rebuilt the Dec drive (about 21:30): a 10° Dec jog and
+  the full-speed GoTo home to NGC 869 (Dec 90° to 57°) ran smoothly by
+  the counts, the microphone and the owner's ears, and the webcam showed
+  the tube really moved.
+- Mount clearance past the 7.5 h limit, the owner watching (23:36-23:50,
+  `point --clearance-test`, aiming at a neighbour's light): east side, 6.9
+  to 8.4 h from the meridian, Dec +24° to +37°, bearings 42° to 64° and
+  6° to 15° up. "No issues with scope / mount / weights at this level /
+  bearing." One side, one Dec range: not yet a reason to widen the 7.5 h
+  limit.
 
 ### The night of 1-2 December 2026: the first after the tidy-up
 
