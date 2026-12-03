@@ -326,6 +326,7 @@ a missed one fails only when that line runs.
 | [`broadcast/twitch.py`](../broadcast/twitch.py) | Twitch details |
 | [`youtube.py`](../youtube.py) | YouTube details |
 | [`testmode.py`](../testmode.py) | Keeps tests off air |
+| [`movesound.py`](../movesound.py) | While on, records the microphone for every `mount.py` move: loud moments, how sharp, when and at what axis angle; small Opus copies under a size cap; `on` expires |
 | **Simulation and project tools** | |
 | [`simulator.py`](../simulator.py) | Pretend mount, camera and sky |
 | [`planning/demo.py`](../planning/demo.py) | Made-up data |

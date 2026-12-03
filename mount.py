@@ -325,6 +325,15 @@ def stop_on_termination():
             signal.signal(number, _interrupted)
 
 
+def _axes_or_none(mount):
+    """The axis angles for a recording's notes, or None: a failed read never
+    spoils a move or its stop."""
+    try:
+        return [round(x, 2) for x in mount.axes()]
+    except Exception:       # noqa: BLE001
+        return None
+
+
 def top_speeds(settings):
     """[mount] max_slew (both axes) and max_slew_dec (Dec alone), in degrees
     a second, as direct.Board takes them; none set, the board's own speeds."""
@@ -2752,6 +2761,12 @@ def act(args, site):
     if args.command in AWAY:
         from broadcast import director
         director.clear()        # the telescope leaves its target: the stream names none
+    listening, outcome = None, "done"
+    if not args.demo and not args.dry_run:
+        # The move's sound, while a drive fault is being found (movesound.py on).
+        import movesound
+        if movesound.active() and args.command in movesound.MOVES:
+            listening = movesound.start(args.command, _axes_or_none(mount))
     try:
         if args.command == "stop":
             mount.stop()
@@ -2795,10 +2810,14 @@ def act(args, site):
                     mount.dec_counts(site, camera=not args.demo)
                 else:
                     mount.dec_test(site, steps=args.pulses)
-    except BaseException:
+    except BaseException as error:
         # Never leave a motor running after an error or Ctrl+C.
         mount.stop()
+        outcome = getattr(error, "code_name", None) or type(error).__name__
         raise
+    finally:
+        if listening:
+            listening.finish(_axes_or_none(mount), outcome)
     if args.command == "stop" and (getattr(mount.s, "state", None) or {}).get("home", True) is None:
         # Stopped is the answer; where it points cannot be said without a home.
         print("Stopped. No home is recorded, so where it is pointing is not known.")

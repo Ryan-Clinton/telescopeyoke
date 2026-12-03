@@ -131,6 +131,7 @@ COMMANDS = {
     "serve.py": ("local_write", {}, {}),            # the status page: read-only to its visitors
     "shoot.py": ("hardware", {}, DRY),
     "testmode.py": ("local_write", {"status": "read_only"}, {}),   # keeps the stream off air during tests
+    "movesound.py": ("local_write", {"status": "read_only", "report": "read_only", "analyse": "read_only"}, {}),   # records mount moves while on
     "skywatch.py": ("hardware", {}, {}),
     "snap.py": ("hardware", {}, {}),
     "solve.py": ("local_write", {}, {}),
