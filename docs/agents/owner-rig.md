@@ -89,13 +89,16 @@ hand-turned aid instead of the motor).
 The SV241 power box is the hub since 23 November 2026 (the RSH-ST04 kept
 dropping off the laptop and went back to Amazon on 1 November,
 `docs/usb-hub.md`). It is attached to the top dovetail (the owner's
-words, 3 December 2026). As of 24 November its 12 V comes from the mount's
-power supply, and one of the two new 1.5 m 5.5 × 2.1 leads runs between
-the mount and the SV241 (the owner's words). The focuser's 12 V comes
-from the SV241 too, on a lead the owner made (24 November: the motor
-turned out and back on it), and the camera's 12 V is on it as well (the
-owner's choice, 24 November): the mount's supply powers the mount, the
-box, the focuser and the 183M's cooler. Warm the camera in software
+words, 3 December 2026). The 12 V runs (the owner, 3 December 2026):
+the mount's supply (AL-1250, 12 V 5 A) up to the SV241 on the dovetail,
+and from the SV241 back down to the mount, so the mount is powered
+through the box. The focuser's 12 V comes from the SV241 too, on a lead
+the owner made (24 November), and the camera's 12 V is on it as well (the
+owner's choice, 24 November): that one supply powers the mount, the box,
+the focuser and the 183M's cooler, and all of it passes the SV241. Three
+leads cross the Dec axis: the supply up to the box, the 12 V back down to
+the mount, and the one USB 3 lead from the box down to the laptop (taped
+beside the Dec motor on 2 December). Warm the camera in software
 before that supply goes off; a drop mid-night is job 7. The camera's leads, from the
 23 November video tests: the 3 m lead straight into the laptop is fine;
 laptop, 3 m lead, SV241, 1 m lead, camera stalls long videos ("no video
