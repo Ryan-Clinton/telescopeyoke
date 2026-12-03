@@ -286,6 +286,7 @@ SLEW_TIMEOUT = 150
 ARRIVAL_TOLERANCE = 1.0  # degrees: a GoTo whose read-back position stops further off has not arrived (it allows a survey's uncaught-up slew)
 # Commands that send the tube away from whatever it was aimed at (not to a
 # named object): the stream stops naming a target (director.py).
+TEST_MOVES = ("nudge", "jog", "directions", "dectest")   # tests of the drive: test mode while they run
 AWAY = ("zenith", "home", "point", "pointing", "findhome", "truehome", "directions")
 
 
@@ -2671,6 +2672,11 @@ def act(args, site):
         print("(Each line is printed as it happens: read this command's output whole and unfiltered, "
               "never through grep, head, tail or a redirect.)", flush=True)
 
+    if (args.command in TEST_MOVES or args.clearance_test) and not args.demo:
+        # A test of the drive is never streamed: it takes the stream off air
+        # for as long as it runs (3 December 2026, the owner).
+        import testmode
+        testmode.hold(f"mount.py {args.command}")
     mount = Mount(args.port, watch=not args.no_watch, demo=args.demo)
     if args.record:
         mount.record(args.record)

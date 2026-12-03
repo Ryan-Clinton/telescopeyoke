@@ -1211,7 +1211,8 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             between = not surveying and not imaging(st) and runner_alive() and due_soon(st, now)
             ending = surveying or (directed["scene"] == "end" and not carded and night_ending(st, between, active))
             action, quiet_since = decide(process is not None, st, quiet_since, now, between, ending, active)
-            if action == "start" and not set_up(st, directed):
+            if action == "start" and not set_up(st, directed, sum(1 for _, state, _ in setup_steps(now)[:3]
+                                                                  if state == "done")):
                 action = "carry on"      # setting up never goes on air (onair.set_up)
             if testing:          # darks, flats and tests never go on air (testmode.py)
                 action, quiet_since = ("stop" if process is not None else "carry on"), None

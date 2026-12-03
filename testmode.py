@@ -73,6 +73,13 @@ def during(why):
         path.unlink(missing_ok=True)
 
 
+def hold(why):
+    """Test mode until this process ends: `active` drops it once the
+    process has gone, however it ended."""
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    (FOLDER / str(os.getpid())).write_text(why, encoding="utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["on", "off", "status"])
