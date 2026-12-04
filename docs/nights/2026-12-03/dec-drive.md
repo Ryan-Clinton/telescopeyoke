@@ -126,3 +126,39 @@ it is which part stops turning while the board counts.
   gear's turn, not only at one place, is the usual advice.
 - Whether taking out the Dec main-axis thrust bearing moved the wheel
   against the worm (a separate part from the worm's own end bearings).
+
+## After the rebuild: the backlash measured, then the gears filmed (4 December, 00:59-01:50)
+
+**The backlash, on a fixed light.** `landmark.py lash --pulses 20` on a
+neighbour's alarm light 18.6 m away (bearing 64.3°, 11.5° up, drawtube
+about 35 mm out, L filter), 60" moves, 20 each way, two rounds, every one
+of the 80 pictures matched:
+
+| Leg | Backlash | Tube per 61" counted, past it |
+|---|---|---|
+| Round 1 plus | about 540" | 59.4" |
+| Round 1 minus | about 540" | 58.5" |
+| Round 2 plus | about 540" | 57.8" |
+| Round 2 minus | about 540" | 58.2" |
+
+During the take-up the tube creeps 4-14" a move before following fully.
+The same as before the rebuild (460-570", 1 December): the rebuild made the
+drive smooth and quiet but did not shrink the backlash. Past it, nothing
+slips. An earlier run of 8 moves a leg (480") was shorter than the
+backlash and never got past it; read wrongly at first as a slipping gear.
+
+**The gears filmed** (indoors, at home, `./mount.py jog dec 1` out and
+back, the Pixel 9 filming two brass spur gears of the Dec train in 4K at
+30 fps; `PXL_20261204_014802999.mp4` on the phone). Movement of each gear
+measured every 0.1 s:
+
+| | Upper gear starts | Lower gear starts |
+|---|---|---|
+| First move out | 7.4 s | 7.6 s |
+| Reversal, coming back | 18.4 s | 18.5 s |
+
+The two gears start and stop together, the lower within 0.1-0.2 s of the
+upper, at the reversal too: no play to speak of between them. The 540" is
+elsewhere: the worm against the wheel, or the motor's own gear, neither in
+shot. Next: film the worm and the wheel's edge, or the motor's gear,
+through the same jog.

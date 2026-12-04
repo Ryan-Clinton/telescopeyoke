@@ -133,6 +133,10 @@ The account of everything tried so far, feature by feature, is at the end:
   on all four legs, the same both ways; after it the tube follows
   57.8-59.4" for each 61" counted. The rebuild did not shrink the backlash
   (460-570" on 1 December). An 8-move run (480" a leg) never got past it.
+  Filmed indoors through a 1° Dec jog out and back, two meshing brass gears
+  of the Dec train started together at the reversal (within 0.1 s at 10
+  frames a second): the backlash is not between them
+  ([dec-drive.md](nights/2026-12-03/dec-drive.md)).
 
 ### The night of 1-2 December 2026: the first after the tidy-up
 
