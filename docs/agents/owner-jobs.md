@@ -57,7 +57,8 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
 
 9. **The skyline survey again** (`./horizon.py --trace`): the tripod's legs
    were lowered "by quite a lot" on 20 November (the owner, 4 December
-   2026); ralphie-side's skyline was measured on 2-3 November, higher up.
+   2026); ralphie-side's skyline was measured on 2-3 November, higher up. After the polar alignment and the dents (job 48): the survey
+   reads directions from the mount, so it waits for those.
 ## In code, no hands needed
 
 42. **Loose ends of 24 November** (the job system's day), each the owner's
@@ -145,6 +146,11 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
     INDI stays 1.9.9, so the driver is built against that). Not on a night.
 
 ## In the next clear gap
+
+48. **Polar align, then drill three small dents in the slabs** for the
+   tripod's feet (the owner, 4 December 2026): the scope is no longer
+   polar aligned, and rain has washed the foot stickers away for the third
+   time. The first job of the next clear night. Then job 9.
 
 47. **Guide pulses by the mount's link, no ST4 lead** (owner's ask, 3
     December 2026; built and tried on the demo mount the same day). The ST4
