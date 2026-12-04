@@ -917,6 +917,16 @@ class AltairCamera:
                     except lib.HRESULTException:
                         break
                     sleep(WARM_EVERY_S)
+                    # Each step said with what the sensor reads now (4 December
+                    # 2026: seven silent minutes, the status left at -4.9 °C).
+                    try:
+                        now = self.temperature()
+                    except Exception:
+                        now = None
+                    self.warm_now, self.warm_level = now, level
+                    left = max(0.0, (self.ambient - level) / WARM_STEP_C) * WARM_EVERY_S / 60
+                    say(f"camera: warming: sensor {'unread' if now is None else f'{now:.1f} °C'}, "
+                        f"set {level:.1f} °C of {self.ambient:.1f} °C, about {left:.0f} min left")
         except Exception as problem:             # a failing camera still has its cooler turned off
             say(f"camera: the warm-up stopped ({problem}); the cooler goes off now")
         finally:

@@ -317,7 +317,14 @@ def serve(cam, say=print, job=None):
         if job is not None:
             job.expect(15 * 60, "the slow warm-up, then the camera closed")
         with calls:
-            off = cam.warm_up(say=say)
+            def warming(line):
+                # keeper.json follows the warm-up, so the jobs' status line
+                # shows the sensor warming, not the last cold reading.
+                say(line)
+                if getattr(cam, "warm_now", None) is not None:
+                    write_state(ready=False, warming=True, sensor_c=cam.warm_now,
+                                target_c=getattr(cam, "warm_level", None), pid=os.getpid())
+            off = cam.warm_up(say=warming)
             try:
                 degrees = cam.temperature()
             except Exception:       # noqa: BLE001 - the message goes either way

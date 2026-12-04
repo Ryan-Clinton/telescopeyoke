@@ -81,3 +81,28 @@ def test_powered_cooler_never_fails():
     cam, clock = camera(degrees=8.0, level=4.0, share=0.6), Clock()
     run(cam, clock, 400)
     assert cam.failed == []
+
+
+def test_warm_up_says_each_step():
+    """4 December 2026: the warm-up said nothing for seven minutes; now each
+    step says the sensor's reading and keeps it for keeper.json."""
+    class Handle:
+        def put_Temperature(self, v):
+            pass
+
+        def put_Option(self, o, v):
+            pass
+
+    class Lib:
+        HRESULTException = RuntimeError
+        ALTAIRCAM_OPTION_TEC = 1
+
+    cam = camera(-5.0, -5.0, 0.1, ambient=4.0)
+    cam.handle, cam.lib, cam.disobeying = Handle(), Lib(), False
+    reads = iter(range(-5, 30, 3))
+    cam.temperature = lambda: float(next(reads))
+    lines = []
+    assert cam.warm_up(say=lines.append, sleep=lambda s: None)
+    steps = [line for line in lines if line.startswith("camera: warming: sensor")]
+    assert len(steps) == 3 and "min left" in steps[-1]
+    assert cam.warm_now is not None and cam.warm_finished
