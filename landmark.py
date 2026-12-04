@@ -274,6 +274,12 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         scope.point(b, h, site, clearance_test=True, behind_ok=True)
         mosaic, _ = cam.frame(exposure)
         level = float(np.percentile(luminance(mosaic), 99.5))
+        try:                                    # the newest look on the 8080 page; never stops the search
+            import snap
+            snap.publish(mosaic, kind="landmark search", detail=f"look {i + 1}: bearing {b:.1f}°, {h:.1f}° up",
+                         quick=True, mono=True)
+        except Exception as e:
+            say(f"  (no picture for the page: {e})")
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
         darkest = level if darkest is None else min(darkest, level)
         say(f"  {i + 1:2d}: bearing {b:.1f}°, {h:.1f}° up: brightest {level:.0f}")
