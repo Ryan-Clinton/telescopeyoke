@@ -127,6 +127,12 @@ The account of everything tried so far, feature by feature, is at the end:
   bearing." One side, one Dec range: not yet a reason to widen the 7.5 h
   limit. The owner also sees no issue with it going a few degrees lower
   there if a job needs it (the clearance test reaches 2° up).
+- Dec backlash after the rebuild, measured on a neighbour's alarm light
+  18.6 m away under cloud (4 December 00:59-01:09, `landmark.py lash
+  --pulses 20`, 60" moves, 2 rounds, every picture matched): about 540"
+  on all four legs, the same both ways; after it the tube follows
+  57.8-59.4" for each 61" counted. The rebuild did not shrink the backlash
+  (460-570" on 1 December). An 8-move run (480" a leg) never got past it.
 
 ### The night of 1-2 December 2026: the first after the tidy-up
 
