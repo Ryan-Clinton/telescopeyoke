@@ -60,10 +60,6 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    was rebalanced (the change not recorded). On 28 November the owner
    reported better balance by eye with the guide scope mounted on top
    toward the rear ([rig notes](owner-rig.md)).
-5. **Restart the altitude adjustment record** in `cache/polar_bolts.json`
-   now that the [rear elevation bolt has been replaced](owner-rig.md).
-   The old entries disagree with the 13 October notes (rear bolt in
-   lowers the axis, front bolt in raises it).
 7. **The 183M after a power cut**: a procedure that brings it back without
    the cooler running away. Gary: if the cooler ran with the 12 V out, warm
    it to ambient in software before the 12 V goes back in, then the normal
@@ -117,12 +113,6 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
 
 42. **Loose ends of 24 November** (the job system's day), each the owner's
     word:
-    - Delete the 35 `frames/lucky/KeeperVideoTest-*` videos (6.9 GB, cap-on
-      tests; the results are in `docs/validation.md`)? Permanent.
-    - Reinstall the stream, status page and new-hardware services so they
-      run through the job launcher (`./stream.py --install`, `./serve.py
-      --install`, `./newhardware.py --watch --install`): restarts the live
-      stream. The three timers already do.
     - `docs/tabby-plan.md` is uncommitted on purpose: the freeze, the post
       and Zenodo wait for the owner. The public copy is needed before 14 January 2027.
 
