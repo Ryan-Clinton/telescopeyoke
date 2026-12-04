@@ -361,4 +361,5 @@ Check each long-running command that drives the mount or camera for a
 measurement said and kept only at the end (AGENTS.md, Conventions, 4 December
 2026): `landmark.py lash` is fixed; look at `polaralign.py`, `polaris.py find`,
 `mount.py dectest`, `focus.py --auto` and `--find`, `horizon.py`, `moon.py`'s
-direction tests, `collimation.py`.
+direction tests, `collimation.py`. Also `keeper.py stop`: its warm-up said nothing for 7 minutes and
+left keeper.json at the last cold reading (4 December 2026).
