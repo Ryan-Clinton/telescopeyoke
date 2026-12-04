@@ -123,8 +123,6 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
       run through the job launcher (`./stream.py --install`, `./serve.py
       --install`, `./newhardware.py --watch --install`): restarts the live
       stream. The three timers already do.
-    - YouTube's sign-in has expired (refused since 23 November): sign in
-      again at the browser before the next streamed night.
     - `docs/tabby-plan.md` is uncommitted on purpose: the freeze, the post
       and Zenodo wait for the owner. The public copy is needed before 14 January 2027.
 
