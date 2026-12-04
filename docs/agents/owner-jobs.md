@@ -55,8 +55,9 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    3 December: the motor's gear slipping on Dec. The mount goes to ANS
    Engineering after 5 January 2027 ([owner-rig](owner-rig.md)).
 
-9. **The skyline survey again** (`./horizon.py --trace`): the tube moved up
-   its rings on 17 November and was lowered on 20 November.
+9. **The skyline survey again** (`./horizon.py --trace`): the tripod's legs
+   were lowered "by quite a lot" on 20 November (the owner, 4 December
+   2026); ralphie-side's skyline was measured on 2-3 November, higher up.
 ## In code, no hands needed
 
 42. **Loose ends of 24 November** (the job system's day), each the owner's
