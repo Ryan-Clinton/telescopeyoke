@@ -48,68 +48,22 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    lets the tube's back end touch a leg: tube straight up on the east side
    of the mount, against the leg carrying the SynScan Wi-Fi box. Not yet
    checked whether the limits keep a GoTo out of it.
-2. **The Dec drive**: Dec moves one way only, and the failing way flips
-   with the balance ([dec-slack.md](../nights/2026-11-19/dec-slack.md)).
-   Gary (20 November): he did not work on Dec at the 16 November service,
-   and it is probably the gears not meshing right. For Gary: the worm
-   mesh first, then grub screws on the worm gear, worm end-play, the
-   clutch. A hand-rock test first. 20 November, on the main camera
-   (`./mount.py dectest`): south moves nothing at all, north sticks then
-   jumps 20-50"; west of the meridian neither way moved more than about 17" for 403"
-   ([dec-one-way.md](../nights/2026-11-20/dec-one-way.md)).
-   **Since then** (30 November service: worm cleaned, clutch degreased, a
-   thrust bearing fitted, the shim not recorded; 1 December: worm-block
-   bolts eased, binding gone, one way following at 97%): about 460-570"
-   of backlash, after the motor's own gears. North-only Dec guiding copes
-   with it (2 December test; the guider now picks it itself). Optional:
-   measure the thrust bearing and washers against what they replaced, or
-   refit the old washers and remeasure the backlash
-   ([dec-after-service.md](../nights/2026-12-01/dec-after-service.md)).
-   **3 December: the thrust bearing taken out again** and the backlash
-   where the motor's gear meets the worm nearly removed (the owner); the
-   same night every full-speed GoTo crunched on Dec, the motor's gear was
-   seen slipping, and the RA clutch was found loose
-   ([dec-drive.md](../nights/2026-12-03/dec-drive.md)). The measuring
-   of the thrust bearing above no longer applies while it is out.
-   Polar axis 0.3° off on 2 December (0.4° west, 0.2° low): a better
-   alignment shortens the drift before north pulses bite.
+2. **The Dec drive**: rebuilt by the owner on 3 December; about 540" of
+   backlash both ways on a fixed light (4 December), then the up-down bolts
+   found slack and tightened: measure again with `landmark.py lash
+   --pulses 20` (`docs/nights/2026-12-03/dec-drive.md`). Still open from
+   3 December: the motor's gear slipping on Dec. The mount goes to ANS
+   Engineering after 5 January 2027 ([owner-rig](owner-rig.md)).
 
 3. **The balance**, checked and recorded both ways before the next Dec
    test: on 20 November the 700 g of sand at the back came off and the tube
    was rebalanced (the change not recorded). On 28 November the owner
    reported better balance by eye with the guide scope mounted on top
    toward the rear ([rig notes](owner-rig.md)).
-4. **The Dec drive-response test**: tube on a distant landmark, clutch
-   tight: a tape flag on the Dec motor shaft or worm end, a chalk line
-   across the Dec axis, `./guidecam.py pulse --seconds 5` one way then the
-   other while the owner watches, the main camera on the landmark before
-   and after (`moved.py`). Then, only if the drive is sound,
-   `./guidecam.py dectest --engage` and `--native` back to back.
 5. **Restart the altitude adjustment record** in `cache/polar_bolts.json`
    now that the [rear elevation bolt has been replaced](owner-rig.md).
    The old entries disagree with the 13 October notes (rear bolt in
    lowers the axis, front bolt in raises it).
-6. **The SV241 power box** (arrived 20 November 2026), tested indoors
-   before any night depends on it (`docs/usb-hub.md`, "Bought: the Svbony
-   SV241"). Its USB ports switch from the laptop (uhubctl -e, 24
-   November), but its 12 V outputs are always on, with no software switching
-   (only the Pro has it). From 24 November the 183M's 12 V is on the box
-   too, at the owner's choice: it is there from the moment the mount's
-   supply goes in, before anything cools, so the safe order holds. What
-   must not happen is the 12 V coming back with the cooler running (19
-   November 16:31: it ran away to -7.3 °C that way): warm the camera in
-   software before switching the supply off, and after a power drop
-   mid-night follow job 7. It came with one
-   5.5 × 2.1 DC lead, as SVBONY's box list says, only about 10 cm long:
-   too short to reach anything. Leads are needed for the mount, the camera
-   and the focuser. Two 1.5 m (5 ft) 5.5 × 2.1 male-to-male
-   leads (a twin pack), ordered on 20 November, arrived on 24 November, for
-   the mount and the camera (24 November: the SV241 is powered from the
-   mount's power supply, one new lead between the mount and the SV241); the focuser's (its socket is 5.5 × 2.5) was
-   made by the owner on 24 November from two plugs that fit both 2.1 and
-   2.5 sockets, wired straight through, and turned the motor out and back
-   from the SV241 at the first try. Everything but the camera's 12 V is on
-   the SV241 from 24 November.
 7. **The 183M after a power cut**: a procedure that brings it back without
    the cooler running away. Gary: if the cooler ran with the 12 V out, warm
    it to ambient in software before the 12 V goes back in, then the normal
@@ -123,11 +77,8 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    November the fail-safe, on a runaway or a target changed by itself, also
    cuts the camera's USB power at the SV241 for 8 s (not yet seen on a real
    one).
-8. **Dew**: the guide scope's USB dew strap fitted when it comes (due
-   4 December; from one of the SV241's USB ports; the plain SV241 has no
-   dew outputs). The dew shields from
-   Gary (20 November) are not a job: they go on each night at setup
-   (`owner-rig.md`).
+8. **Dew strap** for the guide scope, from one of the SV241's USB ports
+   (due 4 December). No dew seen since the shields went on.
 9. **The skyline survey again** (`./horizon.py --trace`): the tube moved up
    its rings on 17 November and was lowered on 20 November.
 11. **The guide camera at full resolution**, cap on: an overnight run of
@@ -135,8 +86,6 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
     --speed 0 --speed-first --exposures 2 --window 28800`), then 480 x 960;
     binned with the speed set first for 5 minutes; a USB trace (usbmon) of
     480 x 240 at speed 4 against speed 0 (`docs/nights/2026-11-19/guide-camera-window.md`).
-12. **Python on the desktop** for `./restack.py --on desktop` (astropy,
-    scipy, numpy, Pillow, in `~/telescopeyoke/.venv` there).
 40. **Slew in and around the place the motor board garbled its answers**,
     to see whether it repeats there. The first two faults of 22 November 2026
     were west of the meridian with the RA axis at about 309°:
@@ -164,11 +113,6 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
     through RA axis 300-318°, at Dec axis 105° and 134° and between, from
     both directions, and the same number elsewhere to compare. Three faults
     do not show that the place is the cause.
-41. **The guide camera at switch-on.** On 20, 21 and 22 November it timed out
-    on laptop port 1-4 (error -110) until replugged; twice it failed as the
-    hub came up with it, and it worked with the hub up first. Try it last in
-    the plugging order, then on the SV241.
-
 ## In code, no hands needed
 
 42. **Loose ends of 24 November** (the job system's day), each the owner's
@@ -181,12 +125,6 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
       stream. The three timers already do.
     - YouTube's sign-in has expired (refused since 23 November): sign in
       again at the browser before the next streamed night.
-    - Restart the laptop: six stuck video encoders (`ffmpeg` in state D,
-      the oldest from 14 November) clear only with a reboot.
-    - On the PC, in WSL: `git -C ~/common pull && ~/common/claude/install.sh
-      && ~/common/claude/install.sh --check`, then restart the sessions: the
-      job system (`cj`) and its hooks for the other projects, the Windows
-      half not yet run anywhere.
     - `docs/tabby-plan.md` is uncommitted on purpose: the freeze, the post
       and Zenodo wait for the owner. The public copy is needed before 14 January 2027.
 
