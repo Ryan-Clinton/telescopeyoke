@@ -150,7 +150,10 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
 48. **Polar align, then drill three small dents in the slabs** for the
    tripod's feet (the owner, 4 December 2026): the scope is no longer
    polar aligned, and rain has washed the foot stickers away for the third
-   time. The first job of the next clear night. Then job 9.
+   time. The first job of the next clear night. Straight after the
+   alignment, `./landmark.py remember NAME` on a distant fixed light or
+   chimney, so the azimuth can be checked by day from then on
+   (`./landmark.py check NAME`). Then job 9.
 
 47. **Guide pulses by the mount's link, no ST4 lead** (owner's ask, 3
     December 2026; built and tried on the demo mount the same day). The ST4
