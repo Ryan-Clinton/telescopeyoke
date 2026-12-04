@@ -170,6 +170,10 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   `./focus.py --auto` moves it either way from wherever it is: no hand on
   the knob, no move first. **3 December 2026, 23:19, seen by the owner: `./focuser.py move 2048` took the drawtube IN.** Until `[focuser] reversed` in config.toml is put right, plus is in on this rig, whatever the code's words say; 4096
   half-steps is a turn of the knob, half a turn about half the travel.
+- Drawtube (3 December 2026, the owner): 40 mm out when fully extended; star
+  focus with the 183M train is about 10 mm out or less (the owner's estimate),
+  so about 30 mm is left past star focus: a light about 18.6 m away (about
+  25 mm further out at 675 mm) comes to focus near fully out.
 - Far out (rings, no star measuring): `./focus.py --find`, a thirty-second
   of a turn a step, half a turn each way, further only while the doughnuts
   keep shrinking (from 20 November, not yet tried on the sky; that night
