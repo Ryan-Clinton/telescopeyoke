@@ -236,6 +236,50 @@ def check(name, scope, site, watch=0, cam_class=None, pause=3.0):
 
 
 LASH = config.DATA / "cache" / "dec-lash"
+LOOKS = config.DATA / "cache" / "landmark-looks"
+PANORAMA = config.DATA / "web" / "landmark-panorama.jpg"
+FRAME_DEG = (2.22, 1.49)        # the 183M at 675 mm: 5440 x 3648 at 1.47" a pixel
+
+
+def keep_look(bearing, height, small, exposure):
+    """Every search look kept, small, by where it was pointed, so all the
+    searches can be laid out as one panorama."""
+    LOOKS.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(LOOKS / f"{time.strftime('%Y%m%d-%H%M%S')}_{bearing:.2f}_{height:.2f}.npz",
+                        small=small.astype(np.float32), bearing=bearing, height=height, exposure=exposure)
+
+
+def panorama(path=PANORAMA, since=None):
+    """All kept looks on one map: bearing left to right, height upwards,
+    each picture where it was pointed, the newest on top. The camera's own
+    turn is not taken out, so edges meet roughly, not exactly."""
+    files = sorted(f for f in LOOKS.glob("*.npz") if not since or f.name >= since)
+    if not files:
+        return None
+    looks = [np.load(f) for f in files]
+    th, tw = looks[0]["small"].shape
+    per_deg = tw / FRAME_DEG[0]
+    left = min(float(k["bearing"]) for k in looks) - FRAME_DEG[0] / 2
+    top = max(float(k["height"]) for k in looks) + FRAME_DEG[1] / 2
+    width = round((max(float(k["bearing"]) for k in looks) + FRAME_DEG[0] / 2 - left) * per_deg) + tw
+    tall = round((top - min(float(k["height"]) for k in looks) + FRAME_DEG[1] / 2) * per_deg) + th
+    whole = np.full((tall, width), np.nan)
+    for k in looks:
+        x = round((float(k["bearing"]) - FRAME_DEG[0] / 2 - left) * per_deg)
+        y = round((top - float(k["height"]) - FRAME_DEG[1] / 2) * per_deg)
+        t = k["small"]
+        whole[y:y + t.shape[0], x:x + t.shape[1]] = t[: tall - y, : width - x]
+    low, high = np.nanpercentile(whole, 1), np.nanpercentile(whole, 99.9)
+    grey = np.nan_to_num(np.clip((whole - low) / max(high - low, 1), 0, 1) ** 0.5, nan=0)
+    picture = Image.fromarray((grey * 255).astype(np.uint8))
+    draw = ImageDraw.Draw(picture)
+    for b in range(int(left) + 1, int(left + width / per_deg) + 1):
+        draw.text(((b - left) * per_deg + 2, 2), f"{b}°", fill=255)
+    for h in range(int(top - tall / per_deg) + 1, int(top) + 1):
+        draw.text((2, (top - h) * per_deg + 2), f"{h}° up", fill=255)
+    path.parent.mkdir(exist_ok=True)
+    picture.save(path, quality=85)
+    return path
 
 
 def spots(bearing, height, radius=2.0, step=1.0):
@@ -318,6 +362,8 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         small = small[: small.shape[0] // 16 * 16, : small.shape[1] // 16 * 16]
         thumbs.append(small.reshape(small.shape[0] // 16, 16, small.shape[1] // 16, 16).mean(axis=(1, 3)))
         sheet(looks[: i + 1], thumbs)
+        keep_look(b, h, thumbs[-1], exposure)
+        panorama()
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
         darkest = level if darkest is None else min(darkest, level)
         say(f"  {i + 1:2d}: bearing {b:.1f}°, {h:.1f}° up: brightest {level:.0f}")
