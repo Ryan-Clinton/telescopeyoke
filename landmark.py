@@ -75,6 +75,31 @@ def exposed(cam, start=0.002, longest=2.0):
     return luminance(mosaic), exposure, mosaic
 
 
+def light_centre(picture):
+    """The middle of the one bright light in a dark picture (a lamp's
+    doughnut out of focus), or None when there is no clear one: the
+    pixels well above the background, weighted by how bright."""
+    small = picture[::4, ::4].astype(float)
+    back, top = np.median(small), np.percentile(small, 99.99)
+    if top < back + 200:
+        return None
+    lit = small > back + 0.5 * (top - back)
+    if lit.sum() < 20 or lit.mean() > 0.05:
+        return None
+    y, x = np.nonzero(lit)
+    w = small[y, x] - back
+    return 4 * float((x * w).sum() / w.sum()), 4 * float((y * w).sum() / w.sum())
+
+
+def light_shift(before, now):
+    """How far the one bright light moved between two pictures, as
+    shift_between answers (dx, dy, sure), or None without one in both."""
+    a, b = light_centre(before), light_centre(now)
+    if a is None or b is None:
+        return None
+    return b[0] - a[0], b[1] - a[1], 100.0
+
+
 def shift_between(before, now):
     """How far the view has moved between two pictures: (pixels right, pixels
     down, how sure). Found by sliding one over the other; `sure` is how far
@@ -403,7 +428,7 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print):
                 time.sleep(settle)
                 mosaic, _ = cam.frame(exposure)
                 now = luminance(mosaic)
-                dx, dy, sure = shift_between(last, now)
+                dx, dy, sure = light_shift(last, now) or shift_between(last, now)
                 steps.append({"round": r + 1, "way": way, "move": k, "dx_px": dx, "dy_px": dy,
                               "sure": round(sure, 1),
                               "counts_arcsec": round((scope.axes()[1] - counts) * 3600, 1)})
@@ -412,6 +437,8 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print):
     # turned to point the first way.
     good = [s for s in steps if s["sure"] >= SURE and (s["dx_px"] or s["dy_px"])]
     if len(good) < 4:
+        LASH.mkdir(parents=True, exist_ok=True)
+        records.write(LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-failed.json", {"steps": steps}, indent=None)
         raise interface.Refusal("NO_STARS", "The light was not followed from frame to frame "
                                 "(too few matched pictures that moved): is it in view and steady?")
     xy = np.array([[s["dx_px"], s["dy_px"]] for s in good]) * np.array([[s["way"]] for s in good])
