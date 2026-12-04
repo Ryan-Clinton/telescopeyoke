@@ -271,7 +271,17 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         f"{height:g}° up, {step:g}° apart.")
     darkest, seen = None, []
     for i, (b, h) in enumerate(looks):
-        scope.point(b, h, site, clearance_test=True, behind_ok=True)
+        try:
+            scope.point(b, h, site, clearance_test=True, behind_ok=True)
+        except interface.Refusal as e:
+            # 3 December 2026: the Wi-Fi adapter dropped one answer three times
+            # in an hour, each ending the search; one more try, then give up.
+            if e.code_name != "HANDSET_NOT_ANSWERING":
+                raise
+            say(f"  the mount missed an answer ({e}); trying this place again")
+            time.sleep(3)
+            scope.stop()
+            scope.point(b, h, site, clearance_test=True, behind_ok=True)
         mosaic, _ = cam.frame(exposure)
         level = float(np.percentile(luminance(mosaic), 99.5))
         try:                                    # the newest look on the 8080 page; never stops the search
