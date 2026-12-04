@@ -55,33 +55,8 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    3 December: the motor's gear slipping on Dec. The mount goes to ANS
    Engineering after 5 January 2027 ([owner-rig](owner-rig.md)).
 
-3. **The balance**, checked and recorded both ways before the next Dec
-   test: on 20 November the 700 g of sand at the back came off and the tube
-   was rebalanced (the change not recorded). On 28 November the owner
-   reported better balance by eye with the guide scope mounted on top
-   toward the rear ([rig notes](owner-rig.md)).
-7. **The 183M after a power cut**: a procedure that brings it back without
-   the cooler running away. Gary: if the cooler ran with the 12 V out, warm
-   it to ambient in software before the 12 V goes back in, then the normal
-   slow ramp. Untried: TEC off, set point re-sent, TEC on, before failing
-   safe; check whether one bad temperature reading can trip the runaway
-   check (18 November 20:40 looked like one). 24 November, indoors at a
-   19 °C set point: the 12 V out and back in with the cooler on, and the
-   cooler started with no 12 V then the 12 V in, both recovered with a
-   2 °C overshoot, no runaway (`docs/nights/2026-11-24/cooler-runaway-test.md`).
-   Still to try: the same nearer -5 °C, cap on, in a cold room. Since 24
-   November the fail-safe, on a runaway or a target changed by itself, also
-   cuts the camera's USB power at the SV241 for 8 s (not yet seen on a real
-   one).
-8. **Dew strap** for the guide scope, from one of the SV241's USB ports
-   (due 4 December). No dew seen since the shields went on.
 9. **The skyline survey again** (`./horizon.py --trace`): the tube moved up
    its rings on 17 November and was lowered on 20 November.
-11. **The guide camera at full resolution**, cap on: an overnight run of
-    the 512 x 960 window (`./guidecam.py probe --size 0 --roi 512x960
-    --speed 0 --speed-first --exposures 2 --window 28800`), then 480 x 960;
-    binned with the speed set first for 5 minutes; a USB trace (usbmon) of
-    480 x 240 at speed 4 against speed 0 (`docs/nights/2026-11-19/guide-camera-window.md`).
 40. **Slew in and around the place the motor board garbled its answers**,
     to see whether it repeats there. The first two faults of 22 November 2026
     were west of the meridian with the RA axis at about 309°:
