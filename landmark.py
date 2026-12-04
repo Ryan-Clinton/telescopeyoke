@@ -258,6 +258,30 @@ def spots(bearing, height, radius=2.0, step=1.0):
     return [(round(bearing + x * across, 2), round(height + y * step, 2)) for x, y in found]
 
 
+SHEET = config.DATA / "web" / "landmark-search.jpg"
+
+
+def sheet(looks, thumbs, path=SHEET):
+    """Every look so far laid out by bearing (left to right) and height (up),
+    all on one stretch so their brightness compares: what the patch looks
+    like, rooflines and lit walls, to tell where the search is."""
+    bearings = sorted({b for b, _ in looks})
+    heights = sorted({h for _, h in looks}, reverse=True)
+    th, tw = thumbs[0].shape
+    whole = np.zeros((len(heights) * (th + 4), len(bearings) * (tw + 4)))
+    for (b, h), t in zip(looks, thumbs):
+        y, x = heights.index(h) * (th + 4), bearings.index(b) * (tw + 4)
+        whole[y:y + th, x:x + tw] = t
+    lit = np.concatenate([t.ravel() for t in thumbs])
+    low, high = np.percentile(lit, 1), np.percentile(lit, 99.9)
+    picture = Image.fromarray((np.clip((whole - low) / max(high - low, 1), 0, 1) ** 0.5 * 255).astype(np.uint8))
+    draw = ImageDraw.Draw(picture)
+    for (b, h) in looks:
+        draw.text((bearings.index(b) * (tw + 4) + 4, heights.index(h) * (th + 4) + 2), f"{b:.1f} {h:.1f}", fill=255)
+    path.parent.mkdir(exist_ok=True)
+    picture.save(path, quality=85)
+
+
 def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, brighter=3.0, say=print):
     """Look for a fixed light round a bearing and height, as polaris.py find
     looks for Polaris (3 December 2026: the neighbour's alarm, for the Dec
@@ -269,7 +293,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
     looks = spots(bearing, height, radius, step)
     say(f"Looking for a light in up to {len(looks)} places within {radius:g}° of bearing {bearing:g}°, "
         f"{height:g}° up, {step:g}° apart.")
-    darkest, seen = None, []
+    darkest, seen, thumbs = None, [], []
     for i, (b, h) in enumerate(looks):
         try:
             scope.point(b, h, site, clearance_test=True, behind_ok=True)
@@ -290,6 +314,10 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
                          quick=True, mono=True)
         except Exception as e:
             say(f"  (no picture for the page: {e})")
+        small = luminance(mosaic)
+        small = small[: small.shape[0] // 16 * 16, : small.shape[1] // 16 * 16]
+        thumbs.append(small.reshape(small.shape[0] // 16, 16, small.shape[1] // 16, 16).mean(axis=(1, 3)))
+        sheet(looks[: i + 1], thumbs)
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
         darkest = level if darkest is None else min(darkest, level)
         say(f"  {i + 1:2d}: bearing {b:.1f}°, {h:.1f}° up: brightest {level:.0f}")
