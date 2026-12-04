@@ -420,6 +420,8 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print):
     say(f"Exposure {exposure:g} s; {per_px:.2f}\" a pixel; {rounds} rounds of {pulses} moves of {pulse:g}\" "
         f"each way ({rate:g}\"/s for {seconds:g} s).")
     steps = []
+    LASH.mkdir(parents=True, exist_ok=True)
+    (LASH / "running.jsonl").unlink(missing_ok=True)
     for r in range(rounds):
         for way in (1, -1):
             for k in range(1, pulses + 1):
@@ -433,6 +435,13 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print):
                               "sure": round(sure, 1),
                               "counts_arcsec": round((scope.axes()[1] - counts) * 3600, 1)})
                 last = now
+                step = steps[-1]
+                say(f"  {len(steps)}/{rounds * 2 * pulses} round {r + 1} {'plus ' if way > 0 else 'minus'} "
+                    f"move {k}: motor {step['counts_arcsec']:+.0f}\", picture "
+                    f"{step['dx_px']:+.1f},{step['dy_px']:+.1f} px "
+                    f"({'followed' if sure >= SURE else 'not followed'})")
+                with open(LASH / "running.jsonl", "a", encoding="utf-8") as kept:
+                    kept.write(json.dumps(step) + "\n")   # kept as it comes, for an interrupted run
     # The line the picture moves along, from every believed shift, each
     # turned to point the first way.
     good = [s for s in steps if s["sure"] >= SURE and (s["dx_px"] or s["dy_px"])]

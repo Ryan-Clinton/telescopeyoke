@@ -354,3 +354,11 @@ handset and direct.py's pretend motor board. Still to do:
 4. A verbose mode: orders, positions, timings.
 5. That the demo can never reach real hardware or the real state files.
 6. The timings of the rest of the simulator.
+
+## Live hardware commands that go quiet (code, daylight)
+
+Check each long-running command that drives the mount or camera for a
+measurement said and kept only at the end (AGENTS.md, Conventions, 4 December
+2026): `landmark.py lash` is fixed; look at `polaralign.py`, `polaris.py find`,
+`mount.py dectest`, `focus.py --auto` and `--find`, `horizon.py`, `moon.py`'s
+direction tests, `collimation.py`.

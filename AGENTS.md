@@ -217,6 +217,10 @@ a motor's creep rate. `mount.py stop` is always allowed.
   (24 November 2026). A new long-running script reports through
   `activity.job` from its first commit, and every progress line it is
   given goes through: never pass a long step a `say` that drops them.
+  A live hardware test or measurement says each measurement as it is
+  taken (step N of M, the figures it measured, whether it is valid) and
+  keeps it on disk as it goes, so an interrupted run leaves its data and
+  "how's it looking?" is answered from the figures (4 December 2026).
   `./ty bg` refuses a script from outside the checkout when an agent starts
   it (2 December 2026, the fourth time after 18, 19 and 24 November): an
   analysis that runs for minutes is written as a project command first.
