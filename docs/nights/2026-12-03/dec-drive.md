@@ -130,7 +130,7 @@ it is which part stops turning while the board counts.
 ## After the rebuild: the backlash measured, then the gears filmed (4 December, 00:59-01:50)
 
 **The backlash, on a fixed light.** `landmark.py lash --pulses 20` on a
-neighbour's alarm light 18.6 m away (bearing 64.3°, 11.5° up, drawtube
+fixed light 18.6 m away (bearing 64.3°, 11.5° up, drawtube
 about 35 mm out, L filter), 60" moves, 20 each way, two rounds, every one
 of the 80 pictures matched:
 
@@ -167,6 +167,6 @@ through the same jog.
 the mount's up-down (latitude) bolts a bit slack, giving about 1 mm of rock
 at the tube; he tightened them and it now feels rock solid. 1 mm at the
 front of the tube is about 540" at the Dec axis, the size of the backlash
-measured on the alarm light, so the alarm figure may include the head
+measured on the fixed light, so that figure may include the head
 tipping on those bolts. Not yet told apart: run `landmark.py lash
---pulses 20` on the alarm again with the bolts tight.
+--pulses 20` on the fixed light again with the bolts tight.

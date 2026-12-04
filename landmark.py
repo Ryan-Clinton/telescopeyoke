@@ -353,7 +353,7 @@ def sheet(looks, thumbs, path=SHEET):
 
 def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, brighter=3.0, say=print):
     """Look for a fixed light round a bearing and height, as polaris.py find
-    looks for Polaris (3 December 2026: the neighbour's alarm, for the Dec
+    looks for Polaris (3 December 2026: a fixed light, for the Dec
     slack under cloud): a picture at each spot of a spiral, pointed as the
     clearance test points (the person watching), and a stop at the first
     whose brightness stands `brighter` times above the darkest seen so far.

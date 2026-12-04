@@ -121,13 +121,13 @@ The account of everything tried so far, feature by feature, is at the end:
   the counts, the microphone and the owner's ears, and the webcam showed
   the tube really moved.
 - Mount clearance past the 7.5 h limit, the owner watching (23:36-23:50,
-  `point --clearance-test`, aiming at a neighbour's light): east side, 6.9
+  `point --clearance-test`, aiming at a fixed light): east side, 6.9
   to 8.4 h from the meridian, Dec +24° to +37°, bearings 42° to 64° and
   6° to 15° up. "No issues with scope / mount / weights at this level /
   bearing." One side, one Dec range: not yet a reason to widen the 7.5 h
   limit. The owner also sees no issue with it going a few degrees lower
   there if a job needs it (the clearance test reaches 2° up).
-- Dec backlash after the rebuild, measured on a neighbour's alarm light
+- Dec backlash after the rebuild, measured on a fixed light
   18.6 m away under cloud (4 December 00:59-01:09, `landmark.py lash
   --pulses 20`, 60" moves, 2 rounds, every picture matched): about 540"
   on all four legs, the same both ways; after it the tube follows
