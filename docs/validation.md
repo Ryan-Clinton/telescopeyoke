@@ -137,6 +137,9 @@ The account of everything tried so far, feature by feature, is at the end:
   of the Dec train started together at the reversal (within 0.1 s at 10
   frames a second): the backlash is not between them
   ([dec-drive.md](nights/2026-12-03/dec-drive.md)).
+  The mount's up-down bolts were found slack afterwards (about 1 mm of rock
+  at the tube, about the same size): the 540" may include them; to be
+  measured again with them tight.
 
 ### The night of 1-2 December 2026: the first after the tidy-up
 

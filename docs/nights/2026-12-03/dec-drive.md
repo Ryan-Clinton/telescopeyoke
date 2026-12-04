@@ -162,3 +162,11 @@ upper, at the reversal too: no play to speak of between them. The 540" is
 elsewhere: the worm against the wheel, or the motor's own gear, neither in
 shot. Next: film the worm and the wheel's edge, or the motor's gear,
 through the same jog.
+
+**The up-down bolts (01:55).** Indoors after the filming, the owner found
+the mount's up-down (latitude) bolts a bit slack, giving about 1 mm of rock
+at the tube; he tightened them and it now feels rock solid. 1 mm at the
+front of the tube is about 540" at the Dec axis, the size of the backlash
+measured on the alarm light, so the alarm figure may include the head
+tipping on those bolts. Not yet told apart: run `landmark.py lash
+--pulses 20` on the alarm again with the bolts tight.
