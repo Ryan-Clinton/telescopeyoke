@@ -90,14 +90,14 @@ def test_south_tried_then_north_taken_up_again(monkeypatch, kept):
     assert cam.gear >= cam.high - 1e-6      # engaged north again: the tube is at the gear
 
 
-def test_failed_north_only_keeps_the_last_good(monkeypatch, kept):
+def test_untrusted_north_keeps_ra_alone(monkeypatch, kept):
+    """North at 45 degrees to west: north is not trusted, RA is kept and
+    guided alone, Dec not guided (93abdc0, 5 December 2026: M33)."""
     monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
-    kept.write_text('{"made": "earlier", "good": true}')
-    # North at 45 degrees to west: the axes check fails.
     monkeypatch.setattr(SlackyMount, "timed_frame", lambda self, s, g=None: _skewed(self, s))
-    with pytest.raises(guider.Fault):
-        calibrate(SlackyMount())
-    assert '"good": true' in kept.read_text()
+    cal = calibrate(SlackyMount())
+    assert cal["dec_guided"] is False and cal.get("dec_works") is None
+    assert abs(cal["axes_apart_deg"] - 90) > 10
 
 
 def _skewed(cam, seconds):
