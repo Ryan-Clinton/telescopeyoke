@@ -754,6 +754,20 @@ def frame_gap(exposure, costs=None):
     return gap["median"] if gap and gap["n"] >= MEASURED_LEAST else FRAME_GAP_S
 
 
+def step_extended():
+    """Seconds the schedule step running this patrol (TY_STEP_ID) has been
+    extended by since it began (less if shortened); 0 outside a schedule."""
+    step_id = os.environ.get("TY_STEP_ID")
+    if not step_id:
+        return 0.0
+    try:
+        import schedule
+        found = next((x for x in schedule.load().get("steps", []) if x.get("id") == step_id), {})
+        return float(found.get("extended_s", 0))
+    except Exception:
+        return 0.0
+
+
 def visit_minutes(minutes, costs=None):
     """What one field is planned to cost, as every plan and budget counts it:
     its frames, a quarter more for camera stalls, and the GoTo before it
@@ -1216,7 +1230,9 @@ def run(args, say=print):
     deadline = clock() + 60 * budget if budget else None
 
     def room_for(minutes):
-        return room(deadline, clock(), minutes)
+        # The agent may have extended or shortened the step since it began
+        # (schedule.py extend): its panels follow (5 December 2026).
+        return room(deadline + step_extended() if deadline else deadline, clock(), minutes)
 
     kept_costs = measured_costs()
     visit = visit_minutes(p["minutes"], kept_costs)   # shoot.py's cap, and the GoTo before it

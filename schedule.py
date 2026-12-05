@@ -434,8 +434,14 @@ def set_goal(accepted, why="", tell=None):
 def _requeue(step, position, why):
     plan = load()
     again = {k: v for k, v in step.items() if k in ("label", "minutes", "command", "filters", "until", "not_before")}
+    try:
+        import outcome
+        earlier = [str(x) for x in outcome.during(step.get("started") or time.time(), time.time())]
+    except Exception:
+        earlier = []
+    earlier = list(step.get("deferred_sessions", [])) + earlier
     again.update(id=f"{step['id']}-again-{int(time.time())}", status="queued", deferred_from=step["id"],
-                 why=why, label=step["label"] + " (again)")
+                 why=why, label=step["label"].removesuffix(" (again)") + " (again)", deferred_sessions=earlier)
     plan["steps"].insert(min(position, len(plan["steps"])), again)
     save(plan)
     return again["label"]
@@ -453,6 +459,24 @@ def defer(position=None, why="", tell=None):
     label = _requeue(step, (position - 1) if position else here + 2, why)
     next_step(tell)
     return f"{step['label']} stopped after this frame; queued again as {label}" + (f" ({why})" if why else "")
+
+
+def combine(step, say=print):
+    """A deferred step taken up again: its earlier sessions and this one's
+    frames stacked as one picture (restack.py, in the background; no camera
+    or mount), so a patrol stopped for cloud and resumed loses nothing."""
+    try:
+        import outcome
+        now = [str(x) for x in outcome.during(step.get("started") or time.time(), time.time())]
+    except Exception:
+        now = []
+    sessions = list(dict.fromkeys(step["deferred_sessions"] + now))
+    if len(sessions) < 2:
+        return
+    subprocess.Popen([sys.executable, str(config.ROOT / "jobs.py"), "bg", f"combine-{step['id']}", "--",
+                      sys.executable, str(config.ROOT / "restack.py"), *sessions],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    say(f"{datetime.now():%H:%M} {step['label']}: its {len(sessions)} sessions stacked as one in the background")
 
 
 def next_step(tell=None):
@@ -805,7 +829,7 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
                 # ./ty jobs can report on while it runs.
                 tracked = [sys.executable, str(config.ROOT / "jobs.py"), "bg", f"step-{step['id']}", "--wait",
                            "--why", step["label"], "--", *adjustable(command, step["id"])]
-                done = start(tracked, env={**os.environ, "TY_SCHEDULED": "1",
+                done = start(tracked, env={**os.environ, "TY_SCHEDULED": "1", "TY_STEP_ID": step["id"],
                                            interface.REFUSAL_FILE: str(refused)})
             except Exception as error:
                 # A step that cannot even start is a failed step, not the end
@@ -828,6 +852,8 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             # do not count it observed.
             status = "skipped"
         mark_id(step["id"], status=status, finished=time.time(), exit=done.returncode, **(got or {}))
+        if status == "done" and step.get("deferred_sessions"):
+            combine(step, say)
         say(f"{datetime.now():%H:%M} {step['label']} " + {"done": "done", "skipped": "took no frames: left out"}
             .get(status, f"failed (exit {done.returncode})")
             + (f"; its goal {got['achieved']}: {got['accepted']} accepted of {got['wanted']} wanted"
