@@ -858,11 +858,18 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         # at right angles to west, or the measurement is not kept.
         apart = math.degrees(math.acos(np.clip(
             np.dot(columns["west"], columns["north"]) / (np.hypot(*columns["west"]) * north_strength), -1, 1)))
-        if abs(apart - 90) > 10:
+        # One-way north is pulsed only to push the star back, split on the
+        # measured columns, so a skew between them costs a little cross-talk,
+        # not a wrong correction: it is trusted out to ONE_WAY_APART. On this
+        # mount RA's west leg is weak (0.27 px/s against east's 1.0) and the
+        # axes measure 110-114 degrees apart every night; the 20:10
+        # calibration at 114 guided M31 with 24 of 25 frames kept, and the
+        # 10-degree rule then left M33's Dec unguided (5 December 2026).
+        if abs(apart - 90) > ONE_WAY_APART:
             # North is not trusted, but RA was measured and is sound: guide RA
             # alone, Dec left to drift, rather than failing the whole run
             # (5 December 2026, M33: 110 degrees failed a patrol whose RA was fine).
-            say(f"  RA and Dec moved the star {apart:.0f} degrees apart, not 90 +/- 10: north is not "
+            say(f"  RA and Dec moved the star {apart:.0f} degrees apart, not 90 +/- {ONE_WAY_APART}: north is not "
                 "trusted; RA alone is guided, Dec left to drift")
             cal["axes_apart_deg"] = round(apart, 1)
             keep_calibration(cal)
@@ -1031,6 +1038,7 @@ LASH_ONE_WAY = 300.0     # arcsec lost on a Dec reversal above which calibration
 LASH_FRESH_DAYS = 30     # a dectest older than this, or before the Dec drive last changed, is not used
 
 
+ONE_WAY_APART = 30   # degrees from square the RA and north columns may be for one-way north guiding
 MOST_DUTY = 0.5   # share of each second Dec can be pulsed one way and still keep up with the seeing
 
 
