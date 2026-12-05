@@ -295,6 +295,9 @@ def peaks(flat, xy):
     return np.max([flat[y + j, x + i] for j in (-1, 0, 1) for i in (-1, 0, 1)], axis=0)
 
 
+BLEND_MAG = 3.0   # a neighbour 3 mag fainter adds 6% of the light: a little scatter, not a blend
+
+
 def calibrate(flat, stars, wcs, catalogue, radius):
     """Match the detected stars to Gaia and find the zero point. Returns a
     dict with the zero point, its uncertainty, the stars used, and the
@@ -319,7 +322,11 @@ def calibrate(flat, stars, wcs, catalogue, radius):
     matched = np.isfinite(d)
     # A Gaia star with another bright one close by is measured as a blend.
     gaia_tree = cKDTree(px)
-    crowded = np.array([len(gaia_tree.query_ball_point(p, 3 * radius)) > 1 for p in px])
+    # Only a neighbour within BLEND_MAG of the star's own brightness spoils it:
+    # in the Milky Way every star has a faint one in reach (5 December 2026,
+    # Tabby's field in Cygnus: 55,000 Gaia stars, and none were left).
+    crowded = np.array([any(j != k and g[j] < g[k] + BLEND_MAG for j in gaia_tree.query_ball_point(p, 3 * radius))
+                        for k, p in enumerate(px)])
     use = matched & ~crowded & (g >= CALIBRATORS[0]) & (g <= CALIBRATORS[1])
     if use.sum() < 5:
         return None
