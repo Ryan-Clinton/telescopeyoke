@@ -22,6 +22,9 @@ are in `docs/calibration.md` ("Polar alignment") and
    it asks for needs more room than the bolts have.
 4. `./polaralign.py --step 12` (dry-run first). A house or tree in the
    way of the third picture: a smaller `--step`.
+   Under 15° the answer is rough (a little Dec slack reads as degrees):
+   before asking for a bolt or tripod turn on it, measure with
+   `./mount.py findhome` (eight places, both sides of the meridian).
 5. After each round, tell them which bolt, which way and how far, in the
    program's own words, once. Never remind them to tighten: they tighten
    as they go.

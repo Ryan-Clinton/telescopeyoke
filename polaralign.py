@@ -49,6 +49,11 @@ STEP = 25.0  # degrees of RA-axis rotation between the three photographs
 # small turn still finds the axis; it is never more than STEP, which is as
 # far as the positions have been tried on the real mount.
 LEAST = 5.0
+# Under this, three pictures are too close for a bolt turn to be trusted:
+# 0.01° of Dec slack in the middle one reads as about 2.7° of polar error at
+# 5°, 0.1° at 25° (5 December 2026: single 5° readings wandered by ~4°).
+# The answer is still given, as a rough one; nothing is learned from it.
+SHORT_STEP = 15.0
 # Seconds at most to wait after each turn before photographing: it waits
 # mount.SETTLE_LEAST, then takes pictures until the stars are round. A GoTo elsewhere
 # waits mount.SETTLE for the stars to stop creeping, so that they land where
@@ -466,7 +471,11 @@ def spread(runs, latitude):
 
 
 def turns_in_words(turns):
-    """A number of turns to the nearest quarter, as a person would say it."""
+    """A number of turns to the nearest quarter, as a person would say it;
+    under three sixteenths, an eighth (5 December 2026: a quarter was asked
+    where an eighth was enough)."""
+    if abs(turns) < 0.1875:
+        return "an eighth of a turn"
     quarters = max(1, round(abs(turns) * 4))
     whole, part = divmod(quarters, 4)
     bit = {0: "", 1: "a quarter", 2: "half", 3: "three quarters"}[part]
@@ -846,7 +855,10 @@ def run(args):
     # since, by the bolts or the tripod: set aside, never acted on.
     mount.forget_home_measurement()
     # What the turns made since the last measurement did, if they were given.
-    if turned and any(turned):
+    if step < SHORT_STEP:
+        print(f"Turns of {step:g}° are too short to trust this to a bolt turn: a little Dec slack reads as "
+              "degrees of polar error. Rough only; ./mount.py findhome measures it from eight places.")
+    if turned and any(turned) and step >= SHORT_STEP:
         try:
             before = json.loads(POLAR_FILE.read_text(encoding="utf-8"))
         except (OSError, ValueError):

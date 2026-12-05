@@ -1,0 +1,30 @@
+{
+ "azimuth": [
+  {
+   "turns": 10.1,
+   "moved_deg": 1.89,
+   "deg_per_turn": 0.187,
+   "saved": 1796494156.7667239
+  }
+ ],
+ "altitude": [
+  {
+   "turns": 0.9,
+   "moved_deg": 2.88,
+   "deg_per_turn": 3.2,
+   "saved": 1796494156.766739
+  },
+  {
+   "turns": -0.75,
+   "moved_deg": -1.68,
+   "deg_per_turn": 2.24,
+   "saved": 1796494971.1964715
+  },
+  {
+   "turns": -0.125,
+   "moved_deg": 0.69,
+   "deg_per_turn": -5.52,
+   "saved": 1796495175.3239903
+  }
+ ]
+}
