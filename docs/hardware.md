@@ -109,7 +109,7 @@ found. Something showing on USB is only "seen".
 | Sky-Watcher Explorer 150P (150 mm f/5 Newtonian) | ✅ Used by the author, at 750 mm and with a 0.9x coma corrector at 675 mm |
 | Altair Hypercam 183C (colour) | ✅ Used by the author through INDI on Ubuntu and through Altair's library on Windows |
 | Altair Hypercam 183M PRO TEC (mono, cooled) and a Starlight Xpress USB filter wheel | ✅ Used by the author from 4 November 2026; see the row above for what is still to prove |
-| Python 3.11 to 3.14 | ✅ Runs on Ubuntu (no automated tests) |
+| Python 3.11 to 3.14 | ✅ Runs on Ubuntu |
 | Windows 10 and 11 | ⚠️ The demo runs with no hardware. The camera has taken frames on Windows 11, indoors. No mount has been driven from Windows, and camera and mount have not been used together there. |
 | SynScan Wi-Fi adapter, or an EQDIR lead (no handset) | ⚠️ The adapter, on the home router, has driven a real EQ3: the Dec direction check, one GoTo and home (16 November 2026, no tube on). Pointing on the sky not yet plate-solved; the EQDIR lead is untried. |
 | EQ5, HEQ5, EQ6 with a SynScan handset | ⚠️ Untested. Likely: same serial protocol. |

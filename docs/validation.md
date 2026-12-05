@@ -536,8 +536,9 @@ as made. A GoTo with centring, a polar measurement and the skyline survey now
 check that the view changed, and stop if it did not; a plain GoTo with no
 plate solve still takes the handset's word.
 
-There are no automated tests: what works is what has been seen to work, on
-the real rig or in the demo against the simulated one.
+Automated tests (`tests/`, back from December 2026 after being taken out on
+4 November) cover pieces of the code, not the whole: what works is what has
+been seen to work, on the real rig or in the demo against the simulated one.
 
 Known limits:
 

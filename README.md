@@ -165,7 +165,8 @@ found to 0.19°, motor focusing, imaging, the cooled camera. Partly: long
 stacks, discovery (planted fakes; no find), transits (one attempt, not a
 detection). Simulator only: photometric hold, azimuth from a landmark, several rigs.
 A plain GoTo with no plate solve still takes the handset's word that it
-moved. There are no automated tests.
+moved. Automated tests (`tests/`) cover pieces of the code since December
+2026, not the whole; what is proven is proven on the telescope.
 
 [Feature by feature](docs/validation.md#what-has-been-proven-feature-by-feature),
 with the known limits; [Validation](docs/validation.md#current-conclusions) is
