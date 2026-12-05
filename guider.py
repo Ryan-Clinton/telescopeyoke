@@ -2236,6 +2236,16 @@ class Supervisor:
             unit = ra / max(float(np.hypot(*ra)), 1e-9)
             way = 1 if rng.random() < 0.5 else -1
             dx, dy = way * distance * unit[0], way * distance * unit[1]
+        elif cal.get("dec_works") in ("north", "south") and cal.get("columns", {}).get(cal["dec_works"]):
+            # One-way Dec: a lock moved the other way could only be reached by
+            # waiting for the drift, so the Dec part is turned to the way the
+            # guider can push; each dither then also takes the Dec drive
+            # through its slack and back to the gear (5 December 2026).
+            way = np.asarray(cal["columns"][cal["dec_works"]], float)
+            unit = way / max(float(np.hypot(*way)), 1e-9)
+            along = dx * unit[0] + dy * unit[1]
+            if along < 0:
+                dx, dy = dx - 2 * along * unit[0], dy - 2 * along * unit[1]
         done = self.order("dither", (round(dx, 3), round(dy, 3)))
         return (dx, dy), done.get("reason", "")
 

@@ -72,3 +72,15 @@ def test_dec_guided_is_left_alone(monkeypatch):
     s = _Sup()
     s.reengage_dec()
     assert s.launches == 0
+
+
+def test_one_way_dither_goes_the_way_the_guider_can_push(monkeypatch):
+    import random
+    monkeypatch.setattr(guider, "load_calibration",
+                        lambda: {"dec_works": "north", "columns": {"west": [1.0, 0.0], "north": [0.0, 1.0]}})
+    s = _Sup()
+    s.order = lambda what, value: {"reason": "settled"}
+    rng = random.Random(3)
+    for _ in range(50):
+        (dx, dy), _ = guider.Supervisor.dither(s, 7.0, rng)
+        assert dy >= -1e-9
