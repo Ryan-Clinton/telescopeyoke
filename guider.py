@@ -2018,6 +2018,8 @@ SETTLE_FRAMES = 2          # ...for this many guide frames running, spanning at 
 SETTLE_SPAN = 3.0          # seconds
 SETTLE_S = 30.0            # still guiding but not settled after this: the frame is taken and marked
 LOST_WAIT_S = 300.0        # lost (cloud), relocking or calibrating this long: guided imaging stops
+REENGAGE_S = 600.0          # RA-only guiding this long, and Dec is measured again
+REENGAGES_PER_WINDOW = 3    # at most this many such tries in RESTART_WINDOW_S
 RESTART_WINDOW_S = 3600.0   # restarts are counted over this long
 RESTARTS_PER_WINDOW = 4     # a guider failing more often than this is a fault a restart does not cure
 
@@ -2150,6 +2152,7 @@ class Supervisor:
 
     def launch(self, timeout):
         import sys
+        self.launched_at = time.monotonic()
         RUN_LOG.parent.mkdir(parents=True, exist_ok=True)
         log = RUN_LOG.open("a", encoding="utf-8")
         # -u: unbuffered, so a guider ended before it guides still leaves its
@@ -2275,11 +2278,39 @@ class Supervisor:
 
     # -- before and during each frame
 
+    def reengage_dec(self):
+        """RA-only guiding is a degraded state, not the night's answer: every
+        REENGAGE_S of it, between frames, the RA-only calibration is set
+        aside and a new guider measures Dec again from scratch (the slack may
+        have been taken up by the drift since). Bounded by REENGAGES_PER_WINDOW
+        an hour (5 December 2026, the owner: unguided Dec is never accepted)."""
+        if not self.active or time.monotonic() - getattr(self, "launched_at", time.monotonic()) < REENGAGE_S:
+            return
+        cal = load_calibration() or {}
+        if cal.get("dec_works") or cal.get("dec_guided", True) and cal.get("dec_rate"):
+            return                       # Dec is guided: nothing to recover
+        now = time.monotonic()
+        self.reengages = [t for t in getattr(self, "reengages", []) if now - t < RESTART_WINDOW_S]
+        if len(self.reengages) >= REENGAGES_PER_WINDOW:
+            return
+        self.reengages.append(now)
+        self.say(f"  guide: RA only for {REENGAGE_S / 60:.0f} minutes; measuring Dec again "
+                 f"(attempt {len(self.reengages)} this hour)")
+        try:
+            CAL_FILE.rename(CAL_FILE.with_name(f"guide-cal-ra-only-{datetime.now():%Y%m%d-%H%M%S}.json"))
+        except OSError:
+            pass
+        self.end_launched()
+        self.active = False
+        self.creep_off()
+        self.launch(GUIDE_START_S)
+
     def settle(self, sleep=time.sleep):
         """Waits until guiding has settled; True if it did, False if it was
         still guiding but not inside SETTLE_PX after SETTLE_S (the frame is
         taken and marked). lost, relocking or calibrating for LOST_WAIT_S, or
         a fault that a restart does not cure, is a Fault."""
+        self.reengage_dec()
         begun = time.monotonic()
         seen = []                         # (frame time, error in guide px) of guide frames since asked
         troubled = None                   # when it was last found not guiding

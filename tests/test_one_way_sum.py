@@ -34,3 +34,41 @@ def test_restarts_allowed_until_they_come_too_often():
     assert guider.may_restart([0.0, 10.0, 20.0], 30.0)
     assert not guider.may_restart([0.0, 10.0, 20.0, 30.0], 40.0)
     assert guider.may_restart([0.0, 10.0, 20.0, 30.0], hour + 5.0)    # the old ones have aged out
+
+
+class _Sup:
+    """Just enough of a Supervisor for reengage_dec."""
+    reengage_dec = guider.Supervisor.reengage_dec
+
+    def __init__(self):
+        self.active, self.launched_at, self.said, self.launches = True, -10_000.0, [], 0
+
+    def say(self, line):
+        self.said.append(line)
+
+    def end_launched(self):
+        pass
+
+    def creep_off(self):
+        pass
+
+    def launch(self, timeout):
+        self.launches += 1
+        self.launched_at = -10_000.0
+        self.active = True
+
+
+def test_ra_only_is_measured_again_within_a_bound(tmp_path, monkeypatch):
+    monkeypatch.setattr(guider, "CAL_FILE", tmp_path / "guide-cal.json")
+    monkeypatch.setattr(guider, "load_calibration", lambda: {"dec_guided": False, "dec_rate": None})
+    s = _Sup()
+    for _ in range(5):
+        s.reengage_dec()
+    assert s.launches == guider.REENGAGES_PER_WINDOW
+
+
+def test_dec_guided_is_left_alone(monkeypatch):
+    monkeypatch.setattr(guider, "load_calibration", lambda: {"dec_works": "north", "dec_rate": 7.4})
+    s = _Sup()
+    s.reengage_dec()
+    assert s.launches == 0
