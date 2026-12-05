@@ -223,6 +223,21 @@ show each `patrol-N.png` before calling anything a find. A candidate is
 only interesting once `candidates.py` shows it seen on more than one
 night (`docs/discovery.md`).
 
+## After a change in the night: which steps to do again
+
+Only the steps a change spoils; the rest stand. Say which were done again
+and which were kept, in the night's notes.
+
+| Change | Again |
+|---|---|
+| Mount power-cycled, or link swapped (`./mount.py link`) | 1 (clock, and home without a handset), then a plate-solved GoTo |
+| Clutch slipped, tube moved by hand | home (without a handset), then a plate-solved GoTo |
+| Tripod knocked, moved or its height changed | 5, and the skyline (`horizon.py`) if it moved |
+| Camera off, turned or refitted | 4, and framing; calibration frames taken before do not apply |
+| Several degrees colder, or stars widening | 4 (`refocus.py` does it in a run) |
+| Polar bolts turned | 5's measurement again |
+| Guiding fails | the guider's calibration |
+
 ## Not tonight unless asked
 
 Finding the true home (`findhome`, `truehome`, then marking the joints with
