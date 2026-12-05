@@ -866,14 +866,12 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         # calibration at 114 guided M31 with 24 of 25 frames kept, and the
         # 10-degree rule then left M33's Dec unguided (5 December 2026).
         if abs(apart - 90) > ONE_WAY_APART:
-            # North is not trusted, but RA was measured and is sound: guide RA
-            # alone, Dec left to drift, rather than failing the whole run
-            # (5 December 2026, M33: 110 degrees failed a patrol whose RA was fine).
-            say(f"  RA and Dec moved the star {apart:.0f} degrees apart, not 90 +/- {ONE_WAY_APART}: north is not "
-                "trusted; RA alone is guided, Dec left to drift")
-            cal["axes_apart_deg"] = round(apart, 1)
-            keep_calibration(cal)
-            return cal
+            # Still guided: the owner never accepts Dec unguided (5 December
+            # 2026). The columns are used as measured, not assumed square, so
+            # a skewed north still pulls the star back; it is said, not dropped.
+            say(f"  RA and Dec moved the star {apart:.0f} degrees apart, more than {ONE_WAY_APART} from square: "
+                "north guided as measured even so; watch the Dec error")
+            cal["notes"].append(f"axes {apart:.0f} degrees apart, guided as measured")
         cal["axes_apart_deg"] = round(apart, 1)
         if south_points:
             # South was tried and left the drive in its slack: north is taken
