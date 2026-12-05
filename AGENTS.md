@@ -177,6 +177,13 @@ a motor's creep rate. `mount.py stop` is always allowed.
 
 ## Design principles
 
+- **Autonomous by default, within its safety envelope.** A robotic
+  observatory, not one someone stays up to watch (the owner, 5 December
+  2026). Sky watching, slews, focus, polar alignment measurement, imaging
+  and parking run whether or not anyone is at the telescope or watching;
+  a person is needed only for hands-on work (bolts, leads). The limits in
+  the code stay. Agents add no rule that makes the system wait for a person
+  without the owner asking for it.
 - **Small and specific.** Automation for ordinary SynScan gear, not a general
   observatory suite.
 - **Small enough to understand.** One person can read the lot. Prefer a few
