@@ -1298,7 +1298,9 @@ class Mount:
                          f"{(moving[0]['pulse'] - 1) * each:.0f}\"); {len(moving)} of {len(mine)} pulses moved, "
                          f"{sum(r['moved_arcsec'] for r in moving) / len(moving):+.1f}\" on average against "
                          f"{each:.1f}\" sent.")
-        return {"drift_arcsec_s": round(drift, 3), "pulse_arcsec": each, "readings": readings}
+        result = {"drift_arcsec_s": round(drift, 3), "pulse_arcsec": each, "readings": readings}
+        keep_dec_test(result, rate, seconds, side_name(over_pole(self.axes()[1])), self.demo)
+        return result
 
     def halt_dec(self, board):
         """Dec stopped; a stop that meets a Wi-Fi drop is asked again, never left."""
@@ -2595,6 +2597,8 @@ def main():
                          "(findhome keeps its own under cache/findhome/ unasked)")
     ap.add_argument("--pulses", type=int, default=12, choices=range(4, 61), metavar="N",
                     help="with dectest: Dec pulses each way, 4 to 60 (12); each is about 11\"")
+    ap.add_argument("--changed", metavar="WHY",
+                    help="with dectest: the Dec drive was worked on; moves nothing, earlier tests stop counting")
     ap.add_argument("--counts", action="store_true",
                     help="with dectest: seven longer Dec moves instead, the motor board's own count and a plate "
                          "solve round each (at most half a degree or so)")
@@ -2609,6 +2613,12 @@ def main():
                     help=f"with point: go past the hour-angle limit, up to {CLEARANCE_TEST_HOURS:g} h, "
                          "to find with someone watching where the tube meets the tripod")
     args = ap.parse_args()
+    if args.command == "dectest" and args.changed:
+        # Nothing moves: the guider stops using the Dec tests made before now.
+        dec_changed(args.changed)
+        print(f"Dec drive marked changed ({args.changed}): earlier Dec tests are no longer used; "
+              "run ./mount.py dectest --pulses 60 on a star to measure it again.")
+        return
     if args.command == "link":
         sys.exit(link(args.target[0] if args.target else None))
     if args.clearance_test and args.command != "point":
@@ -2796,6 +2806,59 @@ def stop_by_any_link(port=None, say=print):
         finally:
             LINK_OVERRIDE = None
     raise Refusal("MOUNT_UNREACHABLE", "No link reached the mount to stop it: " + "; ".join(tried))
+
+
+DEC_TESTS = config.DATA / "cache" / "dec-tests.jsonl"
+
+
+def keep_dec_test(result, rate, seconds, side, demo=False):
+    """Keep a dectest's summary for the guider and for later nights: each
+    way's engagement (sent before the tube followed), what was sent and what
+    arrived, and the lost motion; with the side, rate and pulse. 5 December
+    2026: the results lived only in a log, and the guider rediscovered the
+    slack every calibration. The lost motion is what the star showed: slack,
+    slip or binding are not told apart here."""
+    if demo:
+        return
+    each = result["pulse_arcsec"]
+    ways = {}
+    for name in ("plus", "minus"):
+        mine = [r for r in result["readings"] if r["way"] == name]
+        moving = [r for r in mine if abs(r["moved_arcsec"]) > each / 2]
+        sent, arrived = each * len(mine), abs(sum(r["moved_arcsec"] for r in mine))
+        ways[name] = {"pulses": len(mine), "sent_arcsec": round(sent, 1), "arrived_arcsec": round(arrived, 1),
+                      "lost_arcsec": round(sent - arrived, 1),
+                      "engaged_after_arcsec": round((moving[0]["pulse"] - 1) * each, 1) if moving else None}
+    record = {"kind": "test", "when": time.time(), "date": time.strftime("%Y-%m-%d %H:%M"), "side": side,
+              "rate_arcsec_s": rate, "pulse_s": seconds, "drift_arcsec_s": result["drift_arcsec_s"],
+              "ways": ways, "reversal": "minus"}
+    DEC_TESTS.parent.mkdir(parents=True, exist_ok=True)
+    with open(DEC_TESTS, "a", encoding="utf-8") as f:
+        f.write(json.dumps(record) + "\n")
+
+
+def dec_changed(why):
+    """The Dec drive has been worked on: every dectest before now is no
+    longer used by the guider."""
+    DEC_TESTS.parent.mkdir(parents=True, exist_ok=True)
+    with open(DEC_TESTS, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"kind": "changed", "when": time.time(), "date": time.strftime("%Y-%m-%d %H:%M"),
+                            "why": why}) + "\n")
+
+
+def dec_lash(limit, days):
+    """The newest dectest's reversal lost motion, as {"lost_arcsec", "when",
+    "side"}, when over `limit` arcsec, under `days` old and after the last
+    change to the drive; else None."""
+    try:
+        rows = [json.loads(line) for line in DEC_TESTS.read_text(encoding="utf-8").splitlines() if line.strip()]
+    except OSError:
+        return None
+    if not rows or rows[-1].get("kind") != "test" or time.time() - rows[-1]["when"] > days * 86400:
+        return None
+    last = rows[-1]
+    lost = last["ways"][last["reversal"]]["lost_arcsec"]
+    return {"lost_arcsec": lost, "when": last["date"], "side": last["side"]} if lost > limit else None
 
 
 def jog_args(target):

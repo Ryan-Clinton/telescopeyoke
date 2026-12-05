@@ -811,22 +811,32 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks):
     say(f"  north: {steps['north']} steps, {north_strength:.2f} px/s")
 
     unit = columns["north"] / north_strength
-    south_points = c.back("south", dec_step, steps["north"])
-    slacks = [_slack_of(south_points, dec_step, north_strength, -unit)]
-    # The south column from the steps after the slack, as the motor turns as fast either way.
-    moving = [i for i in range(1, len(south_points))
-              if np.dot(np.subtract(south_points[i], south_points[i - 1]), -unit) > 0.5 * north_strength * dec_step]
-    # Three steps running that moved it: a drive that answers once and stalls
-    # again is not taken for a south that works.
-    runs = [i for i in moving if i + 1 in moving and i + 2 in moving]
-    moved_any = len(moving)
-    moving = [i for i in moving if runs and i >= runs[0]]
+    lash = mount_lash()
+    if lash is not None:
+        # Measured on the star by mount.py dectest: a reversal that loses
+        # this much is not sent into again; north is guided one way only.
+        say(f"  Dec reversal lost {lash['lost_arcsec']:.0f}\" in the dectest of {lash['when']}: "
+            "south not tried")
+        south_points, runs, moved_any = [], [], 0
+    else:
+        south_points = c.back("south", dec_step, steps["north"])
+        slacks = [_slack_of(south_points, dec_step, north_strength, -unit)]
+        # The south column from the steps after the slack, as the motor turns as fast either way.
+        moving = [i for i in range(1, len(south_points))
+                  if np.dot(np.subtract(south_points[i], south_points[i - 1]), -unit) > 0.5 * north_strength * dec_step]
+        # Three steps running that moved it: a drive that answers once and stalls
+        # again is not taken for a south that works.
+        runs = [i for i in moving if i + 1 in moving and i + 2 in moving]
+        moved_any = len(moving)
+        moving = [i for i in moving if runs and i >= runs[0]]
     if not runs:
         # South did not move the star: a Dec that answers one way only (19-20
         # November 2026, the failing way flipping with the balance) is not
         # given a south made up from north and guided both ways. RA alone, as
         # when north fails.
         cal = ra_only(columns, steps, ra_step, dec_step, dec, west, rate,
+                      f"the dectest of {lash['when']} lost {lash['lost_arcsec']:.0f}\" on reversal: Dec "
+                      "guided north only" if lash else
                       f"{len(south_points) - 1} south steps moved the star in {moved_any}, never three "
                       "running: Dec answered north only", say)
         # North was measured, so north can be guided one way only, against a
@@ -958,6 +968,24 @@ def reuse(cal, dec, west):
     return cols, ""
 
 
+LASH_ONE_WAY = 300.0     # arcsec lost on a Dec reversal above which calibration never reverses
+LASH_FRESH_DAYS = 30     # a dectest older than this, or before the Dec drive last changed, is not used
+
+
+def mount_lash():
+    """The newest Dec test (mount.py dectest, cache/dec-tests.jsonl) when it
+    says a reversal loses more than LASH_ONE_WAY and is still to be trusted:
+    under LASH_FRESH_DAYS old and newer than the last change to the Dec
+    drive (`./mount.py dectest --changed`). None otherwise, and calibration
+    measures for itself. 5 December 2026: every calibration sent the star
+    into 530" of slack already measured."""
+    try:
+        from mount import dec_lash
+        return dec_lash(LASH_ONE_WAY, LASH_FRESH_DAYS)
+    except Exception:
+        return None
+
+
 def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None):
     """The check on a reused calibration: VERIFY_STEPS steps west and back,
     north and back. Each must go the way the columns say, within
@@ -1001,6 +1029,20 @@ def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None):
         if missed > allowed:
             return False, (f"{OPPOSITE[direction]} did not bring the star back: {missed:.1f} px from where "
                            f"it started, more than {allowed:.1f}")
+    one_way = cal.get("dec_works") if not cal.get("dec_guided", True) else None
+    if one_way in ("north", "south") and one_way in cols:
+        # Guided one way only (north-only): that way is checked too, the
+        # slack first, and never reversed into the known backlash. Before
+        # 5 December 2026 a north-only calibration was reused on RA's check
+        # alone, and north guided unchecked.
+        start = c.look()
+        for _ in range(CAL_SLACK_STEPS):
+            here = c.step(one_way, dec_step)
+            if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
+                break
+        start = c.look()
+        end = c.back(one_way, dec_step, VERIFY_STEPS)[-1]
+        results[one_way] = np.subtract(end, start) / (VERIFY_STEPS * dec_step)
     say("  check: " + ", ".join(f"{k} {v[0]:+.2f},{v[1]:+.2f} px/s" for k, v in results.items()))
     measured_now = None             # Dec after a flip, if this check is what found it out
     for direction, got in results.items():
