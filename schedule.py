@@ -306,17 +306,38 @@ def move(ref, position):
     return step["label"]
 
 
-def took_nothing(step, command):
-    """Whether an imaging step (shoot.py or patrol.py) ended with no session
-    of frames begun while it ran. Anything else, or any doubt, is False."""
+def achieved(step, command):
+    """For an imaging step (shoot.py or patrol.py), what it got against what
+    its programme wanted: {"achieved": "nothing" | "met" | "short" |
+    "pending", "accepted", "wanted"}, from outcome.py's own judgement of
+    each session begun while it ran. An exit of 0 says the process ended
+    well, not that the observation did (5 December 2026: 1 accepted frame of
+    24 must not read as 24 of 24). None for any other step, or in doubt."""
     if not any(Path(w).name in ("shoot.py", "patrol.py") for w in command):
-        return False
+        return None
     try:
         import outcome
         found = next((s for s in load().get("steps", []) if s.get("id") == step.get("id")), step)
-        return not outcome.during(found.get("started") or time.time(), time.time())
-    except Exception:       # a doubt counts it done, as before
-        return False
+        sessions = outcome.during(found.get("started") or time.time(), time.time())
+        if not sessions:
+            return {"achieved": "nothing", "accepted": 0, "wanted": None}
+        records_ = [outcome.of_session(x) for x in sessions]
+        accepted = sum(r.get("accepted") or 0 for r in records_)
+        wanted = sum((r.get("goals") or {}).get("desired_frames") or r.get("requested") or 0 for r in records_) or None
+        verdicts = [r.get("worth") if r.get("worth") not in (None, "not judged") else r.get("searchable")
+                    for r in records_]
+        verdicts = [v for v in verdicts if v and v != "not judged"]
+        if not verdicts:
+            verdict = "met" if wanted and accepted >= wanted else "short" if wanted else "pending"
+        elif "short" in verdicts:
+            verdict = "short"
+        elif "pending" in verdicts:
+            verdict = "pending"
+        else:
+            verdict = "met"
+        return {"achieved": verdict, "accepted": accepted, "wanted": wanted}
+    except Exception:       # a doubt leaves it as the process said
+        return None
 
 
 def say_outcomes(step, say=print):
@@ -700,15 +721,18 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             say(f"{datetime.now():%H:%M} {step['label']}: ran past its {step['minutes']:g} minutes and was "
                 "stopped by the backstop")
         status = "done" if ok else "failed"
-        if ok and took_nothing(step, command):
+        got = achieved(step, command) if ok else None
+        if got and got["achieved"] == "nothing":
             # Exit 0 is not a frame taken (5 December 2026: three patrols
             # "done" in a minute each, "not started ... a panel takes about
             # 61"). Said as left out, so the page and the night's record
             # do not count it observed.
             status = "skipped"
-        mark_id(step["id"], status=status, finished=time.time(), exit=done.returncode)
+        mark_id(step["id"], status=status, finished=time.time(), exit=done.returncode, **(got or {}))
         say(f"{datetime.now():%H:%M} {step['label']} " + {"done": "done", "skipped": "took no frames: left out"}
-            .get(status, f"failed (exit {done.returncode})"))
+            .get(status, f"failed (exit {done.returncode})")
+            + (f"; its goal {got['achieved']}: {got['accepted']} accepted of {got['wanted']} wanted"
+               if got and status == "done" else ""))
         say_outcomes(step, say)
         if not ok and step.get("tries", 0) < RETRIES:
             # Tried again by itself before anyone is fetched: on 1 November 2026
