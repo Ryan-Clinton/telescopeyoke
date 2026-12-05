@@ -1370,8 +1370,31 @@ def stalled(j, now):
     # run that long without a line), so a quiet job does not wake its session.
     last = max(filter(None, (j["last_output"], j["last_progress"], j.get("started"))), default=now)
     if now - last > (j.get("quiet_s") or QUIET_S):
+        # A parent waiting on a child job (a patrol on its shoot.py) is as
+        # alive as that child: a child going about its work keeps it from
+        # being called stalled. A child that has stalled, failed or overrun
+        # raises its own event, so the parent does not raise a second.
+        kids = [look(k, now) for k in children(j["id"])]
+        if any(k["phase"] in ("running", "waiting", "stalled") for k in kids):
+            return None
         return f"no output or progress for {_ago(now - last)}"
     return None
+
+
+def children(job_id):
+    """The live job IDs whose parent is job_id. A child starts after its
+    parent, and job IDs begin with their start time, so only later folders
+    are read."""
+    try:
+        later = sorted(p for p in home().iterdir() if p.is_dir() and p.name > job_id)
+    except OSError:
+        return []
+    out = []
+    for d in later:
+        p = _read(d / "process.json", {}) or {}
+        if p.get("parent") == job_id and p.get("exit_code") is None and p.get("phase") in ("running", None):
+            out.append(d.name)
+    return out
 
 
 def look_all(now=None):
