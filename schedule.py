@@ -212,12 +212,38 @@ def due(plan=None, now=None):
     return queued["label"] if queued else None
 
 
+FILTER_WORDS = {"Ha": "Ha", "OIII": "OIII", "SII": "SII", "Hα": "Ha"}
+
+
+def acquisition_problem(label, command):
+    """What an imaging step's command would get wrong, or None. On 5
+    December 2026 guided OIII and Ha steps were queued with no exposure and
+    would have taken the unguided 2 s default (7 minutes of light in 3.7
+    hours), and "NGC 2403 Ha" had no filter at all: a guided run must say its
+    exposure, and a filter the label names must be the one asked for."""
+    if not command or not str(command[0]).endswith("shoot.py") or "--dry-run" in command:
+        return None
+    if "--guide" in command and "--exposure" not in command and "--ladder" not in command:
+        return (f"{label!r}: a guided run needs --exposure (or --ladder); without one it takes the "
+                "unguided 2 s default.")
+    asked = command[command.index("--filter") + 1] if "--filter" in command else None
+    for word, name in FILTER_WORDS.items():
+        if word in label.split() or f" {word}," in f" {label}":
+            if asked != name and "--blocks" not in command:
+                return f"{label!r} names {name}, but the command asks for {asked or 'no filter'}."
+    return None
+
+
 def _add(label, minutes, command, not_before_=None, pid=None, until=None, protect=None, deadline=None,
         uncertainty=None):
     """A step at the end of tonight's plan. `protect` ("hard" for an
     occultation, a transit or an urgent transient), `deadline` and
     `uncertainty` (minutes before the start the event may come) are Phase
     3's (windows.py), used with [plan] windows on."""
+    problem = acquisition_problem(label, command)
+    if problem:
+        import interface
+        raise interface.Refusal("INVALID_REQUEST", problem)
     plan = load()
     taken = {s.get("id", s["label"]) for s in plan["steps"]}
     step_id = label if label not in taken else f"{label} ({len(taken) + 1})"
@@ -324,7 +350,7 @@ def achieved(step, command):
         records_ = [outcome.of_session(x) for x in sessions]
         accepted = sum(r.get("accepted") or 0 for r in records_)
         wanted = sum((r.get("goals") or {}).get("desired_frames") or r.get("requested") or 0 for r in records_) or None
-        verdicts = [r.get("worth") if r.get("worth") not in (None, "not judged") else r.get("searchable")
+        verdicts = [r.get("worth_it") if r.get("worth_it") not in (None, "not judged") else r.get("searchable")
                     for r in records_]
         verdicts = [v for v in verdicts if v and v != "not judged"]
         if not verdicts:
@@ -623,6 +649,10 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
     start and its setup (Phase 3, windows.py); it is told so as a step is
     told its end time."""
     command = [c.replace("{last}", last or "") for c in step["command"]]
+    if acquisition_problem(step.get("label", ""), command):
+        # Checked again as it starts: a step queued before the check
+        # existed, or edited by hand, is skipped, not run on a default.
+        return None, 0
     patrolling = any(Path(c).name == "patrol.py" for c in command[:2])
     left = None
     own = not_before(step["until"], now, sunset) if step.get("until") else None
@@ -822,7 +852,8 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         command, left = prepared(step, time.time(), last_field(), cut=cut)
         if command is None:
             mark_id(step["id"], status="skipped", started=time.time(), finished=time.time())
-            say(f"{datetime.now():%H:%M} {step['label']}: skipped, {max(left, 0)} s left")
+            why = acquisition_problem(step["label"], step["command"])
+            say(f"{datetime.now():%H:%M} {step['label']}: skipped, " + (why or f"{max(left, 0)} s left"))
             continue
         try:
             if disk.words():
