@@ -207,6 +207,18 @@ def run(args, say=print, sleep=time.sleep, clock=time.time):
         sys.stdout.flush()
         if args.once or watch.ended:
             return {"session": str(session), "said": said, "ended": watch.ended}
+        if getattr(args, "follow", False):
+            # A newer run has started (the step retried, the next step began):
+            # that is the one to watch now, not this one until it has been
+            # quiet for GIVE_UP (5 December 2026: a stopped run held the
+            # watch for 30 minutes while its retry imaged unwatched).
+            try:
+                newer = newest_session()
+            except interface.Refusal:
+                newer = session
+            if newer != session:
+                say(f"{session.parent.name} {session.name}: a newer run has started; watching that")
+                return {"session": str(session), "said": said, "ended": False}
         sleep(args.every)
 
 
