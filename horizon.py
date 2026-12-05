@@ -104,6 +104,13 @@ def measured():
     return skyline_lib.measured(RESULTS)
 
 
+def sighting_bearings(days=30):
+    """Bearings, to the degree, where the night's frames saw a target go
+    behind something in the last `days` (skylinecheck.SIGHTINGS)."""
+    rows = records.read(config.DATA / "cache" / "skyline-sightings.json", empty=[]) or []
+    return {float(round(r["az"])) for r in rows if time.time() - r.get("taken", 0) < days * 86400}
+
+
 def keep(skyline, source, **more):
     """Save a skyline for the planner. The looks and warnings that led to it
     go in with it."""
@@ -1590,10 +1597,26 @@ def run(args):
     if args.only:
         if not args.trace:
             raise interface.Refusal("INVALID_REQUEST", "--only goes with --trace.")
+        if args.only == "sightings":
+            # Tonight's: each place a target went behind something, and 5
+            # degrees each side, looked at while the stars are out.
+            seen = sighting_bearings(days=1)
+            if not seen:
+                raise interface.Refusal("INVALID_REQUEST", "No sightings in the last day (skylinecheck.py --sightings).")
+            args.only = ",".join(f"{(b + d) % 360:g}" for b in sorted(seen) for d in (-5, 0, 5))
         try:
             bearings = sorted({float(v) % 360 for v in args.only.split(",")}, key=side)
         except ValueError:
             raise interface.Refusal("INVALID_REQUEST", f"--only takes bearings in degrees, as 30,45,165: not {args.only!r}.")
+    if args.trace and not args.only:
+        # Where the night's own frames saw a target go behind something
+        # (skylinecheck.py --sightings): each bearing is looked at too, so
+        # the survey checks them (5 December 2026).
+        seen = sighting_bearings()
+        if seen:
+            bearings = sorted(set(bearings) | seen, key=side)
+            print("Also looking where frames saw a target go behind something: "
+                  + ", ".join(f"{b:g}°" for b in sorted(seen)), flush=True)
     kept = measured() if args.trace and not args.fresh else {}
     known = kept.get("skyline")
     if args.dry_run:

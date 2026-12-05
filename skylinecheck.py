@@ -119,6 +119,48 @@ def check(evening, data=None, cfg=None):
             "verdict": verdict(totals)}
 
 
+SIGHTINGS = config.DATA / "cache" / "skyline-sightings.json"
+CLEAR_STARS, GONE_STARS = 20, 8     # the one star rule (clouds.py --scores): 20 or more clear, under 8 cloud
+
+
+def sightings(evening, data=None, cfg=None):
+    """Where a target went behind something, from its own frames: the first
+    frame after which the stars stay under GONE_STARS, following one with
+    CLEAR_STARS or more, with the target's altitude and bearing then. A
+    skyline point measured by the night's imaging itself (5 December 2026:
+    M33 setting behind the house at about 221 degrees). Cloud looks the same,
+    so each is a sighting for the survey to check, not a skyline point."""
+    import history
+    site, h = site_and_horizon(cfg)
+    out = []
+    for s in history.sessions(data=data):
+        if s["night"] != evening.isoformat():
+            continue
+        frames = [f for f in s["log"] if isinstance(f.get("taken"), (int, float)) and f.get("stars") is not None]
+        for i in range(1, len(frames) - 1):
+            if frames[i - 1]["stars"] >= CLEAR_STARS and all(f["stars"] < GONE_STARS for f in frames[i:i + 2]):
+                pos = where(s["field"], [frames[i - 1]["taken"], frames[i]["taken"]], site)
+                if pos is None:
+                    break
+                alt, az = pos
+                out.append({"field": s["field"], "session": s["folder"].name, "taken": frames[i]["taken"],
+                            "az": round(float(az[1]), 1), "alt": round(float(alt[1]), 1),
+                            "last_clear_alt": round(float(alt[0]), 1),
+                            "stars": [frames[i - 1]["stars"], frames[i]["stars"]]})
+                break
+    return out
+
+
+def keep_sightings(found):
+    """Added to cache/skyline-sightings.json, one per session."""
+    import records
+
+    def add(rows):
+        have = {r["session"] for r in rows}
+        rows.extend(r for r in found if r["session"] not in have)
+    return records.change(SIGHTINGS, add, empty=[])[0]
+
+
 def share(c):
     return c["kept"] / c["frames"] if c["frames"] else None
 
@@ -145,6 +187,15 @@ def verdict(counts):
 
 
 def run(args, say=print):
+    if getattr(args, "sightings", False):
+        found = sightings(date.fromisoformat(args.night))
+        for r in found:
+            say(f"  {r['field']} {r['session'][9:13]}: stars {r['stars'][0]} -> {r['stars'][1]} at bearing "
+                f"{r['az']}, {r['alt']} up (clear at {r['last_clear_alt']})")
+        if not found:
+            say("No target went from clear to gone in that night's frames.")
+        keep_sightings(found)
+        return {"sightings": found}
     result = check(date.fromisoformat(args.night))
     say(f"Night of {result['night']}: margin {result['margin']:g} degrees above {result['skyline_points']} "
         f"measured skyline points, lowest altitude {result['min_altitude']:g}")
@@ -163,6 +214,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("night", help="the evening's date (YYYY-MM-DD)")
     ap.add_argument("--json", action="store_true", help="answer in JSON")
+    ap.add_argument("--sightings", action="store_true",
+                    help="where each target went behind something, from its frames' stars; kept for the survey")
     args = ap.parse_args()
     interface.main("skylinecheck", lambda: run(args), args.json)
 
