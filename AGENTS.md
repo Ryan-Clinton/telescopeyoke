@@ -139,7 +139,13 @@ a motor's creep rate. `mount.py stop` is always allowed.
 1. **No approval asking.** What the person asks for, and every slew of the
    night's plan, is made at once: dry-run it and, if the dry run passes,
    send it. (A suggestion for a mount nobody has watched move yet: offer to
-   say each move first.) Never remove `MOTION_LOCKED`, and never move on
+   say each move first.) A question ("why did you stop pointing north?") is
+   answered, not taken as a move; the night's plan goes on as it was.
+   When a move or the link fails twice the same way, stop retrying and
+   look at the evidence (`./mount.py status`, the last frames) before the
+   next try or before asking for hands on the kit. Where the sky is clear
+   is what the camera's stars, the airports and the person say, ahead of
+   the skyline: `./polaralign.py --clearest --toward BEARING`. Never remove `MOTION_LOCKED`, and never move on
    the example site (`Mount.may_move` refuses every movement, whichever
    command asks, while the lock is there or until config.toml has the
    person's own site; stopping never goes through it). One command moves
