@@ -190,6 +190,13 @@ a motor's creep rate. `mount.py stop` is always allowed.
   a person is needed only for hands-on work (bolts, leads). The limits in
   the code stay. Agents add no rule that makes the system wait for a person
   without the owner asking for it.
+- **The agent decides, Python executes.** The agent running the night is its
+  scientific and operational decision-maker: what to observe, how long,
+  when to stop, defer or come back, by the accepted frames and the sky.
+  Python carries the decisions out and keeps the safety limits.
+  `docs/ai-operated-night.md` has the controls (`schedule.py extend`,
+  `shorten`, `goal`, `defer`, `next`), the all-night run watch, and how a
+  fresh session takes the night over (`./ty jobs --adopt`).
 - **The schedule runs the night.** The night's observing goes into
   `./schedule.py` (`add`, `fill`, `wait PID` for a step already running)
   before it starts, and `./schedule.py run` carries it from step to step;

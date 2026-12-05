@@ -41,8 +41,9 @@ filter by filter (below). On the owner's rig, `docs/agents/owner-rig.md`
    the plan in one line (target, filters and minutes, exposure, guided or
    not, when it ends), then start it. Tell them it is running and they can
    go in.
-4. Start the watch as a job: `./ty bg watch-run --kind service -- ./ty
-   watch-run`; its lines reach you through the one `./ty jobs --watch`
+4. Start the watch as a job, once a night, if `./ty jobs` shows none:
+   `./ty bg watch-run --kind service -- ./runwatch.py --follow`, which
+   follows every run in turn; its lines reach you through the one `./ty jobs --watch`
    Monitor (start that if this session has none). It prints nothing while
    all is well and a line when frames stop, stop being kept, the share kept
    halves, the stars dim or come back, or the run ends. Tell the person at

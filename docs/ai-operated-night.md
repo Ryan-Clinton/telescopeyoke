@@ -43,3 +43,13 @@ The running patrol and run must take each change at a safe point, between
 frames, never in the middle of a GoTo or a plate solve. The safety limits
 (`Mount.may_move`, the guard, the motion lock) stay in Python and are never
 the agent's to decide.
+
+## Handing the night to a fresh session
+
+Jobs answer to the session that started them. A fresh session takes the
+night over with `./ty jobs --adopt OLD` (the start of the old session's
+id): from then on the old session's running jobs, their events and its
+busy-until are the new session's, and the old one is no longer sent back
+to work. Nothing running is restarted. The old session writes a dated
+handover (`docs/nights/DATE/handover.md`) first; the new one reads it,
+adopts, arms its wait, and tells the old one by `claude-link send`.

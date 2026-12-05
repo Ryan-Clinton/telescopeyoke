@@ -413,6 +413,19 @@ def extend(minutes, why="", tell=None):
     step = running_step()
     if step is None:
         raise interface.Refusal("INVALID_REQUEST", "No step is running.")
+    if minutes > 0:
+        # A step with a fixed start (a transit, a window) is not overrun by
+        # an extension: the agent is told, and shortens or moves it instead
+        # (TY-AUT-32).
+        now = time.time()
+        end = float(step.get("started") or now) + 60 * float(step.get("minutes") or 0) + 60 * minutes
+        for x in load()["steps"]:
+            if x.get("status") == "queued" and x.get("not_before"):
+                fixed = not_before(x["not_before"], now)
+                if end > fixed:
+                    raise interface.Refusal("INVALID_REQUEST", f"{minutes:g} more minutes would run past "
+                                            f"{x['label']}'s start at {datetime.fromtimestamp(fixed):%H:%M}; "
+                                            "extend by less, or move that step.")
     _extend_record(step["id"], 60 * minutes, why)
     (tell or shoot.tell)(f"extend {minutes:g}")
     return f"{step['label']}: {minutes:+g} minutes" + (f" ({why})" if why else "")
@@ -484,6 +497,11 @@ def next_step(tell=None):
     the frame it is taking, keeps its picture and search, and the schedule
     goes on to the next step."""
     import shoot
+    step = running_step()
+    if step:
+        # The patrol round the run reads this before each panel: the stop
+        # ends the step, not only the panel being taken (TY-AUT-30).
+        mark_id(step["id"], stop_asked=time.time())
     return (tell or shoot.tell)("stop")
 
 

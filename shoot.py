@@ -499,6 +499,9 @@ def stop_waiting(name=None):
     return order(name, only="stop") == "stop"
 
 
+RUN_BEGAN = time.time()   # this process's start: orders older than it were for an earlier run
+
+
 def order(name=None, now=None, only=None):
     """The order left for this run, if any; it is taken, so it acts once. An
     order named for another run is left for it, and a stale one thrown away.
@@ -508,7 +511,11 @@ def order(name=None, now=None, only=None):
         return None
     now = time.time() if now is None else now
     with records.locked(ORDERS):
-        waiting = [o for o in _orders() if o.get("at") is None or now - o["at"] <= ORDER_STALE_S]
+        # An order left before this run began was for one before it
+        # (TY-AUT-31): thrown away, never taken by the next run.
+        began = RUN_BEGAN or 0
+        waiting = [o for o in _orders() if o.get("at") is None
+                   or (now - o["at"] <= ORDER_STALE_S and o["at"] >= began)]
         mine = [o for o in waiting if not (o.get("run") and name and o["run"] != name)
                 and (o.get("order") in KNOWN_ORDERS or valued(o.get("order")))
                 and (only is None or o["order"] == only)]

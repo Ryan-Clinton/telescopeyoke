@@ -154,13 +154,50 @@ def session():
     return os.environ.get("CLAUDE_CODE_SESSION_ID") or None
 
 
+def handed(owner):
+    """The session now answering for jobs started by `owner`: a session that
+    handed over (`./ty jobs --adopt SESSION`) passes its jobs, events and
+    busy-until to the one that took them, followed through any chain. The
+    records keep who started them; only who answers changes (TY-AUT-29,
+    5 December 2026: a fresh session would not hear the running night's
+    events)."""
+    if owner is None:
+        return None
+    moves = _read(home() / "handover.json", {}) or {}
+    seen = set()
+    while owner in moves and owner not in seen:
+        seen.add(owner)
+        owner = moves[owner]["to"]
+    return owner
+
+
+def adopt(old, sid):
+    """This session takes over every job, event and busy-until of `old`."""
+    if not sid:
+        raise SystemExit("ty jobs --adopt: this session is not known (no CLAUDE_CODE_SESSION_ID)")
+    known = {_read(f, {}).get("session") for f in home().glob("*/process.json")} - {None}
+    matches = [k for k in known if k.startswith(old)]
+    if len(matches) != 1:
+        raise SystemExit(f"ty jobs --adopt: {old!r} names {len(matches)} sessions with jobs; give more of it")
+    old = matches[0]
+    if handed(old) == sid:
+        return old
+    records.change(home() / "handover.json",
+                   lambda m: m.__setitem__(old, {"to": sid, "when": time.time()}), empty={})
+    b = busy(old)
+    if b and not busy(sid):
+        records.write(busy_file(sid), dict(b, session=sid, adopted_from=old), indent=None)
+    busy_file(old).unlink(missing_ok=True)     # the old session is no longer sent back to work
+    return old
+
+
 def mine(j, sid, strict=False):
     """Whether a job is this session's to answer for: its own, and (unless
     strict) the house's, which no session started. With no session (a
     person at a terminal) every job is."""
     if sid is None:
         return True
-    owner = j.get("session")
+    owner = handed(j.get("session"))
     return owner == sid or (not strict and owner is None)
 
 
@@ -1217,7 +1254,7 @@ def owned(j, force=False):
     """A job this session may stop or queue again: its own or the house's;
     another session's only with --force (the person's say)."""
     sid = session()
-    if force or j.get("session") in (None, sid):
+    if force or handed(j.get("session")) in (None, sid):
         return
     if sid is None and not os.environ.get("CLAUDECODE"):
         return                  # the person at a terminal
@@ -1948,6 +1985,8 @@ def main():
     ap.add_argument("--stop", metavar="JOB")
     ap.add_argument("--state", metavar="JOB", help="one job's phase and last line, as JSON (remote.py asks it)")
     ap.add_argument("--requeue", metavar="JOB", help="queue a job lost with a restart again, as it was asked")
+    ap.add_argument("--adopt", metavar="SESSION", help="take over another session's jobs, events and "
+                    "busy-until (the start of its id, as --all shows): a handover to this session")
     ap.add_argument("--all", action="store_true", help="every session's jobs and events, not only this one's")
     ap.add_argument("--force", action="store_true", help="with --stop or --requeue: another session's job, on the person's say")
     ap.add_argument("--json", action="store_true")
@@ -1958,6 +1997,10 @@ def main():
     if args.requeue:
         print(f"queued again as {requeue(args.requeue, args.force)}")
         return
+    if args.adopt:
+        took = adopt(args.adopt, session())
+        print(f"this session now answers for {took[:8]}'s jobs, events and busy-until")
+        return 0
     if args.ack:
         n = ack(*args.ack, sid=session())       # an ack is always this session's, --all or not
         print(f"{n} event{'s' if n != 1 else ''} marked dealt with")

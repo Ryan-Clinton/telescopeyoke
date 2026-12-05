@@ -127,7 +127,13 @@ COMMANDS = {
     "stream.py": ("read_only", {"watch": "external", "frame": "local_write", "preview": "local_write", "key": "local_write", "twitch-login": "external"}, {"--to": "local_write"}),
     "youtube.py": ("external", {"status": "external", "open": "external"}, {}),
     "schedule.py": ("read_only", {"run": "hardware", "add": "local_write", "wait": "local_write",
-                                  "clear": "local_write", "end": "hardware", "guard": "hardware"}, {}),
+                                  "clear": "local_write", "end": "hardware", "guard": "hardware",
+                                  # live controls: they change the night's record and leave
+                                  # orders for the run, never move anything themselves
+                                  "extend": "local_write", "shorten": "local_write", "goal": "local_write",
+                                  "defer": "local_write", "next": "local_write", "move": "local_write",
+                                  "skip": "local_write", "fill": "local_write", "coming-in": "local_write",
+                                  "backstop": "hardware"}, {}),
     "serve.py": ("local_write", {}, {}),            # the status page: read-only to its visitors
     "shoot.py": ("hardware", {}, DRY),
     "testmode.py": ("local_write", {"status": "read_only"}, {}),   # keeps the stream off air during tests

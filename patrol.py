@@ -754,6 +754,19 @@ def frame_gap(exposure, costs=None):
     return gap["median"] if gap and gap["n"] >= MEASURED_LEAST else FRAME_GAP_S
 
 
+def step_stopped():
+    """Whether the schedule has asked the step running this patrol to stop
+    (schedule.py next or defer), so no further panel is started."""
+    step_id = os.environ.get("TY_STEP_ID")
+    if not step_id:
+        return False
+    try:
+        import schedule
+        return any(x.get("id") == step_id and x.get("stop_asked") for x in schedule.load().get("steps", []))
+    except Exception:
+        return False
+
+
 def step_extended():
     """Seconds the schedule step running this patrol (TY_STEP_ID) has been
     extended by since it began (less if shortened); 0 outside a schedule."""
@@ -1232,6 +1245,8 @@ def run(args, say=print):
     def room_for(minutes):
         # The agent may have extended or shortened the step since it began
         # (schedule.py extend): its panels follow (5 December 2026).
+        if step_stopped():
+            return False      # schedule.py next or defer: no further panel
         return room(deadline + step_extended() if deadline else deadline, clock(), minutes)
 
     kept_costs = measured_costs()
