@@ -147,8 +147,11 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
 
 ## In the next clear gap
 
-48. **Polar align, then drill three small dents in the slabs** for the
-   tripod's feet (the owner, 4 December 2026): the scope is no longer
+48. **Polar align, then mark the tripod's feet with three washers** glued
+   to the slabs, each foot in a washer's hole (the owner, 5 December 2026,
+   in place of drilled dents: "i cant re-do holes so im going to go with
+   washers"); Evo-Stik Sticks Like Sh*t, applied at +5 °C or more on the
+   slab, so on a mild cloudy day, covered overnight. The scope is no longer
    polar aligned, and rain has washed the foot stickers away for the third
    time. The first job of the next clear night. Straight after the
    alignment, `./landmark.py remember NAME` on a distant fixed light or
