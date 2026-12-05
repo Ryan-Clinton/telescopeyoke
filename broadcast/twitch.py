@@ -136,6 +136,50 @@ def login(say=print, post=requests.post, get=requests.get, sleep=time.sleep, cli
     return False
 
 
+PHONE_EVERY_S = 20 * 3600      # at most one code to the phone an evening, as YouTube's
+PHONE_STAMP = TOKEN_FILE.with_name("twitch-code-sent")
+_phone = {"busy": False}
+
+
+def sign_in_by_phone(say=print, send=None, start_thread=True):
+    """The sign-in lapsed with nobody at the laptop: the device link and code
+    go to the person's Telegram, as YouTube's do, and the login waits for them
+    to approve it there (5 December 2026: the link was printed where nobody
+    saw it and the code ran out). In a thread, so the stream goes on; at most
+    one at a time and one an evening. True when a code was started."""
+    try:
+        sent_ago = time.time() - PHONE_STAMP.stat().st_mtime
+    except OSError:
+        sent_ago = float("inf")
+    if _phone["busy"] or sent_ago < PHONE_EVERY_S or not client_id():
+        return False
+    send = send or (lambda text: __import__("notify").send(text, say=say))
+
+    def tell(line):
+        say(line)
+        if line.startswith(("Go to ", "Signed in as ")):
+            send(("Twitch's sign-in has run out. " if line.startswith("Go to ") else "Twitch: ") + line)
+
+    def run():
+        _phone["busy"] = True
+        try:
+            PHONE_STAMP.parent.mkdir(parents=True, exist_ok=True)
+            PHONE_STAMP.touch()
+            if login(say=tell):
+                PHONE_STAMP.unlink(missing_ok=True)
+        except Exception as error:      # noqa: BLE001 - the stream goes on whatever Twitch says
+            say(f"Twitch sign-in by phone failed: {type(error).__name__}")
+        finally:
+            _phone["busy"] = False
+
+    if start_thread:
+        import threading
+        threading.Thread(target=run, daemon=True).start()
+    else:
+        run()
+    return True
+
+
 def _refresh(tokens, client, post=requests.post):
     reply = post(TOKEN, data={"client_id": client, "grant_type": "refresh_token",
                               "refresh_token": tokens["refresh_token"]}, timeout=30)
@@ -211,7 +255,8 @@ def set_channel(title, tags, say=print, patch=requests.patch, post=requests.post
                 break
             tokens = _refresh(tokens, client, post)
             if tokens is None:
-                say("The Twitch sign-in has lapsed: ./stream.py twitch-login")
+                say("The Twitch sign-in has lapsed: the link to sign in again goes to the phone")
+                sign_in_by_phone(say=say)
                 return False
         say(f"Twitch did not take the channel's info ({reply.status_code}); left as it is.")
     except (requests.RequestException, ValueError, KeyError) as error:
