@@ -1,0 +1,124 @@
+"""Guider calibration on a pretend guide camera whose Dec drive has the
+slack measured on 5 December 2026 (north takes up ~170", a reversal loses
+~570"): which pulses calibration sends, what it keeps, and that a failure
+keeps the last good calibration. No camera, no mount."""
+import numpy as np
+import pytest
+
+import guider
+
+NOISE = np.random.default_rng(1)
+
+
+class SlackyMount:
+    """A star on a guide frame. RA follows at once; Dec through a slack of
+    `lash` arcsec: the gear turns at the guide rate, the tube follows only
+    once the gear has crossed the gap. `drift` is the star's own Dec drift,
+    "/s along north."""
+
+    def __init__(self, lash=570.0, north_engaged=170.0, rate=guider.GUIDE_RATE, drift=0.0, dec_dead=False):
+        self.rate, self.lash, self.drift, self.dec_dead = rate, lash, drift, dec_dead
+        self.gear = -north_engaged          # the tube moves north once the gear passes 0
+        self.low, self.high = -lash, 0.0    # the gap the gear moves in without the tube
+        self.tube_dec = 0.0                 # arcsec
+        self.ra = 0.0
+        self.t = 0.0
+        self.pulses = []
+
+    def pulse(self, direction, seconds):
+        self.pulses.append(direction)
+        amount = self.rate * seconds
+        self.t += seconds
+        if direction in ("west", "east"):
+            self.ra += amount if direction == "west" else -amount
+            return
+        if self.dec_dead:
+            return
+        self.gear += amount if direction == "north" else -amount
+        if self.gear > self.high:
+            self.tube_dec += self.gear - self.high
+            self.high, self.low = self.gear, self.gear - self.lash
+        elif self.gear < self.low:
+            self.tube_dec -= self.low - self.gear
+            self.low, self.high = self.gear, self.gear + self.lash
+
+    def timed_frame(self, seconds, gain=None):
+        self.t += seconds
+        x = 200 + self.ra / guider.SCALE
+        y = 200 - (self.tube_dec + self.drift * self.t) / guider.SCALE
+        yy, xx = np.mgrid[0:400, 0:400]
+        frame = 20 + 150 * np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2 * 1.5 ** 2))
+        return (frame + NOISE.normal(0, 2, frame.shape)).astype(np.float32), {"mid": self.t - seconds / 2}
+
+
+@pytest.fixture
+def kept(monkeypatch, tmp_path):
+    monkeypatch.setattr(guider, "CAL_FILE", tmp_path / "guide-cal.json")
+    monkeypatch.setattr(guider, "CAL_STEPS_FILE", tmp_path / "guide-cal-steps.json")
+    monkeypatch.setattr(guider, "motion_check", lambda: None)
+    return tmp_path / "guide-cal.json"
+
+
+def calibrate(cam, **kw):
+    return guider.calibrate(cam, 1.0, 40.0, False, say=lambda *_: None, **kw)
+
+
+def test_known_slack_sends_no_south(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "2026-12-05", "side": side})
+    cam = SlackyMount()
+    cal = calibrate(cam)
+    assert "south" not in cam.pulses
+    assert cal["dec_works"] == "north" and cal["dec_mechanical"]["lost_arcsec"] == 569.0
+    assert kept.exists()
+
+
+def test_asked_north_only_sends_no_south(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: None)
+    cam = SlackyMount()
+    cal = calibrate(cam, one_way="north")
+    assert "south" not in cam.pulses and cal["dec_works"] == "north"
+
+
+def test_south_tried_then_north_taken_up_again(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: None)
+    cam = SlackyMount()
+    cal = calibrate(cam)
+    assert "south" in cam.pulses and cal["dec_works"] == "north"
+    last_south = max(i for i, p in enumerate(cam.pulses) if p == "south")
+    after = cam.pulses[last_south + 1:]
+    assert after and set(after) == {"north"}
+    assert cam.gear >= cam.high - 1e-6      # engaged north again: the tube is at the gear
+
+
+def test_failed_north_only_keeps_the_last_good(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    kept.write_text('{"made": "earlier", "good": true}')
+    # North at 45 degrees to west: the axes check fails.
+    monkeypatch.setattr(SlackyMount, "timed_frame", lambda self, s, g=None: _skewed(self, s))
+    with pytest.raises(guider.Fault):
+        calibrate(SlackyMount())
+    assert '"good": true' in kept.read_text()
+
+
+def _skewed(cam, seconds):
+    cam.t += seconds
+    d = cam.tube_dec / guider.SCALE
+    x, y = 200 + cam.ra / guider.SCALE + 0.7 * d, 200 - 0.7 * d
+    yy, xx = np.mgrid[0:400, 0:400]
+    frame = 20 + 150 * np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2 * 1.5 ** 2))
+    return (frame + NOISE.normal(0, 2, frame.shape)).astype(np.float32), {"mid": cam.t - seconds / 2}
+
+
+def test_drift_north_cannot_be_held(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    cal = calibrate(SlackyMount(drift=0.2))
+    assert cal["dec_viable"] is False
+
+
+def test_reuse_refused_after_the_drive_changed(monkeypatch, kept):
+    import mount
+    monkeypatch.setattr(mount, "DEC_TESTS", kept.parent / "dec-tests.jsonl")
+    cal = {"made": "2026-12-05T18:00:00+00:00"}
+    mount.dec_changed("rebuilt")
+    cols, why = guider.reuse(cal, 40.0, False)
+    assert cols is None and "changed" in why

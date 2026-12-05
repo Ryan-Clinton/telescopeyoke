@@ -1299,7 +1299,7 @@ class Mount:
                          f"{sum(r['moved_arcsec'] for r in moving) / len(moving):+.1f}\" on average against "
                          f"{each:.1f}\" sent.")
         result = {"drift_arcsec_s": round(drift, 3), "pulse_arcsec": each, "readings": readings}
-        keep_dec_test(result, rate, seconds, side_name(over_pole(self.axes()[1])), self.demo)
+        keep_dec_test(result, rate, seconds, side_name(over_pole(self.axes()[1])), self.demo, commanded=steps)
         return result
 
     def halt_dec(self, board):
@@ -2811,24 +2811,36 @@ def stop_by_any_link(port=None, say=print):
 DEC_TESTS = config.DATA / "cache" / "dec-tests.jsonl"
 
 
-def keep_dec_test(result, rate, seconds, side, demo=False):
-    """Keep a dectest's summary for the guider and for later nights: each
-    way's engagement (sent before the tube followed), what was sent and what
-    arrived, and the lost motion; with the side, rate and pulse. 5 December
-    2026: the results lived only in a log, and the guider rediscovered the
-    slack every calibration. The lost motion is what the star showed: slack,
-    slip or binding are not told apart here."""
+def keep_dec_test(result, rate, seconds, side, demo=False, commanded=None):
+    """Keep a dectest's summary for the guider and for later nights: for
+    each way the pulses commanded and those measured (a pulse whose plate
+    solve failed is missing, not counted as unmoved), the signed motion
+    seen in that way's own direction, the engagement (sent before the tube
+    first followed by over half a pulse that way) and the lost motion; with
+    the side, rate and pulse. The lost motion is what the star showed:
+    slack, slip or binding are not told apart. 5 December 2026: the results
+    lived only in a log, and the guider rediscovered the slack every
+    calibration."""
     if demo:
         return
     each = result["pulse_arcsec"]
+    readings = result["readings"]
+    # Plus's own direction on the sky, from what it did once moving; minus is the other way.
+    plus_moves = [r["moved_arcsec"] for r in readings if r["way"] == "plus" and abs(r["moved_arcsec"]) > each / 2]
+    sign = {"plus": 1.0 if sum(plus_moves) >= 0 else -1.0}
+    sign["minus"] = -sign["plus"]
     ways = {}
     for name in ("plus", "minus"):
-        mine = [r for r in result["readings"] if r["way"] == name]
-        moving = [r for r in mine if abs(r["moved_arcsec"]) > each / 2]
-        sent, arrived = each * len(mine), abs(sum(r["moved_arcsec"] for r in mine))
-        ways[name] = {"pulses": len(mine), "sent_arcsec": round(sent, 1), "arrived_arcsec": round(arrived, 1),
-                      "lost_arcsec": round(sent - arrived, 1),
-                      "engaged_after_arcsec": round((moving[0]["pulse"] - 1) * each, 1) if moving else None}
+        mine = sorted((r for r in readings if r["way"] == name), key=lambda r: r["pulse"])
+        sent_pulses = commanded or (max((r["pulse"] for r in mine), default=0))
+        along = [sign[name] * r["moved_arcsec"] for r in mine]
+        first = next((r["pulse"] for r, v in zip(mine, along) if v > each / 2), None)
+        arrived = sum(along)
+        ways[name] = {"commanded": sent_pulses, "measured": len(mine), "missing": sent_pulses - len(mine),
+                      "sent_arcsec": round(each * sent_pulses, 1), "arrived_arcsec": round(arrived, 1),
+                      # measured pulses only: a missing one says nothing either way
+                      "lost_arcsec": round(each * len(mine) - arrived, 1),
+                      "engaged_after_arcsec": round((first - 1) * each, 1) if first else None}
     record = {"kind": "test", "when": time.time(), "date": time.strftime("%Y-%m-%d %H:%M"), "side": side,
               "rate_arcsec_s": rate, "pulse_s": seconds, "drift_arcsec_s": result["drift_arcsec_s"],
               "ways": ways, "reversal": "minus"}
@@ -2838,25 +2850,40 @@ def keep_dec_test(result, rate, seconds, side, demo=False):
 
 
 def dec_changed(why):
-    """The Dec drive has been worked on: every dectest before now is no
-    longer used by the guider."""
+    """The Dec drive has been worked on: every dectest before now, and any
+    guider calibration made before now, is no longer used."""
     DEC_TESTS.parent.mkdir(parents=True, exist_ok=True)
     with open(DEC_TESTS, "a", encoding="utf-8") as f:
         f.write(json.dumps({"kind": "changed", "when": time.time(), "date": time.strftime("%Y-%m-%d %H:%M"),
                             "why": why}) + "\n")
 
 
-def dec_lash(limit, days):
-    """The newest dectest's reversal lost motion, as {"lost_arcsec", "when",
-    "side"}, when over `limit` arcsec, under `days` old and after the last
-    change to the drive; else None."""
+def _dec_records():
     try:
-        rows = [json.loads(line) for line in DEC_TESTS.read_text(encoding="utf-8").splitlines() if line.strip()]
-    except OSError:
+        return [json.loads(line) for line in DEC_TESTS.read_text(encoding="utf-8").splitlines() if line.strip()]
+    except (OSError, ValueError):
+        return []
+
+
+def dec_record_since(when):
+    """The newest Dec record (a test or a change to the drive) made after
+    `when` (unix seconds), or None: a guider calibration older than it is
+    of a drive that has since been measured or changed (CAL-12)."""
+    newer = [r for r in _dec_records() if r.get("when", 0) > when]
+    return newer[-1] if newer else None
+
+
+def dec_lash(limit, days, side=None):
+    """The newest dectest after the last change to the drive, on `side`
+    ("east"/"west") when given, as {"lost_arcsec", "when", "side"}, when its
+    reversal lost over `limit` arcsec and it is under `days` old; else None."""
+    rows = _dec_records()
+    changed = max((r["when"] for r in rows if r.get("kind") == "changed"), default=0)
+    tests = [r for r in rows if r.get("kind") == "test" and r["when"] > changed
+             and (side is None or r.get("side") == side)]
+    if not tests or time.time() - tests[-1]["when"] > days * 86400:
         return None
-    if not rows or rows[-1].get("kind") != "test" or time.time() - rows[-1]["when"] > days * 86400:
-        return None
-    last = rows[-1]
+    last = tests[-1]
     lost = last["ways"][last["reversal"]]["lost_arcsec"]
     return {"lost_arcsec": lost, "when": last["date"], "side": last["side"]} if lost > limit else None
 

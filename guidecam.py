@@ -801,7 +801,8 @@ def run_guider(args):
                 if cols is None:
                     if args.action == "guide":
                         print(f"calibrating: {why}")
-                    cal = guider.calibrate(cam, args.exposure, dec, west, args.gain, tick=tick)
+                    cal = guider.calibrate(cam, args.exposure, dec, west, args.gain, tick=tick,
+                                          one_way=args.dec_one_way)
                     cols, _ = guider.reuse(cal, dec, west)
             except guider.StopRequested as stop:
                 beat.stop()

@@ -434,14 +434,14 @@ def _slack_of(points, step, strength, unit):
 CAL_STEPS_FILE = filepaths.GUIDE_CAL_STEPS
 
 
-def calibrate(cam, seconds, dec, west, gain=None, say=print, rate=GUIDE_RATE, tick=None):
+def calibrate(cam, seconds, dec, west, gain=None, say=print, rate=GUIDE_RATE, tick=None, one_way=None):
     """Stage 2 (_calibrate), with every look's star position kept in
     CAL_STEPS_FILE, a failed calibration's too, for its graph
     (guidegraph.py --calibration). 19 November 2026: a calibration failed on
     the Dec axis and nothing was kept to show the mount's servicer."""
     looks, outcome = [], "failed"
     try:
-        cal = _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks)
+        cal = _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way)
         outcome = "kept" if cal.get("dec_guided", True) else f"kept for RA only: {cal.get('dec_fault')}"
         return cal
     except Fault as problem:
@@ -725,7 +725,7 @@ def dec_test(cam, seconds, dec, west, gain=None, steps=DEC_TEST_STEPS, rate=GUID
     return looks
 
 
-def ra_only(columns, steps, ra_step, dec_step, dec, west, rate, why, say=print):
+def ra_only(columns, steps, ra_step, dec_step, dec, west, rate, why, say=print, keep=True):
     """A calibration that guides RA alone: RA's measured columns, and for Dec
     a direction at right angles to RA at the nominal rate, only so the star's
     error can be split into its RA part. "dec_guided" false: the controller
@@ -747,12 +747,13 @@ def ra_only(columns, steps, ra_step, dec_step, dec, west, rate, why, say=print):
         "usable": True, "first_night_pass": False,
     }
     say(f"  Dec did not follow: {why}")
-    say(f"  kept RA alone (guide rate {ra_rate:.1f}\"/s): RA will be guided, Dec sent no pulses and left to drift")
-    keep_calibration(cal)
+    say(f"  RA alone (guide rate {ra_rate:.1f}\"/s): RA will be guided, Dec sent no pulses and left to drift")
+    if keep:        # the north-only path keeps it only once its own checks pass (CAL-10)
+        keep_calibration(cal)
     return cal
 
 
-def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks):
+def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=None):
     """West and back east, then north and back south (the Dec
     slack taken up first), then two short Dec reversals to measure the
     slack again. Returns the calibration (also kept in CAL_FILE)."""
@@ -811,17 +812,18 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks):
     say(f"  north: {steps['north']} steps, {north_strength:.2f} px/s")
 
     unit = columns["north"] / north_strength
-    lash = mount_lash()
-    if lash is not None and isinstance(west, bool) and (lash["side"] == "west") != west:
-        # Measured on the other side of the pier, where the motor's turn is the
-        # other way on the sky (CAL-08): calibration measures for itself.
-        say(f"  the dectest of {lash['when']} was on the {lash['side']} side: not used here")
-        lash = None
+    # Only a test from this side of the pier: across it the motor's turn is
+    # the other way on the sky (CAL-08, CAL-14). Unknown side: none.
+    lash = mount_lash("west" if west else "east") if isinstance(west, bool) else None
+    if one_way == "north" and lash is None:
+        # Asked for north only (--dec-one-way north): south is never sent,
+        # with or without a kept test (CAL-15).
+        lash = {"lost_arcsec": None, "when": "this run", "side": None, "asked": True}
     if lash is not None:
-        # Measured on the star by mount.py dectest: a reversal that loses
-        # this much is not sent into again; north is guided one way only.
-        say(f"  Dec reversal lost {lash['lost_arcsec']:.0f}\" in the dectest of {lash['when']}: "
-            "south not tried")
+        # Measured on the star by mount.py dectest, or asked for: a reversal
+        # is not sent into; north is guided one way only.
+        say("  north only, as asked: south not tried" if lash.get("asked") else
+            f"  Dec reversal lost {lash['lost_arcsec']:.0f}\" in the dectest of {lash['when']}: south not tried")
         south_points, runs, moved_any = [], [], 0
     else:
         south_points = c.back("south", dec_step, steps["north"])
@@ -840,10 +842,11 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks):
         # given a south made up from north and guided both ways. RA alone, as
         # when north fails.
         cal = ra_only(columns, steps, ra_step, dec_step, dec, west, rate,
+                      "north only, as asked" if lash and lash.get("asked") else
                       f"the dectest of {lash['when']} lost {lash['lost_arcsec']:.0f}\" on reversal: Dec "
                       "guided north only" if lash else
                       f"{len(south_points) - 1} south steps moved the star in {moved_any}, never three "
-                      "running: Dec answered north only", say)
+                      "running: Dec answered north only", say, keep=False)
         # North was measured, so north can be guided one way only, against a
         # drift that carries the star south (Gary, 20 November 2026: guide
         # Dec one way, against the drift, so the motor never turns back into
@@ -863,15 +866,39 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks):
             # South was tried and left the drive in its slack: north is taken
             # up again before guiding, so the first corrections are not lost
             # in it (CAL-03).
-            start = c.look()
-            for _ in range(CAL_SLACK_STEPS):
+            # Engaged only when steps running move the star at near the
+            # measured north rate, as the first slack was judged (CAL-11).
+            due_px = north_strength * dec_step
+            last, running = c.look(), 0
+            for n in range(CAL_SLACK_STEPS):
                 here = c.step("north", dec_step)
-                if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
+                along = float(np.dot(np.subtract(here, last), unit))
+                last = here
+                running = running + 1 if along >= SLACK_RATE_SHARE * due_px else 0
+                if running >= 3:
                     break
-            say("  north taken up again after the south steps")
+            else:
+                raise Fault(f"{CAL_SLACK_STEPS} north steps after the south ones did not take the Dec slack up "
+                            "again: calibration failed; the last good one is kept.")
+            say(f"  north taken up again after the south steps ({n + 1} steps)")
         # The drive as measured, apart from what guiding compensates (CAL-04):
         # one-way guiding sends no reversal, so backlash_s stays 0.
         cal["dec_mechanical"] = lash or {"lost_arcsec": None, "why": "south never followed in calibration"}
+        # Whether north can hold this drift at all (CAL-06): a north pulse
+        # moves the star along "north"; the star's own Dec drift that way
+        # needs south corrections, which this mount cannot give.
+        drift_dec = float(np.dot(c.drift, unit)) * SCALE        # "/s, + along north's push
+        cal["dec_drift_arcsec_s"] = round(drift_dec, 3)
+        if drift_dec > DRIFT_NEGLIGIBLE:
+            cal["dec_viable"] = False
+            cal["notes"].append(f"Dec drifts {drift_dec:.3f}\"/s the way north pushes: north-only guiding "
+                                "cannot hold it (south corrections needed)")
+            say(f"  WARNING: Dec drifts {drift_dec:.3f}\"/s the way a north pulse moves the star; north-only "
+                "guiding cannot correct it here. RA is guided; Dec will drift.")
+        else:
+            cal["dec_viable"] = True
+            say(f"  Dec drift {drift_dec:+.3f}\"/s: north-only guiding can hold it"
+                + (" (negligible)" if abs(drift_dec) <= DRIFT_NEGLIGIBLE else ""))
         cal["columns"]["north"] = north
         cal["columns"]["south"] = [-north[0], -north[1]]
         cal["dec_rate"] = round(north_strength * SCALE, 2)
@@ -977,6 +1004,16 @@ def reuse(cal, dec, west):
     it before any guiding."""
     if not cal:
         return None, "no calibration kept"
+    try:
+        from mount import dec_record_since
+        newer = dec_record_since(datetime.fromisoformat(cal["made"]).timestamp())
+    except Exception:
+        newer = None
+    if newer:
+        # The Dec drive was measured or worked on after this calibration
+        # (CAL-12): it describes a drive that may no longer be there.
+        return None, (f"the Dec drive was {'changed' if newer.get('kind') == 'changed' else 'measured'} on "
+                      f"{newer.get('date')}, after this calibration: measured again")
     if {k: cal.get(k) for k in light_path()} != light_path() or abs((cal.get("scale") or 0) - SCALE) > 0.01:
         return None, (f"made with another guide camera, scope or binning (binning {cal.get('binning')}, "
                       f"{cal.get('scale') or 0:.2f}\"/px; now {BIN}, {SCALE:.2f}\"/px)")
@@ -994,11 +1031,12 @@ def reuse(cal, dec, west):
     return cols, ""
 
 
+DRIFT_NEGLIGIBLE = 0.01   # "/s of Dec drift too small to need guiding within a frame
 LASH_ONE_WAY = 300.0     # arcsec lost on a Dec reversal above which calibration never reverses
 LASH_FRESH_DAYS = 30     # a dectest older than this, or before the Dec drive last changed, is not used
 
 
-def mount_lash():
+def mount_lash(side):
     """The newest Dec test (mount.py dectest, cache/dec-tests.jsonl) when it
     says a reversal loses more than LASH_ONE_WAY and is still to be trusted:
     under LASH_FRESH_DAYS old and newer than the last change to the Dec
@@ -1007,7 +1045,7 @@ def mount_lash():
     into 530" of slack already measured."""
     try:
         from mount import dec_lash
-        return dec_lash(LASH_ONE_WAY, LASH_FRESH_DAYS)
+        return dec_lash(LASH_ONE_WAY, LASH_FRESH_DAYS, side)
     except Exception:
         return None
 
