@@ -195,6 +195,22 @@ yet found anything new.
   is that agent's own log.
 - **Record:** [validation, 28 November](validation.md#the-night-of-28-november-2026-run-by-chatgpt-not-claude).
 
+## Five-minute guided frames, before the mount's service: 13 November 2026
+
+- **Evidence:** real-sky observation, found afterwards in the frames' own
+  records by `ty stats`.
+- **Question:** how long a guided frame could this mount hold?
+- **With:** the 183M at 675 mm, our own guider, RA and Dec guided (before
+  the 16 November service, after which Dec stopped following guide pulses).
+- **Result:** NGC 281, 12 frames of 300 s kept (10 Ha, 2 OIII): FWHM
+  6.2-6.4 px and roundness 0.94-0.95 in the first nine, 0.80-0.81 in two
+  of the three after midnight.
+- **Limits:** one night, one target; not written up at the time, so no
+  record of the guiding beyond the frames' headers and the guide log. Since
+  the service the longest is 180 s, RA only.
+- **Record:** `frames/NGC281/20261113-*` (the frames' logs and headers),
+  `frames/guide/guide-20261113.jsonl`.
+
 ## Three-minute guided frames on an EQ3 Pro: 1-2 December 2026
 
 - **Evidence:** real-sky observation, unattended from 00:10 to 06:00.
