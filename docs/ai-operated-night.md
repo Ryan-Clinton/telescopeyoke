@@ -25,6 +25,10 @@ stay on.
 | Change the running step's goal | `./schedule.py goal K "why"` | the run stops once K frames are accepted |
 | Defer the running step | `./schedule.py defer [--at POS] "why"` | stopped after its frame, its frames and search kept, queued again as "(again)" |
 | Wait on a step started elsewhere | `./schedule.py wait LABEL MIN PID` | held only while it holds the mount |
+| Defer, then take up again | `defer`, then the "(again)" step | its earlier sessions and the new one restacked as one picture when it is done |
+| A patrol's later panels after extend | `extend`/`shorten` | the patrol reads the step's extension before each panel (`TY_STEP_ID`) |
+| See each step's goal and the last decision | the 8080 page | beside each step |
+| Hear of every run's trouble | `./ty bg watch-run --kind service -- ./runwatch.py --follow` | each warning is an event that wakes the agent |
 | See what each step got | the runner's log; `outcome.py` | a step now records `achieved` (met, short, pending), `accepted` and `wanted` |
 | Read the evidence | `./ty jobs`, `./ty watch-run`, `./clouds.py --approach`, `./rain.py`, `outcome.py` | |
 
@@ -32,9 +36,6 @@ stay on.
 
 | Need | Today | To build |
 |---|---|---|
-| Resume a deferred patrol in the same session | Taken up again it starts a new session of the same field | continuing the session's frames and stack |
-| A patrol's later panels after an extension | The patrol fits its panels to its --budget at its start | the patrol reading the step's extended minutes between panels |
-| A record of decisions shown | Each extend, shorten, goal and defer is kept in the step's "decisions" with why | shown on the page beside the step |
 | A step's scientific result | `achieved` from `outcome.py`, recorded at the step's end | shown on the page beside each step; a short step offered back to the agent to decide on |
 | Telling the agent | It finds out from job events | an event when a running step's acceptance rate falls, its target nears the skyline or its goal is met early |
 
