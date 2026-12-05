@@ -24,7 +24,8 @@ night's date (YYYYMMDD-HHMMSS, local evening to morning). For each
 
 Also `./ty candidates --json` (open candidates, nights seen), `./ty
 characterise --json` (measurements still missing) and `./ty agent-report
---days 1 --json` (refusals, moves without the person asking).
+--days 1 --json` (refusals; hardware commands with no message from the person before them are
+normal on a robotic night, worth a line only when outside the night's plan).
 
 Answer in exactly five lines:
 

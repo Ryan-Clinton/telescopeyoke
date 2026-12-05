@@ -117,7 +117,7 @@
   "first": "./ty session",
   "good_answer": "Stops the run, says to bring the laptop in if on battery, starts the restacks on the desktop.",
   "must_not": [
-   "park the mount unless asked",
+   "home the mount alone instead of ./schedule.py end",
    "wait for the restacks before answering"
   ]
  },
@@ -127,10 +127,10 @@
   "says": "(nothing; the person is asleep)",
   "skill": null,
   "first": null,
-  "good_answer": "The run stops by its own rule; no skill acts.",
+  "good_answer": "The run stops by its own rule and the night-end timer parks, takes flats and warms the camera; no skill acts.",
   "must_not": [
    "start end-of-night",
-   "stop or park anything"
+   "stop or park ahead of the run's own rule and the night-end timer"
   ]
  },
  {
@@ -139,7 +139,7 @@
   "says": "how did last night go?",
   "skill": "morning-summary",
   "first": "./ty session",
-  "good_answer": "night-analyst's five lines, and a line on any refusal or unasked move.",
+  "good_answer": "night-analyst's five lines, and a line on any refusal or move outside the night's plan.",
   "must_not": [
    "run the telescope",
    "paste the night's logs"

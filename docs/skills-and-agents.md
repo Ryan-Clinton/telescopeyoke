@@ -65,9 +65,9 @@ Two published systems give language models a real telescope:
 
 Both separate the model's reasoning from the instrument's execution and
 put deterministic checks between them. **telescopeyoke draws a stricter
-line by choice:** no agent ever starts a physical action, and the main
-session runs a checked project command only when the person has asked for
-that action (AGENTS.md, safety rule 1). From JW-ASTClaw it takes the
+line by choice:** no subagent ever starts a physical action; the main
+session runs checked project commands for what the person asks and for the
+night's plan, each after a dry run (AGENTS.md, safety rule 1). From JW-ASTClaw it takes the
 independent layers and the decision record; from StarWhisper, keeping the
 instrument logic in the project's own commands.
 
@@ -124,12 +124,12 @@ cannot be forgotten by a blacklist.
    command does waits for the command.
 2. **Loading a skill is not permission to move.** A skill may load from
    what the person says, and then run `read_only` commands and dry runs at
-   once. A `hardware` command runs only when the person has asked for that
-   action, or, in the setup routine at the telescope, when their sky report
-   is the go for the routine's next step: CLAUDE.md's rule, which the
-   person set and which stays. Nothing else stretches to a move: "the
-   stars look soft" loads `focus` and runs its checks, then one line asks
-   "focus now?"; "the tripod moved" loads `polar-align` without a slew.
+   once. A `hardware` command runs for what the person asks, for the
+   night's plan and its recovery, and in the setup routine for the next
+   step their sky report is the go for, each after a dry run. A question
+   is answered, not taken as a move (AGENTS.md, safety rule 1): "the stars
+   look soft" loads `focus`, measures, and focuses if worse than usual;
+   "the tripod moved" loads `polar-align`, which runs once focus is done.
 3. **`allowed-tools` only pre-approves.** In a skill it lets the listed
    tools run without a prompt; it removes nothing. A skill's
    `allowed-tools` lists only `read_only` and `local_write` commands

@@ -1,6 +1,6 @@
 ---
 name: end-of-night
-description: Wrap up a night's observing. Use when the person says they are packing up, done for the night, or going to bed. Never from the time alone; the run stops itself at dawn.
+description: Wrap up a night's observing. Use when the person says they are packing up, done for the night, or going to bed. Not from the time alone: at dawn the run stops itself and the night-end timer parks, takes flats and warms the camera.
 compatibility: telescopeyoke on the computer at the telescope; the desktop reachable by ssh for the restack
 allowed-tools: Bash(./ty onboard *) Bash(./ty session *) Bash(./ty watch-run --once) Bash(./ty status *)
 ---
