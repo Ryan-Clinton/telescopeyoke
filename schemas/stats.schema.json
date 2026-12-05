@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/stats.schema.json",
+  "title": "Stats",
+  "description": "data of: stats.py --json (ty stats). The observatory's record in figures, from every session with a frame log; failures counted. A figure nothing records is null.",
+  "type": "object",
+  "required": ["since", "nights", "nights_nothing_kept", "first_night", "last_night", "sessions", "frames_taken", "frames_kept",
+               "hours_kept", "hours_kept_by_target", "targets", "longest_guided_kept_s", "guiding", "guider_restarts", "patrols"],
+  "properties": {
+    "since": {"type": ["string", "null"]},
+    "nights": {"type": "integer", "minimum": 0},
+    "nights_nothing_kept": {"type": "integer", "minimum": 0},
+    "first_night": {"type": ["string", "null"]},
+    "last_night": {"type": ["string", "null"]},
+    "sessions": {"type": "integer", "minimum": 0},
+    "frames_taken": {"type": "integer", "minimum": 0},
+    "frames_kept": {"type": "integer", "minimum": 0},
+    "hours_kept": {"type": "number"},
+    "hours_kept_by_target": {"type": "object", "description": "\"FIELD FILTER\" (or \"no filter\") to hours kept.", "additionalProperties": {"type": "number"}},
+    "targets": {"type": "integer", "minimum": 0},
+    "longest_guided_kept_s": {"type": ["number", "null"], "description": "From the frames' GUIDED header and the run's acceptance."},
+    "guiding": {"type": "array", "items": {"type": "object", "required": ["night", "frames", "ra_rms", "dec_rms"],
+      "properties": {"night": {"type": "string"}, "frames": {"type": "integer"}, "ra_rms": {"type": "number"}, "dec_rms": {"type": "number"}}}},
+    "guider_restarts": {"type": "object", "required": ["tried", "guiding_again", "recorded_from"],
+      "properties": {"tried": {"type": "integer"}, "guiding_again": {"type": "integer"}, "recorded_from": {"type": "string"}}},
+    "patrols": {"type": "object", "required": ["sessions", "with_depth", "depth_g_median"],
+      "properties": {"sessions": {"type": "integer"}, "with_depth": {"type": "integer"}, "depth_g_median": {"type": ["number", "null"]}}}
+  }
+}

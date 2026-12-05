@@ -28,6 +28,7 @@
     ./ty --camera 183m ...   any of these with that camera profile, when both cameras are plugged in
     ./ty mount ...           everything mount.py does, e.g. ./ty mount goto M27 --dry-run
     ./ty tonight ...         the full report, as tonight.py
+    ./ty stats               the record in figures: nights, frames kept, hours, guiding, restarts
     ./ty streak [FRAME]      which satellite made the streak in the newest frame with one (streak.py)
 
 Add --json to any of them for a machine-readable answer in one fixed shape

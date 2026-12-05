@@ -257,6 +257,7 @@ a missed one fails only when that line runs.
 | [`outcome.py`](../outcome.py) | What each observation got |
 | [`planning/windows.py`](../planning/windows.py) | Protected times |
 | [`history.py`](../history.py) | What observing really costs |
+| [`stats.py`](../stats.py) | `ty stats`: the observatory's record in figures, failures counted |
 | [`nightreplay.py`](../nightreplay.py) | Replays a night under another policy |
 | [`mosaic.py`](../mosaic.py) | Panels for a big object |
 | [`planning/footprint.py`](../planning/footprint.py) | Where pictures fall on the sky |

@@ -2447,15 +2447,31 @@ class Supervisor:
         self.restarts.append(now)
         self.say(f"  guide: {why}; restarting the guider (restart {len(self.restarts)} in the last "
                  f"{RESTART_WINDOW_S / 60:.0f} minutes)")
-        if self.pid and self.pid_start is not None and not terminate(self.pid, self.pid_start):
-            raise Fault(f"The guider (process {self.pid}, {process_state(self.pid)}) could not be ended: "
-                        "guided imaging stops.")
-        self.active = False
-        self.creep_off()
-        # A reused calibration that fails its check is measured again, which
-        # takes minutes: the restart has a new guider's time, not RESTART_S
-        # (5 December 2026, 20:50: M31 stopped mid-recalibration).
-        self.launch(GUIDE_START_S)
+        try:
+            if self.pid and self.pid_start is not None and not terminate(self.pid, self.pid_start):
+                raise Fault(f"The guider (process {self.pid}, {process_state(self.pid)}) could not be ended: "
+                            "guided imaging stops.")
+            self.active = False
+            self.creep_off()
+            # A reused calibration that fails its check is measured again, which
+            # takes minutes: the restart has a new guider's time, not RESTART_S
+            # (5 December 2026, 20:50: M31 stopped mid-recalibration).
+            self.launch(GUIDE_START_S)
+        except Fault as fault:
+            self.restart_kept(why, str(fault))
+            raise
+        self.restart_kept(why)
+
+    def restart_kept(self, why, fault=None):
+        """One line in frames/guide/restarts.jsonl for each restart and how it
+        ended, for `ty stats`: a restart's record is otherwise only its job's
+        log. Never stops guiding."""
+        try:
+            with (LOG_FOLDER / "restarts.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"time": time.time(), "run": self.run, "why": why,
+                                    "guiding": fault is None, "fault": fault}) + "\n")
+        except OSError:
+            pass
 
     def during(self, start, end):
         """How guiding went from `start` to `end` (UTC seconds): RMS and the
