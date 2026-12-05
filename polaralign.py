@@ -359,6 +359,20 @@ def measure(scope, site, step=STEP, skyline=None):
     return found
 
 
+def ra_only(scope, turn_deg):
+    """Turn the RA axis alone by `turn_deg` of hour angle and track again:
+    the fit takes it that only RA turned, and a GoTo moved the Dec axis a
+    tenth of a degree or more each time (PA-02, 5 December 2026). The RA
+    readout rises with the hour angle on either side of the meridian
+    (direct.py's _axes_for), so the axis is turned by the same amount. The
+    places were checked against the limits before the first move
+    (positions()); seek steers by the readout and stops if it fails."""
+    scope.may_move()
+    start = scope.axes()[0]
+    scope.seek(mount.RA, (start + turn_deg) % 360)
+    scope.tracking(True)
+
+
 def _measure(scope, site, step=STEP, skyline=None):
     offset = json.loads(mount.CLOCK_FILE.read_text(encoding="utf-8"))["offset_deg"]
 
@@ -377,8 +391,7 @@ def _measure(scope, site, step=STEP, skyline=None):
         for i, (target_ha, _) in enumerate(planned):
             tell(picture=i + 1, taken=i)
             if i:
-                scope.goto((mount.true_sidereal(site) + offset - target_ha) % 360, dec_handset)
-                scope.tracking(True)
+                ra_only(scope, target_ha - believed_hour_angle())
                 time.sleep(min(mount.SETTLE_LEAST, SETTLE))
             # Tell the solver roughly where to look, then widen if needed:
             # where the handset believes it is, put right by the pointing
@@ -409,8 +422,7 @@ def _measure(scope, site, step=STEP, skyline=None):
                 if i:
                     # Not left pointing at whatever hid the stars.
                     scope.say("no stars here; going back to where it started")
-                    scope.goto((mount.true_sidereal(site) + offset - start_ha) % 360, dec_handset)
-                    scope.tracking(True)
+                    ra_only(scope, start_ha - believed_hour_angle())
                 raise interface.Refusal("PLATE_SOLVE_FAILED",
                                         f"Could not plate-solve at position {i + 1}: cloud, or something in the "
                                         "way. Nothing was measured"
@@ -440,8 +452,7 @@ def _measure(scope, site, step=STEP, skyline=None):
             scope.say(f"position {i + 1}: hour angle {ha / 15:+.3f} h, Dec {dec:+.2f}°, "
                       f"altitude {alt:.0f}°" + (f" (the Dec axis had moved {moved_by:+.3f}°, taken out)" if moved_by else ""))
         # Back to where it started.
-        scope.goto((mount.true_sidereal(site) + offset - start_ha) % 360, dec_handset)
-        scope.tracking(True)
+        ra_only(scope, start_ha - believed_hour_angle())
     except BaseException:
         scope.stop()
         raise
