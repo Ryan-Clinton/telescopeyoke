@@ -615,7 +615,12 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         if waiting:
             say(f"waiting for {step['label']} (process {step['pid']})")
             with activity.doing("Schedule", f"waiting for {step['label']} to finish, imaging and its search"):
-                while alive(step["pid"]):
+                # Only while it holds the mount (a patrol or run holds it from
+                # its start): its stacking and search then go on by themselves
+                # (5 December 2026: Tabby's patrol let the mount go to stack
+                # for 19 minutes and the schedule sat idle behind it).
+                import mount
+                while alive(step["pid"]) and (mount.owner() or {}).get("pid") == step["pid"]:
                     sleep(20)
             if step.get("session"):
                 end_session(step["session"])     # its own marks stand; only what it left open is closed
