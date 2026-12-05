@@ -54,6 +54,7 @@ LEAST = 5.0
 # 5°, 0.1° at 25° (5 December 2026: single 5° readings wandered by ~4°).
 # The answer is still given, as a rough one; nothing is learned from it.
 SHORT_STEP = 15.0
+TRUSTED_SCATTER = 0.25   # degrees on the sky: repeats scattered more than this are not kept as the axis
 # Seconds at most to wait after each turn before photographing: it waits
 # mount.SETTLE_LEAST, then takes pictures until the stars are round. A GoTo elsewhere
 # waits mount.SETTLE for the stars to stop creeping, so that they land where
@@ -829,8 +830,18 @@ def run(args):
                         "cross_check": checked, "advice": None, "measured": time.time()}
             azimuth, altitude = mid_az, mid_alt
             print("They agree; the advice below is for the axis between them.")
-    # Keep it: the drift it causes can now be predicted anywhere in the sky.
-    scope.drift_model(site).set_polar(azimuth, altitude)
+    # Trusted only from turns long enough and, repeated, answers that agree
+    # (5 December 2026: 5° readings wandered by 4° and fed the drift model,
+    # the bolt record and the advice alike). An untrusted one is still said,
+    # as rough, but changes nothing kept.
+    trusted = step >= SHORT_STEP and (repeat == 1 or scatter is None or scatter <= TRUSTED_SCATTER)
+    if trusted:
+        # Keep it: the drift it causes can now be predicted anywhere in the sky.
+        scope.drift_model(site).set_polar(azimuth, altitude)
+    else:
+        print("Not trusted (turns under "
+              f"{SHORT_STEP:g}° or repeats scattered over {TRUSTED_SCATTER:g}°): the drift model and the "
+              "bolt record are left as they were.")
     words = describe(azimuth, altitude)
     print("\n" + words)
     total = math.hypot(azimuth * math.cos(math.radians(site["latitude"])), altitude)
@@ -858,12 +869,12 @@ def run(args):
     if step < SHORT_STEP:
         print(f"Turns of {step:g}° are too short to trust this to a bolt turn: a little Dec slack reads as "
               "degrees of polar error. Rough only; ./mount.py findhome measures it from eight places.")
-    if turned and any(turned) and step >= SHORT_STEP:
+    if turned and any(turned) and trusted:
         try:
             before = json.loads(POLAR_FILE.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             before = None
-        if before and time.time() - before.get("measured", 0) <= LEARN_WITHIN:
+        if before and before.get("trusted", True) and time.time() - before.get("measured", 0) <= LEARN_WITHIN:
             for axis, per_turn in learn(before, result, turned):
                 first, second = PAIRS[axis]
                 print(f"Learned: a turn of the {axis} bolts moved the axis {abs(per_turn):.2f}° "
@@ -903,6 +914,7 @@ def run(args):
         before = json.loads(POLAR_FILE.read_text(encoding="utf-8"))
         kept.update({k: before[k] for k in ("spread_deg", "repeats") if k in before})
     kept.pop("advice")
+    kept["trusted"] = trusted
     POLAR_FILE.parent.mkdir(parents=True, exist_ok=True)
     records.write(POLAR_FILE, kept, indent=None)
     print("Adjust and run this again, or leave it and run './mount.py drift' to "
