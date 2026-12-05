@@ -108,6 +108,13 @@ repository.
 | `ty mount point AZ ALT --dry-run` | the same for a compass bearing |
 | `ty mount home\|zenith\|compensate --dry-run` | whether it would move, and what it does |
 
+## The mount's link
+
+`./mount.py link` says how the mount is reached; `./mount.py link handset|wifi|eqdir|alpaca`
+changes `[mount] link` in config.toml (backup kept), refused with MOUNT_IN_USE while another
+command holds the mount. Swap the lead first; the next command opens the new link, then
+`./mount.py status`. Moves nothing.
+
 ## Moves the mount (asked for, or part of the night's plan)
 
 `ty mount goto NAME [--solve]`, `point AZ ALT`, `zenith`, `home`, `compensate`.

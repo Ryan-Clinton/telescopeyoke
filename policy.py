@@ -88,7 +88,7 @@ COMMANDS = {
     "live.py": ("local_write", {}, {}),           # settings a run going reads; moves nothing itself
     "mcp_server.py": ("read_only", {}, {}),
     "mosaic.py": ("local_write", {}, {}),
-    "mount.py": ("hardware", {"status": "read_only"}, DRY),
+    "mount.py": ("hardware", {"status": "read_only", "link": "local_write"}, DRY),
     "notify.py": ("external", {}, {}),
     "panorama.py": ("local_write", {"show": "read_only"}, DRY),
     "patrol.py": ("hardware", {"--analyse": "local_write", "--sweep": "local_write"},

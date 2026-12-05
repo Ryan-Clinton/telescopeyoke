@@ -143,6 +143,33 @@ def owner():
     return held
 
 
+LINKS = ("handset", "wifi", "eqdir", "alpaca")
+
+
+def link(to=None):
+    """Say, or change, how the mount is reached ([mount] link in config.toml),
+    through config.save (comments kept, a backup, read back). A change is
+    refused while another command holds the mount: it keeps the link it
+    opened, and two links at once is what the hold is there to stop. The
+    next command opens the new link; the lead is swapped by hand first."""
+    now = config.load()["mount"].get("link", "handset")
+    if to is None:
+        print(f"mount link: {now}")
+        return 0
+    if to not in LINKS:
+        print(f"mount link: {to!r} is not one of {', '.join(LINKS)}", file=sys.stderr)
+        return 2
+    held = owner()
+    if held and held.get("pid") != os.getpid():
+        print(f"MOUNT_IN_USE: {held.get('what', 'another command')} holds the mount; "
+              "stop it first (./mount.py stop always works)", file=sys.stderr)
+        return 1
+    if to != now:
+        config.save({("mount", "link"): to})
+    print(f"mount link: {now} -> {to}; the next command opens it. Then ./mount.py status")
+    return 0
+
+
 def claim(what=None):
     """Hold the mount for this process and its children, or refuse with
     MOUNT_IN_USE when another process holds it."""
@@ -2525,7 +2552,7 @@ def main():
     ap.add_argument("command", choices=["status", "settime", "nudge", "zenith", "home", "stop", "goto", "point",
                                        "sync", "drift", "compensate", "pointing",
                                        "findhome", "truehome",
-                                       "sethome", "directions", "dectest", "jog"])
+                                       "sethome", "directions", "dectest", "jog", "link"])
     ap.add_argument("target", nargs="*",
                     help="object for goto (e.g. M81), or bearing and height for point")
     ap.add_argument("--port", help="serial port (default: found by the adapter name "
@@ -2568,6 +2595,8 @@ def main():
                     help=f"with point: go past the hour-angle limit, up to {CLEARANCE_TEST_HOURS:g} h, "
                          "to find with someone watching where the tube meets the tripod")
     args = ap.parse_args()
+    if args.command == "link":
+        sys.exit(link(args.target[0] if args.target else None))
     if args.clearance_test and args.command != "point":
         ap.error("--clearance-test goes with point only")
     stop_on_termination()
