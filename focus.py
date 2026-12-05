@@ -1883,8 +1883,10 @@ def run_motor(args, mode="focus"):
                 # Where it ended, if that is good, counts as focused for the
                 # patrol's readiness (21 October 2026: it said "last focused
                 # 52 hours ago" straight after focusing to HFR 2.31).
+                # The last reading is None when cloud took the stars at the
+                # end (5 December 2026: a TypeError after a good focus).
                 last = result["readings"][-1][1]
-                if last <= 1.5 * usual:
+                if last is not None and last <= 1.5 * usual:
                     seen_good(last, scale)
                 return result
             if mode == "practise":
