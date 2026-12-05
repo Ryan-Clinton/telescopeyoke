@@ -147,6 +147,12 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
 
 ## In the next clear gap
 
+- **Flats for the 183M, each filter.** The camera was found partly
+  unscrewed on 5 December 2026 and tightened, so its dust and vignetting
+  have moved: frames from that night on need new flats (dawn sky flats, or
+  a light panel). The only flat kept is one from 3 November with its light
+  path unknown (`calibration/INDEX.md`).
+
 48. **Polar align, then mark the tripod's feet with three washers** glued
    to the slabs, each foot in a washer's hole (the owner, 5 December 2026,
    in place of drilled dents: "i cant re-do holes so im going to go with
