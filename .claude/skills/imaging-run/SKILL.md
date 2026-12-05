@@ -18,8 +18,10 @@ filter by filter (below). On the owner's rig, `docs/agents/owner-rig.md`
    with no approval asked.
 3. The run, dry-run first (`--dry-run`: it fails if any later GoTo or
    filter change would be refused), then as a job: `./ty bg shoot-TARGET --
-   ./shoot.py ...`, and anything to follow it queued at once with `--after
-   shoot-TARGET` (or `:blockN` to start from a block's end). One of these
+   ./shoot.py ...` registered in the schedule (`./schedule.py wait NAME
+   MIN PID`), or better added to it (`./schedule.py add NAME MIN --
+   ./shoot.py ...`) for `schedule.py run` to start; anything to follow it
+   queued at once with `--after shoot-TARGET` (or `:blockN` to start from a block's end). One of these
    shapes, which `shoot.py` keeps apart:
 
    | Asked for | Command |

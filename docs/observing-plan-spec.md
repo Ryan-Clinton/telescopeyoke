@@ -194,8 +194,8 @@ catalogue that didn't answer.
 
 ## Scientific decision contract
 
-Who may decide what. This stays within AGENTS.md's rule that a person asks
-for each move.
+Who may decide what, within AGENTS.md's rules: the night's plan runs
+itself; the person agrees what is in it.
 
 | Part | May | May not |
 |---|---|---|

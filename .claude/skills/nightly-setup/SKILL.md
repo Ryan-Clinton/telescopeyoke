@@ -81,7 +81,8 @@ project's commands refuse what is unsafe.
    seconds) and says the level; it focuses only if that is soft or the
    person asks.
 5. Polar alignment only if the tripod moved: the `polar-align` skill.
-6. The first target: the `imaging-run` skill, or `discovery-night` when
-   they ask for a patrol.
+6. The night's steps into the schedule (`./schedule.py add`, `fill`),
+   then `./schedule.py run` as a job: the `imaging-run` skill for one
+   target, `discovery-night` for a patrol.
 
 Finished when the first target is centred and running, or they stop.

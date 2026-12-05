@@ -190,6 +190,13 @@ a motor's creep rate. `mount.py stop` is always allowed.
   a person is needed only for hands-on work (bolts, leads). The limits in
   the code stay. Agents add no rule that makes the system wait for a person
   without the owner asking for it.
+- **The schedule runs the night.** The night's observing goes into
+  `./schedule.py` (`add`, `fill`, `wait PID` for a step already running)
+  before it starts, and `./schedule.py run` carries it from step to step;
+  the agent plans and changes the schedule, not chains the commands
+  itself. What the schedule shows is what is happening. Direct commands
+  stay for checks, faults and what the person asks for there and then,
+  each registered with `wait` when it is observing.
 - **Small and specific.** Automation for ordinary SynScan gear, not a general
   observatory suite.
 - **Small enough to understand.** One person can read the lot. Prefer a few

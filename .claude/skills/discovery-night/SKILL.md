@@ -108,7 +108,9 @@ is `docs/agents/setup-routine.md` step 6b.
    --plan`, then `./starwatch.py tabby` (a 10-minute look); `./transits.py`
    lists whole transits tonight; on a rig whose nights are for discovery
    (the owner's: transits come first, AGENTS.md), a whole one goes into
-   the night's plan at its time without being asked.
+   the night's plan at its time without being asked. The night's plan is
+   the schedule: each patrol, look and transit goes in with `./schedule.py
+   add` (`--not-before` for a window) and `./schedule.py run` starts them.
 4. Each panel's answer: how deep it reached and how many candidates are
    unexplained. The night-note bullet for each step comes from
    `./outcome.py SESSION` (the schedule also says it when the step ends):
