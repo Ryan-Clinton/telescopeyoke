@@ -1272,7 +1272,7 @@ class Mount:
         drift = (second["dec"] - first["dec"]) * 3600 / span
         self.say(f"Natural Dec drift {drift:+.2f}\"/s over {span:.0f} s (north positive)")
         each = rate * seconds
-        readings, last = [], second
+        readings, last, since = [], second, ("start", 0)
         for way in (1, -1):
             name = "plus" if way > 0 else "minus"
             self.say(f"{steps} pulses of {seconds:g} s at {rate:g}\"/s, motor {name} (about {each:.1f}\" each):")
@@ -1284,8 +1284,15 @@ class Mount:
                     continue
                 gone = (found["when"] - last["when"]).sec
                 moved = (found["dec"] - last["dec"]) * 3600 - drift * gone
-                readings.append({"way": name, "pulse": k, "moved_arcsec": round(moved, 1),
+                # The pulses this reading covers: more than one after a failed
+                # solve, and across the reversal when the last solve before it
+                # failed (CAL-18): such a reading is kept as ambiguous.
+                covers = k - since[1] if since[0] == name else k
+                ambiguous = since[0] not in (name, "start") and since[1] < steps
+                readings.append({"way": name, "pulse": k, "moved_arcsec": round(moved, 1), "covers": covers,
+                                 "ambiguous": ambiguous,
                                  "dec_deg": found["dec"], "seconds": round((found["when"] - t0).sec, 1)})
+                since = (name, k)
                 self.say(f"  {name} {k:2d}: Dec moved {moved:+6.1f}\" (drift taken off)")
                 last = found
         for name in ("plus", "minus"):
@@ -2833,13 +2840,19 @@ def keep_dec_test(result, rate, seconds, side, demo=False, commanded=None):
     for name in ("plus", "minus"):
         mine = sorted((r for r in readings if r["way"] == name), key=lambda r: r["pulse"])
         sent_pulses = commanded or (max((r["pulse"] for r in mine), default=0))
-        along = [sign[name] * r["moved_arcsec"] for r in mine]
-        first = next((r["pulse"] for r, v in zip(mine, along) if v > each / 2), None)
+        # A reading across the reversal (the last solve before it failed)
+        # mixes both ways: left out of the figures (CAL-18).
+        clean = [r for r in mine if not r.get("ambiguous")]
+        along = [sign[name] * r["moved_arcsec"] for r in clean]
+        first = next((r["pulse"] for r, v in zip(clean, along) if v > each / 2), None)
         arrived = sum(along)
-        ways[name] = {"commanded": sent_pulses, "measured": len(mine), "missing": sent_pulses - len(mine),
+        # The pulses the clean readings cover: a reading after a failed solve
+        # holds the motion of every pulse since the last good one.
+        covered = sum(r.get("covers", 1) for r in clean)
+        ways[name] = {"commanded": sent_pulses, "measured": len(mine), "covered": covered,
+                      "missing": sent_pulses - covered, "ambiguous": len(mine) - len(clean),
                       "sent_arcsec": round(each * sent_pulses, 1), "arrived_arcsec": round(arrived, 1),
-                      # measured pulses only: a missing one says nothing either way
-                      "lost_arcsec": round(each * len(mine) - arrived, 1),
+                      "lost_arcsec": round(each * covered - arrived, 1),
                       "engaged_after_arcsec": round((first - 1) * each, 1) if first else None}
     record = {"kind": "test", "when": time.time(), "date": time.strftime("%Y-%m-%d %H:%M"), "side": side,
               "rate_arcsec_s": rate, "pulse_s": seconds, "drift_arcsec_s": result["drift_arcsec_s"],

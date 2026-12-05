@@ -122,3 +122,71 @@ def test_reuse_refused_after_the_drive_changed(monkeypatch, kept):
     mount.dec_changed("rebuilt")
     cols, why = guider.reuse(cal, 40.0, False)
     assert cols is None and "changed" in why
+
+
+class GoesDeadAfterSouth(SlackyMount):
+    """South tried, and then Dec stops answering: re-engagement must fail."""
+
+    def pulse(self, direction, seconds):
+        if direction == "south":
+            self.dec_dead_next = True
+        elif direction == "north" and getattr(self, "dec_dead_next", False):
+            self.dec_dead = True
+        super().pulse(direction, seconds)
+
+
+def test_reengagement_exhausted_fails_and_keeps_the_last(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: None)
+    kept.write_text('{"made": "earlier", "good": true}')
+    with pytest.raises(guider.Fault):
+        calibrate(GoesDeadAfterSouth())
+    assert '"good": true' in kept.read_text()
+
+
+def test_one_way_verify_of_two_way_calibration_sends_no_south(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: None)
+    cal = calibrate(SlackyMount(lash=5.0, north_engaged=5.0))     # a drive that works both ways
+    assert cal.get("dec_guided", True)
+    cols, _ = guider.reuse(cal, 40.0, False)
+    cam = SlackyMount(lash=5.0, north_engaged=5.0)
+    ok, why = guider.verify(cam, 1.0, cal, cols, False, say=lambda *_: None, one_way="north")
+    assert ok, why
+    assert "south" not in cam.pulses and "north" in cam.pulses
+    assert cal["dec_viable"] is True
+
+
+def test_verify_rejudges_the_drift(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    cal = calibrate(SlackyMount())
+    assert cal["dec_viable"] is True
+    cols, _ = guider.reuse(cal, 40.0, False)
+    guider.verify(SlackyMount(drift=0.2), 1.0, cal, cols, False, say=lambda *_: None)
+    assert cal["dec_viable"] is False and cal["dec_needs"] == "south"
+
+
+def test_supervisor_warns_of_dec_smear(monkeypatch, kept):
+    kept.write_text('{"dec_viable": false, "dec_drift_arcsec_s": 0.2, "dec_viability": "drifts"}')
+    said = []
+    sup = guider.Supervisor(exposure=60, say=said.append)
+    sup.dec_outlook()
+    assert sup.dec_viable is False and any("12\"" in s for s in said)
+
+
+def test_missing_solves_counted_by_the_pulses_they_cover(monkeypatch, tmp_path):
+    import json
+    import mount
+    monkeypatch.setattr(mount, "DEC_TESTS", tmp_path / "dec-tests.jsonl")
+    each = 11.2
+    # Plus: pulse 2 failed, so pulse 3's reading holds two pulses' motion.
+    plus = [{"way": "plus", "pulse": 1, "moved_arcsec": 11.2, "covers": 1},
+            {"way": "plus", "pulse": 3, "moved_arcsec": 22.4, "covers": 2}]
+    # Minus: the first reading crosses the reversal (plus's last solve failed): ambiguous.
+    minus = [{"way": "minus", "pulse": 1, "moved_arcsec": 5.0, "covers": 1, "ambiguous": True},
+             {"way": "minus", "pulse": 2, "moved_arcsec": -1.0, "covers": 1},
+             {"way": "minus", "pulse": 3, "moved_arcsec": -1.0, "covers": 1}]
+    mount.keep_dec_test({"drift_arcsec_s": 0.0, "pulse_arcsec": each, "readings": plus + minus},
+                        7.5, 1.5, "east", commanded=3)
+    ways = json.loads((tmp_path / "dec-tests.jsonl").read_text())["ways"]
+    assert ways["plus"]["covered"] == 3 and abs(ways["plus"]["lost_arcsec"]) < 0.1
+    assert ways["minus"]["ambiguous"] == 1 and ways["minus"]["covered"] == 2
+    assert abs(ways["minus"]["lost_arcsec"] - (2 * each - 2.0)) < 0.1

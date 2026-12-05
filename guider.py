@@ -887,18 +887,7 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         # Whether north can hold this drift at all (CAL-06): a north pulse
         # moves the star along "north"; the star's own Dec drift that way
         # needs south corrections, which this mount cannot give.
-        drift_dec = float(np.dot(c.drift, unit)) * SCALE        # "/s, + along north's push
-        cal["dec_drift_arcsec_s"] = round(drift_dec, 3)
-        if drift_dec > DRIFT_NEGLIGIBLE:
-            cal["dec_viable"] = False
-            cal["notes"].append(f"Dec drifts {drift_dec:.3f}\"/s the way north pushes: north-only guiding "
-                                "cannot hold it (south corrections needed)")
-            say(f"  WARNING: Dec drifts {drift_dec:.3f}\"/s the way a north pulse moves the star; north-only "
-                "guiding cannot correct it here. RA is guided; Dec will drift.")
-        else:
-            cal["dec_viable"] = True
-            say(f"  Dec drift {drift_dec:+.3f}\"/s: north-only guiding can hold it"
-                + (" (negligible)" if abs(drift_dec) <= DRIFT_NEGLIGIBLE else ""))
+        cal.update(dec_viability(columns["west"], columns["north"], c.drift, "north", say))
         cal["columns"]["north"] = north
         cal["columns"]["south"] = [-north[0], -north[1]]
         cal["dec_rate"] = round(north_strength * SCALE, 2)
@@ -1031,9 +1020,44 @@ def reuse(cal, dec, west):
     return cols, ""
 
 
-DRIFT_NEGLIGIBLE = 0.01   # "/s of Dec drift too small to need guiding within a frame
+DRIFT_NEGLIGIBLE = 0.05   # "/s: under what the few still frames of calibration can tell from zero
 LASH_ONE_WAY = 300.0     # arcsec lost on a Dec reversal above which calibration never reverses
 LASH_FRESH_DAYS = 30     # a dectest older than this, or before the Dec drive last changed, is not used
+
+
+MOST_DUTY = 0.5   # share of each second Dec can be pulsed one way and still keep up with the seeing
+
+
+def dec_viability(west_col, north_col, drift_px_s, one_way, say=print):
+    """Whether one-way Dec guiding (`one_way` "north" or "south") can hold
+    the star's own drift here: the drift split onto the measured RA and Dec
+    columns (not assumed at right angles, CAL-19), as seconds of Dec pulse
+    per second. Drift that needs the other way's pulses cannot be held;
+    drift needing more than MOST_DUTY of each second cannot be kept up with.
+    Returns the fields kept with the calibration (CAL-06, CAL-16)."""
+    m = np.column_stack([np.asarray(west_col, float), np.asarray(north_col, float)])
+    try:
+        _, dec_s = np.linalg.solve(m, -np.asarray(drift_px_s, float))   # pulses that cancel the drift
+    except np.linalg.LinAlgError:
+        return {"dec_viable": None, "dec_duty": None}
+    # dec_s > 0: north pulses cancel it; < 0: south ones would.
+    need = "north" if dec_s > 0 else "south"
+    rate = float(np.hypot(*north_col)) * SCALE
+    drift_dec = abs(dec_s) * rate                                     # "/s of Dec drift
+    duty = abs(float(dec_s))
+    if drift_dec <= DRIFT_NEGLIGIBLE:
+        viable, words = True, f"Dec drift {drift_dec:.3f}\"/s: negligible"
+    elif need != one_way:
+        viable, words = False, (f"Dec drifts {drift_dec:.3f}\"/s needing {need} corrections; {one_way}-only "
+                                "guiding cannot hold it: Dec will drift")
+    elif duty > MOST_DUTY:
+        viable, words = False, (f"Dec drifts {drift_dec:.3f}\"/s, needing {duty:.0%} of each second pulsed "
+                                f"{need}: more than the {MOST_DUTY:.0%} it can keep up with")
+    else:
+        viable, words = True, f"Dec drift {drift_dec:.3f}\"/s, held by {duty:.0%} of each second pulsed {need}"
+    say(("  WARNING: " if not viable else "  ") + words)
+    return {"dec_viable": viable, "dec_drift_arcsec_s": round(drift_dec, 3), "dec_needs": need,
+            "dec_duty": round(duty, 3), "dec_viability": words}
 
 
 def mount_lash(side):
@@ -1050,7 +1074,7 @@ def mount_lash(side):
         return None
 
 
-def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None):
+def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_way=None):
     """The check on a reused calibration: VERIFY_STEPS steps west and back,
     north and back. Each must go the way the columns say, within
     VERIFY_ANGLE degrees and VERIFY_SIZE of the strength. Across the pier
@@ -1067,7 +1091,11 @@ def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None):
     c.still_drift()             # the kept columns are without drift; so must the check be
     results = {}
     # A calibration that kept RA alone checks RA alone: Dec is never pulsed.
-    checked = (("west", ra_step), ("north", dec_step)) if cal.get("dec_guided", True) else (("west", ra_step),)
+    # Asked for one way only, or calibrated that way: Dec is checked that way
+    # alone below, never both ways (CAL-17).
+    one_way = one_way or (cal.get("dec_works") if not cal.get("dec_guided", True) else None)
+    checked = (("west", ra_step), ("north", dec_step)) if cal.get("dec_guided", True) and not one_way \
+        else (("west", ra_step),)
     for direction, step in checked:
         start = c.look()
         if direction == "north":                    # the slack first, as in calibration
@@ -1093,7 +1121,6 @@ def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None):
         if missed > allowed:
             return False, (f"{OPPOSITE[direction]} did not bring the star back: {missed:.1f} px from where "
                            f"it started, more than {allowed:.1f}")
-    one_way = cal.get("dec_works") if not cal.get("dec_guided", True) else None
     if one_way in ("north", "south") and one_way in cols:
         # Guided one way only (north-only): that way is checked too, the
         # slack first, and never reversed into the known backlash. Before
@@ -1132,6 +1159,11 @@ def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None):
             continue
         if off > VERIFY_ANGLE:
             return False, f"{direction} went {off:.0f} degrees off the calibrated way"
+    if one_way in ("north", "south"):
+        # Tonight's drift on this target, against the way Dec can be pulsed
+        # (CAL-16): kept with the calibration for the imaging supervisor.
+        cal.update(dec_viability(cols["west"], cols["north"], c.drift, one_way, say))
+        keep_calibration(cal)
     return True, ""
 
 
@@ -2029,6 +2061,7 @@ class Supervisor:
         self.west = None               # the pier side the guider was started on
         self.active = False
         self.restarts = 0
+        self.dec_viable = None             # from the calibration: can one-way Dec hold tonight's drift
 
     # -- the mount's Dec creep: off while the guider owns Dec
 
@@ -2075,6 +2108,19 @@ class Supervisor:
                             "guided imaging stops.")
         self.creep_off()
         self.launch(GUIDE_START_S)
+        self.dec_outlook()
+
+    def dec_outlook(self):
+        """Say, once guiding, whether one-way Dec guiding can hold tonight's
+        drift and how far Dec will smear in one frame if not (CAL-16): the
+        run goes on; the agent running the night decides (shorter frames,
+        another target). Kept on self.dec_viable for the run's own record."""
+        cal = load_calibration() or {}
+        self.dec_viable = cal.get("dec_viable")
+        if self.dec_viable is False:
+            smear = (cal.get("dec_drift_arcsec_s") or 0) * self.exposure
+            self.say(f"  guide: WARNING {cal.get('dec_viability')}; about {smear:.0f}\" of Dec smear in each "
+                     f"{self.exposure:g} s frame")
 
     def launch(self, timeout):
         import sys

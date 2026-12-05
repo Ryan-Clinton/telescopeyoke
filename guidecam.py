@@ -796,7 +796,8 @@ def run_guider(args):
                     cols, why = None, stale
                 if cols is not None:
                     print(f"checking the calibration of {cal['made']}")
-                    ok, why = guider.verify(cam, args.exposure, cal, cols, west, args.gain, tick=tick)
+                    ok, why = guider.verify(cam, args.exposure, cal, cols, west, args.gain, tick=tick,
+                                           one_way=args.dec_one_way)
                     cols = guider.reuse(cal, dec, west)[0] if ok else None
                 if cols is None:
                     if args.action == "guide":
