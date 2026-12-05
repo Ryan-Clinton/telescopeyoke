@@ -255,3 +255,23 @@ measurement said and kept only at the end (AGENTS.md, Conventions, 4 December
 2026): `landmark.py lash` is fixed; look at `polaralign.py`, `polaris.py find`,
 `mount.py dectest`, `focus.py --auto` and `--find`, `horizon.py`, `moon.py`'s
 direction tests, `collimation.py`.
+
+## From the imaging planner review of 5 December 2026 (code, daylight)
+
+- Exposure chosen from evidence, not by hand: read noise, the measured sky
+  background in that filter, past kept frames by exposure, filter and guiding
+  mode, and tonight's guiding RMS; the agent then proposes a length with its
+  reason.
+- Mixed exposure lengths in one picture: `colour.py` keeps only the exposure
+  group with the most time and leaves the rest out; calibrate each group on
+  its own and combine them weighted.
+- An imaging step's success judged by accepted integration (minutes of
+  light), not frame count; the schedule's minutes for a step worked out from
+  exposure plus measured overheads (`history.py`).
+- `ladder.longest_for_now()` reuses a result without checking the filter, the
+  guiding mode or a mount change since.
+- A dithering policy per kind of step (guided narrowband dithers each frame,
+  Dec north-only on this rig).
+- No new exposure started that cannot finish before the step's end.
+- A future step checked at its own start time (a target behind the house at
+  22:00 can be up at 03:00): the dry run now only checks now.
