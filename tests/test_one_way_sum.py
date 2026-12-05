@@ -1,0 +1,28 @@
+"""One-way Dec guiding adds up north corrections all night by design: the
+signed-correction limit does not end it; it still ends two-way guiding
+(5 December 2026, M31 stopped at 10'). No hardware.
+
+Run: python3 -m pytest tests/test_one_way_sum.py"""
+import pytest
+
+import guider
+
+COLS = {"west": [1.0, 0.0], "east": [-1.0, 0.0], "north": [0.0, 1.0], "south": [0.0, -1.0]}
+
+
+def push_north_for_a_long_time(c):
+    for _ in range(400):
+        c.pulses([0.0, -2.0])      # the star south of the lock: wants north
+        c.saturated = {"RA": (1, 0), "Dec": (1, 0)}
+
+
+def test_one_way_north_is_not_stopped_by_its_sum():
+    c = guider.Controller(COLS, one_way="north", exposure=2.0)
+    push_north_for_a_long_time(c)
+    assert abs(c.sent["Dec"]) > guider.CORRECTION_FAULT
+
+
+def test_two_way_still_stopped_by_its_sum():
+    c = guider.Controller(COLS, exposure=2.0)
+    with pytest.raises(guider.Fault):
+        push_north_for_a_long_time(c)

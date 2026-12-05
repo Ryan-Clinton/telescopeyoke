@@ -1292,7 +1292,11 @@ class Controller:
         for axis, s in zip(("RA", "Dec"), seconds):
             if s:
                 self.sent[axis] += s * self.strength(axis, 1 if s > 0 else -1) * SCALE
-            if abs(self.sent[axis]) > CORRECTION_FAULT:
+            # One-way Dec pushes only against the drift, so its corrections
+            # add up all night by design (5 December 2026: M31 stopped at
+            # 10' with the star held); a runaway there is caught by
+            # RUNAWAY_FRAMES and the error limit, not by the sum.
+            if abs(self.sent[axis]) > CORRECTION_FAULT and not (axis == "Dec" and self.one_way):
                 raise Fault(f"{self.sent[axis] / 60:+.1f}' of {axis} correction since the lock was set, "
                             f"past {CORRECTION_FAULT / 60:.0f}'.")
         if seconds[1] and self.stuck_s:
@@ -2315,7 +2319,10 @@ class Supervisor:
                         "guided imaging stops.")
         self.active = False
         self.creep_off()
-        self.launch(RESTART_S)
+        # A reused calibration that fails its check is measured again, which
+        # takes minutes: the restart has a new guider's time, not RESTART_S
+        # (5 December 2026, 20:50: M31 stopped mid-recalibration).
+        self.launch(GUIDE_START_S)
 
     def during(self, start, end):
         """How guiding went from `start` to `end` (UTC seconds): RMS and the
