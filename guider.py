@@ -812,6 +812,11 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks):
 
     unit = columns["north"] / north_strength
     lash = mount_lash()
+    if lash is not None and isinstance(west, bool) and (lash["side"] == "west") != west:
+        # Measured on the other side of the pier, where the motor's turn is the
+        # other way on the sky (CAL-08): calibration measures for itself.
+        say(f"  the dectest of {lash['when']} was on the {lash['side']} side: not used here")
+        lash = None
     if lash is not None:
         # Measured on the star by mount.py dectest: a reversal that loses
         # this much is not sent into again; north is guided one way only.
@@ -846,6 +851,27 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks):
         # drift north it simply sends nothing. South is north turned round, only to
         # split the star's error into its two parts.
         north = [float(v) for v in columns["north"]]
+        # The same test of the two axes as a full calibration (CAL-07): north
+        # at right angles to west, or the measurement is not kept.
+        apart = math.degrees(math.acos(np.clip(
+            np.dot(columns["west"], columns["north"]) / (np.hypot(*columns["west"]) * north_strength), -1, 1)))
+        if abs(apart - 90) > 10:
+            raise Fault(f"RA and Dec moved the star {apart:.0f} degrees apart, not 90 +/- 10: the north "
+                        "measurement is not to be trusted. Calibration failed; nothing kept.")
+        cal["axes_apart_deg"] = round(apart, 1)
+        if south_points:
+            # South was tried and left the drive in its slack: north is taken
+            # up again before guiding, so the first corrections are not lost
+            # in it (CAL-03).
+            start = c.look()
+            for _ in range(CAL_SLACK_STEPS):
+                here = c.step("north", dec_step)
+                if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
+                    break
+            say("  north taken up again after the south steps")
+        # The drive as measured, apart from what guiding compensates (CAL-04):
+        # one-way guiding sends no reversal, so backlash_s stays 0.
+        cal["dec_mechanical"] = lash or {"lost_arcsec": None, "why": "south never followed in calibration"}
         cal["columns"]["north"] = north
         cal["columns"]["south"] = [-north[0], -north[1]]
         cal["dec_rate"] = round(north_strength * SCALE, 2)
