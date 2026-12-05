@@ -113,6 +113,7 @@ CROSS_LIMIT = 1.0
 DRIFT_PX_PER_S_PER_DEG = 0.1
 SHOWS_PX = 2.0
 FRAME_S = 16.0           # the patrol's frames; --exposure for longer ones
+LONGER_S = (60, 120, 300)  # the frames the runs really take, said beside it (5 December 2026)
 LEARN_WITHIN = 2 * 3600     # seconds: turns are matched to a measurement no older than this
 # How the two bolts of each pair are told apart, and what a positive number
 # of turns means. Left and right are as seen by the person at the bolts, in
@@ -869,7 +870,8 @@ def run(args):
             # guided frames with Dec uncorrected drifted 2.8"/min).
             result["guidance"][axis]["words"] += (
                 f" (Small: it drifts a {exposure:g} s frame about {pixels:g} px, under a star's own size "
-                f"({SHOWS_PX:g}); longer frames show it more.)")
+                f"({SHOWS_PX:g}); " + ", ".join(f"a {s} s frame {shows(error, s)[0]:g} px" for s in LONGER_S
+                                                if s > exposure) + ".)")
         print("  " + result["guidance"][axis]["words"])
     print(f"  (Left and right: {VIEW}. Rear is the south bolt, front the north one.)")
     broadcast(result, exposure)
