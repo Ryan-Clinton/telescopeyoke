@@ -859,8 +859,14 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         apart = math.degrees(math.acos(np.clip(
             np.dot(columns["west"], columns["north"]) / (np.hypot(*columns["west"]) * north_strength), -1, 1)))
         if abs(apart - 90) > 10:
-            raise Fault(f"RA and Dec moved the star {apart:.0f} degrees apart, not 90 +/- 10: the north "
-                        "measurement is not to be trusted. Calibration failed; nothing kept.")
+            # North is not trusted, but RA was measured and is sound: guide RA
+            # alone, Dec left to drift, rather than failing the whole run
+            # (5 December 2026, M33: 110 degrees failed a patrol whose RA was fine).
+            say(f"  RA and Dec moved the star {apart:.0f} degrees apart, not 90 +/- 10: north is not "
+                "trusted; RA alone is guided, Dec left to drift")
+            cal["axes_apart_deg"] = round(apart, 1)
+            keep_calibration(cal)
+            return cal
         cal["axes_apart_deg"] = round(apart, 1)
         if south_points:
             # South was tried and left the drive in its slack: north is taken
