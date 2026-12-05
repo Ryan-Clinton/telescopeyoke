@@ -109,7 +109,8 @@ SIDES_FILE = config.DATA / "cache" / "polar_sides.json"
 # the same axis. On 13 October 2026 they were 3.8° apart (1.2° west and 0.5°
 # low with the tube one way, 4.8° east and 0.2° high the other) because the
 # handset was moving the Dec axis unseen; the axis was really about 3° out.
-CROSS_LIMIT = 1.0
+CROSS_WITHIN = 3600.0   # seconds: the other side's measurement used only this fresh
+CROSS_LIMIT = 0.5   # degrees on the sky: two sides further apart are not one axis (PA-08; was 1.0)
 # How much an error on one axis shows: the stars drift about 0.1 pixel a
 # second for each degree (13 and 14 October 2026: 0.30 px/s at 3°, 0.07 at
 # 0.1°, the rest being other drift). A bolt turn is asked for only where the
@@ -812,6 +813,12 @@ def run(args):
     other = sides.get("normal" if side == "flipped" else "flipped")
     if turned and any(turned):
         other = None        # measured before the turns: it is a different axis now
+    if other and time.time() - other.get("measured", 0) > CROSS_WITHIN:
+        # Older than this, nobody can say the bolts and tripod stayed put
+        # without a --turned (PA-08): measure the other side again.
+        print(f"(The other side's measurement is {(time.time() - other['measured']) / 3600:.1f} h old: "
+              "not compared with.)")
+        other = None
     sides[side] = {"azimuth_deg": azimuth, "altitude_deg": altitude, "measured": time.time()}
     if turned and any(turned):
         sides = {side: sides[side]}
@@ -820,7 +827,7 @@ def run(args):
     checked = None
     if getattr(args, "cross_check", False):
         if not other or time.time() - other["measured"] > LEARN_WITHIN:
-            print("\nNo measurement from the other side of the meridian in the last two hours with the bolts "
+            print("\nNo measurement from the other side of the meridian in the last hour with the bolts "
                   "untouched since, so nothing to check this one against. Leave the bolts alone, go to a "
                   "target on the other side (the tube swings over the pole) and run --cross-check there.")
         else:
@@ -920,10 +927,8 @@ def run(args):
               + ("A turn of the bolts smaller than that cannot be told from the scatter."
                  if scatter < total else
                  "That is as large as the error itself: the axis is as close as this can measure."))
-    elif POLAR_FILE.exists():
-        # One measurement says nothing about how well it repeats; keep what an earlier --repeat found.
-        before = json.loads(POLAR_FILE.read_text(encoding="utf-8"))
-        kept.update({k: before[k] for k in ("spread_deg", "repeats") if k in before})
+    # A single measurement keeps no scatter: an earlier --repeat's was of
+    # another night's sky and mount (PA-08).
     kept.pop("advice")
     kept["trusted"] = trusted
     POLAR_FILE.parent.mkdir(parents=True, exist_ok=True)

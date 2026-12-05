@@ -892,6 +892,7 @@ class Mount:
                                     "where it was.")
             last = (hours_out * 15, actual[0])
             row = {"hour_angle_h": hours_out, "side": side_name(west),
+                   "measured_ha_h": round(actual[0] / 15, 4), "measured_dec_deg": round(actual[1], 3),
                    "ha_error_deg": round(wrap(actual[0] - believed), 3),
                    "dec_error_deg": round(actual[1] - wrap(dec_handset), 3),
                    "slew_s": round(slewed, 1), "settle_s": SETTLE_LEAST, "trailed_frames": found["trailed"],
@@ -2102,7 +2103,6 @@ def home_fit(rows, dec):
     several hour angles on both sides tell the five apart, by least squares.
     The answer is only as good as `rms_deg`, how far the places sit from it."""
     import numpy as np
-    shrink, slope = math.cos(math.radians(dec)), math.tan(math.radians(dec))
 
     def fit(rows):
         """(the five answers, rms) for some of the rows."""
@@ -2114,7 +2114,9 @@ def home_fit(rows, dec):
     def miss(row, answer):
         """How far one place sits from the account: in hour angle, in Dec, and on the sky."""
         ra, dec_error, cone, p, q = answer
-        s, h = (1.0 if row["side"] == "east" else -1.0), math.radians(row["hour_angle_h"] * 15)
+        s, h = (1.0 if row["side"] == "east" else -1.0), math.radians(row.get("measured_ha_h", row["hour_angle_h"]) * 15)
+        here = row.get("measured_dec_deg", dec)
+        shrink, slope = math.cos(math.radians(here)), math.tan(math.radians(here))
         in_ha = row["ha_error_deg"] - (ra + s * cone / shrink - slope * (p * math.cos(h) + q * math.sin(h)))
         in_dec = row["dec_error_deg"] - (s * dec_error + p * math.sin(h) - q * math.cos(h))
         return {"hour_angle_h": row["hour_angle_h"], "side": row["side"], "ha_deg": round(float(in_ha), 3),
@@ -2167,6 +2169,10 @@ def home_fit(rows, dec):
     again = without_each(used)
     sway = (max(max(abs(float(t[2][0]) - ra), abs(float(t[2][1]) - dec_error)) for t in again)
             if len(again) == len(used) else None)
+    # The polar part judged the same way (PA-06): how far p and q move with
+    # one place left out, and their least-squares uncertainty below.
+    polar_sway = (max(math.hypot(float(t[2][3]) - p, float(t[2][4]) - q) for t in again)
+                  if len(again) == len(used) else None)
     # How far out home is says nothing about whether the measurement is
     # sound: home is where it is (17 October 2026, 10.7° out by eye). Only
     # the places' agreement decides.
@@ -2183,6 +2189,9 @@ def home_fit(rows, dec):
             "leverage": round(home_leverage(used, dec), 2),
             "tube_not_square_deg": round(cone, 3), "polar_error_left_deg": round(math.hypot(p, q), 3),
             "polar_p_deg": round(p, 4), "polar_q_deg": round(q, 4),
+            "polar_sigma_deg": None if spare <= 0 else round(float(np.hypot(*(
+                np.sqrt(np.diag(np.linalg.inv(model.T @ model)))[3:5] * rms * math.sqrt(2 * len(used) / spare)))), 3),
+            "polar_sway_deg": None if polar_sway is None else round(polar_sway, 3),
             "rms_deg": round(rms, 3), "sway_deg": None if sway is None else round(sway, 3),
             "places": len(used), "fits": bool(believable),
             "why_not": None if believable else (
@@ -2265,7 +2274,12 @@ def home_model(rows, dec):
     model = []
     for row in rows:
         s = 1.0 if row["side"] == "east" else -1.0
-        h = math.radians(row["hour_angle_h"] * 15)
+        # Where the place really was, by its plate solve, when kept: the
+        # survey's aims are put right by the pointing error, so the planned
+        # hour angle and Dec can be degrees from where the tube stood (PA-07).
+        h = math.radians(row.get("measured_ha_h", row["hour_angle_h"]) * 15)
+        here = row.get("measured_dec_deg", dec)
+        shrink, slope = math.cos(math.radians(here)), math.tan(math.radians(here))
         model.append([1, 0, s / shrink, -slope * math.cos(h), -slope * math.sin(h)])
         model.append([0, s, 0, math.sin(h), -math.cos(h)])
     return np.array(model)
