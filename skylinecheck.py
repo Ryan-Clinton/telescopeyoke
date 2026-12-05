@@ -138,12 +138,23 @@ def sightings(evening, data=None, cfg=None):
             continue
         frames = [f for f in s["log"] if isinstance(f.get("taken"), (int, float)) and f.get("stars") is not None]
         for i in range(1, len(frames) - 1):
-            if frames[i - 1]["stars"] >= CLEAR_STARS and all(f["stars"] < GONE_STARS for f in frames[i:i + 2]):
+            # Gone for good: a target behind something does not come back
+            # in the same run, cloud passing does (19 November 2026, NGC 2174
+            # at 55 degrees: 75 stars to 1 and back, cloud, not a wall).
+            if frames[i - 1]["stars"] >= CLEAR_STARS and len(frames) - i >= 2 \
+                    and all(f["stars"] < GONE_STARS for f in frames[i:]):
                 pos = where(s["field"], [frames[i - 1]["taken"], frames[i]["taken"]], site)
                 if pos is None:
                     break
                 alt, az = pos
+                _, _, raw, _ = limits_at(az, h)
+                # The measured skyline there against where the stars went:
+                # gone between last_clear_alt and alt, so the true top lies
+                # in that span; the difference says how far the survey is out.
+                top = (float(alt[0]) + float(alt[1])) / 2
                 out.append({"field": s["field"], "session": s["folder"].name, "taken": frames[i]["taken"],
+                            "skyline_there": round(float(raw[1]), 1),
+                            "difference": round(top - float(raw[1]), 1),
                             "az": round(float(az[1]), 1), "alt": round(float(alt[1]), 1),
                             "last_clear_alt": round(float(alt[0]), 1),
                             "stars": [frames[i - 1]["stars"], frames[i]["stars"]]})
@@ -191,7 +202,9 @@ def run(args, say=print):
         found = sightings(date.fromisoformat(args.night))
         for r in found:
             say(f"  {r['field']} {r['session'][9:13]}: stars {r['stars'][0]} -> {r['stars'][1]} at bearing "
-                f"{r['az']}, {r['alt']} up (clear at {r['last_clear_alt']})")
+                f"{r['az']}, {r['alt']} up (clear at {r['last_clear_alt']}); the measured skyline there is "
+                f"{r['skyline_there']}, so it is {abs(r['difference']):.1f} deg "
+                f"{'higher' if r['difference'] > 0 else 'lower'} than measured")
         if not found:
             say("No target went from clear to gone in that night's frames.")
         keep_sightings(found)
