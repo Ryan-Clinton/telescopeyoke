@@ -206,8 +206,7 @@ From `./tonight.py` and what they said is clear:
     ./mount.py goto TARGET --solve
     ./shoot.py TARGET --frames 0 --recentre 8
 
-Tell them when it is running and they can go in. While they are inside
-nobody is watching the mount: make no move they did not ask for.
+Tell them when it is running and they can go in.
 
 ## 6b. Or a discovery patrol, when they ask for one
 
