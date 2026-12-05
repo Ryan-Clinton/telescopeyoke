@@ -138,8 +138,14 @@ yet found anything new.
   paper is known for, and nothing else at 1% or deeper (3 November). Of the
   16 leads looked into so far, the most intriguing are red giants whose own
   pulsation likely explains the dips.
+- **Result, December:** from Kepler's own data (`./keplerwindows.py`,
+  2 December), all five orbital-period windows in the 2025 companion paper's
+  Table 1 come back, and one open window not in the paper, 1354.6-1356.0 d,
+  agrees with the one another group found first (1354.4-1356.1 d).
 - **Limits:** every lead so far is likely explained; none is a discovery.
-- **Record:** [the archive search](archive.md), [the leads](research/README.md).
+  The windows are a reproduction of published work, not a new result.
+- **Record:** [the archive search](archive.md), [the leads](research/README.md),
+  [the Tabby's star programme](tabby-flagship.md).
 
 ## The cooled mono camera's first night: M33, 4-5 November 2026
 
@@ -174,6 +180,48 @@ yet found anything new.
   the chat's commands; one 9-minute freeze. YouTube from 1 November.
 - **Record:** [streaming](streaming.md).
 
+## A night run by another AI agent: 28 November 2026
+
+- **Evidence:** real-sky operation.
+- **Question:** does the night depend on Claude, or can another agent run
+  it from `AGENTS.md` alone?
+- **With:** ChatGPT through OpenAI's Codex CLI, none of Claude Code's hooks
+  or skills; the code's own limits, motion lock and dry runs unchanged.
+- **Result:** setup, polar alignment from 9.9° to 0.6°, Tabby's star (78 of
+  92 frames kept), IC 405 and NGC 2174 in narrowband, parking and the
+  camera's warm-up.
+- **Limits:** the picture at the end failed; the only record of the session
+  is that agent's own log.
+- **Record:** [validation, 28 November](validation.md#the-night-of-28-november-2026-run-by-chatgpt-not-claude).
+
+## Three-minute guided frames on an EQ3 Pro: 1-2 December 2026
+
+- **Evidence:** real-sky observation, unattended from 00:10 to 06:00.
+- **Question:** can our own guider hold 180 s frames on this mount?
+- **With:** the 183M at 675 mm, the guide camera, `shoot.py --guide`; RA
+  guided only, because Dec did not follow guide pulses.
+- **Result:** NGC 2403 in Ha, 68 frames of 180 s kept (204 min), and IC 405
+  in OIII; RA 1.22" RMS over about five hours, from the raw guide records.
+- **Limits:** RA only: Dec walked off until the guider faulted, about once an
+  hour, and frames stretched as the Dec drift grew. The 1.22" is RA alone,
+  not the total. No run reached its stack that night.
+- **Record:** [the night's guiding](nights/2026-12-01/guiding.md).
+
+## Guiding that recovers by itself: 5 December 2026
+
+- **Evidence:** a live test on the sky (M33), faults made on purpose and one
+  real.
+- **Question:** when the guider stops, does the run restart it and go on
+  without a hand on it?
+- **Result:** two guider processes ended by hand were restarted by the run,
+  the second through a full calibration from scratch (about 7 minutes); a
+  real guide-camera fault the same evening was recovered the same way.
+  Frames after each were kept.
+- **Limits:** one evening; the path that re-measures Dec after RA-only
+  guiding (10 minutes in) has not yet run on the sky; the hourly restart
+  budget and the error limits were checked in tests, not forced on the sky.
+- **Record:** [the recovery test](nights/2026-12-05/guider-recovery-test.md).
+
 ## The milestones so far
 
 Each of these is recorded in [the validation record](validation.md).
@@ -194,6 +242,14 @@ Each of these is recorded in [the validation record](validation.md).
   dips and nothing else; 16 leads from it looked into, none yet a discovery.
 - **4-5 November:** the cooled mono camera's first night: held at -5 °C all
   session, seven filters, plate solves in 0.3 s, and M33 in 34 minutes.
+- **28 November:** a whole night run by another AI agent (ChatGPT through
+  Codex) from `AGENTS.md`, with the same protections.
+- **1-2 December:** 180 s guided frames, 204 minutes of NGC 2403 in Ha,
+  RA guided at 1.22" RMS for five hours unattended.
+- **2 December:** the Tabby's star companion paper's five period windows
+  rebuilt from Kepler's data.
+- **5 December:** the guider restarted by the run after two interruptions
+  and a real camera fault, once through a full calibration.
 
 | Science | New camera |
 |---|---|
