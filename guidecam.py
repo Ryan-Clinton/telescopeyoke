@@ -861,6 +861,55 @@ def show_status():
         print("  (the state says held, but no process holds the camera's lock: that guider has ended)")
 
 
+ALIGN_FILE = config.DATA / "cache" / "guide-align.json"
+ALIGN_FRESH_S = 1800      # the main camera's solve this recent, with the mount not moved since
+
+
+def align(exposure=2.0, gain=None, say=print):
+    """Where the guide scope points against the main camera: one full guide
+    frame plate-solved at the guide scope's scale, near the main camera's
+    last solve, and the difference between the two centres, in arcminutes
+    east-west and north-south. Moves nothing. Kept in cache/guide-align.json
+    so a later one shows flexure (the guide scope on its permanent dovetail
+    bar since 28 November 2026). Needs the guide camera free, so between
+    runs, not while guiding."""
+    import math
+
+    import guider
+    import records
+    import solve
+    from planning.targets import last_solve
+    main = last_solve()
+    if not main:
+        raise interface.Refusal("PLATE_SOLVE_FAILED", "No plate solve by the main camera through this light path to compare with.")
+    age = time.time() - float(main.get("saved") or 0)
+    if age > ALIGN_FRESH_S:
+        raise interface.Refusal("PLATE_SOLVE_FAILED", f"The main camera's last solve is {age / 60:.0f} minutes old: solve with "
+                                "it first (./solve.py), the mount not moved since.")
+    with GuideCamera(role="align") as cam:
+        frame = cam.frame(exposure, gain)
+        path = keep(frame, exposure, gain, now=datetime.now())
+    scale = guider.SCALE / guider.BIN * 960 / frame.shape[0]     # arcsec a pixel at the size read
+    height = frame.shape[0] * scale / 3600
+    say(f"guide frame {frame.shape[1]} x {frame.shape[0]} kept as {path.name}; solving ({height:.2f} deg high)")
+    found = solve.solve(np.asarray(frame, float), main["ra"], main["dec"], radius=5, field=height)
+    if not found:
+        raise interface.Refusal("PLATE_SOLVE_FAILED", f"The guide frame did not solve near the main camera's aim ({path.name}).")
+    east = (found["ra"] - main["ra"]) * math.cos(math.radians(main["dec"])) * 60
+    north = (found["dec"] - main["dec"]) * 60
+    apart = math.hypot(east, north)
+    row = {"saved": time.time(), "guide": {k: found[k] for k in ("ra", "dec", "rotation", "scale")},
+           "main": {k: main.get(k) for k in ("ra", "dec", "rotation", "saved")},
+           "east_arcmin": round(east, 2), "north_arcmin": round(north, 2), "apart_arcmin": round(apart, 2),
+           "frame": path.name}
+    records.change(ALIGN_FILE, lambda rows: rows.append(row), empty=[])
+    say(f"the guide scope points {abs(east):.1f}' {'east' if east >= 0 else 'west'} and {abs(north):.1f}' "
+        f"{'north' if north >= 0 else 'south'} of the main camera: {apart:.1f}' apart "
+        f"({apart / 60:.2f} deg; the guide field is {height:.2f} deg high, the main one "
+        f"{config.field_height():.2f})")
+    return row
+
+
 def main(argv=None):
     # Each line out as it is printed, so a log being tailed (a run left in
     # the background) shows progress, not nothing until the end
@@ -876,6 +925,9 @@ def main(argv=None):
     s.add_argument("--exposure", type=float, default=0.5, help="seconds")
     s.add_argument("--gain", type=int, help="the camera's gain, per cent (100 = none)")
     s.add_argument("--count", type=int, default=1, help="frames one after another, each kept")
+    a = sub.add_parser("align", help="where the guide scope points against the main camera (moves nothing)")
+    a.add_argument("--exposure", type=float, default=2.0, help="seconds")
+    a.add_argument("--gain", type=int, default=400, help="the camera's gain, per cent")
     p = sub.add_parser("pulse", help="test the ST4 lead to the mount: a pulse each way, the handset read around each")
     p.add_argument("--seconds", type=float, default=5.0, help="length of each pulse")
     p.add_argument("--dry-run", action="store_true", help="say what it would do, open nothing")
@@ -1015,6 +1067,9 @@ def main(argv=None):
             print(f"would: read the handset, wait {args.seconds:g} s still, then pulse north, south, east, "
                   f"west for {args.seconds:g} s each through the guide camera's ST4 port, reading the handset "
                   "around each; tracking on for the test if it was off, and off again after")
+            return
+        if args.action == "align":
+            align(args.exposure, args.gain)
             return
         if args.action == "pulse":
             import mount
