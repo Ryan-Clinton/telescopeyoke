@@ -87,6 +87,24 @@ that could not be measured became a precision diagnosis, a hold on the same
 pixels and a recipe the same day; a colour picture whose filters drifted
 apart became a refusal (`FRAMES_APART`) and a fix by morning.
 
+## Which AI agents, and how
+
+- **What drives the telescope:** an AI coding agent running on the
+  computer beside it, reading `AGENTS.md` and running the project's own
+  commands in a terminal. The code's limits, motion lock and dry runs stand
+  between it and the mount whichever agent it is.
+- **Tried on real nights:** Claude Code (most nights since October 2026,
+  with the hooks and skills in `.claude/`) and OpenAI's Codex CLI (the
+  night of 28 November 2026, from `AGENTS.md` alone).
+- **Not tried:** Gemini, DeepSeek or any other agent. Any coding agent
+  that can read files and run commands should be able to, but none has.
+- **Read only:** the MCP server and the web API ([MCP](mcp.md)) let an
+  assistant read the state, the plan and the results; they cannot move
+  the mount, take frames or write anything.
+- **Not possible:** a chat website on its own (ChatGPT, Claude.ai,
+  Gemini) has no way to reach a telescope; it needs a coding agent on the
+  computer beside it.
+
 ## Setting it up with an AI agent
 
 ```bash

@@ -1,6 +1,6 @@
 [README](../README.md) · [All docs](README.md) · [Hardware](hardware.md) · [Validation](validation.md)
 
-# The companion: a second pair of eyes on an observatory that already works
+# The companion: NINA and PHD2 log analysis, FITS frame quality and imaging-session diagnostics for an observatory that already works
 
 For someone whose setup already runs a night (NINA, SGP, APT, SharpCap or
 Ekos taking the frames, PHD2 guiding) and who wants to know, the morning

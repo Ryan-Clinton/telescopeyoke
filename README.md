@@ -1,6 +1,6 @@
 # telescopeyoke 🔭
 
-**A self-measuring robotic observatory and discovery station for affordable GoTo mounts, run by a person and an AI agent together.**
+**Free, open-source astrophotography and telescope control software for Sky-Watcher SynScan GoTo mounts: a self-measuring robotic observatory and discovery station, run by a person and an AI coding agent together.** Ubuntu, with a Windows port; proven on one EQ3 Pro so far.
 
 ![A minute and a half of the demo: tonight's report, a target picked, a GoTo shown as a plan and then centred by plate solving, focusing, and an imaging run with cloud coming over](docs/tour.gif)
 

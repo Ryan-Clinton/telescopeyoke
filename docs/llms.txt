@@ -1,0 +1,30 @@
+# TelescopeYoke
+
+> Free, open-source astrophotography and telescope control software for Sky-Watcher SynScan GoTo mounts: GoTos centred by plate solving, polar alignment, focusing, guiding, stacking, night planning and nova patrols, run unattended by a person and an AI coding agent together. Ubuntu, with a Windows port. Proven on one EQ3 Pro with Altair 183C and 183M cameras; other mounts untried. No discovery of its own yet.
+
+How an AI agent works with it: a coding agent on the computer beside the telescope runs its local commands (Claude Code and OpenAI's Codex have run real nights; Gemini and DeepSeek untried). The MCP server and web API only read. Code, not the agent, decides what may move.
+
+## Start here
+
+- [README](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/README.md): what it is, quick start, hardware, safety
+- [From box to first galaxy](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/first-night.md): a beginner's first night with a SynScan GoTo mount
+- [Hardware](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/hardware.md): what has been tried, and what is only expected to work
+- [The companion](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/companion.md): NINA and PHD2 log analysis for an observatory that already runs, read only
+
+## Evidence
+
+- [Results](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/results.md): each real result with its method and limits
+- [Validation](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/validation.md): what is proven on real hardware, feature by feature
+- [Comparing Automated Astrophotography Image-Processing Tools](https://doi.org/10.5281/zenodo.24587435): report, version 1.0, 27 November 2026
+- [Tabby's star programme](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/tabby-flagship.md): a published paper's period windows rebuilt from Kepler data
+- [Changes](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/CHANGELOG.md): what each release added
+
+## For agents
+
+- [AGENTS.md](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/AGENTS.md): the map: layout, commands, safety rules
+- [Which AI agents, and how](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/README.md#which-ai-agents-and-how)
+- [Commands](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/commands.md): what each returns and whether it moves anything
+- [States and errors](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/state-model.md): the JSON envelope, states, error codes
+- [Safety](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/safety.md): the rules about moving the mount
+- [MCP and web API](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/mcp.md): read only
+- [Worked examples](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/examples.md)

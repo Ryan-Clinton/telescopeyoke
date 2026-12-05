@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TelescopeYoke: a robotic observatory and discovery station for affordable GoTo telescopes</title>
-<meta name="description" content="Free, open-source robotic observatory software for Sky-Watcher SynScan mounts (run on an EQ3 Pro; EQ5, HEQ5 and EQ6 untried): self-centring GoTos by plate solving, polar alignment, focusing, stacking and nights run with an AI agent (a whole night ended by it alone not yet tried), plus nova patrols and Kepler archive searches. Already run NINA and PHD2? A read-only companion says what spoiled last night. Linux, with a Windows port. Try the demo with no telescope.">
+<title>TelescopeYoke: free, open-source astrophotography and telescope control software for Sky-Watcher SynScan mounts</title>
+<meta name="description" content="Free, open-source astrophotography and telescope control software that automates Sky-Watcher SynScan mounts (proven on an EQ3 Pro; EQ5, HEQ5 and EQ6 untried): GoTos centred by plate solving, polar alignment, focusing, guiding, stacking and whole nights run unattended with an AI coding agent, plus nova patrols and Kepler archive searches. Already run NINA and PHD2? A read-only companion says what spoiled last night. Linux, with a Windows port. Try the demo with no telescope.">
 <link rel="canonical" href="https://ryan-clinton.github.io/telescopeyoke/">
-<meta property="og:title" content="TelescopeYoke: a robotic observatory and discovery station for affordable GoTo telescopes">
+<meta property="og:title" content="TelescopeYoke: free, open-source astrophotography and telescope control software for Sky-Watcher SynScan mounts">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ryan-clinton.github.io/telescopeyoke/">
-<meta property="og:description" content="Free, open-source robotic observatory software for Sky-Watcher SynScan mounts: self-centring GoTos, polar alignment, focusing, stacking and nights run with an AI agent (a whole night ended by it alone not yet tried), plus nova patrols and Kepler archive searches, and a read-only companion that says what spoiled a NINA and PHD2 night.">
+<meta property="og:description" content="Free, open-source astrophotography and telescope control software for Sky-Watcher SynScan mounts: GoTos centred by plate solving, polar alignment, focusing, guiding, stacking and whole nights run unattended with an AI coding agent, plus nova patrols and Kepler archive searches, and a read-only companion that says what spoiled a NINA and PHD2 night.">
 <meta property="og:image" content="https://ryan-clinton.github.io/telescopeyoke/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="logo.svg">
@@ -68,6 +68,8 @@
   <figcaption>The demo: a pretend mount, camera and sky, with the real centring, focusing and stacking code running on them.</figcaption>
 </figure>
 
+<p><b>New to astrophotography with a second-hand GoTo mount?</b> <a href="https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/first-night.md">From box to first galaxy</a> takes a beginner through a first night with a Sky-Watcher SynScan mount, step by step: assembly, balance, the laptop, installing, home, polar alignment, focus and the first picture.</p>
+
 <h2>What it does</h2>
 <p>You already own the mount, the handset and a camera. TelescopeYoke is the part a smart telescope has and yours does not. It is built around one idea: measure the imperfections of modest equipment instead of pretending they are not there.</p>
 <ul>
@@ -79,13 +81,13 @@
   <li><b>Plans the night</b>: darkness, Moon, cloud, and a GO / MARGINAL / NO-GO verdict, with targets ranked for your own sky.</li>
   <li><b>Controls Sky-Watcher SynScan mounts</b> through the handset's serial lead, correcting for a handset clock that is wrong.</li>
   <li><b>Keeps the mount inside its limits</b>. Every move is checked against the limits first. A move you make in the application is shown as a plan and goes only when you confirm it; a night's schedule you have agreed runs its own moves through the same checks.</li>
-  <li><b>Runs the whole night</b>: the agreed steps in order, a failed step fetches you, and at the end it parks the mount and tells you. The steps and their GoTos have run on the real mount; the night's end (parking and telling you) has not yet run by itself through a real night.</li>
+  <li><b>Runs the whole night</b>: the agreed steps in order, a failed step fetches you, and at the end it parks the mount and tells you. The steps and their GoTos have run on the real mount, and the night's end ran by itself through a real night on 4 November 2026: parked at home at 05:23 and the frames sent to the phone.</li>
   <li><b>Hunts for something new</b>: novae in M31 and M33 by image subtraction, exoplanet transits; each find checked before it reaches you, with the evidence.</li>
   <li><b>Researches without the telescope</b>: Kepler and TESS light curves searched for stars that dim like Tabby's, each lead checked against Gaia, SIMBAD and VSX. No discovery yet, and it says so.</li>
-  <li><b>Runs a cooled mono camera and filter wheel</b>: cooled slowly once and held cold all night, several filters and targets in one cold session. Its first colour picture failed; the fix is not yet rerun.</li>
+  <li><b>Runs a cooled mono camera and filter wheel</b>: cooled slowly once and held cold all night, several filters and targets in one cold session. Dawn flats in every filter and narrowband pictures since 21 November; the first L, R, G, B colour picture failed, and its fix is not yet rerun.</li>
   <li><b>Tells you what matters</b>: on your phone with the evidence, and when it needs your hands, through the house's lights and a speaker.</li>
   <li><b>Explains itself live</b>: a YouTube and Twitch broadcast with the stack building up, a presenter that says what and why, and chat commands viewers can ask but not operate.</li>
-  <li><b>Works with an AI agent</b>: every command answers in a fixed JSON shape, skills and specialist agents hold the routines, and code that does not depend on the agent decides what may move.</li>
+  <li><b>Works with an AI agent</b>: every command answers in a fixed JSON shape, skills and specialist agents hold the routines, and code that does not depend on the agent decides what may move. The agent works through local commands on the computer beside the telescope (Claude Code and OpenAI's Codex have run real nights); the MCP server and web API only read. <a href="https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/README.md#which-ai-agents-and-how">Which agents, and how</a>.</li>
 </ul>
 <p>It runs on your own computer. No account, no cloud service.</p>
 
