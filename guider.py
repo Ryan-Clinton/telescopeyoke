@@ -1721,6 +1721,74 @@ def along_ra(ra, dx, dy):
     return along * unit[0], along * unit[1]
 
 
+HELPERS_MOST = 8       # other stars averaged with the guide star (PHD2's multi-star guiding)
+HELPER_WINDOW = 4      # px: each helper looked for this close to where the guide star says it is
+HELPER_AGREE = 1.5     # px: a helper whose error differs from the guide star's by more is not used this frame
+HELPER_MISSES = 5      # frames running a helper is missing or disagrees, and it is dropped
+HELPERS_LEAST = 2      # fewer helpers agreeing than this, and the guide star is used alone
+MASS_CHANGE = 0.5      # a star whose SNR is under half, or over twice, its recent median is not guided on
+
+
+def pick_helpers(frame, primary, most=HELPERS_MOST):
+    """Other stars in the guide frame to average with the guide star, each
+    [dx, dy, misses] from it: unsaturated, clear of the edge and of each
+    other, SNR at least SNR_FIND. One star's centroid jumps with the seeing;
+    the mean of several jumps less, so fewer needless pulses (PHD2 averages
+    up to 12; 5 December 2026)."""
+    med, noise = background(frame)
+    h, w = frame.shape
+    chosen = []
+    for x, y, raw in _peaks(frame, med + 5 * noise):
+        if len(chosen) >= most:
+            break
+        if raw >= SATURATED or x < EDGE or y < EDGE or x >= w - EDGE or y >= h - EDGE:
+            continue
+        if math.hypot(x - primary.x, y - primary.y) < NEIGHBOUR \
+                or any(math.hypot(x - (primary.x + c[0]), y - (primary.y + c[1])) < NEIGHBOUR for c in chosen):
+            continue
+        star = measure(frame, x, y)
+        if star is None or star.hfd < HFD_LEAST or star.snr < SNR_FIND:
+            continue
+        chosen.append([star.x - primary.x, star.y - primary.y, 0])
+    return chosen
+
+
+def combined_error(frame, primary, lock, helpers):
+    """The guide star's error from the lock, averaged with each helper's that
+    agrees with it to HELPER_AGREE; with fewer than HELPERS_LEAST agreeing,
+    the guide star's alone (PHD2 falls back the same way). Helpers missing
+    or disagreeing HELPER_MISSES frames running are dropped from `helpers`.
+    Returns (error, helpers used)."""
+    first = (primary.x - lock[0], primary.y - lock[1])
+    errors = [first]
+    for helper in list(helpers):
+        dx, dy = helper[0], helper[1]
+        star, _ = follow(frame, (primary.x + dx, primary.y + dy), window=HELPER_WINDOW, least_snr=SNR_LOST)
+        if star is not None:
+            e = (star.x - lock[0] - dx, star.y - lock[1] - dy)
+            if math.hypot(e[0] - first[0], e[1] - first[1]) <= HELPER_AGREE:
+                errors.append(e)
+                helper[2] = 0
+                continue
+        helper[2] += 1
+        if helper[2] >= HELPER_MISSES:
+            helpers.remove(helper)
+    if len(errors) - 1 < HELPERS_LEAST:
+        return first, 0
+    return (float(np.mean([e[0] for e in errors])), float(np.mean([e[1] for e in errors]))), len(errors) - 1
+
+
+def mass_changed(snr, recent):
+    """Why a guide star's brightness says it is not the same star, or None
+    (PHD2's star-mass check): a hot pixel, another star or a satellite."""
+    if len(recent) < 5:
+        return None
+    usual = float(np.median(recent))
+    if snr < MASS_CHANGE * usual or snr > usual / MASS_CHANGE:
+        return f"its brightness changed (SNR {snr:.0f} against a usual {usual:.0f})"
+    return None
+
+
 def not_used(found, where, lost):
     """Why a star found is not guided on, or None: saturated, or too far from
     `where` it last was (unless it is being looked for, `lost`)."""
@@ -1808,6 +1876,7 @@ def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, sa
     try:
         star = first_star(cam, seconds, gain, say, tick=starting)
         lock = where = origin = (star.x, star.y)      # origin: where relock set it; dithers are offsets from it
+        helpers, snrs = None, deque(maxlen=20)         # chosen on the first frame after each lock
         say(f"locked on the star at {lock[0]:.1f}, {lock[1]:.1f} (SNR {star.snr:.1f}); guiding")
         lost, state = 0, "guiding"
         beat.update(state=state, lock=list(lock))
@@ -1850,6 +1919,7 @@ def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, sa
                         answer(order, False, why.message)
                     else:
                         lock = where = origin = (star.x, star.y)
+                        helpers, snrs = None, deque(maxlen=20)
                         if dithering:
                             answer(dithering["order"], False, "a relock came before it settled")
                             dithering = None
@@ -1907,7 +1977,8 @@ def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, sa
             row = {"time": times, "state": state}
             looking = (lock, RELOCK_RADIUS) if state == "lost" else (where, WINDOW)
             found, why = follow(frame, looking[0], looking[1])
-            if found and (refused := not_used(found, where, state == "lost")):
+            if found and (refused := not_used(found, where, state == "lost")
+                          or (state != "lost" and mass_changed(found.snr, snrs))):
                 found, why = None, refused
             sent = (0.0, 0.0)
             if found is None:
@@ -1927,7 +1998,12 @@ def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, sa
                     say("  star back; guiding")
                 lost, state = 0, "guiding"
                 where = (found.x, found.y)
-                error = (found.x - lock[0], found.y - lock[1])
+                snrs.append(found.snr)
+                if helpers is None:
+                    helpers = pick_helpers(frame, found)
+                    say(f"  {len(helpers)} other stars averaged with the guide star")
+                error, used = combined_error(frame, found, lock, helpers)
+                row["helpers"] = used
                 sent, info = ctl.pulses(error)
                 errors.append((info["ra_px"] * SCALE, info["dec_px"] * SCALE))
                 whole[0] += (info["ra_px"] * SCALE) ** 2
