@@ -349,11 +349,46 @@ WHAT_ORDERS_DO = {"stop": "the run stops after this frame", "recentre": "re-cent
                   "assist-on": "drift assist on", "assist-off": "drift assist off"}
 
 
+VALUED_ORDERS = ("extend", "accepted")    # with a number: "extend 10", "extend -5", "accepted 24"
+
+
+def valued(order):
+    """Whether an order is one of VALUED_ORDERS with its number."""
+    words = str(order or "").split()
+    if len(words) != 2 or words[0] not in VALUED_ORDERS:
+        return False
+    try:
+        float(words[1])
+    except ValueError:
+        return False
+    return True
+
+
+def take_valued(args, asked, exposure):
+    """Act on "extend N" (minutes more, less if negative; with a fixed
+    number of frames, as many more frames as N minutes hold) or "accepted K"
+    (stop once K frames are kept) between frames, from the agent running the
+    night (5 December 2026). Says what it did."""
+    what, number = asked.split()
+    number = float(number)
+    if what == "extend":
+        if args.minutes:
+            args.minutes = max(1.0, args.minutes + number)
+        if args.frames:
+            args.frames = max(1, args.frames + round(60 * number / max(exposure, 1)))
+        note_order(f"now {args.minutes or '-'} minutes, {args.frames or 'no fixed'} frames")
+    elif what == "accepted":
+        args.accepted, args.most = int(number), None
+        if not args.minutes:
+            args.minutes = 600.0       # the goal's cap: the step's own backstop ends it sooner
+        note_order(f"stops at {args.accepted} accepted frames")
+
+
 def tell(order, run=None):
     """Leave an order for the run that is going, or with `run` (its target)
     only for that run: on 1 November 2026 a "stop" timed for one run stopped
     the next. An order older than ORDER_STALE_S is never acted on."""
-    if order not in KNOWN_ORDERS:
+    if order not in KNOWN_ORDERS and not valued(order):
         raise interface.Refusal("INVALID_REQUEST", f"Unknown order '{order}'. Known: "
                                 + ", ".join(KNOWN_ORDERS))
     ORDERS.parent.mkdir(exist_ok=True)
@@ -475,7 +510,8 @@ def order(name=None, now=None, only=None):
     with records.locked(ORDERS):
         waiting = [o for o in _orders() if o.get("at") is None or now - o["at"] <= ORDER_STALE_S]
         mine = [o for o in waiting if not (o.get("run") and name and o["run"] != name)
-                and o.get("order") in KNOWN_ORDERS and (only is None or o["order"] == only)]
+                and (o.get("order") in KNOWN_ORDERS or valued(o.get("order")))
+                and (only is None or o["order"] == only)]
         taken = next((o for o in mine if o["order"] == "stop"), mine[0] if mine else None)
         left = [o for o in waiting if o is not taken]
         if left:
@@ -2047,6 +2083,8 @@ def image(args, session, exposure, moving, holding, tracker):
                             args.assist = asked == "assist-on" and not getattr(args, "supervisor", None)
                             if asked == "assist-on" and not args.assist:
                                 note_order("not done: the run is guided, and the guider owns Dec")
+                        if valued(asked):
+                            take_valued(args, asked, args.exposure)
                         told["recentre"] = told["recentre"] or asked == "recentre"
                         if moving and session.unaligned >= UNALIGNED and not session.unaligned_solved:
                             # Frames good enough to keep whose stars no longer sit on the

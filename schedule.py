@@ -356,6 +356,105 @@ def say_outcomes(step, say=print):
         say(f"    outcome not said: {problem.__class__.__name__}: {problem}")
 
 
+def adjustable(command, step_id):
+    """A step's `timeout` backstop (prepared()) swapped for backstop(), whose
+    end moves when the agent extends or shortens the step (5 December 2026:
+    the owner wants the night run by its agent, live, with no restarts)."""
+    if command[:1] != ["timeout"]:
+        return command
+    seconds = command[3]
+    return [sys.executable, str(SOURCE), "backstop", step_id, seconds, "--", *command[4:]]
+
+
+def backstop(step_id, seconds, command, sleep=time.sleep):
+    """Run `command`, and stop it as `timeout --signal=INT` would (exit 124)
+    once `seconds`, plus whatever the step has been extended by since (its
+    "extended_s", read every few seconds), have passed; killed KILL_AFTER_S
+    later if it is still going. Otherwise its own exit code."""
+    import signal
+    began = time.time()
+    child = subprocess.Popen(command)
+    stopped_at = None
+    while child.poll() is None:
+        try:
+            extra = float(next((x for x in load()["steps"] if x.get("id") == step_id), {}).get("extended_s", 0))
+        except (OSError, ValueError, KeyError):
+            extra = 0.0
+        now = time.time()
+        if stopped_at is None and now >= began + float(seconds) + extra:
+            child.send_signal(signal.SIGINT)
+            stopped_at = now
+        elif stopped_at is not None and now >= stopped_at + KILL_AFTER_S:
+            child.kill()
+        sleep(5)
+    return 124 if stopped_at is not None else child.returncode
+
+
+def running_step():
+    return next((x for x in load().get("steps", []) if x.get("status") == "running"), None)
+
+
+@transaction
+def _extend_record(step_id, seconds, why):
+    plan = load()
+    for x in plan["steps"]:
+        if x.get("id") == step_id:
+            x["extended_s"] = float(x.get("extended_s", 0)) + seconds
+            x["minutes"] = max(1.0, float(x.get("minutes") or 0) + seconds / 60)
+            x.setdefault("decisions", []).append({"at": time.time(), "change": f"{seconds / 60:+g} min",
+                                                  "why": why})
+    save(plan)
+
+
+def extend(minutes, why="", tell=None):
+    """Give the running step `minutes` more (less if negative): its run is
+    told between frames (shoot.py "extend N"), and its backstop moves."""
+    import shoot
+    step = running_step()
+    if step is None:
+        raise interface.Refusal("INVALID_REQUEST", "No step is running.")
+    _extend_record(step["id"], 60 * minutes, why)
+    (tell or shoot.tell)(f"extend {minutes:g}")
+    return f"{step['label']}: {minutes:+g} minutes" + (f" ({why})" if why else "")
+
+
+def set_goal(accepted, why="", tell=None):
+    """The running step's run is to stop once `accepted` frames are kept."""
+    import shoot
+    step = running_step()
+    if step is None:
+        raise interface.Refusal("INVALID_REQUEST", "No step is running.")
+    mark_id(step["id"], goal_accepted=accepted,
+            decisions=step.get("decisions", []) + [{"at": time.time(), "change": f"goal {accepted}", "why": why}])
+    (tell or shoot.tell)(f"accepted {accepted}")
+    return f"{step['label']}: stops at {accepted} accepted frames" + (f" ({why})" if why else "")
+
+
+@transaction
+def _requeue(step, position, why):
+    plan = load()
+    again = {k: v for k, v in step.items() if k in ("label", "minutes", "command", "filters", "until", "not_before")}
+    again.update(id=f"{step['id']}-again-{int(time.time())}", status="queued", deferred_from=step["id"],
+                 why=why, label=step["label"] + " (again)")
+    plan["steps"].insert(min(position, len(plan["steps"])), again)
+    save(plan)
+    return again["label"]
+
+
+def defer(position=None, why="", tell=None):
+    """Stop the running step after its frame (its frames and search kept)
+    and put it back in the queue to take up again: at `position` (1 is the
+    first), or after the next queued step."""
+    step = running_step()
+    if step is None:
+        raise interface.Refusal("INVALID_REQUEST", "No step is running.")
+    steps = load()["steps"]
+    here = steps.index(next(x for x in steps if x.get("id") == step["id"]))
+    label = _requeue(step, (position - 1) if position else here + 2, why)
+    next_step(tell)
+    return f"{step['label']} stopped after this frame; queued again as {label}" + (f" ({why})" if why else "")
+
+
 def next_step(tell=None):
     """End the step that is running now, gracefully: its run finishes after
     the frame it is taking, keeps its picture and search, and the schedule
@@ -705,7 +804,7 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
                 # step's lines still come here, and it is a job of its own that
                 # ./ty jobs can report on while it runs.
                 tracked = [sys.executable, str(config.ROOT / "jobs.py"), "bg", f"step-{step['id']}", "--wait",
-                           "--why", step["label"], "--", *command]
+                           "--why", step["label"], "--", *adjustable(command, step["id"])]
                 done = start(tracked, env={**os.environ, "TY_SCHEDULED": "1",
                                            interface.REFUSAL_FILE: str(refused)})
             except Exception as error:
@@ -1596,6 +1695,22 @@ def main(argv=None):
     mv.add_argument("step")
     mv.add_argument("position", type=int)
     sub.add_parser("next", help="end the step running now gracefully and go on to the next")
+    ex = sub.add_parser("extend", help="give the running step more minutes (negative: fewer)")
+    ex.add_argument("minutes", type=float)
+    ex.add_argument("why", nargs="?", default="")
+    sh = sub.add_parser("shorten", help="take minutes off the running step")
+    sh.add_argument("minutes", type=float)
+    sh.add_argument("why", nargs="?", default="")
+    go_ = sub.add_parser("goal", help="the running step stops once this many frames are accepted")
+    go_.add_argument("accepted", type=int)
+    go_.add_argument("why", nargs="?", default="")
+    de = sub.add_parser("defer", help="stop the running step after its frame and queue it again")
+    de.add_argument("--at", type=int, help="its place in the queue (1 is first); default after the next")
+    de.add_argument("why", nargs="?", default="")
+    bs = sub.add_parser("backstop", help=argparse.SUPPRESS)
+    bs.add_argument("step_id")
+    bs.add_argument("seconds")
+    bs.add_argument("cmd", nargs=argparse.REMAINDER)
     sub.add_parser("fill", help="the discovery programme that best fills the first gap, as one command")
     sub.add_parser("run")
     sub.add_parser("clear")
@@ -1658,6 +1773,16 @@ def main(argv=None):
         print(fill_words(fill()))
     elif args.action == "next":
         print(next_step()["note"])
+    elif args.action == "extend":
+        print(extend(args.minutes, args.why))
+    elif args.action == "shorten":
+        print(extend(-args.minutes, args.why))
+    elif args.action == "goal":
+        print(set_goal(args.accepted, args.why))
+    elif args.action == "defer":
+        print(defer(args.at, args.why))
+    elif args.action == "backstop":
+        sys.exit(backstop(args.step_id, args.seconds, args.cmd[1:] if args.cmd[:1] == ["--"] else args.cmd))
     elif args.action == "wait":
         add(args.label, args.minutes, None, pid=args.pid)
     elif args.action == "run":

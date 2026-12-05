@@ -21,6 +21,9 @@ stay on.
 | Reorder | `./schedule.py move N POS` | queued steps only |
 | Drop | `./schedule.py skip N` | queued steps only |
 | End the running step gracefully | `./schedule.py next` | through `shoot.tell("stop")`; keeps its frames and search |
+| Extend or shorten the running step | `./schedule.py extend MIN "why"`, `shorten MIN "why"` | the run takes it between frames (minutes, and frames in proportion); the step's backstop moves with it |
+| Change the running step's goal | `./schedule.py goal K "why"` | the run stops once K frames are accepted |
+| Defer the running step | `./schedule.py defer [--at POS] "why"` | stopped after its frame, its frames and search kept, queued again as "(again)" |
 | Wait on a step started elsewhere | `./schedule.py wait LABEL MIN PID` | held only while it holds the mount |
 | See what each step got | the runner's log; `outcome.py` | a step now records `achieved` (met, short, pending), `accepted` and `wanted` |
 | Read the evidence | `./ty jobs`, `./ty watch-run`, `./clouds.py --approach`, `./rain.py`, `outcome.py` | |
@@ -29,10 +32,9 @@ stay on.
 
 | Need | Today | To build |
 |---|---|---|
-| Extend or shorten the running step | Its time is fixed when it starts; only `next` (stop now) exists | `schedule.py extend N MIN` / `shorten`, read by the running patrol or run at each frame through `shoot.tell` |
-| Change the running step's goal | Fixed at start | `schedule.py revise N --accepted K`, read at each frame |
-| Defer and resume a patrol | Stopping ends it; a new step starts it over | `schedule.py defer N --reason WHY` keeping its frames, and `resume`, which continues the same session |
-| A record of decisions | Only the runner's log | each change kept in the schedule with who decided it and why, shown on the page |
+| Resume a deferred patrol in the same session | Taken up again it starts a new session of the same field | continuing the session's frames and stack |
+| A patrol's later panels after an extension | The patrol fits its panels to its --budget at its start | the patrol reading the step's extended minutes between panels |
+| A record of decisions shown | Each extend, shorten, goal and defer is kept in the step's "decisions" with why | shown on the page beside the step |
 | A step's scientific result | `achieved` from `outcome.py`, recorded at the step's end | shown on the page beside each step; a short step offered back to the agent to decide on |
 | Telling the agent | It finds out from job events | an event when a running step's acceptance rate falls, its target nears the skyline or its goal is met early |
 
