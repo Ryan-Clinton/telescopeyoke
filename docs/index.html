@@ -90,6 +90,15 @@
 <p>It runs on your own computer. No account, no cloud service.</p>
 
 <h2>Real results</h2>
+<table>
+  <tr><td><b>~1′</b></td><td>GoTos centred by plate solving, from a home set 10° out by eye (3 October 2026)</td></tr>
+  <tr><td><b>3.3° → 0.1°</b></td><td>polar alignment, measured and corrected (13 October)</td></tr>
+  <tr><td><b>180 s</b></td><td>guided frames on an EQ3 Pro: 68 of NGC 2403 in Ha, 204 minutes, RA guided only (1-2 December)</td></tr>
+  <tr><td><b>1.22″</b></td><td>RA guiding RMS over five unattended hours; RA alone, not the total (1-2 December)</td></tr>
+  <tr><td><b>3 of 3</b></td><td>guider stops recovered by the run itself in one evening: two made by hand, one real (5 December)</td></tr>
+  <tr><td><b>5 of 5</b></td><td>a published paper's orbital-period windows for Tabby's star rebuilt from Kepler's data: a reproduction, not a discovery (2 December)</td></tr>
+</table>
+<p>Each with its method and limits in <a href="https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/results.md">Results</a>. Also a <a href="https://doi.org/10.5281/zenodo.24587435">report with a DOI</a> on free image-processing tools, and a night run start to finish by another AI agent. No discovery of its own yet.</p>
 <div class="pair">
   <figure>
     <img src="m27-result.jpg" alt="The Dumbbell Nebula, M27">
@@ -97,7 +106,7 @@
   </figure>
   <figure>
     <img src="results/m33-183m-l-2026-11-05.jpg" alt="The Triangulum Galaxy, M33, in luminance from the cooled mono camera">
-    <figcaption>The Triangulum Galaxy (M33) from the cooled mono camera's first night, 4-5 November 2026: 126 frames of 16 s at -5 °C, darks only. The darker corners are for want of flats, still to take.</figcaption>
+    <figcaption>The Triangulum Galaxy (M33) from the cooled mono camera's first night, 4-5 November 2026: 126 frames of 16 s at -5 °C, darks only. The darker corners are for want of flats, which were first taken on 21 November.</figcaption>
   </figure>
   <figure>
     <img src="screens/plan.png" alt="A move shown as a plan, waiting to be confirmed">
@@ -141,7 +150,7 @@ cd TelescopeYoke-v0.4.2
   <tr><th>Mount</th><th>Handset</th><th>Camera</th><th>System</th><th>What has worked</th><th>Tried by</th></tr>
   <tr><td>Sky-Watcher EQ3 Pro</td><td>SynScan, firmware 3.35</td><td>Altair Hypercam 183C</td><td>Ubuntu 26.04</td><td>Planner, mount moves, camera, focusing, plate solving and GoTo with centring, under real stars</td><td>the author</td></tr>
   <tr><td>the same EQ3 Pro</td><td>the same</td><td>the same</td><td>Windows 11</td><td>The demo, and camera frames indoors. No mount driven yet</td><td>the author</td></tr>
-  <tr><td>the same EQ3 Pro</td><td>the same</td><td>Altair Hypercam 183M PRO TEC (mono, cooled), Starlight Xpress filter wheel, 0.9x coma corrector</td><td>Ubuntu 26.04</td><td>First night 4-5 November 2026: cooled to -5 °C, darks, every filter, plate solving, polar alignment, M33. No flats yet</td><td>the author</td></tr>
+  <tr><td>the same EQ3 Pro</td><td>the same</td><td>Altair Hypercam 183M PRO TEC (mono, cooled), Starlight Xpress filter wheel, 0.9x coma corrector</td><td>Ubuntu 26.04</td><td>From 4-5 November 2026: cooled to -5 °C, darks, dawn flats in every filter (21 November), plate solving, polar alignment, guided 180 s frames (1-2 December)</td><td>the author</td></tr>
   <tr class="wanted"><td>EQ5</td><td>SynScan</td><td>any</td><td>Linux or Windows</td><td>wanted</td><td>could be you</td></tr>
   <tr class="wanted"><td>HEQ5</td><td>SynScan</td><td>any</td><td>Linux or Windows</td><td>wanted</td><td>could be you</td></tr>
   <tr class="wanted"><td>EQ6, EQ6-R</td><td>SynScan</td><td>any</td><td>Linux or Windows</td><td>wanted</td><td>could be you</td></tr>
@@ -161,7 +170,7 @@ cd TelescopeYoke-v0.4.2
   <li><a href="https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/first-night.md">From box to first galaxy</a>: a first night, step by step, for someone new to motorised telescopes. No knowledge of polar alignment, plate solving or astrophotography assumed.</li>
   <li><a href="https://github.com/Ryan-Clinton/telescopeyoke#readme">The README</a>: everything it does.</li>
   <li>By what you came for: <a href="nina-phd2-night-analysis.html">NINA and PHD2 night analysis</a>, <a href="synscan-automation.html">SynScan automation</a>, <a href="ascom-alpaca.html">ASCOM Alpaca</a>.</li>
-  <li><a href="https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/results.md">Results so far</a>: each real result with its method and its limits, from the first self-centring GoTo to the cooled camera's first night.</li>
+  <li><a href="https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/results.md">Results so far</a>: each real result with its method and its limits, from the first self-centring GoTo to guiding that recovers by itself (5 December 2026).</li>
   <li><a href="https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/README.md">All the documentation</a>, sorted by what you came for.</li>
   <li><a href="https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/validation.md#current-conclusions">What has been proven</a>: what works on real hardware, what is partly proven, and what has run only on the simulator.</li>
   <li><a href="https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/setup.md">Setup</a>: installing it for a real telescope, on Ubuntu and on Windows.</li>

@@ -49,6 +49,23 @@ camera has taken frames, but no mount has been driven yet.
 
 [Everything it does](docs/features.md#everything-it-does); how far each part is proven is [below](#what-has-been-proven).
 
+## Measured on the telescope
+
+Each with its method and limits in [Results](docs/results.md):
+
+| | What | When |
+|---|---|---|
+| **~1′** | GoTos centred by plate solving, from a home set 10° out by eye | 3 October 2026 |
+| **3.3° → 0.1°** | polar alignment, measured and corrected | 13 October |
+| **180 s** | guided frames on an EQ3 Pro: 68 of NGC 2403 in Ha, 204 min, RA guided only | 1-2 December |
+| **1.22″** | RA guiding RMS over five unattended hours (RA alone, not the total) | 1-2 December |
+| **3 of 3** | guider stops recovered by the run itself, one evening: two made by hand, one real | 5 December |
+| **5 of 5** | a published paper's orbital-period windows for Tabby's star rebuilt from Kepler's data (a reproduction, not a discovery) | 2 December |
+
+Also: a night run start to finish by another AI agent (28 November), and a
+[report with a DOI](https://doi.org/10.5281/zenodo.24587435) on free
+image-processing tools (27 November). No discovery of its own yet.
+
 ## See it working
 
 **Found.** A real run from the first night. The mount's home position had

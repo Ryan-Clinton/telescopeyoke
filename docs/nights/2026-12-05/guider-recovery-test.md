@@ -11,9 +11,9 @@ the 15-minute limit, not 5).
 | Criterion | How it is shown | Result |
 |---|---|---|
 | 60 minutes of Dec guided north-only without a stop | guide log, frames kept | not yet shown |
-| Recovery from the Dec slack | north take-up after a dither and after calibration's south steps | passed: north taken up after 3 steps (21:35) and 18 steps (21:54) |
-| Recovery after a controlled interruption | the guider process ended by hand; the run's supervisor restarts it and frames go on | passed, 21:20:58 |
-| More than one recovery in a run | a second interruption, later | passed, 21:30:15, through a full calibration; and a real camera fault, 21:47 |
+| Recovery from the Dec slack | north take-up after a dither and after calibration's south steps | after calibration's south steps, passed: north taken up after 3 steps (21:35) and 18 steps (21:54); after a dither, not measured (the 21:28 dither settled in 12 s, its frames kept) |
+| Recovery after a controlled interruption | the guider process ended by hand; the run's supervisor restarts it and frames go on | passed, 21:20:58: frames 1-5 after it kept |
+| More than one recovery in a run | a second interruption, later | passed, 21:30:15, through a full calibration (frames after it not counted here). The real camera fault at 21:47 was in the next run |
 | Real faults still stop | the budget (a fifth restart within an hour), the 15 px error limit, runaways | unit tests; not forced on the sky |
 | Evidence | each step below, with times and figures | below |
 

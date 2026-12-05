@@ -139,8 +139,9 @@ yet found anything new.
   16 leads looked into so far, the most intriguing are red giants whose own
   pulsation likely explains the dips.
 - **Result, December:** from Kepler's own data (`./keplerwindows.py`,
-  2 December), all five orbital-period windows in the 2025 companion paper's
-  Table 1 come back, and one open window not in the paper, 1354.6-1356.0 d,
+  2 December), all five orbital-period windows in Table 1 of the companion paper
+  (Madurga-Favieres et al. 2026, MNRAS 550, stag1273;
+  [arXiv 2607.20643](https://arxiv.org/abs/2607.20643)) come back, and one open window not in the paper, 1354.6-1356.0 d,
   agrees with the one another group found first (1354.4-1356.1 d).
 - **Limits:** every lead so far is likely explained; none is a discovery.
   The windows are a reproduction of published work, not a new result.
@@ -213,14 +214,74 @@ yet found anything new.
   real.
 - **Question:** when the guider stops, does the run restart it and go on
   without a hand on it?
-- **Result:** two guider processes ended by hand were restarted by the run,
-  the second through a full calibration from scratch (about 7 minutes); a
-  real guide-camera fault the same evening was recovered the same way.
-  Frames after each were kept.
-- **Limits:** one evening; the path that re-measures Dec after RA-only
-  guiding (10 minutes in) has not yet run on the sky; the hourly restart
-  budget and the error limits were checked in tests, not forced on the sky.
+- **Result:** in one run, two guider processes ended by hand were
+  restarted by the run itself, the second through a full calibration from
+  scratch (about 7 minutes); the five frames after the first were all kept.
+  In the next run the same evening, a real guide-camera fault was recovered
+  the same way, through a fresh calibration.
+- **Limits:** one evening. Frames kept after the second restart and the
+  camera fault are not counted in the log. Dec slack taken up after a
+  dither was not measured (only after calibration's south steps); the path
+  that re-measures Dec after RA-only guiding has not yet run on the sky;
+  60 minutes of north-only Dec without a stop is not yet shown; the hourly
+  restart budget and the error limits were checked in tests, not forced on
+  the sky.
 - **Record:** [the recovery test](nights/2026-12-05/guider-recovery-test.md).
+
+## The guide camera's overnight test: 6-7 November 2026
+
+- **Evidence:** a hardware test, unattended.
+- **Question:** the GPCAM dropped frames at guiding exposures; does it
+  stream all night the way the guider opens it (2 x 2 binned, USB speed 0)?
+- **Result:** 14,399 of 14,400 2 s frames in 8 hours, no gap over 2.08 s,
+  no library error, with the 183M taking darks on the same laptop for the
+  first two hours.
+- **Limits:** full-size frames still fail; this is the binned mode only.
+- **Record:** [the fault](guide-camera-fault.md).
+
+## The motor focuser on the heavy train: 18 November 2026
+
+- **Evidence:** real-sky operation.
+- **Question:** can the home-built focuser move the 183M, wheel and
+  corrector, and focus by itself?
+- **With:** a NEMA 17 on a TMC2209 driven by an Arduino Nano
+  ([the focuser](focuser.md)); the earlier 28BYJ-48 could not lift the train.
+- **Result:** from far out (rings 470 px across) to HFR 1.67, by
+  `focus.py --auto`.
+- **Limits:** the gears' slack is not yet measured, so the full sweep
+  waits; focus is counted from a zero set by hand.
+- **Record:** [the night](nights/2026-11-18/focuser.md).
+
+## Narrowband pictures and the free tools: 21-27 November 2026
+
+- **Evidence:** measurement on this rig's own stacks; a report with a DOI.
+- **Question:** which free image-processing tools keep faint structure
+  while removing noise, gradients and stars?
+- **How:** planted faint signals in stacks of NGC 2174, IC 405 and NGC 281
+  in Ha, OIII and SII, and independent halves of each stack.
+- **Result:** GraXpert 3.0.2 adopted for denoising pictures and Dark Star
+  for star removal; the existing stretch kept more faint detail against
+  grain than the alternatives tried. Published as *Comparing Automated
+  Astrophotography Image-Processing Tools*, version 1.0, 27 November 2026,
+  DOI [10.5281/zenodo.24587435](https://doi.org/10.5281/zenodo.24587435).
+- **Limits:** for pictures only, never measurement; two to seventeen
+  targets depending on the test; one stretch is not shown better in general.
+- **Record:** [validation, narrowband](validation.md#narrowband-pictures-21-november-2026),
+  [the plan](free-tools-plan.md).
+
+## The Dec drive's backlash, measured: December 2026
+
+- **Evidence:** instrument characterisation.
+- **Question:** how much does the Dec axis lose on a reversal, before and
+  after the owner's rebuild?
+- **How:** `landmark.py lash` on a fixed light 18.6 m away, and
+  `mount.py dectest` on a star, a plate solve after each pulse.
+- **Result:** about 540" on every leg after the rebuild (460-570" before);
+  on 5 December, 569" of 672" lost on reversal. The guider reads these and
+  guides Dec one way.
+- **Limits:** the drive is going to an engineer in January 2027; it is to
+  be measured again the same way after.
+- **Record:** [the Dec drive](nights/2026-12-03/dec-drive.md).
 
 ## The milestones so far
 
@@ -242,6 +303,9 @@ Each of these is recorded in [the validation record](validation.md).
   dips and nothing else; 16 leads from it looked into, none yet a discovery.
 - **4-5 November:** the cooled mono camera's first night: held at -5 °C all
   session, seven filters, plate solves in 0.3 s, and M33 in 34 minutes.
+- **4 November:** the night ended unattended for the first time: parked
+  at home by its axis readouts at 05:23 and the night's frames sent to the
+  phone.
 - **28 November:** a whole night run by another AI agent (ChatGPT through
   Codex) from `AGENTS.md`, with the same protections.
 - **1-2 December:** 180 s guided frames, 204 minutes of NGC 2403 in Ha,
