@@ -2744,14 +2744,44 @@ def own_site_set():
         return False
 
 
+LINK_OVERRIDE = None    # set only by stop_by_any_link, for the one stop it sends
+
+
 def mount_settings():
     """[mount] from config.toml, or the example's when the file cannot be read:
     stop must reach the mount whatever state the file is in, and with no site
     of its own may_move refuses everything else."""
     try:
-        return config.hardware()["mount"]
+        found = dict(config.hardware()["mount"])
     except Exception:      # noqa: BLE001 - a broken file must not stop a stop
-        return config.example()["mount"]
+        found = dict(config.example()["mount"])
+    if LINK_OVERRIDE:
+        found["link"] = LINK_OVERRIDE
+    return found
+
+
+def stop_by_any_link(port=None, say=print):
+    """Stop through the configured link, and if it cannot be opened, through
+    each other link this rig has used (the handset lead, the Wi-Fi adapter):
+    a stop must reach the mount whichever way it can be reached (5 December
+    2026: the adapter dropped while the handset lead was in). Only a stop is
+    ever sent this way; the configured link is not changed."""
+    global LINK_OVERRIDE
+    first = mount_settings().get("link", "handset")
+    tried = []
+    for link_name in [first] + [x for x in ("handset", "wifi") if x != first]:
+        LINK_OVERRIDE = link_name
+        try:
+            mount = Mount(port if link_name == first else None, watch=False)
+            mount.stop()
+            if link_name != first:
+                say(f"stopped through the {link_name} link (the {first} link did not answer)")
+            return mount
+        except (Exception, SystemExit) as problem:    # noqa: BLE001 - try the next way in
+            tried.append(f"{link_name}: {problem}")
+        finally:
+            LINK_OVERRIDE = None
+    raise Refusal("MOUNT_UNREACHABLE", "No link reached the mount to stop it: " + "; ".join(tried))
 
 
 def jog_args(target):
@@ -2800,6 +2830,8 @@ def act(args, site):
         # for as long as it runs (3 December 2026, the owner).
         import testmode
         testmode.hold(f"mount.py {args.command}")
+    if args.command == "stop" and not args.demo:
+        return stop_by_any_link(args.port).state()
     mount = Mount(args.port, watch=not args.no_watch, demo=args.demo)
     if args.record:
         mount.record(args.record)
