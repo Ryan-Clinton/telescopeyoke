@@ -1885,7 +1885,12 @@ def run_motor(args, mode="focus"):
                 # 52 hours ago" straight after focusing to HFR 2.31).
                 # The last reading is None when cloud took the stars at the
                 # end (5 December 2026: a TypeError after a good focus).
-                last = result["readings"][-1][1]
+                # Where it ended is measured as ended_hfr; the very last frame
+                # can have lost its stars to cloud (5 December 2026: HFR 1.63
+                # at the end, nothing recorded, "last focused 44.8 h ago").
+                last = result.get("ended_hfr")
+                if last is None:
+                    last = result["readings"][-1][1]
                 if last is not None and last <= 1.5 * usual:
                     seen_good(last, scale)
                 return result
