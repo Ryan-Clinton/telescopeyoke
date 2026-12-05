@@ -27,6 +27,7 @@ import hashlib
 import json
 import os
 import time
+import threading
 import platform
 import subprocess
 import sys
@@ -171,7 +172,10 @@ def write(path, record, schema=None, stamp=False, record_version=1, indent=1, de
         except Rejected:
             path.with_name(path.stem + ".rejected.json").write_text(text, encoding="utf-8")
             raise
-    partial = path.with_name(path.name + ".part")
+    # One part file per process and thread: two writers of the same record at once
+    # each rename their own whole file, the last one winning (5 December 2026:
+    # four history-keep jobs started together, and three found the one .part gone).
+    partial = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.part")
     with open(partial, "w", encoding="utf-8") as f:
         if private:
             import host
