@@ -441,7 +441,13 @@ def calibrate(cam, seconds, dec, west, gain=None, say=print, rate=GUIDE_RATE, ti
     the Dec axis and nothing was kept to show the mount's servicer."""
     looks, outcome = [], "failed"
     try:
-        cal = _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way)
+        import activity
+        # On the status page, so a gap in the frames has its reason
+        # (5 December 2026: 10 minutes with no frames and nothing said).
+        with activity.doing("Calibrating the guider",
+                            f"measuring how guide pulses move the star at Dec {dec:+.0f}; imaging starts "
+                            "when it is done, usually 5-10 minutes"):
+            cal = _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way)
         outcome = "kept" if cal.get("dec_guided", True) else f"kept for RA only: {cal.get('dec_fault')}"
         return cal
     except Fault as problem:
@@ -1087,6 +1093,13 @@ def mount_lash(side):
 
 
 def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_way=None):
+    """_verify, said on the status page while it runs."""
+    import activity
+    with activity.doing("Checking the guider's calibration", "a minute or two before imaging starts"):
+        return _verify(cam, seconds, cal, cols, west, gain, say, tick, one_way)
+
+
+def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_way=None):
     """The check on a reused calibration: VERIFY_STEPS steps west and back,
     north and back. Each must go the way the columns say, within
     VERIFY_ANGLE degrees and VERIFY_SIZE of the strength. Across the pier
