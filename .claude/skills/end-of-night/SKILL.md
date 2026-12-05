@@ -12,8 +12,9 @@ camera, filters) and on what the person has set up round it; on the
 owner's rig, `docs/agents/owner-rig.md` ("The night's end") has its
 services and flats.
 
-Only on the person's word. The imaging run stops at its own limits
-(dawn, the target too low); this skill tidies up after it.
+On the person's word, or when the run has ended at dawn with nobody
+saying so: `schedule.py`'s night-end timer parks, takes flats and warms
+the camera by itself; this skill tidies up after either.
 
 1. `./ty session` and `./ty watch-run --once`: is a run still going?
    If so, and they said they are done, `./ty run stop` (it finishes the

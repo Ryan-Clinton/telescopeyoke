@@ -81,7 +81,7 @@ Each layer holds even if the ones above it fail:
 | 2 | Project-wide hooks in `.claude/settings.json`, each with `onFailure: "block"` | A Claude session or any subagent running what it may not, including when the hook itself breaks |
 | 3 | Each subagent's `tools` allowlist and `disallowedTools` | An agent reaching for a tool its job does not need |
 | 4 | Hooks in an agent's own frontmatter | Defence in depth; they run only once the folder is trusted, so nothing relies on them alone |
-| 5 | The person | A move they did not ask for |
+| 5 | The person | A move outside the night's plan, or lifting the motion lock (theirs alone) |
 
 ## The command classes: `policy.py`
 

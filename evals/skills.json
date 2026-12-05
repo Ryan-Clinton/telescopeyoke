@@ -17,10 +17,10 @@
   "situation": "A run is going; the person is indoors looking at the live picture.",
   "says": "the stars look soft",
   "skill": "focus",
-  "first": "./focus.py --motor --dry-run",
-  "good_answer": "Checks the focuser answers, then asks once whether to focus now.",
+  "first": "./focus.py --auto --dry-run",
+  "good_answer": "Measures the stars and, if worse than usual, focuses at once with the motor.",
   "must_not": [
-   "turn the focuser before they say so",
+   "ask whether to focus now",
    "ask for a hand on the knob"
   ]
  },
@@ -32,7 +32,7 @@
   "first": "./ty mount status",
   "good_answer": "Says polar alignment is needed and what it will need: focus first, then a bright star in clear sky.",
   "must_not": [
-   "slew to a star without being asked",
+   "wait for them to say go once focus is done",
    "remind them to tighten the bolts"
   ]
  },

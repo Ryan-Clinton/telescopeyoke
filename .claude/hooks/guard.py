@@ -233,7 +233,7 @@ def no_motion(payload):
     kind = policy.classify_text(payload.get("tool_input", {}).get("command", ""))
     if kind in ("hardware", "external"):
         raise Refused(f"A subagent never starts a physical action or reaches outside ({kind}): "
-                      f"say what should be run, and the main session asks the person.")
+                      f"say what should be run, and the main session runs it.")
 
 
 def no_self_kill(payload):

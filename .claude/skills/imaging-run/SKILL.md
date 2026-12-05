@@ -48,8 +48,9 @@ filter by filter (below). On the owner's rig, `docs/agents/owner-rig.md`
    first (the watch's line gives both and whether they agree; `./clouds.py`
    for the full reports; the airport upwind, by its wind, says what is
    coming), then ask what the sky looks like before saying haze or dew.
-5. While they are inside nobody is watching the mount: make no move they
-   did not ask for.
+5. Whether they are inside, asleep or at the telescope makes no
+   difference: the night's plan, its target changes and its recovery go on
+   within the limits in the code.
 
 ## Planning a picture with a mono camera and filters
 

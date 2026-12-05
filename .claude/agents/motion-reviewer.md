@@ -21,8 +21,9 @@ For each invariant, say whether the change keeps it:
 - The handset's state is checked before a command that relies on it.
 - A move the camera can check is checked (`moved.py`), and stops if the
   view did not change.
-- Nothing new can start a move without a person asking: no timer, no
-  watcher, no agent.
+- A move started by a timer, watcher or agent stays inside the night's
+  plan and goes through the same limits, dry run, lock and mount hold
+  as one a person asked for.
 - `policy.py`: a command that moves is classed `hardware`, and nothing
   that could hide one is classed lower.
 - The hooks in `.claude/hooks/` still fail closed, and still cover Bash,

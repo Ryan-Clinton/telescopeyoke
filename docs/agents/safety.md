@@ -43,4 +43,4 @@ arming is only possible from a local, human-facing action (a key press at the
 laptop, or a confirmation on the handset), never through the agent interface;
 an unarmed request returns `MOTION_APPROVAL_REQUIRED`. A `--yes` flag or an
 `arm` command that the agent can run itself is not a safety barrier and must
-not be added.
+not be added. Arming would authorise the night's plan, not each of its moves.

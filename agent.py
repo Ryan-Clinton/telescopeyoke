@@ -74,8 +74,9 @@ def capabilities():
         "motion": {
             "locked": locked,
             "lock_reason": mount.LOCK_FILE.read_text(encoding="utf-8").strip() if locked else None,
-            "approval": "A person must ask for each move. Software, including an agent, must "
-                        "not decide to move the mount or remove the lock by itself.",
+            "approval": "Autonomous within the limits: what the person asks for and every "
+                        "move of the night's plan go after a dry run. Nothing removes the "
+                        "lock but a person.",
             "limits": {"min_altitude_deg": mount.MIN_ALTITUDE,
                        "max_hour_angle_hours": mount.MAX_HOUR_ANGLE, "sun_exclusion_deg": 40},
         },

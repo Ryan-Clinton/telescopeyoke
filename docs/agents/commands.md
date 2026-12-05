@@ -108,7 +108,7 @@ repository.
 | `ty mount point AZ ALT --dry-run` | the same for a compass bearing |
 | `ty mount home\|zenith\|compensate --dry-run` | whether it would move, and what it does |
 
-## Moves the mount (a person must have asked)
+## Moves the mount (asked for, or part of the night's plan)
 
 `ty mount goto NAME [--solve]`, `point AZ ALT`, `zenith`, `home`, `compensate`.
 Without a handset only: `ty mount directions` tips the tube 5° and back and
