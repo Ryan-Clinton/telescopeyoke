@@ -43,7 +43,8 @@ the camera by itself; this skill tidies up after either.
 4. `./patrol.py --sweep` for any field with a reference.
 4b. `./clouds.py --scores 1 --keep`: the night's cloud and rain forecasts
    against what was seen, kept dated in cache/sky_scores/ with the scoring
-   code's commit.
+   code's commit. The schedule's night end starts it as it warms the camera;
+   run it by hand only when the night ended some other way.
 5. One line on what the night got: frames kept, total time, and anything
    the patrol found. The full summary is `morning-summary`, tomorrow.
 6. Flats for a camera with matched calibration (the owner's 183M):

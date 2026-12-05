@@ -5,7 +5,7 @@
   "description": "data of: stats.py --json (ty stats). The observatory's record in figures, from every session with a frame log; failures counted. A figure nothing records is null.",
   "type": "object",
   "required": ["since", "nights", "nights_nothing_kept", "first_night", "last_night", "sessions", "frames_taken", "frames_kept",
-               "hours_kept", "hours_kept_by_target", "targets", "longest_guided_kept_s", "guiding", "guider_restarts", "patrols"],
+               "hours_kept", "hours_kept_by_target", "targets", "longest_guided_kept_s", "guiding", "guider_restarts", "cloud_scores_kept", "patrols"],
   "properties": {
     "since": {"type": ["string", "null"]},
     "nights": {"type": "integer", "minimum": 0},
@@ -23,6 +23,7 @@
       "properties": {"night": {"type": "string"}, "frames": {"type": "integer"}, "ra_rms": {"type": "number"}, "dec_rms": {"type": "number"}}}},
     "guider_restarts": {"type": "object", "required": ["tried", "guiding_again", "recorded_from"],
       "properties": {"tried": {"type": "integer"}, "guiding_again": {"type": "integer"}, "recorded_from": {"type": "string"}}},
+    "cloud_scores_kept": {"type": "array", "items": {"type": "string"}, "description": "cache/sky_scores/ files: each night's cloud forecasts scored against what was seen, kept as the camera warms."},
     "patrols": {"type": "object", "required": ["sessions", "with_depth", "depth_g_median"],
       "properties": {"sessions": {"type": "integer"}, "with_depth": {"type": "integer"}, "depth_g_median": {"type": ["number", "null"]}}}
   }

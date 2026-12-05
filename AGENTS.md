@@ -288,8 +288,8 @@ a motor's creep rate. `mount.py stop` is always allowed.
   one with an hour of its stretch unseen is unjudged, never right or wrong.
   Its horizon lines set the satellite beside each forecast centre's hourly
   cloud (Meteosource among them from 16 November 2026), against the same looks.
-  `--scores 1 --keep` at the night's end keeps that night's scores with the
-  scoring code's commit, so a later change to the scoring can be told apart
+  `--scores 1 --keep` keeps that night's scores with the scoring code's
+  commit, run by `schedule.py` itself as the camera is warmed at the night's end, so a later change to the scoring can be told apart
   from a change in the forecasts.
 - What is proven on real hardware is recorded once, in `docs/validation.md`.
   The README and the other pages follow it and may lag.

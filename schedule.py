@@ -1192,6 +1192,7 @@ def dawn_flats(popen=subprocess.Popen):
     flats_job = jobs.launch("dawn-flats", flats, why="the night's dawn sky flats", cwd=here, log=FLATS_LOG)
     jobs.launch("keeper-stop", [sys.executable, str(here / "keeper.py"), "stop"], after=[f"{flats_job}:ended"],
                 why="the night's one slow warm-up, after the flats", cwd=here)
+    keep_sky_scores()
     supervisor = (jobs.look(flats_job).get("supervisor"))
     if supervisor:
         FLATS_PID.write_text(str(supervisor), encoding="utf-8")
@@ -1209,7 +1210,21 @@ def release_camera(popen=subprocess.Popen):
     import jobs
     jobs.launch("keeper-stop", [sys.executable, str(Path(__file__).with_name("keeper.py")), "stop"],
                 why="the camera let go: the slow warm-up", cwd=Path(__file__).parent)
+    keep_sky_scores()
     return True
+
+
+def keep_sky_scores():
+    """The night's forecasts scored against what was seen (the camera's
+    stars, the satellite, the radar), kept dated with the scoring code
+    (clouds.py --scores 1 --keep), as the camera is warmed: the night's end.
+    Reads and writes files only; a failure to start it never holds the warm-up."""
+    import jobs
+    try:
+        jobs.launch("sky-scores", [sys.executable, str(Path(__file__).with_name("clouds.py")), "--scores", "1", "--keep"],
+                    why="the night's cloud forecasts against what was seen", cwd=Path(__file__).parent)
+    except Exception as problem:   # never in the way of the warm-up
+        print(f"The night's cloud scores were not kept: {problem}", file=sys.stderr)
 
 
 # What watches the sky or the guide star for a night and has no business

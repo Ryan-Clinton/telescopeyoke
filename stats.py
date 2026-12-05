@@ -10,7 +10,8 @@ the patrols' depth.
 
 It only reads what the runs wrote: each session's frames.jsonl and
 session.json, the first frame's header (filter, camera, guided), the guide
-logs (frames/guide/guide-DATE.jsonl), the guider's restarts
+logs (frames/guide/guide-DATE.jsonl), the cloud scores kept at each
+night's end (cache/sky_scores/, clouds.py --scores 1 --keep), the guider's restarts
 (frames/guide/restarts.jsonl, kept from 23:00 on 5 December 2026; earlier restarts
 are only in the night records) and depth.json. A figure nothing records is
 null, never estimated. Nights with frames but none kept count as nights.
@@ -115,6 +116,7 @@ def figures(since=None):
         "longest_guided_kept_s": max((r["exposure_s"] for r in guided), default=None),
         "guiding": guiding(since),
         "guider_restarts": restarts(since),
+        "cloud_scores_kept": sorted(p.name for p in (config.DATA / "cache" / "sky_scores").glob("*.txt")),
         "patrols": {"sessions": len(patrols), "with_depth": len(depths),
                     "depth_g_median": depths[len(depths) // 2] if depths else None},
     }
@@ -139,6 +141,9 @@ def words(f, say=print):
             say(f"  {g['night']}: {g['ra_rms']}\", {g['dec_rms']}\" ({g['frames']})")
     r = f["guider_restarts"]
     say(f"Guider restarts (recorded from {r['recorded_from']}): {r['guiding_again']} of {r['tried']} back to guiding.")
+    kept = f["cloud_scores_kept"]
+    if kept:
+        say(f"Cloud forecasts scored against the sky: {len(kept)} kept, the latest cache/sky_scores/{kept[-1]}.")
     p = f["patrols"]
     depth = f", median depth g {p['depth_g_median']:.2f}" if p["depth_g_median"] is not None else ""
     say(f"Patrols: {p['sessions']} sessions, {p['with_depth']} with depth measured{depth}.")
