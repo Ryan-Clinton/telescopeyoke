@@ -306,6 +306,19 @@ def move(ref, position):
     return step["label"]
 
 
+def took_nothing(step, command):
+    """Whether an imaging step (shoot.py or patrol.py) ended with no session
+    of frames begun while it ran. Anything else, or any doubt, is False."""
+    if not any(Path(w).name in ("shoot.py", "patrol.py") for w in command):
+        return False
+    try:
+        import outcome
+        found = next((s for s in load().get("steps", []) if s.get("id") == step.get("id")), step)
+        return not outcome.during(found.get("started") or time.time(), time.time())
+    except Exception:       # a doubt counts it done, as before
+        return False
+
+
 def say_outcomes(step, say=print):
     """What the step's sessions got (outcome.py), a line or three each: not
     only that its time is up. A search still running in the background is
@@ -686,8 +699,16 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         if backstopped and not step.get("until"):
             say(f"{datetime.now():%H:%M} {step['label']}: ran past its {step['minutes']:g} minutes and was "
                 "stopped by the backstop")
-        mark_id(step["id"], status="done" if ok else "failed", finished=time.time(), exit=done.returncode)
-        say(f"{datetime.now():%H:%M} {step['label']} {'done' if ok else f'failed (exit {done.returncode})'}")
+        status = "done" if ok else "failed"
+        if ok and took_nothing(step, command):
+            # Exit 0 is not a frame taken (5 December 2026: three patrols
+            # "done" in a minute each, "not started ... a panel takes about
+            # 61"). Said as left out, so the page and the night's record
+            # do not count it observed.
+            status = "skipped"
+        mark_id(step["id"], status=status, finished=time.time(), exit=done.returncode)
+        say(f"{datetime.now():%H:%M} {step['label']} " + {"done": "done", "skipped": "took no frames: left out"}
+            .get(status, f"failed (exit {done.returncode})"))
         say_outcomes(step, say)
         if not ok and step.get("tries", 0) < RETRIES:
             # Tried again by itself before anyone is fetched: on 1 November 2026
