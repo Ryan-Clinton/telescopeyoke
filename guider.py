@@ -2018,6 +2018,16 @@ SETTLE_FRAMES = 2          # ...for this many guide frames running, spanning at 
 SETTLE_SPAN = 3.0          # seconds
 SETTLE_S = 30.0            # still guiding but not settled after this: the frame is taken and marked
 LOST_WAIT_S = 300.0        # lost (cloud), relocking or calibrating this long: guided imaging stops
+RESTART_WINDOW_S = 3600.0   # restarts are counted over this long
+RESTARTS_PER_WINDOW = 4     # a guider failing more often than this is a fault a restart does not cure
+
+
+def may_restart(times, now):
+    """Whether another restart is allowed: a recoverable failure (a runaway,
+    the star far off, a hung guider) is met with a restart each time, unless
+    restarts come so often that restarting is not curing it (5 December 2026:
+    one restart per run ended guided imaging on the second hiccup)."""
+    return sum(now - t < RESTART_WINDOW_S for t in times) < RESTARTS_PER_WINDOW
 RUN_LOG = filepaths.GUIDE_RUN_LOG
 CHECK_FILE = config.DATA / "cache" / "guide-check.json"   # the last guiding check of 10 minutes or more
 CHECK_MINUTES = 10
@@ -2076,7 +2086,7 @@ class Supervisor:
         self.launched = False          # this run started it, so this run stops it
         self.west = None               # the pier side the guider was started on
         self.active = False
-        self.restarts = 0
+        self.restarts = []              # monotonic times of this run's guider restarts
         self.dec_viable = None             # from the calibration: can one-way Dec hold tonight's drift
 
     # -- the mount's Dec creep: off while the guider owns Dec
@@ -2283,8 +2293,11 @@ class Supervisor:
             now = time.monotonic()
             if state.get("state") != "guiding":
                 troubled = troubled or now
-                if now - troubled > LOST_WAIT_S:
-                    raise Fault(f"The guider has been {state.get('state')} for {LOST_WAIT_S / 60:.0f} minutes "
+                # Calibrating takes minutes and is the guider recovering, not
+                # a star lost to cloud: it has a new guider's time.
+                limit = GUIDE_START_S if state.get("state") == "calibrating" else LOST_WAIT_S
+                if now - troubled > limit:
+                    raise Fault(f"The guider has been {state.get('state')} for {limit / 60:.0f} minutes "
                                 f"({state.get('rejected') or state.get('reason') or 'no star'}): guided imaging stops.")
             else:
                 troubled = None
@@ -2310,10 +2323,13 @@ class Supervisor:
         still that process), a new one started with the calibration reused,
         the creep off. A second fault, or a restart that does not reach
         guiding, is a Fault."""
-        if self.restarts >= 1:
-            raise Fault(f"The guider failed again ({why}): guided imaging stops.")
-        self.restarts += 1
-        self.say(f"  guide: {why}; restarting the guider once")
+        now = time.monotonic()
+        if not may_restart(self.restarts, now):
+            raise Fault(f"The guider failed {len(self.restarts) + 1} times within "
+                        f"{RESTART_WINDOW_S / 60:.0f} minutes ({why}): guided imaging stops.")
+        self.restarts.append(now)
+        self.say(f"  guide: {why}; restarting the guider (restart {len(self.restarts)} in the last "
+                 f"{RESTART_WINDOW_S / 60:.0f} minutes)")
         if self.pid and self.pid_start is not None and not terminate(self.pid, self.pid_start):
             raise Fault(f"The guider (process {self.pid}, {process_state(self.pid)}) could not be ended: "
                         "guided imaging stops.")

@@ -26,3 +26,11 @@ def test_two_way_still_stopped_by_its_sum():
     c = guider.Controller(COLS, exposure=2.0)
     with pytest.raises(guider.Fault):
         push_north_for_a_long_time(c)
+
+
+def test_restarts_allowed_until_they_come_too_often():
+    hour = guider.RESTART_WINDOW_S
+    assert guider.may_restart([], 0.0)
+    assert guider.may_restart([0.0, 10.0, 20.0], 30.0)
+    assert not guider.may_restart([0.0, 10.0, 20.0, 30.0], 40.0)
+    assert guider.may_restart([0.0, 10.0, 20.0, 30.0], hour + 5.0)    # the old ones have aged out
