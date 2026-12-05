@@ -170,6 +170,27 @@ class Watch:
         return lines
 
 
+def follow(args, say=print, sleep=time.sleep, clock=time.time):
+    """--follow: watch each run as it starts, all night, so the agent
+    running the night hears of every one (5 December 2026): when one ends,
+    wait for a newer session and watch that."""
+    last = None
+    while True:
+        try:
+            session = newest_session()
+        except interface.Refusal:
+            session = None
+        if session is not None and session != last:
+            last = session
+            args.session = str(session)
+            try:
+                run(args, say, sleep, clock)
+            except interface.Refusal as problem:
+                say(str(problem))
+            continue
+        sleep(args.every)
+
+
 def run(args, say=print, sleep=time.sleep, clock=time.time):
     session = Path(args.session) if args.session else newest_session()
     if not (session / "frames.jsonl").exists() and not (session / "session.json").exists():
@@ -194,9 +215,10 @@ def main():
     ap.add_argument("--session", help="the run's folder (default: the newest)")
     ap.add_argument("--every", type=float, default=60, help="seconds between looks")
     ap.add_argument("--once", action="store_true", help="look once and stop")
+    ap.add_argument("--follow", action="store_true", help="every run in turn, all night, each as it starts")
     ap.add_argument("--json", action="store_true", help="answer in JSON (with --once)")
     args = ap.parse_args()
-    interface.main("watch-run", lambda: run(args), args.json)
+    interface.main("watch-run", lambda: follow(args) if args.follow else run(args), args.json)
 
 
 if __name__ == "__main__":
