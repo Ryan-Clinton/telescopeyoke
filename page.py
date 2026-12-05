@@ -619,6 +619,12 @@ atlas. Comets: COBS and JPL Horizons. Cloud imagery: EUMETSAT. Catalogue: OpenNG
       return `<div class="step $${s.status}"><span>$${when(s.start)}–$${when(s.end)}</span>` +
         `<span class="label">$${esc(s.label)}</span>` +
         `<span class="state">$${running ? Math.round(100 * s.progress) + "%" : esc(s.status)}</span>` +
+        // What it got against its goal, and the last decision on it, with why (schedule.py).
+        (s.achieved ? `<span class="got">goal $${esc(s.achieved)}: $${s.accepted ?? 0}` +
+          (s.wanted ? ` of $${s.wanted}` : "") + ` frames</span>` : "") +
+        ((s.decisions || []).length ? `<span class="why">$${esc(s.decisions[s.decisions.length - 1].change)}` +
+          (s.decisions[s.decisions.length - 1].why ? `: $${esc(s.decisions[s.decisions.length - 1].why)}` : "") +
+          `</span>` : (s.why ? `<span class="why">$${esc(s.why)}</span>` : "")) +
         (running ? `<progress max="1" value="$${s.progress}"></progress>` : "") + `</div>`;
     }).join("");
   }
