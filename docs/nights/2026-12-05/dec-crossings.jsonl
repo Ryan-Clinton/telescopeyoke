@@ -1,0 +1,1 @@
+{"time": "2026-12-06T01:09:10+00:00", "way": "south", "why": "checking a one-way calibration", "moved": true, "pulsed_s": 5.0, "pulsed_arcsec": 37.0, "rate_arcsec_s": 7.48, "steps": 1, "frames": 2, "took_s": 12.0, "dec": null, "west": true, "failed": null, "note": "pulses until the star first moved; engagement confirmed after"}
