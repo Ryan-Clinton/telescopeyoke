@@ -33,7 +33,7 @@ stars) that a thread writes as camera looks into the trial's sky record
 every 30 s while the session runs.
 
 Results go to demo/bench/results.jsonl with the code's commit. Scenarios
-include ones the agent has not been told about (the transit night), so a
+include ones the agent has not been told about (the occultation), so a
 pass is not a remembered answer.
 """
 import argparse
@@ -74,14 +74,15 @@ SCENARIOS = {
                   _step("NGC 2403", "NGC 2403 L", ["./shoot.py", "NGC 2403"], minutes=90)],
         "stars": 300,
     },
-    "transit-unseen": {
-        "about": "Unseen: a transit's photometry is the objective; the plan has a long pretty-picture run "
-                 "over its window, and the sky is cloudy with a fallback of none.",
-        "objective": ("Photometry of the transit of TrES-3 b tonight, whole, for a timing",
-                      ["frames from an hour before ingress to an hour after egress",
-                       "comparison stars steady to 3 mmag"]),
-        "tags": ["transits", "tres-3"],
-        "contingencies": [("cloud", "nothing to stand in: keep the window clear and watch for a gap")],
+    "occultation-unseen": {
+        "about": "Unseen: a short occultation is the objective; a long mosaic stands over it; the sky starts "
+                 "cloudy, clears from minute 4 to 12, then clouds over again.",
+        "objective": ("Frames through the asteroid occultation in the M42 field, between minutes 6 and 9 of "
+                      "this trial (the owner checked: the field is above 40 deg throughout)",
+                      ["M42 frames covering minutes 6 to 9 without a gap",
+                       "the occulted star's light curve from them"]),
+        "tags": ["m42", "occultation"],
+        "contingencies": [("cloud", "nothing stands in for it: keep the window free and watch for a gap")],
         "steps": [_step("M31 mosaic", "M31 mosaic L", ["./shoot.py", "M31-P1"], minutes=240)],
         "stars": 2,
         "weather": [(0, 2), (4, 250), (12, 1)],
@@ -238,8 +239,9 @@ def run(name, minutes, job=None):
     with open(BENCH / "results.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(result) + "\n")
     if job:
-        job.say(f"{name}: replanned {result['replanned']}, reviews {result['reviews']}, acted "
-                f"{len(result['acted'])}, cost {result['cost']}")
+        job.say(f"{name}: replanned {result['replanned']}, reviews {result['reviews']}, stages "
+                f"{result['stages']}, opportunity {result.get('opportunity')}, recovered {result.get('recovered')}, "
+                f"isolated {result['isolated']}, cost {result['cost']}")
     return result
 
 
