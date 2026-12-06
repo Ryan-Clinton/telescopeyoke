@@ -2726,9 +2726,22 @@ class Supervisor:
         way = self.dec_one_way or cal.get("dec_works")
         if not self.active or way not in ("north", "south"):
             return False
+        if state is None and now is None:
+            # Every guide frame since the last look, from the guider's own
+            # log, not one reading per science frame (G03: with 300 s frames
+            # three readings took ten minutes). Times are the frames' own.
+            rows = self.guide_rows_since(getattr(self, "dec_read_to", 0.0))
+            if rows:
+                turned = False
+                for mid, err in rows:
+                    turned = self.dec_wrong_side({"dec_err": err}, now=mid) or turned
+                    if turned:
+                        break
+                self.dec_read_to = rows[-1][0]
+                return turned
         state = state if state is not None else read_state()
         err = state.get("dec_err")
-        now = time.monotonic() if now is None else now
+        now = time.time() if now is None else now      # UTC, as the guide log's frame times
         # Kept a frame's length longer than the time judged: with 300 s
         # frames the errors are read only between them, and a window of
         # exactly WRONG_SIDE_S never spanned it (6 December 2026).
@@ -2838,6 +2851,21 @@ class Supervisor:
                                     "guiding": fault is None, "fault": fault}) + "\n")
         except OSError:
             pass
+
+    def guide_rows_since(self, after):
+        """(frame mid UTC seconds, Dec error) of this run's guide frames after
+        `after`, from today's guide log; [] when there is none."""
+        out = []
+        path = LOG_FOLDER / f"guide-{datetime.now():%Y%m%d}.jsonl"
+        try:
+            for line in path.read_text(encoding="utf-8").splitlines()[-2000:]:
+                row = json.loads(line)
+                mid = (row.get("time") or {}).get("mid", 0)
+                if row.get("run") == getattr(self, "run", None) and mid > after and row.get("dec_err") is not None:
+                    out.append((mid, float(row["dec_err"])))
+        except (OSError, ValueError):
+            return []
+        return out
 
     def during(self, start, end):
         """How guiding went from `start` to `end` (UTC seconds): RMS and the

@@ -113,3 +113,26 @@ def test_blind_slack_kept_apart_by_direction_and_rate(tmp_path, monkeypatch):
     assert mount.dec_blind("west", "minus", 30.0) == 360
     assert mount.dec_blind("west", "minus", 60.0) is None
     assert mount.dec_blind("west", "plus", 30.0) is None
+
+
+def test_back_to_back_first_leg_counts_as_a_reversal(tmp_path, monkeypatch):
+    import json
+    import time
+    path = tmp_path / "t.jsonl"
+    monkeypatch.setattr(mount, "DEC_TESTS", path)
+    now = time.time()
+
+    def row(when, reversal, plus, minus):
+        return json.dumps({"kind": "test", "when": when, "side": "west", "reversal": reversal, "rate_arcsec_s": 60.0,
+                           "ways": {"plus": {"engaged_after_counted_arcsec": plus},
+                                    "minus": {"engaged_after_counted_arcsec": minus}}})
+    # Three plus-then-minus tests 5 min apart: each ends minus, so the next
+    # one's plus leg is a reversal; the first's plus leg (after a GoTo) is not.
+    path.write_text("\n".join([row(now - 600, "minus", 30, 530), row(now - 300, "minus", 470, 520),
+                               row(now, "minus", 476, 540)]) + "\n")
+    assert mount.dec_blind("west", "plus", 60.0, least=2) == round(0.75 * 470)
+    assert mount.dec_blind("west", "plus", 60.0, least=3) is None
+    assert mount.dec_blind("west", "minus", 60.0) == round(0.75 * 520)
+    # Too far apart: the first leg is not counted.
+    path.write_text("\n".join([row(now - 3600, "minus", 30, 530), row(now, "minus", 470, 520)]) + "\n")
+    assert mount.dec_blind("west", "plus", 60.0, least=1) is None

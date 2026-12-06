@@ -176,3 +176,17 @@ def test_smear_warning_turns_sooner_with_fast_crossing(monkeypatch):
     errors = [(t, 21 + t / 30) for t in range(0, 260, 20)]       # 260 s: under WRONG_SIDE_S, over a third of it
     turned = [guider.Supervisor.dec_wrong_side(s, {"dec_err": e}, now=t) for t, e in errors]
     assert turned.count(True) == 1 and not s.turn_soon
+
+
+def test_wrong_side_reads_every_guide_frame_between_long_frames(monkeypatch):
+    """With 300 s science frames, the guide frames during them are read from
+    the log, so the turn comes within one science frame (G03)."""
+    monkeypatch.setattr(guider, "load_calibration", lambda: {"dec_works": "north", "dec_guided": False})
+    s = _Sup()
+    s.dec_one_way, s.exposure, s.science_s, s.run = None, 2.0, 300.0, "r"
+    launched = []
+    s.launch = lambda limit: launched.append(limit)
+    frames = [(1000.0 + t, 21 + t / 30) for t in range(0, 700, 2)]      # 2 s guide frames over 700 s
+    s.guide_rows_since = lambda after: [f for f in frames if f[0] > after]
+    s.dec_wrong_side = lambda state=None, now=None: guider.Supervisor.dec_wrong_side(s, state, now)
+    assert s.dec_wrong_side() is True and len(launched) == 1

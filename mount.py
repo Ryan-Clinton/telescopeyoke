@@ -311,8 +311,9 @@ POSITIVE, NEGATIVE = 36, 37
 # is 3.35. A newer one is refused until it has been checked.
 Z_CHANGED = (4, 39, 21)
 PULSE_RATE = 30.0           # arcsec/s: the fastest move of the photometric hold (twice sidereal)
-SLACK_TEST_RATES = (7.5, 30.0, 60.0, 120.0)   # "/s dectest --rate may use: 30 was used on the fixed light on 4 December
+SLACK_TEST_RATES = (7.5, 30.0, 60.0, 120.0, 300.0, 600.0)   # "/s dectest --rate may use: 30 was used on the fixed light on 4 December
                                               # 2026; faster ones are being tried, in turn, on the sky (6 December)
+BACK_TO_BACK_S = 540.0      # seconds between two dectests' ends for the second's first leg to count as a reversal
 PREDICT_SHARE = 0.75        # of the smallest measured reversal sent blind before looking: never past engagement
 SLACK_TEST_STEP = 30.0      # arcsec a dectest pulse moves at speed, so the slack is measured to about that
 PULSE_LONGEST = 10.0        # seconds: its longest; a bigger miss is re-centred by GoTo instead
@@ -2978,17 +2979,28 @@ def dec_blind(side=None, motor="minus", rate=None, days=2.0, least=3):
     "plus" has none until a test reverses into plus (G32)."""
     rows = _dec_records()
     changed = max((r["when"] for r in rows if r.get("kind") == "changed"), default=0)
-    seen = []
+    seen, before = [], None
     for r in rows:
-        if r.get("kind") != "test" or r["when"] <= changed or time.time() - r["when"] > days * 86400:
+        if r.get("kind") != "test":
+            before = None
             continue
-        if side is not None and r.get("side") != side:
-            continue
-        if r.get("reversal", "minus") != motor or (rate is not None and r.get("rate_arcsec_s") != rate):
-            continue
-        got = r["ways"].get(motor, {}).get("engaged_after_counted_arcsec")
-        if got:
-            seen.append(got)
+        fresh = r["when"] > changed and time.time() - r["when"] < days * 86400
+        mine = fresh and (side is None or r.get("side") == side) and (rate is None or r.get("rate_arcsec_s") == rate)
+        second = r.get("reversal", "minus")
+        first = "plus" if second == "minus" else "minus"
+        if mine and second == motor:
+            got = r["ways"].get(motor, {}).get("engaged_after_counted_arcsec")
+            if got:
+                seen.append(got)
+        # A test's first leg is a reversal too when the test before it, on
+        # the same side, minutes before with nothing between, ended the other
+        # way (BACK_TO_BACK_S); after a GoTo or a gap it is unknown, not used.
+        if (mine and first == motor and before is not None and before.get("side") == r.get("side")
+                and before.get("reversal", "minus") != first and r["when"] - before["when"] < BACK_TO_BACK_S):
+            got = r["ways"].get(motor, {}).get("engaged_after_counted_arcsec")
+            if got:
+                seen.append(got)
+        before = r
     if len(seen) < least:
         return None
     return round(PREDICT_SHARE * min(seen), 0)
