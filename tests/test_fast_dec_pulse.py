@@ -37,3 +37,18 @@ def test_never_above_the_largest_allowed(scope):
 
 def test_ordinary_pulses_keep_their_cap(scope):
     assert scope.pulse(mount.DEC, 120, 1.0) == pytest.approx(mount.PULSE_RATE)
+
+
+def test_engagement_from_clean_sustained_moves():
+    rows = [{"pulse": k, "moved_arcsec": 0.5, "covers": 1, "counted_arcsec": 30} for k in range(1, 18)]
+    rows.append({"pulse": 18, "moved_arcsec": -40, "covers": 2, "counted_arcsec": 30})     # two pulses: not clean
+    rows.append({"pulse": 19, "solved": False, "counted_arcsec": 30})
+    rows += [{"pulse": k, "moved_arcsec": -29.0, "covers": 1, "counted_arcsec": 30} for k in range(20, 30)]
+    first, counted = mount.engaged(rows, 30.0)
+    assert first == 20 and counted == 19 * 30
+
+
+def test_no_engagement_from_a_stray_reading():
+    rows = [{"pulse": k, "moved_arcsec": 0.3, "covers": 1} for k in range(1, 20)]
+    rows[5]["moved_arcsec"] = 25.0
+    assert mount.engaged(rows, 30.0) is None

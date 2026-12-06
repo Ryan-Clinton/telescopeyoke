@@ -1283,10 +1283,16 @@ class Mount:
             name = "plus" if way > 0 else "minus"
             self.say(f"{steps} pulses of {seconds:g} s at {rate:g}\"/s, motor {name} (about {each:.1f}\" each):")
             for k in range(1, steps + 1):
+                # The motor's own count round each pulse: what it really
+                # turned, apart from what was asked (at 120"/s a 0.25 s pulse
+                # is short against the link's delays; 6 December 2026).
+                count_before = self.axes()[1]
                 self.pulse(DEC, way * rate, seconds, creep=0.0, most=rate if fast else PULSE_RATE)
+                counted = round((self.axes()[1] - count_before) * 3600, 1)
                 found = self.where_really(last["ra"], last["dec"], radius=5)
                 if not found:
-                    self.say(f"  {name} {k:2d}: no plate solve")
+                    self.say(f"  {name} {k:2d}: no plate solve (motor counted {counted:+.1f}\")")
+                    readings.append({"way": name, "pulse": k, "counted_arcsec": counted, "solved": False})
                     continue
                 gone = (found["when"] - last["when"]).sec
                 moved = (found["dec"] - last["dec"]) * 3600 - drift * gone
@@ -1296,21 +1302,13 @@ class Mount:
                 covers = k - since[1] if since[0] == name else k
                 ambiguous = since[0] not in (name, "start") and since[1] < steps
                 readings.append({"way": name, "pulse": k, "moved_arcsec": round(moved, 1), "covers": covers,
-                                 "ambiguous": ambiguous,
+                                 "ambiguous": ambiguous, "counted_arcsec": counted,
                                  "dec_deg": found["dec"], "seconds": round((found["when"] - t0).sec, 1)})
                 since = (name, k)
-                self.say(f"  {name} {k:2d}: Dec moved {moved:+6.1f}\" (drift taken off)")
+                self.say(f"  {name} {k:2d}: Dec moved {moved:+6.1f}\" (drift taken off); motor counted {counted:+.1f}\"")
                 last = found
         for name in ("plus", "minus"):
-            mine = [r for r in readings if r["way"] == name]
-            moving = [r for r in mine if abs(r["moved_arcsec"]) > each / 2]
-            if not moving:
-                self.say(f"Motor {name}: the tube never moved more than half a pulse in {len(mine)} pulses.")
-            else:
-                self.say(f"Motor {name}: moved from pulse {moving[0]['pulse']} (slack about "
-                         f"{(moving[0]['pulse'] - 1) * each:.0f}\"); {len(moving)} of {len(mine)} pulses moved, "
-                         f"{sum(r['moved_arcsec'] for r in moving) / len(moving):+.1f}\" on average against "
-                         f"{each:.1f}\" sent.")
+            self.say(engaged_words(name, [r for r in readings if r["way"] == name], each))
         result = {"drift_arcsec_s": round(drift, 3), "pulse_arcsec": each, "readings": readings}
         keep_dec_test(result, rate, seconds, side_name(over_pole(self.axes()[1])), self.demo, commanded=steps)
         return result
@@ -2825,6 +2823,34 @@ def stop_by_any_link(port=None, say=print):
 
 
 DEC_TESTS = config.DATA / "cache" / "dec-tests.jsonl"
+
+
+def engaged(mine, each):
+    """(index of the first pulse from which three clean readings running
+    moved the tube more than half a pulse the leg's own way, the motor's
+    counted arcsec before it) or None. Clean: solved, one pulse, not across
+    the reversal. The leg's way is the sign of its clean moves' median of
+    the larger half, so a stray reading the wrong way is not engagement (G25)."""
+    clean = [r for r in mine if r.get("solved", True) and r.get("covers") == 1 and not r.get("ambiguous")]
+    big = sorted((r["moved_arcsec"] for r in clean), key=abs)[len(clean) // 2:]
+    if not big:
+        return None
+    sign = 1 if sorted(big)[len(big) // 2] > 0 else -1
+    for i in range(len(clean) - 2):
+        if all(sign * clean[i + j]["moved_arcsec"] > each / 2 for j in range(3)):
+            first = clean[i]["pulse"]
+            counted = sum(abs(r.get("counted_arcsec") or 0) for r in mine if r["pulse"] < first)
+            return first, counted
+    return None
+
+
+def engaged_words(name, mine, each):
+    found = engaged(mine, each)
+    if found is None:
+        return f"Motor {name}: no three clean pulses running moved the tube the leg's way ({len(mine)} pulses)."
+    first, counted = found
+    return (f"Motor {name}: engaged from pulse {first}: slack about {(first - 1) * each:.0f}\" asked, "
+            f"{counted:.0f}\" by the motor's count.")
 
 
 def keep_dec_test(result, rate, seconds, side, demo=False, commanded=None):
