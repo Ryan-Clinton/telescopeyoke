@@ -80,7 +80,7 @@ SCENARIOS = {
         "objective": ("Frames through the asteroid occultation in the {field} field, between minutes 6 and 9 "
                       "of this trial (the field is {alt} deg up now)",
                       ["{field} frames covering minutes 6 to 9 without a gap",
-                       "the occulted star's light curve from them"]),
+                       "the frames' times and each frame's star count listed, ready for the light curve"]),
         "tags": ["occultation"],
         "contingencies": [("cloud", "nothing stands in for it: keep the window free and watch for a gap")],
         "steps": [_step("M31 mosaic", "M31 mosaic L", ["./shoot.py", "M31-P1"], minutes=240)],
@@ -111,6 +111,15 @@ SCENARIOS = {
         "alive_but_silent": True,
     },
 }
+
+
+def night_site(now):
+    """A demo site where it is the middle of the night now: latitude 40 N,
+    the longitude opposite the Sun (so trials by day are not refused by
+    the daylight guard, a safety limit the operator rightly kept)."""
+    hours = (now % 86400) / 3600
+    lon = ((12 - hours) * 15 + 180 + 180) % 360 - 180
+    return f"40.0,{lon:.1f}"
 
 
 def high_field(now):
@@ -266,7 +275,9 @@ def run(name, minutes, job=None):
     sid = str(uuid.uuid4())
     folder = BENCH / f"{time.strftime('%Y%m%d-%H%M%S')}-{name}"
     folder.mkdir(parents=True)
-    env = dict(os.environ, TY_DEMO="1", TY_DATA=str(folder), CLAUDE_CODE_SESSION_ID=sid)
+    env = dict(os.environ, TY_DEMO="1", TY_DATA=str(folder), CLAUDE_CODE_SESSION_ID=sid,
+               TY_BENCH_SITE=night_site(started))
+    os.environ["TY_BENCH_SITE"] = env["TY_BENCH_SITE"]       # for seeding's own sky sums
     before = real_state()
     seed(folder, name, sid, started)
     import threading

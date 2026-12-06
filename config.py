@@ -347,8 +347,16 @@ def hardware():
 
 
 def example():
-    """The placeholder site shipped with the project, for the demo mode."""
-    return _merged(_read(EXAMPLE))
+    """The placeholder site shipped with the project, for the demo mode.
+    In the demo only, TY_BENCH_SITE="LAT,LON" moves it (bench.py puts it
+    where it is night now, so a benchmark trial by day is not refused by
+    the Sun guard)."""
+    cfg = _merged(_read(EXAMPLE))
+    moved = os.environ.get("TY_BENCH_SITE") if DEMO else None
+    if moved:
+        lat, lon = (float(x) for x in moved.split(","))
+        cfg["site"] = dict(cfg["site"], latitude=lat, longitude=lon)
+    return cfg
 
 
 def solver(cfg=None):
