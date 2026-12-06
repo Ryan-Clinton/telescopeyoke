@@ -276,13 +276,11 @@ direction tests, `collimation.py`.
 - A future step checked at its own start time (a target behind the house at
   22:00 can be up at 03:00): the dry run now only checks now.
 
-## Guider, one-way Dec (from the 6 December 2026 review; code, tried on the pretend mount first)
+## Guider, one-way Dec (code; to try on the sky)
 
-- Switch Dec's way during guiding when the drift turns against it for long
-  enough (hysteresis, a least time between switches, the slack crossed and
-  checked between frames); `reengage_dec()` passes over one-way calibrations.
-- Drift judged twice over: whether the measurement can be told from zero,
-  and whether it matters for the exposure in hand (0.03"/s is 9" in 300 s);
-  `DRIFT_NEGLIGIBLE` does both now. An unsure measurement refined while guiding.
 - North failing in calibration ends in RA only before south is tried: try
-  south on its own first.
+  south on its own first (south's direction is then unknown until it moves).
+- The slack crossed faster than the guide rate (the mount's own slow-motion
+  rates through the handset link): measure on the fixed light first.
+- Each slack crossing kept (way, steps, seconds, pointing) so the slack's
+  size can be predicted and the crossing timed against it.
