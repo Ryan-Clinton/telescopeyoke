@@ -815,6 +815,11 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         # Dec sent no pulses at all, never pulses from a rate that is noise
         # (19 November 2026: the person, "it is what it is"; the Dec motor
         # turned at the guide rate and the tube did not follow).
+        # North failed: south is tried on its own before Dec is given up
+        # (G05). Its direction is what this leg measures; RA's is known.
+        south_cal = south_alone(c, columns, steps, ra_step, dec_step, dec, west, rate, str(problem), say)
+        if south_cal is not None:
+            return south_cal
         return ra_only(columns, steps, ra_step, dec_step, dec, west, rate, str(problem), say)
     columns["north"] = _rate(north_points, dec_step)
     north_strength = float(np.hypot(*columns["north"]))
@@ -911,7 +916,7 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         way = "north"
         # Only when north cannot hold it: a drift too small to tell from
         # zero stays north, so noise never picks the way.
-        if cal.get("dec_needs") == "south" and cal.get("dec_viable") is False and one_way != "north":
+        if cal.get("dec_needs") == "south" and drift_sure(cal) and one_way != "north":
             # The drift here needs south corrections: the slack is crossed
             # once, to the south side, and Dec is guided south only
             # (6 December 2026: M31 sat 10" off on the side north cannot
@@ -1121,6 +1126,38 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
     return moved
 
 
+def south_alone(c, columns, steps, ra_step, dec_step, dec, west, rate, why, say):
+    """North did not move the star: south tried on its own, the slack crossed
+    and a leg measured. A calibration guiding Dec south only if south moved
+    the star steadily at right angles enough to RA, else None."""
+    try:
+        if not cross(c, "south", "north failed; trying south", rate=rate, dec=dec, west=west):
+            return None
+        points = c.leg("south", dec_step)
+        steps["south"] = len(points) - 1
+        _enough("south", points, steps["south"])
+    except Fault as problem:
+        say(f"  south did not answer either: {problem}")
+        return None
+    south = _rate(points, dec_step)
+    strength = float(np.hypot(*south))
+    west_col = np.asarray(columns["west"], float)
+    apart = math.degrees(math.acos(np.clip(np.dot(west_col, -south) / (np.hypot(*west_col) * strength), -1, 1)))
+    cal = ra_only(columns, steps, ra_step, dec_step, dec, west, rate, f"north failed ({why}); south measured",
+                  say, keep=False)
+    north = [-float(south[0]), -float(south[1])]
+    cal["columns"]["north"], cal["columns"]["south"] = north, [float(south[0]), float(south[1])]
+    cal["axes_apart_deg"] = round(apart, 1)
+    cal["dec_rate"] = round(strength * SCALE, 2)
+    cal["dec_works"] = "south"
+    cal.update(dec_viability(columns["west"], north, c.drift, "south", say))
+    cal.setdefault("notes", []).append("north failed; south measured and guided south only")
+    say(f"  north failed; south measured ({cal['dec_rate']:.1f}\"/s, {apart:.0f} degrees from RA): "
+        "Dec guided south only")
+    keep_calibration(cal)
+    return cal
+
+
 def engage(c, way, dec_step, along_unit, strength_px_s, most, west=None):
     """Step Dec `way` until three steps running move the star along
     `along_unit` at near `strength_px_s` (the slack crossed), then measure
@@ -1145,6 +1182,17 @@ def engage(c, way, dec_step, along_unit, strength_px_s, most, west=None):
     if len(points) < 3:
         return None
     return _rate(points, dec_step)
+
+
+DRIFT_SURE = 0.025    # "/s: a drift this big is taken as real for choosing Dec's way (G03): apart from whether
+                      # it matters, which is per science frame (0.025"/s is 7.5" in 300 s). M31 at 00:19 on 6
+                      # December 2026 measured 0.03 needing south, called negligible; it ran 10" to 40".
+
+
+def drift_sure(cal):
+    """The calibration's Dec drift is big enough to tell its way from zero:
+    the way is then chosen by it, however small its effect on one frame."""
+    return (cal.get("dec_drift_arcsec_s") or 0) >= DRIFT_SURE
 
 
 def dec_viability(west_col, north_col, drift_px_s, one_way, say=print):
@@ -1304,7 +1352,7 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         # (CAL-16): kept with the calibration for the imaging supervisor.
         cal.update(dec_viability(cols["west"], cols["north"], c.drift, one_way, say))
         keep_calibration(cal)
-        if cal.get("dec_viable") is False and cal.get("dec_needs") != one_way and not asked_way:
+        if drift_sure(cal) and cal.get("dec_needs") != one_way and not asked_way:
             # The drift here needs the other way: RA's calibration stands;
             # only Dec is turned round, the slack crossed once and the new
             # way measured (6 December 2026), not a full calibration.

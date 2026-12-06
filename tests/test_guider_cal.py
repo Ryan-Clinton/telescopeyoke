@@ -271,3 +271,28 @@ class Flipped(SlackyMount):
     def timed_frame(self, seconds, gain=None):
         frame, info = SlackyMount.timed_frame(self, seconds, gain)
         return frame[::-1, ::-1].copy(), info
+
+
+class NorthDead(SlackyMount):
+    """North pulses never reach the tube; south does (G05)."""
+
+    def pulse(self, direction, seconds):
+        if direction == "north":
+            self.pulses.append(direction)
+            self.t += seconds
+            return
+        super().pulse(direction, seconds)
+
+
+def test_north_dead_south_guided(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: None)
+    cal = calibrate(NorthDead())
+    assert cal["dec_works"] == "south" and cal["dec_rate"] > 5
+
+
+def test_small_sure_drift_chooses_its_way(monkeypatch, kept):
+    """0.03"/s needing south (M31, 6 December 2026) is under 'negligible'
+    but sure enough to choose south (G03)."""
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    cal = calibrate(SlackyMount(drift=0.06))
+    assert cal["dec_works"] == "south"

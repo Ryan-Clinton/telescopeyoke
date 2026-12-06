@@ -49,6 +49,12 @@ PACKAGE = ("http://www.openastroproject.org/wp-content/uploads/2020/12/ubuntu-20
 MODEL = camerainfo.GUIDE_CAMERA
 USB_ID = "16d0:0b2a"
 FOLDER = config.DATA / "frames" / "guide"
+
+
+def stamped(line):
+    """A calibration line with its time, so a guider start can be split into
+    its parts from the log (6 December 2026: 12 minutes with no times)."""
+    print(f"{time.strftime('%H:%M:%S')} {line}", flush=True)
 WAIT_S = 5.0          # beyond the exposure, how long a frame may take to come
 DUPLICATES = 3        # the same frame again this many times running: a camera fault
 # How guiding opens the camera: 640 x 480 (the library's size 1, 2 x 2
@@ -797,13 +803,13 @@ def run_guider(args):
                 if cols is not None:
                     print(f"checking the calibration of {cal['made']}")
                     ok, why = guider.verify(cam, args.exposure, cal, cols, west, args.gain, tick=tick,
-                                           one_way=args.dec_one_way)
+                                           one_way=args.dec_one_way, say=stamped)
                     cols = guider.reuse(cal, dec, west)[0] if ok else None
                 if cols is None:
                     if args.action == "guide":
                         print(f"calibrating: {why}")
                     cal = guider.calibrate(cam, args.exposure, dec, west, args.gain, tick=tick,
-                                          one_way=args.dec_one_way)
+                                          one_way=args.dec_one_way, say=stamped)
                     cols, _ = guider.reuse(cal, dec, west)
             except guider.StopRequested as stop:
                 beat.stop()

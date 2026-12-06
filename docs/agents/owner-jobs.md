@@ -278,14 +278,6 @@ direction tests, `collimation.py`.
 
 ## Guider, one-way Dec (code; to try on the sky)
 
-- Drift judged against the science frame's length before it spoils frames:
-  0.05"/s counts as negligible today, which is 15" in a 300 s frame; the
-  turn-round rule only recovers after 10 minutes (G03, open).
-- Times on each guider log line, so a guider start can be split into its
-  parts from the log.
-
-- North failing in calibration ends in RA only before south is tried: try
-  south on its own first (south's direction is then unknown until it moves).
 - The slack crossed faster than the guide rate (the mount's own slow-motion
   rates through the handset link): measure on the fixed light first.
 - Each slack crossing kept (way, steps, seconds, pointing) so the slack's
