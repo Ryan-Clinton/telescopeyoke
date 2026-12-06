@@ -39,7 +39,12 @@ def main():
     try:
         sys.path.insert(0, str(PROJECT))
         import jobs
-        r = jobs.report(sid=payload.get("session_id") or None)
+        sid = payload.get("session_id") or None
+        import objective
+        o = objective.load(jobs.home(), sid)
+        if o:      # the owner's objective, in front of the agent with every message (MON-08)
+            print(objective.brief(o))
+        r = jobs.report(sid=sid)
         if not r["jobs"] and not r["open_events"]:
             return 0
         lines = jobs.text(r).splitlines()
@@ -47,8 +52,8 @@ def main():
                or any(ln.startswith(f"  {j['name']} (") for j in r["jobs"])]
         print("Jobs now (./ty jobs for all of it; act on and ack each open event):")
         print("\n".join(cut[:SHOWN] + ([f"... and {len(cut) - SHOWN} more lines"] if len(cut) > SHOWN else [])))
-    except Exception:   # a report missed is better than work stopped
-        pass
+    except Exception as problem:   # a report missed is better than work stopped, but it is said (MON-04)
+        print(f"jobs report failed: {type(problem).__name__}: {problem}")
     return 0
 
 

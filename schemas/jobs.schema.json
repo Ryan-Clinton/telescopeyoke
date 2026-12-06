@@ -46,8 +46,10 @@
         "properties": {
           "id": {"type": "string"},
           "name": {"type": "string"},
-          "kind": {"enum": ["milestone", "waiting", "done", "failed", "vanished", "blocked", "stalled", "idle"]},
+          "kind": {"enum": ["milestone", "waiting", "done", "failed", "vanished", "blocked", "stalled", "idle",
+                            "review due", "clear sky, objective idle", "objective step done", "monitoring fault"]},
           "words": {"type": "string"},
+          "objective": {"type": "boolean", "description": "From the open objective's supervision (objective.py)."},
           "at": {"type": ["number", "null"]},
           "ask": {"type": ["string", "null"]}
         }

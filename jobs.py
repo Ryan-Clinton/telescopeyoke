@@ -1540,7 +1540,35 @@ def open_events(listing=None, now=None, sid=None, strict=False, acked_too=False)
         if e.get("job") in routine:
             newest[e["name"]] = e
     out = [e for e in out if e.get("job") not in routine or newest.get(e["name"]) is e]
+    out += [e for e in objective_events(listing, now, sid) if e["id"] not in acked]
     return sorted(out, key=lambda e: e.get("at") or 0)
+
+
+def _sky_seen(now):
+    import filepaths
+    try:
+        lines = Path(filepaths.SKY_SEEN).read_text(encoding="utf-8").splitlines()[-200:]
+    except OSError:
+        return []
+    return [json.loads(x) for x in lines if x.strip()]
+
+
+def objective_events(listing, now, sid):
+    """The open objective's supervisory events (objective.py); a record that
+    cannot be read is itself an event, never silence (MON-04)."""
+    import objective
+    try:
+        o = objective.load(home(), sid)
+        if o is None:
+            return []
+        for j in listing:
+            if "argv" not in j:
+                j["argv"] = (_read(folder(j["id"]) / "argv.json", {}) or {}).get("argv") or []
+        return objective.events(o, listing, _sky_seen(now), now)
+    except Exception as problem:
+        return [{"id": f"objective:fault:{int(now // 600)}", "kind": "monitoring fault", "name": "objective",
+                 "words": f"the objective's supervision failed: {type(problem).__name__}: {problem}",
+                 "wake": True, "at": now}]
 
 
 def canonical(event_id):
@@ -1553,7 +1581,10 @@ def ack(event, words, sid=None):
     jobs' and the house's), "all" being every one of those open."""
     if not words:
         raise SystemExit("say what was done about it: ./ty jobs --ack EVENT \"started the Moon video\"")
-    seen = [e["id"] for e in open_events(sid=sid)]
+    if event.startswith("objective:review"):
+        raise SystemExit("a review due is cleared by a review, not an ack: "
+                         "./ty jobs --review \"what the evidence shows against the criteria\" --next \"the next step\"")
+    seen = [e["id"] for e in open_events(sid=sid) if not e["id"].startswith("objective:review")]
     targets = seen if event == "all" else [event]
     if event != "all" and event not in seen:
         raise SystemExit(f"{event} is not an open event of this session's (./ty jobs)")
@@ -1902,8 +1933,9 @@ def wait_event(sid=None, every=10):
             return
         try:
             events = open_events(sid=sid)
-        except Exception:
-            events = []
+        except Exception as problem:     # never silence: the agent is woken to see it (MON-04)
+            events = [{"at": time.time(), "name": "jobs", "kind": "monitoring fault",
+                       "words": f"{type(problem).__name__}: {problem}", "id": f"jobs:fault:{int(time.time())}"}]
         if events:
             for e in events:
                 ask = f" Ends with: {e['ask']}" if e.get("ask") else ""
@@ -2020,9 +2052,39 @@ def main():
                     "busy-until (the start of its id, as --all shows): a handover to this session")
     ap.add_argument("--all", action="store_true", help="every session's jobs and events, not only this one's")
     ap.add_argument("--force", action="store_true", help="with --stop or --requeue: another session's job, on the person's say")
+    ap.add_argument("--objective", metavar="WORDS", help="the owner's objective, supervised until closed "
+                    "(objective.py): review due events, clear sky with no work on it, its steps' ends")
+    ap.add_argument("--criteria", nargs="+", default=[], metavar="C", help="with --objective: what proves it met")
+    ap.add_argument("--mode", choices=["motion", "engineering", "waiting", "observing", "processing"],
+                    help="with --objective or --review: how often a review is due (2, 5, 5, 15, 30 min)")
+    ap.add_argument("--tag", nargs="+", default=[], metavar="WORD",
+                    help="with --objective: words in the names or commands of jobs that work on it")
+    ap.add_argument("--evidence", metavar="WORDS", help="a result towards the open objective")
+    ap.add_argument("--review", metavar="ASSESSMENT", help="the reassessment that clears a review due; with --next")
+    ap.add_argument("--next", metavar="STEP", help="with --review: the next step towards the objective")
+    ap.add_argument("--objective-close", nargs=2, metavar=("HOW", "WHY"), help="met, blocked or set-aside, and why")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     sid = None if args.all else session()
+    if args.objective or args.evidence or args.review or args.objective_close:
+        import objective
+        me = session()
+        if args.objective:
+            if not args.criteria:
+                raise SystemExit("--objective needs --criteria: what proves it met")
+            o = objective.open_one(home(), me, args.objective, args.criteria, args.mode or "engineering", args.tag)
+        elif args.evidence:
+            o = objective.evidence(home(), me, args.evidence)
+        elif args.review:
+            if not args.next:
+                raise SystemExit("--review needs --next: the next step towards the objective")
+            o = objective.review(home(), me, args.review, args.next, args.mode)
+        else:
+            o = objective.close(home(), me, *args.objective_close)
+            print(f"objective closed: {o['status']} ({o['closed_why']})")
+            return
+        print(objective.brief(o))
+        return
     if args.watch:
         return watch(sid=sid)
     if args.requeue:

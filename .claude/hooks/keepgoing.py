@@ -49,6 +49,7 @@ def reason(sid, now=None):
                     "background (or a Monitor on `./ty jobs --watch`) before ending the turn.")
     idle = [e for e in events if e["kind"] == "idle"]
     others = [e for e in events if e["kind"] != "idle"]
+    reason.objective = any(e.get("objective") for e in events)
     if idle:
         b = jobs.busy(sid) or {}
         said.append(f"The owner asked for work {jobs.until_words(b)} ({b.get('why')}), and none of "
@@ -77,15 +78,18 @@ def main():
         sent = records.read(count_file, {}) or {}
         now = time.time()
         count = sent.get("count", 0) if payload.get("stop_hook_active") and now - sent.get("at", 0) < STRETCH_S else 0
-        if count >= MOST_SENDS:
+        # An open objective's review or idle clear sky is never let go by the
+        # count (MON-07, 6 December 2026): the owner's priority is not
+        # dropped because the agent was sent back three times.
+        if count >= MOST_SENDS and not getattr(reason, "objective", False):
             # Sent back as often as is safe in one stretch: the turn ends, and
             # what is undone stays open and in front of the agent with every
             # message (running.py) until it is dealt with.
             return 0
         records.write(count_file, {"count": count + 1, "at": now})
         print(json.dumps({"decision": "block", "reason": why}))
-    except Exception:   # never hold a turn on a fault of this hook's own
-        pass
+    except Exception as problem:   # never hold a turn on a fault of this hook's own, but say it (MON-07)
+        print(json.dumps({"systemMessage": f"keepgoing hook failed: {type(problem).__name__}: {problem}"}))
     return 0
 
 
