@@ -282,3 +282,11 @@ direction tests, `collimation.py`.
   rates through the handset link): measure on the fixed light first.
 - Each slack crossing kept (way, steps, seconds, pointing) so the slack's
   size can be predicted and the crossing timed against it.
+
+## Next daylight (from 6 December 2026's landmark tests)
+
+- Dec spring-back on `faraerial` (~100 m, focus +220): `landmark.py still` first (wind), then `reversal --target 2` both ways; compare with the ADT box (8-16" wrong way at 28 m) to settle parallax against real swing.
+- `reversal --control --rest 10`: all 4 (only 1 ran: 0.5-1.9" in 18 s, no reversal).
+- Load the slack with guide-rate pulses instead of 60" jumps, then the small corrections.
+- Unaided reacquisition of `adtbox` and `faraerial` from 0.5°, 1°, 2° and home: time, centring, failed matches.
+- Focus sweep on the aerial; check its distance against Google Earth (the chimney with two Yagis).
