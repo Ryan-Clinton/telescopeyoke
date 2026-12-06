@@ -403,21 +403,6 @@ def spots(bearing, height, radius=2.0, step=1.0):
 SHEET = config.DATA / "web" / "landmark-search.jpg"
 
 
-def middles(thumbs, step):
-    """Each look cut to the middle `step` degrees each way (with the camera's
-    width, FRAME_DEG): a look 1° from the last covers 2.2° by 1.5°, so whole
-    pictures side by side showed one pipe two or three times and lines
-    jumping a frame (the owner, 6 December 2026). Cut to the step, the cells meet."""
-    out = []
-    for t in thumbs:
-        th, tw = t.shape
-        w = min(tw, round(tw * step / FRAME_DEG[0]))
-        h = min(th, round(th * step / FRAME_DEG[1]))
-        y, x = (th - h) // 2, (tw - w) // 2
-        out.append(t[y:y + h, x:x + w])
-    return out
-
-
 def sheet(looks, thumbs, path=SHEET):
     """Every look so far laid out by bearing (left to right) and height (up),
     all on one stretch so their brightness compares: what the patch looks
@@ -487,7 +472,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         small = luminance(mosaic)
         small = small[: small.shape[0] // 16 * 16, : small.shape[1] // 16 * 16]
         thumbs.append(small.reshape(small.shape[0] // 16, 16, small.shape[1] // 16, 16).mean(axis=(1, 3)))
-        sheet(looks[: i + 1], middles(thumbs, step))
+        sheet(looks[: i + 1], thumbs)
         keep_look(b, h, thumbs[-1], exposure)
         panorama()
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
