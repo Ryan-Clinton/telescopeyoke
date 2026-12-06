@@ -362,6 +362,11 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
     looks = spots(bearing, height, radius, step)
     say(f"Looking for a light in up to {len(looks)} places within {radius:g}° of bearing {bearing:g}°, "
         f"{height:g}° up, {step:g}° apart.")
+    try:                                        # the owner watches the mosaic build: the link said every search
+        from serve import lan_address
+        say(f"Watch the mosaic build: http://{lan_address()}:8080/{SHEET.name}")
+    except Exception:
+        pass
     darkest, seen, thumbs = None, [], []
     for i, (b, h) in enumerate(looks):
         try:
