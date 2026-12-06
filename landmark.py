@@ -1082,7 +1082,7 @@ class SceneGuide:
         return self.look()
 
 
-def reversal(scope, cam, times=10, blind=None, step=None, say=print):
+def reversal(scope, cam, times=10, blind=None, step=None, target=None, say=print):
     """The guider's own Dec reversal (guider.cross, as guiding and
     calibration call it) tried on a fixed scene by day, `times` each way,
     alternating. Before each, the slack is taken up the other way (fast
@@ -1137,6 +1137,36 @@ def reversal(scope, cam, times=10, blind=None, step=None, say=print):
                 raise interface.Refusal("NO_STARS", "The scene never followed while taking up the slack.")
             first = len(c.rows)
             start, t0, counts0 = c.look(), time.monotonic(), scope.axes()[1]
+            if target:
+                # A small correction the other way (6 December 2026, the
+                # ChatGPT review: can 1-3" be made inside the soft take-up,
+                # without driving to full engagement?): the predicted move
+                # fast, then 1 s guide-rate steps until the scene has moved
+                # `target`, then 5 s still and where it settled.
+                b = (blind or {}).get(motor_of[way])
+                if b:
+                    fast(way, b / guider.FAST_SLACK_RATE)
+                gone, steps, now = 0.0, 0, c.look()
+                while gone < target and steps < 90:
+                    now = c.step(way, 1.0)
+                    gone = (math.hypot(now[0] - start[0], now[1] - start[1])) * per_guide
+                    steps += 1
+                t_reach = time.monotonic() - t0
+                time.sleep(5.0)
+                after = c.look()
+                settled = math.hypot(after[0] - start[0], after[1] - start[1]) * per_guide
+                r = {"n": i + 1, "way": way, "motor": motor_of[way], "target_arcsec": target, "blind_arcsec": b,
+                     "reached": gone >= target, "steps": steps, "reach_s": round(t_reach, 1),
+                     "moved_at_reach_arcsec": round(gone, 2), "settled_arcsec": round(settled, 2),
+                     "overshoot_arcsec": round(settled - target, 2),
+                     "counted_arcsec": round(abs(scope.axes()[1] - counts0) * 3600, 0), "looks": c.rows[first:]}
+                results.append(r)
+                with open(keep, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(r) + "\n")
+                say(f"  {i + 1}/{times * 2} {way} (motor {r['motor']}): {target:g}\" asked, "
+                    f"{'reached' if r['reached'] else 'NOT reached'} in {r['reach_s']} s ({steps} steps, motor "
+                    f"{r['counted_arcsec']:.0f}\"); settled at {r['settled_arcsec']}\" (over {r['overshoot_arcsec']:+}\")")
+                continue
             moved = guider.cross(c, way, "daytime reversal test", rate=guider.GUIDE_RATE, west=west, reversal=True)
             t_cross = time.monotonic() - t0
             end = c.look()
@@ -1200,6 +1230,7 @@ def main():
                     help="with lash: the Dec motor's rate for each move, one of "
                          + ", ".join(f"{r:g}" for r in mount.SLACK_TEST_RATES) + " (default: the guide pulses)")
     ap.add_argument("--times", type=int, default=10, help="with reversal: reversals each way (10)")
+    ap.add_argument("--target", type=float, help="with reversal: a small correction (arcsec) the other way instead of a full crossing")
     ap.add_argument("--step-arcsec", type=float, help="with reversal: fast step between looks (guider's 60; at least 30)")
     ap.add_argument("--blind", type=float, nargs=2, metavar=("PLUS", "MINUS"),
                     help="with reversal: the predicted move in arcsec into motor plus and minus")
@@ -1304,7 +1335,7 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return reversal(scope, cam, args.times, blind, args.step_arcsec)
+                return reversal(scope, cam, args.times, blind, args.step_arcsec, args.target)
         except BaseException:
             scope.stop()
             raise
