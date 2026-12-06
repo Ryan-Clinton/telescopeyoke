@@ -2837,7 +2837,13 @@ def engaged(mine, each):
         return None
     sign = 1 if sorted(big)[len(big) // 2] > 0 else -1
     for i in range(len(clean) - 2):
-        if all(sign * clean[i + j]["moved_arcsec"] > each / 2 for j in range(3)):
+        run = clean[i:i + 3]
+        # Three pulses in a row by number, not three clean readings with
+        # failed ones dropped between (G28); against what the motor counted
+        # where it was read, else what was asked.
+        if [r["pulse"] for r in run] != list(range(run[0]["pulse"], run[0]["pulse"] + 3)):
+            continue
+        if all(sign * r["moved_arcsec"] > (abs(r.get("counted_arcsec") or 0) or each) / 2 for r in run):
             first = clean[i]["pulse"]
             counted = sum(abs(r.get("counted_arcsec") or 0) for r in mine if r["pulse"] < first)
             return first, counted

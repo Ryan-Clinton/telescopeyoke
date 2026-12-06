@@ -296,3 +296,57 @@ def test_small_sure_drift_chooses_its_way(monkeypatch, kept):
     monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
     cal = calibrate(SlackyMount(drift=0.06))
     assert cal["dec_works"] == "south"
+
+
+def _fast(monkeypatch, cam, rate=120.0):
+    """The guider's fast crossing on the pretend mount: the mount's own move
+    stood in for by the same gear model, at `rate`."""
+    monkeypatch.setattr(guider, "FAST_SLACK_RATE", rate)
+    moves = []
+
+    def mover():
+        def move(way, seconds):
+            moves.append((way, seconds))
+            before = cam.gear
+            cam.pulse(way, seconds * rate / cam.rate)
+            return abs(cam.gear - before)
+        return move
+    monkeypatch.setattr(guider, "fast_mover", mover)
+    return moves
+
+
+def test_fast_crossing_turns_dec_south(monkeypatch, kept):
+    import json
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    cam = SlackyMount(drift=0.2)
+    moves = _fast(monkeypatch, cam)
+    cal = calibrate(cam)
+    assert cal["dec_works"] == "south" and moves and {w for w, _ in moves} <= {"north", "south"}
+    rows = [json.loads(x) for x in (kept.parent / "dec-crossings.jsonl").read_text().splitlines()]
+    fast = [r for r in rows if r.get("fast_rate")]
+    assert fast and all(r["counted_arcsec"] >= 0 for r in fast)
+    south = [r for r in fast if r["way"] == "south"][-1]
+    assert south["moved"] and south["steps"] <= 12            # 570" in 60" looks
+
+
+def test_fast_crossing_takes_a_stop_first(monkeypatch, kept):
+    cam = SlackyMount()
+    moves = _fast(monkeypatch, cam)
+    c = guider.Calibrator(cam, 1.0, None, lambda *_: None, None)
+    c.where = (200.0, 200.0)
+
+    def stop():
+        raise guider.StopRequested({"order": "stop"})
+    c.tick = stop
+    with pytest.raises(guider.StopRequested):
+        guider.cross(c, "south", "test")
+    assert not moves
+
+
+def test_fast_crossing_dead_dec_is_bounded(monkeypatch, kept):
+    cam = SlackyMount(dec_dead=True)
+    moves = _fast(monkeypatch, cam)
+    c = guider.Calibrator(cam, 1.0, None, lambda *_: None, None)
+    c.where = (200.0, 200.0)
+    assert guider.cross(c, "south", "test") is False
+    assert sum(s for _, s in moves) * 120 <= guider.SLACK_MOST_S * guider.GUIDE_RATE + 60

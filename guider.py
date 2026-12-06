@@ -1108,9 +1108,12 @@ def fast_mover():
     rate = min(FAST_SLACK_RATE, max(scope.SLACK_TEST_RATES))
 
     def move(way, seconds):
+        """Returns the arcsec the motor counted (its own axis, read round the move)."""
         motion_check()
         sign = (1 if way == "north" else -1) * (-1 if west else 1)
+        before = m.axes()[1]
         m.pulse(scope.DEC, sign * rate, seconds, creep=0.0, most=rate)
+        return abs(m.axes()[1] - before) * 3600
     return move
 
 
@@ -1123,6 +1126,7 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
     begun, sent, n = time.monotonic(), 0.0, 0
     moved, problem = False, None
     fast = fast_mover()
+    counted = 0.0
     try:
         start = c.look()
         while sent < most_s:
@@ -1130,9 +1134,12 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
                 # Through the mount's own link at FAST_SLACK_RATE, FAST_SLACK_STEP
                 # between looks (6 December 2026); counted in guide-rate
                 # seconds, so most_s bounds it the same way.
-                fast(way, FAST_SLACK_STEP / FAST_SLACK_RATE)
+                if c.tick:
+                    c.tick()            # a stop order is taken before the move, as c.step does (G27)
+                counted += fast(way, FAST_SLACK_STEP / FAST_SLACK_RATE)
                 here = c.look()
-                pulse = FAST_SLACK_STEP / (rate or GUIDE_RATE)
+                # Bounded by what the motor counted, not by what was asked (G26).
+                pulse = max(FAST_SLACK_STEP, counted - sent * (rate or GUIDE_RATE)) / (rate or GUIDE_RATE)
             else:
                 pulse = min(SLACK_PULSE, most_s - sent)
                 here = c.step(way, pulse)
@@ -1149,7 +1156,8 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
            "took_s": round(time.monotonic() - begun, 1), "dec": dec, "west": west,
            "failed": str(problem) if problem else None,
            "note": "pulses until the star first moved; engagement confirmed after",
-           "fast_rate": FAST_SLACK_RATE if fast else None}
+           "fast_rate": FAST_SLACK_RATE if fast else None,
+           "counted_arcsec": round(counted, 1) if fast else None}
     try:
         path = Path(CAL_FILE).parent / "dec-crossings.jsonl"     # beside the calibration it served
         with open(path, "a", encoding="utf-8") as f:

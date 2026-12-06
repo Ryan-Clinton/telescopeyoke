@@ -52,3 +52,12 @@ def test_no_engagement_from_a_stray_reading():
     rows = [{"pulse": k, "moved_arcsec": 0.3, "covers": 1} for k in range(1, 20)]
     rows[5]["moved_arcsec"] = 25.0
     assert mount.engaged(rows, 30.0) is None
+
+
+def test_three_clean_must_be_three_in_a_row():
+    rows = [{"pulse": k, "moved_arcsec": 0.2, "covers": 1, "counted_arcsec": 30} for k in range(1, 30)]
+    for k in (18, 21, 24):
+        rows[k - 1]["moved_arcsec"] = -29.0
+    for k in (19, 20, 22, 23):
+        rows[k - 1] = {"pulse": k, "solved": False, "counted_arcsec": 30}
+    assert mount.engaged(rows, 30.0) is None
