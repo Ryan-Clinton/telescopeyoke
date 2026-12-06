@@ -291,8 +291,8 @@ a motor's creep rate. `mount.py stop` is always allowed.
   `--scores 1 --keep` keeps that night's scores with the scoring code's
   commit, run by `schedule.py` itself as the camera is warmed at the night's end, so a later change to the scoring can be told apart
   from a change in the forecasts.
-- What is proven on real hardware is recorded once, in `docs/validation.md`.
-  The README and the other pages follow it and may lag.
+- What is proven on real hardware is recorded once, in `docs/validation.md`;
+  the README and the other pages follow it.
 - A result added to `docs/validation.md` also gets an entry in
   `docs/results.md` (question, how, result, limits, record) the same day,
   and the public pages that state it are checked against both: the README,

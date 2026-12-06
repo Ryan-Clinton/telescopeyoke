@@ -1,6 +1,6 @@
 # TelescopeYoke
 
-> Free, open-source astrophotography and telescope control software for Sky-Watcher SynScan GoTo mounts: GoTos centred by plate solving, polar alignment, focusing, guiding, stacking, night planning and nova patrols, run unattended by a person and an AI coding agent together. Ubuntu; on Windows the demo and the camera run, no mount driven yet. Proven on one EQ3 Pro with Altair 183C and 183M cameras; other mounts untried. No discovery of its own yet. The release to download is v0.4.2 (20 November 2026); guiding and the work since are in the repository's main branch only.
+> Free, open-source astrophotography and telescope control software for Sky-Watcher SynScan GoTo mounts: GoTos centred by plate solving, polar alignment, focusing, guiding, stacking, night planning and nova patrols, run unattended by a person and an AI coding agent together. Ubuntu; on Windows the demo and the camera run, no mount driven yet. Proven on one EQ3 Pro with Altair 183C and 183M cameras; other mounts untried. No discovery of its own yet. The release to download is v0.4.2 (20 November 2026), which guides; the guider choosing one-way Dec itself, restarting with a fresh calibration, the night's cloud scores and ty stats came after it and are on the main branch only.
 
 How an AI agent works with it: a coding agent on the computer beside the telescope runs its local commands (Claude Code and OpenAI's Codex have run real nights; Gemini and DeepSeek untried). The MCP server and web API only read. Code, not the agent, decides what may move.
 

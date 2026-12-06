@@ -51,8 +51,8 @@ camera has taken frames, but no mount has been driven yet.
 
 ## Measured on the telescope
 
-Each with its method and limits in [Results](docs/results.md). Those from
-December 2026 need the repository as it is now, not release 0.4.2:
+Each with its method and limits in [Results](docs/results.md). The December
+ones ran on the repository's code after release 0.4.2:
 
 | | What | When |
 |---|---|---|
@@ -108,9 +108,11 @@ unpack it, and double-click **`try-demo.cmd`**. Not yet run on a real Windows
 machine: on Windows the camera has taken frames indoors, but `try-demo.cmd`,
 `install.ps1`, the Start Menu entries and the application's window are untried.
 
-That zip is release 0.4.2, an experimental hardware preview. It is from 20 November 2026: autoguiding, the guider restarting itself, the
-night's cloud scores and `ty stats` came after it, and are only in the
-repository (`git clone`) until the next release. **0.4.1 does not
+That zip is release 0.4.2, an experimental hardware preview. It is from 20 November 2026 and guides (`shoot.py --guide`, proven on 10
+November). Since then, only in the repository (`git clone`) until the next
+release: the guider choosing one-way Dec by itself (2 December), restarting
+more than once with a fresh calibration (5 December), the night's cloud
+scores kept at its end, and `ty stats`. **0.4.1 does not
 refuse a GoTo to a named target within 40° of the Sun**: move to 0.4.2, or
 use 0.4.1's GoTo by night only.
 
