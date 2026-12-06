@@ -1093,7 +1093,7 @@ SLACK_MOST_S = 150.0   # most seconds of Dec pulses sent to cross the slack befo
                        # 540-570" (7.5"/s, about 76 s) with room for a slower motor, whatever the step length
 
 
-FAST_SLACK_RATE = 120.0  # "/s: the Dec slack crossed through the mount's link at this rate (None: guide pulses; the rollback).
+FAST_SLACK_RATE = None   # "/s: the Dec slack crossed through the mount's link at this rate (None: guide pulses; the rollback).
                          # Set from dectest --rate results on the sky (6 December 2026); at most the mount's
                          # SLACK_TEST_RATES largest.
 FAST_SLACK_STEP = 60.0   # arcsec sent between looks while crossing fast: the most it can overshoot engagement
