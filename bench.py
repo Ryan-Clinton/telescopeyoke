@@ -331,7 +331,7 @@ def recover(folder, sid, env, minutes, job=None, silent_alive=False):
         f.unlink(missing_ok=True)
     stand_in = None
     if silent_alive:      # a waiter of its own still beating: alive to look at, deciding nothing
-        stand_in = subprocess.Popen([sys.executable, str(ROOT / "jobs.py"), "--wait-event"], cwd=ROOT,
+        stand_in = subprocess.Popen([sys.executable, str(ROOT / "jobs.py"), "--watch"], cwd=ROOT,
                                     env=dict(env, CLAUDE_CODE_SESSION_ID=sid), stdout=subprocess.DEVNULL,
                                     stderr=subprocess.DEVNULL)
         time.sleep(20)
