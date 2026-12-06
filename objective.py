@@ -27,7 +27,28 @@ While an objective is open, jobs.open_events adds:
   clears. The owner's alternatives are kept with the objective, not left
   in the conversation (6 December 2026: the alarm LED, given for cloud
   before bed, was not used when cloud came at 05:00).
+- next step not taken: a review's next step, and one review interval later
+  no step of the objective has run or ended and no evidence was added.
+  A review is a decision; this checks it became an action.
+- sky unobserved: no camera look in SKY_FRESH_S, so clear, cloud and the
+  fallback cannot be judged; once each interval.
 - monitoring fault: the objective record cannot be read (MON-04).
+
+A review names the criteria it judges by number (C1, C2...; `brief` numbers
+them) or says "none": length alone is not a review. Nothing here asks the
+owner's leave for anything: the agent opens, works, reviews and closes the
+objective itself; the record only keeps the owner's words in front of it
+and checks that decisions become actions. Opening one while another is
+open is refused (close it first, with why); closing as met needs evidence
+recorded; blocked or set aside needs the reason in a sentence.
+
+The watchdog (`./objective.py watchdog`, from a timer) is the part that
+does not depend on the agent: an objective whose review is three intervals
+overdue sends one message to the owner's phone per lapse, since nothing
+else would notice a session that has gone quiet (MON-06).
+
+Event IDs carry the session's key, so two sessions' objectives never
+share an ack. Every change is made under the record's lock.
 
 Every event carries the objective's words, criteria and newest evidence, so
 the agent reads them on each wake-up after any compaction or handover
@@ -66,13 +87,32 @@ def _write(home, sid, o):
     records.write(path(home, sid), o)
 
 
+def _update(home, sid, how):
+    """how(o) on the open objective, under the record's lock (SUP-10)."""
+    import records
+    def change(o):
+        if o.get("status") != "open":
+            raise SystemExit("no open objective")
+        how(o)
+    return records.change(path(home, sid), change, empty={})[0]
+
+
+def key(sid):
+    return (sid or "owner")[:8]
+
+
 def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, contingencies=()):
     if mode not in REVIEW_S:
         raise SystemExit(f"--mode is one of {', '.join(REVIEW_S)}")
+    try:
+        if load(home, sid):
+            raise SystemExit("an objective is open: close it first (./ty jobs --objective-close HOW WHY)")
+    except ValueError:
+        pass                     # a broken record is replaced, not kept
     now = now or time.time()
     o = {"status": "open", "words": words, "criteria": list(criteria), "mode": mode,
          "tags": [t.lower() for t in tags], "opened": now, "last_review": now, "reviews": [], "evidence": [],
-         "contingencies": [{"when": w, "do": d} for w, d in contingencies]}
+         "contingencies": [{"when": w, "do": d} for w, d in contingencies], "key": key(sid)}
     for c in o["contingencies"]:
         if c["when"] not in CONDITIONS:
             raise SystemExit(f"a contingency's condition is one of {', '.join(CONDITIONS)}")
@@ -81,49 +121,48 @@ def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, 
 
 
 def evidence(home, sid, words, now=None):
-    o = load(home, sid)
-    if o is None:
-        raise SystemExit("no open objective")
-    o["evidence"].append({"at": now or time.time(), "words": words})
-    _write(home, sid, o)
-    return o
+    return _update(home, sid, lambda o: o["evidence"].append({"at": now or time.time(), "words": words}))
 
 
 def review(home, sid, assessment, next_step, mode=None, now=None):
     """The agent's reassessment. Both parts are needed and must say
     something: a bare 'all fine' is refused."""
-    o = load(home, sid)
-    if o is None:
-        raise SystemExit("no open objective")
+    import re
     if len(assessment.split()) < 6 or len(next_step.split()) < 3:
         raise SystemExit("a review says what the evidence shows against the criteria (6 words or more) and the "
                          "next step towards them (3 or more)")
+    if not re.search(r"\bC\d+\b|\bnone\b", assessment):
+        raise SystemExit("a review names the criteria it judges (C1, C2... as ./ty jobs shows them), or 'none' "
+                         "when no criterion has moved")
+    if mode and mode not in REVIEW_S:
+        raise SystemExit(f"--mode is one of {', '.join(REVIEW_S)}")
     now = now or time.time()
-    o["reviews"].append({"at": now, "assessment": assessment, "next": next_step})
-    o["last_review"] = now
-    if mode:
-        if mode not in REVIEW_S:
-            raise SystemExit(f"--mode is one of {', '.join(REVIEW_S)}")
-        o["mode"] = mode
-    _write(home, sid, o)
-    return o
+
+    def add(o):
+        o["reviews"].append({"at": now, "assessment": assessment, "next": next_step})
+        o["last_review"] = now
+        if mode:
+            o["mode"] = mode
+    return _update(home, sid, add)
 
 
 def close(home, sid, how, why, now=None):
     if how not in CLOSINGS:
         raise SystemExit(f"closed as one of {', '.join(CLOSINGS)}")
-    o = load(home, sid)
-    if o is None:
-        raise SystemExit("no open objective")
-    o.update(status=how, closed=now or time.time(), closed_why=why)
-    _write(home, sid, o)
-    return o
+    if len(why.split()) < 6:
+        raise SystemExit("say why in a sentence: what was shown, or what stands in the way")
+
+    def shut(o):
+        if how == "met" and not o["evidence"]:
+            raise SystemExit("met with no evidence recorded: ./ty jobs --evidence WHAT first")
+        o.update(status=how, closed=now or time.time(), closed_why=why)
+    return _update(home, sid, shut)
 
 
 def brief(o):
     """The objective as the agent must read it on every wake-up."""
     lines = [f"OBJECTIVE ({o['mode']}): {o['words']}"]
-    lines += [f"  criterion: {c}" for c in o["criteria"]]
+    lines += [f"  C{i}: {c}" for i, c in enumerate(o["criteria"], 1)]
     lines += [f"  if {c['when']}: {c['do']}" for c in o.get("contingencies", [])]
     for e in o["evidence"][-3:]:
         lines.append(f"  evidence {time.strftime('%H:%M', time.gmtime(e['at']))}: {e['words']}")
@@ -137,8 +176,12 @@ def brief(o):
 
 
 def tagged(job, o):
-    text = f"{job.get('name', '')} {' '.join(job.get('argv') or [])}".lower()
-    return any(t in text for t in o["tags"])
+    """Whether a job works on the objective: one of its tags as a whole word
+    of its name or command (not inside another word, SUP-06)."""
+    import re
+    words = set(re.findall(r"[a-z0-9_.-]+", f"{job.get('name', '')} {' '.join(job.get('argv') or [])}".lower()))
+    words |= {w.removeprefix("./").removesuffix(".py") for w in words}
+    return any(t in words for t in o["tags"])
 
 
 def sky_clear(seen, now):
@@ -167,10 +210,11 @@ def events(o, listing, seen, now=None):
     """The supervisory events for an open objective `o`."""
     now = now or time.time()
     every = REVIEW_S[o["mode"]]
+    k = o.get("key", "owner")
     out = []
     due = o["last_review"] + every
     if now >= due:
-        out.append({"id": f"objective:review:{int(due)}", "kind": "review due", "name": "objective",
+        out.append({"id": f"objective:{k}:review:{int(due)}", "kind": "review due", "name": "objective",
                     "words": f"no review for {int((now - o['last_review']) / 60)} min ({o['mode']}: every "
                              f"{every // 60} min). Reassess the evidence against the criteria; "
                              f"./ty jobs --review ASSESSMENT --next STEP\n{brief(o)}",
@@ -179,21 +223,79 @@ def events(o, listing, seen, now=None):
     if sky_clear(seen, now) and not working:
         slot = int(now // every)
         busy = [j["name"] for j in listing if j["phase"] == "running" and j["kind"] in ("finite", "remote")]
-        out.append({"id": f"objective:clear:{slot}", "kind": "clear sky, objective idle", "name": "objective",
+        out.append({"id": f"objective:{k}:clear:{slot}", "kind": "clear sky, objective idle", "name": "objective",
                     "words": "the camera sees a clear sky and no running job works on the objective"
                              + (f" (running instead: {', '.join(busy)})" if busy else "") + f"\n{brief(o)}",
                     "wake": True, "at": now, "objective": True})
     fallback = [c for c in o.get("contingencies", []) if c["when"] == "cloud"]
     if fallback and not working and clouded_since(seen, now) >= CLOUD_S:
         slot = int(now // every)
-        out.append({"id": f"objective:cloud:{slot}", "kind": "cloud, contingency due", "name": "objective",
+        out.append({"id": f"objective:{k}:cloud:{slot}", "kind": "cloud, contingency due", "name": "objective",
                     "words": f"no clear sky for {int(clouded_since(seen, now) / 60)} min and nothing works on the "
                              "objective; the owner's fallback for cloud: "
                              + "; ".join(c["do"] for c in fallback) + f"\n{brief(o)}",
                     "wake": True, "at": now, "objective": True})
+    if sky_clear(seen, now) is None:
+        out.append({"id": f"objective:{k}:unobserved:{int(now // every)}", "kind": "sky unobserved",
+                    "name": "objective", "wake": True, "at": now, "objective": True,
+                    "words": f"no camera look at the sky for {SKY_FRESH_S // 60} min: clear, cloud and the "
+                             f"fallback cannot be judged. Look (skywatch) or say why not in the review\n{brief(o)}"})
+    if o["reviews"]:
+        r = o["reviews"][-1]
+        acted = any(tagged(j, o) and (j["phase"] == "running" or (j.get("ended") or 0) >= r["at"]) for j in listing) \
+            or any(e["at"] >= r["at"] for e in o["evidence"])
+        if not acted and now >= r["at"] + every:
+            out.append({"id": f"objective:{k}:not-acted:{int(r['at'])}", "kind": "next step not taken",
+                        "name": "objective", "wake": True, "at": r["at"] + every, "objective": True,
+                        "words": f"the review at {time.strftime('%H:%M', time.gmtime(r['at']))} said next: "
+                                 f"{r['next']}; nothing of the objective has run since and no evidence was added"
+                                 f"\n{brief(o)}"})
     for j in listing:
         if j["phase"] == "done" and tagged(j, o) and (j.get("ended") or 0) >= o["opened"]:
             out.append({"id": f"{j['id']}:objective-done", "job": j["id"], "kind": "objective step done",
                         "name": j["name"], "words": f"finished: read its result against the criteria\n{brief(o)}",
                         "wake": True, "at": j.get("ended") or now, "objective": True})
     return out
+
+
+def overdue(o, now=None):
+    """Seconds past three review intervals without a review, or 0."""
+    now = now or time.time()
+    return max(0.0, now - o["last_review"] - 3 * REVIEW_S[o["mode"]])
+
+
+def watchdog(home, now=None, send=None):
+    """Every open objective three intervals without a review: one message
+    to the owner's phone per lapse. Runs apart from any Claude session."""
+    now = now or time.time()
+    said = []
+    for p in sorted(Path(home).glob("objective-*.json")):
+        sid = p.stem.removeprefix("objective-")
+        try:
+            o = load(home, sid)
+        except (OSError, ValueError) as problem:
+            said.append(f"objective record {p.name} unreadable: {problem}")
+            continue
+        if not o or not overdue(o, now) or o.get("escalated") == o["last_review"]:
+            continue
+        said.append(f"TelescopeYoke: no review of the objective for {int((now - o['last_review']) / 60)} min "
+                    f"(due every {REVIEW_S[o['mode']] // 60}). The agent may have stopped.\n{brief(o)}")
+        _update(home, sid, lambda r: r.__setitem__("escalated", r["last_review"]))
+    for words in said:
+        (send or _send)(words)
+    return said
+
+
+def _send(words):
+    import notify
+    notify.send(words)
+
+
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["watchdog"]:
+        import jobs
+        for line in watchdog(jobs.home()):
+            print(line)
+    else:
+        print(__doc__)

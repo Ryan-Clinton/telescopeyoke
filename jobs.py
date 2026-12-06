@@ -188,6 +188,12 @@ def adopt(old, sid):
     if b and not busy(sid):
         records.write(busy_file(sid), dict(b, session=sid, adopted_from=old), indent=None)
     busy_file(old).unlink(missing_ok=True)     # the old session is no longer sent back to work
+    import objective                           # and the owner's objective goes with the jobs (SUP-03)
+    theirs, ours = objective.path(home(), old), objective.path(home(), sid)
+    if theirs.exists() and not ours.exists():
+        o = json.loads(theirs.read_text(encoding="utf-8"))
+        records.write(ours, dict(o, key=objective.key(sid), adopted_from=old))
+        theirs.unlink()
     return old
 
 
@@ -1581,10 +1587,10 @@ def ack(event, words, sid=None):
     jobs' and the house's), "all" being every one of those open."""
     if not words:
         raise SystemExit("say what was done about it: ./ty jobs --ack EVENT \"started the Moon video\"")
-    if event.startswith("objective:review"):
+    if event.startswith("objective:") and ":review:" in event:
         raise SystemExit("a review due is cleared by a review, not an ack: "
                          "./ty jobs --review \"what the evidence shows against the criteria\" --next \"the next step\"")
-    seen = [e["id"] for e in open_events(sid=sid) if not e["id"].startswith("objective:review")]
+    seen = [e["id"] for e in open_events(sid=sid) if ":review:" not in e["id"] or not e["id"].startswith("objective:")]
     targets = seen if event == "all" else [event]
     if event != "all" and event not in seen:
         raise SystemExit(f"{event} is not an open event of this session's (./ty jobs)")
