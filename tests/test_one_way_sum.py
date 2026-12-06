@@ -112,7 +112,7 @@ def test_ra_only_dither_stays_on_ra(monkeypatch):
 def _wrong_side(monkeypatch, errors, way="north"):
     monkeypatch.setattr(guider, "load_calibration", lambda: {"dec_works": way, "dec_guided": False})
     s = _Sup()
-    s.dec_one_way = None
+    s.dec_one_way, s.exposure = None, 2.0
     launched = []
     s.launch = lambda limit: launched.append(limit)
     s.creep_off = lambda: None
@@ -136,3 +136,15 @@ def test_error_it_can_push_is_left_alone(monkeypatch):
     errors = [(t, -10 - t / 30) for t in range(0, 1300, 20)]
     turned, _ = _wrong_side(monkeypatch, errors)
     assert not any(turned)
+
+
+def test_turned_round_with_five_minute_frames(monkeypatch):
+    """Errors read only between 300 s frames (G19): still judged."""
+    monkeypatch.setattr(guider, "load_calibration", lambda: {"dec_works": "north", "dec_guided": False})
+    s = _Sup()
+    s.dec_one_way, s.exposure = None, 300.0
+    launched = []
+    s.launch = lambda limit: launched.append(limit)
+    s.creep_off = lambda: None
+    turned = [guider.Supervisor.dec_wrong_side(s, {"dec_err": 15 + t / 20}, now=t) for t in range(0, 2000, 320)]
+    assert turned.count(True) == 1

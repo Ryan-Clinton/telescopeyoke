@@ -234,3 +234,16 @@ def test_slack_crossed_in_long_steps(monkeypatch, kept):
     cal = calibrate(cam)
     assert cal["dec_works"] == "south"
     assert len(frames) < 120
+
+
+def test_slack_crossing_is_capped_and_kept(monkeypatch, kept):
+    """A Dec that never moves the star gets at most SLACK_MOST_S of pulses
+    (G20), and each crossing is kept beside the calibration (G14)."""
+    import json
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    cam = SlackyMount(dec_dead=True)
+    c = guider.Calibrator(cam, 1.0, None, lambda *_: None, None)
+    c.where = (200.0, 200.0)
+    assert guider.cross(c, "north", "test") is False
+    rows = [json.loads(x) for x in (kept.parent / "dec-crossings.jsonl").read_text().splitlines()]
+    assert rows[-1]["pulsed_s"] <= guider.SLACK_MOST_S and rows[-1]["moved"] is False

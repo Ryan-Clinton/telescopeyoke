@@ -794,7 +794,8 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         due_px = rate * dec_step / SCALE
         last = start
         moved = 0.0
-        for n in range(CAL_SLACK_STEPS):
+        crossing = cross(c, "north", "calibrating")      # long steps first, kept; then judged as before
+        for n in range(CAL_SLACK_STEPS if crossing else 0):
             pulse = SLACK_PULSE if moved < SLACK_MOVED else dec_step
             here = c.step("north", pulse)
             moved = math.hypot(here[0] - start[0], here[1] - start[1])
@@ -1075,19 +1076,47 @@ ONE_WAY_APART = 30   # degrees from square the RA and north columns may be for o
 MOST_DUTY = 0.5   # share of each second Dec can be pulsed one way and still keep up with the seeing
 
 
+SLACK_MOST_S = 150.0   # most seconds of Dec pulses sent to cross the slack before giving up: the slack measured
+                       # 540-570" (7.5"/s, about 76 s) with room for a slower motor, whatever the step length
+
+
+def cross(c, way, why, most_s=SLACK_MOST_S):
+    """Dec pulsed `way` in SLACK_PULSE steps until the star first moves
+    (SLACK_MOVED), at most `most_s` seconds of pulses in all. Each crossing
+    is kept in dec-crossings.jsonl beside the calibration (way, seconds pulsed, steps, frames, time taken,
+    where the scope pointed) so the slack can be predicted from them (6
+    December 2026). True if the star moved."""
+    begun, start, sent, n = time.monotonic(), c.look(), 0.0, 0
+    moved = False
+    while sent < most_s:
+        pulse = min(SLACK_PULSE, most_s - sent)
+        here = c.step(way, pulse)
+        sent, n = sent + pulse, n + 1
+        if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
+            moved = True
+            break
+    row = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "way": way, "why": why,
+           "moved": moved, "pulsed_s": round(sent, 1), "pulsed_arcsec": round(sent * GUIDE_RATE, 0),
+           "steps": n, "frames": n + 1, "took_s": round(time.monotonic() - begun, 1),
+           "dec": getattr(c, "dec", None), "west": getattr(c, "west", None)}
+    try:
+        path = Path(CAL_FILE).parent / "dec-crossings.jsonl"     # beside the calibration it served
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")
+    except OSError:
+        pass
+    c.say(f"  Dec slack {way}: {'crossed' if moved else 'NOT crossed'} after {sent:.0f} s of pulses "
+          f"({n} steps, {row['took_s']:.0f} s)") if hasattr(c, "say") else None
+    return moved
+
+
 def engage(c, way, dec_step, along_unit, strength_px_s, most):
     """Step Dec `way` until three steps running move the star along
     `along_unit` at near `strength_px_s` (the slack crossed), then measure
     that way's rate over a leg. The rate (px/s, as a column), or None if the
     slack was not crossed in `most` steps."""
     due_px = strength_px_s * dec_step
-    start = c.look()
-    for _ in range(most):
-        # Across the slack in long steps until the star first moves.
-        here = c.step(way, SLACK_PULSE)
-        if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
-            break
-    else:
+    if not cross(c, way, "turning Dec round"):
         return None
     last, running = c.look(), 0
     for _ in range(most):
@@ -1184,10 +1213,7 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
     for direction, step in checked:
         start = c.look()
         if direction == "north":                    # the slack first, as in calibration
-            for _ in range(CAL_SLACK_STEPS):
-                here = c.step("north", SLACK_PULSE)
-                if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
-                    break
+            cross(c, "north", "checking a calibration")
             start = c.look()
         end = c.back(direction, step, VERIFY_STEPS)[-1]
         home = c.back(OPPOSITE[direction], step, VERIFY_STEPS)[-1]
@@ -1222,10 +1248,7 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         # 5 December 2026 a north-only calibration was reused on RA's check
         # alone, and north guided unchecked.
         start = c.look()
-        for _ in range(CAL_SLACK_STEPS):
-            here = c.step(one_way, SLACK_PULSE)
-            if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
-                break
+        cross(c, one_way, "checking a one-way calibration")
         start = c.look()
         end = c.back(one_way, dec_step, VERIFY_STEPS)[-1]
         results[one_way] = np.subtract(end, start) / (VERIFY_STEPS * dec_step)
@@ -2528,7 +2551,11 @@ class Supervisor:
         state = state if state is not None else read_state()
         err = state.get("dec_err")
         now = time.monotonic() if now is None else now
-        self.dec_seen = [(t, e) for t, e in getattr(self, "dec_seen", []) if now - t < WRONG_SIDE_S]
+        # Kept a frame's length longer than the time judged: with 300 s
+        # frames the errors are read only between them, and a window of
+        # exactly WRONG_SIDE_S never spanned it (6 December 2026).
+        keep = WRONG_SIDE_S + 2 * float(self.exposure or 0) + 60
+        self.dec_seen = [(t, e) for t, e in getattr(self, "dec_seen", []) if now - t < keep]
         if not isinstance(err, (int, float)):
             return False
         self.dec_seen.append((now, float(err)))
@@ -2536,7 +2563,7 @@ class Supervisor:
         # errors want south (M31, 6 December 2026: +10" with north only).
         wrong = [e > 0 if way == "north" else e < 0 for _, e in self.dec_seen]
         first, last = self.dec_seen[0], self.dec_seen[-1]
-        if not (all(wrong) and last[0] - first[0] >= WRONG_SIDE_S * 0.9 and abs(last[1]) >= WRONG_SIDE_ARCSEC
+        if not (len(self.dec_seen) >= 3 and all(wrong) and last[0] - first[0] >= WRONG_SIDE_S * 0.9 and abs(last[1]) >= WRONG_SIDE_ARCSEC
                 and abs(last[1]) - abs(first[1]) >= WRONG_SIDE_GROWN):
             return False
         if now - getattr(self, "turned_at", -1e9) < WRONG_SIDE_GAP_S:
