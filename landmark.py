@@ -91,6 +91,128 @@ def light_centre(picture):
     return 4 * float((x * w).sum() / w.sum()), 4 * float((y * w).sum() / w.sum())
 
 
+def track_light(picture, near, reach):
+    """The LED itself, followed (6 December 2026): the bright point within
+    `reach` pixels of `near` (x, y, full size), measured at full size as the
+    brightness-weighted middle of its core. Returns (x, y, peak, fwhm_px) or
+    None when there is no clear single point there: a second light nearly
+    as bright in the reach is ambiguous and refused, never guessed. The old
+    light_centre averaged every bright pixel in the frame, so by day other
+    lights and bright sky made it jump hundreds of pixels while it said it
+    was sure."""
+    from scipy import ndimage
+    h, w = picture.shape
+    r = int(max(12, reach))
+    x0, y0 = int(max(0, near[0] - r)), int(max(0, near[1] - r))
+    cut = picture[y0:min(h, int(near[1] + r)), x0:min(w, int(near[0] + r))].astype(float)
+    if cut.size < 100:
+        return None
+    back = np.median(cut)
+    noise = 1.4826 * np.median(np.abs(cut - back)) + 1e-9
+    peak = cut.max()
+    if peak - back < 15 * noise:
+        return None
+    lit = cut > back + 0.5 * (peak - back)
+    labels, n = ndimage.label(lit)
+    tops = ndimage.maximum(cut, labels, range(1, n + 1))
+    order = np.argsort(tops)[::-1]
+    if n > 1 and tops[order[1]] - back > 0.7 * (peak - back):
+        return None
+    best = labels == order[0] + 1
+    if best.sum() > 400:          # a lit patch of sky or wall, not a point
+        return None
+    cy, cx = ndimage.center_of_mass(cut - back, best)
+    k = 8
+    yy, xx = np.mgrid[0:cut.shape[0], 0:cut.shape[1]]
+    box = (abs(xx - cx) <= k) & (abs(yy - cy) <= k)
+    wgt = np.where(box, np.clip(cut - back - 3 * noise, 0, None), 0)
+    if wgt.sum() <= 0:
+        return None
+    mx, my = (xx * wgt).sum() / wgt.sum(), (yy * wgt).sum() / wgt.sum()
+    var = ((xx - mx) ** 2 * wgt + (yy - my) ** 2 * wgt).sum() / wgt.sum() / 2
+    return x0 + float(mx), y0 + float(my), float(peak), float(2.355 * np.sqrt(var))
+
+
+def still(cam, frames=50, say=print):
+    """How steady the scene's measured place is with nothing moving: the
+    floor under every lash or reversal figure. Tracking must already be off
+    (the caller's job). Returns the RMS in arcseconds and the LED's size."""
+    from camera import luminance, WHITE
+    first, exposure, _ = exposed(cam)
+    per_px = scale() * 3600
+    xs, ys, peaks, sizes = [], [], [], []
+    for i in range(frames):
+        mosaic, _ = cam.frame(exposure)
+        now = luminance(mosaic)
+        dx, dy, sure = shift_near(first, now, 15)
+        if sure < SURE:
+            say(f"  {i + 1}/{frames}: not matched (sure {sure:.0f})")
+            continue
+        xs.append(dx); ys.append(dy); peaks.append(float(np.percentile(now, 99.9))); sizes.append(sure)
+        say(f"  {i + 1}/{frames}: {dx:+.2f},{dy:+.2f} px (sure {sure:.0f})")
+    if len(xs) < frames // 2:
+        raise interface.Refusal("NO_STARS", f"The light was found in only {len(xs)} of {frames} frames.")
+    xs, ys = np.array(xs), np.array(ys)
+    rms = float(np.sqrt(np.var(xs) + np.var(ys))) * per_px
+    result = {"frames": frames, "found": len(xs), "exposure_s": exposure, "arcsec_per_px": round(per_px, 3),
+              "rms_arcsec": round(rms, 2), "rms_x_arcsec": round(float(np.std(xs)) * per_px, 2),
+              "rms_y_arcsec": round(float(np.std(ys)) * per_px, 2),
+              "sure_median": round(float(np.median(sizes)), 1), "peak": round(float(np.median(peaks)), 1),
+              "peak_of_white": round(float(np.median(peaks)) / WHITE, 3), "when": time.time()}
+    say(f"Still: {len(xs)}/{frames} found, RMS {rms:.2f}\" (x {result['rms_x_arcsec']}, y {result['rms_y_arcsec']}), "
+        f"sure {result['sure_median']}, 99.9% level {result['peak_of_white']:.0%} of white, exposure {exposure:g} s.")
+    LASH.mkdir(parents=True, exist_ok=True)
+    records.write(LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-still.json", result, indent=None)
+    return result
+
+
+def shift_near(before, now, reach, t=600):
+    """The scene's shift between two pictures to a fraction of a pixel, by
+    day (6 December 2026): (dx, dy, sure). First scene_shift's coarse match
+    (quarter size, normalised correlation, which the camera's fixed pattern
+    cannot win: phase matching said 0 px for every 60" move); a coarse
+    answer beyond `reach` (the motor's turn and a margin) is refused, as the
+    cladding repeats and a stripe away can look sure. Then a full-size
+    normalised match of the middle within 6 px of it, refined by a parabola.
+    `sure` 0 means refused."""
+    from scipy.ndimage import gaussian_filter
+    from scipy.signal import fftconvolve
+    cx, cy, _, score = scene_shift(before, now)
+    sure = score * 20          # as acquire: SURE (12) is a score of 0.6
+    if sure < SURE or np.hypot(cx, cy) > reach + 8:
+        return cx, cy, 0.0
+
+    def band(image):
+        img = gaussian_filter(image.astype(np.float64), 3.0)   # the pixels' own pattern blurred away
+        return img - gaussian_filter(img, 20)
+    a, b = band(before), band(now)
+    H, W = a.shape
+    m = 8
+    y0, x0 = (H - t) // 2, (W - t) // 2
+    tpl = a[y0:y0 + t, x0:x0 + t]
+    tpl = (tpl - tpl.mean()) / (tpl.std() * tpl.size)
+    oy, ox = int(round(cy)), int(round(cx))
+    ys, xs = y0 + oy - m, x0 + ox - m
+    if ys < 0 or xs < 0 or ys + t + 2 * m > H or xs + t + 2 * m > W:
+        return cx, cy, 0.0
+    reg = b[ys:ys + t + 2 * m, xs:xs + t + 2 * m]
+    num = fftconvolve(reg, tpl[::-1, ::-1], mode="valid")
+    ones = np.ones_like(tpl)
+    s1 = fftconvolve(reg, ones, mode="valid")
+    s2 = fftconvolve(reg * reg, ones, mode="valid")
+    ncc = num / np.sqrt(np.maximum(s2 / tpl.size - (s1 / tpl.size) ** 2, 1e-12))
+    y, x = np.unravel_index(np.argmax(ncc), ncc.shape)
+    if y in (0, ncc.shape[0] - 1) or x in (0, ncc.shape[1] - 1):
+        return cx, cy, 0.0
+
+    def vertex(m1, m0, p1):
+        d = m1 - 2 * m0 + p1
+        return 0.0 if d >= 0 else 0.5 * (m1 - p1) / d
+    fy = vertex(ncc[y - 1, x], ncc[y, x], ncc[y + 1, x])
+    fx = vertex(ncc[y, x - 1], ncc[y, x], ncc[y, x + 1])
+    return float(ox - m + x + fx), float(oy - m + y + fy), sure
+
+
 def light_shift(before, now):
     """How far the one bright light moved between two pictures, as
     shift_between answers (dx, dy, sure), or None without one in both."""
@@ -740,7 +862,9 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     scope.dec_creep(0)
     time.sleep(settle)
     last, exposure, _ = exposed(cam)
-    say(f"Exposure {exposure:g} s; {per_px:.2f}\" a pixel; {rounds} rounds of {pulses} moves of {pulse:g}\" "
+    h, w = last.shape
+    pos = track_light(last, (w / 2, h / 2), min(h, w) / 4)   # a lamp by night; None by day: the scene
+    say(f"By {'the light' if pos else 'the scene'}. Exposure {exposure:g} s; {per_px:.2f}\" a pixel; {rounds} rounds of {pulses} moves of {pulse:g}\" "
         f"each way ({rate:g}\"/s for {seconds:g} s).")
     steps = []
     LASH.mkdir(parents=True, exist_ok=True)
@@ -753,9 +877,18 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                 time.sleep(settle)
                 mosaic, _ = cam.frame(exposure)
                 now = luminance(mosaic)
-                dx, dy, sure = light_shift(last, now) or shift_between(last, now)
+                # Reach: as far as the motor turned (the tube may not have
+                # followed it: inside the slack it stays put), and a margin.
+                moved = abs(scope.axes()[1] - counts) * 3600
+                reach = moved / per_px * 1.3 + 10
+                got = track_light(now, pos[:2], reach) if pos else None
+                if got is not None:
+                    dx, dy, sure = got[0] - pos[0], got[1] - pos[1], 100.0
+                    pos = got
+                else:
+                    dx, dy, sure = shift_near(last, now, reach)
                 steps.append({"round": r + 1, "way": way, "move": k, "dx_px": dx, "dy_px": dy,
-                              "sure": round(sure, 1),
+                              "sure": round(sure, 1), "dx_exact": round(dx, 2), "dy_exact": round(dy, 2),
                               "counts_arcsec": round((scope.axes()[1] - counts) * 3600, 1)})
                 last = now
                 step = steps[-1]
@@ -814,7 +947,7 @@ def listed():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire"])
+    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still"])
     ap.add_argument("--start", nargs=2, type=float, metavar=("D_BEARING", "D_HEIGHT"),
                     help="with acquire: begin this many degrees away from the landmark")
     ap.add_argument("--lead", type=float, help="with acquire: degrees short of each mark it is approached from "
@@ -836,6 +969,7 @@ def main():
     ap.add_argument("--rate", type=float, choices=mount.SLACK_TEST_RATES, metavar="ARCSEC_S",
                     help="with lash: the Dec motor's rate for each move, one of "
                          + ", ".join(f"{r:g}" for r in mount.SLACK_TEST_RATES) + " (default: the guide pulses)")
+    ap.add_argument("--frames", type=int, default=50, help="with still: pictures to take (50)")
     ap.add_argument("--rounds", type=int, default=2, help="with lash: out and back how many times (2)")
     ap.add_argument("--dry-run", action="store_true", help="say what it would do; no camera, no mount")
     ap.add_argument("--json", action="store_true", help="answer in JSON at the end")
@@ -916,6 +1050,15 @@ def run(args):
         except BaseException:
             scope.stop()
             raise
+    if args.command == "still":
+        if args.dry_run:
+            print(f"Would turn tracking off and take {args.frames} pictures of the light, moving nothing else.")
+            return {"would_move": False}
+        from camera import Camera
+        scope = mount.Mount(watch=False)
+        scope.tracking(False)
+        with Camera() as cam:
+            return still(cam, args.frames)
     if args.command == "lash":
         most = args.pulses * args.pulse
         if args.dry_run:
