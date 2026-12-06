@@ -170,3 +170,26 @@ front of the tube is about 540" at the Dec axis, the size of the backlash
 measured on the fixed light, so that figure may include the head
 tipping on those bolts. Not yet told apart: run `landmark.py lash
 --pulses 20` on the fixed light again with the bolts tight.
+
+### The same clip again, 6 December 2026, every frame (30 fps)
+
+Each gear's turn measured from the teeth around its rim, frame against
+frame (the clip copied to `cache/video/dec-gears-20261204.mp4`). Each
+move is in two parts: a fast part (upper gear about 40°/s, about 3 s), a
+stop of 0.4-0.6 s, then a slow part (about 10°/s, about 3 s).
+
+- In the slow parts the two gears keep a steady ratio, 2.0-2.7 (noise), out
+  and back: they stay locked together through the whole of each move, not
+  only at its start.
+- After each stop neither gear moves again (under 0.05° in 2.6 s): no
+  creep or settling between these two gears.
+- At the start of the outward move the upper gear first turned about 20°
+  the **other** way (7.4-8.2 s), stopped for 0.4 s, then went the right
+  way. At the return there is a similar 0.8 s burst, that time the right
+  way. Whether that was ordered or done by the drive itself is not known:
+  the orders for that jog were not kept.
+- In the fast parts the lower gear turns too far between frames for this
+  method; its figures there are not valid.
+
+So these two brass gears are not where the 250-600" goes. The worm, the
+wheel and the motor's own gear are still out of shot.
