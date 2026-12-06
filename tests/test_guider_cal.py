@@ -175,9 +175,13 @@ def test_verify_rejudges_the_drift(monkeypatch, kept):
     cal = calibrate(SlackyMount())
     assert cal["dec_viable"] is True
     cols, _ = guider.reuse(cal, 40.0, False)
-    ok, why = guider.verify(SlackyMount(drift=0.2), 1.0, cal, cols, False, say=lambda *_: None)
-    assert cal["dec_viable"] is False and cal["dec_needs"] == "south"
-    assert not ok and "south" in why          # a full calibration then chooses south
+    cam = SlackyMount(drift=0.2)
+    ok, why = guider.verify(cam, 1.0, cal, cols, False, say=lambda *_: None)
+    # The drift needs south: Dec turned round on the reuse, RA kept, no full calibration.
+    assert ok, why
+    assert cal["dec_works"] == "south" and cal["dec_viable"] is True
+    assert cam.gear <= cam.low + 1e-6
+    assert "north" not in cam.pulses[cam.pulses.index("south"):]
 
 
 def test_supervisor_warns_of_dec_smear(monkeypatch, kept):
@@ -217,3 +221,16 @@ def test_a_south_calibration_is_reused_south(monkeypatch, kept):
     ok, why = guider.verify(cam, 1.0, cal, cols, False, say=lambda *_: None)
     assert ok, why
     assert "north" not in cam.pulses[cam.pulses.index("south"):]
+
+
+def test_slack_crossed_in_long_steps(monkeypatch, kept):
+    """570" of slack crossed in 5 s steps until the star moves: far fewer
+    frames than 1.5 s steps (6 December 2026)."""
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    cam = SlackyMount(drift=0.2)
+    frames = []
+    real = cam.timed_frame
+    cam.timed_frame = lambda s, g=None: (frames.append(1), real(s, g))[1]
+    cal = calibrate(cam)
+    assert cal["dec_works"] == "south"
+    assert len(frames) < 120

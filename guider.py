@@ -793,10 +793,12 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         # 13 steps of creep, then a jump, then the full rate).
         due_px = rate * dec_step / SCALE
         last = start
+        moved = 0.0
         for n in range(CAL_SLACK_STEPS):
-            here = c.step("north", dec_step)
+            pulse = SLACK_PULSE if moved < SLACK_MOVED else dec_step
+            here = c.step("north", pulse)
             moved = math.hypot(here[0] - start[0], here[1] - start[1])
-            step_px = math.hypot(here[0] - last[0], here[1] - last[1])
+            step_px = math.hypot(here[0] - last[0], here[1] - last[1]) * dec_step / pulse
             last = here
             if moved >= SLACK_MOVED and step_px >= SLACK_RATE_SHARE * due_px:
                 break
@@ -1059,6 +1061,9 @@ def reuse(cal, dec, west):
     return cols, ""
 
 
+SLACK_PULSE = 5.0     # seconds a Dec step while the slack is crossed and the star has not moved: 570" took about
+                      # 50 steps of 1.5 s, a frame after each (3 min); at 5 s it is about 15. Back to the
+                      # calibration's own step once the star moves, so engagement is judged as before.
 RETURN_MOST = 3.0     # a way back short by more than this many times what is allowed fails the check (5 December
                       # 2026: 1.3, 2.3 and 1.2 times, slack on the reversal, rates fine)
 DRIFT_NEGLIGIBLE = 0.05   # "/s: under what the few still frames of calibration can tell from zero
@@ -1076,6 +1081,14 @@ def engage(c, way, dec_step, along_unit, strength_px_s, most):
     that way's rate over a leg. The rate (px/s, as a column), or None if the
     slack was not crossed in `most` steps."""
     due_px = strength_px_s * dec_step
+    start = c.look()
+    for _ in range(most):
+        # Across the slack in long steps until the star first moves.
+        here = c.step(way, SLACK_PULSE)
+        if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
+            break
+    else:
+        return None
     last, running = c.look(), 0
     for _ in range(most):
         here = c.step(way, dec_step)
@@ -1172,7 +1185,7 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         start = c.look()
         if direction == "north":                    # the slack first, as in calibration
             for _ in range(CAL_SLACK_STEPS):
-                here = c.step("north", dec_step)
+                here = c.step("north", SLACK_PULSE)
                 if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
                     break
             start = c.look()
@@ -1210,7 +1223,7 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         # alone, and north guided unchecked.
         start = c.look()
         for _ in range(CAL_SLACK_STEPS):
-            here = c.step(one_way, dec_step)
+            here = c.step(one_way, SLACK_PULSE)
             if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
                 break
         start = c.look()
@@ -1231,7 +1244,10 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         if abs(strength / max(expected, 1e-9) - 1) > VERIFY_SIZE:
             return False, f"{direction} moved the star {strength:.2f} px/s against {expected:.2f}"
         off = math.degrees(math.acos(np.clip(np.dot(got, want) / max(strength * expected, 1e-9), -1, 1)))
-        if direction == "north" and west != cal["west"] and cal.get("dec_after_flip") is None:
+        # The Dec way guided (south too, 6 December 2026) is the one that
+        # finds out what a flip does to Dec on this mount.
+        if direction == (one_way if one_way in ("north", "south") else "north") \
+                and west != cal["west"] and cal.get("dec_after_flip") is None:
             what = "same" if off < VERIFY_ANGLE else "negated" if off > 180 - VERIFY_ANGLE else None
             if what is None:
                 return False, f"north went {off:.0f} degrees from either way it could"
@@ -1247,10 +1263,36 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         cal.update(dec_viability(cols["west"], cols["north"], c.drift, one_way, say))
         keep_calibration(cal)
         if cal.get("dec_viable") is False and cal.get("dec_needs") != one_way and not asked_way:
-            # The drift here needs the other way: a full calibration chooses
-            # it (crossing the slack once), rather than guiding a way that
-            # cannot hold this target.
-            return False, f"the drift here needs {cal.get('dec_needs')} corrections, not {one_way}"
+            # The drift here needs the other way: RA's calibration stands;
+            # only Dec is turned round, the slack crossed once and the new
+            # way measured (6 December 2026), not a full calibration.
+            other = cal["dec_needs"]
+            unit_now = np.asarray(cols[one_way], float)
+            strength = float(np.hypot(*unit_now))
+            say(f"  the drift here needs {other} corrections: taking up the Dec slack {other}")
+            rate_px = engage(c, other, dec_step, -unit_now / max(strength, 1e-9), strength, 2 * CAL_SLACK_STEPS)
+            if rate_px is None:
+                # Back the way it was, so Dec is guided at least as before.
+                back = engage(c, one_way, dec_step, unit_now / max(strength, 1e-9), strength, 2 * CAL_SLACK_STEPS)
+                if back is None:
+                    return False, f"{other} did not take up, nor {one_way} again: a full calibration"
+                say(f"  WARNING: {other} did not take up; guided {one_way} again, which cannot hold this drift")
+                return True, ""
+            got = float(np.hypot(*rate_px))
+            off = math.degrees(math.acos(np.clip(np.dot(rate_px, -unit_now) / max(got * strength, 1e-9), -1, 1)))
+            if abs(got / max(strength, 1e-9) - 1) > VERIFY_SIZE or off > VERIFY_ANGLE:
+                return False, f"{other} moved the star {got:.2f} px/s, {off:.0f} degrees off: a full calibration"
+            way = [float(rate_px[0]), float(rate_px[1])]
+            north = way if other == "north" else [-way[0], -way[1]]
+            cal["columns"]["north"], cal["columns"]["south"] = north, [-north[0], -north[1]]
+            cal["dec_works"] = other
+            cal["dec_rate"] = round(got * SCALE, 2)
+            cal.update(dec_viability(cols["west"], north, c.drift, other, say))
+            cal.setdefault("notes", []).append(f"Dec turned to {other} on reuse, {datetime.now():%H:%M}")
+            keep_calibration(cal)
+            cols[other], cols[one_way] = np.asarray(rate_px, float), -np.asarray(rate_px, float)
+            cols["north"] = np.asarray(north, float)
+            say(f"  Dec now guided {other} only ({cal['dec_rate']:.1f}\"/s), RA's calibration kept")
     return True, ""
 
 
