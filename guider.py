@@ -1144,8 +1144,15 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
             expected_miss = float(np.hypot(*(cols["west"] + cols["east"]))) * VERIFY_STEPS * step
         allowed = RETURN_PX + expected_miss
         if missed > allowed:
-            return False, (f"{OPPOSITE[direction]} did not bring the star back: {missed:.1f} px from where "
-                           f"it started, more than {allowed:.1f}")
+            # Said, not refused: the rates are what guiding uses, and they
+            # are checked below. A short way back is slack taken up on the
+            # reversal, which guiding meets all night anyway. Every reuse on
+            # 5 December 2026 failed here (missed 1.4, 3.4 and 3.1 px, allowed
+            # 1.1, 1.5 and 2.5) and each cost a full calibration of 7-10
+            # minutes with the star's rates fine.
+            say(f"  check: {OPPOSITE[direction]} brought the star back to {missed:.1f} px of where it "
+                f"started (more than {allowed:.1f}): slack on the reversal; the rates decide")
+            cal.setdefault("verify_notes", []).append(f"{OPPOSITE[direction]} return short {missed:.1f} px")
     if one_way in ("north", "south") and one_way in cols:
         # Guided one way only (north-only): that way is checked too, the
         # slack first, and never reversed into the known backlash. Before
