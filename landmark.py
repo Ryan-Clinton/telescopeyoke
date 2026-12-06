@@ -1082,7 +1082,7 @@ class SceneGuide:
         return self.look()
 
 
-def reversal(scope, cam, times=10, blind=None, step=None, target=None, say=print):
+def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None, say=print):
     """The guider's own Dec reversal (guider.cross, as guiding and
     calibration call it) tried on a fixed scene by day, `times` each way,
     alternating. Before each, the slack is taken up the other way (fast
@@ -1110,7 +1110,9 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, say=print
     guider.ST4_NORTH_MOTOR[side] = sign
     motor_of = {"north": "plus" if sign > 0 else "minus", "south": "minus" if sign > 0 else "plus"}
     guider.predicted_slack = (lambda w, way: (blind or {}).get(motor_of[way]))
-    saved_step = guider.FAST_SLACK_STEP
+    saved_step, saved_rate = guider.FAST_SLACK_STEP, guider.FAST_SLACK_RATE
+    if rate:
+        guider.FAST_SLACK_RATE = rate      # a slower fast move, to see whether the spring-back follows the speed
     if step:
         # Through the soft take-up (250-600" on 6 December 2026) a 60" step
         # moves the scene 5-40": smaller steps, at least 0.25 s of motor.
@@ -1207,6 +1209,7 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, say=print
         guider.ST4_NORTH_MOTOR.update(saved[0])
         guider.predicted_slack = saved[1]
         guider.FAST_SLACK_STEP = saved_step
+        guider.FAST_SLACK_RATE = saved_rate
     return {"side": side, "blind": blind, "reversals": [{k: v for k, v in r.items() if k != "looks"} for r in results],
             "kept": str(keep)}
 
@@ -1347,7 +1350,7 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return reversal(scope, cam, args.times, blind, args.step_arcsec, args.target)
+                return reversal(scope, cam, args.times, blind, args.step_arcsec, args.target, args.rate)
         except BaseException:
             scope.stop()
             raise
