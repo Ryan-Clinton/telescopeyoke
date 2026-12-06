@@ -393,9 +393,22 @@ def spots(bearing, height, radius=2.0, step=1.0):
     across = min(step, 0.9 * FRAME_DEG[0]) / max(math.cos(math.radians(height)), 0.2)   # less sky when high
     nx = int(radius / min(step, 0.9 * FRAME_DEG[0]) + 1e-9)
     ny = int(radius / up + 1e-9)
-    found = sorted(((x, y) for x in range(-nx, nx + 1) for y in range(-ny, ny + 1)),
-                   key=lambda p: (max(abs(p[0]), abs(p[1])), math.atan2(p[1], p[0]) % (2 * math.pi)))
+    # Row by row, top to bottom, each row left to right: every look is reached
+    # moving the same way as its neighbours, so the drives' slack (about 0.15
+    # degrees in Dec, 6 December 2026: a 0.3 degree step moved the picture about
+    # half that) shifts every look alike instead of each one its own way.
+    found = [(x, y) for y in range(ny, -ny - 1, -1) for x in range(-nx, nx + 1)]
     return [(round(bearing + x * across, 2), round(height + y * up, 2)) for x, y in found]
+
+
+def lead_in(looks, step=1.0):
+    """The place to start from before each row's first look, one step to its left
+    (and the first a step above), so it too is reached moving right and down."""
+    out, last = [], None
+    for b, h in looks:
+        out.append(last is None or h != last[1] or b < last[0])
+        last = (b, h)
+    return out
 
 
 def column(bearing, height, down, step):
@@ -452,8 +465,12 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         f"{height:g}° up, {step:g}° apart.")
     say(f"Watch the mosaic build: http://{_page()}/{SHEET.name}")   # the owner judges it by eye
     darkest, seen, thumbs = None, [], []
+    starts = lead_in(looks)
     for i, (b, h) in enumerate(looks):
         try:
+            if starts[i] and not down:      # a row's first look reached from its left, moving right
+                scope.point(b - 0.5 * FRAME_DEG[0], h + (0.5 * FRAME_DEG[1] if i == 0 else 0), site,
+                            clearance_test=True, behind_ok=True)
             scope.point(b, h, site, clearance_test=True, behind_ok=True)
         except interface.Refusal as e:
             # 3 December 2026: the Wi-Fi adapter dropped one answer three times
