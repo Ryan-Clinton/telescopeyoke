@@ -1086,6 +1086,34 @@ SLACK_MOST_S = 150.0   # most seconds of Dec pulses sent to cross the slack befo
                        # 540-570" (7.5"/s, about 76 s) with room for a slower motor, whatever the step length
 
 
+FAST_SLACK_RATE = None   # "/s: the Dec slack crossed through the mount's link at this rate (None: guide pulses).
+                         # Set from dectest --rate results on the sky (6 December 2026); at most the mount's
+                         # SLACK_TEST_RATES largest.
+FAST_SLACK_STEP = 60.0   # arcsec sent between looks while crossing fast: the most it can overshoot engagement
+
+
+def fast_mover():
+    """A function (way, seconds) turning Dec `way` ("north"/"south") at
+    FAST_SLACK_RATE through the mount's own link, or None when off or the
+    mount cannot be had. Motor plus is sky north east of the pier and sky
+    south west of it (the Dec axis reads past 90 degrees over the pole)."""
+    if not FAST_SLACK_RATE:
+        return None
+    try:
+        import mount as scope
+        m = scope.Mount(None, watch=False)
+        west = scope.over_pole(m.axes()[1])
+    except Exception:
+        return None
+    rate = min(FAST_SLACK_RATE, max(scope.SLACK_TEST_RATES))
+
+    def move(way, seconds):
+        motion_check()
+        sign = (1 if way == "north" else -1) * (-1 if west else 1)
+        m.pulse(scope.DEC, sign * rate, seconds, creep=0.0, most=rate)
+    return move
+
+
 def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
     """Dec pulsed `way` in SLACK_PULSE steps until the star first moves
     (SLACK_MOVED), at most `most_s` seconds of pulses in all. Each crossing
@@ -1094,11 +1122,20 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
     December 2026). True if the star moved."""
     begun, sent, n = time.monotonic(), 0.0, 0
     moved, problem = False, None
+    fast = fast_mover()
     try:
         start = c.look()
         while sent < most_s:
-            pulse = min(SLACK_PULSE, most_s - sent)
-            here = c.step(way, pulse)
+            if fast:
+                # Through the mount's own link at FAST_SLACK_RATE, FAST_SLACK_STEP
+                # between looks (6 December 2026); counted in guide-rate
+                # seconds, so most_s bounds it the same way.
+                fast(way, FAST_SLACK_STEP / FAST_SLACK_RATE)
+                here = c.look()
+                pulse = FAST_SLACK_STEP / (rate or GUIDE_RATE)
+            else:
+                pulse = min(SLACK_PULSE, most_s - sent)
+                here = c.step(way, pulse)
             sent, n = sent + pulse, n + 1
             if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
                 moved = True
@@ -1111,7 +1148,8 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
            "rate_arcsec_s": round(rate, 2), "steps": n, "frames": n + 1,
            "took_s": round(time.monotonic() - begun, 1), "dec": dec, "west": west,
            "failed": str(problem) if problem else None,
-           "note": "pulses until the star first moved; engagement confirmed after"}
+           "note": "pulses until the star first moved; engagement confirmed after",
+           "fast_rate": FAST_SLACK_RATE if fast else None}
     try:
         path = Path(CAL_FILE).parent / "dec-crossings.jsonl"     # beside the calibration it served
         with open(path, "a", encoding="utf-8") as f:
