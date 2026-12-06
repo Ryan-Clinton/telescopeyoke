@@ -40,11 +40,20 @@ Initial web searches found no direct demonstration of automated optical equatori
 |---|---|---|
 | Existing alarm LED | Baseline point-source centroid, relative motion, reversal and settling tests | Saturation, seeing, false matches, finite range |
 | Alternative conspicuous alarm housing | Rigid corners, edges, or LED if present; compare mono contrast | No assumption that an LED exists |
-| Two visible domestic satellite dishes, including a more distant side-on dish | Rigid features, approximate radio boresight if geometry can be recovered | Offset-feed geometry, unknown model, installation errors or later movement |
+| Three candidate domestic satellite dishes, including an owner-controlled reference and a more distant side-on dish | Rigid features, approximate radio boresight if geometry can be recovered | Offset-feed geometry, unknown model, installation errors or later movement |
 | Directional television aerials | Boom and elements, approximate transmitter bearing, multiple independent orientation candidates | Unknown transmitter, perspective, installation tolerance, wind |
 | Fixed architectural feature or surveyed distant mast | Relative motion; absolute line of sight if position and height are independently known | Survey uncertainty, occlusion, finite range |
 
 The owner observed the more distant dish may be roughly 2–3 times farther away than the current alarm; this is an estimate, not a range measurement. Do not publish private addresses, identifiable house images, observer coordinates or landmark bearings. Keep local landmark catalogue and raw imagery outside the public repository. Publish only non-identifying derived measurements and synthetic/cropped reference material that does not reveal private premises.
+
+## Site availability and experimental sequence (updated 6 December 2026)
+
+The initial site has three candidate satellite dishes, one owner-controlled. Their optical visibility, safe accessibility, operating status, orientations and orbital slots are unverified. Suitable TV aerials will require a different site. Keep precise locations, sightlines and identifying images private.
+
+- **Phase A — satellite dishes at the initial site:** begin after the Dec work concludes. Establish whether each dish can be observed safely and focused on, with sufficient feature coverage and suitable perspective. Use the owner-controlled dish as a potential independent geometry/boresight reference: identify its model, obtain manufacturer dimensions/offset angle, and independently verify its reception direction if feasible. Do not assume that it is accurately aligned or move it merely for research. Use safe ground-level measurements or qualified assistance; no roof access is required. If a nearby dish is beyond the telescope's focus range, inaccessible to the equatorial mount, or unsuitable for imaging, use separate calibrated photographs or independent measurements instead, documenting how those measurements relate to the telescope frame. Model finite-distance parallax explicitly.
+- **Phase B — TV aerials at a second site:** obtain permission and select targets with useful view angles and plausible transmitter assignments. Independently determine the observer coordinates and mount/camera calibration at that site; do not combine measurements across sites as if they shared a local reference frame. Compare site-specific results before evaluating a fused estimator.
+- Three dishes aimed at the same geostationary slot may corroborate one direction but cannot alone constrain a full three-dimensional rotation. Check orbital-slot hypotheses and rank/conditioning; use a separately measured vertical, nonparallel direction or surveyed reference where needed. Test and report the dish-only method as its own result, including whether it requires auxiliary constraints.
+- Proceed with Phase A without waiting for TV aerials. Treat the aerial-only and fused comparisons as pending until suitable observations exist. Revise trial logistics before collecting outcome data if necessary, without silently dropping planned comparisons.
 
 ## Work packages (in order)
 
