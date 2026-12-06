@@ -510,6 +510,8 @@ def main():
     ap.add_argument("--from", dest="start", nargs=2, type=float, metavar=("BEARING", "HEIGHT"),
                     help="with find: where to start, degrees")
     ap.add_argument("--radius", type=float, default=2.0, help="with find: how far to look each way (2°)")
+    ap.add_argument("--exposure", type=float, default=2.0,
+                    help="with find: seconds a look (2, for night; by day a few thousandths, or every look is white)")
     ap.add_argument("--step", type=float, default=1.0,
                     help="with find: degrees between looks (1°; 0.4° leaves no gap in the 183M's half-degree frame)")
     ap.add_argument("name", nargs="?", default="landmark")
@@ -561,7 +563,7 @@ def run(args):
         scope = mount.Mount()
         try:
             with Camera() as cam:
-                return find(scope, site, *args.start, cam, args.radius, args.step)
+                return find(scope, site, *args.start, cam, args.radius, args.step, exposure=args.exposure)
         except BaseException:
             scope.stop()
             raise
