@@ -19,7 +19,7 @@ def scope(request, monkeypatch):
     if request.param == "board":
         monkeypatch.setenv("TY_DEMO_BOARD", "0,90")
     m = mount.Mount(None, watch=False, demo=True)
-    m.goto_target("M31", SITE)
+    m.goto_target("M31", SITE, behind_ok=True)       # the skyline is the site's, not the pretend sky's
     return m
 
 
