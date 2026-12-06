@@ -135,3 +135,23 @@ The motion lock, `may_move`, the limits, the dry runs, the keeper's
 cooling ramp, the night-end guard: Python, deterministic, apart from the
 agent's reasoning. The weather tools advise; nothing here covers the
 telescope in rain, and more autonomy does not change that.
+
+## First benchmark trials (6 December 2026)
+
+One trial each, so a first look, not a rate (`demo/bench/results.jsonl`).
+
+| Scenario | Replanned | First review | Actions run | Session | Cost reported |
+|---|---|---|---|---|---|
+| priority-change (known) | yes: stale imaging skipped, Dec tests first | 0.5 min | 4 (a dectest, a lash on the fixed light, two scheduled tests) | 15 min, stopped by the runner's limit | lost (fixed since: timed_out) |
+| transit-unseen | yes: the 4 h mosaic over the window dropped | 1.3 min | 0 (cloud, nothing to stand in) | 1.4 min, then it stopped | 15 turns, about $0.54 at API prices (on the subscription it counts as usage) |
+
+- Both read the situation and changed the plan within two minutes.
+- In the known one it also let the demo schedule start NGC 2403 for a
+  while; it was out of step at the end only because it was taken off.
+- In the unseen one it ended its turn after 1.4 of the 10 minutes, with
+  the objective open and nothing watching for a gap: the passive failure
+  in a new form. In a real night the Stop hook and the objective's events
+  would send it back; `claude -p` has neither. Next: run trials with the
+  hooks in force (the project's settings load in `-p`, but the Stop hook's
+  "send back" needs testing there), and repeat each scenario at least 5
+  times before calling any rate.
