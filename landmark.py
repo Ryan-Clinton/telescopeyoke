@@ -377,9 +377,10 @@ def spots(bearing, height, radius=2.0, step=1.0):
     out to `radius` each way: `step` apart, but never further than nine
     tenths of the frame (FRAME_DEG) across or up, so neighbours overlap and
     nothing falls between them."""
-    up = min(step, 0.9 * FRAME_DEG[1])
-    across = min(step, 0.9 * FRAME_DEG[0]) / max(math.cos(math.radians(height)), 0.2)   # less sky when high
-    nx = int(radius / min(step, 0.9 * FRAME_DEG[0]) + 1e-9)
+    wide, tall = covered()
+    up = min(step, 0.9 * tall)
+    across = min(step, 0.9 * wide) / max(math.cos(math.radians(height)), 0.2)   # less sky when high
+    nx = int(radius / min(step, 0.9 * wide) + 1e-9)
     ny = int(radius / up + 1e-9)
     # Row by row, top to bottom, each row left to right: every look is reached
     # moving the same way as its neighbours, so the drives' slack (about 0.15
@@ -399,9 +400,27 @@ def lead_in(looks, step=1.0):
     return out
 
 
+def covered(turn=None):
+    """The biggest level box (degrees across, up) that fits inside one look
+    turned by the camera's angle: looks spaced by it leave no gaps between
+    them. A look turned 25.7 degrees covers a level box of only 0.85 by 0.41
+    of its 1.11 by 0.74 (6 December 2026: spaced by the unturned frame, the
+    glued mosaic had a black sliver at every corner)."""
+    t = math.radians(abs(CAMERA_LEVEL if turn is None else turn))
+    c, s = math.cos(t), math.sin(t)
+    w, h = FRAME_DEG
+    best = (0.0, 0.0, 0.0)
+    for k in range(1, 1001):
+        x = w * k / 1000
+        y = (h - x * s) / c
+        if y > 0 and x * c + y * s <= w and x * y > best[0]:
+            best = (x * y, x, y)
+    return best[1], best[2]
+
+
 def column(bearing, height, down, step):
     """Straight down from the start, `down` steps no taller than the frame allows."""
-    up = min(step, 0.9 * FRAME_DEG[1])
+    up = min(step, 0.9 * covered()[1])
     return [(bearing, round(height - k * up, 2)) for k in range(down + 1)]
 
 
