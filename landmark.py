@@ -359,7 +359,7 @@ def _page():
         return "localhost:8080"
 
 
-def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, brighter=None, say=print):
+def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, brighter=None, down=0, say=print):
     """Look for a fixed light round a bearing and height, as polaris.py find
     looks for Polaris (3 December 2026: a fixed light, for the Dec
     slack under cloud): a picture at each spot of a spiral, pointed as the
@@ -370,7 +370,8 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
     the brightness test stops the search only when `brighter` is given.
     Moves nothing further than `radius` from the start."""
     from camera import luminance
-    looks = spots(bearing, height, radius, step)
+    looks = ([(bearing, round(height - k * step, 2)) for k in range(down + 1)] if down   # the owner: "nudge down"
+             else spots(bearing, height, radius, step))
     say(f"Looking for a light in up to {len(looks)} places within {radius:g}° of bearing {bearing:g}°, "
         f"{height:g}° up, {step:g}° apart.")
     say(f"Watch the mosaic build: http://{_page()}/{SHEET.name}")   # the owner judges it by eye
@@ -510,6 +511,8 @@ def main():
     ap.add_argument("--from", dest="start", nargs=2, type=float, metavar=("BEARING", "HEIGHT"),
                     help="with find: where to start, degrees")
     ap.add_argument("--radius", type=float, default=2.0, help="with find: how far to look each way (2°)")
+    ap.add_argument("--down", type=int, default=0, metavar="N",
+                    help="with find: straight down from --from, N steps of --step, a picture at each")
     ap.add_argument("--exposure", type=float, default=2.0,
                     help="with find: seconds a look (2, for night; by day a few thousandths, or every look is white)")
     ap.add_argument("--step", type=float, default=1.0,
@@ -552,7 +555,8 @@ def run(args):
     if args.command == "find":
         if not args.start:
             raise interface.Refusal("INVALID_REQUEST", "find needs --from BEARING HEIGHT.")
-        looks = spots(*args.start, args.radius, args.step)
+        looks = ([(args.start[0], args.start[1] - k * args.step) for k in range(args.down + 1)] if args.down
+                 else spots(*args.start, args.radius, args.step))
         for b, h in looks:                     # every spot checked before anything moves
             mount.plan_point(b, h, site, clearance_test=True, behind_ok=True)
         if args.dry_run:
@@ -563,7 +567,7 @@ def run(args):
         scope = mount.Mount()
         try:
             with Camera() as cam:
-                return find(scope, site, *args.start, cam, args.radius, args.step, exposure=args.exposure)
+                return find(scope, site, *args.start, cam, args.radius, args.step, exposure=args.exposure, down=args.down)
         except BaseException:
             scope.stop()
             raise
