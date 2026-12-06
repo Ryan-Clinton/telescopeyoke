@@ -645,9 +645,32 @@ def panorama(path=PANORAMA, since=None):
 # while the camera is not turned in its holder; near here only (the mount turns
 # the camera further as the bearing and height change).
 CAMERA_LEVEL = -25.7
+CAMERA_LEVEL_AT = (43.5, 16.3)      # where CAMERA_LEVEL was measured (east of the pier)
+FIELD_SIGN = -1                     # which way the field's turn adds to it: -1 joined every seam of the yellow box's mosaic (6 December 2026); +1 did not
 
 
-def glued(files, path=None, turn=CAMERA_LEVEL):
+def field_turn(bearing, height, lat):
+    """How far an equatorial mount turns the view of a level scene at this
+    bearing and height (the parallactic angle), and which side of the pier
+    the tube is on (the handset's rule: west past 0.5 h of hour angle)."""
+    b, h, p = (math.radians(x) for x in (bearing, height, lat))
+    dec = math.asin(math.sin(h) * math.sin(p) + math.cos(h) * math.cos(p) * math.cos(b))
+    ha = math.atan2(-math.sin(b) * math.cos(h), math.sin(h) * math.cos(p) - math.cos(h) * math.sin(p) * math.cos(b))
+    q = math.degrees(math.atan2(math.sin(ha), math.tan(p) * math.cos(dec) - math.sin(dec) * math.cos(ha)))
+    return q, "west" if math.degrees(ha) / 15 > 0.5 else "east"
+
+
+def look_turn(bearing, height, lat):
+    """CAMERA_LEVEL carried from where it was measured to this look: the
+    field's turn between the two, and half a turn across the pier (6 December
+    2026: the yellow box's mosaic, west of the pier, drawn with the east
+    side's angle, was upside down and its seams did not join)."""
+    q0, side0 = field_turn(*CAMERA_LEVEL_AT, lat)
+    q, side = field_turn(bearing, height, lat)
+    return CAMERA_LEVEL + FIELD_SIGN * (q - q0) + (180.0 if side != side0 else 0.0)
+
+
+def glued(files, path=None, turn=None):
     """The looks put together as with scissors and glue: each turned level,
     laid where it was pointed (FRAME_DEG gives the scale), on one brightness
     scale, and where two overlap the one whose middle is nearer wins; no
@@ -672,9 +695,11 @@ def glued(files, path=None, turn=CAMERA_LEVEL):
     width = round((max(bs) - min(bs)) * flat * per_deg) + 2 * pad
     tall = round((max(hs) - min(hs)) * per_deg) + 2 * pad
     whole, nearest = np.zeros((tall, width), np.uint8), np.full((tall, width), np.inf)
+    lat = config.load()["site"]["latitude"] if turn is None else None
     for t, b, h in looks:
+        angle = look_turn(b, h, lat) if turn is None else turn
         grey = np.clip((t - low) / max(high - low, 1), 0, 1) ** 0.5 * 254 + 1
-        a = np.asarray(Image.fromarray(grey.astype(np.float32)).rotate(turn, expand=True, resample=Image.BILINEAR,
+        a = np.asarray(Image.fromarray(grey.astype(np.float32)).rotate(angle, expand=True, resample=Image.BILINEAR,
                                                                         fillcolor=0))
         y = round((max(hs) - h) * per_deg) + pad - a.shape[0] // 2
         x = round((b - min(bs)) * flat * per_deg) + pad - a.shape[1] // 2
