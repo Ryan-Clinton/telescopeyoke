@@ -307,6 +307,79 @@ def panorama(path=PANORAMA, since=None):
     return path
 
 
+def hadec(bearing, height, latitude):
+    """Hour angle and Dec (degrees) of a bearing and height: to_altaz backwards."""
+    lat, az, alt = (math.radians(x) for x in (latitude, bearing, height))
+    up, north, east = math.sin(alt), math.cos(alt) * math.cos(az), math.cos(alt) * math.sin(az)
+    z = up * math.sin(lat) + north * math.cos(lat)
+    x = up * math.cos(lat) - north * math.sin(lat)
+    return math.degrees(math.atan2(-east, x)), math.degrees(math.asin(max(-1, min(1, z))))
+
+
+def north_turn(bearing, height, latitude):
+    """Which way the sky's north points in the bearing-and-height picture at
+    this place, in degrees anticlockwise from straight up: an equatorial
+    mount's camera turns with it, so each look sits turned by this much."""
+    ha, dec = hadec(bearing, height, latitude)
+    import polaralign
+    a0, z0 = polaralign.to_altaz(polaralign.vector(ha, dec), latitude)
+    a1, z1 = polaralign.to_altaz(polaralign.vector(ha, dec + 0.1), latitude)
+    left = -(((z1 - z0) + 180) % 360 - 180) * math.cos(math.radians(height))   # bearing grows to the right
+    return math.degrees(math.atan2(left, a1 - a0))
+
+
+# The 183M's turn and mirror in the placed mosaic, chosen by eye from eight
+# tries on the 6 December roof looks (last solve's rotation 57.8 + 180, mirrored).
+CAMERA_TURN = 237.8
+
+
+def placed(files, latitude, camera_turn, flip=False, path=None):
+    """The looks laid out where they were pointed and each turned as the
+    mount turned the camera, so edges meet (6 December 2026, the owner:
+    the grid did not line up). `camera_turn` is the camera's own angle on
+    the sky (the last plate solve's rotation)."""
+    looks = [np.load(f) for f in files]
+    th, tw = looks[0]["small"].shape
+    per_deg = tw / FRAME_DEG[0]
+    bs = [float(k["bearing"]) for k in looks]
+    hs = [float(k["height"]) for k in looks]
+    mid_h = math.cos(math.radians(sum(hs) / len(hs)))
+    pad = max(tw, th)
+    left, top = min(bs) * mid_h, max(hs)
+    width = round((max(bs) - min(bs)) * mid_h * per_deg) + 2 * pad
+    tall = round((max(hs) - min(hs)) * per_deg) + 2 * pad
+    total, count = np.zeros((tall, width)), np.zeros((tall, width))
+    for k, b, h in zip(looks, bs, hs):
+        t = k["small"].astype(np.float32)
+        if flip:
+            t = t[:, ::-1]
+        turn = north_turn(b, h, latitude) + camera_turn
+        img = Image.fromarray(t).rotate(turn, expand=True, resample=Image.BILINEAR, fillcolor=np.nan)
+        mask = Image.fromarray(np.ones_like(t)).rotate(turn, expand=True, fillcolor=0)
+        a, m = np.asarray(img), np.asarray(mask) > 0.5
+        cx = round((b * mid_h - left) * per_deg) + pad
+        cy = round((top - h) * per_deg) + pad
+        y, x = cy - a.shape[0] // 2, cx - a.shape[1] // 2
+        ys, xs = slice(max(y, 0), min(y + a.shape[0], tall)), slice(max(x, 0), min(x + a.shape[1], width))
+        sub = (slice(ys.start - y, ys.stop - y), slice(xs.start - x, xs.stop - x))
+        mm = m[sub]
+        total[ys, xs][mm] += np.nan_to_num(a[sub][mm])
+        count[ys, xs][mm] += 1
+    whole = np.where(count > 0, total / np.maximum(count, 1), np.nan)
+    low, high = np.nanpercentile(whole, 1), np.nanpercentile(whole, 99.9)
+    grey = np.nan_to_num(np.clip((whole - low) / max(high - low, 1), 0, 1) ** 0.5, nan=0)
+    picture = Image.fromarray((grey * 255).astype(np.uint8))
+    draw = ImageDraw.Draw(picture)
+    for b in range(math.ceil(min(bs)), math.floor(max(bs)) + 1):
+        draw.text(((b * mid_h - left) * per_deg + pad, 2), f"{b}°", fill=255)
+    for h in range(math.ceil(min(hs)), math.floor(max(hs)) + 1):
+        draw.text((2, (top - h) * per_deg + pad), f"{h}° up", fill=255)
+    if path:
+        path.parent.mkdir(exist_ok=True)
+        picture.save(path, quality=85)
+    return picture
+
+
 def spots(bearing, height, radius=2.0, step=1.0):
     """Bearing and height pairs in a square spiral out from the start, the
     nearest first, `step` apart (under the frame's width, so nothing falls
@@ -381,6 +454,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         f"{height:g}° up, {step:g}° apart.")
     say(f"Watch the mosaic build: http://{_page()}/landmark.html")   # the owner judges it by eye
     darkest, seen, thumbs = None, [], []
+    started = time.strftime("%Y%m%d-%H%M%S")
     for i, (b, h) in enumerate(looks):
         try:
             scope.point(b, h, site, clearance_test=True, behind_ok=True)
@@ -407,6 +481,11 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         sheet(looks[: i + 1], thumbs)
         keep_look(b, h, thumbs[-1], exposure)
         panorama()
+        try:            # the same looks laid where they were pointed and turned as the mount turned them
+            placed(sorted(f for f in LOOKS.glob("*.npz") if f.name >= started), site["latitude"],
+                   CAMERA_TURN, flip=True, path=SHEET)
+        except Exception as e:
+            say(f"  (the placed mosaic failed: {e}; the grid is shown)")
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
         darkest = level if darkest is None else min(darkest, level)
         say(f"  {i + 1:2d}: bearing {b:.1f}°, {h:.1f}° up: brightest {level:.0f}")
