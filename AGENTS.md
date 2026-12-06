@@ -294,7 +294,11 @@ a motor's creep rate. `mount.py stop` is always allowed.
 - What is proven on real hardware is recorded once, in `docs/validation.md`.
   The README and the other pages follow it and may lag.
 - A result added to `docs/validation.md` also gets an entry in
-  `docs/results.md` (question, how, result, limits, record) the same day.
+  `docs/results.md` (question, how, result, limits, record) the same day,
+  and the public pages that state it are checked against both: the README,
+  `docs/index.html` and its sub-pages, `docs/llms.txt`, and the
+  ryanclinton.uk project page (`~/ryanclinton.uk/project-pages/telescopeyoke.md`,
+  posted through the inbox).
 - The table of tried hardware is in `docs/hardware.md`, with a short one in
   the README ("Hardware"). The version is in
   `pyproject.toml` and `agent.VERSION`, each release has a section in
