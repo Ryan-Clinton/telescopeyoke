@@ -1082,7 +1082,7 @@ class SceneGuide:
         return self.look()
 
 
-def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None, rest=0.0, say=print):
+def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None, rest=0.0, control=False, say=print):
     """The guider's own Dec reversal (guider.cross, as guiding and
     calibration call it) tried on a fixed scene by day, `times` each way,
     alternating. Before each, the slack is taken up the other way (fast
@@ -1143,6 +1143,21 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None
             time.sleep(rest)
             first = len(c.rows)
             start, t0, counts0 = c.look(), time.monotonic(), scope.axes()[1]
+            if control:
+                # The control (6 December 2026, the ChatGPT review): the same
+                # loading and rest, then no reversal: does the tube still move?
+                drift = []
+                for _ in range(6):
+                    time.sleep(3.0)
+                    now = c.look()
+                    drift.append(round(math.hypot(now[0] - start[0], now[1] - start[1]) * per_guide, 2))
+                r = {"n": i + 1, "way": way, "control": True, "rest_s": rest, "drift_arcsec": drift,
+                     "looks": c.rows[first:]}
+                results.append(r)
+                with open(keep, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(r) + "\n")
+                say(f"  {i + 1}/{times * 2} control after loading {back}: no reversal; moved {drift}\" over 18 s")
+                continue
             if target:
                 # A small correction the other way (6 December 2026, the
                 # ChatGPT review: can 1-3" be made inside the soft take-up,
@@ -1248,6 +1263,7 @@ def main():
                     help="with lash: the Dec motor's rate for each move, one of "
                          + ", ".join(f"{r:g}" for r in mount.SLACK_TEST_RATES) + " (default: the guide pulses)")
     ap.add_argument("--times", type=int, default=10, help="with reversal: reversals each way (10)")
+    ap.add_argument("--control", action="store_true", help="with reversal: load and rest as usual, then no reversal; watch for creep")
     ap.add_argument("--rest", type=float, default=0.0, help="with reversal: seconds still after loading, before the turn")
     ap.add_argument("--target", type=float, help="with reversal: a small correction (arcsec) the other way instead of a full crossing")
     ap.add_argument("--step-arcsec", type=float, help="with reversal: fast step between looks (guider's 60; at least 30)")
@@ -1354,7 +1370,7 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return reversal(scope, cam, args.times, blind, args.step_arcsec, args.target, args.rate, args.rest)
+                return reversal(scope, cam, args.times, blind, args.step_arcsec, args.target, args.rate, args.rest, args.control)
         except BaseException:
             scope.stop()
             raise
