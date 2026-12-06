@@ -399,7 +399,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
     return {"found": False, "looks": seen}
 
 
-def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print):
+def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None):
     """The Dec drive's slack on a fixed light (3 December 2026, under cloud):
     tracking off, so only the tube moves the picture; `pulses` Dec moves of
     `pulse` arcseconds one way, as many the other, `rounds` times. After each
@@ -410,8 +410,11 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print):
     cache/dec-lash/. Never moves further than pulses x pulse from where it
     began, and ends near there."""
     from camera import luminance
-    rate = min(mount.PULSE_RATE, pulse / 2)
-    seconds = pulse / rate
+    # fast: the Dec motor at that rate (one of mount.SLACK_TEST_RATES), as
+    # dectest --rate does on stars, for the light when the sky is clouded
+    # (6 December 2026); each move at least 0.25 s.
+    rate = min(fast, max(mount.SLACK_TEST_RATES)) if fast else min(mount.PULSE_RATE, pulse / 2)
+    seconds = max(0.25, pulse / rate)
     per_px = scale() * 3600
     scope.tracking(False)
     scope.dec_creep(0)
@@ -426,7 +429,7 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print):
         for way in (1, -1):
             for k in range(1, pulses + 1):
                 counts = scope.axes()[1]
-                scope.pulse(mount.DEC, way * rate, seconds, creep=0.0)
+                scope.pulse(mount.DEC, way * rate, seconds, creep=0.0, most=rate if fast else mount.PULSE_RATE)
                 time.sleep(settle)
                 mosaic, _ = cam.frame(exposure)
                 now = luminance(mosaic)
@@ -502,6 +505,9 @@ def main():
                     help="with check: look N times a few seconds apart, for adjusting by")
     ap.add_argument("--pulses", type=int, default=12, help="with lash: Dec moves each way (12)")
     ap.add_argument("--pulse", type=float, default=60.0, help="with lash: arcseconds a move (60)")
+    ap.add_argument("--rate", type=float, choices=mount.SLACK_TEST_RATES, metavar="ARCSEC_S",
+                    help="with lash: the Dec motor's rate for each move, one of "
+                         + ", ".join(f"{r:g}" for r in mount.SLACK_TEST_RATES) + " (default: the guide pulses)")
     ap.add_argument("--rounds", type=int, default=2, help="with lash: out and back how many times (2)")
     ap.add_argument("--dry-run", action="store_true", help="say what it would do; no camera, no mount")
     ap.add_argument("--json", action="store_true", help="answer in JSON at the end")
@@ -559,7 +565,7 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return lash(scope, cam, args.pulses, args.pulse, args.rounds)
+                return lash(scope, cam, args.pulses, args.pulse, args.rounds, fast=args.rate)
         except BaseException:
             scope.stop()
             raise
