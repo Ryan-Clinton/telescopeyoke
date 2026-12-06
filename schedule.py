@@ -731,6 +731,9 @@ def hold_runner_lock():
     return True
 
 
+WAIT_SAY_S = 300   # seconds between lines while waiting for a step's start: under the jobs stall limit
+
+
 def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=None):
     """The queued steps in order. A step given by process id is waited for;
     the rest are started here, each when the one before has ended and not
@@ -837,6 +840,11 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             until = not_before(step["not_before"], time.time())
             if time.time() < until:
                 # A minute at a time, then the plan again: it may have changed.
+                # Said every WAIT_SAY_S, so a wait for a morning step is not
+                # taken for a stall (6 December 2026: flagged twice by 07:12).
+                if time.time() - getattr(run, "said_wait", 0) >= WAIT_SAY_S:
+                    say(f"waiting until {datetime.fromtimestamp(until):%H:%M} for {step['label']}")
+                    run.said_wait = time.time()
                 sleep(min(60, until - time.time()))
                 continue
         from planning import windows
