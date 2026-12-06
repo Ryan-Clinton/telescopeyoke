@@ -7,6 +7,18 @@ import pytest
 
 import guider
 
+
+@pytest.fixture(autouse=True)
+def no_real_mount(monkeypatch):
+    """Never the real mount from a test: the fast crossing off and its mover
+    refused unless a test puts in its own (6 December 2026: with the
+    crossing on, a test reached for the mount's link)."""
+    monkeypatch.setattr(guider, "FAST_SLACK_RATE", None)
+
+    def refuse():
+        raise AssertionError("a test reached for the real mount")
+    monkeypatch.setattr(guider, "fast_mover", lambda: refuse() if guider.FAST_SLACK_RATE else None)
+
 NOISE = np.random.default_rng(1)
 
 
@@ -392,3 +404,17 @@ def test_predicted_slack_motor_direction(monkeypatch):
             guider.predicted_slack(west, way)
     assert seen == [("east", "plus"), ("east", "minus"), ("west", "minus"), ("west", "plus")]
     assert guider.predicted_slack(None, "north") is None
+
+
+def test_fast_move_refused_falls_back_to_guide_pulses(monkeypatch, kept):
+    monkeypatch.setattr(guider, "FAST_SLACK_RATE", 120.0)
+
+    def mover():
+        def move(way, seconds):
+            raise RuntimeError("MOUNT_IN_USE")
+        return move
+    monkeypatch.setattr(guider, "fast_mover", mover)
+    cam = SlackyMount()
+    c = guider.Calibrator(cam, 1.0, None, lambda *_: None, None)
+    c.where = (200.0, 200.0)
+    assert guider.cross(c, "north", "test") is True

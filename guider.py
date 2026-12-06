@@ -1093,7 +1093,7 @@ SLACK_MOST_S = 150.0   # most seconds of Dec pulses sent to cross the slack befo
                        # 540-570" (7.5"/s, about 76 s) with room for a slower motor, whatever the step length
 
 
-FAST_SLACK_RATE = None   # "/s: the Dec slack crossed through the mount's link at this rate (None: guide pulses).
+FAST_SLACK_RATE = 120.0  # "/s: the Dec slack crossed through the mount's link at this rate (None: guide pulses; the rollback).
                          # Set from dectest --rate results on the sky (6 December 2026); at most the mount's
                          # SLACK_TEST_RATES largest.
 FAST_SLACK_STEP = 60.0   # arcsec sent between looks while crossing fast: the most it can overshoot engagement
@@ -1156,13 +1156,20 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reve
             if blind:
                 if c.tick:
                     c.tick()
-                counted += fast(way, blind / FAST_SLACK_RATE)
+                try:
+                    counted += fast(way, blind / FAST_SLACK_RATE)
+                except StopRequested:
+                    raise
+                except Exception as error:      # the mount refused (held, a limit): guide pulses instead
+                    fast, blind = None, None
+                    if hasattr(c, "say"):
+                        c.say(f"  fast Dec move refused ({error}): crossing with guide pulses")
                 sent = counted / (rate or GUIDE_RATE)
                 # What the blind move did to the star, before any more is sent:
                 # part of it may already turn the tube (G31).
                 after = c.look()
                 blind_moved = round(math.hypot(after[0] - start[0], after[1] - start[1]) * SCALE, 1)
-                if blind_moved >= SLACK_MOVED * SCALE:
+                if blind and blind_moved >= SLACK_MOVED * SCALE:
                     moved = True
         while not moved and sent < most_s:
             if fast:
@@ -1171,7 +1178,15 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reve
                 # seconds, so most_s bounds it the same way.
                 if c.tick:
                     c.tick()            # a stop order is taken before the move, as c.step does (G27)
-                counted += fast(way, FAST_SLACK_STEP / FAST_SLACK_RATE)
+                try:
+                    counted += fast(way, FAST_SLACK_STEP / FAST_SLACK_RATE)
+                except StopRequested:
+                    raise
+                except Exception as error:      # as above: on with guide pulses, never stuck
+                    fast = None
+                    if hasattr(c, "say"):
+                        c.say(f"  fast Dec move refused ({error}): crossing with guide pulses")
+                    continue
                 here = c.look()
                 # Bounded by what the motor counted, not by what was asked (G26).
                 pulse = max(FAST_SLACK_STEP, counted - sent * (rate or GUIDE_RATE)) / (rate or GUIDE_RATE)

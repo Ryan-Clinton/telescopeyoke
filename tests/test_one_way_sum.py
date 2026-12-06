@@ -7,6 +7,18 @@ import pytest
 
 import guider
 
+
+@pytest.fixture(autouse=True)
+def no_real_mount(monkeypatch):
+    """Never the real mount from a test: the fast crossing off and its mover
+    refused unless a test puts in its own (6 December 2026: with the
+    crossing on, a test reached for the mount's link)."""
+    monkeypatch.setattr(guider, "FAST_SLACK_RATE", None)
+
+    def refuse():
+        raise AssertionError("a test reached for the real mount")
+    monkeypatch.setattr(guider, "fast_mover", lambda: refuse() if guider.FAST_SLACK_RATE else None)
+
 COLS = {"west": [1.0, 0.0], "east": [-1.0, 0.0], "north": [0.0, 1.0], "south": [0.0, -1.0]}
 
 
