@@ -56,6 +56,9 @@ Raw: `docs/nights/2026-12-05/dec-tests-2026-12-06.jsonl`; the second
 | 01:28 | 30 | plus, minus | minus | 529" (plus leg, also a reversal: 436") | 447" | 0 |
 | 01:32 | 60 | plus, minus | minus | 538" (plus leg: 473") | 402" | 2, 7 |
 | 01:37 | 60 | minus, plus | plus | 443" (minus leg, already engaged: 32") | 422" | 11, 0 |
+| 01:50 | 120 | plus, minus | minus | 542" | 449" | 0 |
+| 01:54 | 120 | plus, minus | minus | 535" (plus leg: 467") | | 0 |
+| 01:58 | 120 | plus, minus | minus | 538" (plus leg: 470") | | 0 |
 
 - Doubling the rate from 30 to 60"/s changed the engagement by under 2%.
 - Plus takes up about 60-90" sooner than minus.
@@ -64,9 +67,6 @@ Raw: `docs/nights/2026-12-05/dec-tests-2026-12-06.jsonl`; the second
 - Once engaged the tube follows about 29" for each 31" counted.
 - At 60"/s the slack is about 8-9 s of motor time; at the guide rate
   (7.5"/s) it was 64-76 s.
-| 01:50 | 120 | plus, minus | minus | 542" | 449" | 0 |
-| 01:54 | 120 | plus, minus | minus | 535" (plus leg: 467") | | 0 |
-| 01:58 | 120 | plus, minus | minus | 538" (plus leg: 470") | | 0 |
 
 - The slack is the same at 30, 60 and 120"/s: 529-542" into minus,
   436-473" into plus. At 120"/s about 4.5 s of motor.
