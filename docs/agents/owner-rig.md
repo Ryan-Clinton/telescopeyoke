@@ -182,7 +182,9 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   -6,497 that day with star focus at +1,695; kept in `landmarks/alarm.json`
   ("focus"). The owner's eye: half a turn (2,048) is about 5 mm of drawtube.
   After the tripod moved north the roof top and vent pipe were at bearing
-  about 42.5°, 15-17° up (the 4 December record says 64.5°, 11.6°). By day,
+  about 42.5°, 15-17° up, and the alarm box itself (its LED a bright dot by
+  day) at bearing 42.9°, 13.1° up, kept by `landmark.py remember alarm` at
+  10:04 (the 4 December record was 64.5°, 11.6°). By day,
   `landmark.py find --exposure 0.005`; the owner watches
   `web/landmark.html` and steers.
 - Far out (rings, no star measuring): `./focus.py --find`, a thirty-second
