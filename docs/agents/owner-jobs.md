@@ -290,3 +290,4 @@ direction tests, `collimation.py`.
 - Load the slack with guide-rate pulses instead of 60" jumps, then the small corrections.
 - Unaided reacquisition of `adtbox` and `faraerial` from 0.5°, 1°, 2° and home: time, centring, failed matches.
 - Focus sweep on the aerial; check its distance against Google Earth (the chimney with two Yagis).
+- Dec motor's output shaft (the little black gear) turns 30-60° by hand between stops (the owner, 6 December 2026, not yet known whether powered): about 200-450" at the tube by the gear train, the size of the 250-600" dead zone and take-up. Check it powered and holding, mark gear and bracket, measure the swing; if it holds, the Dec motor (its gearbox) is the slack: a replacement motor, before or instead of ANS.
