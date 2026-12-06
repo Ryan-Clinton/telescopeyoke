@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/situation.schema.json",
+  "title": "Situation",
+  "description": "data of: situation.py --json (ty situation). The observatory in one view for the agent's reviews: what needs deciding first, then the objective, schedule, sky (each source's age), kit and jobs. Read only.",
+  "type": "object",
+  "required": ["decide", "objective", "schedule", "sky", "kit", "jobs"],
+  "properties": {
+    "decide": {"type": "array", "items": {"type": "string"}},
+    "objective": {"type": ["object", "null"]},
+    "schedule": {"type": "object", "required": ["running", "queued", "out_of_step"]},
+    "sky": {"type": "object", "additionalProperties": {"type": "object", "required": ["age_min", "stale"]}},
+    "kit": {"type": "object", "required": ["camera", "mount"]},
+    "jobs": {"type": "array", "items": {"type": "string"}}
+  }
+}

@@ -22,7 +22,7 @@ new subsystem beside the jobs monitor, the schedule and the decision log.
 | Review due by mode; clear sky with the objective idle; cloud with the fallback unused; next step not taken; schedule out of step (every queued step); sky unobserved; faults said | built, replayed in tests |
 | Watchdog: phone at three intervals overdue, marked only when Telegram accepted it (not proof the phone showed it) | built, on the `ty-watchdog` timer |
 | A Claude session restored when it stops | not built (step 5) |
-| One picture of the observatory | not built (step 1) |
+| One picture of the observatory | built: `ty situation` (6 December); not yet on each objective event |
 | Replanning in one move, checked | not built (step 2) |
 | Actions with IDs instead of word matching | not built (step 3) |
 | Clear time against outstanding work | not built (step 4) |

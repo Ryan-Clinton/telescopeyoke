@@ -357,3 +357,18 @@ def test_every_queued_secondary_step_is_named_not_only_the_first(night):
                step("NGC 2403", "NGC 2403 L", ["./shoot.py", "NGC 2403"])]
     stale = [e for e in jobs.objective_events([], t("02:30"), "s") if e["kind"] == "schedule out of step"]
     assert stale and "NGC 2403" in stale[0]["words"]
+
+
+def test_situation_leads_with_what_needs_deciding(night, monkeypatch):
+    import situation
+    home, seen, _ = night
+    seen.append(sky(300, t("02:15")))
+    PLAN[:] = [step("IC 405 OIII", "Flaming Star OIII 300 s", ["./shoot.py", "IC 405"], status="running")]
+    monkeypatch.setattr(jobs, "look_all", lambda now=None: [])
+    monkeypatch.setattr(jobs, "report", lambda now=None, sid=None: {"camera": {"words": "free"},
+                                                                     "mount": {"words": "free"}})
+    s = situation.gather(now=t("02:15"), sid="s")
+    assert any(d.startswith("schedule out of step") for d in s["decide"])
+    assert any(d.startswith("clear sky, objective idle") for d in s["decide"])
+    assert s["schedule"]["out_of_step"] == ["Flaming Star OIII 300 s"]
+    assert "alarm LED" in situation.text(s)

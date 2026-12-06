@@ -79,7 +79,8 @@ COMMANDS = {
     "forced.py": ("local_write", {}, {}),
     "freetools.py": ("local_write", {"status": "read_only"}, {}),   # runs free image tools on temporary copies
     "history.py": ("read_only", {}, {}),          # what observing costs, from the sessions' records
-    "stats.py": ("read_only", {}, {}),            # the observatory's record in figures
+    "stats.py": ("read_only", {}, {}),
+    "situation.py": ("read_only", {}, {}),         # the observatory in one view, for reviews            # the observatory's record in figures
     "nightreplay.py": ("read_only", {}, {}),      # a kept night replayed under a policy; moves nothing
     "outcome.py": ("read_only", {}, {}),          # what each session got, from its records
     "horizon.py": ("hardware", {"--show": "read_only", "--forget": "local_write", "--use-aside": "local_write"}, DRY),
@@ -170,7 +171,7 @@ TY_PASSES = {"mount": "mount.py", "tonight": "tonight.py", "shoot": "shoot.py", 
              "solve": "solve.py", "restack": "restack.py", "console": "console.py", "watch-run": "runwatch.py",
              "agent-report": "agentlog.py", "streak": "streak.py",
              "lucky": "lucky.py", "moon": "moon.py", "collimation": "collimation.py", "onboard": "onboard.py",
-             "jobs": "jobs.py", "bg": "jobs.py", "stats": "stats.py"}
+             "jobs": "jobs.py", "bg": "jobs.py", "stats": "stats.py", "situation": "situation.py"}
 
 
 def script_of(word):

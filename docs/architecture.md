@@ -173,6 +173,7 @@ a missed one fails only when that line runs.
 | [`records.py`](../records.py) | Safe, checked JSON files |
 | [`policy.py`](../policy.py) | What each command may do |
 | [`jobs.py`](../jobs.py) | Long jobs, their queue and report |
+| [`situation.py`](../situation.py) | `ty situation`: the observatory in one view, what needs deciding first |
 | [`objective.py`](../objective.py) | The owner's objective for a session, supervised through the jobs monitor: reviews due, clear sky with nothing working on it, its steps' ends |
 | [`activity.py`](../activity.py) | What is being done now |
 | [`host.py`](../host.py) | What differs between Linux and Windows |
