@@ -350,3 +350,16 @@ def test_fast_crossing_dead_dec_is_bounded(monkeypatch, kept):
     c.where = (200.0, 200.0)
     assert guider.cross(c, "south", "test") is False
     assert sum(s for _, s in moves) * 120 <= guider.SLACK_MOST_S * guider.GUIDE_RATE + 60
+
+
+def test_north_dead_north_only_asked_stays_ra_only(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: None)
+    cal = calibrate(NorthDead(), one_way="north")
+    assert cal.get("dec_works") != "south"
+
+
+def test_north_dead_slow_south_not_used(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: None)
+    monkeypatch.setattr(guider, "SOUTH_SLOWEST", 5.0)          # any south rate counts as too slow
+    cal = calibrate(NorthDead())
+    assert cal.get("dec_works") != "south"

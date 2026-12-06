@@ -148,3 +148,15 @@ def test_turned_round_with_five_minute_frames(monkeypatch):
     s.creep_off = lambda: None
     turned = [guider.Supervisor.dec_wrong_side(s, {"dec_err": 15 + t / 20}, now=t) for t in range(0, 2000, 320)]
     assert turned.count(True) == 1
+
+
+def test_small_drift_the_unguided_way_warned_by_frame_length(monkeypatch):
+    monkeypatch.setattr(guider, "load_calibration", lambda: {
+        "dec_works": "north", "dec_viable": True, "dec_needs": "south", "dec_drift_arcsec_s": 0.03})
+    s = _Sup()
+    s.dec_one_way, s.exposure, s.science_s = None, 2.0, 300.0
+    guider.Supervisor.dec_outlook(s)
+    assert any("9\"" in line for line in s.said)
+    s.said, s.science_s = [], 60.0
+    guider.Supervisor.dec_outlook(s)
+    assert not s.said

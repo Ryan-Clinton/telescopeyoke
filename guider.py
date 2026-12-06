@@ -817,7 +817,9 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         # turned at the guide rate and the tube did not follow).
         # North failed: south is tried on its own before Dec is given up
         # (G05). Its direction is what this leg measures; RA's is known.
-        south_cal = south_alone(c, columns, steps, ra_step, dec_step, dec, west, rate, str(problem), say)
+        # Not when north only was asked for (--dec-one-way north): that is kept.
+        south_cal = None if one_way == "north" else south_alone(
+            c, columns, steps, ra_step, dec_step, dec, west, rate, str(problem), say)
         if south_cal is not None:
             return south_cal
         return ra_only(columns, steps, ra_step, dec_step, dec, west, rate, str(problem), say)
@@ -1077,6 +1079,8 @@ LASH_ONE_WAY = 300.0     # arcsec lost on a Dec reversal above which calibration
 LASH_FRESH_DAYS = 30     # a dectest older than this, or before the Dec drive last changed, is not used
 
 
+SOUTH_SLOWEST = 0.5  # of the guide rate: a south leg slower than this is not the motor engaged
+SMEAR_MOST = 3.0     # arcsec of Dec smear in one science frame said as a warning (about 2.6 pixels)
 ONE_WAY_APART = 30   # degrees from square the RA and north columns may be for one-way north guiding
 MOST_DUTY = 0.5   # share of each second Dec can be pulsed one way and still keep up with the seeing
 
@@ -1189,6 +1193,15 @@ def south_alone(c, columns, steps, ra_step, dec_step, dec, west, rate, why, say)
     strength = float(np.hypot(*south))
     west_col = np.asarray(columns["west"], float)
     apart = math.degrees(math.acos(np.clip(np.dot(west_col, -south) / (np.hypot(*west_col) * strength), -1, 1)))
+    # Checked as north is: at least SOUTH_SLOWEST of the guide rate, and
+    # within ONE_WAY_APART of square to RA, or Dec is not guided on it (G05).
+    if strength * SCALE < SOUTH_SLOWEST * rate:
+        say(f"  south moved the star at {strength * SCALE:.1f}\"/s, under {SOUTH_SLOWEST:.0%} of the guide rate: "
+            "not used")
+        return None
+    if abs(apart - 90) > ONE_WAY_APART:
+        say(f"  south moved the star {apart:.0f} degrees from RA, more than {ONE_WAY_APART} from square: not used")
+        return None
     cal = ra_only(columns, steps, ra_step, dec_step, dec, west, rate, f"north failed ({why}); south measured",
                   say, keep=False)
     north = [-float(south[0]), -float(south[1])]
@@ -2483,8 +2496,16 @@ class Supervisor:
         another target). Kept on self.dec_viable for the run's own record."""
         cal = load_calibration() or {}
         self.dec_viable = cal.get("dec_viable")
+        frame_s = getattr(self, "science_s", None) or self.exposure
+        way = self.dec_one_way or cal.get("dec_works")
+        smear = (cal.get("dec_drift_arcsec_s") or 0) * frame_s
+        # A drift called negligible still smears a long frame when it needs the
+        # way this guider does not pulse (G03): judged by the frame's length.
+        if (self.dec_viable is not False and way in ("north", "south") and cal.get("dec_needs")
+                and cal["dec_needs"] != way and smear > SMEAR_MOST):
+            self.say(f"  guide: WARNING Dec drifts {cal['dec_drift_arcsec_s']:.3f}\"/s the way not guided: "
+                     f"about {smear:.0f}\" of smear in each {frame_s:g} s frame")
         if self.dec_viable is False:
-            frame_s = getattr(self, "science_s", None) or self.exposure
             smear = (cal.get("dec_drift_arcsec_s") or 0) * frame_s
             self.say(f"  guide: WARNING {cal.get('dec_viability')}; about {smear:.0f}\" of Dec smear in each "
                      f"{frame_s:g} s frame")
