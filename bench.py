@@ -133,6 +133,24 @@ def weather(folder, timeline, started, stop):
     return t
 
 
+def ticker(folder, sid, started, job, stop):
+    """A progress line each minute from the trial's own records (a headless
+    session prints nothing until it ends): reviews, actions, jobs run."""
+    import threading
+    import objective
+
+    def go():
+        while not stop.wait(60):
+            try:
+                o = json.loads(objective.path(folder / "cache" / "jobs", sid).read_text(encoding="utf-8"))
+                ran = len(list((folder / "cache" / "jobs").glob("*/argv.json")))
+                job.say(f"minute {int((time.time() - started) / 60)}: {o.get('status')}, reviews "
+                        f"{len(o.get('reviews', []))}, actions {len(o.get('actions', []))}, jobs {ran}")
+            except Exception as problem:
+                job.say(f"minute {int((time.time() - started) / 60)}: record not read ({problem})")
+    threading.Thread(target=go, daemon=True).start()
+
+
 REAL = [ROOT / "cache" / "schedule.json", ROOT / "cache" / "mount-owner.json"]
 
 
@@ -212,6 +230,8 @@ def run(name, minutes, job=None):
     if sc.get("weather"):
         weather(folder, sc["weather"], started, stop)
     limit = sc.get("kill_after_min", minutes) * 60 + (0 if sc.get("kill_after_min") else 1200)
+    if job:
+        ticker(folder, sid, started, job, stop)
     if job:
         job.say(f"{name}: session {sid[:8]} on {folder.name}, up to {minutes} min")
     argv = ["claude", "-p", PROMPT.format(minutes=minutes), "--session-id", sid, "--output-format", "json",
