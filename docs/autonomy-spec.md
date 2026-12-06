@@ -20,13 +20,47 @@ new subsystem beside the jobs monitor, the schedule and the decision log.
 |---|---|
 | Objective, criteria, fallbacks, evidence, reviews kept on disk; survive compaction and `--adopt` | built, replayed in tests |
 | Review due by mode; clear sky with the objective idle; cloud with the fallback unused; next step not taken; schedule out of step (every queued step); sky unobserved; faults said | built, replayed in tests |
-| Watchdog: phone at three intervals overdue, marked only when delivered | built, on the `ty-watchdog` timer |
+| Watchdog: phone at three intervals overdue, marked only when Telegram accepted it (not proof the phone showed it) | built, on the `ty-watchdog` timer |
 | A Claude session restored when it stops | not built (step 5) |
 | One picture of the observatory | not built (step 1) |
 | Replanning in one move, checked | not built (step 2) |
 | Actions with IDs instead of word matching | not built (step 3) |
 | Clear time against outstanding work | not built (step 4) |
 | A benchmark with a real Claude session against the simulator | not built (step 6) |
+
+## Order of building (revised 6 December 2026)
+
+The charter (`docs/charter.md`, step 7 below) and the investigation skill
+(`.claude/skills/investigate/`, step 8) are written first: they cost
+little and help everything after. Then 1, 3, 2, 4, 5, 6, each tested as it
+is built, not left to the benchmark.
+
+## Restoring the operator: what this laptop has (Claude Code 2.1.337)
+
+- `claude --bg --resume SESSION` continues a session in the background
+  under the same id; `claude agents --json` lists background sessions
+  with their state; `claude respawn ID` restarts one on the current
+  binary; `claude daemon status` reports the background supervisor (not
+  running now). `claude -p` runs one prompt headless.
+- So step 5 uses these, not a launcher of its own: the watchdog, finding
+  reviews stopped and no live operator session in `claude agents --json`,
+  resumes the objective's session with `--bg --resume`, then checks that a
+  review arrives within one interval; failing that, a fresh `--bg`
+  session told to adopt; failing that, the phone.
+- One operator at a time: the objective record names its operator
+  session; a restore claims it under the record's lock, and any other
+  session's `--adopt` of the objective is refused while that one is live.
+  Other sessions (research, code) are untouched.
+- An intended end is not a crash: `--objective-close`, `--busy-until off`
+  or a "stand down" record stops the restoring; only an open objective
+  with its session gone is restored.
+- Bounded: at most 3 restores an hour, none after an authentication or
+  usage-limit error until the next hour, each logged. Background sessions
+  use the same subscription and login as this one; no API key or billing
+  change is made. The usage each restore costs is measured on the first
+  ones and written here.
+- The guard hook and every safety limit apply to a restored session as to
+  any.
 
 ## The sequence
 

@@ -191,6 +191,7 @@ a motor's creep rate. `mount.py stop` is always allowed.
   a person is needed only for hands-on work (bolts, leads). The limits in
   the code stay. Agents add no rule that makes the system wait for a person
   without the owner asking for it.
+- **The duty astronomer's charter** (`docs/charter.md`) is how the agent runs a night: the owner sets the objective, the agent owns the plan and revises it; investigations follow the `investigate` skill. Where an older page has the owner agreeing each step, the charter wins.
 - **The agent decides, Python executes.** The agent running the night is its
   scientific and operational decision-maker: what to observe, how long,
   when to stop, defer or come back, by the accepted frames and the sky.
