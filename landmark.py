@@ -181,6 +181,19 @@ def remember(name, scope, site, cam_class=None):
             # been made: a landmark is only as true as the alignment it was
             # remembered under.
             "polar_when_remembered": polar}
+    # Remembering again never loses what was kept: the earlier readings go to
+    # "history", and anything else kept with the landmark (its focus, a
+    # reference direction set on a star-measured night) is carried over.
+    # A reference is changed only on purpose, never by finding it again.
+    try:
+        before = saved(name)
+    except (OSError, ValueError, SystemExit, interface.Refusal):
+        before = None
+    if before:
+        mine = set(note) | {"history"}
+        note.update({k: v for k, v in before.items() if k not in mine})
+        note["history"] = before.get("history", []) + [{k: before[k] for k in note if k in before and k != "history"
+                                                        and not isinstance(before[k], (dict, list))}]
     records.write(place(name), note)
     print(f"Remembered {name}: bearing {azimuth:.1f}°, {altitude:.1f}° up "
           f"(axes: RA {ra_axis:.2f}°, Dec {dec_axis:.2f}°).")

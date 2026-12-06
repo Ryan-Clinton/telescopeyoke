@@ -24,19 +24,50 @@ and azimuth errors, and the two zero points (where home was set, which
 changes every setting-up and must not be read as polar error). This is
 Wahba's problem with two extra terms; TPOINT fits the same terms from stars.
 
-Tried on made-up landmarks (6 December 2026: true error 0.6° altitude,
--0.8° azimuth, 0.3° and -0.2° zero points; 1 arcminute of noise on every
-reading; 200 trials each), the root-mean-square error of the fitted axis:
+A fifth term, the cone (the tube off square with the Dec axis), matters on
+this mount, so the fit takes five, and needs three landmarks at least.
 
-| Landmarks | Altitude error | Azimuth error |
-|---|---|---|
-| 5, spread round the compass, 5-12° up | 0.7' | 1.5' |
-| 3, spread round the compass | 1.0' | 1.3' |
-| 5, bearings 42-64° only, 11-15° up (this garden so far) | 5.6' | 10.4' |
+The fit and its trials are `tylib/landmarkpolar.py` (`python3 -m
+tylib.landmarkpolar`, seeded, so the table below comes out the same; `--landmarks`
+gives it for a real set). Made-up landmarks, true error 0.6° altitude and
+-0.8° azimuth, 200 trials each; root-mean-square error of the fitted polar
+axis in arcminutes, altitude / azimuth (6 December 2026):
 
-Spread matters more than number: three landmarks in different directions
-beat five bunched in one. Bunched ones cannot tell a tilted axis from a
-shifted zero point.
+| case | 5 spread | 3 spread | 5 bunched 42-64 deg |
+|---|---|---|---|
+| 1' noise, 4 terms, no cone | 0.7 / 1.0 | 0.9 / 1.2 | 5.3 / 10.4 |
+| 1' noise, cone 0.2 deg not fitted | 0.7 / 1.5 | 1.2 / 1.6 | 6.2 / 16.5 |
+| 1' noise, cone 0.2 deg fitted | 0.7 / 1.1 | 1.0 / 1.3 | 7.3 / 26.0 |
+| 3' noise, slack up to 3' one way | 2.1 / 3.3 | 2.9 / 4.0 | 22.3 / 78.4 |
+| + tripod 3 cm, landmarks 500 m | 2.1 / 3.3 | 3.0 / 4.1 | 22.5 / 76.8 |
+| + tripod 3 cm, landmarks 25 m | 2.4 / 3.3 | 3.6 / 4.0 | 23.4 / 77.8 |
+| + reference 3' off | 2.9 / 4.7 | 4.3 / 6.0 | 32.8 / 113.6 |
+| + one wrong identification | 7.8 / 23.0 | 19.5 / 32.7 | 263.6 / 766.6 |
+| + one wrong, robust fit | 5.9 / 5.2 | 19.3 / 39.8 | 94.3 / 260.3 |
+
+Read from it:
+
+- Spread matters more than number: five landmarks bunched in 42-64° cannot
+  tell a tilted axis from shifted zero points and cone, and once the
+  readings carry 3' of noise and slack they are useless (22' / 78').
+- With five spread landmarks, 3' readings, one-way slack and a 3' reference
+  give about 3' / 5'.
+- One wrong identification ruins any fit; a robust fit rescues five spread
+  landmarks (6' / 5') but not three (no spare equations). So five or more,
+  spread, and a wrong one found by its residual and its kept picture.
+- The tripod off its spot by 3 cm adds little even at 25 m in these trials:
+  a sideways shift moves every landmark nearly alike, and the zero points
+  take most of it up. Far landmarks are still preferred.
+
+## The reference is only as good as the star measurement
+
+`polaralign.py` keeps an answer only when repeats scatter under 0.25°
+(TRUSTED_SCATTER, 15'). Measured repeats were tighter: five checks 0.06°,
+`--repeat 3` 0.06-0.11° (1-2 November 2026, `docs/validation.md`), so one
+star measurement is good to about 4-7'. Landmark directions learned from it
+carry that error. So: learn them from the mean of a `--repeat 5`, and judge
+the landmark answer against the star answer within their combined scatter,
+not a bare 5'.
 
 ## What spoils it, and what to do about each
 
@@ -52,11 +83,21 @@ shifted zero point.
 
 1. The alarm found and centred again with no one steering, from its kept
    picture, three times running.
-2. With three or more landmarks learned on a star-measured night: the axis
-   from landmarks agrees with `polaralign.py` within 5' on the next clear
-   night, after the tripod has been taken in and set up again.
-3. After a deliberate bolt turn (measured by the stars), the landmarks
-   report the change within 5'.
+2. Learned on a star-measured night (`polaralign.py --repeat 5`), five or
+   more spread landmarks, one held out of the fit: the held-out one is
+   predicted within 5'.
+3. Next clear night, after the tripod has been taken in and set up again:
+   the axis from the landmarks agrees with a fresh `polaralign.py --repeat 5`
+   within the two measurements' combined scatter.
+4. After a deliberate bolt turn (measured by the stars), the landmarks
+   report the same change within that scatter.
+
+Kept separately: each landmark's reference direction (set once, on purpose,
+from a star-measured night) and every finding of it after (`remember` keeps
+earlier readings in `history` and carries everything else over: finding a
+landmark again never changes its reference). Searches keep the clearance
+test's limits, the 40° from the Sun among them; while the axis is unknown,
+a search stays within a few degrees of where the landmark should be.
 
 ## Open question for the owner
 
