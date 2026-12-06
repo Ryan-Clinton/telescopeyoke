@@ -1559,6 +1559,15 @@ def _sky_seen(now):
     return [json.loads(x) for x in lines if x.strip()]
 
 
+def _schedule_steps():
+    """The schedule's steps; one that will not read raises (a fault),
+    never an empty plan as schedule.load would make it."""
+    import schedule
+    if not schedule.FILE.exists():
+        return []
+    return json.loads(schedule.FILE.read_text(encoding="utf-8")).get("steps", [])
+
+
 def objective_events(listing, now, sid):
     """The open objective's supervisory events (objective.py); a record that
     cannot be read is itself an event, never silence (MON-04)."""
@@ -1570,10 +1579,9 @@ def objective_events(listing, now, sid):
         for j in listing:
             if "argv" not in j:
                 j["argv"] = (_read(folder(j["id"]) / "argv.json", {}) or {}).get("argv") or []
-        import schedule
-        return objective.events(o, listing, _sky_seen(now), now, steps=schedule.load().get("steps", []))
+        return objective.events(o, listing, _sky_seen(now), now, steps=_schedule_steps())
     except Exception as problem:
-        return [{"id": f"objective:fault:{int(now // 600)}", "kind": "monitoring fault", "name": "objective",
+        return [{"id": f"objective:{(sid or 'owner')[:8]}:fault:{int(now // 600)}", "kind": "monitoring fault", "name": "objective",
                  "words": f"the objective's supervision failed: {type(problem).__name__}: {problem}",
                  "wake": True, "at": now}]
 

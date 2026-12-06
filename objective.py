@@ -114,11 +114,6 @@ def key(sid):
 def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, contingencies=()):
     if mode not in REVIEW_S:
         raise SystemExit(f"--mode is one of {', '.join(REVIEW_S)}")
-    try:
-        if load(home, sid):
-            raise SystemExit("an objective is open: close it first (./ty jobs --objective-close HOW WHY)")
-    except ValueError:
-        pass                     # a broken record is replaced, not kept
     now = now or time.time()
     o = {"status": "open", "words": words, "criteria": list(criteria), "mode": mode,
          "tags": [t.lower() for t in tags], "opened": now, "last_review": now, "reviews": [], "evidence": [],
@@ -126,8 +121,19 @@ def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, 
     for c in o["contingencies"]:
         if c["when"] not in CONDITIONS:
             raise SystemExit(f"a contingency's condition is one of {', '.join(CONDITIONS)}")
-    _write(home, sid, o)
-    return o
+    import records
+    Path(home).mkdir(parents=True, exist_ok=True)
+
+    def put(record):           # the check and the write under one lock (a broken record is replaced)
+        if record.get("status") == "open":
+            raise SystemExit("an objective is open: close it first (./ty jobs --objective-close HOW WHY)")
+        record.clear()
+        record.update(o)
+    try:
+        return records.change(path(home, sid), put, empty={})[0]
+    except ValueError:
+        _write(home, sid, o)
+        return o
 
 
 def evidence(home, sid, words, now=None):
@@ -151,7 +157,7 @@ def review(home, sid, assessment, next_step, mode=None, now=None, allow=()):
     def add(o):
         o["reviews"].append({"at": now, "assessment": assessment, "next": next_step})
         o["last_review"] = now
-        o["allowed"] = sorted(set(o.get("allowed", [])) | set(allow))
+        o["allowed"] = sorted(set(allow))     # an allow lasts to the next review: each review decides again
         if mode:
             o["mode"] = mode
     return _update(home, sid, add)
@@ -234,11 +240,10 @@ def job_words(j):
 
 def out_of_step(o, steps):
     """The schedule's steps that hold the night against the objective: the
-    running one and the first queued, when neither is the objective's work
-    and no review let it go ahead."""
-    live = [s for s in steps if s.get("status") == "running"]
-    queued = [s for s in steps if s.get("status") == "queued"]
-    look = live + queued[:1]
+    running one and every queued one that is not the objective's work and
+    that no review let go ahead. Every queued step, not the first: the
+    dispatcher may choose any of them (schedule.choose_step)."""
+    look = [s for s in steps if s.get("status") in ("running", "queued")]
     return [s for s in look if s["id"] not in o.get("allowed", [])
             and not tagged({"name": s.get("label") or s["id"], "argv": s.get("command") or []}, o)]
 
@@ -264,8 +269,12 @@ def events(o, listing, seen, now=None, steps=None):
                     "words": "the camera sees a clear sky and no running job works on the objective"
                              + (f" (running instead: {', '.join(busy)})" if busy else "") + f"\n{brief(o)}",
                     "wake": True, "at": now, "objective": True})
+    # Only work on the fallback itself quiets it: a star test still running
+    # under cloud is the approach that is not working, not a reason to wait.
     fallback = [c for c in o.get("contingencies", []) if c["when"] == "cloud"]
-    if fallback and not working and clouded_since(seen, now) >= CLOUD_S:
+    on_it = any(j["phase"] == "running" and job_words(j) & step_words(" ".join(c["do"] for c in fallback))
+                for j in listing)
+    if fallback and not on_it and clouded_since(seen, now) >= CLOUD_S:
         slot = int(now // every)
         out.append({"id": f"objective:{k}:cloud:{slot}", "kind": "cloud, contingency due", "name": "objective",
                     "words": f"no clear sky for {int(clouded_since(seen, now) / 60)} min and nothing works on the "
@@ -330,17 +339,17 @@ def watchdog(home, now=None, send=None):
             continue
         if not o or not overdue(o, now) or o.get("escalated") == o["last_review"]:
             continue
-        said.append(f"TelescopeYoke: no review of the objective for {int((now - o['last_review']) / 60)} min "
-                    f"(due every {REVIEW_S[o['mode']] // 60}). The agent may have stopped.\n{brief(o)}")
-        _update(home, sid, lambda r: r.__setitem__("escalated", r["last_review"]))
-    for words in said:
-        (send or _send)(words)
+        words = (f"TelescopeYoke: no review of the objective for {int((now - o['last_review']) / 60)} min "
+                 f"(due every {REVIEW_S[o['mode']] // 60}). The agent may have stopped.\n{brief(o)}")
+        said.append(words)
+        if (send or _send)(words):       # marked only once delivered: a failed send is tried next minute
+            _update(home, sid, lambda r: r.__setitem__("escalated", r["last_review"]))
     return said
 
 
 def _send(words):
     import notify
-    notify.send(words)
+    return notify.send(words)
 
 
 if __name__ == "__main__":

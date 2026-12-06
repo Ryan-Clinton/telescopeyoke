@@ -11,7 +11,6 @@ import pytest
 
 import jobs
 import objective
-import schedule
 
 PLAN = []
 
@@ -36,7 +35,7 @@ def night(tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(jobs, "_sky_seen", lambda now: seen)
     PLAN.clear()
-    monkeypatch.setattr(schedule, "load", lambda: {"steps": PLAN})
+    monkeypatch.setattr(jobs, "_schedule_steps", lambda: PLAN)
     o = objective.open_one(tmp_path, "s", "Dec reversal proven in the guider, or shown not fixable",
                            ["a timed guider reversal north to south", "a timed guider reversal south to north",
                             "three good 300 s frames after"],
@@ -223,7 +222,7 @@ def test_handover_takes_the_objective_with_the_jobs(night, monkeypatch):
 
 def test_two_sessions_never_share_an_event(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "home", lambda: tmp_path)
-    monkeypatch.setattr(schedule, "load", lambda: {"steps": []})
+    monkeypatch.setattr(jobs, "_schedule_steps", lambda: [])
     monkeypatch.setattr(jobs, "_sky_seen", lambda now: [])
     objective.open_one(tmp_path, "aaaaaaaa1", "a", ["c"], now=t("01:00"))
     objective.open_one(tmp_path, "bbbbbbbb2", "b", ["c"], now=t("01:00"))
@@ -235,9 +234,13 @@ def test_two_sessions_never_share_an_event(tmp_path, monkeypatch):
 def test_watchdog_tells_the_phone_once_when_the_agent_goes_quiet(night):
     home, _, _ = night
     sent = []
-    assert objective.watchdog(home, now=t("02:14"), send=sent.append) == []      # 14 min: not yet 3 intervals
-    objective.watchdog(home, now=t("02:16"), send=sent.append)
-    objective.watchdog(home, now=t("02:40"), send=sent.append)
+
+    def send(words):
+        sent.append(words)
+        return 1
+    assert objective.watchdog(home, now=t("02:14"), send=send) == []      # 14 min: not yet 3 intervals
+    objective.watchdog(home, now=t("02:16"), send=send)
+    objective.watchdog(home, now=t("02:40"), send=send)
     assert len(sent) == 1 and "Dec reversal proven" in sent[0]
 
 
@@ -312,3 +315,45 @@ def test_the_promised_step_is_the_one_checked(night):
     assert "next step not taken" in kinds(jobs.objective_events(other, t("02:26"), "s"))
     other.append(job("pulse", argv=["./guidecam.py", "pulse"]))
     assert "next step not taken" not in kinds(jobs.objective_events(other, t("02:27"), "s"))
+
+
+def test_a_failed_phone_message_is_tried_again(night):
+    home, _, _ = night
+    tries = []
+    objective.watchdog(home, now=t("02:16"), send=lambda w: tries.append(w) and 0)
+    objective.watchdog(home, now=t("02:17"), send=lambda w: tries.append(w) or 1)
+    objective.watchdog(home, now=t("02:18"), send=lambda w: tries.append(w) or 1)
+    assert len(tries) == 2
+
+
+def test_a_star_test_running_under_cloud_does_not_hide_the_fallback(night):
+    home, seen, _ = night
+    for m in range(12):
+        seen.append(sky(1, t("05:00") + 60 * m))
+    listing = [job("reversal south", argv=["./shoot.py", "--dec-one-way", "south"])]
+    assert "cloud, contingency due" in kinds(jobs.objective_events(listing, t("05:11"), "s"))
+
+
+def test_a_schedule_that_will_not_read_is_a_fault(night, monkeypatch):
+    def broken():
+        raise ValueError("schedule.json: not JSON")
+    monkeypatch.setattr(jobs, "_schedule_steps", broken)
+    assert "monitoring fault" in kinds(jobs.objective_events([], t("02:30"), "s"))
+
+
+def test_an_allow_lasts_only_to_the_next_review(night):
+    home, _, _ = night
+    PLAN[:] = [step("Monkey Head", "Monkey Head Ha", ["./shoot.py", "NGC 2174"])]
+    objective.review(home, "s", "C1 C2 blocked: overcast for now, imaging meanwhile", "Monkey Head meanwhile",
+                     allow=["Monkey Head"], now=t("05:12"))
+    assert "schedule out of step" not in kinds(jobs.objective_events([], t("05:13"), "s"))
+    objective.review(home, "s", "C1 C2 open again: the sky has cleared for star tests", "reversal south now",
+                     now=t("05:20"))
+    assert "schedule out of step" in kinds(jobs.objective_events([], t("05:21"), "s"))
+
+
+def test_every_queued_secondary_step_is_named_not_only_the_first(night):
+    PLAN[:] = [step("rev", "Fast Dec reversal", ["./shoot.py", "--dec-one-way", "south"]),
+               step("NGC 2403", "NGC 2403 L", ["./shoot.py", "NGC 2403"])]
+    stale = [e for e in jobs.objective_events([], t("02:30"), "s") if e["kind"] == "schedule out of step"]
+    assert stale and "NGC 2403" in stale[0]["words"]

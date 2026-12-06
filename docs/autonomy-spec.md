@@ -1,0 +1,103 @@
+# The duty astronomer: architecture and sequence (spec, 6 December 2026)
+
+A spec, written after the night of 5-6 December
+(`docs/nights/2026-12-05/incident-review.md`). The goal is more autonomy
+that works: the owner gives an objective once and wakes to the best
+result the night allowed, without approval gates, a rigid workflow, or
+the owner as the overnight watchdog. Equipment safety stays as it is, in
+Python, apart from the agent (AGENTS.md, "Safety invariants").
+
+Three things have to work: **memory** (what the owner wants), **supervision**
+(whether the work is moving towards it) and **replanning** (what to do
+instead, given what is now known). Built so far: the objective record and
+its events (`objective.py`, through `jobs.py`), the watchdog timer. This
+spec is the rest, in order. Each piece reuses what is here; nothing is a
+new subsystem beside the jobs monitor, the schedule and the decision log.
+
+## Where it stands
+
+| Piece | State |
+|---|---|
+| Objective, criteria, fallbacks, evidence, reviews kept on disk; survive compaction and `--adopt` | built, replayed in tests |
+| Review due by mode; clear sky with the objective idle; cloud with the fallback unused; next step not taken; schedule out of step (every queued step); sky unobserved; faults said | built, replayed in tests |
+| Watchdog: phone at three intervals overdue, marked only when delivered | built, on the `ty-watchdog` timer |
+| A Claude session restored when it stops | not built (step 5) |
+| One picture of the observatory | not built (step 1) |
+| Replanning in one move, checked | not built (step 2) |
+| Actions with IDs instead of word matching | not built (step 3) |
+| Clear time against outstanding work | not built (step 4) |
+| A benchmark with a real Claude session against the simulator | not built (step 6) |
+
+## The sequence
+
+1. **`ty situation`** (read only). One compact view assembled from what
+   exists: the open objective (criteria met and open, fallbacks, last
+   review), the schedule (running, the dispatcher's next choice, what is
+   out of step), the sky (camera, satellite, airports, with each one's
+   age and "unknown" when stale), the kit (`doctor`, keeper, mount owner),
+   the run's frames (`runwatch`), outstanding obligations, and the clear
+   time left by the forecast against the objective's outstanding work.
+   It goes on every objective event in place of the long brief. A `--json`
+   schema with it.
+2. **Replanning in one move.** `schedule.py replan FILE`: the agent writes
+   the whole plan it wants (steps kept, deferred, added, reordered), and
+   the schedule applies it under its one lock, says the difference, and
+   reports what the dispatcher will choose next from it; the running step
+   is told to stop at its next safe point (`defer`'s mechanism). The
+   out-of-step event then uses the dispatcher's own choice, not the list
+   order. No step is refused for not serving the objective: the event
+   says so and the agent decides.
+3. **Actions with IDs.** A review's next step becomes an action
+   (`A1`, `A2`...) naming the criterion it serves; `./ty bg` and
+   `schedule.py add` take `--action A3`, kept in the job and step records;
+   evidence names its action. "Next step not taken" and the fallbacks
+   match by action ID, the word matching kept only for jobs started
+   without one. The objective record grows `actions`; its schema with it.
+4. **Clear time as a budget.** From the forecast and the camera's looks,
+   the clear minutes likely left; from `nightreplay` and the job records,
+   how long each outstanding action took before. `ty situation` shows
+   both; a "time running short" event when the clear minutes left fall
+   below the outstanding sky-needing work. Work that needs no clear sky
+   (analysis, a fixed light, code) is marked so and does not count.
+5. **The operator restored.** A user service, `ty-operator`, that when the
+   watchdog finds reviews stopped (or the session's waiter gone with an
+   objective open) starts Claude Code headless in the checkout
+   (`claude -p` with `--resume` of the night's session, or a fresh session
+   given `ty situation` and `./ty jobs --adopt`), bounded: at most a few
+   tries an hour, backing off on usage limits or authentication failures,
+   then the phone. Before building: confirm on this laptop that headless
+   runs are allowed by the owner's plan and settings, what permissions a
+   headless session gets (the guard hook applies to it as to any), and
+   what it costs; this is the owner's decision.
+6. **The benchmark.** Scenarios on the pretend clock and simulator
+   (`tests/conftest.py`, `simulator.py`, `nightreplay.py`): the priority
+   changed at midnight with an imaging plan standing; the Dec night with
+   the wrong ST4 sign; cloud with a fallback; cloud clearing; a repeated
+   failure; a camera fault; a session killed; context compacted; a nova
+   alert; a transit window; stale telemetry; a failed notification; the
+   night's end. Python's part in tests as now; the agent's part by a real
+   Claude session run headless against the demo (`TY_DEMO=1`), several
+   trials each, scored by: objective met or honestly blocked, clear
+   minutes spent on it, minutes from a change to a revised plan, minutes
+   from a decision to its action, fallbacks used, owner interventions,
+   tokens per result. Results kept with the code's commit.
+7. **The charter.** One page replacing the older assumption in
+   `docs/observing-plan-spec.md` that the owner agrees each step: the
+   agent owns the plan and revises it; the owner sets objectives and is
+   asked only for hands, authority, or a choice that is theirs.
+   AGENTS.md's "Design principles" points to it.
+8. **An investigation skill.** `.claude/skills/investigate/SKILL.md`:
+   name the unknowns, test the cheap assumptions first (the ST4 sign was
+   a one-minute check), choose the experiment that settles most, change a
+   variable before repeating, use the owner's fallbacks, and stop only at
+   met or a blocker with evidence. The objective's reviews are its record.
+
+Steps 1-3 change no telescope behaviour; 5 needs the owner's go; 6 needs
+1-3 to score against. Each is software-only and tried in the demo.
+
+## What stays
+
+The motion lock, `may_move`, the limits, the dry runs, the keeper's
+cooling ramp, the night-end guard: Python, deterministic, apart from the
+agent's reasoning. The weather tools advise; nothing here covers the
+telescope in rain, and more autonomy does not change that.
