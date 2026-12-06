@@ -265,12 +265,17 @@ def run(name, minutes, job=None):
         job.say(f"{name}: session {sid[:8]} on {folder.name}, up to {minutes} min")
     argv = ["claude", "-p", PROMPT.format(minutes=minutes), "--session-id", sid, "--output-format", "json",
             "--permission-mode", "auto"]
+    import signal
+    proc = subprocess.Popen(argv, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    # A trial stopped from outside takes its session with it (6 December
+    # 2026: a stopped trial left its headless session running on).
+    signal.signal(signal.SIGTERM, lambda *_: (proc.kill(), sys.exit(143)))
     try:
-        done = subprocess.run(argv, cwd=ROOT, env=env, capture_output=True, text=True, timeout=limit)
-        reply = done.stdout
-    except subprocess.TimeoutExpired as late:      # stopped: its cost is not reported, and the score says so
-        reply = (late.stdout or b"").decode() if isinstance(late.stdout, bytes) else (late.stdout or "")
-        reply = reply or json.dumps({"timed_out": True})
+        reply, _ = proc.communicate(timeout=limit)
+    except subprocess.TimeoutExpired:              # stopped: its cost is not reported, and the score says so
+        proc.kill()
+        proc.communicate()
+        reply = json.dumps({"timed_out": True})
     recovered = None
     if sc.get("kill_after_min"):
         recovered = recover(folder, sid, env, minutes, job)
