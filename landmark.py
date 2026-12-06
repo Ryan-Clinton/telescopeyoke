@@ -282,7 +282,7 @@ def panorama(path=PANORAMA, since=None):
     """All kept looks on one map: bearing left to right, height upwards,
     each picture where it was pointed, the newest on top. The camera's own
     turn is not taken out, so edges meet roughly, not exactly."""
-    files = sorted(f for f in LOOKS.glob("*.npz") if not since or f.name >= since)
+    files = sorted(f for f in LOOKS.glob("*.npz") if not f.stem.endswith("_q") and (not since or f.name >= since))
     if not files:
         return None
     looks = [np.load(f) for f in files]
@@ -494,6 +494,13 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         thumbs.append(small.reshape(small.shape[0] // 16, 16, small.shape[1] // 16, 16).mean(axis=(1, 3)))
         sheet(looks[: i + 1], thumbs)
         keep_look(b, h, thumbs[-1], exposure)
+        # The look itself at a quarter of full size, kept beside the thumbnail so
+        # the mosaic can be worked on later from the same pictures, without the mount.
+        quarter = luminance(mosaic)
+        quarter = quarter[: quarter.shape[0] // 4 * 4, : quarter.shape[1] // 4 * 4]
+        np.savez_compressed(LOOKS / f"{time.strftime('%Y%m%d-%H%M%S')}_{b:.2f}_{h:.2f}_q.npz",
+                            look=quarter.reshape(quarter.shape[0] // 4, 4, quarter.shape[1] // 4, 4)
+                            .mean(axis=(1, 3)).astype(np.float16), bearing=b, height=h, exposure=exposure)
         panorama()
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
         darkest = level if darkest is None else min(darkest, level)

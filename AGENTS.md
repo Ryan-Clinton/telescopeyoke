@@ -226,6 +226,12 @@ a motor's creep rate. `mount.py stop` is always allowed.
   live in `interface.py` and are stable. Bump `SCHEMA_VERSION` for any
   breaking change.
 - Keep `--demo` working with every change.
+- Fewest hardware moves for the most learned (6 December 2026): developing
+  software that works on pictures, take the smallest set that tests the idea
+  (two or three looks for a geometry), keep them at a useful size with their
+  pointing, and work on the kept pictures offline; a full live run only to
+  prove the finished thing. A new picture only for a question the kept ones
+  cannot answer.
 - On another computer (the desktop), everything goes under one folder,
   `~/telescopeyoke-laptop/`: `remote/` for `restack.py --on`. Nothing else
   is made in its home folder.
