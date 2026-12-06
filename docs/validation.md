@@ -98,6 +98,21 @@ The account of everything tried so far, feature by feature, is at the end:
 | 16 | Does the handset take its clock from the computer? | `./mount.py settime` with the handset at its main menu, then read its date on its own screen. | Yes, once: 7 October 2026, at the main menu, it read back the computer's time to the second and its sidereal clock came to 0.01° from true. The date on its own screen was not looked at. |
 | 17 | Can it predict what a turn of a bolt does? | During polar alignment: measure; turn the left azimuth bolt in exactly half a turn; measure again saying so (`--turned 0.5 0`, or the screen); then another half turn the same way and measure again. | Partly, 17 October 2026, not in exact half turns: a quarter turn moved the axis about 0.2° east (the program learnt 0.72° a turn from it), and the next adjustment, told nothing, moved it 2.9°, about 1.7° a turn if it was the advised one and three quarters. The learnt figure was too small: the advice in turns is not yet to be believed. |
 
+### The night of 5-6 December 2026: the Dec slack crossed at speed
+
+- Proven: the Dec slack is the same at 30, 60 and 120"/s (`./mount.py
+  dectest --rate`, a plate solve and the motor's count round every pulse,
+  IC 405, west of the pier): reversals into minus engaged after 529-542",
+  into plus 436-473"; the tube followed the motor fully once engaged; at
+  120"/s the slack is about 4.5 s of motor against 72 s at the guide rate.
+- Proven: west of the pier an ST4 north pulse turns the Dec motor plus
+  (`./guidecam.py pulse`, 05:10).
+- Not proven: the guider turning Dec round with the fast crossing. Its
+  first tries had the motor's direction wrong (fixed); cloud from 05:00
+  stopped the tests after the fix. The east side's ST4 direction is not
+  measured, so the fast crossing is off there.
+- Record: [fast Dec reversal](nights/2026-12-05/fast-dec-reversal.md).
+
 ### The night of 3 December 2026: the Dec drive, slow moves (cloud, no stars)
 
 - Measured on the mount over Wi-Fi: `max_slew` 0.5 slows steady turns. A

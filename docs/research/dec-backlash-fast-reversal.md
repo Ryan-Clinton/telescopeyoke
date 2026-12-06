@@ -64,11 +64,21 @@ Raw: `docs/nights/2026-12-05/dec-tests-2026-12-06.jsonl`; the second
 - Once engaged the tube follows about 29" for each 31" counted.
 - At 60"/s the slack is about 8-9 s of motor time; at the guide rate
   (7.5"/s) it was 64-76 s.
-- 120"/s: cloud at 01:38 before any reading.
+| 01:50 | 120 | plus, minus | minus | 542" | 449" | 0 |
+| 01:54 | 120 | plus, minus | minus | 535" (plus leg: 467") | | 0 |
+| 01:58 | 120 | plus, minus | minus | 538" (plus leg: 470") | | 0 |
+
+- The slack is the same at 30, 60 and 120"/s: 529-542" into minus,
+  436-473" into plus. At 120"/s about 4.5 s of motor.
+- In the guider: a first try had the fast move turning the motor against
+  the ST4 line (found with `guidecam.py pulse`: ST4 north is motor plus
+  west of the pier), fixed; cloud then stopped the reversal tests.
+  The full night: `docs/nights/2026-12-05/fast-dec-reversal.md`.
 
 ## Still to do
 
-- 120"/s, then 300 and 600"/s if each is clean.
+- 300 and 600"/s.
+- The ST4 direction east of the pier.
 - The guider's fast crossing on (`guider.FAST_SLACK_RATE`), on a real
   calibration and turn, timed from asking to steady guiding, in both
   directions, with the predicted move (three reversals per direction, side

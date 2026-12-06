@@ -299,6 +299,19 @@ yet found anything new.
   be measured again the same way after.
 - **Record:** [the Dec drive](nights/2026-12-03/dec-drive.md).
 
+## The Dec slack crossed at speed: 6 December 2026
+
+- **Evidence:** instrument characterisation.
+- **Question:** does the Dec slack change when it is crossed faster than
+  the guide rate, and can it be crossed in seconds?
+- **How:** `mount.py dectest --rate 30/60/120`, 30 pulses each way, a
+  plate solve and the motor's count round every pulse, six runs on IC 405.
+- **Result:** the same slack at every speed (529-542" into minus, 436-473"
+  into plus); about 4.5 s of motor at 120"/s against 72 s at 7.5"/s.
+- **Limits:** one night, one side of the pier, one part of the sky; the
+  guider's own fast reversal not yet seen working on the sky.
+- **Record:** [fast Dec reversal](nights/2026-12-05/fast-dec-reversal.md).
+
 ## The milestones so far
 
 Each of these is recorded in [the validation record](validation.md).

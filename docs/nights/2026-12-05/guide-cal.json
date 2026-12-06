@@ -1,0 +1,60 @@
+{
+ "made": "2026-12-06T00:46:58+00:00",
+ "camera": "GPCAMMT9M034M",
+ "focal_mm": 162,
+ "binning": 2,
+ "scale": 9.549305555555556,
+ "dec": 42.74582862854004,
+ "west": true,
+ "columns": {
+  "west": [
+   0.1801895415829137,
+   0.5630673696658294
+  ],
+  "east": [
+   -0.1453313925948974,
+   -0.6316856459203484
+  ],
+  "north": [
+   -0.7294523071644452,
+   0.28617782215537463
+  ],
+  "south": [
+   0.7294523071644452,
+   -0.28617782215537463
+  ]
+ },
+ "steps": {
+  "west": 11,
+  "north": 13
+ },
+ "step_ms": {
+  "ra": 2000,
+  "dec": 1500
+ },
+ "angle_deg": 72.3,
+ "axes_apart_deg": 104.0,
+ "ra_rate": 7.69,
+ "dec_rate": 7.48,
+ "backlash_s": 0.0,
+ "backlash_spread_s": 0.0,
+ "dec_after_flip": null,
+ "dec_guided": false,
+ "dec_fault": "13 south steps moved the star in 0, never three running: Dec answered north only",
+ "notes": [
+  "Dec does not follow guide pulses (13 south steps moved the star in 0, never three running: Dec answered north only): RA guided alone, Dec sent no pulses",
+  "south measured: Dec guided south only"
+ ],
+ "usable": true,
+ "first_night_pass": false,
+ "dec_mechanical": {
+  "lost_arcsec": null,
+  "why": "south never followed in calibration"
+ },
+ "dec_viable": true,
+ "dec_drift_arcsec_s": 0.114,
+ "dec_needs": "south",
+ "dec_duty": 0.015,
+ "dec_viability": "Dec drift 0.114\"/s, held by 2% of each second pulsed south",
+ "dec_works": "south"
+}
