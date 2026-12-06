@@ -971,10 +971,21 @@ class SceneGuide:
         mosaic, _ = self.cam.frame(self.exposure)
         return luminance(mosaic)
 
-    def look(self):
-        now, counts = self._frame(), self.scope.axes()[1]
+    def look(self, frames=3):
+        # The median of `frames` pictures' shifts: on the alarm at rest, 5 of
+        # 60 single frames jumped 3-4 px and came back (wind or the air,
+        # 6 December 2026, 13:25); the rest kept within 0.5 px.
+        counts = self.scope.axes()[1]
         reach = abs(counts - self.counts) * 3600 / (scale() * 3600) * 1.3 + 10
-        dx, dy, sure = shift_near(self.last, now, reach)
+        got = [(shift_near(self.last, f, reach), f) for f in (self._frame() for _ in range(frames))]
+        good = [(g, f) for g, f in got if g[2] >= SURE]
+        if good:
+            dx = float(np.median([g[0] for g, _ in good]))
+            dy = float(np.median([g[1] for g, _ in good]))
+            sure = min(g[2] for g, _ in good)
+            now = min(good, key=lambda gf: abs(gf[0][0] - dx) + abs(gf[0][1] - dy))[1]
+        else:
+            (dx, dy, sure), now = got[0]
         if sure >= SURE:
             self.x, self.y, self.last = self.x + dx, self.y + dy, now
         self.counts = counts
