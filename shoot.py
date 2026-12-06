@@ -1747,6 +1747,10 @@ def held(args):
         print(f"  exposure: {exposure:g} s, the longest guided sub the kept ladder found round stars at", flush=True)
     else:
         exposure = float(args.exposure)
+    if getattr(args, "supervisor", None) is not None:
+        # The guider's judgements of Dec drift are per science frame, not per
+        # guide frame (6 December 2026: they used the 2 s guide exposure).
+        args.supervisor.science_s = exposure
 
     session = Session(args.name, exposure, args.gain, save=not args.no_save, frames=args.frames or None,
                       stages=stages)

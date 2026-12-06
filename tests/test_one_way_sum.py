@@ -142,7 +142,7 @@ def test_turned_round_with_five_minute_frames(monkeypatch):
     """Errors read only between 300 s frames (G19): still judged."""
     monkeypatch.setattr(guider, "load_calibration", lambda: {"dec_works": "north", "dec_guided": False})
     s = _Sup()
-    s.dec_one_way, s.exposure = None, 300.0
+    s.dec_one_way, s.exposure, s.science_s = None, 2.0, 300.0     # 2 s guide frames, 300 s science
     launched = []
     s.launch = lambda limit: launched.append(limit)
     s.creep_off = lambda: None

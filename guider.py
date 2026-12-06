@@ -794,7 +794,7 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         due_px = rate * dec_step / SCALE
         last = start
         moved = 0.0
-        crossing = cross(c, "north", "calibrating")      # long steps first, kept; then judged as before
+        crossing = cross(c, "north", "calibrating", rate=rate, dec=dec, west=west)      # long steps first, kept; then judged as before
         for n in range(CAL_SLACK_STEPS if crossing else 0):
             pulse = SLACK_PULSE if moved < SLACK_MOVED else dec_step
             here = c.step("north", pulse)
@@ -916,7 +916,7 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
             # once, to the south side, and Dec is guided south only
             # (6 December 2026: M31 sat 10" off on the side north cannot
             # push, its calibration saying south was needed).
-            south = engage(c, "south", dec_step, -unit, north_strength, 2 * CAL_SLACK_STEPS)
+            south = engage(c, "south", dec_step, -unit, north_strength, 2 * CAL_SLACK_STEPS, west=west)
             if south is not None:
                 way = "south"
                 columns["south"] = south
@@ -925,7 +925,7 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
                 cal.update(dec_viability(columns["west"], north, c.drift, "south", say))
                 north_strength = strength
                 say(f"  south taken up and measured ({strength:.2f} px/s): Dec guided south only, against the drift")
-            elif engage(c, "north", dec_step, unit, north_strength, 2 * CAL_SLACK_STEPS) is None:
+            elif engage(c, "north", dec_step, unit, north_strength, 2 * CAL_SLACK_STEPS, west=west) is None:
                 raise Fault("south could not be taken up, nor north again after it: calibration failed; "
                             "the last good one is kept.")
             else:
@@ -1076,50 +1076,63 @@ ONE_WAY_APART = 30   # degrees from square the RA and north columns may be for o
 MOST_DUTY = 0.5   # share of each second Dec can be pulsed one way and still keep up with the seeing
 
 
+CONFIRM_MOST_S = 30.0  # seconds of short Dec steps after a crossing to see the gears engaged
 SLACK_MOST_S = 150.0   # most seconds of Dec pulses sent to cross the slack before giving up: the slack measured
                        # 540-570" (7.5"/s, about 76 s) with room for a slower motor, whatever the step length
 
 
-def cross(c, way, why, most_s=SLACK_MOST_S):
+def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
     """Dec pulsed `way` in SLACK_PULSE steps until the star first moves
     (SLACK_MOVED), at most `most_s` seconds of pulses in all. Each crossing
     is kept in dec-crossings.jsonl beside the calibration (way, seconds pulsed, steps, frames, time taken,
     where the scope pointed) so the slack can be predicted from them (6
     December 2026). True if the star moved."""
-    begun, start, sent, n = time.monotonic(), c.look(), 0.0, 0
-    moved = False
-    while sent < most_s:
-        pulse = min(SLACK_PULSE, most_s - sent)
-        here = c.step(way, pulse)
-        sent, n = sent + pulse, n + 1
-        if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
-            moved = True
-            break
+    begun, sent, n = time.monotonic(), 0.0, 0
+    moved, problem = False, None
+    try:
+        start = c.look()
+        while sent < most_s:
+            pulse = min(SLACK_PULSE, most_s - sent)
+            here = c.step(way, pulse)
+            sent, n = sent + pulse, n + 1
+            if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
+                moved = True
+                break
+    except Exception as error:          # kept even when a frame fails part way (G14)
+        problem = error
+    rate = rate or GUIDE_RATE
     row = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "way": way, "why": why,
-           "moved": moved, "pulsed_s": round(sent, 1), "pulsed_arcsec": round(sent * GUIDE_RATE, 0),
-           "steps": n, "frames": n + 1, "took_s": round(time.monotonic() - begun, 1),
-           "dec": getattr(c, "dec", None), "west": getattr(c, "west", None)}
+           "moved": moved, "pulsed_s": round(sent, 1), "pulsed_arcsec": round(sent * rate, 0),
+           "rate_arcsec_s": round(rate, 2), "steps": n, "frames": n + 1,
+           "took_s": round(time.monotonic() - begun, 1), "dec": dec, "west": west,
+           "failed": str(problem) if problem else None,
+           "note": "pulses until the star first moved; engagement confirmed after"}
     try:
         path = Path(CAL_FILE).parent / "dec-crossings.jsonl"     # beside the calibration it served
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
     except OSError:
         pass
-    c.say(f"  Dec slack {way}: {'crossed' if moved else 'NOT crossed'} after {sent:.0f} s of pulses "
-          f"({n} steps, {row['took_s']:.0f} s)") if hasattr(c, "say") else None
+    if hasattr(c, "say"):
+        c.say(f"  Dec slack {way}: {'crossed' if moved else 'NOT crossed'} after {sent:.0f} s of pulses "
+              f"({n} steps, {row['took_s']:.0f} s)")
+    if problem:
+        raise problem
     return moved
 
 
-def engage(c, way, dec_step, along_unit, strength_px_s, most):
+def engage(c, way, dec_step, along_unit, strength_px_s, most, west=None):
     """Step Dec `way` until three steps running move the star along
     `along_unit` at near `strength_px_s` (the slack crossed), then measure
     that way's rate over a leg. The rate (px/s, as a column), or None if the
     slack was not crossed in `most` steps."""
     due_px = strength_px_s * dec_step
-    if not cross(c, way, "turning Dec round"):
+    if not cross(c, way, "turning Dec round", rate=strength_px_s * SCALE, west=west):
         return None
     last, running = c.look(), 0
-    for _ in range(most):
+    # Engagement confirmed within CONFIRM_MOST_S more of pulses, so the
+    # crossing's own limit is not reset here (G20).
+    for _ in range(min(most, max(3, int(CONFIRM_MOST_S / dec_step)))):
         here = c.step(way, dec_step)
         along = float(np.dot(np.subtract(here, last), along_unit))
         last = here
@@ -1213,7 +1226,8 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
     for direction, step in checked:
         start = c.look()
         if direction == "north":                    # the slack first, as in calibration
-            cross(c, "north", "checking a calibration")
+            if not cross(c, "north", "checking a calibration", rate=cal.get("dec_rate"), west=west):
+                return False, "north did not take up the Dec slack"
             start = c.look()
         end = c.back(direction, step, VERIFY_STEPS)[-1]
         home = c.back(OPPOSITE[direction], step, VERIFY_STEPS)[-1]
@@ -1248,7 +1262,8 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         # 5 December 2026 a north-only calibration was reused on RA's check
         # alone, and north guided unchecked.
         start = c.look()
-        cross(c, one_way, "checking a one-way calibration")
+        if not cross(c, one_way, "checking a one-way calibration", rate=cal.get("dec_rate"), west=west):
+            return False, f"{one_way} did not take up the Dec slack"
         start = c.look()
         end = c.back(one_way, dec_step, VERIFY_STEPS)[-1]
         results[one_way] = np.subtract(end, start) / (VERIFY_STEPS * dec_step)
@@ -1276,6 +1291,10 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
                 return False, f"north went {off:.0f} degrees from either way it could"
             cal["dec_after_flip"] = measured_now = what
             keep_calibration(cal)
+            if what == "negated":
+                # Used from here on, for the drift's way and for guiding (G22).
+                for k in ("north", "south"):
+                    cols[k] = -np.asarray(cols[k], float)
             say(f"  after a flip, Dec on this mount: {what}; kept")
             continue
         if off > VERIFY_ANGLE:
@@ -1293,10 +1312,10 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
             unit_now = np.asarray(cols[one_way], float)
             strength = float(np.hypot(*unit_now))
             say(f"  the drift here needs {other} corrections: taking up the Dec slack {other}")
-            rate_px = engage(c, other, dec_step, -unit_now / max(strength, 1e-9), strength, 2 * CAL_SLACK_STEPS)
+            rate_px = engage(c, other, dec_step, -unit_now / max(strength, 1e-9), strength, 2 * CAL_SLACK_STEPS, west=west)
             if rate_px is None:
                 # Back the way it was, so Dec is guided at least as before.
-                back = engage(c, one_way, dec_step, unit_now / max(strength, 1e-9), strength, 2 * CAL_SLACK_STEPS)
+                back = engage(c, one_way, dec_step, unit_now / max(strength, 1e-9), strength, 2 * CAL_SLACK_STEPS, west=west)
                 if back is None:
                     return False, f"{other} did not take up, nor {one_way} again: a full calibration"
                 say(f"  WARNING: {other} did not take up; guided {one_way} again, which cannot hold this drift")
@@ -1307,7 +1326,12 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
                 return False, f"{other} moved the star {got:.2f} px/s, {off:.0f} degrees off: a full calibration"
             way = [float(rate_px[0]), float(rate_px[1])]
             north = way if other == "north" else [-way[0], -way[1]]
-            cal["columns"]["north"], cal["columns"]["south"] = north, [-north[0], -north[1]]
+            # Kept in the calibration's own frame: reuse() turns it again for
+            # this side of the pier, so a turn measured across a flip is
+            # turned back first, or it would be turned twice (G22).
+            flipped = west != cal["west"] and cal.get("dec_after_flip") == "negated"
+            kept_north = [-north[0], -north[1]] if flipped else north
+            cal["columns"]["north"], cal["columns"]["south"] = kept_north, [-kept_north[0], -kept_north[1]]
             cal["dec_works"] = other
             cal["dec_rate"] = round(got * SCALE, 2)
             cal.update(dec_viability(cols["west"], north, c.drift, other, say))
@@ -2366,9 +2390,10 @@ class Supervisor:
         cal = load_calibration() or {}
         self.dec_viable = cal.get("dec_viable")
         if self.dec_viable is False:
-            smear = (cal.get("dec_drift_arcsec_s") or 0) * self.exposure
+            frame_s = getattr(self, "science_s", None) or self.exposure
+            smear = (cal.get("dec_drift_arcsec_s") or 0) * frame_s
             self.say(f"  guide: WARNING {cal.get('dec_viability')}; about {smear:.0f}\" of Dec smear in each "
-                     f"{self.exposure:g} s frame")
+                     f"{frame_s:g} s frame")
 
     def launch(self, timeout):
         import sys
@@ -2554,7 +2579,7 @@ class Supervisor:
         # Kept a frame's length longer than the time judged: with 300 s
         # frames the errors are read only between them, and a window of
         # exactly WRONG_SIDE_S never spanned it (6 December 2026).
-        keep = WRONG_SIDE_S + 2 * float(self.exposure or 0) + 60
+        keep = WRONG_SIDE_S + 2 * float(getattr(self, "science_s", None) or 300) + 60
         self.dec_seen = [(t, e) for t, e in getattr(self, "dec_seen", []) if now - t < keep]
         if not isinstance(err, (int, float)):
             return False

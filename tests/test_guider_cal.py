@@ -247,3 +247,27 @@ def test_slack_crossing_is_capped_and_kept(monkeypatch, kept):
     assert guider.cross(c, "north", "test") is False
     rows = [json.loads(x) for x in (kept.parent / "dec-crossings.jsonl").read_text().splitlines()]
     assert rows[-1]["pulsed_s"] <= guider.SLACK_MOST_S and rows[-1]["moved"] is False
+
+
+def test_turn_across_a_flip_is_not_turned_twice(monkeypatch, kept):
+    """A Dec turn measured across the pier, with Dec negated by the flip, is
+    kept in the calibration's own frame, so reuse() gives it back as
+    measured (G22)."""
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    cal = calibrate(SlackyMount())                  # east of the pier (west False), north
+    cal["dec_after_flip"] = "negated"
+    cols, _ = guider.reuse(cal, 40.0, True)         # used west of the pier
+    ok, why = guider.verify(Flipped(drift=0.2), 1.0, cal, cols, True, say=lambda *_: None)
+    assert ok, why
+    assert cal["dec_works"] == "south"
+    again, _ = guider.reuse(cal, 40.0, True)
+    assert np.allclose(again["south"], cols["south"])
+
+
+class Flipped(SlackyMount):
+    """The same mount seen across the pier: the camera half round, so the
+    picture is turned 180 degrees (RA and Dec both reversed on the frame)."""
+
+    def timed_frame(self, seconds, gain=None):
+        frame, info = SlackyMount.timed_frame(self, seconds, gain)
+        return frame[::-1, ::-1].copy(), info
