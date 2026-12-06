@@ -73,6 +73,44 @@ def fit(observed, lat=LATITUDE, terms=5, robust=False):
     return np.concatenate([r.x, np.zeros(5 - terms)])
 
 
+def solve(observed, lat=LATITUDE, terms=5, robust=True, reject_arcmin=6.0, trust_arcmin=5.0):
+    """The fit with its own report: each landmark's residual (arcmin), the
+    terms' 1-sigma uncertainty (arcmin) from the fit's scatter, whether the
+    solver converged and whether the geometry holds the polar terms (their
+    uncertainty under trust_arcmin). A landmark left more than reject_arcmin,
+    or three times the middle residual, off after a robust fit is named and the
+    fit run again without it."""
+    def misfit(p, obs):
+        full = np.concatenate([p, np.zeros(5 - terms)])
+        return np.concatenate([aim(full, *q, lat) - direction(*t) for q, t in obs])
+    use = list(range(len(observed)))
+    dropped = []
+    while True:
+        obs = [observed[k] for k in use]
+        r = least_squares(lambda p: misfit(p, obs), np.zeros(terms), loss="soft_l1" if robust else "linear",
+                          f_scale=np.radians(0.05))
+        res = r.fun.reshape(-1, 3)
+        each = np.degrees(np.linalg.norm(res, axis=1)) * 60
+        worst = int(np.argmax(each))
+        limit = max(reject_arcmin, 3 * float(np.median(each)))
+        if robust and each[worst] > limit and len(use) > terms // 2 + 2:
+            dropped.append(use.pop(worst))
+            continue
+        break
+    dof = max(1, res.size - terms)
+    sigma2 = float((r.fun ** 2).sum()) / dof
+    try:
+        cov = np.linalg.inv(r.jac.T @ r.jac) * sigma2
+        unc = np.sqrt(np.abs(np.diag(cov))) * 60          # the terms are in degrees
+    except np.linalg.LinAlgError:
+        unc = np.full(terms, np.inf)
+    return {"terms": dict(zip(TERMS, np.concatenate([r.x, np.zeros(5 - terms)]).round(4).tolist())),
+            "uncertainty_arcmin": dict(zip(TERMS, unc.round(2).tolist())),
+            "residual_arcmin": {use[k]: round(float(e), 2) for k, e in enumerate(each)},
+            "dropped": dropped, "converged": bool(r.success),
+            "trustworthy": bool(r.success and max(unc[:2]) < trust_arcmin)}
+
+
 def trial(landmarks, true, rng, noise=1.0, slack=0.0, shift_cm=0.0, distance_m=None, wrong=0, ref=0.0,
           terms=5, robust=False):
     """One made-up measurement and fit; returns the polar error (alt, az) in arcminutes.
@@ -84,7 +122,7 @@ def trial(landmarks, true, rng, noise=1.0, slack=0.0, shift_cm=0.0, distance_m=N
     shift = rng.normal(0, shift_cm / 100, 3) if shift_cm else np.zeros(3)
     shift[0] = 0.0
     bad = set(rng.choice(len(landmarks), size=wrong, replace=False)) if wrong else set()
-    lag = rng.uniform(0, slack / 60)
+    lag = rng.uniform(0, slack / 60)            # the part of the slack every look shares
     for k, (b, h) in enumerate(landmarks):
         seen_b, seen_h = b, h
         if distance_m:
@@ -95,18 +133,24 @@ def trial(landmarks, true, rng, noise=1.0, slack=0.0, shift_cm=0.0, distance_m=N
             seen_b = np.degrees(np.arctan2(v[2], v[1]))
         if k in bad:
             seen_b += rng.choice([-1, 1]) * rng.uniform(0.5, 2)
-        q = readings_for(true, seen_b, seen_h) + rng.normal(0, noise / 60, 2) + np.array([0, lag])
+        own = rng.uniform(-slack / 120, slack / 120, 2)  # and each look's own, both axes, half as big
+        q = readings_for(true, seen_b, seen_h) + rng.normal(0, noise / 60, 2) + np.array([0, lag]) + own
         kept = (b + rng.normal(0, ref / 60), h + rng.normal(0, ref / 60))
         obs.append((q, kept))
-    p = fit(obs, terms=terms, robust=robust)
-    return (p - true)[:2] * 60
+    out = solve(obs, terms=terms, robust=robust)
+    p = np.array([out["terms"][t] for t in TERMS])
+    return (p - true)[:2] * 60, out["trustworthy"]
 
 
 def rms(landmarks, n=200, seed=1, **kw):
+    """(rms alt, rms az, 95th percentile of the total, share the fit itself called untrustworthy)."""
     rng = np.random.default_rng(seed)
     true = np.array([0.6, -0.8, 0.3, -0.2, kw.pop("cone", 0.0)])
-    errs = np.array([trial(landmarks, true, rng, **kw) for _ in range(n)])
-    return np.sqrt((errs ** 2).mean(axis=0))
+    runs = [trial(landmarks, true, rng, **kw) for _ in range(n)]
+    errs = np.array([e for e, _ in runs])
+    total = np.hypot(errs[:, 0], errs[:, 1])
+    return (*np.sqrt((errs ** 2).mean(axis=0)), float(np.percentile(total, 95)),
+            sum(1 for _, ok in runs if not ok) / n)
 
 
 SPREAD5 = [(10, 5), (60, 12), (100, 8), (180, 6), (260, 10)]
@@ -121,23 +165,29 @@ def table(sets=None):
         ("1' noise, cone 0.2 deg not fitted", dict(terms=4, cone=0.2)),
         ("1' noise, cone 0.2 deg fitted", dict(cone=0.2)),
         ("3' noise, slack up to 3' one way", dict(noise=3.0, slack=3.0)),
-        ("+ tripod 3 cm, landmarks 500 m", dict(noise=3.0, slack=3.0, shift_cm=3, distance_m=500)),
-        ("+ tripod 3 cm, landmarks 25 m", dict(noise=3.0, slack=3.0, shift_cm=3, distance_m=25)),
+        ("3' noise, slack up to 9' one way", dict(noise=3.0, slack=9.0)),
+        ("+ tripod 3 cm, landmarks 300-2000 m", dict(noise=3.0, slack=3.0, shift_cm=3,
+                                                    distance_m=[300, 2000, 800, 500, 1200])),
+        ("+ tripod 3 cm, landmarks 20-60 m", dict(noise=3.0, slack=3.0, shift_cm=3, distance_m=[20, 60, 25, 40, 30])),
         ("+ reference 3' off", dict(noise=3.0, slack=3.0, ref=3.0)),
         ("+ one wrong identification", dict(noise=3.0, slack=3.0, wrong=1)),
         ("+ one wrong, robust fit", dict(noise=3.0, slack=3.0, wrong=1, robust=True)),
+        ("two more landmarks (150/20, 330/7), one wrong, robust fit", dict(noise=3.0, slack=3.0, wrong=1, robust=True, seven=True)),
     ]
-    print("rms error of the fitted polar axis, arcminutes (altitude / azimuth), 200 seeded trials")
+    print("rms error of the fitted polar axis, arcminutes (altitude / azimuth); 95th percentile of the total; "
+          "share of trials the robust fit itself flagged untrustworthy. 200 seeded trials")
     print("| case | " + " | ".join(sets) + " |")
     print("|---|" + "---|" * len(sets))
     for name, kw in cases:
         cells = []
         for marks in sets.values():
+            if kw.get("seven"):
+                marks = marks + [(150, 20), (330, 7)]
             if kw.get("terms", 5) == 5 and len(marks) < 3:
                 cells.append("too few")
                 continue
-            a, z = rms(marks, **dict(kw))
-            cells.append(f"{a:.1f} / {z:.1f}")
+            a, z, p95, bad = rms(marks, **{k: v for k, v in kw.items() if k != "seven"})
+            cells.append(f"{a:.1f} / {z:.1f}, 95%: {p95:.0f}, untrusted {bad:.0%}")
         print(f"| {name} | " + " | ".join(cells) + " |")
 
 

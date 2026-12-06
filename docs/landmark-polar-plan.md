@@ -28,36 +28,51 @@ A fifth term, the cone (the tube off square with the Dec axis), matters on
 this mount, so the fit takes five, and needs three landmarks at least.
 
 The fit and its trials are `tylib/landmarkpolar.py` (`python3 -m
-tylib.landmarkpolar`, seeded, so the table below comes out the same; `--landmarks`
-gives it for a real set). Made-up landmarks, true error 0.6° altitude and
--0.8° azimuth, 200 trials each; root-mean-square error of the fitted polar
-axis in arcminutes, altitude / azimuth (6 December 2026):
+tylib.landmarkpolar`, seeded, so the table below comes out the same;
+`--landmarks` gives it for a real set). `solve()` is the fit as it will be
+used: it reports each landmark's residual, the terms' uncertainty, whether it
+converged, drops a landmark left far off and fits again, and calls the answer
+untrustworthy when the polar terms' uncertainty is over 5'.
+
+Made-up landmarks, true error 0.6° altitude and -0.8° azimuth, 200 trials
+each. Each cell: root-mean-square error of the fitted polar axis in
+arcminutes (altitude / azimuth), the 95th percentile of the total error, and
+the share of trials the fit itself flagged untrustworthy. The slack is a part
+every look shares and a part of half that size each look has of its own;
+the tripod shift is 3 cm sideways with each landmark at its own distance
+(6 December 2026):
 
 | case | 5 spread | 3 spread | 5 bunched 42-64 deg |
 |---|---|---|---|
-| 1' noise, 4 terms, no cone | 0.7 / 1.0 | 0.9 / 1.2 | 5.3 / 10.4 |
-| 1' noise, cone 0.2 deg not fitted | 0.7 / 1.5 | 1.2 / 1.6 | 6.2 / 16.5 |
-| 1' noise, cone 0.2 deg fitted | 0.7 / 1.1 | 1.0 / 1.3 | 7.3 / 26.0 |
-| 3' noise, slack up to 3' one way | 2.1 / 3.3 | 2.9 / 4.0 | 22.3 / 78.4 |
-| + tripod 3 cm, landmarks 500 m | 2.1 / 3.3 | 3.0 / 4.1 | 22.5 / 76.8 |
-| + tripod 3 cm, landmarks 25 m | 2.4 / 3.3 | 3.6 / 4.0 | 23.4 / 77.8 |
-| + reference 3' off | 2.9 / 4.7 | 4.3 / 6.0 | 32.8 / 113.6 |
-| + one wrong identification | 7.8 / 23.0 | 19.5 / 32.7 | 263.6 / 766.6 |
-| + one wrong, robust fit | 5.9 / 5.2 | 19.3 / 39.8 | 94.3 / 260.3 |
+| 1' noise, 4 terms, no cone | 0.6 / 1.0, 95%: 2, untrusted 0% | 0.9 / 1.2, 95%: 2, untrusted 0% | 5.0 / 9.1, 95%: 20, untrusted 88% |
+| 1' noise, cone 0.2 deg not fitted | 0.7 / 1.5, 95%: 3, untrusted 0% | 1.1 / 1.6, 95%: 3, untrusted 0% | 5.6 / 15.4, 95%: 28, untrusted 89% |
+| 1' noise, cone 0.2 deg fitted | 0.7 / 1.2, 95%: 2, untrusted 0% | 1.0 / 1.3, 95%: 3, untrusted 0% | 6.8 / 25.9, 95%: 56, untrusted 99% |
+| 3' noise, slack up to 3' one way | 2.1 / 3.6, 95%: 8, untrusted 0% | 3.1 / 4.0, 95%: 9, untrusted 0% | 21.1 / 80.3, 95%: 174, untrusted 100% |
+| 3' noise, slack up to 9' one way | 2.6 / 4.5, 95%: 9, untrusted 2% | 4.0 / 5.2, 95%: 12, untrusted 2% | 26.2 / 100.0, 95%: 189, untrusted 100% |
+| + tripod 3 cm, landmarks 300-2000 m | 2.1 / 3.5, 95%: 7, untrusted 0% | 3.5 / 4.3, 95%: 10, untrusted 2% | 23.2 / 84.4, 95%: 177, untrusted 100% |
+| + tripod 3 cm, landmarks 20-60 m | 2.3 / 3.5, 95%: 7, untrusted 7% | 3.9 / 4.6, 95%: 10, untrusted 9% | 26.9 / 99.1, 95%: 219, untrusted 100% |
+| + reference 3' off | 3.1 / 5.0, 95%: 11, untrusted 3% | 4.6 / 5.8, 95%: 14, untrusted 4% | 32.9 / 119.0, 95%: 235, untrusted 100% |
+| + one wrong identification | 8.9 / 20.7, 95%: 45, untrusted 100% | 23.3 / 34.5, 95%: 65, untrusted 71% | 250.7 / 736.3, 95%: 1281, untrusted 100% |
+| + one wrong, robust fit | 9.5 / 4.7, 95%: 20, untrusted 20% | 23.3 / 40.3, 95%: 98, untrusted 77% | 80.5 / 213.9, 95%: 531, untrusted 100% |
+| two more landmarks (150/20, 330/7), one wrong, robust fit | 1.9 / 3.4, 95%: 8, untrusted 3% | 2.6 / 4.0, 95%: 8, untrusted 12% | 2.8 / 10.3, 95%: 29, untrusted 16% |
 
 Read from it:
 
 - Spread matters more than number: five landmarks bunched in 42-64° cannot
-  tell a tilted axis from shifted zero points and cone, and once the
-  readings carry 3' of noise and slack they are useless (22' / 78').
-- With five spread landmarks, 3' readings, one-way slack and a 3' reference
-  give about 3' / 5'.
-- One wrong identification ruins any fit; a robust fit rescues five spread
-  landmarks (6' / 5') but not three (no spare equations). So five or more,
-  spread, and a wrong one found by its residual and its kept picture.
-- The tripod off its spot by 3 cm adds little even at 25 m in these trials:
-  a sideways shift moves every landmark nearly alike, and the zero points
-  take most of it up. Far landmarks are still preferred.
+  tell a tilted axis from shifted zero points and cone, and the fit says so
+  itself (flagged in 88-100% of trials).
+- Five spread landmarks with 3' readings, slack up to 9' and a 3'
+  reference: about 3' / 5' rms, 95% within 11'.
+- One wrong identification: with five, even the robust fit is left 9.5' /
+  4.7' (95%: 20'); with two more landmarks, seven, it is rejected and the
+  answer is back to 1.9' / 3.4'. So seven, spread, for a measurement that
+  survives a mistaken one. The plain fit flags a wrong one itself in most
+  trials, so it is not silent.
+- The tripod 3 cm off its spot, landmarks 20-60 m: a little worse than at
+  300-2000 m, and flagged more often. Far landmarks are still preferred.
+- Not in the trials: the optical centre moving as the mount turns (a few cm
+  at the landmark's distance, so like the tripod shift but different for each
+  look), and a cone error that differs by pier side.
 
 ## The reference is only as good as the star measurement
 

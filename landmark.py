@@ -161,6 +161,29 @@ def altaz(ra_axis, dec_axis, latitude):
     return azimuth % 360, altitude
 
 
+# A landmark search is pointed by bearing and height through a polar axis that
+# may be degrees out (the tripod moved, not yet measured by the stars), so the
+# tube can land further towards the Sun than asked: the search keeps this much
+# more than mount.py's 40 degrees (6 December 2026).
+SEARCH_SUN_MARGIN = 10.0
+
+
+def sun_clear(bearing, height, site, margin=SEARCH_SUN_MARGIN):
+    """Refuse a search place within 40 degrees plus `margin` of the Sun while it is up."""
+    import sky  # noqa: F401
+    from astropy import units as u
+    from astropy.coordinates import AltAz, SkyCoord, get_sun
+    from astropy.time import Time
+    now = Time.now()
+    frame = AltAz(obstime=now, location=mount.location(site))
+    sun = get_sun(now).transform_to(frame)
+    spot = SkyCoord(az=bearing * u.deg, alt=height * u.deg, frame=frame)
+    if sun.alt.deg > -1 and spot.separation(sun).deg < 40 + margin:
+        raise interface.Refusal("TARGET_NEAR_SUN", f"Bearing {bearing:.1f}°, {height:.1f}° up is within "
+                                f"{40 + margin:g}° of the Sun: a landmark search keeps {margin:g}° more than a "
+                                "GoTo, for an axis that may be out.")
+
+
 def remember(name, scope, site, cam_class=None):
     """Keep the view the telescope has now, and the axis readings it has it at."""
     from camera import Camera
@@ -172,6 +195,11 @@ def remember(name, scope, site, cam_class=None):
     azimuth, altitude = altaz(ra_axis, dec_axis, site["latitude"])
     polar = scope.drift_model(site).polar
     FOLDER.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    for kind in ("npy", "jpg"):                 # the earlier picture is kept, never replaced
+        old = FOLDER / f"{name}.{kind}"
+        if old.exists():
+            old.rename(FOLDER / f"{name}-before-{stamp}.{kind}")
     np.save(FOLDER / f"{name}.npy", lum.astype(np.float32))
     picture(lum, note=f"{name}: remembered").save(FOLDER / f"{name}.jpg", quality=90)
     note = {"name": name, "ra_axis_deg": round(ra_axis, 4), "dec_axis_deg": round(dec_axis, 4),
@@ -192,8 +220,10 @@ def remember(name, scope, site, cam_class=None):
     if before:
         mine = set(note) | {"history"}
         note.update({k: v for k, v in before.items() if k not in mine})
-        note["history"] = before.get("history", []) + [{k: before[k] for k in note if k in before and k != "history"
-                                                        and not isinstance(before[k], (dict, list))}]
+        earlier = {k: before[k] for k in ("ra_axis_deg", "dec_axis_deg", "bearing_deg", "height_deg",
+                                          "exposure_s", "remembered", "polar_when_remembered") if k in before}
+        earlier["pictures"] = f"{name}-before-{stamp}"
+        note["history"] = before.get("history", []) + [earlier]
     records.write(place(name), note)
     print(f"Remembered {name}: bearing {azimuth:.1f}°, {altitude:.1f}° up "
           f"(axes: RA {ra_axis:.2f}°, Dec {dec_axis:.2f}°).")
@@ -687,8 +717,10 @@ def run(args):
             # for its next step the moment a search ended.
             raise interface.Refusal("MOUNT_IN_USE", "The night's schedule is still running and moves the mount "
                                     "between its steps: end it (./schedule.py end) before a landmark search.")
-        for b, h in looks:                     # every spot checked before anything moves
-            mount.plan_point(b, h, site, clearance_test=True, behind_ok=True)
+        for b, h in looks:                     # every spot checked before anything moves, with its lead-in
+            for pb, ph in ((b, h), (b - 0.5 * FRAME_DEG[0], h + 0.5 * FRAME_DEG[1])):
+                mount.plan_point(pb, ph, site, clearance_test=True, behind_ok=True)
+                sun_clear(pb, ph, site)
         if args.dry_run:
             print(f"Would look in {len(looks)} places within {args.radius:g}° of bearing {args.start[0]:g}°, "
                   f"{args.start[1]:g}° up, a picture at each; every place passes the clearance test's limits.")
