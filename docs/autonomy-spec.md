@@ -24,7 +24,7 @@ new subsystem beside the jobs monitor, the schedule and the decision log.
 | A Claude session restored when it stops | not built (step 5) |
 | One picture of the observatory | built: `ty situation` (6 December); not yet on each objective event |
 | Replanning in one move, checked | not built (step 2) |
-| Actions with IDs instead of word matching | not built (step 3) |
+| Actions with IDs instead of word matching | built: each review's next step is an action (A1...), carried by `./ty bg --action`, `[A3]` in a schedule label, `--evidence ... --action`; words only for jobs without one |
 | Clear time against outstanding work | not built (step 4) |
 | A benchmark with a real Claude session against the simulator | not built (step 6) |
 

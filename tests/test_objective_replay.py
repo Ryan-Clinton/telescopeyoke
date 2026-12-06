@@ -372,3 +372,28 @@ def test_situation_leads_with_what_needs_deciding(night, monkeypatch):
     assert any(d.startswith("clear sky, objective idle") for d in s["decide"])
     assert s["schedule"]["out_of_step"] == ["Flaming Star OIII 300 s"]
     assert "alarm LED" in situation.text(s)
+
+
+def test_the_promised_action_is_matched_by_its_id(night):
+    home, _, _ = night
+    o = objective.review(home, "s", "C1 untouched: the direction is unproven so check it now",
+                         "guidecam pulse on the west side", now=t("02:20"))
+    aid = o["reviews"][-1]["action"]
+    assert aid == "A2" and f"--action {aid}" in objective.brief(o)
+    # a job sharing the words but carrying another action is not the promised one
+    wrong = [dict(job("guidecam pulse old", argv=["./guidecam.py", "pulse"]), action="A1")]
+    assert "next step not taken" in kinds(jobs.objective_events(wrong, t("02:26"), "s"))
+    # one carrying the ID is, whatever it is called
+    right = [dict(job("direction check", argv=["./guidecam.py", "pulse"]), action=aid)]
+    assert "next step not taken" not in kinds(jobs.objective_events(right, t("02:26"), "s"))
+    # a schedule step labelled with the ID is the objective's work
+    PLAN[:] = [step("x", f"[{aid}] ST4 direction", ["./guidecam.py", "pulse"])]
+    assert "schedule out of step" not in kinds(jobs.objective_events(right, t("02:26"), "s"))
+
+
+def test_evidence_naming_the_action_answers_it(night):
+    home, _, _ = night
+    objective.review(home, "s", "C1 untouched: the direction is unproven so check it now",
+                     "guidecam pulse on the west side", now=t("02:20"))
+    objective.evidence(home, "s", "north is motor plus", action="A2", now=t("02:22"))
+    assert "next step not taken" not in kinds(jobs.objective_events([], t("02:26"), "s"))

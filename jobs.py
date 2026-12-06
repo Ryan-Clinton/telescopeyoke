@@ -987,7 +987,8 @@ def supervise(job_id, name, kind, after, needs, why, wait, command, log_path=Non
     try:
         # The command in full, readable by this user only, for --requeue
         # after a restart (process.json keeps only the redacted words).
-        records.write(d / "argv.json", {"argv": list(command)}, private=True)
+        records.write(d / "argv.json", {"argv": list(command), "action": os.environ.get("TY_ACTION") or None},
+                      private=True)
     except Exception:
         pass
     put()
@@ -1578,7 +1579,9 @@ def objective_events(listing, now, sid):
             return []
         for j in listing:
             if "argv" not in j:
-                j["argv"] = (_read(folder(j["id"]) / "argv.json", {}) or {}).get("argv") or []
+                kept = _read(folder(j["id"]) / "argv.json", {}) or {}
+                j["argv"] = kept.get("argv") or []
+                j["action"] = kept.get("action")
         return objective.events(o, listing, _sky_seen(now), now, steps=_schedule_steps())
     except Exception as problem:
         return [{"id": f"objective:{(sid or 'owner')[:8]}:fault:{int(now // 600)}", "kind": "monitoring fault", "name": "objective",
@@ -2029,7 +2032,10 @@ def main():
                         help="how long a step may run without a line before it counts as stalled (default "
                              f"{QUIET_S // 60} min)")
         ap.add_argument("--wait", action="store_true", help="run in the foreground, its output passed on too")
+        ap.add_argument("--action", metavar="A3", help="the open objective's action this job carries out")
         args = ap.parse_args(argv[1:cut])
+        if args.action:
+            os.environ["TY_ACTION"] = args.action
         needs = [n for n in args.needs.split(",") if n]
         unknown = [n for n in needs if n not in NEEDS and not (n.startswith("cpu:") and n[4:].isdigit() and int(n[4:]) > 0)]
         if unknown:
@@ -2076,7 +2082,8 @@ def main():
                     help="with --objective: words in the names or commands of jobs that work on it")
     ap.add_argument("--contingency", nargs=2, action="append", default=[], metavar=("WHEN", "WHAT"),
                     help="with --objective: the owner's fallback, WHEN cloud, clear or failure")
-    ap.add_argument("--evidence", metavar="WORDS", help="a result towards the open objective")
+    ap.add_argument("--evidence", metavar="WORDS", help="a result towards the open objective (with --action A3)")
+    ap.add_argument("--action", metavar="A3", help="with --evidence: the action it is the result of")
     ap.add_argument("--review", metavar="ASSESSMENT", help="the reassessment that clears a review due; with --next")
     ap.add_argument("--next", metavar="STEP", help="with --review: the next step towards the objective")
     ap.add_argument("--allow", nargs="+", default=[], metavar="ID",
@@ -2094,7 +2101,7 @@ def main():
             o = objective.open_one(home(), me, args.objective, args.criteria, args.mode or "engineering", args.tag,
                                    contingencies=args.contingency)
         elif args.evidence:
-            o = objective.evidence(home(), me, args.evidence)
+            o = objective.evidence(home(), me, args.evidence, action=args.action)
         elif args.review:
             if not args.next:
                 raise SystemExit("--review needs --next: the next step towards the objective")

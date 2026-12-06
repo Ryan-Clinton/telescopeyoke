@@ -136,8 +136,9 @@ def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, 
         return o
 
 
-def evidence(home, sid, words, now=None):
-    return _update(home, sid, lambda o: o["evidence"].append({"at": now or time.time(), "words": words}))
+def evidence(home, sid, words, now=None, action=None):
+    return _update(home, sid, lambda o: o["evidence"].append({"at": now or time.time(), "words": words,
+                                                               "action": action}))
 
 
 def review(home, sid, assessment, next_step, mode=None, now=None, allow=()):
@@ -155,7 +156,14 @@ def review(home, sid, assessment, next_step, mode=None, now=None, allow=()):
     now = now or time.time()
 
     def add(o):
-        o["reviews"].append({"at": now, "assessment": assessment, "next": next_step})
+        # The next step becomes an action with an ID (A1, A2...): the jobs
+        # (./ty bg --action A3, or [A3] in a schedule step's label) and the
+        # evidence (--evidence ... --action A3) that carry it out name it.
+        actions = o.setdefault("actions", [])
+        aid = f"A{len(actions) + 1}"
+        actions.append({"id": aid, "words": next_step, "at": now,
+                        "criteria": sorted(set(re.findall(r"\bC\d+\b", assessment)))})
+        o["reviews"].append({"at": now, "assessment": assessment, "next": next_step, "action": aid})
         o["last_review"] = now
         o["allowed"] = sorted(set(allow))     # an allow lasts to the next review: each review decides again
         if mode:
@@ -188,14 +196,27 @@ def brief(o):
     if o["reviews"]:
         r = o["reviews"][-1]
         lines.append(f"  last review {time.strftime('%H:%M', time.gmtime(r['at']))}: {r['assessment']} "
-                     f"Next: {r['next']}")
+                     f"Next: {r.get('action', '')} {r['next']} (./ty bg NAME --action {r.get('action', 'A?')} -- ...)")
     return "\n".join(lines)
 
 
-def tagged(job, o):
-    """Whether a job works on the objective: one of its tags as a whole word
-    of its name or command (not inside another word, SUP-06)."""
+def action_of(job):
+    """The objective action a job or schedule step carries: its record's
+    `action`, or [A3] in its name or label."""
     import re
+    if job.get("action"):
+        return job["action"]
+    m = re.search(r"\[(A\d+)\]", job.get("name") or job.get("label") or "")
+    return m.group(1) if m else None
+
+
+def tagged(job, o):
+    """Whether a job works on the objective: it carries one of its actions,
+    or one of its tags is a whole word of its name or command (not inside
+    another word, SUP-06)."""
+    import re
+    if action_of(job) in {a["id"] for a in o.get("actions", [])}:
+        return True
     words = set(re.findall(r"[a-z0-9_.-]+", f"{job.get('name', '')} {' '.join(job.get('argv') or [])}".lower()))
     words |= {w.removeprefix("./").removesuffix(".py") for w in words}
     return any(t in words for t in o["tags"])
@@ -245,7 +266,8 @@ def out_of_step(o, steps):
     dispatcher may choose any of them (schedule.choose_step)."""
     look = [s for s in steps if s.get("status") in ("running", "queued")]
     return [s for s in look if s["id"] not in o.get("allowed", [])
-            and not tagged({"name": s.get("label") or s["id"], "argv": s.get("command") or []}, o)]
+            and not tagged({"name": s.get("label") or s["id"], "argv": s.get("command") or [],
+                            "action": s.get("action")}, o)]
 
 
 def events(o, listing, seen, now=None, steps=None):
@@ -297,10 +319,17 @@ def events(o, listing, seen, now=None, steps=None):
                                f"(./ty jobs --review ... --allow ID)\n{brief(o)}"})
     if o["reviews"]:
         r = o["reviews"][-1]
+        aid = r.get("action")
         promised = step_words(r["next"])
-        acted = any(job_words(j) & promised and (j["phase"] == "running" or (j.get("ended") or 0) >= r["at"])
-                    for j in listing) \
-            or any(e["at"] >= r["at"] and step_words(e["words"]) & promised for e in o["evidence"])
+
+        def carries(j):
+            # By its action ID when it has one; by the step's own words only
+            # for a job started without one.
+            a = action_of(j)
+            return a == aid if a else bool(job_words(j) & promised)
+        acted = any(carries(j) and (j["phase"] == "running" or (j.get("ended") or 0) >= r["at"]) for j in listing) \
+            or any(e["at"] >= r["at"] and (e.get("action") == aid if e.get("action") else
+                                            bool(step_words(e["words"]) & promised)) for e in o["evidence"])
         if not acted and now >= r["at"] + every:
             out.append({"id": f"objective:{k}:not-acted:{int(r['at'])}", "kind": "next step not taken",
                         "name": "objective", "wake": True, "at": r["at"] + every, "objective": True,
