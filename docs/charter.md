@@ -16,7 +16,8 @@ that is theirs to make. Never to approve a step of the agent's own work.
    is what you work from after any compaction or handover.
 2. **The schedule says the current plan.** When the objective, the sky or
    the evidence changes, look at the whole schedule, running step
-   included: defer, skip, move or add until it is what you would do now.
+   included: defer, skip, move or add until it is what you would do now;
+   for more than one change, write the whole plan once (`schedule.py replan FILE`).
    An evening's plan left standing after a change of priority is the
    failure of 5-6 December.
 3. **Outcomes, not activity.** A healthy process is not progress; a

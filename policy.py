@@ -134,7 +134,7 @@ COMMANDS = {
                                   # orders for the run, never move anything themselves
                                   "extend": "local_write", "shorten": "local_write", "goal": "local_write",
                                   "defer": "local_write", "next": "local_write", "move": "local_write",
-                                  "skip": "local_write", "fill": "local_write", "coming-in": "local_write",
+                                  "skip": "local_write", "fill": "local_write", "coming-in": "local_write", "replan": "local_write",
                                   "backstop": "hardware"}, {}),
     "serve.py": ("local_write", {}, {}),            # the status page: read-only to its visitors
     "shoot.py": ("hardware", {}, DRY),

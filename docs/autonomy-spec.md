@@ -23,7 +23,7 @@ new subsystem beside the jobs monitor, the schedule and the decision log.
 | Watchdog: phone at three intervals overdue, marked only when Telegram accepted it (not proof the phone showed it) | built, on the `ty-watchdog` timer |
 | A Claude session restored when it stops | not built (step 5) |
 | One picture of the observatory | built: `ty situation` (6 December); not yet on each objective event |
-| Replanning in one move, checked | not built (step 2) |
+| Replanning in one move, checked | built: `schedule.py replan FILE --why` (queued plan replaced under the lock, unnamed steps skipped and said, running kept/deferred/ended, the dispatcher's next choice reported) |
 | Actions with IDs instead of word matching | built: each review's next step is an action (A1...), carried by `./ty bg --action`, `[A3]` in a schedule label, `--evidence ... --action`; words only for jobs without one |
 | Clear time against outstanding work | not built (step 4) |
 | A benchmark with a real Claude session against the simulator | not built (step 6) |

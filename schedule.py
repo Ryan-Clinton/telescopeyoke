@@ -332,6 +332,77 @@ def move(ref, position):
     return step["label"]
 
 
+def _new_step(want, taken):
+    """A step for replan from {"label", "minutes", "command", optional "action",
+    "not_before", "protect"}, checked as add checks it."""
+    label, command = want["label"], list(want["command"])
+    problem = acquisition_problem(label, command)
+    if problem:
+        raise interface.Refusal("INVALID_REQUEST", problem)
+    step_id = label if label not in taken else f"{label} ({len(taken) + 1})"
+    taken.add(step_id)
+    step = {"id": step_id, "label": label, "minutes": float(want.get("minutes") or 30), "command": command,
+            "not_before": want.get("not_before"), "until": None, "pid": None, "status": "queued",
+            "started": None, "finished": None}
+    for key in ("action", "protect", "deadline"):
+        if want.get(key) is not None:
+            step[key] = want[key]
+    return step
+
+
+@transaction
+def _replan(wanted, why):
+    plan = load()
+    steps = plan["steps"]
+    by_id = {x.get("id", x["label"]): x for x in steps}
+    taken = set(by_id)
+    queue = []
+    for w in wanted:
+        if isinstance(w, str):
+            x = by_id.get(w) or next((y for y in steps if y["label"] == w), None)
+            if x is None or x["status"] != "queued":
+                raise interface.Refusal("INVALID_REQUEST", f"replan: {w!r} is not a queued step "
+                                        f"({x['status'] if x else 'no such step'})")
+            queue.append(x)
+        else:
+            queue.append(_new_step(w, taken))
+    kept = {id(x) for x in queue}
+    dropped = [x for x in steps if x["status"] == "queued" and id(x) not in kept]
+    for x in dropped:
+        x.update(status="skipped", finished=time.time(), why=f"replanned: {why}" if why else "replanned")
+    plan["steps"] = [x for x in steps if id(x) not in kept] + queue
+    save(plan)
+    return queue, dropped
+
+
+def replan(path, why=""):
+    """The whole queued plan replaced in one move (docs/autonomy-spec.md,
+    step 2). The file is JSON: {"steps": [...], "running": "keep" | "defer"
+    | "next"}; each of steps is a queued step's id or label, kept in that
+    order, or a new step {"label", "minutes", "command", "action"}. Queued
+    steps not named are skipped, said and kept in the plan's record. The
+    running step is kept, deferred to after the new queue, or ended after
+    its frame. Returns the lines to say, ending with what the dispatcher
+    will choose next from the new plan."""
+    want = json.loads(Path(path).read_text(encoding="utf-8"))
+    queue, dropped = _replan(want.get("steps", []), why)
+    lines = [f"queued now, in order: {', '.join(x['label'] for x in queue) or 'nothing'}"]
+    if dropped:
+        lines.append(f"skipped: {', '.join(x['label'] for x in dropped)}")
+    running = want.get("running", "keep")
+    if running_step() and running == "defer":
+        lines.append(defer(position=len(queue) + 1, why=why or "replanned"))
+    elif running_step() and running == "next":
+        next_step()
+        lines.append("the running step ends after its frame")
+    try:
+        chosen, _, hold, *_ = choose_step(load()["steps"], say=lambda *a: None)
+        lines.append(f"next to start: {chosen['label']}" if chosen else f"nothing to start yet (hold {hold})")
+    except Exception as problem:       # the choice is a check of the plan, not the plan
+        lines.append(f"next to start: not worked out ({problem.__class__.__name__})")
+    return lines
+
+
 def achieved(step, command):
     """For an imaging step (shoot.py or patrol.py), what it got against what
     its programme wanted: {"achieved": "nothing" | "met" | "short" |
@@ -1792,6 +1863,9 @@ def main(argv=None):
     a.add_argument("--at", type=int, metavar="N", help="put it at this place in the schedule (1 is the first)")
     sk = sub.add_parser("skip", help="leave out a queued step, while the schedule runs")
     sk.add_argument("step", help="its number as shown, or its label")
+    rp = sub.add_parser("replan", help="replace the whole queued plan in one move (a JSON file)")
+    rp.add_argument("file")
+    rp.add_argument("--why", default="")
     mv = sub.add_parser("move", help="move a queued step to another place")
     mv.add_argument("step")
     mv.add_argument("position", type=int)
@@ -1868,6 +1942,8 @@ def main(argv=None):
     elif args.action == "skip":
         print(f"left out: {skip(args.step)}")
         print(fill_words(fill()))
+    elif args.action == "replan":
+        print("\n".join(replan(args.file, args.why)))
     elif args.action == "move":
         print(f"moved: {move(args.step, args.position)}")
     elif args.action == "fill":
