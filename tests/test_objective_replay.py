@@ -11,6 +11,9 @@ import pytest
 
 import jobs
 import objective
+import schedule
+
+PLAN = []
 
 
 def t(hhmm):
@@ -32,6 +35,8 @@ def night(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "home", lambda: tmp_path)
     seen = []
     monkeypatch.setattr(jobs, "_sky_seen", lambda now: seen)
+    PLAN.clear()
+    monkeypatch.setattr(schedule, "load", lambda: {"steps": PLAN})
     o = objective.open_one(tmp_path, "s", "Dec reversal proven in the guider, or shown not fixable",
                            ["a timed guider reversal north to south", "a timed guider reversal south to north",
                             "three good 300 s frames after"],
@@ -218,6 +223,7 @@ def test_handover_takes_the_objective_with_the_jobs(night, monkeypatch):
 
 def test_two_sessions_never_share_an_event(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "home", lambda: tmp_path)
+    monkeypatch.setattr(schedule, "load", lambda: {"steps": []})
     monkeypatch.setattr(jobs, "_sky_seen", lambda now: [])
     objective.open_one(tmp_path, "aaaaaaaa1", "a", ["c"], now=t("01:00"))
     objective.open_one(tmp_path, "bbbbbbbb2", "b", ["c"], now=t("01:00"))
@@ -259,3 +265,50 @@ def test_end_to_end_the_stop_hook_and_the_waiter_carry_the_event(night, monkeypa
     jobs.wait_event(sid="s", every=0)
     assert "clear sky, objective idle" in capsys.readouterr().out
     assert sys.modules["jobs"] is jobs
+
+
+def step(sid, label, command, status="queued"):
+    return {"id": sid, "label": label, "command": command, "status": status}
+
+
+def test_a_priority_change_finds_the_evenings_schedule_stale_and_replanning_quiets_it(night):
+    """The evening's imaging plan stands; the owner makes the Dec the
+    priority. The old plan is named as stale until the agent defers the
+    imaging and puts the engineering first; then cloud brings the owner's
+    fallback, and a deliberate allow (objective blocked for tonight's sky)
+    lets imaging go ahead without the alarm."""
+    home, seen, _ = night
+    PLAN[:] = [step("IC 405 OIII", "Flaming Star OIII 300 s", ["./shoot.py", "IC 405", "--filter", "OIII"],
+                    status="running"),
+               step("Monkey Head", "Monkey Head Ha", ["./shoot.py", "NGC 2174"]),
+               step("Dec slack 120", "Dec slack at 120", ["./mount.py", "dectest", "--rate", "120"])]
+    seen.append(sky(300, t("02:15")))
+    stale = [e for e in jobs.objective_events([], t("02:15"), "s") if e["kind"] == "schedule out of step"]
+    assert stale and "Flaming Star OIII" in stale[0]["words"] and "Monkey Head" in stale[0]["words"]
+    # the agent replans: imaging deferred, the reversal on the guider put first
+    PLAN[0]["status"] = PLAN[1]["status"] = "deferred"
+    PLAN.insert(0, step("reversal south", "Fast Dec reversal on the guider: south",
+                        ["./shoot.py", "--dec-one-way", "south"], status="running"))
+    assert "schedule out of step" not in kinds(jobs.objective_events([], t("02:20"), "s"))
+    # cloud: the reversal ends, nothing of the objective runs, the fallback is due
+    PLAN[0]["status"] = "done"
+    for m in range(12):
+        seen.append(sky(1, t("05:00") + 60 * m))
+    events = jobs.objective_events([], t("05:11"), "s")
+    assert "cloud, contingency due" in kinds(events)
+    # a deliberate decision, recorded, lets a secondary step run
+    PLAN[2]["status"] = "queued"          # Monkey Head (the reversal step went in first)
+    assert "schedule out of step" in kinds(jobs.objective_events([], t("05:12"), "s"))
+    objective.review(home, "s", "C1 C2 blocked tonight: overcast, the alarm LED not found after search",
+                     "Monkey Head while the sky allows", allow=["Monkey Head"], now=t("05:12"))
+    assert "schedule out of step" not in kinds(jobs.objective_events([], t("05:13"), "s"))
+
+
+def test_the_promised_step_is_the_one_checked(night):
+    home, _, _ = night
+    objective.review(home, "s", "C1 untouched: the direction is unproven so check it now",
+                     "guidecam pulse on the west side", now=t("02:20"))
+    other = [job("dec slack", argv=["./mount.py", "dectest", "--rate", "300"])]
+    assert "next step not taken" in kinds(jobs.objective_events(other, t("02:26"), "s"))
+    other.append(job("pulse", argv=["./guidecam.py", "pulse"]))
+    assert "next step not taken" not in kinds(jobs.objective_events(other, t("02:27"), "s"))

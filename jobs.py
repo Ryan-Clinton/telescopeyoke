@@ -1570,7 +1570,8 @@ def objective_events(listing, now, sid):
         for j in listing:
             if "argv" not in j:
                 j["argv"] = (_read(folder(j["id"]) / "argv.json", {}) or {}).get("argv") or []
-        return objective.events(o, listing, _sky_seen(now), now)
+        import schedule
+        return objective.events(o, listing, _sky_seen(now), now, steps=schedule.load().get("steps", []))
     except Exception as problem:
         return [{"id": f"objective:fault:{int(now // 600)}", "kind": "monitoring fault", "name": "objective",
                  "words": f"the objective's supervision failed: {type(problem).__name__}: {problem}",
@@ -2070,6 +2071,8 @@ def main():
     ap.add_argument("--evidence", metavar="WORDS", help="a result towards the open objective")
     ap.add_argument("--review", metavar="ASSESSMENT", help="the reassessment that clears a review due; with --next")
     ap.add_argument("--next", metavar="STEP", help="with --review: the next step towards the objective")
+    ap.add_argument("--allow", nargs="+", default=[], metavar="ID",
+                    help="with --review: schedule steps let go ahead while the objective is open, on purpose")
     ap.add_argument("--objective-close", nargs=2, metavar=("HOW", "WHY"), help="met, blocked or set-aside, and why")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
@@ -2087,7 +2090,7 @@ def main():
         elif args.review:
             if not args.next:
                 raise SystemExit("--review needs --next: the next step towards the objective")
-            o = objective.review(home(), me, args.review, args.next, args.mode)
+            o = objective.review(home(), me, args.review, args.next, args.mode, allow=args.allow)
         else:
             o = objective.close(home(), me, *args.objective_close)
             print(f"objective closed: {o['status']} ({o['closed_why']})")

@@ -28,8 +28,18 @@ While an objective is open, jobs.open_events adds:
   in the conversation (6 December 2026: the alarm LED, given for cloud
   before bed, was not used when cloud came at 05:00).
 - next step not taken: a review's next step, and one review interval later
-  no step of the objective has run or ended and no evidence was added.
+  no job sharing one of that step's own words (a command, a mode: four
+  letters or more) has run or ended, and no evidence naming one was added:
+  another tagged job is not the promised one.
   A review is a decision; this checks it became an action.
+- schedule out of step: while the objective is open, the schedule's
+  running step or its next queued one does nothing for it (none of the
+  objective's tags), and no review has let that step go ahead (--allow
+  ID). The schedule is to say the current plan, not the evening's: the
+  agent defers, skips or moves the step (schedule.py defer, skip, move)
+  and puts the objective's work in, or lets it run on purpose in a review
+  (6 December 2026: two hours of OIII left next in line after the owner
+  made the Dec the night's priority).
 - sky unobserved: no camera look in SKY_FRESH_S, so clear, cloud and the
   fallback cannot be judged; once each interval.
 - monitoring fault: the objective record cannot be read (MON-04).
@@ -124,7 +134,7 @@ def evidence(home, sid, words, now=None):
     return _update(home, sid, lambda o: o["evidence"].append({"at": now or time.time(), "words": words}))
 
 
-def review(home, sid, assessment, next_step, mode=None, now=None):
+def review(home, sid, assessment, next_step, mode=None, now=None, allow=()):
     """The agent's reassessment. Both parts are needed and must say
     something: a bare 'all fine' is refused."""
     import re
@@ -141,6 +151,7 @@ def review(home, sid, assessment, next_step, mode=None, now=None):
     def add(o):
         o["reviews"].append({"at": now, "assessment": assessment, "next": next_step})
         o["last_review"] = now
+        o["allowed"] = sorted(set(o.get("allowed", [])) | set(allow))
         if mode:
             o["mode"] = mode
     return _update(home, sid, add)
@@ -206,7 +217,33 @@ def clouded_since(seen, now):
     return now - start
 
 
-def events(o, listing, seen, now=None):
+COMMON = {"then", "with", "after", "first", "next", "start", "again", "from", "that", "this", "into", "test",
+          "tests", "step", "steps", "run", "runs", "until", "more", "once", "each", "both", "same", "check"}
+
+
+def step_words(words):
+    import re
+    return {w for w in re.findall(r"[a-z0-9_]+", words.lower()) if len(w) >= 4 and w not in COMMON}
+
+
+def job_words(j):
+    import re
+    text = f"{j.get('name', '')} {' '.join(j.get('argv') or [])}".lower()
+    return set(re.findall(r"[a-z0-9_]+", text))
+
+
+def out_of_step(o, steps):
+    """The schedule's steps that hold the night against the objective: the
+    running one and the first queued, when neither is the objective's work
+    and no review let it go ahead."""
+    live = [s for s in steps if s.get("status") == "running"]
+    queued = [s for s in steps if s.get("status") == "queued"]
+    look = live + queued[:1]
+    return [s for s in look if s["id"] not in o.get("allowed", [])
+            and not tagged({"name": s.get("label") or s["id"], "argv": s.get("command") or []}, o)]
+
+
+def events(o, listing, seen, now=None, steps=None):
     """The supervisory events for an open objective `o`."""
     now = now or time.time()
     every = REVIEW_S[o["mode"]]
@@ -240,10 +277,21 @@ def events(o, listing, seen, now=None):
                     "name": "objective", "wake": True, "at": now, "objective": True,
                     "words": f"no camera look at the sky for {SKY_FRESH_S // 60} min: clear, cloud and the "
                              f"fallback cannot be judged. Look (skywatch) or say why not in the review\n{brief(o)}"})
+    wrong = out_of_step(o, steps or [])
+    if wrong:
+        out.append({"id": f"objective:{k}:schedule:{int(now // every)}", "kind": "schedule out of step",
+                    "name": "objective", "wake": True, "at": now, "objective": True,
+                    "words": "the schedule does not say the current plan: "
+                             + "; ".join(f"{s['status']} {s.get('label') or s['id']!r}" for s in wrong)
+                             + " does nothing for the objective. Defer, skip or move it (schedule.py defer, skip, "
+                               "move ID), put the objective's next work in, or let it run on purpose "
+                               f"(./ty jobs --review ... --allow ID)\n{brief(o)}"})
     if o["reviews"]:
         r = o["reviews"][-1]
-        acted = any(tagged(j, o) and (j["phase"] == "running" or (j.get("ended") or 0) >= r["at"]) for j in listing) \
-            or any(e["at"] >= r["at"] for e in o["evidence"])
+        promised = step_words(r["next"])
+        acted = any(job_words(j) & promised and (j["phase"] == "running" or (j.get("ended") or 0) >= r["at"])
+                    for j in listing) \
+            or any(e["at"] >= r["at"] and step_words(e["words"]) & promised for e in o["evidence"])
         if not acted and now >= r["at"] + every:
             out.append({"id": f"objective:{k}:not-acted:{int(r['at'])}", "kind": "next step not taken",
                         "name": "objective", "wake": True, "at": r["at"] + every, "objective": True,
@@ -266,7 +314,11 @@ def overdue(o, now=None):
 
 def watchdog(home, now=None, send=None):
     """Every open objective three intervals without a review: one message
-    to the owner's phone per lapse. Runs apart from any Claude session."""
+    to the owner's phone per lapse. Runs apart from any Claude session,
+    each minute from its timer. Before that the session's own events (a
+    review due at one interval, the Stop hook) are the recovery; nothing
+    here can start a Claude session, so the phone is the last step, not
+    the first."""
     now = now or time.time()
     said = []
     for p in sorted(Path(home).glob("objective-*.json")):
