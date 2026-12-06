@@ -1363,7 +1363,7 @@ def stalled(j, now):
         # its target without reaching it is alive, and still overdue).
         began = g.get("operation_since") or j.get("started") or now
         limit = g["deadline_s"] * DEADLINE_MARGIN[0] + DEADLINE_MARGIN[1]
-        if now - began > limit:
+        if now - began > limit and not _child_working(j, now):
             return f"\"{g.get('operation')}\" has taken {_ago(now - began)}, past its {_ago(g['deadline_s'])}"
     # Apart from any deadline: no output and no progress at all for QUIET_S,
     # or the quiet the job was started with (cj bg --quiet: a step known to
@@ -1374,11 +1374,19 @@ def stalled(j, now):
         # alive as that child: a child going about its work keeps it from
         # being called stalled. A child that has stalled, failed or overrun
         # raises its own event, so the parent does not raise a second.
-        kids = [look(k, now) for k in children(j["id"])]
-        if any(k["phase"] in ("running", "waiting", "stalled") for k in kids):
+        if _child_working(j, now):
             return None
         return f"no output or progress for {_ago(now - last)}"
     return None
+
+
+def _child_working(j, now):
+    """A child job of j still going about its work. Its parent's own
+    operation (a patrol's "Plate solving" left from centring) can outlast its
+    deadline while the child images (6 December 2026, 00:06: M31-P8 imaging,
+    its patrol called stalled)."""
+    kids = [look(k, now) for k in children(j["id"])]
+    return any(k["phase"] in ("running", "waiting", "stalled") for k in kids)
 
 
 def children(job_id):

@@ -62,3 +62,24 @@ def test_a_finished_child_leaves_a_silent_parent_stalled(root):
 def test_no_child_quiet_parent_stalls(root):
     p = job(root, "20261205-1900-patrol", quiet=1200)
     assert jobs.look(p, NOW)["phase"] == "stalled"
+
+
+def overdue(root, name):
+    g = json.loads((root / name / "progress.json").read_text())
+    g.update({"operation": "Plate solving", "deadline_s": 600, "operation_since": NOW - 900})
+    (root / name / "progress.json").write_text(json.dumps(g))
+
+
+def test_a_working_child_keeps_an_overdue_parent_running(root):
+    """6 December 2026, 00:06: the patrol's "Plate solving" past its 10
+    minutes while M31-P8 imaged."""
+    p = job(root, "20261205-1900-patrol", quiet=30)
+    overdue(root, p)
+    job(root, "20261205-1901-shoot", parent=p, quiet=30)
+    assert jobs.look(p, NOW)["phase"] == "running"
+
+
+def test_an_overdue_parent_alone_is_stalled(root):
+    p = job(root, "20261205-1900-patrol", quiet=30)
+    overdue(root, p)
+    assert jobs.look(p, NOW)["phase"] == "stalled"
