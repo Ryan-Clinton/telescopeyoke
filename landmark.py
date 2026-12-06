@@ -1082,7 +1082,7 @@ class SceneGuide:
         return self.look()
 
 
-def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None, say=print):
+def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None, rest=0.0, say=print):
     """The guider's own Dec reversal (guider.cross, as guiding and
     calibration call it) tried on a fixed scene by day, `times` each way,
     alternating. Before each, the slack is taken up the other way (fast
@@ -1138,6 +1138,9 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None
                     break
             else:
                 raise interface.Refusal("NO_STARS", "The scene never followed while taking up the slack.")
+            # A rest after loading: the spring-back grew with the time the fast move took (15-25" at 60"/s,
+            # 5-17" at 120"/s), as if the tube were still creeping the old way after the loading jumps.
+            time.sleep(rest)
             first = len(c.rows)
             start, t0, counts0 = c.look(), time.monotonic(), scope.axes()[1]
             if target:
@@ -1245,6 +1248,7 @@ def main():
                     help="with lash: the Dec motor's rate for each move, one of "
                          + ", ".join(f"{r:g}" for r in mount.SLACK_TEST_RATES) + " (default: the guide pulses)")
     ap.add_argument("--times", type=int, default=10, help="with reversal: reversals each way (10)")
+    ap.add_argument("--rest", type=float, default=0.0, help="with reversal: seconds still after loading, before the turn")
     ap.add_argument("--target", type=float, help="with reversal: a small correction (arcsec) the other way instead of a full crossing")
     ap.add_argument("--step-arcsec", type=float, help="with reversal: fast step between looks (guider's 60; at least 30)")
     ap.add_argument("--blind", type=float, nargs=2, metavar=("PLUS", "MINUS"),
@@ -1350,7 +1354,7 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return reversal(scope, cam, args.times, blind, args.step_arcsec, args.target, args.rate)
+                return reversal(scope, cam, args.times, blind, args.step_arcsec, args.target, args.rate, args.rest)
         except BaseException:
             scope.stop()
             raise
