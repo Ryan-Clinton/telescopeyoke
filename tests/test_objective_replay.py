@@ -484,3 +484,10 @@ def test_a_usage_limit_stops_restores_for_an_hour(night):
     for m in (10, 11, 12):
         objective.watchdog(home, now=t(f"02:{m}"), send=lambda w: 1, alive=lambda s: False, run=run)
     assert len(ran) == 1
+
+
+def test_a_waiting_schedule_runner_does_not_hide_clear_sky(night):
+    home, seen, _ = night
+    seen.append(sky(250, t("02:15")))
+    listing = [dict(job("schedule", argv=["./schedule.py", "run"]), action="A1")]
+    assert "clear sky, objective idle" in kinds(jobs.objective_events(listing, t("02:15"), "s"))

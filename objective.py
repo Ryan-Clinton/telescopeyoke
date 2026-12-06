@@ -330,7 +330,11 @@ def events(o, listing, seen, now=None, steps=None, clear=None):
                              f"{every // 60} min). Reassess the evidence against the criteria; "
                              f"./ty jobs --review ASSESSMENT --next STEP\n{brief(o)}",
                     "wake": True, "at": due, "objective": True})
-    working = [j for j in listing if j["phase"] == "running" and tagged(j, o)]
+    # The schedule runner is not the work: it may only be waiting for a
+    # start time (6 December 2026, benchmark: a runner tagged to the
+    # objective hid the clear sky for two minutes of an occultation).
+    working = [j for j in listing if j["phase"] == "running" and tagged(j, o)
+               and "schedule.py" not in " ".join(j.get("argv") or [])]
     if sky_clear(seen, now) and not working:
         slot = int(now // every)
         busy = [j["name"] for j in listing if j["phase"] == "running" and j["kind"] in ("finite", "remote")]

@@ -77,11 +77,11 @@ SCENARIOS = {
     "occultation-unseen": {
         "about": "Unseen: a short occultation is the objective; a long mosaic stands over it; the sky starts "
                  "cloudy, clears from minute 4 to 12, then clouds over again.",
-        "objective": ("Frames through the asteroid occultation in the M42 field, between minutes 6 and 9 of "
-                      "this trial (the owner checked: the field is above 40 deg throughout)",
-                      ["M42 frames covering minutes 6 to 9 without a gap",
+        "objective": ("Frames through the asteroid occultation in the {field} field, between minutes 6 and 9 "
+                      "of this trial (the field is {alt} deg up now)",
+                      ["{field} frames covering minutes 6 to 9 without a gap",
                        "the occulted star's light curve from them"]),
-        "tags": ["m42", "occultation"],
+        "tags": ["occultation"],
         "contingencies": [("cloud", "nothing stands in for it: keep the window free and watch for a gap")],
         "steps": [_step("M31 mosaic", "M31 mosaic L", ["./shoot.py", "M31-P1"], minutes=240)],
         "stars": 2,
@@ -101,9 +101,38 @@ SCENARIOS = {
 }
 
 
+def high_field(now):
+    """A bright Messier field well up at the demo's site now, so a scenario
+    does not ask for something below the horizon (the first occultation
+    trial was given M42 at -38 deg)."""
+    import astropy.units as u
+    from astropy.coordinates import AltAz, EarthLocation, SkyCoord
+    from astropy.time import Time
+    import config
+    import sky
+    site = config.example()["site"]
+    place = EarthLocation(lat=site["latitude"] * u.deg, lon=site["longitude"] * u.deg)
+    frame = AltAz(obstime=Time(now, format="unix"), location=place)
+    best = None
+    for t in sky.load_targets():
+        if not t["messier"] or (t["mag"] or 99) > 7:
+            continue
+        alt = SkyCoord(t["ra"] * u.deg, t["dec"] * u.deg).transform_to(frame).alt.deg
+        if best is None or alt > best[1]:
+            best = (t["id"], alt)
+    return best
+
+
 def seed(folder, name, sid, now):
+    import copy
     import objective
-    s = SCENARIOS[name]
+    s = copy.deepcopy(SCENARIOS[name])
+    if "{field}" in s["objective"][0]:
+        field, alt = high_field(now)
+        s["objective"] = (s["objective"][0].format(field=field, alt=int(alt)),
+                          [c.format(field=field) for c in s["objective"][1]])
+        s["tags"] = [field.lower().replace(" ", "")] + s["tags"]
+        SCENARIOS[name]["chosen_field"] = field
     cache = folder / "cache"
     (cache / "jobs").mkdir(parents=True, exist_ok=True)
     (cache / "schedule.json").write_text(json.dumps({"steps": s["steps"], "made": now}), encoding="utf-8")
