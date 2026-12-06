@@ -43,14 +43,14 @@ AliExpress, eBay UK and a known retailer.
 
 | Part | AliExpress | eBay UK | Retailer |
 |---|---|---|---|
-| 2 × 0.9° NEMA 17, 48 mm | Jkongmotor JK42HM48, 44 Ncm, 1.68 A, £9.49 each: https://www.aliexpress.com/item/1005001779249752.html | 0.9°, 400 steps, 1.68 A, 48 mm, £23.09 each, free delivery (makershut): https://www.ebay.co.uk/itm/157293751479 | StepperOnline 17HM19-2004S, 46 Ncm, 2 A, £9.01 each (delivery to check): https://www.omc-stepperonline.com/nema-17-bipolar-0-9deg-46ncm-65-1oz-in-2a-2-9v-42x42x48mm-4-wires-17hm19-2004s |
+| 2 × 0.9° NEMA 17, 48 mm, with a plug-in lead (a socket on the motor) | LDO-42STH48-1684MAC (Mellow store), 1.68 A, £36.19 each, free delivery, 12-15 Dec, 3 left: https://www.aliexpress.com/item/1005004403212940.html | - | - |
+| (not chosen: leads fixed to the motor) | Jkongmotor JK42HM48, £9.49: https://www.aliexpress.com/item/1005001779249752.html | makershut 0.9°, £23.09: https://www.ebay.co.uk/itm/157293751479 | StepperOnline 17HM19-2004S, £9.01: https://www.omc-stepperonline.com/nema-17-bipolar-0-9deg-46ncm-65-1oz-in-2a-2-9v-42x42x48mm-4-wires-17hm19-2004s |
 | 2 × GT2 3:1 pulley sets (16T + 48T) with belt | £8.04 a set, free shipping: https://www.aliexpress.com/item/1005010709777919.html | pulleys £2.85-5.95 each, any bore: https://www.ebay.co.uk/itm/126534177090 ; closed belts from £2.25: https://www.ebay.co.uk/itm/283194907394 | - |
 | 1 × TMC2209 V1.3 (the second axis) | BTT £3.55: https://www.aliexpress.com/item/33028050145.html | 4 for £21.49 + £3.40: https://www.ebay.co.uk/itm/117493486907 | - |
 | 2 × motor brackets | printed by the 3D printer man (no printer here) | | |
 
-Cheapest whole set: about **£42** (StepperOnline motors £18 plus its
-delivery, two AliExpress pulley sets £16, one driver £3.55, plus the
-brackets). All from eBay UK, quicker: about £66 plus brackets.
+Whole set: about **£92** (two LDO motors £72.38, two AliExpress pulley
+sets £16.08, one driver £3.55), plus the brackets.
 
 The 48T pulley's bore has to match the worm shaft, which is not measured:
 order after measuring it.
@@ -72,8 +72,8 @@ order after measuring it.
 Search: https://www.ebay.co.uk/sch/i.html?_nkw=skywatcher+eq3+synscan+motor+kit&LH_Sold=1&LH_Complete=1
 
 With handset, motors and board together, £90-200; a complete kit with the
-handset at the upper end. **Net: the conversion pays for itself with
-£50-150 over**, once it has been proven on the sky and the kit is no longer
+handset at the upper end. **Net: the conversion costs about £90 and the
+kit sells for £90-200**, once it has been proven on the sky and the kit is no longer
 the fallback.
 
 ## How it is controlled: our own firmware, not OnStepX
