@@ -63,8 +63,12 @@ minute) is the part that does not depend on the agent. Two intervals
 without a review, and the operator session not alive (no waiter of its
 own, not a live background session in `claude agents --json`): it resumes
 that same session in the background (`claude --bg --resume SESSION
-PROMPT`), at most three times an hour, and not for an hour after a usage
-or login refusal. Three intervals: one message to the owner's phone per
+PROMPT`). Four intervals, with the operator alive but not deciding, or
+resumed and still silent a whole interval after: a fresh background
+session is started to take the objective over (`./ty jobs --adopt OLD`,
+so there is never a second operator). At most three of these an hour, and
+none for an hour after a usage or login refusal; the demo's TY_DEMO and
+TY_DATA are named in the prompt and inherited. Three intervals: one message to the owner's phone per
 lapse, as the last step. A closed objective is an intended end and is
 never restored (MON-06).
 
@@ -396,6 +400,11 @@ def events(o, listing, seen, now=None, steps=None, clear=None):
 
 RESTORE_AFTER = 2         # review intervals without a review before the operator is restored
 RESTORES_AN_HOUR = 3      # at most this many restores in any hour; then the phone
+TAKEOVER_AFTER = 4        # intervals: an operator alive but silent this long is taken over by a fresh session
+TAKEOVER_PROMPT = ("You are taking over as the observatory's operator: session {old} stopped reviewing the "
+                   "owner's objective for {minutes} min. First run ./ty jobs --adopt {old} (its jobs, events "
+                   "and the objective become yours), then ./ty situation, act on it, write the review "
+                   "(./ty jobs --review ... --next ...) and keep ./ty jobs --wait-event armed.")
 RESTORE_PROMPT = ("The owner's objective has had no review for {minutes} min and this session was not "
                   "answering, so it has been resumed by the watchdog. Run ./ty situation, act on what it "
                   "says needs deciding, write the review (./ty jobs --review ... --next ...), and arm "
@@ -411,16 +420,31 @@ def restore(o, sid, now, alive, run):
     or None. `alive(sid)` and `run(argv)` are given so the tests need no
     Claude."""
     lapse = now - o["last_review"]
-    if lapse < RESTORE_AFTER * REVIEW_S[o["mode"]] or not sid or alive(sid):
+    if lapse < RESTORE_AFTER * REVIEW_S[o["mode"]] or not sid:
         return None
     recent = [t for t in o.get("restores", []) if now - t < 3600]
     if len(recent) >= RESTORES_AN_HOUR:
         return None
     if o.get("restore_blocked_until", 0) > now:
         return None
-    argv = ["claude", "--bg", "--resume", sid, RESTORE_PROMPT.format(minutes=int(lapse / 60))]
+    import os
+    demo = (f" This is the demo: every command here runs with TY_DEMO=1 TY_DATA={os.environ['TY_DATA']}, never "
+            "the telescope.") if os.environ.get("TY_DEMO") == "1" and os.environ.get("TY_DATA") else ""
+    every = REVIEW_S[o["mode"]]
+    tried = [r for r in o.get("restore_log", []) if r["at"] >= o["last_review"]]
+    resumed_no_answer = tried and now - tried[-1]["at"] >= every
+    if lapse >= TAKEOVER_AFTER * every and (alive(sid) or resumed_no_answer or (tried and not tried[-1]["ok"])):
+        # Alive but not deciding, or resumed and still silent: a fresh session
+        # takes the objective over (--adopt moves it, so the old one is no
+        # longer its operator and there are never two).
+        argv = ["claude", "--bg", TAKEOVER_PROMPT.format(old=sid, minutes=int(lapse / 60)) + demo]
+        ok, said = run(argv)
+        return {"at": now, "ok": ok, "said": said[-300:], "how": "takeover"}
+    if alive(sid) or tried:
+        return None
+    argv = ["claude", "--bg", "--resume", sid, RESTORE_PROMPT.format(minutes=int(lapse / 60)) + demo]
     ok, said = run(argv)
-    return {"at": now, "ok": ok, "said": said[-300:]}
+    return {"at": now, "ok": ok, "said": said[-300:], "how": "resume"}
 
 
 def overdue(o, now=None):
@@ -481,8 +505,7 @@ def watchdog(home, now=None, send=None, alive=None, run=None):
                 if not done["ok"] and ("limit" in said_lower or "auth" in said_lower or "login" in said_lower):
                     r["restore_blocked_until"] = done["at"] + 3600      # no retry into a usage or login wall
             _update(home, sid, keep)
-            said.append(f"operator {'resumed' if done['ok'] else 'not resumed'}: {done['said'][:200]}")
-            continue
+            said.append(f"operator {done['how']} {'started' if done['ok'] else 'failed'}: {done['said'][:200]}")
         if not overdue(o, now) or o.get("escalated") == o["last_review"]:
             continue
         words = (f"TelescopeYoke: no review of the objective for {int((now - o['last_review']) / 60)} min "

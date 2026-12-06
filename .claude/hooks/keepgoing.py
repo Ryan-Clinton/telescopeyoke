@@ -47,9 +47,24 @@ def reason(sid, now=None):
         said.append(f"{len(going)} job(s) of this session's are going ({', '.join(j['name'] for j in going[:4])}) "
                     "and nothing is armed to wake you when they need you: run `./ty jobs --wait-event` in the "
                     "background (or a Monitor on `./ty jobs --watch`) before ending the turn.")
+    # An open objective is supervised between turns as well as during them
+    # (6 December 2026: a benchmark operator replanned, started nothing and
+    # ended its turn five minutes before any review fell due). The turn may
+    # end only with something armed to wake it; never let go by the count.
+    try:
+        import objective
+        held = objective.load(jobs.home(), sid)
+    except Exception:
+        held = None
+    reason.objective = False
+    if held and not jobs.armed(sid, now):
+        reason.objective = True
+        said.append("The owner's objective is open and nothing is armed to wake you: run `./ty jobs --wait-event` "
+                    "(in the background in a live session; in the foreground in a headless one), or carry on with "
+                    "the next step of it. Its record:\n" + objective.brief(held))
     idle = [e for e in events if e["kind"] == "idle"]
     others = [e for e in events if e["kind"] != "idle"]
-    reason.objective = any(e.get("objective") for e in events)
+    reason.objective = reason.objective or any(e.get("objective") for e in events)
     if idle:
         b = jobs.busy(sid) or {}
         said.append(f"The owner asked for work {jobs.until_words(b)} ({b.get('why')}), and none of "

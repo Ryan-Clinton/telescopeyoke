@@ -432,9 +432,38 @@ def test_the_watchdog_resumes_a_silent_operator_before_the_phone(night):
     assert ran == []                                           # under two intervals
     objective.watchdog(home, now=t("02:10"), send=sent.append, alive=gone, run=run)
     assert ran and ran[0][:4] == ["claude", "--bg", "--resume", "s"] and not sent
-    for m in (11, 12, 13):                                    # bounded: three an hour
+    for m in (11, 12, 13):                                    # one resume, then it is given an interval
         objective.watchdog(home, now=t(f"02:{m}"), send=sent.append, alive=gone, run=run)
-    assert len(ran) == 3
+    assert len(ran) == 1
+    objective.watchdog(home, now=t("02:20"), send=lambda w: 1, alive=gone, run=run)
+    assert len(ran) == 2 and ran[1][:2] == ["claude", "--bg"] and "--adopt s" in ran[1][2]   # fresh takeover
+
+
+def test_a_live_but_silent_operator_is_taken_over(night):
+    home, _, _ = night
+    ran = []
+    run = lambda argv: (ran.append(argv), (True, ""))[1]      # noqa: E731
+    objective.watchdog(home, now=t("02:19"), send=lambda w: 1, alive=lambda s: True, run=run)
+    assert ran == []
+    objective.watchdog(home, now=t("02:20"), send=lambda w: 1, alive=lambda s: True, run=run)
+    assert len(ran) == 1 and "--resume" not in ran[0] and "--adopt s" in ran[0][2]
+
+
+def test_the_stop_hook_holds_an_open_objective_with_nothing_armed(night, monkeypatch):
+    import importlib.util
+    night[1].append(sky(2, t("02:00")))                       # a fresh look: no other event open
+    monkeypatch.setattr(jobs, "look_all", lambda now=None: [])
+    monkeypatch.setattr(jobs, "_acked", lambda: {})
+    monkeypatch.setattr(jobs, "active_own", lambda listing, sid: [])
+    spec = importlib.util.spec_from_file_location("keepgoing2", "/".join(__file__.split("/")[:-2])
+                                                  + "/.claude/hooks/keepgoing.py")
+    keepgoing = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(keepgoing)
+    monkeypatch.setattr(jobs, "armed", lambda sid, now=None: False)
+    why = keepgoing.reason("s", now=t("02:01"))               # nothing due yet, nothing armed
+    assert "objective is open" in why and keepgoing.reason.objective
+    monkeypatch.setattr(jobs, "armed", lambda sid, now=None: True)
+    assert keepgoing.reason("s", now=t("02:01")) == ""
 
 
 def test_a_live_operator_is_never_resumed_and_a_closed_objective_never(night):
