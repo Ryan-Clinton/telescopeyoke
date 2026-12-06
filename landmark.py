@@ -263,7 +263,11 @@ def check(name, scope, site, watch=0, cam_class=None, pause=3.0):
 LASH = config.DATA / "cache" / "dec-lash"
 LOOKS = config.DATA / "cache" / "landmark-looks"
 PANORAMA = config.DATA / "web" / "landmark-panorama.jpg"
-FRAME_DEG = (2.22, 1.49)        # the 183M at 675 mm: 5440 x 3648 at 1.47" a pixel
+# The 183M at 675 mm: the half-size picture used here is 2720 x 1824 at 1.47"
+# a pixel (5440 x 3648 at 0.73"), 1.11 by 0.74 degrees. It said 2.22 by 1.49 until
+# 6 December 2026 (the full-size count times the half-size scale), which tiled
+# the mosaic at half its true scale and left gaps the 1 degree steps did not cover.
+FRAME_DEG = (1.11, 0.74)
 
 
 def keep_look(bearing, height, small, exposure):
@@ -381,23 +385,23 @@ def placed(files, latitude, camera_turn, flip=False, path=None):
 
 
 def spots(bearing, height, radius=2.0, step=1.0):
-    """Bearing and height pairs in a square spiral out from the start, the
-    nearest first, `step` apart (under the frame's width, so nothing falls
-    between), out to `radius` each way."""
-    found = [(0, 0)]
-    x = y = 0
-    dx, dy, run = 1, 0, 1
-    n = int(radius / step)
-    while len(found) < (2 * n + 1) ** 2:
-        for _ in range(2):
-            for _ in range(run):
-                x, y = x + dx, y + dy
-                if abs(x) <= n and abs(y) <= n:
-                    found.append((x, y))
-            dx, dy = -dy, dx
-        run += 1
-    across = step / max(math.cos(math.radians(height)), 0.2)     # a degree of bearing is less sky when high
-    return [(round(bearing + x * across, 2), round(height + y * step, 2)) for x, y in found]
+    """Bearing and height pairs on a grid round the start, the nearest first,
+    out to `radius` each way: `step` apart, but never further than nine
+    tenths of the frame (FRAME_DEG) across or up, so neighbours overlap and
+    nothing falls between them."""
+    up = min(step, 0.9 * FRAME_DEG[1])
+    across = min(step, 0.9 * FRAME_DEG[0]) / max(math.cos(math.radians(height)), 0.2)   # less sky when high
+    nx = int(radius / min(step, 0.9 * FRAME_DEG[0]) + 1e-9)
+    ny = int(radius / up + 1e-9)
+    found = sorted(((x, y) for x in range(-nx, nx + 1) for y in range(-ny, ny + 1)),
+                   key=lambda p: (max(abs(p[0]), abs(p[1])), math.atan2(p[1], p[0]) % (2 * math.pi)))
+    return [(round(bearing + x * across, 2), round(height + y * up, 2)) for x, y in found]
+
+
+def column(bearing, height, down, step):
+    """Straight down from the start, `down` steps no taller than the frame allows."""
+    up = min(step, 0.9 * FRAME_DEG[1])
+    return [(bearing, round(height - k * up, 2)) for k in range(down + 1)]
 
 
 SHEET = config.DATA / "web" / "landmark-search.jpg"
@@ -443,8 +447,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
     the brightness test stops the search only when `brighter` is given.
     Moves nothing further than `radius` from the start."""
     from camera import luminance
-    looks = ([(bearing, round(height - k * step, 2)) for k in range(down + 1)] if down   # the owner: "nudge down"
-             else spots(bearing, height, radius, step))
+    looks = column(bearing, height, down, step) if down else spots(bearing, height, radius, step)   # down: the owner's "nudge down"
     say(f"Looking for a light in up to {len(looks)} places within {radius:g}° of bearing {bearing:g}°, "
         f"{height:g}° up, {step:g}° apart.")
     say(f"Watch the mosaic build: http://{_page()}/{SHEET.name}")   # the owner judges it by eye
@@ -628,8 +631,13 @@ def run(args):
     if args.command == "find":
         if not args.start:
             raise interface.Refusal("INVALID_REQUEST", "find needs --from BEARING HEIGHT.")
-        looks = ([(args.start[0], args.start[1] - k * args.step) for k in range(args.down + 1)] if args.down
-                 else spots(*args.start, args.radius, args.step))
+        looks = column(*args.start, args.down, args.step) if args.down else spots(*args.start, args.radius, args.step)
+        import schedule
+        if schedule.view()["runner"]:
+            # 6 December 2026: the night's schedule, still running, took the mount
+            # for its next step the moment a search ended.
+            raise interface.Refusal("MOUNT_IN_USE", "The night's schedule is still running and moves the mount "
+                                    "between its steps: end it (./schedule.py end) before a landmark search.")
         for b, h in looks:                     # every spot checked before anything moves
             mount.plan_point(b, h, site, clearance_test=True, behind_ok=True)
         if args.dry_run:
