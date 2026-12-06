@@ -192,5 +192,14 @@ stop of 0.4-0.6 s, then a slow part (about 10°/s, about 3 s).
 - In the fast parts the lower gear turns too far between frames for this
   method; its figures there are not valid.
 
-So these two brass gears are not where the 250-600" goes. The worm, the
+**Corrected the same evening by ChatGPT's own analysis of the frames**
+(`chatgpt-gears/`, 11 sectors, the fast parts too): at each start and
+reversal the lower gear lags the upper by 2.75-3.55° of the upper gear's
+turn before they move together (7.4 s, 8.2 s, 18.4 s), with the housing
+still. That is backlash between these two gears. The upper gear turned
+about 155° for the 1° jog, so it is about 65-110" at the tube (ChatGPT
+110", from its own scaling): a part of the 250-600", not most of it.
+My "locked together" held only for the slow parts, once engaged.
+
+So these two brass gears hold some of the slack, not the most of it. The worm, the
 wheel and the motor's own gear are still out of shot.
