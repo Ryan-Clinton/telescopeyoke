@@ -174,3 +174,22 @@ the sky changed during the trial and was acted on, three minutes late;
 recovery was shown with a real session. Not yet shown: the fresh-session
 takeover with a real session, and repeatability (five of each running
 from 10:45).
+
+## Recovery and takeover shown with real sessions (6 December 2026)
+
+- Resume: the operator killed at 2 min; the real watchdog, on the trial's
+  data, resumed it in the background; first review 0.3 min after (one
+  trial; five more running).
+- Takeover: the operator killed but a watcher of its own left beating, so
+  it read as alive; the watchdog started a fresh session, which ran
+  `./ty jobs --adopt`, took the objective and reviewed 1.3 min after; the
+  old session was no longer its operator (one trial).
+- Found and fixed on the way: a stand-in `--wait-event` ends on the first
+  open event, so it cannot fake a live operator (a `--watch` does); a
+  resumed session can run as a copy under a new id, so the trial stops
+  every session the watchdog names; a stopped trial now stops its own
+  headless session; a waiting schedule runner no longer hides clear sky
+  from the objective (it delayed the occultation trial by 2-3 min).
+- Nothing reached the owner's phone from any trial (the demo is quiet);
+  the real schedule, mount owner and objectives were unchanged in every
+  trial.
