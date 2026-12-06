@@ -55,6 +55,17 @@ The initial site has three candidate satellite dishes, one owner-controlled. The
 - Three dishes aimed at the same geostationary slot may corroborate one direction but cannot alone constrain a full three-dimensional rotation. Check orbital-slot hypotheses and rank/conditioning; use a separately measured vertical, nonparallel direction or surveyed reference where needed. Test and report the dish-only method as its own result, including whether it requires auxiliary constraints.
 - Proceed with Phase A without waiting for TV aerials. Treat the aerial-only and fused comparisons as pending until suitable observations exist. Revise trial logistics before collecting outcome data if necessary, without silently dropping planned comparisons.
 
+### Initial dish-direction hypothesis and blind geometry test
+
+The owner reports that, by eye, the dishes appear to face approximately towards an existing coat-hanger landmark. This is a qualitative observation only, consistent with the working hypothesis that they were installed for Sky/Freesat (Astra 28.2°E), not confirmation of their orbital slot or current alignment.
+
+- [ ] Check the coat hanger's saved position, derive its approximate true azimuth using the existing mount calibration and compare privately with the independently calculated Astra direction. Record the provenance and uncertainty of that azimuth. It is a coarse plausibility check, not an independent absolute reference unless separately surveyed; its line of sight is also not a measurement of dish boresight.
+- [ ] Catalogue the three dishes under anonymous IDs, with viewing angles, estimated distances, focus feasibility, visible features and installation/model evidence. Keep local coordinates, bearings and identifying images private.
+- [ ] First blind experiment: reconstruct the boresight of each dish independently from images and calibrated camera/mount geometry, withholding expected satellite directions and the coat-hanger bearing from the reconstruction. Freeze the estimates and uncertainties before comparison. If absolute camera orientation is unavailable independently, compare the recovered vectors in a common instrument frame first; do not claim absolute boresights or identify an orbital slot from a circular fit.
+- [ ] Compare the recovered vectors pairwise (angular separations and uncertainties), then against plausible satellite directions in a separately calibrated world frame. Test whether a common-slot hypothesis is supported or whether any dish is inconsistent, misaligned or aimed elsewhere. Record ambiguous and failed reconstructions.
+- [ ] Where practical, independently verify the owner-controlled dish's model, geometry and receiving direction. Distinguish validation of image-based reconstruction from validation of the full starless polar-alignment estimator.
+- [ ] Treat shared Sky alignment as one directional constraint with potentially correlated errors, not three independent absolute directions. Do not tune the reconstruction towards Astra and then count agreement with Astra as blind validation.
+
 ## Work packages (in order)
 
 ### DL-01 — Baseline and measurement integrity
