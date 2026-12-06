@@ -449,7 +449,6 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         f"{height:g}° up, {step:g}° apart.")
     say(f"Watch the mosaic build: http://{_page()}/{SHEET.name}")   # the owner judges it by eye
     darkest, seen, thumbs = None, [], []
-    started = time.strftime("%Y%m%d-%H%M%S")
     for i, (b, h) in enumerate(looks):
         try:
             scope.point(b, h, site, clearance_test=True, behind_ok=True)
@@ -476,11 +475,6 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         sheet(looks[: i + 1], thumbs)
         keep_look(b, h, thumbs[-1], exposure)
         panorama()
-        try:            # the same looks laid where they were pointed and turned as the mount turned them
-            placed(sorted(f for f in LOOKS.glob("*.npz") if f.name >= started), site["latitude"],
-                   CAMERA_TURN, flip=True, path=SHEET)
-        except Exception as e:
-            say(f"  (the placed mosaic failed: {e}; the grid is shown)")
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
         darkest = level if darkest is None else min(darkest, level)
         say(f"  {i + 1:2d}: bearing {b:.1f}°, {h:.1f}° up: brightest {level:.0f}")
