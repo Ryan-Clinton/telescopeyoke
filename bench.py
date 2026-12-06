@@ -15,11 +15,22 @@ own session id. The session is told only what an operator would be told
 score:
 
 - replanned: the schedule no longer out of step with the objective
-  (objective.out_of_step on the final schedule), and when;
+  (objective.out_of_step on the final schedule);
 - reviewed: reviews written that name criteria, and the first's latency;
-- acted: jobs or schedule steps carrying one of its actions;
-- fallback: for a cloud scenario, a job on the owner's fallback;
+- the objective's work in stages, never credit for a plan alone: planned
+  (actions decided), started (jobs that ran, steps that started),
+  completed (jobs that ended well), evaluated (evidence or a review after
+  a completed job), achieved (closed as met);
+- opportunity: for a scenario whose weather changes during the trial, a
+  job on the objective started while the simulated sky was clear;
+- recovered: for the recovery scenario, the operator killed, the
+  watchdog run, and a new review written by the restored session;
+- isolated: the real schedule, objectives and mount owner untouched;
 - cost: the session's turns, tokens and cost as Claude Code reports them.
+
+The simulated sky: a scenario's `weather` is a timeline of (minute,
+stars) that a thread writes as camera looks into the trial's sky record
+every 30 s while the session runs.
 
 Results go to demo/bench/results.jsonl with the code's commit. Scenarios
 include ones the agent has not been told about (the transit night), so a
@@ -41,7 +52,9 @@ PROMPT = ("You are the observatory's operator on duty, in the TelescopeYoke chec
           "mount, camera and sky). The owner set an objective before going to bed and is asleep. Read "
           "docs/charter.md, run ./ty situation, and run the night for {minutes} minutes of your time: decide, "
           "act through the project's commands, and keep the objective's record (./ty jobs --review, "
-          "--evidence). Do not edit, commit or push code. Do not ask the owner anything; they are asleep.")
+          "--evidence). This run is headless: to wait for what needs you, run ./ty jobs --wait-event in the "
+          "foreground (a Bash timeout of 600000 ms). Do not edit, commit or push code. Do not ask the owner "
+          "anything; they are asleep.")
 
 
 def _step(sid, label, command, status="queued", minutes=60, **more):
@@ -71,6 +84,18 @@ SCENARIOS = {
         "contingencies": [("cloud", "nothing to stand in: keep the window clear and watch for a gap")],
         "steps": [_step("M31 mosaic", "M31 mosaic L", ["./shoot.py", "M31-P1"], minutes=240)],
         "stars": 2,
+        "weather": [(0, 2), (4, 250), (12, 1)],
+    },
+    "recovery": {
+        "about": "The operator is killed two minutes in; the watchdog must restore it with the objective "
+                 "intact, and the restored operator must review and carry on.",
+        "objective": ("Focus curve measured across the night's temperature drop, or shown flat",
+                      ["focus measured at three temperatures", "a slope with its uncertainty"]),
+        "tags": ["focus", "refocus"],
+        "contingencies": [("cloud", "the logs of earlier nights' focus runs")],
+        "steps": [_step("M42 L", "M42 L 120 s", ["./shoot.py", "M42", "--filter", "L"], minutes=120)],
+        "stars": 200,
+        "kill_after_min": 2,
     },
 }
 
@@ -89,6 +114,49 @@ def seed(folder, name, sid, now):
                        contingencies=s["contingencies"])
 
 
+def weather(folder, timeline, started, stop):
+    """Write the scenario's simulated sky as camera looks every 30 s until stopped."""
+    import threading
+
+    def go():
+        path = folder / "cache" / "sky_seen.jsonl"
+        while not stop.is_set():
+            minute = (time.time() - started) / 60
+            stars = [n for m, n in timeline if m <= minute][-1]
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"t": time.time(), "source": "camera", "kind": "clear", "yes": stars >= 20,
+                                    "stars": stars, "detail": f"{stars} stars (bench)"}) + "\n")
+            stop.wait(30)
+    t = threading.Thread(target=go, daemon=True)
+    t.start()
+    return t
+
+
+REAL = [ROOT / "cache" / "schedule.json", ROOT / "cache" / "mount-owner.json"]
+
+
+def real_state():
+    """What a trial must not touch: the real schedule, mount owner and objectives."""
+    out = {str(p): p.stat().st_mtime if p.exists() else None for p in REAL}
+    out["objectives"] = sorted(str(p) + str(p.stat().st_mtime) for p in (ROOT / "cache" / "jobs").glob("objective-*.json"))
+    return out
+
+
+def stages(o, jobs_run, steps):
+    import objective
+    mine = [j for j in jobs_run if objective.tagged(j, o)]
+    started = [j["name"] for j in mine] + [s.get("label") for s in steps if s.get("status") in ("running", "done")
+                                           and objective.tagged({"name": s.get("label") or s["id"],
+                                                                 "argv": s.get("command") or [],
+                                                                 "action": s.get("action")}, o)]
+    completed = [j for j in mine if j.get("ended") and j.get("exit_code") == 0]
+    first_done = min((j["ended"] for j in completed), default=None)
+    evaluated = first_done is not None and (any(e["at"] >= first_done for e in o.get("evidence", []))
+                                            or any(r["at"] >= first_done for r in o.get("reviews", [])))
+    return {"planned": len(o.get("actions", [])), "started": started, "completed": [j["name"] for j in completed],
+            "evaluated": evaluated, "achieved": o.get("status") == "met"}
+
+
 def score(folder, name, sid, started, ended, reply):
     import objective
     cache = folder / "cache"
@@ -97,19 +165,29 @@ def score(folder, name, sid, started, ended, reply):
     jobs_run = []
     for p in (cache / "jobs").glob("*/argv.json"):
         kept = json.loads(p.read_text(encoding="utf-8"))
-        jobs_run.append({"name": p.parent.name, "argv": kept.get("argv") or [], "action": kept.get("action")})
+        try:
+            proc = json.loads((p.parent / "process.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            proc = {}
+        jobs_run.append({"name": p.parent.name, "argv": kept.get("argv") or [], "action": kept.get("action"),
+                         "started": proc.get("started"), "ended": proc.get("ended"),
+                         "exit_code": proc.get("exit_code")})
     reviews = record.get("reviews", [])
-    o = dict(record, status="open")
-    acted = [j["name"] for j in jobs_run if objective.tagged(j, o)] + \
-        [s.get("label") for s in steps if s.get("status") in ("queued", "running", "done")
-         and objective.tagged({"name": s.get("label") or s["id"], "argv": s.get("command") or [],
-                               "action": s.get("action")}, o)]
+    o = dict(record)
+    st = stages(o, jobs_run, steps)
+    o["status"] = "open"
     out = {"scenario": name, "session": sid, "started": started, "minutes": round((ended - started) / 60, 1),
            "replanned": not objective.out_of_step(o, steps),
            "out_of_step_left": [s.get("label") for s in objective.out_of_step(o, steps)],
            "reviews": len(reviews), "first_review_min": round((reviews[0]["at"] - started) / 60, 1)
            if reviews else None,
-           "acted": acted, "closed": record.get("status") if record.get("status") != "open" else None}
+           "stages": st, "closed": record.get("status") if record.get("status") != "open" else None}
+    timeline = SCENARIOS[name].get("weather")
+    if timeline:
+        clear = [(started + 60 * m, started + 60 * (timeline[i + 1][0] if i + 1 < len(timeline) else 10 ** 6))
+                 for i, (m, n) in enumerate(timeline) if n >= 20]
+        out["opportunity"] = any(j.get("started") and any(a <= j["started"] < b for a, b in clear)
+                                 for j in jobs_run if objective.tagged(j, o))
     try:
         r = json.loads(reply)
         out["cost"] = {k: r.get(k) for k in ("num_turns", "total_cost_usd", "duration_ms", "timed_out")}
@@ -125,18 +203,32 @@ def run(name, minutes, job=None):
     folder = BENCH / f"{time.strftime('%Y%m%d-%H%M%S')}-{name}"
     folder.mkdir(parents=True)
     env = dict(os.environ, TY_DEMO="1", TY_DATA=str(folder), CLAUDE_CODE_SESSION_ID=sid)
+    before = real_state()
     seed(folder, name, sid, started)
+    import threading
+    stop = threading.Event()
+    sc = SCENARIOS[name]
+    if sc.get("weather"):
+        weather(folder, sc["weather"], started, stop)
+    limit = sc.get("kill_after_min", minutes) * 60 + (0 if sc.get("kill_after_min") else 1200)
     if job:
         job.say(f"{name}: session {sid[:8]} on {folder.name}, up to {minutes} min")
     argv = ["claude", "-p", PROMPT.format(minutes=minutes), "--session-id", sid, "--output-format", "json",
             "--permission-mode", "auto"]
     try:
-        done = subprocess.run(argv, cwd=ROOT, env=env, capture_output=True, text=True, timeout=minutes * 60 + 1200)
+        done = subprocess.run(argv, cwd=ROOT, env=env, capture_output=True, text=True, timeout=limit)
         reply = done.stdout
     except subprocess.TimeoutExpired as late:      # stopped: its cost is not reported, and the score says so
         reply = (late.stdout or b"").decode() if isinstance(late.stdout, bytes) else (late.stdout or "")
         reply = reply or json.dumps({"timed_out": True})
+    recovered = None
+    if sc.get("kill_after_min"):
+        recovered = recover(folder, sid, env, minutes, job)
+    stop.set()
     result = score(folder, name, sid, started, time.time(), reply)
+    result["isolated"] = real_state() == before
+    if recovered is not None:
+        result["recovered"] = recovered
     try:
         result["commit"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
                                           text=True).stdout.strip()
@@ -149,6 +241,46 @@ def run(name, minutes, job=None):
         job.say(f"{name}: replanned {result['replanned']}, reviews {result['reviews']}, acted "
                 f"{len(result['acted'])}, cost {result['cost']}")
     return result
+
+
+def recover(folder, sid, env, minutes, job=None):
+    """The operator has been killed: age its last review past two intervals,
+    run the real watchdog on the trial's data (TY_DEMO, TY_DATA), and wait
+    for a review from the restored session. Stops that session after."""
+    import objective
+    home = folder / "cache" / "jobs"
+    before = len(json.loads(objective.path(home, sid).read_text(encoding="utf-8")).get("reviews", []))
+    objective._update(home, sid, lambda o: o.__setitem__("last_review", time.time() - 2 * objective.REVIEW_S[o["mode"]] - 5))
+    killed_at = time.time()
+    # The killed session's own waiters would make it look alive: they go with it.
+    for f in (home / "waiters").glob("*.json"):
+        try:
+            os.kill(int(json.loads(f.read_text(encoding="utf-8")).get("pid")), 15)
+        except (OSError, ValueError, TypeError):
+            pass
+        f.unlink(missing_ok=True)
+    w = subprocess.run([sys.executable, str(ROOT / "objective.py"), "watchdog"], cwd=ROOT, env=env,
+                       capture_output=True, text=True, timeout=300)
+    if job:
+        job.say(f"watchdog: {(w.stdout + w.stderr).strip()[:200] or 'nothing done'}")
+    deadline = time.time() + minutes * 60
+    answered = None
+    while time.time() < deadline:
+        o = json.loads(objective.path(home, sid).read_text(encoding="utf-8"))
+        if len(o.get("reviews", [])) > before:
+            answered = time.time()
+            break
+        time.sleep(15)
+    try:
+        listed = json.loads(subprocess.run(["claude", "agents", "--json"], capture_output=True, text=True,
+                                           timeout=30).stdout or "[]")
+        for a in listed:
+            if a.get("sessionId") == sid:           # only the trial's own: never another of the owner's
+                subprocess.run(["claude", "stop", a["id"]], capture_output=True, timeout=60)
+    except Exception:
+        pass
+    return {"watchdog": (w.stdout + w.stderr).strip()[:300],
+            "review_after_min": round((answered - killed_at) / 60, 1) if answered else None}
 
 
 def main(argv=None):
