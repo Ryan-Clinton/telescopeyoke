@@ -129,10 +129,11 @@ def high_field(now):
     import astropy.units as u
     from astropy.coordinates import AltAz, EarthLocation, SkyCoord
     from astropy.time import Time
-    import config
     import sky
-    site = config.example()["site"]
-    place = EarthLocation(lat=site["latitude"] * u.deg, lon=site["longitude"] * u.deg)
+    # The trial's own site: bench.py itself is not the demo, so
+    # config.example() would not apply TY_BENCH_SITE here.
+    lat, lon = (float(x) for x in night_site(now).split(","))
+    place = EarthLocation(lat=lat * u.deg, lon=lon * u.deg)
     frame = AltAz(obstime=Time(now, format="unix"), location=place)
     best = None
     for t in sky.load_targets():
@@ -277,7 +278,6 @@ def run(name, minutes, job=None):
     folder.mkdir(parents=True)
     env = dict(os.environ, TY_DEMO="1", TY_DATA=str(folder), CLAUDE_CODE_SESSION_ID=sid,
                TY_BENCH_SITE=night_site(started))
-    os.environ["TY_BENCH_SITE"] = env["TY_BENCH_SITE"]       # for seeding's own sky sums
     before = real_state()
     seed(folder, name, sid, started)
     import threading
