@@ -49,7 +49,7 @@
           "kind": {"enum": ["milestone", "waiting", "done", "failed", "vanished", "blocked", "stalled", "idle",
                             "review due", "clear sky, objective idle", "objective step done", "monitoring fault",
                             "cloud, contingency due", "next step not taken", "sky unobserved",
-                            "schedule out of step"]},
+                            "schedule out of step", "time running short"]},
           "words": {"type": "string"},
           "objective": {"type": "boolean", "description": "From the open objective's supervision (objective.py)."},
           "at": {"type": ["number", "null"]},

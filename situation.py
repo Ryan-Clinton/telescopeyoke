@@ -55,6 +55,8 @@ def gather(now=None, sid=None):
     if "camera" not in looks or looks["camera"]["stale"]:
         decide.append("no fresh camera look at the sky: clear or cloud is unknown here")
     r = jobs.report(now=now, sid=sid)
+    clear = jobs._clear_minutes(now)
+    need = objective.sky_work(o, steps) if o else 0
     criteria = []
     if o:
         criteria = [{"id": f"C{i}", "words": c} for i, c in enumerate(o["criteria"], 1)]
@@ -70,6 +72,7 @@ def gather(now=None, sid=None):
             "queued": [s.get("label") or s["id"] for s in steps if s.get("status") == "queued"],
             "out_of_step": [s.get("label") or s["id"] for s in objective.out_of_step(o, steps)] if o else []},
         "sky": looks,
+        "budget": {"clear_min_by_centre": clear, "objective_sky_work_min": need},
         "kit": {"camera": r["camera"]["words"], "mount": r["mount"]["words"]},
         "jobs": [f"{j['name']} ({j['phase']})" for j in listing if j["phase"] in ("running", "queued")
                  and j["kind"] != "service"],
@@ -93,6 +96,10 @@ def text(s):
                  f"{', '.join(sc['queued']) or 'nothing'}")
     lines.append("Sky: " + "; ".join(f"{k} {v['detail']} ({v['age_min']} min{', stale' if v['stale'] else ''})"
                                      for k, v in s["sky"].items()))
+    b = s["budget"]
+    if b["clear_min_by_centre"] is not None:
+        lines.append(f"Clear dark minutes forecast ahead: {b['clear_min_by_centre']}; the objective's sky work "
+                     f"queued: {b['objective_sky_work_min']} min")
     lines.append(f"Kit: camera {s['kit']['camera']}; mount {s['kit']['mount']}")
     if s["jobs"]:
         lines.append("Jobs: " + ", ".join(s["jobs"]))

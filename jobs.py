@@ -1560,6 +1560,30 @@ def _sky_seen(now):
     return [json.loads(x) for x in lines if x.strip()]
 
 
+def _clear_minutes(now):
+    """The forecast centres' dark clear minutes ahead, from their cached
+    hourly cloud only (no fetch here: this runs every few seconds); None
+    when there is no cache or no site."""
+    import objective
+    try:
+        site = config.load()["site"]
+        cached = Path(config.DATA) / "cache" / f"weathercentres_{site['latitude']:.3f}_{site['longitude']:.3f}.json"
+        centres = json.loads(cached.read_text(encoding="utf-8"))
+        stamp = int(now // 600)            # worked out once in ten minutes: astropy is slow
+        if _CLEAR.get("stamp") == stamp:
+            return _CLEAR["minutes"]
+        import sky
+        from astropy.time import Time
+        minutes = objective.clear_minutes(centres, now, lambda t: sky.sun_now(site, Time(t, format="unix"))[0])
+        _CLEAR.update(stamp=stamp, minutes=minutes)
+        return minutes
+    except Exception:
+        return None
+
+
+_CLEAR = {}
+
+
 def _schedule_steps():
     """The schedule's steps; one that will not read raises (a fault),
     never an empty plan as schedule.load would make it."""
@@ -1582,7 +1606,7 @@ def objective_events(listing, now, sid):
                 kept = _read(folder(j["id"]) / "argv.json", {}) or {}
                 j["argv"] = kept.get("argv") or []
                 j["action"] = kept.get("action")
-        return objective.events(o, listing, _sky_seen(now), now, steps=_schedule_steps())
+        return objective.events(o, listing, _sky_seen(now), now, steps=_schedule_steps(), clear=_clear_minutes(now))
     except Exception as problem:
         return [{"id": f"objective:{(sid or 'owner')[:8]}:fault:{int(now // 600)}", "kind": "monitoring fault", "name": "objective",
                  "words": f"the objective's supervision failed: {type(problem).__name__}: {problem}",

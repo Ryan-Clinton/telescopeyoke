@@ -40,6 +40,12 @@ While an objective is open, jobs.open_events adds:
   and puts the objective's work in, or lets it run on purpose in a review
   (6 December 2026: two hours of OIII left next in line after the owner
   made the Dec the night's priority).
+- time running short: the dark, clear minutes the forecast centres give
+  (the most hopeful of them, so it is never a false alarm from one gloomy
+  model) are fewer than the minutes of the objective's sky work still
+  queued (its steps; a step marked "sky": false, such as analysis or a
+  fixed light, does not count). Clear sky is the scarce thing: say what
+  to drop or move.
 - sky unobserved: no camera look in SKY_FRESH_S, so clear, cloud and the
   fallback cannot be judged; once each interval.
 - monitoring fault: the objective record cannot be read (MON-04).
@@ -270,7 +276,38 @@ def out_of_step(o, steps):
                             "action": s.get("action")}, o)]
 
 
-def events(o, listing, seen, now=None, steps=None):
+COVER_MIN = 30           # the forecast's cloud cover (%) under which an hour counts as clear (clouds.py)
+DARK_SUN = -12           # the Sun's altitude below which an hour counts as dark enough for star work
+
+
+def clear_minutes(centres, now, sun, hours=14):
+    """{centre: dark clear minutes in the next `hours`} from the forecast
+    centres' hourly cloud (feeds.weather_centres) and sun(t) -> altitude."""
+    out = {}
+    times = centres.get("time") or []
+    for model, figures in centres.items():
+        if model == "time":
+            continue
+        cover = figures.get("cloud_cover") or []
+        total = 0.0
+        for k, t in enumerate(times):
+            if t + 3600 <= now or t > now + hours * 3600 or k >= len(cover) or cover[k] is None:
+                continue
+            if cover[k] < COVER_MIN and sun(t + 1800) < DARK_SUN:
+                total += (min(t + 3600, now + hours * 3600) - max(t, now)) / 60
+        out[model] = round(total)
+    return out
+
+
+def sky_work(o, steps):
+    """Minutes of the objective's queued and running steps that need clear sky."""
+    return round(sum(float(s.get("minutes") or 0) for s in steps
+                     if s.get("status") in ("queued", "running") and s.get("sky", True)
+                     and tagged({"name": s.get("label") or s["id"], "argv": s.get("command") or [],
+                                 "action": s.get("action")}, o)))
+
+
+def events(o, listing, seen, now=None, steps=None, clear=None):
     """The supervisory events for an open objective `o`."""
     now = now or time.time()
     every = REVIEW_S[o["mode"]]
@@ -308,6 +345,13 @@ def events(o, listing, seen, now=None, steps=None):
                     "name": "objective", "wake": True, "at": now, "objective": True,
                     "words": f"no camera look at the sky for {SKY_FRESH_S // 60} min: clear, cloud and the "
                              f"fallback cannot be judged. Look (skywatch) or say why not in the review\n{brief(o)}"})
+    need = sky_work(o, steps or [])
+    if clear and need and max(clear.values()) < need:
+        out.append({"id": f"objective:{k}:short:{int(now // every)}", "kind": "time running short",
+                    "name": "objective", "wake": True, "at": now, "objective": True,
+                    "words": f"{need} min of the objective's sky work queued, and at most {max(clear.values())} "
+                             f"dark clear min forecast ({', '.join(f'{m} {v}' for m, v in clear.items())}): "
+                             f"choose what matters most now, or what can be done without stars\n{brief(o)}"})
     wrong = out_of_step(o, steps or [])
     if wrong:
         out.append({"id": f"objective:{k}:schedule:{int(now // every)}", "kind": "schedule out of step",

@@ -36,6 +36,7 @@ def night(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "_sky_seen", lambda now: seen)
     PLAN.clear()
     monkeypatch.setattr(jobs, "_schedule_steps", lambda: PLAN)
+    monkeypatch.setattr(jobs, "_clear_minutes", lambda now: None)
     o = objective.open_one(tmp_path, "s", "Dec reversal proven in the guider, or shown not fixable",
                            ["a timed guider reversal north to south", "a timed guider reversal south to north",
                             "three good 300 s frames after"],
@@ -223,6 +224,7 @@ def test_handover_takes_the_objective_with_the_jobs(night, monkeypatch):
 def test_two_sessions_never_share_an_event(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "home", lambda: tmp_path)
     monkeypatch.setattr(jobs, "_schedule_steps", lambda: [])
+    monkeypatch.setattr(jobs, "_clear_minutes", lambda now: None)
     monkeypatch.setattr(jobs, "_sky_seen", lambda now: [])
     objective.open_one(tmp_path, "aaaaaaaa1", "a", ["c"], now=t("01:00"))
     objective.open_one(tmp_path, "bbbbbbbb2", "b", ["c"], now=t("01:00"))
@@ -397,3 +399,25 @@ def test_evidence_naming_the_action_answers_it(night):
                      "guidecam pulse on the west side", now=t("02:20"))
     objective.evidence(home, "s", "north is motor plus", action="A2", now=t("02:22"))
     assert "next step not taken" not in kinds(jobs.objective_events([], t("02:26"), "s"))
+
+
+def test_clear_minutes_count_only_dark_clear_hours():
+    centres = {"time": [t("02:00"), t("03:00"), t("04:00"), t("08:00")],
+               "a": {"cloud_cover": [10, 80, 5, 0]}, "b": {"cloud_cover": [90, 90, None, 0]}}
+    dark = lambda when: -30 if when < t("07:00") else 5          # noqa: E731
+    got = objective.clear_minutes(centres, t("02:30"), dark)
+    assert got == {"a": 90, "b": 0}       # 02:30-03:00 and 04:00-05:00; 08:00 is daylight
+
+
+def test_time_running_short_when_sky_work_outruns_the_most_hopeful_forecast(night, monkeypatch):
+    PLAN[:] = [step("rev", "[A1] reversal both ways", ["./shoot.py", "--dec-one-way", "south"]),
+               step("frames", "[A1] 300 s frames after", ["./shoot.py", "--dec-one-way", "north"]),
+               dict(step("fixed", "[A1] lash on the alarm", ["./landmark.py", "lash"]), sky=False)]
+    for s in PLAN:
+        s["minutes"] = 60
+        s["action"] = "A1"
+    monkeypatch.setattr(jobs, "_clear_minutes", lambda now: {"ukmo": 90, "ecmwf": 30})
+    short = [e for e in jobs.objective_events([], t("03:00"), "s") if e["kind"] == "time running short"]
+    assert short and "120 min" in short[0]["words"] and "at most 90" in short[0]["words"]
+    monkeypatch.setattr(jobs, "_clear_minutes", lambda now: {"ukmo": 150, "ecmwf": 30})
+    assert "time running short" not in kinds(jobs.objective_events([], t("03:00"), "s"))
