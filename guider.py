@@ -1093,10 +1093,15 @@ SLACK_MOST_S = 150.0   # most seconds of Dec pulses sent to cross the slack befo
                        # 540-570" (7.5"/s, about 76 s) with room for a slower motor, whatever the step length
 
 
-FAST_SLACK_RATE = None   # "/s: the Dec slack crossed through the mount's link at this rate (None: guide pulses; the rollback).
+FAST_SLACK_RATE = 120.0  # "/s: the Dec slack crossed through the mount's link at this rate (None: guide pulses; the rollback).
                          # Set from dectest --rate results on the sky (6 December 2026); at most the mount's
                          # SLACK_TEST_RATES largest.
 FAST_SLACK_STEP = 60.0   # arcsec sent between looks while crossing fast: the most it can overshoot engagement
+
+
+ST4_NORTH_MOTOR = {"west": 1, "east": None}   # the Dec motor's way (+1 plus) for an ST4 north pulse, by pier
+                                              # side: west measured 6 December 2026 05:10 (guidecam.py pulse:
+                                              # north +35.8" on the Dec axis); east not yet, so no fast crossing there
 
 
 def predicted_slack(west, way):
@@ -1104,7 +1109,10 @@ def predicted_slack(west, way):
     FAST_SLACK_RATE (G32), or None. Side unknown: None."""
     if west is None:
         return None
-    motor = "plus" if (way == "north") != bool(west) else "minus"
+    sign = ST4_NORTH_MOTOR.get("west" if west else "east")
+    if sign is None:
+        return None
+    motor = "plus" if (1 if way == "north" else -1) * sign > 0 else "minus"
     try:
         from mount import dec_blind
         return dec_blind("west" if west else "east", motor, FAST_SLACK_RATE)
@@ -1123,6 +1131,9 @@ def fast_mover():
         import mount as scope
         m = scope.Mount(None, watch=False)
         west = scope.over_pole(m.axes()[1])
+        north_sign = ST4_NORTH_MOTOR.get("west" if west else "east")
+        if north_sign is None:          # not measured on this side: guide pulses, as before
+            return None
     except Exception:
         return None
     rate = min(FAST_SLACK_RATE, max(scope.SLACK_TEST_RATES))
@@ -1130,7 +1141,8 @@ def fast_mover():
     def move(way, seconds):
         """Returns the arcsec the motor counted (its own axis, read round the move)."""
         motion_check()
-        sign = (1 if way == "north" else -1) * (-1 if west else 1)
+        # The way the ST4 line turns the motor, measured, not the sky's way.
+        sign = (1 if way == "north" else -1) * north_sign
         before = m.axes()[1]
         m.pulse(scope.DEC, sign * rate, seconds, creep=0.0, most=rate)
         return abs(m.axes()[1] - before) * 3600

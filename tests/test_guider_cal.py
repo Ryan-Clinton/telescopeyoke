@@ -402,7 +402,9 @@ def test_predicted_slack_motor_direction(monkeypatch):
     for west in (False, True):
         for way in ("north", "south"):
             guider.predicted_slack(west, way)
-    assert seen == [("east", "plus"), ("east", "minus"), ("west", "minus"), ("west", "plus")]
+    # ST4 north turned the Dec motor plus west of the pier (6 December 2026);
+    # east not measured, so nothing predicted there.
+    assert seen == [("west", "plus"), ("west", "minus")]
     assert guider.predicted_slack(None, "north") is None
 
 
