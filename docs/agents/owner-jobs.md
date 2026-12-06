@@ -275,3 +275,14 @@ direction tests, `collimation.py`.
 - No new exposure started that cannot finish before the step's end.
 - A future step checked at its own start time (a target behind the house at
   22:00 can be up at 03:00): the dry run now only checks now.
+
+## Guider, one-way Dec (from the 6 December 2026 review; code, tried on the pretend mount first)
+
+- Switch Dec's way during guiding when the drift turns against it for long
+  enough (hysteresis, a least time between switches, the slack crossed and
+  checked between frames); `reengage_dec()` passes over one-way calibrations.
+- Drift judged twice over: whether the measurement can be told from zero,
+  and whether it matters for the exposure in hand (0.03"/s is 9" in 300 s);
+  `DRIFT_NEGLIGIBLE` does both now. An unsure measurement refined while guiding.
+- North failing in calibration ends in RA only before south is tried: try
+  south on its own first.

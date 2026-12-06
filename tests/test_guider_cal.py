@@ -175,8 +175,9 @@ def test_verify_rejudges_the_drift(monkeypatch, kept):
     cal = calibrate(SlackyMount())
     assert cal["dec_viable"] is True
     cols, _ = guider.reuse(cal, 40.0, False)
-    guider.verify(SlackyMount(drift=0.2), 1.0, cal, cols, False, say=lambda *_: None)
+    ok, why = guider.verify(SlackyMount(drift=0.2), 1.0, cal, cols, False, say=lambda *_: None)
     assert cal["dec_viable"] is False and cal["dec_needs"] == "south"
+    assert not ok and "south" in why          # a full calibration then chooses south
 
 
 def test_supervisor_warns_of_dec_smear(monkeypatch, kept):
@@ -205,3 +206,14 @@ def test_missing_solves_counted_by_the_pulses_they_cover(monkeypatch, tmp_path):
     assert ways["plus"]["covered"] == 3 and abs(ways["plus"]["lost_arcsec"]) < 0.1
     assert ways["minus"]["ambiguous"] == 1 and ways["minus"]["covered"] == 2
     assert abs(ways["minus"]["lost_arcsec"] - (2 * each - 2.0)) < 0.1
+
+
+def test_a_south_calibration_is_reused_south(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    cal = calibrate(SlackyMount(drift=0.2))
+    assert cal["dec_works"] == "south"
+    cols, _ = guider.reuse(cal, 40.0, False)
+    cam = SlackyMount(drift=0.2)
+    ok, why = guider.verify(cam, 1.0, cal, cols, False, say=lambda *_: None)
+    assert ok, why
+    assert "north" not in cam.pulses[cam.pulses.index("south"):]

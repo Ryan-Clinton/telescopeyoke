@@ -1059,6 +1059,8 @@ def reuse(cal, dec, west):
     return cols, ""
 
 
+RETURN_MOST = 3.0     # a way back short by more than this many times what is allowed fails the check (5 December
+                      # 2026: 1.3, 2.3 and 1.2 times, slack on the reversal, rates fine)
 DRIFT_NEGLIGIBLE = 0.05   # "/s: under what the few still frames of calibration can tell from zero
 LASH_ONE_WAY = 300.0     # arcsec lost on a Dec reversal above which calibration never reverses
 LASH_FRESH_DAYS = 30     # a dectest older than this, or before the Dec drive last changed, is not used
@@ -1162,6 +1164,7 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
     # A calibration that kept RA alone checks RA alone: Dec is never pulsed.
     # Asked for one way only, or calibrated that way: Dec is checked that way
     # alone below, never both ways (CAL-17).
+    asked_way = one_way
     one_way = one_way or (cal.get("dec_works") if not cal.get("dec_guided", True) else None)
     checked = (("west", ra_step), ("north", dec_step)) if cal.get("dec_guided", True) and not one_way \
         else (("west", ra_step),)
@@ -1187,6 +1190,9 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         else:
             expected_miss = float(np.hypot(*(cols["west"] + cols["east"]))) * VERIFY_STEPS * step
         allowed = RETURN_PX + expected_miss
+        if missed > RETURN_MOST * allowed:
+            return False, (f"{OPPOSITE[direction]} did not bring the star back: {missed:.1f} px from where "
+                           f"it started, more than {RETURN_MOST:g} times the {allowed:.1f} allowed")
         if missed > allowed:
             # Said, not refused: the rates are what guiding uses, and they
             # are checked below. A short way back is slack taken up on the
@@ -1215,7 +1221,7 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
     for direction, got in results.items():
         want = -cols[direction] if direction == "south" and measured_now == "negated" else cols[direction]
         strength, expected = float(np.hypot(*got)), float(np.hypot(*want))
-        if direction == "south":
+        if direction == "south" and one_way != "south":
             # The way back after a reversal: shortened by the slack by design,
             # so only its direction is judged.
             off = math.degrees(math.acos(np.clip(np.dot(got, want) / max(strength * expected, 1e-9), -1, 1)))
@@ -1240,6 +1246,11 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         # (CAL-16): kept with the calibration for the imaging supervisor.
         cal.update(dec_viability(cols["west"], cols["north"], c.drift, one_way, say))
         keep_calibration(cal)
+        if cal.get("dec_viable") is False and cal.get("dec_needs") != one_way and not asked_way:
+            # The drift here needs the other way: a full calibration chooses
+            # it (crossing the slack once), rather than guiding a way that
+            # cannot hold this target.
+            return False, f"the drift here needs {cal.get('dec_needs')} corrections, not {one_way}"
     return True, ""
 
 
@@ -2369,7 +2380,8 @@ class Supervisor:
         angle = rng.random() * 2 * math.pi
         dx, dy = distance * math.cos(angle), distance * math.sin(angle)
         cal = load_calibration() or {}
-        if cal.get("dec_guided", True) is False and cal.get("columns", {}).get("west"):
+        if cal.get("dec_guided", True) is False and cal.get("dec_works") not in ("north", "south") \
+                and cal.get("columns", {}).get("west"):
             # RA alone: the whole distance along RA, one way or the other, so
             # the dither is as big as asked and one the guider can reach.
             ra = np.asarray(cal["columns"]["west"], float)

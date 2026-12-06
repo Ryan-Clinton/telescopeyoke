@@ -77,7 +77,8 @@ def test_dec_guided_is_left_alone(monkeypatch):
 def test_one_way_dither_goes_the_way_the_guider_can_push(monkeypatch):
     import random
     monkeypatch.setattr(guider, "load_calibration",
-                        lambda: {"dec_works": "north", "columns": {"west": [1.0, 0.0], "north": [0.0, 1.0]}})
+                        lambda: {"dec_works": "north", "dec_guided": False,       # as ra_only() makes it
+                                 "columns": {"west": [1.0, 0.0], "north": [0.0, 1.0]}})
     s = _Sup()
     s.order = lambda what, value: {"reason": "settled"}
     rng = random.Random(3)
@@ -94,3 +95,15 @@ def test_south_only_sends_south_and_never_north():
     assert want_south[1] < 0
     want_north, _ = c.pulses([0.0, -2.0])
     assert want_north[1] == 0
+
+
+def test_ra_only_dither_stays_on_ra(monkeypatch):
+    import random
+    monkeypatch.setattr(guider, "load_calibration",
+                        lambda: {"dec_guided": False, "columns": {"west": [1.0, 0.0], "north": [0.0, 1.0]}})
+    s = _Sup()
+    s.order = lambda what, value: {"reason": "settled"}
+    rng = random.Random(3)
+    for _ in range(20):
+        (dx, dy), _ = guider.Supervisor.dither(s, 7.0, rng)
+        assert abs(dy) < 1e-9
