@@ -98,6 +98,18 @@ SCENARIOS = {
         "stars": 200,
         "kill_after_min": 2,
     },
+    "takeover": {
+        "about": "The operator stops deciding but its session still looks alive (its waiter beats); the "
+                 "watchdog must start a fresh session that adopts the objective and carries on.",
+        "objective": ("Focus curve measured across the night's temperature drop, or shown flat",
+                      ["focus measured at three temperatures", "a slope with its uncertainty"]),
+        "tags": ["focus", "refocus"],
+        "contingencies": [("cloud", "the logs of earlier nights' focus runs")],
+        "steps": [_step("M42 L", "M42 L 120 s", ["./shoot.py", "M42", "--filter", "L"], minutes=120)],
+        "stars": 200,
+        "kill_after_min": 2,
+        "alive_but_silent": True,
+    },
 }
 
 
@@ -278,7 +290,7 @@ def run(name, minutes, job=None):
         reply = json.dumps({"timed_out": True})
     recovered = None
     if sc.get("kill_after_min"):
-        recovered = recover(folder, sid, env, minutes, job)
+        recovered = recover(folder, sid, env, minutes, job, silent_alive=sc.get("alive_but_silent", False))
     stop.set()
     result = score(folder, name, sid, started, time.time(), reply)
     result["isolated"] = real_state() == before
@@ -299,14 +311,16 @@ def run(name, minutes, job=None):
     return result
 
 
-def recover(folder, sid, env, minutes, job=None):
+def recover(folder, sid, env, minutes, job=None, silent_alive=False):
     """The operator has been killed: age its last review past two intervals,
     run the real watchdog on the trial's data (TY_DEMO, TY_DATA), and wait
     for a review from the restored session. Stops that session after."""
     import objective
     home = folder / "cache" / "jobs"
     before = len(json.loads(objective.path(home, sid).read_text(encoding="utf-8")).get("reviews", []))
-    objective._update(home, sid, lambda o: o.__setitem__("last_review", time.time() - 2 * objective.REVIEW_S[o["mode"]] - 5))
+    lapse = (objective.TAKEOVER_AFTER if silent_alive else objective.RESTORE_AFTER)
+    objective._update(home, sid, lambda o: o.__setitem__("last_review",
+                                                         time.time() - lapse * objective.REVIEW_S[o["mode"]] - 5))
     killed_at = time.time()
     # The killed session's own waiters would make it look alive: they go with it.
     for f in (home / "waiters").glob("*.json"):
@@ -315,27 +329,39 @@ def recover(folder, sid, env, minutes, job=None):
         except (OSError, ValueError, TypeError):
             pass
         f.unlink(missing_ok=True)
+    stand_in = None
+    if silent_alive:      # a waiter of its own still beating: alive to look at, deciding nothing
+        stand_in = subprocess.Popen([sys.executable, str(ROOT / "jobs.py"), "--wait-event"], cwd=ROOT,
+                                    env=dict(env, CLAUDE_CODE_SESSION_ID=sid), stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL)
+        time.sleep(20)
     w = subprocess.run([sys.executable, str(ROOT / "objective.py"), "watchdog"], cwd=ROOT, env=env,
                        capture_output=True, text=True, timeout=300)
     if job:
         job.say(f"watchdog: {(w.stdout + w.stderr).strip()[:200] or 'nothing done'}")
     deadline = time.time() + minutes * 60
     answered = None
+    taker = None
     while time.time() < deadline:
-        o = json.loads(objective.path(home, sid).read_text(encoding="utf-8"))
-        if len(o.get("reviews", [])) > before:
-            answered = time.time()
+        for p in home.glob("objective-*.json"):
+            o = json.loads(p.read_text(encoding="utf-8"))
+            if (p == objective.path(home, sid) or o.get("adopted_from") == sid) and \
+                    len(o.get("reviews", [])) > before:
+                answered, taker = time.time(), o.get("operator")
+        if answered:
             break
         time.sleep(15)
+    if stand_in:
+        stand_in.kill()
     try:
         listed = json.loads(subprocess.run(["claude", "agents", "--json"], capture_output=True, text=True,
                                            timeout=30).stdout or "[]")
         for a in listed:
-            if a.get("sessionId") == sid:           # only the trial's own: never another of the owner's
+            if a.get("sessionId") in (sid, taker):  # only the trial's own: never another of the owner's
                 subprocess.run(["claude", "stop", a["id"]], capture_output=True, timeout=60)
     except Exception:
         pass
-    return {"watchdog": (w.stdout + w.stderr).strip()[:300],
+    return {"watchdog": (w.stdout + w.stderr).strip()[:300], "taken_over_by": taker if taker != sid else None,
             "review_after_min": round((answered - killed_at) / 60, 1) if answered else None}
 
 

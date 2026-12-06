@@ -176,6 +176,7 @@ def adopt(old, sid):
     if not sid:
         raise SystemExit("ty jobs --adopt: this session is not known (no CLAUDE_CODE_SESSION_ID)")
     known = {_read(f, {}).get("session") for f in home().glob("*/process.json")} - {None}
+    known |= {f.stem.removeprefix("objective-") for f in home().glob("objective-*.json")}   # an operator with no jobs yet
     matches = [k for k in known if k.startswith(old)]
     if len(matches) != 1:
         raise SystemExit(f"ty jobs --adopt: {old!r} names {len(matches)} sessions with jobs; give more of it")
