@@ -45,7 +45,6 @@ AliExpress, eBay UK and a known retailer.
 |---|---|---|---|
 | **Recommended**: 2 × 0.9° NEMA 17 with a plug-in lead, from the UK | - | AFDE 17HD4209Z, 0.9°, 1.5 A, socket on the motor, 35" lead, £12.81 each for 2, sent from Dunstable (e-kingdom68, 99.7%): https://www.ebay.co.uk/itm/227502358235 | - |
 | Also with a plug-in lead | LDO-42STH48-1684MAC, £36.19 each, 12-15 Dec, 3 left: https://www.aliexpress.com/item/1005004403212940.html | LDO 42STH48-2004MAH, £54.99: https://www.ebay.co.uk/itm/178292774527 | - |
-| (LDO row kept for reference) | LDO-42STH48-1684MAC (Mellow store), 1.68 A, £36.19 each, free delivery, 12-15 Dec, 3 left: https://www.aliexpress.com/item/1005004403212940.html | - | - |
 | (not chosen: no-name, slow delivery) | 17HS8401S-0.9, 52 Ncm, 1.8 A, £12.59 each, delivery £10.36, due 6 Feb 2027: https://www.aliexpress.com/item/1005008844521729.html | - | - |
 | (not chosen: leads fixed to the motor) | Jkongmotor JK42HM48, £9.49: https://www.aliexpress.com/item/1005001779249752.html | makershut 0.9°, £23.09: https://www.ebay.co.uk/itm/157293751479 | StepperOnline 17HM19-2004S, £9.01: https://www.omc-stepperonline.com/nema-17-bipolar-0-9deg-46ncm-65-1oz-in-2a-2-9v-42x42x48mm-4-wires-17hm19-2004s |
 | 2 × GT2 3:1 pulley sets (16T + 48T) with belt | £8.04 a set, free shipping: https://www.aliexpress.com/item/1005010709777919.html | pulleys £2.85-5.95 each, any bore: https://www.ebay.co.uk/itm/126534177090 ; closed belts from £2.25: https://www.ebay.co.uk/itm/283194907394 | - |
