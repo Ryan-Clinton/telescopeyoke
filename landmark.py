@@ -1126,6 +1126,7 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, say=print
             back = "south" if way == "north" else "north"
             # Load the other way: fast 60" steps until three follow.
             here, running = c.look(), 0
+            loaded_from = here
             for _ in range(20):
                 fast(back, 60.0 / guider.FAST_SLACK_RATE)
                 now = c.look()
@@ -1146,18 +1147,29 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, say=print
                 b = (blind or {}).get(motor_of[way])
                 if b:
                     fast(way, b / guider.FAST_SLACK_RATE)
-                gone, steps, now = 0.0, 0, c.look()
+                # Judged along the way asked for, the opposite of the loading
+                # moves just made: a distance in any direction took the
+                # spring-back (6-14" the old way) for the correction.
+                ux, uy = loaded_from[0] - start[0], loaded_from[1] - start[1]
+                norm = math.hypot(ux, uy) or 1.0
+                ux, uy = ux / norm, uy / norm
+
+                def along(p):
+                    return ((p[0] - start[0]) * ux + (p[1] - start[1]) * uy) * per_guide
+                now = c.look()
+                after_blind = along(now)
+                gone, steps = after_blind, 0
                 while gone < target and steps < 90:
                     now = c.step(way, 1.0)
-                    gone = (math.hypot(now[0] - start[0], now[1] - start[1])) * per_guide
+                    gone = along(now)
                     steps += 1
                 t_reach = time.monotonic() - t0
                 time.sleep(5.0)
                 after = c.look()
-                settled = math.hypot(after[0] - start[0], after[1] - start[1]) * per_guide
+                settled = along(after)
                 r = {"n": i + 1, "way": way, "motor": motor_of[way], "target_arcsec": target, "blind_arcsec": b,
                      "reached": gone >= target, "steps": steps, "reach_s": round(t_reach, 1),
-                     "moved_at_reach_arcsec": round(gone, 2), "settled_arcsec": round(settled, 2),
+                     "after_blind_arcsec": round(after_blind, 2), "moved_at_reach_arcsec": round(gone, 2), "settled_arcsec": round(settled, 2),
                      "overshoot_arcsec": round(settled - target, 2),
                      "counted_arcsec": round(abs(scope.axes()[1] - counts0) * 3600, 0), "looks": c.rows[first:]}
                 results.append(r)
@@ -1165,7 +1177,7 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, say=print
                     f.write(json.dumps(r) + "\n")
                 say(f"  {i + 1}/{times * 2} {way} (motor {r['motor']}): {target:g}\" asked, "
                     f"{'reached' if r['reached'] else 'NOT reached'} in {r['reach_s']} s ({steps} steps, motor "
-                    f"{r['counted_arcsec']:.0f}\"); settled at {r['settled_arcsec']}\" (over {r['overshoot_arcsec']:+}\")")
+                    f"{r['counted_arcsec']:.0f}\", {after_blind:+.1f}\" after the fast move); settled at {r['settled_arcsec']}\" (over {r['overshoot_arcsec']:+}\")")
                 continue
             moved = guider.cross(c, way, "daytime reversal test", rate=guider.GUIDE_RATE, west=west, reversal=True)
             t_cross = time.monotonic() - t0
