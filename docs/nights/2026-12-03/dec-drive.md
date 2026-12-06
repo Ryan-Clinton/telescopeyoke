@@ -186,8 +186,9 @@ stop of 0.4-0.6 s, then a slow part (about 10°/s, about 3 s).
 - At the start of the outward move the upper gear first turned about 20°
   the **other** way (7.4-8.2 s), stopped for 0.4 s, then went the right
   way. At the return there is a similar 0.8 s burst, that time the right
-  way. Whether that was ordered or done by the drive itself is not known:
-  the orders for that jog were not kept.
+  way. That was ordered: `mount.py`'s `_seek` (commit 813d118, as filmed)
+  always starts the axis turning the positive way and reverses once the
+  readout shows the error growing.
 - In the fast parts the lower gear turns too far between frames for this
   method; its figures there are not valid.
 
