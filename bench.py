@@ -112,7 +112,7 @@ def score(folder, name, sid, started, ended, reply):
            "acted": acted, "closed": record.get("status") if record.get("status") != "open" else None}
     try:
         r = json.loads(reply)
-        out["cost"] = {k: r.get(k) for k in ("num_turns", "total_cost_usd", "duration_ms")}
+        out["cost"] = {k: r.get(k) for k in ("num_turns", "total_cost_usd", "duration_ms", "timed_out")}
         out["cost"]["tokens"] = r.get("usage")
     except (ValueError, TypeError):
         out["cost"] = None
@@ -131,10 +131,11 @@ def run(name, minutes, job=None):
     argv = ["claude", "-p", PROMPT.format(minutes=minutes), "--session-id", sid, "--output-format", "json",
             "--permission-mode", "auto"]
     try:
-        done = subprocess.run(argv, cwd=ROOT, env=env, capture_output=True, text=True, timeout=minutes * 60 + 300)
+        done = subprocess.run(argv, cwd=ROOT, env=env, capture_output=True, text=True, timeout=minutes * 60 + 1200)
         reply = done.stdout
-    except subprocess.TimeoutExpired as late:
+    except subprocess.TimeoutExpired as late:      # stopped: its cost is not reported, and the score says so
         reply = (late.stdout or b"").decode() if isinstance(late.stdout, bytes) else (late.stdout or "")
+        reply = reply or json.dumps({"timed_out": True})
     result = score(folder, name, sid, started, time.time(), reply)
     try:
         result["commit"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
@@ -171,7 +172,7 @@ def main(argv=None):
     sys.path.insert(0, str(ROOT))
     import activity
     with activity.job(f"bench-{args.scenario}", steps=[f"trial {i + 1}" for i in range(args.trials)],
-                      expect_s=args.trials * (args.minutes * 60 + 300)) as job:
+                      expect_s=args.trials * (args.minutes * 60 + 1200)) as job:
         for i in range(args.trials):
             job.step(i, f"trial {i + 1} of {args.trials}")
             print(json.dumps(run(args.scenario, args.minutes, job)))
