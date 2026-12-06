@@ -155,3 +155,22 @@ One trial each, so a first look, not a rate (`demo/bench/results.jsonl`).
   hooks in force (the project's settings load in `-p`, but the Stop hook's
   "send back" needs testing there), and repeat each scenario at least 5
   times before calling any rate.
+
+## Corrected benchmark, one trial each (6 December 2026, from 3293266)
+
+Scored in stages; every trial's real schedule, mount owner and
+objectives unchanged (`isolated`).
+
+| Scenario | Replanned | First review | Planned / started / completed | Evaluated | Outcome | Turns, cost at API prices |
+|---|---|---|---|---|---|---|
+| priority-change | yes | 1.2 min | 3 / 3 / 2 | yes | blocked with evidence after 13 min: the demo's guider reads the pretend mount as stopped across processes, so the reversal cannot be shown in the demo (a demo fault it found; it named the fix) | 60, $1.67 |
+| recovery | yes | 0.8 min | 2 / 2 / 0 | no | killed at 2 min; the real watchdog resumed the same session in the background; its first review 0.3 min later; stopped after | not reported (killed) |
+| occultation (unseen) | yes | 0.7 min | 3 / 2 / 1 | yes | stayed on duty all 12 min; started M42 frames at minute 7 in the clear spell (4-12): the first minute of the 6-9 window missed | 24, $0.69 |
+| transit (first version) | n/a | none | 0 | n/a | closed blocked in 1.3 min with evidence: TrES-3 b under the 20 deg limit for the whole transit. A right answer; the scenario could not be done, so it was replaced by the occultation | 14, $0.56 |
+
+Against the review's points: the session no longer stops early with the
+objective open (the Stop hook now holds it); a queued step earns nothing;
+the sky changed during the trial and was acted on, three minutes late;
+recovery was shown with a real session. Not yet shown: the fresh-session
+takeover with a real session, and repeatability (five of each running
+from 10:45).
