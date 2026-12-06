@@ -210,7 +210,15 @@ def shift_near(before, now, reach, t=600):
         return 0.0 if d >= 0 else 0.5 * (m1 - p1) / d
     fy = vertex(ncc[y - 1, x], ncc[y, x], ncc[y + 1, x])
     fx = vertex(ncc[y, x - 1], ncc[y, x], ncc[y, x + 1])
-    return float(ox - m + x + fx), float(oy - m + y + fy), sure
+    # The fine match judged on its own, not only the coarse one's word: its
+    # peak as a score (SURE is 0.6, as acquire), and refused when another
+    # peak in its window, six pixels or more away (past the blur's own width),
+    # comes within 0.02 of it.
+    away = np.ones_like(ncc, bool)
+    away[max(0, y - 5):y + 6, max(0, x - 5):x + 6] = False
+    if away.any() and ncc[away].max() > ncc[y, x] - 0.02:
+        return float(ox - m + x), float(oy - m + y), 0.0
+    return float(ox - m + x + fx), float(oy - m + y + fy), min(sure, float(ncc[y, x]) * 20)
 
 
 def light_shift(before, now):
