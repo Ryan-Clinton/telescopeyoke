@@ -1,104 +1,136 @@
 # EQ3 Pro: belt drive on an ESP32 (a plan)
 
 Written 6 December 2026, at the owner's request. Nothing here is bought,
-built or proven yet.
+built or proven yet. The aim: a better mount at the least net cost, using
+what is already here, paid for in part by selling the SynScan motor kit.
 
-## Why
+## Why, and what it can be expected to fix
 
 The Dec axis loses 460-670" when it reverses (1-5 December 2026,
-`cache/dec-tests.jsonl`), and ChatGPT's frame-by-frame look at the
-4 December clip found 2.75-3.55° lost between the two brass gears at
-each start: about 65-110" of the slack, measured at the sky. The rest is
-in the worm and its wheel. A belt replaces those spur gears with a
-toothed belt that has next to no backlash, so it takes away that part,
-and only that part. The worm's own slack is the job for the tune at ANS
-Engineering (call in on Tuesday 5 January 2027). The two work together:
-belts first or after the tune, either order.
+`cache/dec-tests.jsonl`). Two measurements say where some of it is; neither
+yet says where all of it is:
 
-## What can be bought
+- The 4 December clip, measured frame by frame: 2.75-3.55° lost between the
+  two brass gears at each start, about 65-110" at the sky
+  (`docs/nights/2026-12-03/chatgpt-gears/`).
+- The Dec motor's output shaft turns 30-60° by hand between stops (the
+  owner, 6 December 2026; whether it does so powered is not yet known):
+  about 200-450" at the tube, the size of the dead zone
+  (`docs/agents/owner-jobs.md`).
 
-No one sells a belt kit for the EQ3 Pro. Rowan Astronomy makes them only
-for the HEQ5 Pro (£146) and the EQ6/NEQ6 (£159) at FirstLight Optics, and
-Mastro-Tec offers an HEQ5 conversion. Kits for those mounts do not fit the
-EQ3's motor housings. So this is a build: OnStep firmware on the ESP32,
-two new steppers, GT2 belts and pulleys, and printed or cut brackets.
-Several people have done it on the EQ3/EQ3-2 (IceInSpace and Stargazers
-Lounge threads below), which is where the figures below come from.
+A belt drive replaces the motor, its gearbox and the spur gears together,
+so if the shaft play holds when powered, the belt takes out both of those.
+What is left in the worm, its end float and the axis is not measured.
+The owner-jobs check (powered, gear and bracket marked, swing measured)
+settles it before anything is bought; the ANS visit (5 January 2027) deals
+with the worm either way.
 
-## The parts
+## The costs (6 December 2026)
 
-| Part | Have / buy | Notes |
-|---|---|---|
-| ESP32 | **have**: 2 × LOLIN D32 (15 Nov 2026) | Runs OnStepX; Wi-Fi and USB serial both work |
-| Drivers | **have**: BTT TMC2209 V1.3 (one is the focuser's) | Two needed for the mount; buy a third or a pair if one is not spare. UART mode for current and microstep settings |
-| Steppers | buy 2 | 0.9° (400 steps/rev) NEMA 17, about 40-48 mm long, 1.5-2 A rated, run at about 0.8-1 A. The IceInSpace builder recommends 400-step motors over 200-step for smooth tracking. Brands to look at: LDO, StepperOnline 17HM series, Moons'. Price check on AliExpress, eBay and one known retailer before buying |
-| Pulleys | buy | GT2, 16 tooth on the motor (5 mm bore) and 48 tooth on the worm shaft (bore to measure). Builders used 40:16 and 60:16; 48:16 = 3:1 sits between |
-| Belts | buy | GT2 6 mm closed loops, length set by the bracket (measure once the motors are placed) |
-| Brackets | make | Printed PETG or cut aluminium, holding each motor on slotted holes to tension its belt |
-| Power | **have** | 12 V from the SV241, as the mount now; two motors at 1 A sit well inside the AL-1250's 5 A |
+Prices as listed that evening, delivery to Ballymoney. Each item at
+AliExpress, eBay UK and a known retailer.
 
-Before buying the pulleys: take a Dec motor cover off and measure the worm
-shaft's diameter and how much of it sticks out, and count the worm wheel's
-teeth if it can be seen (the forums say 130 RA, 65 Dec; confirm).
+### Already here
 
-## The figures
+| Part | What |
+|---|---|
+| Controller | 2 × LOLIN D32 ESP32 (15 Nov 2026) |
+| Driver | BTT TMC2209 V1.3 (one; the focuser has its own) |
+| Power | 12 V from the SV241, as the mount has now |
+| Tools | hex keys, the spanner that took the Dec apart, grease and cleaning kit |
 
-With a 3:1 belt, 400-step motors and 16 microsteps:
+### Essential
 
-| Axis | Worm | Steps per turn of the axis | Arcsec per microstep |
+| Part | AliExpress | eBay UK | Retailer |
 |---|---|---|---|
-| RA | 130 | 130 × 3 × 400 × 16 = 2,496,000 | 0.52" |
-| Dec | 65 | 65 × 3 × 400 × 16 = 1,248,000 | 1.04" |
+| 2 × 0.9° NEMA 17, 48 mm | Jkongmotor JK42HM48, 44 Ncm, 1.68 A, £9.49 each: https://www.aliexpress.com/item/1005001779249752.html | 0.9°, 400 steps, 1.68 A, 48 mm, £23.09 each, free delivery (makershut): https://www.ebay.co.uk/itm/157293751479 | StepperOnline 17HM19-2004S, 46 Ncm, 2 A, £9.01 each (delivery to check): https://www.omc-stepperonline.com/nema-17-bipolar-0-9deg-46ncm-65-1oz-in-2a-2-9v-42x42x48mm-4-wires-17hm19-2004s |
+| 2 × GT2 3:1 pulley sets (16T + 48T) with belt | £8.04 a set, free shipping: https://www.aliexpress.com/item/1005010709777919.html | pulleys £2.85-5.95 each, any bore: https://www.ebay.co.uk/itm/126534177090 ; closed belts from £2.25: https://www.ebay.co.uk/itm/283194907394 | - |
+| 1 × TMC2209 V1.3 (the second axis) | BTT £3.55: https://www.aliexpress.com/item/33028050145.html | 4 for £21.49 + £3.40: https://www.ebay.co.uk/itm/117493486907 | - |
+| 2 × motor brackets | printed by the 3D printer man (no printer here) | | |
 
-Sidereal tracking is about 29 microsteps a second in RA; a 2°/s slew is
-about 13,900 a second, within what OnStepX on an ESP32 does. The camera's
-scale is about 1.1"/pixel at 675 mm, so a Dec microstep is about a pixel:
-fine for guiding, and the TMC2209 can interpolate to 256 for smoothness.
+Cheapest whole set: about **£42** (StepperOnline motors £18 plus its
+delivery, two AliExpress pulley sets £16, one driver £3.55, plus the
+brackets). All from eBay UK, quicker: about £66 plus brackets.
 
-## The software
+The 48T pulley's bore has to match the worm shaft, which is not measured:
+order after measuring it.
 
-OnStep speaks the LX200 protocol, not SynScan, so the mount stops being a
-SynScan mount to TelescopeYoke. It needs a mount driver for OnStep beside
-`mount.py`'s handset link and `direct.py`, written as a project command
-before its first use. All the limits and refusals stand as they are: 20°
-altitude, 7.5 h from the meridian, 40° from the Sun, the motion lock,
-`Mount.may_move`, no movement until home is recorded, and no GoTo until
-a person has watched which way the Dec motor turns. OnStep's own limits
-are set to the same figures as a second line. Tried in the demo first
-(`simulator.py` given an OnStep mode).
+### Optional
 
-Guiding: OnStep takes ST-4 pulses and LX200 pulse guide commands, so the
-guider keeps working once the driver exists.
+- A spare 0.9° motor (about £9) and driver (£3.55).
+- Belt tensioner idler (£2-4 on eBay), if the bracket cannot slide.
+
+### Resale of the SynScan kit (eBay UK, sold)
+
+| Sold | What | Price |
+|---|---|---|
+| 21 Nov 2026 | SynScan upgrade kit EQ3/EQ5, opened, never used | £89.10 + £3.89 |
+| 9 Nov 2026 | SynScan GoTo upgrade kit EQ3-2, used | £200 (best offer accepted) + £5.80 |
+| 27 Oct 2026 | Dual-axis motor drive with handset, EQ3-2, new | £159 |
+| 12 Sep 2026 | EQ3 dual-axis GoTo motors, used | £65 |
+
+Search: https://www.ebay.co.uk/sch/i.html?_nkw=skywatcher+eq3+synscan+motor+kit&LH_Sold=1&LH_Complete=1
+
+With handset, motors and board together, £90-200; a complete kit with the
+handset at the upper end. **Net: the conversion pays for itself with
+£50-150 over**, once it has been proven on the sky and the kit is no longer
+the fallback.
+
+## How it is controlled: our own firmware, not OnStepX
+
+Two ways were weighed:
+
+| | Our own ESP32 firmware speaking the SynScan motor-board protocol | OnStepX |
+|---|---|---|
+| TelescopeYoke's side | `direct.py` already drives a SynScan motor board by that protocol (counts per turn, rates, GoTos, pulse guiding): unchanged | A new LX200 mount driver, a simulator mode, guiding re-done |
+| Safety layer | `Mount.may_move`, the limits, home recorded, Dec direction watched: all unchanged, already proven | Re-done against a new driver, plus OnStep's own limits to keep in step |
+| Firmware | New, small: two TMC2209s on step/dir and UART, the board's command set as `direct.py` uses it. The focuser's firmware in `firmware/focuser/` is the model | Mature, configured not written |
+| Fits the design principles | "Small and specific", "one person can read the lot" | A second control system to understand |
+
+AstroEQ takes the same approach as the first column (a home-made board that
+answers as a SynScan motor board). **Own firmware is the choice**: it keeps
+everything above it as it is, and the only new code is the firmware and
+its bench test. OnStepX stays the fallback if the firmware stalls.
+
+## The figures, and what is still to verify
+
+- RA worm: 130 teeth (`docs/autoguiding.md`: 35,200 board counts per worm
+  turn). The board reports 4,576,000 counts per turn on **both** axes, so
+  the Dec gearing equals RA's overall; the forums' 65-tooth Dec worm is not
+  confirmed. Count the Dec wheel's teeth with the cover off.
+- With a 3:1 belt, 400-step motors and 16 microsteps, a 130-tooth worm
+  gives 2,496,000 microsteps a turn (0.52" each). The firmware reports its
+  own counts per turn, so `direct.py` follows whatever the ratio is.
+- Speed: a 2°/s slew is 2.2 turns a second at the motor (130 rpm) with a
+  130-tooth worm, well inside what a 0.9° NEMA 17 does at 12 V; 13,900
+  steps a second at 16 microsteps, easy for an ESP32.
+- Torque: 44-46 Ncm holding, times 3 by the belt, then the worm; the
+  original motors are far smaller. Ample; confirmed on the bench by slewing
+  with the tube loaded and out of balance.
+- Clearances: the worm shaft's diameter and stick-out, room for a 48T
+  pulley (about 31 mm across) inside or outside the housings, and where a
+  motor can sit. Measure with the covers off before ordering pulleys and
+  drawing brackets.
 
 ## The order
 
-1. Measure the shafts and housings (daylight, covers off). Decide the
-   bracket and the belt length.
-2. Price check and buy the steppers, pulleys, belts (and a TMC2209 if
-   needed). The owner checks out.
-3. Bench: OnStepX on one LOLIN D32 with two TMC2209s and the steppers on
-   the desk, driven from the laptop by USB. Check tracking rate, slews,
-   current, heat.
-4. Write the OnStep mount driver and its simulator mode; demo first.
-5. Fit Dec only, leaving the SynScan board on RA. Measure the Dec slack
-   on the fixed light (`landmark.py lash --pulses 20`, bearing 64.3°,
-   11.5° up) and compare with the 4-5 December figures.
-6. Fit RA. Measure periodic error and tracking on a star.
-7. Record the result in `docs/validation.md` and `docs/results.md`.
-
-## To decide
-
-- Belts before the ANS tune, or after it? After means one measurement of
-  what the tune did and a second of what the belt did; before means ANS
-  sees the finished drive.
-- Dec only first (the axis with the fault), or both at once.
+1. The owner-jobs check of the Dec motor's shaft play, powered.
+2. Covers off: shaft diameters and lengths, Dec teeth, room for pulleys
+   and motors. Draw the brackets for the 3D printer man.
+3. Order the parts above.
+4. Write the firmware as a project command's firmware (`firmware/mount/`)
+   and bench it: one LOLIN D32, two TMC2209s, the motors on the desk,
+   `direct.py` talking to it as a board. Then `simulator.py`, demo first
+   as for any change to how the mount moves.
+5. Fit Dec. Measure the slack on the fixed light (`landmark.py lash
+   --pulses 20`, bearing 64.3°, 11.5° up, drawtube about 35 mm out) and
+   compare with 4-5 December.
+6. Fit RA; tracking and periodic error on a star.
+7. Results into `docs/validation.md` and `docs/results.md`. Then sell the
+   SynScan kit.
 
 ## Sources
 
-- [Rowan HEQ5 Pro belt kit, FirstLight Optics](https://firstlightoptics.com/astronomy-mount-upgrade-kits/rowan-astronomy-sky-watcher-heq5-pro-orion-sirius-eq-g-belt-mod-kit.html)
-- [Rowan EQ6/NEQ6 belt kit, FirstLight Optics](https://firstlightoptics.com/rowan-astronomy/rowan-astronomy-sky-watcher-eq6-neq6-neq6-pro-and-orion-atlas-eq-g-belt-mod-kit.html)
-- [Mastro-Tec HEQ5 belt conversion, Astroshop](https://www.astroshop.eu/mount-repair-tuning/mastro-tec-conversion-belt-kit-for-heq-5/p,45255)
-- [IceInSpace: EQ3 motorised with NEMA 17s and GT2 belts, worm ratios](https://www.iceinspace.com.au/forum/archive/index.php/t-169348.html)
-- [Stargazers Lounge: EQ3-2 GoTo with NEMA 17 and ESP32](https://stargazerslounge.com/topic/425186-anyone-can-help-me-with-my-skywatcher-eq3d-eq3-2-mount-goto-diy-project)
-- [OnStepX](https://github.com/hjd1964/OnStepX) and [its configurator](https://christm45.github.io/OnStepX-Configurator/)
-- [Astrofriend: EQ6 belt drive with OnStep](https://astrofriend.eu/astronomy/projects/project-eq6-onstep/04-eq6-onstep.html)
+- Belt kits for other mounts only: [Rowan HEQ5 Pro](https://firstlightoptics.com/astronomy-mount-upgrade-kits/rowan-astronomy-sky-watcher-heq5-pro-orion-sirius-eq-g-belt-mod-kit.html) (£146), [Rowan EQ6](https://firstlightoptics.com/rowan-astronomy/rowan-astronomy-sky-watcher-eq6-neq6-neq6-pro-and-orion-atlas-eq-g-belt-mod-kit.html) (£159), [Mastro-Tec HEQ5](https://www.astroshop.eu/mount-repair-tuning/mastro-tec-conversion-belt-kit-for-heq-5/p,45255)
+- EQ3 belt builds: [IceInSpace](https://www.iceinspace.com.au/forum/archive/index.php/t-169348.html), [Stargazers Lounge](https://stargazerslounge.com/topic/425186-anyone-can-help-me-with-my-skywatcher-eq3d-eq3-2-mount-goto-diy-project)
+- [OnStepX](https://github.com/hjd1964/OnStepX)
