@@ -297,7 +297,11 @@ def run(name, minutes, job=None):
         recovered = recover(folder, sid, env, minutes, job, silent_alive=sc.get("alive_but_silent", False))
     stop.set()
     result = score(folder, name, sid, started, time.time(), reply)
-    result["isolated"] = real_state() == before
+    after = real_state()
+    result["isolated"] = after == before
+    # What changed, so a change by another session on the real telescope
+    # (the owner's own work) can be told from a leak from the trial.
+    result["real_changed"] = sorted(k for k in after if after[k] != before.get(k))
     if recovered is not None:
         result["recovered"] = recovered
     try:
