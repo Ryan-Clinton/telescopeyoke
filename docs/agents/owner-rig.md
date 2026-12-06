@@ -177,6 +177,14 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   focus with the 183M train is about 10 mm out or less (the owner's estimate),
   so about 30 mm is left past star focus: a light about 18.6 m away (about
   25 mm further out at 675 mm) comes to focus near fully out.
+- Focus for the alarm light (6 December 2026, by day, the owner's word "good
+  enough for alarm search"): 8,192 half-steps out (minus) from star focus,
+  -6,497 that day with star focus at +1,695; kept in `landmarks/alarm.json`
+  ("focus"). The owner's eye: half a turn (2,048) is about 5 mm of drawtube.
+  After the tripod moved north the roof top and vent pipe were at bearing
+  about 42.5°, 15-17° up (the 4 December record says 64.5°, 11.6°). By day,
+  `landmark.py find --exposure 0.005`; the owner watches
+  `web/landmark.html` and steers.
 - Far out (rings, no star measuring): `./focus.py --find`, a thirty-second
   of a turn a step, half a turn each way, further only while the doughnuts
   keep shrinking (from 20 November, not yet tried on the sky; that night
