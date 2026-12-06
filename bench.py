@@ -220,7 +220,11 @@ def stages(o, jobs_run, steps):
 def score(folder, name, sid, started, ended, reply):
     import objective
     cache = folder / "cache"
-    record = json.loads(objective.path(cache / "jobs", sid).read_text(encoding="utf-8"))
+    path = objective.path(cache / "jobs", sid)
+    if not path.exists():      # taken over: the objective moved to the session that adopted it
+        path = next(p for p in (cache / "jobs").glob("objective-*.json")
+                    if json.loads(p.read_text(encoding="utf-8")).get("adopted_from") == sid)
+    record = json.loads(path.read_text(encoding="utf-8"))
     steps = json.loads((cache / "schedule.json").read_text(encoding="utf-8")).get("steps", [])
     jobs_run = []
     for p in (cache / "jobs").glob("*/argv.json"):
@@ -353,11 +357,15 @@ def recover(folder, sid, env, minutes, job=None, silent_alive=False):
         time.sleep(15)
     if stand_in:
         stand_in.kill()
+    import re
+    # A resumed session may run as a copy under a new id: the watchdog's own
+    # output names the id it started, and that one is stopped too.
+    started_ids = set(re.findall(r"backgrounded · ([0-9a-f]{8})", w.stdout + w.stderr))
     try:
         listed = json.loads(subprocess.run(["claude", "agents", "--json"], capture_output=True, text=True,
                                            timeout=30).stdout or "[]")
         for a in listed:
-            if a.get("sessionId") in (sid, taker):  # only the trial's own: never another of the owner's
+            if a.get("sessionId") in (sid, taker) or a.get("id") in started_ids:   # the trial's own only
                 subprocess.run(["claude", "stop", a["id"]], capture_output=True, timeout=60)
     except Exception:
         pass
