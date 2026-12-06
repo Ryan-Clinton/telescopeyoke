@@ -26,7 +26,7 @@ new subsystem beside the jobs monitor, the schedule and the decision log.
 | Replanning in one move, checked | built: `schedule.py replan FILE --why` (queued plan replaced under the lock, unnamed steps skipped and said, running kept/deferred/ended, the dispatcher's next choice reported) |
 | Actions with IDs instead of word matching | built: each review's next step is an action (A1...), carried by `./ty bg --action`, `[A3]` in a schedule label, `--evidence ... --action`; words only for jobs without one |
 | Clear time against outstanding work | built: dark clear minutes per forecast centre (cached, Sun below -12) against the objective's queued sky work; "time running short" by the most hopeful centre; in `ty situation`. Not yet: durations learnt from past jobs |
-| A benchmark with a real Claude session against the simulator | not built (step 6) |
+| A benchmark with a real Claude session against the simulator | built: `bench.py` (two scenarios, one not told about); first trials running 6 December |
 
 ## Order of building (revised 6 December 2026)
 
