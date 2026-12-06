@@ -192,7 +192,7 @@ def adopt(old, sid):
     theirs, ours = objective.path(home(), old), objective.path(home(), sid)
     if theirs.exists() and not ours.exists():
         o = json.loads(theirs.read_text(encoding="utf-8"))
-        records.write(ours, dict(o, key=objective.key(sid), adopted_from=old))
+        records.write(ours, dict(o, key=objective.key(sid), adopted_from=old, operator=sid))
         theirs.unlink()
     return old
 

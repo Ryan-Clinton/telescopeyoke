@@ -21,7 +21,7 @@ new subsystem beside the jobs monitor, the schedule and the decision log.
 | Objective, criteria, fallbacks, evidence, reviews kept on disk; survive compaction and `--adopt` | built, replayed in tests |
 | Review due by mode; clear sky with the objective idle; cloud with the fallback unused; next step not taken; schedule out of step (every queued step); sky unobserved; faults said | built, replayed in tests |
 | Watchdog: phone at three intervals overdue, marked only when Telegram accepted it (not proof the phone showed it) | built, on the `ty-watchdog` timer |
-| A Claude session restored when it stops | not built (step 5) |
+| A Claude session restored when it stops | built: the watchdog resumes the operator session (`claude --bg --resume`) at two intervals without a review when it is not alive, three an hour at most, an hour's pause after a usage or login refusal, never for a closed objective; phone at three. Checked live: this session reads as alive, a dead id as not. Not yet: a real restore timed and its usage measured |
 | One picture of the observatory | built: `ty situation` (6 December); not yet on each objective event |
 | Replanning in one move, checked | built: `schedule.py replan FILE --why` (queued plan replaced under the lock, unnamed steps skipped and said, running kept/deferred/ended, the dispatcher's next choice reported) |
 | Actions with IDs instead of word matching | built: each review's next step is an action (A1...), carried by `./ty bg --action`, `[A3]` in a schedule label, `--evidence ... --action`; words only for jobs without one |

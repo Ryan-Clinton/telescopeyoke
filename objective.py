@@ -58,10 +58,15 @@ and checks that decisions become actions. Opening one while another is
 open is refused (close it first, with why); closing as met needs evidence
 recorded; blocked or set aside needs the reason in a sentence.
 
-The watchdog (`./objective.py watchdog`, from a timer) is the part that
-does not depend on the agent: an objective whose review is three intervals
-overdue sends one message to the owner's phone per lapse, since nothing
-else would notice a session that has gone quiet (MON-06).
+The watchdog (`./objective.py watchdog`, from the ty-watchdog timer each
+minute) is the part that does not depend on the agent. Two intervals
+without a review, and the operator session not alive (no waiter of its
+own, not a live background session in `claude agents --json`): it resumes
+that same session in the background (`claude --bg --resume SESSION
+PROMPT`), at most three times an hour, and not for an hour after a usage
+or login refusal. Three intervals: one message to the owner's phone per
+lapse, as the last step. A closed objective is an intended end and is
+never restored (MON-06).
 
 Event IDs carry the session's key, so two sessions' objectives never
 share an ack. Every change is made under the record's lock.
@@ -123,7 +128,8 @@ def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, 
     now = now or time.time()
     o = {"status": "open", "words": words, "criteria": list(criteria), "mode": mode,
          "tags": [t.lower() for t in tags], "opened": now, "last_review": now, "reviews": [], "evidence": [],
-         "contingencies": [{"when": w, "do": d} for w, d in contingencies], "key": key(sid)}
+         "contingencies": [{"when": w, "do": d} for w, d in contingencies], "key": key(sid),
+         "operator": sid}
     for c in o["contingencies"]:
         if c["when"] not in CONDITIONS:
             raise SystemExit(f"a contingency's condition is one of {', '.join(CONDITIONS)}")
@@ -388,13 +394,67 @@ def events(o, listing, seen, now=None, steps=None, clear=None):
     return out
 
 
+RESTORE_AFTER = 2         # review intervals without a review before the operator is restored
+RESTORES_AN_HOUR = 3      # at most this many restores in any hour; then the phone
+RESTORE_PROMPT = ("The owner's objective has had no review for {minutes} min and this session was not "
+                  "answering, so it has been resumed by the watchdog. Run ./ty situation, act on what it "
+                  "says needs deciding, write the review (./ty jobs --review ... --next ...), and arm "
+                  "./ty jobs --wait-event before the turn ends.")
+
+
+def restore(o, sid, now, alive, run):
+    """Resume the objective's operator session in the background when its
+    reviews have stopped for RESTORE_AFTER intervals and nothing of it is
+    alive (no waiter of its own, not a live background session). Never for
+    a closed objective (an intended end), never a second operator (the same
+    session id is resumed), at most RESTORES_AN_HOUR. Returns what was done,
+    or None. `alive(sid)` and `run(argv)` are given so the tests need no
+    Claude."""
+    lapse = now - o["last_review"]
+    if lapse < RESTORE_AFTER * REVIEW_S[o["mode"]] or not sid or alive(sid):
+        return None
+    recent = [t for t in o.get("restores", []) if now - t < 3600]
+    if len(recent) >= RESTORES_AN_HOUR:
+        return None
+    if o.get("restore_blocked_until", 0) > now:
+        return None
+    argv = ["claude", "--bg", "--resume", sid, RESTORE_PROMPT.format(minutes=int(lapse / 60))]
+    ok, said = run(argv)
+    return {"at": now, "ok": ok, "said": said[-300:]}
+
+
 def overdue(o, now=None):
     """Seconds past three review intervals without a review, or 0."""
     now = now or time.time()
     return max(0.0, now - o["last_review"] - 3 * REVIEW_S[o["mode"]])
 
 
-def watchdog(home, now=None, send=None):
+def _alive(sid):
+    """Whether the operator session still answers: a waiter of its own
+    beating (jobs.armed), or a background session of that id not stopped."""
+    import subprocess
+    import jobs
+    if jobs.armed(sid):
+        return True
+    try:
+        listed = json.loads(subprocess.run(["claude", "agents", "--json"], capture_output=True, text=True,
+                                           timeout=30).stdout or "[]")
+    except Exception:
+        return True        # cannot tell: do not start a second operator on a guess
+    return any(a.get("sessionId") == sid and a.get("state") not in ("stopped", "exited", "failed")
+               for a in listed)
+
+
+def _run(argv):
+    import subprocess
+    try:
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+        return r.returncode == 0, (r.stdout + r.stderr).strip()
+    except Exception as problem:
+        return False, f"{type(problem).__name__}: {problem}"
+
+
+def watchdog(home, now=None, send=None, alive=None, run=None):
     """Every open objective three intervals without a review: one message
     to the owner's phone per lapse. Runs apart from any Claude session,
     each minute from its timer. Before that the session's own events (a
@@ -410,7 +470,20 @@ def watchdog(home, now=None, send=None):
         except (OSError, ValueError) as problem:
             said.append(f"objective record {p.name} unreadable: {problem}")
             continue
-        if not o or not overdue(o, now) or o.get("escalated") == o["last_review"]:
+        if not o:
+            continue
+        done = restore(o, o.get("operator") or sid, now, alive or _alive, run or _run)
+        if done:
+            def keep(r, done=done):
+                r.setdefault("restores", []).append(done["at"])
+                r.setdefault("restore_log", []).append(done)
+                said_lower = done["said"].lower()
+                if not done["ok"] and ("limit" in said_lower or "auth" in said_lower or "login" in said_lower):
+                    r["restore_blocked_until"] = done["at"] + 3600      # no retry into a usage or login wall
+            _update(home, sid, keep)
+            said.append(f"operator {'resumed' if done['ok'] else 'not resumed'}: {done['said'][:200]}")
+            continue
+        if not overdue(o, now) or o.get("escalated") == o["last_review"]:
             continue
         words = (f"TelescopeYoke: no review of the objective for {int((now - o['last_review']) / 60)} min "
                  f"(due every {REVIEW_S[o['mode']] // 60}). The agent may have stopped.\n{brief(o)}")

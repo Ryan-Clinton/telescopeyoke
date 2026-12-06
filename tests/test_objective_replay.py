@@ -240,9 +240,9 @@ def test_watchdog_tells_the_phone_once_when_the_agent_goes_quiet(night):
     def send(words):
         sent.append(words)
         return 1
-    assert objective.watchdog(home, now=t("02:14"), send=send) == []      # 14 min: not yet 3 intervals
-    objective.watchdog(home, now=t("02:16"), send=send)
-    objective.watchdog(home, now=t("02:40"), send=send)
+    assert objective.watchdog(home, now=t("02:14"), send=send, alive=lambda s: True) == []      # 14 min: not yet 3 intervals
+    objective.watchdog(home, now=t("02:16"), send=send, alive=lambda s: True)
+    objective.watchdog(home, now=t("02:40"), send=send, alive=lambda s: True)
     assert len(sent) == 1 and "Dec reversal proven" in sent[0]
 
 
@@ -322,9 +322,9 @@ def test_the_promised_step_is_the_one_checked(night):
 def test_a_failed_phone_message_is_tried_again(night):
     home, _, _ = night
     tries = []
-    objective.watchdog(home, now=t("02:16"), send=lambda w: tries.append(w) and 0)
-    objective.watchdog(home, now=t("02:17"), send=lambda w: tries.append(w) or 1)
-    objective.watchdog(home, now=t("02:18"), send=lambda w: tries.append(w) or 1)
+    objective.watchdog(home, now=t("02:16"), alive=lambda s: True, send=lambda w: tries.append(w) and 0)
+    objective.watchdog(home, now=t("02:17"), alive=lambda s: True, send=lambda w: tries.append(w) or 1)
+    objective.watchdog(home, now=t("02:18"), alive=lambda s: True, send=lambda w: tries.append(w) or 1)
     assert len(tries) == 2
 
 
@@ -421,3 +421,37 @@ def test_time_running_short_when_sky_work_outruns_the_most_hopeful_forecast(nigh
     assert short and "120 min" in short[0]["words"] and "at most 90" in short[0]["words"]
     monkeypatch.setattr(jobs, "_clear_minutes", lambda now: {"ukmo": 150, "ecmwf": 30})
     assert "time running short" not in kinds(jobs.objective_events([], t("03:00"), "s"))
+
+
+def test_the_watchdog_resumes_a_silent_operator_before_the_phone(night):
+    home, _, _ = night
+    ran, sent = [], []
+    run = lambda argv: (ran.append(argv), (True, "resumed in the background"))[1]     # noqa: E731
+    gone = lambda s: False                                                            # noqa: E731
+    objective.watchdog(home, now=t("02:09"), send=sent.append, alive=gone, run=run)
+    assert ran == []                                           # under two intervals
+    objective.watchdog(home, now=t("02:10"), send=sent.append, alive=gone, run=run)
+    assert ran and ran[0][:4] == ["claude", "--bg", "--resume", "s"] and not sent
+    for m in (11, 12, 13):                                    # bounded: three an hour
+        objective.watchdog(home, now=t(f"02:{m}"), send=sent.append, alive=gone, run=run)
+    assert len(ran) == 3
+
+
+def test_a_live_operator_is_never_resumed_and_a_closed_objective_never(night):
+    home, _, _ = night
+    ran = []
+    run = lambda argv: (ran.append(argv), (True, ""))[1]      # noqa: E731
+    objective.watchdog(home, now=t("02:12"), send=lambda w: 1, alive=lambda s: True, run=run)
+    assert ran == []
+    objective.close(home, "s", "set-aside", "the owner stood the night down at 02:11", now=t("02:11"))
+    objective.watchdog(home, now=t("02:30"), send=lambda w: 1, alive=lambda s: False, run=run)
+    assert ran == []
+
+
+def test_a_usage_limit_stops_restores_for_an_hour(night):
+    home, _, _ = night
+    ran = []
+    run = lambda argv: (ran.append(argv), (False, "Usage limit reached"))[1]     # noqa: E731
+    for m in (10, 11, 12):
+        objective.watchdog(home, now=t(f"02:{m}"), send=lambda w: 1, alive=lambda s: False, run=run)
+    assert len(ran) == 1
