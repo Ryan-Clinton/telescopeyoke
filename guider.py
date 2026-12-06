@@ -2211,6 +2211,10 @@ SETTLE_FRAMES = 2          # ...for this many guide frames running, spanning at 
 SETTLE_SPAN = 3.0          # seconds
 SETTLE_S = 30.0            # still guiding but not settled after this: the frame is taken and marked
 LOST_WAIT_S = 300.0        # lost (cloud), relocking or calibrating this long: guided imaging stops
+WRONG_SIDE_S = 600          # one-way Dec's error on the side it cannot push this long, and growing, turns it round
+WRONG_SIDE_ARCSEC = 20.0    # ... once it is at least this far off
+WRONG_SIDE_GROWN = 5.0      # ... and has grown by this much over the time
+WRONG_SIDE_GAP_S = 1800     # at most one turn each half hour: the slack is 570"
 REENGAGE_S = 600.0          # RA-only guiding this long, and Dec is measured again
 REENGAGES_PER_WINDOW = 3    # at most this many such tries in RESTART_WINDOW_S
 RESTART_WINDOW_S = 3600.0   # restarts are counted over this long
@@ -2509,12 +2513,50 @@ class Supervisor:
         self.creep_off()
         self.launch(GUIDE_START_S)
 
+    def dec_wrong_side(self, state=None, now=None):
+        """One-way Dec whose error has stayed on the side it cannot push, and
+        grown, for WRONG_SIDE_S: the drift has turned against it. Between
+        frames the guider is started again; its check on the reused
+        calibration measures the drift and turns Dec round if it needs the
+        other way (verify). At most once each WRONG_SIDE_GAP_S, so seeing
+        never sends the drive back and forth through its slack (6 December
+        2026). True if it restarted the guider."""
+        cal = load_calibration() or {}
+        way = self.dec_one_way or cal.get("dec_works")
+        if not self.active or way not in ("north", "south"):
+            return False
+        state = state if state is not None else read_state()
+        err = state.get("dec_err")
+        now = time.monotonic() if now is None else now
+        self.dec_seen = [(t, e) for t, e in getattr(self, "dec_seen", []) if now - t < WRONG_SIDE_S]
+        if not isinstance(err, (int, float)):
+            return False
+        self.dec_seen.append((now, float(err)))
+        # North-only pushes a star whose Dec error is negative; positive
+        # errors want south (M31, 6 December 2026: +10" with north only).
+        wrong = [e > 0 if way == "north" else e < 0 for _, e in self.dec_seen]
+        first, last = self.dec_seen[0], self.dec_seen[-1]
+        if not (all(wrong) and last[0] - first[0] >= WRONG_SIDE_S * 0.9 and abs(last[1]) >= WRONG_SIDE_ARCSEC
+                and abs(last[1]) - abs(first[1]) >= WRONG_SIDE_GROWN):
+            return False
+        if now - getattr(self, "turned_at", -1e9) < WRONG_SIDE_GAP_S:
+            return False
+        self.turned_at, self.dec_seen = now, []
+        self.say(f"  guide: Dec {last[1]:+.0f}\" and growing for {WRONG_SIDE_S / 60:.0f} min on the side "
+                 f"{way}-only cannot push; starting the guider again to measure the drift and turn Dec round")
+        self.end_launched()
+        self.active = False
+        self.creep_off()
+        self.launch(GUIDE_START_S)
+        return True
+
     def settle(self, sleep=time.sleep):
         """Waits until guiding has settled; True if it did, False if it was
         still guiding but not inside SETTLE_PX after SETTLE_S (the frame is
         taken and marked). lost, relocking or calibrating for LOST_WAIT_S, or
         a fault that a restart does not cure, is a Fault."""
         self.reengage_dec()
+        self.dec_wrong_side()
         begun = time.monotonic()
         seen = []                         # (frame time, error in guide px) of guide frames since asked
         troubled = None                   # when it was last found not guiding

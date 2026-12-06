@@ -107,3 +107,32 @@ def test_ra_only_dither_stays_on_ra(monkeypatch):
     for _ in range(20):
         (dx, dy), _ = guider.Supervisor.dither(s, 7.0, rng)
         assert abs(dy) < 1e-9
+
+
+def _wrong_side(monkeypatch, errors, way="north"):
+    monkeypatch.setattr(guider, "load_calibration", lambda: {"dec_works": way, "dec_guided": False})
+    s = _Sup()
+    s.dec_one_way = None
+    launched = []
+    s.launch = lambda limit: launched.append(limit)
+    s.creep_off = lambda: None
+    turned = [guider.Supervisor.dec_wrong_side(s, {"dec_err": e}, now=t) for t, e in errors]
+    return turned, launched
+
+
+def test_drift_against_one_way_turns_it_round_once(monkeypatch):
+    errors = [(t, 10 + t / 30) for t in range(0, 1300, 20)]     # +10" growing to +53", north only
+    turned, launched = _wrong_side(monkeypatch, errors)
+    assert turned.count(True) == 1 and len(launched) == 1
+
+
+def test_steady_offset_is_left_alone(monkeypatch):
+    errors = [(t, 10.0 + (t % 40) / 20) for t in range(0, 1300, 20)]     # M31's steady +10"
+    turned, _ = _wrong_side(monkeypatch, errors)
+    assert not any(turned)
+
+
+def test_error_it_can_push_is_left_alone(monkeypatch):
+    errors = [(t, -10 - t / 30) for t in range(0, 1300, 20)]
+    turned, _ = _wrong_side(monkeypatch, errors)
+    assert not any(turned)
