@@ -349,6 +349,11 @@ def sheet(looks, thumbs, path=SHEET):
         draw.text((bearings.index(b) * (tw + 4) + 4, heights.index(h) * (th + 4) + 2), f"{b:.1f} {h:.1f}", fill=255)
     path.parent.mkdir(exist_ok=True)
     picture.save(path, quality=85)
+    # A page that shows the mosaic and fetches it again every 3 s, for the owner to watch it build
+    (path.parent / "landmark.html").write_text(
+        f'<!DOCTYPE html><title>Landmark search</title><body style="margin:0;background:#000">'
+        f'<img id=m src="{path.name}" style="max-width:100%">'
+        f'<script>setInterval(()=>m.src="{path.name}?t="+Date.now(),3000)</script>')
 
 
 def _page():
@@ -374,7 +379,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
              else spots(bearing, height, radius, step))
     say(f"Looking for a light in up to {len(looks)} places within {radius:g}° of bearing {bearing:g}°, "
         f"{height:g}° up, {step:g}° apart.")
-    say(f"Watch the mosaic build: http://{_page()}/{SHEET.name}")   # the owner judges it by eye
+    say(f"Watch the mosaic build: http://{_page()}/landmark.html")   # the owner judges it by eye
     darkest, seen, thumbs = None, [], []
     for i, (b, h) in enumerate(looks):
         try:
@@ -408,7 +413,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         if brighter and i and level >= brighter * darkest:
             say(f"Found: bearing {b:.1f}°, {h:.1f}° up, {level / darkest:.1f} times the darkest. Left pointing there.")
             return {"found": True, "bearing": b, "height": h, "looks": seen}
-    say(f"Every place looked at; left at the last. Judge the mosaic: http://{_page()}/{SHEET.name}")
+    say(f"Every place looked at; left at the last. Judge the mosaic: http://{_page()}/landmark.html")
     return {"found": False, "looks": seen}
 
 
