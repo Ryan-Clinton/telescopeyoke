@@ -808,6 +808,9 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             # dispatch the next agreed step is chosen by what it would get.
             step, cut, hold = choose_step(steps, say)
             if step is None and hold is not None:
+                if time.time() - getattr(run, "said_wait", 0) >= WAIT_SAY_S:     # not taken for a stall
+                    say(f"waiting {hold / 60:.0f} min for the next step's start")
+                    run.said_wait = time.time()
                 sleep(min(60, max(1, hold)))
                 continue
         if step is None:
