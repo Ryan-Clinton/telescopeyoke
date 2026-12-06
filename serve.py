@@ -288,6 +288,14 @@ class Handler(SimpleHTTPRequestHandler):
 
     demo = False
 
+    def end_headers(self):
+        # The landmark search's mosaic reloads itself where the owner already
+        # has it open (6 December 2026): a Refresh header, no other page.
+        if urlparse(self.path).path == "/landmark-search.jpg":
+            self.send_header("Refresh", "3")
+            self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def do_GET(self):
         url = urlparse(self.path)
         if url.path.endswith("/scope.jpg") and not host.webcam_on("show_picture"):
