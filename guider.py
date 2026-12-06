@@ -1096,6 +1096,15 @@ FAST_SLACK_RATE = None   # "/s: the Dec slack crossed through the mount's link a
 FAST_SLACK_STEP = 60.0   # arcsec sent between looks while crossing fast: the most it can overshoot engagement
 
 
+def predicted_slack(west):
+    """mount.dec_blind for this side, or None."""
+    try:
+        from mount import dec_blind
+        return dec_blind(None if west is None else ("west" if west else "east"))
+    except Exception:
+        return None
+
+
 def fast_mover():
     """A function (way, seconds) turning Dec `way` ("north"/"south") at
     FAST_SLACK_RATE through the mount's own link, or None when off or the
@@ -1121,7 +1130,7 @@ def fast_mover():
     return move
 
 
-def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
+def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reversal=False):
     """Dec pulsed `way` in SLACK_PULSE steps until the star first moves
     (SLACK_MOVED), at most `most_s` seconds of pulses in all. Each crossing
     is kept in dec-crossings.jsonl beside the calibration (way, seconds pulsed, steps, frames, time taken,
@@ -1130,9 +1139,18 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
     begun, sent, n = time.monotonic(), 0.0, 0
     moved, problem = False, None
     fast = fast_mover()
-    counted = 0.0
+    counted, blind = 0.0, None
     try:
         start = c.look()
+        if fast and reversal:
+            # A confirmed full reversal: the predicted slack sent at speed in
+            # one move, then looked at in FAST_SLACK_STEP steps (G11/G12).
+            blind = predicted_slack(west)
+            if blind:
+                if c.tick:
+                    c.tick()
+                counted += fast(way, blind / FAST_SLACK_RATE)
+                sent = counted / (rate or GUIDE_RATE)
         while sent < most_s:
             if fast:
                 # Through the mount's own link at FAST_SLACK_RATE, FAST_SLACK_STEP
@@ -1161,7 +1179,7 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None):
            "failed": str(problem) if problem else None,
            "note": "pulses until the star first moved; engagement confirmed after",
            "fast_rate": FAST_SLACK_RATE if fast else None,
-           "counted_arcsec": round(counted, 1) if fast else None}
+           "counted_arcsec": round(counted, 1) if fast else None, "blind_arcsec": blind}
     try:
         path = Path(CAL_FILE).parent / "dec-crossings.jsonl"     # beside the calibration it served
         with open(path, "a", encoding="utf-8") as f:
@@ -1223,7 +1241,7 @@ def engage(c, way, dec_step, along_unit, strength_px_s, most, west=None):
     that way's rate over a leg. The rate (px/s, as a column), or None if the
     slack was not crossed in `most` steps."""
     due_px = strength_px_s * dec_step
-    if not cross(c, way, "turning Dec round", rate=strength_px_s * SCALE, west=west):
+    if not cross(c, way, "turning Dec round", rate=strength_px_s * SCALE, west=west, reversal=True):
         return None
     last, running = c.look(), 0
     # Engagement confirmed within CONFIRM_MOST_S more of pulses, so the

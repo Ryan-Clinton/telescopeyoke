@@ -363,3 +363,13 @@ def test_north_dead_slow_south_not_used(monkeypatch, kept):
     monkeypatch.setattr(guider, "SOUTH_SLOWEST", 5.0)          # any south rate counts as too slow
     cal = calibrate(NorthDead())
     assert cal.get("dec_works") != "south"
+
+
+def test_fast_reversal_sends_the_predicted_slack_first(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    monkeypatch.setattr(guider, "predicted_slack", lambda west: 400.0)
+    cam = SlackyMount(drift=0.2)
+    moves = _fast(monkeypatch, cam)
+    cal = calibrate(cam)
+    assert cal["dec_works"] == "south"
+    assert any(abs(s * 120 - 400) < 1 for _, s in moves)          # one blind move of the predicted slack

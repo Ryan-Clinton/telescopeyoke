@@ -74,3 +74,29 @@ def test_kept_record_agrees_and_keeps_readings(tmp_path, monkeypatch):
     kept = json.loads((tmp_path / "t.jsonl").read_text())
     assert kept["ways"]["minus"]["engaged_after_arcsec"] == 120 and kept["ways"]["minus"]["engaged_after_counted_arcsec"] == 120
     assert len(kept["readings"]) == 14
+
+
+def test_unsolved_pulses_at_the_end_not_counted_as_lost(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(mount, "DEC_TESTS", tmp_path / "t.jsonl")
+    rows = [{"way": "plus", "pulse": k, "moved_arcsec": 29.0, "covers": 1, "counted_arcsec": 30} for k in range(1, 6)]
+    rows += [{"way": "minus", "pulse": k, "moved_arcsec": -29.0, "covers": 1, "counted_arcsec": 30} for k in range(1, 4)]
+    rows += [{"way": "minus", "pulse": k, "solved": False, "counted_arcsec": 30} for k in range(4, 7)]
+    mount.keep_dec_test({"pulse_arcsec": 30.0, "readings": rows, "drift_arcsec_s": 0.0}, 30, 1, "west", commanded=6)
+    kept = json.loads((tmp_path / "t.jsonl").read_text())
+    assert kept["ways"]["minus"]["lost_counted_arcsec"] == pytest.approx(3.0)
+
+
+def test_blind_slack_needs_three_reversals(tmp_path, monkeypatch):
+    import json
+    import time
+    path = tmp_path / "t.jsonl"
+    monkeypatch.setattr(mount, "DEC_TESTS", path)
+
+    def row(got):
+        return json.dumps({"kind": "test", "when": time.time(), "side": "west", "reversal": "minus",
+                           "ways": {"minus": {"engaged_after_counted_arcsec": got}}})
+    path.write_text(row(480) + "\n" + row(520) + "\n")
+    assert mount.dec_blind("west") is None
+    path.write_text(path.read_text() + row(500) + "\n")
+    assert mount.dec_blind("west") == 360 and mount.dec_blind("east") is None

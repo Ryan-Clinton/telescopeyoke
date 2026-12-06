@@ -313,6 +313,7 @@ Z_CHANGED = (4, 39, 21)
 PULSE_RATE = 30.0           # arcsec/s: the fastest move of the photometric hold (twice sidereal)
 SLACK_TEST_RATES = (7.5, 30.0, 60.0, 120.0)   # "/s dectest --rate may use: 30 was used on the fixed light on 4 December
                                               # 2026; faster ones are being tried, in turn, on the sky (6 December)
+PREDICT_SHARE = 0.75        # of the smallest measured reversal sent blind before looking: never past engagement
 SLACK_TEST_STEP = 30.0      # arcsec a dectest pulse moves at speed, so the slack is measured to about that
 PULSE_LONGEST = 10.0        # seconds: its longest; a bigger miss is re-centred by GoTo instead
 # Fixed-rate stages for closing in on an axis angle: (rate 1-9, stop within °).
@@ -2895,7 +2896,9 @@ def keep_dec_test(result, rate, seconds, side, demo=False, commanded=None):
         # What was sent, by the motor's own count where it was read (each
         # clean reading covers its pulses' count: one each but after a gap).
         sent_clean = (sum(abs(r["counted_arcsec"]) for r in mine
-                          if r.get("counted_arcsec") is not None and (r in clean or not r.get("solved", True)))
+                          if r.get("counted_arcsec") is not None
+                          and (r in clean or (not r.get("solved", True) and any(
+                              c["pulse"] > r["pulse"] for c in clean))))     # covered by a later solve only
                       if len(counted) == len(mine) else None)
         # The pulses the clean readings cover: a reading after a failed solve
         # holds the motion of every pulse since the last good one.
@@ -2953,6 +2956,30 @@ def dec_lash(limit, days, side=None):
     last = tests[-1]
     lost = last["ways"][last["reversal"]]["lost_arcsec"]
     return {"lost_arcsec": lost, "when": last["date"], "side": last["side"]} if lost > limit else None
+
+
+def dec_blind(side=None, days=2.0, least=3):
+    """Arcsec of Dec that a full reversal can be sent at speed without
+    looking (the slack predicted), or None: the smallest engagement by the
+    motor's count among the tests' reversals since the drive was last
+    changed, on `side` when given, taken down to PREDICT_SHARE of it, and
+    only with `least` such measurements under `days` old (6 December 2026).
+    Only for a confirmed full reversal: gears already engaged, part
+    engaged or unknown (after a GoTo) are crossed looking at every step."""
+    rows = _dec_records()
+    changed = max((r["when"] for r in rows if r.get("kind") == "changed"), default=0)
+    seen = []
+    for r in rows:
+        if r.get("kind") != "test" or r["when"] <= changed or time.time() - r["when"] > days * 86400:
+            continue
+        if side is not None and r.get("side") != side:
+            continue
+        got = r["ways"].get(r.get("reversal", "minus"), {}).get("engaged_after_counted_arcsec")
+        if got:
+            seen.append(got)
+    if len(seen) < least:
+        return None
+    return round(PREDICT_SHARE * min(seen), 0)
 
 
 def jog_args(target):
