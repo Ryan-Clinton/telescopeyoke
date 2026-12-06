@@ -1252,7 +1252,7 @@ class Mount:
         hand.set_dec_sign(-1 if said == "e" else 1)
         print("Recorded. GoTo is now allowed on this link.")
 
-    def dec_test(self, site, rate=7.5, seconds=1.5, steps=12, gap=30, fast=False):
+    def dec_test(self, site, rate=7.5, seconds=1.5, steps=12, gap=30, fast=False, minus_first=False):
         """The Dec drive measured on the main camera, no guide camera needed
         (20 November 2026: the guide scope's lens misted). Two plate solves
         `gap` seconds apart give the natural Dec drift; then `steps` pulses
@@ -1280,7 +1280,9 @@ class Mount:
         self.say(f"Natural Dec drift {drift:+.2f}\"/s over {span:.0f} s (north positive)")
         each = rate * seconds
         readings, last, since = [], second, ("start", 0)
-        for way in (1, -1):
+        # minus_first: the reversal is into plus, so the slack is measured
+        # that way too (G32: kept apart by direction).
+        for way in ((-1, 1) if minus_first else (1, -1)):
             name = "plus" if way > 0 else "minus"
             self.say(f"{steps} pulses of {seconds:g} s at {rate:g}\"/s, motor {name} (about {each:.1f}\" each):")
             for k in range(1, steps + 1):
@@ -1311,7 +1313,8 @@ class Mount:
         for name in ("plus", "minus"):
             self.say(engaged_words(name, [r for r in readings if r["way"] == name], each))
         result = {"drift_arcsec_s": round(drift, 3), "pulse_arcsec": each, "readings": readings}
-        keep_dec_test(result, rate, seconds, side_name(over_pole(self.axes()[1])), self.demo, commanded=steps)
+        keep_dec_test(result, rate, seconds, side_name(over_pole(self.axes()[1])), self.demo, commanded=steps,
+                      reversal="plus" if minus_first else "minus")
         return result
 
     def halt_dec(self, board):
@@ -2610,6 +2613,8 @@ def main():
     ap.add_argument("--rate", type=float, choices=SLACK_TEST_RATES, metavar="ARCSEC_S",
                     help="with dectest: the Dec motor's rate for each pulse, one of "
                          + ", ".join(f"{r:g}" for r in SLACK_TEST_RATES) + " (default 7.5, the guide rate)")
+    ap.add_argument("--minus-first", action="store_true",
+                    help="with dectest --rate: the minus leg first, so the reversal measured is into plus")
     ap.add_argument("--pulses", type=int, default=12, choices=range(4, 61), metavar="N",
                     help="with dectest: Dec pulses each way, 4 to 60 (12); each is about 11\"")
     ap.add_argument("--changed", metavar="WHY",
@@ -2735,9 +2740,11 @@ def dry_run(args, site):
                  "dectest": "Dec 10 arcminutes one way and back, three times, 5 s between; no camera."
                             if args.gears else "Dec about 31 arcminutes one way in five moves, then 15 back, the board's count and a "
                             "plate solve round each." if args.counts else f"Stays where it is: two plate solves 30 s apart for the Dec drift, then "
-                            f"{args.pulses} Dec pulses of 1.5 s at 7.5\"/s one way and {args.pulses} the other "
-                            f"(about 11\" each, {args.pulses * 11.2 / 60:.1f} arcminutes at most), a "
-                            "main-camera plate solve after each."}
+                            f"{args.pulses} Dec pulses at {args.rate or 7.5:g}\"/s "
+                            f"{'minus then plus' if getattr(args, 'minus_first', False) else 'plus then minus'} "
+                            f"(about {SLACK_TEST_STEP if args.rate and args.rate != 7.5 else 11.2:g}\" each, "
+                            f"{args.pulses * (SLACK_TEST_STEP if args.rate and args.rate != 7.5 else 11.2) / 60:.1f} "
+                            "arcminutes at most), a main-camera plate solve after each."}
         return {"would_move": True, "safe": True, "warnings": [notes[args.command]]}
 
     result = answer(f"mount.{args.command}.dry_run", plan)
@@ -2860,7 +2867,7 @@ def engaged_words(name, mine, each):
             f"{counted:.0f}\" by the motor's count.")
 
 
-def keep_dec_test(result, rate, seconds, side, demo=False, commanded=None):
+def keep_dec_test(result, rate, seconds, side, demo=False, commanded=None, reversal="minus"):
     """Keep a dectest's summary for the guider and for later nights: for
     each way the pulses commanded and those measured (a pulse whose plate
     solve failed is missing, not counted as unmoved), the signed motion
@@ -2913,7 +2920,7 @@ def keep_dec_test(result, rate, seconds, side, demo=False, commanded=None):
                       "engaged_after_counted_arcsec": round(found[1], 1) if found else None}
     record = {"kind": "test", "when": time.time(), "date": time.strftime("%Y-%m-%d %H:%M"), "side": side,
               "rate_arcsec_s": rate, "pulse_s": seconds, "drift_arcsec_s": result["drift_arcsec_s"],
-              "ways": ways, "reversal": "minus", "readings": readings}     # every pulse kept, for prediction
+              "ways": ways, "reversal": reversal, "readings": readings}     # every pulse kept, for prediction
     DEC_TESTS.parent.mkdir(parents=True, exist_ok=True)
     with open(DEC_TESTS, "a", encoding="utf-8") as f:
         f.write(json.dumps(record) + "\n")
@@ -2958,14 +2965,17 @@ def dec_lash(limit, days, side=None):
     return {"lost_arcsec": lost, "when": last["date"], "side": last["side"]} if lost > limit else None
 
 
-def dec_blind(side=None, days=2.0, least=3):
+def dec_blind(side=None, motor="minus", rate=None, days=2.0, least=3):
     """Arcsec of Dec that a full reversal can be sent at speed without
     looking (the slack predicted), or None: the smallest engagement by the
     motor's count among the tests' reversals since the drive was last
     changed, on `side` when given, taken down to PREDICT_SHARE of it, and
     only with `least` such measurements under `days` old (6 December 2026).
     Only for a confirmed full reversal: gears already engaged, part
-    engaged or unknown (after a GoTo) are crossed looking at every step."""
+    engaged or unknown (after a GoTo) are crossed looking at every step.
+    Kept apart by the motor's direction (`motor`, "plus"/"minus") and the
+    test's rate (`rate`): a test's reversal is its second leg only, so
+    "plus" has none until a test reverses into plus (G32)."""
     rows = _dec_records()
     changed = max((r["when"] for r in rows if r.get("kind") == "changed"), default=0)
     seen = []
@@ -2974,7 +2984,9 @@ def dec_blind(side=None, days=2.0, least=3):
             continue
         if side is not None and r.get("side") != side:
             continue
-        got = r["ways"].get(r.get("reversal", "minus"), {}).get("engaged_after_counted_arcsec")
+        if r.get("reversal", "minus") != motor or (rate is not None and r.get("rate_arcsec_s") != rate):
+            continue
+        got = r["ways"].get(motor, {}).get("engaged_after_counted_arcsec")
         if got:
             seen.append(got)
     if len(seen) < least:
@@ -3090,7 +3102,7 @@ def act(args, site):
                         # The slack crossed at speed (6 December 2026): each
                         # pulse about SLACK_TEST_STEP, a plate solve after it.
                         mount.dec_test(site, rate=args.rate, seconds=max(0.25, SLACK_TEST_STEP / args.rate),
-                                       steps=args.pulses, fast=True)
+                                       steps=args.pulses, fast=True, minus_first=args.minus_first)
                     else:
                         mount.dec_test(site, steps=args.pulses)
     except BaseException as error:

@@ -932,7 +932,10 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
                 cal.update(dec_viability(columns["west"], north, c.drift, "south", say))
                 north_strength = strength
                 say(f"  south taken up and measured ({strength:.2f} px/s): Dec guided south only, against the drift")
-            elif engage(c, "north", dec_step, unit, north_strength, 2 * CAL_SLACK_STEPS, west=west) is None:
+            # Back after a failed turn: how far through the slack it got is
+            # unknown, so nothing is sent blind (G30).
+            elif engage(c, "north", dec_step, unit, north_strength, 2 * CAL_SLACK_STEPS, west=west,
+                        reversal=False) is None:
                 raise Fault("south could not be taken up, nor north again after it: calibration failed; "
                             "the last good one is kept.")
             else:
@@ -1096,11 +1099,15 @@ FAST_SLACK_RATE = None   # "/s: the Dec slack crossed through the mount's link a
 FAST_SLACK_STEP = 60.0   # arcsec sent between looks while crossing fast: the most it can overshoot engagement
 
 
-def predicted_slack(west):
-    """mount.dec_blind for this side, or None."""
+def predicted_slack(west, way):
+    """mount.dec_blind for this side, the motor's direction for `way` and
+    FAST_SLACK_RATE (G32), or None. Side unknown: None."""
+    if west is None:
+        return None
+    motor = "plus" if (way == "north") != bool(west) else "minus"
     try:
         from mount import dec_blind
-        return dec_blind(None if west is None else ("west" if west else "east"))
+        return dec_blind("west" if west else "east", motor, FAST_SLACK_RATE)
     except Exception:
         return None
 
@@ -1139,19 +1146,25 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reve
     begun, sent, n = time.monotonic(), 0.0, 0
     moved, problem = False, None
     fast = fast_mover()
-    counted, blind = 0.0, None
+    counted, blind, blind_moved = 0.0, None, None
     try:
         start = c.look()
         if fast and reversal:
             # A confirmed full reversal: the predicted slack sent at speed in
             # one move, then looked at in FAST_SLACK_STEP steps (G11/G12).
-            blind = predicted_slack(west)
+            blind = predicted_slack(west, way)
             if blind:
                 if c.tick:
                     c.tick()
                 counted += fast(way, blind / FAST_SLACK_RATE)
                 sent = counted / (rate or GUIDE_RATE)
-        while sent < most_s:
+                # What the blind move did to the star, before any more is sent:
+                # part of it may already turn the tube (G31).
+                after = c.look()
+                blind_moved = round(math.hypot(after[0] - start[0], after[1] - start[1]) * SCALE, 1)
+                if blind_moved >= SLACK_MOVED * SCALE:
+                    moved = True
+        while not moved and sent < most_s:
             if fast:
                 # Through the mount's own link at FAST_SLACK_RATE, FAST_SLACK_STEP
                 # between looks (6 December 2026); counted in guide-rate
@@ -1179,7 +1192,8 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reve
            "failed": str(problem) if problem else None,
            "note": "pulses until the star first moved; engagement confirmed after",
            "fast_rate": FAST_SLACK_RATE if fast else None,
-           "counted_arcsec": round(counted, 1) if fast else None, "blind_arcsec": blind}
+           "counted_arcsec": round(counted, 1) if fast else None, "blind_arcsec": blind,
+           "blind_moved_arcsec": blind_moved}
     try:
         path = Path(CAL_FILE).parent / "dec-crossings.jsonl"     # beside the calibration it served
         with open(path, "a", encoding="utf-8") as f:
@@ -1235,13 +1249,13 @@ def south_alone(c, columns, steps, ra_step, dec_step, dec, west, rate, why, say)
     return cal
 
 
-def engage(c, way, dec_step, along_unit, strength_px_s, most, west=None):
+def engage(c, way, dec_step, along_unit, strength_px_s, most, west=None, reversal=True):
     """Step Dec `way` until three steps running move the star along
     `along_unit` at near `strength_px_s` (the slack crossed), then measure
     that way's rate over a leg. The rate (px/s, as a column), or None if the
     slack was not crossed in `most` steps."""
     due_px = strength_px_s * dec_step
-    if not cross(c, way, "turning Dec round", rate=strength_px_s * SCALE, west=west, reversal=True):
+    if not cross(c, way, "turning Dec round", rate=strength_px_s * SCALE, west=west, reversal=reversal):
         return None
     last, running = c.look(), 0
     # Engagement confirmed within CONFIRM_MOST_S more of pulses, so the
@@ -1440,7 +1454,8 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
             rate_px = engage(c, other, dec_step, -unit_now / max(strength, 1e-9), strength, 2 * CAL_SLACK_STEPS, west=west)
             if rate_px is None:
                 # Back the way it was, so Dec is guided at least as before.
-                back = engage(c, one_way, dec_step, unit_now / max(strength, 1e-9), strength, 2 * CAL_SLACK_STEPS, west=west)
+                back = engage(c, one_way, dec_step, unit_now / max(strength, 1e-9), strength, 2 * CAL_SLACK_STEPS,
+                              west=west, reversal=False)        # after a failed turn: no blind move (G30)
                 if back is None:
                     return False, f"{other} did not take up, nor {one_way} again: a full calibration"
                 say(f"  WARNING: {other} did not take up; guided {one_way} again, which cannot hold this drift")

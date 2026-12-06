@@ -367,9 +367,28 @@ def test_north_dead_slow_south_not_used(monkeypatch, kept):
 
 def test_fast_reversal_sends_the_predicted_slack_first(monkeypatch, kept):
     monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
-    monkeypatch.setattr(guider, "predicted_slack", lambda west: 400.0)
+    monkeypatch.setattr(guider, "predicted_slack", lambda west, way: 400.0)
     cam = SlackyMount(drift=0.2)
     moves = _fast(monkeypatch, cam)
     cal = calibrate(cam)
     assert cal["dec_works"] == "south"
     assert any(abs(s * 120 - 400) < 1 for _, s in moves)          # one blind move of the predicted slack
+
+
+def test_no_blind_move_after_a_failed_turn(monkeypatch, kept):
+    calls = []
+    monkeypatch.setattr(guider, "cross", lambda c, way, why, **kw: calls.append(kw.get("reversal")) or False)
+    c = guider.Calibrator(SlackyMount(), 1.0, None, lambda *_: None, None)
+    guider.engage(c, "north", 1.5, (0.0, 1.0), 5.0, 10, west=False, reversal=False)
+    assert calls == [False]
+
+
+def test_predicted_slack_motor_direction(monkeypatch):
+    import mount
+    seen = []
+    monkeypatch.setattr(mount, "dec_blind", lambda side, motor, rate: seen.append((side, motor)) or 1)
+    for west in (False, True):
+        for way in ("north", "south"):
+            guider.predicted_slack(west, way)
+    assert seen == [("east", "plus"), ("east", "minus"), ("west", "minus"), ("west", "plus")]
+    assert guider.predicted_slack(None, "north") is None

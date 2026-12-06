@@ -100,3 +100,16 @@ def test_blind_slack_needs_three_reversals(tmp_path, monkeypatch):
     assert mount.dec_blind("west") is None
     path.write_text(path.read_text() + row(500) + "\n")
     assert mount.dec_blind("west") == 360 and mount.dec_blind("east") is None
+
+
+def test_blind_slack_kept_apart_by_direction_and_rate(tmp_path, monkeypatch):
+    import json
+    import time
+    path = tmp_path / "t.jsonl"
+    monkeypatch.setattr(mount, "DEC_TESTS", path)
+    rows = [json.dumps({"kind": "test", "when": time.time(), "side": "west", "reversal": "minus", "rate_arcsec_s": 30.0,
+                        "ways": {"minus": {"engaged_after_counted_arcsec": g}}}) for g in (480, 500, 520)]
+    path.write_text("\n".join(rows) + "\n")
+    assert mount.dec_blind("west", "minus", 30.0) == 360
+    assert mount.dec_blind("west", "minus", 60.0) is None
+    assert mount.dec_blind("west", "plus", 30.0) is None
