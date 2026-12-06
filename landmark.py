@@ -661,8 +661,11 @@ def glued(files, path=None, turn=CAMERA_LEVEL):
         return None
     th, tw = looks[0][0].shape
     per_deg = tw / FRAME_DEG[0]
-    low = min(np.percentile(t, 1) for t, _, _ in looks)
-    high = max(np.percentile(t, 99.5) for t, _, _ in looks)
+    # The typical look's range, not the extremes: by day every look had
+    # 0.5% of its pixels burnt out (16376), and stretching to them left the
+    # search picture black (6 December 2026, the yellow alarm box).
+    low = float(np.median([np.percentile(t, 1) for t, _, _ in looks]))
+    high = float(np.median([np.percentile(t, 97) for t, _, _ in looks]))
     bs, hs = [b for _, b, _ in looks], [h for _, _, h in looks]
     flat = math.cos(math.radians(sum(hs) / len(hs)))
     pad = max(tw, th)
@@ -947,6 +950,59 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     return result
 
 
+def sharpness(lum):
+    """How sharp the middle of a daytime view is: the spread of its fine
+    detail (a Laplacian of the lightly smoothed middle half), divided by its
+    brightness so a cloud passing does not score as focus."""
+    from scipy.ndimage import gaussian_filter, laplace
+    h, w = lum.shape
+    mid = lum[h // 4:3 * h // 4, w // 4:3 * w // 4].astype(np.float64)
+    return float(np.var(laplace(gaussian_filter(mid, 1.0))) / max(mid.mean(), 1.0) ** 2 * 1e6)
+
+
+def sharpen(cam, span=3000, step=500, fine=100, say=print):
+    """Focus on whatever is in view by day (6 December 2026: the yellow alarm
+    box across the road): a sweep of the focuser `span` half-steps either side
+    of where it is, `step` apart, a picture and its sharpness at each, then
+    `fine` steps either side of the best; ends at the best, always arriving
+    from the same side (upward) so the focuser's own slack is taken up the
+    same way each time. Only the focuser moves. Kept in cache/dec-lash/."""
+    import focuser
+    from camera import luminance
+    _, exposure, _ = exposed(cam)
+    motor = focuser.Focuser.open(full=False)
+    start = focuser.position()["position"]
+    scores = {}
+
+    def go(to):
+        here = focuser.position()["position"]
+        if to != here:
+            motor.move(to - here)
+        mosaic, _ = cam.frame(exposure)
+        scores[to] = sharpness(luminance(mosaic))
+        say(f"  focus {to:+d}: sharpness {scores[to]:.2f}")
+        return scores[to]
+    try:
+        go(start - span - step)                 # come up from below: slack taken up one way
+        for to in range(start - span, start + span + 1, step):
+            go(to)
+        best = max(scores, key=scores.get)
+        go(best - 2 * step)
+        for to in range(best - step, best + step + 1, fine):
+            go(to)
+        best = max((t for t in scores if abs(t - best) <= step), key=scores.get)
+        go(best - step)
+        go(best)
+    finally:
+        motor.close()
+    say(f"Sharpest at {best:+d} (was {start:+d}): {scores[best]:.2f}; exposure {exposure:g} s.")
+    result = {"start": start, "best": best, "scores": {str(k): round(v, 3) for k, v in sorted(scores.items())},
+              "exposure_s": exposure, "when": time.time()}
+    LASH.mkdir(parents=True, exist_ok=True)
+    records.write(LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-sharpen.json", result, indent=None)
+    return result
+
+
 class SceneGuide:
     """The guider's view (guider.cross's `c`) made from the main camera on a
     fixed scene by day, tracking off (6 December 2026): look() is where the
@@ -1096,7 +1152,7 @@ def listed():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal"])
+    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen"])
     ap.add_argument("--start", nargs=2, type=float, metavar=("D_BEARING", "D_HEIGHT"),
                     help="with acquire: begin this many degrees away from the landmark")
     ap.add_argument("--lead", type=float, help="with acquire: degrees short of each mark it is approached from "
@@ -1203,6 +1259,14 @@ def run(args):
         except BaseException:
             scope.stop()
             raise
+    if args.command == "sharpen":
+        if args.dry_run:
+            print("Would sweep the focuser 3000 half-steps either side of here, a picture at each, and end at "
+                  "the sharpest. The mount does not move.")
+            return {"would_move": False}
+        from camera import Camera
+        with Camera() as cam:
+            return sharpen(cam)
     if args.command == "reversal":
         blind = None
         if args.blind:
