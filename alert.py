@@ -94,7 +94,15 @@ def settings():
     if PAIRING.exists():
         found.update(json.loads(PAIRING.read_text(encoding="utf-8")))
     found.update(config.hardware().get("alerts", {}))
+    found.update(TONIGHT)
     return found
+
+
+# For one watch only (--light, --no-speaker, --only): the person's choice for
+# a night, over [alerts]. 5 December 2026: "summon me by flashing my bedroom
+# light if you see rain on the way. do not touch living room lights tonight
+# people sleeping there".
+TONIGHT = {}
 
 
 # --- the Hue bridge -----------------------------------------------------------
@@ -540,6 +548,9 @@ def check(dry_run=False, say_it=print):
            f"{'not known (no forecast)' if rain is None else 'yes' if rain else 'no'}"
            + (f"  -> {', '.join(events)}" if events else ""))
     for event in events:
+        if TONIGHT.get("only") and event not in TONIGHT["only"]:
+            say_it(f"{event}: not told tonight (--only {','.join(TONIGHT['only'])})")
+            continue
         tell(event, dry_run, say_it)
     if not dry_run:
         STATE.parent.mkdir(parents=True, exist_ok=True)
@@ -719,7 +730,19 @@ def main(argv=None):
                     "for flash: the room's name in the Hue app")
     ap.add_argument("--address", help="for pair: the bridge's address, if it is not found by itself")
     ap.add_argument("--dry-run", action="store_true", help="say what would be done; no light, no speaker")
+    ap.add_argument("--light", help="for watch, check and test: this light instead of [alerts] light")
+    ap.add_argument("--no-speaker", action="store_true", help="for watch, check and test: no speaker")
+    ap.add_argument("--only", help="for watch and check: tell only these events (as rain or rain,clouded)")
     args = ap.parse_args(argv)
+    if args.light:
+        TONIGHT["light"] = args.light
+    if args.no_speaker:
+        TONIGHT["speaker"] = None
+    if args.only:
+        TONIGHT["only"] = [e.strip() for e in args.only.split(",")]
+        unknown = [e for e in TONIGHT["only"] if e not in EVENTS]
+        if unknown:
+            ap.error("--only takes: " + ", ".join(EVENTS))
     try:
         if args.command == "pair":
             print(f"Paired with the bridge at {pair(args.address)}. ./alert.py lights shows what it has.")
