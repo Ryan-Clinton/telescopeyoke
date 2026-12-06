@@ -982,7 +982,7 @@ class SceneGuide:
         return self.look()
 
 
-def reversal(scope, cam, times=10, blind=None, say=print):
+def reversal(scope, cam, times=10, blind=None, step=None, say=print):
     """The guider's own Dec reversal (guider.cross, as guiding and
     calibration call it) tried on a fixed scene by day, `times` each way,
     alternating. Before each, the slack is taken up the other way (fast
@@ -1010,6 +1010,11 @@ def reversal(scope, cam, times=10, blind=None, say=print):
     guider.ST4_NORTH_MOTOR[side] = sign
     motor_of = {"north": "plus" if sign > 0 else "minus", "south": "minus" if sign > 0 else "plus"}
     guider.predicted_slack = (lambda w, way: (blind or {}).get(motor_of[way]))
+    saved_step = guider.FAST_SLACK_STEP
+    if step:
+        # Through the soft take-up (250-600" on 6 December 2026) a 60" step
+        # moves the scene 5-40": smaller steps, at least 0.25 s of motor.
+        guider.FAST_SLACK_STEP = max(step, 0.25 * guider.FAST_SLACK_RATE)
     fast = guider.fast_mover()
     if fast is None:
         raise interface.Refusal("INVALID_REQUEST", "guider.FAST_SLACK_RATE is off: nothing fast to try.")
@@ -1059,6 +1064,7 @@ def reversal(scope, cam, times=10, blind=None, say=print):
         guider.ST4_NORTH_MOTOR.clear()
         guider.ST4_NORTH_MOTOR.update(saved[0])
         guider.predicted_slack = saved[1]
+        guider.FAST_SLACK_STEP = saved_step
     return {"side": side, "blind": blind, "reversals": [{k: v for k, v in r.items() if k != "looks"} for r in results],
             "kept": str(keep)}
 
@@ -1094,6 +1100,7 @@ def main():
                     help="with lash: the Dec motor's rate for each move, one of "
                          + ", ".join(f"{r:g}" for r in mount.SLACK_TEST_RATES) + " (default: the guide pulses)")
     ap.add_argument("--times", type=int, default=10, help="with reversal: reversals each way (10)")
+    ap.add_argument("--step-arcsec", type=float, help="with reversal: fast step between looks (guider's 60; at least 30)")
     ap.add_argument("--blind", type=float, nargs=2, metavar=("PLUS", "MINUS"),
                     help="with reversal: the predicted move in arcsec into motor plus and minus")
     ap.add_argument("--frames", type=int, default=50, help="with still: pictures to take (50)")
@@ -1189,7 +1196,7 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return reversal(scope, cam, args.times, blind)
+                return reversal(scope, cam, args.times, blind, args.step_arcsec)
         except BaseException:
             scope.stop()
             raise
