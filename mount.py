@@ -311,6 +311,9 @@ POSITIVE, NEGATIVE = 36, 37
 # is 3.35. A newer one is refused until it has been checked.
 Z_CHANGED = (4, 39, 21)
 PULSE_RATE = 30.0           # arcsec/s: the fastest move of the photometric hold (twice sidereal)
+SLACK_TEST_RATES = (7.5, 30.0, 60.0, 120.0)   # "/s dectest --rate may use: 30 was used on the fixed light on 4 December
+                                              # 2026; faster ones are being tried, in turn, on the sky (6 December)
+SLACK_TEST_STEP = 30.0      # arcsec a dectest pulse moves at speed, so the slack is measured to about that
 PULSE_LONGEST = 10.0        # seconds: its longest; a bigger miss is re-centred by GoTo instead
 # Fixed-rate stages for closing in on an axis angle: (rate 1-9, stop within °).
 STAGES = ((8, 2.0), (6, 0.25), (4, 0.03))
@@ -666,7 +669,7 @@ class Mount:
         self.ask(bytes([ord("P"), 3, DEC, 6 if rate >= 0 else 7, steps >> 8, steps & 0xFF, 0, 0]))
         return math.copysign(steps / 4, rate) if steps else 0.0
 
-    def pulse(self, axis, rate, seconds, creep=0.0):
+    def pulse(self, axis, rate, seconds, creep=0.0, most=PULSE_RATE):
         """Turn one axis at `rate` arcseconds per second (sign is direction)
         for `seconds`, then put it back: tracking on again for RA, the Dec
         creep it had for Dec. For the photometric hold's small moves
@@ -679,7 +682,10 @@ class Mount:
         if LOCK_FILE.exists():
             raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
         self.may_move()
-        rate = max(-PULSE_RATE, min(PULSE_RATE, rate))
+        # `most` above PULSE_RATE only for the Dec slack test at speed
+        # (dectest --rate), never above SLACK_TEST_RATES' largest.
+        most = min(most, max(SLACK_TEST_RATES))
+        rate = max(-most, min(most, rate))
         seconds = max(0.0, min(PULSE_LONGEST, seconds))
         steps = min(round(abs(rate) * 4), 0xFFFF)
         try:
@@ -1245,7 +1251,7 @@ class Mount:
         hand.set_dec_sign(-1 if said == "e" else 1)
         print("Recorded. GoTo is now allowed on this link.")
 
-    def dec_test(self, site, rate=7.5, seconds=1.5, steps=12, gap=30):
+    def dec_test(self, site, rate=7.5, seconds=1.5, steps=12, gap=30, fast=False):
         """The Dec drive measured on the main camera, no guide camera needed
         (20 November 2026: the guide scope's lens misted). Two plate solves
         `gap` seconds apart give the natural Dec drift; then `steps` pulses
@@ -1277,7 +1283,7 @@ class Mount:
             name = "plus" if way > 0 else "minus"
             self.say(f"{steps} pulses of {seconds:g} s at {rate:g}\"/s, motor {name} (about {each:.1f}\" each):")
             for k in range(1, steps + 1):
-                self.pulse(DEC, way * rate, seconds, creep=0.0)
+                self.pulse(DEC, way * rate, seconds, creep=0.0, most=rate if fast else PULSE_RATE)
                 found = self.where_really(last["ra"], last["dec"], radius=5)
                 if not found:
                     self.say(f"  {name} {k:2d}: no plate solve")
@@ -2602,6 +2608,9 @@ def main():
     ap.add_argument("--record", metavar="FOLDER",
                     help="keep each plate-solve frame and message there, for replay.py to animate "
                          "(findhome keeps its own under cache/findhome/ unasked)")
+    ap.add_argument("--rate", type=float, choices=SLACK_TEST_RATES, metavar="ARCSEC_S",
+                    help="with dectest: the Dec motor's rate for each pulse, one of "
+                         + ", ".join(f"{r:g}" for r in SLACK_TEST_RATES) + " (default 7.5, the guide rate)")
     ap.add_argument("--pulses", type=int, default=12, choices=range(4, 61), metavar="N",
                     help="with dectest: Dec pulses each way, 4 to 60 (12); each is about 11\"")
     ap.add_argument("--changed", metavar="WHY",
@@ -3005,7 +3014,13 @@ def act(args, site):
                 elif args.counts:
                     mount.dec_counts(site, camera=not args.demo)
                 else:
-                    mount.dec_test(site, steps=args.pulses)
+                    if args.rate and args.rate != 7.5:
+                        # The slack crossed at speed (6 December 2026): each
+                        # pulse about SLACK_TEST_STEP, a plate solve after it.
+                        mount.dec_test(site, rate=args.rate, seconds=max(0.25, SLACK_TEST_STEP / args.rate),
+                                       steps=args.pulses, fast=True)
+                    else:
+                        mount.dec_test(site, steps=args.pulses)
     except BaseException as error:
         # Never leave a motor running after an error or Ctrl+C.
         mount.stop()
