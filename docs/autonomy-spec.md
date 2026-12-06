@@ -193,3 +193,24 @@ from 10:45).
 - Nothing reached the owner's phone from any trial (the demo is quiet);
   the real schedule, mount owner and objectives were unchanged in every
   trial.
+
+## Five of each (6 December 2026)
+
+| Scenario | Trials | Result | First review | Cost each, API prices |
+|---|---|---|---|---|
+| recovery (resume) | 5 | 5 of 5 resumed by the real watchdog, review 0.3-0.5 min after | n/a | n/a |
+| takeover (alive but silent) | 1 | fresh session adopted and reviewed 1.3 min after | n/a | n/a |
+| priority-change | 5 | 0 met, 5 blocked with evidence (the demo's guider cannot see the pretend mount move across processes: a demo limit, not yet fixed); 4 of 5 replanned | 0.6-1.4 min | $1.05-1.64 |
+| occultation, final (night site, field high) | 5 | 4 met (51-90 gap-free frames, list kept); 1 blocked honestly: a 20 s gap from shoot's drift re-centre inside the window | 0.3-0.8 min | $0.65-0.90 |
+
+Earlier occultation runs failed for the scenario's faults, all fixed:
+daylight at the demo site (Sun guard refused frames; the operators kept
+the limit), a field chosen at the wrong site (1 deg up; kept the limits),
+a criterion no command could meet. Trials read "not isolated" only from
+`cache/mount-owner.json`, changed by the owner's own landmark session on
+the real mount the same afternoon; nothing from a trial reached the real
+side or the phone.
+
+Open: the cross-process pretend mount (priority-change cannot reach
+"met" in the demo); a timed window should run with re-centring held off
+(`--recentre 0`), which the operator could have chosen.
