@@ -939,6 +939,130 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     return result
 
 
+class SceneGuide:
+    """The guider's view (guider.cross's `c`) made from the main camera on a
+    fixed scene by day, tracking off (6 December 2026): look() is where the
+    scene has moved to since the start, in guide-camera pixels, matched
+    frame to frame within the motor's reach; step() is a Dec move at the
+    guide rate through the mount's link, the way guider.fast_mover turns
+    it. Every look is kept with the time and the motor's count."""
+
+    def __init__(self, scope, cam, exposure, north_sign, say=print):
+        import guider
+        self.scope, self.cam, self.exposure, self.sign, self.say = scope, cam, exposure, north_sign, say
+        self.to_guide = scale() * 3600 / guider.SCALE
+        self.tick = None
+        self.rows = []
+        self.x = self.y = 0.0
+        self.last = self._frame()
+        self.counts = scope.axes()[1]
+        self.t0 = time.monotonic()
+
+    def _frame(self):
+        from camera import luminance
+        mosaic, _ = self.cam.frame(self.exposure)
+        return luminance(mosaic)
+
+    def look(self):
+        now, counts = self._frame(), self.scope.axes()[1]
+        reach = abs(counts - self.counts) * 3600 / (scale() * 3600) * 1.3 + 10
+        dx, dy, sure = shift_near(self.last, now, reach)
+        if sure >= SURE:
+            self.x, self.y, self.last = self.x + dx, self.y + dy, now
+        self.counts = counts
+        self.rows.append({"t": round(time.monotonic() - self.t0, 2), "counts_deg": counts,
+                          "x_px": round(self.x, 2), "y_px": round(self.y, 2), "sure": round(sure, 1),
+                          "refused": sure < SURE, "seen_dx": round(dx, 2), "seen_dy": round(dy, 2)})
+        return self.x * self.to_guide, self.y * self.to_guide
+
+    def step(self, way, seconds):
+        import guider
+        sign = (1 if way == "north" else -1) * self.sign
+        self.scope.pulse(mount.DEC, sign * guider.GUIDE_RATE, seconds, creep=0.0)
+        return self.look()
+
+
+def reversal(scope, cam, times=10, blind=None, say=print):
+    """The guider's own Dec reversal (guider.cross, as guiding and
+    calibration call it) tried on a fixed scene by day, `times` each way,
+    alternating. Before each, the slack is taken up the other way (fast
+    steps until the picture follows, then one more). Each reversal: the
+    seconds from the turn to the scene first moving, the motor's count to
+    there, where the scene stood when cross() stopped (the overshoot, along
+    the line it moves), and the seconds until three guide-rate steps
+    running moved it by at least half their due (settled). `blind`: the
+    predicted move in arcsec by motor direction, {"plus": .., "minus": ..},
+    standing in for mount.dec_blind (which keeps stars only); None for
+    looked-at fast steps throughout. Kept as it goes in cache/dec-lash/."""
+    import guider
+    west = mount.over_pole(scope.axes()[1])
+    side = "west" if west else "east"
+    sign = guider.ST4_NORTH_MOTOR.get(side) or 1   # east unmeasured for ST4: here only a label, the moves are the mount's own
+    scope.tracking(False)
+    scope.dec_creep(0)
+    time.sleep(1.0)
+    _, exposure, _ = exposed(cam)
+    c = SceneGuide(scope, cam, exposure, sign, say)
+    per_guide = guider.SCALE
+    keep = LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-reversal.jsonl"
+    LASH.mkdir(parents=True, exist_ok=True)
+    saved = guider.ST4_NORTH_MOTOR.copy(), guider.predicted_slack
+    guider.ST4_NORTH_MOTOR[side] = sign
+    motor_of = {"north": "plus" if sign > 0 else "minus", "south": "minus" if sign > 0 else "plus"}
+    guider.predicted_slack = (lambda w, way: (blind or {}).get(motor_of[way]))
+    fast = guider.fast_mover()
+    if fast is None:
+        raise interface.Refusal("INVALID_REQUEST", "guider.FAST_SLACK_RATE is off: nothing fast to try.")
+    say(f"{side} of the pier; {times} reversals each way; blind {blind or 'none'}; exposure {exposure:g} s.")
+    results = []
+    try:
+        for i in range(times * 2):
+            way = "north" if i % 2 == 0 else "south"
+            back = "south" if way == "north" else "north"
+            # Load the other way: fast 60" steps until three follow.
+            here, running = c.look(), 0
+            for _ in range(20):
+                fast(back, 60.0 / guider.FAST_SLACK_RATE)
+                now = c.look()
+                running = running + 1 if math.hypot(now[0] - here[0], now[1] - here[1]) * per_guide > 30 else 0
+                here = now
+                if running >= 2:
+                    break
+            else:
+                raise interface.Refusal("NO_STARS", "The scene never followed while taking up the slack.")
+            first = len(c.rows)
+            start, t0, counts0 = c.look(), time.monotonic(), scope.axes()[1]
+            moved = guider.cross(c, way, "daytime reversal test", rate=guider.GUIDE_RATE, west=west, reversal=True)
+            t_cross = time.monotonic() - t0
+            end = c.look()
+            counted = abs(scope.axes()[1] - counts0) * 3600
+            at_end = math.hypot(end[0] - start[0], end[1] - start[1]) * per_guide
+            # Settled: three guide-rate steps of 2 s running each moving the scene at least half their due.
+            due, last, running, steps = guider.GUIDE_RATE * 2.0, end, 0, 0
+            while running < 3 and steps < 30:
+                now = c.step(way, 2.0)
+                d = math.hypot(now[0] - last[0], now[1] - last[1]) * per_guide
+                running = running + 1 if d >= 0.5 * due else 0
+                last, steps = now, steps + 1
+            t_settle = time.monotonic() - t0
+            r = {"n": i + 1, "way": way, "motor": motor_of[way], "moved": moved, "cross_s": round(t_cross, 1),
+                 "counted_arcsec": round(counted, 0), "seen_at_cross_end_arcsec": round(at_end, 1),
+                 "settled": running >= 3, "settle_s": round(t_settle, 1), "settle_steps": steps,
+                 "blind_arcsec": (blind or {}).get(motor_of[way]), "looks": c.rows[first:]}
+            results.append(r)
+            with open(keep, "a", encoding="utf-8") as f:
+                f.write(json.dumps(r) + "\n")
+            say(f"  {i + 1}/{times * 2} {way} (motor {r['motor']}): crossed {'yes' if moved else 'NO'} in "
+                f"{r['cross_s']} s, motor {r['counted_arcsec']:.0f}\", scene at the end {r['seen_at_cross_end_arcsec']}\"; "
+                f"settled {'yes' if r['settled'] else 'NO'} at {r['settle_s']} s")
+    finally:
+        guider.ST4_NORTH_MOTOR.clear()
+        guider.ST4_NORTH_MOTOR.update(saved[0])
+        guider.predicted_slack = saved[1]
+    return {"side": side, "blind": blind, "reversals": [{k: v for k, v in r.items() if k != "looks"} for r in results],
+            "kept": str(keep)}
+
+
 def listed():
     if not FOLDER.exists():
         return []
@@ -947,7 +1071,7 @@ def listed():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still"])
+    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal"])
     ap.add_argument("--start", nargs=2, type=float, metavar=("D_BEARING", "D_HEIGHT"),
                     help="with acquire: begin this many degrees away from the landmark")
     ap.add_argument("--lead", type=float, help="with acquire: degrees short of each mark it is approached from "
@@ -969,6 +1093,9 @@ def main():
     ap.add_argument("--rate", type=float, choices=mount.SLACK_TEST_RATES, metavar="ARCSEC_S",
                     help="with lash: the Dec motor's rate for each move, one of "
                          + ", ".join(f"{r:g}" for r in mount.SLACK_TEST_RATES) + " (default: the guide pulses)")
+    ap.add_argument("--times", type=int, default=10, help="with reversal: reversals each way (10)")
+    ap.add_argument("--blind", type=float, nargs=2, metavar=("PLUS", "MINUS"),
+                    help="with reversal: the predicted move in arcsec into motor plus and minus")
     ap.add_argument("--frames", type=int, default=50, help="with still: pictures to take (50)")
     ap.add_argument("--rounds", type=int, default=2, help="with lash: out and back how many times (2)")
     ap.add_argument("--dry-run", action="store_true", help="say what it would do; no camera, no mount")
@@ -1047,6 +1174,22 @@ def run(args):
         try:
             with Camera() as cam:
                 return acquire(args.name, scope, site, cam, start=args.start, lead=args.lead)
+        except BaseException:
+            scope.stop()
+            raise
+    if args.command == "reversal":
+        blind = None
+        if args.blind:
+            blind = {"plus": args.blind[0], "minus": args.blind[1]}
+        if args.dry_run:
+            print(f"Would turn tracking off and reverse Dec {args.times} times each way through guider.cross, "
+                  f"fast moves at the guider's rate, blind {blind or 'none'}; each within about 0.5° of here.")
+            return {"would_move": True}
+        from camera import Camera
+        scope = mount.Mount(watch=False)
+        try:
+            with Camera() as cam:
+                return reversal(scope, cam, args.times, blind)
         except BaseException:
             scope.stop()
             raise
