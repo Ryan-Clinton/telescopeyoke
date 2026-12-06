@@ -86,9 +86,6 @@ guider keeps working once the driver exists.
 6. Fit RA. Measure periodic error and tracking on a star.
 7. Record the result in `docs/validation.md` and `docs/results.md`.
 
-The SynScan motor board, motors and handset are kept in a box, so the
-mount can go back to how it is in an evening.
-
 ## To decide
 
 - Belts before the ANS tune, or after it? After means one measurement of
