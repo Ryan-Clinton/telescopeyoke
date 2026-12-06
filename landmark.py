@@ -351,22 +351,29 @@ def sheet(looks, thumbs, path=SHEET):
     picture.save(path, quality=85)
 
 
-def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, brighter=3.0, say=print):
+def _page():
+    try:
+        from serve import lan_address
+        return f"{lan_address()}:8080"
+    except Exception:
+        return "localhost:8080"
+
+
+def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, brighter=None, say=print):
     """Look for a fixed light round a bearing and height, as polaris.py find
     looks for Polaris (3 December 2026: a fixed light, for the Dec
     slack under cloud): a picture at each spot of a spiral, pointed as the
-    clearance test points (the person watching), and a stop at the first
-    whose brightness stands `brighter` times above the darkest seen so far.
+    clearance test points (the person watching), every one laid into the
+    mosaic on the 8080 page. The owner judges the mosaic by eye and says
+    where to go next (6 December 2026: by day the brightness test stopped
+    on a bright patch of sky by a tree); so every place is looked at, and
+    the brightness test stops the search only when `brighter` is given.
     Moves nothing further than `radius` from the start."""
     from camera import luminance
     looks = spots(bearing, height, radius, step)
     say(f"Looking for a light in up to {len(looks)} places within {radius:g}° of bearing {bearing:g}°, "
         f"{height:g}° up, {step:g}° apart.")
-    try:                                        # the owner watches the mosaic build: the link said every search
-        from serve import lan_address
-        say(f"Watch the mosaic build: http://{lan_address()}:8080/{SHEET.name}")
-    except Exception:
-        pass
+    say(f"Watch the mosaic build: http://{_page()}/{SHEET.name}")   # the owner judges it by eye
     darkest, seen, thumbs = None, [], []
     for i, (b, h) in enumerate(looks):
         try:
@@ -392,20 +399,15 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         small = small[: small.shape[0] // 16 * 16, : small.shape[1] // 16 * 16]
         thumbs.append(small.reshape(small.shape[0] // 16, 16, small.shape[1] // 16, 16).mean(axis=(1, 3)))
         sheet(looks[: i + 1], thumbs)
-        try:                                    # the mosaic as it grows, on the 8080 page's stack picture
-            import shutil
-            shutil.copyfile(SHEET, SHEET.with_name("stack.jpg"))
-        except OSError as e:
-            say(f"  (no mosaic for the page: {e})")
         keep_look(b, h, thumbs[-1], exposure)
         panorama()
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
         darkest = level if darkest is None else min(darkest, level)
         say(f"  {i + 1:2d}: bearing {b:.1f}°, {h:.1f}° up: brightest {level:.0f}")
-        if i and level >= brighter * darkest:
+        if brighter and i and level >= brighter * darkest:
             say(f"Found: bearing {b:.1f}°, {h:.1f}° up, {level / darkest:.1f} times the darkest. Left pointing there.")
             return {"found": True, "bearing": b, "height": h, "looks": seen}
-    say("Nothing stood out: left at the last place looked at.")
+    say(f"Every place looked at; left at the last. Judge the mosaic: http://{_page()}/{SHEET.name}")
     return {"found": False, "looks": seen}
 
 
