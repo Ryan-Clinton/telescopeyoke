@@ -61,3 +61,16 @@ def test_three_clean_must_be_three_in_a_row():
     for k in (19, 20, 22, 23):
         rows[k - 1] = {"pulse": k, "solved": False, "counted_arcsec": 30}
     assert mount.engaged(rows, 30.0) is None
+
+
+def test_kept_record_agrees_and_keeps_readings(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(mount, "DEC_TESTS", tmp_path / "t.jsonl")
+    rows = [{"way": "plus", "pulse": k, "moved_arcsec": 29.0, "covers": 1, "counted_arcsec": 30} for k in range(1, 8)]
+    rows += [{"way": "minus", "pulse": k, "moved_arcsec": 0.5, "covers": 1, "counted_arcsec": 30} for k in range(1, 4)]
+    rows.append({"way": "minus", "pulse": 4, "solved": False, "counted_arcsec": 30})
+    rows += [{"way": "minus", "pulse": k, "moved_arcsec": -29.0, "covers": 1, "counted_arcsec": 30} for k in range(5, 8)]
+    mount.keep_dec_test({"pulse_arcsec": 30.0, "readings": rows, "drift_arcsec_s": 0.0}, 30, 1, "west", commanded=7)
+    kept = json.loads((tmp_path / "t.jsonl").read_text())
+    assert kept["ways"]["minus"]["engaged_after_arcsec"] == 120 and kept["ways"]["minus"]["engaged_after_counted_arcsec"] == 120
+    assert len(kept["readings"]) == 14

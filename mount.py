@@ -2873,8 +2873,9 @@ def keep_dec_test(result, rate, seconds, side, demo=False, commanded=None):
         return
     each = result["pulse_arcsec"]
     readings = result["readings"]
+    solved = [r for r in readings if r.get("solved", True) and "moved_arcsec" in r]   # no KeyError on a failed solve
     # Plus's own direction on the sky, from what it did once moving; minus is the other way.
-    plus_moves = [r["moved_arcsec"] for r in readings if r["way"] == "plus" and abs(r["moved_arcsec"]) > each / 2]
+    plus_moves = [r["moved_arcsec"] for r in solved if r["way"] == "plus" and abs(r["moved_arcsec"]) > each / 2]
     sign = {"plus": 1.0 if sum(plus_moves) >= 0 else -1.0}
     sign["minus"] = -sign["plus"]
     ways = {}
@@ -2883,10 +2884,19 @@ def keep_dec_test(result, rate, seconds, side, demo=False, commanded=None):
         sent_pulses = commanded or (max((r["pulse"] for r in mine), default=0))
         # A reading across the reversal (the last solve before it failed)
         # mixes both ways: left out of the figures (CAL-18).
-        clean = [r for r in mine if not r.get("ambiguous")]
+        clean = [r for r in mine if r in solved and not r.get("ambiguous")]
         along = [sign[name] * r["moved_arcsec"] for r in clean]
-        first = next((r["pulse"] for r, v in zip(clean, along) if v > each / 2), None)
+        # Engagement as the run said it: three pulses in a row, against the
+        # motor's count (engaged()), so the kept and shown figures agree.
+        found = engaged(mine, each)
+        first = found[0] if found else None
         arrived = sum(along)
+        counted = [abs(r["counted_arcsec"]) for r in mine if r.get("counted_arcsec") is not None]
+        # What was sent, by the motor's own count where it was read (each
+        # clean reading covers its pulses' count: one each but after a gap).
+        sent_clean = (sum(abs(r["counted_arcsec"]) for r in mine
+                          if r.get("counted_arcsec") is not None and (r in clean or not r.get("solved", True)))
+                      if len(counted) == len(mine) else None)
         # The pulses the clean readings cover: a reading after a failed solve
         # holds the motion of every pulse since the last good one.
         covered = sum(r.get("covers", 1) for r in clean)
@@ -2894,10 +2904,13 @@ def keep_dec_test(result, rate, seconds, side, demo=False, commanded=None):
                       "missing": sent_pulses - covered, "ambiguous": len(mine) - len(clean),
                       "sent_arcsec": round(each * sent_pulses, 1), "arrived_arcsec": round(arrived, 1),
                       "lost_arcsec": round(each * covered - arrived, 1),
-                      "engaged_after_arcsec": round((first - 1) * each, 1) if first else None}
+                      "engaged_after_arcsec": round((first - 1) * each, 1) if first else None,
+                      "counted_arcsec": round(sum(counted), 1) if counted else None,
+                      "lost_counted_arcsec": round(sent_clean - arrived, 1) if sent_clean is not None else None,
+                      "engaged_after_counted_arcsec": round(found[1], 1) if found else None}
     record = {"kind": "test", "when": time.time(), "date": time.strftime("%Y-%m-%d %H:%M"), "side": side,
               "rate_arcsec_s": rate, "pulse_s": seconds, "drift_arcsec_s": result["drift_arcsec_s"],
-              "ways": ways, "reversal": "minus"}
+              "ways": ways, "reversal": "minus", "readings": readings}     # every pulse kept, for prediction
     DEC_TESTS.parent.mkdir(parents=True, exist_ok=True)
     with open(DEC_TESTS, "a", encoding="utf-8") as f:
         f.write(json.dumps(record) + "\n")
