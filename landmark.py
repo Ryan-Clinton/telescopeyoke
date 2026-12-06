@@ -311,76 +311,64 @@ def panorama(path=PANORAMA, since=None):
     return path
 
 
-def hadec(bearing, height, latitude):
-    """Hour angle and Dec (degrees) of a bearing and height: to_altaz backwards."""
-    lat, az, alt = (math.radians(x) for x in (latitude, bearing, height))
-    up, north, east = math.sin(alt), math.cos(alt) * math.cos(az), math.cos(alt) * math.sin(az)
-    z = up * math.sin(lat) + north * math.cos(lat)
-    x = up * math.cos(lat) - north * math.sin(lat)
-    return math.degrees(math.atan2(-east, x)), math.degrees(math.asin(max(-1, min(1, z))))
+# How far the camera's picture is turned from level, measured 6 December 2026
+# at the vent pipe (bearing 43.5, 16.3 up, east of the pier) from three looks
+# 0.3 degrees apart: a step right moved the scene 171 px at 154 degrees, a step
+# up 182 px at 64 degrees (quarter-size pixels; 177 and 184 expected from
+# FRAME_DEG), at right angles to each other within a degree. Turning each look
+# by this much stands the pipe upright and joins it across the seams. It holds
+# while the camera is not turned in its holder; near here only (the mount turns
+# the camera further as the bearing and height change).
+CAMERA_LEVEL = -25.7
 
 
-def north_turn(bearing, height, latitude):
-    """Which way the sky's north points in the bearing-and-height picture at
-    this place, in degrees anticlockwise from straight up: an equatorial
-    mount's camera turns with it, so each look sits turned by this much."""
-    ha, dec = hadec(bearing, height, latitude)
-    import polaralign
-    a0, z0 = polaralign.to_altaz(polaralign.vector(ha, dec), latitude)
-    a1, z1 = polaralign.to_altaz(polaralign.vector(ha, dec + 0.1), latitude)
-    left = -(((z1 - z0) + 180) % 360 - 180) * math.cos(math.radians(height))   # bearing grows to the right
-    return math.degrees(math.atan2(left, a1 - a0))
-
-
-# The 183M's turn and mirror in the placed mosaic, chosen by eye from eight
-# tries on the 6 December roof looks (last solve's rotation 57.8 + 180, mirrored).
-CAMERA_TURN = 237.8
-
-
-def placed(files, latitude, camera_turn, flip=False, path=None):
-    """The looks laid out where they were pointed and each turned as the
-    mount turned the camera, so edges meet (6 December 2026, the owner:
-    the grid did not line up). `camera_turn` is the camera's own angle on
-    the sky (the last plate solve's rotation)."""
-    looks = [np.load(f) for f in files]
-    th, tw = looks[0]["small"].shape
+def glued(files, path=None, turn=CAMERA_LEVEL):
+    """The looks put together as with scissors and glue: each turned level,
+    laid where it was pointed (FRAME_DEG gives the scale), on one brightness
+    scale, and where two overlap the one whose middle is nearer wins; no
+    blending. Uses the quarter-size looks (*_q.npz)."""
+    looks = []
+    for f in files:
+        k = np.load(f)
+        looks.append(((k["look"] if "look" in k else k["small"]).astype(np.float32), float(k["bearing"]),
+                      float(k["height"])))
+    if not looks:
+        return None
+    th, tw = looks[0][0].shape
     per_deg = tw / FRAME_DEG[0]
-    bs = [float(k["bearing"]) for k in looks]
-    hs = [float(k["height"]) for k in looks]
-    mid_h = math.cos(math.radians(sum(hs) / len(hs)))
+    low = min(np.percentile(t, 1) for t, _, _ in looks)
+    high = max(np.percentile(t, 99.5) for t, _, _ in looks)
+    bs, hs = [b for _, b, _ in looks], [h for _, _, h in looks]
+    flat = math.cos(math.radians(sum(hs) / len(hs)))
     pad = max(tw, th)
-    left, top = min(bs) * mid_h, max(hs)
-    width = round((max(bs) - min(bs)) * mid_h * per_deg) + 2 * pad
+    width = round((max(bs) - min(bs)) * flat * per_deg) + 2 * pad
     tall = round((max(hs) - min(hs)) * per_deg) + 2 * pad
-    total, count = np.zeros((tall, width)), np.zeros((tall, width))
-    for k, b, h in zip(looks, bs, hs):
-        t = k["small"].astype(np.float32)
-        if flip:
-            t = t[:, ::-1]
-        turn = north_turn(b, h, latitude) + camera_turn
-        img = Image.fromarray(t).rotate(turn, expand=True, resample=Image.BILINEAR, fillcolor=np.nan)
-        mask = Image.fromarray(np.ones_like(t)).rotate(turn, expand=True, fillcolor=0)
-        a, m = np.asarray(img), np.asarray(mask) > 0.5
-        cx = round((b * mid_h - left) * per_deg) + pad
-        cy = round((top - h) * per_deg) + pad
-        y, x = cy - a.shape[0] // 2, cx - a.shape[1] // 2
-        ys, xs = slice(max(y, 0), min(y + a.shape[0], tall)), slice(max(x, 0), min(x + a.shape[1], width))
+    whole, nearest = np.zeros((tall, width), np.uint8), np.full((tall, width), np.inf)
+    for t, b, h in looks:
+        grey = np.clip((t - low) / max(high - low, 1), 0, 1) ** 0.5 * 254 + 1
+        a = np.asarray(Image.fromarray(grey.astype(np.float32)).rotate(turn, expand=True, resample=Image.BILINEAR,
+                                                                        fillcolor=0))
+        y = round((max(hs) - h) * per_deg) + pad - a.shape[0] // 2
+        x = round((b - min(bs)) * flat * per_deg) + pad - a.shape[1] // 2
+        yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+        d = np.hypot(yy - a.shape[0] / 2, xx - a.shape[1] / 2)
+        ys = slice(max(y, 0), min(y + a.shape[0], tall))
+        xs = slice(max(x, 0), min(x + a.shape[1], width))
         sub = (slice(ys.start - y, ys.stop - y), slice(xs.start - x, xs.stop - x))
-        mm = m[sub]
-        total[ys, xs][mm] += np.nan_to_num(a[sub][mm])
-        count[ys, xs][mm] += 1
-    whole = np.where(count > 0, total / np.maximum(count, 1), np.nan)
-    low, high = np.nanpercentile(whole, 1), np.nanpercentile(whole, 99.9)
-    grey = np.nan_to_num(np.clip((whole - low) / max(high - low, 1), 0, 1) ** 0.5, nan=0)
-    picture = Image.fromarray((grey * 255).astype(np.uint8))
+        win = (a[sub] > 0.5) & (d[sub] < nearest[ys, xs])
+        whole[ys, xs][win] = a[sub][win].astype(np.uint8)
+        nearest[ys, xs][win] = d[sub][win]
+    rows, cols = np.nonzero(whole)
+    picture = Image.fromarray(whole[rows.min():rows.max() + 1, cols.min():cols.max() + 1])
+    top, left = rows.min(), cols.min()
     draw = ImageDraw.Draw(picture)
     for b in range(math.ceil(min(bs)), math.floor(max(bs)) + 1):
-        draw.text(((b * mid_h - left) * per_deg + pad, 2), f"{b}°", fill=255)
+        draw.text(((b - min(bs)) * flat * per_deg + pad - left + 2, 2), f"{b}°", fill=255)
     for h in range(math.ceil(min(hs)), math.floor(max(hs)) + 1):
-        draw.text((2, (top - h) * per_deg + pad), f"{h}° up", fill=255)
+        draw.text((2, (max(hs) - h) * per_deg + pad - top + 2), f"{h}° up", fill=255)
     if path:
         path.parent.mkdir(exist_ok=True)
-        picture.save(path, quality=85)
+        picture.save(path, quality=90)
     return picture
 
 
@@ -465,6 +453,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         f"{height:g}° up, {step:g}° apart.")
     say(f"Watch the mosaic build: http://{_page()}/{SHEET.name}")   # the owner judges it by eye
     darkest, seen, thumbs = None, [], []
+    started = time.strftime("%Y%m%d-%H%M%S")
     starts = lead_in(looks)
     for i, (b, h) in enumerate(looks):
         try:
@@ -492,7 +481,6 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         small = luminance(mosaic)
         small = small[: small.shape[0] // 16 * 16, : small.shape[1] // 16 * 16]
         thumbs.append(small.reshape(small.shape[0] // 16, 16, small.shape[1] // 16, 16).mean(axis=(1, 3)))
-        sheet(looks[: i + 1], thumbs)
         keep_look(b, h, thumbs[-1], exposure)
         # The look itself at a quarter of full size, kept beside the thumbnail so
         # the mosaic can be worked on later from the same pictures, without the mount.
@@ -501,6 +489,11 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         np.savez_compressed(LOOKS / f"{time.strftime('%Y%m%d-%H%M%S')}_{b:.2f}_{h:.2f}_q.npz",
                             look=quarter.reshape(quarter.shape[0] // 4, 4, quarter.shape[1] // 4, 4)
                             .mean(axis=(1, 3)).astype(np.float16), bearing=b, height=h, exposure=exposure)
+        try:        # the looks so far glued together, turned level, on the 8080 page
+            glued(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET)
+        except Exception as e:      # never stops the search: the plain grid instead
+            say(f"  (glued mosaic failed: {e}; the plain grid instead)")
+            sheet(looks[: i + 1], thumbs)
         panorama()
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
         darkest = level if darkest is None else min(darkest, level)
