@@ -1,6 +1,7 @@
 # Polar alignment from fixed landmarks, by day: the plan
 
-Status: a plan, nothing built (6 December 2026). `landmark.py` today keeps
+Status: suspended (6 December 2026), not completed. Acceptance step 1 below
+was met the same day (`docs/validation.md`); the rest waits. `landmark.py` today keeps
 one landmark's axis readings and turns back to them; `polaralign.py`
 measures the polar axis from stars, and `polaris.py` from Polaris by day,
 which this site cannot use (Polaris is behind the house).
@@ -113,6 +114,21 @@ earlier readings in `history` and carries everything else over: finding a
 landmark again never changes its reference). Searches keep the clearance
 test's limits, the 40° from the Sun among them; while the axis is unknown,
 a search stays within a few degrees of where the landmark should be.
+
+## Outstanding before any polar use (left as found, 6 December 2026)
+
+- The trials' cases are not cumulative: no one case has seven landmarks
+  with 9' slack, a 3' reference, cone, mixed distances, tripod shift and a
+  wrong identification together.
+- `solve()` counts three residuals per landmark (unit vectors); a direction
+  has two, so its degrees of freedom and uncertainty are wrong.
+- Not reported: how often a wrong answer is called trustworthy.
+- The 50° Sun margin is checked at each place a look or a move ends, not
+  along the slew between them.
+- A smaller model (cone and home calibrated once; azimuth from one
+  landmark) for a coarse 10-15' by day, refined by stars.
+- Measured since, to use in place of assumptions: the pointing repeat to a
+  kept place, 0.5-2.2' with a 1° approach; the RA slack over 0.3°.
 
 ## Open question for the owner
 

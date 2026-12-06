@@ -299,6 +299,20 @@ yet found anything new.
   be measured again the same way after.
 - **Record:** [the Dec drive](nights/2026-12-03/dec-drive.md).
 
+## A landmark found and centred unaided: 6 December 2026
+
+- **Evidence:** instrument capability, by day.
+- **Question:** can the telescope find a remembered landmark again and
+  centre it from its kept picture, with no one steering?
+- **How:** `landmark.py acquire alarm --start` from three places 1.2-2.2°
+  away: the kept axis readings, then each axis's effect on the scene
+  measured and the offset driven out; the final looks compared by eye.
+- **Result:** three of three centred, 0.1-0.5' off, 56-176 s; the kept
+  readings alone came back within 0.5-2.2' when approached from 1° below.
+- **Limits:** one landmark, 23 m away, one morning's light, the tripod not
+  moved; starts no further than 2.2° away.
+- **Record:** `docs/validation.md`, the morning of 6 December 2026.
+
 ## The Dec slack crossed at speed: 6 December 2026
 
 - **Evidence:** instrument characterisation.

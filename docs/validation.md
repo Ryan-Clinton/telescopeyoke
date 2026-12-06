@@ -98,6 +98,28 @@ The account of everything tried so far, feature by feature, is at the end:
 | 16 | Does the handset take its clock from the computer? | `./mount.py settime` with the handset at its main menu, then read its date on its own screen. | Yes, once: 7 October 2026, at the main menu, it read back the computer's time to the second and its sidereal clock came to 0.01° from true. The date on its own screen was not looked at. |
 | 17 | Can it predict what a turn of a bolt does? | During polar alignment: measure; turn the left azimuth bolt in exactly half a turn; measure again saying so (`--turned 0.5 0`, or the screen); then another half turn the same way and measure again. | Partly, 17 October 2026, not in exact half turns: a quarter turn moved the axis about 0.2° east (the program learnt 0.72° a turn from it), and the next adjustment, told nothing, moved it 2.9°, about 1.7° a turn if it was the advised one and three quarters. The learnt figure was too small: the advice in turns is not yet to be believed. |
 
+### The morning of 6 December 2026: a landmark found and centred unaided
+
+- Proven: `./landmark.py acquire alarm` found the neighbour's alarm box
+  (about 23 m, bearing 42.9°, 13.1° up) from its kept picture and centred
+  it with no one steering, three runs in a row from 2.2°, 1.8° and 1.2°
+  away: 0.1', 0.1' and 0.5' from the kept place, 56-176 s each, each final
+  look checked by eye against the kept picture. It measures how each axis
+  moves the scene (as a guider calibrates) and moves by that: RA 1990 px a
+  degree, Dec 2420, against 1960 and 2450 from the scale.
+- Measured: turning back to the kept axis readings, each axis approached
+  from 1° below, left it 0.5-2.2' off (pointing repeat); approached from
+  0.3° below, 3.6-6.1' off, and an RA step moved the scene a fifth of its
+  due: the RA slack is over 0.3°.
+- Found wrong and fixed the same morning: the old picture match
+  (`shift_between`) said 0 px for views 377 px apart, locked onto the
+  camera's own fixed pattern; three "centred" runs before it were false.
+  `scene_shift` (normalised correlation of the blurred middle) replaced it
+  for this; `check` and `lash` still use the old match.
+- Not proven: from further away than 2°, in other light, or with the
+  tripod moved. Runs: `cache/landmark-acquire.jsonl`, looks in
+  `cache/landmark-acquire/`.
+
 ### The night of 5-6 December 2026: the Dec slack crossed at speed
 
 - Proven: the Dec slack is the same at 30, 60 and 120"/s (`./mount.py

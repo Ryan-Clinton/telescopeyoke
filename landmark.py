@@ -120,6 +120,38 @@ def shift_between(before, now):
     return float(dx), float(dy), sure
 
 
+def scene_shift(before, now, k=4):
+    """shift_between for the whole scene, as acquire needs it: (pixels right,
+    pixels down, how sure). shift_between's phase match locked onto the
+    camera's own fixed pattern (dust rings, the corners' fall-off), which never
+    moves, and said 0 px for views 377 px apart (6 December 2026). Here the
+    middle half of the kept picture is slid over the new one, blurred and at
+    quarter size, and scored by normalised correlation, which the pattern
+    cannot win: `sure` is the best score (1 a perfect match) in units of how
+    far it stands above the rest."""
+    from scipy.ndimage import gaussian_filter
+    from scipy.signal import fftconvolve
+
+    def small(image):
+        out = gaussian_filter(image.astype(np.float64), 2)[::k, ::k]
+        return out - gaussian_filter(out, 25)     # the fall-off to the corners taken out
+    a, b = small(before), small(now)
+    H, W = a.shape
+    th, tw = H // 2, W // 2
+    y0, x0 = (H - th) // 2, (W - tw) // 2
+    t = a[y0:y0 + th, x0:x0 + tw]
+    t = (t - t.mean()) / (t.std() * t.size)
+    num = fftconvolve(b, t[::-1, ::-1], mode="valid")
+    ones = np.ones_like(t)
+    s1 = fftconvolve(b, ones, mode="valid")
+    s2 = fftconvolve(b * b, ones, mode="valid")
+    sd = np.sqrt(np.maximum(s2 / t.size - (s1 / t.size) ** 2, 1e-12))
+    ncc = num / sd
+    y, x = np.unravel_index(np.argmax(ncc), ncc.shape)
+    sure = float((ncc[y, x] - ncc.mean()) / (ncc.std() + 1e-12))
+    return float((x - x0) * k), float((y - y0) * k), sure, float(ncc[y, x])
+
+
 def picture(lum, cross=None, note=""):
     """A view as a picture, with a cross where the landmark belongs."""
     lo, hi = np.percentile(lum[::4, ::4], (1, 99.7))
@@ -305,9 +337,12 @@ def check(name, scope, site, watch=0, cam_class=None, pause=3.0):
 
 
 ACQUIRED = config.DATA / "cache" / "landmark-acquire.jsonl"
+ACQUIRE_STEP = 0.12     # degrees on each axis to measure how the scene moves (about 300 px)
+ACQUIRE_LEAD = 1.0      # degrees short of each mark it is approached from: 0.3 left RA moving the
+                        # scene a fifth of its due on 6 December 2026 (its slack is over 0.3 deg); 1.0 was right
 
 
-def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say=print):
+def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say=print, lead=None):
     """Find a remembered landmark and centre it, with no one steering: from
     `start` (bearing, height offsets in degrees, to begin somewhere else),
     turn to its kept axis readings, match the view against its kept picture
@@ -319,7 +354,7 @@ def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say
     note = saved(name_ok(name))
     before = np.load(FOLDER / f"{name}.npy")
     began = time.time()
-    run = {"landmark": name, "began": began, "start_offset": start, "steps": []}
+    run = {"landmark": name, "began": began, "start_offset": start, "lead_deg": lead or ACQUIRE_LEAD, "steps": []}
     scope.tracking(False)
     scope.dec_creep(0)
     if start:
@@ -331,32 +366,87 @@ def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say
         scope.seek(mount.RA, note["ra_axis_deg"])
     scope.tracking(False)
     per_px = scale()
-    turn = math.radians(-CAMERA_LEVEL)       # clockwise, as the calibration's 0.3 degree steps showed
-    for k in range(tries + 1):
+
+    def see(k):
         lum, _, _ = exposed(cam, start=note["exposure_s"])
-        dx, dy, sure = shift_between(before, lum)
-        # the scene's shift in the picture, turned level: right, down (degrees)
-        right = (dx * math.cos(turn) - dy * math.sin(turn)) * per_px
-        down = (dx * math.sin(turn) + dy * math.cos(turn)) * per_px
-        off = math.hypot(right, down)
-        step = {"look": k, "matched": sure >= SURE, "sure": round(sure, 1), "right_deg": round(right, 4),
-                "down_deg": round(down, 4), "off_deg": round(off, 4), "t_s": round(time.time() - began, 1)}
+        # every look kept and shown, so a claimed match can be checked by eye
+        ACQUIRED.with_suffix("").mkdir(parents=True, exist_ok=True)
+        np.save(ACQUIRED.with_suffix("") / f"{time.strftime('%Y%m%d-%H%M%S', time.localtime(began))}_{k}.npy",
+                lum.astype(np.float32))
+        picture(lum, note=f"{name}: acquire look {k + 1}").save(VIEW, quality=88)
+        dx, dy, _, score = scene_shift(before, lum)
+        sure = score * 20          # SURE (12) is a score of 0.6
+        off = math.hypot(dx, dy) * per_px
+        step = {"look": k, "matched": sure >= SURE, "sure": round(sure, 1), "right_px": dx, "down_px": dy,
+                "off_deg": round(off, 4), "axes": [round(x, 4) for x in scope.axes()],
+                "t_s": round(time.time() - began, 1)}
         run["steps"].append(step)
-        if sure < SURE:
-            say(f"  look {k + 1}: no match with the kept picture (sure {sure:.1f} < {SURE:g}); stopping.")
-            break
-        say(f"  look {k + 1}: {off * 60:.1f}' off ({right * 60:+.1f}' right, {down * 60:+.1f}' down), "
-            f"{time.time() - began:.0f} s in")
-        if off <= tolerance_deg or k == tries:
-            break
-        azimuth, altitude = altaz(*scope.axes(), site["latitude"])
-        target = (azimuth + right / max(math.cos(math.radians(altitude)), 0.2), altitude - down)
-        sun_clear(*target, site)
-        scope.point(*target, site, clearance_test=True, behind_ok=True)
+        say(f"  look {k + 1}: " + (f"{off * 60:.1f}' off ({dx:+.0f}, {dy:+.0f} px), {step['t_s']:.0f} s in"
+                                   if step["matched"] else f"no match with the kept picture (sure {sure:.1f})"))
+        return step
+
+    def go(ra, dec):
+        # Each axis reaches its mark moving the same way (up its readout), from
+        # LEAD short of it, so the slack (Dec about 9') is taken up the same way
+        # every time, as it was for the calibration steps.
+        for axis, mark in ((mount.DEC, dec), (mount.RA, ra)):
+            scope.seek(axis, mark - (lead or ACQUIRE_LEAD))
+            scope.seek(axis, mark)
+        scope.tracking(False)
+
+    with scope.watching():
+        ra0, dec0 = scope.axes()
+        go(ra0, dec0)                       # the slack taken up before the first look
+        first = see(0)
+        if not first["matched"] or first["off_deg"] <= tolerance_deg:
+            return finish(run, name, tolerance_deg, say)
+        # How the scene moves for each axis: measured, as a guider calibrates,
+        # so neither the camera's angle nor the axes' signs are assumed.
+        go(ra0 + ACQUIRE_STEP, dec0)
+        on_ra = see(1)
+        go(ra0, dec0 + ACQUIRE_STEP)
+        on_dec = see(2)
+        if not (on_ra["matched"] and on_dec["matched"]):
+            say("  lost the match while calibrating; stopping.")
+            run["failed"] = "calibration lost the match"
+            return finish(run, name, tolerance_deg, say)
+        J = np.array([[on_ra["right_px"] - first["right_px"], on_dec["right_px"] - first["right_px"]],
+                      [on_ra["down_px"] - first["down_px"], on_dec["down_px"] - first["down_px"]]]) / ACQUIRE_STEP
+        run["px_per_axis_deg"] = J.round(1).tolist()
+        # each axis should move the scene at least a third of what the scale
+        # says (RA shrinks with cos Dec), and the two not the same way
+        least = ACQUIRE_STEP / 3 / per_px
+        if min(np.hypot(*J.T[0]), np.hypot(*J.T[1])) * ACQUIRE_STEP < least or \
+                abs(np.linalg.det(J)) < 0.3 * np.prod(np.hypot(*J.T)):
+            say(f"  the calibration moved the scene too little or one way only ({J.round(0).tolist()} px a degree); "
+                "stopping.")
+            run["failed"] = "calibration too small"
+            return finish(run, name, tolerance_deg, say)
+        say(f"  calibrated: RA moves the scene {J[0, 0]:+.0f}, {J[1, 0]:+.0f} px a degree; "
+            f"Dec {J[0, 1]:+.0f}, {J[1, 1]:+.0f}")
+        ra, dec, now = ra0, dec0 + ACQUIRE_STEP, on_dec
+        for k in range(3, 3 + tries):
+            d_ra, d_dec = np.linalg.solve(J, -np.array([now["right_px"], now["down_px"]]))
+            if math.hypot(d_ra, d_dec) > 1.0:
+                say("  the correction would be over 1 degree: not believed; stopping.")
+                break
+            ra, dec = ra + d_ra, dec + d_dec
+            sun_clear(*altaz(ra, dec, site["latitude"]), site)
+            go(ra, dec)
+            before_off, now = now["off_deg"], see(k)
+            if not now["matched"] or now["off_deg"] <= tolerance_deg:
+                break
+            if now["off_deg"] > before_off:
+                say("  further off than before the move; stopping.")
+                break
+    return finish(run, name, tolerance_deg, say)
+
+
+def finish(run, name, tolerance_deg, say):
     last = run["steps"][-1]
-    run.update(seconds=round(time.time() - began, 1), first_off_arcmin=round(run["steps"][0]["off_deg"] * 60, 1),
+    run.update(seconds=round(time.time() - run["began"], 1), first_off_arcmin=round(run["steps"][0]["off_deg"] * 60, 1),
                final_off_arcmin=round(last["off_deg"] * 60, 1),
-               centred=bool(last["matched"] and last["off_deg"] <= tolerance_deg))
+               centred=bool(last["matched"] and last["off_deg"] <= tolerance_deg and not run.get("failed")))
     ACQUIRED.parent.mkdir(parents=True, exist_ok=True)
     with ACQUIRED.open("a", encoding="utf-8") as f:
         f.write(json.dumps(run) + "\n")
@@ -727,6 +817,8 @@ def main():
     ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire"])
     ap.add_argument("--start", nargs=2, type=float, metavar=("D_BEARING", "D_HEIGHT"),
                     help="with acquire: begin this many degrees away from the landmark")
+    ap.add_argument("--lead", type=float, help="with acquire: degrees short of each mark it is approached from "
+                    "(default ACQUIRE_LEAD); at most 1.5")
     ap.add_argument("--from", dest="start", nargs=2, type=float, metavar=("BEARING", "HEIGHT"),
                     help="with find: where to start, degrees")
     ap.add_argument("--radius", type=float, default=2.0, help="with find: how far to look each way (2°)")
@@ -798,6 +890,8 @@ def run(args):
             scope.stop()
             raise
     if args.command == "acquire":
+        if args.lead is not None and not 0 < args.lead <= 1.5:
+            raise interface.Refusal("INVALID_REQUEST", "--lead is between 0 and 1.5 degrees.")
         note = saved(name_ok(args.name))
         note["landmark"] = note["name"]
         # Checked as the searches are (the clearance test's limits: it was found
@@ -818,7 +912,7 @@ def run(args):
         scope = mount.Mount()
         try:
             with Camera() as cam:
-                return acquire(args.name, scope, site, cam, start=args.start)
+                return acquire(args.name, scope, site, cam, start=args.start, lead=args.lead)
         except BaseException:
             scope.stop()
             raise
