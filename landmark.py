@@ -238,6 +238,7 @@ def plan(name, site):
     meridian limit and the motion lock, without moving anything."""
     note = saved(name_ok(name))
     found = mount.plan_point(note["bearing_deg"], max(2.0, min(89.0, note["height_deg"])), site, behind_ok=True)
+    sun_clear(note["bearing_deg"], note["height_deg"], site)
     return dict(found, landmark=note["name"], bearing_deg=note["bearing_deg"], height_deg=note["height_deg"],
                 warnings=found.get("warnings", []) + ["The mount is turned to the axis readings it had "
                                                       "when the landmark was remembered, and held there."])
@@ -301,6 +302,67 @@ def check(name, scope, site, watch=0, cam_class=None, pause=3.0):
     # look over a small patch only.
     records.write((FOLDER / "last check.json"), dict(last, name=name, checked=time.time()), indent=None)
     return dict(last, landmark=name, looks=len(seen), picture=str(VIEW))
+
+
+ACQUIRED = config.DATA / "cache" / "landmark-acquire.jsonl"
+
+
+def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say=print):
+    """Find a remembered landmark and centre it, with no one steering: from
+    `start` (bearing, height offsets in degrees, to begin somewhere else),
+    turn to its kept axis readings, match the view against its kept picture
+    (shift_between), turn the shift level by the measured camera angle
+    (CAMERA_LEVEL) and move the tube by it, until it is within
+    `tolerance_deg` of the middle. Says and keeps each step: how far off the
+    kept readings put it (the pointing's repeat), how far off it ended, how
+    long it took."""
+    note = saved(name_ok(name))
+    before = np.load(FOLDER / f"{name}.npy")
+    began = time.time()
+    run = {"landmark": name, "began": began, "start_offset": start, "steps": []}
+    scope.tracking(False)
+    scope.dec_creep(0)
+    if start:
+        b0, h0 = note["bearing_deg"] + start[0], note["height_deg"] + start[1]
+        say(f"Starting away from it: bearing {b0:.1f}°, {h0:.1f}° up.")
+        scope.point(b0, h0, site, clearance_test=True, behind_ok=True)
+    with scope.watching():                  # as check(): Dec first, then RA, to the kept readings
+        scope.seek(mount.DEC, note["dec_axis_deg"])
+        scope.seek(mount.RA, note["ra_axis_deg"])
+    scope.tracking(False)
+    per_px = scale()
+    turn = math.radians(-CAMERA_LEVEL)       # clockwise, as the calibration's 0.3 degree steps showed
+    for k in range(tries + 1):
+        lum, _, _ = exposed(cam, start=note["exposure_s"])
+        dx, dy, sure = shift_between(before, lum)
+        # the scene's shift in the picture, turned level: right, down (degrees)
+        right = (dx * math.cos(turn) - dy * math.sin(turn)) * per_px
+        down = (dx * math.sin(turn) + dy * math.cos(turn)) * per_px
+        off = math.hypot(right, down)
+        step = {"look": k, "matched": sure >= SURE, "sure": round(sure, 1), "right_deg": round(right, 4),
+                "down_deg": round(down, 4), "off_deg": round(off, 4), "t_s": round(time.time() - began, 1)}
+        run["steps"].append(step)
+        if sure < SURE:
+            say(f"  look {k + 1}: no match with the kept picture (sure {sure:.1f} < {SURE:g}); stopping.")
+            break
+        say(f"  look {k + 1}: {off * 60:.1f}' off ({right * 60:+.1f}' right, {down * 60:+.1f}' down), "
+            f"{time.time() - began:.0f} s in")
+        if off <= tolerance_deg or k == tries:
+            break
+        azimuth, altitude = altaz(*scope.axes(), site["latitude"])
+        target = (azimuth + right / max(math.cos(math.radians(altitude)), 0.2), altitude - down)
+        sun_clear(*target, site)
+        scope.point(*target, site, clearance_test=True, behind_ok=True)
+    last = run["steps"][-1]
+    run.update(seconds=round(time.time() - began, 1), first_off_arcmin=round(run["steps"][0]["off_deg"] * 60, 1),
+               final_off_arcmin=round(last["off_deg"] * 60, 1),
+               centred=bool(last["matched"] and last["off_deg"] <= tolerance_deg))
+    ACQUIRED.parent.mkdir(parents=True, exist_ok=True)
+    with ACQUIRED.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(run) + "\n")
+    say(f"{name}: {'centred' if run['centred'] else 'NOT centred'}, {run['final_off_arcmin']}' from the middle; "
+        f"the kept readings put it {run['first_off_arcmin']}' off; {run['seconds']:.0f} s.")
+    return run
 
 
 LASH = config.DATA / "cache" / "dec-lash"
@@ -662,7 +724,9 @@ def listed():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find"])
+    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire"])
+    ap.add_argument("--start", nargs=2, type=float, metavar=("D_BEARING", "D_HEIGHT"),
+                    help="with acquire: begin this many degrees away from the landmark")
     ap.add_argument("--from", dest="start", nargs=2, type=float, metavar=("BEARING", "HEIGHT"),
                     help="with find: where to start, degrees")
     ap.add_argument("--radius", type=float, default=2.0, help="with find: how far to look each way (2°)")
@@ -730,6 +794,31 @@ def run(args):
         try:
             with Camera() as cam:
                 return find(scope, site, *args.start, cam, args.radius, args.step, exposure=args.exposure, down=args.down)
+        except BaseException:
+            scope.stop()
+            raise
+    if args.command == "acquire":
+        note = saved(name_ok(args.name))
+        note["landmark"] = note["name"]
+        # Checked as the searches are (the clearance test's limits: it was found
+        # beyond 7.5 h of hour angle, where the tube clears the tripod pointing
+        # this low), with the Sun's wider margin.
+        mount.plan_point(note["bearing_deg"], note["height_deg"], site, clearance_test=True, behind_ok=True)
+        sun_clear(note["bearing_deg"], note["height_deg"], site)
+        if args.start:
+            b0, h0 = note["bearing_deg"] + args.start[0], note["height_deg"] + args.start[1]
+            mount.plan_point(b0, h0, site, clearance_test=True, behind_ok=True)
+            sun_clear(b0, h0, site)
+        if args.dry_run:
+            print(f"Would turn to {note['landmark']}" + (f" from {args.start[0]:+g}°, {args.start[1]:+g}° away"
+                                                         if args.start else "")
+                  + ", match its kept picture and centre it.")
+            return {"would_move": True}
+        from camera import Camera
+        scope = mount.Mount()
+        try:
+            with Camera() as cam:
+                return acquire(args.name, scope, site, cam, start=args.start)
         except BaseException:
             scope.stop()
             raise
