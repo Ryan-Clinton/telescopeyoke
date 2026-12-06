@@ -23,7 +23,7 @@ before its first real use. Write it in the style of the file next to it
 4. Its answer's schema in `schemas/NAME.schema.json`.
 5. For hardware, a run in the demo (`--demo`, against the simulator).
 6. A line in `docs/agents/commands.md`, under the section its class puts
-   it in, and a row in AGENTS.md's "Layout".
+   it in, and a row in `docs/agents/modules.md`.
 7. If `ty` should pass it on, its entry in `ty`'s `PASS_THROUGH` and
    `policy.TY_PASSES`.
 8. Before committing, `ruff check NAME.py`, the `code-reviewer` agent, and `motion-reviewer` if

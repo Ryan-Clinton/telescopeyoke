@@ -63,58 +63,10 @@ them and every file kept under `demo/`.
 
 ## Layout
 
-The one full list of modules is `docs/architecture.md`; this table adds what an
-agent needs to know to operate them. A new module gets its line there.
-
-| Files | What they are |
-|---|---|
-| `broadcast/`, `planning/`, `moonwork/`, `tylib/` | Modules only, no commands: the stream's, the planner's and the runner's, the Moon's, and small libraries with no state. |
-| `ty` | One command over everything; `--json` on any subcommand |
-| `compendium.py` | Gary Imm's Deep Sky Compendium, his and never in the repository: `fetch`, `import FILE`, `status`; its ratings, notes, palettes and names go to the planner. Without it, nothing changes. The matching rules are in its own opening lines |
-| `console.py`, `console/` | The server and the page behind the application; run by itself, the companion page in a browser (observing only). This computer only; runs the other scripts |
-| `mount.py`, `tracking.py`, `polaralign.py`, `polaris.py`, `landmark.py`, `simulator.py` | Mount control, drift model, polar alignment by the stars, the same by day from Polaris alone (experimental: not yet found on the real sky), azimuth by a remembered landmark, simulated handset and motor board |
-| `moved.py` | Whether the telescope really turned, judged from two pictures or two plate solves; raises `MOUNT_NOT_MOVING` |
-| `horizon.py`, `tylib/skyline.py`, `panorama.py` | The skyline from where the telescope stands: measured by the telescope, or taken from a phone panorama. Kept in `cache/horizon.json`; the planner keeps targets above it |
-| `companion.py` | A companion for someone else's observatory (`docs/companion.md`): reads its frames, PHD2's guiding and NINA's log, and says what spoiled the night, measured apart from inferred; the `night-review` skill runs it. Sends nothing to any device |
-| `phd2.py` | `shoot.py --guide` through PHD2 (`[guider] backend = "phd2"`): asks it to guide, dither, stop around GoTos, and measures each frame's guiding from PHD2's own guide steps, answering as `guider.Supervisor` does. Built to PHD2's published protocol and tried against `simulator.PretendPhd2`, not yet PHD2 itself |
-| `alpaca.py` | The mount through its ASCOM driver over the network (Alpaca, `link = "alpaca"`): stands in for the handset the same way; `find` and `status` only read. Also another maker's camera, filter wheel and focuser (`backend = "alpaca"`), answering as `altair.py`, `sxwheel.py` and `focuser.py` do. Tried on ASCOM's simulator, no real device yet |
-| `camera.py`, `indi.py`, `altair.py`, `keeper.py`, `snap.py`, `liveview.py`, `focus.py` | Camera (through INDI, or Altair's own library; `keeper.py` holds the cooled camera open and cold all night for every command) and focusing |
-| `host.py` | Everything that differs between Linux and Windows, in one place |
-| `policy.py` | What each command may do: `read_only`, `local_write`, `hardware` or `external`, every runnable script classed once; `classify_text` gives the worst class in a shell line, and anything unknown or hidden counts as `hardware`. The base of the safety hooks in `docs/skills-and-agents.md` |
-| `jobs.py` | Every long job's record, its queue and the progress report (`docs/job-reporting-spec.md`): `./ty bg NAME -- COMMAND`, `./ty jobs`. In a script, `activity.job(...)`. Its options are in its own opening lines; the rules for using it are under Conventions |
-| `situation.py` | `ty situation`: the observatory in one view for the agent's reviews, what needs deciding first (the objective's events, stale sky readings), then the objective, schedule, sky with each reading's age, kit and jobs. Read only |
-| `objective.py` | The owner's objective, supervised (6 December 2026): `./ty jobs --objective WORDS --criteria ... --tag ...`, `--evidence`, `--review ASSESSMENT --next STEP`, `--objective-close`. While open, a review falls due every 2-30 min by `--mode` (cleared only by a review), clear sky with no tagged job running wakes the agent, and its steps' ends wake it even when they succeed; a review names the criteria (C1...), and a next step not taken, no camera look, or cloud with the owner's fallback unused wake it too. It goes with `--adopt`. While it is open, the schedule's running or next step that does nothing for it is 'schedule out of step' until it is deferred, skipped or moved, or allowed on purpose (`--review ... --allow ID`): the schedule says the current plan. A next step is checked by its own words, not by any tagged job. `./objective.py watchdog` (the `ty-watchdog` user timer, every minute) tells the phone when reviews stop. No approval gates: it keeps the owner's words in front of the agent and checks decisions become actions. Its own opening lines say how |
-| `agentlog.py` | `ty agent-report`: the decision record the hooks keep in `cache/agent-log.jsonl` (what ran, who asked, what was refused; redacted), summed up |
-| `runwatch.py` | `ty watch-run`: watches an imaging run and prints a line only when frames stop, stop being kept, the share kept halves, the stars dim or come back, or the run ends |
-| `.claude/` | Claude Code's side: the safety hooks (`hooks/guard.py`, fail closed), the other hooks, fourteen procedures in `skills/`, and six agents in `agents/` that read and advise and never move anything. Each hook: `docs/skills-and-agents.md` |
-| `records.py` | Every kept JSON file: written whole or not at all, changed under a lock (`records.change`), checked against its schema before it replaces anything, and each scientific result stamped with the code that made it (`schemas/provenance.schema.json`) |
-| `alert.py` | Tells the house when cloud or rain arrives: a Hue light changes colour and a Google Home speaker says so. Reads the run's frames and the forecast; moves nothing |
-| `focuser.py`, `firmware/focuser/` | The focuser's motor: an Arduino Nano driving a NEMA 17 on a TMC2209 (docs/focuser.md), and the firmware it runs. `focuser.py` turns the motor; `focus.py --motor` uses it to focus on the stars in view |
-| `refocus.py` | `shoot.py` focusing again between frames when the stars widen or the focuser's temperature moves, through `focus.py --auto --only-if-better`; never moves the mount; off for photometry, in the demo and without the camera keeper (`docs/focus.md`). Not yet tried on the sky |
-| `cameras.py` | The camera profiles (`[cameras.NAME]`; the old `[camera]` is the 183c) and light paths (`[trains.NAME]`), which is in use and why; `move-183c --go` moves the 183C's own files under `183c/` once |
-| `usbguard.py` | A USB lead that drops off (the handset's or the filter wheel's, with the hub they share): `mount.py` and `sxwheel.py` call `recover()` before giving up, which re-enables the hub port it hung from (`sudo -n`), so nobody is asked to replug at night; `status`, `recover` |
-| `sxwheel.py` | The Starlight Xpress USB filter wheel (HID): `status`, `move` a name or number; names from `[filterwheel] filters` (none until someone has looked); frames through a train with the wheel carry the position it confirmed (`FILTPOS`, `FILTER`) |
-| `shoot.py`, `stacking.py`, `restack.py`, `process.py`, `calibrate.py` | Imaging pipeline |
-| `freetools.py` | The free image-processing tools it drives and each person installs: `status` says which are here. `colour.py` uses each when installed, for pictures only, each step recorded, and skipped, and said, when missing (`docs/free-tools-plan.md`; its own opening lines) |
-| `desktopqueue.py` | The desktop's long jobs: a CPU lane and a one-at-a-time GPU lane, restartable, a failed job stopping only what waits on it, with CPU, GPU, disk and memory use logged. No camera, no mount |
-| `depth.py` | How faint a stack reaches, measured: zero point against Gaia, 5-sigma limit, planted stars found again (`docs/discovery.md`, phase 0) |
-| `remote.py` | `restack.py --on HOST`: sends the frames, calibration and code to another computer by SSH and rsync, stacks there under `~/telescopeyoke-laptop/remote`, and brings the picture back |
-| `planet.py` | A planet: thousands of a second per frame, a square round it kept from each, the sharpest stacked. Uses the camera only |
-| `moon.py` | `ty moon`: the Moon end to end. GoTo, find the disc in the picture and centre it from that (the first time on each side, two test moves measure the picture's directions), set the exposure from the surface, read only the region round the disc, take the video in bursts with the Moon put back between them, stack (`docs/lucky-imaging.md`). Moves the mount; `--dry-run` moves nothing |
-| `collimation.py` | `ty collimation`: whether the mirrors are still lined up, from how far the secondary's shadow sits off the middle of a defocused star's doughnut; a motor focus (`focus.py --auto`) runs it on its first doughnuts; history in `cache/collimation.jsonl` (`docs/collimation.md`). Uses the camera only, or `--file` |
-| `moonwork/mineral.py` | The mineral Moon, run by `ty lucky mineral` and `ty moon --mineral`: the Moon's faint colour measured and turned up, with its checks (`docs/lucky-imaging.md`; its own opening lines) |
-| `lucky.py` | `ty lucky`: the lucky-imaging engine: `capture` a fast video, `stack` the sharpest patches (`docs/lucky-imaging.md`; its own opening lines). Uses the camera only |
-| `patrol.py`, `programmes/` | A discovery patrol of one field: readiness, point and image (through `mount.py` and `shoot.py`), then depth, subtraction, vetting and a short answer |
-| `realbogus.py` | Real or bogus: a logistic model trained on stars planted in this rig's own subtractions and on the peaks the subtraction leaves, tested night by night; its probability goes into each vetted candidate's evidence, as advice (`docs/discovery.md`, phase 8) |
-| `reference.py`, `vet.py`, `plant.py` | Each field's kept reference; the evidence for each candidate and its verdict; fake novae through the whole pipeline for the discovery completeness (`docs/discovery.md`, phase 1) |
-| `brokers.py` | Public alerts: ALeRCE's new supernova-like transients, bright enough and up here tonight, not on the Rochester lists; `--unreported` searches the last month for bright ones on neither list (`docs/discovery.md`, phase 6) |
-| `notify.py` | Alerts to the person's phone by their own Telegram bot (`[telegram]` in config.toml): the patrol's unexplained candidates with their pictures and report packet, every finished stack's picture with the same picture attached at full size (Telegram shrinks a photo); claiming them is `docs/agents/claiming.md` |
-| `starwatch.py` | A watch on a star that dims without warning, Tabby's star first: a short look through the patrol, measured against the stars round it, and a warning when it is fainter than usual (`docs/discovery.md`, phase 9) |
-| `transits.py` | Known exoplanet transits: which can be taken whole from here tonight (NASA's Exoplanet Archive), and from a night's frames its verdict, the fitted depth and timing, the light curve drawn, the calibration and timing checks, BJD_TDB and the exposure headroom (`docs/discovery.md`, phase 9) |
-| `onboard.py` | `ty onboard`: how far a rig's first setup has got and the next step, each step with how it is known (checked, measured, kept on disk, or the person's word, kept by `--confirm`), and the rig's kit, which the skills choose their steps by. `docs/agents/owner-rig.md` is the owner's rig's devices and figures |
-| `newhardware.py` | Notices a new serial device or SynScan Wi-Fi network without sending it anything; on the person's choice asks it what it is (only reads: SynScan handset, motor board, LX200 family), writes the report with serial numbers left out, and gives the Mount support form filled in, never sent. `--watch --install` runs from boot |
-| `mosaic.py` | Panels for an object bigger than the frame, kept in `mosaics/`; `mount.find_target` turns a panel name (`M31-P2`) into its centre |
-| `schemas/`, `evals/` | Output schemas, agent scenarios |
+The full list of modules is `docs/architecture.md`; what an agent needs
+to operate each is `docs/agents/modules.md` (a new module gets its line in
+both). Which commands move the telescope is below; `policy.py` classes
+every command.
 
 A **rig** is one telescope: `TY_RIG=name`, `ty --rig name` or `app.py --rig
 name` makes `config.FILE` `rigs/name.toml` and `config.DATA` `rigs/name/`.
@@ -226,12 +178,6 @@ a motor's creep rate. `mount.py stop` is always allowed.
   live in `interface.py` and are stable. Bump `SCHEMA_VERSION` for any
   breaking change.
 - Keep `--demo` working with every change.
-- Fewest hardware moves for the most learned (6 December 2026): developing
-  software that works on pictures, take the smallest set that tests the idea
-  (two or three looks for a geometry), keep them at a useful size with their
-  pointing, and work on the kept pictures offline; a full live run only to
-  prove the finished thing. A new picture only for a question the kept ones
-  cannot answer.
 - On another computer (the desktop), everything goes under one folder,
   `~/telescopeyoke-laptop/`: `remote/` for `restack.py --on`. Nothing else
   is made in its home folder.

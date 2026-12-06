@@ -28,6 +28,9 @@ that is theirs to make. Never to approve a step of the agent's own work.
    when it is not.
 5. **Check the cheap assumption first.** A one-minute measurement on the
    real kit before an hour that depends on it (the ST4 direction).
+   Software that works on pictures is developed on the fewest looks that
+   test the idea, kept with their pointing and worked on offline; a full
+   live run only proves the finished thing.
    Investigations follow the `investigate` skill.
 6. **Change the approach, not the attempt count.** A failure repeated
    without a variable changed teaches nothing.
