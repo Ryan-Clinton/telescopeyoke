@@ -2537,7 +2537,12 @@ class Supervisor:
         if (self.dec_viable is not False and way in ("north", "south") and cal.get("dec_needs")
                 and cal["dec_needs"] != way and smear > SMEAR_MOST):
             self.say(f"  guide: WARNING Dec drifts {cal['dec_drift_arcsec_s']:.3f}\"/s the way not guided: "
-                     f"about {smear:.0f}\" of smear in each {frame_s:g} s frame")
+                     f"about {smear:.0f}\" of smear in each {frame_s:g} s frame"
+                     + ("; Dec will be turned round as soon as the error shows it" if FAST_SLACK_RATE else ""))
+            # Acted on, not only said: with the slack crossed at speed a turn
+            # costs seconds, so the error is judged over a third of the
+            # usual time before turning Dec round (G03).
+            self.turn_soon = bool(FAST_SLACK_RATE)
         if self.dec_viable is False:
             smear = (cal.get("dec_drift_arcsec_s") or 0) * frame_s
             self.say(f"  guide: WARNING {cal.get('dec_viability')}; about {smear:.0f}\" of Dec smear in each "
@@ -2727,7 +2732,8 @@ class Supervisor:
         # Kept a frame's length longer than the time judged: with 300 s
         # frames the errors are read only between them, and a window of
         # exactly WRONG_SIDE_S never spanned it (6 December 2026).
-        keep = WRONG_SIDE_S + 2 * float(getattr(self, "science_s", None) or 300) + 60
+        judge_s = WRONG_SIDE_S / 3 if getattr(self, "turn_soon", False) else WRONG_SIDE_S
+        keep = judge_s + 2 * float(getattr(self, "science_s", None) or 300) + 60
         self.dec_seen = [(t, e) for t, e in getattr(self, "dec_seen", []) if now - t < keep]
         if not isinstance(err, (int, float)):
             return False
@@ -2736,12 +2742,12 @@ class Supervisor:
         # errors want south (M31, 6 December 2026: +10" with north only).
         wrong = [e > 0 if way == "north" else e < 0 for _, e in self.dec_seen]
         first, last = self.dec_seen[0], self.dec_seen[-1]
-        if not (len(self.dec_seen) >= 3 and all(wrong) and last[0] - first[0] >= WRONG_SIDE_S * 0.9 and abs(last[1]) >= WRONG_SIDE_ARCSEC
+        if not (len(self.dec_seen) >= 3 and all(wrong) and last[0] - first[0] >= judge_s * 0.9 and abs(last[1]) >= WRONG_SIDE_ARCSEC
                 and abs(last[1]) - abs(first[1]) >= WRONG_SIDE_GROWN):
             return False
         if now - getattr(self, "turned_at", -1e9) < WRONG_SIDE_GAP_S:
             return False
-        self.turned_at, self.dec_seen = now, []
+        self.turned_at, self.dec_seen, self.turn_soon = now, [], False
         self.say(f"  guide: Dec {last[1]:+.0f}\" and growing for {WRONG_SIDE_S / 60:.0f} min on the side "
                  f"{way}-only cannot push; starting the guider again to measure the drift and turn Dec round")
         self.end_launched()

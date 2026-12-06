@@ -160,3 +160,19 @@ def test_small_drift_the_unguided_way_warned_by_frame_length(monkeypatch):
     s.said, s.science_s = [], 60.0
     guider.Supervisor.dec_outlook(s)
     assert not s.said
+
+
+def test_smear_warning_turns_sooner_with_fast_crossing(monkeypatch):
+    monkeypatch.setattr(guider, "FAST_SLACK_RATE", 60.0)
+    monkeypatch.setattr(guider, "load_calibration", lambda: {
+        "dec_works": "north", "dec_viable": True, "dec_needs": "south", "dec_drift_arcsec_s": 0.03})
+    s = _Sup()
+    s.dec_one_way, s.exposure, s.science_s = None, 2.0, 60.0
+    s.science_s = 300.0
+    guider.Supervisor.dec_outlook(s)
+    assert s.turn_soon
+    launched = []
+    s.launch = lambda limit: launched.append(limit)
+    errors = [(t, 21 + t / 30) for t in range(0, 260, 20)]       # 260 s: under WRONG_SIDE_S, over a third of it
+    turned = [guider.Supervisor.dec_wrong_side(s, {"dec_err": e}, now=t) for t, e in errors]
+    assert turned.count(True) == 1 and not s.turn_soon
