@@ -96,7 +96,7 @@ def test_skewed_north_is_still_guided(monkeypatch, kept):
     monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
     monkeypatch.setattr(SlackyMount, "timed_frame", lambda self, s, g=None: _skewed(self, s))
     cal = calibrate(SlackyMount())
-    assert cal["dec_works"] == "north"
+    assert cal["dec_works"] in ("north", "south")      # guided one way, whichever the drift needs
     assert abs(cal["axes_apart_deg"] - 90) > 10
 
 
@@ -109,10 +109,25 @@ def _skewed(cam, seconds):
     return (frame + NOISE.normal(0, 2, frame.shape)).astype(np.float32), {"mid": cam.t - seconds / 2}
 
 
-def test_drift_north_cannot_be_held(monkeypatch, kept):
+def test_drift_north_is_guided_south(monkeypatch, kept):
+    """A drift that needs south corrections: the slack is crossed once to
+    the south side and Dec guided south only (6 December 2026, M31)."""
     monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
-    cal = calibrate(SlackyMount(drift=0.2))
-    assert cal["dec_viable"] is False
+    cam = SlackyMount(drift=0.2)
+    cal = calibrate(cam)
+    assert cal["dec_works"] == "south" and cal["dec_viable"] is True
+    first_south = cam.pulses.index("south")
+    assert "north" not in cam.pulses[first_south:]
+    assert cam.gear <= cam.low + 1e-6          # engaged south: the tube follows the gear
+    s, n = cal["columns"]["south"], cal["columns"]["north"]
+    assert abs(s[0] + n[0]) < 1e-9 and abs(s[1] + n[1]) < 1e-9
+    assert s[1] > 0                            # south moves the star down the frame (y up)
+
+
+def test_asked_north_stays_north_against_the_drift(monkeypatch, kept):
+    monkeypatch.setattr(guider, "mount_lash", lambda side: None)
+    cal = calibrate(SlackyMount(drift=0.2), one_way="north")
+    assert cal["dec_works"] == "north" and cal["dec_viable"] is False
 
 
 def test_reuse_refused_after_the_drive_changed(monkeypatch, kept):

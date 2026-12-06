@@ -905,12 +905,34 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         # moves the star along "north"; the star's own Dec drift that way
         # needs south corrections, which this mount cannot give.
         cal.update(dec_viability(columns["west"], columns["north"], c.drift, "north", say))
+        way = "north"
+        # Only when north cannot hold it: a drift too small to tell from
+        # zero stays north, so noise never picks the way.
+        if cal.get("dec_needs") == "south" and cal.get("dec_viable") is False and one_way != "north":
+            # The drift here needs south corrections: the slack is crossed
+            # once, to the south side, and Dec is guided south only
+            # (6 December 2026: M31 sat 10" off on the side north cannot
+            # push, its calibration saying south was needed).
+            south = engage(c, "south", dec_step, -unit, north_strength, 2 * CAL_SLACK_STEPS)
+            if south is not None:
+                way = "south"
+                columns["south"] = south
+                strength = float(np.hypot(*south))
+                north = [-float(south[0]), -float(south[1])]
+                cal.update(dec_viability(columns["west"], north, c.drift, "south", say))
+                north_strength = strength
+                say(f"  south taken up and measured ({strength:.2f} px/s): Dec guided south only, against the drift")
+            elif engage(c, "north", dec_step, unit, north_strength, 2 * CAL_SLACK_STEPS) is None:
+                raise Fault("south could not be taken up, nor north again after it: calibration failed; "
+                            "the last good one is kept.")
+            else:
+                say("  south did not take up; north taken up again and guided north only")
         cal["columns"]["north"] = north
         cal["columns"]["south"] = [-north[0], -north[1]]
         cal["dec_rate"] = round(north_strength * SCALE, 2)
-        cal["dec_works"] = "north"
-        cal["notes"].append("north measured: guide --dec-one-way north guides Dec north only")
-        say(f"  north measured ({cal['dec_rate']:.1f}\"/s): --dec-one-way north can guide Dec that way only")
+        cal["dec_works"] = way
+        cal["notes"].append(f"{way} measured: Dec guided {way} only")
+        say(f"  {way} measured ({cal['dec_rate']:.1f}\"/s): Dec guided {way} only")
         keep_calibration(cal)
         return cal
     columns["south"] = _rate(south_points[moving[0] - 1:], dec_step)
@@ -1044,6 +1066,28 @@ LASH_FRESH_DAYS = 30     # a dectest older than this, or before the Dec drive la
 
 ONE_WAY_APART = 30   # degrees from square the RA and north columns may be for one-way north guiding
 MOST_DUTY = 0.5   # share of each second Dec can be pulsed one way and still keep up with the seeing
+
+
+def engage(c, way, dec_step, along_unit, strength_px_s, most):
+    """Step Dec `way` until three steps running move the star along
+    `along_unit` at near `strength_px_s` (the slack crossed), then measure
+    that way's rate over a leg. The rate (px/s, as a column), or None if the
+    slack was not crossed in `most` steps."""
+    due_px = strength_px_s * dec_step
+    last, running = c.look(), 0
+    for _ in range(most):
+        here = c.step(way, dec_step)
+        along = float(np.dot(np.subtract(here, last), along_unit))
+        last = here
+        running = running + 1 if along >= SLACK_RATE_SHARE * due_px else 0
+        if running >= 3:
+            break
+    else:
+        return None
+    points = c.leg(way, dec_step)
+    if len(points) < 3:
+        return None
+    return _rate(points, dec_step)
 
 
 def dec_viability(west_col, north_col, drift_px_s, one_way, say=print):

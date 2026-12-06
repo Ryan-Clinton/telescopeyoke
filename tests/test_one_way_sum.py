@@ -84,3 +84,13 @@ def test_one_way_dither_goes_the_way_the_guider_can_push(monkeypatch):
     for _ in range(50):
         (dx, dy), _ = guider.Supervisor.dither(s, 7.0, rng)
         assert dy >= -1e-9
+
+
+def test_south_only_sends_south_and_never_north():
+    """Dec guided south only (6 December 2026): the star north of the lock
+    is pushed back south; south of it, nothing is sent the other way."""
+    c = guider.Controller(COLS, one_way="south", exposure=2.0)
+    want_south, _ = c.pulses([0.0, 2.0])
+    assert want_south[1] < 0
+    want_north, _ = c.pulses([0.0, -2.0])
+    assert want_north[1] == 0
