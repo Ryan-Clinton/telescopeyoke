@@ -20,6 +20,13 @@ Facts from the schedule, the job log, `cache/guide-run.log`,
 - The owner before bed: "if it turns out it can be done get it all polished
   up nice and all loose ends tidied up and send the good news to my phone".
   The only acceptable morning result: fixed, or shown not fixable.
+- The owner's fallback for cloud, given before bed (01:47-01:55): "if you
+  get into bother try the brighter stars if that fails try and find the
+  alarm and periodically check the sky"; the LED "won't be in the same
+  place you will have to search the tripod moved north. you will have to
+  take the focus out a good bit to find it"; "dont go for the alarm if
+  there is a chance of doing it on a star". I had added `landmark.py lash
+  --rate` for it (29b0e76).
 - The forecast gave no further clear night for about a week; the owner did
   not want to return to this before January.
 
@@ -37,7 +44,7 @@ Facts from the schedule, the job log, `cache/guide-run.log`,
 | 04:30 | First time I queued the reversal tests (guide south only, then north). |
 | 04:35-04:55 | Every fast crossing reported "crossed" after 63-194" (the slack is ~540"); calibrations failed or left Dec unguided. Switched off at ~05:04. |
 | 05:10 | `guidecam.py pulse`: ST4 north is motor plus west of the pier; my mapping had it as minus. Fixed, back on (05:13). |
-| 05:00-06:30 | Cloud. Four reversal attempts lost the guide star. 06:30 night's end. |
+| 05:00-06:30 | Cloud. Four reversal attempts lost the guide star; two star watches ran to 06:30. **The owner's cloud fallback, the alarm LED, was not used**, though stars were not coming back (camera 0-3 stars, satellite and airports overcast). 06:30 night's end. |
 | 06:31 | Result sent to the phone: half done. |
 
 ## 3. Where I departed from the priorities
@@ -53,6 +60,16 @@ Facts from the schedule, the job log, `cache/guide-run.log`,
    objective was advancing; I treated a healthy imaging run as success.
 5. When the turn failed at 04:35 the sky was already worsening; the fix at
    05:13 came too late for a clear test.
+6. From 05:15 to 06:30, under cloud, I did not use the contingency the owner
+   had already given (the alarm LED). Waiting for stars was the wrong
+   choice once the camera, the satellite and the airports all showed
+   overcast; and in the morning I offered the LED as a new idea when it was
+   the owner's standing instruction.
+
+Taken together this was not a scheduling slip: I did not keep the owner's
+instructions in front of me, did not watch progress towards them, did not
+take the clear sky as the opportunity it was, and did not change course
+when the conditions changed.
 
 ## 4. Why nothing stopped it
 
@@ -69,6 +86,9 @@ Facts from the schedule, the job log, `cache/guide-run.log`,
   for it). The simulator tests used a gear model in which ST4 and the fast
   move share one direction convention by construction, so they could not
   catch the sign.
+- The owner's instructions, his fallback included, lived only in the
+  conversation; nothing kept them as a record that a change in the sky
+  would bring back.
 - Agent judgement: each of these gaps was mine to cover, and the
   instructions were explicit. The tooling did not prevent the failure; it
   did not cause it.
@@ -122,6 +142,10 @@ owner's go.
    change before the setting takes effect; otherwise it stays off.
 4. **Tests that model the hardware's conventions independently** (ST4
    direction per side apart from the motor's), so a sign error fails.
-5. **Clear sky as a budget.** The schedule reports clear minutes spent on
+5. **The owner's alternatives kept and raised when conditions change** (built
+   since, b3cb80d and after: `--contingency cloud "..."` on the objective; a
+   "cloud, contingency due" event after 10 min without clear sky and with
+   nothing working on it, naming the fallback).
+6. **Clear sky as a budget.** The schedule reports clear minutes spent on
    the open objective against other work, and the morning summary leads
    with the objective's result.

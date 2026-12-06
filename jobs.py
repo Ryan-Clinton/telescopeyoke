@@ -2059,6 +2059,8 @@ def main():
                     help="with --objective or --review: how often a review is due (2, 5, 5, 15, 30 min)")
     ap.add_argument("--tag", nargs="+", default=[], metavar="WORD",
                     help="with --objective: words in the names or commands of jobs that work on it")
+    ap.add_argument("--contingency", nargs=2, action="append", default=[], metavar=("WHEN", "WHAT"),
+                    help="with --objective: the owner's fallback, WHEN cloud, clear or failure")
     ap.add_argument("--evidence", metavar="WORDS", help="a result towards the open objective")
     ap.add_argument("--review", metavar="ASSESSMENT", help="the reassessment that clears a review due; with --next")
     ap.add_argument("--next", metavar="STEP", help="with --review: the next step towards the objective")
@@ -2072,7 +2074,8 @@ def main():
         if args.objective:
             if not args.criteria:
                 raise SystemExit("--objective needs --criteria: what proves it met")
-            o = objective.open_one(home(), me, args.objective, args.criteria, args.mode or "engineering", args.tag)
+            o = objective.open_one(home(), me, args.objective, args.criteria, args.mode or "engineering", args.tag,
+                                   contingencies=args.contingency)
         elif args.evidence:
             o = objective.evidence(home(), me, args.evidence)
         elif args.review:

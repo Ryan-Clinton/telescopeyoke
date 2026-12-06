@@ -20,6 +20,13 @@ While an objective is open, jobs.open_events adds:
   MON-10). Repeats each review interval while true.
 - a finished job that carries a tag: its end wakes the agent even when it
   succeeded (MON-02).
+- cloud, contingency due: the camera's looks have shown no clear sky for
+  CLOUD_S and no tagged job is running, while the owner gave a fallback for
+  cloud (--contingency cloud "WHAT"): the fallback is named on the event
+  and repeats each review interval until a tagged job runs or the sky
+  clears. The owner's alternatives are kept with the objective, not left
+  in the conversation (6 December 2026: the alarm LED, given for cloud
+  before bed, was not used when cloud came at 05:00).
 - monitoring fault: the objective record cannot be read (MON-04).
 
 Every event carries the objective's words, criteria and newest evidence, so
@@ -35,6 +42,8 @@ REVIEW_S = {"motion": 120, "engineering": 300, "waiting": 300, "observing": 900,
 CLEAR_STARS = 20          # the camera's stars for a clear look (AGENTS.md: 20 or more clear)
 SKY_FRESH_S = 900         # a camera look older than this says nothing about the sky now
 CLOSINGS = ("met", "blocked", "set-aside")
+CLOUD_S = 600             # seconds of camera looks with no clear sky before the cloud fallback is due
+CONDITIONS = ("cloud", "clear", "failure")
 
 
 def path(home, sid):
@@ -57,12 +66,16 @@ def _write(home, sid, o):
     records.write(path(home, sid), o)
 
 
-def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None):
+def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, contingencies=()):
     if mode not in REVIEW_S:
         raise SystemExit(f"--mode is one of {', '.join(REVIEW_S)}")
     now = now or time.time()
     o = {"status": "open", "words": words, "criteria": list(criteria), "mode": mode,
-         "tags": [t.lower() for t in tags], "opened": now, "last_review": now, "reviews": [], "evidence": []}
+         "tags": [t.lower() for t in tags], "opened": now, "last_review": now, "reviews": [], "evidence": [],
+         "contingencies": [{"when": w, "do": d} for w, d in contingencies]}
+    for c in o["contingencies"]:
+        if c["when"] not in CONDITIONS:
+            raise SystemExit(f"a contingency's condition is one of {', '.join(CONDITIONS)}")
     _write(home, sid, o)
     return o
 
@@ -111,6 +124,7 @@ def brief(o):
     """The objective as the agent must read it on every wake-up."""
     lines = [f"OBJECTIVE ({o['mode']}): {o['words']}"]
     lines += [f"  criterion: {c}" for c in o["criteria"]]
+    lines += [f"  if {c['when']}: {c['do']}" for c in o.get("contingencies", [])]
     for e in o["evidence"][-3:]:
         lines.append(f"  evidence {time.strftime('%H:%M', time.gmtime(e['at']))}: {e['words']}")
     if not o["evidence"]:
@@ -135,6 +149,20 @@ def sky_clear(seen, now):
     return (looks[-1].get("stars") or 0) >= CLEAR_STARS
 
 
+def clouded_since(seen, now):
+    """How long the camera's looks have shown no clear sky (seconds), or 0
+    when the newest fresh look is clear or there is none."""
+    looks = [r for r in seen if r.get("source") == "camera" and r.get("kind") == "clear"]
+    if not looks or now - looks[-1]["t"] > SKY_FRESH_S or (looks[-1].get("stars") or 0) >= CLEAR_STARS:
+        return 0
+    start = looks[-1]["t"]
+    for r in reversed(looks):
+        if (r.get("stars") or 0) >= CLEAR_STARS:
+            break
+        start = r["t"]
+    return now - start
+
+
 def events(o, listing, seen, now=None):
     """The supervisory events for an open objective `o`."""
     now = now or time.time()
@@ -154,6 +182,14 @@ def events(o, listing, seen, now=None):
         out.append({"id": f"objective:clear:{slot}", "kind": "clear sky, objective idle", "name": "objective",
                     "words": "the camera sees a clear sky and no running job works on the objective"
                              + (f" (running instead: {', '.join(busy)})" if busy else "") + f"\n{brief(o)}",
+                    "wake": True, "at": now, "objective": True})
+    fallback = [c for c in o.get("contingencies", []) if c["when"] == "cloud"]
+    if fallback and not working and clouded_since(seen, now) >= CLOUD_S:
+        slot = int(now // every)
+        out.append({"id": f"objective:cloud:{slot}", "kind": "cloud, contingency due", "name": "objective",
+                    "words": f"no clear sky for {int(clouded_since(seen, now) / 60)} min and nothing works on the "
+                             "objective; the owner's fallback for cloud: "
+                             + "; ".join(c["do"] for c in fallback) + f"\n{brief(o)}",
                     "wake": True, "at": now, "objective": True})
     for j in listing:
         if j["phase"] == "done" and tagged(j, o) and (j.get("ended") or 0) >= o["opened"]:

@@ -35,7 +35,9 @@ def night(tmp_path, monkeypatch):
     o = objective.open_one(tmp_path, "s", "Dec reversal proven in the guider, or shown not fixable",
                            ["a timed guider reversal north to south", "a timed guider reversal south to north",
                             "three good 300 s frames after"],
-                           mode="engineering", tags=["reversal", "dectest", "guidecam"], now=t("01:00"))
+                           mode="engineering", tags=["reversal", "dectest", "guidecam", "landmark"], now=t("01:00"),
+                           contingencies=[("cloud", "brighter stars first; then the alarm LED next door "
+                                                    "(landmark.py, search: the tripod moved north, focus well out)")])
     objective.evidence(tmp_path, "s", "slack the same at 30, 60, 120\"/s (dectest)", now=t("01:58"))
     objective.review(tmp_path, "s", "speed tests done; the guider reversal is not yet tested at all",
                      "force a reversal with the guider", now=t("02:00"))
@@ -127,3 +129,33 @@ def test_closed_objective_is_quiet(night):
     seen.append(sky(300, t("08:00")))
     assert jobs.objective_events([job("x")], t("08:00"), "s") == []
     assert json.loads(objective.path(home, "s").read_text())["status"] == "set-aside"
+
+
+def test_cloud_with_the_owners_fallback_unused_wakes_the_agent_with_it(night):
+    """05:00-06:30: cloud; the owner's fallback for cloud (the alarm LED) was
+    given before bed and not used. Here it is due within ten minutes of the
+    cloud and names the fallback, and repeats until worked on."""
+    home, seen, _ = night
+    listing = [job("step-Wait for a guide star", argv=["./skywatch.py", "--until", "06:30"])]
+    now, woken = t("05:00"), []
+    while now < t("06:30"):
+        seen.append(sky(2, now))
+        woken += [e for e in jobs.objective_events(listing, now, "s") if e["kind"] == "cloud, contingency due"]
+        now += 60
+    assert woken and woken[0]["at"] <= t("05:10")
+    assert "alarm LED" in woken[0]["words"]
+    assert len({e["id"] for e in woken}) >= 15         # every 5 minutes, not once
+
+
+def test_working_the_fallback_quiets_the_cloud_event(night):
+    home, seen, _ = night
+    for m in range(0, 15):
+        seen.append(sky(1, t("05:00") + 60 * m))
+    listing = [job("landmark lash on the alarm", argv=["./landmark.py", "lash", "alarm", "--rate", "120"])]
+    assert "cloud, contingency due" not in kinds(jobs.objective_events(listing, t("05:14"), "s"))
+
+
+def test_a_short_cloud_is_not_yet_a_contingency(night):
+    home, seen, _ = night
+    seen += [sky(300, t("05:00")), sky(3, t("05:05"))]
+    assert "cloud, contingency due" not in kinds(jobs.objective_events([], t("05:08"), "s"))
