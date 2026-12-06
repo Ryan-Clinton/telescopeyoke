@@ -387,6 +387,11 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         small = small[: small.shape[0] // 16 * 16, : small.shape[1] // 16 * 16]
         thumbs.append(small.reshape(small.shape[0] // 16, 16, small.shape[1] // 16, 16).mean(axis=(1, 3)))
         sheet(looks[: i + 1], thumbs)
+        try:                                    # the mosaic as it grows, on the 8080 page's stack picture
+            import shutil
+            shutil.copyfile(SHEET, SHEET.with_name("stack.jpg"))
+        except OSError as e:
+            say(f"  (no mosaic for the page: {e})")
         keep_look(b, h, thumbs[-1], exposure)
         panorama()
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
