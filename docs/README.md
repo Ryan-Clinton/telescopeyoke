@@ -137,6 +137,7 @@ Each is a record of a real fault on the author's equipment: the symptom, what wa
 | [Finished pictures](image-processing-spec.md) | specification | What paid tools do; our own models, tried and retired. |
 | [Second sweep](development/second-sweep-plan.md) | record | Packages, long functions, records, errors: what was done, and what was left. |
 | [Maintainability plan](development/maintainability-plan.md) | record | What the source needed, and what was done. |
+| [Daytime landmark calibration](daytime-landmark-calibration-plan.md) | plan | Deferred until the Dec compensation investigation concludes: relative mount metrology and independent pointing references. |
 | [Roadmap](roadmap.md) | guide | What is next on the sky, and what is not planned. |
 | [Changelog](../CHANGELOG.md) | record | What each release added. |
 | [Where it is listed](listings.md) | record | The entry pages, GitHub's description and topics, and the directories it has been sent to, with where each stands. |
