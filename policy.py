@@ -86,6 +86,7 @@ COMMANDS = {
     "outcome.py": ("read_only", {}, {}),          # what each session got, from its records
     "horizon.py": ("hardware", {"--show": "read_only", "--forget": "local_write", "--use-aside": "local_write"}, DRY),
     "landmark.py": ("hardware", {"list": "read_only"}, DRY),
+    "gearcam.py": ("hardware", {"modes": "read_only"}, {}),   # the phone's camera only; moves nothing
     "literature.py": ("local_write", {}, {}),   # keeps arXiv's answers in cache/
     "liveview.py": ("hardware", {}, {}),
     "live.py": ("local_write", {}, {}),           # settings a run going reads; moves nothing itself

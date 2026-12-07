@@ -202,6 +202,7 @@ a missed one fails only when that line runs.
 | [`polaralign.py`](../polaralign.py) | Polar alignment by the stars |
 | [`polaris.py`](../polaris.py) | Polar alignment before dark (experimental) |
 | [`landmark.py`](../landmark.py) | Azimuth by a landmark |
+| [`gearcam.py`](../gearcam.py) | The phone on USB (scrcpy) filming the mount's gears, frame times kept |
 | [`horizon.py`](../horizon.py) | The skyline, measured |
 | [`tylib/skyline.py`](../tylib/skyline.py) | Reads the measured skyline |
 | [`panorama.py`](../panorama.py) | The skyline from a phone |
