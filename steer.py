@@ -265,6 +265,10 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/":
             return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        if path == "/latest.jpg":       # the live view's newest frame (liveview.py), to steer by
+            picture = config.DATA / "web" / "latest.jpg"
+            if picture.exists():
+                return self.send(200, picture.read_bytes(), "image/jpeg")
         self.send(404, b"", "text/plain")
 
     def do_POST(self):

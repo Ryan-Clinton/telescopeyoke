@@ -39,6 +39,7 @@
   <input id="key" type="password" autocomplete="off"> <button id="go">Steer</button>
 </div>
 <div id="steer" hidden>
+  <img id="live" alt="live view (liveview.py)" style="max-width:100%;max-height:60vh;display:block;margin:0 auto .5em">
   <button id="stop">STOP (space)</button>
   <div id="pad">
     <span></span><button data-axis="dec" data-way="1">Dec +<br><small>W / ↑</small></button><span></span>
@@ -121,6 +122,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("keyup", e => { if (KEYS[e.key] || KEYS[e.key.toLowerCase()]) release(); });
 window.addEventListener("blur", release);
 document.addEventListener("visibilitychange", () => document.hidden && release());
+setInterval(() => { if (!$("steer").hidden) $("live").src = "/latest.jpg?t=" + Date.now(); }, 1000);
 if (key) { $("key").value = key; $("go").click(); }
 </script>
 </body>
