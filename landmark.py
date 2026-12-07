@@ -1132,7 +1132,7 @@ def step(scope, cam, name, way, frames=0.7, exposure=0.004, say=print):
     return {"way": way, "d_ra": round(float(d_ra), 3), "d_dec": round(float(d_dec), 3)}
 
 
-def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0, say=print):
+def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0, say=print, measure=False):
     """Keep moving the upright scene `way`, `frames` of a frame at a time, a
     picture on the 8080 page after each and the mosaic rebuilt beside it,
     until `steps` are done or the job is stopped (7 December 2026: steering
@@ -1162,7 +1162,16 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
     scope.tracking(False)
     probe = 0.25
     cols = []
-    for axis, times in ((mount.RA, 1), (mount.DEC, 2)):
+    kept = config.DATA / "cache" / "landmark-axes-px.json"
+    # 7 December 2026, dusk: the probe could not see its moves and drive
+    # refused to move at all. Finding a landmark needs no precision: the
+    # last measured mapping (as step uses), turned upright, unless asked to
+    # measure afresh; the owner judges each picture.
+    if not measure and kept.exists():
+        c, s_ = math.cos(turn), math.sin(turn)
+        cols = list(np.array(json.loads(kept.read_text(encoding="utf-8"))["px_per_deg"]) @ np.array([[c, -s_], [s_, c]]))
+        say("  moving by the last measured mapping (--measure to measure it afresh)")
+    for axis, times in (() if cols else ((mount.RA, 1), (mount.DEC, 2))):
         for _ in range(times):
             before = look()
             scope.pulse(axis, rate, probe * 3600 / rate, most=rate)
@@ -1973,6 +1982,7 @@ def main():
     ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen",
                                         "step", "drive"])
     ap.add_argument("--steps", type=int, default=8, help="with drive: how many half-frame steps (at most 20)")
+    ap.add_argument("--measure", action="store_true", help="with drive: measure the axes' mapping first (needs a lit, detailed scene)")
     ap.add_argument("--way", choices=["left", "right", "up", "down"], help="with step: which way the scene moves")
     ap.add_argument("--start", nargs=2, type=float, metavar=("D_BEARING", "D_HEIGHT"),
                     help="with acquire: begin this many degrees away from the landmark")
@@ -2094,7 +2104,8 @@ def run(args):
         from camera import Camera
         scope = mount.Mount()
         with Camera() as cam:
-            return drive(scope, cam, args.name, args.way, steps=min(args.steps, 20))
+            return drive(scope, cam, args.name, args.way, steps=min(args.steps, 20), measure=args.measure,
+                         **({"exposure": args.exposure} if args.exposure != 2.0 else {}))
     if args.command == "step":
         if not args.way:
             raise interface.Refusal("INVALID_REQUEST", "step needs --way left, right, up or down.")
