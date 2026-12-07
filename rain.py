@@ -73,20 +73,18 @@ def _frame(host, path, x0, y0):
     return rain
 
 
-UKV = "ukmo_uk_deterministic_2km"   # the Met Office's own 2 km model, through Open-Meteo (free, no key)
+WET_CODES = range(9, 31)   # Met Office weather codes: showers, drizzle, rain, sleet, hail, snow, thunder
 
 
-def model_rain(lat, lon, hours=4):
-    """The Met Office UKV model's rain at the site, 15 minutes at a time: a
+def model_rain(lat, lon, hours=AHEAD_H):
+    """The Met Office UKV model's rain at the site (feeds.ukv_rain): a
     forecast from a weather service, kept apart from the radar (observed) and
     from our own carrying of the radar along (extrapolation). 7 December
     2026: the radar's faintest pixels read as rain over the site at 15:40
-    while the airports and the person saw none. None when it cannot be had."""
-    try:
-        r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=15, params=dict(
-            latitude=round(lat, 1), longitude=round(lon, 1), minutely_15="precipitation",
-            models=UKV, forecast_minutely_15=hours * 4, timezone="UTC")).json()["minutely_15"]
-    except (requests.RequestException, KeyError, ValueError):
+    while the airports and the person saw none."""
+    import feeds
+    r = feeds.ukv_rain(lat, lon, hours)
+    if not r:
         return None
     wet = [(t, mm) for t, mm in zip(r["time"], r["precipitation"]) if mm and mm >= 0.1]
     return {"source": "Met Office UKV 2 km model (Open-Meteo)", "kind": "forecast",
@@ -94,29 +92,17 @@ def model_rain(lat, lon, hours=4):
             "wet_quarters": len(wet), "quarters": len(r["time"])}
 
 
-OBS = "https://data.hub.api.metoffice.gov.uk/observation-land/1/"
-WET_CODES = range(9, 31)   # Met Office weather codes: showers, drizzle, rain, sleet, hail, snow, thunder
-
-
 def station_rain(lat, lon):
-    """What the nearest Met Office land station saw falling in its last hourly
-    report (Weather DataHub, free plan, key in ~/.config/metoffice-obs.key):
-    observed on the ground, the check a radar echo is set against. The
-    station reports what falls (its weather code), not how much. None
-    without the key or when it cannot be had."""
-    from pathlib import Path
-    key = Path.home() / ".config" / "metoffice-obs.key"
-    if not key.exists():
-        return None
-    head = {"apikey": key.read_text().strip()}
-    try:
-        place = requests.get(OBS + "nearest", params=dict(lat=round(lat, 2), lon=round(lon, 2)),
-                             headers=head, timeout=15).json()[0]
-        last = max(requests.get(OBS + place["geohash"], headers=head, timeout=15).json(), key=lambda o: o["datetime"])
-    except (requests.RequestException, KeyError, IndexError, ValueError):
+    """What the nearest Met Office land station saw falling in its last
+    hourly report (feeds.station_obs): observed on the ground, the check a
+    radar echo is set against. Its weather code says what falls, not how
+    much."""
+    import feeds
+    last = feeds.station_obs(lat, lon)
+    if not last:
         return None
     code = last.get("weather_code")
-    return {"source": f"Met Office station, {place.get('area', 'nearest')}", "kind": "observed",
+    return {"source": f"Met Office station, {last.get('area') or 'nearest'}", "kind": "observed",
             "at": last["datetime"], "weather_code": code, "wet": code in WET_CODES if code is not None else None}
 
 

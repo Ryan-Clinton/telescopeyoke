@@ -32,6 +32,8 @@ SOURCES = {
     "weathercentres": ("Open-Meteo, four centres", "https://open-meteo.com/en/docs#models"),
     "meteosource": ("Meteosource", "https://www.meteosource.com"),
     "winds": ("Open-Meteo, winds aloft", "https://open-meteo.com/en/docs"),
+    "ukvrain": ("Met Office UKV model via Open-Meteo", "https://open-meteo.com/en/docs/ukmo-api"),
+    "metobs": ("Met Office land observations", "https://datahub.metoffice.gov.uk"),
     "seeing": ("7Timer ASTRO", "https://www.7timer.info"),
     "lightpollution": ("Lorenz light-pollution atlas", "https://djlorenz.github.io/astronomy/lp/"),
     "news": ("in-the-sky.org and headlines", "https://in-the-sky.org"),
@@ -149,6 +151,50 @@ def _key(section):
         return (config.load().get(section) or {}).get("key")
     except Exception:      # noqa: BLE001 - no config: no key
         return None
+
+
+UKV = "ukmo_uk_deterministic_2km"   # the Met Office's own 2 km model
+
+
+def ukv_rain(lat, lon, hours=4):
+    """The Met Office UKV model's rain at the site, 15 minutes at a time
+    (a forecast from a weather service), or None. Kept 15 minutes."""
+    def fetch():
+        r = _get("https://api.open-meteo.com/v1/forecast", latitude=round(lat, 1), longitude=round(lon, 1),
+                 minutely_15="precipitation", models=UKV, forecast_minutely_15=hours * 4,
+                 timezone="UTC").json()["minutely_15"]
+        return {"time": r["time"], "precipitation": r["precipitation"]}
+    return _cached(f"ukvrain_{lat:.1f}_{lon:.1f}", 0.25, fetch)
+
+
+OBS = "https://data.hub.api.metoffice.gov.uk/observation-land/1/"
+
+
+def metoffice_key():
+    """The Weather DataHub Land Observations key: config.toml's [metoffice]
+    key, else ~/.config/metoffice-obs.key (where it was first kept)."""
+    key = _key("metoffice")
+    path = Path.home() / ".config" / "metoffice-obs.key"
+    return key or (path.read_text().strip() if path.exists() else None)
+
+
+def station_obs(lat, lon):
+    """The nearest Met Office land station's last hourly report (free plan,
+    360 calls a day), or None without a key. Kept 20 minutes: two calls a
+    look, at most about 144 a day."""
+    key = metoffice_key()
+    if not key:
+        return None
+    head = dict(HEADERS, apikey=key)
+
+    def fetch():
+        place = requests.get(OBS + "nearest", params=dict(lat=round(lat, 2), lon=round(lon, 2)),
+                             headers=head, timeout=TIMEOUT).json()[0]
+        r = requests.get(OBS + place["geohash"], headers=head, timeout=TIMEOUT)
+        r.raise_for_status()
+        last = max(r.json(), key=lambda o: o["datetime"])
+        return {"area": place.get("area"), **last}
+    return _cached(f"metobs_{lat:.2f}_{lon:.2f}", 1 / 3, fetch)
 
 
 def meteosource(lat, lon):
