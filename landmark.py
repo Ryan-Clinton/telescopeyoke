@@ -133,7 +133,9 @@ def track_light(picture, near, reach):
     fill = best.sum() / ((np.ptp(ys) + 1) * (np.ptp(xs) + 1))
     # A lit patch of sky or wall, not a point; a saturated LED (about 900
     # pixels at 2 s) is a round blob, which fills its box.
-    if best.sum() > 400 and (best.sum() > 5000 or fill < 0.5):
+    # A short exposure leaves the LED a ring, not a filled disc (7 December
+    # 2026, 0.2 s: 405 px, fill 0.499, refused): rings down to 0.35 pass.
+    if best.sum() > 400 and (best.sum() > 5000 or fill < 0.35):
         return None
     cy, cx = ndimage.center_of_mass(cut - back, best)
     k = max(8, int(1.5 * np.sqrt(best.sum() / np.pi)))
@@ -1741,7 +1743,10 @@ def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, r
     h, w = first.shape
 
     def look():
-        got = track_light(luminance(cam.frame(exposure)[0]), (w / 2, h / 2), max(h, w))
+        frame = luminance(cam.frame(exposure)[0])
+        got = track_light(frame, (w / 2, h / 2), max(h, w))
+        if got is None and not (LASH / "methods-unfollowed.npy").exists():   # kept to see why (7 Dec: 0.2 s)
+            np.save(LASH / "methods-unfollowed.npy", frame.astype(np.float32))
         return (got[0], got[1]) if got else None
 
     to(start - way * preload / 3600)
@@ -2294,6 +2299,7 @@ def main():
     ap.add_argument("--way-dec", type=int, choices=(1, -1), default=1,
                     help="with hold: engaged Dec motor plus 1 or minus -1")
     ap.add_argument("--loops", type=int, default=0, help="with hold: out-and-backs inside the slack after each hold")
+    ap.add_argument("--preload", type=float, default=900.0, help="with methods: the run-up the loaded way before each trial, arcsec")
     ap.add_argument("--cols", type=int, default=5, help="with scan: looks across (RA axis)")
     ap.add_argument("--rows", type=int, default=5, help="with scan: looks down (Dec axis)")
     ap.add_argument("--at", type=float, nargs=2, default=(0.0, 0.0), metavar=("RA", "DEC"),
@@ -2539,7 +2545,8 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return methods(scope, cam, way=args.way_dec, fixed=args.exposure if args.exposure != 2.0 else None)
+                return methods(scope, cam, way=args.way_dec, fixed=args.exposure if args.exposure != 2.0 else None,
+                               preload=args.preload)
         except BaseException:
             scope.stop()
             raise
