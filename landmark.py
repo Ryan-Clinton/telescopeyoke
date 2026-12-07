@@ -676,27 +676,43 @@ def _stretched(t):
     return np.clip((t - lo) / max(hi - lo, 1e-6) * 255, 0, 255).astype(np.uint8)
 
 
-def _matched(a, b, cv2, sift):
-    """b's pixels to a's from their shared features (SIFT, Lowe's ratio test,
-    RANSAC on a rotation, scale and shift), and the features that agreed."""
-    ka, da = sift.detectAndCompute(a, None)
-    kb, db = sift.detectAndCompute(b, None)
-    if da is None or db is None or len(ka) < 8 or len(kb) < 8:
-        return None, 0
-    good = [p[0] for p in cv2.BFMatcher().knnMatch(da, db, k=2)
-            if len(p) == 2 and p[0].distance < 0.75 * p[1].distance]
-    if len(good) < 8:
-        return None, 0
-    pa = np.float32([ka[g.queryIdx].pt for g in good])
-    pb = np.float32([kb[g.trainIdx].pt for g in good])
-    m, inliers = cv2.estimateAffinePartial2D(pb, pa, ransacReprojThreshold=3)
-    return m, int(inliers.sum()) if inliers is not None else 0
+_FEATURES = {}   # look file -> its SIFT keypoints and descriptors, kept across rebuilds
+_PAIRS = {}      # (file, file) -> the shift between them, or None, kept across rebuilds
+
+
+def _features(key, img, cv2, sift):
+    if key not in _FEATURES:
+        k, d = sift.detectAndCompute(img, None)
+        _FEATURES[key] = (np.float32([p.pt for p in k]) if k else np.zeros((0, 2), np.float32), d)
+    return _FEATURES[key]
+
+
+def _matched(fa, fb, cv2, need):
+    """Where b's pixels sit on a's (a shift, x and y) from their shared
+    features: SIFT, Lowe's ratio test, RANSAC on a rotation, scale and shift;
+    only a near-pure shift (the camera does not turn or zoom between looks)
+    backed by `need` agreeing features. None otherwise."""
+    (pa, da), (pb, db) = fa, fb
+    if da is None or db is None or len(pa) < 8 or len(pb) < 8:
+        return None
+    good = [m[0] for m in cv2.BFMatcher().knnMatch(da, db, k=2)
+            if len(m) == 2 and m[0].distance < 0.75 * m[1].distance]
+    if len(good) < need:
+        return None
+    m, inliers = cv2.estimateAffinePartial2D(pb[[g.trainIdx for g in good]], pa[[g.queryIdx for g in good]],
+                                            ransacReprojThreshold=3)
+    if m is None or inliers is None or int(inliers.sum()) < need:
+        return None
+    if abs(math.hypot(m[0, 0], m[0, 1]) - 1) > 0.03 or abs(math.degrees(math.atan2(m[1, 0], m[0, 0]))) > 1.5:
+        return None
+    return m[:, 2].copy()
 
 
 def _overlap(a, b, cv2, sure=0.75):
-    """Where look b sits on look a (a 3x3 shift), by finding b's middle half
-    in a, blurred and normalised; None unless the best place scores `sure`
-    and clearly beats every other (repeating window bars would match twice)."""
+    """Where b's pixels sit on a's (a shift) by finding b's middle half in a,
+    both blurred and normalised: for soft, out-of-focus scenes where features
+    fail. None unless the best place scores `sure` and clearly beats every
+    other place (a repeating window bar would match twice)."""
     def norm(x):
         x = cv2.GaussianBlur(x.astype(np.float32), (0, 0), 2)
         return (x - x.mean()) / max(float(x.std()), 1e-6)
@@ -711,112 +727,146 @@ def _overlap(a, b, cv2, sure=0.75):
     r[max(0, ly - h // 4):ly + h // 4, max(0, lx - w // 4):lx + w // 4] = -1
     if r.max() > best - 0.05:
         return None
-    t = np.eye(3)
-    t[0, 2], t[1, 2] = lx - w // 2 - x0, ly - h // 2 - y0
-    return t
+    return np.array([lx - w // 2 - x0, ly - h // 2 - y0], float)
 
 
-def stitched(files, path=None, turn=0.0, need=25):
-    """The looks registered from the pictures themselves (7 December 2026,
-    replacing glued's placing by the mount: the window frame came out in
-    pieces). Every pair of looks the mount put within 1.3 degrees is matched
-    by their shared features; the mosaic grows from the first look along the
-    strongest matches; a look that matches nothing is placed by the mount
-    (its offsets mapped to pixels by a fit to the matched ones) and outlined
-    in red, never dropped. Seams feathered. Turned by `turn` degrees to make
-    the scene level. Returns (picture, positions, fit) or None; positions are
-    3x3 look-to-mosaic transforms, fit maps (bearing, height, 1) to the
-    unturned mosaic's pixels (for steering by the picture)."""
+def _agreeing(edges, where, w, slack=0.12, tries=400):
+    """Only the matches that agree with where the mount says the looks were.
+    Within one search, a look's pixel shift from another is one fixed 2x2
+    map of their difference in recorded position; that map is found from
+    the matches themselves (RANSAC: two matches at a time, the map most
+    matches agree with within `slack` of a frame), and a match it does not
+    explain is dropped (7 December 2026: on the windows 27 matches disagreed
+    by 75-420 px, repeating bars matched to the wrong bar). With fewer than
+    four matches nothing can be checked, and they are all kept."""
+    if len(edges) < 4:
+        return edges
+    rng = np.random.default_rng(0)
+    move = np.array([np.subtract(where[j], where[i]) for i, j, _ in edges])
+    shift = np.array([d for _, _, d in edges])
+    best, best_in = None, np.zeros(len(edges), bool)
+    for _ in range(tries):
+        pick = rng.choice(len(edges), 2, replace=False)
+        if abs(np.linalg.det(move[pick])) < 1e-6:
+            continue
+        m = np.linalg.solve(move[pick], shift[pick])
+        inside = np.hypot(*(move @ m - shift).T) < slack * w
+        if inside.sum() > best_in.sum():
+            best, best_in = m, inside
+    if best is None:            # all in one line: a drive; the map along it only
+        m, *_ = np.linalg.lstsq(move, shift, rcond=None)
+        best_in = np.hypot(*(move @ m - shift).T) < slack * w
+    return [e for e, keep in zip(edges, best_in) if keep]
+
+
+def _solve(n, edges, tolerance):
+    """Each look's place from the measured shifts between pairs, all at once
+    by least squares, the worst-fitting shift dropped and the rest solved
+    again until every kept shift agrees with the places within `tolerance`
+    pixels (so one wrong match, as on a repeating window, cannot carry the
+    looks after it away). Returns the places of the largest group joined
+    together, the edges kept, and the worst disagreement left."""
+    edges = list(edges)
+    while True:
+        joined = {}
+        for i, j, _ in edges:                 # groups joined by kept shifts
+            gi, gj = joined.setdefault(i, {i}), joined.setdefault(j, {j})
+            if gi is not gj:
+                gi |= gj
+                for k in gj:
+                    joined[k] = gi
+        groups = {id(g): g for g in joined.values()}.values()
+        group = max(groups, key=len, default={0})
+        order = sorted(group)
+        index = {k: m for m, k in enumerate(order)}
+        mine = [e for e in edges if e[0] in group]
+        rows = np.zeros((len(mine) + 1, len(order)))
+        rhs = np.zeros((len(mine) + 1, 2))
+        for r, (i, j, d) in enumerate(mine):
+            rows[r, index[j]], rows[r, index[i]], rhs[r] = 1, -1, d
+        rows[-1, 0] = 1                       # the first look of the group stays at 0, 0
+        place, *_ = np.linalg.lstsq(rows, rhs, rcond=None)
+        misfit = [np.hypot(*(place[index[j]] - place[index[i]] - d)) for i, j, d in mine]
+        worst = max(misfit, default=0.0)
+        if worst <= tolerance:
+            return {k: place[index[k]] for k in order}, mine, worst
+        edges.remove(mine[int(np.argmax(misfit))])
+
+
+def stitched(files, path=None, turn=0.0, need=25, near=1.3, tolerance=4.0):
+    """The looks registered from the pictures themselves, one shift each
+    (7 December 2026, rewritten after the mosaics put the window in several
+    places). Every pair of looks taken within `near` degrees of each other
+    on both axes (the looks' own recorded positions, so pairs side by side
+    in a grid are tried whatever order they were taken in) is matched by
+    shared features, or, failing that, by overlap; the places are then
+    solved together and checked against every match (_solve). Only the
+    largest group that joins up is blended into the mosaic; a look that
+    does not join it is never guessed into place: it is shown apart, in a
+    row under the mosaic, outlined in red. Turned by `turn` degrees to make
+    the scene level. Returns (picture, places, worst disagreement in pixels,
+    the looks not placed) or None; places are 3x3 look-to-mosaic transforms."""
     import cv2
     looks = []
     for f in files:
         k = np.load(f)
-        looks.append((_stretched((k["look"] if "look" in k else k["small"]).astype(np.float32)),
+        looks.append((str(f), _stretched((k["look"] if "look" in k else k["small"]).astype(np.float32)),
                       float(k["bearing"]), float(k["height"])))
     if not looks:
         return None
     sift = cv2.SIFT_create(4000)
-    n, (h, w) = len(looks), looks[0][0].shape
-    pairs = []
+    n, (h, w) = len(looks), looks[0][1].shape
+    edges = []
     for i in range(n):
         for j in range(i + 1, n):
-            if abs(looks[i][1] - looks[j][1]) < 1.3 and abs(looks[i][2] - looks[j][2]) < 1.3:
-                m, k = _matched(looks[i][0], looks[j][0], cv2, sift)
-                if m is not None and k >= need and abs(math.hypot(m[0, 0], m[0, 1]) - 1) < 0.05:
-                    pairs.append((i, j, np.vstack([m, [0, 0, 1]]), k))
-    # Neighbours in time that features could not join (soft, out-of-focus near
-    # things: 7 December 2026, every drive look red): the middle half of the
-    # later found in the earlier by correlation, a shift only, when it is sure.
-    # A drive's steps are all the same move, so a shift far from the others'
-    # middle is a repeating feature matched in the wrong place, and dropped.
-    joined = {(i, j) for i, j, *_ in pairs}
-    found = [(i, t) for i in range(n - 1) if (i, i + 1) not in joined
-             for t in [_overlap(looks[i][0], looks[i + 1][0], cv2)] if t is not None]
-    if found:
-        middle = np.median([t[:2, 2] for _, t in found], axis=0)
-        pairs += [(i, i + 1, t, need) for i, t in found if np.hypot(*(t[:2, 2] - middle)) < 0.12 * w]
-    # Grown from the look with the most joins, so a first look that joins
-    # nothing does not leave the rest unplaced.
-    counts = np.bincount([k for i, j, *_ in pairs for k in (i, j)], minlength=n)
-    pos, grown = {int(counts.argmax()): np.eye(3)}, True
-    while grown:
-        grown = False
-        for i, j, a, _ in sorted(pairs, key=lambda p: -p[3]):
-            if i in pos and j not in pos:
-                pos[j], grown = pos[i] @ a, True
-            elif j in pos and i not in pos:
-                pos[i], grown = pos[j] @ np.linalg.inv(a), True
-    placed, alone = sorted(pos), [i for i in range(n) if i not in pos]
-    fit = None
-    design = np.array([[looks[i][1], looks[i][2], 1] for i in placed])
-    # Only from looks spread over both axes: a drive's row of looks is one
-    # line, and a fit to it is nonsense across it.
-    if len(placed) >= 3 and np.linalg.svd(design - design.mean(0), compute_uv=False)[1] > 0.3:
-        fit, *_ = np.linalg.lstsq(np.array([[looks[i][1], looks[i][2], 1] for i in placed]),
-                                  np.array([pos[i][:2, 2] for i in placed]), rcond=None)
-    # How a degree of each axis moves the picture, in the camera's pixels: from
-    # this mosaic's own matches when there are enough, kept for the next;
-    # otherwise the last kept (7 December 2026: with the frame scale laid
-    # along bearing and height, unmatched looks of a turned camera were
-    # placed a quarter turn wrong).
-    kept = config.DATA / "cache" / "landmark-axes-px.json"
-    if fit is not None:
-        records.write(kept, {"px_per_deg": fit[:2].tolist(), "camera": config.light_path()}, indent=None)
-        per_deg = fit[:2]
-    elif kept.exists() and json.loads(kept.read_text(encoding="utf-8")).get("camera") == config.light_path():
-        per_deg = np.array(json.loads(kept.read_text(encoding="utf-8"))["px_per_deg"])
-    else:
-        per_deg = np.array([[w / FRAME_DEG[0], 0.0], [0.0, -w / FRAME_DEG[0]]])
-    anchor = placed[0]
-    for i in alone:     # by the mount alone, from the nearest matched look
-        t = np.eye(3)
-        t[:2, :2] = pos[anchor][:2, :2]
-        t[:2, 2] = pos[anchor][:2, 2] + np.array([looks[i][1] - looks[anchor][1],
-                                                  looks[i][2] - looks[anchor][2]]) @ per_deg
-        pos[i] = t
-    corners = np.array([[0, 0, 1], [w, 0, 1], [0, h, 1], [w, h, 1]]).T
-    every = np.hstack([(pos[i] @ corners)[:2] for i in pos])
-    x0, y0 = every.min(1)
-    shift = np.array([[1, 0, -x0], [0, 1, -y0], [0, 0, 1]])
-    size = (int(every[0].max() - x0) + 1, int(every[1].max() - y0) + 1)
+            if abs(looks[i][2] - looks[j][2]) >= near or abs(looks[i][3] - looks[j][3]) >= near:
+                continue
+            key = (looks[i][0], looks[j][0])
+            if key not in _PAIRS:
+                d = _matched(_features(key[0], looks[i][1], cv2, sift), _features(key[1], looks[j][1], cv2, sift),
+                             cv2, need)
+                _PAIRS[key] = d if d is not None else _overlap(looks[i][1], looks[j][1], cv2)
+            d = _PAIRS[key]
+            if d is not None and abs(d[0]) < 0.95 * w and abs(d[1]) < 0.95 * h:   # they must overlap
+                edges.append((i, j, d))
+    edges = _agreeing(edges, [(lk[2], lk[3]) for lk in looks], w)
+    place, kept, worst = _solve(n, edges, tolerance)
+    alone = [i for i in range(n) if i not in place]
+    every = np.array(list(place.values()))
+    x0, y0 = every.min(0)
+    size = (int(every[:, 0].max() - x0) + w, int(every[:, 1].max() - y0) + h)
     total, weight = np.zeros(size[::-1], np.float32), np.zeros(size[::-1], np.float32)
     edge = np.minimum.outer(np.minimum(np.arange(h), np.arange(h)[::-1]),
                             np.minimum(np.arange(w), np.arange(w)[::-1])).astype(np.float32) + 1
-    for i in pos:
-        pos[i] = shift @ pos[i]
-        total += cv2.warpAffine(looks[i][0].astype(np.float32) * edge, pos[i][:2], size)
+    pos = {}
+    for i, (x, y) in place.items():
+        pos[i] = np.array([[1, 0, x - x0], [0, 1, y - y0], [0, 0, 1]], float)
+        total += cv2.warpAffine(looks[i][1].astype(np.float32) * edge, pos[i][:2], size)
         weight += cv2.warpAffine(edge, pos[i][:2], size)
-    if fit is not None:
-        fit = fit + np.array([[0, 0], [0, 0], [-x0, -y0]])
-    rgb = cv2.cvtColor((total / np.maximum(weight, 1e-6)).clip(0, 255).astype(np.uint8), cv2.COLOR_GRAY2RGB)
-    for i in alone:
-        c = (pos[i] @ corners)[:2].T.astype(np.int32)
-        cv2.polylines(rgb, [c[[0, 1, 3, 2]]], True, (255, 0, 0), 3)
-    picture = Image.fromarray(rgb).rotate(turn, expand=True, resample=Image.BILINEAR)
+    mosaic = Image.fromarray((total / np.maximum(weight, 1e-6)).clip(0, 255).astype(np.uint8))
+    mosaic = mosaic.rotate(turn, expand=True, resample=Image.BILINEAR)
+    if alone:       # apart, a row of their own, each turned the same way and outlined in red
+        side = [Image.fromarray(looks[i][1]).rotate(turn, expand=True).convert("RGB") for i in alone]
+        scale = min(1.0, mosaic.width / sum(t.width + 8 for t in side))
+        side = [t.resize((max(1, int(t.width * scale)), max(1, int(t.height * scale)))) for t in side]
+        sheet = Image.new("RGB", (max(mosaic.width, sum(t.width + 8 for t in side)),
+                                  mosaic.height + 30 + max(t.height for t in side) + 8))
+        sheet.paste(mosaic.convert("RGB"), (0, 0))
+        draw = ImageDraw.Draw(sheet)
+        draw.text((4, mosaic.height + 8), f"{len(alone)} not joined to the mosaic, shown apart:", fill=(255, 80, 80))
+        x = 0
+        for t in side:
+            sheet.paste(t, (x + 4, mosaic.height + 30))
+            draw.rectangle((x + 3, mosaic.height + 29, x + 4 + t.width, mosaic.height + 30 + t.height),
+                           outline=(255, 0, 0), width=2)
+            x += t.width + 8
+        picture = sheet
+    else:
+        picture = mosaic.convert("RGB")
     if path:
         path.parent.mkdir(exist_ok=True)
         picture.save(path, quality=90)
-    return picture, pos, fit, alone
+    return picture, pos, worst, alone
 
 
 def glued(files, path=None, turn=None):
