@@ -1860,6 +1860,12 @@ class Mount:
               + ", "
               f"preparing {prepared - framed:.1f} s, solving {time.monotonic() - prepared:.1f} s"
               f"{'' if found else ', no solution'}", flush=True)
+        # Why not, from the picture itself, so the next step is the right one
+        # (7 December 2026: a polar check's first picture had doughnuts, the
+        # refusal said "cloud", and the focus was not checked).
+        self.unsolved = None if found else unsolved_why(image, binned)
+        if self.unsolved:
+            print(f"{time.strftime('%H:%M:%S')} plate solve: {self.unsolved}", flush=True)
         if found and binned > 1:
             # The solver's scale and cd are per pixel of the binned picture;
             # put them back on the unbinned frame's 2x2 pixels, as every solve
@@ -1894,7 +1900,7 @@ class Mount:
         found = self.where_really(sidereal - believed_ha, wrap(dec_handset), radius=40)
         if not found:
             raise Refusal("PLATE_SOLVE_FAILED",
-                          "Could not plate-solve: cloud, too few stars, or out of focus.")
+                          f"Could not plate-solve: {getattr(self, 'unsolved', None) or 'cloud, too few stars, or out of focus'}.")
         actual = where(found, site, found["when"])
         error = [wrap(actual[0] - believed_ha), actual[1] - wrap(dec_handset)]
         # Dec axis past 90° means the tube is over the pole, on the west side.
@@ -2301,6 +2307,27 @@ def narrowband_in_path():
         return name if name not in filters.sets()[0] else None
     except (Exception, Refusal) as problem:
         print(f"  (the filter in the light path not read: {problem})", flush=True)
+        return None
+
+
+def unsolved_why(image, binned=1):
+    """What a picture that did not solve shows, in words: no stars, stars out
+    of focus (against the usual best), or sharp stars (then the hint or too
+    few). None when it cannot be judged; never raises."""
+    try:
+        import numpy as np
+        import focus
+        hfr, stars = focus.measure_stars(np.asarray(image, dtype=np.float32))
+        if not stars:
+            return "no stars in the picture: cloud, or something in the way"
+        if hfr is None:
+            return "one star only: thin cloud or haze, or a sparse field"
+        usual = focus.usual_best() / (focus.arcsec_per_pixel() * binned)
+        if hfr > 3 * usual:
+            return (f"the stars are out of focus ({stars} stars, HFR {hfr:.1f} px against a usual {usual:.1f}): "
+                    "focus first, ./focus.py --auto")
+        return f"{stars} stars in focus (HFR {hfr:.1f} px): too few, or the hint too far out"
+    except Exception:    # noqa: BLE001 - a reason not found must not hide the refusal
         return None
 
 

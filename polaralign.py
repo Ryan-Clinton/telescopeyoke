@@ -425,8 +425,9 @@ def _measure(scope, site, step=STEP, skyline=None):
                     scope.say("no stars here; going back to where it started")
                     ra_only(scope, start_ha - believed_hour_angle())
                 raise interface.Refusal("PLATE_SOLVE_FAILED",
-                                        f"Could not plate-solve at position {i + 1}: cloud, or something in the "
-                                        "way. Nothing was measured"
+                                        f"Could not plate-solve at position {i + 1}: "
+                                        f"{getattr(scope, 'unsolved', None) or 'cloud, or something in the way'}. "
+                                        "Nothing was measured"
                                         + ("; the telescope is back where it started." if i else "."))
             ha, dec, alt = mount.where(found, site, found["when"])
             import moved

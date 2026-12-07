@@ -63,6 +63,11 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    reads directions from the mount, so it waits for those.
 ## In code, no hands needed
 
+- Focus investigation of 7 December 2026 (`docs/nights/2026-12-07/focus-investigation.md`), owed:
+  - The owner, once: `./ty onboard --confirm motor-focuser`, so plain `./focus.py` refuses on this rig and names `--auto` (their answer; never given for them).
+  - Every frame's FITS header to carry `FOCUSPOS` (the focuser counter) and the focuser's temperature: a focus that moved cannot be traced today.
+  - The focuser counter drifted about 900 half-steps in a day (the ADT box: -3954 on 6 Dec, -4854 on 7 Dec): measure it on a fixed target after a known run of outward and inward moves.
+
 - Every long-running telescope command reports each measurement as it is
   taken, through `activity.job` (AGENTS.md "Conventions", 4 December 2026),
   and it shows on the 8080 page: what it is doing, step N of M, the latest

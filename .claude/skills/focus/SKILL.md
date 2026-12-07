@@ -2,7 +2,7 @@
 name: focus
 description: Check and, if needed, improve the telescope's focus, with the motor focuser where the rig has one and by hand where it does not. Use when the person says to focus, that the stars look soft or bloated, or as the focus step of nightly-setup. Measures first, says the level, and only focuses when it is worse than usual or the person asks.
 compatibility: telescopeyoke at the telescope with the camera plugged in; the motor focuser (firmware/focuser) where the rig has one
-allowed-tools: Bash(./focus.py --motor --dry-run) Bash(./ty mount status) Bash(./ty onboard *) Bash(./onboard.py *)
+allowed-tools: Bash(./focus.py --auto --dry-run) Bash(./focus.py --check) Bash(./ty mount status) Bash(./ty onboard *) Bash(./onboard.py *)
 ---
 
 # Focus
@@ -84,7 +84,9 @@ While the motor focuser is plugged in, never ask for a hand on the knob.
 ## Without one: by hand
 
 **The spoken hand-focus aid (`./focus.py` with no option) only with the
-person at the knob, and only after asking them.** Before it: `./focus.py
+person at the knob, and only after asking them.** On a rig whose motor
+focuser is confirmed (`ty onboard`), plain `./focus.py` refuses and names
+`--auto`; the aid there is `./focus.py --hand`. Before it: `./focus.py
 --check` in the filter in use, say the number against the usual, and if
 it is soft or sees no stars, ask whether it is cloud. Run the aid only
 when they say the sky is clear there and they are at the telescope to

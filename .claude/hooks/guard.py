@@ -32,6 +32,12 @@ starting, a timeout). The rules (docs/skills-and-agents.md):
   left the drawtube about an inch from the Sharpie line after the person
   had said it was a touch out; focusing is ./focus.py --auto, small steps
   whichever way the stars sharpen (docs/agents/setup-routine.md, step 4).
+- procedure-first: focus.py, polaralign.py or shoot.py on the hardware only
+  once its procedure (.claude/skills/NAME/SKILL.md) has been read since the
+  session last lost its context. 7 December 2026: in a long session with
+  three summaries, plain ./focus.py was started where the focus skill says
+  ./focus.py --auto, and over the 8 days before, 12 of 16 sessions that ran
+  focus.py had not read the focus skill (docs/nights/2026-12-07/focus-investigation.md).
 """
 import fnmatch
 import json
@@ -481,15 +487,55 @@ def docs_only(payload):
         raise Refused(f"docs-keeper edits docs/, README.md and CHANGELOG.md only, not {target.name}.")
 
 
+# The command, and the procedure that says how to run it. Not for a dry
+# run, --help, or polaralign's --where, which only say.
+RUN = r"(^|[\s'\"(])(\./|python3?\s+(\S*/)?)"
+PROCEDURES = (("focus", re.compile(RUN + r"focus\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?focus(?![\w.-])")),
+              ("polar-align", re.compile(RUN + r"polaralign\.py(?![\w.-])")),
+              ("imaging-run", re.compile(RUN + r"shoot\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?shoot(?![\w.-])")))
+ONLY_SAYS = re.compile(r"--(dry-run|help|where)\b|(^|\s)-h(\s|$)|TY_DEMO=1|--demo\b|schedule\.py")
+
+
+def procedure_read(transcript, skill):
+    """Whether this session has read SKILL's procedure since its last
+    summary (a summary drops what was read before it). True when there is
+    no transcript to look in: another agent, or a test."""
+    try:
+        text = Path(transcript).read_text(encoding="utf-8", errors="replace")
+    except (OSError, TypeError):
+        return True
+    since = text[text.rfind('"subtype":"compact_boundary"') + 1:]
+    # Read, not mentioned: the Skill tool, the Read tool on the file, or the
+    # shell printing it whole; never a path in a message (this rule's own
+    # refusal names it).
+    path = re.escape(f"skills/{skill}/SKILL.md")
+    return bool(re.search(rf'"skill":"{re.escape(skill)}"|<command-name>/{re.escape(skill)}</command-name>'
+                          rf'|"file_path":"[^"]*{path}"|"command":"(?:[^"\\]|\\.)*?\b(cat|less|sed -n \S+) \S*{path}', since))
+
+
+def procedure_first(payload):
+    if payload.get("tool_name") not in SHELL_TOOLS:
+        return
+    command = without_heredocs(payload.get("tool_input", {}).get("command", ""))
+    for piece in re.split(r"[;&|\n]", command):
+        if ONLY_SAYS.search(piece):
+            continue
+        for skill, runs in PROCEDURES:
+            if runs.search(piece) and not procedure_read(payload.get("transcript_path"), skill):
+                raise Refused(f"read .claude/skills/{skill}/SKILL.md first (the Skill tool, {skill}): it says "
+                              f"which command and which checks, and this session has not read it since it last "
+                              f"lost its context. Then run this again.")
+
+
 RULES = {"motion-lock": motion_lock, "no-inline-hardware": no_inline_hardware, "no-motion": no_motion,
          "no-self-kill": no_self_kill, "no-secrets-out": no_secrets_out, "small-focus": small_focus,
          "read-only-bash": read_only_bash, "docs-only": docs_only, "tracked-jobs": tracked_jobs,
-         "unfiltered-hardware-output": unfiltered_hardware_output}
+         "unfiltered-hardware-output": unfiltered_hardware_output, "procedure-first": procedure_first}
 AGENT_RULES = {"read-only-bash", "docs-only"}
 
 
 EVERY_SESSION = ("motion-lock", "no-inline-hardware", "no-motion", "no-self-kill", "no-secrets-out", "small-focus",
-                 "tracked-jobs", "unfiltered-hardware-output")
+                 "tracked-jobs", "unfiltered-hardware-output", "procedure-first")
 
 
 def check(rule, payload):

@@ -11,10 +11,10 @@
     ./focus.py --field --dry-run   say which field; nothing moves
     ./focus.py --scene         on rooftops or trees, in daylight
     ./focus.py --check         how sharp the stars are now, against the usual best; nothing turns
-    ./focus.py --motor         the motor focuser does it, unless focus is already as good as usual
-    ./focus.py --motor --anyway   focus with the motor even so
-                               (turns the focuser; the mount stays still)
-    ./focus.py --motor --dry-run   whether the focuser is plugged in; nothing turns
+    ./focus.py --auto          with a motor focuser: it focuses by itself from wherever it
+                               is (turns the focuser; the mount stays still)
+    ./focus.py --hand          the spoken aid on a rig with a motor focuser, for a hand on
+                               the knob; without one, plain ./focus.py is the aid
 
 Turn the focuser and listen. Each frame, once it has been measured, gives a
 click and then a tone: the click says "that turn has been seen", and the
@@ -2040,6 +2040,9 @@ def main():
     ap.add_argument("--dry-run", action="store_true",
                     help="with --field: say which star it would go to; with --motor: check the focuser "
                     "is plugged in. No camera, no mount, nothing turns")
+    ap.add_argument("--hand", action="store_true",
+                    help="the spoken aid for a hand on the knob, on a rig whose motor focuser would otherwise be "
+                         "asked for (--auto)")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--frames", type=int, help="stop after this many frames")
     ap.add_argument("--json", action="store_true", help="the last reading as JSON at the end")
@@ -2114,7 +2117,22 @@ def main():
         return interface.main("focus.check", lambda: run_check(args), args.json)
     if args.motor:
         return interface.main("focus.motor", lambda: run_motor(args), args.json)
-    return interface.main("focus", lambda: run(args), args.json)
+    return interface.main("focus", lambda: (hand_aid_refusal(args), run(args))[1], args.json)
+
+
+def hand_aid_refusal(args):
+    """Plain ./focus.py is the spoken aid for a hand on the knob. On a rig
+    the person has said has a motor focuser, nobody may be at the knob, and
+    the motor does it: refuse and name the command (7 December 2026: plain
+    ./focus.py was started for an unattended polar check, its readout read
+    aloud to an empty garden, while ./focus.py --auto was what was meant)."""
+    if args.hand or args.scene or args.dry_run:
+        return
+    import onboard
+    if onboard.kit().get("motor_focuser"):
+        raise interface.Refusal("INVALID_REQUEST",
+                                "This rig has the motor focuser: ./focus.py --check to measure, ./focus.py --auto "
+                                "to focus. Plain ./focus.py is the spoken aid for a hand on the knob: --hand.")
 
 
 @activity.during("Focusing", "by the live view")
