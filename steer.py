@@ -1,0 +1,344 @@
+#!/usr/bin/env python3
+"""Steer the telescope by hand from a browser on the home network.
+
+    ./steer.py --demo              the pretend mount, this computer only
+    ./steer.py --demo --lan        the pretend mount, from a phone on the LAN
+    ./steer.py                     the real mount, this computer only
+
+A wireless handset (docs/manual-steering.md): hold a direction to turn one
+motor axis, let go to stop. Running it is the explicitly enabled steering
+session: it holds the mount (mount.claim) for as long as it runs, so the
+imaging run, a patrol or any other command that moves the mount is refused
+with MOUNT_IN_USE, and while anything else holds the mount it will not
+start. Closing it stops the mount and lets go.
+
+What keeps a motor from being left turning: every move is a lease of
+LEASE seconds that the page renews while the key is held, and a watcher
+here stops the mount the moment a lease runs out, whatever the browser did
+(closed, asleep, off the Wi-Fi). A move starts only where the tube points
+inside the altitude, Sun and hour-angle limits, and while it turns the
+watcher stops it when where it will be AHEAD seconds on, by the motion it
+measures, would be outside them. Which way on the sky a motor turns
+depends on the side of the pier, so the motion is measured, not assumed.
+
+The key is a passphrase printed here at the start, typed into the page and
+sent with every request in a header: never in a URL or a log. One page at
+a time steers; another is refused until the first has been idle IDLE
+seconds. Moves carry a rising number, so an old or replayed one is refused.
+The buttons are the motor axes (RA, Dec), not the picture's up and down:
+no picture-direction calibration is used yet.
+"""
+import argparse
+import ipaddress
+import json
+import secrets
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+import config
+import interface
+import mount as mounts
+from mount import Refusal
+
+PAGE = Path(__file__).resolve().parent / "console" / "steer.html"
+LEASE = 0.6          # seconds a move lasts unless renewed
+JOG_MAX = 2.0        # seconds the longest single tap may run
+IDLE = 30.0          # seconds before another page may take the steering over
+WATCH = 0.1          # seconds between the watcher's looks at the lease
+LIMITS_EVERY = 0.25  # seconds between its limit checks while moving
+AHEAD = 1.0          # seconds of the measured motion that must stay inside the limits
+SPEEDS = range(1, 9) # the handset's fixed rates; 9 is left out
+AXES = {"ra": mounts.RA, "dec": mounts.DEC}
+
+
+class Refused(Exception):
+    def __init__(self, message, status=409, code="INVALID_REQUEST"):
+        super().__init__(message)
+        self.message, self.status, self.code = message, status, code
+
+
+class Steering:
+    """The steering session: who steers, what is moving, until when. The
+    HTTP side only passes requests in; everything is decided here."""
+
+    def __init__(self, scope, site, clock=time.monotonic):
+        self.scope, self.site, self.clock = scope, site, clock
+        self.lock = threading.RLock()
+        self.client = None       # the page that steers
+        self.seen = 0.0          # when it was last heard from
+        self.seq = 0             # the last move number it sent
+        self.moving = None       # (axis, way, speed)
+        self.until = 0.0         # when the move stops unless renewed
+        self.checked = 0.0
+        self.last = None         # (when, ra, dec) at the last limit check
+        self.stopped_why = None
+        self.closed = False
+
+    # -- who steers
+
+    def take(self, client):
+        """The page `client` becomes the one that steers, if no other page
+        has been heard from in the last IDLE seconds."""
+        with self.lock:
+            now = self.clock()
+            if self.client not in (None, client) and now - self.seen < IDLE:
+                raise Refused("Another page is steering. It gives way after "
+                              f"{IDLE:.0f} s without moving.", 409, "MOUNT_IN_USE")
+            if self.client != client:
+                self.client, self.seq = client, 0
+            self.seen = now
+
+    def _ours(self, client, seq):
+        if client != self.client:
+            raise Refused("This page is not the one steering: open it again.", 409, "MOUNT_IN_USE")
+        if not isinstance(seq, int) or seq <= self.seq:
+            raise Refused("An old or repeated move was refused.", 409)
+        self.seq, self.seen = seq, self.clock()
+
+    # -- moving
+
+    def inside(self, ra, dec, label):
+        mounts.check_target({"ra": ra % 360, "dec": max(-90.0, min(90.0, dec))}, self.site, label)
+
+    def move(self, client, seq, axis, way, speed, hold=None):
+        """Turn one axis at a fixed rate for LEASE seconds, or `hold`
+        seconds (a tap, at most JOG_MAX) when given. The same move sent
+        again with a higher number renews it."""
+        if axis not in AXES or way not in (1, -1):
+            raise Refused("A move is ra or dec, one way or the other.")
+        if speed not in SPEEDS:
+            raise Refused(f"Speed is {SPEEDS.start} to {SPEEDS.stop - 1}.")
+        if hold is not None and not (isinstance(hold, (int, float)) and 0 < hold <= JOG_MAX):
+            raise Refused(f"A tap lasts at most {JOG_MAX:g} s.")
+        with self.lock:
+            if self.closed:
+                raise Refused("Steering has ended.", 409, "MOUNT_IN_USE")
+            self._ours(client, seq)
+            wanted = (axis, way, speed)
+            if self.moving != wanted:
+                if self.moving:
+                    self._halt("changed direction")
+                try:
+                    ra, dec = self.scope.radec()
+                    self.inside(ra, dec, "where it points")
+                    self.scope.rate(AXES[axis], mounts.POSITIVE if way > 0 else mounts.NEGATIVE, speed)
+                except Refusal as refusal:
+                    self._halt("refused")
+                    raise Refused(refusal.message, 409, refusal.code_name) from None
+                self.moving, self.checked, self.last = wanted, self.clock(), (self.clock(), ra, dec)
+            self.until = self.clock() + (hold if hold is not None else LEASE)
+            return self.state()
+
+    def stop(self, why="asked"):
+        """Stop, from anyone with the key: stopping needs no turn to steer."""
+        with self.lock:
+            self._halt(why)
+            return self.state()
+
+    def _halt(self, why):
+        self.moving, self.until, self.stopped_why = None, 0.0, why
+        self.scope.stop()
+
+    def tick(self):
+        """One look by the watcher: stop a move whose lease has run out, or
+        whose tube has gone outside the limits."""
+        with self.lock:
+            if not self.moving:
+                return
+            now = self.clock()
+            if now >= self.until:
+                return self._halt("lease ran out")
+            if now - self.checked >= LIMITS_EVERY:
+                self.checked = now
+                try:
+                    ra, dec = self.scope.radec()
+                    then, ra0, dec0 = self.last
+                    self.last = (now, ra, dec)
+                    self.inside(ra, dec, "where it points")
+                    if now > then:      # where it will be AHEAD seconds on, at the speed it turns
+                        k = AHEAD / (now - then)
+                        dra = (ra - ra0 + 180) % 360 - 180
+                        self.inside(ra + dra * k, dec + (dec - dec0) * k, f"where it would be in {AHEAD:g} s")
+                except Refusal as refusal:
+                    self._halt(f"limit: {refusal.message}")
+                except Exception as error:      # noqa: BLE001 - a lost reply is a stop, never a carry-on
+                    self._halt(f"no reply from the mount: {error}")
+
+    def watch(self):
+        while not self.closed:
+            try:
+                self.tick()
+            except Exception:       # noqa: BLE001 - the watcher never dies while a motor may turn
+                try:
+                    self.scope.stop()
+                except Exception:   # noqa: BLE001
+                    pass
+            time.sleep(WATCH)
+
+    def close(self):
+        with self.lock:
+            self.closed = True
+            self._halt("closed")
+
+    def state(self):
+        with self.lock:
+            axis, way, speed = self.moving or (None, None, None)
+            return {"moving": bool(self.moving), "axis": axis, "way": way, "speed": speed,
+                    "stopped_why": self.stopped_why, "steering": self.client is not None}
+
+
+# -- the web side ------------------------------------------------------------
+
+HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+           "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
+           "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                      "script-src 'self' 'unsafe-inline'; frame-ancestors 'none'"}
+
+
+def on_lan(address):
+    ip = ipaddress.ip_address(address)
+    return ip.is_loopback or ip.is_private and not ip.is_global
+
+
+class Handler(BaseHTTPRequestHandler):
+    key = steering = None
+    port = 8082
+    lan = False
+    server_version = "telescopeyoke-steer"
+
+    def log_message(self, *args):
+        pass        # nothing that could carry the key goes to a log
+
+    def send(self, status, body, kind="application/json"):
+        self.send_response(status)
+        for name, value in HEADERS.items():
+            self.send_header(name, value)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def answer(self, command, data=None, refused=None):
+        if refused:
+            error = {"code": refused.code, "message": refused.message, "retryable": False,
+                     "advice": interface.ERRORS.get(refused.code, (False, ""))[1]}
+            body, status = interface.envelope(command, errors=[error]), refused.status
+        else:
+            body, status = interface.envelope(command, data), 200
+        self.send(status, json.dumps(body, default=interface.jsonable).encode())
+
+    def allowed(self):
+        """From this computer, or with --lan from the home network only;
+        and addressed by a number, never a name: a page elsewhere whose name
+        has been pointed here (DNS rebinding) sends its own name."""
+        if not on_lan(self.client_address[0]) or (not self.lan and not ipaddress.ip_address(
+                self.client_address[0]).is_loopback):
+            return False
+        host = self.headers.get("Host", "")
+        name, _, port = host.rpartition(":")
+        if port != str(self.port):
+            return False
+        if name == "localhost":
+            return True
+        try:
+            ipaddress.ip_address(name.strip("[]"))
+        except ValueError:
+            return False
+        return True
+
+    def do_GET(self):
+        if not self.allowed():
+            return self.send(400, b"", "text/plain")
+        path = urlparse(self.path).path
+        if path == "/":
+            return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        self.send(404, b"", "text/plain")
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        name = path[len("/api/"):] if path.startswith("/api/") else ""
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        sent = self.rfile.read(min(max(length, 0), 4096))
+        try:
+            if not self.allowed():
+                raise Refused("Not from this computer or the home network.", 400)
+            origin = self.headers.get("Origin")
+            if origin is not None and origin != f"http://{self.headers.get('Host')}":
+                raise Refused("Requests from other pages are refused.", 403)
+            given = self.headers.get("X-Steer-Key", "").encode("utf-8", "replace")
+            if not secrets.compare_digest(given, self.key.encode()):
+                time.sleep(0.5)      # a guess costs half a second
+                raise Refused("The key is missing or wrong.", 403)
+            try:
+                params = json.loads(sent or b"{}")
+                if not isinstance(params, dict):
+                    raise ValueError
+            except ValueError:
+                raise Refused("The request was not understood.", 400) from None
+            client = str(params.get("client", ""))[:64]
+            s = self.steering
+            if name == "stop":
+                data = s.stop()
+            elif name == "hello":
+                s.take(client)
+                data = s.state()
+            elif name == "move":
+                data = s.move(client, params.get("seq"), params.get("axis"), params.get("way"),
+                              params.get("speed"), params.get("hold"))
+            elif name == "state":
+                data = s.state()
+            else:
+                raise Refused(f"No such action: {path}", 404)
+        except Refused as refused:
+            return self.answer(name, refused=refused)
+        self.answer(name, data)
+
+
+def serve(scope, site, port=8082, lan=False, key=None):
+    key = key or "-".join(secrets.token_hex(2) for _ in range(3))
+    steering = Steering(scope, site)
+    handler = type("SteerHandler", (Handler,), {"key": key, "port": port, "lan": lan,
+                                                 "steering": steering})
+    server = ThreadingHTTPServer(("0.0.0.0" if lan else "127.0.0.1", port), handler)
+    handler.port = server.server_address[1]
+    threading.Thread(target=steering.watch, daemon=True).start()
+    return server, key, steering
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--port", type=int, default=8082)
+    ap.add_argument("--lan", action="store_true", help="answer the home network too, not only this computer")
+    ap.add_argument("--demo", action="store_true", help="the pretend mount")
+    args = ap.parse_args()
+    demo = args.demo or config.DEMO
+    if demo:
+        config.DEMO = True      # the full demo: its mount claim is kept under demo/
+    site = config.example()["site"] if demo else config.load()["site"]
+    scope = mounts.Mount(None, watch=False, demo=demo)
+    if demo:
+        scope.goto_target("M31", site)      # somewhere on the sky to steer from
+    scope.may_move()        # holds the mount for the session, or refuses as any mover would
+    server, key, steering = serve(scope, site, args.port, args.lan)
+    where = "this computer and the home network" if args.lan else "this computer only"
+    print(f"Steering at http://{'THIS-LAPTOP-IP' if args.lan else '127.0.0.1'}:{server.server_address[1]}/ "
+          f"({where}{', pretend mount' if demo else ''}).\nKey: {key}\n"
+          "The mount is held for steering until this closes. Ctrl+C stops the mount and ends it.", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        steering.close()
+        mounts.release()
+        print("Stopped and let go of the mount.", flush=True)
+
+
+if __name__ == "__main__":
+    main()

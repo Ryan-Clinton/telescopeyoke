@@ -8,6 +8,7 @@ The one full list of modules is [docs/architecture.md](../architecture.md); this
 | `ty` | One command over everything; `--json` on any subcommand |
 | `compendium.py` | Gary Imm's Deep Sky Compendium, his and never in the repository: `fetch`, `import FILE`, `status`; its ratings, notes, palettes and names go to the planner. Without it, nothing changes. The matching rules are in its own opening lines |
 | `console.py`, `console/` | The server and the page behind the application; run by itself, the companion page in a browser (observing only). This computer only; runs the other scripts |
+| `steer.py`, `console/steer.html` | Steering by hand from a browser (docs/manual-steering.md): holds the mount for the session, one motor axis at a time on a 0.6 s lease, a passphrase key; this computer only unless `--lan`. Moves the mount; tried on the pretend mount only |
 | `mount.py`, `tracking.py`, `polaralign.py`, `polaris.py`, `landmark.py`, `simulator.py` | Mount control, drift model, polar alignment by the stars, the same by day from Polaris alone (experimental: not yet found on the real sky), azimuth by a remembered landmark, simulated handset and motor board |
 | `gearcam.py` | The phone on USB (scrcpy) as a measuring camera for the mount's gears: `still` to check framing, `record NAME` keeps the video, each frame's time and the laptop's clock; moves nothing |
 | `moved.py` | Whether the telescope really turned, judged from two pictures or two plate solves; raises `MOUNT_NOT_MOVING` |

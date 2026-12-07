@@ -57,6 +57,7 @@ A picture of the main routes, not of every import.
 | How a command's permission is decided | `policy.py` |
 | How the broadcast is drawn | `broadcast/streamlook.py`; what it shows, `broadcast/director.py` |
 | How the window gets its buttons | `console.py`, `console/index.html` |
+| Steering by hand from a browser | `steer.py`, `console/steer.html` |
 | How settings are read and checked | `config.py`: `SETTINGS` |
 | How the demo pretends | `simulator.py`, `planning/demo.py` |
 

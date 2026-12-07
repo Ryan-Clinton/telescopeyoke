@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Steer the telescope</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 1em;
+         text-align: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #pad { display: grid; grid-template-columns: repeat(3, 6em); grid-template-rows: repeat(3, 6em);
+         gap: .5em; justify-content: center; margin: 1em auto; }
+  #pad button, #stop { font-size: 1.1em; border: 0; border-radius: .6em; background: #333; color: #eee; }
+  #pad button.on { background: #2a6; }
+  #stop { background: #b22; font-size: 1.6em; width: 19em; max-width: 95%; padding: .6em; font-weight: bold; }
+  #status { min-height: 1.5em; margin: .8em; }
+  .bad { color: #f77; }
+  input[type=password] { font-size: 1.2em; padding: .3em; }
+  small { color: #999; }
+</style>
+</head>
+<body>
+<h2>Steer the telescope</h2>
+<div id="login">
+  <p>The key printed where steer.py was started:</p>
+  <input id="key" type="password" autocomplete="off"> <button id="go">Steer</button>
+</div>
+<div id="steer" hidden>
+  <button id="stop">STOP (space)</button>
+  <div id="pad">
+    <span></span><button data-axis="dec" data-way="1">Dec +<br><small>W / ↑</small></button><span></span>
+    <button data-axis="ra" data-way="-1">RA −<br><small>A / ←</small></button>
+    <span></span>
+    <button data-axis="ra" data-way="1">RA +<br><small>D / →</small></button>
+    <span></span><button data-axis="dec" data-way="-1">Dec −<br><small>S / ↓</small></button><span></span>
+  </div>
+  <label>Speed <input id="speed" type="range" min="1" max="8" value="6"> <span id="speedv">6</span></label>
+  <label><input id="tap" type="checkbox"> Taps (each press a short jog)</label>
+  <div id="status"></div>
+  <small>Hold to turn one motor axis, let go to stop. The buttons are the motor axes, not the picture's up and down.</small>
+</div>
+<script>
+"use strict";
+const KEYS = {w: ["dec", 1], ArrowUp: ["dec", 1], s: ["dec", -1], ArrowDown: ["dec", -1],
+              a: ["ra", -1], ArrowLeft: ["ra", -1], d: ["ra", 1], ArrowRight: ["ra", 1]};
+const client = crypto.getRandomValues(new Uint32Array(2)).join("-");
+let key = sessionStorage.getItem("steer-key") || "", seq = 0, held = null, timer = null;
+const $ = id => document.getElementById(id);
+
+async function call(name, body = {}) {
+  const r = await fetch("/api/" + name, {method: "POST", headers: {"X-Steer-Key": key,
+      "Content-Type": "application/json"}, body: JSON.stringify({client, ...body})});
+  const j = await r.json().catch(() => ({ok: false, errors: [{message: "no answer"}]}));
+  if (!j.ok) throw new Error(j.errors?.[0]?.message || "refused");
+  return j.data;
+}
+function say(text, bad) { $("status").textContent = text; $("status").className = bad ? "bad" : ""; }
+function shown(d) {
+  document.querySelectorAll("#pad button").forEach(b => b.classList.toggle("on",
+      d.moving && b.dataset.axis === d.axis && +b.dataset.way === d.way));
+  say(d.moving ? `Turning ${d.axis.toUpperCase()} ${d.way > 0 ? "+" : "−"} at speed ${d.speed}`
+               : `Stopped${d.stopped_why ? " (" + d.stopped_why + ")" : ""}`);
+}
+async function send(axis, way, hold) {
+  try { shown(await call("move", {seq: ++seq, axis, way, speed: +$("speed").value, hold})); }
+  catch (e) { release(); say(e.message, true); }
+}
+function press(axis, way) {
+  if (held && held[0] === axis && held[1] === way) return;
+  clearInterval(timer);
+  held = [axis, way];
+  if ($("tap").checked) { send(axis, way, 0.5); held = null; return; }
+  send(axis, way);
+  timer = setInterval(() => held && send(...held), 250);   // renews the 0.6 s lease
+}
+function release() {
+  clearInterval(timer); timer = null;
+  if (held) { held = null; stop(); }
+}
+async function stop() {
+  held = null; clearInterval(timer);
+  try { shown(await call("stop")); } catch (e) { say(e.message, true); }
+}
+
+$("go").onclick = async () => {
+  key = $("key").value.trim();
+  try {
+    shown(await call("hello"));
+    sessionStorage.setItem("steer-key", key);
+    $("login").hidden = true; $("steer").hidden = false;
+  } catch (e) { alertless(e.message); }
+};
+function alertless(text) { $("login").querySelector("p").textContent = text; }
+$("stop").addEventListener("pointerdown", e => { e.preventDefault(); stop(); });
+$("speed").oninput = () => { $("speedv").textContent = $("speed").value; };
+document.querySelectorAll("#pad button").forEach(b => {
+  b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId);
+                                           press(b.dataset.axis, +b.dataset.way); });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, release);
+  b.addEventListener("contextmenu", e => e.preventDefault());
+});
+document.addEventListener("keydown", e => {
+  if ($("steer").hidden) return;
+  if (e.key === " ") { e.preventDefault(); return stop(); }
+  const k = KEYS[e.key] || KEYS[e.key.toLowerCase()];
+  if (k) { e.preventDefault(); if (!e.repeat) press(...k); }
+});
+document.addEventListener("keyup", e => { if (KEYS[e.key] || KEYS[e.key.toLowerCase()]) release(); });
+window.addEventListener("blur", release);
+document.addEventListener("visibilitychange", () => document.hidden && release());
+if (key) { $("key").value = key; $("go").click(); }
+</script>
+</body>
+</html>

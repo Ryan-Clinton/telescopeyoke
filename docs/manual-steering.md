@@ -1,6 +1,6 @@
 # Manual telescope steering
 
-Status: TODO — revised 7 December 2026. Documentation only; do not interrupt the current Dec mechanical investigation to implement this.
+Status: first version on the pretend mount, 7 December 2026 (`steer.py`, `console/steer.html`, `tests/test_steer.py`). Done: hold/release on a 0.6 s lease the laptop enforces, Stop and spacebar, taps, speed 1-8, one page at a time, replayed moves refused, a passphrase key in a header, the mount held for the session (anything else that moves it gets MOUNT_IN_USE), the limits checked at the start and on the measured motion 1 s ahead, `--lan` for private addresses addressed by IP only. Not yet: the live picture on the page, picture-direction buttons (they are motor axes for now), and the real mount. `--lan` is the narrow exception to the read-only rule this page proposed; port 8080 and the console are unchanged.
 
 ## Objective
 
