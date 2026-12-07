@@ -94,6 +94,32 @@ def model_rain(lat, lon, hours=4):
             "wet_quarters": len(wet), "quarters": len(r["time"])}
 
 
+OBS = "https://data.hub.api.metoffice.gov.uk/observation-land/1/"
+WET_CODES = range(9, 31)   # Met Office weather codes: showers, drizzle, rain, sleet, hail, snow, thunder
+
+
+def station_rain(lat, lon):
+    """What the nearest Met Office land station saw falling in its last hourly
+    report (Weather DataHub, free plan, key in ~/.config/metoffice-obs.key):
+    observed on the ground, the check a radar echo is set against. The
+    station reports what falls (its weather code), not how much. None
+    without the key or when it cannot be had."""
+    from pathlib import Path
+    key = Path.home() / ".config" / "metoffice-obs.key"
+    if not key.exists():
+        return None
+    head = {"apikey": key.read_text().strip()}
+    try:
+        place = requests.get(OBS + "nearest", params=dict(lat=round(lat, 2), lon=round(lon, 2)),
+                             headers=head, timeout=15).json()[0]
+        last = max(requests.get(OBS + place["geohash"], headers=head, timeout=15).json(), key=lambda o: o["datetime"])
+    except (requests.RequestException, KeyError, IndexError, ValueError):
+        return None
+    code = last.get("weather_code")
+    return {"source": f"Met Office station, {place.get('area', 'nearest')}", "kind": "observed",
+            "at": last["datetime"], "weather_code": code, "wet": code in WET_CODES if code is not None else None}
+
+
 def look(site=None):
     import concurrent.futures
 
@@ -168,6 +194,7 @@ def look(site=None):
             source += f", the {layer} cloud's wind"
     answer["movement_from"] = source
     answer["model"] = model_rain(lat, lon, AHEAD_H)
+    answer["station"] = station_rain(lat, lon)
     if move is None or answer["nearest_km"] is None:
         answer["arrives_min"] = 0 if answer["rain_here"] else None
         answer["lines"] = lines(answer)
@@ -229,6 +256,11 @@ def lines(a):
                    if m["first_wet"] else f"dry for the next {m['quarters'] // 4} h"))
     else:
         out.append("forecast, Met Office UKV model: unavailable")
+    st = a.get("station")
+    if st:
+        out.append(f"observed, {st['source']} at {st['at'][11:16]} UT: "
+                   + ("unknown" if st["wet"] is None else "rain or showers falling" if st["wet"] else "nothing falling")
+                   + f" (weather code {st['weather_code']})")
     if a["nearest_km"] is None:
         out.append("no rain within about 250 km")
         return out
