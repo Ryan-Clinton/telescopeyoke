@@ -70,6 +70,8 @@
 | `plant.py NEW --reference REF [--count N]` | fake novae planted in every raw frame of a session and taken through the whole pipeline; the share found at each magnitude is the discovery completeness | `schemas/plant.schema.json`. Writes a planted copy under `frames/NAME-planted/`, deletes its raw frames afterwards, keeps the stack and `plant.json`. A plate solve per frame and a full restack: run it on the desktop. Not through `ty` |
 | `ty rigs` | every rig (a telescope with its own settings and files): how its mount is reached, and its newest imaging run | `schemas/rigs.schema.json`. Reads files only. `ty --rig NAME <command>` runs any command for one rig |
 
+| `ty diagnose [WORDS]` | USB, mount, focuser, jobs and both cameras measured (level, sharpness, the brightest spot and its distance from the edge, a frame the same as the last), leads from the two together, and past trips out (those sharing WORDS) | `--no-frames` opens no camera and only reads; otherwise one short frame from each camera nobody holds. `trip "why" --checked "..."` and `found N "what" --cause --helped --avoidable --lesson` keep `cache/trips.jsonl` (local_write); `trips [--open]` lists them |
+
 ## Asks the handset (opens the serial port; do not run while another command is driving the mount)
 
 | Command | Returns |

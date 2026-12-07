@@ -125,6 +125,8 @@ COMMANDS = {
     "guidecam.py": ("hardware", {"install": "local_write"}, {}),  # the guide camera, on its legacy library
     "storage.py": ("read_only", {"--tidy": "local_write", "--processed": "local_write"}, DRY),    # moves finished raw files to the storage disk
     "runwatch.py": ("read_only", {}, {}),
+    "diagnose.py": ("hardware", {"trip": "local_write", "found": "local_write", "trips": "read_only"},
+                    {"--no-frames": "read_only"}),   # a frame from a free camera; moves nothing
     # run starts the queued steps, moves included, each when its time comes:
     # hardware, asked for like a patrol; the rest only change the plan.
     # watch sends video to a public service while a run images; frame and the
@@ -174,7 +176,8 @@ TY_PASSES = {"mount": "mount.py", "tonight": "tonight.py", "shoot": "shoot.py", 
              "solve": "solve.py", "restack": "restack.py", "console": "console.py", "watch-run": "runwatch.py",
              "agent-report": "agentlog.py", "streak": "streak.py",
              "lucky": "lucky.py", "moon": "moon.py", "collimation": "collimation.py", "onboard": "onboard.py",
-             "jobs": "jobs.py", "bg": "jobs.py", "stats": "stats.py", "situation": "situation.py"}
+             "jobs": "jobs.py", "bg": "jobs.py", "stats": "stats.py", "situation": "situation.py",
+             "diagnose": "diagnose.py"}
 
 
 def script_of(word):

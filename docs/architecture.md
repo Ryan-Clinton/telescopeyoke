@@ -188,6 +188,7 @@ a missed one fails only when that line runs.
 | [`serve.py`](../serve.py) | Status page and read-only web API |
 | [`page.py`](../page.py) | The status page's layout |
 | [`mcp_server.py`](../mcp_server.py) | Read-only MCP server |
+| [`diagnose.py`](../diagnose.py) | What is wrong, in seconds: USB, mount, focuser, jobs and both cameras at once, with leads; the trips out to the telescope and what was found |
 | [`doctor.py`](../doctor.py) | What is installed and connected |
 | [`onboard.py`](../onboard.py) | How far a first setup has got |
 | [`newhardware.py`](../newhardware.py) | Notices and identifies new devices |

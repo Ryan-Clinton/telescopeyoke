@@ -2,7 +2,7 @@
 name: troubleshoot
 description: Find out what is wrong with the telescope, mount, camera or plate solving. Use when the person says it is not moving, moved wrongly, the camera has gone, a plate solve failed, the stars have dimmed, a target or light has gone from the picture, a test's measurements stopped making sense, or before asking the person to go out to the telescope.
 compatibility: telescopeyoke on the computer at the telescope
-allowed-tools: Bash(./newhardware.py) Bash(./doctor.py --offline) Bash(./ty mount status) Bash(./ty status *) Bash(./ty session *) Bash(lsusb) Bash(./ty watch-run --once) Bash(./clouds.py) Bash(./clouds.py *)
+allowed-tools: Bash(./ty diagnose *) Bash(./ty diagnose) Bash(./diagnose.py *) Bash(./newhardware.py) Bash(./doctor.py --offline) Bash(./ty mount status) Bash(./ty status *) Bash(./ty session *) Bash(lsusb) Bash(./ty watch-run --once) Bash(./clouds.py) Bash(./clouds.py *)
 ---
 
 # Troubleshoot
@@ -11,8 +11,24 @@ The causes below were met at the owner's rig, and most are any SynScan
 rig's; what this rig has is in `./ty onboard --no-check` and
 `./newhardware.py`, and the owner's devices in `docs/agents/owner-rig.md`.
 
-Look before asking: `./newhardware.py` (or `lsusb` on Ubuntu), `./doctor.py --offline`, `./ty mount
-status` and `./ty status` say what is plugged in and answering. Then go
+First, every time: `./ty diagnose WORDS` (WORDS: the symptom, e.g. `led
+dew lost`), about 6 s: USB, the mount, the focuser, the jobs and both
+cameras together (a camera a job holds gives its newest saved frame), its
+leads, and the past trips out that share the words. Then
+`./doctor.py --offline` and `./ty status` for more.
+
+**Sending the person out to the telescope** is the last step, never the
+first. Before asking: `./ty diagnose` has run, its leads and the run's
+kept frames have been looked at, and the trip is kept:
+`./diagnose.py trip "what they are asked to check" --checked "what the
+diagnosis and frames showed, and why software cannot settle it"`. When
+they say what they found, at once and without being asked:
+`./diagnose.py found N "what they found" --cause "..." --helped yes|no
+--avoidable yes|no --lesson "..."`, kept even when it shows the guess was
+wrong. A lesson software could have caught becomes a check in
+`diagnose.py`'s leads (or in the command that missed it). An urgent danger
+(rain on the kit, a collision, a burning smell) is said at once, before
+any of this. Then go
 through the causes these have had before, in order, and say the first one
 the checks point to.
 
