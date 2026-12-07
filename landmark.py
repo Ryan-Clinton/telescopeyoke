@@ -1713,6 +1713,91 @@ def hold(scope, cam, sizes, way=1, loops=0, preload=900.0, rate=120.0, watch_s=3
     return {"trials": trials, "kept": str(keep)}
 
 
+def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, rate=120.0, say=print):
+    """DEC-M08 (7 December 2026): the same reversal of `size` driven three
+    ways, interleaved `repeat` times: one continuous move; `size/step` moves
+    with almost no pause (0.2 s); the same with the lash run's pauses (3 s).
+    The light is followed the whole time in a thread, so a swing during a
+    move is seen, not only at the stops; each move's start and stop time
+    kept beside it. Each trial loaded `way` from the same count first (as
+    hold). Kept in cache/dec-lash/*-methods.jsonl."""
+    import threading
+    from camera import luminance
+    per_px = scale() * 3600
+    scope.tracking(False)
+    scope.dec_creep(0)
+    start = scope.axes()[1]
+
+    def to(counts_deg):
+        for _ in range(20):
+            d = (counts_deg - scope.axes()[1]) * 3600
+            if abs(d) < 3:
+                return
+            scope.pulse(mount.DEC, math.copysign(rate, d), abs(d) / rate, creep=0.0, most=rate)
+
+    first, exposure, _ = exposed(cam)
+    h, w = first.shape
+
+    def look():
+        got = track_light(luminance(cam.frame(exposure)[0]), (w / 2, h / 2), max(h, w))
+        return (got[0], got[1]) if got else None
+
+    to(start - way * preload / 3600)
+    to(start)
+    a = look()
+    to(start + way * 240 / 3600)
+    b = look()
+    if not (a and b) or math.hypot(b[0] - a[0], b[1] - a[1]) * per_px < 120:
+        raise interface.Refusal("NO_STARS", "The light did not follow 240\" of engaged movement: is it in view?")
+    unit = np.array([b[0] - a[0], b[1] - a[1]]) / math.hypot(b[0] - a[0], b[1] - a[1])
+    keep = LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-methods.jsonl"
+    LASH.mkdir(parents=True, exist_ok=True)
+    say(f"Engaged {'plus' if way > 0 else 'minus'}; exposure {exposure:g} s; {size:g}\" against, three ways, x{repeat}.")
+    out = []
+    for r in range(repeat):
+        for method, pause in (("continuous", None), ("steps-quick", 0.2), ("steps-paused", 3.0)):
+            to(start - way * preload / 3600)
+            to(start)
+            time.sleep(2)
+            base = look()
+            if base is None:
+                raise interface.Refusal("NO_STARS", "Lost the light before a trial.")
+            seen, moves, done = [], [], threading.Event()
+            t0 = time.monotonic()
+
+            def follow():
+                while not done.is_set():
+                    p = look()
+                    seen.append([round(time.monotonic() - t0, 2),
+                                 None if p is None else round(float(np.dot(np.subtract(p, base), unit)) * per_px, 1)])
+            watcher = threading.Thread(target=follow, daemon=True)
+            watcher.start()
+            time.sleep(1.5)
+            if pause is None:
+                s = time.monotonic() - t0
+                scope.pulse(mount.DEC, -way * rate, size / rate, creep=0.0, most=rate)
+                moves.append([round(s, 2), round(time.monotonic() - t0, 2)])
+            else:
+                for _ in range(int(round(size / step))):
+                    s = time.monotonic() - t0
+                    scope.pulse(mount.DEC, -way * rate, step / rate, creep=0.0, most=rate)
+                    moves.append([round(s, 2), round(time.monotonic() - t0, 2)])
+                    time.sleep(pause)
+            time.sleep(5)
+            done.set()
+            watcher.join(10)
+            vals = [v for _, v in seen if v is not None]
+            trial = {"round": r + 1, "method": method, "way": way, "size_arcsec": size, "moves": moves,
+                     "looks": seen, "counts_off_arcsec": round((scope.axes()[1] - start) * 3600, 1)}
+            out.append(trial)
+            with open(keep, "a", encoding="utf-8") as f:
+                f.write(json.dumps(trial) + "\n")
+            say(f"  {r + 1} {method:12s}: {len(vals)} looks; most wrong way {max(vals + [0]):+.1f}\", "
+                f"end {vals[-1] if vals else None}\"")
+    to(start)
+    return {"trials": out, "kept": str(keep)}
+
+
 def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None, axis=None):
     """The Dec drive's slack on a fixed light (3 December 2026, under cloud):
     tracking off, so only the tube moves the picture; `pulses` Dec moves of
@@ -2196,7 +2281,7 @@ def listed():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen",
-                                        "step", "drive", "scan", "hold"])
+                                        "step", "drive", "scan", "hold", "methods"])
     ap.add_argument("--sizes", default="0,60,120,240,360,480,720",
                     help="with hold: arcsec against the engaged way, one trial each (0 the control)")
     ap.add_argument("--way-dec", type=int, choices=(1, -1), default=1,
@@ -2437,6 +2522,20 @@ def run(args):
         scope.tracking(False)
         with Camera() as cam:
             return still(cam, args.frames)
+    if args.command == "methods":
+        if args.dry_run:
+            print(f"Would load Dec {'plus' if args.way_dec > 0 else 'minus'} and reverse 720\" three ways "
+                  "(continuous, 12 quick steps, 12 paused steps), twice, the light followed throughout; "
+                  "at most 0.25° from here.")
+            return {"would_move": True}
+        from camera import Camera
+        scope = mount.Mount(watch=False)
+        try:
+            with Camera() as cam:
+                return methods(scope, cam, way=args.way_dec)
+        except BaseException:
+            scope.stop()
+            raise
     if args.command == "hold":
         sizes = [float(x) for x in args.sizes.split(",")]
         if max(sizes) > 900 or min(sizes) < 0:
