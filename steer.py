@@ -76,6 +76,7 @@ class Steering:
         self.last = None         # (when, ra, dec) at the last limit check
         self.stopped_why = None
         self.closed = False
+        self.arrows = arrows()
 
     # -- who steers
 
@@ -197,7 +198,29 @@ class Steering:
         with self.lock:
             axis, way, speed = self.moving or (None, None, None)
             return {"moving": bool(self.moving), "axis": axis, "way": way, "speed": speed,
-                    "stopped_why": self.stopped_why, "steering": self.client is not None}
+                    "stopped_why": self.stopped_why, "steering": self.client is not None,
+                    "arrows": self.arrows}
+
+
+def arrows():
+    """Which way on the live picture each axis's plus turn takes the view,
+    as angles in degrees (0 right, 90 up), from the last mapping landmark.py
+    measured (cache/landmark-axes-px.json: how a degree of each axis moves
+    the scene, in camera pixels, y down). The view goes the opposite way to
+    the scene. None when there is no mapping: the page then shows the axes
+    square. The page can turn and mirror them by eye, as the mapping may be
+    out of date (the camera turned, the mount restarted)."""
+    import math
+    kept = config.DATA / "cache" / "landmark-axes-px.json"
+    try:
+        rows = json.loads(kept.read_text(encoding="utf-8"))["px_per_deg"]
+    except (OSError, ValueError, KeyError):
+        return None
+    out = {}
+    for name, (x, y) in zip(("ra", "dec"), rows):
+        out[name] = round(math.degrees(math.atan2(y, -x)) % 360, 1)    # view = -scene; y down on the picture
+    out["measured"] = time.strftime("%d %b %H:%M", time.localtime(kept.stat().st_mtime))
+    return out
 
 
 # -- the web side ------------------------------------------------------------
@@ -286,7 +309,7 @@ class Handler(BaseHTTPRequestHandler):
             if origin is not None and origin != f"http://{self.headers.get('Host')}":
                 raise Refused("Requests from other pages are refused.", 403)
             given = self.headers.get("X-Steer-Key", "").encode("utf-8", "replace")
-            if not secrets.compare_digest(given, self.key.encode()):
+            if self.key and not secrets.compare_digest(given, self.key.encode()):
                 time.sleep(0.5)      # a guess costs half a second
                 raise Refused("The key is missing or wrong.", 403)
             try:
@@ -314,8 +337,8 @@ class Handler(BaseHTTPRequestHandler):
         self.answer(name, data)
 
 
-def serve(scope, site, port=8082, lan=False, key=None):
-    key = key or "-".join(secrets.token_hex(2) for _ in range(3))
+def serve(scope, site, port=8082, lan=False, key=None, no_key=False):
+    key = "" if no_key else key or "-".join(secrets.token_hex(2) for _ in range(3))
     steering = Steering(scope, site)
     handler = type("SteerHandler", (Handler,), {"key": key, "port": port, "lan": lan,
                                                  "steering": steering})
@@ -330,6 +353,8 @@ def main():
     ap.add_argument("--port", type=int, default=8082)
     ap.add_argument("--lan", action="store_true", help="answer the home network too, not only this computer")
     ap.add_argument("--demo", action="store_true", help="the pretend mount")
+    ap.add_argument("--no-key", action="store_true",
+                    help="no key asked for, for now (the owner, 7 December 2026): anyone on the network may steer")
     args = ap.parse_args()
     demo = args.demo or config.DEMO
     if demo:
@@ -339,10 +364,10 @@ def main():
     if demo:
         scope.goto_target("M31", site)      # somewhere on the sky to steer from
     scope.may_move()        # holds the mount for the session, or refuses as any mover would
-    server, key, steering = serve(scope, site, args.port, args.lan)
+    server, key, steering = serve(scope, site, args.port, args.lan, no_key=args.no_key)
     where = "this computer and the home network" if args.lan else "this computer only"
     print(f"Steering at http://{'THIS-LAPTOP-IP' if args.lan else '127.0.0.1'}:{server.server_address[1]}/ "
-          f"({where}{', pretend mount' if demo else ''}).\nKey: {key}\n"
+          f"({where}{', pretend mount' if demo else ''}).\nKey: {key or 'none (--no-key)'}\n"
           "The mount is held for steering until this closes. Ctrl+C stops the mount and ends it.", flush=True)
     try:
         server.serve_forever()

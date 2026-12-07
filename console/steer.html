@@ -7,8 +7,10 @@
 <style>
   body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 1em;
          text-align: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-  #pad { display: grid; grid-template-columns: repeat(3, 6em); grid-template-rows: repeat(3, 6em);
-         gap: .5em; justify-content: center; margin: 1em auto; }
+  #pad { position: relative; width: 19em; height: 19em; max-width: 95vw; max-height: 95vw; margin: 1em auto; }
+  #pad button { position: absolute; width: 5.5em; height: 5.5em; transform: translate(-50%, -50%); }
+  #pad .arrow { display: block; font-size: 2em; line-height: 1; }
+  #turn, #mirror { font-size: 1em; padding: .4em .8em; margin: .2em; }
   #pad button, #stop { font-size: 1.1em; border: 0; border-radius: .6em; background: #333; color: #eee; }
   #pad button.on { background: #2a6; }
   #stop { background: #b22; font-size: 1.6em; width: 19em; max-width: 95%; padding: .6em; font-weight: bold; }
@@ -41,22 +43,50 @@
 <div id="steer" hidden>
   <img id="live" alt="live view (liveview.py)" style="max-width:100%;max-height:60vh;display:block;margin:0 auto .5em">
   <button id="stop">STOP (space)</button>
-  <div id="pad">
-    <span></span><button data-axis="dec" data-way="1">Dec +<br><small>W / ↑</small></button><span></span>
-    <button data-axis="ra" data-way="-1">RA −<br><small>A / ←</small></button>
-    <span></span>
-    <button data-axis="ra" data-way="1">RA +<br><small>D / →</small></button>
-    <span></span><button data-axis="dec" data-way="-1">Dec −<br><small>S / ↓</small></button><span></span>
-  </div>
+  <div id="pad"></div>
+  <div><button id="turn">Turn arrows 90°</button> <button id="mirror">Mirror arrows</button></div>
+  <small id="arrowsnote"></small><br>
   <label>Speed <input id="speed" type="range" min="1" max="8" value="6"> <span id="speedv">6</span></label>
   <label><input id="tap" type="checkbox"> Taps (each press a short jog)</label>
   <div id="status"></div>
-  <small>Hold to turn one motor axis, let go to stop. The buttons are the motor axes, not the picture's up and down.</small>
+  <small>Hold to turn one motor axis, let go to stop. Each arrow points the way that axis moves the view on the picture.</small>
 </div>
 <script>
 "use strict";
-const KEYS = {w: ["dec", 1], ArrowUp: ["dec", 1], s: ["dec", -1], ArrowDown: ["dec", -1],
-              a: ["ra", -1], ArrowLeft: ["ra", -1], d: ["ra", 1], ArrowRight: ["ra", 1]};
+// Keys are directions on the picture; each goes to the button pointing nearest that way.
+const KEYS = {w: 90, ArrowUp: 90, s: 270, ArrowDown: 270, a: 180, ArrowLeft: 180, d: 0, ArrowRight: 0};
+let arrows = null, buttons = [];
+let turn = +(localStorage.getItem("steer-turn") || 0), mirror = localStorage.getItem("steer-mirror") === "1";
+function angleOf(axis, way) {
+  const base = arrows ? arrows[axis] : (axis === "dec" ? 90 : 0);
+  let a = base + (way < 0 ? 180 : 0);
+  if (mirror) a = 180 - a;
+  return ((a + turn) % 360 + 360) % 360;
+}
+function drawPad() {
+  const pad = $("pad"); pad.innerHTML = ""; buttons = [];
+  for (const [axis, way] of [["ra", 1], ["ra", -1], ["dec", 1], ["dec", -1]]) {
+    const a = angleOf(axis, way), r = a * Math.PI / 180, b = document.createElement("button");
+    b.dataset.axis = axis; b.dataset.way = way; b.dataset.angle = a;
+    b.style.left = (50 + 36 * Math.cos(r)) + "%"; b.style.top = (50 - 36 * Math.sin(r)) + "%";
+    b.innerHTML = `<span class="arrow" style="transform: rotate(${-a}deg)">➜</span>${axis.toUpperCase()} ${way > 0 ? "+" : "−"}`;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(axis, way); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, release);
+    b.addEventListener("contextmenu", e => e.preventDefault());
+    pad.appendChild(b); buttons.push(b);
+  }
+  $("arrowsnote").textContent = arrows
+    ? `Arrows from the mapping measured ${arrows.measured}${turn || mirror ? ", corrected by hand" : ""}: if a button moves the picture another way, turn or mirror them.`
+    : "No measured mapping: the arrows are the axes, square. Turn or mirror them to match the picture.";
+}
+function nearest(angle) {
+  let best = null, gap = 999;
+  for (const b of buttons) {
+    const d = Math.abs(((+b.dataset.angle - angle) % 360 + 540) % 360 - 180);
+    if (d < gap) { gap = d; best = b; }
+  }
+  return best && [best.dataset.axis, +best.dataset.way];
+}
 const client = crypto.getRandomValues(new Uint32Array(2)).join("-");
 let key = sessionStorage.getItem("steer-key") || "", seq = 0, held = null, timer = null;
 const $ = id => document.getElementById(id);
@@ -99,7 +129,8 @@ async function stop() {
 $("go").onclick = async () => {
   key = $("key").value.trim();
   try {
-    shown(await call("hello"));
+    const d = await call("hello");
+    arrows = d.arrows; drawPad(); shown(d);
     sessionStorage.setItem("steer-key", key);
     $("login").hidden = true; $("steer").hidden = false;
   } catch (e) { alertless(e.message); }
@@ -107,23 +138,19 @@ $("go").onclick = async () => {
 function alertless(text) { $("login").querySelector("p").textContent = text; }
 $("stop").addEventListener("pointerdown", e => { e.preventDefault(); stop(); });
 $("speed").oninput = () => { $("speedv").textContent = $("speed").value; };
-document.querySelectorAll("#pad button").forEach(b => {
-  b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId);
-                                           press(b.dataset.axis, +b.dataset.way); });
-  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, release);
-  b.addEventListener("contextmenu", e => e.preventDefault());
-});
+$("turn").onclick = () => { turn = (turn + 90) % 360; localStorage.setItem("steer-turn", turn); drawPad(); };
+$("mirror").onclick = () => { mirror = !mirror; localStorage.setItem("steer-mirror", mirror ? "1" : "0"); drawPad(); };
 document.addEventListener("keydown", e => {
   if ($("steer").hidden) return;
   if (e.key === " ") { e.preventDefault(); return stop(); }
-  const k = KEYS[e.key] || KEYS[e.key.toLowerCase()];
-  if (k) { e.preventDefault(); if (!e.repeat) press(...k); }
+  const k = KEYS[e.key] ?? KEYS[e.key.toLowerCase()];
+  if (k !== undefined) { e.preventDefault(); if (!e.repeat) press(...nearest(k)); }
 });
-document.addEventListener("keyup", e => { if (KEYS[e.key] || KEYS[e.key.toLowerCase()]) release(); });
+document.addEventListener("keyup", e => { if ((KEYS[e.key] ?? KEYS[e.key.toLowerCase()]) !== undefined) release(); });
 window.addEventListener("blur", release);
 document.addEventListener("visibilitychange", () => document.hidden && release());
 setInterval(() => { if (!$("steer").hidden) $("live").src = "/latest.jpg?t=" + Date.now(); }, 1000);
-if (key) { $("key").value = key; $("go").click(); }
+$("key").value = key; $("go").click();     // with no key needed, straight in
 </script>
 </body>
 </html>
