@@ -1715,7 +1715,7 @@ def hold(scope, cam, sizes, way=1, loops=0, preload=900.0, rate=120.0, watch_s=3
     return {"trials": trials, "kept": str(keep)}
 
 
-def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, rate=120.0, say=print, fixed=None):
+def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, rate=120.0, say=print, fixed=None, stepped=False):
     """DEC-M08 (7 December 2026): the same reversal of `size` driven three
     ways, interleaved `repeat` times: one continuous move; `size/step` moves
     with almost no pause (0.2 s); the same with the lash run's pauses (3 s).
@@ -1764,7 +1764,12 @@ def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, r
     for r in range(repeat):
         for method, pause in (("continuous", None), ("steps-quick", 0.2), ("steps-paused", 3.0)):
             to(start - way * preload / 3600)
-            scope.pulse(mount.DEC, way * rate, preload / rate, creep=0.0, most=rate)   # no correction back (it unloaded the drive)
+            if stepped:   # the lash test's way in: moves of `step` with two looks' pause each (7 Dec: 40" against 15")
+                for _ in range(int(round(preload / step))):
+                    scope.pulse(mount.DEC, way * rate, step / rate, creep=0.0, most=rate)
+                    time.sleep(5.0)
+            else:
+                scope.pulse(mount.DEC, way * rate, preload / rate, creep=0.0, most=rate)   # no correction back (it unloaded the drive)
             time.sleep(2)
             base = look()
             if base is None:
@@ -2299,6 +2304,7 @@ def main():
     ap.add_argument("--way-dec", type=int, choices=(1, -1), default=1,
                     help="with hold: engaged Dec motor plus 1 or minus -1")
     ap.add_argument("--loops", type=int, default=0, help="with hold: out-and-backs inside the slack after each hold")
+    ap.add_argument("--stepped", action="store_true", help="with methods: the run-up in 60\" steps with pauses, as the lash test")
     ap.add_argument("--preload", type=float, default=900.0, help="with methods: the run-up the loaded way before each trial, arcsec")
     ap.add_argument("--cols", type=int, default=5, help="with scan: looks across (RA axis)")
     ap.add_argument("--rows", type=int, default=5, help="with scan: looks down (Dec axis)")
@@ -2546,7 +2552,7 @@ def run(args):
         try:
             with Camera() as cam:
                 return methods(scope, cam, way=args.way_dec, fixed=args.exposure if args.exposure != 2.0 else None,
-                               preload=args.preload)
+                               preload=args.preload, stepped=args.stepped)
         except BaseException:
             scope.stop()
             raise
