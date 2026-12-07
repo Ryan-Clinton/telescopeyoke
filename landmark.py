@@ -866,6 +866,69 @@ def step(scope, cam, name, way, frames=0.7, exposure=0.004, say=print):
     return {"way": way, "d_ra": round(float(d_ra), 3), "d_dec": round(float(d_dec), 3)}
 
 
+def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0, say=print):
+    """Keep moving the upright scene `way`, `frames` of a frame at a time, a
+    picture on the 8080 page after each and the mosaic rebuilt beside it,
+    until `steps` are done or the job is stopped (7 December 2026: steering
+    by single steps or whole searches took minutes). Each move is one timed
+    pulse per axis, the way known, so no seek's trial start the other way
+    and no reversal; RA tracking stays off. Says how long each part took."""
+    import threading
+    from camera import luminance
+    note = saved(name_ok(name))
+    kept = json.loads((config.DATA / "cache" / "landmark-axes-px.json").read_text(encoding="utf-8"))
+    per_deg = np.array(kept["px_per_deg"])
+    turn = math.radians(look_turn(note["bearing_deg"], note["height_deg"], config.load()["site"]["latitude"]))
+    w = 680
+    want = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}[way]
+    ux, uy = want[0] * frames * w, want[1] * frames * w * 0.67
+    cx = ux * math.cos(turn) - uy * math.sin(turn)
+    cy = ux * math.sin(turn) + uy * math.cos(turn)
+    d_ra, d_dec = np.array([cx, cy]) @ np.linalg.inv(per_deg)
+    if max(abs(d_ra), abs(d_dec)) > 1.0:
+        raise interface.Refusal("INVALID_REQUEST", f"A step of RA {d_ra:+.2f}°, Dec {d_dec:+.2f}° is too far.")
+    started = time.strftime("%Y%m%d-%H%M%S")
+    off = [0.0, 0.0]
+    stitching = None
+    timings = []
+    scope.tracking(False)
+    say(f"{way}: {steps} steps of RA {d_ra:+.2f}°, Dec {d_dec:+.2f}°; stop the job to stop")
+    for i in range(steps):
+        t0 = time.monotonic()
+        for axis, d in ((mount.DEC, d_dec), (mount.RA, d_ra)):
+            if abs(d) * 3600 >= 1:
+                scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
+        scope.tracking(False)                  # pulse puts RA tracking back on
+        off[0] += d_ra
+        off[1] += d_dec
+        t1 = time.monotonic()
+        time.sleep(0.3)                        # the tube settling
+        mosaic, _ = cam.frame(exposure)
+        t2 = time.monotonic()
+        grey = luminance(mosaic)
+        quarter = grey[: grey.shape[0] // 4 * 4, : grey.shape[1] // 4 * 4]
+        quarter = quarter.reshape(quarter.shape[0] // 4, 4, quarter.shape[1] // 4, 4).mean(axis=(1, 3))
+        picture = Image.fromarray(np.clip(quarter / max(float(np.percentile(quarter, 99.5)), 1) * 255, 0, 255)
+                                  .astype(np.uint8))
+        picture.rotate(math.degrees(turn), expand=True).save(config.DATA / "web" / "landmark.jpg", quality=90)
+        LOOKS.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(LOOKS / f"{time.strftime('%Y%m%d-%H%M%S')}_{off[0]:.2f}_{off[1]:.2f}_q.npz",
+                            look=quarter.astype(np.float16), bearing=off[0], height=off[1], exposure=exposure)
+        t3 = time.monotonic()
+        if stitching is None or not stitching.is_alive():     # never holds up the next move
+            files = sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started)
+            stitching = threading.Thread(target=lambda fs=files: stitched(fs, SHEET, turn=math.degrees(turn)),
+                                         daemon=True)
+            stitching.start()
+        timings.append({"move_s": round(t1 - t0, 2), "settle_capture_s": round(t2 - t1, 2),
+                        "publish_s": round(t3 - t2, 2)})
+        say(f"  {i + 1}/{steps}: moving {t1 - t0:.1f} s, settle and picture {t2 - t1:.1f} s, "
+            f"page {t3 - t2:.1f} s; RA {off[0]:+.2f}°, Dec {off[1]:+.2f}° from the start")
+    if stitching:
+        stitching.join(60)
+    return {"way": way, "steps": steps, "ra_deg": round(off[0], 3), "dec_deg": round(off[1], 3), "timings": timings}
+
+
 def spots(bearing, height, radius=2.0, step=1.0):
     """Bearing and height pairs on a grid round the start, the nearest first,
     out to `radius` each way: `step` apart, but never further than nine
@@ -1592,7 +1655,8 @@ def listed():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen",
-                                        "step"])
+                                        "step", "drive"])
+    ap.add_argument("--steps", type=int, default=8, help="with drive: how many half-frame steps (at most 20)")
     ap.add_argument("--way", choices=["left", "right", "up", "down"], help="with step: which way the scene moves")
     ap.add_argument("--start", nargs=2, type=float, metavar=("D_BEARING", "D_HEIGHT"),
                     help="with acquire: begin this many degrees away from the landmark")
@@ -1702,6 +1766,19 @@ def run(args):
         except BaseException:
             scope.stop()
             raise
+    if args.command == "drive":
+        if not args.way:
+            raise interface.Refusal("INVALID_REQUEST", "drive needs --way left, right, up or down.")
+        note = saved(name_ok(args.name))
+        mount.plan_point(note["bearing_deg"], note["height_deg"], site, clearance_test=True, behind_ok=True)
+        if args.dry_run:
+            print(f"Would move the scene {args.way} half a frame at a time, {min(args.steps, 20)} times, "
+                  "a picture after each.")
+            return {"would_move": True}
+        from camera import Camera
+        scope = mount.Mount()
+        with Camera() as cam:
+            return drive(scope, cam, args.name, args.way, steps=min(args.steps, 20))
     if args.command == "step":
         if not args.way:
             raise interface.Refusal("INVALID_REQUEST", "step needs --way left, right, up or down.")
