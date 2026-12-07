@@ -26,7 +26,7 @@ only meanwhile.
 | 3-6 Dec | upper brass gear (idler on a stud in a slot) pushed into mesh each time it was refitted | | same |
 | 4 Dec, 02:03 | up-down (latitude) bolts found slack (about 1 mm of rock), tightened | 569" lost after (5 Dec) | same |
 | 6 Dec | Dec motor off the mount, shaft turned by hand | 30-60°, unpowered: see 4 | same |
-| 7 Dec, ~11:50 | motor off: "wiggle in 2 places"; give between the black gear and the brass (upper) gear taken out; the middle screw that pushes the worm into the wheel loosened | to measure (section 8) | owner-rig |
+| 7 Dec, ~11:50 | motor off: "wiggle in 2 places"; give between the black gear and the brass (upper) gear taken out; the middle push screw loosened, which lets the outer bolts set the worm deeper in the wheel (a tighter mesh) | to measure (section 8) | owner-rig |
 | 4 Dec, 01:43-02:05 | indoor filming, Pixel on USB, Claude driving | recovered 7 Dec | [dec-orders-vs-gears](nights/2026-12-07/dec-orders-vs-gears.md) |
 
 Not to be proposed again as if undone. A repeat must answer a named open
@@ -139,7 +139,7 @@ mechanical change retiring the old (DEC-09), and the simulated runs at
 
 7 December 2026, the owner changed two things instead of the worm end
 adjuster: the black-to-brass gear mesh (give taken out) and the worm-to-wheel
-mesh (the middle screw that pushes the worm in, loosened). The nudge after was
+mesh (the middle push screw loosened: the worm set deeper, a tighter mesh). The nudge after was
 "silky smooth". Measured the same day (section 2): the counted loss is
 unchanged (about 400"), engagement comes a few moves sooner and the
 wrong-way swing is three times larger. The measurements were of the two together: repeat the
