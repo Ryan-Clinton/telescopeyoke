@@ -225,3 +225,22 @@ stud towards the black gear in its slot.
 Video for outside review: the release `dec-gears-20261204` in the private
 repo Ryan-Clinton/telescopeyoke-logs (the clip, the tracking scripts and
 figures, `mount.py` as at 813d118).
+
+### Where the indoor filming's evidence is (recovered 7 December 2026)
+
+The gear filming was the indoor session (4 December, 01:43-02:05, Claude
+session 77dec799): the mount indoors at home, the Pixel 9 on the laptop's
+USB, driven by Claude through adb (its own camera app; scrcpy was not used).
+- 01:47 photo `PXL_20261204_014708050.jpg` (copy: `~/ryanclinton.uk/images/dec-rebuild-gears.jpg`, resized).
+- 01:48 `mount.py jog dec` (a nudge from home) filmed in 4K at 30 fps, 34 s:
+  `PXL_20261204_014802999.mp4`, kept as `cache/video/dec-gears-20261204.mp4`
+  (md5 4f58060f...; `-noloc` is the same without its location) and in the
+  private release `dec-gears-20261204`. This is the video analysed above
+  and by ChatGPT; it is not a handheld outdoor clip.
+- The same move's motor orders and Dec counts, with times, are in
+  `cache/movesound/20261204-014807-jog.json` (29 orders, 143 count readings)
+  with the webcam's and microphone's recording beside it (`.mkv`): not yet
+  set against the Pixel's frames.
+- The rock test (power on, tube rocked by hand, 20 s of video) was tried
+  three times (01:57, 02:00, 02:04) and never recorded: the phone on its lock
+  screen twice, off the USB once. Nothing was lost; nothing was made.
