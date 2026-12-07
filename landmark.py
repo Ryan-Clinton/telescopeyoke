@@ -115,15 +115,28 @@ def track_light(picture, near, reach):
         return None
     lit = cut > back + 0.5 * (peak - back)
     labels, n = ndimage.label(lit)
-    tops = ndimage.maximum(cut, labels, range(1, n + 1))
+    if n == 0:
+        return None
+    tops = np.array(ndimage.maximum(cut, labels, range(1, n + 1)), float)
+    # A lone hot pixel is not a light: it never moves, and on 7 December
+    # 2026 the lash run locked onto one and measured 0.0 for every move.
+    sizes = np.array(ndimage.sum(lit, labels, range(1, n + 1)))
+    tops[sizes < 4] = back
+    if tops.max() - back < 15 * noise:
+        return None
+    peak = float(tops.max())
     order = np.argsort(tops)[::-1]
     if n > 1 and tops[order[1]] - back > 0.7 * (peak - back):
         return None
     best = labels == order[0] + 1
-    if best.sum() > 400:          # a lit patch of sky or wall, not a point
+    ys, xs = np.nonzero(best)
+    fill = best.sum() / ((np.ptp(ys) + 1) * (np.ptp(xs) + 1))
+    # A lit patch of sky or wall, not a point; a saturated LED (about 900
+    # pixels at 2 s) is a round blob, which fills its box.
+    if best.sum() > 400 and (best.sum() > 5000 or fill < 0.5):
         return None
     cy, cx = ndimage.center_of_mass(cut - back, best)
-    k = 8
+    k = max(8, int(1.5 * np.sqrt(best.sum() / np.pi)))
     yy, xx = np.mgrid[0:cut.shape[0], 0:cut.shape[1]]
     box = (abs(xx - cx) <= k) & (abs(yy - cy) <= k)
     wgt = np.where(box, np.clip(cut - back - 3 * noise, 0, None), 0)
@@ -1237,6 +1250,28 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
     return {"way": way, "steps": steps, "ra_deg": round(off[0], 3), "dec_deg": round(off[1], 3), "timings": timings}
 
 
+def toward(note, axes, way, degrees, latitude):
+    """The axis offsets from a landmark's readings of the place `degrees`
+    `way` (left, right, up, down) of where the tube points now, as a person
+    beside it sees the horizon: the bearing and height moved, then the axes
+    that aim there found by Newton's method on altaz from the current ones."""
+    bearing, height = altaz(*axes, latitude)
+    db, dh = {"left": (-1, 0), "right": (1, 0), "up": (0, 1), "down": (0, -1)}[way]
+    want = np.array([bearing + db * degrees / max(math.cos(math.radians(height)), 0.2), height + dh * degrees])
+    x = np.array(axes, float)
+
+    def miss(v):
+        b, h = altaz(*v, latitude)
+        return np.array([(b - want[0] + 180) % 360 - 180, h - want[1]])
+    for _ in range(20):
+        m = miss(x)
+        if np.hypot(*m) < 0.01:
+            break
+        jac = np.column_stack([(miss(x + d) - m) / 0.01 for d in (np.array([0.01, 0]), np.array([0, 0.01]))])
+        x = x - np.linalg.solve(jac, m)
+    return round(float(x[0] - note["ra_axis_deg"]), 2), round(float(x[1] - note["dec_axis_deg"]), 2)
+
+
 def spots(bearing, height, radius=2.0, step=1.0):
     """Bearing and height pairs on a grid round the start, the nearest first,
     out to `radius` each way: `step` apart, but never further than nine
@@ -1550,7 +1585,7 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     time.sleep(settle)
     last, exposure, _ = exposed(cam)
     h, w = last.shape
-    pos = track_light(last, (w / 2, h / 2), min(h, w) / 4)   # a lamp by night; None by day: the scene
+    pos = track_light(last, (w / 2, h / 2), max(h, w))   # a lamp anywhere in view by night; None by day: the scene
     say(f"By {'the light' if pos else 'the scene'}. Exposure {exposure:g} s; {per_px:.2f}\" a pixel; {rounds} rounds of {pulses} moves of {pulse:g}\" "
         f"each way ({rate:g}\"/s for {seconds:g} s).")
     steps = []
@@ -1982,6 +2017,9 @@ def main():
     ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen",
                                         "step", "drive"])
     ap.add_argument("--steps", type=int, default=8, help="with drive: how many half-frame steps (at most 20)")
+    ap.add_argument("--toward", nargs=2, metavar=("WAY", "DEG"),
+                    help="with find NAME: start the search DEG degrees left/right/up/down of where the tube points, "
+                         "by the horizon (a fist at arm's length is about 10)")
     ap.add_argument("--measure", action="store_true", help="with drive: measure the axes' mapping first (needs a lit, detailed scene)")
     ap.add_argument("--way", choices=["left", "right", "up", "down"], help="with step: which way the scene moves")
     ap.add_argument("--start", nargs=2, type=float, metavar=("D_BEARING", "D_HEIGHT"),
@@ -2045,6 +2083,15 @@ def run(args):
         # Round a remembered landmark's own motor readings (7 December 2026).
         note = saved(name_ok(args.name))
         centre = args.start or (0.0, 0.0)      # --from: degrees across and up from its readings
+        if args.toward:
+            # "About a fist to the left" (7 December 2026): where the owner
+            # thinks it is, by the horizon as they see it from the telescope.
+            # One move straight there and the search starts round it; the
+            # offset is made in bearing and height, then turned into the axes
+            # here, so "left" stays level wherever the tube points.
+            centre = toward(note, mount.Mount().axes(), args.toward[0], float(args.toward[1]), site["latitude"])
+            print(f"{args.toward[1]}° {args.toward[0]}: the search's middle is RA axis {centre[0]:+.2f}°, "
+                  f"Dec axis {centre[1]:+.2f}° from {note['name']}'s readings")
         looks = spots(*centre, args.radius, args.step)
         for x, y in looks:
             mount.plan_point(note["bearing_deg"] + x, note["height_deg"] + y, site, clearance_test=True, behind_ok=True)
