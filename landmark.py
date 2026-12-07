@@ -1661,6 +1661,17 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     last, exposure, _ = exposed(cam)
     h, w = last.shape
     pos = track_light(last, (w / 2, h / 2), max(h, w))   # a lamp anywhere in view by night; None by day: the scene
+    # The light must stay in view through the whole run (7 December 2026: it
+    # began 113 px from the edge, left the frame part way, and the run went
+    # on measuring nothing): refused before the first move when it is nearer
+    # an edge than the furthest the run can carry it, pulses x pulse.
+    if pos:
+        edge = min(pos[0], pos[1], w - pos[0], h - pos[1])
+        need = pulses * pulse / per_px + 20
+        if edge < need:
+            raise interface.Refusal("INVALID_REQUEST", f"The light is {edge:.0f} px from the frame's edge and "
+                                    f"{pulses} moves of {pulse:g}\" can carry it {need:.0f} px: centre it, or "
+                                    f"fewer moves (--pulses {max(1, int((edge - 20) * per_px // pulse))}).")
     say(f"By {'the light' if pos else 'the scene'}. Exposure {exposure:g} s; {per_px:.2f}\" a pixel; {rounds} rounds of {pulses} moves of {pulse:g}\" "
         f"each way ({rate:g}\"/s for {seconds:g} s).")
     steps = []
@@ -1674,6 +1685,7 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     frames.mkdir()
     t0 = time.monotonic()
     np.save(frames / "0000-start.npy", last.astype(np.float16))
+    unseen = 0      # pictures in a row where the light, or the scene, was not followed
     for r in range(rounds):
         for way in (1, -1):
             for k in range(1, pulses + 1):
@@ -1725,6 +1737,16 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                     f"{step['later_dx_px']:+.1f},{step['later_dy_px']:+.1f} px more")
                 with open(LASH / "running.jsonl", "a", encoding="utf-8") as kept:
                     kept.write(json.dumps(step) + "\n")   # kept as it comes, for an interrupted run
+                # Two pictures in a row not followed: the measurement is lost,
+                # so stop moving rather than collect a run of nothing; what
+                # was taken is kept, marked failed (7 December 2026).
+                unseen = unseen + 1 if (pos and got is None) or sure < SURE else 0
+                if unseen >= 2:
+                    records.write(LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-failed.json",
+                                  {"steps": steps, "stopped": "lost", "frames": str(frames)}, indent=None)
+                    raise interface.Refusal("NO_STARS", f"Lost the {'light' if pos else 'scene'} for two pictures "
+                                            f"running at move {len(steps)}: stopped there. The frames are in "
+                                            f"{frames}: look where it went before anything else.")
     # The line the picture moves along, from every believed shift, each
     # turned to point the first way.
     good = [s for s in steps if s["sure"] >= SURE and (s["dx_px"] or s["dy_px"])]

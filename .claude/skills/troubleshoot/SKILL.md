@@ -1,6 +1,6 @@
 ---
 name: troubleshoot
-description: Find out what is wrong with the telescope, mount, camera or plate solving. Use when the person says it is not moving, moved wrongly, the camera has gone, a plate solve failed, or the stars have dimmed.
+description: Find out what is wrong with the telescope, mount, camera or plate solving. Use when the person says it is not moving, moved wrongly, the camera has gone, a plate solve failed, the stars have dimmed, a target or light has gone from the picture, a test's measurements stopped making sense, or before asking the person to go out to the telescope.
 compatibility: telescopeyoke on the computer at the telescope
 allowed-tools: Bash(./newhardware.py) Bash(./doctor.py --offline) Bash(./ty mount status) Bash(./ty status *) Bash(./ty session *) Bash(lsusb) Bash(./ty watch-run --once) Bash(./clouds.py) Bash(./clouds.py *)
 ---
@@ -70,10 +70,20 @@ step has been tried, and say what each gave:
 
 **A plate solve failed**
 
-In this order: cloud (run `./clouds.py` first, then ask what the sky
+In this order: where the tube points (the rule above: a count is not a
+fact), cloud (run `./clouds.py` first, then ask what the sky
 looks like, saying what it showed), focus (the `focus` skill), the
 exposure too short. A failed solve before focusing says
 nothing about cloud.
+
+**A target or light has gone from the picture**
+
+Before dew, the optics or the light itself, look where it went: the run's
+kept frames (a `landmark.py lash` keeps every one in `cache/dec-lash/`)
+show it walking to the edge or staying put and fading. 7 December 2026: the
+LED had started 113 px from the edge and walked out of the frame while
+the person was sent to look for dew. `lash` now refuses a light too near
+the edge for its moves and stops after two pictures that lose it.
 
 **The stars dimmed, or the camera sees none**
 
