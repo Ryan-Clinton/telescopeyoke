@@ -63,6 +63,14 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    reads directions from the mount, so it waits for those.
 ## In code, no hands needed
 
+- Every long-running telescope command reports each measurement as it is
+  taken, through `activity.job` (AGENTS.md "Conventions", 4 December 2026),
+  and it shows on the 8080 page: what it is doing, step N of M, the latest
+  figures, interim results, time left, failures and delays. 7 December 2026:
+  `landmark.py reversal` printed one line per reversal (5 minutes apart) while
+  its file had every step. Audit every long-running command against this,
+  fix each, and add a test or guard that fails a new one that does not
+  (ChatGPT's review; not to interrupt the Dec tests).
 - The landmark mosaic (`landmark.stitched`, 4e17f53; ChatGPT's review of
   7 December 2026: implemented, partly regression-tested, not yet proven live).
   Strengthen `tests/test_landmark_stitch.py`: check the looks' geometry (the
