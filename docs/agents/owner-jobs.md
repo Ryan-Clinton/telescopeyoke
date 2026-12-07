@@ -310,3 +310,5 @@ direction tests, `collimation.py`.
 - Unaided reacquisition of `adtbox` and `faraerial` from 0.5°, 1°, 2° and home: time, centring, failed matches.
 - Focus sweep on the aerial; check its distance against Google Earth (the chimney with two Yagis).
 - Dec lost motion: the next experiment (the worm end adjuster a little tighter, then the 6 December daylight test repeated) is section 8 of `docs/dec-investigation.md`.
+
+- Keyboard steering (WASD, space stops) with the live picture, asked 7 Dec 2026: either a console screen on the laptop, or from the 8080 page once authentication is designed (owner to choose).
