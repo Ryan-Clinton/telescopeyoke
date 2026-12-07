@@ -1283,10 +1283,11 @@ def column(bearing, height, down, step):
 SHEET = config.DATA / "web" / "landmark-search.jpg"
 
 
-def sheet(looks, thumbs, path=SHEET):
+def sheet(looks, thumbs, path=None):
     """Every look so far laid out by bearing (left to right) and height (up),
     all on one stretch so their brightness compares: what the patch looks
     like, rooflines and lit walls, to tell where the search is."""
+    path = path or SHEET      # looked up at the call, so a test that moves SHEET is obeyed
     bearings = sorted({b for b, _ in looks})
     heights = sorted({h for _, h in looks}, reverse=True)
     th, tw = thumbs[0].shape
