@@ -1629,6 +1629,90 @@ def lash_video(folder, run, out, seconds=1.0, quarter=1):
     return out
 
 
+def hold(scope, cam, sizes, way=1, loops=0, preload=900.0, rate=120.0, watch_s=30.0, say=print):
+    """Stop part way through the slack and watch (DEC-M01), and go out and
+    back inside it (DEC-M02) (7 December 2026, docs/dec-investigation.md).
+    For each size in `sizes` (arcsec; 0 is the control): load the drive
+    `way` (Dec motor plus 1, minus -1) by going `preload` the other way and
+    back to the start's count, so every trial begins engaged in the same
+    state at the same place; then one move of `size` against it, the motor
+    stopped, and the light's place every couple of seconds for `watch_s`.
+    With `loops`, then `size` back and out again `loops` times, the place
+    after each, to see whether the same count gives the same place. Places
+    are along the line the engaged moves carry the light, in arcsec, from
+    where it stood engaged. Kept as it goes in cache/dec-lash/."""
+    from camera import luminance
+    per_px = scale() * 3600
+    scope.tracking(False)
+    scope.dec_creep(0)
+    start = scope.axes()[1]
+
+    def to(counts_deg):            # the Dec motor to a count, in moves of at most 10 s
+        for _ in range(20):
+            d = (counts_deg - scope.axes()[1]) * 3600
+            if abs(d) < 3:
+                return
+            scope.pulse(mount.DEC, math.copysign(rate, d), abs(d) / rate, creep=0.0, most=rate)
+
+    first, exposure, _ = exposed(cam)
+    h, w = first.shape
+    if track_light(first, (w / 2, h / 2), max(h, w)) is None:
+        raise interface.Refusal("NO_STARS", "No single light in view to watch.")
+
+    def look():
+        frame = luminance(cam.frame(exposure)[0])
+        got = track_light(frame, (w / 2, h / 2), max(h, w))
+        return (got[0], got[1]) if got else None
+
+    # The line the light moves along, and its scale, from engaged moves.
+    to(start - way * preload / 3600)
+    to(start)
+    a = look()
+    to(start + way * 240 / 3600)
+    b = look()
+    if not (a and b) or math.hypot(b[0] - a[0], b[1] - a[1]) * per_px < 120:
+        raise interface.Refusal("NO_STARS", "The light did not follow 240\" of engaged movement: is it in view?")
+    unit = np.array([b[0] - a[0], b[1] - a[1]]) / math.hypot(b[0] - a[0], b[1] - a[1])
+    say(f"Engaged {'plus' if way > 0 else 'minus'}: 240\" moved the light {math.hypot(b[0]-a[0], b[1]-a[1]) * per_px:.0f}\". "
+        f"Sizes {sizes}, watch {watch_s:g} s, loops {loops}.")
+    keep = LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-hold.jsonl"
+    LASH.mkdir(parents=True, exist_ok=True)
+    trials = []
+    for size in sizes:
+        to(start - way * preload / 3600)
+        to(start)
+        time.sleep(2)
+        base = look()
+        if base is None:
+            raise interface.Refusal("NO_STARS", "Lost the light before a trial.")
+        along = lambda p: None if p is None else round(float(np.dot(np.subtract(p, base), unit)) * per_px, 1)
+        t0 = time.monotonic()
+        if size:
+            to(start - way * size / 3600)
+        watch = []
+        while time.monotonic() - t0 < watch_s + size / rate:
+            watch.append([round(time.monotonic() - t0, 1), along(look())])
+        loop = []
+        for _ in range(loops):
+            to(start)
+            time.sleep(2)
+            back = along(look())
+            to(start - way * size / 3600)
+            time.sleep(2)
+            loop.append([back, along(look())])
+        trial = {"way": way, "size_arcsec": size, "watch": watch, "loops": loop,
+                 "counts_off_arcsec": round((scope.axes()[1] - start) * 3600, 1)}
+        trials.append(trial)
+        with open(keep, "a", encoding="utf-8") as f:
+            f.write(json.dumps(trial) + "\n")
+        seen = [p for _, p in watch if p is not None]
+        say(f"  {size:>4g}\" against: at the stop {seen[0] if seen else None}\", after {watch_s:g} s "
+            f"{seen[-1] if seen else None}\" (min {min(seen) if seen else None}, max {max(seen) if seen else None})"
+            + (f"; loops back/out {loop}" if loop else ""))
+    to(start)
+    return {"trials": trials, "kept": str(keep)}
+
+
 def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None, axis=None):
     """The Dec drive's slack on a fixed light (3 December 2026, under cloud):
     tracking off, so only the tube moves the picture; `pulses` Dec moves of
@@ -2112,7 +2196,12 @@ def listed():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen",
-                                        "step", "drive", "scan"])
+                                        "step", "drive", "scan", "hold"])
+    ap.add_argument("--sizes", default="0,60,120,240,360,480,720",
+                    help="with hold: arcsec against the engaged way, one trial each (0 the control)")
+    ap.add_argument("--way-dec", type=int, choices=(1, -1), default=1,
+                    help="with hold: engaged Dec motor plus 1 or minus -1")
+    ap.add_argument("--loops", type=int, default=0, help="with hold: out-and-backs inside the slack after each hold")
     ap.add_argument("--cols", type=int, default=5, help="with scan: looks across (RA axis)")
     ap.add_argument("--rows", type=int, default=5, help="with scan: looks down (Dec axis)")
     ap.add_argument("--at", type=float, nargs=2, default=(0.0, 0.0), metavar=("RA", "DEC"),
@@ -2348,6 +2437,23 @@ def run(args):
         scope.tracking(False)
         with Camera() as cam:
             return still(cam, args.frames)
+    if args.command == "hold":
+        sizes = [float(x) for x in args.sizes.split(",")]
+        if max(sizes) > 900 or min(sizes) < 0:
+            raise interface.Refusal("INVALID_REQUEST", "hold sizes are 0 to 900 arcsec.")
+        if args.dry_run:
+            print(f"Would turn tracking off, load Dec {'plus' if args.way_dec > 0 else 'minus'} (900\" back and "
+                  f"forth) before each of {sizes}\", move that far against it, watch 30 s"
+                  f"{f', then {args.loops} out-and-backs' if args.loops else ''}; at most 0.25° from here.")
+            return {"would_move": True}
+        from camera import Camera
+        scope = mount.Mount(watch=False)
+        try:
+            with Camera() as cam:
+                return hold(scope, cam, sizes, way=args.way_dec, loops=args.loops)
+        except BaseException:
+            scope.stop()
+            raise
     if args.command == "lash":
         most = args.pulses * args.pulse
         if args.dry_run:
