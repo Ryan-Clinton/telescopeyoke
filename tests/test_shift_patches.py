@@ -29,3 +29,10 @@ def test_disagreeing_patches_are_reported_not_hidden():
     b[300:600, 900:1300] = moved(a, (0, 16), order=3)[300:600, 900:1300]   # the box moved differently
     *_, spread, patches = landmark.shift_patches(a, b, 40)
     assert spread is None or spread > 2
+
+
+def test_opencv_tracking_finds_a_known_shift():
+    a = scene()
+    b = moved(a, (-3.3, 5.6), order=3)
+    dx, dy, kept, spread, _ = landmark.shift_tracked(a, b)
+    assert abs(dx - 5.6) < 0.1 and abs(dy + 3.3) < 0.1 and kept >= 8

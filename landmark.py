@@ -142,9 +142,16 @@ def still(cam, frames=50, say=print):
     first, exposure, _ = exposed(cam)
     per_px = scale() * 3600
     xs, ys, peaks, sizes = [], [], [], []
+    others = {"patches": [], "tracked": []}       # the same frames by the other two ways (7 December 2026)
     for i in range(frames):
         mosaic, _ = cam.frame(exposure)
         now = luminance(mosaic)
+        p = shift_patches(first, now, 15)
+        if p[2] > 0:
+            others["patches"].append(p[:2])
+        t = shift_tracked(first, now)
+        if t is not None:
+            others["tracked"].append(t[:2])
         dx, dy, sure = shift_near(first, now, 15)
         if sure < SURE:
             say(f"  {i + 1}/{frames}: not matched (sure {sure:.0f})")
@@ -160,6 +167,13 @@ def still(cam, frames=50, say=print):
               "rms_y_arcsec": round(float(np.std(ys)) * per_px, 2),
               "sure_median": round(float(np.median(sizes)), 1), "peak": round(float(np.median(peaks)), 1),
               "peak_of_white": round(float(np.median(peaks)) / WHITE, 3), "when": time.time()}
+    for way, got in others.items():         # each way's own steadiness on the same frames
+        if len(got) >= frames // 2:
+            g = np.array(got)
+            result[f"{way}_rms_arcsec"] = round(float(np.sqrt(g[:, 0].var() + g[:, 1].var())) * per_px, 3)
+            result[f"{way}_found"] = len(got)
+    say(f"  the five patches: RMS {result.get('patches_rms_arcsec')}\"; OpenCV tracking: RMS "
+        f"{result.get('tracked_rms_arcsec')}\"")
     say(f"Still: {len(xs)}/{frames} found, RMS {rms:.2f}\" (x {result['rms_x_arcsec']}, y {result['rms_y_arcsec']}), "
         f"sure {result['sure_median']}, 99.9% level {result['peak_of_white']:.0%} of white, exposure {exposure:g} s.")
     LASH.mkdir(parents=True, exist_ok=True)
@@ -301,6 +315,35 @@ def _fine(tpl_img, now, x0, y0, cx, cy, t, m=8):
     fy = vertex(ncc[y - 1, x], ncc[y, x], ncc[y + 1, x])
     fx = vertex(ncc[y, x - 1], ncc[y, x], ncc[y, x + 1])
     return float(ox - m + x + fx), float(oy - m + y + fy), float(ncc[y, x]) * 20
+
+
+def shift_tracked(before, now, most=50):
+    """The scene's shift by OpenCV's own feature tracking: up to `most` corners
+    chosen by goodFeaturesToTrack, each followed by pyramidal Lucas-Kanade to
+    a fraction of a pixel, those far from the median dropped (3 median
+    absolute deviations, at least 0.3 px). Returns (dx, dy, kept, spread_px,
+    points) or None with fewer than 8 tracked."""
+    import cv2
+
+    def eight(img):
+        lo, hi = np.percentile(img, (1, 99.5))
+        return np.clip((img - lo) / max(hi - lo, 1e-6) * 255, 0, 255).astype(np.uint8)
+    a, b = eight(before.astype(np.float32)), eight(now.astype(np.float32))
+    pts = cv2.goodFeaturesToTrack(a, most, 0.01, 40, blockSize=15)
+    if pts is None or len(pts) < 8:
+        return None
+    got, ok, _ = cv2.calcOpticalFlowPyrLK(a, b, pts, None, winSize=(41, 41), maxLevel=4,
+                                          criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 50, 0.01))
+    d = (got - pts).reshape(-1, 2)[ok.ravel() == 1]
+    if len(d) < 8:
+        return None
+    med = np.median(d, axis=0)
+    dist = np.hypot(*(d - med).T)
+    keep = dist <= max(0.3, 3 * np.median(dist))
+    d = d[keep]
+    mx, my = d.mean(axis=0)
+    return (float(mx), float(my), int(keep.sum()), round(float(np.hypot(*(d - [mx, my]).T).max()), 2),
+            pts.reshape(-1, 2)[ok.ravel() == 1][keep].round(1).tolist())
 
 
 def light_shift(before, now):
