@@ -9,7 +9,8 @@ An electronic eyepiece with the equivalent of two motorised slow-motion dials. W
 ## Requirements
 
 - Reuse the existing lunar video capture capability and camera keeper for continuous live viewing. Prioritise low latency and responsiveness over image quality. Do not record video to disk.
-- Four direct motor controls: RA+, RA−, Dec+, Dec−. Hold to move, release to stop, with adjustable speed for coarse and fine movement and a readily accessible Stop control.
+- Four direct motor controls: RA+, RA−, Dec+, Dec−. Hold to move, release to stop, with a readily accessible Stop control.
+- Three readily selectable motor speed presets: Fine (precise centring), Medium (moving around the live field) and Fast (coarse positioning). Default to Fine, show the selected speed, and reuse existing supported mount rates. No new speed-control engine or fixed numeric rates are required.
 - Adjustable camera exposure and gain. Short exposures should allow a smooth live view; longer exposures naturally reduce the update rate.
 - Keep camera and mount connections open during use. Reuse the existing motion and camera code.
 - Choose the simplest responsive interface for the owner's PC. Phone/tablet access is desirable if straightforward. A standalone live-view window or lightweight LAN page is fine; there is no requirement to integrate with the existing web preview or observation dashboard.
