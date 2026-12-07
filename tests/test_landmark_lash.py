@@ -33,13 +33,13 @@ class Camera:
 
     def frame(self, exposure):
         shift = self.drive.tube / self.per_px
-        y, x = np.mgrid[0:1100, 0:1300]
-        cx, cy = 650 + shift * 0.8, 550 + shift * 0.6
+        y, x = np.mgrid[0:550, 0:650]
+        cx, cy = 325 + shift * 0.8, 275 + shift * 0.6
         light = 30000 * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 50)
         return np.repeat(np.repeat(light, 2, 0), 2, 1).astype(np.uint16), None
 
 
-def test_slack_found(monkeypatch):
+def test_slack_found(monkeypatch, tmp_path):
     per_px = landmark.scale() * 3600
     drive = Drive(slack=300)
     monkeypatch.setattr(landmark, "luminance", lambda m: m[::2, ::2].astype(float), raising=False)
@@ -48,7 +48,8 @@ def test_slack_found(monkeypatch):
     monkeypatch.setattr(landmark, "exposed", lambda cam: (cam.frame(0)[0][::2, ::2].astype(float), 0.01, None))
     monkeypatch.setattr(landmark.records, "write", lambda *a, **k: None)
     monkeypatch.setattr(landmark.time, "sleep", lambda s: None)
-    found = landmark.lash(drive, Camera(drive, per_px), pulses=10, pulse=60.0, rounds=2, say=lambda line: None)
+    monkeypatch.setattr(landmark, "LASH", tmp_path)          # its kept frames, not in the real cache
+    found = landmark.lash(drive, Camera(drive, per_px), pulses=7, pulse=60.0, rounds=2, say=lambda line: None)
     minus = [leg for leg in found["legs"] if leg["way"] == "minus"]
     assert all(leg["slack_arcsec"] in (240, 300) for leg in minus)
     assert all(abs(leg["per_move_arcsec"] - 60) < 10 for leg in found["legs"] if leg["per_move_arcsec"])

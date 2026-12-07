@@ -1056,14 +1056,31 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     steps = []
     LASH.mkdir(parents=True, exist_ok=True)
     (LASH / "running.jsonl").unlink(missing_ok=True)
+    # Every picture kept, with its time and the motor's count, and a second
+    # picture a second later to show whether the first was already settled
+    # or stale (7 December 2026: no frames were kept, so the reported
+    # wrong-way jumps could not be checked by eye).
+    frames = LASH / f"frames-{time.strftime('%Y%m%d-%H%M%S')}"
+    frames.mkdir()
+    t0 = time.monotonic()
+    np.save(frames / "0000-start.npy", last.astype(np.float16))
     for r in range(rounds):
         for way in (1, -1):
             for k in range(1, pulses + 1):
                 counts = scope.axes()[1]
                 scope.pulse(mount.DEC, way * rate, seconds, creep=0.0, most=rate if fast else mount.PULSE_RATE)
+                sent_t = time.monotonic() - t0
                 time.sleep(settle)
+                shot_t = time.monotonic() - t0
                 mosaic, _ = cam.frame(exposure)
                 now = luminance(mosaic)
+                counts_at_shot = scope.axes()[1]
+                time.sleep(1.0)
+                again = luminance(cam.frame(exposure)[0])
+                late = shift_near(now, again, 20)
+                n = len(steps) + 1
+                np.save(frames / f"{n:04d}-r{r + 1}{'p' if way > 0 else 'm'}{k:02d}.npy", now.astype(np.float16))
+                np.save(frames / f"{n:04d}-r{r + 1}{'p' if way > 0 else 'm'}{k:02d}-later.npy", again.astype(np.float16))
                 # Reach: as far as the motor turned (the tube may not have
                 # followed it: inside the slack it stays put), and a margin.
                 moved = abs(scope.axes()[1] - counts) * 3600
@@ -1076,13 +1093,17 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                     dx, dy, sure = shift_near(last, now, reach)
                 steps.append({"round": r + 1, "way": way, "move": k, "dx_px": dx, "dy_px": dy,
                               "sure": round(sure, 1), "dx_exact": round(dx, 2), "dy_exact": round(dy, 2),
-                              "counts_arcsec": round((scope.axes()[1] - counts) * 3600, 1)})
+                              "counts_arcsec": round((scope.axes()[1] - counts) * 3600, 1),
+                              "sent_s": round(sent_t, 2), "shot_s": round(shot_t, 2), "counts_deg": counts_at_shot,
+                              "later_dx_px": round(late[0], 2), "later_dy_px": round(late[1], 2),
+                              "later_sure": round(late[2], 1)})
                 last = now
                 step = steps[-1]
                 say(f"  {len(steps)}/{rounds * 2 * pulses} round {r + 1} {'plus ' if way > 0 else 'minus'} "
                     f"move {k}: motor {step['counts_arcsec']:+.0f}\", picture "
                     f"{step['dx_px']:+.1f},{step['dy_px']:+.1f} px "
-                    f"({'followed' if sure >= SURE else 'not followed'})")
+                    f"({'matched' if sure >= SURE else 'NOT matched'}); a second later "
+                    f"{step['later_dx_px']:+.1f},{step['later_dy_px']:+.1f} px more")
                 with open(LASH / "running.jsonl", "a", encoding="utf-8") as kept:
                     kept.write(json.dumps(step) + "\n")   # kept as it comes, for an interrupted run
     # The line the picture moves along, from every believed shift, each
