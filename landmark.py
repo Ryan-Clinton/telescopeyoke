@@ -996,6 +996,55 @@ def stitched(files, path=None, turn=0.0, need=25, near=1.3, tolerance=4.0):
     return picture, pos, worst, alone
 
 
+def mosaic(files, path=None, turn=0.0):
+    """The search's looks as one picture for the owner to steer by (7 December
+    2026: "stop re-inventing the wheel"): OpenCV's own stitcher in its scans
+    mode (cv2.Stitcher, affine, made for flat scans such as ours), as its
+    documentation asks, on the looks turned upright and stretched to 8 bits.
+    Its requirement is overlap; find and drive step for it. When it cannot
+    join them (a status other than OK, or it leaves looks out), the looks are
+    shown instead as a grid, each where it was pointed and labelled with its
+    axis offsets: never guessed into place. Returns ("stitched" or "grid",
+    how many looks joined)."""
+    import cv2
+    looks = []
+    for f in files:
+        k = np.load(f)
+        img = Image.fromarray(_stretched((k["look"] if "look" in k else k["small"]).astype(np.float32)))
+        looks.append((np.asarray(img.rotate(turn, expand=True)), float(k["bearing"]), float(k["height"])))
+    if not looks:
+        return None
+    picture, how, joined = None, "grid", 0
+    if len(looks) >= 2:
+        st = cv2.Stitcher_create(cv2.Stitcher_SCANS)
+        try:
+            status, pano = st.stitch([cv2.cvtColor(t, cv2.COLOR_GRAY2BGR) for t, _, _ in looks])
+            # component() (which looks it kept) is not in every OpenCV build
+            joined = (len(st.component()) if hasattr(st, "component") else len(looks)) \
+                if status == cv2.Stitcher_OK else 0
+        except cv2.error:
+            status, joined = -1, 0
+        if status == cv2.Stitcher_OK and joined == len(looks):
+            picture, how = Image.fromarray(cv2.cvtColor(pano, cv2.COLOR_BGR2RGB)), "stitched"
+    if picture is None:      # the grid: columns by the first axis, rows by the second, as pointed
+        xs = sorted({round(b, 2) for _, b, _ in looks})
+        ys = sorted({round(h, 2) for _, _, h in looks})
+        th, tw = looks[0][0].shape
+        tw, th = tw // 2, th // 2
+        picture = Image.new("RGB", (len(xs) * (tw + 6), len(ys) * (th + 6) + 24))
+        draw = ImageDraw.Draw(picture)
+        draw.text((4, 4), f"{len(looks)} looks, not joined: each where it was pointed (RA axis across, Dec down)",
+                  fill=(255, 200, 0))
+        for t, b, h in looks:
+            x, y = xs.index(round(b, 2)) * (tw + 6), ys.index(round(h, 2)) * (th + 6) + 24
+            picture.paste(Image.fromarray(t).resize((tw, th)).convert("RGB"), (x, y))
+            draw.text((x + 4, y + 4), f"RA {b:+.2f}  Dec {h:+.2f}", fill=(255, 255, 0))
+    if path:
+        path.parent.mkdir(exist_ok=True)
+        picture.save(path, quality=90)
+    return how, joined
+
+
 def glued(files, path=None, turn=None):
     """The looks put together as with scissors and glue: each turned level,
     laid where it was pointed (FRAME_DEG gives the scale), on one brightness
@@ -1164,7 +1213,7 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
         t3 = time.monotonic()
         if stitching is None or not stitching.is_alive():     # never holds up the next move
             files = sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started)
-            stitching = threading.Thread(target=lambda fs=files: stitched(fs, SHEET, turn=math.degrees(turn)),
+            stitching = threading.Thread(target=lambda fs=files: mosaic(fs, SHEET, turn=math.degrees(turn)),
                                          daemon=True)
             stitching.start()
         timings.append({"move_s": round(t1 - t0, 2), "settle_capture_s": round(t2 - t1, 2),
@@ -1175,7 +1224,7 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
         stitching.join(120)
     # Always one last mosaic with every look (MOS-07): the one in the
     # background may have started before the last looks were kept.
-    stitched(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=math.degrees(turn))
+    mosaic(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=math.degrees(turn))
     return {"way": way, "steps": steps, "ra_deg": round(off[0], 3), "dec_deg": round(off[1], 3), "timings": timings}
 
 
@@ -1331,9 +1380,8 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
                             look=quarter.reshape(quarter.shape[0] // 4, 4, quarter.shape[1] // 4, 4)
                             .mean(axis=(1, 3)).astype(np.float16), bearing=b, height=h, exposure=exposure)
         try:        # the looks so far registered from their own features, level, on the 8080 page
-            made = stitched(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=upright)
-            if made and made[3]:
-                say(f"  {len(made[3])} look(s) matched nothing; placed by the mount, outlined in red")
+            how, joined = mosaic(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=upright)
+            say(f"  page: {'stitched by OpenCV' if how == 'stitched' else 'the looks in a grid, as pointed'}")
         except Exception as e:      # never stops the search: the plain grid instead
             say(f"  (mosaic failed: {e}; the plain grid instead)")
             sheet(looks[: i + 1], thumbs)
@@ -1936,8 +1984,8 @@ def main():
                     help="with find: straight down from --from, N steps of --step, a picture at each")
     ap.add_argument("--exposure", type=float, default=2.0,
                     help="with find: seconds a look (2, for night; by day a few thousandths, or every look is white)")
-    ap.add_argument("--step", type=float, default=1.0,
-                    help="with find: degrees between looks (1°; 0.4° leaves no gap in the 183M's half-degree frame)")
+    ap.add_argument("--step", type=float, default=0.4,
+                    help="with find: degrees between looks (0.4°: the overlap OpenCV's stitcher needs, 7 December 2026)")
     ap.add_argument("name", nargs="?", default="landmark")
     ap.add_argument("--watch", type=int, default=0, metavar="N",
                     help="with check: look N times a few seconds apart, for adjusting by")
