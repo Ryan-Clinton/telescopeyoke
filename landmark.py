@@ -1250,7 +1250,15 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
     return {"way": way, "steps": steps, "ra_deg": round(off[0], 3), "dec_deg": round(off[1], 3), "timings": timings}
 
 
-def scan(scope, cam, cols=5, rows=5, step=2.0, exposure=1.0, rate=600.0, say=print, centre=(0.0, 0.0)):
+def scan_ok(ra_ax, dec_ax, latitude):
+    """The watched-move limits straight from the axes: 2° above the horizon
+    and the clearance test's hour angle."""
+    _, h = altaz(ra_ax, dec_ax, latitude)
+    ha = ((ra_ax - 90) if dec_ax <= 90 else (ra_ax + 90)) % 360
+    return h >= 2 and abs((ha + 180) % 360 - 180) <= mount.CLEARANCE_TEST_HOURS * 15
+
+
+def scan(scope, cam, cols=5, rows=5, step=2.0, exposure=1.0, rate=600.0, say=print, centre=(0.0, 0.0), latitude=None):
     """The owner's raster (7 December 2026: "picture, move dec or ra, another
     picture, move the same thing the same amount ... stitch them together
     side by side"): a grid of cols x rows looks centred on where the tube
@@ -1271,6 +1279,9 @@ def scan(scope, cam, cols=5, rows=5, step=2.0, exposure=1.0, rate=600.0, say=pri
     for n, (c, r) in enumerate(order, 1):
         t0 = time.monotonic()
         d_ra, d_dec = (c - (cols - 1) / 2) * step, ((rows - 1) / 2 - r) * step   # row 0 at the top: Dec +
+        if latitude is not None and not scan_ok(home_ra + d_ra, home_dec + d_dec, latitude):
+            say(f"  {n}/{cols * rows}: RA {d_ra:+.2f}°, Dec {d_dec:+.2f}°: outside the limits, skipped")
+            continue
         ra_now, dec_now = scope.axes()
         for axis, d in ((mount.DEC, home_dec + d_dec - dec_now), (mount.RA, home_ra + d_ra - ra_now)):
             if abs(d) * 3600 >= 1:
@@ -2215,26 +2226,15 @@ def run(args):
             return drive(scope, cam, args.name, args.way, steps=min(args.steps, 20), measure=args.measure,
                          **({"exposure": args.exposure} if args.exposure != 2.0 else {}))
     if args.command == "scan":
-        if args.cols * args.rows > 81 or args.step * max(args.cols, args.rows) > 8:
-            raise interface.Refusal("INVALID_REQUEST", "A scan is at most 9 x 9 looks and 8° across.")
+        if args.cols * args.rows > 81 or args.step * max(args.cols, args.rows) > 30:
+            raise interface.Refusal("INVALID_REQUEST", "A scan is at most 9 x 9 looks and 30° across.")
         if config.DEMO:                               # the demo's pretend mount stands at the example site
             site = config.example()["site"]
         scope = mount.Mount()
         ra0, dec0 = scope.axes()
         ra0, dec0 = ra0 + args.at[0], dec0 + args.at[1]
-        half = (np.array([args.cols, args.rows]) - 1) / 2 * args.step
-        for dr in (-half[0], 0.0, half[0]):          # the corners and edges checked before anything moves
-            for dd in (-half[1], 0.0, half[1]):
-                # The watched-move limits straight from the axes: 2° above the
-                # horizon and the clearance test's hour angle.
-                ra_ax, dec_ax = ra0 + dr, dec0 + dd
-                _, h = altaz(ra_ax, dec_ax, site["latitude"])
-                ha = ((ra_ax - 90) if dec_ax <= 90 else (ra_ax + 90)) % 360
-                ha = (ha + 180) % 360 - 180
-                if h < 2 or abs(ha) > mount.CLEARANCE_TEST_HOURS * 15:
-                    raise interface.Refusal("TARGET_BELOW_ALTITUDE_LIMIT" if h < 2 else "INVALID_REQUEST",
-                                            f"A corner of the scan is {h:.0f}° up, {abs(ha) / 15:.1f} h from the "
-                                            "meridian: outside the limits for a watched move.")
+        if not scan_ok(ra0, dec0, site["latitude"]):   # each look is checked again as the scan reaches it
+            raise interface.Refusal("INVALID_REQUEST", "The scan's centre is outside the limits for a watched move.")
         if args.dry_run:
             print(f"Would scan {args.cols} x {args.rows} looks {args.step:g}° apart round where the tube points, "
                   "one timed move per axis between looks, a picture at each.")
@@ -2243,7 +2243,7 @@ def run(args):
         try:
             with Camera() as cam:
                 return scan(scope, cam, args.cols, args.rows, args.step if args.step != 0.4 else 2.0,
-                            args.exposure if args.exposure != 2.0 else 1.0, centre=tuple(args.at))
+                            args.exposure if args.exposure != 2.0 else 1.0, centre=tuple(args.at), latitude=site["latitude"])
         except BaseException:
             scope.stop()
             raise
