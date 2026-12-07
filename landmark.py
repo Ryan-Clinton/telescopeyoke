@@ -931,7 +931,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
     starts = lead_in(looks)
     # The scene's turn in the camera, to stand the mosaic level: at the
     # landmark (axes) or the search's middle.
-    level = look_turn(*(level_at or (bearing, height)), config.load()["site"]["latitude"])
+    upright = look_turn(*(level_at or (bearing, height)), config.load()["site"]["latitude"])
     for i, (b, h) in enumerate(looks):
         try:
             if axes:
@@ -973,7 +973,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
                             look=quarter.reshape(quarter.shape[0] // 4, 4, quarter.shape[1] // 4, 4)
                             .mean(axis=(1, 3)).astype(np.float16), bearing=b, height=h, exposure=exposure)
         try:        # the looks so far registered from their own features, level, on the 8080 page
-            made = stitched(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=level)
+            made = stitched(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=upright)
             if made and made[3]:
                 say(f"  {len(made[3])} look(s) matched nothing; placed by the mount, outlined in red")
         except Exception as e:      # never stops the search: the plain grid instead
