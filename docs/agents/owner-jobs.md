@@ -52,7 +52,9 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    backlash both ways on a fixed light (4 December), then the up-down bolts
    found slack and tightened: measure again with `landmark.py lash
    --pulses 20` (`docs/nights/2026-12-03/dec-drive.md`). Still open from
-   3 December: the motor's gear slipping on Dec. The mount goes to ANS
+   3 December: the motor's gear slipping on Dec. 6 December: the Dec
+   motor's shaft turns 30-60° by hand, the likeliest home of the slack
+   (the test is under "Next daylight" below). The mount goes to ANS
    Engineering after 5 January 2027 ([owner-rig](owner-rig.md)).
 
 9. **The skyline survey again** (`./horizon.py --trace`): the tripod's legs
@@ -290,4 +292,4 @@ direction tests, `collimation.py`.
 - Load the slack with guide-rate pulses instead of 60" jumps, then the small corrections.
 - Unaided reacquisition of `adtbox` and `faraerial` from 0.5°, 1°, 2° and home: time, centring, failed matches.
 - Focus sweep on the aerial; check its distance against Google Earth (the chimney with two Yagis).
-- Dec motor's output shaft (the little black gear) turns 30-60° by hand between stops (the owner, 6 December 2026, not yet known whether powered): about 200-450" at the tube by the gear train, the size of the 250-600" dead zone and take-up. Check it powered and holding, mark gear and bracket, measure the swing; if it holds, the Dec motor (its gearbox) is the slack: a replacement motor, before or instead of ANS.
+- Dec motor's output shaft (the little black gear) turns 30-60° by hand between stops (the owner, 6 December 2026; an unpowered motor is stiff through its gearbox, so this is slack, powered or not): about 200-450" at the tube, the size of the 250-600" dead zone and take-up. The owner holds the upper brass gear still and rocks the black gear: still 30-60° means the motor's gearbox (fix: a replacement Dec motor, before or instead of ANS); barely moving means the black-to-brass mesh (fix: slide the idler's stud towards the black gear in its slot). Then film the marked pinion, gears and worm through timed small reversals, the orders kept.

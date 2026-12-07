@@ -203,3 +203,25 @@ My "locked together" held only for the slow parts, once engaged.
 
 So these two brass gears hold some of the slack, not the most of it. The worm, the
 wheel and the motor's own gear are still out of shot.
+
+### The Dec motor's shaft, by hand (the owner, 6 December 2026, evening)
+
+The upper brass gear is an idler on a stud held by a nut in a slot; the
+owner pushes it tight against its neighbours every time. Turning the little
+black gear (the Dec motor's output) with a screwdriver, the **shaft itself**
+moved 30-60° ("5-10 mins on a clock") between stops; nothing else in the
+train moved by hand. An unpowered motor is stiff through its own gearbox
+(the owner's correction), so that swing is slack whether the mount was on
+or not. By rough gear ratios it is about 200-450" at the tube: the size of
+the 250-600" dead zone and take-up, where the two brass gears hold only
+65-110".
+
+Not yet told apart: slack inside the motor's gearbox, or in the black gear's
+mesh with the upper brass gear. The test: hold the upper brass gear still
+and rock the black gear. Still 30-60°: the motor's gearbox, and the fix is a
+replacement Dec motor. Barely moves: that mesh, closed by sliding the
+stud towards the black gear in its slot.
+
+Video for outside review: the release `dec-gears-20261204` in the private
+repo Ryan-Clinton/telescopeyoke-logs (the clip, the tracking scripts and
+figures, `mount.py` as at 813d118).

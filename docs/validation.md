@@ -171,8 +171,12 @@ The account of everything tried so far, feature by feature, is at the end:
   57.8-59.4" for each 61" counted. The rebuild did not shrink the backlash
   (460-570" on 1 December). An 8-move run (480" a leg) never got past it.
   Filmed indoors through a 1° Dec jog out and back, two meshing brass gears
-  of the Dec train started together at the reversal (within 0.1 s at 10
-  frames a second): the backlash is not between them
+  of the Dec train: read again at 30 frames a second (6 December, with
+  ChatGPT's own analysis) they lose 2.75-3.55° of the upper gear at each
+  start and reversal, about 65-110" at the tube: some of the slack, not
+  most. The Dec motor's output shaft turns 30-60° by hand (the owner,
+  6 December), about 200-450" at the tube: the likeliest home of the rest,
+  in the motor's gearbox or its first mesh, not yet told apart
   ([dec-drive.md](nights/2026-12-03/dec-drive.md)).
   The mount's up-down bolts were found slack afterwards (about 1 mm of rock
   at the tube, about the same size): the 540" may include them; to be

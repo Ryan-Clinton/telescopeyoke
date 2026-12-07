@@ -8,6 +8,7 @@ spots/
 # Generated at run time
 __pycache__/
 cache/
+landmarks/
 frames/
 web/
 clips/

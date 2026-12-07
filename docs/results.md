@@ -296,7 +296,10 @@ yet found anything new.
   on 5 December, 569" of 672" lost on reversal. The guider reads these and
   guides Dec one way.
 - **Limits:** the drive is going to an engineer in January 2027; it is to
-  be measured again the same way after.
+  be measured again the same way after. Where the slack is: the two brass
+  gears hold about 65-110"; the Dec motor's shaft turns 30-60° by hand,
+  about 200-450" (6 December), in its gearbox or first mesh, not yet told
+  apart.
 - **Record:** [the Dec drive](nights/2026-12-03/dec-drive.md).
 
 ## A landmark found and centred unaided: 6 December 2026
