@@ -809,7 +809,8 @@ def _page():
         return "localhost:8080"
 
 
-def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, brighter=None, down=0, say=print):
+def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, brighter=None, down=0, say=print,
+         axes=None):
     """Look for a fixed light round a bearing and height, as polaris.py find
     looks for Polaris (3 December 2026: a fixed light, for the Dec
     slack under cloud): a picture at each spot of a spiral, pointed as the
@@ -818,7 +819,12 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
     where to go next (6 December 2026: by day the brightness test stopped
     on a bright patch of sky by a tree); so every place is looked at, and
     the brightness test stops the search only when `brighter` is given.
-    Moves nothing further than `radius` from the start."""
+    Moves nothing further than `radius` from the start.
+    axes: (RA axis, Dec axis) of a remembered landmark: the grid is laid out
+    round those motor readings and each look reached by the axes, as acquire
+    is (7 December 2026: with home set a little off by eye, the sky positions
+    crossed the meridian and swung the tube over the pole for a box nearby);
+    the offsets stand in for bearing and height."""
     from camera import luminance
     looks = column(bearing, height, down, step) if down else spots(bearing, height, radius, step)   # down: the owner's "nudge down"
     say(f"Looking for a light in up to {len(looks)} places within {radius:g}° of bearing {bearing:g}°, "
@@ -829,10 +835,16 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
     starts = lead_in(looks)
     for i, (b, h) in enumerate(looks):
         try:
-            if starts[i] and not down:      # a row's first look reached from its left, moving right
-                scope.point(b - 0.5 * FRAME_DEG[0], h + (0.5 * FRAME_DEG[1] if i == 0 else 0), site,
-                            clearance_test=True, behind_ok=True)
-            scope.point(b, h, site, clearance_test=True, behind_ok=True)
+            if axes:
+                if starts[i]:                   # a row's first look reached from its left, as below
+                    scope.seek(mount.RA, axes[0] + b - 0.5 * FRAME_DEG[0])
+                scope.seek(mount.DEC, axes[1] + h)
+                scope.seek(mount.RA, axes[0] + b)
+            else:
+                if starts[i] and not down:      # a row's first look reached from its left, moving right
+                    scope.point(b - 0.5 * FRAME_DEG[0], h + (0.5 * FRAME_DEG[1] if i == 0 else 0), site,
+                                clearance_test=True, behind_ok=True)
+                scope.point(b, h, site, clearance_test=True, behind_ok=True)
         except interface.Refusal as e:
             # 3 December 2026: the Wi-Fi adapter dropped one answer three times
             # in an hour, each ending the search; one more try, then give up.
@@ -1297,6 +1309,29 @@ def run(args):
         raise interface.Refusal("MOTION_LOCKED",
                                 f"Motion is locked: {mount.LOCK_FILE.read_text(encoding='utf-8').strip()}")
     site = config.load()["site"]
+    if args.command == "find" and args.name:
+        # Round a remembered landmark's own motor readings (7 December 2026).
+        note = saved(name_ok(args.name))
+        looks = spots(0.0, 0.0, args.radius, args.step)
+        for x, y in looks:
+            mount.plan_point(note["bearing_deg"] + x, note["height_deg"] + y, site, clearance_test=True, behind_ok=True)
+            sun_clear(note["bearing_deg"] + x, note["height_deg"] + y, site)
+        if args.dry_run:
+            print(f"Would look in {len(looks)} places within {args.radius:g}° of {note['name']}'s motor readings, "
+                  "by the axes (no swing over the pole), a picture at each.")
+            return {"would_move": True, "looks": len(looks)}
+        from camera import Camera
+        scope = mount.Mount()
+        try:
+            with Camera() as cam:
+                # --exposure when given (its default is the night's 2 s): 7 December's brighter
+                # day saturated the box's own 0.015 s into a white mosaic.
+                shot = args.exposure if args.exposure != 2.0 else note.get("exposure_s", 2.0)
+                return find(scope, site, 0.0, 0.0, cam, args.radius, args.step, exposure=shot,
+                            axes=(note["ra_axis_deg"], note["dec_axis_deg"]))
+        except BaseException:
+            scope.stop()
+            raise
     if args.command == "find":
         if not args.start:
             raise interface.Refusal("INVALID_REQUEST", "find needs --from BEARING HEIGHT.")

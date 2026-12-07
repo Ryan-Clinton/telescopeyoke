@@ -300,6 +300,16 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
+        if url.path in ("/landmark.jpg", "/landmark-search.jpg"):
+            # One address for the landmark work (7 December 2026: the owner had
+            # landmark.jpg open while the mosaic built at the other): either
+            # serves whichever of the two was written last.
+            web = config.DATA / "web"
+            pair = [web / "landmark.jpg", web / "landmark-search.jpg"]
+            newest = max((p for p in pair if p.exists()), key=lambda p: p.stat().st_mtime, default=None)
+            if newest:
+                self.path = "/" + newest.name + ("?" + url.query if url.query else "")
+                url = urlparse(self.path)
         if url.path.endswith("/scope.jpg") and not host.webcam_on("show_picture"):
             self.send_error(404)              # the webcam's picture is switched off
             return
