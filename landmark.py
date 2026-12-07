@@ -1007,6 +1007,7 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
     if max(abs(d_ra), abs(d_dec)) > 1.0:
         raise interface.Refusal("INVALID_REQUEST", f"A step of RA {d_ra:+.2f}°, Dec {d_dec:+.2f}° is too far.")
     started = time.strftime("%Y%m%d-%H%M%S")
+    home_ra, home_dec = scope.axes()
     off = [0.0, 0.0]
     stitching = None
     timings = []
@@ -1018,8 +1019,8 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
             if abs(d) * 3600 >= 1:
                 scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
         scope.tracking(False)                  # pulse puts RA tracking back on
-        off[0] += d_ra
-        off[1] += d_dec
+        ra_now, dec_now = scope.axes()        # where the counts say it is, not what was asked (MOS-06)
+        off = [ra_now - home_ra, dec_now - home_dec]
         t1 = time.monotonic()
         time.sleep(0.3)                        # the tube settling
         mosaic, _ = cam.frame(exposure)
@@ -1044,7 +1045,10 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
         say(f"  {i + 1}/{steps}: moving {t1 - t0:.1f} s, settle and picture {t2 - t1:.1f} s, "
             f"page {t3 - t2:.1f} s; RA {off[0]:+.2f}°, Dec {off[1]:+.2f}° from the start")
     if stitching:
-        stitching.join(60)
+        stitching.join(120)
+    # Always one last mosaic with every look (MOS-07): the one in the
+    # background may have started before the last looks were kept.
+    stitched(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=math.degrees(turn))
     return {"way": way, "steps": steps, "ra_deg": round(off[0], 3), "dec_deg": round(off[1], 3), "timings": timings}
 
 
