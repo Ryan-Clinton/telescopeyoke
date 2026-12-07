@@ -1250,6 +1250,62 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
     return {"way": way, "steps": steps, "ra_deg": round(off[0], 3), "dec_deg": round(off[1], 3), "timings": timings}
 
 
+def scan(scope, cam, cols=5, rows=5, step=0.6, exposure=1.0, rate=600.0, say=print):
+    """The owner's raster (7 December 2026: "picture, move dec or ra, another
+    picture, move the same thing the same amount ... stitch them together
+    side by side"): a grid of cols x rows looks centred on where the tube
+    points, `step` degrees of motor axis apart, each reached by one timed
+    move per axis from the last (no GoTo, no lead-in), back and forth row by
+    row. The page lays every look in its place in the grid by its row and
+    column, labelled with its axis offsets and its brightest pixel: nothing
+    is matched or guessed, so it is right in the dark too, where a lamp is
+    the one bright tile. Ends where the last look was taken."""
+    from camera import luminance
+    home_ra, home_dec = scope.axes()
+    order = [(c if r % 2 == 0 else cols - 1 - c, r) for r in range(rows) for c in range(cols)]
+    scope.tracking(False)
+    tiles, found = {}, []
+    say(f"Scan: {cols} x {rows} looks {step:g}° apart round RA axis {home_ra:.2f}°, Dec axis {home_dec:.2f}°; "
+        "stop the job to stop")
+    for n, (c, r) in enumerate(order, 1):
+        t0 = time.monotonic()
+        d_ra, d_dec = (c - (cols - 1) / 2) * step, ((rows - 1) / 2 - r) * step   # row 0 at the top: Dec +
+        ra_now, dec_now = scope.axes()
+        for axis, d in ((mount.DEC, home_dec + d_dec - dec_now), (mount.RA, home_ra + d_ra - ra_now)):
+            if abs(d) * 3600 >= 1:
+                scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
+        scope.tracking(False)                  # pulse puts RA tracking back on
+        time.sleep(0.3)
+        grey = luminance(cam.frame(exposure)[0])
+        q = grey[: grey.shape[0] // 4 * 4, : grey.shape[1] // 4 * 4]
+        q = q.reshape(q.shape[0] // 4, 4, q.shape[1] // 4, 4).mean(axis=(1, 3))
+        peak = float(grey.max())
+        found.append({"col": c, "row": r, "ra_off": round(d_ra, 2), "dec_off": round(d_dec, 2),
+                      "brightest": round(peak)})
+        LOOKS.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(LOOKS / f"{time.strftime('%Y%m%d-%H%M%S')}_{d_ra:.2f}_{d_dec:.2f}_q.npz",
+                            look=q.astype(np.float16), bearing=d_ra, height=d_dec, exposure=exposure)
+        lo, hi = float(np.percentile(q, 1)), float(np.percentile(q, 99.9))
+        tile = Image.fromarray(np.clip((q - lo) / max(hi - lo, 1) * 255, 0, 255).astype(np.uint8)).convert("RGB")
+        tile = tile.resize((tile.width // 2, tile.height // 2))
+        tw, th = tile.size
+        tiles[(c, r)] = (tile, d_ra, d_dec, peak)
+        sheet = Image.new("RGB", (cols * (tw + 4), rows * (th + 4) + 22))
+        draw = ImageDraw.Draw(sheet)
+        draw.text((4, 4), f"scan {n}/{cols * rows}: placed by row and column as moved (camera's own way up); "
+                          "brightest pixel on each", fill=(255, 200, 0))
+        for (cc, rr), (t, a, b, p) in tiles.items():
+            x, y = cc * (tw + 4), rr * (th + 4) + 22
+            sheet.paste(t, (x, y))
+            draw.text((x + 4, y + 4), f"RA {a:+.2f} Dec {b:+.2f}  max {p:.0f}",
+                      fill=(255, 80, 80) if p > 4000 else (255, 255, 0))
+        SHEET.parent.mkdir(exist_ok=True)
+        sheet.save(SHEET, quality=90)
+        say(f"  {n}/{cols * rows}: RA {d_ra:+.2f}°, Dec {d_dec:+.2f}°: brightest {peak:.0f} "
+            f"({time.monotonic() - t0:.1f} s)")
+    return {"looks": found, "start_axes": [home_ra, home_dec]}
+
+
 def toward(note, axes, way, degrees, latitude):
     """The axis offsets from a landmark's readings of the place `degrees`
     `way` (left, right, up, down) of where the tube points now, as a person
@@ -2015,7 +2071,9 @@ def listed():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen",
-                                        "step", "drive"])
+                                        "step", "drive", "scan"])
+    ap.add_argument("--cols", type=int, default=5, help="with scan: looks across (RA axis)")
+    ap.add_argument("--rows", type=int, default=5, help="with scan: looks down (Dec axis)")
     ap.add_argument("--steps", type=int, default=8, help="with drive: how many half-frame steps (at most 20)")
     ap.add_argument("--toward", nargs=2, metavar=("WAY", "DEG"),
                     help="with find NAME: start the search DEG degrees left/right/up/down of where the tube points, "
@@ -2153,6 +2211,38 @@ def run(args):
         with Camera() as cam:
             return drive(scope, cam, args.name, args.way, steps=min(args.steps, 20), measure=args.measure,
                          **({"exposure": args.exposure} if args.exposure != 2.0 else {}))
+    if args.command == "scan":
+        if args.cols * args.rows > 81 or args.step * max(args.cols, args.rows) > 8:
+            raise interface.Refusal("INVALID_REQUEST", "A scan is at most 9 x 9 looks and 8° across.")
+        if config.DEMO:                               # the demo's pretend mount stands at the example site
+            site = config.example()["site"]
+        scope = mount.Mount()
+        ra0, dec0 = scope.axes()
+        half =(np.array([args.cols, args.rows]) - 1) / 2 * args.step
+        for dr in (-half[0], 0.0, half[0]):          # the corners and edges checked before anything moves
+            for dd in (-half[1], 0.0, half[1]):
+                # The watched-move limits straight from the axes: 2° above the
+                # horizon and the clearance test's hour angle.
+                ra_ax, dec_ax = ra0 + dr, dec0 + dd
+                _, h = altaz(ra_ax, dec_ax, site["latitude"])
+                ha = ((ra_ax - 90) if dec_ax <= 90 else (ra_ax + 90)) % 360
+                ha = (ha + 180) % 360 - 180
+                if h < 2 or abs(ha) > mount.CLEARANCE_TEST_HOURS * 15:
+                    raise interface.Refusal("TARGET_BELOW_ALTITUDE_LIMIT" if h < 2 else "INVALID_REQUEST",
+                                            f"A corner of the scan is {h:.0f}° up, {abs(ha) / 15:.1f} h from the "
+                                            "meridian: outside the limits for a watched move.")
+        if args.dry_run:
+            print(f"Would scan {args.cols} x {args.rows} looks {args.step:g}° apart round where the tube points, "
+                  "one timed move per axis between looks, a picture at each.")
+            return {"would_move": True}
+        from camera import Camera
+        try:
+            with Camera() as cam:
+                return scan(scope, cam, args.cols, args.rows, args.step,
+                            args.exposure if args.exposure != 2.0 else 1.0)
+        except BaseException:
+            scope.stop()
+            raise
     if args.command == "step":
         if not args.way:
             raise interface.Refusal("INVALID_REQUEST", "step needs --way left, right, up or down.")
