@@ -1282,12 +1282,18 @@ def scan(scope, cam, cols=5, rows=5, step=2.0, exposure=1.0, rate=600.0, say=pri
         if latitude is not None and not scan_ok(home_ra + d_ra, home_dec + d_dec, latitude):
             say(f"  {n}/{cols * rows}: RA {d_ra:+.2f}°, Dec {d_dec:+.2f}°: outside the limits, skipped")
             continue
-        ra_now, dec_now = scope.axes()
-        for axis, d in ((mount.DEC, home_dec + d_dec - dec_now), (mount.RA, home_ra + d_ra - ra_now)):
-            if abs(d) * 3600 >= 1:
+        # One timed move is cut at mount.PULSE_LONGEST (10 s, 1.67° at 600"/s):
+        # repeated until the counts say it is there (7 December 2026: the
+        # 2.5° scan's looks stopped short, so tiles were not where labelled).
+        for axis, want in ((mount.DEC, home_dec + d_dec), (mount.RA, home_ra + d_ra)):
+            for _ in range(20):
+                d = want - scope.axes()[0 if axis == mount.RA else 1]
+                if abs(d) * 3600 < 30:
+                    break
                 scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
         scope.tracking(False)                  # pulse puts RA tracking back on
         time.sleep(0.3)
+        got_ra, got_dec = scope.axes()
         grey = luminance(cam.frame(exposure)[0])
         q = grey[: grey.shape[0] // 4 * 4, : grey.shape[1] // 4 * 4]
         q = q.reshape(q.shape[0] // 4, 4, q.shape[1] // 4, 4).mean(axis=(1, 3))
@@ -1314,7 +1320,7 @@ def scan(scope, cam, cols=5, rows=5, step=2.0, exposure=1.0, rate=600.0, say=pri
         SHEET.parent.mkdir(exist_ok=True)
         sheet.save(SHEET, quality=90)
         say(f"  {n}/{cols * rows}: RA {d_ra:+.2f}°, Dec {d_dec:+.2f}°: brightest {peak:.0f} "
-            f"({time.monotonic() - t0:.1f} s)")
+            f"({time.monotonic() - t0:.1f} s); axes read {got_ra - home_ra:+.2f}°, {got_dec - home_dec:+.2f}°")
     return {"looks": found, "start_axes": [home_ra, home_dec]}
 
 
