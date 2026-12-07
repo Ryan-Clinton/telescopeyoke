@@ -291,7 +291,9 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         # The landmark search's mosaic reloads itself where the owner already
         # has it open (6 December 2026): a Refresh header, no other page.
-        if urlparse(self.path).path == "/landmark-search.jpg":
+        # landmark.jpg too (7 December 2026): the acquire's look now, which the
+        # owner looked for and found only yesterday's mosaic.
+        if urlparse(self.path).path in ("/landmark-search.jpg", "/landmark.jpg"):
             self.send_header("Refresh", "3")
             self.send_header("Cache-Control", "no-store")
         super().end_headers()
