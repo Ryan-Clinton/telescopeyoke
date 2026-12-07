@@ -693,6 +693,29 @@ def _matched(a, b, cv2, sift):
     return m, int(inliers.sum()) if inliers is not None else 0
 
 
+def _overlap(a, b, cv2, sure=0.75):
+    """Where look b sits on look a (a 3x3 shift), by finding b's middle half
+    in a, blurred and normalised; None unless the best place scores `sure`
+    and clearly beats every other (repeating window bars would match twice)."""
+    def norm(x):
+        x = cv2.GaussianBlur(x.astype(np.float32), (0, 0), 2)
+        return (x - x.mean()) / max(float(x.std()), 1e-6)
+    a, b = norm(a), norm(b)
+    h, w = a.shape
+    y0, x0 = h // 4, w // 4
+    pad = cv2.copyMakeBorder(a, h // 2, h // 2, w // 2, w // 2, cv2.BORDER_CONSTANT, value=0)
+    r = cv2.matchTemplate(pad, b[y0:y0 + h // 2, x0:x0 + w // 2], cv2.TM_CCOEFF_NORMED)
+    _, best, _, (lx, ly) = cv2.minMaxLoc(r)
+    if best < sure:
+        return None
+    r[max(0, ly - h // 4):ly + h // 4, max(0, lx - w // 4):lx + w // 4] = -1
+    if r.max() > best - 0.05:
+        return None
+    t = np.eye(3)
+    t[0, 2], t[1, 2] = lx - w // 2 - x0, ly - h // 2 - y0
+    return t
+
+
 def stitched(files, path=None, turn=0.0, need=25):
     """The looks registered from the pictures themselves (7 December 2026,
     replacing glued's placing by the mount: the window frame came out in
@@ -721,7 +744,21 @@ def stitched(files, path=None, turn=0.0, need=25):
                 m, k = _matched(looks[i][0], looks[j][0], cv2, sift)
                 if m is not None and k >= need and abs(math.hypot(m[0, 0], m[0, 1]) - 1) < 0.05:
                     pairs.append((i, j, np.vstack([m, [0, 0, 1]]), k))
-    pos, grown = {0: np.eye(3)}, True
+    # Neighbours in time that features could not join (soft, out-of-focus near
+    # things: 7 December 2026, every drive look red): the middle half of the
+    # later found in the earlier by correlation, a shift only, when it is sure.
+    # A drive's steps are all the same move, so a shift far from the others'
+    # middle is a repeating feature matched in the wrong place, and dropped.
+    joined = {(i, j) for i, j, *_ in pairs}
+    found = [(i, t) for i in range(n - 1) if (i, i + 1) not in joined
+             for t in [_overlap(looks[i][0], looks[i + 1][0], cv2)] if t is not None]
+    if found:
+        middle = np.median([t[:2, 2] for _, t in found], axis=0)
+        pairs += [(i, i + 1, t, need) for i, t in found if np.hypot(*(t[:2, 2] - middle)) < 0.12 * w]
+    # Grown from the look with the most joins, so a first look that joins
+    # nothing does not leave the rest unplaced.
+    counts = np.bincount([k for i, j, *_ in pairs for k in (i, j)], minlength=n)
+    pos, grown = {int(counts.argmax()): np.eye(3)}, True
     while grown:
         grown = False
         for i, j, a, _ in sorted(pairs, key=lambda p: -p[3]):
@@ -731,7 +768,10 @@ def stitched(files, path=None, turn=0.0, need=25):
                 pos[i], grown = pos[j] @ np.linalg.inv(a), True
     placed, alone = sorted(pos), [i for i in range(n) if i not in pos]
     fit = None
-    if len(placed) >= 3:
+    design = np.array([[looks[i][1], looks[i][2], 1] for i in placed])
+    # Only from looks spread over both axes: a drive's row of looks is one
+    # line, and a fit to it is nonsense across it.
+    if len(placed) >= 3 and np.linalg.svd(design - design.mean(0), compute_uv=False)[1] > 0.3:
         fit, *_ = np.linalg.lstsq(np.array([[looks[i][1], looks[i][2], 1] for i in placed]),
                                   np.array([pos[i][:2, 2] for i in placed]), rcond=None)
     # How a degree of each axis moves the picture, in the camera's pixels: from
@@ -875,16 +915,45 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
     and no reversal; RA tracking stays off. Says how long each part took."""
     import threading
     from camera import luminance
+    import cv2
     note = saved(name_ok(name))
-    kept = json.loads((config.DATA / "cache" / "landmark-axes-px.json").read_text(encoding="utf-8"))
-    per_deg = np.array(kept["px_per_deg"])
     turn = math.radians(look_turn(note["bearing_deg"], note["height_deg"], config.load()["site"]["latitude"]))
     w = 680
+
+    def look():
+        g = luminance(cam.frame(exposure)[0])
+        q = g[: g.shape[0] // 4 * 4, : g.shape[1] // 4 * 4]
+        return q.reshape(q.shape[0] // 4, 4, q.shape[1] // 4, 4).mean(axis=(1, 3))
+
+    def upright(q):
+        return np.array(Image.fromarray(np.clip(q / max(float(np.percentile(q, 99.5)), 1) * 255, 0, 255)
+                                        .astype(np.uint8)).rotate(math.degrees(turn), expand=True), np.float32)
+
+    # How each axis moves the upright picture here and now, measured by two
+    # small moves (7 December 2026: the morning's mapping, used after the
+    # mount restarted, sent "left" down the page). Dec twice the same way so
+    # its slack is taken up before the measured one.
+    scope.tracking(False)
+    probe = 0.25
+    cols = []
+    for axis, times in ((mount.RA, 1), (mount.DEC, 2)):
+        for _ in range(times):
+            before = look()
+            scope.pulse(axis, rate, probe * 3600 / rate, most=rate)
+            scope.tracking(False)
+            time.sleep(0.3)
+        got = _overlap(upright(before), upright(look()), cv2, sure=0.6)
+        if got is None:
+            raise interface.Refusal("NO_USABLE_FRAMES", "The picture gave nothing to measure a move by; step instead.")
+        cols.append(-got[:2, 2] / probe)          # where the scene went, in upright pixels per degree
+        say(f"  {'RA' if axis == mount.RA else 'Dec'} moves the scene {cols[-1][0]:+.0f}, {cols[-1][1]:+.0f} px/°")
+    per_deg = np.array(cols)                      # rows: RA, Dec
+    if abs(np.linalg.det(per_deg)) < (0.2 * w) ** 2:
+        raise interface.Refusal("NO_USABLE_FRAMES", "The two test moves did not move the picture two different ways; "
+                                "step instead.")
     want = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}[way]
-    ux, uy = want[0] * frames * w, want[1] * frames * w * 0.67
-    cx = ux * math.cos(turn) - uy * math.sin(turn)
-    cy = ux * math.sin(turn) + uy * math.cos(turn)
-    d_ra, d_dec = np.array([cx, cy]) @ np.linalg.inv(per_deg)
+    shift = np.array([want[0] * frames * w, want[1] * frames * w * 0.67])
+    d_ra, d_dec = shift @ np.linalg.inv(per_deg)
     if max(abs(d_ra), abs(d_dec)) > 1.0:
         raise interface.Refusal("INVALID_REQUEST", f"A step of RA {d_ra:+.2f}°, Dec {d_dec:+.2f}° is too far.")
     started = time.strftime("%Y%m%d-%H%M%S")
