@@ -1171,7 +1171,7 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
         got = _overlap(upright(before), upright(look()), cv2, sure=0.6)
         if got is None:
             raise interface.Refusal("NO_USABLE_FRAMES", "The picture gave nothing to measure a move by; step instead.")
-        cols.append(-got[:2, 2] / probe)          # where the scene went, in upright pixels per degree
+        cols.append(-np.asarray(got) / probe)          # where the scene went, in upright pixels per degree
         say(f"  {'RA' if axis == mount.RA else 'Dec'} moves the scene {cols[-1][0]:+.0f}, {cols[-1][1]:+.0f} px/°")
     per_deg = np.array(cols)                      # rows: RA, Dec
     if abs(np.linalg.det(per_deg)) < (0.2 * w) ** 2:
