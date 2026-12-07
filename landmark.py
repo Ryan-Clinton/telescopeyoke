@@ -670,6 +670,101 @@ def look_turn(bearing, height, lat):
     return CAMERA_LEVEL + FIELD_SIGN * (q - q0) + (180.0 if side != side0 else 0.0)
 
 
+def _stretched(t):
+    lo, hi = np.percentile(t, (1, 99.5))
+    return np.clip((t - lo) / max(hi - lo, 1e-6) * 255, 0, 255).astype(np.uint8)
+
+
+def _matched(a, b, cv2, sift):
+    """b's pixels to a's from their shared features (SIFT, Lowe's ratio test,
+    RANSAC on a rotation, scale and shift), and the features that agreed."""
+    ka, da = sift.detectAndCompute(a, None)
+    kb, db = sift.detectAndCompute(b, None)
+    if da is None or db is None or len(ka) < 8 or len(kb) < 8:
+        return None, 0
+    good = [p[0] for p in cv2.BFMatcher().knnMatch(da, db, k=2)
+            if len(p) == 2 and p[0].distance < 0.75 * p[1].distance]
+    if len(good) < 8:
+        return None, 0
+    pa = np.float32([ka[g.queryIdx].pt for g in good])
+    pb = np.float32([kb[g.trainIdx].pt for g in good])
+    m, inliers = cv2.estimateAffinePartial2D(pb, pa, ransacReprojThreshold=3)
+    return m, int(inliers.sum()) if inliers is not None else 0
+
+
+def stitched(files, path=None, turn=0.0, need=25):
+    """The looks registered from the pictures themselves (7 December 2026,
+    replacing glued's placing by the mount: the window frame came out in
+    pieces). Every pair of looks the mount put within 1.3 degrees is matched
+    by their shared features; the mosaic grows from the first look along the
+    strongest matches; a look that matches nothing is placed by the mount
+    (its offsets mapped to pixels by a fit to the matched ones) and outlined
+    in red, never dropped. Seams feathered. Turned by `turn` degrees to make
+    the scene level. Returns (picture, positions, fit) or None; positions are
+    3x3 look-to-mosaic transforms, fit maps (bearing, height, 1) to the
+    unturned mosaic's pixels (for steering by the picture)."""
+    import cv2
+    looks = []
+    for f in files:
+        k = np.load(f)
+        looks.append((_stretched((k["look"] if "look" in k else k["small"]).astype(np.float32)),
+                      float(k["bearing"]), float(k["height"])))
+    if not looks:
+        return None
+    sift = cv2.SIFT_create(4000)
+    n, (h, w) = len(looks), looks[0][0].shape
+    pairs = []
+    for i in range(n):
+        for j in range(i + 1, n):
+            if abs(looks[i][1] - looks[j][1]) < 1.3 and abs(looks[i][2] - looks[j][2]) < 1.3:
+                m, k = _matched(looks[i][0], looks[j][0], cv2, sift)
+                if m is not None and k >= need and abs(math.hypot(m[0, 0], m[0, 1]) - 1) < 0.05:
+                    pairs.append((i, j, np.vstack([m, [0, 0, 1]]), k))
+    pos, grown = {0: np.eye(3)}, True
+    while grown:
+        grown = False
+        for i, j, a, _ in sorted(pairs, key=lambda p: -p[3]):
+            if i in pos and j not in pos:
+                pos[j], grown = pos[i] @ a, True
+            elif j in pos and i not in pos:
+                pos[i], grown = pos[j] @ np.linalg.inv(a), True
+    placed, alone = sorted(pos), [i for i in range(n) if i not in pos]
+    fit = None
+    if len(placed) >= 3:
+        fit, *_ = np.linalg.lstsq(np.array([[looks[i][1], looks[i][2], 1] for i in placed]),
+                                  np.array([pos[i][:2, 2] for i in placed]), rcond=None)
+    for i in alone:     # by the mount alone: the fit, or the frame scale if too few matched
+        t = np.eye(3)
+        t[:2, :2] = pos[0][:2, :2]
+        t[:2, 2] = (np.array([looks[i][1], looks[i][2], 1]) @ fit if fit is not None else
+                    np.array([(looks[i][1] - looks[0][1]) * w / FRAME_DEG[0],
+                              (looks[0][2] - looks[i][2]) * w / FRAME_DEG[0]]))
+        pos[i] = t
+    corners = np.array([[0, 0, 1], [w, 0, 1], [0, h, 1], [w, h, 1]]).T
+    every = np.hstack([(pos[i] @ corners)[:2] for i in pos])
+    x0, y0 = every.min(1)
+    shift = np.array([[1, 0, -x0], [0, 1, -y0], [0, 0, 1]])
+    size = (int(every[0].max() - x0) + 1, int(every[1].max() - y0) + 1)
+    total, weight = np.zeros(size[::-1], np.float32), np.zeros(size[::-1], np.float32)
+    edge = np.minimum.outer(np.minimum(np.arange(h), np.arange(h)[::-1]),
+                            np.minimum(np.arange(w), np.arange(w)[::-1])).astype(np.float32) + 1
+    for i in pos:
+        pos[i] = shift @ pos[i]
+        total += cv2.warpAffine(looks[i][0].astype(np.float32) * edge, pos[i][:2], size)
+        weight += cv2.warpAffine(edge, pos[i][:2], size)
+    if fit is not None:
+        fit = fit + np.array([[0, 0], [0, 0], [-x0, -y0]])
+    rgb = cv2.cvtColor((total / np.maximum(weight, 1e-6)).clip(0, 255).astype(np.uint8), cv2.COLOR_GRAY2RGB)
+    for i in alone:
+        c = (pos[i] @ corners)[:2].T.astype(np.int32)
+        cv2.polylines(rgb, [c[[0, 1, 3, 2]]], True, (255, 0, 0), 3)
+    picture = Image.fromarray(rgb).rotate(turn, expand=True, resample=Image.BILINEAR)
+    if path:
+        path.parent.mkdir(exist_ok=True)
+        picture.save(path, quality=90)
+    return picture, pos, fit, alone
+
+
 def glued(files, path=None, turn=None):
     """The looks put together as with scissors and glue: each turned level,
     laid where it was pointed (FRAME_DEG gives the scale), on one brightness
@@ -810,7 +905,7 @@ def _page():
 
 
 def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, brighter=None, down=0, say=print,
-         axes=None):
+         axes=None, level_at=None):
     """Look for a fixed light round a bearing and height, as polaris.py find
     looks for Polaris (3 December 2026: a fixed light, for the Dec
     slack under cloud): a picture at each spot of a spiral, pointed as the
@@ -833,6 +928,9 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
     darkest, seen, thumbs = None, [], []
     started = time.strftime("%Y%m%d-%H%M%S")
     starts = lead_in(looks)
+    # The scene's turn in the camera, to stand the mosaic level: at the
+    # landmark (axes) or the search's middle.
+    level = look_turn(*(level_at or (bearing, height)), config.load()["site"]["latitude"])
     for i, (b, h) in enumerate(looks):
         try:
             if axes:
@@ -873,10 +971,12 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
         np.savez_compressed(LOOKS / f"{time.strftime('%Y%m%d-%H%M%S')}_{b:.2f}_{h:.2f}_q.npz",
                             look=quarter.reshape(quarter.shape[0] // 4, 4, quarter.shape[1] // 4, 4)
                             .mean(axis=(1, 3)).astype(np.float16), bearing=b, height=h, exposure=exposure)
-        try:        # the looks so far glued together, turned level, on the 8080 page
-            glued(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET)
+        try:        # the looks so far registered from their own features, level, on the 8080 page
+            made = stitched(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=level)
+            if made and made[3]:
+                say(f"  {len(made[3])} look(s) matched nothing; placed by the mount, outlined in red")
         except Exception as e:      # never stops the search: the plain grid instead
-            say(f"  (glued mosaic failed: {e}; the plain grid instead)")
+            say(f"  (mosaic failed: {e}; the plain grid instead)")
             sheet(looks[: i + 1], thumbs)
         panorama()
         seen.append({"bearing": b, "height": h, "level": round(level, 1)})
@@ -1312,7 +1412,8 @@ def run(args):
     if args.command == "find" and args.name:
         # Round a remembered landmark's own motor readings (7 December 2026).
         note = saved(name_ok(args.name))
-        looks = spots(0.0, 0.0, args.radius, args.step)
+        centre = args.start or (0.0, 0.0)      # --from: degrees across and up from its readings
+        looks = spots(*centre, args.radius, args.step)
         for x, y in looks:
             mount.plan_point(note["bearing_deg"] + x, note["height_deg"] + y, site, clearance_test=True, behind_ok=True)
             sun_clear(note["bearing_deg"] + x, note["height_deg"] + y, site)
@@ -1327,8 +1428,9 @@ def run(args):
                 # --exposure when given (its default is the night's 2 s): 7 December's brighter
                 # day saturated the box's own 0.015 s into a white mosaic.
                 shot = args.exposure if args.exposure != 2.0 else note.get("exposure_s", 2.0)
-                return find(scope, site, 0.0, 0.0, cam, args.radius, args.step, exposure=shot,
-                            axes=(note["ra_axis_deg"], note["dec_axis_deg"]))
+                return find(scope, site, *centre, cam, args.radius, args.step, exposure=shot,
+                            axes=(note["ra_axis_deg"], note["dec_axis_deg"]),
+                            level_at=(note["bearing_deg"], note["height_deg"]))
         except BaseException:
             scope.stop()
             raise
