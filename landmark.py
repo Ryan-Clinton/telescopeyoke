@@ -1115,6 +1115,10 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     # into their Dec and across parts). Dec by default.
     axis = mount.DEC if axis is None else axis
     index = 0 if axis == mount.RA else 1
+    # mount.pulse puts RA tracking back on after each RA move (7 December
+    # 2026: the RA run's "back" moves were swamped by tracking, and it was
+    # left on, carrying the tube 3° off the box in 12 minutes): RA is
+    # measured with tracking off after every move, and stopped at the end.
     scope.tracking(False)
     scope.dec_creep(0)
     time.sleep(settle)
@@ -1139,6 +1143,8 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
             for k in range(1, pulses + 1):
                 counts = scope.axes()[index]
                 scope.pulse(axis, way * rate, seconds, creep=0.0, most=rate if fast else mount.PULSE_RATE)
+                if axis == mount.RA:
+                    scope.tracking(False)
                 sent_t = time.monotonic() - t0
                 time.sleep(settle)
                 shot_t = time.monotonic() - t0
