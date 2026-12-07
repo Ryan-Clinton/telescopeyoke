@@ -1093,7 +1093,7 @@ def lash_video(folder, run, out, seconds=1.0, quarter=1):
     return out
 
 
-def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None):
+def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None, axis=None):
     """The Dec drive's slack on a fixed light (3 December 2026, under cloud):
     tracking off, so only the tube moves the picture; `pulses` Dec moves of
     `pulse` arcseconds one way, as many the other, `rounds` times. After each
@@ -1110,6 +1110,11 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     rate = min(fast, max(mount.SLACK_TEST_RATES)) if fast else min(mount.PULSE_RATE, pulse / 2)
     seconds = max(0.25, pulse / rate)
     per_px = scale() * 3600
+    # axis: mount.RA to move the other motor the same way (7 December 2026:
+    # the direction RA moves the scene, to split the Dec reversal's jumps
+    # into their Dec and across parts). Dec by default.
+    axis = mount.DEC if axis is None else axis
+    index = 0 if axis == mount.RA else 1
     scope.tracking(False)
     scope.dec_creep(0)
     time.sleep(settle)
@@ -1132,14 +1137,14 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     for r in range(rounds):
         for way in (1, -1):
             for k in range(1, pulses + 1):
-                counts = scope.axes()[1]
-                scope.pulse(mount.DEC, way * rate, seconds, creep=0.0, most=rate if fast else mount.PULSE_RATE)
+                counts = scope.axes()[index]
+                scope.pulse(axis, way * rate, seconds, creep=0.0, most=rate if fast else mount.PULSE_RATE)
                 sent_t = time.monotonic() - t0
                 time.sleep(settle)
                 shot_t = time.monotonic() - t0
                 mosaic, _ = cam.frame(exposure)
                 now = luminance(mosaic)
-                counts_at_shot = scope.axes()[1]
+                counts_at_shot = scope.axes()[index]
                 time.sleep(1.0)
                 again = luminance(cam.frame(exposure)[0])
                 late = shift_near(now, again, 20)
@@ -1148,7 +1153,7 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                 np.save(frames / f"{n:04d}-r{r + 1}{'p' if way > 0 else 'm'}{k:02d}-later.npy", again.astype(np.float16))
                 # Reach: as far as the motor turned (the tube may not have
                 # followed it: inside the slack it stays put), and a margin.
-                moved = abs(scope.axes()[1] - counts) * 3600
+                moved = abs(scope.axes()[index] - counts) * 3600
                 reach = moved / per_px * 1.3 + 10
                 got = track_light(now, pos[:2], reach) if pos else None
                 if got is not None:
@@ -1158,7 +1163,7 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                     dx, dy, sure = shift_near(last, now, reach)
                 steps.append({"round": r + 1, "way": way, "move": k, "dx_px": dx, "dy_px": dy,
                               "sure": round(sure, 1), "dx_exact": round(dx, 2), "dy_exact": round(dy, 2),
-                              "counts_arcsec": round((scope.axes()[1] - counts) * 3600, 1),
+                              "counts_arcsec": round((scope.axes()[index] - counts) * 3600, 1),
                               "sent_s": round(sent_t, 2), "shot_s": round(shot_t, 2), "counts_deg": counts_at_shot,
                               "later_dx_px": round(late[0], 2), "later_dy_px": round(late[1], 2),
                               "later_sure": round(late[2], 1)})
@@ -1565,6 +1570,7 @@ def main():
     ap.add_argument("--blind", type=float, nargs=2, metavar=("PLUS", "MINUS"),
                     help="with reversal: the predicted move in arcsec into motor plus and minus")
     ap.add_argument("--frames", type=int, default=50, help="with still: pictures to take (50)")
+    ap.add_argument("--ra", action="store_true", help="with lash: move the RA motor instead of Dec")
     ap.add_argument("--rounds", type=int, default=2, help="with lash: out and back how many times (2)")
     ap.add_argument("--dry-run", action="store_true", help="say what it would do; no camera, no mount")
     ap.add_argument("--json", action="store_true", help="answer in JSON at the end")
@@ -1715,7 +1721,8 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return lash(scope, cam, args.pulses, args.pulse, args.rounds, fast=args.rate)
+                return lash(scope, cam, args.pulses, args.pulse, args.rounds, fast=args.rate,
+                            axis=mount.RA if args.ra else None)
         except BaseException:
             scope.stop()
             raise
