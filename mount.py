@@ -1350,6 +1350,71 @@ class Mount:
                 self.say(f"    board moved {dec_sign * board.degrees(direct.DEC, board.position(direct.DEC) - began_at) * 3600:+.0f}\"")
                 time.sleep(rest)
 
+    def gear_film(self, site, pattern="++-+--+", speed=3, seconds=8.0, rest=4.0, log=None):
+        """For the phone filming the Dec gears (gearcam.py): Dec turned at one
+        fixed handset speed (3: 8x sidereal, about 120"/s at the axis, about
+        24°/s at the motor's shaft) for `seconds`, once for each sign in
+        `pattern`, with `rest` seconds still between: "++" is a start the same
+        way as the last, "+-" a reversal. Every order and a reading of both
+        axes every 0.1 s go to `log` (JSON lines, laptop monotonic and UTC
+        clocks), so each start in the video can be set against its order.
+        The furthest the pattern can reach both ways is checked against the
+        limits first; any end stops Dec."""
+        import json as _json
+        from datetime import datetime as _dt, timezone as _tz
+        if not set(pattern) <= {"+", "-"} or not pattern:
+            raise Refusal("INVALID_REQUEST", "The pattern is a string of + and -.")
+        reach = 0
+        lo = hi = 0
+        for c in pattern:
+            reach += 1 if c == "+" else -1
+            lo, hi = min(lo, reach), max(hi, reach)
+        span = max(-lo, hi) * seconds * 15.04 * {1: 1, 2: 2, 3: 8, 4: 16}.get(speed, 0) / 3600
+        if not span or span > 1.0:
+            raise Refusal("INVALID_REQUEST", "Speed 1-4 only, and at most 1° of Dec from where it starts.")
+        if not self.at_home():
+            ra, dec = self.radec()
+            for way in (1, -1):
+                check_target({"ra": ra, "dec": max(-90.0, min(90.0, dec + way * span))}, site,
+                             f"Dec {way * span:+.2f}° from here")
+        self.may_move()
+        out = open(log, "a") if log else None
+
+        def note(event, **more):
+            row = {"t": round(time.monotonic(), 4), "utc": _dt.now(_tz.utc).isoformat(), "event": event, **more}
+            if out:
+                out.write(_json.dumps(row) + "\n")
+                out.flush()
+            return row
+
+        def watch(until, label):
+            while time.monotonic() < until:
+                a = self.axes()
+                note("axes", ra=a[0], dec=a[1], phase=label)
+                time.sleep(0.1)
+
+        note("start", pattern=pattern, speed=speed, seconds=seconds, rest=rest)
+        try:
+            watch(time.monotonic() + rest, "still")
+            for k, c in enumerate(pattern):
+                way = POSITIVE if c == "+" else NEGATIVE
+                kind = "first" if k == 0 else ("same" if c == pattern[k - 1] else "reversal")
+                self.say(f"  {k + 1}/{len(pattern)}: Dec {c} for {seconds:g} s ({kind})")
+                note("order", what="go", way=c, kind=kind, n=k)
+                self.rate(DEC, way, speed)
+                note("sent", what="go", way=c, n=k)
+                watch(time.monotonic() + seconds, f"{k}{c}")
+                note("order", what="stop", n=k)
+                self.rate(DEC, way, 0)
+                note("sent", what="stop", n=k)
+                watch(time.monotonic() + rest, f"{k}rest")
+        finally:
+            self.rate(DEC, POSITIVE, 0)
+            self.rate(DEC, NEGATIVE, 0)
+            note("end")
+            if out:
+                out.close()
+
     def dec_counts(self, site, camera=True):
         """Where a Dec move is lost (1 December 2026, outside review of
         docs/nights/2026-12-01/dec-after-service.md): moves one way at guide rate,
@@ -2625,6 +2690,12 @@ def main():
                          "solve round each (at most half a degree or so)")
     ap.add_argument("--gears", action="store_true",
                     help="with dectest: no camera, Dec 20 s each way at 30\"/s three times, to film the gears")
+    ap.add_argument("--film", metavar="PATTERN",
+                    help="with dectest: Dec at a fixed speed once for each + or - (e.g. ++-+--+), resting "
+                         "between, every order and axis reading logged, for gearcam.py to film")
+    ap.add_argument("--film-log", metavar="FILE", help="with --film: where the orders go (JSON lines)")
+    ap.add_argument("--film-speed", type=int, default=3, help="with --film: handset speed 1-4 (3)")
+    ap.add_argument("--film-seconds", type=float, default=8.0, help="with --film: seconds of each run (8)")
     ap.add_argument("--behind", action="store_true",
                     help="with goto or point: go even where the skyline says the house or a tree is in the way")
     ap.add_argument("--one-way", action="store_true",
@@ -2649,7 +2720,7 @@ def main():
     args.demo = args.demo or config.DEMO
     if args.demo and not config.DEMO:
         if args.command in ("sync", "drift", "compensate", "pointing", "findhome", "dectest") and not args.dry_run \
-                and not (args.counts or args.gears):
+                and not (args.counts or args.gears or args.film):
             ap.error(f"{args.command} needs the real camera; there is no demo of it")
         if args.command in ("sethome", "directions"):
             ap.error(f"{args.command} is for a real mount reached without its handset")
@@ -3105,7 +3176,9 @@ def act(args, site):
             elif args.command == "directions":
                 mount.check_directions()
             elif args.command == "dectest":
-                if args.gears:
+                if args.film:
+                    mount.gear_film(site, args.film, args.film_speed, args.film_seconds, log=args.film_log)
+                elif args.gears:
                     mount.dec_gears()
                 elif args.counts:
                     mount.dec_counts(site, camera=not args.demo)
