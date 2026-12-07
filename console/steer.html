@@ -87,8 +87,11 @@ function nearest(angle) {
   }
   return best && [best.dataset.axis, +best.dataset.way];
 }
-const client = crypto.getRandomValues(new Uint32Array(2)).join("-");
-let key = sessionStorage.getItem("steer-key") || "", seq = 0, held = null, timer = null;
+// The same page id and an always-rising move number across reloads, so a
+// reload is the same steerer, not a second one locked out for 30 s.
+const client = localStorage.getItem("steer-client") || crypto.getRandomValues(new Uint32Array(2)).join("-");
+localStorage.setItem("steer-client", client);
+let key = localStorage.getItem("steer-key") || "", seq = Date.now(), held = null, timer = null;
 const $ = id => document.getElementById(id);
 
 async function call(name, body = {}) {
@@ -115,7 +118,7 @@ function press(axis, way) {
   held = [axis, way];
   if ($("tap").checked) { send(axis, way, 0.5); held = null; return; }
   send(axis, way);
-  timer = setInterval(() => held && send(...held), 250);   // renews the 0.6 s lease
+  timer = setInterval(() => held && send(...held), 200);   // renews the 0.6 s lease
 }
 function release() {
   clearInterval(timer); timer = null;
@@ -131,9 +134,12 @@ $("go").onclick = async () => {
   try {
     const d = await call("hello");
     arrows = d.arrows; drawPad(); shown(d);
-    sessionStorage.setItem("steer-key", key);
+    localStorage.setItem("steer-key", key);
     $("login").hidden = true; $("steer").hidden = false;
-  } catch (e) { alertless(e.message); }
+  } catch (e) {
+    alertless(e.message);
+    if (!/key/i.test(e.message)) setTimeout(() => $("go").click(), 2000);   // not a key problem: try again
+  }
 };
 function alertless(text) { $("login").querySelector("p").textContent = text; }
 $("stop").addEventListener("pointerdown", e => { e.preventDefault(); stop(); });

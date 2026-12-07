@@ -67,6 +67,8 @@ class Steering:
     def __init__(self, scope, site, clock=time.monotonic):
         self.scope, self.site, self.clock = scope, site, clock
         self.lock = threading.RLock()
+        self.io = threading.RLock()     # one conversation with the mount at a time; the watcher's
+                                        # limit sums run outside both, so a stop never waits on them
         self.client = None       # the page that steers
         self.seen = 0.0          # when it was last heard from
         self.seq = 0             # the last move number it sent
@@ -133,9 +135,11 @@ class Steering:
                 if self.moving:
                     self._halt("changed direction")
                 try:
-                    ra, dec = self.scope.radec()
+                    with self.io:
+                        ra, dec = self.scope.radec()
                     self.inside(ra, dec, "where it points")
-                    self.scope.rate(AXES[axis], mounts.POSITIVE if way > 0 else mounts.NEGATIVE, speed)
+                    with self.io:
+                        self.scope.rate(AXES[axis], mounts.POSITIVE if way > 0 else mounts.NEGATIVE, speed)
                 except Refusal as refusal:
                     self._halt("refused")
                     raise Refused(refusal.message, 409, refusal.code_name) from None
@@ -150,33 +154,49 @@ class Steering:
             return self.state()
 
     def _halt(self, why):
-        self.moving, self.until, self.stopped_why = None, 0.0, why
-        self.scope.stop()
+        moving, self.moving, self.until, self.stopped_why = self.moving, None, 0.0, why
+        with self.io:
+            if moving:      # the turning axis first, one command: it stops at once
+                try:
+                    axis, way, _ = moving
+                    self.scope.rate(AXES[axis], mounts.POSITIVE if way > 0 else mounts.NEGATIVE, 0)
+                except Exception:       # noqa: BLE001 - the full stop below still runs
+                    pass
+            self.scope.stop()
 
     def tick(self):
         """One look by the watcher: stop a move whose lease has run out, or
-        whose tube has gone outside the limits."""
+        whose tube has gone outside the limits. The limit sums run outside
+        the locks, so a move or a stop sent meanwhile is never kept waiting."""
         with self.lock:
             if not self.moving:
                 return
             now = self.clock()
             if now >= self.until:
                 return self._halt("lease ran out")
-            if now - self.checked >= LIMITS_EVERY:
-                self.checked = now
-                try:
-                    ra, dec = self.scope.radec()
-                    then, ra0, dec0 = self.last
+            if now - self.checked < LIMITS_EVERY:
+                return
+            self.checked, moving, last = now, self.moving, self.last
+        try:
+            with self.io:
+                ra, dec = self.scope.radec()
+            then, ra0, dec0 = last
+            self.inside(ra, dec, "where it points")
+            if now > then:      # where it will be AHEAD seconds on, at the speed it turns
+                k = AHEAD / (now - then)
+                dra = (ra - ra0 + 180) % 360 - 180
+                self.inside(ra + dra * k, dec + (dec - dec0) * k, f"where it would be in {AHEAD:g} s")
+            why = None
+        except Refusal as refusal:
+            why = f"limit: {refusal.message}"
+        except Exception as error:      # noqa: BLE001 - a lost reply is a stop, never a carry-on
+            why = f"no reply from the mount: {error}"
+        with self.lock:
+            if self.moving == moving:
+                if why:
+                    self._halt(why)
+                else:
                     self.last = (now, ra, dec)
-                    self.inside(ra, dec, "where it points")
-                    if now > then:      # where it will be AHEAD seconds on, at the speed it turns
-                        k = AHEAD / (now - then)
-                        dra = (ra - ra0 + 180) % 360 - 180
-                        self.inside(ra + dra * k, dec + (dec - dec0) * k, f"where it would be in {AHEAD:g} s")
-                except Refusal as refusal:
-                    self._halt(f"limit: {refusal.message}")
-                except Exception as error:      # noqa: BLE001 - a lost reply is a stop, never a carry-on
-                    self._halt(f"no reply from the mount: {error}")
 
     def watch(self):
         while not self.closed:
