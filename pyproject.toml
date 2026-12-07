@@ -29,7 +29,7 @@ archive = ["astroquery>=0.4.6"]
 wheel = ["hidapi>=0.14"]
 
 [project.urls]
-Homepage = "https://ryan-clinton.github.io/telescopeyoke/"
+Homepage = "https://ryanclinton.uk/projects/telescopeyoke/"
 Repository = "https://github.com/Ryan-Clinton/telescopeyoke"
 
 # The scripts are run from a checkout, not installed as a package.

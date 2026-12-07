@@ -61,6 +61,13 @@ command) is the full demo: a pretend mount, camera and sky from
 `simulator.py`, with the real focusing, imaging and centring code running on
 them and every file kept under `demo/`.
 
+## Public home
+
+TelescopeYoke's public home is https://ryanclinton.uk/projects/telescopeyoke/,
+where the owner wants its visitors and search traffic (7 December 2026);
+GitHub is the source repository only. No second site for it (GitHub Pages
+is off), and every "home page" link points there.
+
 ## Layout
 
 The full list of modules is `docs/architecture.md`; what an agent needs
@@ -251,7 +258,7 @@ a motor's creep rate. `mount.py stop` is always allowed.
 - A result added to `docs/validation.md` also gets an entry in
   `docs/results.md` (question, how, result, limits, record) the same day,
   and the public pages that state it are checked against both: the README,
-  `docs/index.html` and its sub-pages, `docs/llms.txt`, and the
+  `docs/llms.txt`, and the
   ryanclinton.uk project page (`~/ryanclinton.uk/project-pages/telescopeyoke.md`,
   posted through the inbox).
 - The table of tried hardware is in `docs/hardware.md`, with a short one in

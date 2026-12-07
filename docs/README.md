@@ -19,9 +19,9 @@ Want to read or change the code: [Architecture](architecture.md).
 
 | I want to... | Start with |
 |---|---|
-| Make my Sky-Watcher SynScan mount's GoTos land on target | [SynScan automation](https://ryan-clinton.github.io/telescopeyoke/synscan-automation.html), then [From box to first galaxy](first-night.md) |
+| Make my Sky-Watcher SynScan mount's GoTos land on target | [SynScan automation](https://ryanclinton.uk/projects/telescopeyoke/synscan-automation/), then [From box to first galaxy](first-night.md) |
 | Fix a home position or polar alignment set by eye | [Calibrating a mount](calibration.md): home found from 10.66° out to 0.19° on a real EQ3 |
-| Know why a night run by NINA and PHD2 went wrong | [The companion](https://ryan-clinton.github.io/telescopeyoke/nina-phd2-night-analysis.html) |
+| Know why a night run by NINA and PHD2 went wrong | [The companion](https://ryanclinton.uk/projects/telescopeyoke/nina-phd2-night-analysis/) |
 | Have an AI agent (Claude Code or ChatGPT's Codex) help run a telescope, with code keeping control of what moves | [With an AI agent](../README.md#with-an-ai-agent), [A person and an AI, together](agents/README.md#a-person-and-an-ai-together), [For programs and AI agents](agents/README.md) |
 | Hunt for novae and new transients, or time exoplanet transits | [Discovery](discovery.md) and [results so far](results.md), each with its limits: no transient of its own found yet |
 | Search Kepler and TESS light curves for strange dips, with no telescope | [Searching the Kepler archive](archive.md) |

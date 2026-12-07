@@ -8,7 +8,7 @@
 complete pretend rig is built in (mount, camera, sky, focuser, cloud, drift),
 and the real centring, focusing and stacking code runs on it.*
 
-**[Try the demo](#quick-start) · [First night](docs/first-night.md) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryan-clinton.github.io/telescopeyoke/) · [Diary](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
+**[Try the demo](#quick-start) · [First night](docs/first-night.md) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
 
 TelescopeYoke takes a GoTo mount many amateur astronomers already own,
 starting with Sky-Watcher's SynScan family, and adds what much bigger
