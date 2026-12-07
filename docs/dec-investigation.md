@@ -48,6 +48,8 @@ since (ChatGPT's list has it as current: not on record).
 | 6 Dec, day | `landmark.py reversal --target 2` | settles within 0.04-3.6"; first swings 5-25" the wrong way; the swing grew with the fast move's time (15-25" at 60"/s) | owner-rig, `cache/dec-lash`, landmark.py |
 | 6 Dec | ChatGPT's per-frame analysis of the indoor video | the lower brass gear lags the upper by 2.75-3.55° of the upper at each start and reversal | `nights/2026-12-03/chatgpt-gears/` |
 | 7 Dec | that video set against its own logged orders and counts (offset ±0.05 s) | upper brass gear follows the counts within about 18" rms, at most about 50", through the reversal; lower gear 85-95" behind it | dec-orders-vs-gears |
+| 7 Dec 12:53 | `landmark.py lash adtbox --rate 120 --pulses 30 --pulse 30`, after the two mesh changes, against 6 Dec 15:22 the same way, both reprocessed by `lash_leg` (counted motion) | lost 399-412" (was 407-419"); engaged after 14-17 moves (was 18-20); dead 5 moves (was 4); wrong way 71-98" (was 22-32"); 1:1 after. The old single figure (270" against 330-390") overstated the change | `cache/dec-lash/20261207-125315.json`, `20261206-152245.json` |
+| 7 Dec 12:56-13:04 | `landmark.py reversal --target 2 --blind 200 200`, stopped by the owner after 1 of 4 | 412" counted, 87.5" the wrong way after the fast move, 322 s to reach 2"; the blind figure was not taken from the lash run | `20261207-125321-reversal.jsonl` |
 
 ## 3. Established
 
@@ -107,12 +109,28 @@ Another general backlash survey, a motor teardown, more motor research,
 tooth counting, another pass over the same indoor video, or a new camera
 set-up. The existing baseline (2 and 3 above) is the comparison.
 
+## 7a. The test methods (7 December 2026)
+
+Reviewed against the code the same day: the lash figure took the first move
+reaching half its due as engagement and left the counts out (now
+`lash_leg`: dead moves, engagement, counted loss, wrong-way swing, ratio);
+the reversal test took its fast move from the command line, not from the
+lash run before it; it kept a reversal's looks only when the reversal
+ended, took an unmatched look as "still", and ran on for minutes after a
+trial had failed (each fixed in 8400eeb). Still open: guider.cross judges
+"moved" by distance in any direction (unsigned), the target loop's steps
+are fixed (1 s at guide rate) rather than sized to the error, the daytime
+lash runs are not read by `mount.dec_blind`, and a mechanical change does not
+retire the old predictions. North-only guiding stays until a reversal passes.
+
 ## 8. The next experiment
 
 7 December 2026, the owner changed two things instead of the worm end
 adjuster: the black-to-brass gear mesh (give taken out) and the worm-to-wheel
 mesh (the middle screw that pushes the worm in, loosened). The nudge after was
-"silky smooth". The next measurements are of the two together: repeat the
+"silky smooth". Measured the same day (section 2): the counted loss is
+unchanged (about 400"), engagement comes a few moves sooner and the
+wrong-way swing is three times larger. The measurements were of the two together: repeat the
 6 December daylight tests on the ADT box the same way (`landmark.py lash
 adtbox --rate 120 --pulses 30 --pulse 30`, then `landmark.py reversal --times
 2 --blind 200 200 --target 2`, focus at -3954) and compare: dead zone, full
