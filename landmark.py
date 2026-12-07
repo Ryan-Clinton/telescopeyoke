@@ -1250,7 +1250,7 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
     return {"way": way, "steps": steps, "ra_deg": round(off[0], 3), "dec_deg": round(off[1], 3), "timings": timings}
 
 
-def scan(scope, cam, cols=5, rows=5, step=1.0, exposure=1.0, rate=600.0, say=print, centre=(0.0, 0.0)):
+def scan(scope, cam, cols=5, rows=5, step=2.0, exposure=1.0, rate=600.0, say=print, centre=(0.0, 0.0)):
     """The owner's raster (7 December 2026: "picture, move dec or ra, another
     picture, move the same thing the same amount ... stitch them together
     side by side"): a grid of cols x rows looks centred on where the tube
@@ -2242,7 +2242,7 @@ def run(args):
         from camera import Camera
         try:
             with Camera() as cam:
-                return scan(scope, cam, args.cols, args.rows, args.step if args.step != 0.4 else 1.0,
+                return scan(scope, cam, args.cols, args.rows, args.step if args.step != 0.4 else 2.0,
                             args.exposure if args.exposure != 2.0 else 1.0, centre=tuple(args.at))
         except BaseException:
             scope.stop()
