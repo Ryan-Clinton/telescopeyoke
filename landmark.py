@@ -734,12 +734,25 @@ def stitched(files, path=None, turn=0.0, need=25):
     if len(placed) >= 3:
         fit, *_ = np.linalg.lstsq(np.array([[looks[i][1], looks[i][2], 1] for i in placed]),
                                   np.array([pos[i][:2, 2] for i in placed]), rcond=None)
-    for i in alone:     # by the mount alone: the fit, or the frame scale if too few matched
+    # How a degree of each axis moves the picture, in the camera's pixels: from
+    # this mosaic's own matches when there are enough, kept for the next;
+    # otherwise the last kept (7 December 2026: with the frame scale laid
+    # along bearing and height, unmatched looks of a turned camera were
+    # placed a quarter turn wrong).
+    kept = config.DATA / "cache" / "landmark-axes-px.json"
+    if fit is not None:
+        records.write(kept, {"px_per_deg": fit[:2].tolist(), "camera": config.light_path()}, indent=None)
+        per_deg = fit[:2]
+    elif kept.exists() and json.loads(kept.read_text(encoding="utf-8")).get("camera") == config.light_path():
+        per_deg = np.array(json.loads(kept.read_text(encoding="utf-8"))["px_per_deg"])
+    else:
+        per_deg = np.array([[w / FRAME_DEG[0], 0.0], [0.0, -w / FRAME_DEG[0]]])
+    anchor = placed[0]
+    for i in alone:     # by the mount alone, from the nearest matched look
         t = np.eye(3)
-        t[:2, :2] = pos[0][:2, :2]
-        t[:2, 2] = (np.array([looks[i][1], looks[i][2], 1]) @ fit if fit is not None else
-                    np.array([(looks[i][1] - looks[0][1]) * w / FRAME_DEG[0],
-                              (looks[0][2] - looks[i][2]) * w / FRAME_DEG[0]]))
+        t[:2, :2] = pos[anchor][:2, :2]
+        t[:2, 2] = pos[anchor][:2, 2] + np.array([looks[i][1] - looks[anchor][1],
+                                                  looks[i][2] - looks[anchor][2]]) @ per_deg
         pos[i] = t
     corners = np.array([[0, 0, 1], [w, 0, 1], [0, h, 1], [w, h, 1]]).T
     every = np.hstack([(pos[i] @ corners)[:2] for i in pos])
