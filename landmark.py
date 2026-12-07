@@ -1029,16 +1029,19 @@ def lash_leg(leg, way, pulse):
             "unmatched": sum(m is None for _, _, m in seen)}
 
 
-def lash_video(folder, run, out, seconds=1.0):
+def lash_video(folder, run, out, seconds=1.0, quarter=1):
     """A lash run's own frames as a video, unmoved and uncropped (7 December
     2026: the owner judges the wrong-way jumps by eye): a fixed crosshair at
     the first frame's middle, a ring where the scene's feature began, and on
     each frame the move, the motor's count, the measured shift and the
-    reading (dead, wrong way, partial, engaged)."""
+    reading (dead, wrong way, partial, engaged). `quarter`: quarter turns
+    anticlockwise that stand the scene upright (the camera sits about 96°
+    round on the ADT box), the whole frame turned, nothing else changed.
+    Written as H.264, which browsers play."""
     import cv2
     steps = run["steps"]
     names = sorted(p for p in Path(folder).glob("*.npy") if "later" not in p.name)
-    first = np.load(names[0]).astype(np.float32)
+    first = np.rot90(np.load(names[0]).astype(np.float32), quarter)
     lo, hi = np.percentile(first, (1, 99.5))
     h, w = first.shape
     size = (w // 2 * 2, h // 2 * 2)
@@ -1047,7 +1050,7 @@ def lash_video(folder, run, out, seconds=1.0):
     cx, cy = w // 2, h // 2
     rx = ry = 0.0
     for k, path in enumerate(names):
-        a = np.clip((np.load(path).astype(np.float32) - lo) / max(hi - lo, 1) * 255, 0, 255).astype(np.uint8)
+        a = np.clip((np.rot90(np.load(path).astype(np.float32), quarter) - lo) / max(hi - lo, 1) * 255, 0, 255).astype(np.uint8)
         img = cv2.cvtColor(a, cv2.COLOR_GRAY2BGR)
         cv2.line(img, (cx - 60, cy), (cx + 60, cy), (0, 0, 255), 2)
         cv2.line(img, (cx, cy - 60), (cx, cy + 60), (0, 0, 255), 2)
@@ -1059,7 +1062,10 @@ def lash_video(folder, run, out, seconds=1.0):
             m = s.get("moved_arcsec")
             sum_counts += abs(s["counts_arcsec"])
             sum_seen += (m or 0.0) * s["way"]
-            rx, ry = rx + s["dx_px"], ry + s["dy_px"]
+            dx, dy = s["dx_px"], s["dy_px"]
+            for _ in range(quarter % 4):        # the shift turned with the picture (rot90: x, y -> y, -x)
+                dx, dy = dy, -dx
+            rx, ry = rx + dx, ry + dy
             due = abs(s["counts_arcsec"])
             mine = None if m is None else m * s["way"]
             state = ("not matched" if mine is None else "WRONG WAY" if mine < -3 else "dead" if mine < 0.1 * due
@@ -1079,6 +1085,11 @@ def lash_video(folder, run, out, seconds=1.0):
             cv2.putText(img, line, (20, 60 + 55 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.6, colour, 3)
         video.write(cv2.resize(img[: size[1], : size[0]], (size[0] // 2, size[1] // 2)))
     video.release()
+    import subprocess
+    plain = Path(out).with_suffix(".h264.mp4")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(out), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-movflags", "+faststart", str(plain)], check=True)
+    plain.replace(out)
     return out
 
 
