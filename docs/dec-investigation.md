@@ -109,12 +109,14 @@ set-up. The existing baseline (2 and 3 above) is the comparison.
 
 ## 8. The next experiment
 
-The owner's own suggestion. With the power off, note the worm end
-adjuster's present setting, then tighten it slightly. Under power, a short
-slow Dec move first; stop on any binding or crunch (30 November: too tight
-was crunchy). Then repeat the 6 December daylight test the same way
-(`landmark.py reversal --target 2` on the same landmark, and `lash` on the
-fixed light) and compare: dead zone, full engagement, total lost, wrong-way
-swing, response once engaged. Unchanged: put the adjuster back and mark end
-float down. No purchases (none before Christmas); the belt conversion stays
-speculative; ANS Engineering from 5 January 2027 is still there.
+7 December 2026, the owner changed two things instead of the worm end
+adjuster: the black-to-brass gear mesh (give taken out) and the worm-to-wheel
+mesh (the middle screw that pushes the worm in, loosened). The nudge after was
+"silky smooth". The next measurements are of the two together: repeat the
+6 December daylight tests on the ADT box the same way (`landmark.py lash
+adtbox --rate 120 --pulses 30 --pulse 30`, then `landmark.py reversal --times
+2 --blind 200 200 --target 2`, focus at -3954) and compare: dead zone, full
+engagement, total lost, wrong-way swing, response once engaged. The worm end
+adjuster stays the next single change if this one does not settle it. No
+purchases (none before Christmas); the belt conversion stays speculative; ANS
+Engineering from 5 January 2027 is still there.
