@@ -996,7 +996,7 @@ def stitched(files, path=None, turn=0.0, need=25, near=1.3, tolerance=4.0):
     return picture, pos, worst, alone
 
 
-def mosaic(files, path=None, turn=0.0):
+def steer_picture(files, path=None, turn=0.0):
     """The search's looks as one picture for the owner to steer by (7 December
     2026: "stop re-inventing the wheel"): OpenCV's own stitcher in its scans
     mode (cv2.Stitcher, affine, made for flat scans such as ours), as its
@@ -1213,7 +1213,7 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
         t3 = time.monotonic()
         if stitching is None or not stitching.is_alive():     # never holds up the next move
             files = sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started)
-            stitching = threading.Thread(target=lambda fs=files: mosaic(fs, SHEET, turn=math.degrees(turn)),
+            stitching = threading.Thread(target=lambda fs=files: steer_picture(fs, SHEET, turn=math.degrees(turn)),
                                          daemon=True)
             stitching.start()
         timings.append({"move_s": round(t1 - t0, 2), "settle_capture_s": round(t2 - t1, 2),
@@ -1224,7 +1224,7 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
         stitching.join(120)
     # Always one last mosaic with every look (MOS-07): the one in the
     # background may have started before the last looks were kept.
-    mosaic(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=math.degrees(turn))
+    steer_picture(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=math.degrees(turn))
     return {"way": way, "steps": steps, "ra_deg": round(off[0], 3), "dec_deg": round(off[1], 3), "timings": timings}
 
 
@@ -1380,7 +1380,7 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
                             look=quarter.reshape(quarter.shape[0] // 4, 4, quarter.shape[1] // 4, 4)
                             .mean(axis=(1, 3)).astype(np.float16), bearing=b, height=h, exposure=exposure)
         try:        # the looks so far registered from their own features, level, on the 8080 page
-            how, joined = mosaic(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=upright)
+            how, joined = steer_picture(sorted(f for f in LOOKS.glob("*_q.npz") if f.name >= started), SHEET, turn=upright)
             say(f"  page: {'stitched by OpenCV' if how == 'stitched' else 'the looks in a grid, as pointed'}")
         except Exception as e:      # never stops the search: the plain grid instead
             say(f"  (mosaic failed: {e}; the plain grid instead)")

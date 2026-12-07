@@ -87,7 +87,7 @@ def test_turned_upright_swaps_the_sides(tmp_path):
 def test_the_mosaic_turn_is_the_cameras_not_the_brightness(monkeypatch, tmp_path, bright):
     """7 December 2026: the brightest pixel overwrote the turn passed to stitched()."""
     turns = []
-    monkeypatch.setattr(landmark, "mosaic", lambda files, path, turn=0.0: (turns.append(turn), ("grid", 0))[1])
+    monkeypatch.setattr(landmark, "steer_picture", lambda files, path, turn=0.0: (turns.append(turn), ("grid", 0))[1])
     monkeypatch.setattr(landmark, "look_turn", lambda b, h, lat: 95.0)
     monkeypatch.setattr(landmark, "LOOKS", tmp_path)
     monkeypatch.setattr(landmark, "SHEET", tmp_path / "sheet.jpg")
