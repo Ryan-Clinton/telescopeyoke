@@ -73,6 +73,27 @@ def _frame(host, path, x0, y0):
     return rain
 
 
+UKV = "ukmo_uk_deterministic_2km"   # the Met Office's own 2 km model, through Open-Meteo (free, no key)
+
+
+def model_rain(lat, lon, hours=4):
+    """The Met Office UKV model's rain at the site, 15 minutes at a time: a
+    forecast from a weather service, kept apart from the radar (observed) and
+    from our own carrying of the radar along (extrapolation). 7 December
+    2026: the radar's faintest pixels read as rain over the site at 15:40
+    while the airports and the person saw none. None when it cannot be had."""
+    try:
+        r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=15, params=dict(
+            latitude=round(lat, 1), longitude=round(lon, 1), minutely_15="precipitation",
+            models=UKV, forecast_minutely_15=hours * 4, timezone="UTC")).json()["minutely_15"]
+    except (requests.RequestException, KeyError, ValueError):
+        return None
+    wet = [(t, mm) for t, mm in zip(r["time"], r["precipitation"]) if mm and mm >= 0.1]
+    return {"source": "Met Office UKV 2 km model (Open-Meteo)", "kind": "forecast",
+            "first_wet": wet[0][0] + "Z" if wet else None, "most_mm_15min": max(r["precipitation"] or [0]),
+            "wet_quarters": len(wet), "quarters": len(r["time"])}
+
+
 def look(site=None):
     import concurrent.futures
 
@@ -146,6 +167,7 @@ def look(site=None):
         else:
             source += f", the {layer} cloud's wind"
     answer["movement_from"] = source
+    answer["model"] = model_rain(lat, lon, AHEAD_H)
     if move is None or answer["nearest_km"] is None:
         answer["arrives_min"] = 0 if answer["rain_here"] else None
         answer["lines"] = lines(answer)
@@ -199,7 +221,14 @@ def lines(a):
         return [f"rain: {a['error']}"]
     # From the radar picture's time, not now.
     clock = lambda m: (datetime.fromisoformat(a["picture_at"]) + timedelta(minutes=m)).strftime("%H:%M")  # noqa: E731
-    out = [f"radar {a['picture']}: " + ("RAIN OVER THE SITE" if a["rain_here"] else "no rain over the site")]
+    out = [f"radar {a['picture']} (observed, any echo at all counts): "
+           + ("RAIN OVER THE SITE" if a["rain_here"] else "no rain over the site")]
+    m = a.get("model")
+    if m:
+        out.append(f"forecast, {m['source']}: " + (f"rain from {m['first_wet'][11:16]} UT, up to {m['most_mm_15min']} mm a quarter hour"
+                   if m["first_wet"] else f"dry for the next {m['quarters'] // 4} h"))
+    else:
+        out.append("forecast, Met Office UKV model: unavailable")
     if a["nearest_km"] is None:
         out.append("no rain within about 250 km")
         return out
@@ -212,9 +241,9 @@ def lines(a):
     elif a["arrives_min"] > 0:
         lo, hi = a["arrives_range_min"]
         out.append(f"rain reaches here about {clock(a['arrives_min'])} ({a['arrives_min']} min after the radar picture; range "
-                   f"{clock(lo)}-{clock(hi)}): {kind(a.get('lasts_min'))}")
+                   f"{clock(lo)}-{clock(hi)}): {kind(a.get('lasts_min'))} (our own extrapolation of the radar)")
     elif a.get("lasts_min") is not None:
-        out.append(f"rain here now: {kind(a['lasts_min'])} more")
+        out.append(f"rain here now: {kind(a['lasts_min'])} more (our own extrapolation of the radar)")
     return out
 
 
