@@ -16,10 +16,24 @@
   .bad { color: #f77; }
   input[type=password] { font-size: 1.2em; padding: .3em; }
   small { color: #999; }
+  #view { max-width: 100%; max-height: 55vh; display: block; margin: 0 auto; background: #000; }
 </style>
 </head>
 <body>
 <h2>Steer the telescope</h2>
+<!-- The camera's picture on the same screen as the buttons: one phone outside,
+     not one page to look and another to steer (the owner, 7 December 2026).
+     From the read-only picture server on 8080 (serve.py), refreshed each second. -->
+<img id="view" alt="the camera's latest picture">
+<script>
+  (function () {
+    const view = document.getElementById("view");
+    const src = () => location.protocol + "//" + location.hostname + ":8080/latest.jpg?t=" + Date.now();
+    let busy = false;
+    view.onload = view.onerror = () => { busy = false; };
+    setInterval(() => { if (!busy) { busy = true; view.src = src(); } }, 1000);
+  })();
+</script>
 <div id="login">
   <p>The key printed where steer.py was started:</p>
   <input id="key" type="password" autocomplete="off"> <button id="go">Steer</button>
