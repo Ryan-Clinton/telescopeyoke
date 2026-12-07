@@ -256,7 +256,10 @@ def detailed_patches(image, n=5, t=200, margin=80):
         if energy[y, x] <= 0:
             break
         corners.append((int(x - t // 2), int(y - t // 2)))
-        energy[max(0, y - t):y + t, max(0, x - t):x + t] = -1
+        # kept well apart, so the patches spread over the scene rather than
+        # crowd one stretch of pebbledash (7 December 2026)
+        apart = max(t, min(H, W) // 4)
+        energy[max(0, y - apart):y + apart, max(0, x - apart):x + apart] = -1
     return corners
 
 

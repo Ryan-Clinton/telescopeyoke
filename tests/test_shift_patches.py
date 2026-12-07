@@ -19,7 +19,9 @@ def test_patches_sit_on_the_detail_and_agree_on_a_true_shift():
     assert sure > 0 and spread <= 1.0
     assert abs(dx - 12.6) < 0.3 and abs(dy + 7.4) < 0.3
     on_box = [p for p in patches if 900 - 200 < p[0] < 1300 and 300 - 200 < p[1] < 600]
-    assert len(on_box) >= 3                       # chosen where the detail is, not the middle
+    assert on_box                                 # the detail is used, not just the middle
+    gaps = [np.hypot(p[0] - q[0], p[1] - q[1]) for i, p in enumerate(patches) for q in patches[i + 1:]]
+    assert min(gaps) >= 200                       # spread out, not crowded on one stretch
 
 
 def test_disagreeing_patches_are_reported_not_hidden():
