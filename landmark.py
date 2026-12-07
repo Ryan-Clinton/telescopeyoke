@@ -1769,7 +1769,11 @@ def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, r
                 while not done.is_set():
                     p = look()
                     seen.append([round(time.monotonic() - t0, 2),
-                                 None if p is None else round(float(np.dot(np.subtract(p, base), unit)) * per_px, 1)])
+                                 None if p is None else round(float(np.dot(np.subtract(p, base), unit)) * per_px, 1),
+                                 # across the Dec line (RA-wise): a swing with a part across
+                                 # points at the carrier, the head or flexure, not the worm's turn
+                                 None if p is None else round(float(np.dot(np.subtract(p, base),
+                                                                           [-unit[1], unit[0]])) * per_px, 1)])
             watcher = threading.Thread(target=follow, daemon=True)
             watcher.start()
             time.sleep(1.5)
@@ -1786,14 +1790,15 @@ def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, r
             time.sleep(5)
             done.set()
             watcher.join(10)
-            vals = [v for _, v in seen if v is not None]
+            vals = [v for _, v, _ in seen if v is not None]
+            across = [c for _, _, c in seen if c is not None]
             trial = {"round": r + 1, "method": method, "way": way, "size_arcsec": size, "moves": moves,
                      "looks": seen, "counts_off_arcsec": round((scope.axes()[1] - start) * 3600, 1)}
             out.append(trial)
             with open(keep, "a", encoding="utf-8") as f:
                 f.write(json.dumps(trial) + "\n")
             say(f"  {r + 1} {method:12s}: {len(vals)} looks; most wrong way {max(vals + [0]):+.1f}\", "
-                f"end {vals[-1] if vals else None}\"")
+                f"end {vals[-1] if vals else None}\"; across {min(across + [0]):+.1f} to {max(across + [0]):+.1f}\"")
     to(start)
     return {"trials": out, "kept": str(keep)}
 
