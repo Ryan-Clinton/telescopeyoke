@@ -1,5 +1,7 @@
 # EQ3 Pro Dec drive: three weeks of lost-motion measurements (19 Nov – 7 Dec 2026)
 
+> **The public version of this report is on my site: https://ryanclinton.uk/astro/2026-12-07-dec-backlash-investigation/** This folder keeps the data and the script behind it. Independent test results: [issue #2](https://github.com/Ryan-Clinton/telescopeyoke/issues/2).
+
 An investigation report written for mount owners and engineers who might recognise the fault. Measured results are kept apart from inference throughout. Comments and challenges welcome.
 
 ## Contents

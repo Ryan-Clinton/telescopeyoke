@@ -66,7 +66,11 @@ them and every file kept under `demo/`.
 TelescopeYoke's public home is https://ryanclinton.uk/projects/telescopeyoke/,
 where the owner wants its visitors and search traffic (7 December 2026);
 GitHub is the source repository only. No second site for it (GitHub Pages
-is off), and every "home page" link points there.
+is off), and every "home page" link points there. Anything written for outside readers (a report, write-up or article to share)
+is made for ryanclinton.uk from the start, posted through its inbox
+(`~/ryanclinton.uk/POSTING.md`), and every link shared points there; the
+repository keeps only the data and code behind it (7 December 2026: a report
+written in the repository was shared before it was on the site).
 
 ## Layout
 
