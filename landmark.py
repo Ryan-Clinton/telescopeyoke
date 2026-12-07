@@ -1250,7 +1250,7 @@ def drive(scope, cam, name, way, steps=8, frames=0.5, exposure=0.004, rate=600.0
     return {"way": way, "steps": steps, "ra_deg": round(off[0], 3), "dec_deg": round(off[1], 3), "timings": timings}
 
 
-def scan(scope, cam, cols=5, rows=5, step=0.6, exposure=1.0, rate=600.0, say=print):
+def scan(scope, cam, cols=5, rows=5, step=1.0, exposure=1.0, rate=600.0, say=print, centre=(0.0, 0.0)):
     """The owner's raster (7 December 2026: "picture, move dec or ra, another
     picture, move the same thing the same amount ... stitch them together
     side by side"): a grid of cols x rows looks centred on where the tube
@@ -1262,6 +1262,7 @@ def scan(scope, cam, cols=5, rows=5, step=0.6, exposure=1.0, rate=600.0, say=pri
     the one bright tile. Ends where the last look was taken."""
     from camera import luminance
     home_ra, home_dec = scope.axes()
+    home_ra, home_dec = home_ra + centre[0], home_dec + centre[1]   # --at: centred off where it points
     order = [(c if r % 2 == 0 else cols - 1 - c, r) for r in range(rows) for c in range(cols)]
     scope.tracking(False)
     tiles, found = {}, []
@@ -2074,6 +2075,8 @@ def main():
                                         "step", "drive", "scan"])
     ap.add_argument("--cols", type=int, default=5, help="with scan: looks across (RA axis)")
     ap.add_argument("--rows", type=int, default=5, help="with scan: looks down (Dec axis)")
+    ap.add_argument("--at", type=float, nargs=2, default=(0.0, 0.0), metavar=("RA", "DEC"),
+                    help="with scan: centre the grid this far (axis degrees) from where the tube points")
     ap.add_argument("--steps", type=int, default=8, help="with drive: how many half-frame steps (at most 20)")
     ap.add_argument("--toward", nargs=2, metavar=("WAY", "DEG"),
                     help="with find NAME: start the search DEG degrees left/right/up/down of where the tube points, "
@@ -2218,7 +2221,8 @@ def run(args):
             site = config.example()["site"]
         scope = mount.Mount()
         ra0, dec0 = scope.axes()
-        half =(np.array([args.cols, args.rows]) - 1) / 2 * args.step
+        ra0, dec0 = ra0 + args.at[0], dec0 + args.at[1]
+        half = (np.array([args.cols, args.rows]) - 1) / 2 * args.step
         for dr in (-half[0], 0.0, half[0]):          # the corners and edges checked before anything moves
             for dd in (-half[1], 0.0, half[1]):
                 # The watched-move limits straight from the axes: 2° above the
@@ -2238,8 +2242,8 @@ def run(args):
         from camera import Camera
         try:
             with Camera() as cam:
-                return scan(scope, cam, args.cols, args.rows, args.step,
-                            args.exposure if args.exposure != 2.0 else 1.0)
+                return scan(scope, cam, args.cols, args.rows, args.step if args.step != 0.4 else 1.0,
+                            args.exposure if args.exposure != 2.0 else 1.0, centre=tuple(args.at))
         except BaseException:
             scope.stop()
             raise
