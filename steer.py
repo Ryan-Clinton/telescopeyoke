@@ -101,7 +101,17 @@ class Steering:
     # -- moving
 
     def inside(self, ra, dec, label):
-        mounts.check_target({"ra": ra % 360, "dec": max(-90.0, min(90.0, dec))}, self.site, label)
+        # A steered move is always watched: the owner's rule of 3 December
+        # 2026 for watched moves (mount.plan_point's clearance test) applies,
+        # not the 20 degree floor kept for GoTos, plans and runs (7 December
+        # 2026: the floor stopped the owner steering onto the LED at 13 up).
+        # The Sun, the tripod's hour-angle limit and 2 degrees above the
+        # horizon stay.
+        hour_angle, d, altitude = mounts.where({"ra": ra % 360, "dec": max(-90.0, min(90.0, dec))}, self.site)
+        if altitude < 2:
+            raise Refusal("TARGET_BELOW_ALTITUDE_LIMIT", f"{label} is only {altitude:.0f}° up; not moving.")
+        mounts.refuse_near_sun(hour_angle, d, self.site)
+        mounts._plan(hour_angle, d, altitude, label, mounts.CLEARANCE_TEST_HOURS)
 
     def move(self, client, seq, axis, way, speed, hold=None):
         """Turn one axis at a fixed rate for LEASE seconds, or `hold`
