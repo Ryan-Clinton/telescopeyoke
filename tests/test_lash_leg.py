@@ -20,3 +20,13 @@ def test_no_slack_and_never_engaging():
     assert landmark.lash_leg(leg([33] * 5), -1, 30.0)["lost_arcsec"] == 0
     never = landmark.lash_leg(leg([0, 2, None, 3]), -1, 30.0)
     assert never["engaged_move"] is None and never["unmatched"] == 1 and never["ratio"] is None
+
+
+def test_a_missed_picture_leaves_the_loss_unknown_not_zero():
+    r = landmark.lash_leg(leg([0, None, 10, 33, 33, 33]), -1, 30.0)
+    assert r["lost_arcsec"] is None and r["lost_matched_arcsec"] == 33 + 23
+
+
+def test_engagement_needs_a_count_and_an_upper_bound():
+    assert landmark.lash_leg(leg([0, 0, 0], counts=0.0), -1, 30.0)["engaged_move"] is None
+    assert landmark.lash_leg(leg([80, 80, 80]), -1, 30.0)["engaged_move"] is None     # 2.4x its count

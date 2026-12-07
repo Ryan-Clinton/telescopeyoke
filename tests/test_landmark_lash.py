@@ -20,7 +20,7 @@ class Drive:
     def axes(self):
         return 0.0, self.motor / 3600
 
-    def pulse(self, axis, rate, seconds, creep=0.0):
+    def pulse(self, axis, rate, seconds, creep=0.0, most=None):
         self.motor += rate * seconds
         self.tube = min(max(self.tube, self.motor - self.slack / 2), self.motor + self.slack / 2)
 
