@@ -834,6 +834,38 @@ def glued(files, path=None, turn=None):
     return picture
 
 
+def step(scope, cam, name, way, frames=0.7, exposure=0.004, say=print):
+    """Move the picture `way` (left, right, up, down) as the owner sees the
+    scene upright, `frames` of a frame, and take a picture (7 December 2026:
+    "can you not move left like you move down?"). The scene's turn is the
+    camera's at the landmark (look_turn); how a degree of each axis moves the
+    picture is the last measured (cache/landmark-axes-px.json)."""
+    from camera import luminance
+    note = saved(name_ok(name))
+    kept = json.loads((config.DATA / "cache" / "landmark-axes-px.json").read_text(encoding="utf-8"))
+    per_deg = np.array(kept["px_per_deg"])
+    turn = math.radians(look_turn(note["bearing_deg"], note["height_deg"], config.load()["site"]["latitude"]))
+    w = 680                                    # a quarter-size look's width: the mapping's pixels
+    want = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}[way]
+    ux, uy = want[0] * frames * w, want[1] * frames * w * 0.67
+    # Upright back to the camera's own pixels: the picture is turned `turn` anticlockwise to stand it up.
+    cx = ux * math.cos(turn) - uy * math.sin(turn)
+    cy = ux * math.sin(turn) + uy * math.cos(turn)
+    d_ra, d_dec = np.array([cx, cy]) @ np.linalg.inv(per_deg)
+    if max(abs(d_ra), abs(d_dec)) > 1.0:
+        raise interface.Refusal("INVALID_REQUEST", f"A step of RA {d_ra:+.2f}°, Dec {d_dec:+.2f}° is too far.")
+    ra, dec = scope.axes()
+    say(f"{way}: RA axis {d_ra:+.2f}°, Dec axis {d_dec:+.2f}°")
+    scope.seek(mount.DEC, dec + d_dec)
+    scope.seek(mount.RA, ra + d_ra)
+    mosaic, _ = cam.frame(exposure)
+    grey = luminance(mosaic)[::4, ::4]
+    picture = Image.fromarray(np.clip(grey / max(float(np.percentile(grey, 99.5)), 1) * 255, 0, 255).astype(np.uint8))
+    picture.rotate(math.degrees(turn), expand=True).save(config.DATA / "web" / "landmark.jpg", quality=90)
+    say(f"picture: http://{_page()}/landmark.jpg")
+    return {"way": way, "d_ra": round(float(d_ra), 3), "d_dec": round(float(d_dec), 3)}
+
+
 def spots(bearing, height, radius=2.0, step=1.0):
     """Bearing and height pairs on a grid round the start, the nearest first,
     out to `radius` each way: `step` apart, but never further than nine
@@ -1559,7 +1591,9 @@ def listed():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen"])
+    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen",
+                                        "step"])
+    ap.add_argument("--way", choices=["left", "right", "up", "down"], help="with step: which way the scene moves")
     ap.add_argument("--start", nargs=2, type=float, metavar=("D_BEARING", "D_HEIGHT"),
                     help="with acquire: begin this many degrees away from the landmark")
     ap.add_argument("--lead", type=float, help="with acquire: degrees short of each mark it is approached from "
@@ -1668,6 +1702,18 @@ def run(args):
         except BaseException:
             scope.stop()
             raise
+    if args.command == "step":
+        if not args.way:
+            raise interface.Refusal("INVALID_REQUEST", "step needs --way left, right, up or down.")
+        note = saved(name_ok(args.name))
+        mount.plan_point(note["bearing_deg"], note["height_deg"], site, clearance_test=True, behind_ok=True)
+        if args.dry_run:
+            print(f"Would move the scene {args.way} about 0.7 of a frame (well under 1° on either axis) and take a picture.")
+            return {"would_move": True}
+        from camera import Camera
+        scope = mount.Mount()
+        with Camera() as cam:
+            return step(scope, cam, args.name, args.way)
     if args.command == "acquire":
         if args.lead is not None and not 0 < args.lead <= 1.5:
             raise interface.Refusal("INVALID_REQUEST", "--lead is between 0 and 1.5 degrees.")
