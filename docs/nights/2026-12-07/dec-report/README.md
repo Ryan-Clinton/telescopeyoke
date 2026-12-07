@@ -1,17 +1,102 @@
 # EQ3 Pro Dec drive: three weeks of lost-motion measurements (19 Nov – 7 Dec 2026)
 
-Written for mount owners who might recognise the fault. Measured results are kept apart from what I infer. Comments welcome.
+An investigation report written for mount owners and engineers who might recognise the fault. Measured results are kept apart from inference throughout. Comments and challenges welcome.
 
-## The rig and how it's measured
+## Contents
 
-- **Mount and scope:** a Sky-Watcher EQ3 Pro on its own motor board (first a Wi-Fi adapter, then the SynScan handset over USB), carrying a 150 mm f/5 Newtonian. The main camera is mono, 1.47"/px binned, and the guide camera 9.55"/px.
-- **Motor counts:** the motor board reports 4,576,000 counts per turn on both axes, 715:1 overall. These counts are **open-loop commanded steps**: they say what the board sent to the stepper, not that the shaft, worm or axis turned.
-- **How the tube's movement is measured:** by plate solving on stars, and in daytime or under cloud from a small fixed light a long way off, followed in the main camera. Movement along Dec is taken from fully engaged moves both ways, which lie 180° apart. Movement across Dec is measured too. RA tracking was off for the Dec tests.
-- **What the terms mean (the 7 December definitions):**
-  - **Lost:** motor travel counted before full engagement, minus what the tube did move the asked way. A wrong-way movement adds to it. Partial movement during the take-up is counted, so it isn't only motor travel with no tube movement.
-  - **Engaged:** the first of three moves in a row each giving 80–125% of their count.
-  - **Wrong way:** the furthest the tube went against the new direction before engaging.
-  - Older figures (before 7 December) used a simpler "moves before the first half-sized move" measure, which understated the loss by 100–150".
+- **Data and figures:** every figure here is drawn from the CSV files beside this report by `make_report.py plot`, so you can redo it or run your own analysis.
+- **The CSV files:**
+  - `stepped_reversals.csv`: every move of the stepped tests (sections 5–6);
+  - `reversal_looks.csv` and `reversal_moves.csv`: the continuously watched reversals (sections 7–9);
+  - `holds.csv`: the motor-stopped holds (section 7);
+  - `gear_video_vs_counts.csv`: the gear video against the counts (section 5).
+
+## Method
+
+### Rig
+
+- **Mount:** a Sky-Watcher EQ3 Pro on its own motor board. Before 5 Dec it was driven through a Wi-Fi adapter, and since then through the SynScan handset over USB. On it is a 150 mm f/5 Newtonian with a 0.9× corrector (675 mm).
+- **Main camera:** mono, 2.4 µm pixels, binned 2×2, giving **1.467"/px** and frames of 2720×1824 px.
+- **Guide camera:** 9.55"/px binned, for section 1.
+- **During the Dec tests:** RA tracking was switched off, the Dec motor's tracking rate was zero, and nothing else moved.
+
+### Motor travel: board counts
+
+The board reports **4,576,000 counts per axis turn**, so one count is 0.283" at the axis. That fits 715:1 overall with a 200-step motor at 32 microsteps. Every figure here labelled "motor counts" is the board's own position, read before and after each move. It is not rate × time.
+
+```python
+# direct.py: board counts to degrees
+return 360.0 * counts / self.counts_per_turn[axis]
+```
+
+**The counts are open loop.** They say what the board sent the stepper, not that the shaft, worm or axis turned. A move is commanded as a speed for a time (120"/s for most of the tests here, capped at 10 s a command). The count read back after it is what's used, and it typically shows 63–64" for a 60" command because of the motor's ramp.
+
+### The tube's movement: a fixed light, followed in the main camera
+
+Under cloud, and on the 6–7 Dec tests, the target was a small fixed light a long way off, so with tracking off any movement of its image is the tube moving.
+
+**Centroiding** (`landmark.track_light`):
+- the brightest compact blob near the expected place is found;
+- hot pixels (fewer than 4 lit pixels), two blobs of similar brightness, too little contrast (under 15× the noise) and large diffuse patches are all rejected;
+- then a brightness-weighted centroid is taken, to a fraction of a pixel:
+
+```python
+wgt = np.where(box, np.clip(cut - back - 3 * noise, 0, None), 0)
+mx, my = (xx * wgt).sum() / wgt.sum(), (yy * wgt).sum() / wgt.sum()
+```
+
+**Noise and cadence, measured:**
+- **Motor stopped:** the median look-to-look scatter is **0.14"** (17 holds of 30 s). The slow wander over 30 s is −1.6 to +2.9", which may include settling or air movement.
+- **Daytime scene with nothing moving:** 0.02–2.2" RMS, depending on exposure.
+- **Exposures:** 0.2–2 s. The watched reversals got one look every **1.33–1.41 s**, even at 0.2 s, because reading the frame off the camera dominates. Short peaks during a continuous move can be missed, which is why the paused-step trials are the reference.
+
+### Along Dec and across it
+
+The camera sits at an arbitrary angle, so the direction of Dec movement on the image is measured rather than assumed. Two ways are used:
+
+- **The stepped tests** (`lash`, sections 5–6) take the line that every accepted frame-to-frame shift mostly follows: the first singular vector of the shifts, each signed by its commanded direction.
+  ```python
+  xy = np.array([[s["dx_px"], s["dy_px"]] for s in good]) * np.array([[s["way"]] for s in good])
+  line = np.linalg.svd(xy, full_matrices=False)[2][0]
+  ```
+- **The watched reversals** (`methods`, sections 7–9) take it from one fully engaged 240" move made just before the trials:
+  ```python
+  unit = np.array([b[0] - a[0], b[1] - a[1]]) / math.hypot(b[0] - a[0], b[1] - a[1])
+  along = np.dot(p - base, unit) * per_px
+  across = np.dot(p - base, [-unit[1], unit[0]]) * per_px
+  ```
+
+Engaged moves in the two directions lie 180° apart (checked on the 21:37 run), so the axis isn't skewed by a calibration error.
+
+### Lost motion, engagement, wrong way (`landmark.lash_leg`)
+
+For each reversal leg, per move: the counted motion `c` and the tube's movement the asked way `m`.
+
+```python
+for k in range(len(seen) - 2):
+    if all(m is not None and c >= 0.5 * pulse and 0.8 * c <= m <= 1.25 * c for _, c, m in seen[k:k + 3]):
+        engaged = k
+        break
+before = seen[:engaged] if engaged is not None else seen
+lost = None if any(m is None for _, _, m in before) else sum(c - m for _, c, m in before)
+```
+
+- **Engaged:** the first of three moves in a row, each 80–125% of its count.
+- **Lost:** the counted travel before engagement, minus what the tube moved the asked way. It includes partial movement during the take-up, and a wrong-way movement adds to it.
+- **A missed picture** makes the figure unknown, never zero.
+- **Wrong way:** the lowest point of the running sum before engagement.
+
+**Older figures differ.** Before 7 Dec, the "slack" was the moves before the first half-sized move, which understates the loss by 100–150". The 6 Dec speed series (section 4) and the 5 Dec star test are travel to engagement by older criteria, so they aren't exactly comparable with the 7 Dec "lost" figures.
+
+### The gear video
+
+On 4 Dec, indoors with the drive's cover off, a phone filmed the two brass spur gears at 30 fps during one commanded move: an ordered wrong-way start, a fast and a slow stretch, and a reversal, unloaded, near the pole. The method:
+1. Each gear's angle, frame by frame, was measured by an independent analysis of the video.
+2. The board's Dec counts were logged every 0.08 s during the same move.
+3. The clocks were matched by fitting the first gear's angle to the counts at every offset from 5 to 9 s in 5 ms steps. The best offset is 6.895 s, and the scatter doubles at ±0.05 s.
+4. The fit's slope, 131.5° of gear per degree of axis, converts both gears to arcseconds at the axis.
+
+The limits: one move, unloaded, at seek speed, unlike the optical tests.
 
 ## The fault
 
@@ -72,12 +157,14 @@ These tests never reached full engagement. The per-pulse counts weren't logged t
 ## 5. Where in the gear train (video and before/after)
 
 **The gears filmed.** Indoors, with the drive's cover off, the moves were filmed and set against the motor's own logged counts, matched to within 0.05 s:
-- **the first brass gear follows the motor counts to about 18" rms**, at most about 50", through a reversal;
+- **the first brass gear follows the motor counts to about 17–18" rms.** Through the reversal it departs from them by at most about 50". In this reconstruction it departs by up to about 90" during the sharp, ordered wrong-way start at the beginning;
 - **the second brass gear lags it by about 85–95"**.
 
 So most of the 450–600" is lost after the second brass gear: the worm, the wheel, end float or the carrier. Two limits on that:
 - it was one 1° move at seek speed, unloaded, near the pole, unlike the optical tests;
 - the budget mixes separate experiments; it isn't one measurement of the whole train.
+
+![Gear angles against counts](fig6_gears_vs_counts.png)
 
 **Before against after the 7 Dec adjustments** (the same reversal test both times, scored the same way):
 
@@ -88,6 +175,10 @@ So most of the 450–600" is lost after the second brass gear: the worm, the whe
 | Wrong way | **22–32"** | **71–98"** |
 
 **Tightening the mesh barely changed the lost motion but roughly tripled the wrong-way swing.**
+
+![Before and after the mesh change](fig5_mesh_before_after.png)
+
+The figure above shows round 2 of each run. Dotted lines are reversals to plus; the "to minus" curves are folded onto positive counts. In both directions, after the change the tube goes clearly negative (the wrong way) before following.
 
 **Small corrections (6 Dec, daytime):** each settles within 0.04–3.6" of a 2" target, but every reversal first swings 5–25" the wrong way, more after a longer fast move. A trial of blind pre-loaded compensation (7 Dec) still swung 87.5" the wrong way and took 322 s to settle. No working Dec backlash compensation yet, so guiding is north-only.
 
@@ -108,9 +199,13 @@ The test: moves of 60" at 120"/s, 20 each way (16 for the 600 g runs), two round
 - **The swing is one-sided:** 12–52" going minus, 3–6" (noise) going plus.
 - **Moving 600 g from back to front, motors stopped, moved the image about 1,100".** The tube rests where the load puts it inside the slack.
 
+![Engagement by load](fig4_load_engagement.png)
+
+The figure above shows cumulative tube movement the asked way against cumulative counts, round 2 of each load. The dip below zero going minus is the wrong-way swing.
+
 ## 7. Holding still, repeatability, how it's driven
 
-- **Stopped inside the slack:** no movement over 30 s, so no creep or relaxation.
+- **Stopped at points inside the slack:** over 30 s it changes by −1.6 to +2.9", against 60–480" of slack taken. That's small enough to rule out creep or relaxation on the scale of the fault (figure below).
 - **Take-up of a 720" reversal is gradual:** about 465" is lost, both ways.
 - **Out and back inside the slack** (120/240/360"): it returns to within about 1", so it's repeatable and nothing slips.
 - **Reversing 720" three ways**, after one continuous run-up, two trials of each:
@@ -120,7 +215,9 @@ The test: moves of 60" at 120"/s, 20 each way (16 for the 600 g runs), two round
 | Minus | 15–17" wrong way | 12–15" | 19–20" |
 | Plus | about 3" | about 2" | about 3" |
 
-The swing doesn't come from starting and stopping. The stepped moves overshot their counts by about 40", which is the motor, not the gears.
+The swing doesn't come from starting and stopping. The stepped trials finished about 40" further than the continuous ones, and the board counts show about the same extra commanded travel (774–777" against 733–735"). That's the motor ramp per move in the commands, not an independent measurement of the shaft.
+
+![Holds](fig7_holds.png)
 
 ## 8. Along against across (reversing to minus, paused steps)
 
@@ -138,6 +235,8 @@ The swing doesn't come from starting and stopping. The stepped moves overshot th
 - **The shift is about 50–55" every time.** It reverses with direction and is absent once fully engaged.
 - **The ratio of sideways to along changes through the take-up,** so a fixed camera-angle error can't produce it.
 
+![Along and across against motor travel](fig1_reversal_along_across.png)
+
 ## 9. Run-up before the reversal
 
 Continuous run-ups of 60–1,200" past engagement, then a paused-step reversal to minus, two trials each:
@@ -151,9 +250,18 @@ Continuous run-ups of 60–1,200" past engagement, then a paused-step reversal t
 | 1,200" | 12.1, 12.7" | 126" | 55–56" | 630" |
 
 - **A longer run-up gives slightly less swing, then it levels off.** It doesn't build up.
-- **The peak is always at 126" of motor travel.**
+- **The peak is always at 126" of motor travel.** The looks are 63" of travel apart, so the true peak lies somewhere between 63" and 189".
 
-**What doesn't fit:** the stepped test in section 6, repeated exactly, gave 45" and 38" wrong way, and measuring its frames again the same way as here agrees. Its run-up is stepped (60" moves with pauses); here it's one continuous move. A run with a stepped run-up and everything else as here is in progress. *Result to follow.*
+![Run-up traces](fig2_runup_traces.png) ![Run-up against swing](fig3_runup_vs_swing.png)
+
+**What doesn't fit:** the stepped test in section 6, repeated exactly, gave 45" and 38" wrong way, and measuring its frames again the same way as here agrees. Its run-up is stepped (60" moves with pauses); here it's one continuous move. So the same trials were run again with the run-up made as the stepped test makes it: 16 moves of 60" with 5 s pauses, everything else the same. The swing stayed small: **8–9" continuous, 12–13" quick steps, 15–16" paused steps.** The way the run-up is made isn't the difference.
+
+**So the 38–45" of the stepped test against the 12–21" here is still unexplained.** The two still differ in several ways:
+- the stepped test measures each move from the frame before, while here it's measured from one reference look;
+- 2 s exposures there, against 0.2–0.5 s here;
+- the stepped test takes a second picture a second after each move.
+
+All the frames are kept, and this is the open question for the measurement.
 
 ## 10. Failed or inconclusive
 
