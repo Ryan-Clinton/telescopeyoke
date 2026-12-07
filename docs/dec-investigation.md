@@ -26,6 +26,7 @@ only meanwhile.
 | 3-6 Dec | upper brass gear (idler on a stud in a slot) pushed into mesh each time it was refitted | | same |
 | 4 Dec, 02:03 | up-down (latitude) bolts found slack (about 1 mm of rock), tightened | 569" lost after (5 Dec) | same |
 | 6 Dec | Dec motor off the mount, shaft turned by hand | 30-60°, unpowered: see 4 | same |
+| 7 Dec, ~11:50 | motor off: "wiggle in 2 places"; give between the black gear and the brass (upper) gear taken out; the middle screw that pushes the worm into the wheel loosened | to measure (section 8) | owner-rig |
 | 4 Dec, 01:43-02:05 | indoor filming, Pixel on USB, Claude driving | recovered 7 Dec | [dec-orders-vs-gears](nights/2026-12-07/dec-orders-vs-gears.md) |
 
 Not to be proposed again as if undone. A repeat must answer a named open
