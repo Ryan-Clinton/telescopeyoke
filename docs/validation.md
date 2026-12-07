@@ -180,7 +180,7 @@ The account of everything tried so far, feature by feature, is at the end:
   about 50", through the reversal, so the motor, its pinion and that mesh
   are not where the 450-600" is lost; it is after the lower brass gear
   (worm, wheel, end float), not yet told apart
-  ([dec-orders-vs-gears.md](nights/2026-12-07/dec-orders-vs-gears.md)).
+  ([dec-orders-vs-gears.md](nights/2026-12-07/dec-orders-vs-gears.md)). Where it all stands: [dec-investigation.md](dec-investigation.md).
   The mount's up-down bolts were found slack afterwards (about 1 mm of rock
   at the tube, about the same size): the 540" may include them; to be
   measured again with them tight.

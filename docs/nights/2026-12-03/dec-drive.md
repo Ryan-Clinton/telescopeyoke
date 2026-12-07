@@ -206,6 +206,8 @@ wheel and the motor's own gear are still out of shot.
 
 ### The Dec motor's shaft, by hand (the owner, 6 December 2026, evening)
 
+**Superseded (7 December 2026):** the reading below (slack in the motor's gearbox, 200-450", the hold-the-gear test) is withdrawn; see [the current account](../../dec-investigation.md).
+
 The upper brass gear is an idler on a stud held by a nut in a slot; the
 owner pushes it tight against its neighbours every time. Turning the little
 black gear (the Dec motor's output) with a screwdriver, the **shaft itself**

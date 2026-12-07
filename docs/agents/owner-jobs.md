@@ -52,9 +52,9 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    backlash both ways on a fixed light (4 December), then the up-down bolts
    found slack and tightened: measure again with `landmark.py lash
    --pulses 20` (`docs/nights/2026-12-03/dec-drive.md`). Still open from
-   3 December: the motor's gear slipping on Dec. 6 December: the Dec
-   motor's shaft turns 30-60° by hand, the likeliest home of the slack
-   (the test is under "Next daylight" below). The mount goes to ANS
+   3 December: the motor's gear slipping on Dec. Where it stands and the
+   next experiment: [docs/dec-investigation.md](../dec-investigation.md)
+   (7 December: the loss is after the lower brass gear). The mount goes to ANS
    Engineering after 5 January 2027 ([owner-rig](owner-rig.md)).
 
 9. **The skyline survey again** (`./horizon.py --trace`): the tripod's legs
@@ -292,4 +292,4 @@ direction tests, `collimation.py`.
 - Load the slack with guide-rate pulses instead of 60" jumps, then the small corrections.
 - Unaided reacquisition of `adtbox` and `faraerial` from 0.5°, 1°, 2° and home: time, centring, failed matches.
 - Focus sweep on the aerial; check its distance against Google Earth (the chimney with two Yagis).
-- Dec lost motion: the 4 December indoor video set against its own motor orders (7 December, `docs/nights/2026-12-07/dec-orders-vs-gears.md`) has the upper brass gear following the motor counts within about 50" through a reversal, and the lower brass gear about 85-95" behind it: the 450-600" is after the lower gear (worm against wheel, the worm's end float with the thrust bearing out, or the head). Next: something that sees the worm's end or the axis itself turn at a reversal, set against the orders (`mount.py dectest --film`, `gearcam.py`). No purchases before Christmas.
+- Dec lost motion: the next experiment (the worm end adjuster a little tighter, then the 6 December daylight test repeated) is section 8 of `docs/dec-investigation.md`.
