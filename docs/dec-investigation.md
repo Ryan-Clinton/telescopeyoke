@@ -49,6 +49,8 @@ since (ChatGPT's list has it as current: not on record).
 | 6 Dec | ChatGPT's per-frame analysis of the indoor video | the lower brass gear lags the upper by 2.75-3.55° of the upper at each start and reversal | `nights/2026-12-03/chatgpt-gears/` |
 | 7 Dec | that video set against its own logged orders and counts (offset ±0.05 s) | upper brass gear follows the counts within about 18" rms, at most about 50", through the reversal; lower gear 85-95" behind it | dec-orders-vs-gears |
 | 7 Dec 12:53 | `landmark.py lash adtbox --rate 120 --pulses 30 --pulse 30`, after the two mesh changes, against 6 Dec 15:22 the same way, both reprocessed by `lash_leg` (counted motion) | lost 399-412" (was 407-419"); engaged after 14-17 moves (was 18-20); dead 5 moves (was 4); wrong way 71-98" (was 22-32"); 1:1 after. The old single figure (270" against 330-390") overstated the change | `cache/dec-lash/20261207-125315.json`, `20261206-152245.json` |
+| 7 Dec 19:08-21:31 | the balance series on the LED alarm (`landmark lash led --rate 120 --pulse 60 --rounds 2`, 20 moves each way, 16 for the 600 g runs; the owner balanced by hand at 17:30 with the motor off, then a sandbag 25 cm from the Dec axis; first plus leg left out, it starts inside the slack) | balanced: lost 475-479" minus, 501" plus, wrong way 20-33" minus / 6" plus. Front 300 g (0.74 N m): 514-521 / 525, wrong way 35 / 6. Front 600 g (1.47 N m): 507-532 / 533, 46-52 / 3-4. Back 300 g: 553-567 / 548, 20-21 / 4. Back 600 g: 573-578 / 579, 12 / 4.5. Engaged from moves 9-13 throughout; 1:1 after | `cache/dec-lash/`, `cache/jobs/*-{baseline,front300,back300c,back600c,front600b}-*` |
+| 7 Dec 20:10-21:18 | the LED's place at the run's start, the motor counts unchanged between runs | 1970 → 2200 → 2607 px across, then off the frame, along the Dec line (about 900" in all); moving 600 g back to front moved it about 750 px (about 1100") with the motors still | the runs' `0000-start.npy` |
 | 7 Dec 12:56-13:04 | `landmark.py reversal --target 2 --blind 200 200`, stopped by the owner after 1 of 4 | 412" counted, 87.5" the wrong way after the fast move, 322 s to reach 2"; the blind figure was not taken from the lash run | `20261207-125321-reversal.jsonl` |
 
 ## 3. Established
@@ -61,6 +63,15 @@ since (ChatGPT's list has it as current: not on record).
 - So several hundred arcseconds (roughly 400" or more) are lost after the
   lower brass gear. The budget mixes separate experiments; it is not one
   simultaneous measurement of the whole train.
+- Balance (7 December, LED alarm, section 2): the lost motion is about 480"
+  balanced and is never removed by load; load adds up to about 100", more
+  with the weight behind. The wrong-way swing going motor-minus follows the
+  load's side, 12" (600 g behind) to about 50" (600 g in front); going plus
+  it stays 3-6". Balance is not the cause and not the cure. No more weight
+  tests.
+- Moving the load moves the tube within the slack with the motors still
+  (about 1100" for 600 g from back to front): the tube is not held between
+  the stops of the slack; it rests where the load puts it.
 
 ## 4. Ruled out, weakened, explained
 
@@ -89,7 +100,11 @@ since (ChatGPT's list has it as current: not on record).
 | main-axis bearing clearance | movement under load | rebuilt, feels solid | open |
 | cable drag, tube flexure | elastic part | cannot make a repeatable 500" dead zone | secondary |
 
-No single suspect leads on the evidence.
+No single suspect leads on the evidence. The balance series (section 3)
+favours something that moves with the load's direction: worm end float and
+the worm carrier first (a tube pulling one way pushes the worm along its
+shaft or rocks its block); checked before any adjustment, one change at a
+time.
 
 ## 6. Failed or invalid, not negative results
 
@@ -135,7 +150,33 @@ the error and response (DEC-01, 02, 12), signed crossing in guider.cross
 mechanical change retiring the old (DEC-09), and the simulated runs at
 540/270/100/20/0" with spring-back, stale predictions and missed pictures.
 
-## 8. The next experiment
+## 8. The next experiments: fault isolation (7 December 2026, 21:45)
+
+The balance investigation ends with the balanced repeat. From here the aim is
+where the motion is lost, not more backlash figures; a decision tree, each
+branch stopped when a hypothesis is eliminated.
+
+Needing no one (queued that night on the LED):
+- DEC-M01 `landmark.py hold --way-dec 1`, then `-1`: loaded the same way from
+  the same count, then 0 (control), 60, 120, 240, 360, 480, 720" against it,
+  the motor stopped, the light followed 30 s. Does it move after the motor stops?
+- DEC-M02 `landmark.py hold --sizes 120,240,360 --loops 3`: out and back inside
+  the slack; does the same count give the same place?
+- DEC-M07 (pointing-dependent loss): only when a second target is reachable.
+
+Needing the owner, in this order, one change at a time, measured before and after:
+- DEC-M03 phone on the gears and worm shaft end, filmed during a lash run.
+- DEC-M04 worm shaft end float (dial gauge if one is to hand; else phone close-up
+  against a fixed reference).
+- DEC-M05 motor off, worm turned by hand, the LED measured: splits upstream from
+  worm-wheel-axis.
+- DEC-M06 where the play is with power off: housing, shaft, saddle, tube, camera.
+
+Not now: more balance tests, speed repeats, tightening several screws at
+once, the motor's insides, new grease, buying the belt parts, software that
+hides the fault.
+
+### Before the balance series (7 December, earlier)
 
 7 December 2026, the owner changed two things instead of the worm end
 adjuster: the black-to-brass gear mesh (give taken out) and the worm-to-wheel
