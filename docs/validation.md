@@ -174,10 +174,13 @@ The account of everything tried so far, feature by feature, is at the end:
   of the Dec train: read again at 30 frames a second (6 December, with
   ChatGPT's own analysis) they lose 2.75-3.55° of the upper gear at each
   start and reversal, about 65-110" at the tube: some of the slack, not
-  most. The Dec motor's output shaft turns 30-60° by hand (the owner,
-  6 December), about 200-450" at the tube: the likeliest home of the rest,
-  in the motor's gearbox or its first mesh, not yet told apart
-  ([dec-drive.md](nights/2026-12-03/dec-drive.md)).
+  most ([dec-drive.md](nights/2026-12-03/dec-drive.md)). The same move's
+  board orders and counts, set against the video (7 December): the upper
+  brass gear follows the motor's counts within about 18" rms and at most
+  about 50", through the reversal, so the motor, its pinion and that mesh
+  are not where the 450-600" is lost; it is after the lower brass gear
+  (worm, wheel, end float), not yet told apart
+  ([dec-orders-vs-gears.md](nights/2026-12-07/dec-orders-vs-gears.md)).
   The mount's up-down bolts were found slack afterwards (about 1 mm of rock
   at the tube, about the same size): the 540" may include them; to be
   measured again with them tight.
