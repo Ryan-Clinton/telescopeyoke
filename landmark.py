@@ -1680,7 +1680,7 @@ def hold(scope, cam, sizes, way=1, loops=0, preload=900.0, rate=120.0, watch_s=3
     trials = []
     for size in sizes:
         to(start - way * preload / 3600)
-        to(start)
+        scope.pulse(mount.DEC, way * rate, preload / rate, creep=0.0, most=rate)   # ends moving the loaded way: no correction back
         time.sleep(2)
         base = look()
         if base is None:
@@ -1713,7 +1713,7 @@ def hold(scope, cam, sizes, way=1, loops=0, preload=900.0, rate=120.0, watch_s=3
     return {"trials": trials, "kept": str(keep)}
 
 
-def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, rate=120.0, say=print):
+def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, rate=120.0, say=print, fixed=None):
     """DEC-M08 (7 December 2026): the same reversal of `size` driven three
     ways, interleaved `repeat` times: one continuous move; `size/step` moves
     with almost no pause (0.2 s); the same with the lash run's pauses (3 s).
@@ -1736,6 +1736,8 @@ def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, r
             scope.pulse(mount.DEC, math.copysign(rate, d), abs(d) / rate, creep=0.0, most=rate)
 
     first, exposure, _ = exposed(cam)
+    if fixed:                      # DEC-M08 again: short enough for many looks during a move
+        exposure = fixed
     h, w = first.shape
 
     def look():
@@ -1757,7 +1759,7 @@ def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, r
     for r in range(repeat):
         for method, pause in (("continuous", None), ("steps-quick", 0.2), ("steps-paused", 3.0)):
             to(start - way * preload / 3600)
-            to(start)
+            scope.pulse(mount.DEC, way * rate, preload / rate, creep=0.0, most=rate)   # no correction back (it unloaded the drive)
             time.sleep(2)
             base = look()
             if base is None:
@@ -2537,7 +2539,7 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return methods(scope, cam, way=args.way_dec)
+                return methods(scope, cam, way=args.way_dec, fixed=args.exposure if args.exposure != 2.0 else None)
         except BaseException:
             scope.stop()
             raise
