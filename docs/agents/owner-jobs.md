@@ -63,6 +63,15 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    reads directions from the mount, so it waits for those.
 ## In code, no hands needed
 
+- The landmark mosaic (`landmark.stitched`, 4e17f53; ChatGPT's review of
+  7 December 2026: implemented, partly regression-tested, not yet proven live).
+  Strengthen `tests/test_landmark_stitch.py`: check the looks' geometry (the
+  box and window lined up, each feature once), the orientation found without
+  a supplied 96° turn, a progressive replay (one look added at a time, as a
+  search does), and 6 December's looks too. Then one live search with it.
+  Then up/down/left/right moves by the picture (whatever the camera's angle or
+  pier side), not by the axes.
+
 42. **Loose ends of 24 November** (the job system's day), each the owner's
     word:
     - `docs/tabby-plan.md` is uncommitted on purpose: the freeze, the post
