@@ -222,6 +222,87 @@ def shift_near(before, now, reach, t=600):
     return float(ox - m + x + fx), float(oy - m + y + fy), min(sure, float(ncc[y, x]) * 20)
 
 
+def detailed_patches(image, n=5, t=200, margin=80):
+    """The `n` squares of side `t` with the most fine detail (the gradient's
+    energy after the blur the measurement uses), not overlapping and at least
+    `margin` from the edges: where a shift can be measured best (7 December
+    2026: the fine match used the middle 600 px, which on the box was plain
+    wall). Returns their top-left corners (x, y)."""
+    from scipy.ndimage import gaussian_filter, uniform_filter
+    img = gaussian_filter(image.astype(np.float64), 3.0)
+    gy, gx = np.gradient(img - gaussian_filter(img, 20))
+    energy = uniform_filter(gx * gx + gy * gy, t)
+    H, W = energy.shape
+    keep = np.zeros_like(energy, bool)
+    keep[margin + t // 2:H - margin - t // 2, margin + t // 2:W - margin - t // 2] = True
+    energy = np.where(keep, energy, -1)
+    corners = []
+    for _ in range(n):
+        y, x = np.unravel_index(np.argmax(energy), energy.shape)
+        if energy[y, x] <= 0:
+            break
+        corners.append((int(x - t // 2), int(y - t // 2)))
+        energy[max(0, y - t):y + t, max(0, x - t):x + t] = -1
+    return corners
+
+
+def shift_patches(before, now, reach, n=5, t=200):
+    """The scene's shift measured separately in the `n` most detailed patches
+    (detailed_patches), each as shift_near's fine match, and how well they
+    agree: (dx, dy, sure, spread_px, patches), dx and dy the median of the
+    patches the fine match was sure of, spread their largest distance from
+    it; `patches` lists each (x, y, dx, dy, sure) to show where it measured.
+    sure 0 when fewer than three agree within 1 px."""
+    cx, cy, _, _ = scene_shift(before, now)
+    found = []
+    for x, y in detailed_patches(before, n, t):
+        a = before[y:y + t, x:x + t]
+        dx, dy, sure = _fine(a, now, x, y, cx, cy, t)
+        found.append((x, y, dx, dy, sure))
+    good = [(dx, dy) for *_, dx, dy, sure in found if sure > 0]
+    if len(good) < 3:
+        return cx, cy, 0.0, None, found
+    mx, my = np.median(good, axis=0)
+    near = [(dx, dy) for dx, dy in good if np.hypot(dx - mx, dy - my) <= 1.0]
+    spread = max(np.hypot(dx - mx, dy - my) for dx, dy in good)
+    score = SURE * 2 if len(near) >= 3 else 0.0
+    return float(mx), float(my), score, round(float(spread), 2), found
+
+
+def _fine(tpl_img, now, x0, y0, cx, cy, t, m=8):
+    """shift_near's fine match for one patch at (x0, y0) of the earlier picture,
+    searched within m px of the coarse shift: (dx, dy, sure), sure 0 refused."""
+    from scipy.ndimage import gaussian_filter
+    from scipy.signal import fftconvolve
+
+    def band(image):
+        img = gaussian_filter(image.astype(np.float64), 3.0)
+        return img - gaussian_filter(img, 20)
+    tpl = band(tpl_img)
+    tpl = (tpl - tpl.mean()) / (tpl.std() * tpl.size + 1e-12)
+    oy, ox = int(round(cy)), int(round(cx))
+    H, W = now.shape
+    ys, xs = y0 + oy - m, x0 + ox - m
+    if ys < 0 or xs < 0 or ys + t + 2 * m > H or xs + t + 2 * m > W:
+        return cx, cy, 0.0
+    reg = band(now[ys:ys + t + 2 * m, xs:xs + t + 2 * m])
+    num = fftconvolve(reg, tpl[::-1, ::-1], mode="valid")
+    ones = np.ones_like(tpl)
+    s1 = fftconvolve(reg, ones, mode="valid")
+    s2 = fftconvolve(reg * reg, ones, mode="valid")
+    ncc = num / np.sqrt(np.maximum(s2 / tpl.size - (s1 / tpl.size) ** 2, 1e-12))
+    y, x = np.unravel_index(np.argmax(ncc), ncc.shape)
+    if y in (0, ncc.shape[0] - 1) or x in (0, ncc.shape[1] - 1) or ncc[y, x] < 0.6:
+        return cx, cy, 0.0
+
+    def vertex(m1, m0, p1):
+        d = m1 - 2 * m0 + p1
+        return 0.0 if d >= 0 else 0.5 * (m1 - p1) / d
+    fy = vertex(ncc[y - 1, x], ncc[y, x], ncc[y + 1, x])
+    fx = vertex(ncc[y, x - 1], ncc[y, x], ncc[y, x + 1])
+    return float(ox - m + x + fx), float(oy - m + y + fy), float(ncc[y, x]) * 20
+
+
 def light_shift(before, now):
     """How far the one bright light moved between two pictures, as
     shift_between answers (dx, dy, sure), or None without one in both."""
@@ -1281,8 +1362,16 @@ def lash_video(folder, run, out, seconds=1.0, quarter=1):
     cx, cy = w // 2, h // 2
     rx = ry = 0.0
     for k, path in enumerate(names):
-        a = np.clip((np.rot90(np.load(path).astype(np.float32), quarter) - lo) / max(hi - lo, 1) * 255, 0, 255).astype(np.uint8)
-        img = cv2.cvtColor(a, cv2.COLOR_GRAY2BGR)
+        raw = np.clip((np.load(path).astype(np.float32) - lo) / max(hi - lo, 1) * 255, 0, 255).astype(np.uint8)
+        img = cv2.cvtColor(raw, cv2.COLOR_GRAY2BGR)
+        # Where the shift into this frame was measured: each patch drawn where
+        # it was in the frame before, its own shift beside it (magenta when
+        # the fine match refused it).
+        for x, y, pdx, pdy, sure in (steps[k - 1].get("patches") or []) if k else []:
+            c = (255, 0, 255) if sure <= 0 else (255, 200, 0)
+            cv2.rectangle(img, (x, y), (x + 200, y + 200), c, 3)
+            cv2.putText(img, f"{pdx:+.1f},{pdy:+.1f}", (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX, 1.2, c, 3)
+        img = np.ascontiguousarray(np.rot90(img, quarter))
         cv2.line(img, (cx - 60, cy), (cx + 60, cy), (0, 0, 255), 2)
         cv2.line(img, (cx, cy - 60), (cx, cy + 60), (0, 0, 255), 2)
         text = ["start"]
@@ -1306,6 +1395,8 @@ def lash_video(folder, run, out, seconds=1.0, quarter=1):
                     f"motor {s['counts_arcsec']:+.0f}\"  since turn {sum_counts:.0f}\"",
                     f"seen {'?' if mine is None else f'{mine:+.1f}'}\" asked way  since turn {sum_seen:+.0f}\"",
                     f"match {s['sure']}  a second later {s.get('later_dx_px', 0):+.1f},{s.get('later_dy_px', 0):+.1f} px",
+                    f"patches {s.get('patch_dx_px', 0):+.1f},{s.get('patch_dy_px', 0):+.1f} px, "
+                    f"spread {s.get('patch_spread_px')} px",
                     state]
             colour = (0, 0, 255) if state == "WRONG WAY" else (0, 255, 255)
         else:
@@ -1398,7 +1489,14 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                     pos = got
                 else:
                     dx, dy, sure = shift_near(last, now, reach)
+                # The same shift measured separately in the most detailed
+                # patches, kept beside it to show where it measured and how
+                # well they agree (7 December 2026: the middle square only).
+                pdx, pdy, psure, spread, patches = shift_patches(last, now, reach)
                 steps.append({"round": r + 1, "way": way, "move": k, "dx_px": dx, "dy_px": dy,
+                              "patch_dx_px": round(pdx, 2), "patch_dy_px": round(pdy, 2),
+                              "patch_sure": round(psure, 1), "patch_spread_px": spread,
+                              "patches": [[x, y, round(a, 2), round(b, 2), round(c, 1)] for x, y, a, b, c in patches],
                               "sure": round(sure, 1), "dx_exact": round(dx, 2), "dy_exact": round(dy, 2),
                               "counts_arcsec": round((scope.axes()[index] - counts) * 3600, 1),
                               "sent_s": round(sent_t, 2), "shot_s": round(shot_t, 2), "counts_deg": counts_at_shot,
