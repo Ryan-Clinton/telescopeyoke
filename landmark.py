@@ -1288,6 +1288,7 @@ def scan(scope, cam, cols=5, rows=5, step=2.0, exposure=1.0, rate=600.0, say=pri
         for axis, want in ((mount.DEC, home_dec + d_dec), (mount.RA, home_ra + d_ra)):
             for _ in range(20):
                 d = want - scope.axes()[0 if axis == mount.RA else 1]
+                d = (d + 180) % 360 - 180          # RA's counts wrap at 0/360
                 if abs(d) * 3600 < 30:
                     break
                 scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
@@ -1320,7 +1321,7 @@ def scan(scope, cam, cols=5, rows=5, step=2.0, exposure=1.0, rate=600.0, say=pri
         SHEET.parent.mkdir(exist_ok=True)
         sheet.save(SHEET, quality=90)
         say(f"  {n}/{cols * rows}: RA {d_ra:+.2f}°, Dec {d_dec:+.2f}°: brightest {peak:.0f} "
-            f"({time.monotonic() - t0:.1f} s); axes read {got_ra - home_ra:+.2f}°, {got_dec - home_dec:+.2f}°")
+            f"({time.monotonic() - t0:.1f} s); axes read {(got_ra - home_ra + 180) % 360 - 180:+.2f}°, {got_dec - home_dec:+.2f}°")
     return {"looks": found, "start_axes": [home_ra, home_dec]}
 
 
