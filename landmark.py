@@ -989,6 +989,39 @@ def find(scope, site, bearing, height, cam, radius=2.0, step=1.0, exposure=2.0, 
     return {"found": False, "looks": seen}
 
 
+def lash_leg(leg, way, pulse):
+    """One leg of a lash run measured four ways, from the motor's own counts
+    (7 December 2026; the single "slack" figure took the first move that
+    reached half its due as engagement and left the counts and the
+    wrong-way swing out): `dead_moves`, moves before the picture moved a
+    tenth of a pulse the asked way; `engaged_move`, the first of three
+    running that each moved at least 80% of their counts; `lost_arcsec`, the
+    counted motion before that minus what the picture moved the asked way
+    (a wrong-way move adds to it); `wrong_way_arcsec`, how far the picture
+    went the wrong way before engaging; `ratio`, the picture's motion over the
+    counts after engaging. A move whose picture was not matched is
+    `unmatched`, and its leg's figures are marked unsure."""
+    seen = [(s["move"], abs(s["counts_arcsec"]), None if s.get("moved_arcsec") is None else s["moved_arcsec"] * way)
+            for s in leg]
+    dead = next((k for k, (_, _, m) in enumerate(seen) if m is not None and m > 0.1 * pulse), len(seen))
+    engaged = None
+    for k in range(len(seen) - 2):
+        if all(m is not None and m >= 0.8 * c for _, c, m in seen[k:k + 3]):
+            engaged = k
+            break
+    before = seen[:engaged] if engaged is not None else seen
+    lost = sum(c - (m or 0.0) for _, c, m in before)
+    walk, low = 0.0, 0.0
+    for _, _, m in before:
+        walk += m or 0.0
+        low = min(low, walk)
+    after = [(c, m) for _, c, m in seen[engaged:] if m is not None] if engaged is not None else []
+    return {"dead_moves": dead, "engaged_move": seen[engaged][0] if engaged is not None else None,
+            "lost_arcsec": round(lost, 0), "wrong_way_arcsec": round(-low, 1),
+            "ratio": round(sum(m for _, m in after) / sum(c for c, _ in after), 3) if after else None,
+            "unmatched": sum(m is None for _, _, m in seen)}
+
+
 def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None):
     """The Dec drive's slack on a fixed light (3 December 2026, under cloud):
     tracking off, so only the tube moves the picture; `pulses` Dec moves of
@@ -1071,7 +1104,7 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
             slack = (first - 1) * pulse if first else None
             moving = [s["moved_arcsec"] * way for s in seen if first and s["move"] > first]
             legs.append({"round": r + 1, "way": "plus" if way > 0 else "minus", "first_followed": first,
-                         "slack_arcsec": slack,
+                         "slack_arcsec": slack, **lash_leg(leg, way, pulse),
                          "per_move_arcsec": round(float(np.mean(moving)), 1) if moving else None,
                          "counts_per_move_arcsec": round(float(np.mean([abs(s["counts_arcsec"]) for s in leg])), 1)})
             say(f"  round {r + 1} {'plus ' if way > 0 else 'minus'}: "
@@ -1079,7 +1112,8 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                    f"{legs[-1]['per_move_arcsec']}\" a move for {pulse:g}\" sent"
                    if first else f"the picture never followed in {len(leg)} moves")
                 + f" (counts {legs[-1]['counts_per_move_arcsec']}\" a move; "
-                f"{len(seen)} of {len(leg)} pictures matched)")
+                f"{len(seen)} of {len(leg)} pictures matched); lost {legs[-1]['lost_arcsec']:.0f}\" counted, "
+                f"engaged from move {legs[-1]['engaged_move']}, wrong way {legs[-1]['wrong_way_arcsec']}\"")
     result = {"pulse_arcsec": pulse, "pulses": pulses, "rounds": rounds, "exposure_s": exposure,
               "arcsec_per_px": round(per_px, 3), "legs": legs, "steps": steps, "when": time.time()}
     LASH.mkdir(parents=True, exist_ok=True)
@@ -1154,6 +1188,9 @@ class SceneGuide:
         self.to_guide = scale() * 3600 / guider.SCALE
         self.tick = None
         self.rows = []
+        self.keep = None        # a file: each look appended as it is taken (7 December 2026)
+        self.label = {}         # added to each kept look (which reversal it belongs to)
+        self.refused = False
         self.x = self.y = 0.0
         self.last = self._frame()
         self.counts = scope.axes()[1]
@@ -1179,12 +1216,22 @@ class SceneGuide:
             now = min(good, key=lambda gf: abs(gf[0][0] - dx) + abs(gf[0][1] - dy))[1]
         else:
             (dx, dy, sure), now = got[0]
-        if sure >= SURE:
+        # A look that matched nothing is not "still": flagged (self.refused), the
+        # position left as it was, and the motor's count kept from the last good
+        # look, so the next look's search reaches far enough (7 December 2026).
+        self.refused = sure < SURE
+        if not self.refused:
             self.x, self.y, self.last = self.x + dx, self.y + dy, now
-        self.counts = counts
-        self.rows.append({"t": round(time.monotonic() - self.t0, 2), "counts_deg": counts,
-                          "x_px": round(self.x, 2), "y_px": round(self.y, 2), "sure": round(sure, 1),
-                          "refused": sure < SURE, "seen_dx": round(dx, 2), "seen_dy": round(dy, 2)})
+            self.counts = counts
+        row = {"t": round(time.monotonic() - self.t0, 2), "counts_deg": counts,
+               "x_px": round(self.x, 2), "y_px": round(self.y, 2), "sure": round(sure, 1),
+               "refused": self.refused, "seen_dx": round(dx, 2), "seen_dy": round(dy, 2), **self.label}
+        self.rows.append(row)
+        if self.keep:
+            with open(self.keep, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"look": row}) + "\n")
+        if self.refused and self.say:
+            self.say(f"  look at {row['t']} s matched nothing (sure {sure:.1f}); not counted as still")
         return self.x * self.to_guide, self.y * self.to_guide
 
     def step(self, way, seconds):
@@ -1194,7 +1241,8 @@ class SceneGuide:
         return self.look()
 
 
-def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None, rest=0.0, control=False, say=print):
+def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None, rest=0.0, control=False, say=print,
+             trial_s=60.0):
     """The guider's own Dec reversal (guider.cross, as guiding and
     calibration call it) tried on a fixed scene by day, `times` each way,
     alternating. Before each, the slack is taken up the other way (fast
@@ -1218,6 +1266,7 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None
     per_guide = guider.SCALE
     keep = LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-reversal.jsonl"
     LASH.mkdir(parents=True, exist_ok=True)
+    c.keep = keep
     saved = guider.ST4_NORTH_MOTOR.copy(), guider.predicted_slack
     guider.ST4_NORTH_MOTOR[side] = sign
     motor_of = {"north": "plus" if sign > 0 else "minus", "south": "minus" if sign > 0 else "plus"}
@@ -1238,15 +1287,22 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None
         for i in range(times * 2):
             way = "north" if i % 2 == 0 else "south"
             back = "south" if way == "north" else "north"
-            # Load the other way: fast 60" steps until three follow.
-            here, running = c.look(), 0
+            # Load the other way: fast 60" steps until three running each move the
+            # scene over 30" and the same way as the one before (7 December 2026:
+            # two, by distance in any direction, let a wrong-way jump count).
+            c.label = {"n": i + 1, "phase": "loading"}
+            here, running, last_move = c.look(), 0, None
             loaded_from = here
             for _ in range(20):
                 fast(back, 60.0 / guider.FAST_SLACK_RATE)
                 now = c.look()
-                running = running + 1 if math.hypot(now[0] - here[0], now[1] - here[1]) * per_guide > 30 else 0
-                here = now
-                if running >= 2:
+                move = (now[0] - here[0], now[1] - here[1])
+                same = last_move is None or move[0] * last_move[0] + move[1] * last_move[1] > 0
+                running = running + 1 if (not c.refused and same
+                                          and math.hypot(*move) * per_guide > 30) else 0
+                if not c.refused:
+                    here, last_move = now, move
+                if running >= 3:
                     break
             else:
                 raise interface.Refusal("NO_STARS", "The scene never followed while taking up the slack.")
@@ -1254,6 +1310,7 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None
             # 5-17" at 120"/s), as if the tube were still creeping the old way after the loading jumps.
             time.sleep(rest)
             first = len(c.rows)
+            c.label = {"n": i + 1, "phase": "reversal"}
             start, t0, counts0 = c.look(), time.monotonic(), scope.axes()[1]
             if control:
                 # The control (6 December 2026, the ChatGPT review): the same
@@ -1290,8 +1347,27 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None
                     return ((p[0] - start[0]) * ux + (p[1] - start[1]) * uy) * per_guide
                 now = c.look()
                 after_blind = along(now)
-                gone, steps = after_blind, 0
-                while gone < target and steps < 90:
+                gone, steps, blind_looks, stopped = after_blind, 0, 0, None
+                # A trial is a measurement, not a recovery (7 December 2026: one
+                # ran 5 minutes after the fast move left it 190" off): it stops
+                # when it is already failed, the reason kept.
+                wrong_limit = max(30.0, 10 * target)
+                while gone < target:
+                    if c.refused:
+                        blind_looks += 1
+                        if blind_looks >= 3:
+                            stopped = "three looks running matched nothing"
+                            break
+                        now = c.look()          # look again before moving any more
+                        gone = along(now)
+                        continue
+                    blind_looks = 0
+                    if gone < -wrong_limit:
+                        stopped = f"{-gone:.0f}\" the wrong way (over {wrong_limit:.0f}\")"
+                        break
+                    if time.monotonic() - t0 > trial_s:
+                        stopped = f"over its {trial_s:g} s"
+                        break
                     now = c.step(way, 1.0)
                     gone = along(now)
                     steps += 1
@@ -1300,7 +1376,7 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None
                 after = c.look()
                 settled = along(after)
                 r = {"n": i + 1, "way": way, "motor": motor_of[way], "target_arcsec": target, "blind_arcsec": b,
-                     "reached": gone >= target, "steps": steps, "reach_s": round(t_reach, 1),
+                     "reached": gone >= target, "stopped": stopped, "steps": steps, "reach_s": round(t_reach, 1),
                      "after_blind_arcsec": round(after_blind, 2), "moved_at_reach_arcsec": round(gone, 2), "settled_arcsec": round(settled, 2),
                      "overshoot_arcsec": round(settled - target, 2),
                      "counted_arcsec": round(abs(scope.axes()[1] - counts0) * 3600, 0), "looks": c.rows[first:]}
@@ -1308,7 +1384,7 @@ def reversal(scope, cam, times=10, blind=None, step=None, target=None, rate=None
                 with open(keep, "a", encoding="utf-8") as f:
                     f.write(json.dumps(r) + "\n")
                 say(f"  {i + 1}/{times * 2} {way} (motor {r['motor']}): {target:g}\" asked, "
-                    f"{'reached' if r['reached'] else 'NOT reached'} in {r['reach_s']} s ({steps} steps, motor "
+                    f"{'reached' if r['reached'] else 'NOT reached' + (' (' + stopped + ')' if stopped else '')} in {r['reach_s']} s ({steps} steps, motor "
                     f"{r['counted_arcsec']:.0f}\", {after_blind:+.1f}\" after the fast move); settled at {r['settled_arcsec']}\" (over {r['overshoot_arcsec']:+}\")")
                 continue
             moved = guider.cross(c, way, "daytime reversal test", rate=guider.GUIDE_RATE, west=west, reversal=True)
