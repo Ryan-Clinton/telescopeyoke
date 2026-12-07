@@ -135,7 +135,7 @@ def plot():
     ax.plot(travel, along, "o-", color=blue, label="along Dec (+ = wrong way)")
     ax.plot(travel, across, "s-", color=orange, label="across Dec")
     ax.plot([0, travel[-1]], [0, -travel[-1]], "--", color=grey, label="no backlash (1:1)")
-    ax.set(xlabel="motor travel since reversal, arcsec (board counts)", ylabel="tube movement, arcsec",
+    ax.set(xlabel="motor travel since reversal, arcsec (estimated: trial total / 12 moves)", ylabel="tube movement, arcsec",
            title="One reversal in 12 paused steps of 63\"")
     ax.legend()
     fig.tight_layout()
@@ -173,10 +173,10 @@ def plot():
         for run in ("600g-back", "300g-back", "balanced", "300g-front", "600g-front"):
             leg = [s for s in steps if s["run"] == run and s["round"] == "2" and s["direction"] == way]
             sign = 1 if way == "plus" else -1
-            c = np.cumsum([float(s["motor_counts_arcsec"]) for s in leg])
+            c = np.cumsum([abs(float(s["motor_counts_arcsec"])) for s in leg])
             m = np.cumsum([sign * (num(s["tube_along_arcsec"]) or 0.0) for s in leg])
             ax.plot(np.r_[0, c], np.r_[0, m], ".-", label=run)
-        ax.set(title=f"reversing to {way} (round 2)", xlabel="motor counts, arcsec")
+        ax.set(title=f"reversing to {way} (round 2)", xlabel="motor counts since reversal, arcsec")
     axes[0].set_ylabel("tube moved the asked way, arcsec")
     axes[1].legend(fontsize=7)
     fig.tight_layout()
@@ -188,7 +188,7 @@ def plot():
         for way in ("minus", "plus"):
             leg = [s for s in steps if s["run"] == run and s["round"] == "2" and s["direction"] == way]
             sign = 1 if way == "plus" else -1
-            c = np.cumsum([float(s["motor_counts_arcsec"]) for s in leg])
+            c = np.cumsum([abs(float(s["motor_counts_arcsec"])) for s in leg])
             m = np.cumsum([sign * (num(s["tube_along_arcsec"]) or 0.0) for s in leg])
             ax.plot(np.r_[0, c], np.r_[0, m], marker=".", color=colour, linestyle="-" if way == "minus" else ":",
                     label=f"{run.split('-')[0]}, to {way}")

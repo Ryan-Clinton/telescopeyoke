@@ -178,7 +178,7 @@ So most of the 450–600" is lost after the second brass gear: the worm, the whe
 
 ![Before and after the mesh change](fig5_mesh_before_after.png)
 
-The figure above shows round 2 of each run. Dotted lines are reversals to plus; the "to minus" curves are folded onto positive counts. In both directions, after the change the tube goes clearly negative (the wrong way) before following.
+The figure above shows round 2 of each run. Dotted lines are reversals to plus; both directions are plotted against motor travel since the reversal. In both directions, after the change the tube goes clearly negative (the wrong way) before following.
 
 **Small corrections (6 Dec, daytime):** each settles within 0.04–3.6" of a 2" target, but every reversal first swings 5–25" the wrong way, more after a longer fast move. A trial of blind pre-loaded compensation (7 Dec) still swung 87.5" the wrong way and took 322 s to settle. No working Dec backlash compensation yet, so guiding is north-only.
 
@@ -237,6 +237,8 @@ The swing doesn't come from starting and stopping. The stepped trials finished a
 
 ![Along and across against motor travel](fig1_reversal_along_across.png)
 
+The motor travel at each step in this figure is estimated (the trial's counted total divided by the 12 moves); only the total was read from the board.
+
 ## 9. Run-up before the reversal
 
 Continuous run-ups of 60–1,200" past engagement, then a paused-step reversal to minus, two trials each:
@@ -274,7 +276,7 @@ All the frames are kept, and this is the open question for the measurement.
 ## Where it stands
 
 **Established:**
-- 450–600" of lost motion on every true reversal: the same at 30–120"/s, on stars and in daytime, never removed by balance, repeatable, not slipping, not creeping;
+- 450–600" of lost motion on every true reversal: the same at 30–120"/s, on stars and in daytime, never removed by balance, repeatable, with no significant slipping or creep detected under the tested conditions;
 - about 1:1 once engaged;
 - a one-sided wrong-way swing peaking early in the take-up;
 - a sideways shift of about 50" during the take-up only.
