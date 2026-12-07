@@ -34,6 +34,7 @@ import re
 import time
 
 import numpy as np
+from pathlib import Path
 from PIL import Image, ImageDraw
 
 import config
@@ -1026,6 +1027,59 @@ def lash_leg(leg, way, pulse):
             "wrong_way_arcsec": round(-low, 1),
             "ratio": round(sum(m for _, m in after) / sum(c for c, _ in after), 3) if after else None,
             "unmatched": sum(m is None for _, _, m in seen)}
+
+
+def lash_video(folder, run, out, seconds=1.0):
+    """A lash run's own frames as a video, unmoved and uncropped (7 December
+    2026: the owner judges the wrong-way jumps by eye): a fixed crosshair at
+    the first frame's middle, a ring where the scene's feature began, and on
+    each frame the move, the motor's count, the measured shift and the
+    reading (dead, wrong way, partial, engaged)."""
+    import cv2
+    steps = run["steps"]
+    names = sorted(p for p in Path(folder).glob("*.npy") if "later" not in p.name)
+    first = np.load(names[0]).astype(np.float32)
+    lo, hi = np.percentile(first, (1, 99.5))
+    h, w = first.shape
+    size = (w // 2 * 2, h // 2 * 2)
+    video = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"mp4v"), 1 / seconds, (size[0] // 2, size[1] // 2))
+    sum_counts = sum_seen = 0.0
+    cx, cy = w // 2, h // 2
+    rx = ry = 0.0
+    for k, path in enumerate(names):
+        a = np.clip((np.load(path).astype(np.float32) - lo) / max(hi - lo, 1) * 255, 0, 255).astype(np.uint8)
+        img = cv2.cvtColor(a, cv2.COLOR_GRAY2BGR)
+        cv2.line(img, (cx - 60, cy), (cx + 60, cy), (0, 0, 255), 2)
+        cv2.line(img, (cx, cy - 60), (cx, cy + 60), (0, 0, 255), 2)
+        text = ["start"]
+        if k:
+            s = steps[k - 1]
+            if k > 1 and steps[k - 2]["way"] != s["way"]:
+                sum_counts = sum_seen = 0.0
+            m = s.get("moved_arcsec")
+            sum_counts += abs(s["counts_arcsec"])
+            sum_seen += (m or 0.0) * s["way"]
+            rx, ry = rx + s["dx_px"], ry + s["dy_px"]
+            due = abs(s["counts_arcsec"])
+            mine = None if m is None else m * s["way"]
+            state = ("not matched" if mine is None else "WRONG WAY" if mine < -3 else "dead" if mine < 0.1 * due
+                     else "engaged" if 0.8 * due <= mine <= 1.25 * due else "partial")
+            text = [f"frame {k}  t {s.get('shot_s', 0):.1f} s  round {s['round']} {'PLUS' if s['way'] > 0 else 'MINUS'}"
+                    f" move {s['move']}",
+                    f"motor {s['counts_arcsec']:+.0f}\"  since turn {sum_counts:.0f}\"",
+                    f"seen {'?' if mine is None else f'{mine:+.1f}'}\" asked way  since turn {sum_seen:+.0f}\"",
+                    f"match {s['sure']}  a second later {s.get('later_dx_px', 0):+.1f},{s.get('later_dy_px', 0):+.1f} px",
+                    state]
+            colour = (0, 0, 255) if state == "WRONG WAY" else (0, 255, 255)
+        else:
+            colour = (0, 255, 255)
+        cv2.circle(img, (int(cx + rx), int(cy + ry)), 30, (0, 255, 0), 3)     # the start's middle, where it is now
+        for i, line in enumerate(text):
+            cv2.putText(img, line, (20, 60 + 55 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 0, 0), 8)
+            cv2.putText(img, line, (20, 60 + 55 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.6, colour, 3)
+        video.write(cv2.resize(img[: size[1], : size[0]], (size[0] // 2, size[1] // 2)))
+    video.release()
+    return out
 
 
 def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None):
