@@ -16,7 +16,7 @@ What keeps a motor from being left turning: every move is a lease of
 LEASE seconds that the page renews while the key is held, and a watcher
 here stops the mount the moment a lease runs out, whatever the browser did
 (closed, asleep, off the Wi-Fi). A move starts only where the tube points
-inside the altitude, Sun and hour-angle limits, and while it turns the
+at least 2 degrees up (the Sun and tripod checks dropped at the owner's word), and while it turns the
 watcher stops it when where it will be AHEAD seconds on, by the motion it
 measures, would be outside them. Which way on the sky a motor turns
 depends on the side of the pier, so the motion is measured, not assumed.
@@ -104,17 +104,13 @@ class Steering:
     # -- moving
 
     def inside(self, ra, dec, label):
-        # A steered move is always watched: the owner's rule of 3 December
-        # 2026 for watched moves (mount.plan_point's clearance test) applies,
-        # not the 20 degree floor kept for GoTos, plans and runs (7 December
-        # 2026: the floor stopped the owner steering onto the LED at 13 up).
-        # The Sun, the tripod's hour-angle limit and 2 degrees above the
-        # horizon stay.
-        hour_angle, d, altitude = mounts.where({"ra": ra % 360, "dec": max(-90.0, min(90.0, dec))}, self.site)
+        # Only the height: the owner, 7 December 2026, beside the scope:
+        # "1 fine, 2 its night 3 im literally stood beside it". The Sun and
+        # tripod checks are dropped for steering; the person steering
+        # watches the tube. 2 degrees above the horizon stays.
+        _, _, altitude = mounts.where({"ra": ra % 360, "dec": max(-90.0, min(90.0, dec))}, self.site)
         if altitude < 2:
             raise Refusal("TARGET_BELOW_ALTITUDE_LIMIT", f"{label} is only {altitude:.0f}° up; not moving.")
-        mounts.refuse_near_sun(hour_angle, d, self.site)
-        mounts._plan(hour_angle, d, altitude, label, mounts.CLEARANCE_TEST_HOURS)
 
     def move(self, client, seq, axis, way, speed, hold=None):
         """Turn one axis at a fixed rate for LEASE seconds, or `hold`
