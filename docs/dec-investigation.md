@@ -109,19 +109,31 @@ Another general backlash survey, a motor teardown, more motor research,
 tooth counting, another pass over the same indoor video, or a new camera
 set-up. The existing baseline (2 and 3 above) is the comparison.
 
-## 7a. The test methods (7 December 2026)
+## 7a. Measurement definitions (`landmark.lash_leg`, 7 December 2026)
 
-Reviewed against the code the same day: the lash figure took the first move
-reaching half its due as engagement and left the counts out (now
-`lash_leg`: dead moves, engagement, counted loss, wrong-way swing, ratio);
-the reversal test took its fast move from the command line, not from the
-lash run before it; it kept a reversal's looks only when the reversal
-ended, took an unmatched look as "still", and ran on for minutes after a
-trial had failed (each fixed in 8400eeb). Still open: guider.cross judges
-"moved" by distance in any direction (unsigned), the target loop's steps
-are fixed (1 s at guide rate) rather than sized to the error, the daytime
-lash runs are not read by `mount.dec_blind`, and a mechanical change does not
-retire the old predictions. North-only guiding stays until a reversal passes.
+- dead moves: moves before the picture moved a tenth of a pulse the asked way.
+- engaged move: the first of three running, each a count of at least half a
+  pulse and a picture move of 80-125% of that count, the asked way.
+- lost: counted motion before engagement minus the picture's motion the
+  asked way (a wrong-way move adds); unknown (None) if a picture was missed
+  there, with the matched-only sum beside it. Residual: the same after
+  engagement (about 0 on both days).
+- wrong way: the furthest the picture went the wrong way before engaging.
+The older single "slack" figure (moves before the first half-due move, times
+the pulse) is no longer reported; it understated the loss by 100-150".
+
+## 7b. Software validation status (7 December 2026)
+
+Fixed and tested by arithmetic only (`tests/test_lash_leg.py`): the lash
+figures. Changed, not yet tried on the pretend mount: the reversal test's
+loading (counted against the motor, no move after a missed look), its stop
+rules (3" wrong way, overshoot past twice the target, 6 s flagged), and each
+look said and kept as taken (087699d, 8400eeb). Not yet done: the controller
+that takes its first move from current measurements and sizes each step by
+the error and response (DEC-01, 02, 12), signed crossing in guider.cross
+(DEC-05), one prediction for day and night through mount.dec_blind with a
+mechanical change retiring the old (DEC-09), and the simulated runs at
+540/270/100/20/0" with spring-back, stale predictions and missed pictures.
 
 ## 8. The next experiment
 
