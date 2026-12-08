@@ -2,7 +2,8 @@
 
 The one current account. Read it before proposing any Dec work; the dated
 night files keep the history, and where they disagree with this page, this
-page wins. Keep it up to date as results come in. Last revised 7 December
+page wins. Keep it up to date as results come in. Last revised 8 December
+2026 (section 9); before that 7 December
 2026, from ChatGPT's consolidated reassessment of the same day, checked
 against the repository point by point (where it differed, the record is
 followed and the difference noted).
@@ -175,6 +176,69 @@ Needing the owner, in this order, one change at a time, measured before and afte
 Not now: more balance tests, speed repeats, tightening several screws at
 once, the motor's insides, new grease, buying the belt parts, software that
 hides the fault.
+
+## 9. The adjustment programme (8 December 2026)
+
+From ChatGPT's revised plan of 8 December, checked against this page. It
+follows section 8's isolation tests: once DEC-M01/M02 have run, each
+adjustable part of the Dec drive is characterised on its own, the owner
+making each adjustment and the measuring and deciding done here.
+
+**The order** (labelled DEC-A, apart from section 8's DEC-M):
+
+| Test | Part | What is explored |
+|---|---|---|
+| DEC-A01 | worm end plug (end float) | progressively tighter, then looser |
+| DEC-A02 | worm-to-wheel mesh (middle push screw) | progressively looser and tighter |
+| DEC-A03 | worm carrier | seating and its bolts checked and corrected, measured after |
+| DEC-A04 | lower brass gear | its securing screw checked; gear-to-shaft movement |
+| DEC-A05 | brass idler | gear clearance |
+| DEC-A06 | motor mounting | motor gear clearance, if separately adjustable |
+| DEC-A07 | Dec axis bearing preload | tighter and looser |
+
+End float first: independently adjustable, not felt since the 3 December
+rebuild, and once found too tight (30 November). The idler (A05) sits in a
+slot between two meshes: moving it may change both, so A05 and A06 are not
+assumed independent until shown to be.
+
+**For each part:** measure the current setting; the owner makes one small
+adjustment and says when done; measure; carry on in that direction while it
+helps, then try the other way where safe; keep the best safe setting as the
+baseline for the next part. No restoring the original between steps, no
+fixed count of settings, one part at a time. The carrier and the securing
+screws are checked and corrected, never run deliberately loose, and no
+bearing is run over-tight.
+
+**Each setting's measurement:** at least ten valid reversals, five each way,
+more if they scatter:
+
+    ./landmark.py lash led --rate 120 --pulse 60 --pulses 20 --rounds 6
+
+12 legs; the first is left out (it starts inside the slack). Balance, start
+position, rate, exposure and focus stay the same through a part's series.
+From `lash_leg` (7a), per leg and as the spread across legs: lost motion,
+wrong-way peak, sideways peak, moves to full engagement, ratio once engaged,
+return-position error; the whole curves are kept, not only the figures, and
+a chart per part compares the settings. The decision rests on the spread
+across reversals, not one leg.
+
+**Baseline drift to allow for.** ChatGPT's recalculation of the 7 December
+balanced runs gives means of about 477, 540 and 562" into minus across three
+nominally balanced runs (the 477" is in section 2; the other two are its
+figures, not yet checked here), and the LED's starting place moved about
+900" across the series (section 2). A change smaller than that spread is
+not a result: repeat the current setting first when in doubt.
+
+**Its reading of 7 December's two changes** (section 2's figures, with
+sideways added from its recalculation, not yet checked here): lost motion
+unchanged (about 412 to 406"), wrong-way swing three times larger (27 to
+82"), sideways peak down about a third (42 to 28"), engagement sooner
+(18-20 to 14-17 moves). The two changes may have acted on different parts
+of the fault; DEC-A01 and A02 separate them.
+
+The owner's part: the adjustment, done safely, and saying it is done. No new
+measuring equipment and no new test framework unless the existing commands
+cannot take a measurement.
 
 ### Before the balance series (7 December, earlier)
 
