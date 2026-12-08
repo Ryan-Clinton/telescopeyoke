@@ -244,7 +244,10 @@ def arrows():
 HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
            "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
            "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; "
-                                      "script-src 'self' 'unsafe-inline'; frame-ancestors 'none'"}
+                                      "script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; "
+                                      # The picture comes from serve.py on 8080, the same machine
+                                      # (8 December 2026: default-src 'self' blocked it, the page blank).
+                                      "img-src 'self' *:8080"}
 
 
 def on_lan(address):
