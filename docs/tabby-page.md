@@ -82,6 +82,7 @@ The paper calls it a dip of about 0.4%. Either way, the TESS transit is 3 to 6 t
 ### Does it depend on my choices?
 
 I re-ran the scan three ways:
+
 - with Kepler's corrected (PDCSAP) or raw (SAP) flux;
 - with only clean (quality 0) points or every point;
 - ruling out a 1.1% or a 0.35% transit.
@@ -94,15 +95,15 @@ The paper's five windows and the 1355-day range survived every one of these chan
 
 *When the transit could fall in 2027. Each bar runs from the earliest possible middle of the transit minus 10.5 hours to the latest plus 10.5 hours. Red: the paper's windows. Blue: ranges Kepler alone also leaves open (0.5 days wide or more).*
 
-| Window | Transit could fall | Status |
+| Window | Transit could fall (UTC) | From |
 |---|---|---|
-| 4 (paper) | 15 January, about 12:00 to 16 January, about 10:00 UTC (middle 22:40 to 23:25 on the 15th at the paper's period) | the paper's |
-| 1355 d | 2 February, 10:40 to 6 February, 01:55 UTC | Kepler-open; found first by the Mysteries Department |
-| 1358 to 1360 d | 10 to 14 February | Kepler-open, narrow |
-| 5 (paper) | 27 February to 2 March | the paper's |
-| 1390 d | 12 to 15 April | Kepler-open |
+| 4 | 15 Jan 12:00 to 16 Jan 10:00 | paper |
+| 1355 d | 2 Feb 10:40 to 6 Feb 01:55 | Kepler |
+| 1359 d | 10 to 14 Feb | Kepler |
+| 5 | 27 Feb to 2 Mar | paper |
+| 1390 d | 12 to 15 Apr | Kepler |
 
-All of these times include the half-transit either side of the middle.
+All of these times include the half-transit either side of the middle. "Kepler" means open by Kepler alone; the 1355-day range was found first by the Mysteries Department. At the paper's window 4 period the middle falls between 22:40 and 23:25 UTC on 15 January.
 
 **What TESS can and can't do.** None of TESS's sectors (14, 15, 40, 41, 53, 54, 55, 74, 80, 81 and 82) caught a first return for periods of 1290 to 1400 days, so TESS can't close windows 3, 4 or 5, or any of the extra ranges. Sector 53 does cover windows 1 and 2, which the paper places "right before sectors 54 and 55". I haven't checked that yet.
 

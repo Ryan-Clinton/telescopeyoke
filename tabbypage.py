@@ -22,6 +22,7 @@ import numpy as np
 import config
 import keplerwindows as kw
 
+SCALE = 1.35                  # every label 35% larger: a 600 px figure is drawn about 350 px wide on a phone
 W = 600                       # the site's column is 736 px; narrower keeps labels readable on a phone
 FONT = 'font-family="Helvetica,Arial,sans-serif"'
 INK, GREY, LIGHT = "#222", "#777", "#ddd"
@@ -33,7 +34,7 @@ FIELD_SESSION = "20261205-185242"
 class Plot:
     """One SVG chart: data coordinates mapped into a box, with axes."""
 
-    def __init__(self, h, xlim, ylim, left=78, right=20, top=36, bottom=58):
+    def __init__(self, h, xlim, ylim, left=104, right=20, top=44, bottom=74):
         self.h, self.xlim, self.ylim = h, xlim, ylim
         self.box = (left, top, W - right, h - bottom)
         self.parts = []
@@ -51,6 +52,7 @@ class Plot:
 
     def text(self, x, y, s, size=17, anchor="start", colour=INK, weight="normal"):
         s = s.replace("&", "&amp;").replace("<", "&lt;")
+        size = round(size * SCALE)
         self.add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}" fill="{colour}" '
                  f'font-weight="{weight}" {FONT}>{s}</text>')
 
@@ -60,14 +62,14 @@ class Plot:
         for v in xticks:
             X = self.x(v)
             self.add(f'<line x1="{X:.1f}" y1="{b}" x2="{X:.1f}" y2="{b + 6}" stroke="{GREY}"/>')
-            self.text(X, b + 24, xfmt(v), 16, "middle", GREY)
+            self.text(X, b + 30, xfmt(v), 16, "middle", GREY)
         for v in yticks:
             Y = self.y(v)
             self.add(f'<line x1="{l - 6}" y1="{Y:.1f}" x2="{l}" y2="{Y:.1f}" stroke="{GREY}"/>')
             self.add(f'<line x1="{l}" y1="{Y:.1f}" x2="{r}" y2="{Y:.1f}" stroke="#f0f0f0"/>')
             self.text(l - 10, Y + 6, yfmt(v), 16, "end", GREY)
         self.text((l + r) / 2, self.h - 12, xlabel, 17, "middle")
-        self.add(f'<text transform="translate(20,{(t + b) / 2:.0f}) rotate(-90)" font-size="17" '
+        self.add(f'<text transform="translate(24,{(t + b) / 2:.0f}) rotate(-90)" font-size="{round(17 * SCALE)}" '
                  f'text-anchor="middle" fill="{INK}" {FONT}>{ylabel}</text>')
 
     def dots(self, xs, ys, colour=INK, r=1.2, opacity=1.0):
@@ -165,15 +167,15 @@ def window4_figure(t, f):
     p.axes(range(-3, 4), (0.985, 0.99, 0.995, 1.0), "Days from the earlier pass (P = 1345.648 d)",
            "Brightness", yfmt=lambda v: f"{v:.3f}")
     p.text(80, 24, "Window 4: Kepler's shallow dip, April 2012", 18, weight="bold")
-    p.text(p.x(-3.3), p.y(0.9856), "a 1.1% transit", 16, "start", RED)
-    p.text(p.x(-3.3), p.y(0.9874), "line through the flux either side", 16, "start", GREEN)
+    p.text(p.x(0.6), p.y(0.9856), "1.1% transit", 16, "start", RED)
+    p.text(p.x(0.6), p.y(0.9874), "fitted line", 16, "start", GREEN)
     return p.svg("Kepler's flux at window 4's earlier pass"), m
 
 
 def gaps_figure(t, f, periods):
     """Kepler round the earlier pass at each of several periods, stacked."""
     rows = len(periods)
-    p = Plot(70 + 74 * rows, (-3, 3), (0, rows), left=150)
+    p = Plot(70 + 74 * rows, (-3, 3), (0, rows), left=200)
     for i, (per, label) in enumerate(periods):
         c = kw.T0 - kw.BKJD - 2 * per
         near = np.abs(t - c) < 3
@@ -182,12 +184,12 @@ def gaps_figure(t, f, periods):
         ff = (f[near] - 1) / 0.02 + y0 + 0.65
         p.dots(t[near] - c, ff, BLUE, 1.5)
         cov = kw.measure(t, f, np.full_like(f, 1e-4), c)["coverage"]
-        p.text(140, p.y(y0 + 0.62), label, 16, "end")
-        p.text(140, p.y(y0 + 0.62) + 19, f"{per:.1f} d · {cov:.0%} seen", 14, "end", GREY)
+        p.text(190, p.y(y0 + 0.62), label, 16, "end")
+        p.text(190, p.y(y0 + 0.62) + 24, f"{per:.1f} d · {cov:.0%} seen", 14, "end", GREY)
     l, t0, r, b = p.box
     p.add(f'<rect x="{l}" y="{t0}" width="{r - l}" height="{b - t0}" fill="none" stroke="{GREY}"/>')
     for v in range(-3, 4):
-        p.text(p.x(v), b + 24, str(v), 16, "middle", GREY)
+        p.text(p.x(v), b + 30, str(v), 16, "middle", GREY)
     p.text((l + r) / 2, p.h - 12, "Days from the earlier pass (shaded: 21 h)", 17,
            "middle")
     p.text(10, 24, "Where Kepler wasn't looking", 18, weight="bold")
@@ -197,7 +199,7 @@ def gaps_figure(t, f, periods):
 def windows_figure(windows, lo=1000, hi=1400):
     paper = [(1, 1029.4, 1031.5), (2, 1034.4, 1035.5), (3, 1301.0, 1303.6), (4, 1345.64, 1345.656),
              (5, 1367.3, 1368.3)]
-    p = Plot(300, (lo, hi), (0, 3), left=150)
+    p = Plot(300, (lo, hi), (0, 3), left=200)
     rows = {"paper": 2.5, "gap": 1.5, "dip": 0.5}
     for n, a, b in paper:
         p.band(a - 0.6 * (b - a < 0.3), b + 0.6 * (b - a < 0.3), RED, 0.85, 2.15, 2.85)
@@ -209,15 +211,15 @@ def windows_figure(windows, lo=1000, hi=1400):
     tess = [(1014, 1094)]
     for a, b in tess:
         p.band(a, b, GREY, 0.12)
-        p.text(p.x((a + b) / 2), p.y(0.06), "TESS saw these", 14, "middle", GREY)
+        p.text(p.x((a + b) / 2), p.y(0.06), "TESS saw", 14, "middle", GREY)
     p.band(1290, 1400, GREEN, 0.06)
-    p.text(p.x(1345), p.y(0.06), "no TESS look at all", 14, "middle", GREEN)
+    p.text(p.x(1345), p.y(0.06), "no TESS", 14, "middle", GREEN)
     l, t, r, b = p.box
     p.add(f'<rect x="{l}" y="{t}" width="{r - l}" height="{b - t}" fill="none" stroke="{GREY}"/>')
-    for v in range(lo, hi + 1, 50):
-        p.text(p.x(v), b + 24, str(v), 16, "middle", GREY)
+    for v in range(lo, hi + 1, 100):
+        p.text(p.x(v), b + 30, str(v), 16, "middle", GREY)
     for label, y in (("The paper", 2.5), ("Kepler gap", 1.5), ("Kepler dip", 0.5)):
-        p.text(140, p.y(y) + 6, label, 16, "end")
+        p.text(190, p.y(y) + 6, label, 16, "end")
     p.text((l + r) / 2, p.h - 12, "Orbital period (days)", 17, "middle")
     p.text(10, 24, "Periods Kepler leaves open", 18, weight="bold")
     return p.svg("Open orbital periods from Kepler, against the paper's windows")
@@ -241,7 +243,6 @@ def photometry_figure(nights):
     p.axes(days, np.round(np.arange(np.ceil(lo * 100) / 100, hi, 0.02), 2), "Night (L filter, 183M camera)",
            "Magnitude (fainter down)", xfmt=lambda v: names[v], yfmt=lambda v: f"{v:.2f}")
     p.text(80, 24, "My measurements so far (L)", 18, weight="bold")
-    p.text(W - 20, 24, "green: a transit's 12 mmag", 15, "end", GREEN)
     return p.svg("Tabby's star in L on four nights, each batch and the night's median")
 
 
@@ -270,7 +271,7 @@ def campaign_figure(windows):
         if w["how"] == "gap" and w["to"] - w["from"] >= 0.5 and 1340 < w["from"] < 1400:
             rows.append(("gap", w))
     p4 = [w for w in windows if w["how"] == "dip" and 1345.4 < w["from"] < 1345.7]
-    p = Plot(280, (0, 135), (0, 2), left=40)
+    p = Plot(280, (0, 135), (0, 2), left=124)
     half = kw.DURATION / 2
     for w in p4:
         a, b = (j - start for j in w["next_bjd"])
@@ -285,9 +286,9 @@ def campaign_figure(windows):
     months = [("Jan", 0), ("Feb", 31), ("Mar", 59), ("Apr", 90), ("May", 120)]
     for name, d in months:
         p.add(f'<line x1="{p.x(d):.1f}" y1="{t}" x2="{p.x(d):.1f}" y2="{b}" stroke="{LIGHT}"/>')
-        p.text(p.x(d) + 4, b + 24, name, 16, "start", GREY)
-    p.text(p.x(1), p.y(1.5) + 6, "paper", 15, "start", RED)
-    p.text(p.x(1), p.y(0.5) + 6, "also open by Kepler", 15, "start", BLUE)
+        p.text(p.x(d) + 4, b + 30, name, 16, "start", GREY)
+    p.text(114, p.y(1.5) + 6, "paper", 15, "end", RED)
+    p.text(114, p.y(0.5) + 6, "Kepler only", 15, "end", BLUE)
     p.text((l + r) / 2, p.h - 12, "2027 (half a transit either side included)", 17,
            "middle")
     p.text(10, 24, "The windows still ahead", 18, weight="bold")
