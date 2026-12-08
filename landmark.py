@@ -1978,10 +1978,12 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
             u = u / np.hypot(*u)
             # plus first, then as many back: the light goes out along +u and
             # returns (short, by the lost motion), never far the other way
-            ends = [np.array(pos) + need * u]
+            ends = [np.array(pos[:2], float) + need * u]
             edge = min(min(e[0], e[1], w - e[0], h - e[1]) for e in ends) + need
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError, KeyError) as why:
+            say(f"  (the kept axes mapping could not be used: {why}; the nearest edge instead)")
             edge = min(pos[0], pos[1], w - pos[0], h - pos[1])
+        say(f"  the light at ({pos[0]:.0f}, {pos[1]:.0f}) px; room along the run {edge:.0f} px, needs {need:.0f}")
         if edge < need:
             raise interface.Refusal("INVALID_REQUEST", f"The light is {edge:.0f} px from the frame's edge and "
                                     f"{pulses} moves of {pulse:g}\" can carry it {need:.0f} px: centre it, or "
