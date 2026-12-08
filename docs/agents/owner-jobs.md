@@ -39,6 +39,17 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
 
 ## By day, the owner's hands at the mount
 
+49. **Cap on the 183M for one dark (blocks every Tabby measurement).** The
+   L flat of 6 December (0.788 s) has no flat-dark, so no L frame gets a
+   flat and Tabby's photometry is refused (`docs/nights/2026-12-08/tabby-aperture-check.md`).
+   With the camera on USB and the cap on:
+   `./calibrate.py dark --exposure 0.788481 --gain 1500`. The R flat
+   (3.68 s) lacks its flat-dark too: add `3.68136` to the same run. Then,
+   no hands: `./variables.py Tabby --session 20261121-190458` and the
+   other L nights again (the kept 21 November record predates the 24
+   November core-cutting fix), `./starwatch.py tabby --aperture` on the
+   four nights, and the public page brought up to date.
+
 1. **Tube clearance on the west side near the meridian.** Every failed GoTo
    of 19-20 November 2026 was on the west side within about an hour of the
    meridian with the tube near vertical; the owner thinks the tube catches

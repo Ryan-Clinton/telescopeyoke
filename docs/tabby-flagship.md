@@ -305,7 +305,12 @@ rules built on 23 November were agents' rules, not his, and are gone.
   included, so instrumental error is the leading explanation of our
   21 November L level (70 mmag low); not settled, since nobody measured the
   21st and the nights either side are different observers.
-  Next: `starwatch.py --compare` on 21 November to find the step.
+  Measured again independently (Photutils, 8 December,
+  `docs/nights/2026-12-08/tabby-aperture-check.md`): 21, 22 and 28 November
+  agree within about 11 mmag in apertures of 14 px and up, so the 70 mmag
+  is not in the frames; the likely cause is the 21 November record, made
+  before the 24 November core-cutting fix and never measured again. Next:
+  measure 21 November again once the L flat has its flat-dark (owner-jobs 49).
 - **Submitting** (Ryan's decision; recommended, not yet). Needs his free
   AAVSO account and observer code (his to make). Submission is through
   WebObs in the AAVSO Extended File Format, as observer RCIA (account and

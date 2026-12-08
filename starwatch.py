@@ -603,8 +603,10 @@ def colour_look(key, minutes=COLOUR_MINUTES, dry_run=False, say=print, run_comma
 # once for every night, with check stars kept out of the comparison.
 
 FULL_WELL_ADU = 4095      # the 183M's raw frames are 12-bit
-AP_RADIUS = 1.6           # aperture radius, in FWHM
-AP_SKY = (3.0, 4.5)       # sky annulus, in FWHM
+LINEAR_ADU = 3800         # a star peaking above this in a raw frame may be past linear: the frame is left out
+STAR_SNR = 10             # a star's peak, in the box's noise, before it counts as found
+AP_RADIUS = 3.0           # aperture radius, in FWHM (from the half-peak area): Tabby against its ensemble settles from about 14 px at 5-6 px FWHM (8 December 2026)
+AP_SKY = (5.5, 8.5)       # sky annulus, in FWHM
 
 
 def _ensemble(nights, s, size=BIN):
@@ -647,20 +649,25 @@ def _place(folder, star, size=BIN):
     return 2 * x + 0.5, 2 * y + 0.5        # the measurement's pictures are binned 2x2
 
 
-def _centroid(img, x, y, r=14):
+def _centroid(img, x, y, r=20):
+    """A star's centre and FWHM near (x, y), or None when no star stands
+    clear of the sky's noise there. The sky and its noise come from the box's
+    edge, which a star (even an out-of-focus one) leaves dark; only pixels
+    well above the noise place the centre; the width is from the area above
+    half the peak, which the noise and a neighbour's wings hardly change."""
     x0, y0 = int(round(x)), int(round(y))
     box = img[y0 - r:y0 + r + 1, x0 - r:x0 + r + 1]
     if box.shape != (2 * r + 1, 2 * r + 1):
         return None
-    b = box - np.median(box)
-    b[b < 0] = 0
-    total = b.sum()
-    if total <= 0:
+    edge = np.concatenate([box[:3].ravel(), box[-3:].ravel(), box[3:-3, :3].ravel(), box[3:-3, -3:].ravel()])
+    b = box - np.median(edge)
+    noise = 1.4826 * float(np.median(np.abs(edge - np.median(edge))))
+    if b.max() < STAR_SNR * max(noise, 1e-6):
         return None
+    w = np.where(b > 3 * noise, b, 0)
     yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
-    cx, cy = (b * xx).sum() / total, (b * yy).sum() / total
-    sigma = math.sqrt(max(((b * (xx - cx) ** 2).sum() + (b * (yy - cy) ** 2).sum()) / (2 * total), 0.25))
-    return x0 + cx, y0 + cy, 2.3548 * sigma
+    cx, cy = (w * xx).sum() / w.sum(), (w * yy).sum() / w.sum()
+    return x0 + cx, y0 + cy, 2 * math.sqrt((b >= b.max() / 2).sum() / math.pi)
 
 
 def _aperture(img, raw, x, y, fwhm):
@@ -681,17 +688,25 @@ def aperture(key, sessions, size=BIN, say=print):
     """Each night measured by plain apertures against one fixed ensemble,
     beside its kept nightly measurement: where the two disagree, the
     picture-making path or the Gaia scale moved it."""
+    import interface
     import stacking
     import vet
+    from astropy.io import fits
     s = star(key)
     folders = [Path(x) for x in sessions]
     target, comps, checks = _ensemble(folders, s, size)
     say(f"fixed ensemble: {len(comps)} comparison and {len(checks)} check stars, G "
         f"{min(c['g'] for c in comps + checks):.2f}-{max(c['g'] for c in comps + checks):.2f} (Tabby {target['g']:.2f})")
     kept = {n["session"]: n for n in history(s)["nights"]}
-    rows = []
+    rows, bands = [], set()
     for k, folder in enumerate(folders):
         frames = vet.restack_frames(folder)
+        stacking.require_frames(frames, "Aperture photometry")       # every master matched, or refused
+        band = {(h.get("INSTRUME"), h.get("FILTER")) for h in (fits.getheader(f, 1) for f in frames)}
+        bands.update(band)
+        if len(bands) > 1:
+            raise interface.Refusal("INVALID_REQUEST", f"aperture photometry refused: nights in more than one camera "
+                                    f"and filter ({sorted(bands, key=str)}); measure each band apart")
         # The star list's places are on the first frame the record was made
         # from: every frame when it was measured before the quality pass.
         v = json.loads((folder / f"variables-{size}.json").read_text(encoding="utf-8"))
@@ -716,12 +731,20 @@ def aperture(key, sessions, size=BIN, say=print):
                 continue
             pos = pos + np.median(np.array(good), axis=0)          # the field's drift, all stars together
             found = [_centroid(img, x, y) for x, y in pos]
-            fwhm = float(np.median([f[2] for f in found[1:len(comps) + 1] if f]))
+            widths_now = [f[2] for f in found[1:len(comps) + 1] if f]
+            if len(widths_now) < len(comps) // 2:
+                say(f"  {folder.name} frame {i + 1}: comparison stars not found, left out")
+                continue
+            fwhm = float(np.median(widths_now))
             if skip_first and i == 0:
                 continue                 # only to find the stars: the quality pass did not keep it
             m = [_aperture(img, raw, x, y, fwhm) for x, y in pos]
             if any(v[0] is None or v[0] <= 0 for v in m):
                 say(f"  {folder.name} frame {i + 1}: a star off the frame or without light, left out")
+                continue
+            if max(v[1] for v in m) > LINEAR_ADU:
+                say(f"  {folder.name} frame {i + 1}: a star peaks at {max(v[1] for v in m)} ADU, past "
+                    f"{LINEAR_ADU}: left out")
                 continue
             flux.append([v[0] for v in m])
             peaks.append([v[1] for v in m])

@@ -1,7 +1,7 @@
 +++
 title = "Tabby's star (KIC 8462852): independent photometry and the 2027 transit windows"
 summary = "KIC 8462852 from a 150 mm reflector in Northern Ireland: the proposed companion's transit windows rebuilt from Kepler's own data, what Kepler leaves open that the paper doesn't list, and my own photometry of the star so far, with its problems shown."
-version = "1.2"
+version = "1.3"
 date = 2026-12-08
 commit = "COMMIT"
 status = "interim"
@@ -20,6 +20,11 @@ note = "TESS transit dated 3 September 2019 (was 13); lead author's initial; wha
 version = "1.2"
 date = 2026-12-08
 note = "My nights set against the AAVSO's: the star steady in V either side of 21 November; the Mysteries Department linked."
+
+[[revisions]]
+version = "1.3"
+date = 2026-12-08
+note = "The four L nights measured again with Photutils: 21, 22 and 28 November agree within about 11 mmag, so the 70 mmag is in my measurement, most likely a stale 21 November figure made before a fix; 5 December can't be judged."
 +++
 ## The star
 
@@ -140,6 +145,17 @@ I don't yet know how much of that is the measurement and how much is the star. T
 
 Other observers settle most of it. The AAVSO International Database holds 118 measurements of the star from 15 November to 7 December 2026. In Johnson V, observer DUBF has 11.833 on 20 November and DFS has 11.828 on 22 November, either side of my faint night. On ten of DFS's eleven nights the star stays between 11.818 and 11.843. So the star was steady to within about 25 mmag while my 21 November reading fell 70 mmag. So the leading explanation is my measurement, not the star. It isn't settled: nobody measured the star on the 21st itself, the nights either side are two different observers, and their V isn't my L. Finding which step moved it is the first job.
 
+My own frames now say the same. I measured the four L nights again with Photutils, an established photometry library, sharing nothing with my pipeline but the calibration frames: plain apertures on the raw-sized calibrated frames, every star centred on its own, against one fixed set of eight comparison stars, with eight more as check stars. Once the aperture is big enough to hold the whole star (14 pixels and up, at a star width of about 6 pixels), 21, 22 and 28 November agree to within about 11 mmag, and the check stars move by 7 mmag or less. The 21 November frames don't hold a 70 mmag drop.
+
+| Change from 21 November, mmag | 14 px aperture | 18 px | 22 px | My pipeline |
+|---|---|---|---|---|
+| 22 November | −11 | −11 | −10 | −70 |
+| 28 November | −1 | −3 | −5 | −59 |
+
+The most likely cause is mundane. My 21 November figure was measured that evening, three days before I fixed a hot-pixel cleaning step that was cutting the cores off bright stars, costing them 11 to 23% of their light depending on brightness. 22 and 28 November were measured again after the fix; 21 November never was. That isn't proven until 21 November is measured again with today's pipeline, which is waiting on one missing calibration frame (a dark for the newest L flat).
+
+Two more things came out of it. Small apertures aren't safe on this field: under about twice the star width, Tabby moves by up to 53 mmag against the check stars' 13, most likely because the star images change shape across the field, differently each night. And 5 December, a soft night (star widths 10 to 17 pixels), doesn't settle at any aperture I tried, so it can't be used for the star's level. About 10 mmag from night to night is where the measurement stands, not yet the 4 mmag the transit needs. The full numbers are in the [night's notes](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/nights/2026-12-08/tabby-aperture-check.md).
+
 ![Tabby's star in L, B, G and R on 21 and 22 November, each with its batch scatter: L, B and G brighter on the 22nd, R fainter](colours.svg)
 
 *The same two nights in four filters, each a short look of 5 to 8 batches (bars: the batch standard deviation). L, B and G come out brighter on the 22nd, but R comes out fainter. A real change in the star would usually move the filters together. The comparison stars' level against Gaia also shifted by up to 0.1 mag between filters on the 21st, so these are a check on the calibration more than a colour measurement.*
@@ -150,12 +166,12 @@ The two October nights, taken on an earlier colour camera without a filter, disa
 
 This is the work to make the measurement good enough to say something about the windows:
 
-- **Find the 70 mmag** (the leading explanation is my measurement). Measure 21 and 22 November four ways: kept frames or every frame, with Tabby in the calibration fit or held out. That separates a change in calibration from a change in the frames.
+- **Confirm the 70 mmag's cause.** Measure 21 November again with today's pipeline once the missing calibration frame is made; if it comes into line with the other nights, the stale figure was the cause.
 - **Ten baseline nights or more** in L, at 25 to 45 degrees altitude, where the star will be in January. Their night-to-night noise is given with its uncertainty. If there are fewer by January, I watch the window anyway and say what depth those nights could have seen.
 - **Choose and test the comparison stars on different nights,** so no star is picked by the same data that prove it steady.
 - **Plant fake dips** of 0.25% to 5% in real frames and run them through the whole pipeline, to show what it recovers.
 - **Recover a known exoplanet transit** of about 1% from here, as a benchmark.
-- **Measure the same frames with independent software** (Photutils or AstroImageJ) and compare.
+- **Measure the same frames with independent software:** done with Photutils for the four L nights (above). Repeat it for every new baseline night.
 - **For every possible period, give the chance my looks would have caught the transit,** from the real times and noise of the looks, rather than saying "excluded" on the strength of a few hours.
 - **Check the extra Kepler ranges** against the published ground-based photometry, and set a stated threshold for "inside a dip".
 
