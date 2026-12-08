@@ -1,10 +1,4 @@
 {
-  "permissions": {
-    "deny": [
-      "Read(./config.toml)",
-      "Read(./rigs/*.toml)"
-    ]
-  },
   "hooks": {
     "PreToolUse": [
       {
