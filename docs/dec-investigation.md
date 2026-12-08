@@ -55,6 +55,20 @@ since (ChatGPT's list has it as current: not on record).
 | 8 Dec 14:33-15:21 | DEC-A00, the baseline before the adjustment programme: `landmark lash led --rate 120 --pulse 60 --pulses 20 --rounds 6` by day on the render wall beside the LED (the LED unseen by day; kept as landmark `wall`), Wi-Fi adapter's own network; no change to the mount since 7 Dec | lost, round 1 to 6: plus (496), 520, 526, 534, 557, 563"; minus 513, 517, 539, 538, 558, 566": a steady rise of about 12" a round both ways (round 1 plus left out, as section 9 says: it starts inside the slack; mean of the other 11, 539"). Engaged from move 9-12, dead 2-6. Wrong way minus 18 → 28" (rising with it), plus 1-6". Sideways peak (across the Dec line) plus (34), 42, 41, 41, 43, 44"; minus 39, 39, 39, 41, 43, 44": rising too. Return error, each round out and back, -1 to +10". 1:1 once engaged (60-64" a move). 240 of 240 pictures matched | `cache/dec-lash/20261208-152129.json`, `cache/jobs/20261208-143248-baseline-a00b-*` |
 | 7 Dec 12:56-13:04 | `landmark.py reversal --target 2 --blind 200 200`, stopped by the owner after 1 of 4 | 412" counted, 87.5" the wrong way after the fast move, 322 s to reach 2"; the blind figure was not taken from the lash run | `20261207-125321-reversal.jsonl` |
 
+Evening of 7 December (21:50-23:50, on the LED; `landmark.py methods`, full
+figures in the outside report, https://ryanclinton.uk/astro/2026-12-07-dec-backlash-investigation/
+sections 7-9): the same reversal driven continuously, in quick steps and in
+paused steps gave a wrong-way swing of 12-21" (0.5 s, then 0.2 s looks),
+against 38-45" from `lash`'s stepped test repeated exactly. Continuous
+run-ups of 60-1,200" first: the swing falls slightly (17 → 12") then levels,
+peaking always at 126" of motor travel; sideways 48-56". Run-up made as
+`lash` makes it (`methods --stepped`, 16 x 60" with 5 s pauses): 8-16".
+So the run-up is not the difference; the measurement (from the frame
+before against one reference look, 2 s against 0.2-0.5 s exposures, the
+second picture after each move) is the open question. Kept in
+`cache/dec-lash/*-methods.jsonl`; report data and `make_report.py` in
+`docs/nights/2026-12-07/dec-report/`.
+
 ## 3. Established
 
 - The lost motion is about 450-600", repeatable, the same at 30-120"/s, on

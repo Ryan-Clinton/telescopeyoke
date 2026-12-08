@@ -33,11 +33,11 @@ the camera by itself; this skill tidies up after either.
    to be spoiled (dew seen or measured: stars many times their usual size
    at a focus that was sharp), when flats would not match the frames: then
    `./mount.py home` and `./keeper.py stop`, and say why.
-2b. Once it has parked: `./ty bg kitwatch -- ./kitwatch.py`. It records the
-   kit as brought in when its USB devices are unplugged (`./kitwatch.py
-   --status`). Read that before saying anything about the kit being outside
-   (8 December 2026: "still outside, uncovered" said for 20 minutes after it
-   was in). Only here, never for a park while setting up.
+2b. `schedule.py end` starts `kitwatch.py` itself (also at the dawn
+   timer's end), which records the kit as brought in once its USB devices
+   are unplugged (`./kitwatch.py --status`). Read that before saying
+   anything about the kit being outside (8 December 2026: "still outside,
+   uncovered" said for 20 minutes after it was in).
 3. Where the person stacks on another computer (the owner: the desktop),
    `./restack.py SESSION --on HOST` for each session tonight (SESSION is
    the folder, `frames/OBJECT/DATE-TIME`), and where the other computer

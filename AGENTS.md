@@ -143,7 +143,8 @@ a motor's creep rate. `mount.py stop` is always allowed.
    accident. This is a default for other people's installs, not a secret:
    the owner's location is not private (2 December 2026), and their logs,
    frames and evidence may be shared or put
-   on GitHub when they ask (as a release when a file is over 100 MB).
+   on GitHub as working records when they ask (as a release when a file is over
+   100 MB); anything for outside readers goes on ryanclinton.uk ("Public home").
 
 ## Design principles
 

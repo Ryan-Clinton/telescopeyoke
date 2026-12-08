@@ -1309,6 +1309,20 @@ def keep_sky_scores():
         print(f"The night's cloud scores were not kept: {problem}", file=sys.stderr)
 
 
+def watch_kit():
+    """kitwatch.py started at the night's end (never by a park while setting
+    up): it records the kit as brought in once its USB devices are all
+    unplugged, which the rain alert and the agents read before saying the
+    kit is outside (8 December 2026). Reads USB only; a failure to start it
+    never holds the night's end."""
+    import jobs
+    try:
+        jobs.launch("kitwatch", [sys.executable, str(Path(__file__).with_name("kitwatch.py"))],
+                    why="the night is over: note when the kit is brought in", cwd=Path(__file__).parent)
+    except Exception as problem:
+        print(f"The kit watch was not started: {problem}", file=sys.stderr)
+
+
 # What watches the sky or the guide star for a night and has no business
 # after it: stopped by tidy() at the night's end. The status page, the
 # stream's watcher and the night-end timer are services and stay.
@@ -1417,6 +1431,7 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
                       + (f" ({said['why']})" if said.get("why") else "") + ".")
         if not flats and release_camera():
             words += " The camera is being warmed slowly, then let go."
+    watch_kit()
     say(words)
     send(words, say=say)
     return parked

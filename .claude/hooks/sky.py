@@ -143,12 +143,27 @@ def main():
     lines += camera
     lines += _disagree(cache / "cloud_approach.json", cache / "sky_seen.jsonl")
     lines += _kept(cache / "rain.json", "radar", "rain.py", [], root, "picture_at")
+    lines += _kit()
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "UserPromptSubmit",
         "additionalContext": ("The user's message is about the sky. The satellite, every nearby airport, the "
                               "telescope's own looks and the radar, as last saved (./clouds.py --approach, "
                               "skywatch, ./rain.py). Use all of it: where they disagree, say so and go by "
                               "the camera and the airports:\n" + "\n".join(lines))}}))
+
+
+def _kit():
+    """Where the kit is, so rain is never put on a scope already brought in
+    (8 December 2026, trip 2): kitwatch's record and what is on USB now."""
+    try:
+        import kitwatch
+        rec, now = kitwatch.status(), kitwatch.present()
+    except Exception:      # noqa: BLE001 - never blocks
+        return []
+    kept = (f"recorded {rec['state']} since {time.strftime('%H:%M', time.localtime(rec['since']))}"
+            if rec.get("since") else "nothing recorded")
+    return [f"kit: {kept} (kitwatch); telescope devices on USB now: {len(now)}. "
+            "Say rain is on the kit only if it is out and connected."]
 
 
 if __name__ == "__main__":

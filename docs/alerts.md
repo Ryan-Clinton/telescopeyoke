@@ -23,6 +23,11 @@ meanwhile, in which case it is left alone.
 - **An imaging run that is going**: the light of the stars measured in each
   frame, the last five set against the best the run has shown. This is real cloud, as the
   telescope sees it, and it is what "cloudy" and "cleared" mean.
+- **Not when the kit is in.** A rain warning is not given once the kit is
+  indoors: `kitwatch.py` (started by the night's end) recorded it brought in,
+  or no telescope device is on USB at all after one was recorded. When that
+  cannot be told, the warning goes as before (8 December 2026: the bedroom
+  light flashed for rain at 02:00 with the scope in since 01:00).
 - **The forecast** (Open-Meteo, the planner's): rain when the chance in this
   hour or the next is 50% or more. With no run going it may also say cloud
   is coming, when this hour is clear and the next is not. It never says the

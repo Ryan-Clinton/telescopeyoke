@@ -40,3 +40,12 @@ def test_nothing_plugged_in_says_unknown(tmp_path):
     now, sleep = _clock()
     rec = kitwatch.watch(look=set, now=now, sleep=sleep, path=tmp_path / "kit.json", say=lambda s: None)
     assert rec["state"] == "unknown"
+
+
+def test_night_end_starts_the_watch(monkeypatch):
+    import jobs
+    import schedule
+    started = []
+    monkeypatch.setattr(jobs, "launch", lambda name, command, **kw: started.append((name, command[-1])))
+    schedule.watch_kit()
+    assert started and started[0][0] == "kitwatch" and started[0][1].endswith("kitwatch.py")
