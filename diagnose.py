@@ -161,7 +161,34 @@ def camera(which, fresh, exposure):
     return out
 
 
-def leads(main, guide):
+def last_good():
+    """The start frame of the newest lash run that finished, measured: what
+    the main camera's background looked like when the target was in view
+    (8 December 2026: a blank frame was put down to dew while its background
+    matched the night before's good frames to within 10%)."""
+    runs = sorted((p for p in LASH.glob("2*.json") if "-" in p.stem and p.stem.count("-") == 1),
+                  key=lambda p: p.stat().st_mtime)
+    import sky
+    site = config.load()["site"]
+    dark = sky.sun_now(site)[0] < -6
+    for run in reversed(runs):
+        # Night against night, day against day: a lit wall is no reference
+        # for a dark garden.
+        from datetime import datetime, timezone
+        from astropy.time import Time
+        when = Time(datetime.fromtimestamp(run.stat().st_mtime, timezone.utc))
+        if (sky.sun_now(site, when)[0] < -6) != dark:
+            continue
+        frames = sorted(LASH.glob("frames-*"), key=lambda p: abs(p.stat().st_mtime - run.stat().st_mtime))
+        start = frames[0] / "0000-start.npy" if frames else None
+        if start and start.is_file():
+            got = measure(_load(start))
+            return {"file": str(start), "median": got["median"], "spread": got["spread"],
+                    "brightest_above_median": got["brightest_above_median"]}
+    return None
+
+
+def leads(main, guide, good=None):
     """Where to look first, from the two cameras together: leads, not causes."""
     said = []
     if "median" not in main and "median" in guide:
@@ -187,7 +214,12 @@ def leads(main, guide):
     if flat.get("guide") and flat.get("main") is False:
         said.append("the guide camera sees nothing while the main camera sees something: the guide scope's "
                     "pointing, focus or cap, or its exposure too short")
-    if flat.get("main") and flat.get("guide"):
+    if flat.get("main") and good and good.get("median") \
+            and abs(main["median"] - good["median"]) <= 0.25 * good["median"]:
+        said.append(f"the main picture's background ({main['median']:.0f}) is like the last good run's "
+                    f"({good['median']:.0f}, {Path(good['file']).parent.name}): a normal scene with the target "
+                    "not in it. Where the tube points, by 'landmark.py scan', before the optics or the sky")
+    elif flat.get("main") and flat.get("guide"):
         said.append("neither camera sees anything above its noise: the sky, the hour or both caps, "
                     "before either camera")
     for name, c in (("main", main), ("guide", guide)):
@@ -225,8 +257,13 @@ def diagnose(fresh=True, exposure=0.5):
                 got[k] = f.result(timeout=WAIT_S + 35)
             except Exception as e:
                 got[k] = f"failed: {e}"
+    try:
+        got["last good"] = last_good()
+    except Exception as e:            # an unreadable old run never stops the diagnosis
+        got["last good"] = f"failed: {e}"
     got["leads"] = leads(got["main camera"] if isinstance(got["main camera"], dict) else {},
-                         got["guide camera"] if isinstance(got["guide camera"], dict) else {})
+                         got["guide camera"] if isinstance(got["guide camera"], dict) else {},
+                         got["last good"] if isinstance(got["last good"], dict) else None)
     got["past trips"] = past()
     got["seconds"] = round(time.monotonic() - began, 1)
     return got

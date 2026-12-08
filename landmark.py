@@ -1260,7 +1260,19 @@ def scan_ok(ra_ax, dec_ax, latitude):
     return h >= 2 and abs((ha + 180) % 360 - 180) <= mount.CLEARANCE_TEST_HOURS * 15
 
 
-def scan(scope, cam, cols=5, rows=5, step=2.0, exposure=1.0, rate=600.0, say=print, centre=(0.0, 0.0), latitude=None):
+def scan_steps(dec_axis, overlap=0.7):
+    """Motor-axis degrees between looks that leave no gap, whatever the
+    camera's angle (8 December 2026: 2° steps with a 0.75 x 1.1° frame left
+    most of the ground unseen, and the LED could sit between looks): the
+    frame's short side, cut to `overlap`, for Dec; the same sky on the RA
+    axis is wider in its degrees by 1/cos(Dec)."""
+    cfg = config.hardware()["camera"]
+    short = min(cfg["width"], cfg["height"]) / 2 * scale()      # scale() is per half-size pixel
+    dec = short * overlap
+    return round(dec / max(abs(math.cos(math.radians(dec_axis))), 0.2), 3), round(dec, 3)
+
+
+def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=print, centre=(0.0, 0.0), latitude=None):
     """The owner's raster (7 December 2026: "picture, move dec or ra, another
     picture, move the same thing the same amount ... stitch them together
     side by side"): a grid of cols x rows looks centred on where the tube
@@ -1274,13 +1286,17 @@ def scan(scope, cam, cols=5, rows=5, step=2.0, exposure=1.0, rate=600.0, say=pri
     home_ra, home_dec = scope.axes()
     home_ra, home_dec = home_ra + centre[0], home_dec + centre[1]   # --at: centred off where it points
     order = [(c if r % 2 == 0 else cols - 1 - c, r) for r in range(rows) for c in range(cols)]
+    step_ra, step_dec = scan_steps(home_dec) if step is None else (step, step)
+    gap = step_dec > scan_steps(home_dec)[1] / 0.7
     scope.tracking(False)
     tiles, found = {}, []
-    say(f"Scan: {cols} x {rows} looks {step:g}° apart round RA axis {home_ra:.2f}°, Dec axis {home_dec:.2f}°; "
-        "stop the job to stop")
+    say(f"Scan: {cols} x {rows} looks {step_ra:g}° (RA) x {step_dec:g}° (Dec) apart round RA axis {home_ra:.2f}°, "
+        f"Dec axis {home_dec:.2f}°, about {(cols - 1) * step_ra:.1f}° x {(rows - 1) * step_dec:.1f}° of axis between "
+        "the outer looks" + ("; GAPS between looks: a step wider than one frame" if gap else "; no gaps")
+        + "; stop the job to stop")
     for n, (c, r) in enumerate(order, 1):
         t0 = time.monotonic()
-        d_ra, d_dec = (c - (cols - 1) / 2) * step, ((rows - 1) / 2 - r) * step   # row 0 at the top: Dec +
+        d_ra, d_dec = (c - (cols - 1) / 2) * step_ra, ((rows - 1) / 2 - r) * step_dec   # row 0 at the top: Dec +
         if latitude is not None and not scan_ok(home_ra + d_ra, home_dec + d_dec, latitude):
             say(f"  {n}/{cols * rows}: RA {d_ra:+.2f}°, Dec {d_dec:+.2f}°: outside the limits, skipped")
             continue
@@ -2496,13 +2512,15 @@ def run(args):
         if not scan_ok(ra0, dec0, site["latitude"]):   # each look is checked again as the scan reaches it
             raise interface.Refusal("INVALID_REQUEST", "The scan's centre is outside the limits for a watched move.")
         if args.dry_run:
-            print(f"Would scan {args.cols} x {args.rows} looks {args.step:g}° apart round where the tube points, "
+            print(f"Would scan {args.cols} x {args.rows} looks "
+                  + (f"{args.step:g}° apart" if args.step != 0.4 else "apart by the frame (no gaps)")
+                  + " round where the tube points, "
                   "one timed move per axis between looks, a picture at each.")
             return {"would_move": True}
         from camera import Camera
         try:
             with Camera() as cam:
-                return scan(scope, cam, args.cols, args.rows, args.step if args.step != 0.4 else 2.0,
+                return scan(scope, cam, args.cols, args.rows, args.step if args.step != 0.4 else None,
                             args.exposure if args.exposure != 2.0 else 1.0, centre=tuple(args.at), latitude=site["latitude"])
         except BaseException:
             scope.stop()
