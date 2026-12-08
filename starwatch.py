@@ -593,6 +593,169 @@ def colour_look(key, minutes=COLOUR_MINUTES, dry_run=False, say=print, run_comma
     return {"star": s["id"], "name": s["name"], "bands": measured, "colour": colour, "kind": "measured"}
 
 
+# --- an independent measurement (8 December 2026) ----------------------------
+# The nightly measurement runs through the picture-making path: calibrated,
+# destriped, binned, cleaned, resampled and stacked in tens, then a Gaussian
+# of one width for the whole night fitted at fixed places, on a Gaia scale fitted
+# afresh each batch. This measures the same frames a second way, sharing only
+# the calibration masters: plain apertures on native pixels, sized by each
+# frame's own star width, against one fixed set of comparison stars chosen
+# once for every night, with check stars kept out of the comparison.
+
+FULL_WELL_ADU = 4095      # the 183M's raw frames are 12-bit
+AP_RADIUS = 1.6           # aperture radius, in FWHM
+AP_SKY = (3.0, 4.5)       # sky annulus, in FWHM
+
+
+def _ensemble(nights, s, size=BIN):
+    """Comparison and check stars present in every night's star list: alone,
+    near Tabby's brightness and colour, not too bright for 4 s frames,
+    away from the frame's edges. Chosen once, by Gaia position."""
+    lists = []
+    for folder in nights:
+        v = json.loads((folder / f"variables-{size}.json").read_text(encoding="utf-8"))
+        st = np.array([[np.nan if x is None else x for x in r] for r in v["stars"]], float)
+        lists.append((st, np.array(v["xy"], float), np.array(v["alone"], bool)))
+    st, xy, alone = lists[0]
+    t = int(np.nanargmin(np.hypot((st[:, 0] - s["ra"]) * np.cos(np.radians(s["dec"])), st[:, 1] - s["dec"])))
+    g, colour = st[t, 2], st[t, 3]
+    w, h = xy[:, 0].max(), xy[:, 1].max()
+    sep = np.hypot((st[:, 0] - s["ra"]) * np.cos(np.radians(s["dec"])), st[:, 1] - s["dec"]) * 3600
+    ok = (alone & (st[:, 2] > BRIGHTEST + 0.5) & (st[:, 2] < g + 1.3) & (np.abs(st[:, 3] - colour) < 0.4)
+          & (sep > 60) & (xy[:, 0] > 0.1 * w) & (xy[:, 0] < 0.9 * w) & (xy[:, 1] > 0.1 * h) & (xy[:, 1] < 0.9 * h))
+    picked = []
+    for i in np.argsort(np.abs(st[:, 2] - g)):
+        if not ok[i]:
+            continue
+        if all(np.nanmin(np.hypot((o[:, 0] - st[i, 0]) * np.cos(np.radians(st[i, 1])), o[:, 1] - st[i, 1])) * 3600 < 3
+               for o, _, _ in lists[1:]):
+            picked.append(i)
+        if len(picked) == 16:
+            break
+    stars = [{"ra": float(st[i, 0]), "dec": float(st[i, 1]), "g": float(st[i, 2]), "bp_rp": float(st[i, 3])}
+             for i in picked]
+    target = {"ra": float(st[t, 0]), "dec": float(st[t, 1]), "g": float(g), "bp_rp": float(colour)}
+    return target, stars[0::2], stars[1::2]     # comparison, check: alternate, so both span the same brightness
+
+
+def _place(folder, star, size=BIN):
+    """Where a star sits on the night's first kept frame, in native pixels."""
+    v = json.loads((folder / f"variables-{size}.json").read_text(encoding="utf-8"))
+    st = np.array([[np.nan if x is None else x for x in r] for r in v["stars"]], float)
+    i = int(np.nanargmin(np.hypot((st[:, 0] - star["ra"]) * np.cos(np.radians(star["dec"])), st[:, 1] - star["dec"])))
+    x, y = v["xy"][i]
+    return 2 * x + 0.5, 2 * y + 0.5        # the measurement's pictures are binned 2x2
+
+
+def _centroid(img, x, y, r=14):
+    x0, y0 = int(round(x)), int(round(y))
+    box = img[y0 - r:y0 + r + 1, x0 - r:x0 + r + 1]
+    if box.shape != (2 * r + 1, 2 * r + 1):
+        return None
+    b = box - np.median(box)
+    b[b < 0] = 0
+    total = b.sum()
+    if total <= 0:
+        return None
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    cx, cy = (b * xx).sum() / total, (b * yy).sum() / total
+    sigma = math.sqrt(max(((b * (xx - cx) ** 2).sum() + (b * (yy - cy) ** 2).sum()) / (2 * total), 0.25))
+    return x0 + cx, y0 + cy, 2.3548 * sigma
+
+
+def _aperture(img, raw, x, y, fwhm):
+    rad, (r1, r2) = AP_RADIUS * fwhm, (AP_SKY[0] * fwhm, AP_SKY[1] * fwhm)
+    x0, y0, R = int(round(x)), int(round(y)), int(math.ceil(r2)) + 1
+    box = img[y0 - R:y0 + R + 1, x0 - R:x0 + R + 1]
+    if box.shape != (2 * R + 1, 2 * R + 1):
+        return None, None
+    yy, xx = np.mgrid[-R:R + 1, -R:R + 1]
+    d = np.hypot(xx - (x - x0), yy - (y - y0))
+    inner, ring = d <= rad, (d >= r1) & (d <= r2)
+    sky = float(np.median(box[ring]))
+    peak = int(raw[y0 - R:y0 + R + 1, x0 - R:x0 + R + 1][inner].max())
+    return float((box[inner] - sky).sum()), peak
+
+
+def aperture(key, sessions, size=BIN, say=print):
+    """Each night measured by plain apertures against one fixed ensemble,
+    beside its kept nightly measurement: where the two disagree, the
+    picture-making path or the Gaia scale moved it."""
+    import stacking
+    import vet
+    s = star(key)
+    folders = [Path(x) for x in sessions]
+    target, comps, checks = _ensemble(folders, s, size)
+    say(f"fixed ensemble: {len(comps)} comparison and {len(checks)} check stars, G "
+        f"{min(c['g'] for c in comps + checks):.2f}-{max(c['g'] for c in comps + checks):.2f} (Tabby {target['g']:.2f})")
+    kept = {n["session"]: n for n in history(s)["nights"]}
+    rows = []
+    for k, folder in enumerate(folders):
+        frames = vet.restack_frames(folder)
+        names = [target] + comps + checks
+        pos = np.array([_place(folder, x, size) for x in names])
+        flux, peaks, widths = [], [], []
+        for i, path in enumerate(frames):
+            raw, head = stacking.load_light(path)
+            cal = stacking._calibration(float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0))),
+                                        stacking.worker_cards(head))
+            img = cal.apply(raw)
+            found = [_centroid(img, x, y) for x, y in pos]
+            good = [(f[0] - x, f[1] - y) for f, (x, y) in zip(found, pos) if f]
+            if len(good) < len(names) // 2:
+                say(f"  {folder.name} frame {i + 1}: stars not found, left out")
+                continue
+            pos = pos + np.median(np.array(good), axis=0)          # the field's drift, all stars together
+            found = [_centroid(img, x, y) for x, y in pos]
+            fwhm = float(np.median([f[2] for f in found[1:len(comps) + 1] if f]))
+            m = [_aperture(img, raw, x, y, fwhm) for x, y in pos]
+            if any(v[0] is None or v[0] <= 0 for v in m):
+                continue
+            flux.append([v[0] for v in m])
+            peaks.append([v[1] for v in m])
+            widths.append(fwhm)
+        flux, peaks = np.array(flux), np.array(peaks)
+        nb = len(flux) // size
+        if nb < 2:
+            say(f"  {folder.name}: {len(flux)} frames measured, too few")
+            continue
+        f = flux[: nb * size].reshape(nb, size, -1).sum(axis=1)          # each batch's summed light
+        ens = f[:, 1:len(comps) + 1].sum(axis=1)
+        mag = -2.5 * np.log10(f / ens[:, None])                           # every star against the ensemble
+        night_mag = np.median(mag, axis=0)
+        scatter = np.std(mag, axis=0, ddof=1)
+        row = {"session": folder.name, "frames": int(len(flux)), "batches": int(nb),
+               "fwhm_px": round(float(np.median(widths)), 2),
+               "fwhm_range_px": [round(float(np.min(widths)), 2), round(float(np.max(widths)), 2)],
+               "target_diff": round(float(night_mag[0]), 4), "target_scatter": round(float(scatter[0]), 4),
+               "check_diff": [round(float(x), 4) for x in night_mag[len(comps) + 1:]],
+               "check_scatter": round(float(np.median(scatter[len(comps) + 1:])), 4),
+               "peak_adu": {"target": int(peaks[:, 0].max()), "brightest_comparison": int(peaks[:, 1:len(comps) + 1].max())},
+               "kept_mag": kept.get(folder.name, {}).get("mag")}
+        rows.append(row)
+        say(f"step {k + 1} of {len(folders)}: {folder.name}: Tabby {row['target_diff']:+.4f} ± "
+            f"{row['target_scatter']:.4f} against the ensemble ({nb} batches of {size}, FWHM {row['fwhm_px']} px "
+            f"{row['fwhm_range_px']}); check stars scatter {row['check_scatter']:.4f}; peak {row['peak_adu']['target']} "
+            f"of {FULL_WELL_ADU} ADU; kept measurement {row['kept_mag']}")
+    if len(rows) >= 2:
+        base = rows[0]
+        for r in rows:
+            r["target_change"] = round(r["target_diff"] - base["target_diff"], 4)
+            r["kept_change"] = (round(r["kept_mag"] - base["kept_mag"], 4)
+                                if r["kept_mag"] is not None and base["kept_mag"] is not None else None)
+            r["check_change"] = round(float(np.median(np.array(r["check_diff"]) - np.array(base["check_diff"]))), 4)
+            say(f"  {r['session']}: Tabby {r['target_change'] * 1000:+.0f} mmag by apertures, "
+                f"{(r['kept_change'] or 0) * 1000:+.0f} mmag kept; check stars {r['check_change'] * 1000:+.0f} mmag")
+    answer = {"star": s["id"], "target": target, "comparison": comps, "check": checks, "nights": rows,
+              "method": {"aperture_fwhm": AP_RADIUS, "sky_fwhm": list(AP_SKY), "batch_frames": size,
+                         "frames": "the quality pass's kept frames, calibrated with their own masters, not "
+                                   "destriped, binned, cleaned or resampled"},
+              "kind": "aperture"}
+    out = record_path(s).parent / "aperture.json"
+    records.write(out, answer, stamp=True)
+    return answer
+
+
 def run(args, say=print):
     s = star(args.star)
     if args.colour is not None:
@@ -630,6 +793,8 @@ def run(args, say=print):
         return measure(args.star, args.measure, args.bin, say)
     if args.compare:
         return compare(args.star, args.compare, args.bin, say)
+    if args.aperture:
+        return aperture(args.star, [Path(x) for x in args.aperture], args.bin, say)
     return look(args.star, args.minutes, args.plan, args.dry_run, say)
 
 
@@ -645,6 +810,8 @@ def main():
                     help="measure a night four ways (kept or every frame, target in or out of the fit); only reads")
     ap.add_argument("--colour", type=float, nargs="?", const=COLOUR_MINUTES, metavar="MINUTES",
                     help=f"image in {' then '.join(COLOUR_BANDS)}, this long each (default {COLOUR_MINUTES:g})")
+    ap.add_argument("--aperture", nargs="+", metavar="SESSION",
+                    help="measure these nights again by plain apertures against one fixed set of stars; only reads")
     ap.add_argument("--transit-reach", action="store_true",
                     help="whether the nights so far are steady enough for the proposed 1.1%% transit; only reads")
     ap.add_argument("--hours", action="store_true", help="the hours a proposed transit could be seen from here; only reads")
