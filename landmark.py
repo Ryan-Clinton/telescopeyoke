@@ -724,14 +724,37 @@ def centre_light(scope, cam, within=150, tries=6, lead=None, say=print):
     taken up the same way every time. For a light found by a search after
     the counts have stopped pointing where they did (8 December 2026: four
     moves straight back to a tile that saw the LED each landed it elsewhere)."""
-    kept = json.loads((config.DATA / "cache" / "landmark-axes-px.json").read_text(encoding="utf-8"))
-    J = np.array(kept["px_per_deg"])           # quarter-size pixels a degree, RA and Dec columns
-    for k in range(tries):
+    def go(ra, dec):
+        with scope.watching():
+            for axis, mark in ((mount.DEC, dec), (mount.RA, ra)):
+                scope.seek(axis, mark - (lead or ACQUIRE_LEAD))
+                scope.seek(axis, mark)
+        scope.tracking(False)
+
+    def where():
         lum, _, _ = exposed(cam, start=2.0)
-        h, w = lum.shape
         at = light_centre(lum)
         if at is None:
             raise interface.Refusal("NO_STARS", "No light in view to centre on: nothing more moved.")
+        return np.array(at), lum.shape
+    # How the light moves for each axis, measured here and now with small steps
+    # (8 December 2026: the mapping kept from 7 December, before the drive was
+    # apart, sent the first correction the wrong way and lost the LED).
+    step = 0.05
+    ra0, dec0 = scope.axes()
+    go(ra0, dec0)
+    p0, _ = where()
+    go(ra0 + step, dec0)
+    p1, _ = where()
+    go(ra0, dec0 + step)
+    p2, _ = where()
+    J = np.column_stack([(p1 - p0) / step, (p2 - p0) / step]) / 4   # quarter-size pixels a degree
+    say(f"  measured: RA moves the light {J[0, 0] * 4:+.0f}, {J[1, 0] * 4:+.0f} px a degree; "
+        f"Dec {J[0, 1] * 4:+.0f}, {J[1, 1] * 4:+.0f}")
+    if abs(np.linalg.det(J)) < 1e3:
+        raise interface.Refusal("NO_STARS", "The small steps hardly moved the light: no centring from that.")
+    for k in range(tries):
+        at, (h, w) = where()
         off = np.array([at[0] - w / 2, at[1] - h / 2])
         say(f"  look {k + 1}: the light at ({at[0]:.0f}, {at[1]:.0f}) px, {np.hypot(*off):.0f} px from the middle")
         if np.hypot(*off) <= within:
@@ -739,11 +762,7 @@ def centre_light(scope, cam, within=150, tries=6, lead=None, say=print):
             return {"centred": True, "off_px": [round(float(x)) for x in off], "axes": list(scope.axes())}
         d = np.linalg.solve(J, -off / 4)
         ra, dec = scope.axes()
-        with scope.watching():
-            for axis, mark in ((mount.DEC, dec + d[1]), (mount.RA, ra + d[0])):
-                scope.seek(axis, mark - (lead or ACQUIRE_LEAD))
-                scope.seek(axis, mark)
-        scope.tracking(False)
+        go(ra + d[0], dec + d[1])
     raise interface.Refusal("NO_STARS", f"The light did not come within {within} px of the middle in {tries} moves.")
 
 
