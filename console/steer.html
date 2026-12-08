@@ -135,7 +135,7 @@ $("go").onclick = async () => {
     const d = await call("hello");
     arrows = d.arrows; drawPad(); shown(d);
     localStorage.setItem("steer-key", key);
-    $("login").hidden = true; $("steer").hidden = false;
+    $("login").hidden = true; $("steer").hidden = false; $("view").hidden = true;  // one picture once steering: two pushed the arrows off the screen
   } catch (e) {
     alertless(e.message);
     if (!/key/i.test(e.message)) setTimeout(() => $("go").click(), 2000);   // not a key problem: try again
