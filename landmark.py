@@ -1554,7 +1554,34 @@ def lash_leg(leg, way, pulse):
             "residual_arcsec": round(sum(c - m for c, m in after), 0) if after else None,
             "wrong_way_arcsec": round(-low, 1),
             "ratio": round(sum(m for _, m in after) / sum(c for c, _ in after), 3) if after else None,
-            "unmatched": sum(m is None for _, _, m in seen)}
+            "unmatched": sum(m is None for _, _, m in seen),
+            "sideways_arcsec": _sideways(leg)}
+
+
+def _sideways(leg):
+    """The furthest the picture went across the Dec line during a leg, from
+    where the leg began (None when a picture was missed or the run predates
+    across_arcsec)."""
+    across = [s.get("across_arcsec") for s in leg]
+    if not across or any(a is None for a in across):
+        return None
+    walk = np.cumsum(across)
+    return round(float(np.max(np.abs(walk))), 1)
+
+
+def lash_return(steps, rounds):
+    """Each round's return error: where the picture ended against where the
+    motor's counts say it should be, out and back (arcsec, along the line)."""
+    out = []
+    for r in range(1, rounds + 1):
+        leg = [s for s in steps if s["round"] == r]
+        if any(s.get("moved_arcsec") is None for s in leg):
+            out.append(None)
+            continue
+        counted = sum(abs(s["counts_arcsec"]) * s["way"] for s in leg)
+        moved = sum(s["moved_arcsec"] for s in leg)
+        out.append(round(moved - counted, 1))
+    return out
 
 
 def lash_video(folder, run, out, seconds=1.0, quarter=1):
@@ -1948,6 +1975,10 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     for s in steps:
         s["moved_arcsec"] = (round(float(np.dot([s["dx_px"], s["dy_px"]], line)) * per_px, 1)
                              if s["sure"] >= SURE else None)
+        # Across the line: the picture moving sideways to the Dec motion
+        # (8 December 2026: the slack's small moves leave the line).
+        s["across_arcsec"] = (round(float(line[0] * s["dy_px"] - line[1] * s["dx_px"]) * per_px, 1)
+                              if s["sure"] >= SURE else None)
     legs = []
     for r in range(rounds):
         for way in (1, -1):
@@ -1968,7 +1999,8 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                 f"{len(seen)} of {len(leg)} pictures matched); lost {legs[-1]['lost_arcsec']}\" counted, "
                 f"engaged from move {legs[-1]['engaged_move']}, wrong way {legs[-1]['wrong_way_arcsec']}\"")
     result = {"pulse_arcsec": pulse, "pulses": pulses, "rounds": rounds, "exposure_s": exposure,
-              "arcsec_per_px": round(per_px, 3), "legs": legs, "steps": steps, "when": time.time()}
+              "arcsec_per_px": round(per_px, 3), "legs": legs, "return_arcsec": lash_return(steps, rounds),
+              "steps": steps, "when": time.time()}
     LASH.mkdir(parents=True, exist_ok=True)
     records.write(LASH / f"{time.strftime('%Y%m%d-%H%M%S')}.json", result, indent=None)
     return result

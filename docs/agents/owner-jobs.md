@@ -63,6 +63,7 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    reads directions from the mount, so it waits for those.
 ## In code, no hands needed
 
+- `tests/test_landmark_lash.py::test_slack_found` fails (8 December 2026, before and after that day's `across_arcsec` change): the pretend light is refused as 275 px from the frame's edge. Mend in daylight.
 - Focus investigation of 7 December 2026 (`docs/nights/2026-12-07/focus-investigation.md`), owed:
   - The owner, once: `./ty onboard --confirm motor-focuser`, so plain `./focus.py` refuses on this rig and names `--auto` (their answer; never given for them).
   - Every frame's FITS header to carry `FOCUSPOS` (the focuser counter) and the focuser's temperature: a focus that moved cannot be traced today.
