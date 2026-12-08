@@ -297,8 +297,12 @@ def no_secrets_out(payload):
                                                for w in bare[1:] if w not in files):
             raise Refused(refusal)
     # Code run inline that opens the file: python3 -c "print(open('config.toml').read())"
-    if re.search(r"(open|Path|read_text|load)\s*\(\s*['\"][^'\"]*(config|rigs/[^'\"/]+)\.toml['\"]", command):
-        raise Refused(refusal)
+    # An append-only open ('a'; not 'a+', which reads) writes without showing
+    # anything and passes (8 December 2026, the owner: adding a key failed on it).
+    for found in re.finditer(r"(open|Path|read_text|load)\s*\(\s*['\"][^'\"]*(config|rigs/[^'\"/]+)\.toml['\"]"
+                             r"(\s*,\s*['\"]a['\"]\s*\))?", command):
+        if not (found.group(1) == "open" and found.group(3)):
+            raise Refused(refusal)
 
 
 # argparse takes any unambiguous start of an option: --mot is --motor, --fin is --find.
