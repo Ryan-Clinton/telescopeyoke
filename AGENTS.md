@@ -66,11 +66,10 @@ them and every file kept under `demo/`.
 TelescopeYoke's public home is https://ryanclinton.uk/projects/telescopeyoke/,
 where the owner wants its visitors and search traffic (7 December 2026);
 GitHub is the source repository only. No second site for it (GitHub Pages
-is off), and every "home page" link points there. Original research (reports, findings,
-results, write-ups, their data and figures) is published on ryanclinton.uk
-only, through its inbox (`~/ryanclinton.uk/POSTING.md`); anywhere else,
-GitHub included, gets a link to it and nothing more (the owner, 7 December
-2026).
+is off), and every "home page" link points there. Working documents may live here;
+anything written for an outside audience other than ChatGPT goes on
+ryanclinton.uk through its inbox (`~/ryanclinton.uk/POSTING.md`), and links
+given out point there (the owner, 8 December 2026).
 
 ## Layout
 
