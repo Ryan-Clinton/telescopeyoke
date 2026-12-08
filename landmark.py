@@ -2536,10 +2536,20 @@ def run(args):
         scope = mount.Mount()
         try:
             with Camera() as cam:
-                return acquire(args.name, scope, site, cam, start=args.start, lead=args.lead)
+                run = acquire(args.name, scope, site, cam, start=args.start, lead=args.lead)
         except BaseException:
             scope.stop()
             raise
+        # Not centred is a failure, so a measurement queued --after it is held
+        # rather than run on whatever is in view (8 December 2026: twice in a
+        # day a lash started on the wrong scene, the second after the drive
+        # had been apart and the counts no longer pointed at the light).
+        if not run.get("centred"):
+            raise interface.Refusal("NO_STARS", f"{args.name} was not found where its readings point "
+                                    f"({run.get('final_off_arcmin')}' off by the counts, no match): after work on "
+                                    "the mount the counts may no longer point where they did. Look with "
+                                    "'landmark.py scan' or the guide camera before measuring.")
+        return run
     if args.command == "sharpen":
         if args.dry_run:
             print("Would sweep the focuser 3000 half-steps either side of here, a picture at each, and end at "
