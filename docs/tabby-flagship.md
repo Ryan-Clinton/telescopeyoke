@@ -308,7 +308,8 @@ rules built on 23 November were agents' rules, not his, and are gone.
   Next: `starwatch.py --compare` on 21 November to find the step.
 - **Submitting** (Ryan's decision; recommended, not yet). Needs his free
   AAVSO account and observer code (his to make). Submission is through
-  WebObs in the AAVSO Extended File Format. The route needs no new
+  WebObs in the AAVSO Extended File Format, as observer RCIA (account and
+  observing site set up 8 December 2026: Ballymoney back garden, 150P). The route needs no new
   filter: AAVSO staff count a luminance filter as clear, reported as CV
   when reduced against the V magnitudes of AAVSO's comparison stars (VSP)
   or CR against R; the colour filters go as TG (against V), TB (B) and TR
@@ -334,6 +335,5 @@ about 22:00.
 
 - A Zenodo release before 14 January (recommended, 5-10 January).
 - Writing to the authors about window 4, once workstream 1 has an answer.
-- An AAVSO account and observer code (recommended now; it need not wait), and
-  the first submission once our own checks pass (section 7).
+- The first AAVSO submission, once our own checks pass (section 7).
 - Adding 2–6 February as a watch window, if workstream 1 supports it.
