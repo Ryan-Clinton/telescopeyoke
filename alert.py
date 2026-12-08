@@ -551,11 +551,30 @@ def check(dry_run=False, say_it=print):
         if TONIGHT.get("only") and event not in TONIGHT["only"]:
             say_it(f"{event}: not told tonight (--only {','.join(TONIGHT['only'])})")
             continue
+        if event == "rain" and indoors():
+            say_it("rain: not told, the kit is indoors (no telescope device on USB)")
+            continue
         tell(event, dry_run, say_it)
     if not dry_run:
         STATE.parent.mkdir(parents=True, exist_ok=True)
         records.write(STATE, now, indent=None)
     return events
+
+
+def indoors():
+    """The kit brought in: recorded so by kitwatch, or no telescope device on
+    USB at all (8 December 2026: the bedroom light flashed for rain at 02:00
+    with the scope indoors and unplugged since about 00:50). Every device of
+    the owner's rig is on USB through the hub on the tube, so none there
+    means none outside; a rig on Wi-Fi alone shows none either way, so with
+    no USB device ever seen this says out."""
+    import kitwatch
+    try:
+        if (kitwatch.status() or {}).get("state") == "in":
+            return True
+        return not kitwatch.present() and bool(kitwatch.status())
+    except Exception:
+        return False        # not known: warn, as before
 
 
 CALL_WORDS = "The telescope needs your attention."   # all a call ever says out loud
