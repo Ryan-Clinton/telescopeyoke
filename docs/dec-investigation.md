@@ -272,6 +272,22 @@ The owner's part: the adjustment, done safely, and saying it is done. No new
 measuring equipment and no new test framework unless the existing commands
 cannot take a measurement.
 
+**Compensation, after the adjustments (8 December).** Gary (an EQ3 owner,
+the owner's contact) holds that EQ3 backlash differs with every position
+of the gears, so fixed or position-mapped compensation will not hold
+(a slipped or released clutch loses any map), and taking up a large slack
+fast shakes the tube; PEC is the RA worm's error, not this. Agreed for
+fixed and mapped compensation: neither is pursued. The adaptive controller
+of 7b (each step sized from the camera's own measurements, no gear map) is
+not dropped but deferred: it is judged on what is left after the
+adjustment programme, which may be far less than 500". Speed as the cause
+of the wrong-way swing is not established: on 6 December the swing grew
+with the fast move's duration (15-25" at 60"/s), and it tripled after the
+7 December mesh change. North-only guiding stays meanwhile, a workaround.
+DEC-M07 (does the loss change with where the tube points) gains weight
+from his account and stays; after the best settings are found, the axis is
+also checked for binding across its range.
+
 ### Before the balance series (7 December, earlier)
 
 7 December 2026, the owner changed two things instead of the worm end
