@@ -716,6 +716,37 @@ def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say
     return finish(run, name, tolerance_deg, say)
 
 
+def centre_light(scope, cam, within=150, tries=6, lead=None, say=print):
+    """The light in view brought to the middle by itself, not by a kept
+    picture: from where its pixel sits, the move the camera's own axes
+    mapping (landmark-axes-px.json) says, each axis reaching its mark from
+    `lead` below, as acquire's go() does, so the slack (Dec about 10') is
+    taken up the same way every time. For a light found by a search after
+    the counts have stopped pointing where they did (8 December 2026: four
+    moves straight back to a tile that saw the LED each landed it elsewhere)."""
+    kept = json.loads((config.DATA / "cache" / "landmark-axes-px.json").read_text(encoding="utf-8"))
+    J = np.array(kept["px_per_deg"])           # quarter-size pixels a degree, RA and Dec columns
+    for k in range(tries):
+        lum, _, _ = exposed(cam, start=2.0)
+        h, w = lum.shape
+        at = light_centre(lum)
+        if at is None:
+            raise interface.Refusal("NO_STARS", "No light in view to centre on: nothing more moved.")
+        off = np.array([at[0] - w / 2, at[1] - h / 2])
+        say(f"  look {k + 1}: the light at ({at[0]:.0f}, {at[1]:.0f}) px, {np.hypot(*off):.0f} px from the middle")
+        if np.hypot(*off) <= within:
+            say(f"centred: {np.hypot(*off):.0f} px from the middle")
+            return {"centred": True, "off_px": [round(float(x)) for x in off], "axes": list(scope.axes())}
+        d = np.linalg.solve(J, -off / 4)
+        ra, dec = scope.axes()
+        with scope.watching():
+            for axis, mark in ((mount.DEC, dec + d[1]), (mount.RA, ra + d[0])):
+                scope.seek(axis, mark - (lead or ACQUIRE_LEAD))
+                scope.seek(axis, mark)
+        scope.tracking(False)
+    raise interface.Refusal("NO_STARS", f"The light did not come within {within} px of the middle in {tries} moves.")
+
+
 def finish(run, name, tolerance_deg, say):
     last = run["steps"][-1]
     run.update(seconds=round(time.time() - run["began"], 1), first_off_arcmin=round(run["steps"][0]["off_deg"] * 60, 1),
@@ -2601,6 +2632,8 @@ def run(args):
         scope = mount.Mount()
         try:
             with Camera() as cam:
+                if args.here and args.light:
+                    return centre_light(scope, cam, lead=args.lead)
                 run = acquire(args.name, scope, site, cam, start=args.start, lead=args.lead, here=args.here)
         except BaseException:
             scope.stop()
