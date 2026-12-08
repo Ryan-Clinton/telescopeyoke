@@ -56,6 +56,7 @@ COLOUR_MINUTES = 5.0     # each band; 30 batches' worth of 4 s frames between th
 BRIGHTEST = 10.5         # G: trusted in its programme's 4 s frames (16 s ones fill the wells near G 13)
 WARN = 0.03              # magnitudes fainter than usual that make a dip
 BASELINE_NIGHTS = 3      # nights measured before a usual level is trusted
+QUALIFY_NIGHTS = 10      # separate nights before the transit gate gives a verdict (docs/tabby-flagship.md, 3)
 WITHIN = 5.0             # arcseconds from the star's place to a measured star
 # The pre-registered plan for the proposed transit (docs/tabby-plan.md).
 PRIMARY = ("183m", "L")  # the one camera and band that can answer it
@@ -172,6 +173,8 @@ def left_out(night, nights, windows=()):
     window night cannot move the yardstick it is judged by."""
     if night["points"] < MIN_BATCHES:
         return f"{night['points']} batches, fewer than {MIN_BATCHES}"
+    if night.get("check_scatter") is None:
+        return "check stars not measured: its precision unverified"
     if night.get("check_scatter") is not None and night["check_scatter"] >= WARN:
         return f"check stars scattered {night['check_scatter']:.3f} mag"
     levels = [n["check_level"] for n in nights if n["session"] != night["session"] and series(n) == series(night)
@@ -213,14 +216,25 @@ def transit_reach(nights, depth=TRANSIT_DEPTH, windows=()):
     enough to see the proposed transit at three sigma."""
     _, same = primary_looks(nights, windows)
     label = f"{PRIMARY[0]}, {PRIMARY[1]}"
-    if len(same) < BASELINE_NIGHTS:
-        return {"can_see": None, "nights": len(same),
-                "why": f"{label}: {len(same)} baseline look(s), {BASELINE_NIGHTS} needed to measure the spread"}
-    mags = np.array([n["mag"] for n in same])
-    spread = 1.4826 * float(np.median(np.abs(mags - np.median(mags))))
+    # Separate nights, not looks: two looks one evening share its sky and calibration.
+    by_night = {}
+    for n in same:
+        by_night.setdefault(int(n["jd"]), []).append(n["mag"])
+    levels = np.array([float(np.median(m)) for m in by_night.values()])
+    if len(levels) < BASELINE_NIGHTS:
+        return {"can_see": None, "nights": len(levels),
+                "why": f"{label}: {len(levels)} baseline night(s), {BASELINE_NIGHTS} needed to measure the spread"}
+    # The plain standard deviation as well as the median deviation: with few
+    # nights the median deviation can read 0 beside one night 70 mmag off.
+    mad = 1.4826 * float(np.median(np.abs(levels - np.median(levels))))
+    spread = max(mad, float(np.std(levels, ddof=1)))
     noise = math.hypot(spread, look_error(same))
-    return {"can_see": bool(depth >= 3 * noise), "nights": len(same), "noise": round(noise, 4),
-            "why": f"{label}: {len(same)} baseline looks, noise {noise:.4f} mag; a {depth:.3f} mag transit needs "
+    if len(levels) < QUALIFY_NIGHTS:
+        return {"can_see": None, "nights": len(levels), "noise": round(noise, 4),
+                "why": f"{label}: preliminary, {len(levels)} of {QUALIFY_NIGHTS} nights; night-to-night noise so far "
+                       f"{noise:.4f} mag against {depth / 3:.4f} needed"}
+    return {"can_see": bool(depth >= 3 * noise), "nights": len(levels), "noise": round(noise, 4),
+            "why": f"{label}: {len(levels)} baseline nights, noise {noise:.4f} mag; a {depth:.3f} mag transit needs "
                    f"{depth / 3:.4f} or better"}
 
 

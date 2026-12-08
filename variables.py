@@ -263,7 +263,7 @@ def progress(total, say, every=1, clock=time.monotonic):
 # measurement made on 21 November, before the 24 November fix to hot-pixel
 # cleaning cutting star cores (f266206), because only VERSION and the frame
 # count were checked; 22 November's, made again, had moved 38 mmag.
-MEASURED_BY = ("variables.py", "stacking.py", "vet.py", "calibrate.py", "difference.py", "depth.py")
+MEASURED_BY = ("variables.py", "stacking.py", "vet.py", "calibrate.py", "difference.py", "depth.py", "forced.py")
 
 
 def fingerprint(frames):

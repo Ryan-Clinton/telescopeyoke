@@ -520,7 +520,10 @@ def measure(session, planet, size=BIN, say=print, rows=None, night=None):
         exposure = json.loads((session / "session.json").read_text(encoding="utf-8")).get("exposure")
     except (OSError, ValueError):
         pass
-    n = night or variables.night(session, session.parent.name, size, say, brightest=variables.trusted(exposure))
+    # The planet's star held out of the scale's fit, as Tabby's is: a star
+    # in its own fit pulls its calibration towards it and flattens its dip.
+    n = night or variables.night(session, session.parent.name, size, say, brightest=variables.trusted(exposure),
+                                 hold=(p["ra"], p["dec"], 5.0))
     stars = np.asarray(n["stars"])
     if not len(stars):
         raise interface.Refusal("NO_SESSION", f"No star measured in {session.name}.")

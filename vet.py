@@ -250,15 +250,19 @@ def stacked(groups, done=lambda part: None):
     out = []
     for part in groups:
         stack = stacking.Stack(rgb.shape)
-        for path in part:
+        # One exposure and gain a stack: the frames are added as they are,
+        # not scaled, so a setting changed part way would mix two levels.
+        for path in stacking.one_setting(part, say=lambda line: None):
             raw, head = stacking.load_light(path)
             # Each frame its own masters (a camera reopened part way can
             # change a setting); one calibration per set, loaded once.
             frame = stacking.prepare(raw, stacking._calibration(float(head.get("EXPTIME", 0)),
                                                                 int(float(head.get("GAIN", 0))),
                                                                 stacking.worker_cards(head)), mono=mono)
-            frame, _ = stacking.register(frame, frame.sum(axis=2), stacking.find_stars(frame.sum(axis=2)),
-                                         reference)
+            frame, info = stacking.register(frame, frame.sum(axis=2), stacking.find_stars(frame.sum(axis=2)),
+                                            reference)
+            if not stacking.lined_up(info["matched"]):
+                continue            # the rough shift alone smears every star (stacking.lined_up)
             stack.add(frame)
         out.append(stack.result().sum(axis=2))
         done(part)
