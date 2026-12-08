@@ -18,7 +18,10 @@ leads, and the past trips out that share the words. Then
 `./doctor.py --offline` and `./ty status` for more.
 
 **Sending the person out to the telescope** is the last step, never the
-first. Before asking: `./ty diagnose` has run, its leads and the run's
+first, and one trip: before they go, everything they are to do, look at
+or listen for, and whether to stay out while a check runs, said in one
+message, from what the device is (an enclosed wheel is not turned by
+hand). A software check that takes minutes beats a trip out. Before asking: `./ty diagnose` has run, its leads and the run's
 kept frames have been looked at, and the trip is kept:
 `./diagnose.py trip "what they are asked to check" --checked "what the
 diagnosis and frames showed, and why software cannot settle it"`. When

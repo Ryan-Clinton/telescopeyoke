@@ -208,12 +208,18 @@ def leads(main, guide, good=None):
     # a lit main one). Each camera is judged on its own picture.
     flat = {n: c.get("brightest_above_median", 0) < 5 * max(c.get("spread", 1), 1)
             for n, c in (("main", main), ("guide", guide)) if "median" in c}
+    # One camera's picture says something about the other's only when both are
+    # of now: on 8 December 2026 a 67-minute-old main frame set against a fresh
+    # guide frame sent the agent after the guide scope.
+    if max(main.get("age_s", 0) or 0, guide.get("age_s", 0) or 0) > 300:
+        flat = {}
     if flat.get("main") and flat.get("guide") is False:
         said.append("the main camera sees nothing while the guide camera sees something: the main light path "
                     "(pointing, focus far out, the cap, the filter) before the sky")
     if flat.get("guide") and flat.get("main") is False:
         said.append("the guide camera sees nothing while the main camera sees something: the guide scope's "
-                    "pointing, focus or cap, or its exposure too short")
+                    "pointing or its exposure, or nothing: it is focused for stars and has no record of seeing a near "
+                    "light (8 December 2026), so its blank frame is not by itself a fault")
     if flat.get("main") and good and good.get("median") \
             and abs(main["median"] - good["median"]) <= 0.25 * good["median"]:
         said.append(f"the main picture's background ({main['median']:.0f}) is like the last good run's "
