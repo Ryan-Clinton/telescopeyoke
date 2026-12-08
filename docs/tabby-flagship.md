@@ -302,15 +302,22 @@ rules built on 23 November were agents' rules, not his, and are gone.
   compare changes, not levels.
 - **First result** (`docs/nights/2026-12-08/tabby-vs-aavso.md`): the star
   held 11.818-11.843 in V on 13 of 14 AAVSO nights, 20 and 22 November
-  included, so our 21 November L level (70 mmag low) is most likely ours.
+  included, so instrumental error is the leading explanation of our
+  21 November L level (70 mmag low); not settled, since nobody measured the
+  21st and the nights either side are different observers.
   Next: `starwatch.py --compare` on 21 November to find the step.
 - **Submitting** (Ryan's decision; recommended, not yet). Needs his free
   AAVSO account and observer code (his to make). Submission is through
-  WebObs in the AAVSO Extended File Format. AAVSO's bands have no
-  luminance or Gaia G: our L on Gaia's G scale must not go in as V. Before
-  a first submission: the 21 November cause found, our nights agreeing
-  with the AAVSO's V changes within about 10 mmag, and the reduction made
-  against AAVSO comparison stars (VSP) in a band AAVSO lists. The BAA
+  WebObs in the AAVSO Extended File Format. The route needs no new
+  filter: AAVSO staff count a luminance filter as clear, reported as CV
+  when reduced against the V magnitudes of AAVSO's comparison stars (VSP)
+  or CR against R; the colour filters go as TG (against V), TB (B) and TR
+  (R). Never as V, and never on Gaia's G scale. Before a first submission,
+  our own measurement must stand up on its own: a fixed set of comparison
+  and check stars, the check stars steady within their errors, honest
+  errors, and the 21 November cause found. Agreement with other observers is
+  supporting evidence, not a test to pass: passbands and zero points
+  differ, and tuning ours to theirs could hide a real change. The BAA
   passes its data to the AAVSO, so send to one only.
 - **Zenodo** (Ryan's decision; recommended): one pre-transit release,
   5-10 January 2027 (page, data, figures, code version), the DOI then on
@@ -325,7 +332,8 @@ about 22:00.
 
 ## Ryan's decisions
 
-- Freezing the plan, and whether it gets a Zenodo DOI.
+- A Zenodo release before 14 January (recommended, 5-10 January).
 - Writing to the authors about window 4, once workstream 1 has an answer.
-- AAVSO submissions, once the instrument qualifies.
+- An AAVSO account and observer code (recommended now; it need not wait), and
+  the first submission once our own checks pass (section 7).
 - Adding 2–6 February as a watch window, if workstream 1 supports it.

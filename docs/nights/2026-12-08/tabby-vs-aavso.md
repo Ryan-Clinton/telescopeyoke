@@ -34,8 +34,9 @@ What it shows:
 - Measured: in V the star held within 11.818-11.843 on ten of DFS's eleven
   nights and all three of DUBF's, including 20 and 22 November either side
   of our 21 November.
-- Inferred: our 21 November level, 70 mmag below our next night, is almost
-  certainly in our measurement, not the star. Not settled: nobody measured it
+- Inferred: instrumental error is the leading explanation of our
+  21 November level, 70 mmag below our next night, not the star (the nights
+  either side are different observers, and V is not our L). Not settled: nobody measured it
   on the 21st itself, and a one-night dip can't be excluded from these.
 - DFS's 3 December V (11.876) stands 35-45 mmag off its neighbours, a single
   point, the size of the problem in ours.

@@ -138,7 +138,7 @@ Within a night the scatter is already down to about 10 mmag. Between nights it i
 
 I don't yet know how much of that is the measurement and how much is the star. Tabby does vary by a few percent over months, as well as dipping. But 70 mmag in one day would be a big event, and nobody else reported one. There's also a clear sign of a measurement problem: re-measured from a different set of frames, 22 November moved by 38 mmag. Until that's understood, these four nights show what the setup can do within a night, not the star's level from night to night.
 
-Other observers settle most of it. The AAVSO International Database holds 118 measurements of the star from 15 November to 7 December 2026. In Johnson V, observer DUBF has 11.833 on 20 November and DFS has 11.828 on 22 November, either side of my faint night. On ten of DFS's eleven nights the star stays between 11.818 and 11.843. So the star was steady to within about 25 mmag while my 21 November reading fell 70 mmag. That one is almost certainly in my measurement. Nobody measured the star on the 21st itself, so a one-night dip can't be ruled out entirely, but it is now the unlikely explanation. Finding which step moved it is the first job.
+Other observers settle most of it. The AAVSO International Database holds 118 measurements of the star from 15 November to 7 December 2026. In Johnson V, observer DUBF has 11.833 on 20 November and DFS has 11.828 on 22 November, either side of my faint night. On ten of DFS's eleven nights the star stays between 11.818 and 11.843. So the star was steady to within about 25 mmag while my 21 November reading fell 70 mmag. So the leading explanation is my measurement, not the star. It isn't settled: nobody measured the star on the 21st itself, the nights either side are two different observers, and their V isn't my L. Finding which step moved it is the first job.
 
 ![Tabby's star in L, B, G and R on 21 and 22 November, each with its batch scatter: L, B and G brighter on the 22nd, R fainter](colours.svg)
 
@@ -150,7 +150,7 @@ The two October nights, taken on an earlier colour camera without a filter, disa
 
 This is the work to make the measurement good enough to say something about the windows:
 
-- **Find the 70 mmag** (most likely mine, from the AAVSO's nights either side). Measure 21 and 22 November four ways: kept frames or every frame, with Tabby in the calibration fit or held out. That separates a change in calibration from a change in the frames.
+- **Find the 70 mmag** (the leading explanation is my measurement). Measure 21 and 22 November four ways: kept frames or every frame, with Tabby in the calibration fit or held out. That separates a change in calibration from a change in the frames.
 - **Ten baseline nights or more** in L, at 25 to 45 degrees altitude, where the star will be in January. Their night-to-night noise is given with its uncertainty. If there are fewer by January, I watch the window anyway and say what depth those nights could have seen.
 - **Choose and test the comparison stars on different nights,** so no star is picked by the same data that prove it steady.
 - **Plant fake dips** of 0.25% to 5% in real frames and run them through the whole pipeline, to show what it recovers.
