@@ -716,6 +716,110 @@ def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say
     return finish(run, name, tolerance_deg, say)
 
 
+def map_file(name):
+    return config.DATA / "cache" / f"landmark-map-{name}.json"
+
+
+def map_add(name, since, mark):
+    """The scan looks kept since `since` (a file-name time) that recorded the
+    axes, put on the landmark's map by where they were against `mark`, the
+    landmark's own axes found in the same session (the counts change at every
+    sethome, so only looks and a mark from one session go together). Each
+    later search adds to it: the more of the scene it holds, the further off
+    a lost landmark can still be recognised (8 December 2026, the owner)."""
+    path = map_file(name)
+    known = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"looks": []}
+    have = {e["file"] for e in known["looks"]}
+    added = 0
+    for f in sorted(LOOKS.glob("*_q.npz")):
+        if f.name < since or f.name in have:
+            continue
+        z = np.load(f)
+        if "ra_axis" not in z.files:
+            continue
+        known["looks"].append({"file": f.name, "d_ra": round((float(z["ra_axis"]) - mark[0] + 180) % 360 - 180, 4),
+                               "d_dec": round(float(z["dec_axis"]) - mark[1], 4)})
+        added += 1
+    records.write(path, known)
+    return added
+
+
+def map_locate(name, look, J, need=10):
+    """Where a quarter-size look is against the landmark, (d_ra, d_dec,
+    matching features, map file), from the map's looks by shared features
+    (SIFT, RANSAC on a near-pure shift: wrong matches are refused, not
+    guessed), or None. Tested on 8 December 2026: right to 0.07-0.66 degrees
+    when it matched, with no false matches."""
+    import cv2
+    path = map_file(name)
+    if not path.exists():
+        return None
+    sift = cv2.SIFT_create()
+
+    def u8(a):
+        lo, hi = np.percentile(a, (1, 99.5))
+        return (np.clip((a - lo) / max(hi - lo, 1e-6), 0, 1) * 255).astype(np.uint8)
+    now = _features(("now", time.time()), u8(look.astype(np.float32)), cv2, sift)
+    best = None
+    for e in json.loads(path.read_text(encoding="utf-8"))["looks"]:
+        f = LOOKS / e["file"]
+        if not f.exists():
+            continue
+        fa = _features(e["file"], u8(np.load(f)["look"].astype(np.float32)), cv2, sift)
+        shift = _matched(fa, now, cv2, need)
+        if shift is None:
+            continue
+        d = np.linalg.solve(J, -shift)
+        best = best or (e["d_ra"] + d[0], e["d_dec"] + d[1], need, e["file"])
+    return best
+
+
+def find_light(name, scope, cam, rings=2, lead=None, say=print):
+    """A lost light found and centred without anyone reading search sheets:
+    from its kept readings, looks in rings a frame apart; each look either
+    has the light (then centre_light) or is matched against the landmark's
+    map (map_locate), which says where the light is from what the scene
+    shows, and it goes there. Every look is kept with its axes, for the map.
+    8 December 2026: after the drive was apart and home set by eye, the LED
+    was 7 degrees from its readings and took an hour of sheets to find."""
+    note = saved(name)
+    J = np.array(json.loads((config.DATA / "cache" / "landmark-axes-px.json")
+                            .read_text(encoding="utf-8"))["px_per_deg"])
+    step_ra, step_dec = scan_steps(note["dec_axis_deg"])
+
+    def go(ra, dec):
+        with scope.watching():
+            for axis, mark in ((mount.DEC, dec), (mount.RA, ra)):
+                scope.seek(axis, mark - (lead or ACQUIRE_LEAD))
+                scope.seek(axis, mark)
+        scope.tracking(False)
+
+    spots = [(0, 0)] + [(i, j) for r in range(1, rings + 1) for i in range(-r, r + 1) for j in range(-r, r + 1)
+                        if max(abs(i), abs(j)) == r]
+    for n, (i, j) in enumerate(spots, 1):
+        go(note["ra_axis_deg"] + i * step_ra, note["dec_axis_deg"] + j * step_dec)
+        lum, exposure, _ = exposed(cam, start=2.0)
+        ra, dec = scope.axes()
+        q = lum[: lum.shape[0] // 4 * 4, : lum.shape[1] // 4 * 4]
+        q = q.reshape(q.shape[0] // 4, 4, q.shape[1] // 4, 4).mean(axis=(1, 3))
+        LOOKS.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(LOOKS / f"{time.strftime('%Y%m%d-%H%M%S')}_{i * step_ra:.2f}_{j * step_dec:.2f}_q.npz",
+                            look=q.astype(np.float16), bearing=i * step_ra, height=j * step_dec,
+                            exposure=exposure, ra_axis=ra, dec_axis=dec)
+        if light_centre(lum) is not None:
+            say(f"  look {n}: the light is in view")
+            return centre_light(scope, cam, lead=lead, say=say)
+        found = map_locate(name, q, J)
+        if found:
+            d_ra, d_dec, _, via = found
+            say(f"  look {n}: the scene matches {via}: the light is {-d_ra:+.2f} deg RA, {-d_dec:+.2f} deg Dec away")
+            go(ra - d_ra, dec - d_dec)
+            return centre_light(scope, cam, lead=lead, say=say)
+        say(f"  look {n}/{len(spots)}: no light, no match with the map")
+    raise interface.Refusal("NO_STARS", f"{name}: not found in {len(spots)} looks round its readings, and nothing "
+                            "matched its map: a wide scan ('scan NAME --wide 3') for the person to read.")
+
+
 def centre_light(scope, cam, within=150, tries=6, lead=None, say=print):
     """The light in view brought to the middle by itself, not by a kept
     picture: from where its pixel sits, the move the camera's own axes
@@ -1378,7 +1482,8 @@ def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=pr
                       "brightest": round(peak)})
         LOOKS.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(LOOKS / f"{time.strftime('%Y%m%d-%H%M%S')}_{d_ra:.2f}_{d_dec:.2f}_q.npz",
-                            look=q.astype(np.float16), bearing=d_ra, height=d_dec, exposure=exposure)
+                            look=q.astype(np.float16), bearing=d_ra, height=d_dec, exposure=exposure,
+                            ra_axis=got_ra, dec_axis=got_dec)     # where it was, for the map (map_add)
         lo, hi = float(np.percentile(q, 1)), float(np.percentile(q, 99.9))
         tile = Image.fromarray(np.clip((q - lo) / max(hi - lo, 1) * 255, 0, 255).astype(np.uint8)).convert("RGB")
         tile = tile.resize((tile.width // 2, tile.height // 2))
@@ -2446,6 +2551,9 @@ def main():
     ap.add_argument("--here", action="store_true",
                     help="with acquire: centre from where the tube points now (a search has found it), "
                          "not from its kept readings")
+    ap.add_argument("--find", action="store_true",
+                    help="with acquire: a lost light found by looks round its readings and the landmark's map, "
+                         "then centred on itself")
     ap.add_argument("--wide", type=float, default=0.0, metavar="FRAMES",
                     help="with scan: a reconnaissance, looks this many frames apart (gaps on purpose), "
                          "for when where it points is unknown")
@@ -2657,7 +2765,18 @@ def run(args):
             with Camera() as cam:
                 if args.here and args.light:
                     return centre_light(scope, cam, lead=args.lead)
-                run = acquire(args.name, scope, site, cam, start=args.start, lead=args.lead, here=args.here)
+                began = time.strftime("%Y%m%d-%H%M%S")
+                if args.find:
+                    run = find_light(name_ok(args.name), scope, cam, lead=args.lead)
+                else:
+                    run = acquire(args.name, scope, site, cam, start=args.start, lead=args.lead, here=args.here)
+            if args.find:
+                # found: its readings and picture kept again (the camera closed
+                # first: remember opens its own), and this search's looks put
+                # on its map against them
+                note = remember(name_ok(args.name), scope, site)
+                run["map_added"] = map_add(name_ok(args.name), began, (note["ra_axis_deg"], note["dec_axis_deg"]))
+                return run
         except BaseException:
             scope.stop()
             raise
