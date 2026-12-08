@@ -1272,7 +1272,8 @@ def scan_steps(dec_axis, overlap=0.7):
     return round(dec / max(abs(math.cos(math.radians(dec_axis))), 0.2), 3), round(dec, 3)
 
 
-def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=print, centre=(0.0, 0.0), latitude=None):
+def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=print, centre=(0.0, 0.0), latitude=None,
+         wide=0.0):
     """The owner's raster (7 December 2026: "picture, move dec or ra, another
     picture, move the same thing the same amount ... stitch them together
     side by side"): a grid of cols x rows looks centred on where the tube
@@ -1286,13 +1287,18 @@ def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=pr
     home_ra, home_dec = scope.axes()
     home_ra, home_dec = home_ra + centre[0], home_dec + centre[1]   # --at: centred off where it points
     order = [(c if r % 2 == 0 else cols - 1 - c, r) for r in range(rows) for c in range(cols)]
-    step_ra, step_dec = scan_steps(home_dec) if step is None else (step, step)
+    # wide: a reconnaissance, looks `wide` frames apart, gaps on purpose: when
+    # where the tube points is unknown, find something the person recognises
+    # first, then search it closely (8 December 2026, the owner).
+    step_ra, step_dec = scan_steps(home_dec, overlap=wide) if wide else \
+        scan_steps(home_dec) if step is None else (step, step)
     gap = step_dec > scan_steps(home_dec)[1] / 0.7
     scope.tracking(False)
     tiles, found = {}, []
     say(f"Scan: {cols} x {rows} looks {step_ra:g}° (RA) x {step_dec:g}° (Dec) apart round RA axis {home_ra:.2f}°, "
         f"Dec axis {home_dec:.2f}°, about {(cols - 1) * step_ra:.1f}° x {(rows - 1) * step_dec:.1f}° of axis between "
-        "the outer looks" + ("; GAPS between looks: a step wider than one frame" if gap else "; no gaps")
+        "the outer looks" + (f"; wide: {wide:g} frames apart, gaps on purpose" if wide else
+                            "; GAPS between looks: a step wider than one frame" if gap else "; no gaps")
         + "; stop the job to stop")
     for n, (c, r) in enumerate(order, 1):
         t0 = time.monotonic()
@@ -2361,6 +2367,9 @@ def main():
     ap.add_argument("--preload", type=float, default=900.0, help="with methods: the run-up the loaded way before each trial, arcsec")
     ap.add_argument("--cols", type=int, default=5, help="with scan: looks across (RA axis)")
     ap.add_argument("--rows", type=int, default=5, help="with scan: looks down (Dec axis)")
+    ap.add_argument("--wide", type=float, default=0.0, metavar="FRAMES",
+                    help="with scan: a reconnaissance, looks this many frames apart (gaps on purpose), "
+                         "for when where it points is unknown")
     ap.add_argument("--at", type=float, nargs=2, default=(0.0, 0.0), metavar=("RA", "DEC"),
                     help="with scan: centre the grid this far (axis degrees) from where the tube points")
     ap.add_argument("--steps", type=int, default=8, help="with drive: how many half-frame steps (at most 20)")
@@ -2527,7 +2536,8 @@ def run(args):
         try:
             with Camera() as cam:
                 return scan(scope, cam, args.cols, args.rows, args.step if args.step != 0.4 else None,
-                            args.exposure if args.exposure != 2.0 else 1.0, centre=tuple(args.at), latitude=site["latitude"])
+                            args.exposure if args.exposure != 2.0 else 1.0, centre=tuple(args.at), latitude=site["latitude"],
+                            wide=args.wide)
         except BaseException:
             scope.stop()
             raise
