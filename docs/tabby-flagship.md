@@ -248,26 +248,73 @@ Comparing it against the ring and dust models is worth doing only if a
 single broadband transit can actually tell them apart, so that is
 checked first.
 
-### 6. The public pages (through the site session, claude-link)
+### 6. The public page (telescopeyoke owns it; 8 December 2026)
 
-What is already built:
-- `/astro/tabby/plan/`, frozen once Ryan says go;
-- `/astro/tabby/results/`, built from the records, never typed by hand.
+Ryan, 8 December 2026: telescopeyoke owns the research page's words,
+figures, pictures and data; the ryanclinton.uk session only publishes
+it. He wanted it "like signal search" in kind (serious, original research a
+visitor can read), not in machinery. The frozen-plan, draft and rounding
+rules built on 23 November were agents' rules, not his, and are gone.
 
-What could be added, each only once it has substance, never as an empty
-page:
-- the windows and how much of each we covered (from 4);
-- a Gaia DR4 note (from 2);
-- a check of window 4 (from 1).
+- **Live:** https://ryanclinton.uk/astro/tabby/ (`/astro/tabby/plan/`
+  redirects there; the menu, the research row and `/astro/targets/tabby/`
+  link to it).
+- **Words:** `docs/tabby-page.md`, a `+++` TOML header (title, summary,
+  version, date, `commit = "COMMIT"`, status, one `[[revisions]]` a
+  version) then Markdown from `##`, no raw HTML. A caption is the italic
+  paragraph after its figure.
+- **Figures and data:** `./tabbypage.py` draws them from the records into
+  `cache/tabby-page/` (about 15 s): `field.jpg`, nine SVGs 600 px wide,
+  `figures.json` (the numbers the words quote) and the downloads
+  `tabby-nights.csv`, `tabby-batches.csv`, `tabby-open-periods.csv` (no
+  altitude beside a time).
+- **Updating it:** after a night or a finding, run `./tabbypage.py`, change
+  the words, add a `[[revisions]]` line and bump `version`, commit and push,
+  then post:
 
-Under the publication rules:
-- times in the public data are rounded as `posting-tabby.md` says;
-- no altitude or position goes beside a look's time;
-- precise BJD stays in the private records unless Ryan agrees a public
-  form with the site session.
+      H=$(git log -1 --format=%h); D=cache/tabby-post/tabby/plan
+      sed "s/^commit = \"COMMIT\"/commit = \"$H\"/" docs/tabby-page.md > $D/report.md
+      cp cache/tabby-page/*.svg cache/tabby-page/*.csv cache/tabby-page/field.jpg $D/
+      cd cache/tabby-post && rsync -rtR tabby/plan/ ryanclinton-tabby: \
+        && touch READY && rsync READY ryanclinton-tabby:READY && rm READY
 
-The plan document gets new versions only at milestones. The results
-are updated as nights come in.
+  The folder name `tabby/plan/` is the site's; only the public address is
+  `/astro/tabby/`. It is live within a minute; check the commit shows on
+  the page. A post that does not appear was set aside: ask the site session
+  (claude-link, `ryanclinton-uk-*` on the desktop) for the reason. The
+  folder takes `report.md`, SVG/PNG/JPG/WebP, PDF and plain UTF-8 CSV.
+- **Phones:** figures are drawn at 600 px and shown about 350 px wide, so
+  labels are scaled 1.35 (`SCALE`); check a change at 350 px in headless
+  Chrome before posting.
+- Every number on the page comes from the records or the archives, never
+  typed by hand; ChatGPT's audits of it (8 December, rounds 1-4) were
+  checked point by point.
+
+### 7. Other observers and the AAVSO (8 December 2026)
+
+- **Comparison.** The AAVSO International Database is searchable at
+  https://apps.aavso.org/v2/data/search/photometry/ (scripted fetches get
+  a Cloudflare challenge: read it in Ryan's Chrome). Query
+  `?target=KIC+8462852&start_date=JD&end_date=JD`, 25 rows a page
+  (`&page=N`). DFS (Johnson B, V, Cousins R, near nightly), DUBF (B, V, R)
+  and FJQ (B, V, I) were active in November-December 2026. Observers
+  differ in zero point (B by about 0.19 mag between DUBF and DFS):
+  compare changes, not levels.
+- **First result** (`docs/nights/2026-12-08/tabby-vs-aavso.md`): the star
+  held 11.818-11.843 in V on 13 of 14 AAVSO nights, 20 and 22 November
+  included, so our 21 November L level (70 mmag low) is most likely ours.
+  Next: `starwatch.py --compare` on 21 November to find the step.
+- **Submitting** (Ryan's decision; recommended, not yet). Needs his free
+  AAVSO account and observer code (his to make). Submission is through
+  WebObs in the AAVSO Extended File Format. AAVSO's bands have no
+  luminance or Gaia G: our L on Gaia's G scale must not go in as V. Before
+  a first submission: the 21 November cause found, our nights agreeing
+  with the AAVSO's V changes within about 10 mmag, and the reduction made
+  against AAVSO comparison stars (VSP) in a band AAVSO lists. The BAA
+  passes its data to the AAVSO, so send to one only.
+- **Zenodo** (Ryan's decision; recommended): one pre-transit release,
+  5-10 January 2027 (page, data, figures, code version), the DOI then on
+  the page. The website stays the living record either way.
 
 ## What this needs from the sky
 
