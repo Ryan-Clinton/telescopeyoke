@@ -221,10 +221,19 @@ def leads(main, guide, good=None):
                     "pointing or its exposure, or nothing: it is focused for stars and has no record of seeing a near "
                     "light (8 December 2026), so its blank frame is not by itself a fault")
     if flat.get("main") and good and good.get("median") \
-            and abs(main["median"] - good["median"]) <= 0.25 * good["median"]:
+            and abs(main["median"] - good["median"]) <= 0.25 * good["median"] \
+            and main.get("spread", 0) >= 0.2 * good.get("spread", 0):
         said.append(f"the main picture's background ({main['median']:.0f}) is like the last good run's "
                     f"({good['median']:.0f}, {Path(good['file']).parent.name}): a normal scene with the target "
                     "not in it. Where the tube points, by 'landmark.py scan', before the optics or the sky")
+    elif flat.get("main") and good and main.get("spread", 0) < 0.2 * good.get("spread", 0):
+        # The 183M's night background is close to its dark level (4 x offset 80 = 320
+        # in a 2x2 sum), so a matching median says nothing: on 8 December 2026 357
+        # against 347 was read as "a normal scene" while the frame had no structure
+        # (spread 9.5 against 211) and the filter wheel answered 0, 0.
+        said.append(f"the main picture has no scene in it (spread {main.get('spread', 0):.1f} against the last "
+                    f"good run's {good.get('spread', 0):.1f}), only its dark level: the light path closed "
+                    "(the filter wheel's own answer, './sxwheel.py status'), focus far out, or pointing")
     elif flat.get("main") and flat.get("guide"):
         said.append("neither camera sees anything above its noise: the sky, the hour or both caps, "
                     "before either camera")

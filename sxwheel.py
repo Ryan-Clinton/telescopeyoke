@@ -260,7 +260,7 @@ def main(argv=None):
             if args.command == "status":
                 current, total = wheel.status()
                 if not total:
-                    print("The wheel is still making its power-up turn.")
+                    print(f"The wheel is still making its power-up turn (it answered {current}, {total}).")
                 elif not current:
                     print(f"Turning; a {total}-position wheel.")
                 else:
