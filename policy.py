@@ -86,7 +86,7 @@ COMMANDS = {
     "nightreplay.py": ("read_only", {}, {}),      # a kept night replayed under a policy; moves nothing
     "outcome.py": ("read_only", {}, {}),          # what each session got, from its records
     "horizon.py": ("hardware", {"--show": "read_only", "--forget": "local_write", "--use-aside": "local_write"}, DRY),
-    "landmark.py": ("hardware", {"list": "read_only"}, DRY),
+    "landmark.py": ("hardware", {"list": "read_only", "map": "read_only"}, DRY),
     "gearcam.py": ("hardware", {"modes": "read_only"}, {}),   # the phone's camera only; moves nothing
     "literature.py": ("local_write", {}, {}),   # keeps arXiv's answers in cache/
     "liveview.py": ("hardware", {}, {}),

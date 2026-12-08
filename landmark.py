@@ -716,158 +716,398 @@ def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say
     return finish(run, name, tolerance_deg, say)
 
 
+AXES_PX = config.DATA / "cache" / "landmark-axes-px.json"
+
+
+def axes_px():
+    """How a degree of each axis moves the scene in a quarter-size look, as
+    kept: rows RA then Dec, each (x, y) pixels, so pixels = degrees @ P (as
+    step and drive use it). None when none is kept."""
+    try:
+        return np.array(json.loads(AXES_PX.read_text(encoding="utf-8"))["px_per_deg"], float)
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def keep_axes_px(P, how):
+    records.write(AXES_PX, {"px_per_deg": [[round(float(v), 1) for v in row] for row in P],
+                            "measured": time.strftime("%Y-%m-%d %H:%M"), "how": how})
+
+
+def quarter(grey):
+    q = grey[: grey.shape[0] // 4 * 4, : grey.shape[1] // 4 * 4]
+    return q.reshape(q.shape[0] // 4, 4, q.shape[1] // 4, 4).mean(axis=(1, 3))
+
+
 def map_file(name):
     return config.DATA / "cache" / f"landmark-map-{name}.json"
 
 
-def map_add(name, since, mark):
-    """The scan looks kept since `since` (a file-name time) that recorded the
-    axes, put on the landmark's map by where they were against `mark`, the
-    landmark's own axes found in the same session (the counts change at every
-    sethome, so only looks and a mark from one session go together). Each
-    later search adds to it: the more of the scene it holds, the further off
-    a lost landmark can still be recognised (8 December 2026, the owner)."""
+def map_entry(file, axes, led_axes, P, source):
+    """One look on a landmark's map: where the landmark sits in that look,
+    in quarter-size pixels from its middle (`e`), from the look's axes read
+    back against the landmark's own axes found in the same session, through
+    that session's mapping P. The pixels, not the degrees, are what carry to
+    a later session: a sethome or the drive taken apart changes the counts
+    and even an axis's sign (8 December 2026: Dec's way on the picture had
+    turned over since the 7th), but not where things are in the scene."""
+    d = np.array([(axes[0] - led_axes[0] + 180) % 360 - 180, axes[1] - led_axes[1]])
+    e = d @ P
+    return {"file": file, "e": [round(float(v), 1) for v in e], "d_ra": round(float(d[0]), 4),
+            "d_dec": round(float(d[1]), 4), "axes": [round(float(a), 4) for a in axes],
+            "mark": [round(float(a), 4) for a in led_axes], "source": source}
+
+
+def map_add(name, entries):
+    """Entries put on a landmark's map; a look already there is not added
+    twice. Each later search adds to it: the more of the scene it holds, the
+    further off a lost landmark can still be recognised (the owner,
+    8 December 2026)."""
     path = map_file(name)
     known = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"looks": []}
     have = {e["file"] for e in known["looks"]}
-    added = 0
-    for f in sorted(LOOKS.glob("*_q.npz")):
-        if f.name < since or f.name in have:
-            continue
-        z = np.load(f)
-        if "ra_axis" not in z.files:
-            continue
-        known["looks"].append({"file": f.name, "d_ra": round((float(z["ra_axis"]) - mark[0] + 180) % 360 - 180, 4),
-                               "d_dec": round(float(z["dec_axis"]) - mark[1], 4)})
-        added += 1
+    new = [e for e in entries if e["file"] not in have]
+    known["looks"] += new
     records.write(path, known)
-    return added
+    return len(new)
 
 
-def map_locate(name, look, J, need=10):
-    """Where a quarter-size look is against the landmark, (d_ra, d_dec,
-    matching features, map file), from the map's looks by shared features
-    (SIFT, RANSAC on a near-pure shift: wrong matches are refused, not
-    guessed), or None. Tested on 8 December 2026: right to 0.07-0.66 degrees
-    when it matched, with no false matches."""
+def _u8(a):
+    a = np.asarray(a, np.float32)
+    lo, hi = np.percentile(a, (1, 99.5))
+    return (np.clip((a - lo) / max(hi - lo, 1e-6), 0, 1) * 255).astype(np.uint8)
+
+
+def _look_features(file, cv2, sift):
+    if file not in _FEATURES:
+        _features(file, _u8(np.load(LOOKS / file)["look"]), cv2, sift)
+    return _FEATURES[file]
+
+
+def _matched_count(fa, fb, cv2, need):
+    """_matched, and how many features agreed: the strongest match is the
+    one with the most."""
+    (pa, da), (pb, db) = fa, fb
+    if da is None or db is None or len(pa) < 8 or len(pb) < 8:
+        return None
+    good = [m[0] for m in cv2.BFMatcher().knnMatch(da, db, k=2)
+            if len(m) == 2 and m[0].distance < 0.75 * m[1].distance]
+    if len(good) < need:
+        return None
+    m, inliers = cv2.estimateAffinePartial2D(pb[[g.trainIdx for g in good]], pa[[g.queryIdx for g in good]],
+                                            ransacReprojThreshold=3)
+    if m is None or inliers is None or int(inliers.sum()) < need:
+        return None
+    if abs(math.hypot(m[0, 0], m[0, 1]) - 1) > 0.03 or abs(math.degrees(math.atan2(m[1, 0], m[0, 0]))) > 1.5:
+        return None
+    return m[:, 2].copy(), int(inliers.sum())
+
+
+def map_locate(name, look, need=12, skip=(), entries=None):
+    """Where the landmark sits in a quarter-size look, in its pixels from the
+    middle, from the map's looks by shared features (SIFT, RANSAC on a
+    near-pure shift: wrong matches are refused, not guessed). The strongest
+    match decides; the others that agree with it within TRUST px are counted.
+    Returns {"e", "via", "features", "agree", "of"} or None."""
     import cv2
-    path = map_file(name)
-    if not path.exists():
+    looks = entries if entries is not None else (
+        json.loads(map_file(name).read_text(encoding="utf-8"))["looks"] if map_file(name).exists() else [])
+    if not looks:
         return None
     sift = cv2.SIFT_create()
+    k, d = sift.detectAndCompute(_u8(look), None)
+    now = (np.float32([p.pt for p in k]) if k else np.zeros((0, 2), np.float32), d)
+    found = []
+    for entry in looks:
+        if entry["file"] in skip or not (LOOKS / entry["file"]).exists():
+            continue
+        got = _matched_count(_look_features(entry["file"], cv2, sift), now, cv2, need)
+        if got:
+            shift, n = got
+            # now's pixel p sits at p + shift on the entry, whose landmark is at
+            # middle + e: so in now it is at middle + e - shift
+            found.append((n, np.array(entry["e"]) - shift, entry["file"]))
+    if not found:
+        return None
+    found.sort(key=lambda f: -f[0])
+    n, e, via = found[0]
+    agree = sum(1 for f in found if np.hypot(*(f[1] - e)) < TRUST)
+    return {"e": e, "via": via, "features": n, "agree": agree, "of": len(found)}
 
-    def u8(a):
-        lo, hi = np.percentile(a, (1, 99.5))
-        return (np.clip((a - lo) / max(hi - lo, 1e-6), 0, 1) * 255).astype(np.uint8)
-    now = _features(("now", time.time()), u8(look.astype(np.float32)), cv2, sift)
-    best = None
-    for e in json.loads(path.read_text(encoding="utf-8"))["looks"]:
-        f = LOOKS / e["file"]
+
+TRUST = 150    # quarter-size px (about 0.25 degree): how far the map may be from a look's counts (the Dec slack)
+
+
+def map_from_logs(name, since, mark, P, say=print):
+    """Scan looks from one session put on a landmark's map: each scan job's
+    log since `since` (a job-folder time, after that session's sethome)
+    gives where the grid was centred and, per look, the axes read back
+    (not the ones asked for); its looks are the files that job kept, in
+    order, checked against the offsets in their names. A look with too few
+    features to match is left out. `mark` is the light's own axes in the
+    same session."""
+    import cv2
+    sift = cv2.SIFT_create()
+    entries, skipped = [], 0
+    for log in sorted((config.DATA / "cache" / "jobs").glob("*/log.txt")):
+        job = log.parent.name
+        if job[:15] < since:
+            continue
+        text = log.read_text(encoding="utf-8", errors="replace")
+        head = re.search(r"round RA axis ([\d.]+)°, Dec axis ([\d.]+)°", text)
+        if not head:
+            continue
+        home = (float(head.group(1)), float(head.group(2)))
+        rows = re.findall(r"^\s+\d+/\d+: RA ([+-][\d.]+)°, Dec ([+-][\d.]+)°: brightest.*axes read ([+-][\d.]+)°, "
+                          r"([+-][\d.]+)°", text, re.M)
+        end = time.strftime("%Y%m%d-%H%M%S", time.localtime(log.stat().st_mtime + 2))
+        files = sorted(f.name for f in LOOKS.glob("*_q.npz") if job[:15] <= f.name[:15] <= end
+                       and "_find_" not in f.name)
+        if len(files) != len(rows):
+            say(f"  {job}: {len(rows)} looks in the log, {len(files)} kept: left out")
+            continue
+        for f, (a, b, ra, dec) in zip(files, rows):
+            if f.split("_")[1:3] != [f"{float(a):.2f}", f"{float(b):.2f}"]:
+                say(f"  {job}: {f} is not the look the log has next: job left out")
+                break
+            if len(_look_features(f, cv2, sift)[0]) < 30:
+                skipped += 1
+                continue
+            entries.append(map_entry(f, (home[0] + float(ra), home[1] + float(dec)), mark, P, f"scan {job}"))
+    say(f"  {len(entries)} looks with axes read back; {skipped} left out with too few features")
+    return entries
+
+
+def map_check(name, entries=None, say=print):
+    """Each look on the map placed from the others alone, its own position
+    withheld: how far the map's answer is from where it was (the historical
+    replay of 8 December 2026). Says the share placed, the share placed
+    within TRUST px, and the worst; a look that disagrees by more is
+    listed: a wrong position in the map or a false match. The positions are
+    the motor's counts, and the Dec slack (about 10') puts the tube up to
+    that far from them, about 100 px: hence TRUST, not a few pixels."""
+    looks = entries if entries is not None else json.loads(map_file(name).read_text(encoding="utf-8"))["looks"]
+    placed, out = 0, []
+    errors = []
+    for entry in looks:
+        f = LOOKS / entry["file"]
         if not f.exists():
             continue
-        fa = _features(e["file"], u8(np.load(f)["look"].astype(np.float32)), cv2, sift)
-        shift = _matched(fa, now, cv2, need)
-        if shift is None:
+        got = map_locate(name, np.load(f)["look"].astype(np.float32), skip={entry["file"]}, entries=looks)
+        if got is None:
             continue
-        d = np.linalg.solve(J, -shift)
-        best = best or (e["d_ra"] + d[0], e["d_dec"] + d[1], need, e["file"])
-    return best
+        placed += 1
+        err = float(np.hypot(*(got["e"] - np.array(entry["e"]))))
+        errors.append(err)
+        if err > TRUST:
+            out.append((entry["file"], round(err), got["via"], got["features"]))
+    say(f"  {placed} of {len(looks)} placed from the others; {sum(e <= TRUST for e in errors)} within {TRUST} px; "
+        f"median {np.median(errors) if errors else float('nan'):.1f} px, worst {max(errors) if errors else 0:.0f} px")
+    for f, err, via, n in out:
+        say(f"    {f}: {err} px off (by {via}, {n} features)")
+    return {"looks": len(looks), "placed": placed, "within_trust": sum(e <= TRUST for e in errors),
+            "disagree": [o[0] for o in out]}
 
 
-def find_light(name, scope, cam, rings=2, lead=None, say=print):
-    """A lost light found and centred without anyone reading search sheets:
-    from its kept readings, looks in rings a frame apart; each look either
-    has the light (then centre_light) or is matched against the landmark's
-    map (map_locate), which says where the light is from what the scene
-    shows, and it goes there. Every look is kept with its axes, for the map.
-    8 December 2026: after the drive was apart and home set by eye, the LED
-    was 7 degrees from its readings and took an hour of sheets to find."""
-    note = saved(name)
-    J = np.array(json.loads((config.DATA / "cache" / "landmark-axes-px.json")
-                            .read_text(encoding="utf-8"))["px_per_deg"])
-    step_ra, step_dec = scan_steps(note["dec_axis_deg"])
-
-    def go(ra, dec):
-        with scope.watching():
-            for axis, mark in ((mount.DEC, dec), (mount.RA, ra)):
-                scope.seek(axis, mark - (lead or ACQUIRE_LEAD))
-                scope.seek(axis, mark)
-        scope.tracking(False)
-
-    spots = [(0, 0)] + [(i, j) for r in range(1, rings + 1) for i in range(-r, r + 1) for j in range(-r, r + 1)
-                        if max(abs(i), abs(j)) == r]
-    for n, (i, j) in enumerate(spots, 1):
-        go(note["ra_axis_deg"] + i * step_ra, note["dec_axis_deg"] + j * step_dec)
-        lum, exposure, _ = exposed(cam, start=2.0)
-        ra, dec = scope.axes()
-        q = lum[: lum.shape[0] // 4 * 4, : lum.shape[1] // 4 * 4]
-        q = q.reshape(q.shape[0] // 4, 4, q.shape[1] // 4, 4).mean(axis=(1, 3))
-        LOOKS.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(LOOKS / f"{time.strftime('%Y%m%d-%H%M%S')}_{i * step_ra:.2f}_{j * step_dec:.2f}_q.npz",
-                            look=q.astype(np.float16), bearing=i * step_ra, height=j * step_dec,
-                            exposure=exposure, ra_axis=ra, dec_axis=dec)
-        if light_centre(lum) is not None:
-            say(f"  look {n}: the light is in view")
-            return centre_light(scope, cam, lead=lead, say=say)
-        found = map_locate(name, q, J)
-        if found:
-            d_ra, d_dec, _, via = found
-            say(f"  look {n}: the scene matches {via}: the light is {-d_ra:+.2f} deg RA, {-d_dec:+.2f} deg Dec away")
-            go(ra - d_ra, dec - d_dec)
-            return centre_light(scope, cam, lead=lead, say=say)
-        say(f"  look {n}/{len(spots)}: no light, no match with the map")
-    raise interface.Refusal("NO_STARS", f"{name}: not found in {len(spots)} looks round its readings, and nothing "
-                            "matched its map: a wide scan ('scan NAME --wide 3') for the person to read.")
+def _go(scope, ra, dec, lead):
+    """Each axis to its mark from `lead` below, Dec first, as acquire's go()
+    does, so the slack is taken up the same way every time."""
+    with scope.watching():
+        for axis, mark in ((mount.DEC, dec), (mount.RA, ra)):
+            scope.seek(axis, mark - lead)
+            scope.seek(axis, mark)
+    scope.tracking(False)
 
 
-def centre_light(scope, cam, within=150, tries=6, lead=None, say=print):
-    """The light in view brought to the middle by itself, not by a kept
-    picture: from where its pixel sits, the move the camera's own axes
-    mapping (landmark-axes-px.json) says, each axis reaching its mark from
-    `lead` below, as acquire's go() does, so the slack (Dec about 10') is
-    taken up the same way every time. For a light found by a search after
-    the counts have stopped pointing where they did (8 December 2026: four
-    moves straight back to a tile that saw the LED each landed it elsewhere)."""
-    def go(ra, dec):
-        with scope.watching():
-            for axis, mark in ((mount.DEC, dec), (mount.RA, ra)):
-                scope.seek(axis, mark - (lead or ACQUIRE_LEAD))
-                scope.seek(axis, mark)
-        scope.tracking(False)
+def _reach(scope, ra, dec, rate=600.0):
+    """To the axes by timed moves, as scan's looks are reached: quick, no
+    lead-in; where it lands is read back, not assumed."""
+    for axis, want in ((mount.DEC, dec), (mount.RA, ra)):
+        for _ in range(20):
+            d = want - scope.axes()[0 if axis == mount.RA else 1]
+            d = (d + 180) % 360 - 180
+            if abs(d) * 3600 < 30:
+                break
+            scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
+    scope.tracking(False)
+    time.sleep(0.3)
 
-    def where():
+
+def measure_axes_px(scope, cam, step=0.05, lead=ACQUIRE_LEAD, say=print):
+    """How the scene moves for each axis here and now, from two small steps,
+    each approached from below: by the light if one is in view, else by the
+    scene's own features. Kept (rows RA, Dec) for step, drive and the map.
+    None when neither could see the steps (8 December 2026: the mapping from
+    before the drive was apart sent a correction the wrong way)."""
+    import cv2
+    sift = cv2.SIFT_create()
+    ra0, dec0 = scope.axes()
+    shots = []
+    for ra, dec in ((ra0, dec0), (ra0 + step, dec0), (ra0, dec0 + step)):
+        _go(scope, ra, dec, lead)
         lum, _, _ = exposed(cam, start=2.0)
+        shots.append(lum)
+    lights = [light_centre(s) for s in shots]
+    if all(at is not None for at in lights):
+        p = [np.array(at[:2], float) / 4 for at in lights]
+        moves = [p[1] - p[0], p[2] - p[0]]
+        how = "the light"
+    else:
+        f = [_features(("m", k, time.time()), _u8(quarter(s)), cv2, sift) for k, s in enumerate(shots)]
+        got = [_matched_count(f[0], f[k], cv2, 12) for k in (1, 2)]
+        if not all(got):
+            say("  the axes' mapping could not be measured here (no light, too few shared features)")
+            return None
+        moves = [-g[0] for g in got]        # where now's pixels sit on the first, so the scene moved the other way
+        how = "the scene's features"
+    P = np.array(moves) / step
+    if abs(np.linalg.det(P)) < 1e3:
+        say("  the small steps hardly moved the picture: no mapping from them")
+        return None
+    keep_axes_px(P, f"two {step:g} degree steps, by {how}")
+    say(f"  measured by {how}: RA moves the scene {P[0, 0]:+.0f}, {P[0, 1]:+.0f} px a degree, "
+        f"Dec {P[1, 0]:+.0f}, {P[1, 1]:+.0f}")
+    return P
+
+
+def centre_light(scope, cam, P=None, within=150, tries=6, lead=None, say=print):
+    """The light in view brought to the middle by itself, not by a kept
+    picture: the move the mapping says from where its pixel sits, each axis
+    reaching its mark from `lead` below. The mapping is measured here first
+    unless given (8 December 2026: the one kept from the 7th, before the
+    drive was apart, lost the LED). Returns the centred look too."""
+    lead = lead or ACQUIRE_LEAD
+    if P is None:
+        P = measure_axes_px(scope, cam, lead=lead, say=say)
+        if P is None:
+            raise interface.Refusal("NO_STARS", "No light in view to centre on: nothing more moved.")
+    for k in range(tries):
+        lum, _, _ = exposed(cam, start=2.0)
+        h, w = lum.shape
         at = light_centre(lum)
         if at is None:
-            raise interface.Refusal("NO_STARS", "No light in view to centre on: nothing more moved.")
-        return np.array(at), lum.shape
-    # How the light moves for each axis, measured here and now with small steps
-    # (8 December 2026: the mapping kept from 7 December, before the drive was
-    # apart, sent the first correction the wrong way and lost the LED).
-    step = 0.05
-    ra0, dec0 = scope.axes()
-    go(ra0, dec0)
-    p0, _ = where()
-    go(ra0 + step, dec0)
-    p1, _ = where()
-    go(ra0, dec0 + step)
-    p2, _ = where()
-    J = np.column_stack([(p1 - p0) / step, (p2 - p0) / step]) / 4   # quarter-size pixels a degree
-    say(f"  measured: RA moves the light {J[0, 0] * 4:+.0f}, {J[1, 0] * 4:+.0f} px a degree; "
-        f"Dec {J[0, 1] * 4:+.0f}, {J[1, 1] * 4:+.0f}")
-    if abs(np.linalg.det(J)) < 1e3:
-        raise interface.Refusal("NO_STARS", "The small steps hardly moved the light: no centring from that.")
-    for k in range(tries):
-        at, (h, w) = where()
+            raise interface.Refusal("NO_STARS", "The light went from view while centring.")
         off = np.array([at[0] - w / 2, at[1] - h / 2])
         say(f"  look {k + 1}: the light at ({at[0]:.0f}, {at[1]:.0f}) px, {np.hypot(*off):.0f} px from the middle")
         if np.hypot(*off) <= within:
             say(f"centred: {np.hypot(*off):.0f} px from the middle")
-            return {"centred": True, "off_px": [round(float(x)) for x in off], "axes": list(scope.axes())}
-        d = np.linalg.solve(J, -off / 4)
+            return {"centred": True, "off_px": [round(float(x)) for x in off], "axes": list(scope.axes()),
+                    "look": quarter(lum), "light_e": off / 4}
+        d = np.linalg.solve(P.T, -off / 4)          # degrees @ P = the scene's move wanted
+        if np.hypot(*d) > 1.0:
+            raise interface.Refusal("NO_STARS", f"A centring move of {d[0]:+.2f}, {d[1]:+.2f} degrees: "
+                                    "the mapping is not to be trusted.")
         ra, dec = scope.axes()
-        go(ra + d[0], dec + d[1])
+        _go(scope, ra + d[0], dec + d[1], lead)
     raise interface.Refusal("NO_STARS", f"The light did not come within {within} px of the middle in {tries} moves.")
+
+
+def search_spots(step_ra, step_dec, reach_ra, reach_dec):
+    """Places round the start, a step apart, out to reach each way, the
+    nearest first."""
+    nx, ny = int(reach_ra / step_ra), int(reach_dec / step_dec)
+    out = [(i * step_ra, j * step_dec) for i in range(-nx, nx + 1) for j in range(-ny, ny + 1)]
+    return sorted(out, key=lambda s: (s[0] / step_ra) ** 2 + (s[1] / step_dec) ** 2)
+
+
+def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=80, lead=None, say=print):
+    """A lost light found and centred without anyone reading search sheets.
+    Looks go out from its readings, `spacing` frames apart (gaps on purpose:
+    the map, not the look, has to cover the scene), the nearest first, out
+    to `reach` axis degrees (8 December 2026: the LED was 7.2 degrees RA from
+    its readings after the drive was apart). At each look: the light in view
+    is centred and then checked against the map; otherwise the look is
+    matched against the map and, if it matches, the tube goes where the map
+    says the light is and looks again, until the light is in view or the map
+    stops agreeing with itself, then the search goes on. Every look is kept
+    with its axes. Only a light the map confirms is "verified"; the caller
+    keeps readings and adds to the map only then."""
+    lead = lead or ACQUIRE_LEAD
+    note = saved(name)
+    P = axes_px()
+    step_ra, step_dec = scan_steps(note["dec_axis_deg"], overlap=spacing)
+    spots = search_spots(step_ra, step_dec, *reach)
+    base = (note["ra_axis_deg"], note["dec_axis_deg"])
+    kept, refused, hops, looked = [], [], 0, 0
+    say(f"Finding {name}: up to {min(most, len(spots))} looks {step_ra:g}° x {step_dec:g}° apart, out to "
+        f"{reach[0]:g}° RA and {reach[1]:g}° Dec from its readings; the map has "
+        f"{len(json.loads(map_file(name).read_text(encoding='utf-8'))['looks']) if map_file(name).exists() else 0} looks")
+    measured = False
+    queue = list(spots)
+    target = None                     # where the map last said the light is
+    while looked < most and (queue or target):
+        if target is not None:
+            ra, dec = target
+            target = None
+            hops += 1
+        else:
+            d_ra, d_dec = queue.pop(0)
+            ra, dec = base[0] + d_ra, base[1] + d_dec
+        if not scan_ok(ra, dec, latitude) or not scan_ok(ra - lead, dec - lead, latitude):
+            say(f"  RA axis {ra:.2f}°, Dec axis {dec:.2f}°: outside the limits, skipped")
+            continue
+        _reach(scope, ra, dec)
+        lum, exposure, _ = exposed(cam, start=2.0)
+        got = scope.axes()
+        q = quarter(lum)
+        looked += 1
+        file = f"{time.strftime('%Y%m%d-%H%M%S')}_find_q.npz"
+        LOOKS.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(LOOKS / file, look=q.astype(np.float16), exposure=exposure,
+                            ra_axis=got[0], dec_axis=got[1])
+        kept.append((file, got))
+        _show(q, f"find {name}: look {looked}")
+        at = light_centre(lum)
+        if at is not None and not any(np.hypot((got[0] - r[0] + 180) % 360 - 180, got[1] - r[1]) < 0.3
+                                      for r in refused):
+            say(f"  look {looked}: a light in view at ({at[0]:.0f}, {at[1]:.0f}) px; centring on it")
+            try:
+                run = centre_light(scope, cam, P=None if not measured else P, lead=lead, say=say)
+            except interface.Refusal as why:
+                say(f"  lost it while centring ({why}); the search goes on")
+                continue
+            measured, P = True, axes_px()
+            check = map_locate(name, run.pop("look"))
+            if check is None:
+                run.update(verified=False, why="the map has nothing that matches here")
+            else:
+                miss = np.hypot(*(check["e"] - run.pop("light_e")))
+                if miss > TRUST:
+                    say(f"  the map puts {name} {miss:.0f} px from this light: another light; the search goes on")
+                    refused.append(scope.axes())
+                    continue
+                run.update(verified=True, map_check=f"{check['features']} features with {check['via']}, "
+                                                    f"{check['agree']} of {check['of']} matches agree, {miss:.0f} px")
+            run.update(looks=looked, hops=hops, kept=kept)
+            return run
+        if P is None:
+            say(f"  look {looked}: no light, and no mapping kept to read the map with")
+            continue
+        found = map_locate(name, q)
+        if found is None:
+            say(f"  look {looked}/{min(most, len(spots))}: no light, nothing on the map matches")
+            continue
+        d = np.linalg.solve(P.T, found["e"])        # this look's axes less the light's
+        want = (got[0] - d[0], got[1] - d[1])
+        say(f"  look {looked}: the map ({found['features']} features with {found['via']}, {found['agree']} of "
+            f"{found['of']} agree) puts {name} {-d[0]:+.2f}° RA, {-d[1]:+.2f}° Dec away")
+        if np.hypot(*d) > 1.5 * max(reach) or hops >= 6:
+            say("  too far or too many hops: not followed")
+            continue
+        target = want
+    raise interface.Refusal("NO_STARS", f"{name}: not found in {looked} looks out to {reach[0]:g}° RA and "
+                            f"{reach[1]:g}° Dec of its readings. Nothing kept or changed.")
+
+
+def _show(q, label):
+    """A look on the 8080 page as the search goes."""
+    try:
+        img = Image.fromarray(_u8(q)).convert("RGB")
+        ImageDraw.Draw(img).text((6, 6), label, fill=(255, 200, 0))
+        (config.DATA / "web").mkdir(exist_ok=True)
+        img.save(config.DATA / "web" / "landmark.jpg", quality=85)
+    except OSError:
+        pass
 
 
 def finish(run, name, tolerance_deg, say):
@@ -2078,14 +2318,13 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
         # test asked for the LED within 74 px of the middle, which the 10'
         # slack never lands on).
         try:
-            kept = json.loads((config.DATA / "cache" / "landmark-axes-px.json").read_text(encoding="utf-8"))
-            u = np.array(kept["px_per_deg"])[:, 0 if axis == mount.RA else 1]
+            u = axes_px()[0 if axis == mount.RA else 1]       # rows RA, Dec: the scene's (x, y) a degree
             u = u / np.hypot(*u)
             # plus first, then as many back: the light goes out along +u and
             # returns (short, by the lost motion), never far the other way
             ends = [np.array(pos[:2], float) + need * u]
             edge = min(min(e[0], e[1], w - e[0], h - e[1]) for e in ends) + need
-        except (OSError, ValueError, KeyError) as why:
+        except (TypeError, IndexError) as why:
             say(f"  (the kept axes mapping could not be used: {why}; the nearest edge instead)")
             edge = min(pos[0], pos[1], w - pos[0], h - pos[1])
         say(f"  the light at ({pos[0]:.0f}, {pos[1]:.0f}) px; room along the run {edge:.0f} px, needs {need:.0f}")
@@ -2538,7 +2777,7 @@ def listed():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen",
-                                        "step", "drive", "scan", "hold", "methods"])
+                                        "step", "drive", "scan", "hold", "methods", "map"])
     ap.add_argument("--sizes", default="0,60,120,240,360,480,720",
                     help="with hold: arcsec against the engaged way, one trial each (0 the control)")
     ap.add_argument("--way-dec", type=int, choices=(1, -1), default=1,
@@ -2554,6 +2793,13 @@ def main():
     ap.add_argument("--find", action="store_true",
                     help="with acquire: a lost light found by looks round its readings and the landmark's map, "
                          "then centred on itself")
+    ap.add_argument("--from-logs", metavar="SINCE",
+                    help="with map: add the scan looks of jobs since SINCE (YYYYmmdd-HHMMSS, after that session's "
+                         "sethome), placed against --mark")
+    ap.add_argument("--mark", type=float, nargs=2, metavar=("RA", "DEC"),
+                    help="with map --from-logs: the light's own axes in that session")
+    ap.add_argument("--check", action="store_true",
+                    help="with map: place each look from the others, its position withheld, and say how far off")
     ap.add_argument("--wide", type=float, default=0.0, metavar="FRAMES",
                     help="with scan: a reconnaissance, looks this many frames apart (gaps on purpose), "
                          "for when where it points is unknown")
@@ -2764,18 +3010,28 @@ def run(args):
         try:
             with Camera() as cam:
                 if args.here and args.light:
-                    return centre_light(scope, cam, lead=args.lead)
-                began = time.strftime("%Y%m%d-%H%M%S")
+                    run = centre_light(scope, cam, lead=args.lead)
+                    run.pop("look"), run.pop("light_e")
+                    return run
                 if args.find:
-                    run = find_light(name_ok(args.name), scope, cam, lead=args.lead)
+                    run = find_light(name_ok(args.name), scope, cam, site["latitude"], lead=args.lead)
                 else:
                     run = acquire(args.name, scope, site, cam, start=args.start, lead=args.lead, here=args.here)
             if args.find:
-                # found: its readings and picture kept again (the camera closed
-                # first: remember opens its own), and this search's looks put
-                # on its map against them
-                note = remember(name_ok(args.name), scope, site)
-                run["map_added"] = map_add(name_ok(args.name), began, (note["ra_axis_deg"], note["dec_axis_deg"]))
+                looks = run.pop("kept")
+                if not run.get("verified"):
+                    # A light the map did not confirm may be another lamp: its
+                    # readings, picture and map are left as they were.
+                    raise interface.Refusal("NO_STARS", f"A light is centred but the map did not confirm it is "
+                                            f"{args.name} ({run.get('why')}): nothing kept. Look at it on the 8080 page.")
+                # Confirmed: its readings and picture kept again (the camera
+                # closed first: remember opens its own), and this search's
+                # looks put on its map against the light's axes now.
+                remember(name_ok(args.name), scope, site)
+                light = np.array(run["axes"]) - np.linalg.solve(axes_px().T, np.array(run["off_px"]) / 4)
+                mark = (float(light[0]), float(light[1]))
+                run["map_added"] = map_add(name_ok(args.name), [map_entry(f, a, mark, axes_px(), "find")
+                                                                for f, a in looks])
                 return run
         except BaseException:
             scope.stop()
@@ -2791,6 +3047,24 @@ def run(args):
                                     "'./ty diagnose' (both cameras, the mount, the focuser), then 'landmark.py scan' "
                                     "to find it, before measuring.")
         return run
+    if args.command == "map":
+        name = name_ok(args.name)
+        if args.from_logs:
+            if not args.mark or axes_px() is None:
+                raise interface.Refusal("INVALID_REQUEST", "--from-logs needs --mark RA DEC and a kept mapping.")
+            entries = map_from_logs(name, args.from_logs, tuple(args.mark), axes_px())
+            check = map_check(name, entries)
+            # Looks the others place more than 40 px from where they were are
+            # left off: a wrong position or a false match.
+            bad = set(check["disagree"])
+            added = map_add(name, [e for e in entries if e["file"] not in bad])
+            print(f"{added} looks added to {name}'s map; {len(bad)} left off as disagreeing")
+            return {"added": added, "check": check}
+        if args.check:
+            return map_check(name)
+        known = json.loads(map_file(name).read_text(encoding="utf-8"))["looks"] if map_file(name).exists() else []
+        print(f"{name}'s map: {len(known)} looks")
+        return {"looks": len(known)}
     if args.command == "sharpen":
         if args.dry_run:
             print("Would sweep the focuser 3000 half-steps either side of here, a picture at each, and end at "
