@@ -73,10 +73,14 @@ class World:
     def tracking(self, on):
         pass
 
+    slack, lag = 0.0, 0.0
+
     def seek(self, axis, mark):
         if axis == landmark.mount.RA:
             self.ra = mark
         else:
+            if mark != self.dec:
+                self.lag = -self.slack if mark > self.dec else self.slack     # the tube short of the counts
             self.dec = mark
 
     def pulse(self, axis, rate, seconds, most=None):
@@ -88,7 +92,7 @@ class World:
 
     def picture(self):
         self.looks += 1
-        d = np.array([self.ra, self.dec]) - self.led_axes
+        d = np.array([self.ra, self.dec + self.lag]) - self.led_axes
         cx, cy = np.round(self.led_q - d @ self.P).astype(int)
         q = np.zeros((456, 680), np.float32)
         y0, x0 = cy - 228, cx - 340
@@ -98,11 +102,12 @@ class World:
         return np.kron(q, np.ones((4, 4), np.float32))
 
 
-def test_find_follows_the_map_to_a_light_out_of_view(tmp_path, monkeypatch):
+def _world(tmp_path, monkeypatch, kept_P=World.P, extra_light=None, slack=0.0):
     monkeypatch.setattr(landmark, "LOOKS", tmp_path)
-    monkeypatch.setattr(landmark, "AXES_PX", tmp_path / "axes.json")
-    monkeypatch.setattr(landmark.records, "write", lambda path, rec, **k: None)
-    monkeypatch.setattr(landmark, "axes_px", lambda: World.P)
+    monkeypatch.setattr(landmark, "FOLDER", tmp_path / "landmarks")
+    store = {"P": kept_P}
+    monkeypatch.setattr(landmark, "axes_px", lambda: store["P"])
+    monkeypatch.setattr(landmark, "keep_axes_px", lambda P, how: store.update(P=P))
     monkeypatch.setattr(landmark, "scan_ok", lambda ra, dec, lat: True)
     monkeypatch.setattr(landmark, "_show", lambda q, label: None)
     monkeypatch.setattr(landmark.time, "sleep", lambda s: None)
@@ -127,12 +132,56 @@ def test_find_follows_the_map_to_a_light_out_of_view(tmp_path, monkeypatch):
         entries.append(landmark.map_entry(f, (world.ra, world.dec), led_axes, World.P, "test"))
     monkeypatch.setattr(landmark, "map_file", lambda name: tmp_path / "map.json")
     (tmp_path / "map.json").write_text(__import__("json").dumps({"looks": entries}))
+    if extra_light is not None:                             # another lamp, off the map's part of the scene
+        y, x = extra_light
+        big[y - 4:y + 4, x - 4:x + 4] = 60000.0
+    world.slack = slack
     world.ra, world.dec = led_axes[0] - 1.2, led_axes[1]
+    return world, led_axes
+
+
+def _found(world, led_axes, **k):
     lines = []
-    run = landmark.find_light("led", world, None, 52.0, reach=(3.0, 1.0), lead=0.5, say=lines.append)
+    run = landmark.find_light("led", world, None, 52.0, reach=(3.0, 1.0), lead=0.5, say=lines.append, **k)
     assert run["centred"] and run["verified"], lines
     assert abs(world.ra - led_axes[0]) < 0.3 and abs(world.dec - led_axes[1]) < 0.3
+    return lines
+
+
+def test_find_follows_the_map_to_a_light_out_of_view(tmp_path, monkeypatch):
+    lines = _found(*_world(tmp_path, monkeypatch))
     assert any("the map" in ln for ln in lines)
+
+
+def test_find_with_dec_turned_over_in_the_kept_mapping(tmp_path, monkeypatch):
+    wrong = World.P * np.array([[1], [-1]])                 # 8 December 2026: Dec's way had turned over
+    lines = _found(*_world(tmp_path, monkeypatch, kept_P=wrong))
+    assert any("measured by" in ln for ln in lines)
+
+
+def test_find_with_no_mapping_kept(tmp_path, monkeypatch):
+    _found(*_world(tmp_path, monkeypatch, kept_P=None))
+
+
+def test_find_passes_over_another_light(tmp_path, monkeypatch):
+    world, led_axes = _world(tmp_path, monkeypatch, extra_light=(1528, 1057))   # where the first look sees it
+    lines = _found(world, led_axes)
+    assert any("not led" in ln for ln in lines)
+
+
+def test_find_through_dec_slack(tmp_path, monkeypatch):
+    _found(*_world(tmp_path, monkeypatch, slack=0.12))
+
+
+def test_find_stops_on_the_mount_limits(tmp_path, monkeypatch):
+    world, led_axes = _world(tmp_path, monkeypatch)
+
+    def refuse(axis, mark):
+        raise landmark.interface.Refusal("TARGET_BEYOND_HOUR_ANGLE_LIMIT", "limit")
+    world.seek = refuse
+    with pytest.raises(landmark.interface.Refusal) as why:
+        landmark.find_light("led", world, None, 52.0, reach=(3.0, 1.0), lead=0.5, say=lambda s: None)
+    assert why.value.code_name == "TARGET_BEYOND_HOUR_ANGLE_LIMIT"
 
 
 def test_find_gives_up_without_changing_anything(tmp_path, monkeypatch):

@@ -225,7 +225,7 @@ fixed count of settings, one part at a time. The carrier and the securing
 screws are checked and corrected, never run deliberately loose, and no
 bearing is run over-tight.
 
-**After each adjustment, before measuring:** `landmark.py acquire led`; if it does not centre (it now fails, holding what is queued after it), the troubleshoot skill: `./ty diagnose`, then `landmark.py scan`. LED runs use `lash --light`, which refuses rather than measuring the scene.
+**After each adjustment, before measuring:** `landmark.py acquire led --find` (looks out to 8° RA and 3° Dec from the readings, follows the LED's map, measures the axes' mapping there, centres the light and confirms it is the LED before keeping anything; not yet proven on the mount, 8 December 2026). If it fails (it holds what is queued after it, and changes nothing), the troubleshoot skill: `./ty diagnose`, then `landmark.py scan`. LED runs use `lash --light`, which refuses rather than measuring the scene.
 
 **Each setting's measurement:** at least ten valid reversals, five each way,
 more if they scatter:

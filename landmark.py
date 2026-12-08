@@ -893,7 +893,9 @@ def map_check(name, entries=None, say=print):
         f = LOOKS / entry["file"]
         if not f.exists():
             continue
-        got = map_locate(name, np.load(f)["look"].astype(np.float32), skip={entry["file"]}, entries=looks)
+        # its whole search withheld, not only itself
+        same = {e["file"] for e in looks if e.get("source", "") == entry.get("source", "") and e.get("source")}
+        got = map_locate(name, np.load(f)["look"].astype(np.float32), skip=same | {entry["file"]}, entries=looks)
         if got is None:
             continue
         placed += 1
@@ -909,9 +911,20 @@ def map_check(name, entries=None, say=print):
             "disagree": [o[0] for o in out]}
 
 
+LATITUDE = [None]     # the site's, set by the command, for _go's checks
+
+
 def _go(scope, ra, dec, lead):
     """Each axis to its mark from `lead` below, Dec first, as acquire's go()
-    does, so the slack is taken up the same way every time."""
+    does, so the slack is taken up the same way every time. The lead-in and
+    the mark are each checked against scan_ok first (the clearance test's
+    hour angle, 2 degrees above the horizon)."""
+    if LATITUDE[0] is not None:
+        r0, d0 = scope.axes()
+        for a, b in ((r0, dec - lead), (r0, dec), (ra - lead, dec), (ra, dec)):
+            if not scan_ok(a, b, LATITUDE[0]):
+                raise interface.Refusal("TARGET_BEYOND_HOUR_ANGLE_LIMIT",
+                                        f"A move through RA axis {a:.2f}, Dec axis {b:.2f} is outside the limits.")
     with scope.watching():
         for axis, mark in ((mount.DEC, dec), (mount.RA, ra)):
             scope.seek(axis, mark - lead)
@@ -1023,8 +1036,11 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
     with its axes. Only a light the map confirms is "verified"; the caller
     keeps readings and adds to the map only then."""
     lead = lead or ACQUIRE_LEAD
+    LATITUDE[0] = latitude
     note = saved(name)
-    P = axes_px()
+    P = axes_px()                     # only until measured here: never trusted for a move (below)
+    fresh = False
+    hints = []                        # where the map has put the light, for a closer search at the end
     step_ra, step_dec = scan_steps(note["dec_axis_deg"], overlap=spacing)
     spots = search_spots(step_ra, step_dec, *reach)
     base = (note["ra_axis_deg"], note["dec_axis_deg"])
@@ -1032,10 +1048,19 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
     say(f"Finding {name}: up to {min(most, len(spots))} looks {step_ra:g}° x {step_dec:g}° apart, out to "
         f"{reach[0]:g}° RA and {reach[1]:g}° Dec from its readings; the map has "
         f"{len(json.loads(map_file(name).read_text(encoding='utf-8'))['looks']) if map_file(name).exists() else 0} looks")
-    measured = False
     queue = list(spots)
     target = None                     # where the map last said the light is
-    while looked < most and (queue or target):
+    while looked < most and (queue or target or hints):
+        if not queue and target is None:
+            # The sparse looks are done and the map pointed somewhere: overlapping
+            # looks round its last answer, once (not a gapless grid everywhere).
+            h = hints.pop()
+            hints.clear()
+            c_ra, c_dec = scan_steps(h[1])
+            queue = [(h[0] - base[0] + i * c_ra, h[1] - base[1] + j * c_dec)
+                     for i in (0, -1, 1) for j in (0, -1, 1)]
+            say(f"  the wide looks are done: 9 overlapping looks round where the map last put {name}")
+            continue
         if target is not None:
             ra, dec = target
             target = None
@@ -1062,30 +1087,35 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
                                       for r in refused):
             say(f"  look {looked}: a light in view at ({at[0]:.0f}, {at[1]:.0f}) px; centring on it")
             try:
-                run = centre_light(scope, cam, P=None if not measured else P, lead=lead, say=say)
+                run = centre_light(scope, cam, P=P if fresh else None, lead=lead, say=say)
             except interface.Refusal as why:
+                if why.code_name != "NO_STARS":
+                    raise                   # the mount's limits or the hardware: not a lost light
                 say(f"  lost it while centring ({why}); the search goes on")
                 continue
-            measured, P = True, axes_px()
-            check = map_locate(name, run.pop("look"))
-            if check is None:
-                run.update(verified=False, why="the map has nothing that matches here")
-            else:
-                miss = np.hypot(*(check["e"] - run.pop("light_e")))
-                if miss > TRUST:
-                    say(f"  the map puts {name} {miss:.0f} px from this light: another light; the search goes on")
-                    refused.append(scope.axes())
-                    continue
-                run.update(verified=True, map_check=f"{check['features']} features with {check['via']}, "
-                                                    f"{check['agree']} of {check['of']} matches agree, {miss:.0f} px")
-            run.update(looks=looked, hops=hops, kept=kept)
+            fresh, P = True, axes_px()
+            ok, how = identify(name, run.pop("look"), run.pop("light_e"))
+            if not ok:
+                say(f"  not {name}: {how}; the search goes on")
+                refused.append(scope.axes())
+                continue
+            run.update(verified=True, identity=how, looks=looked, hops=hops, kept=kept)
             return run
-        if P is None:
-            say(f"  look {looked}: no light, and no mapping kept to read the map with")
-            continue
         found = map_locate(name, q)
         if found is None:
             say(f"  look {looked}/{min(most, len(spots))}: no light, nothing on the map matches")
+            continue
+        if not fresh:
+            # The map matched: measure how the axes move the scene here before
+            # following it (8 December 2026: the kept mapping had Dec's way
+            # turned over), then look again from here.
+            measured = measure_axes_px(scope, cam, lead=lead, say=say)
+            if measured is None:
+                say("  the mapping could not be measured here: the map is not followed from this look")
+                continue
+            P, fresh = measured, True
+            target = got
+            hops -= 1
             continue
         d = np.linalg.solve(P.T, found["e"])        # this look's axes less the light's
         want = (got[0] - d[0], got[1] - d[1])
@@ -1095,8 +1125,34 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
             say("  too far or too many hops: not followed")
             continue
         target = want
+        hints.append(want)
     raise interface.Refusal("NO_STARS", f"{name}: not found in {looked} looks out to {reach[0]:g}° RA and "
                             f"{reach[1]:g}° Dec of its readings. Nothing kept or changed.")
+
+
+def identify(name, look, light_e):
+    """Whether the centred light is the landmark: its kept picture (taken
+    when it was remembered) matched on the scene round it, the light then
+    expected within 30 px of where it is; without a match there, the map
+    within TRUST. (ok, how)."""
+    import cv2
+    sift = cv2.SIFT_create()
+    ref = FOLDER / f"{name}.npy"
+    if ref.exists():
+        r = np.load(ref)
+        at = light_centre(r)
+        got = _matched_count(_features(("ref", name, ref.stat().st_mtime), _u8(quarter(r)), cv2, sift),
+                             _features(("now", time.time()), _u8(look), cv2, sift), cv2, 12)
+        if at is not None and got is not None:
+            e_ref = (np.array(at[:2], float) - np.array(r.shape[::-1]) / 2) / 4
+            miss = float(np.hypot(*(e_ref - got[0] - light_e)))
+            return miss <= 30, f"its kept picture: {got[1]} features, the light {miss:.0f} px from where it puts it"
+    check = map_locate(name, look)
+    if check is None:
+        return False, "neither its kept picture nor the map matches here"
+    miss = float(np.hypot(*(check["e"] - light_e)))
+    return miss <= TRUST, (f"the map: {check['features']} features with {check['via']}, "
+                           f"{check['agree']} of {check['of']} agree, the light {miss:.0f} px from where it puts it")
 
 
 def _show(q, label):
@@ -3013,6 +3069,7 @@ def run(args):
                     run = centre_light(scope, cam, lead=args.lead)
                     run.pop("look"), run.pop("light_e")
                     return run
+                began = time.strftime("%Y%m%d-%H%M%S")
                 if args.find:
                     run = find_light(name_ok(args.name), scope, cam, site["latitude"], lead=args.lead)
                 else:
@@ -3030,8 +3087,11 @@ def run(args):
                 remember(name_ok(args.name), scope, site)
                 light = np.array(run["axes"]) - np.linalg.solve(axes_px().T, np.array(run["off_px"]) / 4)
                 mark = (float(light[0]), float(light[1]))
-                run["map_added"] = map_add(name_ok(args.name), [map_entry(f, a, mark, axes_px(), "find")
-                                                                for f, a in looks])
+                import cv2
+                sift = cv2.SIFT_create()
+                run["map_added"] = map_add(name_ok(args.name), [
+                    map_entry(f, a, mark, axes_px(), f"find {began}") for f, a in looks
+                    if len(_look_features(f, cv2, sift)[0]) >= 30])      # as map_from_logs leaves out
                 return run
         except BaseException:
             scope.stop()
