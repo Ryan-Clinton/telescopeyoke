@@ -28,8 +28,8 @@ they say what they found, at once and without being asked:
 wrong. A lesson software could have caught becomes a check in
 `diagnose.py`'s leads (or in the command that missed it). An urgent danger
 (rain on the kit, a collision, a burning smell) is said at once, before
-any of this, but rain on the kit only once `lsusb` and `./mount.py status`
-show it is still connected: kit gone from USB after a park has been brought
+any of this, but rain on the kit only once `./kitwatch.py --status`, `lsusb` and
+`./mount.py status` show it is still out and connected: kit gone from USB after a park has been brought
 in. Never say it is uncovered when nobody has said so (8 December 2026,
 trip 2: "still outside, uncovered" said for 20 minutes after it was in). Then go
 through the causes these have had before, in order, and say the first one

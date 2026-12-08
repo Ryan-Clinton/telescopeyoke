@@ -192,6 +192,7 @@ a missed one fails only when that line runs.
 | [`doctor.py`](../doctor.py) | What is installed and connected |
 | [`onboard.py`](../onboard.py) | How far a first setup has got |
 | [`newhardware.py`](../newhardware.py) | Notices and identifies new devices |
+| [`kitwatch.py`](../kitwatch.py) | Records the kit as brought in when its USB devices are unplugged after the night's end |
 | [`companion.py`](../companion.py) | Reads another observatory's night |
 | **Mount and pointing** | |
 | [`mount.py`](../mount.py) | Mount control and its limits |
