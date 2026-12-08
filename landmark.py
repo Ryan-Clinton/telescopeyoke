@@ -1967,7 +1967,7 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     # an edge than the furthest the run can carry it, pulses x pulse.
     if pos:
         need = pulses * pulse / per_px + 20
-        # Along the way the moved axis carries the picture, both ways, not the
+        # Along the way the moved axis carries the picture, not the
         # nearest edge in any direction: the camera is turned, so a Dec run
         # walks the light mostly sideways (8 December 2026: the nearest-edge
         # test asked for the LED within 74 px of the middle, which the 10'
@@ -1976,7 +1976,9 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
             kept = json.loads((config.DATA / "cache" / "landmark-axes-px.json").read_text(encoding="utf-8"))
             u = np.array(kept["px_per_deg"])[:, 0 if axis == mount.RA else 1]
             u = u / np.hypot(*u)
-            ends = [np.array(pos) + k * need * u for k in (1, -1)]
+            # plus first, then as many back: the light goes out along +u and
+            # returns (short, by the lost motion), never far the other way
+            ends = [np.array(pos) + need * u]
             edge = min(min(e[0], e[1], w - e[0], h - e[1]) for e in ends) + need
         except (OSError, ValueError, KeyError):
             edge = min(pos[0], pos[1], w - pos[0], h - pos[1])
