@@ -692,6 +692,15 @@ def aperture(key, sessions, size=BIN, say=print):
     rows = []
     for k, folder in enumerate(folders):
         frames = vet.restack_frames(folder)
+        # The star list's places are on the first frame the record was made
+        # from: every frame when it was measured before the quality pass.
+        v = json.loads((folder / f"variables-{size}.json").read_text(encoding="utf-8"))
+        every = sorted(folder.glob("light-*.fits"))
+        if v.get("frames") == len(every) and every and every[0] not in frames:
+            frames = [every[0]] + list(frames)
+            skip_first = True
+        else:
+            skip_first = False
         names = [target] + comps + checks
         pos = np.array([_place(folder, x, size) for x in names])
         flux, peaks, widths = [], [], []
@@ -708,8 +717,11 @@ def aperture(key, sessions, size=BIN, say=print):
             pos = pos + np.median(np.array(good), axis=0)          # the field's drift, all stars together
             found = [_centroid(img, x, y) for x, y in pos]
             fwhm = float(np.median([f[2] for f in found[1:len(comps) + 1] if f]))
+            if skip_first and i == 0:
+                continue                 # only to find the stars: the quality pass did not keep it
             m = [_aperture(img, raw, x, y, fwhm) for x, y in pos]
             if any(v[0] is None or v[0] <= 0 for v in m):
+                say(f"  {folder.name} frame {i + 1}: a star off the frame or without light, left out")
                 continue
             flux.append([v[0] for v in m])
             peaks.append([v[1] for v in m])
