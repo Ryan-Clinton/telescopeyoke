@@ -2508,6 +2508,12 @@ def run(args):
             site = config.example()["site"]
         scope = mount.Mount()
         ra0, dec0 = scope.axes()
+        if args.name:
+            # scan NAME: centred on that landmark's own readings, not on where
+            # the last scan happened to end (8 December 2026: a second scan
+            # began 4° off the LED, at the first one's last look).
+            note = saved(name_ok(args.name))
+            args.at = [(note["ra_axis_deg"] - ra0 + 180) % 360 - 180 + args.at[0], note["dec_axis_deg"] - dec0 + args.at[1]]
         ra0, dec0 = ra0 + args.at[0], dec0 + args.at[1]
         if not scan_ok(ra0, dec0, site["latitude"]):   # each look is checked again as the scan reaches it
             raise interface.Refusal("INVALID_REQUEST", "The scan's centre is outside the limits for a watched move.")
