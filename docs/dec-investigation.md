@@ -52,6 +52,7 @@ since (ChatGPT's list has it as current: not on record).
 | 7 Dec 12:53 | `landmark.py lash adtbox --rate 120 --pulses 30 --pulse 30`, after the two mesh changes, against 6 Dec 15:22 the same way, both reprocessed by `lash_leg` (counted motion) | lost 399-412" (was 407-419"); engaged after 14-17 moves (was 18-20); dead 5 moves (was 4); wrong way 71-98" (was 22-32"); 1:1 after. The old single figure (270" against 330-390") overstated the change | `cache/dec-lash/20261207-125315.json`, `20261206-152245.json` |
 | 7 Dec 19:08-21:31 | the balance series on the LED alarm (`landmark lash led --rate 120 --pulse 60 --rounds 2`, 20 moves each way, 16 for the 600 g runs; the owner balanced by hand at 17:30 with the motor off, then a sandbag 25 cm from the Dec axis; first plus leg left out, it starts inside the slack) | balanced: lost 475-479" minus, 501" plus, wrong way 20-33" minus / 6" plus. Front 300 g (0.74 N m): 514-521 / 525, wrong way 35 / 6. Front 600 g (1.47 N m): 507-532 / 533, 46-52 / 3-4. Back 300 g: 553-567 / 548, 20-21 / 4. Back 600 g: 573-578 / 579, 12 / 4.5. Engaged from moves 9-13 throughout; 1:1 after | `cache/dec-lash/`, `cache/jobs/*-{baseline,front300,back300c,back600c,front600b}-*` |
 | 7 Dec 20:10-21:18 | the LED's place at the run's start, the motor counts unchanged between runs | 1970 → 2200 → 2607 px across, then off the frame, along the Dec line (about 900" in all); moving 600 g back to front moved it about 750 px (about 1100") with the motors still | the runs' `0000-start.npy` |
+| 8 Dec 14:33-15:21 | DEC-A00, the baseline before the adjustment programme: `landmark lash led --rate 120 --pulse 60 --pulses 20 --rounds 6` by day on the render wall beside the LED (the LED unseen by day; kept as landmark `wall`), Wi-Fi adapter's own network; no change to the mount since 7 Dec | lost, round 1 to 6: plus 496, 520, 526, 534, 557, 563"; minus 513, 517, 539, 538, 558, 566": a steady rise of about 13" a round both ways (mean 536"). Engaged from move 9-12, dead 2-6. Wrong way minus 18 → 28" (rising with it), plus 1-6". 1:1 once engaged (60-64" a move). 240 of 240 pictures matched | `cache/dec-lash/20261208-152129.json`, `cache/jobs/20261208-143248-baseline-a00b-*` |
 | 7 Dec 12:56-13:04 | `landmark.py reversal --target 2 --blind 200 200`, stopped by the owner after 1 of 4 | 412" counted, 87.5" the wrong way after the fast move, 322 s to reach 2"; the blind figure was not taken from the lash run | `20261207-125321-reversal.jsonl` |
 
 ## 3. Established
@@ -235,6 +236,16 @@ unchanged (about 412 to 406"), wrong-way swing three times larger (27 to
 82"), sideways peak down about a third (42 to 28"), engagement sooner
 (18-20 to 14-17 moves). The two changes may have acted on different parts
 of the fault; DEC-A01 and A02 separate them.
+
+**The baseline (DEC-A00, 8 December, section 2).** The lost motion rose
+round by round within one run, about 13" a round, the same both ways
+(496 → 563" plus, 513 → 566" minus), with nothing touched. The same rise is in
+7 December's balanced runs (477 → 540 → 562"). So the drift is a trend with
+use, not scatter: something settles, creeps or warms as the axis is worked
+back and forth. Until it is understood, each setting is compared round for
+round with the baseline (round 1 with round 1), not by its mean, and the
+trend itself is a figure to compare: an adjustment that stops it says where
+it is.
 
 The owner's part: the adjustment, done safely, and saying it is done. No new
 measuring equipment and no new test framework unless the existing commands
