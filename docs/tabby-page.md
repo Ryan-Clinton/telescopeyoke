@@ -1,15 +1,20 @@
 +++
-title = "Tabby's star: watching for a giant companion from a back garden"
+title = "Tabby's star (KIC 8462852): independent photometry and the 2027 transit windows"
 summary = "KIC 8462852 from a 150 mm reflector in Northern Ireland: the proposed companion's transit windows rebuilt from Kepler's own data, what Kepler leaves open that the paper doesn't list, and my own photometry of the star so far, with its problems shown."
-version = "1.0"
+version = "1.1"
 date = 2026-12-08
 commit = "COMMIT"
 status = "interim"
 
 [[revisions]]
-version = "1.0"
+version = "1.1"
 date = 2026-12-08
 note = "First version: the windows from Kepler, the TESS transit, four L nights and four-filter looks on two nights."
+
+[[revisions]]
+version = "1.1"
+date = 2026-12-08
+note = "TESS transit dated 3 September 2019 (was 13); lead author's initial; what 'gap' covers; why the rebuilt ranges differ from my first run; limb darkening; the data as CSV."
 +++
 ## The star
 
@@ -17,7 +22,7 @@ note = "First version: the windows from Kepler, the TESS transit, four L nights 
 
 *Tabby's star (orange) in my own stack: 212 seconds of 4-second L-filter frames taken on 5 December 2026 with a 150 mm reflector and a cooled ZWO ASI183MM camera, at 1.47″ a pixel. The blue circles are the ten stars in the field nearest Tabby in brightness, the kind of star each night is checked against. Orientation as the camera saw it.*
 
-KIC 8462852 is an ordinary-looking F-type star in Cygnus, about magnitude 11.8: far too faint to see without a telescope, easy for a small one. Between 2009 and 2013 the Kepler spacecraft watched it almost without a break and caught it fading by up to 22%, at irregular times, for days at a stretch. Stars like it don't do that. It was found by volunteers on the Planet Hunters project and written up by Tabetha Boyajian and colleagues in 2016 under the title "Where's the flux?". Ten years on, dust is the explanation most astronomers favour, but no model accounts for all of it.
+KIC 8462852, known as Tabby's star or Boyajian's star, is an ordinary-looking F-type star in Cygnus, about magnitude 11.8: far too faint to see without a telescope, easy for a small one. Between 2009 and 2013 the Kepler spacecraft watched it almost without a break and caught it fading by up to 22%, at irregular times, for days at a stretch. Stars like it don't do that. It was found by volunteers on the Planet Hunters project and written up by Tabetha Boyajian and colleagues in 2016 under the title "Where's the flux?". Ten years on, dust is the explanation most astronomers favour, but no model accounts for all of it.
 
 ![Kepler's four-year light curve of KIC 8462852, flat at 1.0 apart from a 16% dip near day 792 and a cluster of dips down to 22% near day 1519](kepler.svg)
 
@@ -27,7 +32,7 @@ KIC 8462852 is an ordinary-looking F-type star in Cygnus, about magnitude 11.8: 
 
 In 2026 Madurga-Favieres and colleagues proposed something much more specific than dust: a giant companion, about 9 times Jupiter's mass, in an orbit of a few years. The evidence is one transit. In September 2019 TESS saw the star dip by 1.1% for about 21 hours, a smooth, symmetric dip of the kind a planet makes, quite unlike the ragged Kepler events.
 
-![TESS sector 15 light curve round 13 September 2019: a symmetric dip about 1.1% deep and just under a day long, with the paper's 21-hour, 1.1% transit drawn over it](tess.svg)
+![TESS sector 15 light curve round 3 September 2019: a symmetric dip about 1.1% deep and just under a day long, with the paper's 21-hour, 1.1% transit drawn over it](tess.svg)
 
 *The transit in TESS's own data (sector 15, 2-minute cadence, PDCSAP flux, quality 0), normalised outside ±0.7 days. Grey: every point. Blue: hourly means. Red: a box 1.1% deep and 21 hours long, centred on the paper's mid-time. Taking the middle half of the transit, I get 1.11% below normal, which agrees with the paper.*
 
@@ -37,7 +42,7 @@ The paper combines that transit with the star's radial velocities, which give th
 
 With one transit the period isn't known. The paper narrows it with a simple rule: every earlier pass must have fallen where Kepler wasn't looking, or inside one of Kepler's own dips. Otherwise Kepler would have seen it. Adding TESS's later sectors and other ground-based photometry, it lists five possible period windows (its Table 1). Windows 1 and 2 were watched by Las Cumbres Observatory in 2025 and narrowed. Window 3 fell in October 2026. Windows 4 and 5 are this winter.
 
-I wanted to see whether I could get the same windows from Kepler's own data, with code anyone can run. I downloaded the 18 long-cadence Kepler files from MAST and applied the paper's rule to every period from 776 to 2000 days, in steps of 0.01 days. At each earlier pass, the code measures Kepler's flux against a straight line fitted 0.6 to 2 days either side. It counts the pass as "seen" if that rules out a 1.1% dip at three sigma, with correlated noise allowed for. A pass counts as a "gap" if Kepler covers less than half the transit, and as a "dip" if Kepler is significantly down there already.
+I wanted to see whether I could get the same windows from Kepler's own data, with code anyone can run. I downloaded the 18 long-cadence Kepler files from MAST and applied the paper's rule to every period from 776 to 2000 days, in steps of 0.01 days. At each earlier pass, the code measures Kepler's flux against a straight line fitted 0.6 to 2 days either side. It counts the pass as "seen" if that rules out a 1.1% dip at three sigma, with correlated noise allowed for. A pass counts as a "dip" if Kepler is significantly down there already, but by less than 1.1%. Everything else that isn't "seen" counts as a "gap". That includes three different cases: Kepler covers less than half the transit; there isn't enough data either side to fit a baseline; or the data are too noisy, or already too deep, to rule a 1.1% transit out. So "gap" means "not ruled out", not always "no data". For the ranges named on this page I've checked which case applies, and the next figures show it.
 
 | The paper's window | Period (paper) | My rebuild from Kepler | Why Kepler missed it |
 |---|---|---|---|
@@ -47,7 +52,7 @@ I wanted to see whether I could get the same windows from Kepler's own data, wit
 | 4 | 1345.648 ± 0.008 d | 1345.48 to 1346.07 d | inside a shallow dip |
 | 5 | 1367.3 to 1368.3 d | 1366.04 to 1368.32 d | a gap |
 
-All five come back, with my ranges a little wider than the paper's. That says the code applies the rule the way the paper does. It doesn't say it reproduces every choice in the paper, and the next figure shows why.
+All five come back, with my ranges a little wider than the paper's. They are also 0.2 to 0.3 days wider at their edges than my first run of 2 December. That run measured the depth against the quarter's median. This one uses the straight-line baseline either side and allows for correlated noise, which is more cautious about ruling a pass out. That says the code applies the rule the way the paper does. It doesn't say it reproduces every choice in the paper, and the next figure shows why.
 
 ![Three rows of open period ranges from 1000 to 1400 days: the paper's five windows in red, the ranges where Kepler had a gap in blue, and hundreds of narrow ranges inside Kepler dips in orange](windows.svg)
 
@@ -75,9 +80,9 @@ At the paper's period for window 4, 1345.648 days, the earlier pass lands in Apr
 
 ![Kepler's flux round April 2012 at window 4's earlier pass: a dip about 0.2% deep lasting most of a day, far shallower than the 1.1% box drawn for comparison](window4.svg)
 
-*Kepler's flux round window 4's earlier pass (shaded: 21 hours). Green: the straight line through the flux 0.6 to 2 days either side. Red: what a 1.1% transit would look like against it. The dip there is 0.18% ± 0.03% deep against the line (82% of the transit covered). Measured against the quarter's median instead, it's about 0.35%, because the flux round it is already low.*
+*Kepler's flux round window 4's earlier pass (shaded: 21 hours). Green: the straight line through the flux 0.6 to 2 days either side. Red: what a 1.1% transit would look like against it. The dip there is 0.18% ± 0.03% deep against the line (the error from Kepler's own flux errors, raised for correlated noise) (82% of the transit covered). Measured against the quarter's median instead, it's about 0.35%, because the flux round it is already low.*
 
-The paper calls it a dip of about 0.4%. Either way, the TESS transit is 3 to 6 times deeper. So window 4 asks whether one object can block a third or less of the light in Kepler's band that it blocks in TESS's, seven years later. A solid, opaque body blocks the same share of light in both bands; dust needn't. A further caution: at the bottom of the dip Kepler lost two readings, one at a reaction-wheel desaturation (a thruster firing), and flagged two more. That leaves 2.4 hours without a clean point. The paper's Table 1 gives that pass's coverage gap as "0.0 (23 min)", and I can't reproduce the 23 minutes.
+The paper calls it a dip of about 0.4%. Either way, the TESS transit is 3 to 6 times deeper. So window 4 asks whether one object can block a third or less of the light in Kepler's band that it blocks in TESS's, seven years later. For a solid, opaque body the depth changes only a little between bands: limb darkening differs with wavelength, and light from a nearby star blended in can dilute it differently. Neither comes near a factor of 3 to 6 for a star like this. Dust can do it. A further caution: at the bottom of the dip Kepler lost two readings, one at a reaction-wheel desaturation (a thruster firing), and flagged two more. That leaves 2.4 hours without a clean point. The paper's Table 1 gives that pass's coverage gap as "0.0 (23 min)", and I can't reproduce the 23 minutes.
 
 ### Does it depend on my choices?
 
@@ -158,9 +163,15 @@ Everything on this page comes from public archives or my own frames. It's comput
 
 Anyone with Python can run them on the same MAST files and get the same windows. The code is on [GitHub](https://github.com/Ryan-Clinton/telescopeyoke).
 
+The numbers behind the figures, to download:
+
+- [tabby-nights.csv](tabby-nights.csv): each look's median magnitude on Gaia's G scale, its batch scatter, the number of batches, and how the check stars behaved, with the Julian date, camera and filter.
+- [tabby-batches.csv](tabby-batches.csv): every batch measurement.
+- [tabby-open-periods.csv](tabby-open-periods.csv): every period range from 1000 to 1400 days that Kepler leaves open, whether as a gap or a dip, with the next mid-transit times in BJD and UTC.
+
 ## References
 
 - Boyajian, T. S. et al. 2016, "Planet Hunters IX. KIC 8462852 – where's the flux?", MNRAS 457, 3988. [arXiv:1509.03622](https://arxiv.org/abs/1509.03622)
-- Madurga-Favieres, Y. et al. 2026, "Evidence for a giant companion orbiting Tabby's star", MNRAS 550, stag1273. [doi:10.1093/mnras/stag1273](https://doi.org/10.1093/mnras/stag1273), [arXiv:2607.20643](https://arxiv.org/abs/2607.20643)
+- Madurga-Favieres, C. et al. 2026, "Evidence for a giant companion orbiting Tabby's star", MNRAS 550, stag1273. [doi:10.1093/mnras/stag1273](https://doi.org/10.1093/mnras/stag1273), [arXiv:2607.20643](https://arxiv.org/abs/2607.20643)
 - Kepler long-cadence and TESS sector 15 light curves: the Mikulski Archive for Space Telescopes ([MAST](https://archive.stsci.edu/)).
 - The Mysteries Department: the 1354.4 to 1356.1-day range, and AAVSO coverage of window 3.

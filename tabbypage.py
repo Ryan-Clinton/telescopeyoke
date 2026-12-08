@@ -141,7 +141,7 @@ def tess_figure():
     p.dots(bt, bf, BLUE, 2.6)
     half = kw.DURATION / 2
     p.line([-4, -half, -half, half, half, 4], [1, 1, 1 - kw.DEPTH, 1 - kw.DEPTH, 1, 1], RED, 1.6, "6 4")
-    p.axes(range(-4, 5), (0.985, 0.99, 0.995, 1.0, 1.005), "Days from the middle (13 Sep 2019)",
+    p.axes(range(-4, 5), (0.985, 0.99, 0.995, 1.0, 1.005), "Days from the middle (3 Sep 2019)",
            "Brightness (1 = normal)", yfmt=lambda v: f"{v:.3f}")
     p.text(80, 24, "TESS, September 2019: the transit", 18, weight="bold")
     p.text(p.x(0.65), p.y(0.9885), "1.1%, 21 h box", 16, "start", RED)
@@ -150,14 +150,14 @@ def tess_figure():
     return p.svg("TESS sector 15 light curve round the proposed transit"), round(depth * 100, 2)
 
 
-def window4_figure(t, f):
+def window4_figure(t, f, e):
     centre = kw.T0 - kw.BKJD - 2 * 1345.648
     near = np.abs(t - centre) < 3.5
     tt, ff = t[near] - centre, f[near]
     p = Plot(340, (-3.5, 3.5), (0.984, 1.004))
     p.band(-kw.DURATION / 2, kw.DURATION / 2, ORANGE, 0.12)
     p.dots(tt, ff, BLUE, 2.0)
-    m = kw.measure(t, f, np.full_like(f, 1e-4), centre)
+    m = kw.measure(t, f, e, centre)
     side = (np.abs(tt) > kw.DURATION / 2 + kw.BASE[0]) & (np.abs(tt) < kw.DURATION / 2 + kw.BASE[1])
     fit = np.polyfit(tt[side], ff[side], 1)
     p.line([-3.5, 3.5], np.polyval(fit, [-3.5, 3.5]), GREEN, 1.6, "6 4")
@@ -172,7 +172,7 @@ def window4_figure(t, f):
     return p.svg("Kepler's flux at window 4's earlier pass"), m
 
 
-def gaps_figure(t, f, periods):
+def gaps_figure(t, f, e, periods):
     """Kepler round the earlier pass at each of several periods, stacked."""
     rows = len(periods)
     p = Plot(70 + 74 * rows, (-3, 3), (0, rows), left=200)
@@ -183,7 +183,7 @@ def gaps_figure(t, f, periods):
         p.band(-kw.DURATION / 2, kw.DURATION / 2, ORANGE, 0.15, y0 + 0.05, y0 + 0.95)
         ff = (f[near] - 1) / 0.02 + y0 + 0.65
         p.dots(t[near] - c, ff, BLUE, 1.5)
-        cov = kw.measure(t, f, np.full_like(f, 1e-4), c)["coverage"]
+        cov = kw.measure(t, f, e, c)["coverage"]
         p.text(190, p.y(y0 + 0.62), label, 16, "end")
         p.text(190, p.y(y0 + 0.62) + 24, f"{per:.1f} d · {cov:.0%} seen", 14, "end", GREY)
     l, t0, r, b = p.box
@@ -351,6 +351,32 @@ def star_list_shift(a, s, xy):
     return np.array(max(votes, key=votes.get), float)
 
 
+def data_files(out, nights, windows):
+    """The numbers behind the figures, for anyone to reuse: each night's
+    measurement, every batch, and every open period range. No altitude
+    goes beside a time (the site's rule for published looks)."""
+    import csv
+    cols = ["session", "jd", "camera", "filter", "mag", "scatter", "batches", "check_scatter", "check_level"]
+    with open(out / "tabby-nights.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(cols)
+        for n in nights:
+            w.writerow([n["session"], n["jd"], n.get("camera", "183c"), n.get("filter", "none"), n["mag"],
+                        n["scatter"], n["points"], n.get("check_scatter", ""), n.get("check_level", "")])
+    with open(out / "tabby-batches.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["session", "batch", "mag"])
+        for n in nights:
+            for i, m in enumerate(n["batches"], 1):
+                w.writerow([n["session"], i, m])
+    with open(out / "tabby-open-periods.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["period_from_d", "period_to_d", "kepler_state", "next_mid_transit_from_bjd",
+                    "next_mid_transit_to_bjd", "next_mid_transit_from_utc", "next_mid_transit_to_utc"])
+        for x in windows:
+            w.writerow([x["from"], x["to"], x["how"], *x["next_bjd"], *x["next_utc"]])
+
+
 def build(out):
     out.mkdir(parents=True, exist_ok=True)
     t, f, e = kw.light_curve()
@@ -362,10 +388,10 @@ def build(out):
     if svg:
         (out / "tess.svg").write_text(svg)
         numbers["tess_depth_percent_inner_half"] = depth
-    svg, m = window4_figure(t, f)
+    svg, m = window4_figure(t, f, e)
     (out / "window4.svg").write_text(svg)
     numbers["window4"] = m
-    (out / "gaps.svg").write_text(gaps_figure(t, f, [(1302.3, "Window 3"), (1367.8, "Window 5"),
+    (out / "gaps.svg").write_text(gaps_figure(t, f, e, [(1302.3, "Window 3"), (1367.8, "Window 5"),
                                                     (1355.3, "1355 d"), (1389.7, "1390 d"),
                                                     (1358.9, "1359 d")]))
     (out / "windows.svg").write_text(windows_figure(windows))
@@ -373,6 +399,7 @@ def build(out):
     (out / "colours.svg").write_text(colours_figure(nights))
     (out / "campaign.svg").write_text(campaign_figure(windows))
     numbers["field"] = field_picture(out)
+    data_files(out, nights, windows)
     numbers["windows_1000_1400"] = {"gap": sum(w["how"] == "gap" for w in windows),
                                     "dip": sum(w["how"] == "dip" for w in windows),
                                     "wide_gaps": [w for w in windows if w["how"] == "gap" and w["to"] - w["from"] >= 0.5

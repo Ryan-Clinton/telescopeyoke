@@ -36,7 +36,7 @@ Each item has been read at its source, and what was read is said.
   2 December 2026; 18 long-cadence files from MAST, PDCSAP, quality 0).
   Applying the paper's rule (each earlier pass falls in a Kepler gap, or
   where Kepler is already dimmed) to periods of 776 to 2000 d:
-  - **All five windows in Table 1 come back:**
+  - **All five windows in Table 1 come back** (the ranges below are from the first version, e52ac38, which measured depth against the quarter's median; the local-baseline version, df21056, widens each edge by 0.2-0.3 d, and its ranges are the ones on the public page, `docs/tabby-page.md`; 8 December 2026):
 
     | Paper's window | Rebuilt range | Why it is open |
     |---|---|---|
