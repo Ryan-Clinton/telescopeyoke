@@ -615,7 +615,7 @@ ACQUIRE_LEAD = 1.0      # degrees short of each mark it is approached from: 0.3 
                         # scene a fifth of its due on 6 December 2026 (its slack is over 0.3 deg); 1.0 was right
 
 
-def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say=print, lead=None):
+def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say=print, lead=None, here=False):
     """Find a remembered landmark and centre it, with no one steering: from
     `start` (bearing, height offsets in degrees, to begin somewhere else),
     turn to its kept axis readings, match the view against its kept picture
@@ -634,9 +634,10 @@ def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say
         b0, h0 = note["bearing_deg"] + start[0], note["height_deg"] + start[1]
         say(f"Starting away from it: bearing {b0:.1f}°, {h0:.1f}° up.")
         scope.point(b0, h0, site, clearance_test=True, behind_ok=True)
-    with scope.watching():                  # as check(): Dec first, then RA, to the kept readings
-        scope.seek(mount.DEC, note["dec_axis_deg"])
-        scope.seek(mount.RA, note["ra_axis_deg"])
+    if not here:        # here: a search has just put it in view; its kept readings are out of date
+        with scope.watching():              # as check(): Dec first, then RA, to the kept readings
+            scope.seek(mount.DEC, note["dec_axis_deg"])
+            scope.seek(mount.RA, note["ra_axis_deg"])
     scope.tracking(False)
     per_px = scale()
 
@@ -1273,7 +1274,7 @@ def scan_steps(dec_axis, overlap=0.7):
 
 
 def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=print, centre=(0.0, 0.0), latitude=None,
-         wide=0.0):
+         wide=0.0, stop_on_light=False):
     """The owner's raster (7 December 2026: "picture, move dec or ra, another
     picture, move the same thing the same amount ... stitch them together
     side by side"): a grid of cols x rows looks centred on where the tube
@@ -1346,6 +1347,15 @@ def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=pr
         sheet.save(SHEET, quality=90)
         say(f"  {n}/{cols * rows}: RA {d_ra:+.2f}°, Dec {d_dec:+.2f}°: brightest {peak:.0f} "
             f"({time.monotonic() - t0:.1f} s); axes read {(got_ra - home_ra + 180) % 360 - 180:+.2f}°, {got_dec - home_dec:+.2f}°")
+        if stop_on_light:
+            at = light_centre(grey)
+            if at is not None and abs(at[0] - grey.shape[1] / 2) < grey.shape[1] / 3 \
+                    and abs(at[1] - grey.shape[0] / 2) < grey.shape[0] / 3:
+                # Stay here: going back to a tile does not land on the same view
+                # (8 December 2026: the Dec slack, about 10', lost the LED twice).
+                say(f"  the light is in view at ({at[0]:.0f}, {at[1]:.0f}) px: stopped here")
+                found[-1]["light"] = [round(float(at[0])), round(float(at[1]))]
+                break
     return {"looks": found, "start_axes": [home_ra, home_dec]}
 
 
@@ -2367,6 +2377,9 @@ def main():
     ap.add_argument("--preload", type=float, default=900.0, help="with methods: the run-up the loaded way before each trial, arcsec")
     ap.add_argument("--cols", type=int, default=5, help="with scan: looks across (RA axis)")
     ap.add_argument("--rows", type=int, default=5, help="with scan: looks down (Dec axis)")
+    ap.add_argument("--here", action="store_true",
+                    help="with acquire: centre from where the tube points now (a search has found it), "
+                         "not from its kept readings")
     ap.add_argument("--wide", type=float, default=0.0, metavar="FRAMES",
                     help="with scan: a reconnaissance, looks this many frames apart (gaps on purpose), "
                          "for when where it points is unknown")
@@ -2537,7 +2550,7 @@ def run(args):
             with Camera() as cam:
                 return scan(scope, cam, args.cols, args.rows, args.step if args.step != 0.4 else None,
                             args.exposure if args.exposure != 2.0 else 1.0, centre=tuple(args.at), latitude=site["latitude"],
-                            wide=args.wide)
+                            wide=args.wide, stop_on_light=args.light)
         except BaseException:
             scope.stop()
             raise
@@ -2576,7 +2589,7 @@ def run(args):
         scope = mount.Mount()
         try:
             with Camera() as cam:
-                run = acquire(args.name, scope, site, cam, start=args.start, lead=args.lead)
+                run = acquire(args.name, scope, site, cam, start=args.start, lead=args.lead, here=args.here)
         except BaseException:
             scope.stop()
             raise
