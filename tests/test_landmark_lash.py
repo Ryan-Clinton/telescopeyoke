@@ -53,3 +53,16 @@ def test_slack_found(monkeypatch, tmp_path):
     minus = [leg for leg in found["legs"] if leg["way"] == "minus"]
     assert all(leg["slack_arcsec"] in (240, 300) for leg in minus)
     assert all(abs(leg["per_move_arcsec"] - 60) < 10 for leg in found["legs"] if leg["per_move_arcsec"])
+
+
+def test_light_required(monkeypatch):
+    """--light refuses before any move when no light is in view (8 December 2026)."""
+    import pytest
+
+    import interface
+    drive = Drive(slack=300)
+    blank = np.full((275, 325), 400.0)
+    monkeypatch.setattr(landmark, "exposed", lambda cam: (blank, 2.0, None))
+    with pytest.raises(interface.Refusal):
+        landmark.lash(drive, None, pulses=7, pulse=60.0, rounds=2, say=lambda line: None, light=True)
+    assert drive.motor == 0.0

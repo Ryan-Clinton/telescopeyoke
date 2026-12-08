@@ -1842,7 +1842,7 @@ def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, r
     return {"trials": out, "kept": str(keep)}
 
 
-def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None, axis=None):
+def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None, axis=None, light=False):
     """The Dec drive's slack on a fixed light (3 December 2026, under cloud):
     tracking off, so only the tube moves the picture; `pulses` Dec moves of
     `pulse` arcseconds one way, as many the other, `rounds` times. After each
@@ -1874,6 +1874,11 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     last, exposure, _ = exposed(cam)
     h, w = last.shape
     pos = track_light(last, (w / 2, h / 2), max(h, w))   # a lamp anywhere in view by night; None by day: the scene
+    if light and not pos:
+        # --light: the run is against the lamp or not at all (8 December 2026:
+        # a run meant for the LED would have measured an empty grey frame).
+        raise interface.Refusal("NO_STARS", "No light in view, and --light asks for one: nothing moved. "
+                                "Find it first (landmark.py acquire, then scan).")
     # The light must stay in view through the whole run (7 December 2026: it
     # began 113 px from the edge, left the frame part way, and the run went
     # on measuring nothing): refused before the first move when it is nearer
@@ -2379,6 +2384,7 @@ def main():
     ap.add_argument("--frames", type=int, default=50, help="with still: pictures to take (50)")
     ap.add_argument("--ra", action="store_true", help="with lash: move the RA motor instead of Dec")
     ap.add_argument("--rounds", type=int, default=2, help="with lash: out and back how many times (2)")
+    ap.add_argument("--light", action="store_true", help="with lash: measure against a light or refuse, never the scene")
     ap.add_argument("--dry-run", action="store_true", help="say what it would do; no camera, no mount")
     ap.add_argument("--json", action="store_true", help="answer in JSON at the end")
     args = ap.parse_args()
@@ -2547,8 +2553,9 @@ def run(args):
         if not run.get("centred"):
             raise interface.Refusal("NO_STARS", f"{args.name} was not found where its readings point "
                                     f"({run.get('final_off_arcmin')}' off by the counts, no match): after work on "
-                                    "the mount the counts may no longer point where they did. Look with "
-                                    "'landmark.py scan' or the guide camera before measuring.")
+                                    "the mount the counts may no longer point where they did. Follow the troubleshoot skill: "
+                                    "'./ty diagnose' (both cameras, the mount, the focuser), then 'landmark.py scan' "
+                                    "to find it, before measuring.")
         return run
     if args.command == "sharpen":
         if args.dry_run:
@@ -2628,7 +2635,7 @@ def run(args):
         try:
             with Camera() as cam:
                 return lash(scope, cam, args.pulses, args.pulse, args.rounds, fast=args.rate,
-                            axis=mount.RA if args.ra else None)
+                            axis=mount.RA if args.ra else None, light=args.light)
         except BaseException:
             scope.stop()
             raise
