@@ -311,6 +311,7 @@ a missed one fails only when that line runs.
 | [`tylib/cameraport.py`](../tylib/cameraport.py) | The camera on USB |
 | [`starwatch.py`](../starwatch.py) | Watches a dimming star |
 | [`keplerwindows.py`](../keplerwindows.py) | Which periods Kepler leaves open for the proposed companion of Tabby's star (the paper's Table 1, rebuilt) |
+| [`tabbypage.py`](../tabbypage.py) | The figures for the public Tabby's star page (Kepler, TESS, the windows, our photometry, the marked field), drawn from the records; the words are `docs/tabby-page.md` |
 | [`transits.py`](../transits.py) | Exoplanet transits |
 | [`variables.py`](../variables.py) | Variable stars |
 | [`precision.py`](../precision.py) | Photometric precision |
