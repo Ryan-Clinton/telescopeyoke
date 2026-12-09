@@ -138,9 +138,11 @@ def stack_band(band, groups, work, say):
     if len(parts) > 1:
         siril(f"requires 1.2.0\ncd {folder}\nmerge {' '.join('pp_' + p for p in parts)} all_\n", folder, say)
         merged = "all_"
+    # -framing=min: only the area every frame covers (NGC 2174's Ha sessions are framed about 680 px apart, and
+    # the part only some covered stacked to another level: a hard-edged rectangle, 9 December 2026).
     # -2pass: Siril picks the best frame (most stars, roundest) as the reference, not the first,
     # which may be a cloudy one (9 December 2026: one star in the first 120 s Ha, alignment aborted).
-    siril(f"requires 1.2.0\ncd {folder}\nregister {merged} -2pass\nseqapplyreg {merged}\n"
+    siril(f"requires 1.2.0\ncd {folder}\nregister {merged} -2pass\nseqapplyreg {merged} -framing=min\n"
           f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -out={work}/{band}_stack\n"
           f"load {work}/{band}_stack\nbinxy {BIN}\nsave {work}/{band}_stack\n", folder, say)
     return work / f"{band}_stack.fits"
