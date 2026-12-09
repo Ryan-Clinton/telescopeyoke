@@ -159,20 +159,20 @@ def finish(name, palette, stacks, work, say):
         bg = graxpert(path, work / f"{band}_bg", "background-extraction", ["-correction", "Subtraction"], say)
         dn = graxpert(bg, work / f"{band}_dn", "denoising", ["-strength", f"{DENOISE:g}"], say)
         ready[band] = dn
-    # StarNet on each, stretched in and out by Siril itself (-stretch); then each starless and each star layer
-    # given Siril's own autostretch.
+    # Siril's usual order: each filter stretched whole (autostretch), its stars taken off the stretched
+    # image by StarNet, the starless filters combined, and the stars put back once, from the Ha alone
+    # (white): a star layer stretched on its own is all star and blew the first picture out (9 December 2026).
     lines = ["requires 1.2.0", f"cd {work}", f"set core.starnet_exe={starnet}"]
     for band, path in ready.items():
-        lines += [f"load {path}", "starnet -stretch", f"save {band}_starless_lin",
-                  f"load starmask_{path.stem}", "autostretch -linked", f"save {band}_stars",
-                  f"load {band}_starless_lin", "autostretch -linked", f"save {band}_starless"]
+        lines += [f"load {path}", "autostretch -linked", f"save {band}_str", "starnet"]
     r, g, b = PALETTES[palette]
     if palette == "Ha":
-        lines += ["load Ha_starless", "save neb", "load Ha_stars", "save stars"]
+        lines += ["load starless_Ha_str", "save neb"]
     else:
-        lines += [f"rgbcomp {r}_starless {g}_starless {b}_starless -out=neb", "load neb", "satu 0.6",
-                  "save neb", f"rgbcomp {r}_stars {g}_stars {b}_stars -out=stars"]
-    lines += ['pm "~((~$neb$) * (~$stars$))"', f"savejpg {work}/picture 95", f"save {work}/picture"]
+        lines += [f"rgbcomp starless_{r}_str starless_{g}_str starless_{b}_str -out=neb", "load neb", "satu 0.6",
+                  "save neb"]
+    lines += ["rgbcomp starmask_Ha_str starmask_Ha_str starmask_Ha_str -out=stars",
+              'pm "~((~$neb$) * (~$stars$))"', f"savejpg {work}/picture 95", f"save {work}/picture"]
     siril("\n".join(lines) + "\n", work, say)
     return work / "picture.jpg"
 
