@@ -74,6 +74,8 @@ def plan(name, bands, say=print):
             head = fits.getheader(lights[0], 1)
             exposure, gain = float(head["EXPTIME"]), int(float(head["GAIN"]))
             calibration = stacking.MatchedCalibration(exposure, gain, head)
+            if len(lights) < 2:   # Siril makes no sequence of one frame (NGC 2174's lone 300 s Ha, 9 December 2026)
+                calibration.missing = list(calibration.missing) + ["a second frame: Siril stacks no group of one"]
             row = {"exposure_s": exposure, "gain": gain, "frames": len(lights),
                    "settings": {card: head.get(card) for card in stacking.DARK_CARDS},
                    "minutes": round(exposure * len(lights) / 60, 1), "masters": calibration.masters,
