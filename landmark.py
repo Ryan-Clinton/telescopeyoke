@@ -1030,7 +1030,8 @@ def search_spots(step_ra, step_dec, reach_ra, reach_dec):
     return sorted(out, key=lambda s: (s[0] / step_ra) ** 2 + (s[1] / step_dec) ** 2)
 
 
-def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=80, lead=None, say=print):
+def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=80, lead=None, start=None,
+               say=print):
     """A lost light found and centred without anyone reading search sheets.
     Looks go out from its readings, `spacing` frames apart (gaps on purpose:
     the map, not the look, has to cover the scene), the nearest first, out
@@ -1051,6 +1052,14 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
     step_ra, step_dec = scan_steps(note["dec_axis_deg"], overlap=spacing)
     spots = search_spots(step_ra, step_dec, *reach)
     base = (note["ra_axis_deg"], note["dec_axis_deg"])
+    if start:
+        # --start D_BEARING D_HEIGHT: the search centred this far from the
+        # readings by the horizon, toward where the scene is (9 December 2026:
+        # the readings showed only sky; the owner: "sky is up and to the right,
+        # things we can see are down left").
+        base = tuple(toward_place(note, base, *start, latitude))
+        say(f"  starting {start[0]:+g}° in bearing, {start[1]:+g}° in height from its readings: "
+            f"RA axis {base[0]:.2f}°, Dec axis {base[1]:.2f}°")
     kept, refused, hops, looked = [], [], 0, 0
     say(f"Finding {name}: up to {min(most, len(spots))} looks {step_ra:g}° x {step_dec:g}° apart, out to "
         f"{reach[0]:g}° RA and {reach[1]:g}° Dec from its readings; the map has "
@@ -1816,6 +1825,25 @@ def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=pr
                 found[-1]["light"] = [round(float(at[0])), round(float(at[1]))]
                 break
     return {"looks": found, "start_axes": [home_ra, home_dec]}
+
+
+def toward_place(note, axes, d_bearing, d_height, latitude):
+    """The axes that aim d_bearing and d_height degrees (by the horizon) from
+    where `axes` aim, by Newton's method on altaz."""
+    bearing, height = altaz(*axes, latitude)
+    want = np.array([bearing + d_bearing, height + d_height])
+    x = np.array(axes, float)
+
+    def miss(v):
+        b, h = altaz(*v, latitude)
+        return np.array([(b - want[0] + 180) % 360 - 180, h - want[1]])
+    for _ in range(20):
+        m = miss(x)
+        if np.hypot(*m) < 0.01:
+            break
+        jac = np.column_stack([(miss(x + d) - m) / 0.01 for d in (np.array([0.01, 0]), np.array([0, 0.01]))])
+        x = x - np.linalg.solve(jac, m)
+    return float(x[0]), float(x[1])
 
 
 def toward(note, axes, way, degrees, latitude):
@@ -3079,7 +3107,8 @@ def run(args):
                     return run
                 began = time.strftime("%Y%m%d-%H%M%S")
                 if args.find:
-                    run = find_light(name_ok(args.name), scope, cam, site["latitude"], lead=args.lead)
+                    run = find_light(name_ok(args.name), scope, cam, site["latitude"], lead=args.lead,
+                                     start=args.start)
                 else:
                     run = acquire(args.name, scope, site, cam, start=args.start, lead=args.lead, here=args.here)
             if args.find:
