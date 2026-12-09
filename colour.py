@@ -197,6 +197,8 @@ MIN_COVERED = 0.75   # share of the frame every filter must cover for the target
 GREEN_KEPT = 0.25    # of the green above the red and blue's average, in the Hubble palette
 LINEAR_OIII = 0.55   # OIII (SII in HSS) fills two channels in HOO: mixed linearly at full strength the nebula goes grey
 NARROWBAND_SATURATION = 1.8   # mixed linearly the palette is paler than separate stretches' colours
+STRUCTURE_SIGMA = 5   # nebula's detail, in spreads of the plainest half's (IC 405's Ha, 9 December 2026)
+EDGE_DETAIL = 0.2     # share of an edge patch with detail for it to be nebula rather than glow
 EDGE_TRIM = 0.035    # of the picture's shorter side, off every edge of a linear narrowband picture
 QUIET = (0.7, 0.6, 0.5, 0.4)    # times its noise each scale needs to be fully kept: at this, on NGC 2174, 99% of the faintest stars stay, their flux within 1%
 MIN_CLEAR = 0.3      # of the frame clear of nebula, or the sky is not mapped
@@ -268,26 +270,55 @@ def sky_surface(plane, clear):
     return sum(k * t.astype(np.float32) for k, t in zip(fit, terms(full_y / rows, full_x / cols)))
 
 
+def structure(guide):
+    """Where a plane has nebula's detail, at a quarter of its size: the
+    strength of what lies between a few pixels and a few tens, stars medianed
+    away first, measured against the plainest half of the frame. A smooth
+    glow (the sky's gradient, a sensor's corner) has none of it; nebula's
+    filaments and edges have plenty. Its uncovered border is left out."""
+    small = ndimage.median_filter(np.nan_to_num(guide)[::4, ::4], 5)
+    # The stack's border (trimmed, turned, a few frames thinner) is all edge:
+    # a margin of 7% is left out with the uncovered part (IC 405: 4% left a strip).
+    inside = ndimage.binary_erosion(small != 0, iterations=max(12, int(0.07 * min(small.shape))))
+    detail = ndimage.gaussian_filter(small, 1.5) - ndimage.gaussian_filter(small, 8)
+    energy = ndimage.gaussian_filter(np.abs(detail), 8)
+    plain = inside & (energy < np.percentile(energy[inside], 50))
+    middle = np.median(energy[plain])
+    spread = 1.4826 * np.median(np.abs(energy[plain] - middle))
+    return (energy > middle + STRUCTURE_SIGMA * spread) & inside
+
+
 def clear_of_nebula(guide):
-    """Where the sky is, from the filter showing the nebula best, judged
-    after a first bowl is off: on the raw level a gradient across the frame
-    counted a whole side of the sky as nebula (21 November 2026)."""
+    """Where the sky is, from the filter showing the nebula best: everywhere
+    but the nebula, found two ways. By its detail (`structure`), and by
+    brightness after a first bowl is off (on the raw level a gradient across
+    the frame counted a whole side of the sky as nebula, 21 November 2026).
+    A bright patch along the frame's edge is nebula only when it has detail
+    in it: smooth, it is the glow the sky map must follow. Before, the largest
+    bright patch was kept whatever it was, and IC 405's smooth right-hand
+    glow, larger than any patch of its nebula, was kept as nebula while the
+    nebula itself was fitted as sky: the band down the picture's right side
+    and the nebula's dark holes (9 December 2026)."""
     shape = smoothed(guide)
     rest = shape - sky_surface(shape, shape < np.percentile(shape, 50))
     middle = np.median(rest)
     bright = rest >= middle + 2 * 1.4826 * np.median(np.abs(rest - middle))
-    # Every bright patch is nebula, however many there are, except a smaller
-    # one lying along the frame's edge: that is the glow the map must follow.
+    detailed = structure(guide)
     coarse = ndimage.binary_opening(bright[::8, ::8], iterations=2)
+    fine = detailed[::2, ::2][:coarse.shape[0], :coarse.shape[1]]
+    fine = np.pad(fine, ((0, coarse.shape[0] - fine.shape[0]), (0, coarse.shape[1] - fine.shape[1])))
     labels, count = ndimage.label(coarse)
-    if not count:
-        return ~bright
-    sizes = ndimage.sum_labels(coarse, labels, range(1, count + 1))
-    largest = int(np.argmax(sizes)) + 1
     edge = set(labels[0]) | set(labels[-1]) | set(labels[:, 0]) | set(labels[:, -1])
-    kept = [n for n in range(1, count + 1) if n == largest or n not in edge]
-    nebula = ndimage.binary_dilation(np.isin(labels, kept), iterations=3)
+    # An edge patch's detail is judged away from the border, which is all edge.
+    rows, cols = coarse.shape
+    away = np.zeros_like(coarse)
+    away[int(0.1 * rows):rows - int(0.1 * rows), int(0.1 * cols):cols - int(0.1 * cols)] = True
+    has_detail = ndimage.mean(fine, labels * away, range(1, count + 1)) if count else []
+    kept = [n for n in range(1, count + 1) if n not in edge or has_detail[n - 1] >= EDGE_DETAIL]
+    nebula = np.isin(labels, kept) | ndimage.binary_opening(fine, iterations=1)
+    nebula = ndimage.binary_dilation(nebula, iterations=3)
     full = np.repeat(np.repeat(nebula, 8, axis=0), 8, axis=1)[:guide.shape[0], :guide.shape[1]]
+    full = np.pad(full, ((0, guide.shape[0] - full.shape[0]), (0, guide.shape[1] - full.shape[1])))
     return ~full
 
 
