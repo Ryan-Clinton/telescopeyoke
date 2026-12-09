@@ -3329,7 +3329,7 @@ def run(args):
             return {"would_move": False}
         from camera import Camera
         with Camera() as cam:
-            return sharpen(cam, span=args.span)
+            return sharpen(cam, span=args.span, whole=True)
     if args.command == "reversal":
         blind = None
         if args.blind:
