@@ -115,7 +115,10 @@ def track_light(picture, near, reach):
     was sure."""
     from scipy import ndimage
     h, w = picture.shape
-    r = int(max(12, reach))
+    # Never smaller than the light itself: 9 December 2026, 30" moves gave a
+    # 36 px reach round an LED 36 px across, the box all light, and it was
+    # 'lost' while sitting still.
+    r = int(max(60, reach))
     x0, y0 = int(max(0, near[0] - r)), int(max(0, near[1] - r))
     cut = picture[y0:min(h, int(near[1] + r)), x0:min(w, int(near[0] + r))].astype(float)
     if cut.size < 100:
