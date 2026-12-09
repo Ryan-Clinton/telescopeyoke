@@ -1075,6 +1075,7 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
             f"RA axis {base[0]:.2f}°, Dec axis {base[1]:.2f}°")
     kept, refused, hops, looked = [], [], 0, 0
     focused = False
+    last_exposure = 2.0
     say(f"Finding {name}: up to {min(most, len(spots))} looks {step_ra:g}° x {step_dec:g}° apart, out to "
         f"{reach[0]:g}° RA and {reach[1]:g}° Dec from its readings; the map has "
         f"{len(json.loads(map_file(name).read_text(encoding='utf-8'))['looks']) if map_file(name).exists() else 0} looks")
@@ -1102,7 +1103,11 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
             say(f"  RA axis {ra:.2f}°, Dec axis {dec:.2f}°: outside the limits, skipped")
             continue
         _reach(scope, ra, dec)
-        lum, exposure, _ = exposed(cam, start=2.0)
+        # Each look starts from the last one's exposure: by day a few
+        # thousandths, by night up to 2 s, found once rather than every look
+        # walking down from 2 s (9 December 2026, the owner).
+        lum, exposure, _ = exposed(cam, start=last_exposure)
+        last_exposure = exposure
         got = scope.axes()
         q = quarter(lum)
         looked += 1
@@ -1120,7 +1125,8 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
             focused = True
             say(f"  look {looked}: something in view (contrast {scene_contrast(lum):.1f}); focusing on it first")
             sharpen(cam, say=say)
-            lum, exposure, _ = exposed(cam, start=2.0)
+            lum, exposure, _ = exposed(cam, start=last_exposure)
+            last_exposure = exposure
             q = quarter(lum)
             np.savez_compressed(LOOKS / file, look=q.astype(np.float16), exposure=exposure,
                                 ra_axis=got[0], dec_axis=got[1])
