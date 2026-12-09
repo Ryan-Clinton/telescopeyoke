@@ -935,7 +935,14 @@ def _go(scope, ra, dec, lead):
 def _reach(scope, ra, dec, rate=600.0):
     """To the axes by timed moves, as scan's looks are reached: quick, no
     lead-in; where it lands is read back, not assumed."""
+    # A move over a degree goes by the mount's own seek first (9 December
+    # 2026: from home the timed pulses, each capped at PULSE_LONGEST, crept
+    # 40 degrees of RA at about 2.5 degrees a minute).
     for axis, want in ((mount.DEC, dec), (mount.RA, ra)):
+        d = want - scope.axes()[0 if axis == mount.RA else 1]
+        if abs((d + 180) % 360 - 180) > 1.0:
+            with scope.watching():
+                scope.seek(axis, want)
         for _ in range(20):
             d = want - scope.axes()[0 if axis == mount.RA else 1]
             d = (d + 180) % 360 - 180
@@ -1082,6 +1089,7 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
                             ra_axis=got[0], dec_axis=got[1])
         kept.append((file, got))
         _show(q, f"find {name}: look {looked}")
+        say(f"  look {looked}: RA axis {got[0]:.2f}°, Dec axis {got[1]:.2f}°")
         at = light_centre(lum)
         if at is not None and not any(np.hypot((got[0] - r[0] + 180) % 360 - 180, got[1] - r[1]) < 0.3
                                       for r in refused):
