@@ -137,7 +137,14 @@ class Serial:
 
     def __init__(self, port, baud=9600):
         import serial
-        self.port = serial.Serial(port, baud, timeout=1.0)
+        # Exclusive: a second command opening the lead while a job drives the
+        # mount is refused at the door, rather than both reading the same
+        # answers (9 December 2026: a status read during a search took the
+        # search's answer and ended it, "the handset's lead has come out").
+        try:
+            self.port = serial.Serial(port, baud, timeout=1.0, exclusive=True)
+        except serial.SerialException as e:
+            raise Refusal("MOUNT_IN_USE", f"The EQDIR lead on {port} is open in another command: {e}") from e
 
     def name(self):
         return f"EQDIR lead on {self.port.port}"
