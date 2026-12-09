@@ -138,14 +138,49 @@ def stack_band(band, groups, work, say):
     if len(parts) > 1:
         siril(f"requires 1.2.0\ncd {folder}\nmerge {' '.join('pp_' + p for p in parts)} all_\n", folder, say)
         merged = "all_"
-    # -framing=min: only the area every frame covers (NGC 2174's Ha sessions are framed about 680 px apart, and
-    # the part only some covered stacked to another level: a hard-edged rectangle, 9 December 2026).
     # -2pass: Siril picks the best frame (most stars, roundest) as the reference, not the first,
     # which may be a cloudy one (9 December 2026: one star in the first 120 s Ha, alignment aborted).
-    siril(f"requires 1.2.0\ncd {folder}\nregister {merged} -2pass\nseqapplyreg {merged} -framing=min\n"
-          f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -out={work}/{band}_stack\n"
-          f"load {work}/{band}_stack\nbinxy {BIN}\nsave {work}/{band}_stack\n", folder, say)
+    siril(f"requires 1.2.0\ncd {folder}\nregister {merged} -2pass\n", folder, say)
+    # Frames framed far from where most sit are set aside, from the shifts Siril found: stacked with the rest
+    # they leave a hard-edged patch at another level (NGC 2174's 20 November Ha, 680 px off, 9 December 2026),
+    # and cropping to the area all frames share (-framing=min) halved the field.
+    keep, drop, centre = framing(folder / f"{merged}.seq")
+    if drop:
+        say(f"{band}: {len(drop)} frames set aside, framed more than {FRAMING_OFF:.0%} of the width from the rest")
+    script = ["requires 1.2.0", f"cd {folder}", f"setref {merged} {centre}"]
+    script += [f"unselect {merged} {n} {n}" for n in drop]
+    script += [f"seqapplyreg {merged} -filter-incl",
+               f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -out={work}/{band}_stack",
+               f"load {work}/{band}_stack", f"binxy {BIN}", f"save {work}/{band}_stack"]
+    siril("\n".join(script) + "\n", folder, say)
+    (work / f"{band}_setaside.json").write_text(json.dumps({"frames": drop}))
     return work / f"{band}_stack.fits"
+
+
+FRAMING_OFF = 0.10     # of the frame's width: a frame shifted further than this from most frames is set aside
+
+
+def framing(seq):
+    """From Siril's sequence file after registration: the frames to keep and to set aside, and the kept frame
+    nearest the middle of the kept ones' framing (Siril's numbering, from 1). Each R row ends with the frame's
+    homography (H h00 h01 h02 h10 h11 h12 ...): h02 and h12 are its shift; a row of zeros was not registered."""
+    shifts = {}
+    rows = seq.read_text().splitlines()
+    images = [r for r in rows if r.startswith("I ")]
+    regs = [r for r in rows if r.startswith("R")]
+    for n, (image, reg) in enumerate(zip(images, regs), 1):
+        h = reg.split(" H ")[1].split() if " H " in reg else []
+        if image.split()[2] == "1" and len(h) >= 6 and any(float(v) for v in h):
+            shifts[n] = (float(h[2]), float(h[5]))
+    head = fits.getheader(next(seq.parent.glob(seq.stem + "*.fits")))
+    width = head["NAXIS1"]
+    xs = np.median([v[0] for v in shifts.values()])
+    ys = np.median([v[1] for v in shifts.values()])
+    off = {n: np.hypot(x - xs, y - ys) for n, (x, y) in shifts.items()}
+    keep = [n for n, d in off.items() if d <= FRAMING_OFF * width]
+    drop = [n for n, d in off.items() if d > FRAMING_OFF * width]
+    centre = min(keep, key=off.get)
+    return keep, drop, centre
 
 
 def graxpert(source, out, command, extra, say):
