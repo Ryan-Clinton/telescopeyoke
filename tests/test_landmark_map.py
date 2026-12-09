@@ -142,7 +142,7 @@ def _world(tmp_path, monkeypatch, kept_P=World.P, extra_light=None, slack=0.0):
 
 def _found(world, led_axes, **k):
     lines = []
-    run = landmark.find_light("led", world, None, 52.0, reach=(3.0, 1.0), lead=0.5, say=lines.append, **k)
+    run = landmark.find_light("led", world, None, 52.0, start=(0, 0), focus=False, reach=(3.0, 1.0), lead=0.5, say=lines.append, **k)
     assert run["centred"] and run["verified"], lines
     assert abs(world.ra - led_axes[0]) < 0.3 and abs(world.dec - led_axes[1]) < 0.3
     return lines
@@ -180,7 +180,7 @@ def test_find_stops_on_the_mount_limits(tmp_path, monkeypatch):
         raise landmark.interface.Refusal("TARGET_BEYOND_HOUR_ANGLE_LIMIT", "limit")
     world.seek = refuse
     with pytest.raises(landmark.interface.Refusal) as why:
-        landmark.find_light("led", world, None, 52.0, reach=(3.0, 1.0), lead=0.5, say=lambda s: None)
+        landmark.find_light("led", world, None, 52.0, start=(0, 0), focus=False, reach=(3.0, 1.0), lead=0.5, say=lambda s: None)
     assert why.value.code_name == "TARGET_BEYOND_HOUR_ANGLE_LIMIT"
 
 
@@ -195,5 +195,5 @@ def test_find_gives_up_without_changing_anything(tmp_path, monkeypatch):
     world = World(np.zeros((10, 10), np.float32), (0, 0), (50.0, 40.0), (10.0, 40.0))
     monkeypatch.setattr(landmark, "exposed", lambda cam, start=2.0: (world.picture(), 2.0, None))
     with pytest.raises(landmark.interface.Refusal, match="Nothing kept"):
-        landmark.find_light("led", world, None, 52.0, reach=(3.0, 2.0), most=6, say=lambda s: None)
+        landmark.find_light("led", world, None, 52.0, start=(0, 0), focus=False, reach=(3.0, 2.0), most=6, say=lambda s: None)
     assert world.looks == 6

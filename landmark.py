@@ -1030,8 +1030,20 @@ def search_spots(step_ra, step_dec, reach_ra, reach_dec):
     return sorted(out, key=lambda s: (s[0] / step_ra) ** 2 + (s[1] / step_dec) ** 2)
 
 
+# Where a lost light's search starts, by the horizon from its readings:
+# down and left, toward the scene and away from the sky (9 December 2026,
+# the owner; the readings off a hand-set home showed only sky).
+START_DOWN_LEFT = (-3.0, -3.0)
+SCENE_CONTRAST = 1.5     # (99th - 1st percentile) / median: sky 0.2, near blur 0.4-0.9, a roofline 1.9-3.8
+
+
+def scene_contrast(lum):
+    a, m, b = np.percentile(np.asarray(lum, np.float32)[::4, ::4], (1, 50, 99))
+    return float((b - a) / max(m, 1.0))
+
+
 def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=80, lead=None, start=None,
-               say=print):
+               focus=True, say=print):
     """A lost light found and centred without anyone reading search sheets.
     Looks go out from its readings, `spacing` frames apart (gaps on purpose:
     the map, not the look, has to cover the scene), the nearest first, out
@@ -1052,7 +1064,8 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
     step_ra, step_dec = scan_steps(note["dec_axis_deg"], overlap=spacing)
     spots = search_spots(step_ra, step_dec, *reach)
     base = (note["ra_axis_deg"], note["dec_axis_deg"])
-    if start:
+    start = START_DOWN_LEFT if start is None else start
+    if start and any(start):
         # --start D_BEARING D_HEIGHT: the search centred this far from the
         # readings by the horizon, toward where the scene is (9 December 2026:
         # the readings showed only sky; the owner: "sky is up and to the right,
@@ -1061,6 +1074,7 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
         say(f"  starting {start[0]:+g}° in bearing, {start[1]:+g}° in height from its readings: "
             f"RA axis {base[0]:.2f}°, Dec axis {base[1]:.2f}°")
     kept, refused, hops, looked = [], [], 0, 0
+    focused = False
     say(f"Finding {name}: up to {min(most, len(spots))} looks {step_ra:g}° x {step_dec:g}° apart, out to "
         f"{reach[0]:g}° RA and {reach[1]:g}° Dec from its readings; the map has "
         f"{len(json.loads(map_file(name).read_text(encoding='utf-8'))['looks']) if map_file(name).exists() else 0} looks")
@@ -1098,6 +1112,19 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
                             ra_axis=got[0], dec_axis=got[1])
         kept.append((file, got))
         _show(q, f"find {name}: look {looked}")
+        if focus and not focused and scene_contrast(lum) > SCENE_CONTRAST:
+            # Something in view (an edge against the sky, not sky or near
+            # blur): focus on it before searching on, so the map has detail
+            # to match (9 December 2026, the owner: "if you see something
+            # check focus then start the search").
+            focused = True
+            say(f"  look {looked}: something in view (contrast {scene_contrast(lum):.1f}); focusing on it first")
+            sharpen(cam, say=say)
+            lum, exposure, _ = exposed(cam, start=2.0)
+            q = quarter(lum)
+            np.savez_compressed(LOOKS / file, look=q.astype(np.float16), exposure=exposure,
+                                ra_axis=got[0], dec_axis=got[1])
+            _show(q, f"find {name}: look {looked}, focused")
         say(f"  look {looked}: RA axis {got[0]:.2f}°, Dec axis {got[1]:.2f}°")
         at = light_centre(lum)
         if at is not None and not any(np.hypot((got[0] - r[0] + 180) % 360 - 180, got[1] - r[1]) < 0.3
