@@ -161,11 +161,12 @@ Fixed and tested by arithmetic only (`tests/test_lash_leg.py`): the lash
 figures. Changed, not yet tried on the pretend mount: the reversal test's
 loading (counted against the motor, no move after a missed look), its stop
 rules (3" wrong way, overshoot past twice the target, 6 s flagged), and each
-look said and kept as taken (087699d, 8400eeb). Not yet done: signed crossing in guider.cross (DEC-05). Dropped, 8 Dec,
-Gary's advice (a mapped compensation is lost when the clutch slips; section
-9): the controller that sizes each step by the error and response (DEC-01,
-02, 12), the one prediction through mount.dec_blind (DEC-09), and the
-simulated runs at 540/270/100/20/0" that were to test the controller.
+look said and kept as taken (087699d, 8400eeb). Not yet done: the controller
+that takes its first move from current measurements and sizes each step by
+the error and response (DEC-01, 02, 12), signed crossing in guider.cross
+(DEC-05), one prediction for day and night through mount.dec_blind with a
+mechanical change retiring the old (DEC-09), and the simulated runs at
+540/270/100/20/0" with spring-back, stale predictions and missed pictures.
 
 ## 8. The next experiments: fault isolation (7 December 2026, 21:45)
 
@@ -275,34 +276,21 @@ The owner's part: the adjustment, done safely, and saying it is done. No new
 measuring equipment and no new test framework unless the existing commands
 cannot take a measurement.
 
-**Compensation dropped (8 December, Gary's advice).** Gary (an EQ3 owner,
-the owner's contact; message of 8 December, passed on by the owner): EQ3
-backlash measures differently every time the tube's position changes,
-because the worm, crown and spur gears are all inaccurate; the best is to
-set it up for the least backlash possible; compensating for the rest will
-never work well unless the whole movement from east to west is recorded,
-and even then taking up that much slack at speed would shake the tube; a
-slipping clutch, or the mount moved with the clutch released, loses any
-record of the gear mesh; PEC corrects a different error (the worm's), and
-when he tried it years ago it made no real-world difference.
-
-Set against the record:
-- The adjustment programme (this section) already follows "least backlash
-  possible"; the lash measurement is only the before-and-after check of
-  each adjustment.
-- North-only guiding already means no compensation.
-- That the figure changes with position is untested here (DEC-M07, which
-  stays). Within one run on 8 December the baseline did rise about 13" a
-  round. After the best settings are found, the axis is also checked for
-  binding across its range.
-- PEC is an RA matter and has never been on this plan.
-
-So the compensation controller is dropped, not deferred (the owner's go,
-8 December): 7b's DEC-01, 02, 12 and DEC-09's dec_blind prediction.
-Speed as the cause of the wrong-way swing is not established: on 6
-December the swing grew with the fast move's duration (15-25" at 60"/s),
-and it tripled after the 7 December mesh change. Kept: the adjustment
-programme, north-only guiding, and ANS Engineering in January.
+**Compensation, after the adjustments (8 December).** Gary (an EQ3 owner,
+the owner's contact) holds that EQ3 backlash differs with every position
+of the gears, so fixed or position-mapped compensation will not hold
+(a slipped or released clutch loses any map), and taking up a large slack
+fast shakes the tube; PEC is the RA worm's error, not this. Agreed for
+fixed and mapped compensation: neither is pursued. The adaptive controller
+of 7b (each step sized from the camera's own measurements, no gear map) is
+not dropped but deferred: it is judged on what is left after the
+adjustment programme, which may be far less than 500". Speed as the cause
+of the wrong-way swing is not established: on 6 December the swing grew
+with the fast move's duration (15-25" at 60"/s), and it tripled after the
+7 December mesh change. North-only guiding stays meanwhile, a workaround.
+DEC-M07 (does the loss change with where the tube points) gains weight
+from his account and stays; after the best settings are found, the axis is
+also checked for binding across its range.
 
 ### Before the balance series (7 December, earlier)
 
