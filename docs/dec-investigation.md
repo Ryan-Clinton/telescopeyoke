@@ -227,6 +227,13 @@ fixed count of settings, one part at a time. The carrier and the securing
 screws are checked and corrected, never run deliberately loose, and no
 bearing is run over-tight.
 
+**How long a test needs to be** (worked out 9 December 2026 from the three full LED/wall runs, A00, A01 and A01 step 2, each 12 legs of 20 moves):
+- Wrong-way swing: the same within a few arcseconds every leg of a run (step 2: minus 18.7-21.5", plus 2.8-3.5"), so two rounds settle it.
+- Lost motion: the first 3 legs against all 11 were 12" out on average, 23" at worst; the first 5, 8" and 16". Most of that is the figure creeping up within a run (0.7-5.6" a leg), so a short test reads low, and the creep is itself something to measure.
+- Engagement came at move 9-12 in every leg: 15 moves a leg would cover it.
+- Not yet known: the noise between runs with nothing touched. The 32" spread across these three runs includes two adjustments. Until a set of untouched back-to-back runs measures that noise, a short test cannot be judged against it, and nor can several short runs against one long one.
+- Plan: after the plug series, one dry cloudy evening of untouched runs back to back (a take-up move, then 2 rounds of 15 moves, about 12 min each, repeated, with one full run among them). If the untouched short runs agree within the size of change worth finding, the short run becomes the screening test, with the full run kept to confirm a setting. A test that stops itself once its figures have settled is worth building only after that.
+
 **After each adjustment, before measuring:** `landmark.py acquire led --find` (looks out to 8° RA and 3° Dec from the readings, follows the LED's map, measures the axes' mapping there, centres the light and confirms it is the LED before keeping anything; not yet proven on the mount, 8 December 2026). If it fails (it holds what is queued after it, and changes nothing), the troubleshoot skill: `./ty diagnose`, then `landmark.py scan`. LED runs use `lash --light`, which refuses rather than measuring the scene.
 
 **Each setting's measurement:** at least ten valid reversals, five each way,
