@@ -38,11 +38,11 @@ PALETTES = {"HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII"), "HSS": 
             "Ha": ("Ha", "Ha", "Ha"), "RGB": ("R", "G", "B"), "LRGB": ("R", "G", "B")}
 LUMINANCE = {"LRGB": "L"}   # a palette's luminance filter, combined over the colour by Siril (rgbcomp -lum)
 DENOISE = 0.8          # GraXpert's denoising strength (0.5 left the 9 December IC 405 grainy)
-# The stretch: Siril's generalised hyperbolic stretch (autoghs, symmetry point 1 sigma under each filter's
+# The stretch: Siril's generalised hyperbolic stretch (autoghs, symmetry point half a sigma under each filter's
 # median, strength 6) three times, then the black point (linstretch). Chosen on IC 405 on 9 December 2026
 # beside autostretch (grey sky at 0.25, dim nebula at 0.10) and a stretch linked across the filters
 # (the Ha swamped the OIII): cache/exp-20261209/ghs/.
-GHS = "autoghs -1 6"
+GHS = "autoghs -0.5 6"   # -1 sigma failed on NGC 2174 (GraXpert leaves the sky near 0, the point fell below 0); 0 clipped the sky black
 GHS_PASSES = 3
 BLACK = 0.45
 CROP = 0.02            # off each side after the filters are lined up: the stacks' ragged edges
