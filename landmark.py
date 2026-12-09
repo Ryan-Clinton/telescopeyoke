@@ -3494,7 +3494,14 @@ def run(args):
         if args.dry_run:
             print(f"Would turn tracking off and move Dec {args.pulses} x {args.pulse:g}\" ({most / 3600:.2f}°) "
                   f"each way, {args.rounds} times, a picture after each; ends near where it began.")
-            return {"would_move": True, "most_deg": most / 3600}
+            # How long, from the measured pace (9 December 2026: 12.2 s a move
+            # at 120"/s, 18 s at 7.5"/s, the move itself plus about 12 s of
+            # pictures and settling), said before it starts: a 96-move check
+            # was guessed at 12 minutes and took 29 with the owner outside.
+            moves = 2 * args.rounds * args.pulses
+            minutes = moves * (args.pulse / args.rate + 12) / 60
+            print(f"About {minutes:.0f} min: {moves} moves.")
+            return {"would_move": True, "most_deg": most / 3600, "minutes": round(minutes, 1)}
         if most > 3600:
             raise interface.Refusal("INVALID_REQUEST", "lash moves at most 1° each way.")
         from camera import Camera
