@@ -16,7 +16,7 @@ removal scores were invalidated (`darkstar-2026-11/PUBLISHED-CORRECTION.md`).
 | Step | What | State |
 |---|---|---|
 | 1 | Remove the harness scripts in `docs/research/` and today's `mergestacks.py`; keep the conclusions and score files that published statements rest on | This commit |
-| 2 | Pictures: Siril calibrates, registers and stacks each filter from the raw frames (all exposure lengths, its own normalisation and weighting), lines the filters up; GraXpert takes off the background and the noise; Seti Astro's Dark Star or StarNet the stars; Siril stretches and combines. One command runs it on the desktop and keeps the tools' versions and settings | Next |
+| 2 | Pictures: Siril calibrates, registers and stacks each filter from the raw frames (all exposure lengths, its own normalisation and weighting), lines the filters up; GraXpert takes off the background and the noise; Seti Astro's Dark Star or StarNet the stars; Siril stretches and combines. One command runs it on the desktop and keeps the tools' versions and settings | `picture.py`: IC 405 HOO made 9 December (134 Ha, 70 OIII frames, every length); the code and data are still copied to the desktop by hand |
 | 3 | `colour.py` and the photographic parts of `process.py` deleted once step 2 makes IC 405 and NGC 2174. The live view keeps a plain display stretch | After 2 |
 | 4 | The science: the hot-pixel cleaning replaced (frames calibrated by the masters and a bad-pixel map, no cleaning of stars), then the photometry, nova and transient search moved onto stacks they can trust, each checked against its current results before the old code goes | After 3, with care |
 | 5 | The rest of the project read the same way: what duplicates an established tool goes | Ongoing |
