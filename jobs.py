@@ -108,7 +108,9 @@ def recent_failures(command, now=None):
         if argv[:2] != key:
             continue
         try:
-            if look(d.name)["phase"] in ("failed", "cancelled", "vanished"):
+            j = look(d.name)
+            # A job taken off the queue before it ran has not failed.
+            if j["phase"] in ("failed", "cancelled", "vanished") and j.get("pid"):
                 out.append(d.name.split("-", 2)[2].rsplit("-", 1)[0])
         except Exception:       # noqa: BLE001 - a half-written job folder is not a failure
             continue
