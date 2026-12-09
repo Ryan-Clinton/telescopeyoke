@@ -419,6 +419,17 @@ def contrast_gain(nebula, where):
     return gain
 
 
+STEPS = None   # a folder for each step's planes (--steps), or None
+
+
+def keep_step(name, plane):
+    """A step's plane as FITS in the --steps folder, to see which step does
+    what to a picture (9 December 2026: IC 405's right edge)."""
+    if STEPS is not None:
+        STEPS.mkdir(parents=True, exist_ok=True)
+        fits.writeto(STEPS / f"{name}.fits", np.asarray(plane, dtype=np.float32), overwrite=True)
+
+
 def _sky_off(rgb, channels, background, sky, say):
     """Each filter's plane with its sky taken off, the filter that said where
     the sky is, where it is clear of nebula, and the share of the frame that is."""
@@ -443,7 +454,12 @@ def _sky_off(rgb, channels, background, sky, say):
         open_sky = 0.0
         say("  the sky's level only (--background level): no sky map, no tilt")
     elif open_sky >= MIN_CLEAR:
-        planes = {b: p - sky_model(p, clear) for b, p in planes.items()}
+        models = {b: sky_model(p, clear) for b, p in planes.items()}
+        for b in planes:
+            keep_step(f"sky-before-{b}", planes[b])
+            keep_step(f"sky-model-{b}", models[b])
+        keep_step(f"clear-of-nebula-{guide}", clear.astype(np.float32))
+        planes = {b: p - models[b] for b, p in planes.items()}
         say(f"  sky fitted outside the nebula as {guide} shows it ({open_sky:.0%} of the frame is clear)")
     else:
         # A target filling the frame leaves too little sky to map: what the
@@ -531,6 +547,10 @@ def linear_narrowband(rgb, channels, saturation, background=2, say=print, quiet=
     star = star_mask(np.mean([p / scale[b] for b, p in planes.items()], axis=0))
     core = star > 0.5
     starless = without_stars(planes, before, grains or {}, say) if star_removal else None
+    for b, plane in planes.items():
+        keep_step(f"sky-off-{b}", plane)
+        if starless:
+            keep_step(f"starless-{b}", starless[b][1])
     if not star_removal:
         say("  stars left in the nebula (--star-removal none): no star balancing or star reduction")
     nebula, stars, sharp_nebula, sharp_stars, untouched, flux, grain = _nebula_and_stars(
@@ -747,6 +767,8 @@ def main():
     ap.add_argument("--noise-reduction", action="store_true",
                     help="narrowband: wavelet noise reduction (off by default: on NGC 2174 and NGC 281 it kept no more "
                          "faint detail than a plain blur)")
+    ap.add_argument("--steps", metavar="DIR",
+                    help="keep each step's planes there as FITS (sky mask, sky models, the sky off, the stars off)")
     ap.add_argument("--preview", action="store_true",
                     help="a quick look without the free tools that are missing here, saved as NAME-PALETTE-preview "
                          "and never sent or published; without it a missing tool refuses the picture")
@@ -987,6 +1009,8 @@ def _tools_that_failed(args, used, denoise, linear_mix):
 
 
 def run(args):
+    global STEPS
+    STEPS = Path(args.steps) if getattr(args, "steps", None) else None
     _refuse_no_effect(args)
     _refuse_missing_tools(args)
     stacks = sessions(args.name, args.night, say=print)
