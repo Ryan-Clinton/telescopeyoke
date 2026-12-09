@@ -38,7 +38,13 @@ PALETTES = {"HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII"), "HSS": 
             "Ha": ("Ha", "Ha", "Ha"), "RGB": ("R", "G", "B"), "LRGB": ("R", "G", "B")}
 LUMINANCE = {"LRGB": "L"}   # a palette's luminance filter, combined over the colour by Siril (rgbcomp -lum)
 DENOISE = 0.8          # GraXpert's denoising strength (0.5 left the 9 December IC 405 grainy)
-TARGET_BG = 0.10       # Siril autostretch's target background (its default 0.25 left the sky grey)
+# The stretch: Siril's generalised hyperbolic stretch (autoghs, symmetry point 1 sigma under each filter's
+# median, strength 6) three times, then the black point (linstretch). Chosen on IC 405 on 9 December 2026
+# beside autostretch (grey sky at 0.25, dim nebula at 0.10) and a stretch linked across the filters
+# (the Ha swamped the OIII): cache/exp-20261209/ghs/.
+GHS = "autoghs -1 6"
+GHS_PASSES = 3
+BLACK = 0.45
 CROP = 0.02            # off each side after the filters are lined up: the stacks' ragged edges
 BIN = 2                # the 183M at 675 mm samples 0.7"/px: binned 2x2 after stacking, as the stacks always were
 
@@ -181,14 +187,11 @@ def finish(name, palette, stacks, work, say):
     # Siril's usual order: each filter stretched whole (autostretch), its stars taken off the stretched
     # image by StarNet, the starless filters combined, and the stars put back once, from the Ha alone
     # (white): a star layer stretched on its own is all star and blew the first picture out (9 December 2026).
-    # Each filter matched to the base one while linear (Siril linear_match, the usual narrowband balance),
-    # then stretched whole to a dark background, its stars taken off by StarNet.
+    # Each filter stretched on its own (each to its own background, so the faint OIII is not swamped by the
+    # Ha), the black point set, its stars taken off by StarNet.
     lines = ["requires 1.2.0", f"cd {work}", f"set core.starnet_exe={starnet}"]
     for band, path in ready.items():
-        lines += [f"load {path}"]
-        if band != base:
-            lines += [f"linear_match {ready[base]} 0 0.92"]
-        lines += [f"autostretch -linked -2.8 {TARGET_BG:g}", f"save {band}_str", "starnet"]
+        lines += [f"load {path}", *[GHS] * GHS_PASSES, f"linstretch -BP={BLACK:g}", f"save {band}_str", "starnet"]
     r, g, b = PALETTES[palette]
     if palette == "Ha":
         lines += ["load starless_Ha_str", "save neb"]
@@ -260,6 +263,7 @@ def main(argv=None):
               "filters": {band: [{k: v for k, v in g.items() if k not in ("lights", "calibration")}
                                  for g in chosen[band]] for band in bands},
               "stacked": stacked,
+              "recipe": {"stretch": f"{GHS} x{GHS_PASSES}, black point {BLACK}", "denoise": DENOISE, "crop": CROP},
               "tools": versions(), "made_by": "picture.py", "finished": True}
     records.write(out.with_suffix(".json"), record, stamp=True)
     print(f"saved {out}")
