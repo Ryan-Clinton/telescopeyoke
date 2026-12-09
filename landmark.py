@@ -1037,6 +1037,7 @@ def search_spots(step_ra, step_dec, reach_ra, reach_dec):
 # down and left, toward the scene and away from the sky (9 December 2026,
 # the owner; the readings off a hand-set home showed only sky).
 START_DOWN_LEFT = (-3.0, -3.0)
+SHARP_ENOUGH = 40.0      # sharpness(): out of focus 15-20, the wall in focus 66-95
 SCENE_CONTRAST = 0.4     # (99th - 1st percentile) / median: blank sky 0.18-0.26; anything in view above (a blurred windowsill 0.65-0.85, a roofline 1.9-3.8)
 
 
@@ -1126,8 +1127,16 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
             # to match (9 December 2026, the owner: "if you see something
             # check focus then start the search").
             focused = True
-            say(f"  look {looked}: something in view (contrast {scene_contrast(lum):.1f}); focusing on it first")
-            sharpen(cam, say=say)
+            now_sharp = sharpness(lum)
+            if now_sharp >= SHARP_ENOUGH:
+                # Already in focus: never sweep away from it (9 December 2026:
+                # a sharp wall swept out of focus; each stopped run had left
+                # the focuser further out and the next sweep missed it).
+                say(f"  look {looked}: something in view, already sharp ({now_sharp:.0f}); no focusing")
+            else:
+                say(f"  look {looked}: something in view (contrast {scene_contrast(lum):.1f}, "
+                    f"sharpness {now_sharp:.0f}); focusing on it first")
+                sharpen(cam, say=say)
             lum, exposure, _ = exposed(cam, start=last_exposure)
             last_exposure = exposure
             q = quarter(lum)
