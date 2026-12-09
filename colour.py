@@ -58,7 +58,8 @@ COLOURS = ("R", "G", "B")
 PALETTES = {"LRGB": (COLOURS, "L", "L"),
             "SHO": (("SII", "Ha", "OIII"), "Ha", None),
             "HOO": (("Ha", "OIII", "OIII"), "Ha", None),
-            "HSS": (("Ha", "SII", "SII"), "Ha", None)}   # no OIII yet: Ha red, SII green and blue
+            "HSS": (("Ha", "SII", "SII"), "Ha", None),   # no OIII yet: Ha red, SII green and blue
+            "Ha": (("Ha", "Ha", "Ha"), "Ha", None)}      # Ha alone, grey: the baseline a colour picture must beat
 
 
 def holds(session):
@@ -93,7 +94,7 @@ def sessions(name, night=None, say=None):
         if stack is None:
             continue
         if combined:
-            band = session.name.split("-")[1]   # combined-OIII, or combined-OIII-merged (mergestacks.py)
+            band = session.name.split("-")[1]
         else:
             light = next(iter(sorted(session.glob("light-*.fits"))), None)
             if light is None:

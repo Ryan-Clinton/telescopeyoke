@@ -54,3 +54,5 @@ Written by `./investigate.py --summary` on 2026-11-03, from the 16 lead(s) looke
 - Known to science already: read the papers before anything else
 - The report: [KIC-3748585.md](KIC-3748585.md)
 
+
+The experiments' scripts were removed on 9 December 2026, when the custom picture pipeline was retired (`docs/development/retire-picture-code.md`); a script a page names is in git history before that commit. The conclusions and the score files stay.
