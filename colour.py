@@ -257,13 +257,14 @@ def star_mask(light):
     return np.clip(ndimage.gaussian_filter((rest > 5 * spread).astype(np.float32), 2.0) * 3, 0, 1)
 
 
-def sky_surface(plane, clear):
-    """A gentle bowl fitted to the plane where `clear` says there is no nebula."""
+def sky_surface(plane, clear, bowl=True):
+    """A gentle bowl (or, with bowl=False, a flat tilt) fitted to the plane
+    where `clear` says there is no nebula."""
     rows, cols = plane.shape
     yy, xx = np.mgrid[0:rows:16, 0:cols:16]
     sample = ndimage.median_filter(plane[::16, ::16], 5)
     use = clear[::16, ::16] & (sample != 0)
-    terms = lambda y, x: [np.ones_like(y), y, x, y * y, x * x, y * x]
+    terms = (lambda y, x: [np.ones_like(y), y, x, y * y, x * x, y * x]) if bowl else (lambda y, x: [np.ones_like(y), y, x])
     design = np.column_stack([t[use] for t in terms(yy / rows, xx / cols)])
     fit, *_ = np.linalg.lstsq(design, sample[use], rcond=None)
     full_y, full_x = np.mgrid[0:rows, 0:cols]
@@ -485,13 +486,17 @@ def _sky_off(rgb, channels, background, sky, say):
         open_sky = 0.0
         say("  the sky's level only (--background level): no sky map, no tilt")
     elif open_sky >= MIN_CLEAR:
-        models = {b: sky_model(p, clear) for b, p in planes.items()}
+        # A tilt when asked: where faint nebula runs through all the "clear"
+        # sky (IC 405's Ha), a bowl and the edge map bend into it and take it off.
+        models = {b: sky_surface(p, clear, bowl=False) if sky == "tilt" else sky_model(p, clear)
+                  for b, p in planes.items()}
         for b in planes:
             keep_step(f"sky-before-{b}", planes[b])
             keep_step(f"sky-model-{b}", models[b])
         keep_step(f"clear-of-nebula-{guide}", clear.astype(np.float32))
         planes = {b: p - models[b] for b, p in planes.items()}
-        say(f"  sky fitted outside the nebula as {guide} shows it ({open_sky:.0%} of the frame is clear)")
+        say(f"  sky fitted outside the nebula as {guide} shows it ({open_sky:.0%} of the frame is clear)"
+            + (", a flat tilt only (--background tilt)" if sky == "tilt" else ""))
     else:
         # A target filling the frame leaves too little sky to map: what the
         # map took off would be the target. One the catalogue calls frame-filling
@@ -806,9 +811,10 @@ def main():
     ap.add_argument("--denoise", choices=("graxpert", "none"),
                     help="noise reduction by GraXpert, for the picture only (the stacks are not touched): used by "
                          "default when it is installed (./freetools.py status); none leaves it out")
-    ap.add_argument("--background", choices=("auto", "level"), default="auto",
-                    help="narrowband: auto fits the sky outside the nebula when there is enough of it; level takes "
-                         "off only the sky's level, for a target that fills the frame of a wider field than this rig's")
+    ap.add_argument("--background", choices=("auto", "tilt", "level"), default="auto",
+                    help="narrowband: auto fits the sky outside the nebula when there is enough of it; tilt fits "
+                         "only a flat tilt there, for faint nebula all through the sky; level takes off only the "
+                         "sky's level, for a target that fills the frame of a wider field than this rig's")
     ap.add_argument("--star-removal", choices=("darkstar", "none"),
                     help="narrowband: stars taken off the nebula by Seti Astro Suite Pro's Dark Star, used by default "
                          "when it is installed; none leaves the stars in the nebula")
@@ -929,7 +935,7 @@ def _refuse_no_effect(args):
     # exactly as without them, under another name and with other settings recorded (found 26 November
     # 2026: the shared sets' LRGB pictures "with --background level" were the default).
     if args.palette == "LRGB" or args.stretched:
-        asked = [o for o, on in (("--background level", args.background == "level"),
+        asked = [o for o, on in ((f"--background {args.background}", args.background != "auto"),
                                  ("--star-removal none", args.star_removal == "none")) if on]
         if asked:
             raise interface.Refusal("INVALID_REQUEST", f"{' and '.join(asked)} act only on a narrowband picture "
@@ -956,6 +962,8 @@ def _suffix(args, used):
         suffix += "-nostarremoval"
     if args.background == "level":
         suffix += "-skylevel"
+    if args.background == "tilt":
+        suffix += "-skytilt"
     if args.no_contrast:
         suffix += "-nocontrast"
     if args.star_reduction != 1:
