@@ -99,3 +99,118 @@ def test_sharp_view_scores_above_blurred(rig):
     r.at = BEST + 6000
     blurred = landmark.sharpness(landmark.quarter(r.frame(0)[0]), whole=True)
     assert sharp > landmark.SHARP_ENOUGH > blurred
+
+
+def test_flat_both_ways_sweeps_wide_instead_of_marching(rig, monkeypatch):
+    # Far out, where a step changes nothing: the old climb went one way on
+    # a guess (the wrong way here) to the end of the span.
+    r = rig(BEST + 2500)
+    sharp = Rig.frame
+
+    def frame(self, exposure):
+        if abs(self.at - BEST) > 1800:                # a plateau: no slope to follow
+            return gaussian_filter(TEXTURE, 6.0), {}
+        return sharp(self, exposure)
+    monkeypatch.setattr(Rig, "frame", frame)
+    said = []
+    landmark.sharpen(types.SimpleNamespace(frame=r.frame), span=3000, whole=True, say=said.append)
+    assert any("wide sweep" in s for s in said)
+    assert abs(r.at - BEST) <= 100
+
+
+def test_each_picture_kept_with_its_focuser_place(rig):
+    r = rig(-6500)
+    out = landmark.sharpen(types.SimpleNamespace(frame=r.frame), span=6000, whole=True, say=lambda s: None)
+    kept = sorted(landmark.Path(out["frames"]).glob("*.npz"))
+    assert len(kept) == len(out["scores"])
+    z = np.load(kept[0])
+    assert int(z["position"]) == int(kept[0].stem) and z["look"].dtype == np.float16
+
+
+# Real scenes. A kept sharpen run (cache/dec-lash/sharpen-frames/STAMP/) is
+# replayed exactly: each move is served the picture taken nearest that place.
+# Until one exists, a real look from 9 December (the sharpest kept) stands
+# in, with the defocus made up: a real scene, a pretend focuser.
+
+REAL = config.ROOT / "cache"
+
+
+class Replay(Rig):
+    def __init__(self, folder, at):
+        super().__init__(at)
+        self.looks = {int(f.stem): np.load(f)["look"].astype(float) for f in folder.glob("*.npz")}
+
+    def frame(self, exposure):
+        near = min(self.looks, key=lambda p: abs(p - self.at))
+        return np.kron(self.looks[near], np.ones((4, 4))), {}
+
+
+def _replay_sets():
+    return sorted(p for p in (REAL / "dec-lash" / "sharpen-frames").glob("*") if len(list(p.glob("*.npz"))) >= 5)
+
+
+@pytest.mark.skipif(not _replay_sets(), reason="no sharpen run with its pictures kept yet")
+@pytest.mark.parametrize("off", [0, 400, 1500, -2500])
+def test_replay_of_kept_runs(rig, monkeypatch, off):
+    for folder in _replay_sets()[-3:]:
+        looks = {int(f.stem): float(np.load(f)["sharpness"]) for f in folder.glob("*.npz")}
+        best = max(looks, key=looks.get)
+        if looks[best] < landmark.SHARP_ENOUGH:
+            continue                                  # a run that never saw focus says nothing
+        r = rig(best + off)
+        rp = Replay(folder, best + off)
+        monkeypatch.setitem(sys.modules, "focuser", rp.module())
+        landmark.sharpen(types.SimpleNamespace(frame=rp.frame), whole=True, say=lambda s: None, keep=False)
+        assert abs(rp.at - best) <= 500, (folder.name, off, rp.at, best)
+        del r
+
+
+def _real_look():
+    looks = sorted((REAL / "landmark-looks").glob("*_find_q.npz"))[-60:]
+    if not looks:
+        return None
+    best = max((np.load(f)["look"].astype(float) for f in looks), key=lambda q: landmark.sharpness(q, whole=True))
+    return best[:120, :160] if landmark.sharpness(best, whole=True) >= landmark.SHARP_ENOUGH else None
+
+
+SCENE = _real_look()
+
+
+@pytest.fixture
+def real(rig, monkeypatch):
+    def make(at, far=None, stop_after=None):
+        r = rig(at, stop_after)
+        full = np.kron(SCENE, np.ones((4, 4)))
+
+        def frame(self, exposure):
+            out = gaussian_filter(full, 0.3 + abs(self.at - BEST) / 400)
+            if far is not None:                       # the right quarter further off: a nearer thing in view
+                out[:, 3 * out.shape[1] // 4:] = gaussian_filter(full, 0.3 + abs(self.at - far) / 400)[
+                    :, 3 * out.shape[1] // 4:]
+            return out, {}
+        monkeypatch.setattr(Rig, "frame", frame)
+        return r
+    return make
+
+
+@pytest.mark.skipif(SCENE is None, reason="no sharp real look kept")
+@pytest.mark.parametrize("start", [BEST + 300, BEST - 2000, BEST + 2800])
+def test_real_scene_from_near_and_far(real, start):
+    r = real(start)
+    landmark.sharpen(types.SimpleNamespace(frame=r.frame), whole=True, say=lambda s: None, keep=False)
+    assert abs(r.at - BEST) <= 200
+
+
+@pytest.mark.skipif(SCENE is None, reason="no sharp real look kept")
+def test_real_scene_near_and_far_things_focus_where_most_is(real):
+    r = real(BEST + 1200, far=BEST + 2000)
+    landmark.sharpen(types.SimpleNamespace(frame=r.frame), whole=True, say=lambda s: None, keep=False)
+    assert abs(r.at - BEST) <= 200
+
+
+@pytest.mark.skipif(SCENE is None, reason="no sharp real look kept")
+def test_real_scene_stopped_part_way(real):
+    r = real(BEST + 1500, stop_after=3)
+    with pytest.raises(KeyboardInterrupt):
+        landmark.sharpen(types.SimpleNamespace(frame=r.frame), whole=True, say=lambda s: None, keep=False)
+    assert r.at == BEST + 1500

@@ -31,6 +31,7 @@ import argparse
 import json
 import math
 import re
+import sys
 import time
 
 import numpy as np
@@ -2727,27 +2728,39 @@ def sharpness(lum, whole=False):
     return score(lum[h // 4:3 * h // 4, w // 4:3 * w // 4])
 
 
-def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print):
+FLAT = 0.03     # both first steps within 3% of where it began: nothing for the climb to follow
+
+
+def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=True):
     """Focus on whatever is in view by day (6 December 2026: the yellow alarm
     box across the road): a sweep of the focuser `span` half-steps either side
     of where it is, `step` apart, a picture and its sharpness at each, then
     `fine` steps either side of the best; ends at the best, always arriving
     from the same side (upward) so the focuser's own slack is taken up the
-    same way each time. Only the focuser moves. Kept in cache/dec-lash/."""
+    same way each time. Only the focuser moves. Kept in cache/dec-lash/;
+    with `keep`, every picture too (quarter size, with its focuser place) in
+    cache/dec-lash/sharpen-frames/STAMP/, so a run can be replayed in a test
+    (9 December 2026)."""
     import focuser
     from camera import luminance
     _, exposure, _ = exposed(cam)
     motor = focuser.Focuser.open(full=False)
     start = focuser.position()["position"]
     scores = {}
+    frames = LASH / "sharpen-frames" / time.strftime("%Y%m%d-%H%M%S") if keep else None
 
     def go(to):
         here = focuser.position()["position"]
         if to != here:
             motor.move(to - here)
         mosaic, _ = cam.frame(exposure)
-        scores[to] = sharpness(quarter(luminance(mosaic)), whole=whole)
-        _show(quarter(luminance(mosaic)), f"focusing: {to:+d}, sharpness {scores[to]:.1f}")
+        q = quarter(luminance(mosaic))
+        scores[to] = sharpness(q, whole=whole)
+        if frames is not None:
+            frames.mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(frames / f"{to:+d}.npz", look=q.astype(np.float16), position=to,
+                                exposure=exposure, sharpness=scores[to])
+        _show(q, f"focusing: {to:+d}, sharpness {scores[to]:.1f}")
         say(f"  focus {to:+d}: sharpness {scores[to]:.2f}")
         return scores[to]
     first = go(start)                           # how sharp it is before anything is changed
@@ -2760,12 +2773,21 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print):
         # Only within `span`; the fine pass below still arrives upward.
         go(start + step)
         go(start - step)
-        way = 1 if scores[start + step] >= scores[start - step] else -1
-        to, falls = start + way * step, 0
-        while abs(to + way * step - start) <= span and falls < 2:
-            to += way * step
-            go(to)
-            falls = falls + 1 if scores[to] < max(scores.values()) else 0
+        if all(abs(scores[start + d] - first) <= FLAT * first for d in (step, -step)):
+            # Flat either way: far out of focus, where a step changes nothing
+            # the climb could follow. Marching one way would run to the end of
+            # the span on a guess; a wide sweep, upward, sees the whole span.
+            say(f"  flat either way ({first:.1f}): a wide sweep of {span} either side")
+            for to in range(start - span, start + span + 1, step):
+                if to not in scores:
+                    go(to)
+        else:
+            way = 1 if scores[start + step] >= scores[start - step] else -1
+            to, falls = start + way * step, 0
+            while abs(to + way * step - start) <= span and falls < 2:
+                to += way * step
+                go(to)
+                falls = falls + 1 if scores[to] < max(scores.values()) else 0
         best = max(scores, key=scores.get)
         go(best - 2 * step)
         for to in range(best - step, best + step + 1, fine):
@@ -2790,7 +2812,7 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print):
         motor.close()
     say(f"Sharpest at {best:+d} (was {start:+d}): {scores[best]:.2f}; exposure {exposure:g} s.")
     result = {"start": start, "best": best, "scores": {str(k): round(v, 3) for k, v in sorted(scores.items())},
-              "exposure_s": exposure, "when": time.time()}
+              "exposure_s": exposure, "frames": str(frames) if frames else None, "when": time.time()}
     LASH.mkdir(parents=True, exist_ok=True)
     records.write(LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-sharpen.json", result, indent=None)
     return result
@@ -3369,6 +3391,16 @@ def run(args):
             return {"would_move": False}
         from camera import Camera
         with Camera() as cam:
+            # From the focus kept for this place, when there is one, not from
+            # wherever the focuser was left (9 December 2026). The axes are
+            # only read; with no answer it starts from where the focuser is.
+            try:
+                axes = mount.Mount(watch=False).axes()
+            except Exception as e:
+                axes = None
+                print(f"  no axes from the mount ({e}): starting from where the focuser is", file=sys.stderr)
+            if axes is not None:
+                focus_to_good(cam, SHARP_ENOUGH, axes)
             return sharpen(cam, span=args.span, whole=True)
     if args.command == "reversal":
         blind = None
