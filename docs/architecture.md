@@ -50,6 +50,7 @@ A picture of the main routes, not of every import.
 | How the camera is kept cold | `keeper.py` |
 | How a frame is taken | `camera.py`, then `altair.py` or `indi.py` |
 | How an image is stacked | `stacking.py`; afterwards, `restack.py` |
+| What light each target has, and what reached its stacks | `inventory.py` |
 | How focusing works | `focus.py`; the motor itself, `focuser.py` |
 | How guiding works | `guider.py`, `tylib/guidemath.py`; PHD2, `phd2.py` |
 | How nova candidates are found and vetted | `patrol.py`, `difference.py`, `vet.py` |
