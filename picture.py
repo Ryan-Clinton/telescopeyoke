@@ -100,6 +100,9 @@ def stack_band(band, groups, work, say):
     """One filter's stack by Siril from every calibrated group: each group
     converted and calibrated with its own dark and flat, the groups merged,
     registered, stacked with rejection, normalised and weighted by noise."""
+    if (work / f"{band}_stack.fits").exists():
+        say(f"{band}: stacked already ({work / f'{band}_stack.fits'})")
+        return work / f"{band}_stack.fits"
     folder = work / band
     folder.mkdir(parents=True, exist_ok=True)
     parts = []
@@ -123,7 +126,7 @@ def stack_band(band, groups, work, say):
     siril(f"requires 1.2.0\ncd {folder}\nregister {merged}\n"
           f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -out={work}/{band}_stack\n"
           f"load {work}/{band}_stack\nbinxy {BIN}\nsave {work}/{band}_stack\n", folder, say)
-    return work / f"{band}_stack.fit"
+    return work / f"{band}_stack.fits"
 
 
 def graxpert(source, out, command, extra, say):
@@ -144,12 +147,12 @@ def finish(name, palette, stacks, work, say):
     align = work / "align"
     align.mkdir(exist_ok=True)
     for i, band in enumerate(bands, 1):
-        shutil.copy(stacks[band], align / f"f_{i:05d}.fit")
+        shutil.copy(stacks[band], align / f"f_{i:05d}.fits")
     if len(bands) > 1:
         siril(f"requires 1.2.0\ncd {align}\nregister f_ -2pass\nseqapplyreg f_ -framing=min\n", align, say)
-        lined = {band: align / f"r_f_{i:05d}.fit" for i, band in enumerate(bands, 1)}
+        lined = {band: align / f"r_f_{i:05d}.fits" for i, band in enumerate(bands, 1)}
     else:
-        lined = {bands[0]: align / "f_00001.fit"}
+        lined = {bands[0]: align / "f_00001.fits"}
     starnet = program("StarNet", "TY_STARNET", "starnet2")
     ready = {}
     for band, path in lined.items():
@@ -192,13 +195,17 @@ def main(argv=None):
     ap.add_argument("name", help="the object, as its folder under frames/")
     ap.add_argument("--palette", choices=sorted(PALETTES), default="HOO")
     ap.add_argument("--plan", action="store_true", help="say the frames and masters, run nothing")
+    ap.add_argument("--resume", metavar="WORK", help="a work folder of an earlier run: its stacks kept, the rest made again")
     args = ap.parse_args(argv)
     bands = list(dict.fromkeys(PALETTES[args.palette]))
     chosen = plan(args.name, bands)
     if args.plan:
         return
-    work = config.DATA / "pictures" / f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}"
-    work.mkdir(parents=True)
+    work = Path(args.resume) if args.resume else (
+        config.DATA / "pictures" / f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
+    work.mkdir(parents=True, exist_ok=bool(args.resume))
+    if args.resume:
+        shutil.rmtree(work / "align", ignore_errors=True)
     stacks = {band: stack_band(band, chosen[band], work, print) for band in bands}
     picture = finish(args.name, args.palette, stacks, work, print)
     out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
