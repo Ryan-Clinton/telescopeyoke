@@ -181,9 +181,9 @@ def finish(name, palette, stacks, work, say):
         lined = {band: align / f"r_f_{i:05d}.fits" for i, band in enumerate(bands, 1)}
     else:
         lined = {bands[0]: align / "f_00001.fits"}
-    # The ragged border, where only some frames or filters reach, cropped off: the largest box in which every
-    # filter has data (picture.py chooses the box; Siril crops). Trimmed from whichever edge has the most empty
-    # pixels until none is left.
+    # The ragged border, where only some frames or filters reach, cropped off (picture.py chooses the box; Siril
+    # crops): trimmed one row or column at a time from whichever edge has the most empty pixels, until no edge
+    # has any. Not guaranteed the largest such box, and a hole inside it is not looked for.
     data = [fits.getdata(p) for p in lined.values()]
     full = np.all([np.atleast_3d(d.T).T[0] > 0 for d in data], axis=0)
     top, bottom, left, right = 0, full.shape[0], 0, full.shape[1]
@@ -198,7 +198,7 @@ def finish(name, palette, stacks, work, say):
         elif worst == "left": left += 1
         else: right -= 1
     box = f"{left} {top} {right - left} {bottom - top}"
-    say(f"  cropped to {right - left} x {bottom - top} (every filter has data there)")
+    say(f"  cropped to {right - left} x {bottom - top} (no empty pixel on its edges)")
     siril("requires 1.2.0\n" + "".join(f"load {p}\ncrop {box}\nsave {work}/{b}_crop\n" for b, p in lined.items()),
           work, say)
     lined = {b: work / f"{b}_crop.fits" for b in lined}
@@ -254,7 +254,15 @@ def main(argv=None):
     ap.add_argument("--palette", choices=sorted(PALETTES), default="HOO")
     ap.add_argument("--plan", action="store_true", help="say the frames and masters, run nothing")
     ap.add_argument("--resume", metavar="WORK", help="a work folder of an earlier run: its stacks kept, the rest made again")
+    # The recipe, each setting with the value that made the 9 December pictures as its default.
+    ap.add_argument("--denoise", type=float, default=DENOISE, help="GraXpert denoising strength, 0-1")
+    ap.add_argument("--ghs-passes", type=int, default=GHS_PASSES, help="passes of Siril's autoghs")
+    ap.add_argument("--black", type=float, default=BLACK, help="black point after the stretch (linstretch -BP)")
+    ap.add_argument("--pedestal", type=float, default=PEDESTAL, help="lift added before the stretch")
+    ap.add_argument("--feather", type=int, default=FEATHER, help="px over which Siril blends each frame's edge")
     args = ap.parse_args(argv)
+    globals().update(DENOISE=args.denoise, GHS_PASSES=args.ghs_passes, BLACK=args.black, PEDESTAL=args.pedestal,
+                     FEATHER=args.feather)
     bands = list(dict.fromkeys(PALETTES[args.palette] + ((LUMINANCE[args.palette],) if args.palette in LUMINANCE else ())))
     chosen = plan(args.name, bands)
     if args.plan:
@@ -264,6 +272,7 @@ def main(argv=None):
     work.mkdir(parents=True, exist_ok=bool(args.resume))
     manifest = {band: [{"lights": g["lights"], "masters": g["masters"]} for g in chosen[band] if not g["missing"]]
                 for band in bands}
+    manifest["feather"] = FEATHER   # the stacks depend on it; the rest of the recipe is applied after them
     kept = work / "inputs.json"
     if args.resume:
         if not kept.exists() or json.loads(kept.read_text()) != manifest:
@@ -289,7 +298,7 @@ def main(argv=None):
               "filters": {band: [{k: v for k, v in g.items() if k not in ("lights", "calibration")}
                                  for g in chosen[band]] for band in bands},
               "stacked": stacked,
-              "recipe": {"stretch": f"{GHS} x{GHS_PASSES}, black point {BLACK}", "denoise": DENOISE, "feather": FEATHER},
+              "recipe": {"stretch": f"{GHS} x{GHS_PASSES}, black point {BLACK}", "pedestal": PEDESTAL, "denoise": DENOISE, "feather": FEATHER},
               "tools": versions(), "made_by": "picture.py", "finished": True}
     records.write(out.with_suffix(".json"), record, stamp=True)
     print(f"saved {out}")
