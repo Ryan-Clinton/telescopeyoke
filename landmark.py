@@ -1021,10 +1021,18 @@ def centre_light(scope, cam, P=None, within=150, tries=6, lead=None, say=print):
     unless given (8 December 2026: the one kept from the 7th, before the
     drive was apart, lost the LED). Returns the centred look too."""
     lead = lead or ACQUIRE_LEAD
+    # As done by hand (9 December 2026: one picture, one move by the kept
+    # mapping, a picture to check, two minutes, where measuring first took
+    # twenty and followed a wall): the kept mapping first, measured here only
+    # when a move by it does not bring the light at least halfway in.
+    measured = P is not None
     if P is None:
-        P = measure_axes_px(scope, cam, lead=lead, say=say)
+        P = axes_px()
+        if P is None:
+            P, measured = measure_axes_px(scope, cam, lead=lead, say=say), True
         if P is None:
             raise interface.Refusal("NO_STARS", "No light in view to centre on: nothing more moved.")
+    before = None
     for k in range(tries):
         lum, _, _ = exposed(cam, start=2.0)
         _show(quarter(lum), f"centring: look {k + 1}")
@@ -1038,6 +1046,15 @@ def centre_light(scope, cam, P=None, within=150, tries=6, lead=None, say=print):
             say(f"centred: {np.hypot(*off):.0f} px from the middle")
             return {"centred": True, "off_px": [round(float(x)) for x in off], "axes": list(scope.axes()),
                     "look": quarter(lum), "light_e": off / 4}
+        if before is not None and np.hypot(*off) > 0.5 * before and not measured:
+            say("  the kept mapping did not bring it halfway in: measuring the mapping here")
+            fresh = measure_axes_px(scope, cam, lead=lead, say=say)
+            measured = True
+            if fresh is None:
+                raise interface.Refusal("NO_STARS", "No light in view to centre on: nothing more moved.")
+            P = fresh
+            continue
+        before = np.hypot(*off)
         d = np.linalg.solve(P.T, -off / 4)          # degrees @ P = the scene's move wanted
         if np.hypot(*d) > 1.0:
             raise interface.Refusal("NO_STARS", f"A centring move of {d[0]:+.2f}, {d[1]:+.2f} degrees: "
