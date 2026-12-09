@@ -1184,6 +1184,29 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
 
 
 def identify(name, look, light_e):
+    ok, how = _identify(name, look, light_e)
+    _show_pair(look, FOLDER / f"{name}.npy", f"is this {name}? {'YES' if ok else 'no'}: {how}")
+    return ok, how
+
+
+def _show_pair(look, ref, label):
+    """The candidate beside the landmark's kept picture on the 8080 page, so a
+    person sees what is being judged (9 December 2026, the owner)."""
+    try:
+        a = _u8(look)
+        b = _u8(quarter(np.load(ref))) if ref.exists() else np.zeros_like(a)
+        b = np.array(Image.fromarray(b).resize((a.shape[1], a.shape[0])))
+        img = Image.fromarray(np.hstack([a, np.full((a.shape[0], 8), 255, np.uint8), b])).convert("RGB")
+        d = ImageDraw.Draw(img)
+        d.text((6, 6), "now", fill=(255, 200, 0))
+        d.text((a.shape[1] + 14, 6), "kept picture", fill=(255, 200, 0))
+        d.text((6, a.shape[0] - 16), label[:150], fill=(255, 200, 0))
+        img.save(config.DATA / "web" / "landmark.jpg", quality=85)
+    except OSError:
+        pass
+
+
+def _identify(name, look, light_e):
     """Whether the centred light is the landmark: its kept picture (taken
     when it was remembered) matched on the scene round it, the light then
     expected within 30 px of where it is; without a match there, the map
@@ -2611,6 +2634,7 @@ def sharpen(cam, span=3000, step=500, fine=100, say=print):
             motor.move(to - here)
         mosaic, _ = cam.frame(exposure)
         scores[to] = sharpness(luminance(mosaic))
+        _show(quarter(luminance(mosaic)), f"focusing: {to:+d}, sharpness {scores[to]:.1f}")
         say(f"  focus {to:+d}: sharpness {scores[to]:.2f}")
         return scores[to]
     try:
