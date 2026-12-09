@@ -19,6 +19,7 @@ them, and keeps a record of every command and version beside the picture
 notify.py reads before sending it. Replaces colour.py
 (docs/development/retire-picture-code.md, 9 December 2026)."""
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -34,8 +35,11 @@ import records
 import stacking
 
 PALETTES = {"HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII"), "HSS": ("Ha", "SII", "SII"),
-            "Ha": ("Ha", "Ha", "Ha")}
-DENOISE = 0.5          # GraXpert's denoising strength
+            "Ha": ("Ha", "Ha", "Ha"), "RGB": ("R", "G", "B"), "LRGB": ("R", "G", "B")}
+LUMINANCE = {"LRGB": "L"}   # a palette's luminance filter, combined over the colour by Siril (rgbcomp -lum)
+DENOISE = 0.8          # GraXpert's denoising strength (0.5 left the 9 December IC 405 grainy)
+TARGET_BG = 0.10       # Siril autostretch's target background (its default 0.25 left the sky grey)
+CROP = 0.02            # off each side after the filters are lined up: the stacks' ragged edges
 BIN = 2                # the 183M at 675 mm samples 0.7"/px: binned 2x2 after stacking, as the stacks always were
 
 
@@ -54,7 +58,8 @@ def frames_of(name, band):
             head = fits.getheader(light, 1)
             if str(head.get("FILTER", "")).strip() != band:
                 break                                # a session is one filter
-            key = (float(head["EXPTIME"]), int(float(head["GAIN"])))
+            # Every setting a dark is matched on, not only the exposure and gain.
+            key = tuple(str(head.get(card, "")) for card in stacking.DARK_CARDS)
             groups.setdefault(key, []).append(light)
     return groups
 
@@ -65,10 +70,12 @@ def plan(name, bands, say=print):
     out = {}
     for band in bands:
         out[band] = []
-        for (exposure, gain), lights in sorted(frames_of(name, band).items()):
+        for _, lights in sorted(frames_of(name, band).items()):
             head = fits.getheader(lights[0], 1)
+            exposure, gain = float(head["EXPTIME"]), int(float(head["GAIN"]))
             calibration = stacking.MatchedCalibration(exposure, gain, head)
             row = {"exposure_s": exposure, "gain": gain, "frames": len(lights),
+                   "settings": {card: head.get(card) for card in stacking.DARK_CARDS},
                    "minutes": round(exposure * len(lights) / 60, 1), "masters": calibration.masters,
                    "missing": calibration.missing, "lights": [str(p) for p in lights], "calibration": calibration}
             out[band].append(row)
@@ -143,7 +150,9 @@ def finish(name, palette, stacks, work, say):
     """The filters lined up and cropped to what they share (Siril), each
     with its background and noise taken off (GraXpert), its stars taken off
     (StarNet), stretched (Siril), and combined; the stars put back."""
-    bands = list(dict.fromkeys(PALETTES[palette]))
+    lum = LUMINANCE.get(palette)
+    bands = list(dict.fromkeys(PALETTES[palette] + ((lum,) if lum else ())))
+    base = lum or ("Ha" if "Ha" in bands else bands[0])
     align = work / "align"
     align.mkdir(exist_ok=True)
     for i, band in enumerate(bands, 1):
@@ -153,6 +162,12 @@ def finish(name, palette, stacks, work, say):
         lined = {band: align / f"r_f_{i:05d}.fits" for i, band in enumerate(bands, 1)}
     else:
         lined = {bands[0]: align / "f_00001.fits"}
+    # The stacks' ragged edges cropped off, the same box for every filter (Siril crop).
+    rows, cols = fits.getdata(next(iter(lined.values()))).shape[-2:]
+    box = f"{int(cols * CROP)} {int(rows * CROP)} {int(cols * (1 - 2 * CROP))} {int(rows * (1 - 2 * CROP))}"
+    siril("requires 1.2.0\n" + "".join(f"load {p}\ncrop {box}\nsave {work}/{b}_crop\n" for b, p in lined.items()),
+          work, say)
+    lined = {b: work / f"{b}_crop.fits" for b in lined}
     starnet = program("StarNet", "TY_STARNET", "starnet2")
     ready = {}
     for band, path in lined.items():
@@ -162,16 +177,26 @@ def finish(name, palette, stacks, work, say):
     # Siril's usual order: each filter stretched whole (autostretch), its stars taken off the stretched
     # image by StarNet, the starless filters combined, and the stars put back once, from the Ha alone
     # (white): a star layer stretched on its own is all star and blew the first picture out (9 December 2026).
+    # Each filter matched to the base one while linear (Siril linear_match, the usual narrowband balance),
+    # then stretched whole to a dark background, its stars taken off by StarNet.
     lines = ["requires 1.2.0", f"cd {work}", f"set core.starnet_exe={starnet}"]
     for band, path in ready.items():
-        lines += [f"load {path}", "autostretch -linked", f"save {band}_str", "starnet"]
+        lines += [f"load {path}"]
+        if band != base:
+            lines += [f"linear_match {ready[base]} 0 0.92"]
+        lines += [f"autostretch -linked -2.8 {TARGET_BG:g}", f"save {band}_str", "starnet"]
     r, g, b = PALETTES[palette]
     if palette == "Ha":
         lines += ["load starless_Ha_str", "save neb"]
     else:
         lines += [f"rgbcomp starless_{r}_str starless_{g}_str starless_{b}_str -out=neb", "load neb", "satu 0.6",
                   "save neb"]
-    lines += ["rgbcomp starmask_Ha_str starmask_Ha_str starmask_Ha_str -out=stars",
+        if lum:
+            lines += [f"rgbcomp -lum=starless_{lum}_str neb -out=neb"]
+    # Narrowband stars white from the base filter; broadband stars in their own colours.
+    stars = (f"starmask_{r}_str starmask_{g}_str starmask_{b}_str" if palette in ("RGB", "LRGB")
+             else f"starmask_{base}_str starmask_{base}_str starmask_{base}_str")
+    lines += [f"rgbcomp {stars} -out=stars",
               'pm "~((~$neb$) * (~$stars$))"', f"savejpg {work}/picture 95", f"save {work}/picture"]
     siril("\n".join(lines) + "\n", work, say)
     return work / "picture.jpg"
@@ -197,23 +222,40 @@ def main(argv=None):
     ap.add_argument("--plan", action="store_true", help="say the frames and masters, run nothing")
     ap.add_argument("--resume", metavar="WORK", help="a work folder of an earlier run: its stacks kept, the rest made again")
     args = ap.parse_args(argv)
-    bands = list(dict.fromkeys(PALETTES[args.palette]))
+    bands = list(dict.fromkeys(PALETTES[args.palette] + ((LUMINANCE[args.palette],) if args.palette in LUMINANCE else ())))
     chosen = plan(args.name, bands)
     if args.plan:
         return
     work = Path(args.resume) if args.resume else (
         config.DATA / "pictures" / f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
     work.mkdir(parents=True, exist_ok=bool(args.resume))
+    manifest = {band: [{"lights": g["lights"], "masters": g["masters"]} for g in chosen[band] if not g["missing"]]
+                for band in bands}
+    kept = work / "inputs.json"
     if args.resume:
+        if not kept.exists() or json.loads(kept.read_text()) != manifest:
+            raise SystemExit(f"{work}: its stacks were made from other frames or masters than these; "
+                             "make the picture afresh (no --resume)")
         shutil.rmtree(work / "align", ignore_errors=True)
+    else:
+        kept.write_text(json.dumps(manifest, indent=1))
     stacks = {band: stack_band(band, chosen[band], work, print) for band in bands}
     picture = finish(args.name, args.palette, stacks, work, print)
     out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
     out.parent.mkdir(exist_ok=True)
     shutil.copy(picture, out)
+    stacked = {}
+    for band, path in stacks.items():
+        head = fits.getheader(path)
+        stacked[band] = {"frames_stacked": head.get("STACKCNT"),
+                         "minutes_stacked": round(float(head.get("LIVETIME", 0)) / 60, 1) or None,
+                         "frames_offered": sum(g["frames"] for g in chosen[band] if not g["missing"])}
+        print(f"{band}: {stacked[band]['frames_stacked']} of {stacked[band]['frames_offered']} frames stacked, "
+              f"{stacked[band]['minutes_stacked']} min")
     record = {"name": args.name, "palette": args.palette, "picture": str(out), "work": str(work),
               "filters": {band: [{k: v for k, v in g.items() if k not in ("lights", "calibration")}
                                  for g in chosen[band]] for band in bands},
+              "stacked": stacked,
               "tools": versions(), "made_by": "picture.py", "finished": True}
     records.write(out.with_suffix(".json"), record, stamp=True)
     print(f"saved {out}")
