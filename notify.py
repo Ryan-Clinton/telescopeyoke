@@ -72,17 +72,22 @@ def patiently(attempt, sleep=time.sleep):
     return attempt()
 
 
+COLOUR_NAMES = ("-colour", "-SHO", "-HOO", "-HSS", "-LRGB")
+
+
 def finished_colour(picture):
-    """False for a colour.py picture whose record beside it does not say
-    "finished": true (made before that was recorded, a tool failed, a stack
-    uncalibrated). Anything that is not a colour.py picture passes."""
-    record = Path(picture).with_suffix(".json")
+    """False for a colour.py picture without a readable record beside it
+    saying "finished": true (made before that was recorded, a tool failed,
+    a stack uncalibrated, the record lost or broken). A colour picture is
+    known by its record or by colour.py's names; anything else passes."""
+    picture = Path(picture)
+    named = picture.parent.name in ("web", "colour-runs") and any(n in picture.stem for n in COLOUR_NAMES)
     try:
-        made = json.loads(record.read_text())
+        made = json.loads(picture.with_suffix(".json").read_text())
     except (OSError, ValueError):
-        return True
+        return not named
     if not (isinstance(made, dict) and "palette" in made and "filters" in made):
-        return True
+        return not named
     return made.get("finished") is True
 
 

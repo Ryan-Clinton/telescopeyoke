@@ -210,9 +210,9 @@ def weigh(chosen, several, say):
         say(f"{turned} frames were taken on the other side of the meridian and "
             "were turned the right way up")
     # Or matched enough stars but left them far from where they should be, which
-    # chance can do: the same limit colour.py holds a stack to (fits_well).
+    # chance can do, or whose fit was never measured: as colour.py's fits_well.
     lost = [i for i, f in enumerate(chosen) if not stacking.lined_up(f["matched"])
-            or (f.get("residual") is not None and f["residual"] > stacking.FLIP_RESIDUAL)]
+            or f.get("residual") is None or f["residual"] > stacking.FLIP_RESIDUAL]
     for i in lost:
         weights[i] = 0.0
         chosen[i]["left_out"] = (f"would not line up on the reference ({chosen[i]['matched']} stars matched, "
