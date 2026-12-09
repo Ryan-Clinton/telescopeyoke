@@ -163,17 +163,21 @@ FRAMING_OFF = 0.10     # of the frame's width: a frame shifted further than this
 def framing(seq):
     """From Siril's sequence file after registration: the frames to keep and to set aside, and the kept frame
     nearest the middle of the kept ones' framing (Siril's numbering, from 1). Each R row ends with the frame's
-    homography (H h00 h01 h02 h10 h11 h12 ...): h02 and h12 are its shift; a row of zeros was not registered."""
+    homography (H h00 h01 h02 h10 h11 h12 ...); a row of zeros was not registered. How far a frame is framed
+    from the rest is where its centre lands, not h02 and h12 alone: a frame from across the meridian flip is
+    turned 180 degrees, and its h02, h12 are about 6300 px however well it is framed (NGC 2174's SII and OIII,
+    9 December 2026: 45 frames wrongly set aside)."""
     shifts = {}
     rows = seq.read_text().splitlines()
     images = [r for r in rows if r.startswith("I ")]
     regs = [r for r in rows if r.startswith("R")]
-    for n, (image, reg) in enumerate(zip(images, regs), 1):
-        h = reg.split(" H ")[1].split() if " H " in reg else []
-        if image.split()[2] == "1" and len(h) >= 6 and any(float(v) for v in h):
-            shifts[n] = (float(h[2]), float(h[5]))
     head = fits.getheader(next(seq.parent.glob(seq.stem + "*.fits")))
-    width = head["NAXIS1"]
+    width, cx, cy = head["NAXIS1"], head["NAXIS1"] / 2, head["NAXIS2"] / 2
+    for n, (image, reg) in enumerate(zip(images, regs), 1):
+        h = [float(v) for v in reg.split(" H ")[1].split()] if " H " in reg else []
+        if image.split()[2] == "1" and len(h) >= 9 and any(h):
+            w = h[6] * cx + h[7] * cy + h[8] or 1.0
+            shifts[n] = ((h[0] * cx + h[1] * cy + h[2]) / w, (h[3] * cx + h[4] * cy + h[5]) / w)
     xs = np.median([v[0] for v in shifts.values()])
     ys = np.median([v[1] for v in shifts.values()])
     off = {n: np.hypot(x - xs, y - ys) for n, (x, y) in shifts.items()}
