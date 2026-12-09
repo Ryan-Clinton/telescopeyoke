@@ -58,6 +58,7 @@ LONG_WAY = 2.5               # degrees: a GoTo longer than this goes at high spe
 # measurement, the EQ3 over Wi-Fi on 3 December 2026 (period 6 turned RA 60°
 # in under 21 s, about 3°/s). To be measured again on the first capped Dec GoTo.
 LOW_GOTO = 18.0
+RIDE_THROUGH = 10.0         # seconds a repeatable message is asked again through a Wi-Fi dropout
 ARRIVED = 0.05               # degrees: a move to counts that stops further off has not arrived
 
 
@@ -89,12 +90,20 @@ class Udp:
         except OSError:
             pass
         self.sock.settimeout(self.timeout)
-        for _ in range(3 if again else 1):
-            self.sock.sendto(message, self.where)
+        # A message safe to send twice is asked again through a short dropout
+        # (9 December 2026: the adapter's network went for a second or two and
+        # one lost exchange ended a search mid-seek); an order to start, once.
+        end = time.monotonic() + (RIDE_THROUGH if again else 0)
+        tries = 0
+        while tries < 1 or (again and (tries < 3 or time.monotonic() < end)):
+            tries += 1
             try:
+                self.sock.sendto(message, self.where)
                 return self.sock.recv(256)
             except socket.timeout:
                 continue
+            except OSError:             # the network itself gone for a moment
+                time.sleep(0.5)
         raise Refusal("HANDSET_NOT_ANSWERING", f"The mount's {self.name()} is not answering. "
                       "Is the mount switched on, and this computer on the same network?")
 
