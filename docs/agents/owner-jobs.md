@@ -31,7 +31,10 @@ band down the right edge passes the coverage test (a code fault). SHO is
 green-heavy at this depth: HOO for IC 405 until the OIII catches up.
 NGC 2174 SHO refused: the new SII stack frames 450 px from Ha. Colour
 pictures are made on the desktop only: `colour.py` now refuses where the
-tools are missing. `colour.py` leaves out the 180 s OIII session (another
+tools are missing. A tool that is installed but fails is refused too
+(`TOOL_FAILED`), and `notify.py` sends no colour picture whose record
+lacks `"finished": true`, so the laptop renders of 2 December no longer go out
+(`web/NGC2174-SHO.jpg` was sent on 9 December as the best yet). `colour.py` leaves out the 180 s OIII session (another
 length).
 
 OIII suffers most from moonlight. A narrowband filter's first use in a

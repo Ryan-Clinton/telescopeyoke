@@ -973,6 +973,19 @@ def _refuse_missing_tools(args):
                                 "desktop), or pass --preview for a look without them, named apart and never sent.")
 
 
+def _tools_that_failed(args, used, denoise, linear_mix):
+    """The tools asked for that did not in fact run. Installed is not the same
+    as ran: GraXpert or Dark Star failing part way left a picture made without
+    it, which was then sent as finished (9 December 2026, NGC 2174's SHO of
+    2 December, neither tool run)."""
+    missed = []
+    if denoise and not used.get("denoise"):
+        missed.append("GraXpert (noise reduction)")
+    if linear_mix and args.star_removal != "none" and not used.get("star_removal"):
+        missed.append("Dark Star (star separation)")
+    return missed
+
+
 def run(args):
     _refuse_no_effect(args)
     _refuse_missing_tools(args)
@@ -993,6 +1006,10 @@ def run(args):
                             star_power=args.star_reduction, sharpen=args.sharpen, ghs=args.ghs,
                             denoise=denoise, denoise_strength=args.denoise_strength,
                             star_removal=args.star_removal != "none", sky=args.background)
+    missed = _tools_that_failed(args, used, denoise, linear_mix)
+    if missed and not getattr(args, "preview", False):
+        raise interface.Refusal("TOOL_FAILED", f"{', '.join(missed)} did not run, though asked for: no picture "
+                                "made. Run it again where the tool works, or pass --preview for a look without it.")
     suffix = _suffix(args, used)
     out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{suffix}.jpg"
     out.parent.mkdir(exist_ok=True)
@@ -1015,8 +1032,11 @@ def run(args):
     new_make = not copy.exists()
     if new_make:
         shutil.copy2(out, copy)
+    # Finished: every tool asked for ran, every stack calibrated, not a preview.
+    # notify.py sends no colour picture whose record does not say so.
+    finished = not missed and used.get("calibrated") is True and not getattr(args, "preview", False)
     result = {"name": args.name, "palette": args.palette, "picture": str(out), "run_id": run_id,
-              "kept_copy": str(copy), "settings": settings, "filters": used}
+              "kept_copy": str(copy), "settings": settings, "filters": used, "finished": finished}
     kept_result = {**result, "picture": str(copy)}
     if linear is not None:
         kept, kept_linear = _keep_linear(out, copy, linear, args.palette)

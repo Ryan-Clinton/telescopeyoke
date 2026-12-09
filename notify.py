@@ -23,6 +23,7 @@ What is sent: the patrol's unexplained candidates once vetted (with the
 night, the reference and the difference side by side, and the report
 packet). Sending a report anywhere else stays a person's decision.
 """
+import json
 import argparse
 import os
 import sys
@@ -71,6 +72,20 @@ def patiently(attempt, sleep=time.sleep):
     return attempt()
 
 
+def finished_colour(picture):
+    """False for a colour.py picture whose record beside it does not say
+    "finished": true (made before that was recorded, a tool failed, a stack
+    uncalibrated). Anything that is not a colour.py picture passes."""
+    record = Path(picture).with_suffix(".json")
+    try:
+        made = json.loads(record.read_text())
+    except (OSError, ValueError):
+        return True
+    if not (isinstance(made, dict) and "palette" in made and "filters" in made):
+        return True
+    return made.get("finished") is True
+
+
 def send(text, pictures=(), animations=(), post=requests.post, say=print, sleep=time.sleep, documents=()):
     """Send the text, then each picture, animation and document (path,
     caption). A picture is shrunk by Telegram (2560 pixels at most); a
@@ -81,11 +96,15 @@ def send(text, pictures=(), animations=(), post=requests.post, say=print, sleep=
         return 0
     # A colour picture made without the validated tools (colour.py --preview)
     # is never sent as the night's picture (2 December 2026).
+    # Nor one whose colour record does not say it was finished: the tools asked
+    # for really ran and the stacks were calibrated (9 December 2026: a picture
+    # made on 2 December with neither tool went to the phone as the best yet).
     held = [p for p in list(pictures) + list(documents)
-            if "-preview" in Path(p[0] if isinstance(p, (tuple, list)) else p).name]
+            if "-preview" in Path(p[0] if isinstance(p, (tuple, list)) else p).name
+            or not finished_colour(Path(p[0] if isinstance(p, (tuple, list)) else p))]
     if held:
         say(f"not sent: {', '.join(Path(p[0] if isinstance(p, (tuple, list)) else p).name for p in held)} "
-            "is a preview made without the free tools")
+            "is a preview, or a colour picture whose record does not show it finished (colour.py)")
         pictures = [p for p in pictures if p not in held]
         documents = [p for p in documents if p not in held]
     sent = 0

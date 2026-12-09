@@ -63,6 +63,7 @@ ERRORS = {
                                 "session log say why."),
     "FRAMES_APART": (False, "The filters' stacks frame different parts of the sky, so the target may be cut off: "
                             "take the colour again with a re-centre at each filter, or ask for it anyway."),
+    "TOOL_FAILED": (False, "A free tool the picture is made with was asked for and did not run: no picture made."),
     "TOOL_MISSING": (False, "A free tool the picture is made with (GraXpert, Seti Astro Suite Pro) is not installed on this "
                             "computer: make it where they are, or ask for a --preview."),
     "NO_SESSION": (False, "No imaging run has been recorded yet."),

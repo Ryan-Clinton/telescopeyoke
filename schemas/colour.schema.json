@@ -10,6 +10,7 @@
     "linear": {"type": "string"},
     "run_id": {"type": "string"},
     "kept_copy": {"type": "string"},
+    "finished": {"type": "boolean"},
     "settings": {
       "type": "object",
       "required": ["saturation", "background", "stretched", "noise_reduction"],
