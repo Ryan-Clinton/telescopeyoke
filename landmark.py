@@ -85,8 +85,19 @@ def light_centre(picture):
     if top < back + 200:
         return None
     lit = small > back + 0.5 * (top - back)
-    if lit.sum() < 20 or lit.mean() > 0.05:
+    if lit.sum() < 20:
         return None
+    if lit.mean() > 0.05:
+        # Something big is as bright (9 December 2026, at dusk: a lit wall
+        # beside the LED's doughnut): the one compact bright patch, if there
+        # is exactly one, is the light.
+        from scipy.ndimage import label
+        parts, n = label(lit)
+        sizes = np.bincount(parts.ravel())[1:]
+        small_ones = [k + 1 for k in range(n) if 20 <= sizes[k] <= 0.005 * lit.size]
+        if len(small_ones) != 1:
+            return None
+        lit = parts == small_ones[0]
     y, x = np.nonzero(lit)
     w = small[y, x] - back
     return 4 * float((x * w).sum() / w.sum()), 4 * float((y * w).sum() / w.sum())
