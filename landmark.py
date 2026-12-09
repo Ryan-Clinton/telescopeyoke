@@ -1037,8 +1037,44 @@ def search_spots(step_ra, step_dec, reach_ra, reach_dec):
 # down and left, toward the scene and away from the sky (9 December 2026,
 # the owner; the readings off a hand-set home showed only sky).
 START_DOWN_LEFT = (-3.0, -3.0)
-SHARP_ENOUGH = 40.0      # sharpness(): out of focus 15-20, the wall in focus 66-95
+SHARP_ENOUGH = 30.0      # sharpness() of the quarter-size look: blurred 1-10, the wall in focus 58-820 (full size the noise swamps it: 14-18 either way)
 SCENE_CONTRAST = 0.4     # (99th - 1st percentile) / median: blank sky 0.18-0.26; anything in view above (a blurred windowsill 0.65-0.85, a roofline 1.9-3.8)
+
+
+GOOD_FOCUS = "landmark-focus.json"     # under cache/: the last focuser place a scene was seen sharp
+
+
+def keep_good_focus(score):
+    """Where the focuser is, kept as known good while the scene is sharp."""
+    import focuser
+    records.write(config.DATA / "cache" / GOOD_FOCUS,
+                  {"position": focuser.position()["position"], "sharpness": round(float(score), 1),
+                   "when": time.time()}, indent=None)
+
+
+def focus_to_good(cam, enough, say=print, step=500):
+    """Back to the last place a scene was seen sharp, arriving upward as
+    sharpen does, and True if the picture is sharp there. Cheaper than a
+    sweep, and a sweep from a focuser left far out can miss focus altogether
+    (9 December 2026)."""
+    import focuser
+    kept = config.DATA / "cache" / GOOD_FOCUS
+    if not kept.exists():
+        return False
+    good = json.loads(kept.read_text(encoding="utf-8"))["position"]
+    here = focuser.position()["position"]
+    if here == good:
+        return False
+    motor = focuser.Focuser.open(full=False)
+    try:
+        motor.move(good - step - here)
+        motor.move(step)
+    finally:
+        motor.close()
+    lum, _, _ = exposed(cam, start=0.1)
+    now = sharpness(quarter(lum))
+    say(f"  focuser back to the last sharp place, {good:+d}: sharpness {now:.0f}")
+    return now >= enough
 
 
 def scene_contrast(lum):
@@ -1078,7 +1114,7 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
         say(f"  starting {start[0]:+g}° in bearing, {start[1]:+g}° in height from its readings: "
             f"RA axis {base[0]:.2f}°, Dec axis {base[1]:.2f}°")
     kept, refused, hops, looked = [], [], 0, 0
-    focused = False
+    focused, focus_tries = False, 0
     last_exposure = 2.0
     say(f"Finding {name}: up to {min(most, len(spots))} looks {step_ra:g}° x {step_dec:g}° apart, out to "
         f"{reach[0]:g}° RA and {reach[1]:g}° Dec from its readings; the map has "
@@ -1121,28 +1157,38 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
                             ra_axis=got[0], dec_axis=got[1])
         kept.append((file, got))
         _show(q, f"find {name}: look {looked}")
-        if focus and not focused and scene_contrast(lum) > SCENE_CONTRAST:
-            # Something in view (an edge against the sky, not sky or near
-            # blur): focus on it before searching on, so the map has detail
-            # to match (9 December 2026, the owner: "if you see something
-            # check focus then start the search").
-            focused = True
-            now_sharp = sharpness(lum)
+        # Focus, every look with something in view (9 December 2026, the
+        # owner: "if you see something check focus then start the search"):
+        # inspect first; sharp is kept as it is and its place remembered;
+        # blurred is first sent back to the last place known sharp, then swept,
+        # and the result verified; two failed tries and it says so and goes on.
+        if focus and focus_tries < 2 and scene_contrast(lum) > SCENE_CONTRAST:
+            now_sharp = sharpness(quarter(lum))
             if now_sharp >= SHARP_ENOUGH:
-                # Already in focus: never sweep away from it (9 December 2026:
-                # a sharp wall swept out of focus; each stopped run had left
-                # the focuser further out and the next sweep missed it).
-                say(f"  look {looked}: something in view, already sharp ({now_sharp:.0f}); no focusing")
+                if not focused:
+                    say(f"  look {looked}: something in view, sharp ({now_sharp:.0f}); focus left as it is")
+                focused = True
+                keep_good_focus(now_sharp)
             else:
-                say(f"  look {looked}: something in view (contrast {scene_contrast(lum):.1f}, "
-                    f"sharpness {now_sharp:.0f}); focusing on it first")
-                sharpen(cam, say=say)
-            lum, exposure, _ = exposed(cam, start=last_exposure)
-            last_exposure = exposure
-            q = quarter(lum)
-            np.savez_compressed(LOOKS / file, look=q.astype(np.float16), exposure=exposure,
-                                ra_axis=got[0], dec_axis=got[1])
-            _show(q, f"find {name}: look {looked}, focused")
+                say(f"  look {looked}: something in view but blurred (sharpness {now_sharp:.0f}); "
+                    f"{'focus lost since: ' if focused else ''}focusing before searching on")
+                focus_tries += 1
+                if not focus_to_good(cam, SHARP_ENOUGH, say):
+                    sharpen(cam, say=say)
+                lum, exposure, _ = exposed(cam, start=last_exposure)
+                last_exposure = exposure
+                q = quarter(lum)
+                np.savez_compressed(LOOKS / file, look=q.astype(np.float16), exposure=exposure,
+                                    ra_axis=got[0], dec_axis=got[1])
+                after = sharpness(quarter(lum))
+                focused = after >= SHARP_ENOUGH
+                if focused:
+                    focus_tries = 0
+                    keep_good_focus(after)
+                say(f"  look {looked}: sharpness now {after:.0f}: "
+                    + ("in focus, searching on" if focused else "still blurred; searching on and trying again "
+                       "at the next scene" if focus_tries < 2 else "still blurred after two tries; searching on"))
+                _show(q, f"find {name}: look {looked}, sharpness {after:.0f}")
         say(f"  look {looked}: RA axis {got[0]:.2f}°, Dec axis {got[1]:.2f}°")
         at = light_centre(lum)
         if at is not None and not any(np.hypot((got[0] - r[0] + 180) % 360 - 180, got[1] - r[1]) < 0.3
@@ -2642,10 +2688,12 @@ def sharpen(cam, span=3000, step=500, fine=100, say=print):
         if to != here:
             motor.move(to - here)
         mosaic, _ = cam.frame(exposure)
-        scores[to] = sharpness(luminance(mosaic))
+        scores[to] = sharpness(quarter(luminance(mosaic)))
         _show(quarter(luminance(mosaic)), f"focusing: {to:+d}, sharpness {scores[to]:.1f}")
         say(f"  focus {to:+d}: sharpness {scores[to]:.2f}")
         return scores[to]
+    first = go(start)                           # how sharp it is before anything is changed
+    done = False
     try:
         go(start - span - step)                 # come up from below: slack taken up one way
         for to in range(start - span, start + span + 1, step):
@@ -2655,9 +2703,22 @@ def sharpen(cam, span=3000, step=500, fine=100, say=print):
         for to in range(best - step, best + step + 1, fine):
             go(to)
         best = max((t for t in scores if abs(t - best) <= step), key=scores.get)
+        if scores[best] < first * 1.05:
+            # No better than where it began: go back there (9 December 2026:
+            # a sharp wall was swept away and left blurred).
+            say(f"  no sharper than where it began ({scores[best]:.1f} against {first:.1f}): back to {start:+d}")
+            best = start
         go(best - step)
         go(best)
+        done = True
     finally:
+        if not done:
+            # Stopped part way: back to where it began, not wherever the
+            # sweep had reached (each stopped run left it further out).
+            here = focuser.position()["position"]
+            motor.move(start - step - here)
+            motor.move(step)
+            say(f"  sweep stopped part way: focuser put back to {start:+d}")
         motor.close()
     say(f"Sharpest at {best:+d} (was {start:+d}): {scores[best]:.2f}; exposure {exposure:g} s.")
     result = {"start": start, "best": best, "scores": {str(k): round(v, 3) for k, v in sorted(scores.items())},
