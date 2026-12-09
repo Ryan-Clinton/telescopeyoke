@@ -74,6 +74,8 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    reads directions from the mount, so it waits for those.
 ## In code, no hands needed
 
+- Reolink E1 Outdoor camera to watch the telescope, ordered 9 December 2026, due 11-12 December: when it is plugged in, set it up from the laptop over its Ethernet lead (password, Wi-Fi, spotlight off), then a project command to point, zoom and capture it, its picture in `./ty diagnose`, and its RTSP feed for the stream.
+
 - Dec end plug (9 December 2026, 00:30): A01 recorded (468" mean, wrong-way swing 56-76" minus). Next, after the owner's next small clockwise turn: centre (`landmark.py acquire led --here --light`, or `--find` if the LED is out of view) and A02, the same command as A01 by night on the LED; judge on the lost motion and the wrong-way swing together.
 - `landmark.py acquire led --find` (c5b9a43, 0ab5fe3) not yet tried on the mount: five live reacquisitions from known offsets (the LED's readings backed up and offset, never moved by hand); then `docs/validation.md`.
 - `sxwheel.py status` answers (0, 0) since 8 December (on 4 December it gave the position and 7); the wheel spins and the light path is open. Find why against a day it worked.
