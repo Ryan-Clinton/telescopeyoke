@@ -74,6 +74,11 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    reads directions from the mount, so it waits for those.
 ## In code, no hands needed
 
+- Dec end plug (9 December 2026, 00:30): A01 recorded (468" mean, wrong-way swing 56-76" minus). Next, after the owner's next small clockwise turn: centre (`landmark.py acquire led --here --light`, or `--find` if the LED is out of view) and A02, the same command as A01 by night on the LED; judge on the lost motion and the wrong-way swing together.
+- `landmark.py acquire led --find` (c5b9a43, 0ab5fe3) not yet tried on the mount: five live reacquisitions from known offsets (the LED's readings backed up and offset, never moved by hand); then `docs/validation.md`.
+- `sxwheel.py status` answers (0, 0) since 8 December (on 4 December it gave the position and 7); the wheel spins and the light path is open. Find why against a day it worked.
+- `landmark.py scan --light` ends "done" when no light was found: make it fail, so nothing queued after it runs on an empty scene.
+
 - `tests/test_landmark_lash.py::test_slack_found` fails (8 December 2026, before and after that day's `across_arcsec` change): the pretend light is refused as 275 px from the frame's edge. Mend in daylight.
 - Focus investigation of 7 December 2026 (`docs/nights/2026-12-07/focus-investigation.md`), owed:
   - The owner, once: `./ty onboard --confirm motor-focuser`, so plain `./focus.py` refuses on this rig and names `--auto` (their answer; never given for them).
