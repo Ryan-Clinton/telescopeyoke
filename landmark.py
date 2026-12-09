@@ -1072,7 +1072,7 @@ def focus_to_good(cam, enough, say=print, step=500):
     finally:
         motor.close()
     lum, _, _ = exposed(cam, start=0.1)
-    now = sharpness(quarter(lum))
+    now = sharpness(quarter(lum), whole=True)
     say(f"  focuser back to the last sharp place, {good:+d}: sharpness {now:.0f}")
     return now >= enough
 
@@ -1166,7 +1166,7 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
         # distance, not lost focus: no more sweeps ("gonna be here all night if
         # it does a focus sweep on every picture").
         if focus and not focused and focus_tries < 2 and scene_contrast(lum) > SCENE_CONTRAST:
-            now_sharp = sharpness(quarter(lum))
+            now_sharp = sharpness(quarter(lum), whole=True)
             if now_sharp >= SHARP_ENOUGH:
                 if not focused:
                     say(f"  look {looked}: something in view, sharp ({now_sharp:.0f}); focus left as it is")
@@ -1177,13 +1177,13 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
                     f"{'focus lost since: ' if focused else ''}focusing before searching on")
                 focus_tries += 1
                 if not focus_to_good(cam, SHARP_ENOUGH, say):
-                    sharpen(cam, say=say)
+                    sharpen(cam, whole=True, say=say)
                 lum, exposure, _ = exposed(cam, start=last_exposure)
                 last_exposure = exposure
                 q = quarter(lum)
                 np.savez_compressed(LOOKS / file, look=q.astype(np.float16), exposure=exposure,
                                     ra_axis=got[0], dec_axis=got[1])
-                after = sharpness(quarter(lum))
+                after = sharpness(quarter(lum), whole=True)
                 focused = after >= SHARP_ENOUGH
                 if focused:
                     focus_tries = 0
@@ -2662,17 +2662,27 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     return result
 
 
-def sharpness(lum):
+def sharpness(lum, whole=False):
     """How sharp the middle of a daytime view is: the spread of its fine
     detail (a Laplacian of the lightly smoothed middle half), divided by its
-    brightness so a cloud passing does not score as focus."""
+    brightness so a cloud passing does not score as focus. `whole`: the
+    median over a 4 x 4 grid of the whole picture instead, so a scene with
+    things near and far focuses where most of it is sharp, not on whatever
+    sits in the middle (9 December 2026, the owner: "it should probably
+    average")."""
     from scipy.ndimage import gaussian_filter, laplace
+
+    def score(part):
+        part = part.astype(np.float64)
+        return float(np.var(laplace(gaussian_filter(part, 1.0))) / max(part.mean(), 1.0) ** 2 * 1e6)
     h, w = lum.shape
-    mid = lum[h // 4:3 * h // 4, w // 4:3 * w // 4].astype(np.float64)
-    return float(np.var(laplace(gaussian_filter(mid, 1.0))) / max(mid.mean(), 1.0) ** 2 * 1e6)
+    if whole:
+        return float(np.median([score(lum[i * h // 4:(i + 1) * h // 4, j * w // 4:(j + 1) * w // 4])
+                                for i in range(4) for j in range(4)]))
+    return score(lum[h // 4:3 * h // 4, w // 4:3 * w // 4])
 
 
-def sharpen(cam, span=3000, step=500, fine=100, say=print):
+def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print):
     """Focus on whatever is in view by day (6 December 2026: the yellow alarm
     box across the road): a sweep of the focuser `span` half-steps either side
     of where it is, `step` apart, a picture and its sharpness at each, then
@@ -2691,7 +2701,7 @@ def sharpen(cam, span=3000, step=500, fine=100, say=print):
         if to != here:
             motor.move(to - here)
         mosaic, _ = cam.frame(exposure)
-        scores[to] = sharpness(quarter(luminance(mosaic)))
+        scores[to] = sharpness(quarter(luminance(mosaic)), whole=whole)
         _show(quarter(luminance(mosaic)), f"focusing: {to:+d}, sharpness {scores[to]:.1f}")
         say(f"  focus {to:+d}: sharpness {scores[to]:.2f}")
         return scores[to]
