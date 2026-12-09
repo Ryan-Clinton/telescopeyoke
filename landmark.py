@@ -967,6 +967,8 @@ def measure_axes_px(scope, cam, step=0.05, lead=ACQUIRE_LEAD, say=print):
         _go(scope, ra, dec, lead)
         lum, _, _ = exposed(cam, start=2.0)
         shots.append(lum)
+        _show(quarter(lum), f"measuring the axes: step {len(shots)} of 3")
+        say(f"  measuring the axes: step {len(shots)} of 3 at RA axis {ra:.2f}°, Dec axis {dec:.2f}°")
     lights = [light_centre(s) for s in shots]
     if all(at is not None for at in lights):
         p = [np.array(at[:2], float) / 4 for at in lights]
@@ -1003,6 +1005,7 @@ def centre_light(scope, cam, P=None, within=150, tries=6, lead=None, say=print):
             raise interface.Refusal("NO_STARS", "No light in view to centre on: nothing more moved.")
     for k in range(tries):
         lum, _, _ = exposed(cam, start=2.0)
+        _show(quarter(lum), f"centring: look {k + 1}")
         h, w = lum.shape
         at = light_centre(lum)
         if at is None:
