@@ -44,8 +44,9 @@ DENOISE = 0.8          # GraXpert's denoising strength (0.5 left the 9 December 
 # (the Ha swamped the OIII): cache/exp-20261209/ghs/.
 GHS = "autoghs -0.5 6"   # -1 sigma failed on NGC 2174 (GraXpert leaves the sky near 0, the point fell below 0); 0 clipped the sky black
 GHS_PASSES = 3
+PEDESTAL = 0.02
 BLACK = 0.45
-CROP = 0.02            # off each side after the filters are lined up: the stacks' ragged edges
+FEATHER = 150          # px: Siril blends each frame's edge over this distance
 BIN = 2                # the 183M at 675 mm samples 0.7"/px: binned 2x2 after stacking, as the stacks always were
 
 
@@ -141,50 +142,17 @@ def stack_band(band, groups, work, say):
     # -2pass: Siril picks the best frame (most stars, roundest) as the reference, not the first,
     # which may be a cloudy one (9 December 2026: one star in the first 120 s Ha, alignment aborted).
     siril(f"requires 1.2.0\ncd {folder}\nregister {merged} -2pass\n", folder, say)
-    # Frames framed far from where most sit are set aside, from the shifts Siril found: stacked with the rest
-    # they leave a hard-edged patch at another level (NGC 2174's 20 November Ha, 680 px off, 9 December 2026),
-    # and cropping to the area all frames share (-framing=min) halved the field.
-    keep, drop, centre = framing(folder / f"{merged}.seq")
-    if drop:
-        say(f"{band}: {len(drop)} frames set aside, framed more than {FRAMING_OFF:.0%} of the width from the rest")
-    script = ["requires 1.2.0", f"cd {folder}", f"setref {merged} {centre}"]
-    script += [f"unselect {merged} {n} {n}" for n in drop]
-    script += [f"seqapplyreg {merged} -filter-incl",
-               f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -out={work}/{band}_stack",
-               f"load {work}/{band}_stack", f"binxy {BIN}", f"save {work}/{band}_stack"]
+    # Every frame Siril registered is stacked. Frames from different nights cover different parts of the
+    # field; Siril's own mosaic options stack them all (-framing=max, -maximize), match their levels on the
+    # overlaps (-overlap_norm) and blend their edges (-feather), so no session's edge shows as a step.
+    # (9 December 2026: setting aside frames framed "too far" from the rest threw away 32 of NGC 2174's
+    # 60 minutes of Ha; cropping to what every frame covers halved the field.)
+    script = ["requires 1.2.0", f"cd {folder}", f"seqapplyreg {merged} -framing=max",
+              f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -maximize -overlap_norm "
+              f"-feather={FEATHER} -out={work}/{band}_stack",
+              f"load {work}/{band}_stack", f"binxy {BIN}", f"save {work}/{band}_stack"]
     siril("\n".join(script) + "\n", folder, say)
-    (work / f"{band}_setaside.json").write_text(json.dumps({"frames": drop}))
     return work / f"{band}_stack.fits"
-
-
-FRAMING_OFF = 0.10     # of the frame's width: a frame shifted further than this from most frames is set aside
-
-
-def framing(seq):
-    """From Siril's sequence file after registration: the frames to keep and to set aside, and the kept frame
-    nearest the middle of the kept ones' framing (Siril's numbering, from 1). Each R row ends with the frame's
-    homography (H h00 h01 h02 h10 h11 h12 ...); a row of zeros was not registered. How far a frame is framed
-    from the rest is where its centre lands, not h02 and h12 alone: a frame from across the meridian flip is
-    turned 180 degrees, and its h02, h12 are about 6300 px however well it is framed (NGC 2174's SII and OIII,
-    9 December 2026: 45 frames wrongly set aside)."""
-    shifts = {}
-    rows = seq.read_text().splitlines()
-    images = [r for r in rows if r.startswith("I ")]
-    regs = [r for r in rows if r.startswith("R")]
-    head = fits.getheader(next(seq.parent.glob(seq.stem + "*.fits")))
-    width, cx, cy = head["NAXIS1"], head["NAXIS1"] / 2, head["NAXIS2"] / 2
-    for n, (image, reg) in enumerate(zip(images, regs), 1):
-        h = [float(v) for v in reg.split(" H ")[1].split()] if " H " in reg else []
-        if image.split()[2] == "1" and len(h) >= 9 and any(h):
-            w = h[6] * cx + h[7] * cy + h[8] or 1.0
-            shifts[n] = ((h[0] * cx + h[1] * cy + h[2]) / w, (h[3] * cx + h[4] * cy + h[5]) / w)
-    xs = np.median([v[0] for v in shifts.values()])
-    ys = np.median([v[1] for v in shifts.values()])
-    off = {n: np.hypot(x - xs, y - ys) for n, (x, y) in shifts.items()}
-    keep = [n for n, d in off.items() if d <= FRAMING_OFF * width]
-    drop = [n for n, d in off.items() if d > FRAMING_OFF * width]
-    centre = min(keep, key=off.get)
-    return keep, drop, centre
 
 
 def graxpert(source, out, command, extra, say):
@@ -213,9 +181,24 @@ def finish(name, palette, stacks, work, say):
         lined = {band: align / f"r_f_{i:05d}.fits" for i, band in enumerate(bands, 1)}
     else:
         lined = {bands[0]: align / "f_00001.fits"}
-    # The stacks' ragged edges cropped off, the same box for every filter (Siril crop).
-    rows, cols = fits.getdata(next(iter(lined.values()))).shape[-2:]
-    box = f"{int(cols * CROP)} {int(rows * CROP)} {int(cols * (1 - 2 * CROP))} {int(rows * (1 - 2 * CROP))}"
+    # The ragged border, where only some frames or filters reach, cropped off: the largest box in which every
+    # filter has data (picture.py chooses the box; Siril crops). Trimmed from whichever edge has the most empty
+    # pixels until none is left.
+    data = [fits.getdata(p) for p in lined.values()]
+    full = np.all([np.atleast_3d(d.T).T[0] > 0 for d in data], axis=0)
+    top, bottom, left, right = 0, full.shape[0], 0, full.shape[1]
+    while True:
+        box = full[top:bottom, left:right]
+        edges = {"top": (~box[0]).sum(), "bottom": (~box[-1]).sum(), "left": (~box[:, 0]).sum(), "right": (~box[:, -1]).sum()}
+        worst = max(edges, key=edges.get)
+        if edges[worst] == 0:
+            break
+        if worst == "top": top += 1
+        elif worst == "bottom": bottom -= 1
+        elif worst == "left": left += 1
+        else: right -= 1
+    box = f"{left} {top} {right - left} {bottom - top}"
+    say(f"  cropped to {right - left} x {bottom - top} (every filter has data there)")
     siril("requires 1.2.0\n" + "".join(f"load {p}\ncrop {box}\nsave {work}/{b}_crop\n" for b, p in lined.items()),
           work, say)
     lined = {b: work / f"{b}_crop.fits" for b in lined}
@@ -232,7 +215,9 @@ def finish(name, palette, stacks, work, say):
     # Ha), the black point set, its stars taken off by StarNet.
     lines = ["requires 1.2.0", f"cd {work}", f"set core.starnet_exe={starnet}"]
     for band, path in ready.items():
-        lines += [f"load {path}", *[GHS] * GHS_PASSES, f"linstretch -BP={BLACK:g}", f"save {band}_str", "starnet"]
+        # A small lift first (Siril pixel maths): GraXpert can leave a filter's sky so near 0 that GHS's
+        # symmetry point falls below 0 and the filter stretches to black (NGC 2174's OIII, 9 December 2026).
+        lines += [f'pm "${Path(path).stem}$ + {PEDESTAL:g}"', *[GHS] * GHS_PASSES, f"linstretch -BP={BLACK:g}", f"save {band}_str", "starnet"]
     r, g, b = PALETTES[palette]
     if palette == "Ha":
         lines += ["load starless_Ha_str", "save neb"]
@@ -304,7 +289,7 @@ def main(argv=None):
               "filters": {band: [{k: v for k, v in g.items() if k not in ("lights", "calibration")}
                                  for g in chosen[band]] for band in bands},
               "stacked": stacked,
-              "recipe": {"stretch": f"{GHS} x{GHS_PASSES}, black point {BLACK}", "denoise": DENOISE, "crop": CROP},
+              "recipe": {"stretch": f"{GHS} x{GHS_PASSES}, black point {BLACK}", "denoise": DENOISE, "feather": FEATHER},
               "tools": versions(), "made_by": "picture.py", "finished": True}
     records.write(out.with_suffix(".json"), record, stamp=True)
     print(f"saved {out}")
