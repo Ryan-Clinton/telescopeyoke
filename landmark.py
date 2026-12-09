@@ -1034,7 +1034,7 @@ def search_spots(step_ra, step_dec, reach_ra, reach_dec):
 # down and left, toward the scene and away from the sky (9 December 2026,
 # the owner; the readings off a hand-set home showed only sky).
 START_DOWN_LEFT = (-3.0, -3.0)
-SCENE_CONTRAST = 1.5     # (99th - 1st percentile) / median: sky 0.2, near blur 0.4-0.9, a roofline 1.9-3.8
+SCENE_CONTRAST = 0.4     # (99th - 1st percentile) / median: blank sky 0.18-0.26; anything in view above (a blurred windowsill 0.65-0.85, a roofline 1.9-3.8)
 
 
 def scene_contrast(lum):
