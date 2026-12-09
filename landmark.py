@@ -1132,6 +1132,7 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
                      for i in (0, -1, 1) for j in (0, -1, 1)]
             say(f"  the wide looks are done: 9 overlapping looks round where the map last put {name}")
             continue
+        by_hop = target is not None
         if target is not None:
             ra, dec = target
             target = None
@@ -1215,6 +1216,16 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
         found = map_locate(name, q)
         if found is None:
             say(f"  look {looked}/{min(most, len(spots))}: no light, nothing on the map matches")
+            if by_hop:
+                # The map sent it here and nothing shows yet: stay and look
+                # round this place first, overlapping, before the wide pattern
+                # (9 December 2026: a hop landed on the alarm box, then the
+                # search walked away from it; the owner: "make it stay and look
+                # around the box").
+                c_ra, c_dec = scan_steps(got[1])
+                queue[:0] = [(got[0] - base[0] + i * c_ra, got[1] - base[1] + j * c_dec)
+                             for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j]
+                say("  the map's place shows no light yet: 8 overlapping looks round it next")
             continue
         if not fresh:
             # The map matched: measure how the axes move the scene here before
