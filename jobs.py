@@ -29,6 +29,7 @@ Moves nothing itself: a queued command keeps every protection of its own.
 """
 import argparse
 import atexit
+import calendar
 import contextlib
 import json
 import os
@@ -83,6 +84,35 @@ def home():
 
 def folder(job_id):
     return home() / job_id
+
+
+REPEAT_WINDOW_S = 40 * 60
+
+
+def recent_failures(command, now=None):
+    """This machine's jobs of the same command (script and its first word)
+    that failed or were stopped within REPEAT_WINDOW_S, newest first."""
+    now = now or time.time()
+    key = list(command[:2])
+    out = []
+    if not home().exists():
+        return out
+    for d in sorted(home().iterdir(), reverse=True):
+        try:
+            started = calendar.timegm(time.strptime(d.name[:15], "%Y%m%d-%H%M%S"))
+        except ValueError:
+            continue
+        if now - started > REPEAT_WINDOW_S:
+            break
+        argv = (_read(d / "argv.json", {}) or {}).get("argv") or []
+        if argv[:2] != key:
+            continue
+        try:
+            if look(d.name)["phase"] in ("failed", "cancelled", "vanished"):
+                out.append(d.name.split("-", 2)[2].rsplit("-", 1)[0])
+        except Exception:       # noqa: BLE001 - a half-written job folder is not a failure
+            continue
+    return out
 
 
 def new_id(name):
@@ -2058,6 +2088,8 @@ def main():
                              f"{QUIET_S // 60} min)")
         ap.add_argument("--wait", action="store_true", help="run in the foreground, its output passed on too")
         ap.add_argument("--action", metavar="A3", help="the open objective's action this job carries out")
+        ap.add_argument("--new", metavar="WORDS", help="what is different from the same command's recent "
+                        "failures, from the evidence: needed after two in the last 40 minutes")
         args = ap.parse_args(argv[1:cut])
         if args.action:
             os.environ["TY_ACTION"] = args.action
@@ -2073,6 +2105,19 @@ def main():
             # kept in the checkout, which reports through activity.job.
             raise SystemExit(f"ty bg: {loose} is outside the checkout. Write it as a project command that "
                              "reports its progress through activity.job (AGENTS.md, Conventions), then run that.")
+        failed = recent_failures(argv[cut + 1:])
+        if len(failed) >= 2 and os.environ.get("CLAUDECODE") and not args.new:
+            # 9 December 2026: the same LED search and centring were started
+            # again and again for 21 minutes, each patched and rerun, while the
+            # LED was in plain view; one picture and one move did it in two.
+            # AGENTS.md has said since November to stop after two failures the
+            # same way; a rule that is only read did not stop it, so this does.
+            raise SystemExit(
+                f"ty bg: {' '.join(argv[cut + 1:cut + 3])} has failed or been stopped {len(failed)} times in the "
+                f"last {REPEAT_WINDOW_S // 60} min ({', '.join(failed[:4])}). Look at the evidence first: the "
+                "last picture (web/landmark.jpg, web/latest.jpg), the log's last lines, what the person said. "
+                "Then either do the step another way (by hand: snap.py, one move, snap.py) or say with --new "
+                "what is different this time and why it will work.")
         result = launch(args.name, argv[cut + 1:], args.after, needs, args.kind, args.why, args.wait,
                         quiet_s=args.quiet * 60 if args.quiet else None)
         if args.wait:

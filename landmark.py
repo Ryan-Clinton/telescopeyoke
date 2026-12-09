@@ -998,6 +998,16 @@ def measure_axes_px(scope, cam, step=0.05, lead=ACQUIRE_LEAD, say=print):
     if abs(np.linalg.det(P)) < 1e3:
         say("  the small steps hardly moved the picture: no mapping from them")
         return None
+    # The scale is fixed by the optics: each axis moves the scene about the
+    # same number of pixels a degree whatever is in view (450-750 here). A
+    # measurement far from that is a wrong patch followed, not the mount
+    # (9 December 2026: RA "10768 px a degree", the light check having
+    # jumped from the LED to a lit wall; centring then chased it).
+    sizes = np.hypot(P[:, 0], P[:, 1])
+    if not ((sizes > 150) & (sizes < 2500)).all():
+        say(f"  the measured mapping makes no sense ({sizes[0]:.0f} and {sizes[1]:.0f} px a degree, "
+            "where 450-750 is right): not kept or used")
+        return None
     keep_axes_px(P, f"two {step:g} degree steps, by {how}")
     say(f"  measured by {how}: RA moves the scene {P[0, 0]:+.0f}, {P[0, 1]:+.0f} px a degree, "
         f"Dec {P[1, 0]:+.0f}, {P[1, 1]:+.0f}")
