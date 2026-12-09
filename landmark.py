@@ -1157,12 +1157,15 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
                             ra_axis=got[0], dec_axis=got[1])
         kept.append((file, got))
         _show(q, f"find {name}: look {looked}")
-        # Focus, every look with something in view (9 December 2026, the
-        # owner: "if you see something check focus then start the search"):
-        # inspect first; sharp is kept as it is and its place remembered;
-        # blurred is first sent back to the last place known sharp, then swept,
-        # and the result verified; two failed tries and it says so and goes on.
-        if focus and focus_tries < 2 and scene_contrast(lum) > SCENE_CONTRAST:
+        # Focus once, at the first look with something in view (9 December
+        # 2026, the owner: "if you see something check focus then start the
+        # search"): inspect first; sharp is kept as it is and its place
+        # remembered; blurred is first sent back to the last place known sharp,
+        # then swept, and the result verified; two failed tries and it says so
+        # and goes on. Once one scene is sharp, a blurred look later is another
+        # distance, not lost focus: no more sweeps ("gonna be here all night if
+        # it does a focus sweep on every picture").
+        if focus and not focused and focus_tries < 2 and scene_contrast(lum) > SCENE_CONTRAST:
             now_sharp = sharpness(quarter(lum))
             if now_sharp >= SHARP_ENOUGH:
                 if not focused:
