@@ -93,7 +93,7 @@ def sessions(name, night=None, say=None):
         if stack is None:
             continue
         if combined:
-            band = session.name.split("-", 1)[1]
+            band = session.name.split("-")[1]   # combined-OIII, or combined-OIII-merged (mergestacks.py)
         else:
             light = next(iter(sorted(session.glob("light-*.fits"))), None)
             if light is None:
