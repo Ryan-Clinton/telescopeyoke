@@ -1041,27 +1041,46 @@ SHARP_ENOUGH = 30.0      # sharpness() of the quarter-size look: blurred 1-10, t
 SCENE_CONTRAST = 0.4     # (99th - 1st percentile) / median: blank sky 0.18-0.26; anything in view above (a blurred windowsill 0.65-0.85, a roofline 1.9-3.8)
 
 
-GOOD_FOCUS = "landmark-focus.json"     # under cache/: the last focuser place a scene was seen sharp
+GOOD_FOCUS = "landmark-focus.json"     # under cache/: where each scene was seen sharp, and at which axes
 
 
-def keep_good_focus(score):
-    """Where the focuser is, kept as known good while the scene is sharp."""
+def keep_good_focus(score, axes):
+    """The focuser's place, kept as known good for the scene at `axes`. The
+    scene's things lie at different distances (9 December 2026: the wall
+    sharp at -9597 in one place, -15197 and -19197 in others, the alarm box
+    elsewhere), so each place keeps its own; kept across sessions."""
     import focuser
-    records.write(config.DATA / "cache" / GOOD_FOCUS,
-                  {"position": focuser.position()["position"], "sharpness": round(float(score), 1),
-                   "when": time.time()}, indent=None)
+    path = config.DATA / "cache" / GOOD_FOCUS
+    old = records.read(path, empty=None) or {}
+    places = [p for p in old.get("places", [])
+              if np.hypot((p["axes"][0] - axes[0] + 180) % 360 - 180, p["axes"][1] - axes[1]) > 0.3]
+    places.append({"position": focuser.position()["position"], "sharpness": round(float(score), 1),
+                   "axes": [round(float(axes[0]), 3), round(float(axes[1]), 3)], "when": time.time()})
+    records.write(path, {"places": places[-50:]}, indent=None)
 
 
-def focus_to_good(cam, enough, say=print, step=500):
-    """Back to the last place a scene was seen sharp, arriving upward as
+def good_focus_for(axes):
+    """The kept focus of the nearest place seen sharp (within 3°), else the
+    latest; None when none is kept."""
+    path = config.DATA / "cache" / GOOD_FOCUS
+    places = (records.read(path, empty=None) or {}).get("places", [])
+    if not places:
+        return None
+    near = sorted(places, key=lambda p: np.hypot((p["axes"][0] - axes[0] + 180) % 360 - 180,
+                                                 p["axes"][1] - axes[1]))
+    d = np.hypot((near[0]["axes"][0] - axes[0] + 180) % 360 - 180, near[0]["axes"][1] - axes[1])
+    return (near[0] if d <= 3.0 else max(places, key=lambda p: p["when"]))["position"]
+
+
+def focus_to_good(cam, enough, axes, say=print, step=500):
+    """To the focus kept for the nearest place seen sharp, arriving upward as
     sharpen does, and True if the picture is sharp there. Cheaper than a
     sweep, and a sweep from a focuser left far out can miss focus altogether
     (9 December 2026)."""
     import focuser
-    kept = config.DATA / "cache" / GOOD_FOCUS
-    if not kept.exists():
+    good = good_focus_for(axes)
+    if good is None:
         return False
-    good = json.loads(kept.read_text(encoding="utf-8"))["position"]
     here = focuser.position()["position"]
     if here == good:
         return False
@@ -1176,12 +1195,12 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
                 if not focused:
                     say(f"  look {looked}: something in view, sharp ({now_sharp:.0f}); focus left as it is")
                 focused = True
-                keep_good_focus(now_sharp)
+                keep_good_focus(now_sharp, got)
             else:
                 say(f"  look {looked}: something in view but blurred (sharpness {now_sharp:.0f}); "
                     f"{'focus lost since: ' if focused else ''}focusing before searching on")
                 focus_tries += 1
-                if not focus_to_good(cam, SHARP_ENOUGH, say):
+                if not focus_to_good(cam, SHARP_ENOUGH, got, say):
                     sharpen(cam, whole=True, say=say)
                 lum, exposure, _ = exposed(cam, start=last_exposure)
                 last_exposure = exposure
@@ -1192,7 +1211,7 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
                 focused = after >= SHARP_ENOUGH
                 if focused:
                     focus_tries = 0
-                    keep_good_focus(after)
+                    keep_good_focus(after, got)
                 say(f"  look {looked}: sharpness now {after:.0f}: "
                     + ("in focus, searching on" if focused else "still blurred; searching on and trying again "
                        "at the next scene" if focus_tries < 2 else "still blurred after two tries; searching on"))
