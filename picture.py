@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""A finished picture of one object, made by the established tools: Siril
+calibrates, registers and stacks each filter from the raw frames (every
+exposure length together, its own normalisation and noise weighting) and
+lines the filters up; GraXpert takes off the background and the noise;
+StarNet (through Siril) takes the stars off; Siril stretches and combines.
+
+    ./picture.py IC405 --palette HOO         Ha red, OIII green and blue
+    ./picture.py NGC2174 --palette SHO       SII, Ha, OIII
+    ./picture.py IC405 --palette Ha          the Ha alone
+    ./picture.py IC405 --palette HOO --plan  the frames and masters, nothing run
+
+Runs where the tools are (the owner's desktop): TY_SIRIL, TY_GRAXPERT and
+TY_STARNET name them when they are not on the PATH. Nothing here does
+arithmetic on an image: it chooses the frames, hands Siril the masters
+stacking.MatchedCalibration already chooses, writes the tools' scripts, runs
+them, and keeps a record of every command and version beside the picture
+(web/NAME-PALETTE.json, "finished" only when every step ran), which
+notify.py reads before sending it. Replaces colour.py
+(docs/development/retire-picture-code.md, 9 December 2026)."""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from astropy.io import fits
+
+import config
+import records
+import stacking
+
+PALETTES = {"HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII"), "HSS": ("Ha", "SII", "SII"),
+            "Ha": ("Ha", "Ha", "Ha")}
+DENOISE = 0.5          # GraXpert's denoising strength
+BIN = 2                # the 183M at 675 mm samples 0.7"/px: binned 2x2 after stacking, as the stacks always were
+
+
+def program(name, env, default):
+    found = os.environ.get(env) or shutil.which(default)
+    if not found:
+        raise SystemExit(f"{name} not found: set {env} or put {default} on the PATH")
+    return found
+
+
+def frames_of(name, band):
+    """{(exposure, gain): [light paths]} of one filter, every session of the object."""
+    groups = {}
+    for session in sorted((config.DATA / "frames" / stacking.folder_name(name)).glob("2*")):
+        for light in sorted(session.glob("light-*.fits")):
+            head = fits.getheader(light, 1)
+            if str(head.get("FILTER", "")).strip() != band:
+                break                                # a session is one filter
+            key = (float(head["EXPTIME"]), int(float(head["GAIN"])))
+            groups.setdefault(key, []).append(light)
+    return groups
+
+
+def plan(name, bands, say=print):
+    """Each filter's groups of frames with their masters; a group without
+    matched masters is left out and said."""
+    out = {}
+    for band in bands:
+        out[band] = []
+        for (exposure, gain), lights in sorted(frames_of(name, band).items()):
+            head = fits.getheader(lights[0], 1)
+            calibration = stacking.MatchedCalibration(exposure, gain, head)
+            row = {"exposure_s": exposure, "gain": gain, "frames": len(lights),
+                   "minutes": round(exposure * len(lights) / 60, 1), "masters": calibration.masters,
+                   "missing": calibration.missing, "lights": [str(p) for p in lights], "calibration": calibration}
+            out[band].append(row)
+            say(f"{band} {exposure:g} s: {len(lights)} frames, {row['minutes']} min; "
+                + ("masters " + ", ".join(f"{k} {v}" for k, v in calibration.masters.items()) if not calibration.missing
+                   else "LEFT OUT, missing " + "; ".join(calibration.missing)))
+        if not any(not r["missing"] for r in out[band]):
+            raise SystemExit(f"no calibrated {band} frames of {name}")
+    return out
+
+
+def siril(script, folder, say):
+    """Run a Siril script; its log kept beside it."""
+    path = folder / f"step-{int(time.time() * 1000)}.ssf"
+    path.write_text(script)
+    done = subprocess.run([program("Siril", "TY_SIRIL", "siril-cli"), "-d", str(folder), "-s", str(path)],
+                          capture_output=True, text=True)
+    path.with_suffix(".log").write_text(done.stdout + done.stderr)
+    if done.returncode:
+        tail = "\n".join((done.stdout + done.stderr).splitlines()[-15:])
+        raise SystemExit(f"Siril failed on {path.name}:\n{tail}")
+    for line in done.stdout.splitlines():
+        if any(w in line for w in ("Stacking result", "Background noise", "registered", "Rejection")):
+            say("  siril: " + line.split(":", 1)[-1].strip())
+    return done.stdout
+
+
+def stack_band(band, groups, work, say):
+    """One filter's stack by Siril from every calibrated group: each group
+    converted and calibrated with its own dark and flat, the groups merged,
+    registered, stacked with rejection, normalised and weighted by noise."""
+    folder = work / band
+    folder.mkdir(parents=True, exist_ok=True)
+    parts = []
+    for i, group in enumerate(g for g in groups if not g["missing"]):
+        sub = folder / f"g{i}"
+        sub.mkdir(exist_ok=True)
+        for n, light in enumerate(group["lights"], 1):
+            link = sub / f"light_{n:05d}.fits"
+            link.unlink(missing_ok=True)
+            link.symlink_to(Path(light).resolve())
+        cal = group["calibration"]
+        fits.writeto(folder / f"dark{i}.fits", cal.dark.astype(np.float32), overwrite=True)
+        fits.writeto(folder / f"flat{i}.fits", cal.flat.astype(np.float32), overwrite=True)
+        parts.append(f"g{i}_")
+        siril(f"requires 1.2.0\ncd {sub}\nconvert g{i}_ -out={folder}\ncd {folder}\n"
+              f"calibrate g{i}_ -dark=dark{i}.fits -flat=flat{i}.fits -cc=dark 3 3\n", folder, say)
+    merged = "pp_" + parts[0]
+    if len(parts) > 1:
+        siril(f"requires 1.2.0\ncd {folder}\nmerge {' '.join('pp_' + p for p in parts)} all_\n", folder, say)
+        merged = "all_"
+    siril(f"requires 1.2.0\ncd {folder}\nregister {merged}\n"
+          f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -out={work}/{band}_stack\n"
+          f"load {work}/{band}_stack\nbinxy {BIN}\nsave {work}/{band}_stack\n", folder, say)
+    return work / f"{band}_stack.fit"
+
+
+def graxpert(source, out, command, extra, say):
+    program_path = program("GraXpert", "TY_GRAXPERT", "GraXpert")
+    done = subprocess.run([program_path, str(source), "-cli", "-cmd", command, "-output", str(out), *extra],
+                          capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if done.returncode or not Path(str(out) + ".fits").exists():
+        raise SystemExit(f"GraXpert {command} failed on {source.name}: {(done.stdout + done.stderr)[-800:]}")
+    say(f"  graxpert {command}: {source.name}")
+    return Path(str(out) + ".fits")
+
+
+def finish(name, palette, stacks, work, say):
+    """The filters lined up and cropped to what they share (Siril), each
+    with its background and noise taken off (GraXpert), its stars taken off
+    (StarNet), stretched (Siril), and combined; the stars put back."""
+    bands = list(dict.fromkeys(PALETTES[palette]))
+    align = work / "align"
+    align.mkdir(exist_ok=True)
+    for i, band in enumerate(bands, 1):
+        shutil.copy(stacks[band], align / f"f_{i:05d}.fit")
+    if len(bands) > 1:
+        siril(f"requires 1.2.0\ncd {align}\nregister f_ -2pass\nseqapplyreg f_ -framing=min\n", align, say)
+        lined = {band: align / f"r_f_{i:05d}.fit" for i, band in enumerate(bands, 1)}
+    else:
+        lined = {bands[0]: align / "f_00001.fit"}
+    starnet = program("StarNet", "TY_STARNET", "starnet2")
+    ready = {}
+    for band, path in lined.items():
+        bg = graxpert(path, work / f"{band}_bg", "background-extraction", ["-correction", "Subtraction"], say)
+        dn = graxpert(bg, work / f"{band}_dn", "denoising", ["-strength", f"{DENOISE:g}"], say)
+        ready[band] = dn
+    # StarNet on each, stretched in and out by Siril itself (-stretch); then each starless and each star layer
+    # given Siril's own autostretch.
+    lines = ["requires 1.2.0", f"cd {work}", f"set core.starnet_exe={starnet}"]
+    for band, path in ready.items():
+        lines += [f"load {path}", "starnet -stretch", f"save {band}_starless_lin",
+                  f"load starmask_{path.stem}", "autostretch -linked", f"save {band}_stars",
+                  f"load {band}_starless_lin", "autostretch -linked", f"save {band}_starless"]
+    r, g, b = PALETTES[palette]
+    if palette == "Ha":
+        lines += ["load Ha_starless", "save neb", "load Ha_stars", "save stars"]
+    else:
+        lines += [f"rgbcomp {r}_starless {g}_starless {b}_starless -out=neb", "load neb", "satu 0.6",
+                  "save neb", f"rgbcomp {r}_stars {g}_stars {b}_stars -out=stars"]
+    lines += ['pm "~((~$neb$) * (~$stars$))"', f"savejpg {work}/picture 95", f"save {work}/picture"]
+    siril("\n".join(lines) + "\n", work, say)
+    return work / "picture.jpg"
+
+
+def versions():
+    out = {}
+    for label, env, default, flag in (("siril", "TY_SIRIL", "siril-cli", "--version"),
+                                      ("graxpert", "TY_GRAXPERT", "GraXpert", "-v")):
+        try:
+            done = subprocess.run([program(label, env, default), flag], capture_output=True, text=True, timeout=60)
+            out[label] = (done.stdout + done.stderr).strip().splitlines()[-1][:120]
+        except (SystemExit, OSError, subprocess.SubprocessError, IndexError):
+            out[label] = None
+    out["starnet"] = os.environ.get("TY_STARNET") or shutil.which("starnet2")
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("name", help="the object, as its folder under frames/")
+    ap.add_argument("--palette", choices=sorted(PALETTES), default="HOO")
+    ap.add_argument("--plan", action="store_true", help="say the frames and masters, run nothing")
+    args = ap.parse_args(argv)
+    bands = list(dict.fromkeys(PALETTES[args.palette]))
+    chosen = plan(args.name, bands)
+    if args.plan:
+        return
+    work = config.DATA / "pictures" / f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}"
+    work.mkdir(parents=True)
+    stacks = {band: stack_band(band, chosen[band], work, print) for band in bands}
+    picture = finish(args.name, args.palette, stacks, work, print)
+    out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
+    out.parent.mkdir(exist_ok=True)
+    shutil.copy(picture, out)
+    record = {"name": args.name, "palette": args.palette, "picture": str(out), "work": str(work),
+              "filters": {band: [{k: v for k, v in g.items() if k not in ("lights", "calibration")}
+                                 for g in chosen[band]] for band in bands},
+              "tools": versions(), "made_by": "picture.py", "finished": True}
+    records.write(out.with_suffix(".json"), record, stamp=True)
+    print(f"saved {out}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
