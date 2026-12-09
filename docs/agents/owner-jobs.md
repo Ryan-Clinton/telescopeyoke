@@ -75,6 +75,22 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    were lowered "by quite a lot" on 20 November (the owner, 4 December
    2026); ralphie-side's skyline was measured on 2-3 November, higher up. After the polar alignment and the dents (job 48): the survey
    reads directions from the mount, so it waits for those.
+## Next dry spell: the worm end plug at its firm setting (from 9 December 2026)
+
+No hands needed; the LED by hand first if the search fails (one picture,
+one move, as on 9 December). Each run's length from `lash --dry-run`.
+1. The full test, comparable with A00-A01 step 2: `landmark.py lash led
+   --rate 120 --pulse 60 --pulses 20 --rounds 6 --light` (about 50 min).
+   The quick test gave 367-381" lost, swing under 6".
+2. Untouched short repeats, back to back: a take-up, then 2 rounds of 15
+   (about 13 min each), three or four of them: the noise between runs.
+3. Guide-speed smoothness with the gears engaged, one direction only:
+   past the slack, then about 15 moves of 30" at 7.5"/s (about 6 min): the
+   first point of the slow-speed baseline (9 December: 16-38" for 30",
+   with nothing yet to compare it with).
+4. Then decide whether the plug wants more, or move on to the worm mesh
+   (DEC-A02 in docs/dec-investigation.md).
+
 ## In code, no hands needed
 
 - Reolink E1 Outdoor camera to watch the telescope, ordered 9 December 2026, due 11-12 December: when it is plugged in, set it up from the laptop over its Ethernet lead (password, Wi-Fi, spotlight off), then a project command to point, zoom and capture it, its picture in `./ty diagnose`, and its RTSP feed for the stream.
