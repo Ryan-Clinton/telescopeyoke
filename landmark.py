@@ -1166,7 +1166,11 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
         # and goes on. Once one scene is sharp, a blurred look later is another
         # distance, not lost focus: no more sweeps ("gonna be here all night if
         # it does a focus sweep on every picture").
-        if focus and not focused and focus_tries < 2 and scene_contrast(lum) > SCENE_CONTRAST:
+        # A light in view comes first: its doughnut is what is sought, and a
+        # focus sweep would swing it away (9 December 2026, the owner saw the
+        # LED's doughnut while the search began to focus on the box).
+        if (focus and not focused and focus_tries < 2 and light_centre(lum) is None
+                and scene_contrast(lum) > SCENE_CONTRAST):
             now_sharp = sharpness(quarter(lum), whole=True)
             if now_sharp >= SHARP_ENOUGH:
                 if not focused:
