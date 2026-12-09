@@ -63,6 +63,7 @@ def test_sweep_finds_focus(rig):
     r = rig(-6500)
     landmark.sharpen(types.SimpleNamespace(frame=r.frame), span=6000, whole=True, say=lambda s: None)
     assert abs(r.at - BEST) <= 100
+    assert r.moves < 30                               # a climb, not the whole span (49 coarse places)
 
 
 def test_stopped_sweep_goes_back_to_where_it_began(rig):

@@ -2742,9 +2742,19 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print):
     first = go(start)                           # how sharp it is before anything is changed
     done = False
     try:
-        go(start - span - step)                 # come up from below: slack taken up one way
-        for to in range(start - span, start + span + 1, step):
+        # Climb from where it is, not a sweep from one end of the span to the
+        # other: a step each way, then on the way it gets sharper until it
+        # has fallen twice past the best (9 December 2026, the owner: "the
+        # sweep takes too long ... and goes so badly out of focus first").
+        # Only within `span`; the fine pass below still arrives upward.
+        go(start + step)
+        go(start - step)
+        way = 1 if scores[start + step] >= scores[start - step] else -1
+        to, falls = start + way * step, 0
+        while abs(to + way * step - start) <= span and falls < 2:
+            to += way * step
             go(to)
+            falls = falls + 1 if scores[to] < max(scores.values()) else 0
         best = max(scores, key=scores.get)
         go(best - 2 * step)
         for to in range(best - step, best + step + 1, fine):
