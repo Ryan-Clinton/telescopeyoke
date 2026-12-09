@@ -3004,6 +3004,8 @@ def main():
     ap.add_argument("--ra", action="store_true", help="with lash: move the RA motor instead of Dec")
     ap.add_argument("--rounds", type=int, default=2, help="with lash: out and back how many times (2)")
     ap.add_argument("--light", action="store_true", help="with lash: measure against a light or refuse, never the scene")
+    ap.add_argument("--span", type=int, default=3000,
+                    help="with sharpen: half-steps either side of here (3000; wider when the count may have slipped)")
     ap.add_argument("--dry-run", action="store_true", help="say what it would do; no camera, no mount")
     ap.add_argument("--json", action="store_true", help="answer in JSON at the end")
     args = ap.parse_args()
@@ -3233,12 +3235,12 @@ def run(args):
         return {"looks": len(known)}
     if args.command == "sharpen":
         if args.dry_run:
-            print("Would sweep the focuser 3000 half-steps either side of here, a picture at each, and end at "
-                  "the sharpest. The mount does not move.")
+            print(f"Would sweep the focuser {args.span} half-steps either side of here, a picture at each, and "
+                  "end at the sharpest. The mount does not move.")
             return {"would_move": False}
         from camera import Camera
         with Camera() as cam:
-            return sharpen(cam)
+            return sharpen(cam, span=args.span)
     if args.command == "reversal":
         blind = None
         if args.blind:
