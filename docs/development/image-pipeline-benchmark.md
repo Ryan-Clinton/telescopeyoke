@@ -1,0 +1,91 @@
+# Image processing: what others have built, and the plan to benchmark against it
+
+Written 10 December 2026. It follows the picture-code retirement (`retire-picture-code.md`). The
+image tools' own command reference is `image-tools-reference.md`.
+
+The objective is the best reliable, autonomous picture from our frames, using free tools. Where
+`picture.py` stands: it uses Siril, GraXpert and StarNet. It keeps every registered frame. It
+crops each filter to where 75% of its exposure reaches (`coverage()`, from Siril's registration
+file). Our own code is for gaps the tools leave, and should be kept only where it is shown to be
+better.
+
+## What exists (read 10 December 2026: code and docs, none of it run)
+
+| Project | What it is | Useful to us | Limits found |
+|---|---|---|---|
+| [autoSiril](https://github.com/jcdoll/autoSiril) (MIT, active to Oct 2026) | Python job runner over Siril (pysiril). Mono LRGB, HOO, SHO; multi-night; keeps intermediate stacks; VeraLux stretch, Silentium noise reduction and StarComposer | The closest to ours. Its narrowband order: cross-register the stacks with `-framing=min`, Siril `subsky` (polynomial, degree 2) on each filter, `linear_match` of OIII and SII to Ha over 0-0.20 only, `rgbcomp`, stretch, then background neutralisation by `linear_match` on background pixels only (0-0.25). Its config says there is no SPCC equivalent for narrowband, so it neutralises instead | Needs pysiril and its own VeraLux ports. Its crop is `-framing=min` only, with no coverage step |
+| [Siril Astro Processor](https://github.com/portkeys/siril-astro-processor) | A Claude Code skill (one SKILL.md plus a command sheet) from the Chabot Space Center workshop's Siril tutorial | Its OSC handling is Siril's own: `-debayer` at convert or calibrate, chosen by the frame's BAYERPAT. It crops stacking edges before background extraction | Mainly a broadband OSC recipe; its crop coordinates are set by hand |
+| [Multi-Filter Preprocessing Wizard](https://github.com/CottonKendy/Multi-Filter-Preprocessing-Wizard) | A 7,000-line Tk GUI driving Siril for mono multi-filter data | Its order: register every filter in one sequence, crop the registered sequence with `seqcrop`, then go on per filter | The crop is a rectangle drawn by a person; it is interactive, not autonomous |
+| [Muphrid](https://github.com/Jomonsugi/muphrid) | An LLM agent with Siril, GraXpert and StarNet as tools: measurements, previews, checkpoints, rollback | The idea of judging each step by measurement and by looking. Its Bayer narrowband extraction (duo-band OSC) | Needs a paid LLM API key and runs as an agent; it is a different architecture from ours |
+| [Photon Finish](https://github.com/ColinB-WB/photon-finish) | Finishing Seestar colour stacks with GraXpert, Siril and StarNet | Its checks of the finished picture (background, stars lost, colour) and its record of decisions | Only Seestar colour stacks |
+| [astro-1](https://github.com/ohlee-one/astro-1) | A Python orchestrator with YAML profiles over Siril and GraXpert | Profiles per target type. Ha+OIII by `linear_match` (0 to 0.95 for faint OIII remnants) with a linked stretch | Star recombination unfinished; no mono multi-filter stacking |
+| [astrolab](https://github.com/bscholer/astrolab) | A web app running a DWARF 3 and processing its frames | How a scope and its processing live together, with a local Gaia catalogue for solving | Tested on DWARF 3 data only |
+| [astro_pipeline_lab](https://github.com/aousabdo/astro_pipeline_lab) | Siril `.ssf` scripts per target type (galaxy, nebula, cluster) | Linked autostretch, then `rmgreen` (0.5-0.7) after the stretch for OSC | OSC only; the stretch is left to a person |
+| Siril's script catalogue: VeraLux Alchemy, NarrowbandNormalization, Statistical Stretch | Python scripts run inside Siril (sirilpy) | Alchemy normalises narrowband filters while still linear and mixes the palette: the problem the 9-10 December teal sky came from | Not yet read: they are in Siril's script repository, not the project repos above |
+
+What they agree on, and what we had wrong or missing:
+1. **Order:** crop the stacking edges first, then remove the background, then balance the
+   filters while still linear, then stretch the combined image. Our 9 December pictures
+   stretched each filter on its own, and their crop cut the wrong rows. Both are fixed or being
+   tested now.
+2. **Narrowband balance is a `linear_match` restricted to background-level pixels** (autoSiril,
+   astro-1), not over the whole range. On 10 December I tried it over the whole range and
+   over one sky box. Neither was the published method.
+3. **OSC:** Siril debayers at calibration (`-debayer`). Our archive's colour-camera frames (M31,
+   M45, NGC 7000, M37, NGC 7331, the early M33 and M81/M82) need that, plus a palette that is one
+   colour stack rather than three filters. Siril does the image work; `picture.py` only has to
+   say which frames are colour.
+4. **Coverage:** nothing above derives coverage. Our `coverage()` (from Siril's registration
+   data and EXPTIME) has no equivalent there, and on IC 405 it removed the edge artefacts.
+   It stays unless a benchmark shows `-framing=min` alone does as well.
+
+A first attempt on 10 December to run autoSiril's narrowband order with plain Siril commands on
+IC 405 came out flat and red: the background neutralisation fitted a slope of 0.03 and drained
+the OIII. That is not a fair test. autoSiril's defaults stretch with VeraLux, and its bounds
+assume that stretch. A benchmark has to run the published workflow itself, not my reading of it.
+
+## The test set (the 183M mono archive `picture.py` can take now)
+
+| Target | Filters | What it tests |
+|---|---|---|
+| IC 405 | HOO, Ha 208 min, OIII 191 min | the targets of 9-10 December |
+| NGC 2174 | SHO, 4 h 56 min | three filters; sessions framed differently |
+| NGC 281 | HOO, Ha 79 min (16 s and 300 s), OIII 30 min | mixed exposures (exposure-weighted coverage); weak OIII |
+| NGC 2403 | Ha 249 min | a galaxy, one filter |
+
+M33 LRGB waits on a flat-dark for its 16 s R frames. The colour-camera archive waits on OSC
+support (step 4). The 145 earlier finished pictures in `web/` are the references. They have
+their own faults, so a new picture is compared with them, not scored against them.
+
+## The plan
+
+1. **Our current pipeline on all four** (running overnight 10 December): one comparison sheet
+   per target, the earlier finished picture beside the new one. Look for edges, sky colour,
+   faint nebulosity kept, and stars.
+2. **The published narrowband methods on the same kept stacks**, from `--resume`, so no stacking
+   is repeated:
+   - (a) autoSiril's order with its own defaults;
+   - (b) VeraLux Alchemy;
+   - (c) SPCC narrowband (needs a plate solve: ASTAP on the laptop solved IC 405 in 0.1 s, but
+     Siril's online catalogue timed out);
+   - (d) ours.
+   The same sheet for each target, judged by looking, by the sky's neutrality measured in empty
+   sky, and by how much of the OIII is kept. The best one goes into `picture.py`, whoever wrote it.
+3. **The coverage threshold across all four:** 50%, 75% and 90%, judged on each picture's edges
+   and field. `-framing=min` alone is tried as the native alternative.
+4. **OSC support the way Siril does it** (`-debayer` from BAYERPAT; one colour stack, background,
+   linked stretch, SPCC with the old camera's sensor if Siril lists it). Then the colour-camera
+   archive joins the test set.
+5. **The test set becomes the regression check:** a change to `picture.py` is run from the kept
+   stacks of every target and compared on the sheets before it is committed.
+6. **Then the retirement plan goes on:** delete `colour.py` and the photographic parts of
+   `process.py`, automate the desktop run, and move the science's hot-pixel cleaning.
+
+## Decision for the owner
+
+Running autoSiril or VeraLux Alchemy (step 2a, 2b) means installing and running other people's
+code on the desktop. That is pysiril from Siril's GitLab and their Python packages, in a separate
+virtual environment under `~/telescopeyoke-laptop/`. Muphrid would also need a paid LLM API key.
+
+Recommendation: yes to autoSiril and VeraLux, read first and run in their own environment; no to
+Muphrid for now. Either way, steps 1, 2c, 2d and 3 to 6 go ahead without them.
