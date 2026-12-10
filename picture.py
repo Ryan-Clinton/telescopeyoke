@@ -309,8 +309,9 @@ def finish(name, palette, stacks, work, say):
     # Narrowband stars white from the base filter; broadband stars in their own colours.
     stars = (f"starmask_{r}_str starmask_{g}_str starmask_{b}_str" if palette in ("RGB", "LRGB")
              else f"starmask_{base}_str starmask_{base}_str starmask_{base}_str")
-    lines += [f"rgbcomp {stars} -out=stars",
-              'pm "~((~$neb$) * (~$stars$))"', f"savejpg {work}/picture 95", f"save {work}/picture"]
+    # Ha alone stays one channel: pm refuses a mono and a colour image together (NGC 2403, 10 December 2026).
+    lines += ["load starmask_Ha_str", "save stars"] if palette == "Ha" else [f"rgbcomp {stars} -out=stars"]
+    lines += ['pm "~((~$neb$) * (~$stars$))"', f"savejpg {work}/picture 95", f"save {work}/picture"]
     siril("\n".join(lines) + "\n", work, say)
     return work / "picture.jpg"
 
