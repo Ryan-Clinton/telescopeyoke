@@ -73,14 +73,18 @@ their own faults, so a new picture is compared with them, not scored against the
    - (d) ours.
    The same sheet for each target, judged by looking, by the sky's neutrality measured in empty
    sky, and by how much of the OIII is kept. The best one goes into `picture.py`, whoever wrote it.
-3. **The coverage threshold across all four:** 50%, 75% and 90%, judged on each picture's edges
+3. **picture.py's own settings against the published workflows' defaults:** denoise 0.8,
+   autoghs -0.5 6 three times, a 0.02 pedestal, a 0.45 black point and satu 0.6 were set by
+   looking at IC 405 and NGC 2174 on 9 December. They stand only if they hold up on all four
+   targets against autoSiril's and VeraLux's own defaults.
+4. **The coverage threshold across all four:** 50%, 75% and 90%, judged on each picture's edges
    and field. `-framing=min` alone is tried as the native alternative.
-4. **OSC support the way Siril does it** (`-debayer` from BAYERPAT; one colour stack, background,
+5. **OSC support the way Siril does it** (`-debayer` from BAYERPAT; one colour stack, background,
    linked stretch, SPCC with the old camera's sensor if Siril lists it). Then the colour-camera
    archive joins the test set.
-5. **The test set becomes the regression check:** a change to `picture.py` is run from the kept
+6. **The test set becomes the regression check:** a change to `picture.py` is run from the kept
    stacks of every target and compared on the sheets before it is committed.
-6. **Then the retirement plan goes on:** delete `colour.py` and the photographic parts of
+7. **Then the retirement plan goes on:** delete `colour.py` and the photographic parts of
    `process.py`, automate the desktop run, and move the science's hot-pixel cleaning.
 
 ## Decision for the owner
