@@ -1,0 +1,60 @@
+# Our own image-processing code: what each piece does, what free tool already does it, and the verdict
+
+10 December 2026. This covers all of TelescopeYoke's image code, not only the code already marked
+for deletion. The aim: TelescopeYoke owns the data, the calibration library, the orchestration of
+the established tools, job and intermediate management, judging the results, and recording
+provenance. It writes its own image algorithms only where the tools leave a gap or it is shown
+to do better. Companion pages: `image-pipeline-benchmark.md` (the plan) and
+`image-pipeline-audit.md` (the techniques in other pipelines).
+
+Verdicts: **delete** (an established tool does it and ours is not used, or is worse);
+**replace** (switch to the tool, after the benchmark shows it at least as good); **keep**
+(a real gap or a shown advantage, with the evidence named); **benchmark** (undecided until
+compared on the archive).
+
+## Pictures
+
+| Code | Lines | What it does | The established tool | Verdict |
+|---|---|---|---|---|
+| `colour.py` | 1,114 | The old colour engine: per-filter sky removal, its own stretch, colour mixing, star handling; drove GraXpert and Dark Star through `freetools.py` | Siril, GraXpert and StarNet through `picture.py` | **Delete now.** Nothing imports it and `picture.py` has replaced it. It last ran on 2 December |
+| `freetools.py` | 340 | Finding and calling GraXpert and Dark Star for `colour.py` | `picture.py` calls the tools directly | **Delete now** (only `colour.py` used it) |
+| `process.py` | 295 | Its own stretch, sky removal and colour for the live and restacked preview JPEGs (`shoot.py`, `restack.py`) | Siril's `autostretch` or `autoghs`, but Siril is not installed on the laptop at the telescope | **Keep for now, previews only:** they are made in-process during the night. Replace with Siril once it is on the laptop (an apt package). Its use for finished pictures ended with `colour.py` |
+| `picture.py`: orchestration | ~250 | Chooses frames and masters, runs Siril, GraXpert and StarNet, records provenance, resumes | autoSiril is the closest complete equivalent | **Benchmark against autoSiril run whole** (plan step 2). The orchestration and record are TelescopeYoke's own job either way |
+| `picture.py`: `coverage()`, `inner_box()`, `siril_box()` | ~60 | Exposure per pixel from Siril's registration file, and the crop box from it | None found: autoSiril uses `-framing=min`, the Multi-Filter Wizard a drawn box, Siril's guide a hand crop | **Keep:** on IC 405 it removed the cyan band and noisy strips that the empty-pixel crop left. **Benchmark** against `-framing=min` alone (plan step 3) |
+| `stitch.py` | 335 | Mosaic panels resampled, levelled and feathered into one picture, night by night | Siril: `-framing=max`, `stack -maximize -overlap_norm -feather` (the same blend `picture.py` uses for one field) | **Replace:** the panels as one Siril sequence. Test on the NGC 7000 and M31 panels (colour camera, so after OSC support) |
+| `lucky.py` (picture part) | ~500 of 727 | Lucky imaging: sharpness ranking, alignment points, a multi-point warp stack, sharpening | PlanetarySystemStacker (free, open source, Python, multi-point); AutoStakkert (free, Windows); Siril 1.4 has no multi-point planetary stack | **Benchmark** PlanetarySystemStacker on the kept Moon videos. Capture, SER writing and the night's control stay ours |
+| `planet.py` | 222 | Planet capture with the same keep-the-sharpest stack | As `lucky.py` | With `lucky.py` |
+| `compare.py` | 88 | Stacks side by side | — | **Keep** (a viewing tool; it does no processing) |
+
+## Live imaging and calibration (`stacking.py`, `calibrate.py`, `restack.py`)
+
+| Code | What it does | The established tool | Verdict |
+|---|---|---|---|
+| Calibration library: master names, matching every dark setting, versions (`stacking.py` first third) | Data management | — | **Keep:** this is TelescopeYoke's job; `picture.py` and the science both rely on it |
+| Making the masters (`calibrate.py`) | Darks and flats stacked into masters | Siril `stack ... rej -nonorm` (darks), `-norm=mul` (flats) | **Replace the stacking step with Siril; keep the capture and the library** |
+| `clean`, `defect_map`, `destripe`, `level_rows` | Hot pixels, defects and sensor striping | Siril `-cc=dark`, `find_cosme`, `fixbanding` | **Replace for pictures** (done: `picture.py` uses Siril's `-cc=dark`). For the science, this is step 4 of the retirement plan: the cleaning loses stellar flux, so it needs measuring first |
+| `find_stars`, `quality`, `judge`, `weight` | Live frame quality, accept or reject, during the night | Siril `findstar` and `seqpsf` (afterwards); PHD2 and NINA have their own | **Keep:** the night decides frame by frame, in-process, on the laptop without Siril |
+| `align`, `fit_rigid`, `register`, `warp`, `line_up` | Registration for the live stack and the science restack | Siril `register` (`-2pass`, homography) | **Keep live; benchmark for the science restack.** Siril's registration needs judging on photometric frames before the science moves to it |
+| `restack.py` | Best stack of a session, for the science and the previews | Siril | With the science (below) |
+
+## Science (photometry and discovery)
+
+| Code | Lines | What it does | Established tools | Verdict |
+|---|---|---|---|---|
+| `difference.py` | 740 | Image subtraction against a reference | HOTPANTS, SFFT, PyZOGY | **Benchmark, carefully:** the results are scientific claims, and changing method needs injected-source tests (`plant.py`) on both. Not part of the picture work |
+| `forced.py`, `depth.py`, `variables.py`, `reference.py` | ~2,200 | Forced photometry, limiting depth, variability, references | photutils (aperture and PSF photometry), astropy | **Keep, then review one by one** against photutils, with `plant.py`'s injected stars as the test |
+
+## Done in this commit, and next
+
+- `colour.py` and `freetools.py` are deleted (1,454 lines), with their entries in `policy.py`
+  and the notices that named them. Their last pictures stay in `web/` as references.
+- Next, in order:
+  1. `picture.py` against autoSiril run whole, and against VeraLux Alchemy, on the four test
+     targets (needs the owner's go to install and run their code on the desktop:
+     `image-pipeline-benchmark.md`, "Decision for the owner").
+  2. The coverage crop against `-framing=min`.
+  3. `stitch.py` replaced by Siril mosaics.
+  4. Siril on the laptop, so `process.py`'s previews can go.
+  5. Masters made by Siril.
+  6. `lucky.py` against PlanetarySystemStacker.
+  7. The science, last and by injected-source tests.

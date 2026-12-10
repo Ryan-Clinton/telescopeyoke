@@ -76,10 +76,10 @@ COLOUR_NAMES = ("-colour", "-SHO", "-HOO", "-HSS", "-LRGB")
 
 
 def finished_colour(picture):
-    """False for a colour.py picture without a readable record beside it
+    """False for a colour picture (picture.py's) without a readable record beside it
     saying "finished": true (made before that was recorded, a tool failed,
     a stack uncalibrated, the record lost or broken). A colour picture is
-    known by its record or by colour.py's names; anything else passes."""
+    known by its record or by its palette in the name; anything else passes."""
     picture = Path(picture)
     named = picture.parent.name in ("web", "colour-runs") and any(n in picture.stem for n in COLOUR_NAMES)
     try:
@@ -99,7 +99,7 @@ def send(text, pictures=(), animations=(), post=requests.post, say=print, sleep=
     token, chat = settings()
     if not token or quiet():
         return 0
-    # A colour picture made without the validated tools (colour.py --preview)
+    # A colour picture made without the validated tools (a -preview)
     # is never sent as the night's picture (2 December 2026).
     # Nor one whose colour record does not say it was finished: the tools asked
     # for really ran and the stacks were calibrated (9 December 2026: a picture
@@ -109,7 +109,7 @@ def send(text, pictures=(), animations=(), post=requests.post, say=print, sleep=
             or not finished_colour(Path(p[0] if isinstance(p, (tuple, list)) else p))]
     if held:
         say(f"not sent: {', '.join(Path(p[0] if isinstance(p, (tuple, list)) else p).name for p in held)} "
-            "is a preview, or a colour picture whose record does not show it finished (colour.py)")
+            "is a preview, or a colour picture whose record does not show it finished")
         pictures = [p for p in pictures if p not in held]
         documents = [p for p in documents if p not in held]
     sent = 0

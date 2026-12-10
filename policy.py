@@ -63,7 +63,6 @@ COMMANDS = {
     "candidates.py": ("read_only", {"--dismiss": "local_write", "--reopen": "local_write"}, {}),
     "clouds.py": ("read_only", {}, {}),
     "collimation.py": ("hardware", {"--file": "local_write", "--history": "read_only"}, {}),   # the camera only
-    "colour.py": ("local_write", {"--plan": "read_only"}, {}),   # pictures from stacks; --plan only reads
     "corners.py": ("hardware", {"--file": "read_only"}, {}),   # the camera only; with --file nothing
     "compare.py": ("local_write", {}, {}),
     "console.py": ("hardware", {}, {}),             # its server runs the other scripts on request
@@ -78,7 +77,6 @@ COMMANDS = {
     "focus.py": ("hardware", {}, DRY),
     "focuser.py": ("hardware", {}, {}),
     "forced.py": ("local_write", {}, {}),
-    "freetools.py": ("local_write", {"status": "read_only"}, {}),   # runs free image tools on temporary copies
     "history.py": ("read_only", {}, {}),          # what observing costs, from the sessions' records
     "stats.py": ("read_only", {}, {}),
     "situation.py": ("read_only", {}, {}),

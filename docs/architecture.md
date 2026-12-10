@@ -31,7 +31,7 @@ flowchart TD
     camera --> backends["altair.py, indi.py, alpaca.py, keeper.py, or simulator.py"]
     camera --> frames["frames/ raw files"]
     frames --> stacking["stacking.py: calibrate, judge, align, stack"]
-    stacking --> pictures["restack.py, colour.py, process.py"]
+    stacking --> pictures["restack.py, process.py; picture.py on the desktop"]
     stacking --> science["depth.py, difference.py, vet.py, candidates.py"]
     science --> tell["notify.py, report.py: a person decides"]
 ```
@@ -86,7 +86,8 @@ A picture of the main routes, not of every import.
 (`cameras.py`); on a cooled camera `keeper.py` holds it open and cold for
 every command. `shoot.py` keeps each raw frame, and `stacking.py` calibrates,
 measures, judges and lines it up for the live stack. Later `restack.py` does
-it again from the raw frames, better. `colour.py` joins filters. For science,
+it again from the raw frames, better. `picture.py` makes the finished
+picture with Siril, GraXpert and StarNet. For science,
 `depth.py` measures how faint a stack reaches and `difference.py` subtracts a
 reference. `vet.py` gathers the evidence on what is left. `candidates.py`
 keeps each one from night to night. `notify.py` tells a person, and
@@ -285,8 +286,6 @@ a missed one fails only when that line runs.
 | [`remote.py`](../remote.py) | Stacking on another computer |
 | [`desktopqueue.py`](../desktopqueue.py) | The desktop's queue |
 | [`process.py`](../process.py) | A cleaner picture |
-| [`colour.py`](../colour.py) | Colour from filters |
-| [`freetools.py`](../freetools.py) | Outside image tools |
 | [`compare.py`](../compare.py) | Stacks side by side |
 | [`stitch.py`](../stitch.py) | A mosaic as one picture |
 | **Moon and planets** | |

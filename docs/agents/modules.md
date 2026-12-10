@@ -33,7 +33,6 @@ The one full list of modules is [docs/architecture.md](../architecture.md); this
 | `usbguard.py` | A USB lead that drops off (the handset's or the filter wheel's, with the hub they share): `mount.py` and `sxwheel.py` call `recover()` before giving up, which re-enables the hub port it hung from (`sudo -n`), so nobody is asked to replug at night; `status`, `recover` |
 | `sxwheel.py` | The Starlight Xpress USB filter wheel (HID): `status`, `move` a name or number; names from `[filterwheel] filters` (none until someone has looked); frames through a train with the wheel carry the position it confirmed (`FILTPOS`, `FILTER`) |
 | `shoot.py`, `stacking.py`, `restack.py`, `process.py`, `calibrate.py` | Imaging pipeline |
-| `freetools.py` | The free image-processing tools it drives and each person installs: `status` says which are here. `colour.py` uses each when installed, for pictures only, each step recorded, and skipped, and said, when missing (`docs/free-tools-plan.md`; its own opening lines) |
 | `desktopqueue.py` | The desktop's long jobs: a CPU lane and a one-at-a-time GPU lane, restartable, a failed job stopping only what waits on it, with CPU, GPU, disk and memory use logged. No camera, no mount |
 | `depth.py` | How faint a stack reaches, measured: zero point against Gaia, 5-sigma limit, planted stars found again (`docs/discovery.md`, phase 0) |
 | `remote.py` | `restack.py --on HOST`: sends the frames, calibration and code to another computer by SSH and rsync, stacks there under `~/telescopeyoke-laptop/remote`, and brings the picture back |
