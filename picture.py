@@ -14,7 +14,8 @@ filters (Alchemy), stretches (HyperMetric Stretch) and puts the stars back
     ./picture.py IC405 --palette HOO --plan  the frames and masters, nothing run
 
 Runs where the tools are (the owner's desktop): TY_SIRIL, TY_GRAXPERT and
-TY_STARNET name them when they are not on the PATH. Nothing here does its
+TY_STARNET name them when they are not on the PATH; TY_PICTURE_WORK puts the
+work folders on a fast disk when the data lives on a slow one (the desktop's D:). Nothing here does its
 own image arithmetic: it chooses the frames, hands Siril the masters
 stacking.MatchedCalibration already chooses, writes the tools' scripts, runs
 them, and keeps a record of every command and version beside the picture
@@ -504,7 +505,7 @@ def main(argv=None):
     if args.plan:
         return
     work = Path(args.resume) if args.resume else (
-        config.DATA / "pictures" / f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
+        Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures") / f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
     work.mkdir(parents=True, exist_ok=bool(args.resume))
     manifest = {band: [{"lights": g["lights"], "masters": g["masters"]} for g in chosen[band] if not g["missing"]]
                 for band in bands}
