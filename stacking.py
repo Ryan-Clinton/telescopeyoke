@@ -697,7 +697,7 @@ def prepare(mosaic, calibration, mono=False, defects=None):
 # The header cards a kept raw frame carries: what it was (which camera:
 # the 183C and the 183M may each be used on any night), and what the
 # pipeline needs to treat it (no BAYERPAT and TY_MONO: a mono frame).
-KEPT = ("EXPTIME", "GAIN", "DATE-OBS", "BAYERPAT", "TY_MONO", "INSTRUME", "TELESCOP", "FOCALLEN", "TY_MODEL",
+KEPT = ("EXPTIME", "GAIN", "DATE-OBS", "BAYERPAT", "TY_MONO", "TY_BITS", "INSTRUME", "TELESCOP", "FOCALLEN", "TY_MODEL",
         "FILTER", "FILTPOS", "CCD-TEMP", "SET-TEMP", "TY_ONTGT", "TY_TECV", "TY_TECP", "READSPD", "OFFSET",
         "XBINNING", "TY_FOCPRV", "TY_FOCFIX", "GUIDED", "GUIDESET", "GUIDERMS", "GUIDEMAX", "GUIDELST",
         "GUIDEREJ", "GUIDECOV", "GUIDER", "GUIDEMOD", "FOCTEMP")
