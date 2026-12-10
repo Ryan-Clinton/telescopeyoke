@@ -117,7 +117,12 @@ def build(name, palette, say=print, write=True):
         fits.writeto(masters / "biases" / f"bias_{DATE}.fit", np.zeros(shape, np.float32), overwrite=True)
     job = {"name": f"{name}_{palette}_bench", "type": palette,
            "calibration": {"bias": DATE, "darks": DATE, "flats": DATE},
-           "lights": lights, "options": {"palette": palette}}
+           "lights": lights, "options": {"palette": palette,
+           # VeraLux StarComposer's star intensity starts at Log D 1.0, the identity, and its own tooltip calls it
+           # the primary control for the person to raise; autoSiril, unattended, keeps 1.0, which left our faint
+           # linear stars invisible (NGC 281, 10 December 2026). 5.0 is about the stretch autoSiril worked out
+           # for the nebula itself there (log_d 5.2-5.3).
+           "veralux_starcomposer_log_d": 5.0}}
     jobfile = base / "jobs" / f"{name}-{palette}.json"
     if write:
         jobfile.parent.mkdir(parents=True, exist_ok=True)
