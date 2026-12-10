@@ -1976,6 +1976,14 @@ def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=pr
                 d = (d + 180) % 360 - 180          # RA's counts wrap at 0/360
                 if abs(d) * 3600 < 30:
                     break
+                if abs(d) > 2.0:
+                    # A long leg at the slew rates home uses, steered by the
+                    # readout; the timed pulses only for the last of it
+                    # (10 December 2026: 52° from home took 6 minutes at
+                    # 600"/s, "these slow moves are taking the piss").
+                    scope.seek(axis, (want - math.copysign(1.0, d)) % 360 if axis == mount.RA
+                               else want - math.copysign(1.0, d))
+                    continue
                 scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
         scope.tracking(False)                  # pulse puts RA tracking back on
         time.sleep(0.3)
