@@ -44,6 +44,8 @@ IC 405 came out flat and red: the background neutralisation fitted a slope of 0.
 the OIII. That is not a fair test. autoSiril's defaults stretch with VeraLux, and its bounds
 assume that stretch. A benchmark has to run the published workflow itself, not my reading of it.
 
+See also `image-pipeline-audit.md`: the tricks found in their source code, each with its test.
+
 ## The test set (the 183M mono archive `picture.py` can take now)
 
 | Target | Filters | What it tests |
