@@ -33,7 +33,7 @@
     const src = () => location.protocol + "//" + location.hostname + ":8080/latest.jpg?t=" + Date.now();
     let busy = false;
     view.onload = view.onerror = () => { busy = false; };
-    setInterval(() => { if (!busy) { busy = true; view.src = src(); } }, 1000);
+    setInterval(() => { if (!busy) { busy = true; view.src = src(); } }, 250);
   })();
 </script>
 <div id="login">

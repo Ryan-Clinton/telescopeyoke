@@ -385,7 +385,8 @@ def live_view(exposure, stop, say=print):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--port", type=int, default=8082)
-    ap.add_argument("--exposure", type=float, default=0.5, help="seconds a live picture (default 0.5)")
+    ap.add_argument("--exposure", type=float, default=0.3, help="seconds a live picture (default 0.3)")
+    ap.add_argument("--key", help="keep this key (a restart otherwise makes a new one)")
     ap.add_argument("--no-picture", action="store_true", help="leave the camera alone (another command is using it)")
     ap.add_argument("--lan", action="store_true", help="answer the home network too, not only this computer")
     ap.add_argument("--demo", action="store_true", help="the pretend mount")
@@ -400,7 +401,7 @@ def main():
     if demo:
         scope.goto_target("M31", site)      # somewhere on the sky to steer from
     scope.may_move()        # holds the mount for the session, or refuses as any mover would
-    server, key, steering = serve(scope, site, args.port, args.lan, no_key=args.no_key)
+    server, key, steering = serve(scope, site, args.port, args.lan, key=args.key, no_key=args.no_key)
     stop_view = threading.Event()
     if not args.no_picture and not demo:
         threading.Thread(target=live_view, args=(args.exposure, stop_view), daemon=True).start()
