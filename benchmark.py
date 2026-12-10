@@ -125,6 +125,12 @@ def main(argv=None):
     checkout = Path(os.environ.get("TY_AUTOSIRIL", Path.home() / "telescopeyoke-laptop/bench/autoSiril"))
     # autoSiril looks for Siril's output as .fit, Siril's default; this desktop's Siril is set to .fits, which
     # picture.py relies on. Its Siril gets its own settings folder, so neither changes the other's.
+    # The desktop's own settings (StarNet's path among them) copied in, with only the extension changed.
+    own = Path.home() / ".config/siril"
+    mine = base / "siril-config" / "siril"
+    mine.mkdir(parents=True, exist_ok=True)
+    for ini in own.glob("*.ini"):
+        (mine / ini.name).write_text(ini.read_text().replace("extension=.fits", "extension=.fit"))
     env = {**os.environ, "XDG_CONFIG_HOME": str(base / "siril-config")}
     done = subprocess.run([str(checkout / ".venv/bin/python"), str(checkout / "run_job.py"), str(jobfile),
                            "--base-path", str(base), "--log"], cwd=checkout, env=env)
