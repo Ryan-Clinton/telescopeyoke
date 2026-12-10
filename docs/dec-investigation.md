@@ -320,10 +320,10 @@ Engineering from 5 January 2027 is still there.
 
 ## 10 December 2026, night: the worm mesh
 
-| Setting | Lost motion | Wrong way | Engaged | Record |
-|---|---|---|---|---|
-| Firm end plug, untouched (baseline) | 328-381" | 1-7" | move 8-10 | `cache/dec-lash/20261210-205740.json` and repeat |
-| Mesh tightened (outer bolts), about 21:30 | 603-618" | 24-28" | move 12-13 | 21:56 run |
-| Then middle push screw tightened (mesh looser), about 22:20 | 460-484" | 6-25" | move 10-12 | job mesh-loose-1210, 23:32 |
+| Setting | Lost motion | Wrong way | Engaged | Sideways peak a leg | Record |
+|---|---|---|---|---|---|
+| Firm end plug, untouched (baseline) | 328-381" | 1-7" | move 8-10 | 34-43" | `cache/dec-lash/20261210-205740.json` and repeat |
+| Mesh tightened (outer bolts), about 21:30 | 603-618" | 24-28" | move 12-13 | 59-62" | 21:56 run |
+| Then middle push screw tightened (mesh looser), about 22:20 | 460-484" | 6-25" | move 10-12 | 38-64" (62-64" after the first leg) | `cache/dec-lash/20261210-234420.json`, 23:32 |
 
-The looser setting took back about half of what the tightening added, but it is still about 100" worse than the baseline. The owner chose not to return to the earlier setting.
+The looser setting took back about half of what the tightening added, but it is still about 100" worse than the baseline. The sideways peak did not come back with it: still at the tightened level. The owner chose not to return to the earlier setting.
