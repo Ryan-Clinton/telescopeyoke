@@ -77,6 +77,11 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    reads directions from the mount, so it waits for those.
 ## Next dry spell: the worm end plug at its firm setting (from 9 December 2026)
 
+After each test, update the engineering briefing the owner sends to gear
+engineers, https://ryanclinton.uk/astro/2026-12-10-dec-drive-engineering-briefing/
+(entry and `entry-data/` in ~/ryanclinton.uk; add the run to `RUNS` in its
+`make_report.py`, `build` then `plot`, and a dated line under Revisions).
+
 No hands needed; the LED by hand first if the search fails (one picture,
 one move, as on 9 December). Each run's length from `lash --dry-run`.
 1. The full test, comparable with A00-A01 step 2: `landmark.py lash led
