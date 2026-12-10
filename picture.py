@@ -354,7 +354,7 @@ def veralux(palette, starless, masks, base, lum, work, say):
     nb = space["VeraLuxNBCore"]
     r, g, b = PALETTES[palette]
     if palette == "Ha":
-        linear = starless["Ha"][None]
+        linear = starless["Ha"]          # mono: VeraLux's stretch takes it as one 2-D channel
     elif palette == "OSC":
         linear = starless["OSC"]   # already colour; its sky made neutral by GraXpert
     elif palette in ("HOO", "HSS"):
@@ -436,7 +436,8 @@ def on_host(host, name, palette, say=print):
     if sent.returncode:
         raise SystemExit(f"the code could not be sent to {host}")
     data = f"{host}:{HOST_FOLDER}/site-siril/"
-    remote.rsync([config.DATA / "frames" / stacking.folder_name(name)], data + "frames/")
+    # -L: the archive's frames are links to the storage drive; the files themselves go, not the links.
+    remote.rsync([config.DATA / "frames" / stacking.folder_name(name)], data + "frames/", "-L")
     for library in sorted({config.DATA / "calibration", *config.DATA.glob("*/calibration")}):
         if library.is_dir():
             target = library.relative_to(config.DATA).parent.as_posix()
