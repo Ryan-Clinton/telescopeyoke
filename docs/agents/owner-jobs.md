@@ -382,3 +382,5 @@ direction tests, `collimation.py`.
 - `mount.py stop` when the port is held: `MOUNT_UNREACHABLE` is not in interface.ERRORS, so it crashes.
 - The search for the LED after home set by eye: down and left first (owner-rig), built into `acquire --find`.
 - Steering: true live video (binning or a region of the sensor) instead of a full frame a second.
+
+- Dec, after the mesh-depth sequence (agreed 10 December 2026): vary only the outer bolts' clamping, middle push screw and end plug left alone, the same 2-round test each time, to tell mesh clearance apart from how the carrier is seated. The bolts must still hold the carrier firmly.
