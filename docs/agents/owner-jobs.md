@@ -374,3 +374,11 @@ direction tests, `collimation.py`.
 - Dec lost motion: the next experiment (the worm end adjuster a little tighter, then the 6 December daylight test repeated) is section 8 of `docs/dec-investigation.md`.
 
 - Keyboard steering (WASD, space stops) with the live picture, asked 7 Dec 2026: either a console screen on the laptop, or from the 8080 page once authentication is designed (owner to choose).
+
+## From the night of 10 December 2026 (code, daylight)
+
+- Watched moves to the LED (`landmark.py scan`/`acquire` from home) take 4-8 minutes: timed pulses at a slow rate, 10 s each. The owner: "these slow moves are taking the piss". Make the long leg fast, slow only near the end.
+- `scan` with a name did not stop on the light it saw (look 1, brightest 12957, 21:40) and the RA leg once hunted back and forth for 3 minutes (22:13).
+- `mount.py stop` when the port is held: `MOUNT_UNREACHABLE` is not in interface.ERRORS, so it crashes.
+- The search for the LED after home set by eye: down and left first (owner-rig), built into `acquire --find`.
+- Steering: true live video (binning or a region of the sensor) instead of a full frame a second.
