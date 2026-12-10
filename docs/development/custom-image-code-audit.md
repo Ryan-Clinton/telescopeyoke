@@ -48,13 +48,20 @@ compared on the archive).
 
 - `colour.py` and `freetools.py` are deleted (1,454 lines), with their entries in `policy.py`
   and the notices that named them. Their last pictures stay in `web/` as references.
-- Next, in order:
-  1. `picture.py` against autoSiril run whole, and against VeraLux Alchemy, on the four test
-     targets (needs the owner's go to install and run their code on the desktop:
-     `image-pipeline-benchmark.md`, "Decision for the owner").
-  2. The coverage crop against `-framing=min`.
-  3. `stitch.py` replaced by Siril mosaics.
-  4. Siril on the laptop, so `process.py`'s previews can go.
-  5. Masters made by Siril.
-  6. `lucky.py` against PlanetarySystemStacker.
-  7. The science, last and by injected-source tests.
+- Next, in order (revised 10 December 2026, after a source-level review of what remains):
+  1. **Pictures finished by the VeraLux suite** (done in code, 10 December): `picture.py`'s own
+     stretch, black point, saturation and star blend are replaced by VeraLux Alchemy (linear
+     balance), HyperMetric Stretch and StarComposer, called as code without their windows. Siril
+     stacks, GraXpert takes off background and noise, StarNet the stars. To finish: show it on
+     the archive's targets; SPCC for broadband colour.
+  2. **OSC (the colour-camera archive) through Siril's own OSC preprocessing** (debayer in
+     Siril), not `tylib/rawimage.py`'s half-size debayer, which stays for live measurements.
+  3. **Automatic after a night:** `shoot.py`'s end of session queues `picture.py` on the desktop
+     through `desktopqueue.py` and `remote.py`, so no picture needs starting by hand.
+  4. `stitch.py` replaced by Siril mosaics (or astropy `reproject_and_coadd`).
+  5. Siril on the laptop, so `process.py`'s previews can go.
+  6. Masters made by Siril or `ccdproc.combine`.
+  7. `restack.py`'s picture role ends with step 1; it stays for the science until that moves.
+  8. `lucky.py` and `planet.py` against PlanetarySystemStacker.
+  9. The science, last and by injected-source tests: photutils for background, apertures and PSF
+     photometry; STDPipe (ZOGY, HOTPANTS, SFFT wrappers, detection) for `difference.py`.

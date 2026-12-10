@@ -3,7 +3,10 @@
 calibrates, registers and stacks each filter from the raw frames (every
 exposure length together, its own normalisation and noise weighting) and
 lines the filters up; GraXpert takes off the background and the noise;
-StarNet (through Siril) takes the stars off; Siril stretches and combines.
+StarNet (through Siril) takes the stars off the linear data; the VeraLux suite
+(autoSiril's copies, and Alchemy's own script without its window) balances the
+filters (Alchemy), stretches (HyperMetric Stretch) and puts the stars back
+(StarComposer). TY_AUTOSIRIL and TY_VERALUX name where they are.
 
     ./picture.py IC405 --palette HOO         Ha red, OIII green and blue
     ./picture.py NGC2174 --palette SHO       SII, Ha, OIII
@@ -11,8 +14,8 @@ StarNet (through Siril) takes the stars off; Siril stretches and combines.
     ./picture.py IC405 --palette HOO --plan  the frames and masters, nothing run
 
 Runs where the tools are (the owner's desktop): TY_SIRIL, TY_GRAXPERT and
-TY_STARNET name them when they are not on the PATH. Nothing here does
-arithmetic on an image: it chooses the frames, hands Siril the masters
+TY_STARNET name them when they are not on the PATH. Nothing here does its
+own image arithmetic: it chooses the frames, hands Siril the masters
 stacking.MatchedCalibration already chooses, writes the tools' scripts, runs
 them, and keeps a record of every command and version beside the picture
 (web/NAME-PALETTE.json, "finished" only when every step ran), which
@@ -38,14 +41,6 @@ PALETTES = {"HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII"), "HSS": 
             "Ha": ("Ha", "Ha", "Ha"), "RGB": ("R", "G", "B"), "LRGB": ("R", "G", "B")}
 LUMINANCE = {"LRGB": "L"}   # a palette's luminance filter, combined over the colour by Siril (rgbcomp -lum)
 DENOISE = 0.8          # GraXpert's denoising strength (0.5 left the 9 December IC 405 grainy)
-# The stretch: Siril's generalised hyperbolic stretch (autoghs, symmetry point half a sigma under each filter's
-# median, strength 6) three times, then the black point (linstretch). Chosen on IC 405 on 9 December 2026
-# beside autostretch (grey sky at 0.25, dim nebula at 0.10) and a stretch linked across the filters
-# (the Ha swamped the OIII): cache/exp-20261209/ghs/.
-GHS = "autoghs -0.5 6"   # -1 sigma failed on NGC 2174 (GraXpert leaves the sky near 0, the point fell below 0); 0 clipped the sky black
-GHS_PASSES = 3
-PEDESTAL = 0.02
-BLACK = 0.45
 COVERAGE = 0.75       # a filter is cropped to where at least this share of its exposure reaches
 FEATHER = 150          # px: Siril blends each frame's edge over this distance
 BIN = 2                # the 183M at 675 mm samples 0.7"/px: binned 2x2 after stacking, as the stacks always were
@@ -288,32 +283,74 @@ def finish(name, palette, stacks, work, say):
         bg = graxpert(path, work / f"{band}_bg", "background-extraction", ["-correction", "Subtraction"], say)
         dn = graxpert(bg, work / f"{band}_dn", "denoising", ["-strength", f"{DENOISE:g}"], say)
         ready[band] = dn
-    # Siril's usual order: each filter stretched whole (autostretch), its stars taken off the stretched
-    # image by StarNet, the starless filters combined, and the stars put back once, from the Ha alone
-    # (white): a star layer stretched on its own is all star and blew the first picture out (9 December 2026).
-    # Each filter stretched on its own (each to its own background, so the faint OIII is not swamped by the
-    # Ha), the black point set, its stars taken off by StarNet.
+    # From here the established VeraLux suite does the picture, run without its windows; we only feed it:
+    # StarNet takes each filter's stars off the linear data (Siril, -stretch for linear input), Alchemy
+    # balances the filters linearly (background aligned, signal matched to the Ha), HyperMetric Stretch
+    # stretches the colour image as one, and StarComposer puts the stars back (Log D 9, measured on NGC 281,
+    # docs/development/image-pipeline-benchmark.md). picture.py's own stretch and colour recipe is gone
+    # (10 December 2026).
+    starnet = program("StarNet", "TY_STARNET", "starnet2")
     lines = ["requires 1.2.0", f"cd {work}", f"set core.starnet_exe={starnet}"]
     for band, path in ready.items():
-        # A small lift first (Siril pixel maths): GraXpert can leave a filter's sky so near 0 that GHS's
-        # symmetry point falls below 0 and the filter stretches to black (NGC 2174's OIII, 9 December 2026).
-        lines += [f'pm "${Path(path).stem}$ + {PEDESTAL:g}"', *[GHS] * GHS_PASSES, f"linstretch -BP={BLACK:g}", f"save {band}_str", "starnet"]
+        lines += [f"load {Path(path).stem}", "starnet -stretch", f"save {band}_lin"]
+    siril("\n".join(lines) + "\n", work, say)
+    starless = {b: fits.getdata(work / f"starless_{Path(p).stem}.fits").astype(np.float32) for b, p in ready.items()}
+    masks = {b: fits.getdata(work / f"starmask_{Path(p).stem}.fits").astype(np.float32) for b, p in ready.items()}
+    picture = veralux(palette, starless, masks, base, lum, work, say)
+    fits.writeto(work / "picture.fits", picture, overwrite=True)
+    siril(f"requires 1.2.0\ncd {work}\nload picture\nsavejpg {work}/picture 95\n", work, say)
+    return work / "picture.jpg"
+
+
+def veralux(palette, starless, masks, base, lum, work, say):
+    """The VeraLux suite's own code on linear starless filters and their star masks."""
+    import ast
+    sys.path.insert(0, os.environ.get("TY_AUTOSIRIL", str(Path.home() / "telescopeyoke-laptop/bench/autoSiril")))
+    from siril_job_runner.config import Config
+    from siril_job_runner.veralux_starcomposer import compose_stars
+    from siril_job_runner.veralux_stretch import apply_stretch
+    # Alchemy's processing class, taken from its script without the window (Qt) around it.
+    source = Path(os.environ.get("TY_VERALUX", str(Path.home() / "telescopeyoke-laptop/bench/VeraLux"))) / "VeraLux_Alchemy.py"
+    tree = ast.parse(source.read_text())
+    core = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "VeraLuxNBCore")
+    space = {"np": np, "QUANTUM_COEFFS": {}}
+    exec(compile(ast.Module([core], []), str(source), "exec"), space)
+    nb = space["VeraLuxNBCore"]
     r, g, b = PALETTES[palette]
     if palette == "Ha":
-        lines += ["load starless_Ha_str", "save neb"]
+        linear = starless["Ha"][None]
+    elif palette in ("HOO", "HSS"):
+        # Alchemy's own use: Ha in red, the other line in green and blue, matched to the Ha, its default mix.
+        fitted = nb.linear_fit_channels(np.stack([starless[r], starless[g], starless[b]]), True, True, 1.0)
+        linear = nb.mix_channels(fitted, 0.0, 1.0, 1.0)
     else:
-        lines += [f"rgbcomp starless_{r}_str starless_{g}_str starless_{b}_str -out=neb", "load neb", "satu 0.6",
-                  "save neb"]
-        if lum:
-            lines += [f"rgbcomp -lum=starless_{lum}_str neb -out=neb"]
-    # Narrowband stars white from the base filter; broadband stars in their own colours.
-    stars = (f"starmask_{r}_str starmask_{g}_str starmask_{b}_str" if palette in ("RGB", "LRGB")
-             else f"starmask_{base}_str starmask_{base}_str starmask_{base}_str")
-    # Ha alone stays one channel: pm refuses a mono and a colour image together (NGC 2403, 10 December 2026).
-    lines += ["load starmask_Ha_str", "save stars"] if palette == "Ha" else [f"rgbcomp {stars} -out=stars"]
-    lines += ['pm "~((~$neb$) * (~$stars$))"', f"savejpg {work}/picture 95", f"save {work}/picture"]
-    siril("\n".join(lines) + "\n", work, say)
-    return work / "picture.jpg"
+        # SHO and colour filters: Alchemy's linear fit with the Ha (or green) as its reference, then put
+        # back in palette order.
+        ref = "Ha" if "Ha" in (r, g, b) else g
+        others = [x for x in (r, g, b) if x != ref]
+        fitted = nb.linear_fit_channels(np.stack([starless[ref]] + [starless[x] for x in others]), True, True, 1.0)
+        order = {ref: fitted[0], others[0]: fitted[1], others[1]: fitted[2]}
+        linear = np.stack([order[r], order[g], order[b]])
+    if lum:
+        say("  note: LRGB's luminance is not yet used by the VeraLux finish")
+
+    class Quiet:   # apply_stretch reloads its result into Siril at the end; nothing here needs that
+        def load(self, _):
+            return True
+    lin = work / "veralux_linear.fit"
+    fits.writeto(lin, linear.astype(np.float32), overwrite=True)
+    ok, log_d = apply_stretch(Quiet(), lin, Config(), say)
+    if not ok:
+        raise SystemExit("VeraLux HyperMetric Stretch failed")
+    stretched = fits.getdata(lin.with_name(lin.stem + "_stretched.fit")).astype(np.float32)
+    if stretched.ndim == 2:
+        stretched = np.repeat(stretched[None], 3, 0)
+    mask = (np.stack([masks[x] for x in (r, g, b)]) if palette in ("RGB", "LRGB")
+            else np.repeat(masks[base][None], 3, 0))
+    picture, stats = compose_stars(stretched, np.clip(mask, 0, 1), log_d=9.0)
+    say(f"  VeraLux: stretch log_d {log_d:.2f}, stars put back at Log D 9")
+    return picture.astype(np.float32)
+
 
 
 def versions():
@@ -337,14 +374,10 @@ def main(argv=None):
     ap.add_argument("--resume", metavar="WORK", help="a work folder of an earlier run: its stacks kept, the rest made again")
     # The recipe, each setting with the value that made the 9 December pictures as its default.
     ap.add_argument("--denoise", type=float, default=DENOISE, help="GraXpert denoising strength, 0-1")
-    ap.add_argument("--ghs-passes", type=int, default=GHS_PASSES, help="passes of Siril's autoghs")
-    ap.add_argument("--black", type=float, default=BLACK, help="black point after the stretch (linstretch -BP)")
-    ap.add_argument("--pedestal", type=float, default=PEDESTAL, help="lift added before the stretch")
     ap.add_argument("--coverage", type=float, default=COVERAGE, help="crop each filter to where this share of its exposure reaches")
     ap.add_argument("--feather", type=int, default=FEATHER, help="px over which Siril blends each frame's edge")
     args = ap.parse_args(argv)
-    globals().update(DENOISE=args.denoise, GHS_PASSES=args.ghs_passes, BLACK=args.black, PEDESTAL=args.pedestal,
-                     FEATHER=args.feather, COVERAGE=args.coverage)
+    globals().update(DENOISE=args.denoise, FEATHER=args.feather, COVERAGE=args.coverage)
     bands = list(dict.fromkeys(PALETTES[args.palette] + ((LUMINANCE[args.palette],) if args.palette in LUMINANCE else ())))
     chosen = plan(args.name, bands)
     if args.plan:
@@ -381,7 +414,7 @@ def main(argv=None):
               "filters": {band: [{k: v for k, v in g.items() if k not in ("lights", "calibration")}
                                  for g in chosen[band]] for band in bands},
               "stacked": stacked,
-              "recipe": {"stretch": f"{GHS} x{GHS_PASSES}, black point {BLACK}", "pedestal": PEDESTAL, "denoise": DENOISE, "feather": FEATHER, "coverage": COVERAGE},
+              "recipe": {"finish": "VeraLux Alchemy, HyperMetric Stretch, StarComposer Log D 9", "denoise": DENOISE, "feather": FEATHER, "coverage": COVERAGE},
               "tools": versions(), "made_by": "picture.py", "finished": True}
     records.write(out.with_suffix(".json"), record, stamp=True)
     print(f"saved {out}")
