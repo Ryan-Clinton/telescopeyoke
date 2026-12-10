@@ -317,3 +317,13 @@ engagement, total lost, wrong-way swing, response once engaged. The worm end
 adjuster stays the next single change if this one does not settle it. No
 purchases (none before Christmas); the belt conversion stays speculative; ANS
 Engineering from 5 January 2027 is still there.
+
+## 10 December 2026, night: the worm mesh
+
+| Setting | Lost motion | Wrong way | Engaged | Record |
+|---|---|---|---|---|
+| Firm end plug, untouched (baseline) | 328-381" | 1-7" | move 8-10 | `cache/dec-lash/20261210-205740.json` and repeat |
+| Mesh tightened (outer bolts), about 21:30 | 603-618" | 24-28" | move 12-13 | 21:56 run |
+| Then middle push screw tightened (mesh looser), about 22:20 | 460-484" | 6-25" | move 10-12 | job mesh-loose-1210, 23:32 |
+
+The looser setting took back about half of what the tightening added, but it is still about 100" worse than the baseline. The owner chose not to return to the earlier setting.
