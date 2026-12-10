@@ -46,6 +46,7 @@ DENOISE = 0.8          # GraXpert's denoising strength (0.5 left the 9 December 
 # A colour camera's frames: Siril equalises the colour sites' flat response and debayers while calibrating,
 # as its own OSC preprocessing script does.
 CFA = " -cfa -equalize_cfa -debayer"
+# Siril's working frames kept at 16 bits (set16bits): half the disk of 32, and the raw frames are 12-bit.
 COVERAGE = 0.75       # a filter is cropped to where at least this share of its exposure reaches
 FEATHER = 150          # px: Siril blends each frame's edge over this distance
 BIN = 2                # the 183M at 675 mm samples 0.7"/px: binned 2x2 after stacking, as the stacks always were
@@ -233,12 +234,12 @@ def stack_band(band, groups, work, say):
         if len(group["lights"]) == 1:
             # Siril makes no sequence of one frame: the lone frame calibrated by calibrate_single and gathered
             # with the rest below (NGC 2174's and NGC 281's lone 300 s Ha, left out before 10 December 2026).
-            siril(f"requires 1.2.0\ncd {folder}\ncalibrate_single {sub}/light_00001.fits -dark=dark{i}.fits"
+            siril(f"requires 1.2.0\nset16bits\ncd {folder}\ncalibrate_single {sub}/light_00001.fits -dark=dark{i}.fits"
                   f"{flat} -cc=dark 3 3{CFA if band == 'OSC' else ''} -prefix=pp_g{i}_\n", folder, say)
             parts.append(None)
             continue
         parts.append(f"g{i}_")
-        siril(f"requires 1.2.0\ncd {sub}\nconvert g{i}_ -out={folder}\ncd {folder}\n"
+        siril(f"requires 1.2.0\nset16bits\ncd {sub}\nconvert g{i}_ -out={folder}\ncd {folder}\n"
               f"calibrate g{i}_ -dark=dark{i}.fits{flat} -cc=dark 3 3{CFA if band == 'OSC' else ''}\n", folder, say)
     if len(parts) == 1 and parts[0]:
         merged = "pp_" + parts[0]
@@ -260,12 +261,16 @@ def stack_band(band, groups, work, say):
     # overlaps (-overlap_norm) and blend their edges (-feather), so no session's edge shows as a step.
     # (9 December 2026: setting aside frames framed "too far" from the rest threw away 32 of NGC 2174's
     # 60 minutes of Ha; cropping to what every frame covers halved the field.)
-    script = ["requires 1.2.0", f"cd {folder}", f"seqapplyreg {merged} -framing=max",
+    script = ["requires 1.2.0", "set16bits", f"cd {folder}", f"seqapplyreg {merged} -framing=max", "set32bits",
               f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -maximize -overlap_norm "
               f"-feather={FEATHER} -out={work}/{band}_stack",
               f"load {work}/{band}_stack", f"binxy {BIN}", f"save {work}/{band}_stack"]
     siril("\n".join(script) + "\n", folder, say)
     fits.writeto(work / f"{band}_cover.fits", coverage(folder, merged), overwrite=True)
+    # The per-frame files (calibrated, registered) are spent once the stack and its coverage are made: a
+    # resume needs only those two. 360 debayered colour frames needed 80 GB (M81-M82, 10 December 2026).
+    for spent in (work / band).rglob("*_[0-9][0-9][0-9][0-9][0-9].fits"):
+        spent.unlink()
     return work / f"{band}_stack.fits"
 
 
