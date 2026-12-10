@@ -1275,6 +1275,7 @@ def dawn_flats(popen=subprocess.Popen):
     jobs.launch("keeper-stop", [sys.executable, str(here / "keeper.py"), "stop"], after=[f"{flats_job}:ended"],
                 why="the night's one slow warm-up, after the flats", cwd=here)
     keep_sky_scores()
+    make_pictures(after=[f"{flats_job}:ended"])
     supervisor = (jobs.look(flats_job).get("supervisor"))
     if supervisor:
         FLATS_PID.write_text(str(supervisor), encoding="utf-8")
@@ -1293,7 +1294,23 @@ def release_camera(popen=subprocess.Popen):
     jobs.launch("keeper-stop", [sys.executable, str(Path(__file__).with_name("keeper.py")), "stop"],
                 why="the camera let go: the slow warm-up", cwd=Path(__file__).parent)
     keep_sky_scores()
+    make_pictures()
     return True
+
+
+def make_pictures(after=()):
+    """The night's pictures (picture.py --tonight) made on the computer named in config.toml's
+    [pictures] host, after the dawn flats when there are any, so no picture waits for a person to start
+    it. Without a host set, nothing. A failure to start it never holds the night's end."""
+    import jobs
+    host = config.load().get("pictures", {}).get("host")
+    if not host:
+        return
+    try:
+        jobs.launch("pictures", [sys.executable, str(Path(__file__).with_name("picture.py")), "--tonight", "--on", host],
+                    after=list(after), why="the night's pictures, made on " + host, cwd=Path(__file__).parent)
+    except Exception as problem:
+        print(f"The night's pictures were not started: {problem}", file=sys.stderr)
 
 
 def keep_sky_scores():

@@ -87,7 +87,8 @@ A picture of the main routes, not of every import.
 every command. `shoot.py` keeps each raw frame, and `stacking.py` calibrates,
 measures, judges and lines it up for the live stack. Later `restack.py` does
 it again from the raw frames, better. `picture.py` makes the finished
-picture with Siril, GraXpert and StarNet. For science,
+picture with Siril, GraXpert, StarNet and the VeraLux suite, on the desktop,
+started by `schedule.py` at the night's end. For science,
 `depth.py` measures how faint a stack reaches and `difference.py` subtracts a
 reference. `vet.py` gathers the evidence on what is left. `candidates.py`
 keeps each one from night to night. `notify.py` tells a person, and

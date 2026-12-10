@@ -244,3 +244,6 @@ archive = ""
 # its camera and mount connected in PHD2, then
 # backend = "phd2"
 # phd2_address = "127.0.0.1:4400"
+
+[pictures]
+# host = "desktop"   # an SSH host with Siril, GraXpert, StarNet and the VeraLux suite: picture.py --tonight --on HOST at the night's end

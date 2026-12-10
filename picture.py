@@ -24,6 +24,7 @@ notify.py reads before sending it. Replaces colour.py
 import argparse
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -38,9 +39,13 @@ import records
 import stacking
 
 PALETTES = {"HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII"), "HSS": ("Ha", "SII", "SII"),
-            "Ha": ("Ha", "Ha", "Ha"), "RGB": ("R", "G", "B"), "LRGB": ("R", "G", "B")}
+            "Ha": ("Ha", "Ha", "Ha"), "RGB": ("R", "G", "B"), "LRGB": ("R", "G", "B"),
+            "OSC": ("OSC", "OSC", "OSC")}   # a colour camera: one band, debayered by Siril
 LUMINANCE = {"LRGB": "L"}   # a palette's luminance filter, combined over the colour by Siril (rgbcomp -lum)
 DENOISE = 0.8          # GraXpert's denoising strength (0.5 left the 9 December IC 405 grainy)
+# A colour camera's frames: Siril equalises the colour sites' flat response and debayers while calibrating,
+# as its own OSC preprocessing script does.
+CFA = " -cfa -equalize_cfa -debayer"
 COVERAGE = 0.75       # a filter is cropped to where at least this share of its exposure reaches
 FEATHER = 150          # px: Siril blends each frame's edge over this distance
 BIN = 2                # the 183M at 675 mm samples 0.7"/px: binned 2x2 after stacking, as the stacks always were
@@ -59,12 +64,38 @@ def frames_of(name, band):
     for session in sorted((config.DATA / "frames" / stacking.folder_name(name)).glob("2*")):
         for light in sorted(session.glob("light-*.fits")):
             head = fits.getheader(light, 1)
-            if str(head.get("FILTER", "")).strip() != band:
+            filt = str(head.get("FILTER") or "").strip()
+            if (band == "OSC") != (not filt and bool(head.get("BAYERPAT"))) or (band != "OSC" and filt != band):
                 break                                # a session is one filter
             # Every setting a dark is matched on, not only the exposure and gain.
             key = tuple(str(head.get(card, "")) for card in stacking.DARK_CARDS)
             groups.setdefault(key, []).append(light)
     return groups
+
+
+class Legacy:
+    """The colour camera's old masters (calibration/dark-16s-g1500.fits and the like, from before the
+    library matched every setting): good enough for a picture, never for the science, which keeps refusing
+    these frames. The picture's record names them."""
+    def __init__(self, dark, flat, names):
+        self.dark, self.flat, self.missing = dark, flat, []
+        self.masters = {"legacy": ", ".join(names)}
+
+
+def legacy_masters(head, exposure, gain):
+    if head.get("INSTRUME") or not head.get("BAYERPAT"):
+        return None
+    folder = stacking.library(config.LEGACY_CAMERA)
+    dark = folder / f"dark-{exposure:g}s-g{gain}.fits"
+    if not dark.exists():
+        return None
+    data = fits.getdata(dark).astype(np.float32)
+    flat, names = None, [dark.name]
+    path = folder / "flat-default.fits"
+    if path.exists() and fits.getdata(path).shape == data.shape:
+        f = fits.getdata(path).astype(np.float32)
+        flat, names = np.clip(f / np.median(f), 0.2, None), names + [path.name]
+    return Legacy(data, flat, names)
 
 
 def plan(name, bands, say=print):
@@ -77,6 +108,8 @@ def plan(name, bands, say=print):
             head = fits.getheader(lights[0], 1)
             exposure, gain = float(head["EXPTIME"]), int(float(head["GAIN"]))
             calibration = stacking.MatchedCalibration(exposure, gain, head)
+            if calibration.missing:
+                calibration = legacy_masters(head, exposure, gain) or calibration
             row = {"exposure_s": exposure, "gain": gain, "frames": len(lights),
                    "settings": {card: head.get(card) for card in stacking.DARK_CARDS},
                    "minutes": round(exposure * len(lights) / 60, 1), "masters": calibration.masters,
@@ -193,17 +226,20 @@ def stack_band(band, groups, work, say):
             link.symlink_to(Path(light).resolve())
         cal = group["calibration"]
         fits.writeto(folder / f"dark{i}.fits", cal.dark.astype(np.float32), overwrite=True)
-        fits.writeto(folder / f"flat{i}.fits", cal.flat.astype(np.float32), overwrite=True)
+        flat = ""
+        if cal.flat is not None:
+            fits.writeto(folder / f"flat{i}.fits", cal.flat.astype(np.float32), overwrite=True)
+            flat = f" -flat=flat{i}.fits"
         if len(group["lights"]) == 1:
             # Siril makes no sequence of one frame: the lone frame calibrated by calibrate_single and gathered
             # with the rest below (NGC 2174's and NGC 281's lone 300 s Ha, left out before 10 December 2026).
-            siril(f"requires 1.2.0\ncd {folder}\ncalibrate_single {sub}/light_00001.fits -dark=dark{i}.fits "
-                  f"-flat=flat{i}.fits -cc=dark 3 3 -prefix=pp_g{i}_\n", folder, say)
+            siril(f"requires 1.2.0\ncd {folder}\ncalibrate_single {sub}/light_00001.fits -dark=dark{i}.fits"
+                  f"{flat} -cc=dark 3 3{CFA if band == 'OSC' else ''} -prefix=pp_g{i}_\n", folder, say)
             parts.append(None)
             continue
         parts.append(f"g{i}_")
         siril(f"requires 1.2.0\ncd {sub}\nconvert g{i}_ -out={folder}\ncd {folder}\n"
-              f"calibrate g{i}_ -dark=dark{i}.fits -flat=flat{i}.fits -cc=dark 3 3\n", folder, say)
+              f"calibrate g{i}_ -dark=dark{i}.fits{flat} -cc=dark 3 3{CFA if band == 'OSC' else ''}\n", folder, say)
     if len(parts) == 1 and parts[0]:
         merged = "pp_" + parts[0]
     else:
@@ -319,6 +355,8 @@ def veralux(palette, starless, masks, base, lum, work, say):
     r, g, b = PALETTES[palette]
     if palette == "Ha":
         linear = starless["Ha"][None]
+    elif palette == "OSC":
+        linear = starless["OSC"]   # already colour; its sky made neutral by GraXpert
     elif palette in ("HOO", "HSS"):
         # Alchemy's own use: Ha in red, the other line in green and blue, matched to the Ha, its default mix.
         fitted = nb.linear_fit_channels(np.stack([starless[r], starless[g], starless[b]]), True, True, 1.0)
@@ -345,7 +383,7 @@ def veralux(palette, starless, masks, base, lum, work, say):
     stretched = fits.getdata(lin.with_name(lin.stem + "_stretched.fit")).astype(np.float32)
     if stretched.ndim == 2:
         stretched = np.repeat(stretched[None], 3, 0)
-    mask = (np.stack([masks[x] for x in (r, g, b)]) if palette in ("RGB", "LRGB")
+    mask = (masks["OSC"] if palette == "OSC" else np.stack([masks[x] for x in (r, g, b)]) if palette in ("RGB", "LRGB")
             else np.repeat(masks[base][None], 3, 0))
     picture, stats = compose_stars(stretched, np.clip(mask, 0, 1), log_d=9.0)
     say(f"  VeraLux: stretch log_d {log_d:.2f}, stars put back at Log D 9")
@@ -366,10 +404,62 @@ def versions():
     return out
 
 
+def palette_for(name):
+    """The palette an object's frames make: the narrowband filters it has, else its colour filters, else
+    a colour camera's frames."""
+    have = {b for b in ("Ha", "OIII", "SII", "L", "R", "G", "B", "OSC") if frames_of(name, b)}
+    for palette, need in (("SHO", {"SII", "Ha", "OIII"}), ("HOO", {"Ha", "OIII"}), ("LRGB", {"L", "R", "G", "B"}),
+                          ("RGB", {"R", "G", "B"}), ("OSC", {"OSC"}), ("Ha", {"Ha"})):
+        if need <= have:
+            return palette
+    return None
+
+
+def tonight(hours=18):
+    """Objects with a session folder started within the last HOURS: the night just ended."""
+    since = time.time() - hours * 3600
+    return sorted({p.parent.name for p in (config.DATA / "frames").glob("*/2*")
+                   if p.is_dir() and p.stat().st_mtime > since and not p.parent.name.startswith(".")})
+
+
+# The desktop where Siril, GraXpert, StarNet and the VeraLux suite are: an SSH host whose folder holds
+# run-picture.sh (the tools' paths) beside a copy of this code (pipe-siril) and of the data (site-siril).
+HOST_FOLDER = "telescopeyoke-laptop/freetools"
+
+
+def on_host(host, name, palette, say=print):
+    """picture.py run on HOST: the code (this commit), the object's frames and the masters sent, the
+    picture made there, and the picture and its record brought back to web/. No step needs a person."""
+    import remote
+    code = subprocess.run(["git", "archive", "HEAD"], cwd=Path(__file__).parent, capture_output=True, check=True).stdout
+    sent = subprocess.run(["ssh", "-o", "BatchMode=yes", host, f"tar -x -C {HOST_FOLDER}/pipe-siril"], input=code)
+    if sent.returncode:
+        raise SystemExit(f"the code could not be sent to {host}")
+    data = f"{host}:{HOST_FOLDER}/site-siril/"
+    remote.rsync([config.DATA / "frames" / stacking.folder_name(name)], data + "frames/")
+    for library in sorted({config.DATA / "calibration", *config.DATA.glob("*/calibration")}):
+        if library.is_dir():
+            target = library.relative_to(config.DATA).parent.as_posix()
+            remote.ssh(host, f"mkdir -p {HOST_FOLDER}/site-siril/{target}")
+            remote.rsync([library], data + ("" if target == "." else target + "/"), "--exclude", "*.md")
+    say(f"{name} {palette}: frames and masters on {host}; making the picture there")
+    done = remote.ssh(host, f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}")
+    if done.returncode:
+        raise SystemExit(f"{name}: the picture failed on {host}")
+    stem = f"{stacking.folder_name(name)}-{palette}"
+    (config.DATA / "web").mkdir(exist_ok=True)
+    remote.rsync([f"{host}:{HOST_FOLDER}/site-siril/web/{stem}.jpg", f"{host}:{HOST_FOLDER}/site-siril/web/{stem}.json"],
+                 str(config.DATA / "web") + "/")
+    say(f"saved {config.DATA / 'web' / (stem + '.jpg')} (made on {host})")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("name", help="the object, as its folder under frames/")
-    ap.add_argument("--palette", choices=sorted(PALETTES), default="HOO")
+    ap.add_argument("name", nargs="?", help="the object, as its folder under frames/")
+    ap.add_argument("--palette", choices=sorted(PALETTES) + ["auto"], default="auto",
+                    help="auto (the default): from the filters the object has")
+    ap.add_argument("--tonight", action="store_true", help="every object imaged in the last 18 hours")
+    ap.add_argument("--on", metavar="HOST", help="make it on HOST (an SSH name) and bring the picture back")
     ap.add_argument("--plan", action="store_true", help="say the frames and masters, run nothing")
     ap.add_argument("--resume", metavar="WORK", help="a work folder of an earlier run: its stacks kept, the rest made again")
     # The recipe, each setting with the value that made the 9 December pictures as its default.
@@ -378,6 +468,27 @@ def main(argv=None):
     ap.add_argument("--feather", type=int, default=FEATHER, help="px over which Siril blends each frame's edge")
     args = ap.parse_args(argv)
     globals().update(DENOISE=args.denoise, FEATHER=args.feather, COVERAGE=args.coverage)
+    if args.tonight or args.on:
+        names = tonight() if args.tonight else [args.name]
+        failed = []
+        for name in names:
+            palette = palette_for(name) if args.palette == "auto" else args.palette
+            if not palette:
+                print(f"{name}: no frames a picture can be made from")
+                continue
+            try:
+                if args.on:
+                    on_host(args.on, name, palette)
+                else:
+                    main([name, "--palette", palette])
+            except SystemExit as problem:
+                print(f"{name}: {problem}")
+                failed.append(name)
+        return 1 if failed else 0
+    if not args.name:
+        ap.error("name an object, or --tonight")
+    if args.palette == "auto":
+        args.palette = palette_for(args.name) or ap.error(f"{args.name}: no frames a picture can be made from")
     bands = list(dict.fromkeys(PALETTES[args.palette] + ((LUMINANCE[args.palette],) if args.palette in LUMINANCE else ())))
     chosen = plan(args.name, bands)
     if args.plan:
