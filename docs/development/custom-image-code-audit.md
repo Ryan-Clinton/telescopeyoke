@@ -60,7 +60,8 @@ compared on the archive).
      through `desktopqueue.py` and `remote.py`, so no picture needs starting by hand.
   4. `stitch.py` replaced by Siril mosaics (or astropy `reproject_and_coadd`).
   5. Siril on the laptop, so `process.py`'s previews can go.
-  6. Masters made by Siril or `ccdproc.combine`.
+  6. Masters made by Siril or `ccdproc.combine`. Done 10 December 2026 as astropy's `sigma_clip`
+     (already installed at the telescope, so no new dependency); capture and the library stay ours.
   7. `restack.py`'s picture role ends with step 1; it stays for the science until that moves.
   8. `lucky.py` and `planet.py` against PlanetarySystemStacker.
   9. The science, last and by injected-source tests: photutils for background, apertures and PSF

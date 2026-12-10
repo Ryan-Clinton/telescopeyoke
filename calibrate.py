@@ -67,18 +67,20 @@ def capture(cam, exposure, count, label):
 
 
 def master(frames, clip=3.0):
-    """Per-pixel average with outliers left out, a strip at a time so memory
-    stays modest. Values more than `clip` robust standard deviations from the
-    pixel's median (a cosmic ray, a passing light) are ignored; averaging the
-    rest is less grainy than taking the median alone."""
+    """Per-pixel average with outliers left out (astropy's sigma_clip: median centre,
+    MAD-based spread), a strip at a time so memory stays modest. A cosmic ray or a
+    passing light is ignored; averaging the rest is less grainy than the median alone.
+    A pixel whose every value was clipped keeps its median."""
+    from astropy.stats import sigma_clip
     rows = frames[0].shape[0]
     out = np.empty(frames[0].shape, np.float32)
     for start in range(0, rows, 256):
         strip = np.array([f[start:start + 256] for f in frames], dtype=np.float32)
-        middle = np.median(strip, axis=0)
-        spread = 1.4826 * np.median(np.abs(strip - middle), axis=0)
-        keep = np.abs(strip - middle) <= clip * spread + 1.0
-        out[start:start + 256] = (strip * keep).sum(axis=0) / np.maximum(keep.sum(axis=0), 1)
+        kept = sigma_clip(strip, sigma=clip, maxiters=1, cenfunc="median", stdfunc="mad_std", axis=0)
+        out[start:start + 256] = kept.mean(axis=0).filled(np.nan)
+        empty = np.isnan(out[start:start + 256])
+        if empty.any():
+            out[start:start + 256][empty] = np.median(strip, axis=0)[empty]
     return out
 
 
