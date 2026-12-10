@@ -82,8 +82,6 @@ def plan(name, bands, say=print):
             head = fits.getheader(lights[0], 1)
             exposure, gain = float(head["EXPTIME"]), int(float(head["GAIN"]))
             calibration = stacking.MatchedCalibration(exposure, gain, head)
-            if len(lights) < 2:   # Siril makes no sequence of one frame (NGC 2174's lone 300 s Ha, 9 December 2026)
-                calibration.missing = list(calibration.missing) + ["a second frame: Siril stacks no group of one"]
             row = {"exposure_s": exposure, "gain": gain, "frames": len(lights),
                    "settings": {card: head.get(card) for card in stacking.DARK_CARDS},
                    "minutes": round(exposure * len(lights) / 60, 1), "masters": calibration.masters,
@@ -141,16 +139,21 @@ def coverage(folder, seq):
 
 
 def inner_box(good):
-    """A box (left, top, right, bottom) with no bad pixel on its edges: trimmed one row or column at a time
-    from whichever edge has the most bad pixels. Not guaranteed the largest; a hole inside is not looked for."""
+    """A box (left, top, right, bottom) with no bad pixel anywhere in it: trimmed one row or column at a
+    time from whichever edge has the most bad pixels; when the edges are clean but a bad pixel is inside,
+    from the edge nearest it. Not guaranteed the largest such box."""
     top, bottom, left, right = 0, good.shape[0], 0, good.shape[1]
     while True:
         box = good[top:bottom, left:right]
+        if box.all():
+            return left, top, right, bottom
         edges = {"top": (~box[0]).sum(), "bottom": (~box[-1]).sum(), "left": (~box[:, 0]).sum(),
                  "right": (~box[:, -1]).sum()}
         worst = max(edges, key=edges.get)
         if edges[worst] == 0:
-            return left, top, right, bottom
+            y, x = np.argwhere(~box)[0]
+            h, w = box.shape
+            worst = min({"top": y, "bottom": h - 1 - y, "left": x, "right": w - 1 - x}.items(), key=lambda kv: kv[1])[0]
         if worst == "top": top += 1
         elif worst == "bottom": bottom -= 1
         elif worst == "left": left += 1
@@ -172,8 +175,11 @@ def stack_band(band, groups, work, say):
     if (work / f"{band}_stack.fits").exists():
         say(f"{band}: stacked already ({work / f'{band}_stack.fits'})")
         if not (work / f"{band}_cover.fits").exists():
-            seq = next((work / band).glob("r_*.seq")).name[2:-4]
-            fits.writeto(work / f"{band}_cover.fits", coverage(work / band, seq), overwrite=True)
+            seqs = sorted((work / band).rglob("r_*.seq"))
+            if not seqs:
+                raise SystemExit(f"{work}: no {band}_cover.fits and no registered frames to make it from "
+                                 "(deleted to free space); make the picture afresh (no --resume)")
+            fits.writeto(work / f"{band}_cover.fits", coverage(seqs[0].parent, seqs[0].name[2:-4]), overwrite=True)
         return work / f"{band}_stack.fits"
     folder = work / band
     folder.mkdir(parents=True, exist_ok=True)
@@ -188,13 +194,28 @@ def stack_band(band, groups, work, say):
         cal = group["calibration"]
         fits.writeto(folder / f"dark{i}.fits", cal.dark.astype(np.float32), overwrite=True)
         fits.writeto(folder / f"flat{i}.fits", cal.flat.astype(np.float32), overwrite=True)
+        if len(group["lights"]) == 1:
+            # Siril makes no sequence of one frame: the lone frame calibrated by calibrate_single and gathered
+            # with the rest below (NGC 2174's and NGC 281's lone 300 s Ha, left out before 10 December 2026).
+            siril(f"requires 1.2.0\ncd {folder}\ncalibrate_single {sub}/light_00001.fits -dark=dark{i}.fits "
+                  f"-flat=flat{i}.fits -cc=dark 3 3 -prefix=pp_g{i}_\n", folder, say)
+            parts.append(None)
+            continue
         parts.append(f"g{i}_")
         siril(f"requires 1.2.0\ncd {sub}\nconvert g{i}_ -out={folder}\ncd {folder}\n"
               f"calibrate g{i}_ -dark=dark{i}.fits -flat=flat{i}.fits -cc=dark 3 3\n", folder, say)
-    merged = "pp_" + parts[0]
-    if len(parts) > 1:
-        siril(f"requires 1.2.0\ncd {folder}\nmerge {' '.join('pp_' + p for p in parts)} all_\n", folder, say)
-        merged = "all_"
+    if len(parts) == 1 and parts[0]:
+        merged = "pp_" + parts[0]
+    else:
+        # Every calibrated frame, lone ones too, gathered into one sequence by Siril's link.
+        every = folder / "all"
+        every.mkdir(exist_ok=True)
+        calibrated = sorted(f for f in folder.glob("pp_g*.fits"))
+        for k, f in enumerate(calibrated, 1):
+            (every / f"cal_{k:05d}.fits").unlink(missing_ok=True)
+            (every / f"cal_{k:05d}.fits").symlink_to(f.resolve())
+        siril(f"requires 1.2.0\ncd {every}\nlink all_\n", every, say)
+        folder, merged = every, "all_"
     # -2pass: Siril picks the best frame (most stars, roundest) as the reference, not the first,
     # which may be a cloudy one (9 December 2026: one star in the first 120 s Ha, alignment aborted).
     siril(f"requires 1.2.0\ncd {folder}\nregister {merged} -2pass\n", folder, say)
