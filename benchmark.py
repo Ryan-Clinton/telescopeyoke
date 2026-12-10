@@ -77,10 +77,13 @@ def build(name, palette, say=print, write=True):
                 if not out.exists():
                     with fits.open(light) as h:
                         hdu = next(u for u in h if u.data is not None)
-                        fits.PrimaryHDU(hdu.data, hdu.header).writeto(out)
+                        header = hdu.header.copy()
+                        # autoSiril names its stacks by the FILTER card and its palettes want H, O, S, not Ha, OIII, SII.
+                        header["FILTER"] = CHANNEL[band]
+                        fits.PrimaryHDU(hdu.data, header).writeto(out)
             cal = g["calibration"]
             for kind, data, stem in (("darks", cal.dark, f"dark_{exposure}s_{temp}C_{DATE}"),
-                                     ("flats", cal.flat, f"flat_{band}_{DATE}")):
+                                     ("flats", cal.flat, f"flat_{CHANNEL[band]}_{DATE}")):
                 (masters / kind).mkdir(parents=True, exist_ok=True)
                 out = masters / kind / f"{stem}.fit"
                 if out.exists() and not np.array_equal(fits.getdata(out), data.astype(np.float32)):
