@@ -444,7 +444,11 @@ def on_host(host, name, palette, say=print):
             remote.ssh(host, f"mkdir -p {HOST_FOLDER}/site-siril/{target}")
             remote.rsync([library], data + ("" if target == "." else target + "/"), "--exclude", "*.md")
     say(f"{name} {palette}: frames and masters on {host}; making the picture there")
-    done = remote.ssh(host, f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}")
+    # -tt: a terminal on HOST, so stopping this job hangs the picture up there too (without it, a stopped
+    # job left Siril and GraXpert running on the desktop, 10 December 2026), and its lines come as they go.
+    done = subprocess.run(["ssh", "-tt", "-o", "BatchMode=yes", host,
+                           f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}"],
+                          stdin=subprocess.DEVNULL)
     if done.returncode:
         raise SystemExit(f"{name}: the picture failed on {host}")
     stem = f"{stacking.folder_name(name)}-{palette}"
