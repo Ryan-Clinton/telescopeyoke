@@ -91,6 +91,32 @@ their own faults, so a new picture is compared with them, not scored against the
      (colour). Together they could do all of the finishing. Each is tried through its own
      processing class, without its window, as Alchemy is.
 
+   - **First results, 10 December 2026, and why they don't count yet.** autoSiril's first pictures of
+     IC 405, NGC 281 and NGC 2174 were dark (peaking at 97 of 255), with almost no OIII, and their
+     "auto" outputs (stars put back) held no stars: its StarComposer reported star brightness 0.
+     The cause was our data, not autoSiril:
+     - the 183M writes raw 12-bit values (at most 4095), so Siril sees full scale as 0.0625;
+     - NGC 281's linear Ha median was 0.00016 in autoSiril and 0.032 in `picture.py`, whose
+       stacking normalises its output (`-output_norm`) and so hid it.
+
+     `benchmark.py` now multiplies lights and darks by 16 for autoSiril; the pictures are being
+     remade. Every output is examined (both stretches, starless and with stars, the linear
+     stacks' noise, clipping and star profiles) before any judgement.
+   - **Frames registered on NGC 2174's Ha:** autoSiril 138 of 182, `picture.py` 123 of 183. The
+     differences behind this are not yet told apart:
+     - autoSiril registers each exposure group on its own, with its own reference frame;
+       `picture.py` registers the merged sequence;
+     - autoSiril takes the sky background off each frame before registering;
+     - their FWHM limits differ.
+
+     Still to find: which frames were recovered, their minutes, and whether their registration is
+     accurate. The lone 300 s frame is left out for autoSiril (it cannot register a group of one)
+     and stacked by `picture.py`. On IC 405 and NGC 281 both workflows kept the same frames.
+   - **NGC 2403 (Ha only)** cannot go through autoSiril whole: it has no single-filter job type.
+   - **Whether the 183M's 12-bit values should be scaled at capture**, as most capture software
+     does, so that every tool sees full-range data. A question for the capture code, not the
+     benchmark.
+
    For each target, one sheet per comparison, judged by looking, by the sky's neutrality measured
    in empty sky, and by how much of the OIII is kept. The best goes into `picture.py`, whoever wrote
    it.
