@@ -64,15 +64,25 @@ their own faults, so a new picture is compared with them, not scored against the
 1. **Our current pipeline on all four** (running overnight 10 December): one comparison sheet
    per target, the earlier finished picture beside the new one. Look for edges, sky colour,
    faint nebulosity kept, and stars.
-2. **The published narrowband methods on the same kept stacks**, from `--resume`, so no stacking
-   is repeated:
-   - (a) autoSiril's order with its own defaults;
-   - (b) VeraLux Alchemy;
-   - (c) SPCC narrowband (needs a plate solve: ASTAP on the laptop solved IC 405 in 0.1 s, but
-     Siril's online catalogue timed out);
-   - (d) ours.
-   The same sheet for each target, judged by looking, by the sky's neutrality measured in empty
-   sky, and by how much of the OIII is kept. The best one goes into `picture.py`, whoever wrote it.
+2. **Two kinds of comparison, kept apart:**
+   - **Whole workflows, from the same raw frames and masters:** which pipeline makes the better
+     picture, and so whether one could replace `picture.py`. `./benchmark.py autosiril NAME` gives
+     autoSiril exactly the frames and masters `picture.plan` chooses. It refuses groups or masters
+     autoSiril would merge, and it checks the frames written against the plan. The frames each
+     workflow stacked are compared from their logs before a picture is judged.
+   - **Finishing only, from the same linear stacks:** which balance, stretch and colour method
+     is best, with no restacking. The kept `*_stack.fits` from `--resume` go through:
+     - (a) autoSiril's finishing;
+     - (b) VeraLux Alchemy, through its `VeraLuxNBCore` class. That class is numpy only; the
+       window just calls it. So Alchemy can run with no window, with the Ha and OIII stacks
+       given as its R and G/B;
+     - (c) SPCC narrowband (needs a plate solve: ASTAP on the laptop solved IC 405 in 0.1 s, but
+       Siril's online catalogue timed out);
+     - (d) ours.
+
+   For each target, one sheet per comparison, judged by looking, by the sky's neutrality measured
+   in empty sky, and by how much of the OIII is kept. The best goes into `picture.py`, whoever wrote
+   it.
 3. **picture.py's own settings against the published workflows' defaults:** denoise 0.8,
    autoghs -0.5 6 three times, a 0.02 pedestal, a 0.45 black point and satu 0.6 were set by
    looking at IC 405 and NGC 2174 on 9 December. They stand only if they hold up on all four
@@ -89,9 +99,6 @@ their own faults, so a new picture is compared with them, not scored against the
 
 ## Decision for the owner
 
-Running autoSiril or VeraLux Alchemy (step 2a, 2b) means installing and running other people's
-code on the desktop. That is pysiril from Siril's GitLab and their Python packages, in a separate
-virtual environment under `~/telescopeyoke-laptop/`. Muphrid would also need a paid LLM API key.
-
-Recommendation: yes to autoSiril and VeraLux, read first and run in their own environment; no to
-Muphrid for now. Either way, steps 1, 2c, 2d and 3 to 6 go ahead without them.
+Given 10 December 2026: yes to autoSiril and VeraLux. autoSiril is installed on the desktop in
+its own virtual environment (`~/telescopeyoke-laptop/bench/autoSiril`, commit 3a94cf8). Muphrid
+is not used: it needs a paid LLM API key.
