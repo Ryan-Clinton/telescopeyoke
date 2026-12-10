@@ -88,8 +88,22 @@ one move, as on 9 December). Each run's length from `lash --dry-run`.
    past the slack, then about 15 moves of 30" at 7.5"/s (about 6 min): the
    first point of the slow-speed baseline (9 December: 16-38" for 30",
    with nothing yet to compare it with).
-4. Then decide whether the plug wants more, or move on to the worm mesh
-   (DEC-A02 in docs/dec-investigation.md).
+   Before any of it, a binding check: one slow and one fast move each way,
+   the motor's counts against the picture (a tight plug can preload the
+   bearings; the 600"/s check on 9 December skipped no steps).
+   Read from every run, besides lost motion and swing: the sideways peak
+   (48-56" before; if it has gone with the swing, the carrier was moving)
+   and the shape of the take-up (still gradual, or now a dead zone).
+4. Worm phase (the gear engineer's check): short tests at four places a
+   quarter of a worm turn apart (5.54 deg of Dec a turn if the wheel has 65
+   teeth, inferred, not counted), placed by the motor's counts, on targets
+   that suit each place, then the first place again to tell phase from
+   drift. Swing that comes and goes once a turn: a bent or eccentric worm;
+   the same everywhere: the support.
+5. Then decide whether the plug wants more, or move on to the worm mesh
+   (DEC-A02 in docs/dec-investigation.md). A dial indicator (worm shaft end
+   and side, under reversal) would show the movement itself; aluminium
+   housing, so it needs a clamp, not a magnetic base.
 
 ## In code, no hands needed
 
