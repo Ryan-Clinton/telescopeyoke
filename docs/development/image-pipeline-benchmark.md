@@ -80,6 +80,17 @@ their own faults, so a new picture is compared with them, not scored against the
        Siril's online catalogue timed out);
      - (d) ours.
 
+   - **Frames kept and lost, for each workflow:** on IC 405, `picture.py`'s registration kept 136 of
+     156 Ha and 70 of 73 OIII. The frames Siril could not match: Ha 2 on 12 November, 12 between
+     23:33 and 00:25 on 20-21 November, 1 at 21:10 and 1 at 23:39 on 21 November, 6 of the 16 s
+     frames on 19 November; OIII 3 of the 300 s frames on 6 December. Whether they were cloud or
+     registration that could have done better is not yet known; autoSiril's count on the same
+     frames says which.
+   - **The rest of the VeraLux suite** (Siril's script catalogue): Nox (gradient), Silentium
+     (noise), HyperMetric Stretch, StarComposer (stars back in), Revela (local contrast), Vectra
+     (colour). Together they could do all of the finishing. Each is tried through its own
+     processing class, without its window, as Alchemy is.
+
    For each target, one sheet per comparison, judged by looking, by the sky's neutrality measured
    in empty sky, and by how much of the OIII is kept. The best goes into `picture.py`, whoever wrote
    it.

@@ -19,6 +19,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -42,6 +43,14 @@ def build(name, palette, say=print, write=True):
     base = config.DATA / "bench" / "autosiril" / f"{name}-{palette}"
     masters = base / "calibration" / "masters"
     if write and base.exists():
+        # The inputs are remade; an earlier run's results (autoSiril's processed_* folders, with its stacks,
+        # pictures and logs) are kept, moved under results/ by the time they were made.
+        for done in base.glob(f"{name}/processed_*"):
+            keep = config.DATA / "bench" / "autosiril" / "results" / \
+                f"{name}-{palette}-{time.strftime('%Y%m%d-%H%M%S', time.localtime(done.stat().st_mtime))}"
+            keep.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(done), keep / done.name)
+            say(f"earlier results kept: {keep}")
         shutil.rmtree(base)
     lights, written, total = {}, {}, {}
     for band in bands:
