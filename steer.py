@@ -367,9 +367,26 @@ def serve(scope, site, port=8082, lan=False, key=None, no_key=False):
     return server, key, steering
 
 
+def live_view(exposure, stop, say=print):
+    """Keep web/latest.jpg the camera's view while steering, the page's only
+    picture (10 December 2026: the page showed a frame minutes old while the
+    owner steered, and covering the tube changed nothing). Previews only: no
+    FITS kept, nothing piles up on disk."""
+    import snap
+    from camera import Camera
+    try:
+        with Camera() as cam:
+            while not stop.is_set():
+                snap.publish(cam.frame(exposure)[0], kind="steering", detail=f"{exposure:g} s", quick=True)
+    except Exception as e:      # the camera held elsewhere or gone: say so, steering goes on
+        say(f"No live picture: {e}", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--port", type=int, default=8082)
+    ap.add_argument("--exposure", type=float, default=0.5, help="seconds a live picture (default 0.5)")
+    ap.add_argument("--no-picture", action="store_true", help="leave the camera alone (another command is using it)")
     ap.add_argument("--lan", action="store_true", help="answer the home network too, not only this computer")
     ap.add_argument("--demo", action="store_true", help="the pretend mount")
     ap.add_argument("--no-key", action="store_true",
@@ -384,6 +401,9 @@ def main():
         scope.goto_target("M31", site)      # somewhere on the sky to steer from
     scope.may_move()        # holds the mount for the session, or refuses as any mover would
     server, key, steering = serve(scope, site, args.port, args.lan, no_key=args.no_key)
+    stop_view = threading.Event()
+    if not args.no_picture and not demo:
+        threading.Thread(target=live_view, args=(args.exposure, stop_view), daemon=True).start()
     where = "this computer and the home network" if args.lan else "this computer only"
     print(f"Steering at http://{'THIS-LAPTOP-IP' if args.lan else '127.0.0.1'}:{server.server_address[1]}/ "
           f"({where}{', pretend mount' if demo else ''}).\nKey: {key or 'none (--no-key)'}\n"
@@ -393,6 +413,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        stop_view.set()
         steering.close()
         mounts.release()
         print("Stopped and let go of the mount.", flush=True)
