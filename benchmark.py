@@ -30,7 +30,13 @@ import picture
 
 # autoSiril's job keys for each filter, and the job type for each palette (its README).
 CHANNEL = {"Ha": "H", "OIII": "O", "SII": "S", "L": "L", "R": "R", "G": "G", "B": "B"}
-DATE = "2026_12_10"   # autoSiril names masters by a calibration date; one date for this bench
+DATE = "2026_12_10"
+# The 183M writes its 12-bit values as they are (at most 4095), not shifted into 16 bits as most capture software
+# does, so Siril sees the brightest pixel as 0.0625. autoSiril's stretches and StarNet are tuned for full-range data:
+# on ours its star layer came out zero (NGC 281, 10 December 2026). Lights and darks are multiplied by 16 for it,
+# which changes no information; the flats are normalised and stay as they are. picture.py's stacking normalises
+# its output, which is why it did not show there.
+SHIFT = int(os.environ.get("TY_BENCH_SHIFT", 16))   # autoSiril names masters by a calibration date; one date for this bench
 
 
 def build(name, palette, say=print, write=True):
@@ -83,11 +89,14 @@ def build(name, palette, say=print, write=True):
                     with fits.open(light) as h:
                         hdu = next(u for u in h if u.data is not None)
                         header = hdu.header.copy()
+                        data = hdu.data
+                        if SHIFT > 1:
+                            data = (data.astype(np.uint32) * SHIFT).clip(0, 65535).astype(np.uint16)
                         # autoSiril names its stacks by the FILTER card and its palettes want H, O, S, not Ha, OIII, SII.
                         header["FILTER"] = CHANNEL[band]
-                        fits.PrimaryHDU(hdu.data, header).writeto(out)
+                        fits.PrimaryHDU(data, header).writeto(out)
             cal = g["calibration"]
-            for kind, data, stem in (("darks", cal.dark, f"dark_{exposure}s_{temp}C_{DATE}"),
+            for kind, data, stem in (("darks", cal.dark * SHIFT, f"dark_{exposure}s_{temp}C_{DATE}"),
                                      ("flats", cal.flat, f"flat_{CHANNEL[band]}_{DATE}")):
                 (masters / kind).mkdir(parents=True, exist_ok=True)
                 out = masters / kind / f"{stem}.fit"
