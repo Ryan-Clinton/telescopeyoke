@@ -1176,6 +1176,9 @@ class AltairCamera:
         # measured on this camera (camera_probe.pulsed can: a light switched
         # at known times after the trigger); transits.py says so.
         header["DATE-OBS"] = (started.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3], "UTC, when the exposure was triggered")
+        # The values are stored as the sensor gives them, not shifted to fill 16 bits; tools that want
+        # full-range data scale at their own boundary from this card (benchmark.py).
+        header["TY_BITS"] = (int(self.bits), "native ADC bits; values stored unscaled")
         if not self.mono:
             header["BAYERPAT"] = self.pattern
         else:

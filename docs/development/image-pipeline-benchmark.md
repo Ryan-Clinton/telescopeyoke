@@ -100,18 +100,33 @@ their own faults, so a new picture is compared with them, not scored against the
        stacking normalises its output (`-output_norm`) and so hid it.
 
      `benchmark.py` now multiplies lights and darks by 16 for autoSiril when a group's lights stay
-     within 12 bits, and by 1 otherwise (read from the frames, so a colour archive already at 16 bits
-     is not clipped); the pictures are being remade.
+     native depth is 12 bits: from the `TY_BITS` card capture now writes (the SDK's own
+     `get_RawFormat()`), or for older frames the camera profile in `INSTRUME`; a frame with neither
+     stops the build. Capture keeps the native values: scaling happens at each outside tool's
+     boundary; the pictures are being remade.
    - **StarComposer's star intensity (Log D).** Its default 1.0 is the identity, and its curve is
      not HyperMetric Stretch's (faint signal raised by 3^((Log D-1)/2): 9x at 5, 81x at 9), so the
      nebula's Log D says nothing about the stars'. The `star_brightness` autoSiril logs is the mean
      over the whole frame, mostly empty sky, not the stars. Swept with autoSiril's own
      `compose_stars()` on the saved NGC 281 starless image and star mask, measuring the lift at
      168 star peaks: at 5, 84 were lifted 0.1 or more (stars faint, as the 5.0 run showed); at 9,
-     all 168 by 0.3 or more (median 0.47); at 13, median 0.81, a dense field. The benchmark uses
+     167 by 0.3 or more and all 168 by 0.1 (median 0.47); at 13, median 0.81, a dense field. The benchmark uses
      9. The starless image itself shows blotchy dark patches in the sky, to be looked at
      separately. Every output is examined (both stretches, starless and with stars, the linear
      stacks' noise, clipping and star profiles) before any judgement.
+   - **NGC 281's dark blotches** (Log D 9 run, 10 December 2026). Traced stage by stage through
+     autoSiril's kept products: absent from the 16 s and 300 s Ha stacks and from the OIII, they
+     first appear in `H_linear`, the HDR blend of the two Ha stacks (`hdr_low_threshold` 0.7,
+     `hdr_high_threshold` 0.9), and are carried through deconvolution, StarNet and the stretch.
+     They sit on star-rich ground (the cluster at the top left), not along the edges: autoSiril
+     crops its registered frames, so uneven coverage is ruled out. The 300 s Ha frames' FWHM filter
+     admitted up to 40.5 px against 12.1 px for the 16 s ones, so bloated long-exposure stars
+     crossing the blend's threshold is the likely mechanism; the blend's mask is still to be looked
+     at.
+   - **NGC 281's OIII.** 6 frames offered (30 min), 4 registered in both workflows (20 min). The
+     linear OIII stack holds clear nebulosity, the same shape as the Ha, so the signal is there and
+     the near-absence in the finished HOO picture comes from the palette's combination and
+     balance, not from too little data. Still to find: which step.
    - **Frames registered on NGC 2174's Ha:** autoSiril 138 of 182, `picture.py` 123 of 183. The
      differences behind this are not yet told apart:
      - autoSiril registers each exposure group on its own, with its own reference frame;
@@ -123,9 +138,9 @@ their own faults, so a new picture is compared with them, not scored against the
      accurate. The lone 300 s frame is left out for autoSiril (it cannot register a group of one)
      and stacked by `picture.py`. On IC 405 and NGC 281 both workflows kept the same frames.
    - **NGC 2403 (Ha only)** cannot go through autoSiril whole: it has no single-filter job type.
-   - **Whether the 183M's 12-bit values should be scaled at capture**, as most capture software
-     does, so that every tool sees full-range data. A question for the capture code, not the
-     benchmark.
+   - **Capture keeps the 183M's native 12-bit values** (decided 10 December 2026): calibration
+     thresholds (`calibrate.py`), photometry and saturation checks assume them. The bit depth is
+     recorded as `TY_BITS`, and each outside tool gets scaled data at its own boundary.
 
    For each target, one sheet per comparison, judged by looking, by the sky's neutrality measured
    in empty sky, and by how much of the OIII is kept. The best goes into `picture.py`, whoever wrote

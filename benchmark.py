@@ -36,15 +36,26 @@ DATE = "2026_12_10"
 # on ours its star layer came out zero (NGC 281, 10 December 2026). Lights and darks are multiplied by 16 for it,
 # which changes no information; the flats are normalised and stay as they are. picture.py's stacking normalises
 # its output, which is why it did not show there.
-# The factor is read from the frames, not assumed: 16 only when a group's lights all stay within 12 bits, 1 for
-# data already spread over 16 bits (a colour camera's archive, other capture software). TY_BENCH_SHIFT overrides.
+# The factor comes from the native bit depth: the TY_BITS card written at capture since 10 December 2026, or for
+# older frames the camera profile named in INSTRUME. A frame with neither stops the build rather than being guessed
+# from its brightest pixel. TY_BENCH_SHIFT overrides.
+NATIVE_BITS = {"183m": 12}
 
 
 def shift_for(lights):
     if "TY_BENCH_SHIFT" in os.environ:
         return int(os.environ["TY_BENCH_SHIFT"])
-    peak = max(int(next(u for u in fits.open(f) if u.data is not None).data.max()) for f in lights)
-    return 16 if peak <= 4095 else 1
+    bits = set()
+    for f in lights:
+        with fits.open(f) as h:
+            header = next(u for u in h if u.data is not None).header
+        n = header.get("TY_BITS") or NATIVE_BITS.get(str(header.get("INSTRUME", "")).lower())
+        if not n:
+            raise SystemExit(f"{f}: no TY_BITS card and camera {header.get('INSTRUME')!r} has no known bit depth")
+        bits.add(int(n))
+    if len(bits) != 1:
+        raise SystemExit(f"one group with mixed bit depths {sorted(bits)}")
+    return 2 ** (16 - bits.pop())
 # autoSiril names masters by a calibration date; one date for this bench
 
 
