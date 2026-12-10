@@ -46,6 +46,7 @@ GHS = "autoghs -0.5 6"   # -1 sigma failed on NGC 2174 (GraXpert leaves the sky 
 GHS_PASSES = 3
 PEDESTAL = 0.02
 BLACK = 0.45
+COVERAGE = 0.75       # a filter is cropped to where at least this share of its exposure reaches
 FEATHER = 150          # px: Siril blends each frame's edge over this distance
 BIN = 2                # the 183M at 675 mm samples 0.7"/px: binned 2x2 after stacking, as the stacks always were
 
@@ -112,12 +113,67 @@ def siril(script, folder, say):
     return done.stdout
 
 
+def coverage(folder, seq):
+    """Seconds of exposure reaching each pixel of a filter's stack, binned as the stack is, from the frames
+    Siril registered (r_SEQ.seq: each frame's size and its offset on the -maximize canvas, the H line's
+    h02 and h12) and their EXPTIME. Rows counted from the canvas's far side, as Siril places them: checked on
+    IC 405's Ha and OIII, where its nonzero area matches the stack's in 99.95% of pixels (10 December 2026)."""
+    lines = (folder / f"r_{seq}.seq").read_text().splitlines()
+    frames = []
+    for i, r in zip((ln for ln in lines if ln.startswith("I ")), (ln for ln in lines if ln.startswith("R0"))):
+        _, n, sel, size = i.split()[:4]
+        h = [float(v) for v in r.split(" H ")[1].split()]
+        frames.append((int(n), int(sel), *map(int, size.split(",")), h[2], h[5]))
+    x0, y0 = min(f[4] for f in frames), min(f[5] for f in frames)
+    width = int(round(max(f[4] + f[2] for f in frames) - x0))
+    height = int(round(max(f[5] + f[3] for f in frames) - y0))
+    cover = np.zeros((height, width), np.float32)
+    for n, sel, w, h, dx, dy in frames:
+        if not sel:
+            continue
+        path = folder / f"r_{seq}{n:05d}.fits"
+        data = np.atleast_3d(fits.getdata(path).T).T[0]
+        x, y = int(round(dx - x0)), int(round(dy - y0))
+        y = height - y - h
+        cover[y:y + h, x:x + w] += (data != 0) * float(fits.getheader(path).get("EXPTIME", 1.0))
+    hb, wb = height // BIN, width // BIN
+    return cover[:hb * BIN, :wb * BIN].reshape(hb, BIN, wb, BIN).mean(axis=(1, 3))
+
+
+def inner_box(good):
+    """A box (left, top, right, bottom) with no bad pixel on its edges: trimmed one row or column at a time
+    from whichever edge has the most bad pixels. Not guaranteed the largest; a hole inside is not looked for."""
+    top, bottom, left, right = 0, good.shape[0], 0, good.shape[1]
+    while True:
+        box = good[top:bottom, left:right]
+        edges = {"top": (~box[0]).sum(), "bottom": (~box[-1]).sum(), "left": (~box[:, 0]).sum(),
+                 "right": (~box[:, -1]).sum()}
+        worst = max(edges, key=edges.get)
+        if edges[worst] == 0:
+            return left, top, right, bottom
+        if worst == "top": top += 1
+        elif worst == "bottom": bottom -= 1
+        elif worst == "left": left += 1
+        else: right -= 1
+
+
+def siril_box(box, height):
+    """A box (left, top, right, bottom) in numpy rows as Siril's crop takes it (x y width height): Siril
+    counts rows from the other end. Checked on a coverage map cropped both ways (10 December 2026); until then
+    the crop cut its rows from the wrong edge and left the blended edges in."""
+    left, top, right, bottom = box
+    return f"{left} {height - bottom} {right - left} {bottom - top}"
+
+
 def stack_band(band, groups, work, say):
     """One filter's stack by Siril from every calibrated group: each group
     converted and calibrated with its own dark and flat, the groups merged,
     registered, stacked with rejection, normalised and weighted by noise."""
     if (work / f"{band}_stack.fits").exists():
         say(f"{band}: stacked already ({work / f'{band}_stack.fits'})")
+        if not (work / f"{band}_cover.fits").exists():
+            seq = next((work / band).glob("r_*.seq")).name[2:-4]
+            fits.writeto(work / f"{band}_cover.fits", coverage(work / band, seq), overwrite=True)
         return work / f"{band}_stack.fits"
     folder = work / band
     folder.mkdir(parents=True, exist_ok=True)
@@ -152,6 +208,7 @@ def stack_band(band, groups, work, say):
               f"-feather={FEATHER} -out={work}/{band}_stack",
               f"load {work}/{band}_stack", f"binxy {BIN}", f"save {work}/{band}_stack"]
     siril("\n".join(script) + "\n", folder, say)
+    fits.writeto(work / f"{band}_cover.fits", coverage(folder, merged), overwrite=True)
     return work / f"{band}_stack.fits"
 
 
@@ -174,30 +231,27 @@ def finish(name, palette, stacks, work, say):
     base = lum or ("Ha" if "Ha" in bands else bands[0])
     align = work / "align"
     align.mkdir(exist_ok=True)
+    # Each filter cropped first to where most of its exposure reaches (COVERAGE of its most), as Siril's
+    # guide says to crop stacking borders before background extraction and colour work: a border few frames
+    # reach is noisier and a different level, and it threw off the statistics (IC 405's cyan bottom edge,
+    # 9 December 2026). Then Siril lines the filters up and keeps what they share (-framing=min).
     for i, band in enumerate(bands, 1):
-        shutil.copy(stacks[band], align / f"f_{i:05d}.fits")
+        cover = fits.getdata(Path(stacks[band]).with_name(f"{band}_cover.fits"))
+        box = inner_box(cover >= COVERAGE * cover.max())
+        say(f"  {band}: cropped to {box[2] - box[0]} x {box[3] - box[1]} (at least {COVERAGE:.0%} of its exposure)")
+        siril(f"requires 1.2.0\nload {stacks[band]}\ncrop {siril_box(box, cover.shape[0])}\n"
+              f"save {align}/f_{i:05d}\n", work, say)
     if len(bands) > 1:
         siril(f"requires 1.2.0\ncd {align}\nregister f_ -2pass\nseqapplyreg f_ -framing=min\n", align, say)
         lined = {band: align / f"r_f_{i:05d}.fits" for i, band in enumerate(bands, 1)}
     else:
         lined = {bands[0]: align / "f_00001.fits"}
-    # The ragged border, where only some frames or filters reach, cropped off (picture.py chooses the box; Siril
-    # crops): trimmed one row or column at a time from whichever edge has the most empty pixels, until no edge
-    # has any. Not guaranteed the largest such box, and a hole inside it is not looked for.
+    # What -framing=min leaves can still have an empty wedge where the filters' fields are turned a little
+    # against each other: trimmed until no edge has an empty pixel.
     data = [fits.getdata(p) for p in lined.values()]
     full = np.all([np.atleast_3d(d.T).T[0] > 0 for d in data], axis=0)
-    top, bottom, left, right = 0, full.shape[0], 0, full.shape[1]
-    while True:
-        box = full[top:bottom, left:right]
-        edges = {"top": (~box[0]).sum(), "bottom": (~box[-1]).sum(), "left": (~box[:, 0]).sum(), "right": (~box[:, -1]).sum()}
-        worst = max(edges, key=edges.get)
-        if edges[worst] == 0:
-            break
-        if worst == "top": top += 1
-        elif worst == "bottom": bottom -= 1
-        elif worst == "left": left += 1
-        else: right -= 1
-    box = f"{left} {top} {right - left} {bottom - top}"
+    left, top, right, bottom = inner_box(full)
+    box = siril_box((left, top, right, bottom), full.shape[0])
     say(f"  cropped to {right - left} x {bottom - top} (no empty pixel on its edges)")
     siril("requires 1.2.0\n" + "".join(f"load {p}\ncrop {box}\nsave {work}/{b}_crop\n" for b, p in lined.items()),
           work, say)
@@ -259,10 +313,11 @@ def main(argv=None):
     ap.add_argument("--ghs-passes", type=int, default=GHS_PASSES, help="passes of Siril's autoghs")
     ap.add_argument("--black", type=float, default=BLACK, help="black point after the stretch (linstretch -BP)")
     ap.add_argument("--pedestal", type=float, default=PEDESTAL, help="lift added before the stretch")
+    ap.add_argument("--coverage", type=float, default=COVERAGE, help="crop each filter to where this share of its exposure reaches")
     ap.add_argument("--feather", type=int, default=FEATHER, help="px over which Siril blends each frame's edge")
     args = ap.parse_args(argv)
     globals().update(DENOISE=args.denoise, GHS_PASSES=args.ghs_passes, BLACK=args.black, PEDESTAL=args.pedestal,
-                     FEATHER=args.feather)
+                     FEATHER=args.feather, COVERAGE=args.coverage)
     bands = list(dict.fromkeys(PALETTES[args.palette] + ((LUMINANCE[args.palette],) if args.palette in LUMINANCE else ())))
     chosen = plan(args.name, bands)
     if args.plan:
@@ -298,7 +353,7 @@ def main(argv=None):
               "filters": {band: [{k: v for k, v in g.items() if k not in ("lights", "calibration")}
                                  for g in chosen[band]] for band in bands},
               "stacked": stacked,
-              "recipe": {"stretch": f"{GHS} x{GHS_PASSES}, black point {BLACK}", "pedestal": PEDESTAL, "denoise": DENOISE, "feather": FEATHER},
+              "recipe": {"stretch": f"{GHS} x{GHS_PASSES}, black point {BLACK}", "pedestal": PEDESTAL, "denoise": DENOISE, "feather": FEATHER, "coverage": COVERAGE},
               "tools": versions(), "made_by": "picture.py", "finished": True}
     records.write(out.with_suffix(".json"), record, stamp=True)
     print(f"saved {out}")
