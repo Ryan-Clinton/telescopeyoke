@@ -92,8 +92,11 @@ def main(argv=None):
     if args.plan:
         return 0
     checkout = Path(os.environ.get("TY_AUTOSIRIL", Path.home() / "telescopeyoke-laptop/bench/autoSiril"))
+    # autoSiril looks for Siril's output as .fit, Siril's default; this desktop's Siril is set to .fits, which
+    # picture.py relies on. Its Siril gets its own settings folder, so neither changes the other's.
+    env = {**os.environ, "XDG_CONFIG_HOME": str(base / "siril-config")}
     done = subprocess.run([str(checkout / ".venv/bin/python"), str(checkout / "run_job.py"), str(jobfile),
-                           "--base-path", str(base), "--log"], cwd=checkout)
+                           "--base-path", str(base), "--log"], cwd=checkout, env=env)
     return done.returncode
 
 
