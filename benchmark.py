@@ -16,6 +16,7 @@ desktop, where Siril and autoSiril are (TY_AUTOSIRIL: its checkout, with its .ve
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -36,9 +37,13 @@ def build(name, palette, say=print, write=True):
     lum = picture.LUMINANCE.get(palette)
     bands = list(dict.fromkeys(picture.PALETTES[palette] + ((lum,) if lum else ())))
     chosen = picture.plan(name, bands, say=lambda *_: None)
-    base = config.DATA / "bench" / "autosiril"
+    # One folder for each target and palette, made afresh, so no frame or master from another target or an
+    # earlier run is in it.
+    base = config.DATA / "bench" / "autosiril" / f"{name}-{palette}"
     masters = base / "calibration" / "masters"
-    lights = {}
+    if write and base.exists():
+        shutil.rmtree(base)
+    lights, written, total = {}, {}, {}
     for band in bands:
         for g in chosen[band]:
             if g["missing"]:
@@ -46,6 +51,12 @@ def build(name, palette, say=print, write=True):
                 continue
             exposure = int(round(g["exposure_s"]))
             folder = base / name / DATE / f"{CHANNEL[band]}{exposure}"
+            if f"{band}{exposure}" in written:
+                # autoSiril tells groups apart only by filter and whole seconds, and names its masters the same way:
+                # two groups picture.py keeps apart (gain, offset, binning) would be merged or calibrated wrongly.
+                raise SystemExit(f"{band} {exposure} s: two groups picture.py calibrates apart; autoSiril cannot")
+            written[f"{band}{exposure}"] = (folder, len(g["lights"]))
+            total[band] = total.get(band, 0) + len(g["lights"])
             lights.setdefault(CHANNEL[band], []).append(f"{name}/{DATE}/{CHANNEL[band]}{exposure}")
             temp = int(round(float(fits.getheader(g["lights"][0], 1).get("CCD-TEMP", -5))))
             say(f"{band} {exposure} s: {len(g['lights'])} frames at {temp} C -> {folder.relative_to(base)}")
@@ -62,8 +73,16 @@ def build(name, palette, say=print, write=True):
             for kind, data, stem in (("darks", cal.dark, f"dark_{exposure}s_{temp}C_{DATE}"),
                                      ("flats", cal.flat, f"flat_{band}_{DATE}")):
                 (masters / kind).mkdir(parents=True, exist_ok=True)
-                fits.writeto(masters / kind / f"{stem}.fit", data.astype(np.float32), overwrite=True)
+                out = masters / kind / f"{stem}.fit"
+                if out.exists() and not np.array_equal(fits.getdata(out), data.astype(np.float32)):
+                    raise SystemExit(f"{out.name}: two different masters for one name; autoSiril would use one for both")
+                fits.writeto(out, data.astype(np.float32), overwrite=True)
     if write:
+        for key, (folder, n) in written.items():
+            got = len(list(folder.glob("*.fit")))
+            if got != n:
+                raise SystemExit(f"{key}: {got} frames written, picture.py chose {n}")
+        say("frames for autoSiril, as picture.py chose them: " + ", ".join(f"{b} {n}" for b, n in total.items()))
         # autoSiril requires a bias master to exist, but calibrates lights with the dark alone when there
         # is one (preprocessing_pipeline.run_pipeline), and our flats are already masters: this zero
         # frame is never applied to anything. Said here so nobody takes it for a real bias.

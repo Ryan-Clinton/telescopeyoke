@@ -122,6 +122,11 @@ def coverage(folder, seq):
         _, n, sel, size = i.split()[:4]
         h = [float(v) for v in r.split(" H ")[1].split()]
         frames.append((int(n), int(sel), *map(int, size.split(",")), h[2], h[5]))
+    gone = [n for n, sel, *_ in frames if sel and not (folder / f"r_{seq}{n:05d}.fits").exists()]
+    if gone:
+        # A coverage map from some of the frames would crop to the wrong box without saying so.
+        raise SystemExit(f"{folder}: {len(gone)} registered frames of r_{seq} are gone (deleted to free space?); "
+                         "make the picture afresh (no --resume)")
     x0, y0 = min(f[4] for f in frames), min(f[5] for f in frames)
     width = int(round(max(f[4] + f[2] for f in frames) - x0))
     height = int(round(max(f[5] + f[3] for f in frames) - y0))
