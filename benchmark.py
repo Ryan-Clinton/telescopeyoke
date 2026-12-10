@@ -58,6 +58,11 @@ def build(name, palette, say=print, write=True):
             if g["missing"]:
                 say(f"{band} {g['exposure_s']:g} s: left out ({'; '.join(g['missing'])})")
                 continue
+            if len(g["lights"]) == 1:
+                # autoSiril registers each group on its own and fails on a group of one (NGC 2174's lone 300 s Ha,
+                # 10 December 2026); picture.py stacks it. Said, so the comparison counts it.
+                say(f"{band} {g['exposure_s']:g} s: 1 frame left out (autoSiril cannot register a group of one)")
+                continue
             exposure = int(round(g["exposure_s"]))
             folder = base / name / DATE / f"{CHANNEL[band]}{exposure}"
             if f"{band}{exposure}" in written:
