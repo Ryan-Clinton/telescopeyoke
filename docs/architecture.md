@@ -287,6 +287,7 @@ a missed one fails only when that line runs.
 | [`desktopqueue.py`](../desktopqueue.py) | The desktop's queue |
 | [`process.py`](../process.py) | A cleaner picture |
 | [`compare.py`](../compare.py) | Stacks side by side |
+| [`benchmark.py`](../benchmark.py) | Published workflows on the same frames |
 | [`stitch.py`](../stitch.py) | A mosaic as one picture |
 | **Moon and planets** | |
 | [`moon.py`](../moon.py) | The Moon, end to end |

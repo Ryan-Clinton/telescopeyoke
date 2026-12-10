@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Run a published processing workflow on the same frames picture.py uses, to compare the pictures.
+
+    ./benchmark.py autosiril IC405 --palette HOO      autoSiril (github.com/jcdoll/autoSiril) on IC 405
+    ./benchmark.py autosiril NGC2174 --palette SHO --plan   the job it would run, nothing written
+
+The frames and the calibration masters are the ones picture.py chooses (picture.plan), so a difference
+between the pictures is the workflow's, not the data's. autoSiril expects its own folder layout:
+lights as plain FITS (header in the primary HDU) in BASE/NAME/DATE/FILTEREXP/, masters in
+BASE/calibration/masters/{darks,flats,biases}/ named by exposure, temperature and filter, and a job
+file. This builds that under config.DATA/bench/autosiril/ (the lights rewritten uncompressed, the
+masters picture.py would give Siril) and runs autoSiril there with its own defaults. Run on the
+desktop, where Siril and autoSiril are (TY_AUTOSIRIL: its checkout, with its .venv).
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+from astropy.io import fits
+
+import config
+import picture
+
+# autoSiril's job keys for each filter, and the job type for each palette (its README).
+CHANNEL = {"Ha": "H", "OIII": "O", "SII": "S", "L": "L", "R": "R", "G": "G", "B": "B"}
+DATE = "2026_12_10"   # autoSiril names masters by a calibration date; one date for this bench
+
+
+def build(name, palette, say=print, write=True):
+    """The bench folder and the job: lights and masters for autoSiril, from picture.plan."""
+    lum = picture.LUMINANCE.get(palette)
+    bands = list(dict.fromkeys(picture.PALETTES[palette] + ((lum,) if lum else ())))
+    chosen = picture.plan(name, bands, say=lambda *_: None)
+    base = config.DATA / "bench" / "autosiril"
+    masters = base / "calibration" / "masters"
+    lights = {}
+    for band in bands:
+        for g in chosen[band]:
+            if g["missing"]:
+                say(f"{band} {g['exposure_s']:g} s: left out ({'; '.join(g['missing'])})")
+                continue
+            exposure = int(round(g["exposure_s"]))
+            folder = base / name / DATE / f"{CHANNEL[band]}{exposure}"
+            lights.setdefault(CHANNEL[band], []).append(f"{name}/{DATE}/{CHANNEL[band]}{exposure}")
+            temp = int(round(float(fits.getheader(g["lights"][0], 1).get("CCD-TEMP", -5))))
+            say(f"{band} {exposure} s: {len(g['lights'])} frames at {temp} C -> {folder.relative_to(base)}")
+            if not write:
+                continue
+            folder.mkdir(parents=True, exist_ok=True)
+            for n, light in enumerate(g["lights"], 1):
+                out = folder / f"light_{n:05d}.fit"
+                if not out.exists():
+                    with fits.open(light) as h:
+                        hdu = next(u for u in h if u.data is not None)
+                        fits.PrimaryHDU(hdu.data, hdu.header).writeto(out)
+            cal = g["calibration"]
+            for kind, data, stem in (("darks", cal.dark, f"dark_{exposure}s_{temp}C_{DATE}"),
+                                     ("flats", cal.flat, f"flat_{band}_{DATE}")):
+                (masters / kind).mkdir(parents=True, exist_ok=True)
+                fits.writeto(masters / kind / f"{stem}.fit", data.astype(np.float32), overwrite=True)
+    if write:
+        # autoSiril requires a bias master to exist, but calibrates lights with the dark alone when there
+        # is one (preprocessing_pipeline.run_pipeline), and our flats are already masters: this zero
+        # frame is never applied to anything. Said here so nobody takes it for a real bias.
+        (masters / "biases").mkdir(parents=True, exist_ok=True)
+        shape = fits.getdata(next((masters / "darks").glob("*.fit"))).shape
+        fits.writeto(masters / "biases" / f"bias_{DATE}.fit", np.zeros(shape, np.float32), overwrite=True)
+    job = {"name": f"{name}_{palette}_bench", "type": palette,
+           "calibration": {"bias": DATE, "darks": DATE, "flats": DATE},
+           "lights": lights, "options": {"palette": palette}}
+    jobfile = base / "jobs" / f"{name}-{palette}.json"
+    if write:
+        jobfile.parent.mkdir(parents=True, exist_ok=True)
+        jobfile.write_text(json.dumps(job, indent=2))
+    return base, jobfile, job
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("workflow", choices=["autosiril"])
+    ap.add_argument("name")
+    ap.add_argument("--palette", choices=sorted(picture.PALETTES), default="HOO")
+    ap.add_argument("--plan", action="store_true", help="say the job, write and run nothing")
+    args = ap.parse_args(argv)
+    base, jobfile, job = build(args.name, args.palette, write=not args.plan)
+    print(json.dumps(job, indent=2))
+    if args.plan:
+        return 0
+    checkout = Path(os.environ.get("TY_AUTOSIRIL", Path.home() / "telescopeyoke-laptop/bench/autoSiril"))
+    done = subprocess.run([str(checkout / ".venv/bin/python"), str(checkout / "run_job.py"), str(jobfile),
+                           "--base-path", str(base), "--log"], cwd=checkout)
+    return done.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())
