@@ -330,7 +330,8 @@ def main(argv=None):
     manifest["feather"] = FEATHER   # the stacks depend on it; the rest of the recipe is applied after them
     kept = work / "inputs.json"
     if args.resume:
-        if not kept.exists() or json.loads(kept.read_text()) != manifest:
+        # Stacks made before the feather was recorded (9 December 2026) were all made with 150.
+        if not kept.exists() or {"feather": 150, **json.loads(kept.read_text())} != manifest:
             raise SystemExit(f"{work}: its stacks were made from other frames or masters than these; "
                              "make the picture afresh (no --resume)")
         shutil.rmtree(work / "align", ignore_errors=True)
