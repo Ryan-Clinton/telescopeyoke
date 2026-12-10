@@ -99,8 +99,18 @@ their own faults, so a new picture is compared with them, not scored against the
      - NGC 281's linear Ha median was 0.00016 in autoSiril and 0.032 in `picture.py`, whose
        stacking normalises its output (`-output_norm`) and so hid it.
 
-     `benchmark.py` now multiplies lights and darks by 16 for autoSiril; the pictures are being
-     remade. Every output is examined (both stretches, starless and with stars, the linear
+     `benchmark.py` now multiplies lights and darks by 16 for autoSiril when a group's lights stay
+     within 12 bits, and by 1 otherwise (read from the frames, so a colour archive already at 16 bits
+     is not clipped); the pictures are being remade.
+   - **StarComposer's star intensity (Log D).** Its default 1.0 is the identity, and its curve is
+     not HyperMetric Stretch's (faint signal raised by 3^((Log D-1)/2): 9x at 5, 81x at 9), so the
+     nebula's Log D says nothing about the stars'. The `star_brightness` autoSiril logs is the mean
+     over the whole frame, mostly empty sky, not the stars. Swept with autoSiril's own
+     `compose_stars()` on the saved NGC 281 starless image and star mask, measuring the lift at
+     168 star peaks: at 5, 84 were lifted 0.1 or more (stars faint, as the 5.0 run showed); at 9,
+     all 168 by 0.3 or more (median 0.47); at 13, median 0.81, a dense field. The benchmark uses
+     9. The starless image itself shows blotchy dark patches in the sky, to be looked at
+     separately. Every output is examined (both stretches, starless and with stars, the linear
      stacks' noise, clipping and star profiles) before any judgement.
    - **Frames registered on NGC 2174's Ha:** autoSiril 138 of 182, `picture.py` 123 of 183. The
      differences behind this are not yet told apart:
