@@ -326,6 +326,7 @@ Engineering from 5 January 2027 is still there.
 | Mesh tightened (outer bolts), about 21:30 | 603-618" | 24-28" | move 12-13 | 59-62" | 21:56 run |
 | Then middle push screw tightened (mesh looser), about 22:20 | 460-484" | 6-25" | move 10-12 | 38-64" (62-64" after the first leg) | `cache/dec-lash/20261210-234420.json`, 23:32 |
 | Then the left outer bolt loosened "a touch", about 23:55 (nothing else touched) | 597-624" | 9-45" | move 11-13 | 51-57" | `cache/dec-lash/20261211-005032.json`, 00:37 |
+| Then the right outer bolt loosened the same, about 01:12 (both eased) | over 874" (never engaged within 15 moves on either reversal of round 1 minus or round 2 minus) | 10" | move 15 or later | n/a | `cache/dec-lash/20261211-013444.json`, 01:21 |
 
 The looser setting took back about half of what the tightening added, but it is still about 100" worse than the baseline. The sideways peak did not come back with it: still at the tightened level. The owner chose not to return to the earlier setting.
 
