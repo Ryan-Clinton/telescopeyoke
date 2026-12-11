@@ -170,6 +170,17 @@ a motor's creep rate. `mount.py stop` is always allowed.
   itself. What the schedule shows is what is happening. Direct commands
   stay for checks, faults and what the person asks for there and then,
   each registered with `wait` when it is observing.
+- **Established solutions first** (the owner, 11 December 2026). TelescopeYoke automates astronomy;
+  it does not develop astrophotography software. When a picture is poor, or any job overlaps mature
+  astronomy software, the first question is how an experienced user would do it with the established
+  tools. In order: (1) the application's documented workflow; (2) its tutorials, examples and community
+  solutions; (3) ask experienced people (Discord, forums) when it is unclear, the post going out only
+  with the owner's go; (4) use that solution and automate it; (5) our own code only when nothing
+  established exists and the practical benefit justifies it. Do not benchmark established algorithms,
+  reinvent processing methods or try to outdo mature applications. Prefer removing code to adding it,
+  established defaults to experimental settings, and practical results to theoretical improvements.
+  This binds the developer and the auditor alike; earlier recommendations against it are superseded.
+  Pictures: `docs/picture-workflow.md` (Siril's own workflow).
 - **Small and specific.** Automation for ordinary SynScan gear, not a general
   observatory suite.
 - **Small enough to understand.** One person can read the lot. Prefer a few
