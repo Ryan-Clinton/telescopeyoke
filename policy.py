@@ -65,7 +65,6 @@ COMMANDS = {
     "collimation.py": ("hardware", {"--file": "local_write", "--history": "read_only"}, {}),   # the camera only
     "corners.py": ("hardware", {"--file": "read_only"}, {}),   # the camera only; with --file nothing
     "compare.py": ("local_write", {}, {}),
-    "benchmark.py": ("local_write", {"--plan": "read_only"}, {}),   # a published workflow on picture.py's frames, for comparison
     "console.py": ("hardware", {}, {}),             # its server runs the other scripts on request
     "steer.py": ("hardware", {}, {}),               # steering by hand: it holds and moves the mount
     "darktest.py": ("hardware", {}, {"--plan": "read_only"}),   # the camera and its cooler; keeps no frames
