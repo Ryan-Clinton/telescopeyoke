@@ -29,7 +29,7 @@ and for every picture:
     rgbcomp -lum=L colour                                             (LRGB)
     denoise
     autostretch [-linked for colour]
-    rmgreen ; neg ; rmgreen 1 ; neg  (SHO, on the stretched image: green, then magenta stars)
+    rmgreen                          (SHO, on the stretched image)
     savejpg picture 95
 
 SPCC is not used: Siril 1.4.5's spcc crashes on our images and pcc works.

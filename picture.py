@@ -208,8 +208,7 @@ def finish(palette, stacks, work, say):
     if palette == "LRGB":
         lines += ["save colour", "rgbcomp -lum=L colour -out=lrgb", "load lrgb"]
     lines += ["denoise", "autostretch -linked" if palette in ("OSC", "RGB", "LRGB") else "autostretch",
-              "rmgreen\nneg\nrmgreen 1\nneg" if palette == "SHO" else "",   # Siril's tutorials: green, then
-              # magenta stars by the negative (inverted, magenta is green)
+              "rmgreen" if palette == "SHO" else "",   # Siril's tutorial: green removal, stretched SHO
               f"savejpg {work}/picture 95"]
     script = "\n".join(x for x in lines if x) + "\n"
     siril(f"cd {work}\n" + script, work, say)
