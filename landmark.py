@@ -839,7 +839,10 @@ def map_picture(name):
     for e in looks:
         f = LOOKS / e["file"]
         if f.exists():
-            a = _u8(np.load(f)["look"])
+            try:
+                a = _u8(np.load(f)["look"])
+            except Exception:              # a damaged look file (one, 11 December 2026): left out
+                continue
             tiles.append((a, e["e"]))
     if not tiles:
         raise interface.Refusal("INVALID_REQUEST", f"{name}'s map has no looks on disk.")
@@ -1037,6 +1040,22 @@ def map_check_by_light(name, say=print):
             d = s - e
             say(f"    {f}: light at ({s[0]:+.0f}, {s[1]:+.0f}), map ({e[0]:+.0f}, {e[1]:+.0f}): "
                 f"off ({d[0]:+.0f}, {d[1]:+.0f})")
+        if len(rows) >= 4:
+            # The scan's own geometry: where the light is seen against each
+            # look's axes from the mark, "seen = d @ P + c" by least squares:
+            # P the degrees-to-pixels mapping, c where the light is when the
+            # axes read the mark. Said beside the map's own (axes_px).
+            dd = np.array([[e["d_ra"], e["d_dec"]] for e in looks
+                           if e["file"] in {f for f, _, _ in rows}])
+            seen = np.array([s for _, s, _ in rows])
+            A = np.hstack([dd, np.ones((len(dd), 1))])
+            sol = np.linalg.lstsq(A, seen, rcond=None)[0]
+            fit = np.hypot(*(A @ sol - seen).T)
+            say(f"    fitted: P [[{sol[0, 0]:.0f}, {sol[0, 1]:.0f}], [{sol[1, 0]:.0f}, {sol[1, 1]:.0f}]] px per degree "
+                f"(map's {[[round(float(v)) for v in r] for r in axes_px()] if axes_px() is not None else 'none'}), "
+                f"c ({sol[2, 0]:+.0f}, {sol[2, 1]:+.0f}); fit within {fit.max():.0f} px (median {np.median(fit):.0f})")
+            proposals.setdefault("_fits", {})[source] = {"P": sol[:2].round(1).tolist(), "c": sol[2].round(1).tolist(),
+                                                        "worst_px": round(float(fit.max()), 1)}
         if len(rows) >= 2 and spread <= TRUST / 2:
             proposals[source] = [round(float(mid[0]), 1), round(float(mid[1]), 1)]
             say(f"    proposed: shift every look of this scan's e by ({mid[0]:+.0f}, {mid[1]:+.0f})")
