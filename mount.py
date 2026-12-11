@@ -1081,18 +1081,18 @@ class Mount:
                  f"{limit:.0f} s; the stacker's alignment deals with the slow turning "
                  "of the field that remains.")
 
-    def seek(self, axis, target, turning=None):
+    def seek(self, axis, target, turning=None, stages=STAGES):
         """Turn one axis to a raw angle with fixed-rate slews, steering by the
         axis readout rather than trusting the handset's GoTo. `turning` is
         called once, when the readout first moves."""
         with self.stopped_if_it_fails():
-            self._seek(axis, target, turning)
+            self._seek(axis, target, turning, stages)
 
-    def _seek(self, axis, target, turning=None):
+    def _seek(self, axis, target, turning=None, stages=STAGES):
         index = 0 if axis == RA else 1
         error = lambda: wrap(target - self.axes()[index])
         start = error()
-        if abs(start) <= STAGES[-1][1]:
+        if abs(start) <= stages[-1][1]:
             return
         # Find which way reduces the error.
         direction = POSITIVE
@@ -1112,7 +1112,7 @@ class Mount:
         if abs(error()) > abs(start):
             self.rate(axis, direction, 0)
             direction = NEGATIVE
-        for rate, close_enough in STAGES:
+        for rate, close_enough in stages:
             self.rate(axis, direction, rate)
             began = time.monotonic()
             # Stop when close, when the error changes sign (overshoot), or

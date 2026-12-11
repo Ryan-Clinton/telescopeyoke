@@ -1981,8 +1981,9 @@ def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=pr
                     # readout; the timed pulses only for the last of it
                     # (10 December 2026: 52° from home took 6 minutes at
                     # 600"/s, "these slow moves are taking the piss").
-                    scope.seek(axis, (want - math.copysign(1.0, d)) % 360 if axis == mount.RA
-                               else want - math.copysign(1.0, d))
+                    # One stage at rate 8 to within 1° (no fine stages: they
+                    # crept the last degrees at rates 6 and 4, 161 s a leg).
+                    scope.seek(axis, want % 360 if axis == mount.RA else want, stages=((8, 1.0),))
                     continue
                 scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
         scope.tracking(False)                  # pulse puts RA tracking back on
