@@ -81,3 +81,21 @@ storage disk (`D:\telescopyokearchive\catalogues`); Siril 1.4's `catalogue_gaia_
 stars, 0.733"/px, focal length 675.5 mm, offline. Our lights carry no RA/Dec in their headers, so the
 target's position is given. Next: SPCC on the OSC and RGB finishes, then plate-solved Siril mosaics
 for `stitch.py`.
+
+M81-M82, the first automatic OSC picture (11 December 2026): 329 of 360 frames (the 2 and 3 November
+183C sessions; the 5 November 183M L and R sessions rightly left out), green, with horizontal streaks.
+- The streaks are already in Siril's linear stack (row/column variation 2.3 there, 1.5-2.5 through
+  GraXpert, StarNet and VeraLux): not made by those tools.
+- Calibration is Siril's own OSC recipe (`-cc=dark 3 3 -cfa -equalize_cfa -debayer`); it corrected
+  21,978 pixels a frame.
+- The dark (`dark-16s-g1500.fits`, the 183C's old master) against each night's own fixed pattern (a
+  median of 15 unregistered lights, where the sky moves and the sensor does not), on the dark's 2081
+  hottest pixels: correlation 0.988 and 0.980, the lights' hot pixels 0.86 and 0.82 of the dark's. A
+  good match, the dark some 15% strong.
+- Siril's `-opt` scales the dark but needs a bias master that matches; the 183C's
+  `bias-g1500.fits` (median 44.5) and `dark-1s` (47.5) are at another offset from the 16 s dark (2.3)
+  and the lights (26), so `-opt` is not usable with these masters.
+- So the dark is not the cause of the streaks; what is left is in the frames themselves.
+- The green: Siril's colour calibration (SPCC) is not run. It needs Siril's SPCC sensor and filter
+  database, which is not installed on the desktop.
+
