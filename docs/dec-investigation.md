@@ -329,9 +329,12 @@ Engineering from 5 January 2027 is still there.
 | Then the right outer bolt loosened the same, about 01:12 (both eased) | 855-874" (none of the three reversals engaged within 15 moves) | 10" | move 15 or later | n/a | `cache/dec-lash/20261211-013444.json`, 01:21 |
 | Then the middle push screw tightened a small turn, both outer bolts left eased, about 01:50 | **249-273"** | 3-6" | move 6-7 | 32-33" | `cache/dec-lash/20261211-021256.json`, 02:00 |
 | Untouched repeat of that setting | **253-275"** | 3.5-7" | move 6-7 | 32-33" | `cache/dec-lash/20261211-022846.json`, 02:16 |
+| Then both outer bolts eased again and the middle screw tightened again (looser still), about 02:33 | 711-724" (no clean engagement; the minus legs catch at moves 5-7, stall at 8-14, jump at 15, the same both rounds) | 5" | none | n/a | `cache/dec-lash/20261211-025423.json`, 02:42 |
 
 The looser setting took back about half of what the tightening added, but it is still about 100" worse than the baseline. The sideways peak did not come back with it: still at the tightened level. The owner chose not to return to the earlier setting.
 
 Loosening the left outer bolt undid the middle screw's gain: lost motion back to the tightened-mesh level (597-624") and the engaged rate in round 2 fell to 52.6" a move for 60", the first run tonight below 58". The sideways peak (51-57") hardly changed. So the outer bolts are not only a clamp: they set the mesh, or let the block rock under load.
 
 With both outer bolts eased and the middle push screw then tightened a small turn (the owner's idea: the block held by the screw pushing it against the bolt heads, the mesh looser), the lost motion fell to 249-273", the lowest of the whole investigation (the earlier best, the firm end plug before any mesh change, was 328-381"). Wrong way 3-6", engaged from move 6-7, the steady rate 60.4-61.2" for 60" sent, sideways 32-33" (the lowest tonight). Repeated untouched at 02:16: 253-275", wrong way 3.5-7", sideways 32-33": confirmed.
+
+Going looser again (02:33) was much worse: 711-724", and both minus reversals did the same odd thing, catching at moves 5-7, stalling for moves 8-14, then one full jump at move 15. That repeatable catch-then-let-go points at the block giving way once loaded (held too lightly), not ordinary slack. The owner set it back halfway (about 02:58).
