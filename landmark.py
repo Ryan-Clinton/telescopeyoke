@@ -796,7 +796,16 @@ def _u8(a):
 
 def _look_features(file, cv2, sift):
     if file not in _FEATURES:
-        _features(file, _u8(np.load(LOOKS / file)["look"]), cv2, sift)
+        try:
+            look = np.load(LOOKS / file)["look"]
+        except (OSError, ValueError, zipfile.BadZipFile):
+            # a damaged file (11 December 2026: one look with a bad CRC
+            # stopped every check and every --from-logs): no features, so
+            # it matches nothing and is passed over, said once
+            print(f"  {file}: unreadable, passed over", file=sys.stderr)
+            _FEATURES[file] = (np.zeros((0, 2), np.float32), None)
+            return _FEATURES[file]
+        _features(file, _u8(look), cv2, sift)
     return _FEATURES[file]
 
 
@@ -953,7 +962,12 @@ def map_check(name, entries=None, say=print):
             continue
         # its whole search withheld, not only itself
         same = {e["file"] for e in looks if e.get("source", "") == entry.get("source", "") and e.get("source")}
-        got = map_locate(name, np.load(f)["look"].astype(np.float32), skip=same | {entry["file"]}, entries=looks)
+        try:
+            look = np.load(f)["look"].astype(np.float32)
+        except (OSError, ValueError, zipfile.BadZipFile):
+            say(f"  {entry['file']}: unreadable, passed over")
+            continue
+        got = map_locate(name, look, skip=same | {entry["file"]}, entries=looks)
         if got is None:
             continue
         placed += 1
