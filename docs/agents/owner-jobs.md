@@ -13,6 +13,16 @@ result is recorded.
   leaves brown corners, subsky -rbf cuts into a frame-filling nebula), with IC 405's linear stacks shared
   on the owner's Drive. Post: https://discord.com/channels/794642864218439681/1580949297468276746 .
   When someone answers with their workflow, automate their steps in picture.py's finish; no experiments.
+  First reply (11 December, processed the IC 405 stacks in Siril alone: background extraction,
+  Richardson-Lucy, NL-Bayes with the Anscombe VST, GHS; no rmgreen/SCNR, stretch each channel apart;
+  a linear extraction first, division if the gradient is from the flats). Asked for their exact
+  sequence and settings: picture.py stays as it is until they give it. From the same reply, no code:
+  - Flats: IC 405's stacks (lights 20 Nov-1 Dec) used Ha and OIII flats made 6 Dec. Check that the next
+    stack uses that night's dawn flats, not the newest; L and R flats have no flat-dark.
+  - IC 405: more OIII (79 min against 178 of Ha), moonless; the replier agrees.
+  - Collimation: `ty collimation` at the next clear night or daylight session with the scope out.
+  - Banding: the 183M at gain 1500, 120 s subs; ask in the same thread what gain and sub length 183M
+    owners use for narrowband (the owner posts).
 
 Minutes in each filter's best stack on the 183M, as of 2 December 2026:
 every session so far restacked together that morning (the 28 November
