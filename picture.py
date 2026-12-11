@@ -304,6 +304,28 @@ def graxpert(source, out, command, extra, say):
     return Path(str(out) + ".fits")
 
 
+def colour_calibrate(name, path, work, say):
+    """Siril's photometric colour calibration on a linear colour image with its background off: plate
+    solved on the local Gaia catalogue at the target's catalogue position (our lights carry no RA/Dec),
+    then PCC against Gaia's colours. SPCC is the aim, but Siril 1.4.5's spcc crashes (signal 11) while
+    measuring the stars, on the local catalogue and the online one alike, where pcc on the same image
+    works (M81-M82, 11 December 2026: 335 stars)."""
+    from planning.targets import find_target
+    found = find_target(name)
+    try:
+        focal = config.light_path()[1]
+    except Exception:   # no config.toml where it runs: the owner's 150P with its corrector
+        focal = 675
+    out = work / f"{Path(path).stem}_pcc"
+    log = siril(f"requires 1.3.0\nload {path}\n"
+                f"platesolve {found['ra']:.5f},{found['dec']:.5f} -focal={focal} -pixelsize={2.4 * BIN:g} "
+                f"-catalog=localgaia\npcc -catalog=localgaia\nsave {out}\n", work, say)
+    if "color calibration" not in log.lower() or not Path(str(out) + ".fits").exists():
+        raise SystemExit(f"{name}: Siril's colour calibration did not run; no picture without it")
+    say("  colour: calibrated by Siril PCC against Gaia DR3")
+    return Path(str(out) + ".fits")
+
+
 def finish(name, palette, stacks, work, say):
     """The filters lined up and cropped to what they share (Siril), each
     with its background and noise taken off (GraXpert), its stars taken off
@@ -342,6 +364,8 @@ def finish(name, palette, stacks, work, say):
     ready = {}
     for band, path in lined.items():
         bg = graxpert(path, work / f"{band}_bg", "background-extraction", ["-correction", "Subtraction"], say)
+        if band == "OSC":
+            bg = colour_calibrate(name, bg, work, say)
         dn = graxpert(bg, work / f"{band}_dn", "denoising", ["-strength", f"{DENOISE:g}"], say)
         ready[band] = dn
     # From here the established VeraLux suite does the picture, run without its windows; we only feed it:
@@ -445,7 +469,7 @@ def versions():
 
 # What the workflow knowingly lacks, by palette (docs/picture-workflow.md): a picture with any of these is
 # made and kept, but not accepted.
-GAPS = {"OSC": ["no colour calibration: Siril SPCC not yet run (its sensor and filter database is missing)"],
+GAPS = {"OSC": [],   # calibrated by Siril's PCC; SPCC once Siril's crash in it is fixed
         "RGB": ["no colour calibration: Siril SPCC not yet run; the channels are matched by VeraLux Alchemy's "
                 "linear fit, a narrowband tool"]}
 
