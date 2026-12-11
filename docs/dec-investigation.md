@@ -331,6 +331,7 @@ Engineering from 5 January 2027 is still there.
 | Untouched repeat of that setting | **253-275"** | 3.5-7" | move 6-7 | 32-33" | `cache/dec-lash/20261211-022846.json`, 02:16 |
 | Then both outer bolts eased again and the middle screw tightened again (looser still), about 02:33 | 711-724" (no clean engagement; the minus legs catch at moves 5-7, stall at 8-14, jump at 15, the same both rounds) | 5" | none | n/a | `cache/dec-lash/20261211-025423.json`, 02:42 |
 | Then set back by feel (about 03:00): "right on the edge between where the cog feels loose and feels tight", "ever so slightly on the loose side" | **274-287"** | 3.5-7.4" | move 7 | 29-30" | `cache/dec-lash/20261211-031904.json`, 03:06 |
+| Then (position lost while adjusting) the middle screw tightened "as tight as feels ok in this position", outer bolts as left, about 03:25 | 706-743" (catches at move 4-6, lets go at 7-15; plus reversal not until move 11) | 0-2" | none | n/a | `cache/dec-lash/20261211-034746.json`, 03:35 |
 
 The looser setting took back about half of what the tightening added, but it is still about 100" worse than the baseline. The sideways peak did not come back with it: still at the tightened level. The owner chose not to return to the earlier setting.
 
@@ -345,3 +346,5 @@ Going looser again (02:33) was much worse: 711-724", and both minus reversals di
 "target is what PHD2 records as what it can deal with". PHD2 measures Dec backlash as reversal delay in ms of guide pulses; its Guiding Assistant offers backlash compensation only below about 2-3 s (forum experience, not an official figure: groups.google.com/g/open-phd-guiding/c/qtOBcuPrT68, .../ItzXW039D4w; the PHD2 glossary says fix the gear train). At this rig's guide rate (7.5"/s) that is about 15-22". Best so far 253-275" (about 34-37 s). Above about 3 s, PHD2's own answer is one-direction Dec guiding, which is what runs now.
 
 The setting by feel (03:06) gave 274-287", wrong way 3.5-7.4", engaged from move 7, sideways 29-30" (the lowest yet): level with the 02:00 setting (249-275") within about 20", no stall, no creep round on round. Slack this side of the edge is close to the floor these adjustments reach; the last factor of 12 to PHD2's 15-22" is not in the worm block's screws.
+
+03:35, middle screw as tight as felt right with the outer bolts as they were left: 706-743", and the catch-then-let-go of 02:42 again, sharper (caught from move 4, gone by move 9). Twice now the block takes the load and gives way: with the bolts this eased, more push from the middle screw does not hold it. Next: the outer bolts snugged a touch, middle screw kept.
