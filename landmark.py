@@ -910,7 +910,15 @@ def map_from_logs(name, since, mark, P, say=print):
         rows = re.findall(r"^\s+\d+/\d+: RA ([+-][\d.]+)°, Dec ([+-][\d.]+)°: brightest.*axes read ([+-][\d.]+)°, "
                           r"([+-][\d.]+)°", text, re.M)
         end = time.strftime("%Y%m%d-%H%M%S", time.localtime(log.stat().st_mtime + 2))
-        files = sorted(f.name for f in LOOKS.glob("*_q.npz") if job[:15] <= f.name[:15] <= end
+        # A queued job's folder has the time it was queued, not when it ran
+        # (11 December 2026: two queued scans claimed each other's looks).
+        began = job[:15]
+        proc = log.parent / "process.json"
+        if proc.exists():
+            started = json.loads(proc.read_text(encoding="utf-8")).get("started")
+            if started:
+                began = time.strftime("%Y%m%d-%H%M%S", time.localtime(started))
+        files = sorted(f.name for f in LOOKS.glob("*_q.npz") if began <= f.name[:15] <= end
                        and "_find_" not in f.name)
         if len(files) != len(rows):
             say(f"  {job}: {len(rows)} looks in the log, {len(files)} kept: left out")
