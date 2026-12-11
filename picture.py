@@ -15,14 +15,17 @@ filters (Alchemy), stretches (HyperMetric Stretch) and puts the stars back
 
 Runs where the tools are (the owner's desktop): TY_SIRIL, TY_GRAXPERT and
 TY_STARNET name them when they are not on the PATH; TY_PICTURE_WORK puts the
-work folders on a fast disk when the data lives on a slow one (the desktop's D:). Nothing here does its
-own image arithmetic: it chooses the frames, hands Siril the masters
-stacking.MatchedCalibration already chooses, writes the tools' scripts, runs
-them, and keeps a record of every command and version beside the picture
-(web/NAME-PALETTE.json, "finished" only when every step ran), which
-notify.py reads before sending it. Replaces colour.py
+work folders on a fast disk when the data lives on a slow one (the desktop's D:). The image processing
+is the tools' own (Siril, GraXpert, StarNet, VeraLux); what this file computes itself is orchestration
+and integration: the exposure-coverage map and the crop to it, the legacy masters' preparation,
+putting filters in palette order and the star masks into VeraLux's shape. It keeps a record of every
+command and version beside the picture (web/NAME-PALETTE.json): "finished" says every step ran, not
+that the picture is good; "gaps" lists what the workflow knowingly lacks for that palette, and
+"accepted" stays null until the picture passes its acceptance check
+(docs/picture-workflow.md). notify.py reads it before sending it. Replaces colour.py
 (docs/development/retire-picture-code.md, 9 December 2026)."""
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -40,9 +43,12 @@ import records
 import stacking
 
 PALETTES = {"HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII"), "HSS": ("Ha", "SII", "SII"),
-            "Ha": ("Ha", "Ha", "Ha"), "RGB": ("R", "G", "B"), "LRGB": ("R", "G", "B"),
+            "Ha": ("Ha", "Ha", "Ha"), "RGB": ("R", "G", "B"),
             "OSC": ("OSC", "OSC", "OSC")}   # a colour camera: one band, debayered by Siril
-LUMINANCE = {"LRGB": "L"}   # a palette's luminance filter, combined over the colour by Siril (rgbcomp -lum)
+# A palette's luminance filter. LRGB is not offered (11 December 2026): its luminance was stacked but never
+# composed into the picture, which was still called LRGB. It comes back with Siril's own rgbcomp -lum,
+# tested on M33 once M33's missing master is made (docs/picture-workflow.md).
+LUMINANCE = {}
 DENOISE = 0.8          # GraXpert's denoising strength (0.5 left the 9 December IC 405 grainy)
 # A colour camera's frames: Siril equalises the colour sites' flat response and debayers while calibrating,
 # as its own OSC preprocessing script does.
@@ -388,8 +394,6 @@ def veralux(palette, starless, masks, base, lum, work, say):
         fitted = nb.linear_fit_channels(np.stack([starless[ref]] + [starless[x] for x in others]), True, True, 1.0)
         order = {ref: fitted[0], others[0]: fitted[1], others[1]: fitted[2]}
         linear = np.stack([order[r], order[g], order[b]])
-    if lum:
-        say("  note: LRGB's luminance is not yet used by the VeraLux finish")
 
     class Quiet:   # apply_stretch reloads its result into Siril at the end; nothing here needs that
         def load(self, _):
@@ -416,19 +420,41 @@ def versions():
                                       ("graxpert", "TY_GRAXPERT", "GraXpert", "-v")):
         try:
             done = subprocess.run([program(label, env, default), flag], capture_output=True, text=True, timeout=60)
-            out[label] = (done.stdout + done.stderr).strip().splitlines()[-1][:120]
+            # The line naming the program and a number: Siril's AppImage prints warnings around it.
+            lines = (done.stdout + done.stderr).strip().splitlines()
+            out[label] = next((ln for ln in reversed(lines) if label in ln.lower() and any(c.isdigit() for c in ln)
+                               and "warning" not in ln.lower()), lines[-1])[:120]
         except (SystemExit, OSError, subprocess.SubprocessError, IndexError):
             out[label] = None
     out["starnet"] = os.environ.get("TY_STARNET") or shutil.which("starnet2")
+    # The VeraLux code used: autoSiril's checkout (HyperMetric Stretch, StarComposer) by its commit,
+    # Alchemy by its own VERSION line and the script's hash; GraXpert's AI models by their folders.
+    autosiril = Path(os.environ.get("TY_AUTOSIRIL", str(Path.home() / "telescopeyoke-laptop/bench/autoSiril")))
+    done = subprocess.run(["git", "-C", str(autosiril), "rev-parse", "HEAD"], capture_output=True, text=True)
+    out["autosiril"] = done.stdout.strip() or None
+    alchemy = Path(os.environ.get("TY_VERALUX", str(Path.home() / "telescopeyoke-laptop/bench/VeraLux"))) / "VeraLux_Alchemy.py"
+    if alchemy.exists():
+        text = alchemy.read_bytes()
+        line = next((ln for ln in text.decode(errors="replace").splitlines() if ln.startswith("VERSION")), "")
+        out["veralux_alchemy"] = {"version": line.split("=")[-1].strip().strip('"') or None,
+                                  "sha256": hashlib.sha256(text).hexdigest()}
+    models = Path.home() / ".local/share/GraXpert"
+    out["graxpert_models"] = {d.name: sorted(v.name for v in d.iterdir()) for d in sorted(models.glob("*-ai-models"))}
     return out
+
+
+# What the workflow knowingly lacks, by palette (docs/picture-workflow.md): a picture with any of these is
+# made and kept, but not accepted.
+GAPS = {"OSC": ["no colour calibration: Siril SPCC not yet run (its sensor and filter database is missing)"],
+        "RGB": ["no colour calibration: Siril SPCC not yet run; the channels are matched by VeraLux Alchemy's "
+                "linear fit, a narrowband tool"]}
 
 
 def palette_for(name):
     """The palette an object's frames make: the narrowband filters it has, else its colour filters, else
     a colour camera's frames."""
     have = {b for b in ("Ha", "OIII", "SII", "L", "R", "G", "B", "OSC") if frames_of(name, b)}
-    for palette, need in (("SHO", {"SII", "Ha", "OIII"}), ("HOO", {"Ha", "OIII"}), ("LRGB", {"L", "R", "G", "B"}),
-                          ("RGB", {"R", "G", "B"}), ("OSC", {"OSC"}), ("Ha", {"Ha"})):
+    for palette, need in (("SHO", {"SII", "Ha", "OIII"}), ("HOO", {"Ha", "OIII"}), ("RGB", {"R", "G", "B"}), ("OSC", {"OSC"}), ("Ha", {"Ha"})):
         if need <= have:
             return palette
     return None
@@ -550,7 +576,8 @@ def main(argv=None):
                                  for g in chosen[band]] for band in bands},
               "stacked": stacked,
               "recipe": {"finish": "VeraLux Alchemy, HyperMetric Stretch, StarComposer Log D 9", "denoise": DENOISE, "feather": FEATHER, "coverage": COVERAGE},
-              "tools": versions(), "made_by": "picture.py", "finished": True}
+              "tools": versions(), "made_by": "picture.py", "finished": True,
+              "gaps": GAPS.get(args.palette, []), "accepted": None}
     records.write(out.with_suffix(".json"), record, stamp=True)
     print(f"saved {out}")
 

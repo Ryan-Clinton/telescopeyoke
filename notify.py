@@ -72,7 +72,7 @@ def patiently(attempt, sleep=time.sleep):
     return attempt()
 
 
-COLOUR_NAMES = ("-colour", "-SHO", "-HOO", "-HSS", "-LRGB", "-RGB")   # every colour palette picture.py makes
+COLOUR_NAMES = ("-colour", "-SHO", "-HOO", "-HSS", "-LRGB", "-RGB", "-OSC")   # every colour palette picture.py makes
 
 
 def finished_colour(picture):

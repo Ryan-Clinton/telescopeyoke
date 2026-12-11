@@ -95,7 +95,9 @@ M81-M82, the first automatic OSC picture (11 December 2026): 329 of 360 frames (
 - Siril's `-opt` scales the dark but needs a bias master that matches; the 183C's
   `bias-g1500.fits` (median 44.5) and `dark-1s` (47.5) are at another offset from the 16 s dark (2.3)
   and the lights (26), so `-opt` is not usable with these masters.
-- So the dark is not the cause of the streaks; what is left is in the frames themselves.
+- So the dark's hot pixels are matched; whether other residual pattern in the dark or offset
+  explains part of the streaks is not shown. Either way the limitation is the frames and masters,
+  and the workflow is not changed for it (docs/picture-workflow.md).
 - The green: Siril's colour calibration (SPCC) is not run. It needs Siril's SPCC sensor and filter
   database, which is not installed on the desktop.
 
