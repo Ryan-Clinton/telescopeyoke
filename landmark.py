@@ -968,6 +968,74 @@ def map_check(name, entries=None, say=print):
             "disagree": [o[0] for o in out]}
 
 
+def scene_kind(look):
+    """What kind of scene a quarter-size look holds, as numbers that survive
+    the scene being out of focus (looks are taken at the light's focus, so
+    nearer and further things are blurred by distance, not by fault; the
+    owner, 11 December 2026): the row banding taken out first, then at a
+    coarse scale (sigma 3 px) the strongest edges, the broad shading, how
+    much the detail runs one way (coherence, 0-1) and which way (the
+    doubled angle as cos, sin), and the brightness."""
+    from scipy.ndimage import gaussian_filter, sobel
+    q = np.asarray(look, np.float64)
+    q = q - np.median(q, axis=1, keepdims=True) + np.median(q)
+    b = gaussian_filter(q, 3)
+    level = max(float(np.median(q)) - 300.0, 5.0)        # above the camera's dark level (about 300)
+    gx, gy = sobel(b, 1), sobel(b, 0)
+    g = np.hypot(gx, gy) / level
+    jxx, jyy, jxy = (gaussian_filter(v, 8).mean() for v in (gx * gx, gy * gy, gx * gy))
+    tr = jxx + jyy
+    coh = float(np.hypot(jxx - jyy, 2 * jxy) / tr) if tr > 0 else 0.0
+    ang = math.atan2(2 * jxy, jxx - jyy)
+    return np.array([np.log10(np.percentile(g, 99) + 1e-3), np.log10(np.std(b) / level + 1e-3),
+                     coh, coh * math.cos(ang), coh * math.sin(ang), np.log10(level)])
+
+
+def map_directions(name, k=7, firm=0.6, say=print):
+    """Coarse navigation tried offline: from a look's kind of scene alone
+    (scene_kind), which way the light is, taken from the looks most like it
+    in other sessions (the k nearest; their directions to the light
+    averaged). Said only when they agree (the averaged direction at least
+    `firm` long); otherwise "unknown". Judged right when a step of 300 px
+    that way brings the light nearer, wrong when it takes it further. A
+    look's own session is withheld, so a neighbour from the same scan
+    cannot answer for it."""
+    looks = [e for e in json.loads(map_file(name).read_text(encoding="utf-8"))["looks"] if (LOOKS / e["file"]).exists()]
+    X = np.array([scene_kind(np.load(LOOKS / e["file"])["look"]) for e in looks])
+    X = (X - X.mean(axis=0)) / np.maximum(X.std(axis=0), 1e-9)
+    E = np.array([e["e"] for e in looks], float)           # where the light is from each look's middle
+    unit = E / np.maximum(np.hypot(E[:, 0], E[:, 1]), 1.0)[:, None]
+    src = [e.get("source", "") for e in looks]
+    right = wrong = unknown = 0
+    rows = []
+    for i in range(len(looks)):
+        other = np.array([s != src[i] for s in src])
+        if other.sum() < k:
+            unknown += 1
+            continue
+        d = np.linalg.norm(X[other] - X[i], axis=1)
+        near = np.argsort(d)[:k]
+        v = unit[other][near].mean(axis=0)
+        if np.hypot(*v) < firm:
+            unknown += 1
+            rows.append((looks[i]["file"], "unknown", float(np.hypot(*E[i]))))
+            continue
+        step = 300 * v / np.hypot(*v)
+        gain = np.hypot(*E[i]) - np.hypot(*(E[i] - step))
+        if gain > 0:
+            right += 1
+        else:
+            wrong += 1
+        rows.append((looks[i]["file"], "right" if gain > 0 else "wrong", float(np.hypot(*E[i]))))
+    say(f"  {len(looks)} looks: {right} right, {wrong} wrong, {unknown} unknown (k {k}, firm {firm})")
+    for far in (300, 800):
+        r = [x for x in rows if x[2] > far]
+        say(f"    of those over {far} px from the light: {sum(x[1] == 'right' for x in r)} right, "
+            f"{sum(x[1] == 'wrong' for x in r)} wrong, {sum(x[1] == 'unknown' for x in r)} unknown")
+    return {"looks": len(looks), "right": right, "wrong": wrong, "unknown": unknown,
+            "wrong_looks": [x[0] for x in rows if x[1] == "wrong"]}
+
+
 LATITUDE = [None]     # the site's, set by the command, for _go's checks
 
 
@@ -2023,9 +2091,9 @@ def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=pr
                     # readout; the timed pulses only for the last of it
                     # (10 December 2026: 52° from home took 6 minutes at
                     # 600"/s, "these slow moves are taking the piss").
-                    # One stage at rate 8 to within 1° (no fine stages: they
+                    # One stage at rate 9, the top, to within 1° (no fine stages: they
                     # crept the last degrees at rates 6 and 4, 161 s a leg).
-                    scope.seek(axis, want % 360 if axis == mount.RA else want, stages=((8, 1.0),))
+                    scope.seek(axis, want % 360 if axis == mount.RA else want, stages=((9, 1.0),))
                     continue
                 scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
         scope.tracking(False)                  # pulse puts RA tracking back on
@@ -3195,6 +3263,9 @@ def main():
                     help="map: draw its looks where they sit round the light, to web/landmark-map.jpg")
     ap.add_argument("--check", action="store_true",
                     help="with map: place each look from the others, its position withheld, and say how far off")
+    ap.add_argument("--directions", action="store_true",
+                    help="with map: from each look's kind of scene alone, which way the light is, judged against "
+                         "the other sessions' looks (offline; nothing moves)")
     ap.add_argument("--wide", type=float, default=0.0, metavar="FRAMES",
                     help="with scan: a reconnaissance, looks this many frames apart (gaps on purpose), "
                          "for when where it points is unknown")
@@ -3464,6 +3535,8 @@ def run(args):
             return {"added": added, "check": check}
         if args.check:
             return map_check(name)
+        if args.directions:
+            return map_directions(name)
         if args.picture:
             return map_picture(name)
         known = json.loads(map_file(name).read_text(encoding="utf-8"))["looks"] if map_file(name).exists() else []
