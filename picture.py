@@ -304,21 +304,28 @@ def graxpert(source, out, command, extra, say):
     return Path(str(out) + ".fits")
 
 
+CENTRE = None   # "RA,DEC" in degrees from --centre, else the catalogue's
+
+
 def colour_calibrate(name, path, work, say):
     """Siril's photometric colour calibration on a linear colour image with its background off: plate
     solved on the local Gaia catalogue at the target's catalogue position (our lights carry no RA/Dec),
     then PCC against Gaia's colours. SPCC is the aim, but Siril 1.4.5's spcc crashes (signal 11) while
     measuring the stars, on the local catalogue and the online one alike, where pcc on the same image
     works (M81-M82, 11 December 2026: 335 stars)."""
-    from planning.targets import find_target
-    found = find_target(name)
+    if CENTRE:
+        ra, dec = (float(v) for v in CENTRE.split(","))
+    else:
+        from planning.targets import find_target
+        found = find_target(name)
+        ra, dec = found["ra"], found["dec"]
     try:
         focal = config.light_path()[1]
     except Exception:   # no config.toml where it runs: the owner's 150P with its corrector
         focal = 675
     out = work / f"{Path(path).stem}_pcc"
     log = siril(f"requires 1.3.0\nload {path}\n"
-                f"platesolve {found['ra']:.5f},{found['dec']:.5f} -focal={focal} -pixelsize={2.4 * BIN:g} "
+                f"platesolve {ra:.5f},{dec:.5f} -focal={focal} -pixelsize={2.4 * BIN:g} "
                 f"-catalog=localgaia\npcc -catalog=localgaia\nsave {out}\n", work, say)
     if "color calibration" not in log.lower() or not Path(str(out) + ".fits").exists():
         raise SystemExit(f"{name}: Siril's colour calibration did not run; no picture without it")
@@ -496,6 +503,17 @@ def tonight(hours=18):
 HOST_FOLDER = "telescopeyoke-laptop/freetools"
 
 
+def centre_arg(name):
+    """" --centre RA,DEC" from this computer's catalogue, which knows the night's own fields (M81-M82) that
+    the other computer's checkout may not; empty when it does not know the object either."""
+    from planning.targets import find_target
+    try:
+        found = find_target(name)
+    except SystemExit:
+        return ""
+    return f" --centre {found['ra']:.5f},{found['dec']:.5f}"
+
+
 def on_host(host, name, palette, say=print):
     """picture.py run on HOST: the code (this commit), the object's frames and the masters sent, the
     picture made there, and the picture and its record brought back to web/. No step needs a person."""
@@ -516,7 +534,7 @@ def on_host(host, name, palette, say=print):
     # -tt: a terminal on HOST, so stopping this job hangs the picture up there too (without it, a stopped
     # job left Siril and GraXpert running on the desktop, 10 December 2026), and its lines come as they go.
     done = subprocess.run(["ssh", "-tt", "-o", "BatchMode=yes", host,
-                           f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}"],
+                           f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}{centre_arg(name)}"],
                           stdin=subprocess.DEVNULL)
     if done.returncode:
         raise SystemExit(f"{name}: the picture failed on {host}")
@@ -530,6 +548,8 @@ def on_host(host, name, palette, say=print):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("name", nargs="?", help="the object, as its folder under frames/")
+    ap.add_argument("--centre", metavar="RA,DEC", help="the object's position in degrees, for the plate solve "
+                    "(given by --on from this computer's catalogue)")
     ap.add_argument("--palette", choices=sorted(PALETTES) + ["auto"], default="auto",
                     help="auto (the default): from the filters the object has")
     ap.add_argument("--tonight", action="store_true", help="every object imaged in the last 18 hours")
@@ -541,7 +561,7 @@ def main(argv=None):
     ap.add_argument("--coverage", type=float, default=COVERAGE, help="crop each filter to where this share of its exposure reaches")
     ap.add_argument("--feather", type=int, default=FEATHER, help="px over which Siril blends each frame's edge")
     args = ap.parse_args(argv)
-    globals().update(DENOISE=args.denoise, FEATHER=args.feather, COVERAGE=args.coverage)
+    globals().update(CENTRE=args.centre, DENOISE=args.denoise, FEATHER=args.feather, COVERAGE=args.coverage)
     if args.tonight or args.on:
         names = tonight() if args.tonight else [args.name]
         failed = []
