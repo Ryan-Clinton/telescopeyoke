@@ -41,6 +41,7 @@ PALETTES = {"OSC": ("OSC",), "Ha": ("Ha",), "L": ("L",),
             "RGB": ("R", "G", "B"), "LRGB": ("R", "G", "B"),
             "HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII")}
 CFA = " -cfa -equalize_cfa -debayer"   # Siril's OSC_Preprocessing script
+EXISTING = False                       # --existing passed on to the other computer
 CENTRE = None                          # "RA,DEC" in degrees, for the plate solve PCC needs
 
 
@@ -262,7 +263,8 @@ def on_host(host, name, palette, say=print):
     say(f"{name} {palette}: frames and masters on {host}; making the picture there")
     # -tt: stopping this job hangs the picture up on HOST too.
     done = subprocess.run(["ssh", "-tt", "-o", "BatchMode=yes", host,
-                           f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}{centre_arg(name)}"],
+                           f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}{centre_arg(name)}"
+                           + (" --existing" if EXISTING else "")],
                           stdin=subprocess.DEVNULL)
     if done.returncode:
         raise SystemExit(f"{name}: the picture failed on {host}")
@@ -281,10 +283,12 @@ def main(argv=None):
     ap.add_argument("--centre", metavar="RA,DEC", help="the object's position in degrees (--on gives it)")
     ap.add_argument("--tonight", action="store_true", help="every object imaged in the last 18 hours")
     ap.add_argument("--on", metavar="HOST", help="make it on HOST (an SSH name) and bring the picture back")
+    ap.add_argument("--existing", action="store_true",
+                    help="finish from the stacks already made (frames/NAME/combined-FILTER/final.fits), no stacking")
     ap.add_argument("--plan", action="store_true", help="say the frames and masters, run nothing")
     ap.add_argument("--resume", metavar="WORK", help="a work folder of an earlier run: its stacks used again")
     args = ap.parse_args(argv)
-    globals()["CENTRE"] = args.centre
+    globals().update(CENTRE=args.centre, EXISTING=args.existing)
     if args.tonight or args.on:
         failed = []
         for name in tonight() if args.tonight else [args.name]:
@@ -303,6 +307,27 @@ def main(argv=None):
     if args.palette == "auto":
         args.palette = palette_for(args.name) or ap.error(f"{args.name}: no frames a picture can be made from")
     bands = list(dict.fromkeys(PALETTES[args.palette] + (("L",) if args.palette == "LRGB" else ())))
+    if args.existing:
+        # Never restacked to change the finishing (AGENTS.md): the stacks already made are finished as they are.
+        folder = config.DATA / "frames" / stacking.folder_name(args.name)
+        stacks = {band: folder / f"combined-{band}" / "final.fits" for band in bands}
+        lacking = [b for b, p in stacks.items() if not p.exists()]
+        if lacking:
+            raise SystemExit(f"{args.name}: no existing stack for {', '.join(lacking)}")
+        work = Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures") / (
+            f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
+        work.mkdir(parents=True, exist_ok=True)
+        for band, path in stacks.items():   # Siril reads the image from the file's first extension too
+            fits.writeto(work / f"{band}_stack.fits", fits.getdata(path).astype(np.float32), overwrite=True)
+        picture, script = finish(args.palette, {b: work / f"{b}_stack.fits" for b in bands}, work, print)
+        out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
+        out.parent.mkdir(exist_ok=True)
+        shutil.copy(picture, out)
+        records.write(out.with_suffix(".json"), {"name": args.name, "palette": args.palette, "picture": str(out),
+                      "filters": {b: [{"stack": str(p)}] for b, p in stacks.items()}, "finish": script,
+                      "made_by": "picture.py", "finished": True}, stamp=True)
+        print(f"saved {out}")
+        return 0
     chosen = plan(args.name, bands)
     if args.plan:
         return 0
