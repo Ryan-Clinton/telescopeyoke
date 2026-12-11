@@ -72,3 +72,12 @@ compared on the archive).
      `lucky.py`'s output is flipped top to bottom against PSS's. Next: PSS as `lucky.py`'s stacker.
   9. The science, last and by injected-source tests: photutils for background, apertures and PSF
      photometry; STDPipe (ZOGY, HOTPANTS, SFFT wrappers, detection) for `difference.py`.
+
+Siril's local Gaia DR3 catalogues, 11 December 2026: the astrometric one (Zenodo 14692304) and the
+48-part SPCC one (14738271), 21 GB unpacked, each part checked against its sha256, on the desktop's
+storage disk (`D:\telescopyokearchive\catalogues`); Siril 1.4's `catalogue_gaia_astro` and
+`catalogue_gaia_photo` (the latter naming part 0) point there. First solve with it: an NGC 2403 light
+(`platesolve RA DEC -focal=607.5 -pixelsize=2.4 -catalog=gaia`) matched 49 of its stars to 1312 Gaia
+stars, 0.733"/px, focal length 675.5 mm, offline. Our lights carry no RA/Dec in their headers, so the
+target's position is given. Next: SPCC on the OSC and RGB finishes, then plate-solved Siril mosaics
+for `stitch.py`.
