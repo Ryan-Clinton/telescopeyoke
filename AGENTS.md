@@ -181,6 +181,12 @@ a motor's creep rate. `mount.py stop` is always allowed.
   established defaults to experimental settings, and practical results to theoretical improvements.
   This binds the developer and the auditor alike; earlier recommendations against it are superseded.
   Pictures: `docs/picture-workflow.md` (Siril's own workflow).
+  Three standing rules with it: never restack existing data without a specific, demonstrable reason
+  (a change to the finishing is not one: a picture is finished from the existing stacks); never test
+  how well established processing algorithms work (ask their developers and users); never solve an
+  image-processing problem with new processing code unless the community has no suitable solution and
+  the owner authorises the work. Stop only your own job (`./ty jobs --stop JOB`), never by pattern
+  (`pkill`) on a machine others share.
 - **Small and specific.** Automation for ordinary SynScan gear, not a general
   observatory suite.
 - **Small enough to understand.** One person can read the lot. Prefer a few
