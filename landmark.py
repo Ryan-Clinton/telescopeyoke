@@ -994,9 +994,12 @@ def scene_kind(look):
 # Which way the light is from each kind of scene, in a look's own pixels
 # (x right, y down), from the owner's account of the scene round the LED
 # (11 December 2026): "blurry below to the left, focused to the right, sky
-# above". Sky lies up and right of the light, the blurred pipes left of it,
-# the sharp pipes, sills and fascias right of and below it.
-SCENE_WAY = {"sky": (-1.0, 1.0), "blurred pipes": (1.0, 0.0), "sharp structure": (-1.0, -1.0)}
+# above". From sky the light is below; from the blurred pipes (below and
+# left of it) up and right; from the sharp pipes, sills and fascias up and
+# left. (The first rule had sky down-left and blurred pipes straight right,
+# which the map's own looks did not bear out: from blurred pipes the light
+# is at 42-73 degrees, from sky at -109, weakly.)
+SCENE_WAY = {"sky": (0.0, 1.0), "blurred pipes": (1.0, -1.0), "sharp structure": (-1.0, -1.0)}
 
 
 def scene_label(f):
@@ -1048,7 +1051,8 @@ def map_directions(name, hold="scan", k=7, firm=0.6, sift=False, say=print):
         for i, e in enumerate(looks):
             got = map_locate(name, np.load(LOOKS / e["file"])["look"].astype(np.float32),
                              skip=set(f["file"] for f in looks if f.get("source") == e.get("source")), entries=looks)
-            if got is not None:
+            # placed only when SIFT put it where the map has it (within TRUST)
+            if got is not None and np.hypot(*(got["e"] - E[i])) <= TRUST:
                 placed.add(i)
 
     def judge(v, i):
@@ -1080,9 +1084,17 @@ def map_directions(name, hold="scan", k=7, firm=0.6, sift=False, say=print):
                 continue
             learn = (src != src[i]) if pair is None else (night == pair[0])
             way = SCENE_WAY.get(labels[i])
+            way = None if way is None else np.array(way) / np.hypot(*way)
             covered = pair is None or bool(np.min(np.hypot(*(E[learn] - E[i]).T)) < 300)
+            like = similar(i, learn)
+            like = None if like is None else like / np.hypot(*like)
+            # both: said only when the two agree within 90 degrees (their mean);
+            # then: the similar looks' way, else the scene's
+            both = None if way is None or like is None or np.dot(way, like) <= 0 else way + like
             rows.append({"i": i, "covered": covered, "sift": i in placed, "label": labels[i],
-                         "scene": judge(None if way is None else np.array(way), i), "similar": judge(similar(i, learn), i)})
+                         "scene": judge(way, i), "similar": judge(like, i), "both": judge(both, i),
+                         "then": judge(like if like is not None else way, i),
+                         "said": {"scene": way, "similar": like}})
         say(f"  {title}: {len(rows)} looks")
 
         def count(rs, m):
@@ -1097,7 +1109,7 @@ def map_directions(name, hold="scan", k=7, firm=0.6, sift=False, say=print):
             parts.append(("that SIFT could not place", [r for r in rows if not r["sift"]]))
         out = {}
         for what, rs in parts:
-            for m in ("scene", "similar"):
+            for m in ("scene", "similar", "both", "then"):
                 text, n = count(rs, m)
                 say(f"    {m:8s} {what} ({len(rs)}): {text}")
                 out[f"{m} {what}"] = n
@@ -1107,8 +1119,49 @@ def map_directions(name, hold="scan", k=7, firm=0.6, sift=False, say=print):
         say("    by kind of scene: " + "; ".join(
             f"{k_}: {sum(v.startswith('right') for v in vs)} right, {vs.count('wrong')} wrong of {len(vs)}"
             for k_, vs in sorted(kinds.items())))
+        # Where each kind truly has the light from it (the map's own way, the
+        # mean of the unit vectors), to set against SCENE_WAY: said, not used.
+        for k_ in sorted(set(r["label"] for r in rows if r["label"] in SCENE_WAY)):
+            v = unit[[r["i"] for r in rows if r["label"] == k_]].mean(axis=0)
+            say(f"    {k_}: the light is truly at {math.degrees(math.atan2(-v[1], v[0])):.0f}° "
+                f"(0 right, 90 up; agreement {np.hypot(*v):.2f}); the rule says "
+                f"{math.degrees(math.atan2(-SCENE_WAY[k_][1], SCENE_WAY[k_][0])):.0f}°")
         result[title] = out
+        if pair is None:
+            _directions_picture(looks, E, rows)
     return result
+
+
+def _directions_picture(looks, E, rows):
+    """Each look as a dot where it sits round the light (the light at the
+    cross; as map_picture lays them), coloured by its kind of scene, with
+    each method's way drawn from it: green right within 45 degrees, yellow
+    right, red wrong (11 December 2026, to see where the failures lie)."""
+    import cv2
+    xy = -E                                                  # a look's middle from the light
+    x0, y0 = xy.min(axis=0) - 200
+    W, H = (xy.max(axis=0) - (x0, y0) + 200).astype(int)
+    f = min(1.0, 2000 / max(W, H))
+    out = np.full((int(H * f), int(W * f), 3), 30, np.uint8)
+    kind = {"sky": (230, 160, 60), "blurred pipes": (180, 180, 180), "sharp structure": (255, 255, 255),
+            "near the light": (0, 200, 255)}
+    shade = {"right45": (0, 200, 0), "right": (0, 220, 220), "wrong": (0, 0, 255)}
+    for r in rows:
+        p = ((xy[r["i"]] - (x0, y0)) * f).astype(int)
+        cv2.circle(out, tuple(int(v) for v in p), 7, kind.get(r["label"], (90, 90, 90)), -1)
+        for m, dash in (("scene", 0), ("similar", 1)):
+            v = r["said"][m]
+            if v is None or r[m] == "unknown":
+                continue
+            q = (p + np.array(v) * (60 if dash else 90)).astype(int)
+            cv2.arrowedLine(out, tuple(int(a) for a in p), tuple(int(a) for a in q), shade[r[m]], 1 + dash, tipLength=0.3)
+    cv2.drawMarker(out, (int(-x0 * f), int(-y0 * f)), (0, 0, 255), cv2.MARKER_CROSS, 60, 3)
+    cv2.putText(out, "dot: sky blue, blurred pipes grey, sharp white, near the light orange; "
+                "thin arrow the scene rule, thick the similar looks; green within 45, yellow within 90, red wrong",
+                (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+    path = config.DATA / "web" / "landmark-directions.jpg"
+    cv2.imwrite(str(path), out)
+    print(f"  the ways drawn: {path}")
 
 
 LATITUDE = [None]     # the site's, set by the command, for _go's checks
