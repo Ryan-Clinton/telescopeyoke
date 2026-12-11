@@ -33,6 +33,7 @@ import math
 import re
 import sys
 import time
+import zipfile
 
 import numpy as np
 from pathlib import Path
@@ -966,6 +967,69 @@ def map_check(name, entries=None, say=print):
         say(f"    {f}: {err} px off (by {via}, {n} features)")
     return {"looks": len(looks), "placed": placed, "within_trust": sum(e <= TRUST for e in errors),
             "disagree": [o[0] for o in out]}
+
+
+def light_in_look(look, burnt=0.9 * 16376, most=2000):
+    """Where the light itself is in a quarter-size look, in its pixels from
+    the middle (as a map entry's `e`), or None: the one compact patch burnt
+    out (the LED saturates at 4 s, 11 December 2026). None when nothing is
+    burnt out, when more than one patch is, or when the patch is too big to
+    be the light (`most` pixels)."""
+    from scipy.ndimage import label
+    q = np.asarray(look, np.float32)
+    parts, n = label(q >= burnt)
+    if n == 0:
+        return None
+    sizes = np.bincount(parts.ravel())[1:]
+    big = [k + 1 for k in range(n) if sizes[k] >= 3]
+    if len(big) != 1 or sizes[big[0] - 1] > most:
+        return None
+    y, x = np.nonzero(parts == big[0])
+    return np.array([x.mean() - q.shape[1] / 2, y.mean() - q.shape[0] / 2])
+
+
+def map_check_by_light(name, say=print):
+    """The map's positions checked against the light itself (11 December
+    2026): every look with the light in it (light_in_look) gives where the
+    light truly is in it, set against where the map puts it (`e`, from the
+    mount's counts). Grouped by scan, since the counts' error should be one
+    shift per scan (the Dec slack taken up one way for the whole scan), not
+    one per look. Proposes one correction per scan, its median, when at
+    least two looks agree within TRUST / 2 of it; changes nothing: the
+    proposal is put to the owner first."""
+    looks = json.loads(map_file(name).read_text(encoding="utf-8"))["looks"]
+    scans = {}
+    for e in looks:
+        f = LOOKS / e["file"]
+        if not f.exists():
+            continue
+        try:
+            seen = light_in_look(np.load(f)["look"])
+        except (OSError, ValueError, zipfile.BadZipFile) as err:
+            say(f"  {e['file']}: unreadable ({err}): left out")
+            continue
+        if seen is not None:
+            scans.setdefault(e.get("source", ""), []).append((e["file"], seen, np.array(e["e"], float)))
+    proposals = {}
+    say(f"  {sum(len(v) for v in scans.values())} looks with the light in them, in {len(scans)} scans "
+        f"(of {len(looks)} looks); off = where the light is in the look less where the map puts it, quarter px")
+    for source, rows in sorted(scans.items()):
+        off = np.array([s - e for _, s, e in rows])
+        mid = np.median(off, axis=0)
+        spread = float(np.max(np.hypot(*(off - mid).T)))
+        say(f"  {source}: {len(rows)} looks, median off ({mid[0]:+.0f}, {mid[1]:+.0f}), "
+            f"{np.hypot(*mid):.0f} px; the looks within {spread:.0f} px of it")
+        for f, s, e in rows:
+            d = s - e
+            say(f"    {f}: light at ({s[0]:+.0f}, {s[1]:+.0f}), map ({e[0]:+.0f}, {e[1]:+.0f}): "
+                f"off ({d[0]:+.0f}, {d[1]:+.0f})")
+        if len(rows) >= 2 and spread <= TRUST / 2:
+            proposals[source] = [round(float(mid[0]), 1), round(float(mid[1]), 1)]
+            say(f"    proposed: shift every look of this scan's e by ({mid[0]:+.0f}, {mid[1]:+.0f})")
+        else:
+            say("    no proposal: " + ("one look only" if len(rows) < 2 else
+                                         f"its looks disagree by up to {spread:.0f} px"))
+    return {"scans": {s: len(r) for s, r in scans.items()}, "proposed": proposals}
 
 
 def scene_kind(look):
@@ -3391,6 +3455,9 @@ def main():
                     help="map: draw its looks where they sit round the light, to web/landmark-map.jpg")
     ap.add_argument("--check", action="store_true",
                     help="with map: place each look from the others, its position withheld, and say how far off")
+    ap.add_argument("--check-by-light", action="store_true",
+                    help="with map: each look with the light in it, where the light is against where the map "
+                         "puts it, by scan, with a proposed shift per scan (offline; changes nothing)")
     ap.add_argument("--directions", action="store_true",
                     help="with map: from each look's kind of scene alone, which way the light is, judged against "
                          "the other sessions' looks (offline; nothing moves)")
@@ -3663,6 +3730,8 @@ def run(args):
             return {"added": added, "check": check}
         if args.check:
             return map_check(name)
+        if args.check_by_light:
+            return map_check_by_light(name)
         if args.directions:
             return map_directions(name, hold="scan", sift=True) | map_directions(name, hold="night")
         if args.picture:
