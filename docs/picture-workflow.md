@@ -12,7 +12,7 @@ raw frames happens only with `--restack` or for a night's new frames (`--tonight
 Each filter (Siril's preprocessing scripts):
 
     calibrate LIGHTS -dark=DARK -flat=FLAT -cc=dark [-cfa -equalize_cfa -debayer for a colour camera]
-    register all_
+    register all_ -2pass ; seqapplyreg all_     (the best frame as reference, not the first)
     stack r_all_ rej 3 3 -norm=addscale -output_norm
 
 Then, for several filters (Siril's RGB composition):
