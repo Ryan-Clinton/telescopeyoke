@@ -70,46 +70,26 @@ queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
    were lowered "by quite a lot" on 20 November (the owner, 4 December
    2026); ralphie-side's skyline was measured on 2-3 November, higher up. After the polar alignment and the dents (job 48): the survey
    reads directions from the mount, so it waits for those.
-## Next dry spell: the worm end plug at its firm setting (from 9 December 2026)
+## Next dry spell: Dec, the end plug a tiny step tighter (from 11 December 2026)
 
-After each test, update the engineering briefing the owner sends to gear
-engineers, https://ryanclinton.uk/astro/2026-12-10-dec-drive-engineering-briefing/
-(entry and `entry-data/` in ~/ryanclinton.uk; add the run to `RUNS` in its
-`make_report.py`, `build` then `plot`, and a dated line under Revisions).
-
-No hands needed; the LED by hand first if the search fails (one picture,
-one move, as on 9 December). Each run's length from `lash --dry-run`.
-1. The full test, comparable with A00-A01 step 2: `landmark.py lash led
-   --rate 120 --pulse 60 --pulses 20 --rounds 6 --light` (about 50 min).
-   The quick test gave 367-381" lost, swing under 6".
-2. Untouched short repeats, back to back: a take-up, then 2 rounds of 15
-   (about 13 min each), three or four of them: the noise between runs.
-3. Guide-speed smoothness with the gears engaged, one direction only:
-   past the slack, then about 15 moves of 30" at 7.5"/s (about 6 min): the
-   first point of the slow-speed baseline (9 December: 16-38" for 30",
-   with nothing yet to compare it with).
-   Before any of it, a binding check: one slow and one fast move each way,
-   the motor's counts against the picture (a tight plug can preload the
-   bearings; the 600"/s check on 9 December skipped no steps).
-   Read from every run, besides lost motion and swing: the sideways peak
-   (48-56" before; if it has gone with the swing, the carrier was moving)
-   and the shape of the take-up (still gradual, or now a dead zone).
-4. Worm phase (the gear engineer's check): short tests at four places a
-   quarter of a worm turn apart (5.54 deg of Dec a turn if the wheel has 65
-   teeth, inferred, not counted), placed by the motor's counts, on targets
-   that suit each place, then the first place again to tell phase from
-   drift. Swing that comes and goes once a turn: a bent or eccentric worm;
-   the same everywhere: the support.
-5. Then decide whether the plug wants more, or move on to the worm mesh
-   (DEC-A02 in docs/dec-investigation.md). A dial indicator (worm shaft end
-   and side, under reversal) would show the movement itself; aluminium
-   housing, so it needs a clamp, not a magnetic base.
+The current state and the agreed order are `docs/dec-investigation.md`
+("Current state", "Next"): worm-block screws left alone; the end plug a
+tiny step tighter, stopping at any sign of binding (rate once engaged under
+58" for 60", or a catch-then-let-go); then worm phase, worm height, shaft
+spacing, radial bearing clearance, the spur gears' share. Only on the
+owner's go: no mechanical change until he says.
+Each test: `landmark.py lash led --rate 120 --pulse 60 --pulses 15 --rounds 2 --light`
+(short), `--pulses 20 --rounds 6` (full, about 50 min) to confirm a setting.
+After each, update the engineering briefing
+(https://ryanclinton.uk/astro/2026-12-10-dec-drive-engineering-briefing/,
+now Revision 4): add the run to `RUNS` in `entry-data/.../make_report.py`,
+`build` then `plot` (plot on the desktop: matplotlib is not on the laptop),
+a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
 
 ## In code, no hands needed
 
 - Reolink E1 Outdoor camera to watch the telescope, ordered 9 December 2026, due 11-12 December: when it is plugged in, set it up from the laptop over its Ethernet lead (password, Wi-Fi, spotlight off), then a project command to point, zoom and capture it, its picture in `./ty diagnose`, and its RTSP feed for the stream.
 
-- Dec end plug (9 December 2026, 00:30): A01 recorded (468" mean, wrong-way swing 56-76" minus). Next, after the owner's next small clockwise turn: centre (`landmark.py acquire led --here --light`, or `--find` if the LED is out of view) and A02, the same command as A01 by night on the LED; judge on the lost motion and the wrong-way swing together.
 - `landmark.py acquire led --find` (c5b9a43, 0ab5fe3) not yet tried on the mount: five live reacquisitions from known offsets (the LED's readings backed up and offset, never moved by hand); then `docs/validation.md`.
 - `sxwheel.py status` answers (0, 0) since 8 December (on 4 December it gave the position and 7); the wheel spins and the light path is open. Find why against a day it worked.
 - `landmark.py scan --light` ends "done" when no light was found: make it fail, so nothing queued after it runs on an empty scene.
@@ -376,5 +356,8 @@ direction tests, `collimation.py`.
 - Steering: true live video (binning or a region of the sensor) instead of a full frame a second.
 
 - Dec, after the mesh-depth sequence (agreed 10 December 2026): vary only the outer bolts' clamping, middle push screw and end plug left alone, the same 2-round test each time, to tell mesh clearance apart from how the carrier is seated. The bolts must still hold the carrier firmly.
+
+- `scan` stops on "light in view" for things far dimmer than the LED (about 4,340 against the LED's 16,376, 11 December 2026): judge by the LED's known brightness, and stop when the LED really is in view.
+- Check whether slew rate 9 is really faster than rate 8 on this mount.
 
 - RA lost motion (found 11 December 2026 by the other session from geom-1211, the LED in every look): after each RA reversal of the scan about 0.3-0.4 deg of RA counts moved the picture almost nothing. RA slack or slipping (the RA clutch was found loose on 3 December). Measure it as Dec is measured: a lash test on RA (landmark.py lash is Dec only now). Map positions from counts carry it.
