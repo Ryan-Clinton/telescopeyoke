@@ -1,5 +1,7 @@
 # The picture pipeline: audit and plan (2 December 2026)
 
+> **Superseded on 11 December 2026.** Pictures are made with Siril's own documented workflow (`docs/picture-workflow.md`); the custom processing this page plans or measures was removed. Kept as history.
+
 For outside review. The failure: on 2 December 2026 the colour pictures of
 IC 405 and NGC 2174 were made on the laptop, which has neither GraXpert nor
 Seti Astro Suite Pro (both are on the owner's desktop, where every render of

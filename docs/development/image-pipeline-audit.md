@@ -1,5 +1,7 @@
 # Tricks in other people's pipelines that picture.py does not use
 
+> **Superseded on 11 December 2026.** Pictures are made with Siril's own documented workflow (`docs/picture-workflow.md`); the custom processing this page plans or measures was removed. Kept as history.
+
 10 December 2026. The source code of the projects in `image-pipeline-benchmark.md` was cloned to
 `~/telescopeyoke-ref/` on the laptop and read. This adds Siril's script repository
 (free-astro/siril-scripts, with the VeraLux scripts and NarrowbandNormalization). None of it was

@@ -18,7 +18,7 @@ one way into all of them: [docs/agents/commands.md](agents/commands.md).
 | **Focusing** | `focus.py` | A supported camera. |
 | **Imaging** | `snap.py`, `solve.py`, `shoot.py`, `planet.py`, `mosaic.py`, `liveview.py`, `skywatch.py` | A supported camera and ASTAP. On Linux the camera is read through INDI; on Windows through Altair's own library, which is the only camera route there. |
 | **Processing** | `restack.py`, `calibrate.py`, `process.py`, `compare.py` | The raw frames a run kept. |
-| **The cooled mono camera** | `keeper.py`, `sxwheel.py`, `colour.py`, `instrument.py`, `cameras.py`, `corners.py` | The 183M (read through Altair's own library, on Linux too) and its filter wheel. |
+| **The cooled mono camera** | `keeper.py`, `sxwheel.py`, `instrument.py`, `cameras.py`, `corners.py` | The 183M (read through Altair's own library, on Linux too) and its filter wheel. |
 | **Discovery** | `patrol.py`, `vet.py`, `candidates.py`, `realbogus.py`, `depth.py`, `report.py`, `brokers.py`, `transits.py`, `precision.py`, `variables.py`, `starwatch.py` | Frames from the telescope; public alerts need none. |
 | **Research without the telescope** | `archive.py`, `investigate.py` | An internet connection. |
 
@@ -83,7 +83,7 @@ The cooled camera, discovery and research scripts:
 |---|---|
 | `keeper.py` | Keeps the cooled camera open and cold for the whole night: `start` cools it slowly (1 °C a minute) to its target, every command borrows it from there, and one slow warm-up comes at the night's end. |
 | `sxwheel.py` | The Starlight Xpress USB filter wheel: which filter is in the light path, and moves to another with the position confirmed. |
-| `colour.py` | One colour picture from a mono camera's L, R, G and B stacks, or narrowband with `--palette SHO` or `HOO`, cropped to the area every filter covers; it refuses one whose filters share under 75% of the frame. |
+| `picture.py` | A finished picture with Siril's own documented workflow (`docs/picture-workflow.md`), from the stacks already made unless `--restack`; `--on HOST` makes it on the desktop. |
 | `instrument.py` | What the camera in use is ready for and what it still needs (darks, flats, focus offsets, references) before its science counts. |
 | `cameras.py` | The camera profiles and light paths (trains). |
 | `corners.py` | Star shapes in the corners against the middle: the corrector's spacing, a tilt or the collimation. |

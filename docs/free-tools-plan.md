@@ -1,5 +1,7 @@
 # Plan: use free tools for the picture pipeline
 
+> **Superseded on 11 December 2026.** Pictures are made with Siril's own documented workflow (`docs/picture-workflow.md`); the custom finishing this page describes was removed. Kept as history.
+
 > **Correction, 30 November 2026.** The scores behind the crowded-field result (worst tenth and brightest 20 stars left) count nebula knots as stars; a perfect remover reads 100%. The numbers are reproducible but do not show 15 (or 7) fields where Dark Star failed on stars. See `docs/research/darkstar-2026-11/GATE2.md`. Rankings resting on them, our own removal's among them, need reassessing. Nothing above or below was rewritten.
 
 Status: **noise reduction is built (GraXpert, used by `colour.py` when installed), the stacking's star-core fault is fixed, star removal is built (Dark Star), and sharpening, stretch, background and palette stay ours after testing; colour calibration stays ours after Siril's SPCC crashed.**

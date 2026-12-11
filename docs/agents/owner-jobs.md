@@ -28,19 +28,9 @@ later each night; from 5 December it is down all night.
 | NGC 2174, Monkey Head | 39 | 74 | 130 (65 of 85, 21 and 29 Nov) | Ha, its shortest stack |
 | NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | 144 (48 of 83 frames, 1-2 Dec; 10 good ones left out, job 46) | - | - | L, R, G, B moonless; more Ha |
 
-Renders of 2 December, made properly on the desktop (GraXpert, Dark Star;
-`docs/development/processing-pipeline-plan.md`): IC 405 HOO is the best yet
-(`web/IC405-HOO-desktop-20261202-crop.jpg`, stars white) but needs a firmer
-stretch (faint outer Ha barely lifted, teal cast in the sky), and a smeared
-band down the right edge passes the coverage test (a code fault). SHO is
-green-heavy at this depth: HOO for IC 405 until the OIII catches up.
-NGC 2174 SHO refused: the new SII stack frames 450 px from Ha. Colour
-pictures are made on the desktop only: `colour.py` now refuses where the
-tools are missing. A tool that is installed but fails is refused too
-(`TOOL_FAILED`), and `notify.py` sends no colour picture whose record
-lacks `"finished": true`, so the laptop renders of 2 December no longer go out
-(`web/NGC2174-SHO.jpg` was sent on 9 December as the best yet). `colour.py` leaves out the 180 s OIII session (another
-length).
+Pictures as of 11 December 2026 (`picture.py`, Siril's standard finish from these stacks, nothing
+restacked): IC 405 SHO and NGC 2174 SHO (magenta stars; background the open Discord question above),
+NGC 2403 Ha. M33 has no R, G or B stack; NGC 281 and M81-M82 have no kept stacks.
 
 OIII suffers most from moonlight. A narrowband filter's first use in a
 queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
@@ -348,9 +338,6 @@ direction tests, `collimation.py`.
   background in that filter, past kept frames by exposure, filter and guiding
   mode, and tonight's guiding RMS; the agent then proposes a length with its
   reason.
-- Mixed exposure lengths in one picture: `colour.py` keeps only the exposure
-  group with the most time and leaves the rest out; calibrate each group on
-  its own and combine them weighted.
 - An imaging step's success judged by accepted integration (minutes of
   light), not frame count; the schedule's minutes for a step worked out from
   exposure plus measured overheads (`history.py`).

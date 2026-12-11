@@ -1,5 +1,7 @@
 # Finished pictures: what the paid tools do, and our own trained models
 
+> **Superseded on 11 December 2026.** Pictures are made with Siril's own documented workflow (`docs/picture-workflow.md`); the custom finishing this page describes was removed. Kept as history.
+
 Spec, 21 November 2026. Part of stage A is built (section 4.1). Stage B's checks
 and a first stage C model were run on 22 November (section 5.1): **the model was
 not accepted and no picture uses it.** Stages D and E are not built. It covers two things: what the commercial astrophotography tools do that

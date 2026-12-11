@@ -1,5 +1,7 @@
 # Image processing: what others have built, and the plan to benchmark against it
 
+> **Superseded on 11 December 2026.** Pictures are made with Siril's own documented workflow (`docs/picture-workflow.md`); the custom processing this page plans or measures was removed. Kept as history.
+
 Written 10 December 2026. It follows the picture-code retirement (`retire-picture-code.md`). The
 image tools' own command reference is `image-tools-reference.md`.
 

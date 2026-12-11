@@ -115,7 +115,7 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 - 🧭 **Plate-solves and centres GoTos automatically** (`goto M27 --solve`)
 - 🔭 **Controls SynScan mounts** through the handset, with the handset's clock errors corrected
 - 📷 **Captures and stacks images**: every raw frame kept, poor frames rejected, stars lined up to a fraction of a pixel, satellite trails clipped out, and the whole stack rebuilt from the raw frames afterwards
-- ❄️ **Runs a cooled mono camera and filter wheel**: cooled slowly once and held cold all night (`keeper.py`), several filters and targets in one cold session (`shoot.py --blocks`), a colour picture from L, R, G and B (`colour.py`; the first real try failed, its fix not yet rerun)
+- ❄️ **Runs a cooled mono camera and filter wheel**: cooled slowly once and held cold all night (`keeper.py`), several filters and targets in one cold session (`shoot.py --blocks`), finished pictures, colour or narrowband, made with Siril's standard workflow (`picture.py`)
 - 🎯 **Holds a transit's target on the same pixels all night** (`shoot.py --hold`), learning how the mount answers first (simulator only so far)
 
 **Measure** ([what makes it different](features.md))

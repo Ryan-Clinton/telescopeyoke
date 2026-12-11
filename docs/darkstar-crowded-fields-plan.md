@@ -1,5 +1,7 @@
 # Dark Star in crowded fields: a research plan
 
+> **Superseded on 11 December 2026.** Pictures are made with Siril's own documented workflow (`docs/picture-workflow.md`); the custom processing this page plans or measures was removed. Kept as history.
+
 > **Correction, 30 November 2026.** The scores behind the crowded-field result (worst tenth and brightest 20 stars left) count nebula knots as stars; a perfect remover reads 100%. The numbers are reproducible but do not show 15 (or 7) fields where Dark Star failed on stars. See `docs/research/darkstar-2026-11/GATE2.md`. Rankings resting on them, our own removal's among them, need reassessing. Nothing above or below was rewritten.
 
 Status: **Phases 0 to 2 done, ready for review gate 3 (`docs/research/darkstar-2026-11/GATE3.md`); nothing sent upstream.** Evidence in `docs/research/darkstar-2026-11/`. Written 29 November 2026, revised four times the same day
