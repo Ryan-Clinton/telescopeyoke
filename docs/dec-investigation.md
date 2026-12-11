@@ -332,6 +332,7 @@ Engineering from 5 January 2027 is still there.
 | Then both outer bolts eased again and the middle screw tightened again (looser still), about 02:33 | 711-724" (no clean engagement; the minus legs catch at moves 5-7, stall at 8-14, jump at 15, the same both rounds) | 5" | none | n/a | `cache/dec-lash/20261211-025423.json`, 02:42 |
 | Then set back by feel (about 03:00): "right on the edge between where the cog feels loose and feels tight", "ever so slightly on the loose side" | **274-287"** | 3.5-7.4" | move 7 | 29-30" | `cache/dec-lash/20261211-031904.json`, 03:06 |
 | Then (position lost while adjusting) the middle screw tightened "as tight as feels ok in this position", outer bolts as left, about 03:25 | 706-743" (catches at move 4-6, lets go at 7-15; plus reversal not until move 11) | 0-2" | none | n/a | `cache/dec-lash/20261211-034746.json`, 03:35 |
+| Then set back to the middle by the owner, about 03:55 | **277-288"** | 0-8" | move 7-8 | n/a | `cache/dec-lash/20261211-041857.json`, 04:06 |
 
 The looser setting took back about half of what the tightening added, but it is still about 100" worse than the baseline. The sideways peak did not come back with it: still at the tightened level. The owner chose not to return to the earlier setting.
 
