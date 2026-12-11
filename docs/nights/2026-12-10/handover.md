@@ -23,9 +23,7 @@ For the next session. Read this, then `docs/dec-investigation.md`
 
 ## Owed
 
-1. The diary entry for the night of 10-11 December, from
-   `~/ryanclinton.uk/notes/2026-12-10.md`, published through the inbox
-   (standing rule in CLAUDE.local.md; not yet written).
+1. Diary entries for 9 and 10 December: posted 11 December (check they are live).
 2. Dec next step, only on the owner's go: the end plug a tiny step tighter,
    worm-block screws left alone (`docs/agents/owner-jobs.md`, "Next dry spell").
 3. Daylight code jobs in `docs/agents/owner-jobs.md`: the scan's false
@@ -40,3 +38,24 @@ For the next session. Read this, then `docs/dec-investigation.md`
 - Site posts: rsync into `ryanclinton-inbox:` then the READY marker
   (`~/ryanclinton.uk/docs/posting.md`); entry data is served under
   `/astro/SLUG/data/`.
+
+## Also from the session (checked against the full transcript, 8-11 December)
+
+- The mount runs on the EQDIR cable (CP2102) since 9 December; the handset
+  and the Wi-Fi adapter are retired. Two `mountpackets` tcpdump jobs from the
+  Wi-Fi debugging (about 1 December) are still running; not this session's,
+  so left for their owner or the owner to stop.
+- Steering page: `http://127.0.0.1:8082/`, laptop only, no key (the owner
+  did not want a new key each restart), live picture every 1-2 s; he wants
+  true live video (owner-jobs).
+- Finding the LED after home by eye: the owner's five steps, in owner-rig
+  "As it is now". The wall map has about 237 looks; home-by-eye misses
+  average 2.3° (at most 3.5°), the map covers 91% of that circle round
+  the LED. Another session (telescopeyoke-fb) worked on the search code
+  (`map_locate`, direction test, geometry scan geom-1211); its commits are
+  its own.
+- Moves longer than 2° now slew fast and finish slowly; rate 9 sends the
+  same speed code as rate 8 (owner-jobs: check).
+- The Reolink E1 Outdoor camera is ordered, due 11-12 December (owner-jobs
+  has the setup job).
+- `docs/tabby-plan.md` is untracked and not from this session.
