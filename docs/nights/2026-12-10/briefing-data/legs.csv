@@ -1,0 +1,151 @@
+run,label,group,target,pulse_arcsec,moves,round,way,is_reversal,engagement,lost_is_lower_bound,dead_moves,engaged_move,lost_arcsec,wrong_way_arcsec,ratio_after,sideways_peak_arcsec,sideways_peak_stored_arcsec
+20261206-152245,6 Dec: before mesh change,mesh,fixed light,30.0,30,1,1,False,stable,False,0,2,25,-0.0,1.013,10.9,
+20261206-152245,6 Dec: before mesh change,mesh,fixed light,30.0,30,1,-1,True,stable,False,4,20,419,22.2,1.009,48.3,
+20261206-152245,6 Dec: before mesh change,mesh,fixed light,30.0,30,2,1,True,stable,False,4,18,407,32.3,0.991,43.9,
+20261206-152245,6 Dec: before mesh change,mesh,fixed light,30.0,30,2,-1,True,stable,False,4,18,409,26.7,0.993,43.4,
+20261207-125315,7 Dec: after mesh change,mesh,fixed light,30.0,30,1,1,False,stable,False,0,2,17,-0.0,1.013,2.4,
+20261207-125315,7 Dec: after mesh change,mesh,fixed light,30.0,30,1,-1,True,stable,False,5,16,399,71.3,1.005,30.8,
+20261207-125315,7 Dec: after mesh change,mesh,fixed light,30.0,30,2,1,True,stable,False,5,14,408,97.8,1.007,29.1,
+20261207-125315,7 Dec: after mesh change,mesh,fixed light,30.0,30,2,-1,True,stable,False,5,17,412,77.7,1.01,26.8,
+20261207-192418,7 Dec: balanced,balance,LED,60.0,20,1,1,False,stable,False,2,4,136,-0.0,1.019,22.0,
+20261207-192418,7 Dec: balanced,balance,LED,60.0,20,1,-1,True,stable,False,5,10,475,19.9,0.989,46.0,
+20261207-192418,7 Dec: balanced,balance,LED,60.0,20,2,1,True,stable,False,4,12,501,5.8,1.009,50.7,
+20261207-192418,7 Dec: balanced,balance,LED,60.0,20,2,-1,True,stable,False,5,9,479,33.0,0.969,47.6,
+20261207-194654,7 Dec: 300 g front,balance,LED,60.0,20,1,1,False,stable,False,4,9,393,1.5,0.98,31.9,
+20261207-194654,7 Dec: 300 g front,balance,LED,60.0,20,1,-1,True,stable,False,6,10,521,35.6,0.978,45.8,
+20261207-194654,7 Dec: 300 g front,balance,LED,60.0,20,2,1,True,stable,False,5,12,525,6.4,0.933,48.0,
+20261207-194654,7 Dec: 300 g front,balance,LED,60.0,20,2,-1,True,stable,False,4,10,514,35.2,0.976,43.8,
+20261207-203814,7 Dec: 300 g back,balance,LED,60.0,20,1,1,False,stable,False,2,4,182,0.1,0.998,21.5,
+20261207-203814,7 Dec: 300 g back,balance,LED,60.0,20,1,-1,True,stable,False,7,12,567,20.0,1.025,52.4,
+20261207-203814,7 Dec: 300 g back,balance,LED,60.0,20,2,1,True,stable,False,5,13,548,3.6,0.993,53.4,
+20261207-203814,7 Dec: 300 g back,balance,LED,60.0,20,2,-1,True,stable,False,7,11,553,21.1,1.0,50.7,
+20261207-210949,7 Dec: 600 g back,balance,LED,60.0,16,1,1,False,stable,False,6,11,490,0.7,0.976,35.2,
+20261207-210949,7 Dec: 600 g back,balance,LED,60.0,16,1,-1,True,stable,False,7,11,578,11.7,0.969,44.2,
+20261207-210949,7 Dec: 600 g back,balance,LED,60.0,16,2,1,True,stable,False,6,13,579,4.5,0.963,44.4,
+20261207-210949,7 Dec: 600 g back,balance,LED,60.0,16,2,-1,True,stable,False,6,11,573,11.9,0.951,42.6,
+20261207-213151,7 Dec: 600 g front,balance,LED,60.0,16,1,1,False,stable,False,3,10,417,2.9,0.967,38.0,
+20261207-213151,7 Dec: 600 g front,balance,LED,60.0,16,1,-1,True,stable,False,3,11,532,52.1,0.994,55.4,
+20261207-213151,7 Dec: 600 g front,balance,LED,60.0,16,2,1,True,stable,False,4,13,533,3.8,0.993,54.0,
+20261207-213151,7 Dec: 600 g front,balance,LED,60.0,16,2,-1,True,stable,False,3,10,507,45.9,0.943,53.5,
+20261207-215100,7 Dec: balanced again,balance,LED,60.0,16,1,1,False,stable,False,3,9,346,-0.0,0.974,31.2,
+20261207-215100,7 Dec: balanced again,balance,LED,60.0,16,1,-1,True,stable,False,3,11,544,43.2,0.984,46.1,
+20261207-215100,7 Dec: balanced again,balance,LED,60.0,16,2,1,True,stable,False,5,13,534,3.7,0.971,46.7,
+20261207-215100,7 Dec: balanced again,balance,LED,60.0,16,2,-1,True,stable,False,5,11,535,39.6,0.958,45.4,
+20261207-232658,"7 Dec: balanced, later",balance,LED,60.0,16,1,1,False,stable,False,1,3,30,-0.0,0.995,30.9,
+20261207-232658,"7 Dec: balanced, later",balance,LED,60.0,16,1,-1,True,stable,False,5,11,573,44.8,0.952,52.7,
+20261207-232658,"7 Dec: balanced, later",balance,LED,60.0,16,2,1,True,stable,False,5,13,603,4.3,0.958,51.8,
+20261207-232658,"7 Dec: balanced, later",balance,LED,60.0,16,2,-1,True,stable,False,6,11,550,38.4,0.932,49.3,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,1,1,False,stable,False,6,10,496,1.1,0.978,34.6,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,1,-1,True,stable,False,5,10,513,18.4,0.988,39.4,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,2,1,True,stable,False,6,11,520,5.2,0.986,43.1,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,2,-1,True,stable,False,4,10,517,20.3,0.979,39.5,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,3,1,True,stable,False,6,11,526,4.7,0.978,41.5,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,3,-1,True,stable,False,6,11,539,23.2,0.997,40.2,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,4,1,True,stable,False,6,11,534,6.2,0.974,41.9,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,4,-1,True,stable,False,5,10,538,23.8,0.977,41.6,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,5,1,True,stable,False,6,12,557,6.1,0.983,43.4,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,5,-1,True,stable,False,2,9,558,27.5,0.99,43.6,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,6,1,True,stable,False,4,10,563,2.0,0.993,44.5,
+20261208-152129,A00 baseline (8 Dec),plug,wall by LED,60.0,20,6,-1,True,stable,False,6,11,566,28.4,0.987,44.8,
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,1,1,False,stable,False,0,3,36,-0.0,1.01,42.7,44.2
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,1,-1,True,stable,False,2,9,458,55.8,0.995,65.3,64.9
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,2,1,True,stable,False,3,12,470,14.3,1.008,65.4,65.1
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,2,-1,True,stable,False,3,9,465,68.6,1.0,63.6,63.3
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,3,1,True,stable,False,2,12,474,17.5,1.002,65.6,65.3
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,3,-1,True,stable,False,2,9,474,67.7,1.011,64.6,64.2
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,4,1,True,stable,False,2,11,458,16.7,0.993,68.0,67.8
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,4,-1,True,stable,False,2,9,467,69.1,0.999,64.9,64.6
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,5,1,True,stable,False,3,11,464,14.4,0.951,64.6,64.3
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,5,-1,True,stable,False,2,9,464,64.4,1.004,66.0,66.0
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,6,1,True,stable,False,3,11,466,16.7,0.979,63.3,63.1
+20261209-002113,"Plug tightened, 1 (9 Dec)",plug,LED,60.0,20,6,-1,True,stable,False,2,9,482,76.3,1.013,66.6,66.4
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,1,1,False,stable,False,4,11,423,0.7,0.991,39.2,37.9
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,1,-1,True,stable,False,3,11,467,18.7,0.995,39.3,37.8
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,2,1,True,stable,False,4,11,457,2.8,0.964,42.7,41.3
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,2,-1,True,stable,False,3,11,476,20.6,0.984,41.1,39.6
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,3,1,True,stable,False,4,11,463,3.1,0.955,43.1,41.9
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,3,-1,True,stable,False,3,11,480,21.5,0.978,40.2,39.1
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,4,1,True,stable,False,4,11,469,3.4,0.957,42.0,41.0
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,4,-1,True,stable,False,4,11,483,20.1,0.978,38.8,37.6
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,5,1,True,stable,False,4,12,482,3.0,0.969,43.6,42.5
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,5,-1,True,stable,False,3,11,486,19.8,0.976,40.4,39.1
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,6,1,True,stable,False,4,12,485,3.5,0.967,42.8,41.7
+20261209-172251,"Plug tightened, 2 (9 Dec)",plug,LED,60.0,20,6,-1,True,stable,False,5,11,490,19.3,0.977,41.3,39.9
+20261209-182517,Plug firm (9 Dec),plug,LED,60.0,15,1,1,False,stable,False,2,10,367,0.4,1.001,36.7,35.1
+20261209-182517,Plug firm (9 Dec),plug,LED,60.0,15,1,-1,True,stable,False,3,8,374,5.6,0.955,37.9,36.1
+20261209-182517,Plug firm (9 Dec),plug,LED,60.0,15,2,1,True,stable,False,3,10,381,2.5,0.97,40.8,39.0
+20261209-182517,Plug firm (9 Dec),plug,LED,60.0,15,2,-1,True,stable,False,3,8,368,4.1,0.952,36.5,34.7
+20261209-182805,"Plug firm, fast moves (9 Dec)",plug-fast,LED,300.0,3,1,1,False,short leg,True,1,,358,-0.0,,32.6,32.0
+20261209-182805,"Plug firm, fast moves (9 Dec)",plug-fast,LED,300.0,3,1,-1,True,short leg,True,1,,339,-0.0,,27.9,27.3
+20261209-182805,"Plug firm, fast moves (9 Dec)",plug-fast,LED,300.0,3,2,1,True,short leg,True,0,,336,-0.0,,30.0,29.4
+20261209-182805,"Plug firm, fast moves (9 Dec)",plug-fast,LED,300.0,3,2,-1,True,short leg,True,0,,334,-0.0,,23.1,22.3
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,1,1,False,stable,False,2,7,294,0.7,0.973,35.1,34.5
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,1,-1,True,stable,False,2,7,328,6.1,0.987,41.9,41.3
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,2,1,True,stable,False,2,8,333,2.9,0.982,40.9,40.1
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,2,-1,True,stable,False,3,8,345,6.4,0.992,42.1,41.4
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,3,1,True,stable,False,2,10,361,3.6,1.002,42.8,41.9
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,3,-1,True,stable,False,3,8,350,6.2,0.994,41.3,40.4
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,4,1,True,stable,False,2,10,365,1.9,1.011,42.5,41.9
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,4,-1,True,stable,False,3,8,356,6.0,0.985,41.1,40.5
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,5,1,True,stable,False,2,10,372,3.1,1.006,43.2,42.5
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,5,-1,True,stable,False,3,8,357,6.0,0.988,41.7,40.7
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,6,1,True,stable,False,2,10,376,3.2,1.005,43.7,43.1
+20261210-205740,"Plug firm, full run (10 Dec)",block,LED,60.0,20,6,-1,True,stable,False,3,8,364,6.9,0.982,42.2,41.5
+20261210-211025,"Plug firm, untouched repeat (10 Dec)",block,LED,60.0,15,1,1,False,stable,False,2,10,369,1.0,1.01,45.5,44.8
+20261210-211025,"Plug firm, untouched repeat (10 Dec)",block,LED,60.0,15,1,-1,True,stable,False,3,8,354,5.4,0.961,37.6,36.7
+20261210-211025,"Plug firm, untouched repeat (10 Dec)",block,LED,60.0,15,2,1,True,stable,False,2,10,381,3.1,1.006,39.2,38.3
+20261210-211025,"Plug firm, untouched repeat (10 Dec)",block,LED,60.0,15,2,-1,True,stable,False,3,8,360,6.4,0.957,37.9,37.3
+20261210-212032,"Plug firm, guide speed 7.5""/s (10 Dec)",guide,LED,60.0,15,1,1,False,stable,False,2,10,396,1.2,0.97,41.8,39.2
+20261210-212032,"Plug firm, guide speed 7.5""/s (10 Dec)",guide,LED,60.0,15,1,-1,True,stable,False,3,9,418,10.4,0.942,45.4,42.5
+20261210-215626,Block: outer bolts tightened,block,LED,60.0,15,1,1,False,stable,False,0,2,24,-0.0,0.982,37.6,42.0
+20261210-215626,Block: outer bolts tightened,block,LED,60.0,15,1,-1,True,stable,False,4,13,608,27.9,0.975,62.7,61.5
+20261210-215626,Block: outer bolts tightened,block,LED,60.0,15,2,1,True,none,True,3,,618,6.3,,60.5,59.3
+20261210-215626,Block: outer bolts tightened,block,LED,60.0,15,2,-1,True,stable,False,3,12,603,23.6,0.941,61.4,60.1
+20261210-234420,Block: push screw tightened,block,LED,60.0,15,1,1,False,stable,False,0,2,28,-0.0,0.984,28.0,38.2
+20261210-234420,Block: push screw tightened,block,LED,60.0,15,1,-1,True,stable,False,3,10,460,23.3,0.983,64.8,61.6
+20261210-234420,Block: push screw tightened,block,LED,60.0,15,2,1,True,stable,False,3,12,484,6.2,1.025,64.7,61.7
+20261210-234420,Block: push screw tightened,block,LED,60.0,15,2,-1,True,stable,False,3,10,476,24.9,0.975,65.8,63.6
+20261211-005032,Block: left bolt eased,block,LED,60.0,15,1,1,False,stable,False,0,2,35,-0.0,0.998,28.8,33.9
+20261211-005032,Block: left bolt eased,block,LED,60.0,15,1,-1,True,stable,False,4,12,624,44.9,0.972,57.8,56.8
+20261211-005032,Block: left bolt eased,block,LED,60.0,15,2,1,True,stable,False,3,13,600,9.4,0.88,52.1,51.0
+20261211-005032,Block: left bolt eased,block,LED,60.0,15,2,-1,True,stable,False,6,11,597,34.2,0.915,52.8,51.8
+20261211-013444,Block: both bolts eased,block,LED,60.0,15,1,1,False,stable,False,0,2,26,-0.0,0.985,3.0,13.0
+20261211-013444,Block: both bolts eased,block,LED,60.0,15,1,-1,True,none,True,4,,867,15.9,,46.7,45.7
+20261211-013444,Block: both bolts eased,block,LED,60.0,15,2,1,True,none,True,11,,855,18.0,,41.4,40.4
+20261211-013444,Block: both bolts eased,block,LED,60.0,15,2,-1,True,none,True,3,,874,10.1,,42.6,41.7
+20261211-021256,Block: push screw a small turn,block,LED,60.0,15,1,1,False,stable,False,0,1,0,-0.0,0.995,14.9,15.9
+20261211-021256,Block: push screw a small turn,block,LED,60.0,15,1,-1,True,stable,False,2,7,273,6.3,1.001,32.8,32.6
+20261211-021256,Block: push screw a small turn,block,LED,60.0,15,2,1,True,stable,False,2,7,259,3.3,1.002,32.3,32.1
+20261211-021256,Block: push screw a small turn,block,LED,60.0,15,2,-1,True,stable,False,2,6,249,4.8,0.986,31.8,31.5
+20261211-022846,Block: untouched repeat,block,LED,60.0,15,1,1,False,stable,False,0,1,0,-0.0,0.992,15.6,16.4
+20261211-022846,Block: untouched repeat,block,LED,60.0,15,1,-1,True,stable,False,2,7,275,7.2,1.004,32.4,32.2
+20261211-022846,Block: untouched repeat,block,LED,60.0,15,2,1,True,stable,False,2,7,262,3.5,1.001,33.6,33.3
+20261211-022846,Block: untouched repeat,block,LED,60.0,15,2,-1,True,stable,False,2,6,253,6.1,0.986,31.8,31.6
+20261211-025423,Block: looser still,block,LED,60.0,15,1,1,False,stable,False,0,2,16,-0.0,1.033,13.9,21.8
+20261211-025423,Block: looser still,block,LED,60.0,15,1,-1,True,none,True,2,,724,5.3,,32.4,30.7
+20261211-025423,Block: looser still,block,LED,60.0,15,2,1,True,none,True,9,,718,9.2,,27.0,25.8
+20261211-025423,Block: looser still,block,LED,60.0,15,2,-1,True,none,True,2,,711,4.6,,30.2,28.5
+20261211-031904,Block: set by feel,block,LED,60.0,15,1,1,False,stable,False,0,1,0,-0.0,0.985,13.5,16.7
+20261211-031904,Block: set by feel,block,LED,60.0,15,1,-1,True,stable,False,3,7,287,7.3,0.98,30.1,29.0
+20261211-031904,Block: set by feel,block,LED,60.0,15,2,1,True,stable,False,2,7,276,3.5,0.98,30.8,30.1
+20261211-031904,Block: set by feel,block,LED,60.0,15,2,-1,True,stable,False,2,7,274,7.4,0.983,30.0,29.0
+20261211-034746,Block: push screw tightest,block,LED,60.0,15,1,1,False,stable,False,0,4,51,-0.0,1.017,18.2,22.2
+20261211-034746,Block: push screw tightest,block,LED,60.0,15,1,-1,True,none,True,2,,718,0.8,,28.0,27.0
+20261211-034746,Block: push screw tightest,block,LED,60.0,15,2,1,True,none,True,11,,743,-0.0,,25.9,25.3
+20261211-034746,Block: push screw tightest,block,LED,60.0,15,2,-1,True,none,True,1,,706,-0.0,,27.2,26.2
+20261211-041857,Block: back to the middle,block,LED,60.0,15,1,1,False,stable,False,0,1,0,-0.0,0.988,11.5,14.7
+20261211-041857,Block: back to the middle,block,LED,60.0,15,1,-1,True,stable,False,3,7,278,3.9,0.984,27.9,27.1
+20261211-041857,Block: back to the middle,block,LED,60.0,15,2,1,True,stable,False,3,8,288,-0.0,1.002,29.0,28.3
+20261211-041857,Block: back to the middle,block,LED,60.0,15,2,-1,True,stable,False,3,7,277,8.2,0.983,27.8,26.8
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,1,1,False,stable,False,2,8,288,-0.0,1.0,27.7,27.3
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,1,-1,True,stable,False,3,7,287,8.6,0.995,29.3,28.8
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,2,1,True,stable,False,2,8,297,-0.0,0.992,29.6,29.0
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,2,-1,True,stable,False,3,7,288,9.1,0.989,27.8,27.4
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,3,1,True,stable,False,2,8,299,-0.0,0.995,29.8,29.4
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,3,-1,True,stable,False,3,7,293,8.0,0.991,28.7,28.2
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,4,1,True,stable,False,2,8,305,0.3,0.995,30.6,30.0
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,4,-1,True,stable,False,3,7,297,8.0,0.988,29.2,28.5
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,5,1,True,stable,False,2,8,308,1.4,0.996,30.2,29.8
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,5,-1,True,stable,False,3,7,300,8.2,0.985,30.1,29.7
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,6,1,True,stable,False,3,8,313,2.4,1.0,30.9,30.6
+20261211-050902,"Block: middle, full run (11 Dec)",block,LED,60.0,20,6,-1,True,stable,False,3,7,303,7.7,0.99,30.7,30.1

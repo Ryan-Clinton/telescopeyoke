@@ -318,6 +318,20 @@ adjuster stays the next single change if this one does not settle it. No
 purchases (none before Christmas); the belt conversion stays speculative; ANS
 Engineering from 5 January 2027 is still there.
 
+## Current state (11 December 2026)
+
+This section is current; everything dated before it is the history it came from, and figures there (450-600" and the like) describe the drive as it was then.
+
+- Lost motion at the setting now on the mount (end plug firm, worm block's outer bolts eased and the push screw holding it, set by feel): 287-313", mean 299" over the 11 reversals of a full 240-move run (first leg left out, as for every run), engaged stably at move 7-8 every leg, drift 3-4" a round, wrong way 0-9", sideways 27-31". Full runs compared with full runs: A00 539", the firm plug's full run on 10 December 355" (328-376"), now 299": 45% and 16% less.
+- An earlier setting the same night gave 249-275" in two untouched short tests; it had no full run and the screws were moved after it.
+- Legs that never engaged (both bolts eased 855-874"; looser still 711-724"; push screw tightest 706-743") are lower bounds on their lost motion, not measurements of it. `landmark.py lash` now says so (`engagement`, `lost_is_lower_bound`, 11 December 2026).
+- The motor counts are the controller's, with no encoder: they cannot show a missed step. Once engaged the tube follows the counts at 0.95-1.01.
+- The line the sideways figure is measured from: `lash` fits it through every matched move; the briefing's figures use the moves over 60% of their counts. Recomputed for every run, the sideways peak differs by 0-3.2".
+- Not separated by the worm-block series: mesh clearance, the block's clamping, its alignment, distortion, tooth contact. The block has not been seen to move.
+- Still open: worm height and angle against the wheel; the wheel's height since the thrust bearing came out (3 December); wheel eccentricity (every run is at nearly one wheel position); the worm's radial bearing clearance; the axis bearing preload; the second brass gear on its shaft; the two brass gears' 85-95" (4 December, unloaded), which if unchanged is close to a third of the 299".
+- The end plug was found overtightened ("crunchy") on 30 November, before the rebuild; its limit has not been found since. The next adjustment (below) stops at any sign of binding.
+- PHD2's threshold, from its manual (openphdguiding.org/man/Tools.htm, Advanced_settings.htm): backlash compensation is recommended at 3 s of reversal delay or less, uni-directional Dec guiding above that. At 7.5"/s, 3 s is 22.5". 299" is about 40 s at that rate: an angular equivalent, not a delay PHD2 has measured.
+
 ## 10 December 2026, night: the worm mesh
 
 | Setting | Lost motion | Wrong way | Engaged | Sideways peak a leg | Record |
@@ -345,13 +359,13 @@ Going looser again (02:33) was much worse: 711-724", and both minus reversals di
 
 ## Target (the owner, 11 December 2026)
 
-"target is what PHD2 records as what it can deal with". PHD2 measures Dec backlash as reversal delay in ms of guide pulses; its Guiding Assistant offers backlash compensation only below about 2-3 s (forum experience, not an official figure: groups.google.com/g/open-phd-guiding/c/qtOBcuPrT68, .../ItzXW039D4w; the PHD2 glossary says fix the gear train). At this rig's guide rate (7.5"/s) that is about 15-22". Best so far 253-275" (about 34-37 s). Above about 3 s, PHD2's own answer is one-direction Dec guiding, which is what runs now.
+"target is what PHD2 records as what it can deal with". PHD2 measures Dec backlash as reversal delay in ms of guide pulses; its manual (Tools.htm, Advanced_settings.htm) recommends backlash compensation at 3 s or less and uni-directional Dec guiding above that; its glossary says fix the gear train. At this rig's guide rate (7.5"/s) 3 s is 22.5". (Corrected 11 December: first written from forum posts as "about 2-3 s, not an official figure".) Best so far 253-275" (about 34-37 s). Above about 3 s, PHD2's own answer is one-direction Dec guiding, which is what runs now.
 
 The setting by feel (03:06) gave 274-287", wrong way 3.5-7.4", engaged from move 7, sideways 29-30" (the lowest yet): level with the 02:00 setting (249-275") within about 20", no stall, no creep round on round. Slack this side of the edge is close to the floor these adjustments reach; the last factor of 12 to PHD2's 15-22" is not in the worm block's screws.
 
 03:35, middle screw as tight as felt right with the outer bolts as they were left: 706-743", and the catch-then-let-go of 02:42 again, sharper (caught from move 4, gone by move 9). Both ends of the middle screw's range (02:42 and 03:35) catch then let go, and both middle settings (02:00, 03:06) give 249-287": a window with an edge each side. Why the tight end fails (the block giving way, or the worm binding at a tight spot) is not settled by these runs. Next: back to the middle (the owner, 03:51).
 
-The full validation at the middle setting (04:19-05:09, 240 moves, 240 of 240 matched, all 12 legs including the first): 287-313", mean 298". Every reversal engaged at the same move (7 into minus, 8 into plus), no let-go. Drift: plus 288 to 313 (about 5" a round), minus 287 to 303 (about 3" a round), against A00's about 12" a round. Wrong way into minus 7.7-9.1" (A00 18-28"), into plus 0-2.4". Sideways 27-31" (A00 39-45"). Engaged rate 59.7-61.4" for 60". Against A00 (539" mean, by day on the wall): 45% less. Against the firm end plug of 9 December (367-381", short test): about 20% less. The short tests' 249-288" read about 10-20" under this: their legs are 15 moves, not 20, and the drift adds a little each round. No further mechanical change tonight (the owner's ChatGPT plan).
+The full validation at the middle setting (04:19-05:09, 240 moves, 240 of 240 matched, all 12 legs including the first): 287-313", mean 298". Every reversal engaged at the same move (7 into minus, 8 into plus), no let-go. Drift: plus 288 to 313 (about 5" a round), minus 287 to 303 (about 3" a round), against A00's about 12" a round. Wrong way into minus 7.7-9.1" (A00 18-28"), into plus 0-2.4". Sideways 27-31" (A00 39-45"). Engaged rate 59.7-61.4" for 60". Against A00 (539" mean, by day on the wall): 45% less. Against the firm plug's full run of 10 December (355" mean): 16% less; the 20% first given was against the 9 December short test, not a like-for-like comparison. With the first leg left out, as for every other run, the mean is 299" (298" was given with it in). The short test at this setting (277-288") read 10-25" under the full run; the earlier 249-275" setting had screw moves after it, so its gap is not run length alone. No further mechanical change tonight (the owner's ChatGPT plan).
 
 ## Next (11 December 2026, the owner's ChatGPT plan, agreed)
 
