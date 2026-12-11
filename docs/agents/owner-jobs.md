@@ -384,3 +384,5 @@ direction tests, `collimation.py`.
 - Steering: true live video (binning or a region of the sensor) instead of a full frame a second.
 
 - Dec, after the mesh-depth sequence (agreed 10 December 2026): vary only the outer bolts' clamping, middle push screw and end plug left alone, the same 2-round test each time, to tell mesh clearance apart from how the carrier is seated. The bolts must still hold the carrier firmly.
+
+- RA lost motion (found 11 December 2026 by the other session from geom-1211, the LED in every look): after each RA reversal of the scan about 0.3-0.4 deg of RA counts moved the picture almost nothing. RA slack or slipping (the RA clutch was found loose on 3 December). Measure it as Dec is measured: a lash test on RA (landmark.py lash is Dec only now). Map positions from counts carry it.
