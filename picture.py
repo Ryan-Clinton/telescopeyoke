@@ -133,6 +133,17 @@ def stack_band(band, groups, work, say):
     folder = work / band
     folder.mkdir(parents=True, exist_ok=True)
     cfa = CFA if band == "OSC" else ""
+    # Siril keeps a calibrated and a registered copy of every frame: 16-bit, three planes for a colour
+    # camera. Refused rather than filling the disk every project there shares (11 December 2026: 360
+    # colour frames at 32 bits took the desktop to 97%).
+    lights = [g["lights"][0] for g in groups if not g["missing"]]
+    count = sum(len(g["lights"]) for g in groups if not g["missing"])
+    head = fits.getheader(lights[0], 1)
+    need = count * head["NAXIS1"] * head["NAXIS2"] * 2 * (3 if band == "OSC" else 1) * 2 + 20e9
+    free = shutil.disk_usage(work).free
+    if free < need:
+        raise SystemExit(f"{band}: {count} frames need about {need / 1e9:.0f} GB free in {work}; "
+                         f"{free / 1e9:.0f} GB is")
     for i, group in enumerate(g for g in groups if not g["missing"]):
         sub = folder / f"g{i}"
         sub.mkdir(exist_ok=True)
@@ -146,10 +157,10 @@ def stack_band(band, groups, work, say):
             fits.writeto(folder / f"flat{i}.fits", cal.flat.astype(np.float32), overwrite=True)
             flat = f" -flat=flat{i}.fits"
         if len(group["lights"]) == 1:   # Siril makes no sequence of one frame
-            siril(f"cd {folder}\ncalibrate_single {sub}/light_00001.fits -dark=dark{i}.fits{flat} -cc=dark{cfa} "
+            siril(f"set16bits\ncd {folder}\ncalibrate_single {sub}/light_00001.fits -dark=dark{i}.fits{flat} -cc=dark{cfa} "
                   f"-prefix=pp_g{i}_\n", folder, say)
         else:
-            siril(f"cd {sub}\nconvert g{i}_ -out={folder}\ncd {folder}\n"
+            siril(f"set16bits\ncd {sub}\nconvert g{i}_ -out={folder}\ncd {folder}\n"
                   f"calibrate g{i}_ -dark=dark{i}.fits{flat} -cc=dark{cfa}\n", folder, say)
     every = folder / "all"
     every.mkdir(exist_ok=True)
@@ -157,8 +168,11 @@ def stack_band(band, groups, work, say):
         (every / f"cal_{k:05d}.fits").unlink(missing_ok=True)
         (every / f"cal_{k:05d}.fits").symlink_to(f.resolve())
     say(f"{band}: registering and stacking")
-    siril(f"cd {every}\nlink all_\nregister all_\nstack r_all_ rej 3 3 -norm=addscale -output_norm -out={out}\n",
-          every, say)
+    siril(f"set16bits\ncd {every}\nlink all_\nregister all_\n", every, say)
+    for f in folder.glob("pp_g*.fits"):   # registered now; the calibrated copies are spent
+        f.unlink()
+    rgb = " -rgb_equal" if band == "OSC" else ""   # as Siril's OSC_Preprocessing script stacks
+    siril(f"cd {every}\nstack r_all_ rej 3 3 -norm=addscale -output_norm{rgb} -32b -out={out}\n", every, say)
     shutil.rmtree(folder)   # the calibrated and registered frames: tens of GB, spent once stacked
     return out
 
