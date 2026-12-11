@@ -6,6 +6,9 @@ with their normal settings. TelescopeYoke chooses the frames and calibration mas
 desktop and delivers the JPEG. Decided by the owner on 11 December 2026, replacing the custom finishing
 (coverage maps, cropping, GraXpert, StarNet, VeraLux) and the benchmark runner; the old work is in git.
 
+Existing stacks (`frames/NAME/combined-FILTER/final.fits`) are finished as they are; stacking from the
+raw frames happens only with `--restack` or for a night's new frames (`--tonight`).
+
 Each filter (Siril's preprocessing scripts):
 
     calibrate LIGHTS -dark=DARK -flat=FLAT -cc=dark [-cfa -equalize_cfa -debayer for a colour camera]
@@ -22,6 +25,7 @@ Then, for several filters (Siril's RGB composition):
 and for every picture:
 
     subsky 1
+    rmgreen                          (SHO)
     platesolve RA,DEC -catalog=localgaia ; pcc -catalog=localgaia    (OSC, RGB, LRGB)
     rgbcomp -lum=L colour                                             (LRGB)
     denoise

@@ -8,10 +8,12 @@ the picture.
     ./picture.py IC405                      the palette from the filters there are
     ./picture.py IC405 --palette HOO        Ha red, OIII green and blue
     ./picture.py IC405 --plan               the frames and masters, nothing run
+    ./picture.py IC405 --restack            stacked from the raw frames, not the stacks already made
     ./picture.py M81-M82 --on desktop       made on the desktop, brought back
     ./picture.py --tonight --on desktop     every object of the night just ended
 
-Each filter: calibrate (dark, flat, cosmetic correction; a colour camera's
+An object whose filters already have stacks (frames/NAME/combined-FILTER) is
+finished from them; otherwise, or with --restack, each filter: calibrate (dark, flat, cosmetic correction; a colour camera's
 frames debayered), register, stack (rejection 3 3, additive-with-scale
 normalisation). Then: filters aligned and cropped to what they share, combined
 (rgbcomp), background removed (subsky), colour calibrated by PCC against the
@@ -41,7 +43,7 @@ PALETTES = {"OSC": ("OSC",), "Ha": ("Ha",), "L": ("L",),
             "RGB": ("R", "G", "B"), "LRGB": ("R", "G", "B"),
             "HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII")}
 CFA = " -cfa -equalize_cfa -debayer"   # Siril's OSC_Preprocessing script
-EXISTING = False                       # --existing passed on to the other computer
+RESTACK = False                        # --restack passed on to the other computer
 CENTRE = None                          # "RA,DEC" in degrees, for the plate solve PCC needs
 
 
@@ -200,6 +202,8 @@ def finish(palette, stacks, work, say):
         r, g, b = bands
         lines += [f"rgbcomp {r} {g} {b} -out=colour", "load colour"]
     lines += ["subsky 1"]
+    if palette == "SHO":
+        lines += ["rmgreen"]   # Siril's RGB composition tutorial: green removal for the SHO palette
     if palette in ("OSC", "RGB", "LRGB"):
         lines += [f"platesolve {CENTRE} -catalog=localgaia" if CENTRE else "platesolve -catalog=localgaia",
                   "pcc -catalog=localgaia"]
@@ -210,6 +214,14 @@ def finish(palette, stacks, work, say):
     script = "\n".join(x for x in lines if x) + "\n"
     siril(f"cd {work}\n" + script, work, say)
     return work / "picture.jpg", script
+
+
+def existing_stacks(name, bands):
+    """{filter: the stack already made of it} (frames/NAME/combined-FILTER/final.fits), or None unless every
+    filter has one."""
+    folder = config.DATA / "frames" / stacking.folder_name(name)
+    stacks = {band: folder / f"combined-{band}" / "final.fits" for band in bands}
+    return stacks if all(p.exists() for p in stacks.values()) else None
 
 
 def palette_for(name):
@@ -254,8 +266,18 @@ def on_host(host, name, palette, say=print):
     if sent.returncode:
         raise SystemExit(f"the code could not be sent to {host}")
     data = f"{host}:{HOST_FOLDER}/site-siril/"
-    remote.rsync([config.DATA / "frames" / stacking.folder_name(name)], data + "frames/", "-L")   # the files, not links
-    for library in sorted({config.DATA / "calibration", *config.DATA.glob("*/calibration")}):
+    bands = list(dict.fromkeys(PALETTES[palette] + (("L",) if palette == "LRGB" else ())))
+    stacks = existing_stacks(name, bands)
+    if stacks and not RESTACK:   # the stacks alone: no raw frames or masters are needed to finish them
+        folder = stacking.folder_name(name)
+        remote.ssh(host, f"mkdir -p {HOST_FOLDER}/site-siril/frames/{folder}")
+        remote.rsync([config.DATA / "frames" / folder / f"combined-{b}" for b in bands],
+                     data + f"frames/{folder}/", "-L")
+        libraries = []
+    else:
+        remote.rsync([config.DATA / "frames" / stacking.folder_name(name)], data + "frames/", "-L")   # files, not links
+        libraries = sorted({config.DATA / "calibration", *config.DATA.glob("*/calibration")})
+    for library in libraries:
         if library.is_dir():
             target = library.relative_to(config.DATA).parent.as_posix()
             remote.ssh(host, f"mkdir -p {HOST_FOLDER}/site-siril/{target}")
@@ -264,7 +286,7 @@ def on_host(host, name, palette, say=print):
     # -tt: stopping this job hangs the picture up on HOST too.
     done = subprocess.run(["ssh", "-tt", "-o", "BatchMode=yes", host,
                            f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}{centre_arg(name)}"
-                           + (" --existing" if EXISTING else "")],
+                           + (" --restack" if RESTACK else "")],
                           stdin=subprocess.DEVNULL)
     if done.returncode:
         raise SystemExit(f"{name}: the picture failed on {host}")
@@ -283,12 +305,15 @@ def main(argv=None):
     ap.add_argument("--centre", metavar="RA,DEC", help="the object's position in degrees (--on gives it)")
     ap.add_argument("--tonight", action="store_true", help="every object imaged in the last 18 hours")
     ap.add_argument("--on", metavar="HOST", help="make it on HOST (an SSH name) and bring the picture back")
-    ap.add_argument("--existing", action="store_true",
-                    help="finish from the stacks already made (frames/NAME/combined-FILTER/final.fits), no stacking")
+    ap.add_argument("--restack", action="store_true",
+                    help="stack from the raw frames, even where stacks already exist (new frames, or a stack shown "
+                         "to be faulty); --tonight does, for the night's new frames")
     ap.add_argument("--plan", action="store_true", help="say the frames and masters, run nothing")
     ap.add_argument("--resume", metavar="WORK", help="a work folder of an earlier run: its stacks used again")
     args = ap.parse_args(argv)
-    globals().update(CENTRE=args.centre, EXISTING=args.existing)
+    if args.tonight:
+        args.restack = True   # the night's new frames are not in any stack yet
+    globals().update(CENTRE=args.centre, RESTACK=args.restack)
     if args.tonight or args.on:
         failed = []
         for name in tonight() if args.tonight else [args.name]:
@@ -307,20 +332,16 @@ def main(argv=None):
     if args.palette == "auto":
         args.palette = palette_for(args.name) or ap.error(f"{args.name}: no frames a picture can be made from")
     bands = list(dict.fromkeys(PALETTES[args.palette] + (("L",) if args.palette == "LRGB" else ())))
-    if args.existing:
+    stacks = existing_stacks(args.name, bands)
+    if stacks and not args.restack:
         # Never restacked to change the finishing (AGENTS.md): the stacks already made are finished as they are.
-        folder = config.DATA / "frames" / stacking.folder_name(args.name)
-        stacks = {band: folder / f"combined-{band}" / "final.fits" for band in bands}
-        lacking = [b for b, p in stacks.items() if not p.exists()]
-        if lacking:
-            raise SystemExit(f"{args.name}: no existing stack for {', '.join(lacking)}")
         work = Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures") / (
             f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
         work.mkdir(parents=True, exist_ok=True)
         for band, path in stacks.items():
             data = fits.getdata(path).astype(np.float32)
-            if data.ndim == 3:   # restack.py kept a mono stack as three identical planes; Siril wants one
-                data = data[0]
+            if data.ndim == 3 and all(np.array_equal(data[0], plane) for plane in data[1:]):
+                data = data[0]   # restack.py kept a mono stack as three identical planes; a colour stack stays
             fits.writeto(work / f"{band}_stack.fits", data, overwrite=True)
         picture, script = finish(args.palette, {b: work / f"{b}_stack.fits" for b in bands}, work, print)
         out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
