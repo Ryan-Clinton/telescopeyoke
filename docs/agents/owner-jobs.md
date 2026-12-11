@@ -9,6 +9,11 @@ result is recorded.
 
 ## Pictures in progress
 
+- SHO finishing asked on Discord (11 December 2026): the magenta stars and the background (subsky 1
+  leaves brown corners, subsky -rbf cuts into a frame-filling nebula), with IC 405's linear stacks shared
+  on the owner's Drive. Post: https://discord.com/channels/794642864218439681/1580949297468276746 .
+  When someone answers with their workflow, automate their steps in picture.py's finish; no experiments.
+
 Minutes in each filter's best stack on the 183M, as of 2 December 2026:
 every session so far restacked together that morning (the 28 November
 frames are now in). Brought up to date at each night's end; the plan for a
