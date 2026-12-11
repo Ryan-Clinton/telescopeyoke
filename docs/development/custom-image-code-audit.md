@@ -63,6 +63,12 @@ compared on the archive).
   6. Masters made by Siril or `ccdproc.combine`. Done 10 December 2026 as astropy's `sigma_clip`
      (already installed at the telescope, so no new dependency); capture and the library stay ours.
   7. `restack.py`'s picture role ends with step 1; it stays for the science until that moves.
-  8. `lucky.py` and `planet.py` against PlanetarySystemStacker.
+  8. `lucky.py` and `planet.py` against PlanetarySystemStacker. First result, 11 December 2026: PSS
+     0.9.8 (on the desktop, Python 3.12 with numpy 1.26; its own pin, numpy < 1.23, does not build
+     there) stacked the 30 October 1000-frame Moon video's best 100 in 10 minutes, with
+     `--stab_sw 150` (its default 34 px search lost the drifting frames at frame 505). Beside
+     `lucky.py`'s best-10% stack of the same video, the same craters: PSS visibly crisper (Laplacian
+     contrast 0.00338 against 0.00296), its fine grain a little higher (0.00111 against 0.00092).
+     `lucky.py`'s output is flipped top to bottom against PSS's. Next: PSS as `lucky.py`'s stacker.
   9. The science, last and by injected-source tests: photutils for background, apertures and PSF
      photometry; STDPipe (ZOGY, HOTPANTS, SFFT wrappers, detection) for `difference.py`.
