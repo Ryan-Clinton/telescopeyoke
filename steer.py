@@ -25,7 +25,11 @@ The key is a passphrase printed here at the start, typed into the page and
 sent with every request in a header: never in a URL or a log. One page at
 a time steers; another is refused until the first has been idle IDLE
 seconds. Moves carry a rising number, so an old or replayed one is refused.
-The buttons are the motor axes (RA, Dec), not the picture's up and down:
+The buttons are the motor axes (RA, Dec), or up, down, left and right as
+someone beside the tube sees the sky (height and bearing): both axes turn
+at once in the proportion that makes that direction where the tube points,
+worked out again every RESTEER seconds as it moves (the parallactic angle,
+by the mount's own geometry, landmark.altaz). Not the picture's directions:
 no picture-direction calibration is used yet.
 """
 import argparse
@@ -52,6 +56,42 @@ LIMITS_EVERY = 0.25  # seconds between its limit checks while moving
 AHEAD = 1.0          # seconds of the measured motion that must stay inside the limits
 SPEEDS = range(1, 9) # the handset's fixed rates; 9 is left out
 AXES = {"ra": mounts.RA, "dec": mounts.DEC}
+SKY = {"up": (0, 1), "down": (0, -1), "left": (-1, 0), "right": (1, 0)}   # (bearing, height)
+DEG_S = {1: 0.002, 2: 0.004, 3: 0.008, 4: 0.07, 5: 0.13, 6: 0.27, 7: 1.0, 8: 2.5}   # the fixed rates' speeds
+RESTEER = 0.5        # seconds between working out a sky move's mix again
+FASTEST = 3.0        # degrees a second either axis may turn for a sky move (near the pole it grows)
+ZENITH = 87.0        # above this height left and right have no meaning
+
+
+def sky_rates(axes, latitude, way, speed):
+    """The two axis rates, in arcseconds a second, that move where the tube
+    points `way` (up, down, left, right) at `speed` degrees a second on the
+    sky, from the axis readings: the bearing-and-height Jacobian of the
+    mount's geometry, inverted. Left is the bearing falling, as someone
+    behind the tube sees it."""
+    import math
+
+    import numpy as np
+
+    from landmark import altaz
+    bearing, height = altaz(*axes, latitude)
+    db, dh = SKY[way]
+    if db and height > ZENITH:
+        raise Refused(f"The tube is {height:.0f}° up: left and right have no meaning at the zenith. Move it down first.")
+    step = 0.05
+
+    def look(a):
+        b, h = altaz(*a, latitude)
+        return np.array([((b - bearing + 180) % 360 - 180) * math.cos(math.radians(h)), h - height])
+    jac = np.column_stack([(look(np.add(axes, d)) - look(axes)) / step for d in ((step, 0), (0, step))])
+    try:
+        rates = np.linalg.solve(jac, np.array([db, dh], float) * speed)
+    except np.linalg.LinAlgError:
+        raise Refused("That direction cannot be made from here (the tube is at the pole or the zenith).") from None
+    if np.abs(rates).max() > max(FASTEST, speed):
+        raise Refused(f"Moving {way} here would turn an axis faster than {max(FASTEST, speed):g}°/s (near the "
+                      "pole): use the RA and Dec buttons.")
+    return float(rates[0] * 3600), float(rates[1] * 3600)
 
 
 class Refused(Exception):
@@ -78,6 +118,7 @@ class Steering:
         self.last = None         # (when, ra, dec) at the last limit check
         self.stopped_why = None
         self.closed = False
+        self.steered = 0.0       # when a sky move's mix was last worked out
         self.arrows = arrows()
 
     # -- who steers
@@ -116,8 +157,8 @@ class Steering:
         """Turn one axis at a fixed rate for LEASE seconds, or `hold`
         seconds (a tap, at most JOG_MAX) when given. The same move sent
         again with a higher number renews it."""
-        if axis not in AXES or way not in (1, -1):
-            raise Refused("A move is ra or dec, one way or the other.")
+        if not (axis in AXES and way in (1, -1) or axis in SKY and way == 1):
+            raise Refused("A move is ra or dec, one way or the other, or up, down, left or right.")
         if speed not in SPEEDS:
             raise Refused(f"Speed is {SPEEDS.start} to {SPEEDS.stop - 1}.")
         if hold is not None and not (isinstance(hold, (int, float)) and 0 < hold <= JOG_MAX):
@@ -127,19 +168,30 @@ class Steering:
                 raise Refused("Steering has ended.", 409, "MOUNT_IN_USE")
             self._ours(client, seq)
             wanted = (axis, way, speed)
-            if self.moving != wanted:
-                if self.moving:
+            again = axis in SKY and self.moving == wanted and self.clock() - self.steered >= RESTEER
+            if self.moving != wanted or again:
+                if self.moving and not again:
                     self._halt("changed direction")
                 try:
                     with self.io:
                         ra, dec = self.scope.radec()
                     self.inside(ra, dec, "where it points")
                     with self.io:
-                        self.scope.rate(AXES[axis], mounts.POSITIVE if way > 0 else mounts.NEGATIVE, speed)
+                        if axis in SKY:
+                            ra_rate, dec_rate = sky_rates(self.scope.axes(), self.site["latitude"], axis, DEG_S[speed])
+                            self.scope.axis_rate(mounts.RA, ra_rate)
+                            self.scope.axis_rate(mounts.DEC, dec_rate)
+                        else:
+                            self.scope.rate(AXES[axis], mounts.POSITIVE if way > 0 else mounts.NEGATIVE, speed)
                 except Refusal as refusal:
                     self._halt("refused")
                     raise Refused(refusal.message, 409, refusal.code_name) from None
-                self.moving, self.checked, self.last = wanted, self.clock(), (self.clock(), ra, dec)
+                except Refused:
+                    self._halt("refused")
+                    raise
+                self.steered = self.clock()
+                if not again:
+                    self.moving, self.checked, self.last = wanted, self.clock(), (self.clock(), ra, dec)
             self.until = self.clock() + (hold if hold is not None else LEASE)
             return self.state()
 
@@ -155,7 +207,11 @@ class Steering:
             if moving:      # the turning axis first, one command: it stops at once
                 try:
                     axis, way, _ = moving
-                    self.scope.rate(AXES[axis], mounts.POSITIVE if way > 0 else mounts.NEGATIVE, 0)
+                    if axis in SKY:     # both axes on variable rates: each ended the same way
+                        self.scope.axis_rate(mounts.RA, 0)
+                        self.scope.axis_rate(mounts.DEC, 0)
+                    else:
+                        self.scope.rate(AXES[axis], mounts.POSITIVE if way > 0 else mounts.NEGATIVE, 0)
                 except Exception:       # noqa: BLE001 - the full stop below still runs
                     pass
             self.scope.stop()

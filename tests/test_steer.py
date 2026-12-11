@@ -201,3 +201,26 @@ def test_steering_holds_the_mount_against_other_movers(scope):
     held = mount.records.read(mount.OWNER_FILE)
     assert held["pid"] == os.getpid()
     mount.release()
+
+
+def test_sky_move_goes_up_and_stops_both_axes(session, scope):
+    """Up raises the height and leaves the bearing; letting go stops both
+    motors (both were on variable rates)."""
+    from landmark import altaz
+    s, clock = session
+    before = altaz(*scope.axes(), SITE["latitude"])
+    s.move("a", 1, "up", 1, 6)
+    time.sleep(0.5)
+    clock.now += 0.4
+    s.move("a", 2, "up", 1, 6)          # a renewal after RESTEER works the mix out again
+    after = altaz(*scope.axes(), SITE["latitude"])
+    assert after[1] - before[1] > 0.05 and abs((after[0] - before[0] + 180) % 360 - 180) < 0.05
+    s.stop()
+    assert not s.state()["moving"] and not turning(scope)
+    with pytest.raises(steer.Refused):
+        s.move("a", 3, "up", -1, 6)     # a sky move has no minus
+
+
+def test_sky_left_refused_at_the_zenith():
+    with pytest.raises(steer.Refused):
+        steer.sky_rates((90.0, 51.5), 51.5, "left", 0.27)    # hour angle 0, Dec = latitude

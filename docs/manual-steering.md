@@ -15,6 +15,8 @@ An electronic eyepiece with the equivalent of two motorised slow-motion dials. W
 - Keep camera and mount connections open during use. Reuse the existing motion and camera code.
 - Choose the simplest responsive interface for the owner's PC. Phone/tablet access is desirable if straightforward. A standalone live-view window or lightweight LAN page is fine; there is no requirement to integrate with the existing web preview or observation dashboard.
 
+- Added 11 December 2026 (the owner: "instead of dec + - ra + - i could also have up down left right"): a button on the page swaps the four motor buttons for Up, Down, Left and Right as someone behind the tube sees the sky (height and bearing). Both motors turn together on variable rates, in the mix the parallactic angle gives where the tube points (`steer.sky_rates`, the mount's geometry from `landmark.altaz`), worked out again every half second while held. Left and right are refused above 87° up, and a mix that would turn an axis faster than 3°/s (near the pole) is refused in favour of the RA and Dec buttons. Tried on the pretend mount on both sides of the pier; not yet on the real mount.
+
 The owner steers by watching the image. No image matching, direction calibration, orientation correction, coordinate transformations, target recognition, automatic positioning or mosaicking is required.
 
 ## Safety

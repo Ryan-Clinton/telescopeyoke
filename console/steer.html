@@ -44,12 +44,12 @@
   <img id="live" alt="live view (liveview.py)" style="max-width:100%;max-height:45vh;display:block;margin:0 auto .5em">
   <button id="stop">STOP (space)</button>
   <div id="pad"></div>
-  <div><button id="turn">Turn arrows 90°</button> <button id="mirror">Mirror arrows</button></div>
+  <div><button id="sky">Up / down / left / right</button> <button id="turn">Turn arrows 90°</button> <button id="mirror">Mirror arrows</button></div>
   <small id="arrowsnote"></small><br>
   <label>Speed <input id="speed" type="range" min="1" max="8" value="6"> <span id="speedv">6</span></label>
   <label><input id="tap" type="checkbox"> Taps (each press a short jog)</label>
   <div id="status"></div>
-  <small>Hold to turn one motor axis, let go to stop. Each arrow points the way that axis moves the view on the picture.</small>
+  <small>Hold to move, let go to stop. RA/Dec arrows point the way that axis moves the view on the picture; Up/down/left/right are the sky's directions, not the picture's.</small>
 </div>
 <script>
 "use strict";
@@ -57,6 +57,10 @@
 const KEYS = {w: 90, ArrowUp: 90, s: 270, ArrowDown: 270, a: 180, ArrowLeft: 180, d: 0, ArrowRight: 0};
 let arrows = null, buttons = [];
 let turn = +(localStorage.getItem("steer-turn") || 0), mirror = localStorage.getItem("steer-mirror") === "1";
+// Sky mode: up, down, left and right as seen beside the tube (height and bearing),
+// both motors turning together (steer.py works out the mix).
+let sky = localStorage.getItem("steer-sky") === "1";
+const SKYWAYS = [["right", 0], ["up", 90], ["left", 180], ["down", 270]];
 function angleOf(axis, way) {
   const base = arrows ? arrows[axis] : (axis === "dec" ? 90 : 0);
   let a = base + (way < 0 ? 180 : 0);
@@ -65,17 +69,24 @@ function angleOf(axis, way) {
 }
 function drawPad() {
   const pad = $("pad"); pad.innerHTML = ""; buttons = [];
-  for (const [axis, way] of [["ra", 1], ["ra", -1], ["dec", 1], ["dec", -1]]) {
-    const a = angleOf(axis, way), r = a * Math.PI / 180, b = document.createElement("button");
+  $("sky").textContent = sky ? "RA / Dec buttons" : "Up / down / left / right";
+  $("turn").hidden = $("mirror").hidden = sky;
+  const moves = sky ? SKYWAYS.map(([w]) => [w, 1]) : [["ra", 1], ["ra", -1], ["dec", 1], ["dec", -1]];
+  for (const [axis, way] of moves) {
+    const a = sky ? SKYWAYS.find(([w]) => w === axis)[1] : angleOf(axis, way), r = a * Math.PI / 180,
+          b = document.createElement("button");
     b.dataset.axis = axis; b.dataset.way = way; b.dataset.angle = a;
     b.style.left = (50 + 36 * Math.cos(r)) + "%"; b.style.top = (50 - 36 * Math.sin(r)) + "%";
-    b.innerHTML = `<span class="arrow" style="transform: rotate(${-a}deg)">➜</span>${axis.toUpperCase()} ${way > 0 ? "+" : "−"}`;
+    b.innerHTML = `<span class="arrow" style="transform: rotate(${-a}deg)">➜</span>` +
+                  (sky ? axis[0].toUpperCase() + axis.slice(1) : `${axis.toUpperCase()} ${way > 0 ? "+" : "−"}`);
     b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(axis, way); });
     for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, release);
     b.addEventListener("contextmenu", e => e.preventDefault());
     pad.appendChild(b); buttons.push(b);
   }
-  $("arrowsnote").textContent = arrows
+  $("arrowsnote").textContent = sky
+    ? "Up and down: higher and lower off the horizon. Left and right: along the horizon, as seen standing behind the tube. Both motors turn together."
+    : arrows
     ? `Arrows from the mapping measured ${arrows.measured}${turn || mirror ? ", corrected by hand" : ""}: if a button moves the picture another way, turn or mirror them.`
     : "No measured mapping: the arrows are the axes, square. Turn or mirror them to match the picture.";
 }
@@ -105,7 +116,8 @@ function say(text, bad) { $("status").textContent = text; $("status").className 
 function shown(d) {
   document.querySelectorAll("#pad button").forEach(b => b.classList.toggle("on",
       d.moving && b.dataset.axis === d.axis && +b.dataset.way === d.way));
-  say(d.moving ? `Turning ${d.axis.toUpperCase()} ${d.way > 0 ? "+" : "−"} at speed ${d.speed}`
+  say(d.moving ? (["ra", "dec"].includes(d.axis) ? `Turning ${d.axis.toUpperCase()} ${d.way > 0 ? "+" : "−"}`
+                                                  : `Moving ${d.axis}`) + ` at speed ${d.speed}`
                : `Stopped${d.stopped_why ? " (" + d.stopped_why + ")" : ""}`);
 }
 async function send(axis, way, hold) {
@@ -145,6 +157,7 @@ function alertless(text) { $("login").querySelector("p").textContent = text; }
 $("stop").addEventListener("pointerdown", e => { e.preventDefault(); stop(); });
 $("speed").oninput = () => { $("speedv").textContent = $("speed").value; };
 $("turn").onclick = () => { turn = (turn + 90) % 360; localStorage.setItem("steer-turn", turn); drawPad(); };
+$("sky").onclick = () => { release(); sky = !sky; localStorage.setItem("steer-sky", sky ? "1" : "0"); drawPad(); };
 $("mirror").onclick = () => { mirror = !mirror; localStorage.setItem("steer-mirror", mirror ? "1" : "0"); drawPad(); };
 document.addEventListener("keydown", e => {
   if ($("steer").hidden) return;

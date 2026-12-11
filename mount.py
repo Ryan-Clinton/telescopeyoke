@@ -671,6 +671,18 @@ class Mount:
         self.ask(bytes([ord("P"), 3, DEC, 6 if rate >= 0 else 7, steps >> 8, steps & 0xFF, 0, 0]))
         return math.copysign(steps / 4, rate) if steps else 0.0
 
+    def axis_rate(self, axis, rate):
+        """Turn one axis steadily at `rate` arcseconds per second (positive
+        raises the axis readout); 0 stops it. For steering up, down, left or
+        right (steer.py), which turns both axes at once in any proportion,
+        as the fixed rates cannot. Quarter-arcsecond steps; the rate set is
+        returned."""
+        steps = min(round(abs(rate) * 4), 0xFFFF)
+        if steps:
+            self.may_move()
+        self.ask(bytes([ord("P"), 3, axis, 6 if rate >= 0 else 7, steps >> 8, steps & 0xFF, 0, 0]))
+        return math.copysign(steps / 4, rate) if steps else 0.0
+
     def pulse(self, axis, rate, seconds, creep=0.0, most=PULSE_RATE):
         """Turn one axis at `rate` arcseconds per second (sign is direction)
         for `seconds`, then put it back: tracking on again for RA, the Dec
