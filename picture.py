@@ -149,7 +149,10 @@ def coverage(folder, seq):
     IC 405's Ha and OIII, where its nonzero area matches the stack's in 99.95% of pixels (10 December 2026)."""
     lines = (folder / f"r_{seq}.seq").read_text().splitlines()
     frames = []
-    for i, r in zip((ln for ln in lines if ln.startswith("I ")), (ln for ln in lines if ln.startswith("R0"))):
+    # Registration is kept per layer (R0, R1, ...); colour frames registered by Siril 1.4.5 carry only R1, the
+    # green it aligned on (11 December 2026, M81-M82): use the first layer the file has.
+    layer = next(ln[:2] for ln in lines if ln[:1] == "R" and ln[1:2].isdigit())
+    for i, r in zip((ln for ln in lines if ln.startswith("I ")), (ln for ln in lines if ln.startswith(layer))):
         _, n, sel, size = i.split()[:4]
         h = [float(v) for v in r.split(" H ")[1].split()]
         frames.append((int(n), int(sel), *map(int, size.split(",")), h[2], h[5]))
