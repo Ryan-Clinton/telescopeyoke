@@ -317,8 +317,11 @@ def main(argv=None):
         work = Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures") / (
             f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
         work.mkdir(parents=True, exist_ok=True)
-        for band, path in stacks.items():   # Siril reads the image from the file's first extension too
-            fits.writeto(work / f"{band}_stack.fits", fits.getdata(path).astype(np.float32), overwrite=True)
+        for band, path in stacks.items():
+            data = fits.getdata(path).astype(np.float32)
+            if data.ndim == 3:   # restack.py kept a mono stack as three identical planes; Siril wants one
+                data = data[0]
+            fits.writeto(work / f"{band}_stack.fits", data, overwrite=True)
         picture, script = finish(args.palette, {b: work / f"{b}_stack.fits" for b in bands}, work, print)
         out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
         out.parent.mkdir(exist_ok=True)
