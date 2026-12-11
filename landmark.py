@@ -991,49 +991,124 @@ def scene_kind(look):
                      coh, coh * math.cos(ang), coh * math.sin(ang), np.log10(level)])
 
 
-def map_directions(name, k=7, firm=0.6, say=print):
-    """Coarse navigation tried offline: from a look's kind of scene alone
-    (scene_kind), which way the light is, taken from the looks most like it
-    in other sessions (the k nearest; their directions to the light
-    averaged). Said only when they agree (the averaged direction at least
-    `firm` long); otherwise "unknown". Judged right when a step of 300 px
-    that way brings the light nearer, wrong when it takes it further. A
-    look's own session is withheld, so a neighbour from the same scan
-    cannot answer for it."""
+# Which way the light is from each kind of scene, in a look's own pixels
+# (x right, y down), from the owner's account of the scene round the LED
+# (11 December 2026): "blurry below to the left, focused to the right, sky
+# above". Sky lies up and right of the light, the blurred pipes left of it,
+# the sharp pipes, sills and fascias right of and below it.
+SCENE_WAY = {"sky": (-1.0, 1.0), "blurred pipes": (1.0, 0.0), "sharp structure": (-1.0, -1.0)}
+
+
+def scene_label(f):
+    """A look's kind of scene by rule, from scene_kind's numbers, none of
+    them the brightness itself: "near the light" (bright broad shading),
+    "sky" (no detail and no direction to it), "blurred pipes" (weak edges
+    but running one way), "sharp structure", or None. The limits were set
+    by eye on both nights' looks (11 December 2026), not fitted."""
+    edge, shading, coh = f[0], f[1], f[2]
+    if shading > -0.3:
+        return "near the light"
+    if coh < 0.08:
+        return "sky" if shading < -1.2 else None
+    return "blurred pipes" if edge < -1.25 else "sharp structure"
+
+
+def map_directions(name, hold="scan", k=7, firm=0.6, sift=False, say=print):
+    """Coarse navigation tried offline: from a look's kind of scene alone,
+    which way the light is, two ways, each judged on looks it did not learn
+    from (`hold`: "scan", each look's own scan withheld; "night", one night
+    learnt and the other tested, both ways round).
+
+    - "scene": scene_label's kind and SCENE_WAY, the owner's layout. Learns
+      nothing, so is the same on any night.
+    - "similar": the k looks with the most alike numbers (scene_kind
+      without brightness, scaled on the learnt looks only); their
+      directions averaged, said only when they agree (at least `firm`
+      long) and when they are as close as the learnt looks are to each
+      other (within the 90th percentile of the learnt looks' own k-th
+      nearest distance); otherwise "unknown".
+
+    A direction is right when it is within 90 degrees of the way to the
+    light (any short step that way brings it nearer), so a correct way
+    that would overshoot is not counted wrong; how many are within 45 is
+    said too. In a night test the looks are split by whether the learnt
+    night has a look within 300 px of theirs (coverage). With `sift`,
+    each look is also tried by map_locate (its scan withheld), and the
+    two methods are said again on the looks it could not place."""
     looks = [e for e in json.loads(map_file(name).read_text(encoding="utf-8"))["looks"] if (LOOKS / e["file"]).exists()]
-    X = np.array([scene_kind(np.load(LOOKS / e["file"])["look"]) for e in looks])
-    X = (X - X.mean(axis=0)) / np.maximum(X.std(axis=0), 1e-9)
+    F = np.array([scene_kind(np.load(LOOKS / e["file"])["look"]) for e in looks])
     E = np.array([e["e"] for e in looks], float)           # where the light is from each look's middle
     unit = E / np.maximum(np.hypot(E[:, 0], E[:, 1]), 1.0)[:, None]
-    src = [e.get("source", "") for e in looks]
-    right = wrong = unknown = 0
-    rows = []
-    for i in range(len(looks)):
-        other = np.array([s != src[i] for s in src])
-        if other.sum() < k:
-            unknown += 1
-            continue
-        d = np.linalg.norm(X[other] - X[i], axis=1)
+    src = np.array([e.get("source", "") for e in looks])
+    night = np.array([e["file"][:8] for e in looks])
+    labels = [scene_label(f) for f in F]
+    X = F[:, :5]                                            # without the brightness
+    placed = set()
+    if sift:
+        for i, e in enumerate(looks):
+            got = map_locate(name, np.load(LOOKS / e["file"])["look"].astype(np.float32),
+                             skip=set(f["file"] for f in looks if f.get("source") == e.get("source")), entries=looks)
+            if got is not None:
+                placed.add(i)
+
+    def judge(v, i):
+        if v is None:
+            return "unknown"
+        c = float(np.dot(v / np.hypot(*v), unit[i]))
+        return "right45" if c > math.cos(math.radians(45)) else "right" if c > 0 else "wrong"
+
+    def similar(i, learn):
+        mu, sd = X[learn].mean(axis=0), np.maximum(X[learn].std(axis=0), 1e-9)
+        Z = (X[learn] - mu) / sd
+        if len(Z) <= k:
+            return None
+        d = np.linalg.norm(Z - (X[i] - mu) / sd, axis=1)
         near = np.argsort(d)[:k]
-        v = unit[other][near].mean(axis=0)
-        if np.hypot(*v) < firm:
-            unknown += 1
-            rows.append((looks[i]["file"], "unknown", float(np.hypot(*E[i]))))
-            continue
-        step = 300 * v / np.hypot(*v)
-        gain = np.hypot(*E[i]) - np.hypot(*(E[i] - step))
-        if gain > 0:
-            right += 1
-        else:
-            wrong += 1
-        rows.append((looks[i]["file"], "right" if gain > 0 else "wrong", float(np.hypot(*E[i]))))
-    say(f"  {len(looks)} looks: {right} right, {wrong} wrong, {unknown} unknown (k {k}, firm {firm})")
-    for far in (300, 800):
-        r = [x for x in rows if x[2] > far]
-        say(f"    of those over {far} px from the light: {sum(x[1] == 'right' for x in r)} right, "
-            f"{sum(x[1] == 'wrong' for x in r)} wrong, {sum(x[1] == 'unknown' for x in r)} unknown")
-    return {"looks": len(looks), "right": right, "wrong": wrong, "unknown": unknown,
-            "wrong_looks": [x[0] for x in rows if x[1] == "wrong"]}
+        own = np.sort(np.linalg.norm(Z[:, None] - Z[None], axis=2), axis=1)[:, k]    # each learnt look's k-th
+        v = unit[learn][near].mean(axis=0)
+        if np.hypot(*v) < firm or d[near].mean() > np.percentile(own, 90):
+            return None
+        return v
+
+    tests = [("each scan withheld", None)] if hold == "scan" else [
+        (f"learnt on {a}, tested on {b}", (a, b)) for a in sorted(set(night)) for b in sorted(set(night)) if a != b]
+    result = {}
+    for title, pair in tests:
+        rows = []
+        for i in range(len(looks)):
+            if pair and night[i] != pair[1]:
+                continue
+            learn = (src != src[i]) if pair is None else (night == pair[0])
+            way = SCENE_WAY.get(labels[i])
+            covered = pair is None or bool(np.min(np.hypot(*(E[learn] - E[i]).T)) < 300)
+            rows.append({"i": i, "covered": covered, "sift": i in placed, "label": labels[i],
+                         "scene": judge(None if way is None else np.array(way), i), "similar": judge(similar(i, learn), i)})
+        say(f"  {title}: {len(rows)} looks")
+
+        def count(rs, m):
+            n = {v: sum(r[m] == v for r in rs) for v in ("right45", "right", "wrong", "unknown")}
+            return (f"{n['right45'] + n['right']} right ({n['right45']} within 45°), {n['wrong']} wrong, "
+                    f"{n['unknown']} unknown"), n
+        parts = [("all", rows)]
+        if pair:
+            parts += [("where the learnt night has looks", [r for r in rows if r["covered"]]),
+                      ("where it has none", [r for r in rows if not r["covered"]])]
+        if sift:
+            parts.append(("that SIFT could not place", [r for r in rows if not r["sift"]]))
+        out = {}
+        for what, rs in parts:
+            for m in ("scene", "similar"):
+                text, n = count(rs, m)
+                say(f"    {m:8s} {what} ({len(rs)}): {text}")
+                out[f"{m} {what}"] = n
+        kinds = {}
+        for r in rows:
+            kinds.setdefault(r["label"] or "unknown", []).append(r["scene"])
+        say("    by kind of scene: " + "; ".join(
+            f"{k_}: {sum(v.startswith('right') for v in vs)} right, {vs.count('wrong')} wrong of {len(vs)}"
+            for k_, vs in sorted(kinds.items())))
+        result[title] = out
+    return result
 
 
 LATITUDE = [None]     # the site's, set by the command, for _go's checks
@@ -3536,7 +3611,7 @@ def run(args):
         if args.check:
             return map_check(name)
         if args.directions:
-            return map_directions(name)
+            return map_directions(name, hold="scan", sift=True) | map_directions(name, hold="night")
         if args.picture:
             return map_picture(name)
         known = json.loads(map_file(name).read_text(encoding="utf-8"))["looks"] if map_file(name).exists() else []
