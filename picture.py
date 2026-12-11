@@ -168,7 +168,9 @@ def stack_band(band, groups, work, say):
         (every / f"cal_{k:05d}.fits").unlink(missing_ok=True)
         (every / f"cal_{k:05d}.fits").symlink_to(f.resolve())
     say(f"{band}: registering and stacking")
-    siril(f"set16bits\ncd {every}\nlink all_\nregister all_\n", every, say)
+    # -2pass: Siril chooses the best frame as the reference, not the first, which may be cloudy (IC 405's
+    # had no stars, 11 December 2026); seqapplyreg then writes the registered frames.
+    siril(f"set16bits\ncd {every}\nlink all_\nregister all_ -2pass\nseqapplyreg all_\n", every, say)
     for f in folder.glob("pp_g*.fits"):   # registered now; the calibrated copies are spent
         f.unlink()
     rgb = " -rgb_equal" if band == "OSC" else ""   # as Siril's OSC_Preprocessing script stacks
