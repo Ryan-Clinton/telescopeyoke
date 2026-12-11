@@ -9,41 +9,44 @@ result is recorded.
 
 ## Pictures in progress
 
-- SHO finishing asked on Discord (11 December 2026): the magenta stars and the background (subsky 1
-  leaves brown corners, subsky -rbf cuts into a frame-filling nebula), with IC 405's linear stacks shared
-  on the owner's Drive. Post: https://discord.com/channels/794642864218439681/1580949297468276746 .
-  When someone answers with their workflow, automate their steps in picture.py's finish; no experiments.
-  First reply (11 December, processed the IC 405 stacks in Siril alone: background extraction,
-  Richardson-Lucy, NL-Bayes with the Anscombe VST, GHS; no rmgreen/SCNR, stretch each channel apart;
-  a linear extraction first, division if the gradient is from the flats). Asked for their exact
-  sequence and settings: picture.py stays as it is until they give it. From the same reply, no code:
-  - Flats: IC 405's stacks (lights 20 Nov-1 Dec) used dawn flats of 21 Nov (Ha, SII) and 6 Dec (OIII);
-    flats are kept and used; nothing owed beyond the L and R flats having no flat-dark.
-  - IC 405: more OIII (79 min against 178 of Ha), moonless; the replier agrees.
-  - Collimation: `ty collimation` at the next clear night or daylight session with the scope out.
-  - Banding: the 183M at gain 1500, 120 s subs; ask in the same thread what gain and sub length 183M
-    owners use for narrowband (the owner posts).
+Pictures as of 11 December 2026, made by `picture.py` (Siril's standard finish) from the stacks below,
+nothing restacked; sent to the owner's phone:
 
-Minutes in each filter's best stack on the 183M, as of 2 December 2026:
-every session so far restacked together that morning (the 28 November
-frames are now in). Brought up to date at each night's end; the plan for a
-night reads it.
+| Picture | State |
+|---|---|
+| IC 405 SHO (`web/IC405-SHO.jpg`) | Good detail; magenta stars; `subsky -rbf` cuts dark holes in the frame-filling nebula (`subsky 1` left brown corners instead) |
+| NGC 2174 SHO (`web/NGC2174-SHO.jpg`) | Good; even background with RBF; magenta stars |
+| NGC 2403 Ha (`web/NGC2403-Ha.jpg`) | Mono, grainy; colour needs L, R, G, B |
+| M33 | No R, G or B stack: no colour picture |
+| NGC 281, M81-M82 | No kept stacks |
 
-**Next: moonless hours on OIII** (the owner, 29 November). The Moon rises
-later each night; from 5 December it is down all night.
+**How the finish gets better: the Discord thread**
+(https://discord.com/channels/794642864218439681/1580949297468276746, IC 405's linear stacks shared on
+the owner's Drive). The first reply processed them in Siril alone: background extraction,
+Richardson-Lucy, NL-Bayes with the Anscombe VST, GHS; no rmgreen/SCNR, each channel stretched apart; a
+linear extraction first. Asked for their exact sequence and settings: `picture.py` stays as it is until
+they give it, then their steps are automated as they are, no experiments.
+
+What the reply said about the data, checked against the records:
+- Flats: fine. IC 405 (lights 20 Nov-1 Dec) used the dawn flats of 21 Nov (Ha, SII) and 6 Dec (OIII).
+  Only the L and R flats lack a flat-dark.
+- Collimation: measured by each focus run from its doughnuts; last on 21 Nov, "slightly off: fine for
+  deep sky" (`cache/collimation.jsonl`). Read the line at the next focus run.
+- OIII is too short: more OIII, moonless (below).
+- Banding: the 183M at gain 1500, 120 s subs. The owner asks in the thread what gain and sub length 183M
+  owners use for narrowband.
+
+Minutes in each filter's best stack on the 183M, as of 2 December 2026. Brought up to date at each
+night's end; the plan for a night reads it.
 
 | Target | Ha | OIII | SII | Next |
 |---|---|---|---|---|
-| IC 405, Flaming Star | 178 | 79 (39 of 56 frames, 28 Nov and 1 Dec) | 100 (50 of 75, 22 and 28 Nov) | OIII first, moonless: 3-4 h (79 min is why the HOO is nearly all red). Then about 1 h of RGB (or B) for the blue reflection nebula round AE Aur, which narrowband cuts out. No more Ha |
+| IC 405, Flaming Star | 178 | 79 (39 of 56 frames, 28 Nov and 1 Dec) | 100 (50 of 75, 22 and 28 Nov) | OIII first, moonless: 3-4 h. Then about 1 h of RGB (or B) for the blue reflection nebula round AE Aur. No more Ha |
 | NGC 2174, Monkey Head | 39 | 74 | 130 (65 of 85, 21 and 29 Nov) | Ha, its shortest stack |
 | NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | 144 (48 of 83 frames, 1-2 Dec; 10 good ones left out, job 46) | - | - | L, R, G, B moonless; more Ha |
 
-Pictures as of 11 December 2026 (`picture.py`, Siril's standard finish from these stacks, nothing
-restacked): IC 405 SHO and NGC 2174 SHO (magenta stars; background the open Discord question above),
-NGC 2403 Ha. M33 has no R, G or B stack; NGC 281 and M81-M82 have no kept stacks.
-
-OIII suffers most from moonlight. A narrowband filter's first use in a
-queue still needs the wheel moved and `./focus.py --auto` run in it (job 33).
+OIII suffers most from moonlight. A narrowband filter's first use in a queue still needs the wheel moved
+and `./focus.py --auto` run in it (job 33).
 
 ## By day, the owner's hands at the mount
 
