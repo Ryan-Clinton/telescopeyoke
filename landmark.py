@@ -818,6 +818,40 @@ def _matched_count(fa, fb, cv2, need):
     return m[:, 2].copy(), int(inliers.sum())
 
 
+
+def map_picture(name):
+    """The map's looks laid where their matches put them round the light
+    (the light at the cross), for a person to see what the search knows
+    (11 December 2026, the owner: "can you show me the map its learned?")."""
+    import cv2
+    looks = json.loads(map_file(name).read_text(encoding="utf-8"))["looks"] if map_file(name).exists() else []
+    tiles = []
+    for e in looks:
+        f = LOOKS / e["file"]
+        if f.exists():
+            a = _u8(np.load(f)["look"])
+            tiles.append((a, e["e"]))
+    if not tiles:
+        raise interface.Refusal("INVALID_REQUEST", f"{name}'s map has no looks on disk.")
+    h, w = tiles[0][0].shape
+    xs = [-ee[0] for _, ee in tiles]
+    ys = [-ee[1] for _, ee in tiles]
+    x0, y0 = min(xs) - w / 2, min(ys) - h / 2
+    W, H = int(max(xs) - x0 + w / 2) + 1, int(max(ys) - y0 + h / 2) + 1
+    canvas = np.zeros((H, W), np.uint8)
+    for (a, ee), x, y in zip(tiles, xs, ys):
+        cx, cy = int(x - x0 - w / 2), int(y - y0 - h / 2)
+        canvas[cy:cy + a.shape[0], cx:cx + a.shape[1]] = a
+    lx, ly = int(-x0), int(-y0)
+    out = cv2.cvtColor(canvas, cv2.COLOR_GRAY2BGR)
+    cv2.drawMarker(out, (lx, ly), (0, 0, 255), cv2.MARKER_CROSS, 80, 4)
+    scale = min(1.0, 2400 / max(W, H))
+    out = cv2.resize(out, (int(W * scale), int(H * scale)))
+    path = config.DATA / "web" / "landmark-map.jpg"
+    cv2.imwrite(str(path), out)
+    print(f"{len(tiles)} of {len(looks)} looks drawn round {name} (red cross): {path}")
+    return {"drawn": len(tiles), "picture": str(path)}
+
 def map_locate(name, look, need=12, skip=(), entries=None):
     """Where the landmark sits in a quarter-size look, in its pixels from the
     middle, from the map's looks by shared features (SIFT, RANSAC on a
@@ -3149,6 +3183,8 @@ def main():
                          "sethome), placed against --mark")
     ap.add_argument("--mark", type=float, nargs=2, metavar=("RA", "DEC"),
                     help="with map --from-logs: the light's own axes in that session")
+    ap.add_argument("--picture", action="store_true",
+                    help="map: draw its looks where they sit round the light, to web/landmark-map.jpg")
     ap.add_argument("--check", action="store_true",
                     help="with map: place each look from the others, its position withheld, and say how far off")
     ap.add_argument("--wide", type=float, default=0.0, metavar="FRAMES",
@@ -3420,6 +3456,8 @@ def run(args):
             return {"added": added, "check": check}
         if args.check:
             return map_check(name)
+        if args.picture:
+            return map_picture(name)
         known = json.loads(map_file(name).read_text(encoding="utf-8"))["looks"] if map_file(name).exists() else []
         print(f"{name}'s map: {len(known)} looks")
         return {"looks": len(known)}
