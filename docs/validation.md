@@ -274,7 +274,7 @@ hooks. The code's own protections (limits, motion lock, dry runs,
 
 ### Free noise-reduction tools, 23 November 2026
 
-✅ **GraXpert 3.0.2 chosen for pictures.** On ten held-out stacks of NGC 2174 and IC 405 at
+✅ **GraXpert 3.0.2 chosen for pictures.** (Measured as stated; since 11 December 2026 pictures use Siril's standard workflow instead, `docs/picture-workflow.md`.) On ten held-out stacks of NGC 2174 and IC 405 at
 equal grain it kept 93.0, 88.5 and 84.0% of a faint planted filament (our best model 90.3,
 84.1 and 78.0; Cosmic Clarity 91.5, 85.9 and 80.2; Siril NL-Bayes 85.3, 76.0 and 66.9; a blur
 98.2, 96.4 and 92.0), and its error against an independent stack was 1.1 to 6.8% below a

@@ -275,7 +275,7 @@ yet found anything new.
   while removing noise, gradients and stars?
 - **How:** planted faint signals in stacks of NGC 2174, IC 405 and NGC 281
   in Ha, OIII and SII, and independent halves of each stack.
-- **Result:** GraXpert 3.0.2 adopted for denoising pictures and Dark Star
+- **Result:** (Measured as stated; since 11 December 2026 pictures use Siril's standard workflow instead, `docs/picture-workflow.md`.) GraXpert 3.0.2 adopted for denoising pictures and Dark Star
   for star removal; the existing stretch kept more faint detail against
   grain than the alternatives tried. Published as *Comparing Automated
   Astrophotography Image-Processing Tools*, version 1.0, 27 November 2026,
