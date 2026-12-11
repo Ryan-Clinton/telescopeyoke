@@ -270,7 +270,9 @@ def stack_band(band, groups, work, say):
     overlap = "-overlap_norm " if frames <= OVERLAP_MAX else ""
     if not overlap:
         say(f"  {band}: {frames} frames, more than {OVERLAP_MAX}: stacking without overlap normalisation")
-    script = ["requires 1.2.0", "set16bits", f"cd {folder}", f"seqapplyreg {merged} -framing=max", "set32bits",
+    # setmem 0.5: Siril 1.4.5 took 27 of the desktop's 35 GB stacking 329 colour frames and stalled the
+    # machine (11 December 2026); half leaves room for everything else.
+    script = ["requires 1.2.0", "setmem 0.5", "set16bits", f"cd {folder}", f"seqapplyreg {merged} -framing=max", "set32bits",
               f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -maximize {overlap}"
               f"-feather={FEATHER} -out={work}/{band}_stack",
               f"load {work}/{band}_stack", f"binxy {BIN}", f"save {work}/{band}_stack"]
