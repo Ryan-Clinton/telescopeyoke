@@ -47,6 +47,7 @@ DENOISE = 0.8          # GraXpert's denoising strength (0.5 left the 9 December 
 # A colour camera's frames: Siril equalises the colour sites' flat response and debayers while calibrating,
 # as its own OSC preprocessing script does.
 CFA = " -cfa -equalize_cfa -debayer"
+OVERLAP_MAX = 150   # frames; see stack_band
 # Siril's working frames kept at 16 bits (set16bits): half the disk of 32, and the raw frames are 12-bit.
 COVERAGE = 0.75       # a filter is cropped to where at least this share of its exposure reaches
 FEATHER = 150          # px: Siril blends each frame's edge over this distance
@@ -262,8 +263,15 @@ def stack_band(band, groups, work, say):
     # overlaps (-overlap_norm) and blend their edges (-feather), so no session's edge shows as a step.
     # (9 December 2026: setting aside frames framed "too far" from the rest threw away 32 of NGC 2174's
     # 60 minutes of Ha; cropping to what every frame covers halved the field.)
+    # -overlap_norm compares every frame with every other: 329 colour frames of M81 read 1.5 TB in 7 hours
+    # without finishing (11 December 2026). Above OVERLAP_MAX frames the global -norm=addscale and the
+    # feathered edges are left to even the sessions out.
+    frames = len(list(folder.glob(f"{merged}[0-9]*.fit*")))
+    overlap = "-overlap_norm " if frames <= OVERLAP_MAX else ""
+    if not overlap:
+        say(f"  {band}: {frames} frames, more than {OVERLAP_MAX}: stacking without overlap normalisation")
     script = ["requires 1.2.0", "set16bits", f"cd {folder}", f"seqapplyreg {merged} -framing=max", "set32bits",
-              f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -maximize -overlap_norm "
+              f"stack r_{merged} rej 3 3 -norm=addscale -output_norm -weight=noise -maximize {overlap}"
               f"-feather={FEATHER} -out={work}/{band}_stack",
               f"load {work}/{band}_stack", f"binxy {BIN}", f"save {work}/{band}_stack"]
     siril("\n".join(script) + "\n", folder, say)
