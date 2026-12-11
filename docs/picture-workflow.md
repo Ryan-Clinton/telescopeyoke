@@ -24,12 +24,12 @@ Then, for several filters (Siril's RGB composition):
 
 and for every picture:
 
-    subsky 1
+    subsky -rbf
     platesolve RA,DEC -catalog=localgaia ; pcc -catalog=localgaia    (OSC, RGB, LRGB)
     rgbcomp -lum=L colour                                             (LRGB)
     denoise
     autostretch [-linked for colour]
-    rmgreen                          (SHO, on the stretched image)
+    rmgreen ; neg ; rmgreen 1 ; neg  (SHO, on the stretched image: green, then magenta stars)
     savejpg picture 95
 
 SPCC is not used: Siril 1.4.5's spcc crashes on our images and pcc works.

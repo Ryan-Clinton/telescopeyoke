@@ -201,14 +201,15 @@ def finish(palette, stacks, work, say):
             lines += [f"load r_comp_{i:05d}", "linear_match r_comp_00001 0 0.92" if i > 1 else "", f"save {band}"]
         r, g, b = bands
         lines += [f"rgbcomp {r} {g} {b} -out=colour", "load colour"]
-    lines += ["subsky 1"]
+    lines += ["subsky -rbf"]   # Siril's gradient tutorial: RBF for a stacked image's gradients
     if palette in ("OSC", "RGB", "LRGB"):
         lines += [f"platesolve {CENTRE} -catalog=localgaia" if CENTRE else "platesolve -catalog=localgaia",
                   "pcc -catalog=localgaia"]
     if palette == "LRGB":
         lines += ["save colour", "rgbcomp -lum=L colour -out=lrgb", "load lrgb"]
     lines += ["denoise", "autostretch -linked" if palette in ("OSC", "RGB", "LRGB") else "autostretch",
-              "rmgreen" if palette == "SHO" else "",   # Siril's tutorial: green removal, on the stretched SHO
+              "rmgreen\nneg\nrmgreen 1\nneg" if palette == "SHO" else "",   # Siril's tutorials: green, then
+              # magenta stars by the negative (inverted, magenta is green)
               f"savejpg {work}/picture 95"]
     script = "\n".join(x for x in lines if x) + "\n"
     siril(f"cd {work}\n" + script, work, say)
