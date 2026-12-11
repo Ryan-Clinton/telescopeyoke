@@ -17,8 +17,8 @@ result is recorded.
   Richardson-Lucy, NL-Bayes with the Anscombe VST, GHS; no rmgreen/SCNR, stretch each channel apart;
   a linear extraction first, division if the gradient is from the flats). Asked for their exact
   sequence and settings: picture.py stays as it is until they give it. From the same reply, no code:
-  - Flats: IC 405's stacks (lights 20 Nov-1 Dec) used Ha and OIII flats made 6 Dec. Check that the next
-    stack uses that night's dawn flats, not the newest; L and R flats have no flat-dark.
+  - Flats: IC 405's stacks (lights 20 Nov-1 Dec) used dawn flats of 21 Nov (Ha, SII) and 6 Dec (OIII);
+    flats are kept and used; nothing owed beyond the L and R flats having no flat-dark.
   - IC 405: more OIII (79 min against 178 of Ha), moonless; the replier agrees.
   - Collimation: `ty collimation` at the next clear night or daylight session with the scope out.
   - Banding: the 183M at gain 1500, 120 s subs; ask in the same thread what gain and sub length 183M
