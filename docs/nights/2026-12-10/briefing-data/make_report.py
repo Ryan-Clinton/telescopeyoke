@@ -58,8 +58,9 @@ def leg_figures(leg, way, pulse):
     `engagement`: "stable" (engaged and stayed engaged), "unstable" (engaged,
     then two or more moves running under half their counts: the catch then
     let-go of 11 December), or "none" (no engagement within the leg, when
-    `lost_arcsec` is the whole leg's shortfall, a lower bound, not a measured
-    lost motion)."""
+    `lost_arcsec` is the motion deficit at the end of the leg, with stable
+    engagement not established, not a lost motion), or "short leg" (under 6
+    moves, too few to judge)."""
     seen = [(abs(s["counts"]), s["along"]) for s in leg]
     dead = next((k for k, (_, m) in enumerate(seen) if m is not None and m > 0.1 * pulse), len(seen))
     eng = None
@@ -80,7 +81,7 @@ def leg_figures(leg, way, pulse):
         state = "unstable" if any(a and b for a, b in zip(weak, weak[1:])) else "stable"
     ac = [s["across"] for s in leg]
     side = None if any(a is None for a in ac) else float(np.max(np.abs(np.cumsum(ac))))
-    return {"engagement": state, "lost_is_lower_bound": eng is None,
+    return {"engagement": state, "deficit_only": eng is None,
             "dead_moves": dead, "engaged_move": None if eng is None else eng + 1,
             "lost_arcsec": None if lost is None else round(lost),
             "wrong_way_arcsec": round(-low, 1),
@@ -211,7 +212,7 @@ def plot(out):
                 if L["label"] == name and num(L[key]) is not None:
                     c = "#c0392b" if L["way"] == "-1" else "#2b7bd9"
                     ax.plot(num(L[key]), i, "o" if L["way"] == "-1" else "^", ms=5, alpha=0.8, color=c,
-                            mfc="none" if L["engagement"] in ("none", "unstable") else c)
+                            mfc="none" if L["engagement"] != "stable" else c)
         ax.set_title(t + " (arcsec)", fontsize=10)
         ax.grid(axis="x", color="#eee")
     axs[0].set_yticks(range(len(order)))
@@ -220,10 +221,10 @@ def plot(out):
     axs[0].plot([], [], "o", color="#c0392b", label="into motor minus")
     axs[0].plot([], [], "^", color="#2b7bd9", label="into motor plus")
     axs[0].legend(fontsize=8, loc="upper right")
-    axs[0].plot([], [], "o", color="#777", mfc="none", label="engaged then lost it, or never engaged")
+    axs[0].plot([], [], "o", color="#777", mfc="none", label="not stable engagement, or too short to judge")
     axs[0].legend(fontsize=8, loc="upper right")
     fig.suptitle("Fig. 3. Every reversal measured, by run. 6-7 Dec mesh runs use 30 arcsec moves; the fast run 300 arcsec moves at 600 arcsec/s.\n"
-                 "Hollow: no stable engagement, so the figure is the leg's shortfall (a lower bound), not a measured lost motion", fontsize=10)
+                 "Hollow: no stable engagement (let go, never engaged, or a 3-move leg): not a lost-motion measurement", fontsize=10)
     fig.tight_layout()
     fig.savefig(out / "dec-brief-fig3-every-reversal.jpg", dpi=110)
 

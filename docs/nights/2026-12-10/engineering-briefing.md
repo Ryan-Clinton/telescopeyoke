@@ -1,4 +1,4 @@
-<!-- A copy of what is posted at https://ryanclinton.uk/astro/2026-12-10-dec-drive-engineering-briefing/ (revision 3, 11 December 2026), kept here for review; the site is the published copy, and git history has revision 2. -->
+<!-- A copy of what is posted at https://ryanclinton.uk/astro/2026-12-10-dec-drive-engineering-briefing/ (revision 4, 11 December 2026), kept here for review; the site is the published copy, and git history has the earlier revisions. -->
 +++
 title = "EQ3 Pro Dec Worm Drive: Engineering Briefing"
 kind = "mod"
@@ -67,7 +67,7 @@ alt = "The two brass spur gears of the Dec drive"
 figure = true
 +++
 
-**Revision 3, 11 December 2026.** This page is kept up to date as the tests continue. Each revision is listed at the end.
+**Revision 4, 11 December 2026.** This page is kept up to date as the tests continue. Each revision is listed at the end.
 
 ## Summary
 
@@ -78,7 +78,7 @@ What the measurements show:
 1. **Engagement is gradual, not a dead zone followed by full motion.** After a reversal the tube barely moves for 2-6 moves of 60 arcseconds. It then speeds up over another 4-7 moves and follows the motor 1:1 from about the 8th to 12th move (Fig. 1).
 2. **The tube first moves the wrong way.** On a reversal the tube first moves 0-98 arcseconds against the commanded direction before it turns round (Fig. 2).
 3. **The worm's end plug controls that swing, and it can be undone.** Tightening the plug in two steps took the swing from 56-76 arcseconds to 19-22, then to 2.5-5.6. Loosening it sent the swing back to about 45-50 and the lost motion up to about 730-750 arcseconds. At the firmest setting the lost motion was 368-381 arcseconds.
-4. **The worm block has a narrow good window** (10-11 December). With the two outer bolts eased and the middle push screw holding the block, lost motion fell to 287-313 arcseconds (mean 299 over the 11 reversals) in a full 240-move run, against 328-376 (mean 355) in the full run at the start of that night: 16% less on a like-for-like comparison, and 45% less than the 8 December baseline (539). The wrong-way swing was 0-9 and the sideways peak 27-31. A little either side of that window the tube never engaged within a test leg (Fig. 7): those legs fell short by 700-870 arcseconds, which is a lower bound on their lost motion, not a measurement of it.
+4. **The worm block has a narrow good window** (10-11 December). With the two outer bolts eased and the middle push screw holding the block, lost motion fell to 287-313 arcseconds (mean 299 over the 11 reversals) in a full 240-move run, against 328-376 (mean 355) in the full run at the start of that night: 16% less on a like-for-like comparison, and 45% less than the 8 December baseline (539). The wrong-way swing was 0-9 and the sideways peak 27-31. A little either side of that window the tube never engaged within a test leg (Fig. 7): those legs ended 700-870 arcseconds short of the motor's counts: a motion deficit at the end of the test, with stable engagement not established, not a lost-motion measurement.
 5. **About 300 arcseconds of lost motion remains** at the best setting validated. An earlier setting the same night gave 249-275 in two untouched short tests; it was not given a full run, and the screws were moved after it, so it may have been a slightly better setting.
 6. **The tube moves about 27-68 arcseconds sideways during take-up.** That is perpendicular to the Dec motion. The sideways movement rises to a peak and partly returns (Fig. 5), and it does not track the wrong-way swing. When the worm mesh was tightened, the swing tripled and the sideways peak fell by a third. When the end plug was tightened, both fell.
 7. **The loss grows with use.** Within one run, with nothing touched, the lost motion rose by about 5-13 arcseconds a round in two of three full-length runs (Fig. 4), and by 3-4 a round at the best worm-block setting.
@@ -141,9 +141,9 @@ From each leg:
 **Accuracy:**
 - Once engaged, single moves scatter about the counted motion by 3.4-4.4 arcseconds (standard deviation). That includes any real mechanical irregularity.
 - All 240 pictures were matched in each of the full runs.
-- The "along" line in the figures and data files is the mean direction of the moves over 60% of their counts (engaged moves). The measuring program itself fits its line by singular value decomposition through every matched move, wrong-way and partial moves included. Recomputed both ways for every run, the sideways peak differs by 0-3.2 arcseconds (at most 1.5 in all but three runs), so the choice of line does not change the sideways results.
+- The "along" line in the figures and data files is the mean direction of the moves over 60% of their counts (engaged moves). The measuring program itself fits its line by singular value decomposition through every matched move, wrong-way and partial moves included. Recomputed both ways, the sideways peak differs by 0-3.2 arcseconds on every reversal where both are available, so the choice of line does not change the reversal results. On the first legs of runs, which are not reversals, it differs by up to 10.2 (the push-screw run of 10 December, 23:44).
 - Untouched repeats: two short tests back to back at one setting gave 249-273 and 253-275 arcseconds; the firm setting's full run (328-376) and its short repeat (354-381) agree within the drift within a run.
-- **Engagement** is classed for every leg: stable; unstable (engaged, then two moves running under half their counts); or none within the leg. Only stable legs give a lost-motion figure; for the others the shortfall over the leg is a lower bound. Fig. 3 shows those hollow.
+- **Engagement** is classed for every leg: stable; unstable (engaged, then two moves running under half their counts); none within the leg; or a short leg (under 6 moves, too few to judge). Only stable legs give a lost-motion figure. For an unstable leg the figure is the shortfall before it first engaged, which leaves out what was lost after it let go. For a leg with no engagement it is the motion deficit at the end of the test, with stable engagement not established. Fig. 3 shows all three hollow. The two-move rule is a screen for a large loss of engagement, not a proof of steady engagement: the ratio once engaged and the count of unmatched pictures, both in `legs.csv`, are the checks beside it.
 
 ## Results
 
@@ -163,7 +163,7 @@ From each leg:
 
 All runs use 60-arcsecond moves at 120 arcseconds per second.
 
-At the firm setting, a check with fast moves (300 arcseconds at 600 arcseconds per second) lost 334-358 arcseconds with no wrong-way swing and a sideways peak of 23-33. The tube moved 291-295 arcseconds for each 306 counted once engaged, and no motor steps were missed.
+At the firm setting, a check with fast moves (300 arcseconds at 600 arcseconds per second) lost 334-358 arcseconds with no wrong-way swing and a sideways peak of 23-33. The tube moved 291-295 arcseconds for each 306 counted once engaged. Its legs are 3 moves long, too few to class engagement, so its figures are a check on speed, not lost-motion measurements on the same footing as the others.
 
 Limits of this series:
 - The baseline was measured on a different target (the wall by day, not the LED by night).
@@ -196,15 +196,15 @@ The worm block has two outer bolts that pull it toward the wheel and a middle pu
 | Setting, in order | Lost motion | Wrong-way | Sideways peak | Engaged at move |
 |---|---|---|---|---|
 | End plug firm, untouched (start of night) | 328-381" | 1-7" | 34-43" | 8-10 |
-| Both outer bolts tightened (deeper mesh) | 603-608" (a third leg never engaged: at least 618") | 24-28" | 59-62" | 12-13 |
+| Both outer bolts tightened (deeper mesh) | 603-608" (a third leg never engaged: a deficit of 618" at the end of the test) | 24-28" | 59-62" | 12-13 |
 | Then the push screw tightened (shallower) | 460-484" | 6-25" | 38-64" | 10-12 |
 | Then the left outer bolt eased a little | 597-624" | 9-45" | 51-57" | 11-13 |
-| Then the right outer bolt eased the same | at least 855-874" (never engaged) | 10" | – | none within 15 |
+| Then the right outer bolt eased the same | deficit of 855-874" at the end of the test (never engaged) | 10" | – | none within 15 |
 | Then the push screw tightened a small turn, bolts left eased | **249-273"** | 3-6" | 32-33" | 6-7 |
 | Untouched repeat | **253-275"** | 3.5-7" | 32-33" | 6-7 |
-| Bolts eased further and push screw tightened further | at least 711-724" (never engaged) | 5" | – | catches, then lets go |
+| Bolts eased further and push screw tightened further | deficit of 711-724" at the end of the test (never engaged) | 5" | – | catches, then lets go |
 | Set back by feel, "on the edge between loose and tight" | **274-287"** | 3.5-7.4" | 29-30" | 7 |
-| Push screw as tight as felt right | at least 706-743" (never engaged) | 0-2" | – | catches, then lets go |
+| Push screw as tight as felt right | deficit of 706-743" at the end of the test (never engaged) | 0-2" | – | catches, then lets go |
 | Set back to the middle | **277-288"** | 0-8" | – | 7-8 |
 
 At both ends of the window, going into motor minus, the tube caught early, moved 10-27 arcseconds a move for two or three moves, then almost stopped for several more before taking up again; going into plus it did not take up until about the 11th move (Fig. 7). Whether the block gives way under load or the worm binds at a tight spot is not yet known.
@@ -221,7 +221,7 @@ Every figure here leaves out the first leg of each run, as the method says. (Rev
 
 Against A00 that is 45% less; against the full run at the start of the same night, 16% less. The 9 December short test at the firm plug (368-381) and the earlier best block setting (249-275, short tests) are not full runs. The short test at the final setting (277-288) read 10-25 arcseconds below the full run at the same setting; the gap between the 249-275 setting and the final full run also includes the screw moves made between them.
 
-At guide speed (7.5 arcseconds per second, 60-arcsecond moves) on 10 December, at the firm plug, one round lost 396 and 418 arcseconds against 328-381 at 120 arcseconds per second the same night.
+At guide speed (7.5 arcseconds per second, 60-arcsecond moves) on 10 December, at the firm plug, the single measured reversal lost 418 arcseconds (the first leg, 396, is a take-up, not a reversal), against 328-381 at 120 arcseconds per second the same night. One reversal cannot tell speed from drift.
 
 ![Fig. 7. Engagement after a reversal, round 2: the firm-plug full run, the best block setting, the final full run, and the two settings either side that caught and then let go.](../img/dec-brief-fig7-block.jpg)
 
@@ -306,16 +306,17 @@ These are untested explanations, not findings.
 
 Planned in this order, without touching the adjusters in between:
 
-1. A binding check at the worm-block setting: slow and fast moves each way, the counts against the picture.
-2. ~~The full 240-move test~~: done at the worm-block setting on 11 December (above).
-3. ~~Untouched repeats~~: done for two short tests on 11 December (within 4 arcseconds); more are worth having.
-4. A guide-speed test once engaged, one direction only, as a first baseline.
-5. Short tests at four places a quarter of a worm turn apart (about 1.38° of Dec each, if the wheel has 65 teeth), set by the motor's counts, and then the first place again to separate phase from drift. A swing that comes and goes once per worm turn would point to a bent or eccentric worm, shaft run-out or phase-dependent tooth contact. The same swing everywhere would weaken those, without showing that the support is the cause. One worm turn moves the wheel only one tooth, so this tests the worm, not the wheel.
-6. The wheel's position: short tests at several places well apart round the wheel (tens of degrees of Dec), to see whether the lost motion changes round it (eccentricity, or a tight spot).
-7. The spur gears at the current setting: the two brass gears filmed through reversals again, to see whether their 85-95 arcseconds remains.
-8. The end plug, a very small step tighter, the block screws left alone, stopping at any sign of binding (the rate once engaged falling, or the catch then let-go), mindful that it was found overtightened on 30 November.
-9. Direct displacement, after these: a dial indicator on the end of the worm shaft (axial) and on the shaft or carrier next to a bearing (radial), during a reversal under load, at the loose and firm plug settings. The housing is not magnetic, so it needs a clamped mount.
-10. ~~The worm mesh as a separate adjustment~~: done on 10-11 December (above). Worm height and angle against the wheel, and the wheel's height since the thrust bearing came out, are still to be looked at.
+Agreed with the owner on 11 December: the worm-block screws are left as they are, and the end plug comes first. In order:
+
+1. The end plug, a very small step tighter, stopping at any sign of binding (the rate once engaged falling, or the catch then let-go), mindful that it was found overtightened on 30 November.
+2. Short tests at four places a quarter of a worm turn apart (about 1.38° of Dec each, if the wheel has 65 teeth), set by the motor's counts, and then the first place again to separate phase from drift. A swing that comes and goes once per worm turn would point to a bent or eccentric worm, shaft run-out or phase-dependent tooth contact. The same swing everywhere would weaken those, without showing that the support is the cause. One worm turn moves the wheel only one tooth, so this tests the worm, not the wheel.
+3. The wheel's position: short tests at several places well apart round the wheel (tens of degrees of Dec), to see whether the lost motion changes round it (eccentricity, or a tight spot).
+4. Worm height and angle against the wheel, and the wheel's height since the thrust bearing came out.
+5. The worm's radial bearing clearance, and direct displacement: a dial indicator on the end of the worm shaft (axial) and on the shaft or carrier next to a bearing (radial), during a reversal under load. The housing is not magnetic, so it needs a clamped mount.
+6. The spur gears at the current setting: the two brass gears filmed through reversals again, to see whether their 85-95 arcseconds remains.
+7. Alongside: a binding check (slow and fast moves each way, the counts against the picture), more untouched repeats, and a guide-speed test with several reversals.
+
+Done already: the full 240-move test (11 December), untouched short repeats (11 December, within 4 arcseconds), the worm mesh as a separate adjustment (10-11 December).
 
 ## Engineering feedback requested
 
@@ -324,7 +325,7 @@ I'd be grateful for a view on any of these:
 1. What mechanism could explain the wrong-way movement on reversal, and why it is so sensitive to the end plug?
 2. What could explain the sideways movement during take-up? It peaks after engagement, partly returns, and responds differently to the mesh and the plug.
 3. Why would about 300 arcseconds of lost motion remain once the wrong-way movement has nearly gone and the worm block is set at its best?
-4. Why does the worm block have such a narrow good window, with a catch-then-let-go on either side of it?
+4. Why does the worm block have such a narrow good window, with a catch-then-let-go on either side of it? Could the worm be sitting at the wrong height or angle to the wheel?
 5. Which measurements would best isolate the component responsible?
 6. Are there design changes that would address this, such as different bearings for the worm, a preload arrangement, or a spring-loaded worm?
 
@@ -344,3 +345,4 @@ More method detail, the continuous and paused reversal tests, and the motor-stop
 - **Revision 1, 10 December 2026.** First version: the end-plug series up to the firm setting, the mesh change, the balance series, the sideways analysis for every run, and the planned tests.
 - **Revision 2, 11 December 2026.** The worm-block series of 10-11 December and its full 240-move validation (mean 298 arcseconds); summary, components, open questions and planned measurements brought up to date. Figures and data files not yet updated.
 - **Revision 3, 11 December 2026.** Figures 3 and 4 and both data files now include every run of 10-11 December, and a new Fig. 7 compares stable engagement with the catch then let-go. Corrected: the motor counts are the controller's and cannot show a missed step; the first leg is left out of the full run, as for every other run (mean 299, not 298); the full runs are compared with full runs (539, 355, 299); legs that never engaged are lower bounds, not lost motion; the earlier 249-275 setting is kept apart from the final one; the method states how each line is fitted and how much it matters. Added: the PHD2 threshold from its manual, the guide-speed test, the untouched repeats, more hypotheses (worm height and angle, wheel height, wheel eccentricity, the end plug's overtightening on 30 November), the worm-phase and wheel-position tests kept apart, and the open questions that follow from them.
+- **Revision 4, 11 December 2026.** Wording: legs that never engaged are a motion deficit at the end of the test, not a lower bound on lost motion; what an unstable leg's figure measures; the fast check's 3-move legs are a speed check, and the last "no motor steps were missed" removed; the guide-speed test quotes its one reversal (418); the 3.2-arcsecond line difference applies to reversals (first legs up to 10.2); the planned measurements put in the agreed order, end plug first; Fig. 3 shows short legs hollow too. `legs.csv`: `lost_is_lower_bound` renamed `deficit_only`.

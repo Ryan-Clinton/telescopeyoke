@@ -2592,9 +2592,13 @@ def lash_leg(leg, way, pulse):
     `engagement` (11 December 2026, the catch then let-go): "stable", engaged
     and staying so; "unstable", engaged and then two moves running under half
     their counts; "none", never engaged within the leg, when `lost_arcsec` is
-    the whole leg's shortfall and `lost_is_lower_bound` is true (the true lost
-    motion is at least that, not that); "short leg" under 6 moves, too few to
-    judge."""
+    the motion deficit at the end of the leg and `deficit_only` is true (stable
+    engagement not established: not a lost motion, and not a sure bound on one,
+    since a later catch-up could recover part of it); "short leg" under 6
+    moves, too few to judge. For "unstable", `lost_arcsec` is the shortfall
+    before it first engaged, leaving out what was lost after it let go. The
+    two-move rule is a screen, not a proof of steady engagement: `ratio` and
+    `unmatched` are the checks beside it."""
     seen = [(s["move"], abs(s["counts_arcsec"]), None if s.get("moved_arcsec") is None else s["moved_arcsec"] * way)
             for s in leg]
     dead = next((k for k, (_, _, m) in enumerate(seen) if m is not None and m > 0.1 * pulse), len(seen))
@@ -2615,7 +2619,7 @@ def lash_leg(leg, way, pulse):
     if engaged is not None:
         weak = [m is not None and m < 0.5 * c for _, c, m in seen[engaged + 3:]]
         state = "unstable" if any(a and b for a, b in zip(weak, weak[1:])) else "stable"
-    return {"engagement": state, "lost_is_lower_bound": engaged is None,
+    return {"engagement": state, "deficit_only": engaged is None,
             "dead_moves": dead, "engaged_move": seen[engaged][0] if engaged is not None else None,
             "lost_arcsec": None if lost is None else round(lost, 0), "lost_matched_arcsec": round(matched, 0),
             "residual_arcsec": round(sum(c - m for c, m in after), 0) if after else None,
@@ -3085,7 +3089,7 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                 + f" (counts {legs[-1]['counts_per_move_arcsec']}\" a move; "
                 f"{len(seen)} of {len(leg)} pictures matched); lost {legs[-1]['lost_arcsec']}\" counted, "
                 f"engaged from move {legs[-1]['engaged_move']} ({legs[-1]['engagement']}"
-                + ("; the loss is at least this, never engaged" if legs[-1]['lost_is_lower_bound'] else "")
+                + ("; never engaged: the deficit at the end of the leg, not a lost motion" if legs[-1]['deficit_only'] else "")
                 + f"), wrong way {legs[-1]['wrong_way_arcsec']}\"")
     result = {"pulse_arcsec": pulse, "pulses": pulses, "rounds": rounds, "exposure_s": exposure,
               "arcsec_per_px": round(per_px, 3), "legs": legs, "return_arcsec": lash_return(steps, rounds),

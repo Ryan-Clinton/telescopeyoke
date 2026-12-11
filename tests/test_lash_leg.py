@@ -35,9 +35,9 @@ def test_engagement_needs_a_count_and_an_upper_bound():
 def test_engagement_kept_lost_or_never_reached():
     """11 December 2026: catch then let go, and legs that never engage."""
     stable = landmark.lash_leg(leg([0, 0, 10, 33, 33, 33, 33, 33]), -1, 30.0)
-    assert stable["engagement"] == "stable" and not stable["lost_is_lower_bound"]
+    assert stable["engagement"] == "stable" and not stable["deficit_only"]
     let_go = landmark.lash_leg(leg([0, 10, 33, 33, 33, 5, 2, 1, 33]), -1, 30.0)
     assert let_go["engagement"] == "unstable" and let_go["engaged_move"] == 3
     never = landmark.lash_leg(leg([0, 12, 20, 27, 15, 5, 1, 1]), -1, 30.0)   # the 02:42 shape
-    assert never["engagement"] == "none" and never["lost_is_lower_bound"]
+    assert never["engagement"] == "none" and never["deficit_only"]
     assert landmark.lash_leg(leg([0, 0, 5]), -1, 30.0)["engagement"] == "short leg"
