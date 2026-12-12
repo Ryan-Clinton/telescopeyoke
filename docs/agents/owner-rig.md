@@ -181,6 +181,11 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   focus with the 183M train is about 10 mm out or less (the owner's estimate),
   so about 30 mm is left past star focus: a light about 18.6 m away (about
   25 mm further out at 675 mm) comes to focus near fully out.
+- Fully out stop (12 December 2026, the owner confirmed the drawtube was at it):
+  its count was set to -24,000 there by `./focuser.py at-stop` (nothing turns);
+  no later move goes past 200 short of it. The stop is the reference; the
+  number is only a label. How far in star focus is from it is not measured:
+  somewhere between about 8,000 and 12,300 half-steps (`docs/focuser-position.md`).
 - Focus for the alarm light (6 December 2026, by day, the owner's word "good
   enough for alarm search"): 8,192 half-steps out (minus) from star focus,
   -6,497 that day with star focus at +1,695; kept in `landmarks/alarm.json`

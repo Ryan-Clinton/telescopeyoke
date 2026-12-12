@@ -208,7 +208,7 @@ def test_replay_of_kept_runs(rig, monkeypatch, off):
         r = rig(best + off)
         rp = Replay(folder, best + off)
         monkeypatch.setitem(sys.modules, "focuser", rp.module())
-        landmark.sharpen(types.SimpleNamespace(frame=rp.frame), whole=True, say=lambda s: None, keep=False)
+        landmark.sharpen(types.SimpleNamespace(frame=rp.frame), span=3000, whole=True, say=lambda s: None, keep=False)
         assert abs(rp.at - best) <= 500, (folder.name, off, rp.at, best)
         del r
 
