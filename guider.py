@@ -1134,7 +1134,9 @@ def fast_mover():
         north_sign = ST4_NORTH_MOTOR.get("west" if west else "east")
         if north_sign is None:          # not measured on this side: guide pulses, as before
             return None
-    except Exception:
+    except (Exception, SystemExit):
+        # SystemExit too: a refusal (the link held by this run's own pulses,
+        # MOUNT_IN_USE) is one, and it stopped calibration on 12 December 2026.
         return None
     rate = min(FAST_SLACK_RATE, max(scope.SLACK_TEST_RATES))
 
