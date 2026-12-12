@@ -63,6 +63,19 @@ Close-focus distance and infrared range on small parts: unknown.
 
 ## Software (one new project command, written before first use)
 
+Built so far (12 December 2026): `gearcam.py` already existed for the
+Pixel on USB (7 December); the Reolink was added to it (`--cam reolink`)
+with `reolink.py`: `still`, `record` (RTSP copied with sound, frame times
+from ffprobe), `markers` (ArUco with subpixel refinement: all 37 markers
+of the sheet found in a 150 dpi render, angles within 0.12° of square),
+`preset list|save|goto` (a check still after each goto) and
+`light status|off|on|ir-auto|ir-off` (read back, retried). First 5 s
+recording: 102 frames, about 20 fps, but the stream's timestamps are
+uneven (1-98 ms between frames, millisecond time base): whether that is
+the camera's capture or its sending is to be settled before frame times
+are trusted to better than about 50 ms. `track`, `sync` and `calibrate`
+are not written yet: after the bench test.
+
 `gearcam.py`, reporting through `activity.job`, every file under
 `config.DATA` (`frames/gearcam/DATE/`), the login from `.env` (`REOLINK_*`):
 

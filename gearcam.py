@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""The Pixel 9 on USB as a measuring camera for the mount's gears.
+"""A measuring camera for the mount's gears: the Pixel 9 on USB, or the
+Reolink E1 Outdoor on the house network (`--cam reolink`, docs/gearcam-plan.md).
 
     ./gearcam.py modes                       what the phone's back camera offers (scrcpy)
-    ./gearcam.py still                       one frame to check framing, focus and light
+    ./gearcam.py still [--cam reolink]       one frame to check framing, focus and light
     ./gearcam.py record NAME --secs 30       a recording, its frame times and host clock kept
     ./gearcam.py record NAME --mode hs240    1080p at 240 fps (high-speed capture)
+    ./gearcam.py record NAME --cam reolink   the Reolink's RTSP feed with sound, copied as sent
+    ./gearcam.py markers [PNG] [--cam reolink]   the printed ArUco markers found in a frame:
+                                             id, size in pixels, angle (the bench test)
+    ./gearcam.py preset list|save N NAME|goto N   the Reolink's own saved framings
+    ./gearcam.py light status|off|on|ir-auto|ir-off   the Reolink's lights, read back
 
 Each recording goes to DATA/gearcam/NAME/: original.mkv untouched, frames.csv
 (the phone's own presentation time of every frame, from ffprobe, so uneven
@@ -13,7 +19,8 @@ and the laptop's UTC and monotonic clocks when scrcpy was started and when it
 stopped). The phone's clock and the laptop's are not yet tied together: the
 start time is when scrcpy was asked, not when the first frame was exposed.
 
-Moves nothing. Uses only the phone's camera, through scrcpy (USB debugging on).
+Moves nothing on the telescope. The phone through scrcpy (USB debugging on);
+the Reolink through reolink.py, whose pan, tilt, zoom and lights are its own.
 """
 import argparse
 import csv
@@ -82,6 +89,96 @@ def look(png):
             "dark_pct": round(float((g <= 5).mean() * 100), 2), "size": list(g.shape[::-1])}
 
 
+def markers(png):
+    """The printed markers (docs/gear-markers.pdf, ArUco DICT_4X4_50) in one
+    frame, corners refined to a fraction of a pixel by OpenCV itself: each
+    one's id, centre, edge length in pixels and angle (degrees, of its top
+    edge against the frame's x axis)."""
+    import cv2
+    grey = cv2.imread(str(png), cv2.IMREAD_GRAYSCALE)
+    params = cv2.aruco.DetectorParameters()
+    params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+    det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50), params)
+    corners, ids, _ = det.detectMarkers(grey)
+    found = []
+    for c, i in zip(corners, [] if ids is None else ids.ravel()):
+        c = c.reshape(4, 2)
+        edge = float(np.mean([np.linalg.norm(c[k] - c[(k + 1) % 4]) for k in range(4)]))
+        top = c[1] - c[0]
+        found.append({"id": int(i), "centre": [round(float(v), 2) for v in c.mean(axis=0)],
+                      "edge_px": round(edge, 1),
+                      "angle_deg": round(float(np.degrees(np.arctan2(top[1], top[0]))), 3)})
+    return sorted(found, key=lambda m: m["id"])
+
+
+def reolink_still(out):
+    import reolink
+    out.mkdir(parents=True, exist_ok=True)
+    jpg = out / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}.jpg"
+    with reolink.Camera() as cam:
+        cam.snap(jpg)
+        return jpg, cam.zoom_focus(), cam.lights()
+
+
+def cmd_markers(args):
+    if args.png:
+        png, extra = args.png, {}
+    else:
+        png, zf, lights = reolink_still(folder() / "stills")
+        extra = {"zoom_focus": zf, "lights": lights}
+    found = markers(png)
+    print(json.dumps({"frame": str(png), **extra, "markers": found}))
+    return 0 if found else 1
+
+
+def cmd_preset(args):
+    import reolink
+    with reolink.Camera() as cam:
+        if args.action == "save":
+            cam.preset_save(args.number, args.name)
+        elif args.action == "goto":
+            cam.preset_goto(args.number)
+            time.sleep(4)     # let it arrive and refocus before the check picture
+            jpg = folder() / "presets" / f"{args.number}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.jpg"
+            jpg.parent.mkdir(parents=True, exist_ok=True)
+            cam.snap(jpg)
+            print(json.dumps({"preset": args.number, "check": str(jpg), **cam.zoom_focus()}))
+            return 0
+        print(json.dumps([{"id": p["id"], "name": p["name"]} for p in cam.presets()]))
+    return 0
+
+
+def cmd_light(args):
+    import reolink
+    with reolink.Camera() as cam:
+        now = {"status": cam.lights,
+               "off": lambda: cam.set_lights(spotlight=False),
+               "on": lambda: cam.set_lights(spotlight=True),
+               "ir-auto": lambda: cam.set_lights(ir="Auto"),
+               "ir-off": lambda: cam.set_lights(ir="Off")}[args.action]()
+    print(json.dumps(now))
+    return 0
+
+
+def record_reolink(out, secs):
+    """The RTSP feed copied as the camera sent it (video and sound), its own
+    timestamps kept: no re-encoding, so the frame times are the camera's."""
+    import reolink
+    with reolink.Camera() as cam:
+        url, info, lights = cam.rtsp_url(), cam.info(), cam.lights()
+        zf = cam.zoom_focus()
+        mkv = out / "original.mkv"
+        cmd = ["ffmpeg", "-v", "error", "-rtsp_transport", "tcp", "-i", url, "-t", str(secs),
+               "-c", "copy", "-y", str(mkv)]
+        started = {"utc": datetime.now(timezone.utc).isoformat(), "monotonic": time.monotonic()}
+        run = subprocess.run(cmd, capture_output=True, text=True)
+        stopped = {"utc": datetime.now(timezone.utc).isoformat(), "monotonic": time.monotonic()}
+        safe_cmd = [cam.safe(c) for c in cmd]
+        log = cam.safe(run.stderr[-2000:])
+    return mkv, safe_cmd, started, stopped, run.returncode, log, {
+        "model": info.get("model"), "firmware": info.get("firmVer"), "lights": lights, **zf}
+
+
 def cmd_modes(_):
     subprocess.run(["scrcpy", "--list-camera-sizes"])
 
@@ -113,8 +210,14 @@ def cmd_record(args):
         return 1
     out.mkdir(parents=True, exist_ok=True)
     mkv = out / "original.mkv"
-    say(f"recording {args.secs} s, {args.mode}, to {mkv}")
-    cmd, started, stopped, run = capture(mkv, args.mode, args.secs)
+    camera = None
+    if args.cam == "reolink":
+        say(f"recording {args.secs} s from the Reolink to {mkv}")
+        mkv, cmd, started, stopped, code, log, camera = record_reolink(out, args.secs)
+    else:
+        say(f"recording {args.secs} s, {args.mode}, to {mkv}")
+        cmd, started, stopped, run = capture(mkv, args.mode, args.secs)
+        code, log = run.returncode, run.stderr[-2000:]
     times = frame_times(mkv) if mkv.exists() else []
     with open(out / "frames.csv", "w", newline="") as f:
         w = csv.writer(f)
@@ -131,9 +234,10 @@ def cmd_record(args):
         "dropped_like": int((gaps > 1.5 * np.median(gaps)).sum()) if gaps.size else None,
     }
     records.write(out / "experiment.json", {
-        "name": args.name, "mode": args.mode, "secs": args.secs, "note": args.note,
-        "phone": phone(), "command": cmd, "host_started": started, "host_stopped": stopped,
-        "scrcpy_exit": run.returncode, "scrcpy_log": run.stderr[-2000:], "frames": summary})
+        "name": args.name, "cam": args.cam, "mode": None if camera else args.mode, "secs": args.secs,
+        "note": args.note, "phone": None if camera else phone(), "camera": camera, "command": cmd,
+        "host_started": started, "host_stopped": stopped,
+        "exit": code, "log": log, "frames": summary})
     print(json.dumps({"folder": str(out), **summary}))
     return 0 if times else 1
 
@@ -144,17 +248,36 @@ def main():
     sub.add_parser("modes")
     s = sub.add_parser("still")
     s.add_argument("--mode", choices=MODES, default="4k30")
+    s.add_argument("--cam", choices=("pixel", "reolink"), default="pixel")
     r = sub.add_parser("record")
+    r.add_argument("--cam", choices=("pixel", "reolink"), default="pixel")
     r.add_argument("name")
     r.add_argument("--secs", type=int, default=30)
     r.add_argument("--mode", choices=MODES, default="4k60")
     r.add_argument("--note", default="")
+    m = sub.add_parser("markers")
+    m.add_argument("png", nargs="?", help="a frame already kept; without it, a Reolink still")
+    pr = sub.add_parser("preset")
+    pr.add_argument("action", choices=("list", "save", "goto"))
+    pr.add_argument("number", nargs="?", type=int)
+    pr.add_argument("name", nargs="?", default="")
+    li = sub.add_parser("light")
+    li.add_argument("action", choices=("status", "off", "on", "ir-auto", "ir-off"))
     args = p.parse_args()
-    for tool in ("adb", "scrcpy", "ffprobe", "ffmpeg"):
+    if args.cmd in ("markers", "preset", "light"):
+        if args.cmd == "preset" and args.action != "list" and args.number is None:
+            p.error("preset save and goto need a number")
+        return {"markers": cmd_markers, "preset": cmd_preset, "light": cmd_light}[args.cmd](args)
+    reolink = getattr(args, "cam", "pixel") == "reolink"
+    for tool in ("ffprobe", "ffmpeg") if reolink else ("adb", "scrcpy", "ffprobe", "ffmpeg"):
         if not shutil.which(tool):
             say(f"{tool} is not installed")
             return 1
-    if args.cmd != "modes" and not phone():
+    if reolink and args.cmd == "still":
+        jpg, zf, lights = reolink_still(folder() / "stills")
+        print(json.dumps({"still": str(jpg), **look(jpg), **zf, "lights": lights}))
+        return 0
+    if not reolink and args.cmd != "modes" and not phone():
         say("no phone: plug the Pixel in, USB debugging on, and allow this computer")
         return 1
     return {"modes": cmd_modes, "still": cmd_still, "record": cmd_record}[args.cmd](args)
