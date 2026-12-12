@@ -1328,7 +1328,7 @@ $("run-frames").addEventListener("input", estimate);
 $("run-exposure").addEventListener("change", estimate);
 $("sheet-plan").addEventListener("click", () => {
   const params = { target: $("sheet").dataset.target, exposure: $("run-exposure").value, frames: Number($("run-frames").value),
-                   gain: Number($("run-gain").value), recentre: $("run-recentre").checked,
+                   ...($("run-gain").value ? {gain: Number($("run-gain").value)} : {}), recentre: $("run-recentre").checked,
                    assist: $("run-recentre").checked && $("run-assist").checked };
   // Without re-centring the run never touches the mount: there is no move to plan.
   if (params.recentre) return makePlan("run", params);

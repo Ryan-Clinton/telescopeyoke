@@ -92,6 +92,11 @@ def target_name(params):
         raise Refused(refusal.message, code=refusal.code_name)
 
 
+def usual_gain():
+    """The rig's own picture gain ([imaging] gain), as shoot.py and calibrate.py use."""
+    return int(config.hardware().get("imaging", {}).get("gain") or 1500)
+
+
 def number(params, key, low, high, default=None, whole=False):
     value = params.get(key, default)
     try:
@@ -117,7 +122,7 @@ def goto(params):
 def run(params):
     exposure = choice(params, "exposure", ("auto", "1", "2", "3", "4"), "2")
     cmd = ["shoot.py", target_name(params), "--frames", str(number(params, "frames", 1, 5000, 60, True)),
-           "--exposure", exposure, "--gain", str(number(params, "gain", 100, 5000, 1500, True))]
+           "--exposure", exposure, "--gain", str(number(params, "gain", 100, 5000, usual_gain(), True))]
     if not params.get("recentre", True):
         return cmd + ["--no-recentre"]   # shoot.py then never touches the mount, assist included
     return cmd + (["--assist"] if params.get("assist") else [])
@@ -221,7 +226,7 @@ def calibration(params):
     kind = choice(params, "kind", ("dark", "bias", "flat"), "dark")
     return ["calibrate.py", kind, "--frames", str(number(params, "frames", 1, 200, 20, True)),
             "--exposure", f"{number(params, 'exposure', 0.001, 60, 2.0):g}",
-            "--gain", str(number(params, "gain", 100, 5000, 1500, True))]
+            "--gain", str(number(params, "gain", 100, 5000, usual_gain(), True))]
 
 
 def restacking(params):
