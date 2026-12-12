@@ -23,6 +23,13 @@ Every master in `calibration/INDEX.md` is at offset 80, so none matches the new 
 - Flats at the next dawn, every filter, at gain 800, with their flat-darks (the end of the night does
   this); and at gain 400 in the filters the photometry uses. `stacking.Calibration` takes a flat at the
   light's own gain first, else the newest for the filter.
+- Measure the 183M itself (daytime or cloud, not clear-sky time, not before the Dec work): SharpCap's
+  Sensor Analysis (Windows only, so the camera on the desktop PC; SharpCap free from sharpcap.co.uk,
+  installed by the owner, its installer asks for Windows' permission). At gains 100, 200, 400 and 800:
+  e-/ADU, read noise, full well, dynamic range, where it saturates and how linear. Keep its raw results
+  in `docs/results/`; from them set `instrument.PHOTOMETRY_GAIN` (unity) and `starwatch.LINEAR_ADU`
+  (3800 now, a guess). SharpCap's developer found his 183M differed from Altair's figures
+  (https://forums.sharpcap.co.uk/viewtopic.php?t=674).
 - Tabby at 16 s, gain 400: on its first night check the star and its comparisons stay well under the
   top of the range (no clipped peaks); shorten the frames if not.
 - Nothing restacked: the existing stacks keep their own calibration.
