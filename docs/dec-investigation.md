@@ -364,6 +364,16 @@ from the first move, about 63" went between the gears, and about 295" after the 
 gear (worm end float, its bearings or carrier, the worm mesh or beyond; not separated). Next film: the worm's
 end, side on, its movement along and across measured against the fixed housing: [dec-gears](nights/2026-12-12/dec-gears.md).
 
+### Shims under the worm wheel, the same evening
+
+| Setting | Short of the motor at the end of a leg | Wrong way | Engaged | Record |
+|---|---|---|---|---|
+| Before the shims, 19:38 | (lost) 332-381" | 0-15" | move 7-9 | `cache/dec-lash/20261212-195104.json` |
+| Shims added (number and thickness not yet recorded), screws set by feel, 20:51 | 686-728" | 14-46" | none of three reversals in 15 moves | `cache/dec-lash/20261212-210342.json` |
+
+The owner, at the mount: more engaged, stiffer even without tension on the screws, no wiggle with them loose (there
+was before), and a smaller difference between stiff and loose. Two things changed at once (the shims and the screws).
+
 ## Target (the owner, 11 December 2026)
 
 "target is what PHD2 records as what it can deal with". PHD2 measures Dec backlash as reversal delay in ms of guide pulses; its manual (Tools.htm, Advanced_settings.htm) recommends backlash compensation at 3 s or less and uni-directional Dec guiding above that; its glossary says fix the gear train. At this rig's guide rate (7.5"/s) 3 s is 22.5". (Corrected 11 December: first written from forum posts as "about 2-3 s, not an official figure".) Best so far 253-275" (about 34-37 s). Above about 3 s, PHD2's own answer is one-direction Dec guiding, which is what runs now.
