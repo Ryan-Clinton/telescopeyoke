@@ -32,3 +32,6 @@ def test_refused_past_the_stop(tmp_path, monkeypatch):
     assert focuser.position()["position"] == -23800
     with pytest.raises(ValueError):
         motor.move(-1)
+    focuser.moved_by_hand()
+    assert focuser.out_limit() is None and focuser.position()["position"] == -23800
+    motor.move(-1)

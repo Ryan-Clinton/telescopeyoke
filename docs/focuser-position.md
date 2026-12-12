@@ -58,5 +58,5 @@ in the 18:39 sweep one count read 33.5 going out and 42.7 coming in, and about
 500 counts separated the two passes (one sweep; a change in the light is not
 ruled out). First use, 12 December 18:52 on the LED from the stop: eight looks
 within 100 half-steps, sharper all the way out, ending at the limit (-23,800).
-The LED there is a small ring and the alarm box and soffit are plain, so its
-best focus is at or just past the limit, beside the stop.
+Corrected 18:55: the score and the 500 take-up both kept it short of the LED's focus, which is within 500 of the stop;
+the owner had also moved the drawtube in by hand before that limit was set. Frames: telescopeyoke-logs, `focus-2026-12-12/small-step`.

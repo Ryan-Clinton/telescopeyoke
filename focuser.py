@@ -95,6 +95,13 @@ def at_stop(count, margin=200):
     return records.change(config.DATA / POSITION_FILE, put)[0]
 
 
+def moved_by_hand():
+    """Forget where the stop is in the count: the drawtube moved and the count did not."""
+    import records
+    if position():
+        records.change(config.DATA / POSITION_FILE, lambda kept: kept.pop("out_limit", None))
+
+
 def counted(steps):
     """Add a move that was made to the kept position, if there is one."""
     import records
@@ -840,7 +847,7 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["flash", "test", "move", "angle", "bench", "load-test", "look", "temp", "vref",
-                                           "position", "zero", "at-stop", "shuttle"])
+                                           "position", "zero", "at-stop", "by-hand", "shuttle"])
     ap.add_argument("steps", nargs="?", type=int, help="for move: half-steps, minus for the other way; for at-stop: the count "
                                                           "at the fully out stop (star focus less about 12,288 on the owner's rig)")
     ap.add_argument("--pictures", nargs="+", help="for angle: the stick's angle in each picture")
@@ -877,6 +884,11 @@ def main(argv=None):
     if args.command == "zero":
         set_zero("set by hand at " + time.strftime("%d %b %H:%M"))
         print("Here is 0 from now on; every move is counted from it.")
+        return
+    if args.command == "by-hand":
+        # The drawtube was moved by hand: the count goes on, but the stop's place in it is no longer known.
+        moved_by_hand()
+        print("The fully out stop's place is forgotten until ./focuser.py at-stop; moves are not limited by it.")
         return
     if args.command == "at-stop":
         # The drawtube is seen to be fully out: nothing turns; every later move keeps short of it.
