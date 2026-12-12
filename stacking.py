@@ -350,7 +350,12 @@ class MatchedCalibration(Calibration):
         self.missing, self.masters = [], {}
         self.dark = self._newest(folder, dark_stem(cards), cards, DARK_CARDS, "dark")
         self.flat = None
-        raw = self._newest(folder, flat_stem(cards), cards, ("TELESCOP", "FILTER"), "flat")
+        # A flat at the light's own gain first (AAVSO: calibration at the science settings; pictures and
+        # photometry use different gains since 12 December 2026), else the newest for the filter. Its
+        # flat-dark always follows the flat's own settings.
+        raw = self._newest(folder, flat_stem(cards), cards, ("TELESCOP", "FILTER", "GAIN"), "flat", quiet=True)
+        if raw is None:
+            raw = self._newest(folder, flat_stem(cards), cards, ("TELESCOP", "FILTER"), "flat")
         if raw is not None:
             flat_cards = dict(cards, **self._flat_cards)
             flat_dark = self._newest(folder, dark_stem(flat_cards), flat_cards, DARK_CARDS, "flat-dark")
@@ -363,7 +368,7 @@ class MatchedCalibration(Calibration):
         self.scale = 1.0
         self.hot = None
 
-    def _newest(self, folder, stem, cards, keys, kind):
+    def _newest(self, folder, stem, cards, keys, kind, quiet=False):
         found = versions(folder, stem)
         for path in reversed(found):
             with fits.open(path) as hdul:
@@ -376,6 +381,8 @@ class MatchedCalibration(Calibration):
                         # Its flat-dark is the flat's own settings', not the light's.
                         self._flat_cards = {k: head[k] for k in DARK_CARDS if k in head}
                     return hdul[0].data.astype(np.float32)
+        if quiet:
+            return None
         what = {"dark": "a dark at " + ", ".join(f"{k} {cards.get(k)}" for k in DARK_CARDS),
                 "flat": f"a flat for {cards.get('TELESCOP')} in {cards.get('FILTER') or 'no filter'}",
                 "flat-dark": f"a flat-dark at the flat's {cards.get('EXPTIME')} s",

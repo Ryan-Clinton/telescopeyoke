@@ -20,7 +20,11 @@ None of it tried on the camera yet.
 Every master in `calibration/INDEX.md` is at offset 80, so none matches the new frames:
 - Darks, cap on, daylight: at gain 800, 120 s (narrowband) and 16 s and 60 s (patrols, broadband);
   at gain 400, 16 s (Tabby) and the transits' lengths; a bias at each gain. `./calibrate.py dark --exposure ... --gain ...`.
-- Flats at the next dawn, every filter, with their flat-darks (the end of the night does this).
+- Flats at the next dawn, every filter, at gain 800, with their flat-darks (the end of the night does
+  this); and at gain 400 in the filters the photometry uses. `stacking.Calibration` takes a flat at the
+  light's own gain first, else the newest for the filter.
+- Tabby at 16 s, gain 400: on its first night check the star and its comparisons stay well under the
+  top of the range (no clipped peaks); shorten the frames if not.
 - Nothing restacked: the existing stacks keep their own calibration.
 
 
