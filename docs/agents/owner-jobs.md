@@ -129,7 +129,7 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
 
 - `tests/test_steer.py`: `test_limits_refuse_start_and_stop_on_the_way` and `test_predicted_position_stops_it_before_the_limit` fail with or without the sky-direction steering of 11 December 2026 (found then); look at why by day.
 
-- Reolink E1 Outdoor camera to watch the telescope, ordered 9 December 2026, due 11-12 December: when it is plugged in, set it up from the laptop over its Ethernet lead (password, Wi-Fi, spotlight off), then a project command to point, zoom and capture it, its picture in `./ty diagnose`, and its RTSP feed for the stream.
+- Reolink E1 Outdoor camera to watch the telescope: set up 12 December 2026 (192.168.1.232 on the house network, model E1 Outdoor, firmware v3.1.0.4366; HTTPS, RTSP and ONVIF on, HTTP only redirects; spotlight off; login in `.env` as REOLINK_*; RTSP main stream h264 2560x1920 checked). Still owed: a project command to point, zoom and capture it, its picture in `./ty diagnose`, and its RTSP feed for the stream.
 
 - `landmark.py acquire led --find` (c5b9a43, 0ab5fe3) not yet tried on the mount: five live reacquisitions from known offsets (the LED's readings backed up and offset, never moved by hand); then `docs/validation.md`.
 - `sxwheel.py status` answers (0, 0) since 8 December (on 4 December it gave the position and 7); the wheel spins and the light path is open. Find why against a day it worked.
