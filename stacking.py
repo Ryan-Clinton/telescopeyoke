@@ -710,7 +710,32 @@ def prepare(mosaic, calibration, mono=False, defects=None):
 KEPT = ("EXPTIME", "GAIN", "DATE-OBS", "BAYERPAT", "TY_MONO", "TY_BITS", "INSTRUME", "TELESCOP", "FOCALLEN", "TY_MODEL",
         "FILTER", "FILTPOS", "CCD-TEMP", "SET-TEMP", "TY_ONTGT", "TY_TECV", "TY_TECP", "READSPD", "OFFSET",
         "XBINNING", "TY_FOCPRV", "TY_FOCFIX", "GUIDED", "GUIDESET", "GUIDERMS", "GUIDEMAX", "GUIDELST",
-        "GUIDEREJ", "GUIDECOV", "GUIDER", "GUIDEMOD", "FOCTEMP")
+        "GUIDEREJ", "GUIDECOV", "GUIDER", "GUIDEMOD", "FOCTEMP",
+        # Standard cards Siril and NINA use (docs/fits-headers.md, 12 December 2026), from run_cards
+        "IMAGETYP", "OBJECT", "XPIXSZ", "YPIXSZ", "YBINNING", "SITELAT", "SITELONG", "SITEELEV", "APERTURE",
+        "SWCREATE", "TY_LNOIS", "DATE-END")
+
+
+def run_cards(name):
+    """Cards the same for every light frame of a run: what it is, where, the sensor's pixels and the
+    software. The site is config.toml's, the pixel size the camera's settings; nothing is guessed."""
+    import agent
+    cards = {"IMAGETYP": "LIGHT", "OBJECT": str(name), "SWCREATE": f"TelescopeYoke {agent.VERSION}"}
+    try:
+        hw = config.hardware()
+        cam = hw.get("camera", {})
+        if cam.get("pixel_size_um"):
+            cards["XPIXSZ"] = cards["YPIXSZ"] = float(cam["pixel_size_um"])
+        if (hw.get("scope") or {}).get("aperture_mm"):
+            cards["APERTURE"] = float(hw["scope"]["aperture_mm"])
+        cards["TY_LNOIS"] = bool(cam.get("low_noise", False))
+        site = config.load()["site"]
+        cards.update(SITELAT=float(site["latitude"]), SITELONG=float(site["longitude"]))
+        if site.get("elevation_m") is not None:
+            cards["SITEELEV"] = float(site["elevation_m"])
+    except Exception:
+        pass   # an example install, or a setting missing: those cards are left out, never filled in
+    return cards
 
 
 def camera_of(header):

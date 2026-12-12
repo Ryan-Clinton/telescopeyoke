@@ -343,10 +343,14 @@ def main(argv=None):
             f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
         work.mkdir(parents=True, exist_ok=True)
         for band, path in stacks.items():
-            data = fits.getdata(path).astype(np.float32)
+            data, head = fits.getdata(path, header=True)
+            data = data.astype(np.float32)
             if data.ndim == 3 and all(np.array_equal(data[0], plane) for plane in data[1:]):
                 data = data[0]   # restack.py kept a mono stack as three identical planes; a colour stack stays
-            fits.writeto(work / f"{band}_stack.fits", data, overwrite=True)
+            # The stack's own cards go with it (exposure, filter, gain, masters); the shape cards follow the data.
+            keep = fits.Header([c for c in head.cards if not c.keyword.startswith(("NAXIS", "BITPIX", "SIMPLE",
+                                                                                      "EXTEND", "BZERO", "BSCALE"))])
+            fits.writeto(work / f"{band}_stack.fits", data, keep, overwrite=True)
         picture, script = finish(args.palette, {b: work / f"{b}_stack.fits" for b in bands}, work, print)
         out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
         out.parent.mkdir(exist_ok=True)

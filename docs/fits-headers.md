@@ -21,9 +21,31 @@ Missing, by worth:
    reading (not on the 6 December NGC 2174 frames: to check why). Beyond it, the figures exist. `feeds.weather` already fetches
    the hour's temperature, dew point, humidity and wind (Open-Meteo, cached half-hourly): AMBTEMP, DEWPOINT,
    HUMIDITY, WINDSPD from it, with a comment saying modelled, not measured. The cloud methods' verdict for
-   the frame's time (satellite, METAR, radar). Sky brightness: TY_BACK is the background already measured
-   on each frame; once solved and calibrated it converts to MPSAS. These explain a bad frame or a photometry
+   the frame's time (satellite, METAR, radar). Sky brightness: not TY_BACK (that is seconds from trigger to
+   the frame arriving); frames.jsonl's measured background per frame, calibrated with a zero point, gives
+   MPSAS in that filter. These explain a bad frame or a photometry
    night afterwards (dew, haze, moonlight, cloud), which is why they belong on the frame.
 
 Stacks (combined-*/final.fits) carry GAIN, FILTER, FOCALLEN and the masters used, but no DATE-OBS, OBJECT
 or site, and no WCS until picture.py's solve writes one.
+
+## Done 12 December 2026
+
+shoot.py writes, and stacking.KEPT now keeps: IMAGETYP, OBJECT, XPIXSZ/YPIXSZ, YBINNING, SITELAT/
+SITELONG/SITEELEV, APERTURE, SWCREATE, TY_LNOIS (stacking.run_cards). Untried on the camera. picture.py's
+working copies of the stacks keep the stacks' headers.
+
+## Still to do, in order
+
+1. Timing: DATE-OBS is the camera's trigger, not the exposure's start (altair.py); the lag is unmeasured.
+   Write DATE-END and MJD-OBS, mark the start an estimate, and measure the lag (and the clock's NTP state)
+   before transit timings are claimed to better than a second or so.
+2. Calibration matching: darks match EXPTIME, GAIN, OFFSET, XBINNING, READSPD, SET-TEMP. Add TY_LNOIS
+   (absent = off, as every frame so far) and TY_BITS when either can change.
+3. TELESCOP: carries the camera. Move to the telescope with an optical-train card, old flats mapped
+   only where their light path is known.
+4. Pointing: OBJCTRA/OBJCTDEC (the target asked for) apart from RA/DEC (the mount's or the solve's).
+5. Stacks: DATE-BEG/DATE-END/DATE-AVG, STACKCNT, the frames used; WCS from the solve.
+6. Per-frame quality from frames.jsonl (FWHM, stars, background), weather with its source and age,
+   Sun/Moon altitude and Moon distance, AIRMASS.
+7. SATURATE, EGAIN, RDNOISE once SharpCap has measured the camera; CHECKSUM on archived products.

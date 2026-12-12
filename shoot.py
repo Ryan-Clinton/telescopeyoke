@@ -2002,6 +2002,7 @@ def image(args, session, exposure, moving, holding, tracker):
                     holding.state = "off"
             tracker.waiting()
             jammed = None
+            run_identity = stacking.run_cards(args.name)
             with Camera(gain=args.gain) as cam:
                 # True only when this block ends to be opened again at once: a
                 # re-centre, a dither, a trim of the creep, a hold, or a jam that
@@ -2036,6 +2037,10 @@ def image(args, session, exposure, moving, holding, tracker):
                                 # The focuser's thermistor, read at most refocus.TEMPERATURE_S
                                 # before: each frame keeps the temperature its focus met.
                                 header["FOCTEMP"] = (round(focus_watch.last_c, 2), "focuser thermistor, C")
+                            for key, value in run_identity.items():
+                                header.setdefault(key, value)
+                            if "XBINNING" in header:
+                                header.setdefault("YBINNING", header["XBINNING"])
                         except CameraError as problem:
                             jammed = problem          # the camera is closed on the way out of this block
                             reopening = jams < JAM_REOPENS
