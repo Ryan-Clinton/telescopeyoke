@@ -1199,7 +1199,11 @@ def outlook(demo=False, tonight=None, open_candidates=None):
             out.append(f"  ! {w}")
         not_ready = [p for p in inst["programmes"] if p["state"] != "ready"]
         if not_ready:
-            out.append("  science: " + "; ".join(f"{p['programme']} {p['state']}" for p in not_ready))
+            # "blocked" stops the analysis, not the observing: frames taken tonight are
+            # calibrated once the darks exist (12 December 2026: read as "no science tonight").
+            out.append("  science: " + "; ".join(f"{p['programme']} {p['state']}" for p in not_ready)
+                       + (" (analysis waits for the missing calibration; observing does not)"
+                          if any(p["state"] == "blocked" for p in not_ready) else ""))
         for s in (inst.get("commissioning") or [])[:3]:
             out.append(f"  FIRST {s['step']}{'' if s['needs_sky'] else ' (no sky needed)'}: {s['command']}")
     elif inst.get("error"):
