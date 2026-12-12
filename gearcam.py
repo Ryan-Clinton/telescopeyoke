@@ -148,6 +148,24 @@ def cmd_preset(args):
     return 0
 
 
+AIM = {"left": "Left", "right": "Right", "up": "Up", "down": "Down", "in": "ZoomInc", "out": "ZoomDec"}
+
+
+def cmd_aim(args):
+    """Timed pans, tilts and zooms of the Reolink in order ("right 0.3 in 0.5"), then a still."""
+    import reolink
+    steps = list(zip(args.steps[::2], args.steps[1::2]))
+    with reolink.Camera() as cam:
+        for way, secs in steps:
+            cam.move(AIM[way], min(float(secs), 5.0), args.speed)
+        time.sleep(4)             # let it refocus before the picture
+        jpg = folder() / "stills" / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}.jpg"
+        jpg.parent.mkdir(parents=True, exist_ok=True)
+        cam.snap(jpg)
+        print(json.dumps({"still": str(jpg), **cam.zoom_focus()}))
+    return 0
+
+
 def cmd_light(args):
     import reolink
     with reolink.Camera() as cam:
@@ -261,13 +279,18 @@ def main():
     pr.add_argument("action", choices=("list", "save", "goto"))
     pr.add_argument("number", nargs="?", type=int)
     pr.add_argument("name", nargs="?", default="")
+    ai = sub.add_parser("aim")
+    ai.add_argument("steps", nargs="+", metavar="WAY SECS", help="left, right, up, down, in or out, and for how long")
+    ai.add_argument("--speed", type=int, default=8, help="1 to 64 (8)")
     li = sub.add_parser("light")
     li.add_argument("action", choices=("status", "off", "on", "ir-auto", "ir-off"))
     args = p.parse_args()
-    if args.cmd in ("markers", "preset", "light"):
+    if args.cmd == "aim" and (len(args.steps) % 2 or any(w not in AIM for w in args.steps[::2])):
+        ai.error("give pairs: right 0.3 in 0.5")
+    if args.cmd in ("markers", "preset", "light", "aim"):
         if args.cmd == "preset" and args.action != "list" and args.number is None:
             p.error("preset save and goto need a number")
-        return {"markers": cmd_markers, "preset": cmd_preset, "light": cmd_light}[args.cmd](args)
+        return {"markers": cmd_markers, "preset": cmd_preset, "light": cmd_light, "aim": cmd_aim}[args.cmd](args)
     reolink = getattr(args, "cam", "pixel") == "reolink"
     for tool in ("ffprobe", "ffmpeg") if reolink else ("adb", "scrcpy", "ffprobe", "ffmpeg"):
         if not shutil.which(tool):
