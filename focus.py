@@ -2109,6 +2109,8 @@ def main():
         why = mount.not_on_sky()
         if why:
             raise interface.Refusal("NOT_POINTED_AT_SKY", f"Not focusing: {why}")
+    if (args.auto or args.check) and not (args.scene or args.dry_run):
+        back_to_stars()
     for flag, mode in (("sweep", "sweep"), ("find", "find"), ("measure_step", "step"),
                        ("measure_backlash", "backlash"), ("auto", "auto"), ("practise", "practise")):
         if getattr(args, flag):
@@ -2118,6 +2120,56 @@ def main():
     if args.motor:
         return interface.main("focus.motor", lambda: run_motor(args), args.json)
     return interface.main("focus", lambda: (hand_aid_refusal(args), run(args))[1], args.json)
+
+
+# Star focus is this many half-steps in from a nearby light's focus (the
+# alarm's LED): 8192 on 6 December 2026, about 8256 on 12 December (LED
+# -19997, stars near -11741). The counter itself drifts by thousands between
+# days, so the way back is this offset from where the focuser was left, never
+# the counter's old star position.
+LANDMARK_TO_STARS = 8192
+
+
+def landmark_focus_left():
+    """The landmark whose kept focus the focuser is still at, that focus set
+    after the last star focus (FOCUS_LOG); else None."""
+    import focuser
+    here = (focuser.position() or {}).get("position")
+    if here is None:
+        return None
+    last_star = 0.0
+    try:
+        for line in FOCUS_LOG.read_text(encoding="utf-8").splitlines():
+            last_star = max(last_star, json.loads(line).get("time") or 0)
+    except (OSError, ValueError):
+        pass
+    for kept in sorted((config.DATA / "landmarks").glob("*.json")):
+        try:
+            focus = json.loads(kept.read_text(encoding="utf-8")).get("focus") or {}
+        except (OSError, ValueError, AttributeError):
+            continue
+        if (focus.get("position") is not None and (focus.get("kept") or 0) > last_star
+                and abs(here - focus["position"]) <= 1000):
+            return {"landmark": kept.stem, "position": here, "kept_at": focus["position"]}
+    return None
+
+
+def back_to_stars():
+    """The change from a light on the ground to the sky, in code: a focuser
+    still at a landmark's focus set since the last star focus goes in by the
+    measured offset before any star is measured (12 December 2026: the check
+    after the LED nights saw no stars at all)."""
+    left = landmark_focus_left()
+    if not left:
+        return
+    import focuser
+    progress(f"the focuser is still at the {left['landmark']}'s focus ({left['position']}), set after the "
+             f"last star focus: moving {LANDMARK_TO_STARS:+} half-steps to about star focus first")
+    motor = focuser.Focuser.open()
+    try:
+        motor.move(LANDMARK_TO_STARS)
+    finally:
+        motor.close()
 
 
 def hand_aid_refusal(args):
