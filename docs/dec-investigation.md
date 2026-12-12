@@ -381,3 +381,17 @@ No adjustment, motor removal or dismantling: the owner decided to keep the prese
 ## Deferred: next adjustments (11 December 2026, agreed then)
 
 Leave the three worm-block screws alone. In order: (1) the end plug a tiny step tighter (wrong way into minus is 7.7-9.1" in the full run against 4-6" in the 9 December short test at the firm plug; short tests at the block setting gave 3-7", so part of the rise is run length), stopping at any sign of binding (rate once engaged under 58" for 60", or a catch-then-let-go); (2) the worm's phase (planned measurement 5 in the briefing); (3) worm height against the wheel; (4) the Dec shaft spacing and the removed thrust bearing; (5) the worm's radial bearing clearance; (6) the spur gears' share.
+
+Worm height against the wheel, item (3), in more detail (12 December 2026; a daylight strip-down on the owner's
+go, none planned yet; after the end plug step, so one thing changes at a time):
+
+1. Record and measure the washer and spacer stack before anything comes off. The wheel's height may already have
+   changed when the thrust bearing came out on 3 December.
+2. Find which way it is off before adding a shim: marker ink on the wheel's teeth, the axis turned
+   by hand, and where the worm rubs it off says whether contact is central, high or low.
+3. H00: taken apart and put back with nothing added, the three screws set by the same feel, then the standard test:
+   what rebuilding alone changes.
+4. H01, H02: one measured flat shim, then two, only if the contact mark says up; the three screws set again
+   each time, binding felt for over the whole Dec travel by hand first, the axis bearing's preload checked.
+5. Short tests of the same length throughout. The good screw settings on 11 December ranged 249 to 288", so a change
+   inside about 40" is not a result.
