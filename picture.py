@@ -201,15 +201,20 @@ def finish(palette, stacks, work, say):
             lines += [f"load r_comp_{i:05d}", "linear_match r_comp_00001 0 0.92" if i > 1 else "", f"save {band}"]
         r, g, b = bands
         lines += [f"rgbcomp {r} {g} {b} -out=colour", "load colour"]
-    lines += ["subsky -rbf"]   # Siril's gradient tutorial: RBF for a stacked image's gradients
+    # Every picture is plate solved, so the FITS kept beside the JPEG carries its sky position (WCS).
+    # The scale from the camera: restack.py's stacks are 2x2 blocks (config.scale), Siril's own are not.
+    cam = config.hardware()["camera"]
+    block = 2 if fits.getheader(next(iter(stacks.values())))["NAXIS1"] < 0.75 * cam["width"] else 1
+    lines += ["subsky -rbf",   # Siril's gradient tutorial: RBF for a stacked image's gradients
+              f"platesolve {CENTRE + ' ' if CENTRE else ''}-focal={config.focal_length(config.hardware()):.0f} "
+              f"-pixelsize={cam['pixel_size_um'] * block:g} -catalog=localgaia"]
     if palette in ("OSC", "RGB", "LRGB"):
-        lines += [f"platesolve {CENTRE} -catalog=localgaia" if CENTRE else "platesolve -catalog=localgaia",
-                  "pcc -catalog=localgaia"]
+        lines += ["pcc -catalog=localgaia"]
     if palette == "LRGB":
         lines += ["save colour", "rgbcomp -lum=L colour -out=lrgb", "load lrgb"]
     lines += ["denoise", "autostretch -linked" if palette in ("OSC", "RGB", "LRGB") else "autostretch",
               "rmgreen" if palette == "SHO" else "",   # Siril's tutorial: green removal, stretched SHO
-              f"savejpg {work}/picture 95"]
+              f"save {work}/picture", f"savejpg {work}/picture 95"]
     script = "\n".join(x for x in lines if x) + "\n"
     siril(f"cd {work}\n" + script, work, say)
     return work / "picture.jpg", script
@@ -291,7 +296,7 @@ def on_host(host, name, palette, say=print):
         raise SystemExit(f"{name}: the picture failed on {host}")
     stem = f"{stacking.folder_name(name)}-{palette}"
     (config.DATA / "web").mkdir(exist_ok=True)
-    remote.rsync([f"{host}:{HOST_FOLDER}/site-siril/web/{stem}.jpg", f"{host}:{HOST_FOLDER}/site-siril/web/{stem}.json"],
+    remote.rsync([f"{host}:{HOST_FOLDER}/site-siril/web/{stem}.{ext}" for ext in ("jpg", "json", "fits")],
                  str(config.DATA / "web") + "/")
     say(f"saved {config.DATA / 'web' / (stem + '.jpg')} (made on {host})")
 
@@ -346,6 +351,7 @@ def main(argv=None):
         out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
         out.parent.mkdir(exist_ok=True)
         shutil.copy(picture, out)
+        shutil.copy(picture.with_suffix(".fits"), out.with_suffix(".fits"))   # the finished picture, plate solved
         records.write(out.with_suffix(".json"), {"name": args.name, "palette": args.palette, "picture": str(out),
                       "filters": {b: [{"stack": str(p)}] for b, p in stacks.items()}, "finish": script,
                       "made_by": "picture.py", "finished": True}, stamp=True)
@@ -363,6 +369,7 @@ def main(argv=None):
     out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
     out.parent.mkdir(exist_ok=True)
     shutil.copy(picture, out)
+    shutil.copy(picture.with_suffix(".fits"), out.with_suffix(".fits"))   # the finished picture, plate solved
     version = subprocess.run([program("Siril", "TY_SIRIL", "siril-cli"), "--version"], capture_output=True, text=True)
     record = {"name": args.name, "palette": args.palette, "picture": str(out), "work": str(work),
               "filters": {band: [{k: v for k, v in g.items() if k not in ("lights", "calibration")}
