@@ -14,9 +14,11 @@ Missing, by worth:
    out from the site and position; AAVSO reports need it), IMAGETYP (LIGHT/DARK/FLAT/BIAS).
 3. **For the sensor:** XPIXSZ/YPIXSZ (2.4 um; Siril's plate scale), YBINNING, EGAIN (e-/ADU, once
    SharpCap has measured it), ROWORDER (which way up the rows are).
-4. **Kit:** FOCPOS and FOCTEMP (the focuser's position is counted; FOCTEMP once a probe exists), PIERSIDE,
+4. **Kit:** FOCPOS (the focuser's position is counted), PIERSIDE,
    CENTALT/CENTAZ, APERTURE (150), FWHEEL, SWCREATE (TelescopeYoke and its version).
-5. **Weather and sky:** no sensor at the telescope, but the figures exist. `feeds.weather` already fetches
+5. **Weather and sky:** the focuser's thermistor (10 k NTC on the Nano, `./focuser.py temp`) is the
+   telescope's own air temperature; shoot.py already writes it as FOCTEMP when the focus watch has a
+   reading (not on the 6 December NGC 2174 frames: to check why). Beyond it, the figures exist. `feeds.weather` already fetches
    the hour's temperature, dew point, humidity and wind (Open-Meteo, cached half-hourly): AMBTEMP, DEWPOINT,
    HUMIDITY, WINDSPD from it, with a comment saying modelled, not measured. The cloud methods' verdict for
    the frame's time (satellite, METAR, radar). Sky brightness: TY_BACK is the background already measured
