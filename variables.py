@@ -52,6 +52,7 @@ BRIGHTEST = 10.5     # G: brighter stars are not even measured
 TRUSTED = 13.0       # G: brighter ones fill the camera's wells in a 16 s frame on a sharp night (14 October 2026's
                      # 6" stars: G 11 to 12.7 lost light then), so are left out of judging; 4 s frames reach 11.5
 TRUSTED_FOR = 16.0   # seconds: the exposure TRUSTED is for (`trusted` scales it to another)
+TRUSTED_GAIN = 1500  # the gain TRUSTED was found at; a lower gain fills the camera's range with a brighter star
 FAINTEST = 16.0      # G: fainter ones are too noisy in one batch
 ALONE = 15.0         # arcseconds: a star with a neighbour within this, less than CROWD mag fainter, shares its light
 CROWD = 3.0
@@ -331,11 +332,14 @@ def measured(session, name, size, say=print, stack=None, solve=None, gaia=None, 
     return record
 
 
-def trusted(exposure):
+def trusted(exposure, gain=None):
     """The brightest G trusted in frames of `exposure` seconds: a shorter
     frame fills the wells with a brighter star (WASP-12, G 11.50, in the 4 s
     frames of 20 October 2026, peaked at 270 of 4095)."""
-    return TRUSTED + 2.5 * math.log10(exposure / TRUSTED_FOR) if exposure else TRUSTED
+    level = TRUSTED + 2.5 * math.log10(exposure / TRUSTED_FOR) if exposure else TRUSTED
+    # Altair's gain is percent of 1x (SharpCap's developer: relative gain about gain / 100), so the range
+    # fills with a star brighter by 2.5 log10(TRUSTED_GAIN / gain).
+    return level - 2.5 * math.log10(TRUSTED_GAIN / gain) if gain else level
 
 
 CHECKS = 10     # check stars held out with a target: the nearest it in brightness

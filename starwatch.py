@@ -391,6 +391,7 @@ def export(s, folder, windows):
         encoding="utf-8")
     measured = history(s).get("provenance", {})
     ready = made["uncommitted_changes"] is False and measured.get("uncommitted_changes") is False
+    ready = ready and not any(n.get("unvalidated") for n in nights)   # no night on a mismatched flat
     return {"folder": str(folder), "looks": len(nights), "ready_to_post": ready,
             "why": "ready" if ready else "not ready to post: the code or the kept measurements have uncommitted "
                                          "changes, so measure again from a clean commit first"}
@@ -719,11 +720,13 @@ def aperture(key, sessions, size=BIN, say=print):
         names = [target] + comps + checks
         pos = np.array([_place(folder, x, size) for x in names])
         flux, peaks, widths = [], [], []
+        other_gain = False   # a flat at another gain than the frames': the night is marked unvalidated
         for i, path in enumerate(frames):
             raw, head = stacking.load_light(path)
             cal = stacking._calibration(float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0))),
                                         stacking.worker_cards(head))
             img = cal.apply(raw)
+            other_gain = other_gain or getattr(cal, "flat_other_gain", False)
             found = [_centroid(img, x, y) for x, y in pos]
             good = [(f[0] - x, f[1] - y) for f, (x, y) in zip(found, pos) if f]
             if len(good) < len(names) // 2:
@@ -760,6 +763,7 @@ def aperture(key, sessions, size=BIN, say=print):
         night_mag = np.median(mag, axis=0)
         scatter = np.std(mag, axis=0, ddof=1)
         row = {"session": folder.name, "frames": int(len(flux)), "batches": int(nb),
+               **({"unvalidated": "flat at another gain than the frames"} if other_gain else {}),
                "fwhm_px": round(float(np.median(widths)), 2),
                "fwhm_range_px": [round(float(np.min(widths)), 2), round(float(np.max(widths)), 2)],
                "target_diff": round(float(night_mag[0]), 4), "target_scatter": round(float(scatter[0]), 4),

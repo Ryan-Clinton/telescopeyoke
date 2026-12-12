@@ -144,10 +144,11 @@ def chosen_stars(session, planet):
     target = int(np.argmin(near))
     if near[target] > 5:
         raise interface.Refusal("NO_SESSION", f"{p['star']} is not among the stars measured in {session.name}.")
-    exposure = json.loads((session / "session.json").read_text(encoding="utf-8")).get("exposure")
+    kept_session = json.loads((session / "session.json").read_text(encoding="utf-8"))
+    exposure, gain = kept_session.get("exposure"), kept_session.get("gain")
     alone = np.array(kept["alone"], bool)
     glow = np.array([np.inf if v is None else v for v in kept["glow"]], float)
-    comps = alone & (glow <= variables.GLOW) & (stars[:, 2] >= variables.trusted(exposure)) \
+    comps = alone & (glow <= variables.GLOW) & (stars[:, 2] >= variables.trusted(exposure, gain)) \
         & (stars[:, 2] <= FAINTEST)
     comps[target] = False
     pick = np.r_[target, np.flatnonzero(comps)]

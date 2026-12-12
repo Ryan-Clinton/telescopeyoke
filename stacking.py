@@ -354,8 +354,11 @@ class MatchedCalibration(Calibration):
         # photometry use different gains since 12 December 2026), else the newest for the filter. Its
         # flat-dark always follows the flat's own settings.
         raw = self._newest(folder, flat_stem(cards), cards, ("TELESCOP", "FILTER", "GAIN"), "flat", quiet=True)
+        self.flat_other_gain = False
         if raw is None:
             raw = self._newest(folder, flat_stem(cards), cards, ("TELESCOP", "FILTER"), "flat")
+            # Good enough for a picture; photometry marks its result unvalidated (transits, starwatch).
+            self.flat_other_gain = raw is not None
         if raw is not None:
             flat_cards = dict(cards, **self._flat_cards)
             flat_dark = self._newest(folder, dark_stem(flat_cards), flat_cards, DARK_CARDS, "flat-dark")

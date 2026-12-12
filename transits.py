@@ -330,6 +330,8 @@ def checks(session, jd, mag, middle, hours, site=None):
         # The frames' own masters, as the measurement chose them (a matched
         # camera's library, or the 183C's files), never the 183C's names alone.
         calibration = stacking.Calibration(exposure, gain, head)
+        if getattr(calibration, "flat_other_gain", False):
+            out["calibration"].append(f"UNVALIDATED: the flat was taken at another gain than the frames' {gain}")
         if getattr(calibration, "matched", False):
             out["calibration"] += [f"missing: {m}" for m in calibration.missing]
         else:
@@ -516,14 +518,15 @@ def measure(session, planet, size=BIN, say=print, rows=None, night=None):
     p = next((r for r in rows if r["planet"].replace(" ", "").lower() == planet.replace(" ", "").lower()), None)
     if p is None:
         raise interface.Refusal("TARGET_UNKNOWN", f"'{planet}' is not among the transiting planets kept.")
-    exposure = None
+    exposure = gain = None
     try:
-        exposure = json.loads((session / "session.json").read_text(encoding="utf-8")).get("exposure")
+        kept_session = json.loads((session / "session.json").read_text(encoding="utf-8"))
+        exposure, gain = kept_session.get("exposure"), kept_session.get("gain")
     except (OSError, ValueError):
         pass
     # The planet's star held out of the scale's fit, as Tabby's is: a star
     # in its own fit pulls its calibration towards it and flattens its dip.
-    n = night or variables.night(session, session.parent.name, size, say, brightest=variables.trusted(exposure),
+    n = night or variables.night(session, session.parent.name, size, say, brightest=variables.trusted(exposure, gain),
                                  hold=(p["ra"], p["dec"], 5.0))
     stars = np.asarray(n["stars"])
     if not len(stars):
