@@ -122,9 +122,57 @@ def test_each_picture_kept_with_its_focuser_place(rig):
     r = rig(-6500)
     out = landmark.sharpen(types.SimpleNamespace(frame=r.frame), span=6000, whole=True, say=lambda s: None)
     kept = sorted(landmark.Path(out["frames"]).glob("*.npz"))
-    assert len(kept) == len(out["scores"])
+    assert len(kept) == len(out["readings"]) > len(out["scores"])      # a second look never replaces the first
     z = np.load(kept[0])
-    assert int(z["position"]) == int(kept[0].stem) and z["look"].dtype == np.float16
+    assert int(z["position"]) == out["readings"][0]["position"] == -6500 and z["look"].dtype == np.float16
+
+
+def test_a_pipe_in_a_few_parts_of_an_empty_view_is_found(rig, monkeypatch):
+    # 12 December 2026: the pipe filled 4 of the 16 parts and the median of them never moved.
+    r = rig(BEST + 900)
+    grain = np.random.default_rng(2)
+
+    def frame(self, exposure):
+        out = np.full(TEXTURE.shape, 2000.0)
+        out[:60, :] = gaussian_filter(TEXTURE, 0.3 + abs(self.at - BEST) / 400)[:60, :]
+        return out + grain.normal(0, 60, out.shape), {}
+    monkeypatch.setattr(Rig, "frame", frame)
+    out = landmark.sharpen(types.SimpleNamespace(frame=r.frame), whole=True, say=lambda s: None, keep=False)
+    assert abs(r.at - BEST) <= 200 and out["confirmed"]
+
+
+def test_a_light_coming_on_is_noticed_and_measured_again(rig, monkeypatch):
+    r = rig(BEST + 900)
+    looks = []
+
+    def frame(self, exposure):
+        looks.append(self.at)
+        contrast = 1.0 if len(looks) > 12 else 0.3    # on part way through the fine pass
+        return 2000 + contrast * (gaussian_filter(TEXTURE, 0.3 + abs(self.at - BEST) / 400) - 2000), {}
+    monkeypatch.setattr(Rig, "frame", frame)
+    said = []
+    out = landmark.sharpen(types.SimpleNamespace(frame=r.frame), whole=True, say=said.append, keep=False)
+    assert abs(r.at - BEST) <= 100 and out["confirmed"]
+
+
+def test_a_scene_that_keeps_changing_is_not_called_confirmed(rig, monkeypatch):
+    r = rig(BEST + 300)
+    n = [0]
+
+    def frame(self, exposure):
+        n[0] += 1
+        return 2000 + 1.1 ** n[0] * 0.05 * (gaussian_filter(TEXTURE, 0.3 + abs(self.at - BEST) / 400) - 2000), {}
+    monkeypatch.setattr(Rig, "frame", frame)
+    said = []
+    out = landmark.sharpen(types.SimpleNamespace(frame=r.frame), whole=True, say=said.append, keep=False)
+    assert not out["confirmed"] and any("scene changed" in s for s in said)
+
+
+@pytest.mark.parametrize("off", [0, 450, 1100])
+def test_pictures_stay_within_the_span(rig, off):
+    r = rig(BEST + off)
+    out = landmark.sharpen(types.SimpleNamespace(frame=r.frame), span=600, whole=True, say=lambda s: None, keep=False)
+    assert all(abs(x["position"] - (BEST + off)) <= 600 for x in out["readings"])
 
 
 # Real scenes. A kept sharpen run (cache/dec-lash/sharpen-frames/STAMP/) is
@@ -138,7 +186,7 @@ REAL = config.ROOT / "cache"
 class Replay(Rig):
     def __init__(self, folder, at):
         super().__init__(at)
-        self.looks = {int(f.stem): np.load(f)["look"].astype(float) for f in folder.glob("*.npz")}
+        self.looks = {int(np.load(f)["position"]): np.load(f)["look"].astype(float) for f in sorted(folder.glob("*.npz"))}
 
     def frame(self, exposure):
         near = min(self.looks, key=lambda p: abs(p - self.at))
@@ -153,7 +201,7 @@ def _replay_sets():
 @pytest.mark.parametrize("off", [0, 400, 1500, -2500])
 def test_replay_of_kept_runs(rig, monkeypatch, off):
     for folder in _replay_sets()[-3:]:
-        looks = {int(f.stem): float(np.load(f)["sharpness"]) for f in folder.glob("*.npz")}
+        looks = {p: landmark.sharpness(look, whole=True) for p, look in Replay(folder, 0).looks.items()}
         best = max(looks, key=looks.get)
         if looks[best] < landmark.SHARP_ENOUGH:
             continue                                  # a run that never saw focus says nothing

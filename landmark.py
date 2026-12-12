@@ -3102,11 +3102,14 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
 def sharpness(lum, whole=False):
     """How sharp the middle of a daytime view is: the spread of its fine
     detail (a Laplacian of the lightly smoothed middle half), divided by its
-    brightness so a cloud passing does not score as focus. `whole`: the
-    median over a 4 x 4 grid of the whole picture instead, so a scene with
-    things near and far focuses where most of it is sharp, not on whatever
-    sits in the middle (9 December 2026, the owner: "it should probably
-    average")."""
+    brightness (which does not undo a light coming on: sharpen looks twice for
+    that). `whole`: the average over a 4 x 4 grid of the whole picture
+    instead, so a scene with things near and far focuses where most of it is
+    sharp, not on whatever sits in the middle (9 December 2026, the owner:
+    "it should probably average"). The average is of the logs: a part with
+    nothing in it adds only its steady grain, and one bright part does not
+    drown the rest. It was the median until 12 December 2026, when a pipe in
+    4 of the 16 parts came sharp (8 to 26) and the median stayed at 7.4."""
     from scipy.ndimage import gaussian_filter, laplace
 
     def score(part):
@@ -3114,11 +3117,13 @@ def sharpness(lum, whole=False):
         return float(np.var(laplace(gaussian_filter(part, 1.0))) / max(part.mean(), 1.0) ** 2 * 1e6)
     h, w = lum.shape
     if whole:
-        return float(np.median([score(lum[i * h // 4:(i + 1) * h // 4, j * w // 4:(j + 1) * w // 4])
-                                for i in range(4) for j in range(4)]))
+        parts = [score(lum[i * h // 4:(i + 1) * h // 4, j * w // 4:(j + 1) * w // 4])
+                 for i in range(4) for j in range(4)]
+        return float(np.exp(np.mean(np.log(np.maximum(parts, 1e-9)))))
     return score(lum[h // 4:3 * h // 4, w // 4:3 * w // 4])
 
 
+REPEATS = 0.15  # two looks at one place, both arrived at upward, agree within this; more and the scene changed
 FLAT = 0.03     # both first steps within 3% of where it began: nothing for the climb to follow
 
 
@@ -3128,7 +3133,13 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=Tru
     of where it is, `step` apart, a picture and its sharpness at each, then
     `fine` steps either side of the best; ends at the best, always arriving
     from the same side (upward) so the focuser's own slack is taken up the
-    same way each time. Only the focuser moves. Kept in cache/dec-lash/;
+    same way each time. Pictures are taken only within `span`; taking up the
+    slack may go one step below it. The best place is looked at again at the
+    end: if it does not score the same, the scene changed under the sweep (12
+    December 2026: a light came on, 7.5 to 16 at one place) and the start and
+    the fine pass are measured once more; `confirmed` says whether the last
+    two looks agreed. Only the focuser moves. Kept in cache/dec-lash/, every
+    reading in the order taken;
     with `keep`, every picture too (quarter size, with its focuser place) in
     cache/dec-lash/sharpen-frames/STAMP/, so a run can be replayed in a test
     (9 December 2026)."""
@@ -3137,7 +3148,7 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=Tru
     _, exposure, _ = exposed(cam)
     motor = focuser.Focuser.open(full=False)
     start = focuser.position()["position"]
-    scores = {}
+    scores, readings = {}, []           # the latest at each place; every one, in order
     frames = LASH / "sharpen-frames" / time.strftime("%Y%m%d-%H%M%S") if keep else None
 
     def go(to):
@@ -3147,13 +3158,21 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=Tru
         mosaic, _ = cam.frame(exposure)
         q = quarter(luminance(mosaic))
         scores[to] = sharpness(q, whole=whole)
+        readings.append({"position": to, "sharpness": round(scores[to], 3), "when": time.time()})
         if frames is not None:
             frames.mkdir(parents=True, exist_ok=True)
-            np.savez_compressed(frames / f"{to:+d}.npz", look=q.astype(np.float16), position=to,
-                                exposure=exposure, sharpness=scores[to])
+            np.savez_compressed(frames / f"{len(readings):03d}_{to:+d}.npz", look=q.astype(np.float16), position=to,
+                                exposure=exposure, sharpness=scores[to], when=readings[-1]["when"])
         _show(q, f"focusing: {to:+d}, sharpness {scores[to]:.1f}")
         say(f"  focus {to:+d}: sharpness {scores[to]:.2f}")
         return scores[to]
+
+    def arrive(to):
+        """To a step below `to`, no picture: the move up to it takes up the slack."""
+        by = to - step - focuser.position()["position"]
+        if by:
+            motor.move(by)
+
     first = go(start)                           # how sharp it is before anything is changed
     done = False
     try:
@@ -3180,17 +3199,29 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=Tru
                 go(to)
                 falls = falls + 1 if scores[to] < max(scores.values()) else 0
         best = max(scores, key=scores.get)
-        go(best - 2 * step)
-        for to in range(best - step, best + step + 1, fine):
-            go(to)
-        best = max((t for t in scores if abs(t - best) <= step), key=scores.get)
-        if scores[best] < first * 1.05:
-            # No better than where it began: go back there (9 December 2026:
-            # a sharp wall was swept away and left blurred).
-            say(f"  no sharper than where it began ({scores[best]:.1f} against {first:.1f}): back to {start:+d}")
-            best = start
-        go(best - step)
-        go(best)
+        was = 0.0
+        for again in (False, True):
+            if again:
+                say(f"  {best:+d} read {was:.1f} and then {scores[best]:.1f}: the scene changed during the sweep "
+                    "(a light, cloud); measuring the start and the fine steps once more")
+                arrive(start)
+                first = go(start)
+            # Within the span, and the slack taken up below the lowest first.
+            low, high = max(best - step, start - span), min(best + step, start + span)
+            arrive(low)
+            fine_scores = {to: go(to) for to in range(low, high + 1, fine)}
+            best = max(fine_scores, key=fine_scores.get)
+            if fine_scores[best] < first * 1.05:
+                # No better than where it began: go back there (9 December 2026:
+                # a sharp wall was swept away and left blurred).
+                say(f"  no sharper than where it began ({fine_scores[best]:.1f} against {first:.1f}): back to "
+                    f"{start:+d}. Either it was already in focus, or nothing in view has enough detail or light to tell")
+                best = start
+            was = scores[best]
+            arrive(best)
+            confirmed = abs(go(best) - was) <= REPEATS * was
+            if confirmed:
+                break
         done = True
     finally:
         if not done:
@@ -3201,8 +3232,10 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=Tru
             motor.move(step)
             say(f"  sweep stopped part way: focuser put back to {start:+d}")
         motor.close()
-    say(f"Sharpest at {best:+d} (was {start:+d}): {scores[best]:.2f}; exposure {exposure:g} s.")
-    result = {"start": start, "best": best, "scores": {str(k): round(v, 3) for k, v in sorted(scores.items())},
+    say(f"Sharpest at {best:+d} (was {start:+d}): {scores[best]:.2f}; exposure {exposure:g} s."
+        + ("" if confirmed else " NOT CONFIRMED: two looks at that place still disagree; the scene is changing."))
+    result = {"start": start, "best": best, "confirmed": confirmed, "readings": readings,
+              "scores": {str(k): round(v, 3) for k, v in sorted(scores.items())},
               "exposure_s": exposure, "frames": str(frames) if frames else None, "when": time.time()}
     LASH.mkdir(parents=True, exist_ok=True)
     records.write(LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-sharpen.json", result, indent=None)
