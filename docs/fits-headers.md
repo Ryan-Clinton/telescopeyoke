@@ -16,7 +16,12 @@ Missing, by worth:
    SharpCap has measured it), ROWORDER (which way up the rows are).
 4. **Kit:** FOCPOS and FOCTEMP (the focuser's position is counted; FOCTEMP once a probe exists), PIERSIDE,
    CENTALT/CENTAZ, APERTURE (150), FWHEEL, SWCREATE (TelescopeYoke and its version).
-5. Weather (AMBTEMP, HUMIDITY, SKYTEMP, MPSAS): only with a sensor; we have none.
+5. **Weather and sky:** no sensor at the telescope, but the figures exist. `feeds.weather` already fetches
+   the hour's temperature, dew point, humidity and wind (Open-Meteo, cached half-hourly): AMBTEMP, DEWPOINT,
+   HUMIDITY, WINDSPD from it, with a comment saying modelled, not measured. The cloud methods' verdict for
+   the frame's time (satellite, METAR, radar). Sky brightness: TY_BACK is the background already measured
+   on each frame; once solved and calibrated it converts to MPSAS. These explain a bad frame or a photometry
+   night afterwards (dew, haze, moonlight, cloud), which is why they belong on the frame.
 
 Stacks (combined-*/final.fits) carry GAIN, FILTER, FOCALLEN and the masters used, but no DATE-OBS, OBJECT
 or site, and no WCS until picture.py's solve writes one.
