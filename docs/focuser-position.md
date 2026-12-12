@@ -49,14 +49,27 @@ Minus is out on this rig. The motor has no encoder: the count is steps ordered.
 4. The next star focus gives its distance from the stop in counts, so the
    travel left either side.
 
-## Focusing on a scene since then
+## Focusing on a scene or a light since then
 
-`./landmark.py sharpen NAME` goes 100 half-steps either side, follows the
-improvement, and refines by 25. Flat at 100, it tries 200 and 400, then stops
-and says nothing is measurable. Each look is arrived at from 500 further out:
-in the 18:39 sweep one count read 33.5 going out and 42.7 coming in, and about
-500 counts separated the two passes (one sweep; a change in the light is not
-ruled out). First use, 12 December 18:52 on the LED from the stop: eight looks
-within 100 half-steps, sharper all the way out, ending at the limit (-23,800).
-Corrected 18:55: the score and the 500 take-up both kept it short of the LED's focus, which is within 500 of the stop;
-the owner had also moved the drawtube in by hand before that limit was set. Frames: telescopeyoke-logs, `focus-2026-12-12/small-step`.
+`./landmark.py sharpen NAME` (`landmark.nudge`): a small move, a look, on while
+it improves, then quarter steps; 100 half-steps a move on a scene, 50 on a
+light. A light is judged by its own width on an exposure that does not burn it
+out. No move is added to take up slack: the way back to the best is by what is
+seen. It never widens the search by itself, and unchanged looks only end that
+way: they are not taken as the stop, since slack, a slip or a stalled motor
+looks the same.
+
+The evening's first version was slow and wrong: it moved 500 out and 500 in
+before every look (about 18,600 half-steps ordered for a change of 600) and
+used the scene's sharpness, which scored the LED in focus below the LED as a
+ring. Frames: telescopeyoke-logs, `focus-2026-12-12/small-step`.
+
+| Run on the LED, 12 December | Looks | Time | Width of the LED |
+|---|---|---|---|
+| 18:55, first version | 18 | 96 s | not measured on one exposure |
+| 19:01, this version | 9 | 9 s | 31.8 px to 25.7 px |
+
+The width fell 31.8, 28.3, 25.7, then stayed within 0.3 px for the next 100
+ordered half-steps. That sudden halt looks more like the drawtube not moving
+than a best focus, which would level off gradually. Not established: nobody
+was at the drawtube.

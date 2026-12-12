@@ -54,7 +54,7 @@ def rig(tmp_path, monkeypatch):
         monkeypatch.setattr(camera, "luminance", lambda m: np.asarray(m, float))
         monkeypatch.setattr(landmark, "exposed", lambda cam, start=0.002, longest=2.0:
                             (np.asarray(r.frame(0)[0], float), 0.1, None))
-        (tmp_path / "cache").mkdir()
+        (tmp_path / "cache").mkdir(exist_ok=True)
         return r
     return make
 
@@ -194,7 +194,11 @@ class Replay(Rig):
 
 
 def _replay_sets():
-    return sorted(p for p in (REAL / "dec-lash" / "sharpen-frames").glob("*") if len(list(p.glob("*.npz"))) >= 5)
+    # Runs wide enough to say something about the wide sweep: not nudge()'s, a few hundred half-steps.
+    def reach(folder):
+        places = [int(f.stem.split("_")[-1]) for f in folder.glob("*.npz")]
+        return max(places) - min(places) if len(places) >= 5 else 0
+    return sorted(p for p in (REAL / "dec-lash" / "sharpen-frames").glob("*") if reach(p) >= 1500)
 
 
 @pytest.mark.skipif(not _replay_sets(), reason="no sharpen run with its pictures kept yet")

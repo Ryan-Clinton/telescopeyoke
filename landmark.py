@@ -3129,92 +3129,172 @@ REPEATS = 0.15  # two looks at one place, both arrived at upward, agree within t
 FLAT = 0.03     # both first steps within 3% of where it began: nothing for the climb to follow
 
 
-TAKE_UP = 500   # every look is arrived at from this far out: on 12 December 2026 one count read 33 going out, 43 coming in
+def light_width(lum, near):
+    """How wide the light at `near` is, in pixels of `lum`: the spread of its
+    brightness about its own middle, ring or dot. Small is in focus."""
+    r = 160
+    x0, y0 = max(0, int(near[0]) - r), max(0, int(near[1]) - r)
+    cut = lum[y0:int(near[1]) + r, x0:int(near[0]) + r].astype(float)
+    back = np.median(cut)
+    noise = 1.4826 * np.median(np.abs(cut - back)) + 1e-9
+    w = np.where(cut - back > max(5 * noise, 0.1 * (cut.max() - back)), cut - back, 0.0)
+    if w.sum() <= 0:
+        return None
+    yy, xx = np.mgrid[0:cut.shape[0], 0:cut.shape[1]]
+    mx, my = (xx * w).sum() / w.sum(), (yy * w).sum() / w.sum()
+    return float(2 * np.sqrt((((xx - mx) ** 2 + (yy - my) ** 2) * w).sum() / w.sum()))
 
 
 def nudge(cam, span=1000, step=100, whole=False, say=print, keep=True):
     """Focus that is already near, refined as a camera does it (12 December
-    2026, the owner): `step` half-steps either side, then the way it gets
-    sharper until it has fallen twice, then a quarter of that round the best.
-    Flat at `step`, it tries 2 and 4 times that; still flat, it goes back to
-    where it began and says so: nothing measurable is a reason to look at the
-    picture or the focuser, never to drive further. Never more than `span`
-    from the start, never past the fully out stop. Kept as sharpen() keeps its
-    runs, with `found` false when nothing could be measured."""
+    2026, the owner): a step, a look, on while it improves, back when it
+    stops, then the same in quarter steps. With one light in view the light's
+    own width is judged, on an exposure short enough not to burn it out: that
+    evening the scene's sharpness scored the LED in focus below the LED as a
+    ring. Without one, the scene's sharpness. Looks that stop changing end
+    that way (the best focus, the stop, or nothing to measure), never a
+    bigger move. The way back to the best is by what is seen there, not by the
+    count, which may have lost steps. Never more than `span` from the start,
+    never past a known stop. Kept as sharpen() keeps its runs."""
     import focuser
-    from camera import luminance
-    _, exposure, _ = exposed(cam)
+    from camera import WHITE, luminance
+    lum, exposure, _ = exposed(cam)
+    near = light_centre(lum)
+    if near is None:                # in focus it is too small for light_centre: a clear point near the middle
+        point = track_light(lum, (lum.shape[1] / 2, lum.shape[0] / 2), 200)
+        near = point and point[:2]
+    if near is not None:            # a lamp, not a bright patch of the scene
+        x, y = int(near[0]), int(near[1])
+        if lum[max(0, y - 160):y + 160, max(0, x - 160):x + 160].max() < 2.5 * np.median(lum):
+            near = None
     motor = focuser.Focuser.open(full=False)
     start = focuser.position()["position"]
     limit = focuser.out_limit()
-    lowest = start - span if limit is None else max(start - span, limit)
-    highest = start + span
-    begin = max(start, lowest)
-    scores, readings = {}, []
+    # A light's width tells in half the step and half the looks a scene needs,
+    # so little is pushed against a stop nobody has recorded.
+    patience, step = (2, step // 2) if near else (4, step)
+    readings = []
     frames = LASH / "sharpen-frames" / time.strftime("%Y%m%d-%H%M%S") if keep else None
 
-    def place(to):
-        """To `to` coming in from TAKE_UP further out (less beside the stop)."""
-        out = to - TAKE_UP if limit is None else max(to - TAKE_UP, min(limit, to))
-        for target in (out, to):
-            by = target - focuser.position()["position"]
-            if by and not (target < to and limit is not None and focuser.position()["position"] < limit):
-                motor.move(by)
-
-    def look(to):
-        place(to)
-        mosaic, _ = cam.frame(exposure)
-        q = quarter(luminance(mosaic))
-        scores[to] = sharpness(q, whole=whole)
-        readings.append({"position": to, "sharpness": round(scores[to], 3), "when": time.time()})
+    def look():
+        """The score here, more is better: 1000 over the light's width, or the scene's sharpness."""
+        nonlocal exposure
+        for _ in range(6):
+            mosaic, _ = cam.frame(exposure)
+            lum = luminance(mosaic)
+            if near is None:
+                break
+            x, y = int(near[0]), int(near[1])
+            top = float(lum[max(0, y - 160):y + 160, max(0, x - 160):x + 160].max()) - float(np.median(lum))
+            if top > 0.6 * WHITE and exposure > 0.0005:
+                exposure /= 4
+            elif top < 0.02 * WHITE and exposure < 2.0:
+                exposure = min(2.0, exposure * 3)
+            else:
+                break
+        width = None if near is None else light_width(lum, near)
+        q = quarter(lum)
+        score = sharpness(q, whole=whole) if near is None else 1000 / width if width else 0.0
+        at = focuser.position()["position"]
+        readings.append({"position": at, "sharpness": round(score, 3), "width_px": width and round(width, 2),
+                         "exposure_s": exposure, "when": time.time()})
         if frames is not None:
             frames.mkdir(parents=True, exist_ok=True)
-            np.savez_compressed(frames / f"{len(readings):03d}_{to:+d}.npz", look=q.astype(np.float16), position=to,
-                                exposure=exposure, sharpness=scores[to], when=readings[-1]["when"])
-        _show(q, f"focusing: {to:+d}, sharpness {scores[to]:.1f}")
-        say(f"  focus {to:+d}: sharpness {scores[to]:.2f}")
-        return scores[to]
+            np.savez_compressed(frames / f"{len(readings):03d}_{at:+d}.npz", look=q.astype(np.float16), position=at,
+                                exposure=exposure, sharpness=score, when=readings[-1]["when"])
+        _show(q, f"focusing: {at:+d}, " + (f"light {width:.1f} px wide" if width else f"sharpness {score:.1f}"))
+        say(f"  focus {at:+d}: " + (f"light {width:.1f} px wide" if width else f"sharpness {score:.2f}"))
+        return score
 
-    best, confirmed, found, done = begin, False, False, False
-    try:
-        first = look(begin)
-        for size in (step, 2 * step, 4 * step):
-            sides = [p for p in (begin - size, begin + size) if lowest <= p <= highest]
-            for p in sides:
-                look(p)
-            if any(abs(scores[p] - first) > FLAT * first for p in sides):
-                found = True
+    def go(by):
+        """That many half-steps, or False when it would leave the span or pass the stop."""
+        to = focuser.position()["position"] + by
+        if abs(to - start) > span or (by < 0 and limit is not None and to < limit):
+            return False
+        motor.move(by)
+        return True
+
+    def good(score, best):
+        """As good as the best, as near as a look can tell (a pixel of the light's width)."""
+        return score >= best * (1 - FLAT) or bool(near and score and 1000 / score <= 1000 / best + 1)
+
+    def follow(way, best):
+        """On that way while it improves: (best score, how many moves past it we ended)."""
+        past = still = 0
+        while past < patience and still < patience and go(way):
+            score, before = look(), readings[-2]["sharpness"]
+            if score > best * (1 + FLAT / 3):
+                best, past = score, 0
+            else:
+                past += 1
+                if score < best * (1 - 3 * FLAT):
+                    break                           # clearly past it
+            still = still + 1 if abs(score - before) <= before * FLAT / 3 else 0
+        return best, past
+
+    def back(way, best):
+        """Back that way until it looks as good as the best did; the last look's score."""
+        score, last = readings[-1]["sharpness"], 0.0
+        for _ in range(24):
+            if good(score, best):
                 break
-        if not found:
-            say(f"  NOTHING MEASURABLE: no change within {4 * step} half-steps of {begin:+d} ({first:.1f}); back there. "
-                "Look at the picture (is there anything in view with edges and light?), then at whether the drawtube "
-                "moves, before any bigger move")
-            place(begin)
-        else:
-            best = max(scores, key=scores.get)
-            if best != begin:
-                way, to, falls = size if best > begin else -size, best, 0
-                while lowest <= to + way <= highest and falls < 2:
-                    to += way
-                    top = max(scores.values())
-                    falls = falls + 1 if look(to) < top else 0
-                best = max(scores, key=scores.get)
-            fine = max(size // 4, 10)
-            close = {p: look(p) for p in range(best - size, best + size + 1, fine) if lowest <= p <= highest}
-            best = max(close, key=close.get)
-            confirmed = abs(look(best) - close[best]) <= REPEATS * close[best]
+            last = score
+            if not go(way):
+                break
+            score = look()
+            if score < last * (1 - FLAT) and last >= best * (1 - 3 * FLAT):
+                go(-way)
+                score = look()
+                break
+        return score
+
+    done = found = False
+    try:
+        first = best = look()
+        for size in (step, max(step // 4, 10)):
+            for way in (-size, size):
+                was, moved = best, len(readings)
+                best, past = follow(way, best)
+                if best > was * (1 + FLAT / 3):     # this was the way
+                    if past and not good(readings[-1]["sharpness"], best):
+                        back(-way // 2, best)
+                    break
+                moved = len(readings) - moved
+                # Nothing that way: back to where it set off, unless it is as good here
+                # (against the stop the count moved and the drawtube did not).
+                if moved and not good(readings[-1]["sharpness"], best):
+                    go(-way * moved)
+                    if not good(look(), best):
+                        back(-way // 2, best)
+            worst = min(r["sharpness"] for r in readings)
+            found = best > first * (1 + FLAT) or worst < first * (1 - FLAT)
+            if not found:
+                break
         done = True
+        if not found:
+            here = focuser.position()["position"]
+            if here != start:
+                motor.move(start - here)
+            say(f"  NOTHING MEASURABLE: no change within {4 * step} half-steps; back to {start:+d}. Look at the picture "
+                "(is anything in view with edges or light?), then at whether the drawtube moves, before any bigger move")
     finally:
         if not done:
-            place(begin)
-            say(f"  stopped part way: focuser put back to {begin:+d}")
+            here = focuser.position()["position"]
+            if here != start:
+                motor.move(start - here)
+            say(f"  stopped part way: focuser put back to {start:+d}")
         motor.close()
+    end = focuser.position()["position"]
+    last = readings[-1]["sharpness"]
+    confirmed = found and good(last, best * (1 - FLAT))
     if found:
-        say(f"Sharpest at {best:+d} (was {start:+d}): {scores[best]:.2f}; exposure {exposure:g} s."
-            + ("" if confirmed else " NOT CONFIRMED: two looks at that place disagree; the scene is changing."))
-    result = {"start": start, "best": best, "confirmed": confirmed, "found": found, "readings": readings,
-              "scores": {str(k): round(v, 3) for k, v in sorted(scores.items())},
-              "exposure_s": exposure, "frames": str(frames) if frames else None, "when": time.time()}
+        say(f"Ends at {end:+d} (was {start:+d}), {len(readings)} looks in {time.time() - readings[0]['when']:.0f} s: "
+            + (f"light {1000 / last:.1f} px wide, best seen {1000 / best:.1f}" if near and last else
+               f"sharpness {last:.2f}, best seen {best:.2f}")
+            + ("" if confirmed else ". NOT CONFIRMED: not as good as the best seen"))
+    result = {"start": start, "best": end, "confirmed": confirmed, "found": found, "readings": readings,
+              "judged_by": "scene" if near is None else "light", "exposure_s": exposure,
+              "frames": str(frames) if frames else None, "when": time.time()}
     LASH.mkdir(parents=True, exist_ok=True)
     records.write(LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-sharpen.json", result, indent=None)
     return result
