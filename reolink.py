@@ -33,13 +33,43 @@ def settings():
     return out
 
 
+def find(macs):
+    """The address now held by any of these hardware addresses (a whole one, or
+    its start), or None: every address on this network is pinged and the
+    neighbour table read. The camera's lead and its Wi-Fi have an address
+    each, so it moves when it changes over (12 December 2026)."""
+    import concurrent.futures
+    import ipaddress
+    import subprocess
+    nets = [ipaddress.ip_network(line.split()[0]) for line in subprocess.run(
+        ["ip", "-4", "route", "show", "scope", "link"], capture_output=True, text=True).stdout.splitlines()
+        if "/" in line.split()[0]]
+    hosts = [str(h) for n in nets if n.is_private and n.prefixlen >= 24 for h in n.hosts()]
+    with concurrent.futures.ThreadPoolExecutor(128) as pool:
+        list(pool.map(lambda h: subprocess.run(["ping", "-c", "1", "-W", "2", h], capture_output=True), hosts))
+    for line in subprocess.run(["ip", "neigh"], capture_output=True, text=True).stdout.splitlines():
+        parts = line.lower().split()
+        if "lladdr" in parts and parts[parts.index("lladdr") + 1].startswith(tuple(macs)):
+            return parts[0]
+    return None
+
+
 class Camera:
     """One login (a token good for an hour), closed with `logout()` or `with`."""
 
     def __init__(self):
         s = settings()
         self.host, self.user, self._password = s["REOLINK_HOST"], s["REOLINK_USER"], s["REOLINK_PASSWORD"]
-        r = self._call("Login", {"User": {"Version": "0", "userName": self.user, "password": self._password}})
+        login = {"User": {"Version": "0", "userName": self.user, "password": self._password}}
+        try:
+            r = self._call("Login", login)
+        except OSError:             # not there: it may be on its other link, at another address
+            macs = [m.strip().lower() for m in s.get("REOLINK_MACS", "").split(",") if m.strip()]
+            self.host = find(macs) if macs else None
+            if not self.host:
+                raise SystemExit(f"the Reolink is not at {s['REOLINK_HOST']} nor found by its hardware addresses: "
+                                 "is it powered, and on the lead or the Wi-Fi?") from None
+            r = self._call("Login", login)
         self.token = r["value"]["Token"]["name"]
 
     def __enter__(self):
