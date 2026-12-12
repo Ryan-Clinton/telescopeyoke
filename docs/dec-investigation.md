@@ -357,6 +357,12 @@ With both outer bolts eased and the middle push screw then tightened a small tur
 
 Going looser again (02:33) was much worse: 711-724", and both minus reversals did the same odd thing, catching at moves 5-7, stalling for moves 8-14, then one full jump at move 15. That repeatable catch-then-let-go points at the block giving way once loaded (held too lightly), not ordinary slack. The owner then took it back "a wee touch" (about 03:00): "sitting right on the edge between where the cog feels loose and feels tight to my fingers", set "ever so slightly on the loose side".
 
+## 12 December 2026: the gears filmed during a lash run
+
+Lost 351" (381, 339, 332). By the gears' teeth on film, the upper gear followed the motor
+from the first move, about 72" went between the gears, and about 286" after the lower
+gear (worm end float, worm mesh or beyond; not separated): [dec-gears](nights/2026-12-12/dec-gears.md).
+
 ## Target (the owner, 11 December 2026)
 
 "target is what PHD2 records as what it can deal with". PHD2 measures Dec backlash as reversal delay in ms of guide pulses; its manual (Tools.htm, Advanced_settings.htm) recommends backlash compensation at 3 s or less and uni-directional Dec guiding above that; its glossary says fix the gear train. At this rig's guide rate (7.5"/s) 3 s is 22.5". (Corrected 11 December: first written from forum posts as "about 2-3 s, not an official figure".) Best so far 253-275" (about 34-37 s). Above about 3 s, PHD2's own answer is one-direction Dec guiding, which is what runs now.

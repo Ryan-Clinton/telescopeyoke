@@ -4088,7 +4088,7 @@ def run(args):
             # pictures and settling), said before it starts: a 96-move check
             # was guessed at 12 minutes and took 29 with the owner outside.
             moves = 2 * args.rounds * args.pulses
-            minutes = moves * (args.pulse / args.rate + 12) / 60
+            minutes = moves * (args.pulse / (args.rate or 7.5) + 12) / 60     # no rate: guide pulses, about 7.5"/s
             print(f"About {minutes:.0f} min: {moves} moves.")
             return {"would_move": True, "most_deg": most / 3600, "minutes": round(minutes, 1)}
         if most > 3600:
