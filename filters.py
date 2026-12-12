@@ -361,9 +361,11 @@ def for_moon(target, dark_sky, cfg=None):
     elif not palette and target["kind"] in ("nebula", "cluster+nebula"):
         palette, assumed = "HOO", True
     narrow = {"SHO": ("SII", "Ha", "OIII"), "HOO": ("Ha", "OIII"), "Ha+RGB": ("Ha",)}.get(palette, ())
-    narrow = [name for name in narrow if name in have]
+    # OIII sits near the Moon's own scattered light and suffers most: experienced imagers keep it for dark
+    # hours and take Ha and SII under the Moon (12 December 2026, after OIII shot at 75-96% Moon).
+    narrow = [name for name in narrow if name in have and name != "OIII"]
     if narrow:
-        why = f"the Moon adds {adds:.1f} times the dark sky: narrowband"
+        why = f"the Moon adds {adds:.1f} times the dark sky: narrowband, OIII left for moonless hours"
         return {"filters": narrow, "moon_adds": round(adds, 1), "why": why + (", if it is an emission nebula" if assumed else "")}
     if not broadband:
         return None

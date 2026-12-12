@@ -74,6 +74,10 @@ light. Use it, saying it is his, with its filters as `--blocks`
 can change it); with no palette, LRGB as above. Nothing in the code picks
 a filter from it on its own: the plan does.
 
+OIII only in moonless hours (the owner, 12 December 2026): under the Moon take Ha and SII, and put
+OIII where the Moon is down (`./ty night`'s `moon_filter` leaves it out when the Moon brightens the
+sky). IC 405's OIII was shot at a 75-96% Moon and came out weak and full of gradient.
+
 ## Switching target
 
 Stop the run (`./ty run stop`), GoTo the new one at once and start its
