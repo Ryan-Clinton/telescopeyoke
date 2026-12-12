@@ -11,11 +11,12 @@ result is recorded.
 
 **New camera settings from 12 December 2026 (the owner):** pictures at gain 800, offset 50 for the
 183M, Altair's own recommendation for the AA183MTEC (`config.toml` `[imaging] gain`, `[cameras.183m]
-offset`). Gain 1500 and offset 80 came from the 183C and were never chosen for the 183M. The patrols keep
-gain 1500 from their programme files (their references and depth priors), at the new offset 50.
+offset`). Gain 1500 and offset 80 came from the 183C and were never chosen for the 183M. The patrols,
+Tabby and the transits are at gain 800 too (programmes/, `instrument.PATROL_GAIN`): few references
+existed at 1500 (the owner).
 Every master in `calibration/INDEX.md` is at offset 80, so none matches the new frames:
-- Darks, cap on, daylight: 120 s at gain 800 (narrowband), the broadband lengths at gain 800, and 16 s
-  and 60 s at gain 1500 (patrols); bias at both gains. `./calibrate.py dark --exposure ... --gain ...`.
+- Darks, cap on, daylight, all at gain 800: 120 s (narrowband), 16 s and 60 s (patrols, broadband),
+  4 s (Tabby) and the other lengths in use; a bias. `./calibrate.py dark --exposure ... --gain ...`.
 - Flats at the next dawn, every filter, with their flat-darks (the end of the night does this).
 - Nothing restacked: the existing stacks keep their own calibration.
 

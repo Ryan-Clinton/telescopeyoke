@@ -51,6 +51,7 @@ from pathlib import Path
 import numpy as np
 
 import activity
+import instrument
 import live
 import config
 import interface
@@ -71,7 +72,7 @@ def programme(name):
             p = tomllib.load(f)
         p.setdefault("name", name)
         return p
-    return {"name": name, "target": name, "exposure": 16, "gain": 1500, "minutes": 30}
+    return {"name": name, "target": name, "exposure": 16, "gain": instrument.PATROL_GAIN, "minutes": 30}
 
 
 def readiness(p):
@@ -1064,10 +1065,10 @@ def characterise(name, wanted, dry_run=False, say=print, run_command=None, bands
     settings = config.hardware()
     gaps = []
     for band, exposure, _ in bands:
-        cards = {"INSTRUME": config.camera_name(), "EXPTIME": exposure, "GAIN": 1500, "FILTER": band,
+        cards = {"INSTRUME": config.camera_name(), "EXPTIME": exposure, "GAIN": instrument.PATROL_GAIN, "FILTER": band,
                  "OFFSET": settings["camera"].get("offset"), "READSPD": settings["camera"].get("readout_speed"),
                  "SET-TEMP": settings["camera"].get("tec_target"), "XBINNING": 1, "TELESCOP": settings["train"]["name"]}
-        missing = stacking.Calibration(exposure, 1500, cards).missing
+        missing = stacking.Calibration(exposure, instrument.PATROL_GAIN, cards).missing
         if missing:
             gaps.append(f"{band} at {exposure:g} s: {'; '.join(missing)}")
     if gaps:
@@ -1094,7 +1095,7 @@ def characterise(name, wanted, dry_run=False, say=print, run_command=None, bands
         for band, exposure, minutes in bands:
             began = time.time()
             step("shoot.py", name, "--filter", band, "--frames", str(math.ceil(minutes * 60 / exposure)),
-                 "--minutes", f"{minutes * SHOOT_CAP:g}", "--exposure", str(exposure), "--gain", "1500",
+                 "--minutes", f"{minutes * SHOOT_CAP:g}", "--exposure", str(exposure), "--gain", str(instrument.PATROL_GAIN),
                  "--no-restack", *extra)
             if dry_run:
                 continue

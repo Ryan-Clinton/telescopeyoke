@@ -6,10 +6,10 @@ target = "M31"
 
 # 2 December 2026: set for the 183M (cooled, mono, no dropped frames) and
 # north-only Dec guiding; its first visit makes a new reference, so no older
-# night's length binds it. Darks for this length at gain 1500 and -5 °C are
+# night's length binds it. Darks for this length at gain 800 and -5 °C are
 # kept; a new gain would need new darks.
 exposure = 60
-gain = 1500
+gain = 800
 
 # How long to look. depth.py measured 5 minutes reaching about G 17.0 and
 # 54 minutes about 17.6 on M31; longer gains little.

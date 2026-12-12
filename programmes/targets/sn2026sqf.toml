@@ -5,7 +5,7 @@
 
 target = "NGC 3310"
 exposure = 16
-gain = 1500
+gain = 800
 
 [goals]
 purpose = "known-transient"

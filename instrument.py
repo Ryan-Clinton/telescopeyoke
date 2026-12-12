@@ -32,7 +32,7 @@ import config
 import interface
 
 PATROL_EXPOSURE = 16.0     # the patrols' frame length (programmes/*.toml), the darks they need
-PATROL_GAIN = 1500
+PATROL_GAIN = 800        # Altair's for the 183M (12 December 2026; was the 183C's 1500)
 COOL_RATE = 1.0            # °C a minute: the cooler's ramp (altair.py, never one jump)
 
 

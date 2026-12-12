@@ -17,12 +17,12 @@ minutes = 12
 
 # 2 December 2026: set for the 183M (cooled, mono, no dropped frames) and
 # north-only Dec guiding; its first visit makes a new reference, so no older
-# night's length binds it. Darks for 60 s at gain 1500 and -5 °C are
+# night's length binds it. Darks for 60 s at gain 800 and -5 °C are
 # kept; a new gain would need new darks.
 # 60 s like the other patrols, with 12 minutes a panel so each still
 # gives more than the 8 frames the search needs (11; 8 minutes gave 7).
 exposure = 60
-gain = 1500
+gain = 800
 
 # No dither within a short visit: each panel's GoTo lands a little
 # differently every night, which moves the camera's pattern between nights.
