@@ -1093,6 +1093,20 @@ class Mount:
                  f"{limit:.0f} s; the stacker's alignment deals with the slow turning "
                  "of the field that remains.")
 
+    def both_to(self, ra_axis, dec_axis):
+        """Both axes together to raw angles by the board's own moves, as home
+        goes: True once there, False on a mount without them (a handset),
+        where seek() is the way. From home to the LED by seek, one axis then
+        the other, took 130 s; home itself takes about 20 (12 December 2026)."""
+        if not hasattr(self.s, "board") or not hasattr(self.s, "go_axes"):
+            return False
+        with self.watching(), self.stopped_if_it_fails():
+            self.may_move()
+            self.tracking(False)
+            self.dec_creep(0)
+            self.s.go_axes(ra_axis % 360, dec_axis, self.slew_timeout)
+        return True
+
     def seek(self, axis, target, turning=None, stages=STAGES):
         """Turn one axis to a raw angle with fixed-rate slews, steering by the
         axis readout rather than trusting the handset's GoTo. `turning` is

@@ -2258,6 +2258,27 @@ def scan_ok(ra_ax, dec_ax, latitude):
     return h >= 2 and abs((ha + 180) % 360 - 180) <= mount.CLEARANCE_TEST_HOURS * 15
 
 
+def _together(scope, ra, dec, latitude):
+    """A long leg (over 2° on either axis) with both axes at once, as home
+    goes. Only when every point on the way is inside the limits: both turn at
+    about the same speed, so the shorter one is there first. False when it is
+    short, not clear or the mount has no such move: one axis at a time then."""
+    if latitude is None or not hasattr(scope, "both_to"):
+        return False
+    ra0, dec0 = scope.axes()
+    d_ra, d_dec = (ra - ra0 + 180) % 360 - 180, dec - dec0
+    far = max(abs(d_ra), abs(d_dec))
+    if far <= 2.0:
+        return False
+    for i in range(1, int(far) + 2):
+        gone = min(float(i), far)
+        a = ra0 + math.copysign(min(gone, abs(d_ra)), d_ra)
+        b = dec0 + math.copysign(min(gone, abs(d_dec)), d_dec)
+        if not scan_ok(a % 360, b, latitude):
+            return False
+    return scope.both_to(ra, dec)
+
+
 def scan_steps(dec_axis, overlap=0.7):
     """Motor-axis degrees between looks that leave no gap, whatever the
     camera's angle (8 December 2026: 2° steps with a 0.75 x 1.1° frame left
@@ -2304,6 +2325,7 @@ def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=pr
         if latitude is not None and not scan_ok(home_ra + d_ra, home_dec + d_dec, latitude):
             say(f"  {n}/{cols * rows}: RA {d_ra:+.2f}°, Dec {d_dec:+.2f}°: outside the limits, skipped")
             continue
+        _together(scope, home_ra + d_ra, home_dec + d_dec, latitude)
         # One timed move is cut at mount.PULSE_LONGEST (10 s, 1.67° at 600"/s):
         # repeated until the counts say it is there (7 December 2026: the
         # 2.5° scan's looks stopped short, so tiles were not where labelled).
