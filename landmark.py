@@ -1580,7 +1580,7 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
                     f"{'focus lost since: ' if focused else ''}focusing before searching on")
                 focus_tries += 1
                 if not focus_to_good(cam, SHARP_ENOUGH, got, say):
-                    sharpen(cam, whole=True, say=say)
+                    nudge(cam, whole=True, say=say)
                 lum, exposure, _ = exposed(cam, start=last_exposure)
                 last_exposure = exposure
                 q = quarter(lum)
@@ -3129,6 +3129,97 @@ REPEATS = 0.15  # two looks at one place, both arrived at upward, agree within t
 FLAT = 0.03     # both first steps within 3% of where it began: nothing for the climb to follow
 
 
+TAKE_UP = 500   # every look is arrived at from this far out: on 12 December 2026 one count read 33 going out, 43 coming in
+
+
+def nudge(cam, span=1000, step=100, whole=False, say=print, keep=True):
+    """Focus that is already near, refined as a camera does it (12 December
+    2026, the owner): `step` half-steps either side, then the way it gets
+    sharper until it has fallen twice, then a quarter of that round the best.
+    Flat at `step`, it tries 2 and 4 times that; still flat, it goes back to
+    where it began and says so: nothing measurable is a reason to look at the
+    picture or the focuser, never to drive further. Never more than `span`
+    from the start, never past the fully out stop. Kept as sharpen() keeps its
+    runs, with `found` false when nothing could be measured."""
+    import focuser
+    from camera import luminance
+    _, exposure, _ = exposed(cam)
+    motor = focuser.Focuser.open(full=False)
+    start = focuser.position()["position"]
+    limit = focuser.out_limit()
+    lowest = start - span if limit is None else max(start - span, limit)
+    highest = start + span
+    begin = max(start, lowest)
+    scores, readings = {}, []
+    frames = LASH / "sharpen-frames" / time.strftime("%Y%m%d-%H%M%S") if keep else None
+
+    def place(to):
+        """To `to` coming in from TAKE_UP further out (less beside the stop)."""
+        out = to - TAKE_UP if limit is None else max(to - TAKE_UP, min(limit, to))
+        for target in (out, to):
+            by = target - focuser.position()["position"]
+            if by and not (target < to and limit is not None and focuser.position()["position"] < limit):
+                motor.move(by)
+
+    def look(to):
+        place(to)
+        mosaic, _ = cam.frame(exposure)
+        q = quarter(luminance(mosaic))
+        scores[to] = sharpness(q, whole=whole)
+        readings.append({"position": to, "sharpness": round(scores[to], 3), "when": time.time()})
+        if frames is not None:
+            frames.mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(frames / f"{len(readings):03d}_{to:+d}.npz", look=q.astype(np.float16), position=to,
+                                exposure=exposure, sharpness=scores[to], when=readings[-1]["when"])
+        _show(q, f"focusing: {to:+d}, sharpness {scores[to]:.1f}")
+        say(f"  focus {to:+d}: sharpness {scores[to]:.2f}")
+        return scores[to]
+
+    best, confirmed, found, done = begin, False, False, False
+    try:
+        first = look(begin)
+        for size in (step, 2 * step, 4 * step):
+            sides = [p for p in (begin - size, begin + size) if lowest <= p <= highest]
+            for p in sides:
+                look(p)
+            if any(abs(scores[p] - first) > FLAT * first for p in sides):
+                found = True
+                break
+        if not found:
+            say(f"  NOTHING MEASURABLE: no change within {4 * step} half-steps of {begin:+d} ({first:.1f}); back there. "
+                "Look at the picture (is there anything in view with edges and light?), then at whether the drawtube "
+                "moves, before any bigger move")
+            place(begin)
+        else:
+            best = max(scores, key=scores.get)
+            if best != begin:
+                way, to, falls = size if best > begin else -size, best, 0
+                while lowest <= to + way <= highest and falls < 2:
+                    to += way
+                    top = max(scores.values())
+                    falls = falls + 1 if look(to) < top else 0
+                best = max(scores, key=scores.get)
+            fine = max(size // 4, 10)
+            close = {p: look(p) for p in range(best - size, best + size + 1, fine) if lowest <= p <= highest}
+            best = max(close, key=close.get)
+            confirmed = abs(look(best) - close[best]) <= REPEATS * close[best]
+        done = True
+    finally:
+        if not done:
+            place(begin)
+            say(f"  stopped part way: focuser put back to {begin:+d}")
+        motor.close()
+    if found:
+        say(f"Sharpest at {best:+d} (was {start:+d}): {scores[best]:.2f}; exposure {exposure:g} s."
+            + ("" if confirmed else " NOT CONFIRMED: two looks at that place disagree; the scene is changing."))
+    result = {"start": start, "best": best, "confirmed": confirmed, "found": found, "readings": readings,
+              "scores": {str(k): round(v, 3) for k, v in sorted(scores.items())},
+              "exposure_s": exposure, "frames": str(frames) if frames else None, "when": time.time()}
+    LASH.mkdir(parents=True, exist_ok=True)
+    records.write(LASH / f"{time.strftime('%Y%m%d-%H%M%S')}-sharpen.json", result, indent=None)
+    return result
+
+
 def sharpen(cam, span=1000, step=500, fine=100, whole=False, say=print, keep=True):
     """Focus on whatever is in view by day (6 December 2026: the yellow alarm
     box across the road): a sweep of the focuser `span` half-steps either side
@@ -3597,7 +3688,8 @@ def main():
     ap.add_argument("--rounds", type=int, default=2, help="with lash: out and back how many times (2)")
     ap.add_argument("--light", action="store_true", help="with lash: measure against a light or refuse, never the scene")
     ap.add_argument("--span", type=int, default=1000,
-                    help="with sharpen: half-steps either side of here (1000, about 2.5 mm on the owner's rig), never past the fully out stop")
+                    help="with sharpen: never further than this from here (1000), in steps of 100 that follow the "
+                         "improvement; above 1000, a wide sweep, only for a known reason")
     ap.add_argument("--dry-run", action="store_true", help="say what it would do; no camera, no mount")
     ap.add_argument("--json", action="store_true", help="answer in JSON at the end")
     args = ap.parse_args()
@@ -3848,7 +3940,8 @@ def run(args):
                 print(f"  no axes from the mount ({e}): starting from where the focuser is", file=sys.stderr)
             if axes is not None:
                 focus_to_good(cam, SHARP_ENOUGH, axes)
-            return sharpen(cam, span=args.span, whole=True)
+            # The wide sweep only when a span beyond 1000 is asked for: never fallen into.
+            return (sharpen if args.span > 1000 else nudge)(cam, span=args.span, whole=True)
     if args.command == "reversal":
         blind = None
         if args.blind:
