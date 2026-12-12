@@ -48,3 +48,15 @@ Minus is out on this rig. The motor has no encoder: the count is steps ordered.
    focuser's own.
 4. The next star focus gives its distance from the stop in counts, so the
    travel left either side.
+
+## Focusing on a scene since then
+
+`./landmark.py sharpen NAME` goes 100 half-steps either side, follows the
+improvement, and refines by 25. Flat at 100, it tries 200 and 400, then stops
+and says nothing is measurable. Each look is arrived at from 500 further out:
+in the 18:39 sweep one count read 33.5 going out and 42.7 coming in, and about
+500 counts separated the two passes (one sweep; a change in the light is not
+ruled out). First use, 12 December 18:52 on the LED from the stop: eight looks
+within 100 half-steps, sharper all the way out, ending at the limit (-23,800).
+The LED there is a small ring and the alarm box and soffit are plain, so its
+best focus is at or just past the limit, beside the stop.
