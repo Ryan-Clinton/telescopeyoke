@@ -26,8 +26,10 @@ are in `docs/calibration.md` ("Polar alignment") and
    Only if the dry run says the turn is blocked, a smaller `--step`: under
    15° the answer is rough, so measure again at 20° from the other side
    before asking for a bolt turn. `./mount.py findhome` measures home, not
-   the polar axis: never part of a polar check. Its moves are RA only, so
-   the Dec slack is not disturbed between the three pictures.
+   the polar axis: never part of a polar check. Its moves are RA only: no
+   Dec command between the three pictures. The tube may still shift inside
+   the Dec slack as the load turns with RA; the counts cannot show that, and
+   whether a take-up move first would help is untested.
 5. After each round, tell them which bolt, which way and how far, in the
    program's own words, once. Never remind them to tighten: they tighten
    as they go.
