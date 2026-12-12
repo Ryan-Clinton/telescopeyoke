@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Make the calibration frames that clean up every picture.
 
-    ./calibrate.py dark --exposure 2 --gain 1500    cap ON the telescope
-    ./calibrate.py bias --gain 1500                 cap ON
+    ./calibrate.py dark --exposure 2 --gain 800     cap ON the telescope
+    ./calibrate.py bias --gain 800                  cap ON
     ./calibrate.py flat --gain 300                  cap OFF, evenly lit view
     ./calibrate.py flat --filters B G R L --twilight    dawn sky flats, nothing over
                        the tube: waits for the twilight, one filter after another
@@ -171,7 +171,8 @@ def main():
     ap.add_argument("--exposure", type=float, nargs="+", default=[2.0],
                     help="seconds, for darks; a cooled camera takes several in one cold session "
                          "(--exposure 4 16), then warms up gently")
-    ap.add_argument("--gain", type=int, default=1500)
+    ap.add_argument("--gain", type=int, default=int(config.hardware().get("imaging", {}).get("gain") or 1500),
+                    help="default [imaging] gain, the gain pictures are taken at; patrols name their own")
     ap.add_argument("--frames", type=int, default=20)
     ap.add_argument("--filters", nargs="+", metavar="F",
                     help="flats: one after another in these filters (at dawn the sky brightens, so B G R L)")
