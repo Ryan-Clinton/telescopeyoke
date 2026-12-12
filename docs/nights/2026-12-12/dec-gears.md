@@ -12,10 +12,21 @@ compared still to still across every move. Per move: `dec-gears-moves.txt`.
 | 3 (to minus) | 332" | 348" | 75" | 274" |
 | mean | 351" | 358" | 72" | 286" |
 
+That table held each gear's centre fixed in the picture. The Dec housing carries the gears
+3 to 6 pixels across the view in a leg, so it was redone with the centres following
+(`dec-gears-recentred.txt`): lower gear short 65, 59 and 64" (mean 63"), left after it
+319, 282 and 284" (mean 295"). Use these: about 18% between the gears, 82% after them.
+
 - The upper gear turned its full amount (2.2 to 2.5 degrees) on every move, the first after each
-  reversal included: no loss seen between the motor and it.
+  reversal included. Over a whole leg it comes 7 to 8" short, small enough to be the measurement.
 - The lower gear missed about one move's worth at each reversal, then turned normally
   while the LED stayed nearly still for several moves.
+- Fixed housing against the first still (`dec-gears-shift.txt`): a slow drift of about a pixel
+  over the run, no knock big enough to matter to the gear angles.
+- The lower gear's hub against the motor plate: changes of up to about half a pixel, at
+  reversals and within ordinary legs alike. No sideways shift shown; one smaller than that is not ruled out. The worm
+  is inside the housing and not in view, and the camera looks nearly along its shaft, so
+  a slide along the shaft would hardly show.
 - So about four fifths of the loss is after the lower gear, a fifth between the gears.
 
 Limits: three reversals; degrees turned into arcseconds by the first leg's average,
@@ -25,5 +36,5 @@ be on the worm's shaft (its 1.15 degrees a move implies a 67-tooth wheel, near t
 worm-to-wheel mesh, or anything beyond the wheel. `lash` read 287 to 313" on 11 December; why
 tonight is higher is not known.
 
-Scripts as run: `dec-gears-track.py`, `dec-gears-moves.py` (they read frames cut from the film
+Scripts as run: `dec-gears-track.py`, `dec-gears-moves.py`, `dec-gears-shift.py`, `dec-gears-recentred.py` (they read frames cut from the film
 into `cache/gearwork/`).

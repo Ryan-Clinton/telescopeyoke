@@ -360,8 +360,9 @@ Going looser again (02:33) was much worse: 711-724", and both minus reversals di
 ## 12 December 2026: the gears filmed during a lash run
 
 Lost 351" (381, 339, 332). By the gears' teeth on film, the upper gear followed the motor
-from the first move, about 72" went between the gears, and about 286" after the lower
-gear (worm end float, worm mesh or beyond; not separated): [dec-gears](nights/2026-12-12/dec-gears.md).
+from the first move, about 63" went between the gears, and about 295" after the lower
+gear (worm end float, its bearings or carrier, the worm mesh or beyond; not separated). Next film: the worm's
+end, side on, its movement along and across measured against the fixed housing: [dec-gears](nights/2026-12-12/dec-gears.md).
 
 ## Target (the owner, 11 December 2026)
 

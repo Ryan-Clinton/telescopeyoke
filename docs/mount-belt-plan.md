@@ -136,3 +136,9 @@ its bench test. OnStepX stays the fallback if the firmware stalls.
 - Belt kits for other mounts only: [Rowan HEQ5 Pro](https://firstlightoptics.com/astronomy-mount-upgrade-kits/rowan-astronomy-sky-watcher-heq5-pro-orion-sirius-eq-g-belt-mod-kit.html) (£146), [Rowan EQ6](https://firstlightoptics.com/rowan-astronomy/rowan-astronomy-sky-watcher-eq6-neq6-neq6-pro-and-orion-atlas-eq-g-belt-mod-kit.html) (£159), [Mastro-Tec HEQ5](https://www.astroshop.eu/mount-repair-tuning/mastro-tec-conversion-belt-kit-for-heq-5/p,45255)
 - EQ3 belt builds: [IceInSpace](https://www.iceinspace.com.au/forum/archive/index.php/t-169348.html), [Stargazers Lounge](https://stargazerslounge.com/topic/425186-anyone-can-help-me-with-my-skywatcher-eq3d-eq3-2-mount-goto-diy-project)
 - [OnStepX](https://github.com/hjd1964/OnStepX)
+
+## What a belt would and would not take out (12 December 2026)
+
+Filmed during a lash run, about 63" of the 358" lost was between the two brass gears and
+about 295" after them ([dec-gears](nights/2026-12-12/dec-gears.md)). A belt in place of the
+brass gears alone could remove about a fifth of the Dec slack at most.

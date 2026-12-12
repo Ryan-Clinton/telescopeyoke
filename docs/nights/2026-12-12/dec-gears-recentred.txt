@@ -1,0 +1,8 @@
+centres fixed
+  reversal 1: upper gear short 4", lower gear short 79", left after it 305"; first move upper 2.25, lower 0.08 deg
+  reversal 2: upper gear short 6", lower gear short 70", left after it 271"; first move upper 2.22, lower 1.01 deg
+  reversal 3: upper gear short 5", lower gear short 78", left after it 270"; first move upper 2.24, lower 0.05 deg
+centres following
+  reversal 1: upper gear short 7", lower gear short 65", left after it 319"; first move upper 2.27, lower 0.09 deg
+  reversal 2: upper gear short 8", lower gear short 59", left after it 282"; first move upper 2.17, lower 1.04 deg
+  reversal 3: upper gear short 7", lower gear short 64", left after it 284"; first move upper 2.27, lower 0.08 deg
