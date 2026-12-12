@@ -14,12 +14,12 @@ result is recorded.
 offset`). Gain 1500 and offset 80 came from the 183C and were never chosen for the 183M. The patrols
 are at 800 too (`instrument.PATROL_GAIN`); photometry (Tabby, transits) at about unity gain, 400
 (`instrument.PHOTOMETRY_GAIN`, worked from the sensor's figures; AAVSO advises 1-5 e-/ADU), Tabby 16 s
-frames in place of 4 s. Altair's Ultra Low Noise mode is on where the camera has it (`altair.py`).
+frames in place of 4 s. Ultra Low Noise stays off: Altair's own article advises against it on amateur rigs
+(USB load).
 None of it tried on the camera yet.
 Every master in `calibration/INDEX.md` is at offset 80, so none matches the new frames:
 - Darks, cap on, daylight: at gain 800, 120 s (narrowband) and 16 s and 60 s (patrols, broadband);
-  at gain 400, 16 s (Tabby) and the transits' lengths; a bias at each gain. Check first that the
-  camera opens with Ultra Low Noise on and its frames look normal. `./calibrate.py dark --exposure ... --gain ...`.
+  at gain 400, 16 s (Tabby) and the transits' lengths; a bias at each gain. `./calibrate.py dark --exposure ... --gain ...`.
 - Flats at the next dawn, every filter, with their flat-darks (the end of the night does this).
 - Nothing restacked: the existing stacks keep their own calibration.
 

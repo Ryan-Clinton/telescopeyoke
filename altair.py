@@ -381,9 +381,10 @@ class AltairCamera:
             self.binning = 1
             if camera.get("readout_speed") is not None:
                 handle.put_Speed(int(camera["readout_speed"]))
-            # Altair's own advice for its CMOS cameras: Ultra Low Noise on where the camera has it (12 December
-            # 2026; higher signal to noise, slower readout). Darks from before it are not matched: all retaken.
-            if camera.get("low_noise", True) and hasattr(lib, "ALTAIRCAM_OPTION_LOW_NOISE"):
+            # Ultra Low Noise only when asked ([camera] low_noise = true): Altair's own article says it is for
+            # scientific imaging, slower and heavier on USB, and not recommended for amateur rigs (12 December
+            # 2026); this rig's USB has stalled the camera before (docs/agents/owner-rig.md).
+            if camera.get("low_noise", False) and hasattr(lib, "ALTAIRCAM_OPTION_LOW_NOISE"):
                 try:
                     handle.put_Option(lib.ALTAIRCAM_OPTION_LOW_NOISE, 1)
                 except Exception:
