@@ -3272,10 +3272,9 @@ def nudge(cam, span=1000, step=100, whole=False, say=print, keep=True):
                 break
         done = True
         if not found:
-            here = focuser.position()["position"]
-            if here != start:
-                motor.move(start - here)
-            say(f"  NOTHING MEASURABLE: no change within {4 * step} half-steps; back to {start:+d}. Look at the picture "
+            # As good here as anywhere: left here. Going back by the count moved the drawtube in off
+            # the place it would not go out from, and softened the LED (12 December 2026).
+            say(f"  NOTHING MEASURABLE: no change over the {patience} looks each way tried; left as it is. Look at the picture "
                 "(is anything in view with edges or light?), then at whether the drawtube moves, before any bigger move")
     finally:
         if not done:

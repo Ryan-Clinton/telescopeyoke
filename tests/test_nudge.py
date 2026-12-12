@@ -68,12 +68,12 @@ def test_light_focused_beside_the_stop(rig, monkeypatch, stop):  # noqa: F811
     assert min(x["position"] for x in out["readings"]) >= BEST + stop - 600
 
 
-def test_flat_stops_and_goes_back(rig, monkeypatch):  # noqa: F811
+def test_flat_stops(rig, monkeypatch):  # noqa: F811
     r = rig(BEST + 3000)
     monkeypatch.setattr(Rig, "frame", lambda self, e: (gaussian_filter(TEXTURE, 6.0), {}))
     out, said = run(r)
-    assert r.at == BEST + 3000 and not out["found"] and any("NOTHING MEASURABLE" in s for s in said)
-    assert max(abs(x["position"] - r.at) for x in out["readings"]) <= 400
+    assert abs(r.at - BEST - 3000) <= 400 and not out["found"] and any("NOTHING MEASURABLE" in s for s in said)
+    assert max(abs(x["position"] - BEST - 3000) for x in out["readings"]) <= 400
 
 
 def test_never_past_a_known_stop(rig, monkeypatch):  # noqa: F811
