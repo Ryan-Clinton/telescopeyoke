@@ -35,7 +35,7 @@ class Rig:
 
             def close(self):
                 pass
-        return types.SimpleNamespace(position=lambda: {"position": rig.at},
+        return types.SimpleNamespace(position=lambda: {"position": rig.at}, out_limit=lambda: None,
                                      Focuser=types.SimpleNamespace(open=lambda full=False: Motor()))
 
     def frame(self, exposure):

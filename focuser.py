@@ -75,6 +75,26 @@ def set_zero(why):
                                                  "updated": time.time()})
 
 
+def out_limit():
+    """The lowest count a move may go to (minus is out), or None when not
+    known: just short of the drawtube's fully out stop."""
+    return (position() or {}).get("out_limit")
+
+
+def at_stop(count, margin=200):
+    """The drawtube is against its fully out stop: the count there is `count`
+    from now on, and no move goes nearer to it than `margin`. A motor pushed on
+    against the stop counts steps the drawtube never made (12 December 2026:
+    3,000 of them, looking for the LED's focus)."""
+    import records
+
+    def put(kept):
+        kept["position"] = int(count)
+        kept["out_limit"] = int(count) + margin
+        kept["updated"] = time.time()
+    return records.change(config.DATA / POSITION_FILE, put)[0]
+
+
 def counted(steps):
     """Add a move that was made to the kept position, if there is one."""
     import records
@@ -166,6 +186,10 @@ class Focuser:
         """Turn the motor by `steps` half-steps and wait for it to finish."""
         if not steps or abs(steps) > MOST:
             raise ValueError(f"a move is 1 to {MOST} half-steps, not {steps}")
+        low = out_limit()
+        if low is not None and steps < 0 and position()["position"] + steps < low:
+            raise ValueError(f"a move of {steps} from {position()['position']} would end past {low}, the drawtube's "
+                             "fully out stop; nothing moved")
         wait = abs(steps) * self.step_seconds + 3
         sent = steps * self.sign            # plus is always out, whichever way the wires are on
         try:
@@ -816,8 +840,9 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["flash", "test", "move", "angle", "bench", "load-test", "look", "temp", "vref",
-                                           "position", "zero", "shuttle"])
-    ap.add_argument("steps", nargs="?", type=int, help="for move: half-steps, minus for the other way")
+                                           "position", "zero", "at-stop", "shuttle"])
+    ap.add_argument("steps", nargs="?", type=int, help="for move: half-steps, minus for the other way; for at-stop: the count "
+                                                          "at the fully out stop (star focus less about 12,288 on the owner's rig)")
     ap.add_argument("--pictures", nargs="+", help="for angle: the stick's angle in each picture")
     ap.add_argument("--watch", help="for bench: the camera looking down on the motor (a DroidCam "
                                     "http:// address, a /dev/video device, or a picture file kept up to date)")
@@ -852,6 +877,13 @@ def main(argv=None):
     if args.command == "zero":
         set_zero("set by hand at " + time.strftime("%d %b %H:%M"))
         print("Here is 0 from now on; every move is counted from it.")
+        return
+    if args.command == "at-stop":
+        # The drawtube is seen to be fully out: nothing turns; every later move keeps short of it.
+        if args.steps is None or not position():
+            ap.error("at-stop needs the count there, and a zero kept before it")
+        kept = at_stop(args.steps)
+        print(f"Fully out is {args.steps:+d}; no move goes past {kept['out_limit']:+d}.")
         return
     if args.command == "look":
         if not args.watch:

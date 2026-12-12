@@ -3129,7 +3129,7 @@ REPEATS = 0.15  # two looks at one place, both arrived at upward, agree within t
 FLAT = 0.03     # both first steps within 3% of where it began: nothing for the climb to follow
 
 
-def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=True):
+def sharpen(cam, span=1000, step=500, fine=100, whole=False, say=print, keep=True):
     """Focus on whatever is in view by day (6 December 2026: the yellow alarm
     box across the road): a sweep of the focuser `span` half-steps either side
     of where it is, `step` apart, a picture and its sharpness at each, then
@@ -3150,6 +3150,9 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=Tru
     _, exposure, _ = exposed(cam)
     motor = focuser.Focuser.open(full=False)
     start = focuser.position()["position"]
+    # Never past the drawtube's fully out stop (12 December 2026).
+    limit = focuser.out_limit()
+    lowest = start - span if limit is None else max(start - span, limit)
     scores, readings = {}, []           # the latest at each place; every one, in order
     frames = LASH / "sharpen-frames" / time.strftime("%Y%m%d-%H%M%S") if keep else None
 
@@ -3171,7 +3174,8 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=Tru
 
     def arrive(to):
         """To a step below `to`, no picture: the move up to it takes up the slack."""
-        by = to - step - focuser.position()["position"]
+        below = to - step if limit is None else max(to - step, limit)
+        by = below - focuser.position()["position"]
         if by:
             motor.move(by)
 
@@ -3184,19 +3188,20 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=Tru
         # sweep takes too long ... and goes so badly out of focus first").
         # Only within `span`; the fine pass below still arrives upward.
         go(start + step)
-        go(start - step)
-        if all(abs(scores[start + d] - first) <= FLAT * first for d in (step, -step)):
+        if start - step >= lowest:
+            go(start - step)
+        if all(abs(scores[start + d] - first) <= FLAT * first for d in (step, -step) if start + d in scores):
             # Flat either way: far out of focus, where a step changes nothing
             # the climb could follow. Marching one way would run to the end of
             # the span on a guess; a wide sweep, upward, sees the whole span.
             say(f"  flat either way ({first:.1f}): a wide sweep of {span} either side")
             for to in range(start - span, start + span + 1, step):
-                if to not in scores:
+                if to not in scores and to >= lowest:
                     go(to)
         else:
-            way = 1 if scores[start + step] >= scores[start - step] else -1
+            way = 1 if scores[start + step] >= scores.get(start - step, 0) else -1
             to, falls = start + way * step, 0
-            while abs(to + way * step - start) <= span and falls < 2:
+            while abs(to + way * step - start) <= span and to + way * step >= lowest and falls < 2:
                 to += way * step
                 go(to)
                 falls = falls + 1 if scores[to] < max(scores.values()) else 0
@@ -3209,7 +3214,7 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=Tru
                 arrive(start)
                 first = go(start)
             # Within the span, and the slack taken up below the lowest first.
-            low, high = max(best - step, start - span), min(best + step, start + span)
+            low, high = max(best - step, lowest), min(best + step, start + span)
             arrive(low)
             fine_scores = {to: go(to) for to in range(low, high + 1, fine)}
             best = max(fine_scores, key=fine_scores.get)
@@ -3230,8 +3235,10 @@ def sharpen(cam, span=3000, step=500, fine=100, whole=False, say=print, keep=Tru
             # Stopped part way: back to where it began, not wherever the
             # sweep had reached (each stopped run left it further out).
             here = focuser.position()["position"]
-            motor.move(start - step - here)
-            motor.move(step)
+            below = start - step if limit is None else max(start - step, limit)
+            for by in (below - here, start - below):
+                if by:
+                    motor.move(by)
             say(f"  sweep stopped part way: focuser put back to {start:+d}")
         motor.close()
     say(f"Sharpest at {best:+d} (was {start:+d}): {scores[best]:.2f}; exposure {exposure:g} s."
@@ -3589,8 +3596,8 @@ def main():
     ap.add_argument("--ra", action="store_true", help="with lash: move the RA motor instead of Dec")
     ap.add_argument("--rounds", type=int, default=2, help="with lash: out and back how many times (2)")
     ap.add_argument("--light", action="store_true", help="with lash: measure against a light or refuse, never the scene")
-    ap.add_argument("--span", type=int, default=3000,
-                    help="with sharpen: half-steps either side of here (3000; wider when the count may have slipped)")
+    ap.add_argument("--span", type=int, default=1000,
+                    help="with sharpen: half-steps either side of here (1000, about 2.5 mm on the owner's rig), never past the fully out stop")
     ap.add_argument("--dry-run", action="store_true", help="say what it would do; no camera, no mount")
     ap.add_argument("--json", action="store_true", help="answer in JSON at the end")
     args = ap.parse_args()
