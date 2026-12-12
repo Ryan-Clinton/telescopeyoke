@@ -50,3 +50,4 @@ logs/
 # The owner's own Claude instructions (kept in their private memory repo)
 CLAUDE.local.md
 gearcam/
+manuals/
