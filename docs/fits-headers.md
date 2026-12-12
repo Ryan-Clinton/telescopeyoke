@@ -1,0 +1,22 @@
+# FITS headers: what the light frames carry and what they lack
+
+Checked 12 December 2026 against a real frame (frames/NGC2174/20261206-044554/light-0001.fits) and the
+keywords Siril reads/writes (siril.readthedocs.io, file-formats/FITS) and NINA writes for a light frame.
+
+Carried now: DATE-OBS, EXPTIME, GAIN, OFFSET, READSPD, XBINNING, CCD-TEMP, SET-TEMP, FILTER, FILTPOS,
+FOCALLEN, INSTRUME, guiding (GUIDE*), and our own TY_* cards.
+
+Missing, by worth:
+1. **Wrong:** TELESCOP holds the camera ("183m"); it should be the telescope (150P). Calibration matching
+   keys flats on TELESCOP, so changing it needs the old flats' value accepted too.
+2. **For plate solving and photometry:** OBJECT (not on this frame), RA/DEC and OBJCTRA/OBJCTDEC (where
+   the mount pointed: Siril's solver starts from them), SITELAT/SITELONG/SITEELEV, AIRMASS (Siril works it
+   out from the site and position; AAVSO reports need it), IMAGETYP (LIGHT/DARK/FLAT/BIAS).
+3. **For the sensor:** XPIXSZ/YPIXSZ (2.4 um; Siril's plate scale), YBINNING, EGAIN (e-/ADU, once
+   SharpCap has measured it), ROWORDER (which way up the rows are).
+4. **Kit:** FOCPOS and FOCTEMP (the focuser's position is counted; FOCTEMP once a probe exists), PIERSIDE,
+   CENTALT/CENTAZ, APERTURE (150), FWHEEL, SWCREATE (TelescopeYoke and its version).
+5. Weather (AMBTEMP, HUMIDITY, SKYTEMP, MPSAS): only with a sensor; we have none.
+
+Stacks (combined-*/final.fits) carry GAIN, FILTER, FOCALLEN and the masters used, but no DATE-OBS, OBJECT
+or site, and no WCS until picture.py's solve writes one.
