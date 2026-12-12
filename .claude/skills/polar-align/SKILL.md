@@ -20,11 +20,14 @@ are in `docs/calibration.md` ("Polar alignment") and
 3. Measure at once: never wait for the person before the first
    measurement. Ask them to centre the two azimuth bolts only if a turn
    it asks for needs more room than the bolts have.
-4. `./polaralign.py --step 12` (dry-run first). A house or tree in the
-   way of the third picture: a smaller `--step`.
-   Under 15° the answer is rough (a little Dec slack reads as degrees):
-   before asking for a bolt or tripod turn on it, measure with
-   `./mount.py findhome` (eight places, both sides of the meridian).
+4. `./polaralign.py --step 20` (dry-run first) from the field
+   `./polaralign.py --where` names, on the side whose 40° of turn is clear
+   (12 December 2026: NGC 7789, east, 20° turns, about 1 minute, trusted).
+   Only if the dry run says the turn is blocked, a smaller `--step`: under
+   15° the answer is rough, so measure again at 20° from the other side
+   before asking for a bolt turn. `./mount.py findhome` measures home, not
+   the polar axis: never part of a polar check. Its moves are RA only, so
+   the Dec slack is not disturbed between the three pictures.
 5. After each round, tell them which bolt, which way and how far, in the
    program's own words, once. Never remind them to tighten: they tighten
    as they go.

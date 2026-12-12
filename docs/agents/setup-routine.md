@@ -187,7 +187,7 @@ bright star in a part of the sky they said is clear (Vega in autumn
 evenings), which also measures the pointing:
 
     ./mount.py goto Vega --solve
-    ./polaralign.py --step 12
+    ./polaralign.py --step 20      (12 only where 20 is blocked; then rough)
 
 Measure at once, without waiting for the person; ask them to centre the two
 azimuth bolts only if a turn needs more room than the bolts have. After each
