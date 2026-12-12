@@ -1410,10 +1410,12 @@ def search_spots(step_ra, step_dec, reach_ra, reach_dec):
     return sorted(out, key=lambda s: (s[0] / step_ra) ** 2 + (s[1] / step_dec) ** 2)
 
 
-# Where a lost light's search starts, by the horizon from its readings:
-# down and left, toward the scene and away from the sky (9 December 2026,
-# the owner; the readings off a hand-set home showed only sky).
-START_DOWN_LEFT = (-3.0, -3.0)
+# Where a lost light's search starts, by the horizon from its kept readings:
+# at them. It was 3 degrees down and left (9 December 2026, readings off a
+# hand-set home); the owner's order since 10 December is the kept place first,
+# then --start toward whatever known thing is seen. On 12 December the old
+# start looked 7 times at nothing; from the readings the LED was in look 4.
+START = (0.0, 0.0)
 SHARP_ENOUGH = 30.0      # sharpness() of the quarter-size look: blurred 1-10, the wall in focus 58-820 (full size the noise swamps it: 14-18 either way)
 SCENE_CONTRAST = 0.4     # (99th - 1st percentile) / median: blank sky 0.18-0.26; anything in view above (a blurred windowsill 0.65-0.85, a roofline 1.9-3.8)
 
@@ -1500,7 +1502,7 @@ def find_light(name, scope, cam, latitude, reach=(8.0, 3.0), spacing=1.5, most=8
     step_ra, step_dec = scan_steps(note["dec_axis_deg"], overlap=spacing)
     spots = search_spots(step_ra, step_dec, *reach)
     base = (note["ra_axis_deg"], note["dec_axis_deg"])
-    start = START_DOWN_LEFT if start is None else start
+    start = START if start is None else start
     if start and any(start):
         # --start D_BEARING D_HEIGHT: the search centred this far from the
         # readings by the horizon, toward where the scene is (9 December 2026:
@@ -3548,7 +3550,7 @@ def main():
                     help="with scan: a reconnaissance, looks this many frames apart (gaps on purpose), "
                          "for when where it points is unknown")
     ap.add_argument("--at", type=float, nargs=2, default=(0.0, 0.0), metavar=("RA", "DEC"),
-                    help="with scan: centre the grid this far (axis degrees) from where the tube points")
+                    help="with scan: centre the grid this far (axis degrees) from where the tube points, or, with a NAME, from its kept readings")
     ap.add_argument("--steps", type=int, default=8, help="with drive: how many half-frame steps (at most 20)")
     ap.add_argument("--toward", nargs=2, metavar=("WAY", "DEG"),
                     help="with find NAME: start the search DEG degrees left/right/up/down of where the tube points, "
