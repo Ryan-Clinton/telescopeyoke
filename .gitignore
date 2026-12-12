@@ -51,3 +51,4 @@ logs/
 CLAUDE.local.md
 gearcam/
 manuals/
+.env
