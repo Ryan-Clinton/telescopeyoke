@@ -33,6 +33,10 @@ import interface
 
 PATROL_EXPOSURE = 16.0     # the patrols' frame length (programmes/*.toml), the darks they need
 PATROL_GAIN = 800        # Altair's for the 183M (12 December 2026; was the 183C's 1500)
+# Photometry wants room for bright stars more than the last electron of read noise: about unity gain
+# (1 e-/ADU; AAVSO's CMOS photometry advice is 1 to 5). Altair's gain is percent of 1x, and the IMX183's
+# 15,000 e- over 12 bits is 3.66 e-/ADU at 1x, so unity is about 370 (a 183C owner measured 398).
+PHOTOMETRY_GAIN = 400
 COOL_RATE = 1.0            # °C a minute: the cooler's ramp (altair.py, never one jump)
 
 

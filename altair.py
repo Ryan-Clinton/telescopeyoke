@@ -381,6 +381,13 @@ class AltairCamera:
             self.binning = 1
             if camera.get("readout_speed") is not None:
                 handle.put_Speed(int(camera["readout_speed"]))
+            # Altair's own advice for its CMOS cameras: Ultra Low Noise on where the camera has it (12 December
+            # 2026; higher signal to noise, slower readout). Darks from before it are not matched: all retaken.
+            if camera.get("low_noise", True) and hasattr(lib, "ALTAIRCAM_OPTION_LOW_NOISE"):
+                try:
+                    handle.put_Option(lib.ALTAIRCAM_OPTION_LOW_NOISE, 1)
+                except Exception:
+                    pass   # a camera without the mode refuses it; nothing else changes
             # The black level and fan from this camera's settings, every time it
             # opens: the camera does not keep them (4 November 2026: the 183M's
             # offset of 80 was not in its darks, which sat at the default 17).

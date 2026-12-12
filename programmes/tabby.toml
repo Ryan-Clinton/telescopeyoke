@@ -3,12 +3,13 @@
 
 target = "Tabby"
 
-# Short frames: at G 11.8 the star fills the camera's wells in 16 s on a
-# sharp night (variables.TRUSTED); 4 s leaves it about 1.5 mag of room.
-exposure = 4
-gain = 800
+# At gain 1500 the star (G 11.8) filled the camera's range in 16 s on a sharp night (variables.TRUSTED).
+# At photometry's unity gain (instrument.PHOTOMETRY_GAIN, 3.75 times less) 16 s leaves about 1.4 mag of
+# room, as 4 s did at 1500, and longer frames average the atmosphere's flicker (12 December 2026).
+exposure = 16
+gain = 400
 
-# Ten minutes is 150 frames: 15 points of 10, enough for the night's level.
+# Ten minutes is about 37 frames of 16 s: enough for the night's level.
 minutes = 10
 
 # A dip lasts days; the patrol's halves-of-the-night check is not the test.

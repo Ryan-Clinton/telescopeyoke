@@ -38,6 +38,7 @@ import requests
 
 import config
 import filepaths
+import instrument
 import interface
 import jobs
 import records
@@ -592,7 +593,7 @@ def before_the_night(transits, gain=None):
     import stacking
     if not transits:
         return []
-    gain = gain if gain is not None else int(config.hardware().get("imaging", {}).get("gain") or 1500)
+    gain = gain if gain is not None else instrument.PHOTOMETRY_GAIN
     out = []
     if not stacking.master_path("flat").exists():
         out.append("no flat field: ./calibrate.py flat before imaging (the stars drift over the sensor's dust "
