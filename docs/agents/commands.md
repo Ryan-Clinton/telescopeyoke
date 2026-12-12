@@ -139,6 +139,8 @@ commands with their own `--dry-run`.
 looking at each bearing; `--dry-run` says what it would do.
 `landmark.py check NAME` turns the mount to the axis readings a landmark was
 remembered at and photographs it (`--watch N` keeps looking); `landmark.py
+acquire NAME --touched dec` (or `ra`, `none`) looks for a landmark's light from where it was last centred, along the
+axis that was worked on only, matching each picture against its map, and centres it; `landmark.py
 remember NAME` and `list` move nothing. `polaris.py check` takes ten frames where the telescope is and says whether Polaris is likely to show
 by day (sky, Sun, focus); it moves nothing. `polaris.py find` looks around the home position until Polaris is in
 view, the part within 1.2° first: the RA axis crosses from 88° one side of home to 88° the other once for each

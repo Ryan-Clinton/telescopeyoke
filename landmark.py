@@ -2279,6 +2279,118 @@ def _together(scope, ra, dec, latitude):
     return scope.both_to(ra, dec)
 
 
+def _to(scope, ra, dec, latitude, rate=600.0):
+    """Both axes to these readings: a long leg together, the rest by timed moves."""
+    _together(scope, ra, dec, latitude)
+    # One timed move is cut at mount.PULSE_LONGEST (10 s, 1.67° at 600"/s):
+    # repeated until the counts say it is there (7 December 2026: the
+    # 2.5° scan's looks stopped short, so tiles were not where labelled).
+    for axis, want in ((mount.DEC, dec), (mount.RA, ra)):
+        for _ in range(20):
+            d = want - scope.axes()[0 if axis == mount.RA else 1]
+            d = (d + 180) % 360 - 180          # RA's counts wrap at 0/360
+            if abs(d) * 3600 < 30:
+                break
+            if abs(d) > 2.0:
+                # A long leg at the slew rates home uses, steered by the
+                # readout; the timed pulses only for the last of it
+                # (10 December 2026: 52° from home took 6 minutes at
+                # 600"/s, "these slow moves are taking the piss").
+                # One stage at rate 9, the top, to within 1° (no fine stages: they
+                # crept the last degrees at rates 6 and 4, 161 s a leg).
+                scope.seek(axis, want % 360 if axis == mount.RA else want, stages=((9, 1.0),))
+                continue
+            scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
+
+
+def last_file(name):
+    return config.DATA / "cache" / f"landmark-last-{name}.json"
+
+
+def keep_last(name, axes):
+    """Where a light was last centred, for the next search to begin from."""
+    records.write(last_file(name), {"axes": [round(float(a), 4) for a in axes],
+                                    "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+
+
+def last_axes(name, note):
+    """Where it was last centred, or its kept readings before there is one."""
+    try:
+        ra, dec = json.loads(last_file(name).read_text(encoding="utf-8"))["axes"]
+        return ra, dec
+    except (OSError, ValueError, KeyError):
+        return note["ra_axis_deg"], note["dec_axis_deg"]
+
+
+SWEEP = 10.0     # degrees each way: home set by eye put Dec 7.6 out on 12 December 2026, RA within 0.01
+
+
+def sweep(name, scope, cam, site, touched, reach=SWEEP, say=print):
+    """A light looked for only along the axis that was worked on since it was
+    last centred (the owner, 12 December 2026: a two-axis search took 12
+    minutes when only Dec had been touched). One look at its last place, then
+    out along that axis: for Dec the plus side first, since a blank view is
+    most likely the sky on its minus side, then the minus side; for RA, the
+    nearest first. "none" is the one look. The other axis is left where it
+    was. Every look is matched against the map, and where the map puts the
+    light is looked at next. Stops with the light in view; None when it is
+    not there."""
+    from camera import luminance
+    latitude = site["latitude"]
+    ra0, dec0 = last_axes(name, saved(name))
+    axis = {"ra": 0, "dec": 1}.get(touched)
+    size = scan_steps(dec0)[axis] if axis is not None else 1.0
+    n = math.ceil(reach / size) if axis is not None else 0
+    if axis == 0:
+        order = [k for i in range(1, n + 1) for k in (i, -i)]
+    else:
+        order = [*range(1, n + 1), *range(-1, -n - 1, -1)]
+    left = [0.0] + [k * size for k in order]
+    P, hint, seen = axes_px(), None, []
+    say(f"Looking for {name} from where it was last centred (RA axis {ra0:.2f}°, Dec axis {dec0:.2f}°)"
+        + (f", along {touched.upper()} only, up to {reach:g}° each way" if n else ": one look"))
+    scope.tracking(False)
+    while left or hint is not None:
+        off = left.pop(0) if hint is None else hint
+        hint = None
+        ra, dec = ra0 + (off if axis == 0 else 0.0), dec0 + (off if axis == 1 else 0.0)
+        if not scan_ok(ra % 360, dec, latitude):
+            say(f"  {off:+.2f}°: outside the limits, skipped")
+            continue
+        sun_clear(*altaz(ra, dec, latitude), site)
+        _to(scope, ra, dec, latitude)
+        scope.tracking(False)                  # pulse puts RA tracking back on
+        time.sleep(0.3)
+        seen.append(off)
+        left = [x for x in left if abs(x - off) > size / 2]
+        q = quarter(luminance(cam.frame(1.0)[0]))
+        _show(q, f"{name}: {off:+.2f} degrees along {touched}")
+        got = scope.axes()
+        LOOKS.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(LOOKS / f"{time.strftime('%Y%m%d-%H%M%S')}_{ra - ra0:.2f}_{dec - dec0:.2f}_q.npz",
+                            look=q.astype(np.float16), bearing=ra - ra0, height=dec - dec0, exposure=1.0,
+                            ra_axis=got[0], dec_axis=got[1])
+        where = map_locate(name, q)
+        sure = where is not None and where["agree"] >= 2
+        light = light_in_look(q)
+        if light is not None:
+            if not sure or np.hypot(*(where["e"] - light)) <= 2 * TRUST:
+                say(f"  {off:+.2f}°: the light is in view; stopped here")
+                return {"axis": touched, "moved_deg": round(off, 2), "looks": len(seen),
+                        "map_agrees": sure, "axes": [round(float(a), 4) for a in got]}
+            say(f"  {off:+.2f}°: a light, but the map puts {name} elsewhere: going on")
+        said = "nothing matches the map" if where is None else f"{where['features']} features match the map"
+        if sure and P is not None and axis is not None:
+            # Only along the axis being searched: the other was not touched.
+            at = off - float((where["e"] @ np.linalg.inv(P))[axis])
+            said += f", which puts it at {at:+.2f}°"
+            if abs(at) <= reach + 2 and all(abs(at - x) > size / 2 for x in seen):
+                hint = at
+                left.sort(key=lambda x: abs(x - at))       # not there: the looks nearest it come next
+        say(f"  {off:+.2f}°: no light; {said}")
+    return None
+
+
 def scan_steps(dec_axis, overlap=0.7):
     """Motor-axis degrees between looks that leave no gap, whatever the
     camera's angle (8 December 2026: 2° steps with a 0.75 x 1.1° frame left
@@ -2325,27 +2437,8 @@ def scan(scope, cam, cols=5, rows=5, step=None, exposure=1.0, rate=600.0, say=pr
         if latitude is not None and not scan_ok(home_ra + d_ra, home_dec + d_dec, latitude):
             say(f"  {n}/{cols * rows}: RA {d_ra:+.2f}°, Dec {d_dec:+.2f}°: outside the limits, skipped")
             continue
-        _together(scope, home_ra + d_ra, home_dec + d_dec, latitude)
-        # One timed move is cut at mount.PULSE_LONGEST (10 s, 1.67° at 600"/s):
-        # repeated until the counts say it is there (7 December 2026: the
-        # 2.5° scan's looks stopped short, so tiles were not where labelled).
-        for axis, want in ((mount.DEC, home_dec + d_dec), (mount.RA, home_ra + d_ra)):
-            for _ in range(20):
-                d = want - scope.axes()[0 if axis == mount.RA else 1]
-                d = (d + 180) % 360 - 180          # RA's counts wrap at 0/360
-                if abs(d) * 3600 < 30:
-                    break
-                if abs(d) > 2.0:
-                    # A long leg at the slew rates home uses, steered by the
-                    # readout; the timed pulses only for the last of it
-                    # (10 December 2026: 52° from home took 6 minutes at
-                    # 600"/s, "these slow moves are taking the piss").
-                    # One stage at rate 9, the top, to within 1° (no fine stages: they
-                    # crept the last degrees at rates 6 and 4, 161 s a leg).
-                    scope.seek(axis, want % 360 if axis == mount.RA else want, stages=((9, 1.0),))
-                    continue
-                scope.pulse(axis, math.copysign(rate, d), abs(d) * 3600 / rate, most=rate)
-        scope.tracking(False)                  # pulse puts RA tracking back on
+        _to(scope, home_ra + d_ra, home_dec + d_dec, latitude, rate)
+        scope.tracking(False)                 # pulse puts RA tracking back on
         time.sleep(0.3)
         got_ra, got_dec = scope.axes()
         grey = luminance(cam.frame(exposure)[0])
@@ -3730,6 +3823,9 @@ def main():
     ap.add_argument("--find", action="store_true",
                     help="with acquire: a lost light found by looks round its readings and the landmark's map, "
                          "then centred on itself")
+    ap.add_argument("--touched", choices=["none", "dec", "ra"],
+                    help="with acquire: what was worked on since the light was last centred: looked for from its "
+                         "last place along that axis only (none: one look there), then centred")
     ap.add_argument("--from-logs", metavar="SINCE",
                     help="with map: add the scan looks of jobs since SINCE (YYYYmmdd-HHMMSS, after that session's "
                          "sethome), placed against --mark")
@@ -3948,6 +4044,12 @@ def run(args):
             b0, h0 = note["bearing_deg"] + args.start[0], note["height_deg"] + args.start[1]
             mount.plan_point(b0, h0, site, clearance_test=True, behind_ok=True)
             sun_clear(b0, h0, site)
+        if args.dry_run and args.touched:
+            ra, dec = last_axes(args.name, note)
+            print(f"Would look for {args.name} from RA axis {ra:.2f}°, Dec axis {dec:.2f}°"
+                  + (f", then along {args.touched.upper()} only, up to {SWEEP:g}° each way"
+                     if args.touched != "none" else "") + ", and centre it.")
+            return {"would_move": True}
         if args.dry_run:
             print(f"Would turn to {note['landmark']}" + (f" from {args.start[0]:+g}°, {args.start[1]:+g}° away"
                                                          if args.start else "")
@@ -3960,7 +4062,18 @@ def run(args):
                 if args.here and args.light:
                     run = centre_light(scope, cam, lead=args.lead)
                     run.pop("look"), run.pop("light_e")
+                    keep_last(args.name, run["axes"])
                     return run
+                if args.touched:
+                    got = sweep(args.name, scope, cam, site, args.touched)
+                    if got is None:
+                        raise interface.Refusal("NO_STARS", f"{args.name} was not found with {args.touched} taken as "
+                                                f"what was touched. Both axes next: one 'scan {args.name} --cols 3 "
+                                                "--rows 3' at a time where the owner says, or --find.")
+                    run = centre_light(scope, cam, lead=args.lead)
+                    run.pop("look"), run.pop("light_e")
+                    keep_last(args.name, run["axes"])
+                    return {**run, "search": got}
                 began = time.strftime("%Y%m%d-%H%M%S")
                 if args.find:
                     run = find_light(name_ok(args.name), scope, cam, site["latitude"], lead=args.lead,
