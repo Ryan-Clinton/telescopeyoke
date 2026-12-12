@@ -109,7 +109,9 @@ and `./focus.py --auto` run in it (job 33).
    were lowered "by quite a lot" on 20 November (the owner, 4 December
    2026); ralphie-side's skyline was measured on 2-3 November, higher up. After the polar alignment and the dents (job 48): the survey
    reads directions from the mount, so it waits for those.
-## Next dry spell: Dec, the end plug a tiny step tighter (from 11 December 2026)
+## Deferred until January 2027: Dec, the end plug a tiny step tighter (from 11 December 2026)
+
+Deferred: the owner decided to keep the present mechanical setting until the precision engineering review in January 2027 ("ive reduced it by half and eliminated the wrong way movement i think it might be leave it with the win ive got and wait", said in a ChatGPT conversation, relayed 12 December 2026). The order below is kept as a deferred plan; the Dec work now is watching the gears (`docs/gearcam-plan.md`), changing nothing.
 
 The current state and the agreed order are `docs/dec-investigation.md`
 ("Current state", "Next"): worm-block screws left alone; the end plug a

@@ -90,9 +90,11 @@ Close-focus distance and infrared range on small parts: unknown.
   measured move, plus a table and a contact sheet of frames at each pulse.
   Gradual follow, jump, stall and spring-back show as such.
 - `gearcam.py calibrate`: the shared clock (below).
-- Its `--json` output gets a schema in `schemas/`; it moves nothing on the
-  mount and is classed read-only in `policy.py` (the camera's own pan and
-  tilt are not the telescope).
+- Its `--json` output gets a schema in `schemas/`. In `policy.py`:
+  `record`, `track`, `sync` and `list` observe only; `preset goto`/`save`
+  and any light change are device control (the camera's pan, tilt and
+  lights); `calibrate` at the wall moves the mount and is classed with
+  the commands that do. None of it bypasses the mount's own checks.
 
 Clock: the laptop's clock is the reference (the camera's overlay drifts).
 The spotlight is switched in a short-long-short pattern at the start and
@@ -103,8 +105,8 @@ switching itself is the reference, not when the command was sent; the
 main camera takes short exposures for the pattern. If it cannot see it
 from the LED position, `calibrate` does the pattern by day with both
 cameras on one diffusely lit wall before the run, the mount then going
-to the LED as usual and nothing restarting either camera's stream
-between. Motor sound marks each move's start and stop as a second check.
+to the LED as usual, and again at the wall after the run, so drift is
+measured; neither camera's recording restarts between the two patterns. Motor sound marks each move's start and stop as a second check.
 The uncertainty of the alignment is measured and stated with every result,
 and the first `calibrate` is a useful test on its own before any marker
 is stuck on.
@@ -178,15 +180,40 @@ fixed light show the lash measurement works by day. In order:
 
 - `landmark.py lash` and its figures (7a in the investigation) stay as
   they are; the video is added beside them, never in place of them.
-- These runs only watch: no adjustment of the drive, no motor removal and
-  no dismantling for them. The investigation's "Next" list keeps its order
-  and each step on it still waits for the owner's go; when one is made,
-  the video goes alongside, so it has a video of the train before and
-  after.
+- These runs only watch. The mechanical setting is frozen until the
+  January 2027 engineering review (the owner, `dec-investigation.md`):
+  no adjustment, motor removal or dismantling. The adjustment order there
+  is a deferred plan.
 - The camera's pan, tilt, zoom and lights are device control (classed so
   in `policy.py`), though they never move the telescope. Its password stays
   in `.env` and never appears in logs or the RTSP address written to a log.
 - Mount safety: unchanged; the security camera never commands the mount.
+
+## The aim: fault isolation, and the register
+
+The point is to find where the 299" is lost, link by link, not to adjust
+anything. Each link is measured from the same reversal, with signs and
+uncertainties, against the LED as the tube's actual movement. The
+register below is kept up to date as results come; each suspect ends as
+**confirmed** (with its share), **bounded** (shown below a stated size),
+**suspected**, or **unresolved**. A suspect is never bounded because the
+camera saw nothing: only after the bench test has shown the camera could
+have seen it.
+
+| Link | Suspect | View | Status (12 December 2026) |
+|---|---|---|---|
+| A | motor, missed steps (no encoder) | G2, LED | unresolved |
+| B | pinion to upper brass gear | G2 | within ~50" unloaded (4 December video); loaded unmeasured |
+| C | the two brass gears | G3 | 85-95" unloaded (4 December); loaded unmeasured |
+| D | lower brass gear slipping on the worm shaft | G3/G4, separate markers | unresolved |
+| E | worm end float, radial clearance, shaft tilt | G4 side-on | suspected (balance series); not seen |
+| F | worm block rocking under load | G5 | suspected (catch-then-let-go at both screw limits) |
+| G | worm to wheel: clearance, height, eccentricity | G6 | unresolved; one wheel position only |
+| H | Dec axis bearing, clutch | G8 | unresolved |
+
+What the register finds goes to ANS Engineering in January with the mount:
+a named assembly and its measured share, not a whole mount to look over.
+It goes into `dec-investigation.md` section 5 as each status changes.
 
 ## Reviewed (12 December 2026)
 
@@ -195,4 +222,6 @@ optional; one fixed view a run; the light pattern at start and end, seen
 by both cameras where possible, with sound as a second check; ArUco with
 subpixel refinement on every frame, Tracker to check by hand; the bench
 test of the markers before anything goes on the mount; the lighting check
-cut to still frames; the short test (2 rounds of 15) as the run.
+cut to still frames; the short test (2 rounds of 15) as the run. Second
+review: camera control classed apart from observing; the wall pattern
+repeated after the run; the setting frozen until January; the register.
