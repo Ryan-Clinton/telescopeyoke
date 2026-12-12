@@ -44,9 +44,14 @@ Close-focus distance and infrared range on small parts: unknown.
   leg clamp or a separate stand), so the gears move in the picture and the
   housing is the fixed reference. Close enough that zoom gives the gear
   teeth several pixels each.
-- A mark on each part to follow: a paint-pen line on the pinion, each brass
-  gear's face, the worm's end and the wheel's rim (where visible), and one
-  on the housing as the zero. Lines make angle readable from video.
+- Printed markers on each part to follow (the owner's idea, 12 December
+  2026): `docs/gear-markers.pdf`, A4 at 100%, with a 100 mm bar to
+  check the print scale. ArUco markers (OpenCV's DICT_4X4_50, ids 0-36, 6 to
+  20 mm) on each gear face, the worm's end, the block and one on the
+  housing as the fixed zero; OpenCV's own detector gives each marker's
+  angle and position in every frame, so no tracking code of our own.
+  Angle rings (20, 30, 40 mm, ticks every 5°) for reading by eye. Stuck
+  flat on clean faces, clear of the teeth; the biggest that fits each part.
 - The Dec motor cover off for the gear tests (it was off for the 4 December
   video). Whether it can stay off at night (dew, light) is the owner's call.
 
@@ -137,8 +142,9 @@ night run.
    presets within one run (at the cost of losing the reversals in between)?
 3. Is the spotlight flash a good enough clock sync, given the RTSP stream's
    own latency of perhaps 0.5-2 s?
-4. Can gear angle be read reliably from a paint line at this resolution,
-   or are fiducials (printed angle scales stuck on the gear faces) needed?
+4. Do printed ArUco markers of 6-20 mm give a usable angle at this
+   camera's resolution and close focus (to be measured by day: a marker
+   turned by a known angle), and will paper on the gears survive dew?
 5. Established tools first (AGENTS.md): is there existing software for
    reading rotation of a marked gear from video (e.g. a tracker in
    OpenCV or Tracker, the physics video-analysis tool) rather than code of
