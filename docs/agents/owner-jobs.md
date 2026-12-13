@@ -130,7 +130,6 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
 ## In code, no hands needed
 
 - Dec slack test, first real use since 13 December: time it (the second look and patches now after the run; the first leg ends once three moves in a row follow, `--full-lead-in` for the old way) and the first centring since the slack is taken up first.
-- kitwatch says the kit has been in since 8 December while the mount was out and in use on the 12th.
 
 - `tests/test_steer.py`: `test_limits_refuse_start_and_stop_on_the_way` and `test_predicted_position_stops_it_before_the_limit` fail with or without the sky-direction steering of 11 December 2026 (found then); look at why by day.
 

@@ -88,6 +88,8 @@ def main(argv=None):
         else:
             print(f"{rec['state']} since {time.strftime('%Y-%m-%d %H:%M', time.localtime(rec['since']))}"
                   + (f": {', '.join(rec.get('devices', []))}" if rec.get("devices") else ""))
+        if rec and rec.get("state") == "in" and present():
+            print(f"but plugged in now: {', '.join(sorted(present()))} (the kit is out)")
         return 0
     import activity
     with activity.job("kitwatch", kind="service") as job:

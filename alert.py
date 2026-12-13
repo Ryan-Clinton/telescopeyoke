@@ -570,8 +570,10 @@ def indoors():
     no USB device ever seen this says out."""
     import kitwatch
     try:
-        if (kitwatch.status() or {}).get("state") == "in":
-            return True
+        # A device plugged in now is the kit out, whatever was recorded
+        # (13 December 2026: "in since 8 December" still stood with the
+        # scope out and in use; the alerts went out only because this
+        # record was not reached first).
         return not kitwatch.present() and bool(kitwatch.status())
     except Exception:
         return False        # not known: warn, as before
