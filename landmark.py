@@ -3143,7 +3143,6 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                 counts_at_shot = scope.axes()[index]
                 time.sleep(1.0)
                 again = luminance(cam.frame(exposure)[0])
-                late = shift_near(now, again, 20)
                 n = len(steps) + 1
                 np.save(frames / f"{n:04d}-r{r + 1}{'p' if way > 0 else 'm'}{k:02d}.npy", now.astype(np.float16))
                 np.save(frames / f"{n:04d}-r{r + 1}{'p' if way > 0 else 'm'}{k:02d}-later.npy", again.astype(np.float16))
@@ -3157,26 +3156,19 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                     pos = got
                 else:
                     dx, dy, sure = shift_near(last, now, reach)
-                # The same shift measured separately in the most detailed
-                # patches, kept beside it to show where it measured and how
-                # well they agree (7 December 2026: the middle square only).
-                pdx, pdy, psure, spread, patches = shift_patches(last, now, reach)
-                steps.append({"round": r + 1, "way": way, "move": k, "dx_px": dx, "dy_px": dy,
-                              "patch_dx_px": round(pdx, 2), "patch_dy_px": round(pdy, 2),
-                              "patch_sure": round(psure, 1), "patch_spread_px": spread,
-                              "patches": [[x, y, round(a, 2), round(b, 2), round(c, 1)] for x, y, a, b, c in patches],
+                # The second look and the patches are worked out after the
+                # run from the kept frames (13 December 2026: 5 s of each
+                # 12 s move went on them, and nothing during the run reads them).
+                steps.append({"round": r + 1, "way": way, "move": k, "dx_px": dx, "dy_px": dy, "reach_px": reach,
                               "sure": round(sure, 1), "dx_exact": round(dx, 2), "dy_exact": round(dy, 2),
                               "counts_arcsec": round((scope.axes()[index] - counts) * 3600, 1),
-                              "sent_s": round(sent_t, 2), "shot_s": round(shot_t, 2), "counts_deg": counts_at_shot,
-                              "later_dx_px": round(late[0], 2), "later_dy_px": round(late[1], 2),
-                              "later_sure": round(late[2], 1)})
+                              "sent_s": round(sent_t, 2), "shot_s": round(shot_t, 2), "counts_deg": counts_at_shot})
                 last = now
                 step = steps[-1]
                 say(f"  {len(steps)}/{rounds * 2 * pulses} round {r + 1} {'plus ' if way > 0 else 'minus'} "
                     f"move {k}: motor {step['counts_arcsec']:+.0f}\", picture "
                     f"{step['dx_px']:+.1f},{step['dy_px']:+.1f} px "
-                    f"({'matched' if sure >= SURE else 'NOT matched'}); a second later "
-                    f"{step['later_dx_px']:+.1f},{step['later_dy_px']:+.1f} px more")
+                    f"({'matched' if sure >= SURE else 'NOT matched'})")
                 with open(LASH / "running.jsonl", "a", encoding="utf-8") as kept:
                     kept.write(json.dumps(step) + "\n")   # kept as it comes, for an interrupted run
                 # Two pictures in a row not followed: the measurement is lost,
@@ -3191,6 +3183,18 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                                             f"{frames}: look where it went before anything else.")
     # The line the picture moves along, from every believed shift, each
     # turned to point the first way.
+    say("Working out the second looks and the patches from the kept frames")
+    before = np.load(frames / "0000-start.npy").astype(np.float32)
+    for n, s in enumerate(steps, 1):
+        stem = f"{n:04d}-r{s['round']}{'p' if s['way'] > 0 else 'm'}{s['move']:02d}"
+        now = np.load(frames / f"{stem}.npy").astype(np.float32)
+        late = shift_near(now, np.load(frames / f"{stem}-later.npy").astype(np.float32), 20)
+        pdx, pdy, psure, spread, patches = shift_patches(before, now, s.pop("reach_px"))
+        s.update({"patch_dx_px": round(pdx, 2), "patch_dy_px": round(pdy, 2), "patch_sure": round(psure, 1),
+                  "patch_spread_px": spread,
+                  "patches": [[x, y, round(a, 2), round(b, 2), round(c, 1)] for x, y, a, b, c in patches],
+                  "later_dx_px": round(late[0], 2), "later_dy_px": round(late[1], 2), "later_sure": round(late[2], 1)})
+        before = now
     good = [s for s in steps if s["sure"] >= SURE and (s["dx_px"] or s["dy_px"])]
     if len(good) < 4:
         LASH.mkdir(parents=True, exist_ok=True)

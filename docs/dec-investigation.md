@@ -380,6 +380,7 @@ end, side on, its movement along and across measured against the fixed housing: 
 | The same setting, the full run, 00:43 | (lost) 238, 244, 237" (mean 240") | 7, 4, 8" | moves 6, 7, 6 | `cache/dec-lash/20261213-005520.json` |
 | A touch anticlockwise (tighter) from the 240" setting (the owner), 01:08, one reversal | (lost) 368" | 51" | 8 | `cache/dec-lash/20261213-011442.json` |
 | Back a touch clockwise (the owner), 01:32, one reversal | (lost) 303" | 22" | 7 | `cache/dec-lash/20261213-013844.json` |
+| All three screws reset by feel: as loose as possible without the wiggle (the owner), 02:05, one reversal | (lost) 327" | 25" | 8 | `cache/dec-lash/20261213-021209.json` |
 
 The owner, at the mount: more engaged, stiffer even without tension on the screws, no wiggle with them loose (there
 was before), and a smaller difference between stiff and loose. Two things changed at once (the shims and the screws).
