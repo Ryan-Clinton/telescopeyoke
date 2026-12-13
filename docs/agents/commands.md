@@ -141,7 +141,11 @@ looking at each bearing; `--dry-run` says what it would do.
 remembered at and photographs it (`--watch N` keeps looking); `landmark.py
 acquire NAME --touched dec` (or `ra`, `none`) looks for a landmark's light from where it was last centred, along the
 axis that was worked on only, matching each picture against its map, and centres it; `landmark.py
-remember NAME` and `list` move nothing. `polaris.py check` takes ten frames where the telescope is and says whether Polaris is likely to show
+lash NAME --light` measures the Dec slack on the light (`--rounds 1` one reversal, about 3.5 minutes since
+13 December; its first leg ends once three moves in a row follow, `--full-lead-in` for all of them). `landmark.py
+remember NAME` and `list` move nothing. `gearcam.py record --cam reolink NAME --secs N` films with the
+security camera, a line every 30 s; `--light` keeps its spotlight on (it switches itself off after 3
+minutes); a stop keeps what was filmed. `gearcam.py light ir-auto` puts its night vision back. `polaris.py check` takes ten frames where the telescope is and says whether Polaris is likely to show
 by day (sky, Sun, focus); it moves nothing. `polaris.py find` looks around the home position until Polaris is in
 view, the part within 1.2° first: the RA axis crosses from 88° one side of home to 88° the other once for each
 part. It refuses on an unchecked focus without `--anyway`, waits at a place while the sky there is not blue, tips

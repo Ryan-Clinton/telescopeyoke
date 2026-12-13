@@ -300,7 +300,13 @@ yet found anything new.
   gears hold about 65-110"; the Dec motor's shaft turns 30-60° by hand,
   about 200-450" (6 December), in its gearbox or first mesh, not yet told
   apart.
-- **Record:** [the Dec drive](nights/2026-12-03/dec-drive.md).
+- **Since then (10-13 December, the owner's adjustments):** 299" mean over
+  a full run at the end plug firm and the worm block set by feel; 240"
+  mean (229-248", five reversals, wrong way 1-8") with shims under the
+  worm wheel and the block's middle screw set from the loose side, on
+  13 December. That setting was not kept: a touch either side cost
+  60-650", and the setting left on the mount gave 327" on one reversal.
+- **Record:** [the Dec drive](nights/2026-12-03/dec-drive.md). Since 10 December: [dec-investigation.md](dec-investigation.md).
 
 ## A landmark found and centred unaided: 6 December 2026
 

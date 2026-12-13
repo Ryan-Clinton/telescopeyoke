@@ -184,6 +184,16 @@ The account of everything tried so far, feature by feature, is at the end:
   The mount's up-down bolts were found slack afterwards (about 1 mm of rock
   at the tube, about the same size): the 540" may include them; to be
   measured again with them tight.
+- Dec lost motion after the owner's adjustments, same method (LED on the
+  house, 15 moves of 60" each way): 299" mean (287-313") over a full
+  240-move run on 10-11 December; on 12-13 December, with shims under the
+  worm wheel and the worm block's middle screw set from the loose side
+  (turned until play could be felt, then back until it just went),
+  229-248" over five reversals (00:36-00:55), mean 240", wrong way 1-8".
+  Not kept: the screws were moved after it, and the setting left on the
+  mount at 02:05 (all three screws reset by feel) gave 327" on one
+  reversal. The smallest turn either side of the 240" setting cost
+  60-650". [dec-investigation.md](dec-investigation.md).
 
 ### The night of 1-2 December 2026: the first after the tidy-up
 

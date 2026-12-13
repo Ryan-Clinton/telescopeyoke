@@ -318,6 +318,34 @@ adjuster stays the next single change if this one does not settle it. No
 purchases (none before Christmas); the belt conversion stays speculative; ANS
 Engineering from 5 January 2027 is still there.
 
+## Current state (13 December 2026)
+
+Supersedes the 11 December section below where they differ. The rows for
+each run are in the shims table further down.
+
+- Shims are under the Dec worm wheel (12 December, the owner; number,
+  thickness and place not yet recorded).
+- Best setting so far: the worm block's middle screw turned clockwise
+  (looser) until play could be felt, then anticlockwise until it just went:
+  229-248" over five reversals, mean 240", wrong way 1-8", engaged at move
+  6-7 (00:36-00:55). Against 299" without shims and 351" earlier that
+  night.
+- Coming in from the tight side ("just before the wiggle") gave 366". From
+  the loose side gave 240". The way the setting is reached matters.
+- Still a thin line: the smallest turn either way cost 60-650" (a touch
+  tighter 368" and 51" wrong way; a step looser 848-887", never caught).
+  The shims lowered the best figure but did not widen the range.
+- Left on the mount: all three screws reset by feel at 02:02, giving 327"
+  and 25" wrong way on one reversal. So the 240" setting is not the one on
+  the mount now.
+- The outer bolts move it too. Next, the owner at the mount: the middle
+  screw left alone, one outer bolt a fraction tighter and the other looser,
+  then the opposite way, a quick test after each, from the 240" setting
+  found again first (a suggestion that the block may sit twisted against
+  the wheel).
+- The January freeze on mechanical changes (below) was set aside by the
+  owner, who did this work on 12 December.
+
 ## Current state (11 December 2026)
 
 This section is current; everything dated before it is the history it came from, and figures there (450-600" and the like) describe the drive as it was then.
