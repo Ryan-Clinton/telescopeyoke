@@ -195,9 +195,14 @@ class Steering:
             self.until = self.clock() + (hold if hold is not None else LEASE)
             return self.state()
 
-    def stop(self, why="asked"):
-        """Stop, from anyone with the key: stopping needs no turn to steer."""
+    def stop(self, why="asked", client=None, seq=None):
+        """Stop, from anyone with the key: stopping needs no turn to steer.
+        The steering page sends its move number with it, so a renewal it
+        sent before the stop but that arrives after is refused as old, and
+        cannot start the motor again."""
         with self.lock:
+            if client is not None and client == self.client and isinstance(seq, int) and seq > self.seq:
+                self.seq = seq
             self._halt(why)
             return self.state()
 
@@ -212,7 +217,7 @@ class Steering:
                         self.scope.axis_rate(mounts.DEC, 0)
                     else:
                         self.scope.rate(AXES[axis], mounts.POSITIVE if way > 0 else mounts.NEGATIVE, 0)
-                except Exception:       # noqa: BLE001 - the full stop below still runs
+                except BaseException:   # noqa: BLE001 - a Refusal is a SystemExit; the full stop below still runs
                     pass
             self.scope.stop()
 
@@ -241,7 +246,7 @@ class Steering:
             why = None
         except Refusal as refusal:
             why = f"limit: {refusal.message}"
-        except Exception as error:      # noqa: BLE001 - a lost reply is a stop, never a carry-on
+        except BaseException as error:  # noqa: BLE001 - a lost reply is a stop, never a carry-on
             why = f"no reply from the mount: {error}"
         with self.lock:
             if self.moving == moving:
@@ -254,10 +259,10 @@ class Steering:
         while not self.closed:
             try:
                 self.tick()
-            except Exception:       # noqa: BLE001 - the watcher never dies while a motor may turn
-                try:
+            except BaseException:   # noqa: BLE001 - the watcher never dies while a motor may turn
+                try:                # (a Refusal is a SystemExit: Exception alone let it end the watcher)
                     self.scope.stop()
-                except Exception:   # noqa: BLE001
+                except BaseException:   # noqa: BLE001
                     pass
             time.sleep(WATCH)
 
@@ -325,6 +330,8 @@ class Handler(BaseHTTPRequestHandler):
         for name, value in HEADERS.items():
             self.send_header(name, value)
         self.send_header("Content-Type", kind)
+        if kind == "image/jpeg":
+            self.send_header("X-Picture-Age", f"{getattr(self, 'age', 0):.1f}")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -365,7 +372,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         if path == "/latest.jpg":       # the live view's newest frame (liveview.py), to steer by
             picture = config.DATA / "web" / "latest.jpg"
-            if picture.exists():
+            if picture.exists():        # its age by this computer's clock, so the page can say a picture is stale
+                self.age = time.time() - picture.stat().st_mtime
                 return self.send(200, picture.read_bytes(), "image/jpeg")
         self.send(404, b"", "text/plain")
 
@@ -396,7 +404,7 @@ class Handler(BaseHTTPRequestHandler):
             client = str(params.get("client", ""))[:64]
             s = self.steering
             if name == "stop":
-                data = s.stop()
+                data = s.stop(client=client, seq=params.get("seq"))
             elif name == "hello":
                 s.take(client)
                 data = s.state()

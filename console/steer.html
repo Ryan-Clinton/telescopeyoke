@@ -46,7 +46,9 @@
   <div id="pad"></div>
   <div><button id="sky">Up / down / left / right</button> <button id="turn">Turn arrows 90°</button> <button id="mirror">Mirror arrows</button></div>
   <small id="arrowsnote"></small><br>
-  <label>Speed <input id="speed" type="range" min="1" max="8" value="6"> <span id="speedv">6</span></label>
+  <div id="age">no picture yet</div>
+  <label>Speed <input id="speed" type="range" min="1" max="8" value="8"> <span id="speedv">8</span></label>
+  <button class="pick" data-speed="8">Fast</button> <button class="pick" data-speed="6">Medium</button> <button class="pick" data-speed="4">Fine</button>
   <label><input id="tap" type="checkbox"> Taps (each press a short jog)</label>
   <div id="status"></div>
   <small>Hold to move, let go to stop. RA/Dec arrows point the way that axis moves the view on the picture; Up/down/left/right are the sky's directions, not the picture's.</small>
@@ -138,7 +140,7 @@ function release() {
 }
 async function stop() {
   held = null; clearInterval(timer);
-  try { shown(await call("stop")); } catch (e) { say(e.message, true); }
+  try { shown(await call("stop", {seq: ++seq})); } catch (e) { say(e.message, true); }
 }
 
 $("go").onclick = async () => {
@@ -156,6 +158,8 @@ $("go").onclick = async () => {
 function alertless(text) { $("login").querySelector("p").textContent = text; }
 $("stop").addEventListener("pointerdown", e => { e.preventDefault(); stop(); });
 $("speed").oninput = () => { $("speedv").textContent = $("speed").value; };
+// Fast first: finding the target is what the owner does first (13 December 2026).
+document.querySelectorAll(".pick").forEach(b => b.onclick = () => { $("speed").value = b.dataset.speed; $("speed").oninput(); });
 $("turn").onclick = () => { turn = (turn + 90) % 360; localStorage.setItem("steer-turn", turn); drawPad(); };
 $("sky").onclick = () => { release(); sky = !sky; localStorage.setItem("steer-sky", sky ? "1" : "0"); drawPad(); };
 $("mirror").onclick = () => { mirror = !mirror; localStorage.setItem("steer-mirror", mirror ? "1" : "0"); drawPad(); };
@@ -168,7 +172,28 @@ document.addEventListener("keydown", e => {
 document.addEventListener("keyup", e => { if ((KEYS[e.key] ?? KEYS[e.key.toLowerCase()]) !== undefined) release(); });
 window.addEventListener("blur", release);
 document.addEventListener("visibilitychange", () => document.hidden && release());
-setInterval(() => { if (!$("steer").hidden) $("live").src = "/latest.jpg?t=" + Date.now(); }, 1000);
+// The picture with its age: a frozen view (the camera gone, 10 December 2026)
+// is said in red, so nobody steers by a picture seconds or minutes old.
+let fetching = false, got = 0, age = null;
+setInterval(async () => {
+  if ($("steer").hidden || fetching) return;
+  fetching = true;
+  try {
+    const r = await fetch("/latest.jpg?t=" + Date.now());
+    if (r.ok) {
+      age = +r.headers.get("X-Picture-Age"); got = Date.now();
+      const old = $("live").src; $("live").src = URL.createObjectURL(await r.blob());
+      if (old.startsWith("blob:")) URL.revokeObjectURL(old);
+    }
+  } catch (e) { /* shown below as the picture getting old */ }
+  fetching = false;
+}, 300);
+setInterval(() => {
+  if (age === null) return;
+  const a = age + (Date.now() - got) / 1000;
+  $("age").textContent = a > 3 ? `PICTURE ${a.toFixed(0)} s OLD: not live` : `picture ${a.toFixed(1)} s old`;
+  $("age").className = a > 3 ? "bad" : "";
+}, 250);
 $("key").value = key; $("go").click();     // with no key needed, straight in
 </script>
 </body>

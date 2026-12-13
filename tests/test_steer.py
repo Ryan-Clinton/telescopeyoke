@@ -33,7 +33,7 @@ def scope():
 @pytest.fixture
 def session(scope, monkeypatch):
     clock = Clock()
-    monkeypatch.setattr(steer.mounts, "check_target", lambda *a, **k: None)   # limits: their own test
+    monkeypatch.setattr(steer.mounts, "where", lambda *a, **k: (0, 0, 45.0))   # limits: their own test
     s = steer.Steering(scope, SITE, clock)
     s.take("a")
     return s, clock
@@ -121,10 +121,7 @@ def test_limits_refuse_start_and_stop_on_the_way(scope, monkeypatch):
     s.take("a")
     limit = {"on": False}
 
-    def check(target, site, label):
-        if limit["on"]:
-            raise mount.Refusal("TARGET_BELOW_ALTITUDE_LIMIT", f"{label} too low")
-    monkeypatch.setattr(steer.mounts, "check_target", check)
+    monkeypatch.setattr(steer.mounts, "where", lambda *a, **k: (0, 0, 1.0 if limit["on"] else 45.0))
     s.move("a", 1, "dec", 1, 6)
     limit["on"] = True
     clock.now += steer.LIMITS_EVERY
@@ -143,7 +140,9 @@ def test_predicted_position_stops_it_before_the_limit(scope, monkeypatch):
     s = steer.Steering(scope, SITE, clock)
     s.take("a")
     seen = []
-    monkeypatch.setattr(steer.mounts, "check_target", lambda t, site, label: seen.append(label))
+    real = steer.Steering.inside
+    monkeypatch.setattr(steer.mounts, "where", lambda *a, **k: (0, 0, 45.0))
+    monkeypatch.setattr(steer.Steering, "inside", lambda self, ra, dec, label: (seen.append(label), real(self, ra, dec, label)))
     s.move("a", 1, "dec", 1, 6)
     for n in range(2, 5):
         clock.now += steer.LIMITS_EVERY
@@ -156,7 +155,7 @@ def test_predicted_position_stops_it_before_the_limit(scope, monkeypatch):
 
 @pytest.fixture
 def server(scope, monkeypatch):
-    monkeypatch.setattr(steer.mounts, "check_target", lambda *a, **k: None)
+    monkeypatch.setattr(steer.mounts, "where", lambda *a, **k: (0, 0, 45.0))
     srv, key, steering = steer.serve(scope, SITE, port=0, key="k-e-y")
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield srv.server_address[1], steering
@@ -224,3 +223,15 @@ def test_sky_move_goes_up_and_stops_both_axes(session, scope):
 def test_sky_left_refused_at_the_zenith():
     with pytest.raises(steer.Refused):
         steer.sky_rates((90.0, 51.5), 51.5, "left", 0.27)    # hour angle 0, Dec = latitude
+
+
+def test_a_renewal_arriving_after_stop_is_refused(scope):
+    """A renewal the page sent before its stop, arriving after it, must not
+    start the motor again."""
+    s = steer.Steering(scope, SITE, Clock())
+    s.take("a")
+    s.move("a", 1, "dec", 1, 6)
+    s.stop(client="a", seq=3)
+    with pytest.raises(steer.Refused):
+        s.move("a", 2, "dec", 1, 6)
+    assert not s.state()["moving"]

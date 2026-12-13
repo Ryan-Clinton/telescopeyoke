@@ -30,3 +30,28 @@ If network-accessible, restrict control to the intended home LAN and authenticat
 Verify the safety behaviour on the simulator, then demonstrate on the real mount that the owner can comfortably steer both axes from the PC while watching a responsive live image, without reconnecting hardware per movement. Confirm stop on release/disconnect and no conflicting automated movement. Report observed frame rate and latency; there is no fixed FPS target or separate performance research programme.
 
 Keep it small. The measure of success is how naturally it feels to steer, not the sophistication of the software.
+
+## As built, and what is still open (13 December 2026)
+
+Done: the picture's age shows under it, in red past 3 s ("not live"); the
+page fetches it every 0.3 s. Speed starts at 8 with Fast (8), Medium (6) and
+Fine (4) buttons. A stop carries the page's move number, so a renewal sent
+before it but arriving after cannot restart the motor. The watcher and the
+halt catch a `Refusal` (a `SystemExit`) as well as errors. The limit tests
+patch `mounts.where`, which `Steering.inside` uses.
+
+Open, in this order:
+- The live view is still a still exposure each 0.3 s, written as a JPEG;
+  measure its real delay (a moving light, a clock) when the kit is next in,
+  then decide whether the lunar video capture serves better.
+- Arrows that move the picture up, down, left or right using both motors
+  from landmark.py's measured mapping, measured afresh after the mount moves
+  indoors (the saved one is from outdoors; the horizon mode assumes polar
+  alignment, which an indoor mount lacks).
+- The 2° altitude check assumes the outdoor site and alignment; indoors it
+  may refuse or allow wrongly. Settle it when the mount is set up there.
+- Exposure and gain on the page; go home, remember and return to a target
+  (`indoor-light`, kept apart from the LED), with a clear handover to
+  landmark.py's commands.
+- A mount that stops answering delays a stop as much as a move: one serial
+  link, so no software fix; the lease ends the move as soon as it answers.
