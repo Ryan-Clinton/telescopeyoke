@@ -178,21 +178,49 @@ def cmd_light(args):
     return 0
 
 
-def record_reolink(out, secs):
+def record_reolink(out, secs, light=False):
     """The RTSP feed copied as the camera sent it (video and sound), its own
-    timestamps kept: no re-encoding, so the frame times are the camera's."""
+    timestamps kept: no re-encoding, so the frame times are the camera's.
+    A line every 30 s while it records (12 December 2026: a silent recording
+    read as stalled). With `light`, the spotlight is put back on whenever the
+    camera switches it off (it does so 3 minutes after it is put on). Stopped
+    part way, ffmpeg is told to finish its file and is never left running."""
+    import signal
     import reolink
+
+    def _stopped(number, frame):        # a job's stop (SIGTERM) as Ctrl+C, so ffmpeg is ended below
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, _stopped)
     with reolink.Camera() as cam:
         url, info, lights = cam.rtsp_url(), cam.info(), cam.lights()
         zf = cam.zoom_focus()
         mkv = out / "original.mkv"
         cmd = ["ffmpeg", "-v", "error", "-rtsp_transport", "tcp", "-i", url, "-t", str(secs),
                "-c", "copy", "-y", str(mkv)]
+        if light:
+            cam.set_lights(spotlight=True)
         started = {"utc": datetime.now(timezone.utc).isoformat(), "monotonic": time.monotonic()}
-        run = subprocess.run(cmd, capture_output=True, text=True)
+        run = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        said = time.monotonic()
+        try:
+            while run.poll() is None:
+                time.sleep(2)
+                if light and not cam.lights()["spotlight"]:
+                    cam.set_lights(spotlight=True)
+                    say("the spotlight had gone off: put back on")
+                if time.monotonic() - said >= 30:
+                    said = time.monotonic()
+                    say(f"recording: {said - started['monotonic']:.0f} of {secs} s")
+        except KeyboardInterrupt:
+            run.send_signal(signal.SIGINT)          # ffmpeg ends its file cleanly on Ctrl+C
+            try:
+                run.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                run.kill()
+            say("stopped part way: the recording so far is kept, with its notes")
         stopped = {"utc": datetime.now(timezone.utc).isoformat(), "monotonic": time.monotonic()}
         safe_cmd = [cam.safe(c) for c in cmd]
-        log = cam.safe(run.stderr[-2000:])
+        log = cam.safe((run.stderr.read() or "")[-2000:])
     return mkv, safe_cmd, started, stopped, run.returncode, log, {
         "model": info.get("model"), "firmware": info.get("firmVer"), "lights": lights, **zf}
 
@@ -231,7 +259,7 @@ def cmd_record(args):
     camera = None
     if args.cam == "reolink":
         say(f"recording {args.secs} s from the Reolink to {mkv}")
-        mkv, cmd, started, stopped, code, log, camera = record_reolink(out, args.secs)
+        mkv, cmd, started, stopped, code, log, camera = record_reolink(out, args.secs, light=args.light)
     else:
         say(f"recording {args.secs} s, {args.mode}, to {mkv}")
         cmd, started, stopped, run = capture(mkv, args.mode, args.secs)
@@ -273,6 +301,8 @@ def main():
     r.add_argument("--secs", type=int, default=30)
     r.add_argument("--mode", choices=MODES, default="4k60")
     r.add_argument("--note", default="")
+    r.add_argument("--light", action="store_true",
+                   help="Reolink: the spotlight on for colour, put back on whenever it goes off")
     m = sub.add_parser("markers")
     m.add_argument("png", nargs="?", help="a frame already kept; without it, a Reolink still")
     pr = sub.add_parser("preset")
