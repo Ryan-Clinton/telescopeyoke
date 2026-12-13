@@ -3051,7 +3051,7 @@ def methods(scope, cam, way=1, size=720.0, step=60.0, repeat=2, preload=900.0, r
     return {"trials": out, "kept": str(keep)}
 
 
-def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None, axis=None, light=False):
+def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fast=None, axis=None, light=False, lead_in=True):
     """The Dec drive's slack on a fixed light (3 December 2026, under cloud):
     tracking off, so only the tube moves the picture; `pulses` Dec moves of
     `pulse` arcseconds one way, as many the other, `rounds` times. After each
@@ -3181,6 +3181,17 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
                     raise interface.Refusal("NO_STARS", f"Lost the {'light' if pos else 'scene'} for two pictures "
                                             f"running at move {len(steps)}: stopped there. The frames are in "
                                             f"{frames}: look where it went before anything else.")
+                # The first leg only takes up the slack before the first
+                # measured reversal: it ends once three moves in a row follow
+                # (13 December 2026, about 1.5 minutes a test). Every
+                # measured leg keeps all its moves, so results compare with
+                # the earlier ones.
+                if r == 0 and way > 0 and lead_in:
+                    follows = [abs(np.hypot(s["dx_px"], s["dy_px"]) * per_px) > pulse / 2 and s["sure"] >= SURE
+                               for s in steps[-3:]]
+                    if len(follows) == 3 and all(follows):
+                        say(f"  following for three moves: the first leg ends at move {k}")
+                        break
     # The line the picture moves along, from every believed shift, each
     # turned to point the first way.
     say("Working out the second looks and the patches from the kept frames")
@@ -3908,6 +3919,8 @@ def main():
     ap.add_argument("--frames", type=int, default=50, help="with still: pictures to take (50)")
     ap.add_argument("--ra", action="store_true", help="with lash: move the RA motor instead of Dec")
     ap.add_argument("--rounds", type=int, default=2, help="with lash: out and back how many times (2)")
+    ap.add_argument("--full-lead-in", action="store_true",
+                    help="with lash: the first leg all its moves, not ended once three in a row follow")
     ap.add_argument("--light", action="store_true", help="with lash: measure against a light or refuse, never the scene")
     ap.add_argument("--span", type=int, default=1000,
                     help="with sharpen: never further than this from here (1000), in steps of 100 that follow the "
@@ -4258,7 +4271,7 @@ def run(args):
         try:
             with Camera() as cam:
                 return lash(scope, cam, args.pulses, args.pulse, args.rounds, fast=args.rate,
-                            axis=mount.RA if args.ra else None, light=args.light)
+                            axis=mount.RA if args.ra else None, light=args.light, lead_in=not args.full_lead_in)
         except BaseException:
             scope.stop()
             raise
