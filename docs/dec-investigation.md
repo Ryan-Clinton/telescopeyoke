@@ -375,6 +375,7 @@ end, side on, its movement along and across measured against the fixed housing: 
 | Middle screw turned anticlockwise by the smallest amount the owner could manage (tightens the mesh), motor off and on again, 22:51, one reversal | (short) 645" | 61" | never | `cache/dec-lash/20261212-225720.json` |
 | Middle screw turned looser than the 21:38 setting (the owner), shims and end plug left alone, 23:21, one reversal | (lost) 288" | 10" | move 7 | `cache/dec-lash/20261212-232756.json` |
 | The same setting, the full run to confirm it, 23:31 | (lost) 300, 289, 283" (mean 291") | 12, 3, 10" | moves 7, 8, 7 | `cache/dec-lash/20261212-234336.json` |
+| One more step looser, middle screw clockwise (the owner), 00:06 | 887, 848, 881" | 19, 2, 10" | never, never, never | `cache/dec-lash/20261213-001834.json` |
 
 The owner, at the mount: more engaged, stiffer even without tension on the screws, no wiggle with them loose (there
 was before), and a smaller difference between stiff and loose. Two things changed at once (the shims and the screws).
