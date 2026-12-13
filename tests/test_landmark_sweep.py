@@ -60,15 +60,21 @@ def look(monkeypatch, tmp_path):
 def test_tonight_dec_plus_only_and_ra_never_moves(look):
     got, went = look("dec", (321.15, 46.55))
     assert abs(got["moved_deg"] - 7.6) < 0.4
-    assert got["looks"] <= 16
+    assert got["looks"] <= 17
     assert {ra for ra, _ in went} == {321.15}
-    assert [d for _, d in went] == sorted(d for _, d in went)        # never the minus side
+    decs = [d for _, d in went]
+    assert decs[2] < LAST[1] and decs[3:] == sorted(decs[3:])      # one step below, then only up
 
 
 def test_dec_minus_comes_after_plus(look):
     got, went = look("dec", (321.15, 36.9))
     assert got["moved_deg"] < 0
     assert max(d for _, d in went) > 48
+
+
+def test_one_step_below_is_the_third_look(look):
+    got, went = look("dec", (321.15, 38.41))
+    assert got["looks"] == 3
 
 
 def test_ra_only_leaves_dec_alone(look):

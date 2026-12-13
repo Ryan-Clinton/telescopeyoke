@@ -2344,7 +2344,10 @@ def sweep(name, scope, cam, site, touched, reach=SWEEP, say=print):
     if axis == 0:
         order = [k for i in range(1, n + 1) for k in (i, -i)]
     else:
-        order = [*range(1, n + 1), *range(-1, -n - 1, -1)]
+        # One step either side first: home set by eye is often only a frame
+        # out (13 December 2026: the LED half a frame below its last place,
+        # found after 20 looks up the plus side, 352 s).
+        order = [1, -1, *range(2, n + 1), *range(-2, -n - 1, -1)] if n else []
     left = [0.0] + [k * size for k in order]
     P, hint, seen = axes_px(), None, []
     say(f"Looking for {name} from where it was last centred (RA axis {ra0:.2f}°, Dec axis {dec0:.2f}°)"
