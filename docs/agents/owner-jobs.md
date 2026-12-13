@@ -129,9 +129,7 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
 
 ## In code, no hands needed
 
-- From 13 December 2026: resend the diary entry `~/ryanclinton.uk/entries/2026-12-12-dec-shims-240.md` (the inbox's disk was full at 02:20; the common session was told).
 - Dec slack test: end the first leg once three moves in a row follow (adaptive), the measured reversal unchanged; then time the first real test since the second look and patches moved after the run, and the first centring since the slack is taken up first.
-- `./ty bg --after X:done` queued just as X ends never starts (three times on 13 December); `--after` an ending already recorded should start at once.
 - kitwatch says the kit has been in since 8 December while the mount was out and in use on the 12th.
 
 - `tests/test_steer.py`: `test_limits_refuse_start_and_stop_on_the_way` and `test_predicted_position_stops_it_before_the_limit` fail with or without the sky-direction steering of 11 December 2026 (found then); look at why by day.

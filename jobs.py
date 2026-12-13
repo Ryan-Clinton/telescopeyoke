@@ -1233,6 +1233,11 @@ def after_ok(after):
     one never will, else None."""
     for condition in after:
         word, _, what = condition.partition(":")
+        if what == "done":
+            # X:done is X finishing well, as a bare X (13 December 2026: read
+            # as a milestone called "done", three queued tests were blocked
+            # the moment what they waited on finished).
+            what = ""
         other = find(word)
         if other is None:
             return f"no job {word}"
@@ -2080,7 +2085,7 @@ def main():
         ap = argparse.ArgumentParser(prog="ty bg", description="Start a command as a job.")
         ap.add_argument("name")
         ap.add_argument("--after", action="append", default=[],
-                        help="JOB (done), JOB:ended (however it ended), JOB:released (it let go of what "
+                        help="JOB or JOB:done (it finished well), JOB:ended (however it ended), JOB:released (it let go of what "
                              "it held), JOB:MILESTONE")
         ap.add_argument("--needs", default="", help=f"comma-separated: {', '.join(NEEDS)}")
         ap.add_argument("--kind", default="finite", choices=KINDS)
