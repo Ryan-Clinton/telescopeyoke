@@ -1370,6 +1370,12 @@ def centre_light(scope, cam, P=None, within=150, tries=6, lead=None, say=print):
             P, measured = measure_axes_px(scope, cam, lead=lead, say=say), True
         if P is None:
             raise interface.Refusal("NO_STARS", "No light in view to centre on: nothing more moved.")
+    # The slack taken up where it stands, each axis from below as every
+    # centring move comes, before the first picture (13 December 2026: the
+    # first move after a search missed by about 0.4° RA and 0.14° Dec every
+    # cycle, and each later move by the same mapping landed).
+    if hasattr(scope, "seek"):
+        _go(scope, *scope.axes(), lead)
     before, again = None, False
     for k in range(tries):
         lum, _, _ = exposed(cam, start=2.0)
