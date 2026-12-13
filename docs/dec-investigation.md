@@ -323,8 +323,8 @@ Engineering from 5 January 2027 is still there.
 Supersedes the 11 December section below where they differ. The rows for
 each run are in the shims table further down.
 
-- Shims are under the Dec worm wheel (12 December, the owner; number,
-  thickness and place not yet recorded).
+- Shims under the Dec worm wheel (12 December, the owner): two M6 washers,
+  1.2 mm each.
 - Best setting so far: the worm block's middle screw turned clockwise
   (looser) until play could be felt, then anticlockwise until it just went:
   229-248" over five reversals, mean 240", wrong way 1-8", engaged at move
