@@ -465,6 +465,7 @@ def main():
     if demo:
         scope.goto_target("M31", site)      # somewhere on the sky to steer from
     scope.may_move()        # holds the mount for the session, or refuses as any mover would
+    scope.tracking(False)   # steering is at the land: tracking would add the sidereal rate to every RA move
     server, key, steering = serve(scope, site, args.port, args.lan, key=args.key, no_key=args.no_key)
     stop_view = threading.Event()
     if not args.no_picture and not demo:

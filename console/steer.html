@@ -189,7 +189,7 @@ setInterval(async () => {
   fetching = false;
 }, 300);
 setInterval(() => {
-  if (age === null) return;
+  if (age === null) { $("age").textContent = "NO PICTURE: not live"; $("age").className = "bad"; return; }
   const a = age + (Date.now() - got) / 1000;
   $("age").textContent = a > 3 ? `PICTURE ${a.toFixed(0)} s OLD: not live` : `picture ${a.toFixed(1)} s old`;
   $("age").className = a > 3 ? "bad" : "";

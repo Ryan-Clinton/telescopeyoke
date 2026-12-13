@@ -37,7 +37,12 @@ Done: the picture's age shows under it, in red past 3 s ("not live"); the
 page fetches it every 0.3 s. Speed starts at 8 with Fast (8), Medium (6) and
 Fine (4) buttons. A stop carries the page's move number, so a renewal sent
 before it but arriving after cannot restart the motor. The watcher and the
-halt catch a `Refusal` (a `SystemExit`) as well as errors. The limit tests
+halt catch a `Refusal` (a `SystemExit`) as well as errors. Tracking is turned
+off when steering starts (with it on, every RA move had the sidereal rate
+added). With no picture at all the page says "NO PICTURE" in red. The age
+is the JPEG's, written as each frame arrives, so it trails the capture by
+the frame's download; steering is not refused on a stale picture, which
+the owner may steer without (watching the tube, `--no-picture`). The limit tests
 patch `mounts.where`, which `Steering.inside` uses.
 
 Open, in this order:
@@ -54,4 +59,6 @@ Open, in this order:
   (`indoor-light`, kept apart from the LED), with a clear handover to
   landmark.py's commands.
 - A mount that stops answering delays a stop as much as a move: one serial
-  link, so no software fix; the lease ends the move as soon as it answers.
+  link, so a dead link cannot be stopped from here. What can still be cut:
+  the link's reply timeout and any commands sent ahead of a stop; to be
+  measured on the mount.
