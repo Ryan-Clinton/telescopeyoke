@@ -1370,7 +1370,7 @@ def centre_light(scope, cam, P=None, within=150, tries=6, lead=None, say=print):
             P, measured = measure_axes_px(scope, cam, lead=lead, say=say), True
         if P is None:
             raise interface.Refusal("NO_STARS", "No light in view to centre on: nothing more moved.")
-    before = None
+    before, again = None, False
     for k in range(tries):
         lum, _, _ = exposed(cam, start=2.0)
         _show(quarter(lum), f"centring: look {k + 1}")
@@ -1384,7 +1384,15 @@ def centre_light(scope, cam, P=None, within=150, tries=6, lead=None, say=print):
             say(f"centred: {np.hypot(*off):.0f} px from the middle")
             return {"centred": True, "off_px": [round(float(x)) for x in off], "axes": list(scope.axes()),
                     "look": quarter(lum), "light_e": off / 4}
-        if before is not None and np.hypot(*off) > 0.5 * before and not measured:
+        if before is not None and np.hypot(*off) > 0.5 * before and not measured and not again:
+            # Once more by the same mapping first (13 December 2026: each cycle
+            # the first move after the search left the light about 800 px out,
+            # the mapping measured afresh came out the same as the kept one,
+            # and the very next move centred it; measuring cost 90 s a time).
+            say("  the first move did not bring it halfway in: once more by the same mapping")
+            again = True
+            before = None
+        elif before is not None and np.hypot(*off) > 0.5 * before and not measured:
             say("  the kept mapping did not bring it halfway in: measuring the mapping here")
             fresh = measure_axes_px(scope, cam, lead=lead, say=say)
             measured = True
