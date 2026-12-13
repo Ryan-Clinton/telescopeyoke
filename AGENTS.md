@@ -32,7 +32,8 @@ The owner's testing policy (3 December 2026), replacing earlier ones:
   (rule 4 below), on the pretend clock (`tests/conftest.py`), so it costs
   seconds.
 - Tests aimed at the change in hand run without asking, when all of
-  them together take under 5 seconds. No re-running, widening, or mending
+  them together take under 5 seconds on an observing night, or under
+  2 minutes on any other (the owner, 13 December 2026). No re-running, widening, or mending
   unrelated failures during a live session: write it down for daylight.
 - The full suite only when the owner says. Suggest it only in a daytime
   session, with the commits since the last full run and the time until
