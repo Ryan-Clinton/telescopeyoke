@@ -2940,6 +2940,22 @@ def stop_by_any_link(port=None, say=print):
     global LINK_OVERRIDE
     first = mount_settings().get("link", "handset")
     tried = []
+    # The command holding the mount keeps its port open (the EQDIR lead is
+    # opened exclusive), so this stop could not reach the motors while it ran
+    # (12 December 2026, 18:07: a stop during home failed). It is told to stop
+    # first: SIGTERM is its Ctrl+C (stop_on_termination), and its own
+    # `except BaseException: scope.stop()` stops the motors on the way out.
+    held = owner()
+    if held and held.get("pid") not in (os.getpid(), None):
+        try:
+            os.kill(int(held["pid"]), signal.SIGTERM)
+            say(f"told the command holding the mount (pid {held['pid']}) to stop")
+            for _ in range(30):
+                if not host.alive(held["pid"]):
+                    break
+                time.sleep(0.1)
+        except (OSError, ValueError) as problem:
+            tried.append(f"pid {held.get('pid')}: {problem}")
     for link_name in [first] + [x for x in ("handset", "wifi") if x != first]:
         LINK_OVERRIDE = link_name
         try:

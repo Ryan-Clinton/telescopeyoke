@@ -22,6 +22,7 @@
         "GOTO_REFUSED",
         "MOUNT_NOT_MOVING",
         "MOUNT_IN_USE",
+        "MOUNT_UNREACHABLE",
         "FOCUSER_NOT_MOVING",
         "FILTER_NOT_CONFIRMED",
         "REFOCUS_NEEDED",
