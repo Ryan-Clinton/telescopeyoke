@@ -100,10 +100,19 @@ def test_the_map_is_followed_at_once(look, monkeypatch):
 
 
 def test_a_light_the_map_puts_elsewhere_is_not_it(look, monkeypatch):
+    monkeypatch.setattr(landmark, "SATURATED", 1e9)                # a dim light: the map decides
     monkeypatch.setattr(landmark, "map_locate",
                         lambda n, q: {"e": np.array([900.0, 900.0]), "agree": 3, "of": 3, "features": 40})
     got, _ = look("dec", LAST)
     assert got is None
+
+
+def test_a_saturated_light_wins_over_the_map(look, monkeypatch):
+    monkeypatch.setattr(landmark, "SATURATED", 0)
+    monkeypatch.setattr(landmark, "map_locate",
+                        lambda n, q: {"e": np.array([900.0, 900.0]), "agree": 3, "of": 3, "features": 40})
+    got, _ = look("dec", (321.15, 46.55))
+    assert got is not None
 
 
 def test_the_last_place_is_kept(monkeypatch, tmp_path):

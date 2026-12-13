@@ -2322,7 +2322,8 @@ def last_axes(name, note):
         return note["ra_axis_deg"], note["dec_axis_deg"]
 
 
-SWEEP = 10.0     # degrees each way: home set by eye put Dec 7.6 out on 12 December 2026, RA within 0.01
+SWEEP = 10.0
+SATURATED = 16000           # the LED's look reads 16376; tonight's other lights under 1000     # degrees each way: home set by eye put Dec 7.6 out on 12 December 2026, RA within 0.01
 
 
 def sweep(name, scope, cam, site, touched, reach=SWEEP, say=print):
@@ -2377,7 +2378,10 @@ def sweep(name, scope, cam, site, touched, reach=SWEEP, say=print):
         sure = where is not None and where["agree"] >= 2
         light = light_in_look(q)
         if light is not None:
-            if not sure or np.hypot(*(where["e"] - light)) <= 2 * TRUST:
+            # A saturated light is the LED whatever the map says (13 December
+            # 2026, 01:27: 13 features put it 0.4° off and the search walked
+            # past the LED itself; nothing else in view reaches saturation).
+            if not sure or q.max() >= SATURATED or np.hypot(*(where["e"] - light)) <= 2 * TRUST:
                 say(f"  {off:+.2f}°: the light is in view; stopped here")
                 return {"axis": touched, "moved_deg": round(off, 2), "looks": len(seen),
                         "map_agrees": sure, "axes": [round(float(a), 4) for a in got]}
