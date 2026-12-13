@@ -378,6 +378,7 @@ end, side on, its movement along and across measured against the fixed housing: 
 | One more step looser, middle screw clockwise (the owner), 00:06 | 887, 848, 881" | 19, 2, 10" | never, never, never | `cache/dec-lash/20261213-001834.json` |
 | Edged back anticlockwise from felt play until it just went (the owner), 00:36, one reversal | (lost) 248" | 7" | 6 | `cache/dec-lash/20261213-004212.json` |
 | The same setting, the full run, 00:43 | (lost) 238, 244, 237" (mean 240") | 7, 4, 8" | moves 6, 7, 6 | `cache/dec-lash/20261213-005520.json` |
+| A touch anticlockwise (tighter) from the 240" setting (the owner), 01:08, one reversal | (lost) 368" | 51" | 8 | `cache/dec-lash/20261213-011442.json` |
 
 The owner, at the mount: more engaged, stiffer even without tension on the screws, no wiggle with them loose (there
 was before), and a smaller difference between stiff and loose. Two things changed at once (the shims and the screws).
