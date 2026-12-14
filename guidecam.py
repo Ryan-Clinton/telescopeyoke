@@ -614,8 +614,16 @@ def pointing(args):
     import mount
     try:
         scope = mount.Mount(watch=False)
-        state = scope.state()
-        dec, west = scope.radec()[1], scope.west()
+        try:
+            state = scope.state()
+            dec, west = scope.radec()[1], scope.west()
+        finally:
+            # An EQDIR lead opens for one command at a time: let it go, or the
+            # guider's own pulses (--pulses mount) are refused by this read
+            # (14 December 2026).
+            close = getattr(scope.s, "close", None)
+            if close:
+                close()
     except (OSError, SystemExit) as why:
         raise interface.Refusal("INVALID_REQUEST", f"The handset could not be read ({why}): not guiding a "
                                 "mount whose state is not known.")
