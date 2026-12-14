@@ -409,7 +409,7 @@ by over 12" inside 40 s, the lock unmoved, first 10 frames left out.
 - Since the rebuild (5 December on) alone: 11 in about 330 min pulsed, 0 in about 95 min unpulsed. The same way, but fewer hours.
 - Not 24 separate pieces of evidence: the 9 south jumps are all in one 16-minute run (10 November, before the
   rebuild), one about every 75 to 100 s, each after about 4 s of pulses in the minute before (about 30" asked for, 13-26" given
-  at once): a regular staircase. The 15 in north-only runs are spread over six runs.
+  at once). It is not 75 s of sticking: see "Asked for against given" below. The 15 in north-only runs are spread over six runs.
 - The two both-ways runs crossed the reversal slack, so their 9 jumps are not counted as sticking.
 - When they come, one way only: 19 of 24 within about 6 s of the last pulse, 5 after 12 to 32 s with none. So some
   let go by themselves while the motor is not being pulsed. On 14 December each was larger than the minute's pulses
@@ -422,11 +422,43 @@ by over 12" inside 40 s, the lock unmoved, first 10 frames left out.
   slack on a reversal, in 60" moves: another fault, and one that one-way guiding avoids. Lowering it was never
   shown to stop these jumps. No LED test has yet used small pulses one way with the slack already taken up.
 
+**Asked for against given, from the same logs** (pulse seconds x 7.5"/s, the nominal guide rate; a jump is the median of 3
+frames after against 3 before).
+
+10 November 22:20-22:32, the last seven cycles, 72 to 98 s each:
+- After a jump, about 45 to 70 s with no pulses, while the star drifted back at 17-20" a minute: the drift, not sticking.
+- Then 6 or 7 pulses, one each 4 s frame, 30-32" in all, over about 25 s. The star stopped drifting (worth about 7")
+  but did not come back. Then it went 15-28" in one frame, past the middle, and the cycle began again.
+- So most of what was asked for came, about 25 s late and at once. The guider went on asking meanwhile, which is
+  what made it overshoot.
+
+The north-only runs, since the jump before (or the run's start):
+
+| Run | Asked for before each jump | Jump |
+|---|---|---|
+| 20 Nov (two runs) | 181", 51", 52" | 11", 26", 43" |
+| 28 Nov | 130" | 40" |
+| 5 Dec, 20:36 | 352" | 18" |
+| 6 Dec | 159", 73", 6", 48", 53", 42" | 20", 22", 13", 20", 14", 28" |
+| 14 Dec | 96", 46", 45" | 38", 32", 37" |
+
+(5 December 20:12 went the other way, 78 s into its run: left out.)
+
+- The long totals are mostly pulses that worked: on 5 December 352" went out in 24 minutes and the star held still. So
+  Dec often follows small pulses, then at times does not.
+- 14 December's second and third: 19 and 20 pulses, about 45" asked for, no return of the star seen, then 32" and 37" at
+  once: 70-80% of it.
+- 6 December 02:55: 13" after only 6" asked for since the last jump. One case, but delay alone does not explain it: something
+  was left stored from before, or something else moved.
+- So: delayed and lumped response, shown in the logs; what holds it, not shown.
+
 **Next.**
 0. The LED, nothing on the mount changed first. `landmark.py still` for the picture's own noise. Then the slack taken up,
    then one way only in the pulses guiding really sent (1,710 of them: median 0.37 s, 8 in 10 between 0.27 and 0.78 s,
-   longest 2.0 s; about 2 to 15"), a few seconds apart, a picture after each: asked for against moved, added up. A straight
+   longest 2.0 s; about 2 to 15"), at guiding's own gaps, a picture after each: asked for against moved, added up. A straight
    line follows; a staircase sticks. A 60" leg the same way beside it. Both ways, and a stretch with no pulses after each.
+   The first pattern is 10 November's: 45 s still, then 6 pulses of about 0.7 s, 4 s apart, then still, ten times over; the second
+   a 0.37 s pulse about every 10 s. A setting is judged by the motion given against the motion asked for, and how late, not by its slack alone.
    The gear camera filming, to see whether the motor and worm turn while the tube holds. Only then a tighter and a looser mesh.
    `lash` cannot do it as it is: it reverses each round and has no run-up in large moves before small ones.
    Friction's history to hold it against: the main-axis thrust bearing fitted on 30 November came out on 3 December.
