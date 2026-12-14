@@ -374,10 +374,20 @@ worse either.
   not proven: the test is the cable guiding the motor-plus way (`--dec-one-way
   south` on the cable, west of the pier).
 - With Dec sent no pulses (21:23-21:35), it drifted steadily, about 1.3" a minute, with no
-  jump in 12 minutes. The run was still going when this was written.
+  jump in 12 minutes.
+- The whole run: 19.3 minutes, RA 1.8" RMS, Dec from 0.3" to 19.6", about 1.0" a
+  minute, no 16 s step over 1.5".
+- A third cable calibration, 21:43-21:48: "north" (motor minus) followed at last, 15 steps,
+  at 4.0"/s of about 7.1, after 26 s of pulses to cross. In line with the first two having run out of
+  steps inside the slack. `--dec-one-way south` was asked for and not obeyed: calibration measured north
+  only, then sent Dec no pulses. So the motor-plus way on the cable is still untried.
+- That run, 21:48-22:02, Dec sent no pulses: 1" to 9", steady, no jump; the star lost and found
+  several times (cloud likely). With the run before, about 33 minutes unpulsed with no jump, against three
+  in 64 minutes pulsed on the wire. Suggestive; too short to settle it.
 
 **Next.**
-1. The cable's Dec guided the motor-plus way, on M33.
+1. The cable's Dec guided the motor-plus way: `--dec-one-way south` has to reach calibration first (code).
+   M33 tonight is guided by the cable with Dec in effect unpulsed: a longer count of jumps without pulses.
 2. Every guided run: jumps over 12" counted, with the pulses before each. If they
    come only when Dec is pulsed, sticking is the likelier; if with none, look at
    flexure and the guide scope.
