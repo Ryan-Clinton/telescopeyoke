@@ -318,6 +318,71 @@ adjuster stays the next single change if this one does not settle it. No
 purchases (none before Christmas); the belt conversion stays speculative; ANS
 Engineering from 5 January 2027 is still there.
 
+## On the sky, 14 December 2026: north-only guiding after the shims
+
+The first guiding since the work of 7 to 13 December. Setting on the mount: the
+one left at 02:02 on 13 December (327" on one reversal), not the 240" one.
+M31, west of the pier, Dec +41, 2 s guide frames; guide log
+`frames/guide/guide-20261214.jsonl`.
+
+**Result: no improvement in north-only guiding shown.** (First said to the owner
+as 1.6" RMS, from the first 4 minutes only; the whole run did not hold it.)
+
+| Run, north-only, first 10 guide frames left out | Length | Dec RMS | Jumps over 12" |
+|---|---|---|---|
+| 14 Dec 20:12, M31, ST4 wire (516f774f) | 64 min | 19.1" | 3 |
+| 5 Dec 21:56 (8ab1d695) | 88 min | 2.2" | 0 |
+| 6 Dec 02:19 (54d0bfed) | 108 min | 8.2" | 6, of 12-22" |
+
+Different targets and places on the wheel, so this does not say the work made it
+worse either.
+
+**The jumps.** The star itself moved north, within about 4 to 12 s:
+
+| Time (UT) | Jump | North pulses in the 25 s before |
+|---|---|---|
+| 20:24:05 | 34" | 1.4 s in all (about 10" asked for), two of them after a dither 8 s before |
+| 20:43:53 | 21", 31" a frame later | 0.35 s (about 3") |
+| 21:05:05 | 36" | 1.3 s (about 10") |
+
+- After each, the star drifted back at about 2.5-3" a minute, 10 to 13 minutes for
+  the first two; north-only guiding cannot pull it back. The frames stayed
+  round (typically 0.92).
+- Dithers do not explain them: eight dithers, one just before a jump; the second
+  jump came before its nearest dither.
+- `cache/mount-orders.log` has no order by the mount's cable at those times. ST4
+  pulses are not in that log; theirs are from the guide log.
+- About 20 minutes apart (19.8 and 21.2). Three jumps are too few to call it a period.
+- Inferred, not shown: the drive sticks, the small pulses wind it up, and it lets
+  go at once. Flexure or a knock is not ruled out. This is a different fault from
+  the lost motion on a reversal, which north-only guiding does not cross.
+
+**Dec by the mount's cable (no ST4 wire), two calibrations, RA only both times.**
+
+| | First way ("north") | Other way ("south") |
+|---|---|---|
+| 20:00-20:06 | 5.8 px of 13 in 15 steps | 1.3"/s, of 7.1 |
+| 21:16-21:23 | 3.6 px of 13 in 15 steps | 1.6"/s |
+| ST4 wire between them, 20:08-20:12 | 13 steps, 0.76 px/s (7.2"/s): followed | not tried |
+
+- The two paths name the ways oppositely. West of the pier the wire's north turns
+  the Dec motor plus (measured 6 December); the cable's north is the sky's, motor
+  minus. RA is reversed between them too (178 degrees).
+- So the cable's first leg was a reversal from the way the wire had left engaged.
+  On 21:20 it sent about 300" in all, about what a reversal loses at this setting:
+  likely it never got across. "Slack crossed" was said after 62", too soon. Likely,
+  not proven: the test is the cable guiding the motor-plus way (`--dec-one-way
+  south` on the cable, west of the pier).
+- With Dec sent no pulses (21:23-21:35), it drifted steadily, about 1.3" a minute, with no
+  jump in 12 minutes. The run was still going when this was written.
+
+**Next.**
+1. The cable's Dec guided the motor-plus way, on M33.
+2. Every guided run: jumps over 12" counted, with the pulses before each. If they
+   come only when Dec is pulsed, sticking is the likelier; if with none, look at
+   flexure and the guide scope.
+3. The same count at the 240" setting, once it has been found again.
+
 ## Current state (13 December 2026)
 
 Supersedes the 11 December section below where they differ. The rows for
