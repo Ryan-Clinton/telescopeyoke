@@ -15,6 +15,18 @@ known: ask once, and on their answer `./ty onboard --confirm
 motor-focuser` or `--confirm manual-focuser`, so it is not asked again. On the owner's rig,
 `docs/agents/owner-rig.md` ("Focus") says which it is: read it.
 
+**First, which focus the drawtube was left at.** The focuser's last
+recorded position is not star focus. Before the check, and before blaming
+cloud or a cap for a picture with no stars, find what the last session did
+with the focuser (`docs/focuser-position.md`, `landmarks/*.json` "focus",
+the last night's notes): if the last thing focused was a light or a scene
+(landmark sweeps, the LED, the alarm), the drawtube is out by about 8,000
+half-steps or more, and a star field gives a blank frame. Bring it in first
+(`./focuser.py move 8192` on the owner's rig, where plus is in), then
+`--check`. Don't reuse old absolute counts as star focus either: steps are
+lost (14 December 2026: a dark frame after LED work was put down to cloud and
+the cap; 8,192 in gave HFR 2.99 at once).
+
 **Measure first, always.** Focus that was not touched since it was last
 set is usually still good, and a focus run drives the drawtube well out
 and back: minutes of sky, and a risk of leaving it worse if stopped part

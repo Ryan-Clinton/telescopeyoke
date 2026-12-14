@@ -406,3 +406,7 @@ direction tests, `collimation.py`.
 - Check whether slew rate 9 is really faster than rate 8 on this mount.
 
 - RA lost motion (found 11 December 2026 by the other session from geom-1211, the LED in every look): after each RA reversal of the scan about 0.3-0.4 deg of RA counts moved the picture almost nothing. RA slack or slipping (the RA clutch was found loose on 3 December). Measure it as Dec is measured: a lash test on RA (landmark.py lash is Dec only now). Map positions from counts carry it.
+
+## Guide camera snap fails at 1 s and longer (14 December 2026)
+
+`./guidecam.py snap --exposure 1` (and 2, 3) said "sent no frame within 6-8 s", while `./guidecam.py probe` got 1 s and 2 s frames from the same camera a minute later. The 0.5 s snap worked. The snap path's wait is at fault, not the camera. Its frames were also near black (level about 3 of 255) on a field where the main camera saw stars: check the guide scope's focus and cover.
