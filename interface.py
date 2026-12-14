@@ -57,7 +57,7 @@ ERRORS = {
     "CAMERA_BUSY": (True, "Another command has the camera: let it finish, or stop it, then try again."),
     "CAMERA_NOT_CONNECTED": (False, "Plug in the camera. Through INDI, start its driver; on Windows, "
                                     "see what doctor.py says about the camera."),
-    "NO_STARS": (True, "No stars in the frame: cloud, the cap, or far out of focus. Look at "
+    "NO_STARS": (True, "No stars in the frame: focus far out, pointing or cloud. Look at "
                        "the newest frame, then try again."),
     "NO_SKY": (True, "The camera saw no open sky, or too little light for flats: the cap, thick cloud, the hour or the exposure. "
                      "Look at the newest frame, then try again."),

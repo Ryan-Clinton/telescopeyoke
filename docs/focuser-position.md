@@ -22,6 +22,7 @@ Minus is out on this rig. The motor has no encoder: the count is steps ordered.
 | 1 Dec 23:16 | +6,526 | no landmark sweeps |
 | 5 Dec 21:39 | +1,693 | hand-ordered moves on 3 December |
 | 12 Dec 17:09 | -11,735 | eleven landmark sweeps, 6 to 9 December, as far out as -19,997 |
+| 14 Dec 19:31 | -17,058 | LED focusing on 12 December, left at -25,300: 8,242 from star focus |
 
 ## What follows
 

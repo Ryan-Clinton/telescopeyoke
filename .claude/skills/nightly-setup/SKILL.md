@@ -77,9 +77,12 @@ project's commands refuse what is unsafe.
    they saw it tip and come back. If the screen says it moved and they say
    it did not, the motors stalled: power-cycle and back to 1. Off: straight
    to focus.
-4. Focus: the `focus` skill, by motor or by hand as the rig has. It measures first (`./focus.py --check`, 15
-   seconds) and says the level; it focuses only if that is soft or the
-   person asks.
+4. Focus: the `focus` skill, by motor or by hand as the rig has. First which focus the
+   drawtube is at now: `./focus.py --check` (15 seconds) brings it in by
+   itself when it is still where work on a light left it. Never order that
+   move by hand, nor again after a restart. Then say the level; focus if it is
+   soft or the person asks. No stars: the skill's "No stars", before any
+   question to the person.
 5. Polar alignment only if the tripod moved: the `polar-align` skill.
 6. The night's steps into the schedule (`./schedule.py add`, `fill`),
    then `./schedule.py run` as a job: the `imaging-run` skill for one

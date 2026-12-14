@@ -1561,7 +1561,7 @@ def verdict(hfr, usual, doughnut=None):
     if hfr is None and doughnut:
         return f"doughnuts {doughnut} px across: stars in view, well out of focus"
     if hfr is None:
-        return "no stars measured: cloud, the cap, or far out of focus"
+        return "no stars measured: cause not known yet (focus far out, pointing, cloud)"
     if hfr <= GOOD_ENOUGH * usual:
         return f"good: HFR {hfr:.2f}, against {usual:.2f} usually"
     return f"soft: HFR {hfr:.2f}, against {usual:.2f} usually ({hfr / usual:.1f} times): worth focusing"
@@ -1640,7 +1640,7 @@ def run_check(args):
     good = hfr is not None and hfr <= GOOD_ENOUGH * usual
     progress(f"Focus now: {verdict(hfr, usual, doughnut)}.")
     if hfr is None:
-        live.done("failed", "No stars measured: cloud, the cap, or far out of focus.")
+        live.done("failed", "No stars measured: cause not known yet (focus far out, pointing, cloud).")
     else:
         live.done("passed" if good else "soft", None, end_hfr=round(hfr, 2))
     if good:
@@ -2123,16 +2123,22 @@ def main():
 
 
 # Star focus is this many half-steps in from a nearby light's focus (the
-# alarm's LED): 8192 on 6 December 2026, about 8256 on 12 December (LED
-# -19997, stars near -11741). The counter itself drifts by thousands between
+# alarm's LED): 8192 on 6 December 2026, about 8262 on 12 December (LED
+# -19997, stars -11735), 8242 on 14 December (LED -25300, stars -17058). The
+# counter itself drifts by thousands between
 # days, so the way back is this offset from where the focuser was left, never
 # the counter's old star position.
 LANDMARK_TO_STARS = 8192
 
 
 def landmark_focus_left():
-    """The landmark whose kept focus the focuser is still at, that focus set
-    after the last star focus (FOCUS_LOG); else None."""
+    """The landmark whose focus the focuser is still at, that focus set after
+    the last star focus (FOCUS_LOG); else None. Two records say so: the focus
+    kept with the landmark, and the newest landmark.py sharpen run, which
+    does not update the first (14 December 2026: the LED's kept focus was five
+    days and 5,300 half-steps old, so nothing was moved and the check saw no
+    stars). Once the drawtube has gone in, neither matches where it is, so a
+    restarted setup never moves it a second time."""
     import focuser
     here = (focuser.position() or {}).get("position")
     if here is None:
@@ -2151,6 +2157,15 @@ def landmark_focus_left():
         if (focus.get("position") is not None and (focus.get("kept") or 0) > last_star
                 and abs(here - focus["position"]) <= 1000):
             return {"landmark": kept.stem, "position": here, "kept_at": focus["position"]}
+    for path in sorted((config.DATA / "cache" / "dec-lash").glob("*-sharpen.json"), reverse=True):
+        try:
+            run = json.loads(path.read_text(encoding="utf-8"))
+            at, when = run["best"], run["when"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if at is not None and when > last_star and abs(here - at) <= 1000:
+            return {"landmark": "last sharpened scene or light", "position": here, "kept_at": at}
+        break           # only the newest: an older one says nothing of where it is now
     return None
 
 
@@ -2163,7 +2178,7 @@ def back_to_stars():
     if not left:
         return
     import focuser
-    progress(f"the focuser is still at the {left['landmark']}'s focus ({left['position']}), set after the "
+    progress(f"the focuser is still at the focus of the {left['landmark']} ({left['position']}), set after the "
              f"last star focus: moving {LANDMARK_TO_STARS:+} half-steps to about star focus first")
     motor = focuser.Focuser.open()
     try:

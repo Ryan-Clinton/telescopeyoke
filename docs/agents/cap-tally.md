@@ -1,24 +1,34 @@
-# Times the agent asked whether the cap was off
+# Times the agent raised the cap
 
-A running tally the owner asked for (14 December 2026, 19:2x UT). Every time
-an agent asks whether a cap is on, add a dated line. Asking about the cap is a
-last resort. Before asking, check the last focus position against the
-focuser now, take a guide camera look, and check the satellite and airports.
-Found in the session transcripts. Where it says not recorded, nobody established whether the cap was on.
+The owner asked for this (14 December 2026). One file for each time, named by
+its date and time (UT), in `cap-questions/`; this page is the index. The first
+version, the same evening, listed 10 and gave most outcomes as not recorded:
+the transcripts record them, and it had left several out.
 
-What was missed on 14 Dec: the last session had focused on the LED, which leaves the drawtube about 8,000 half-steps out of star focus. I also took the focuser's last recorded count to be star focus, didn't look with the guide camera, didn't compare tonight's camera settings with the last good night, and tried only one part of the sky. The older entries have not yet been checked for what was missed in each.
+**15 times. In 13 the cap was offered as the reason for a blank picture. The
+cap was off in 10 of those, and in 3 nobody established whether it was. It was
+never found left on by mistake.** The other two were a readiness check and a
+question about darks. A question repeated within one incident counts once; its
+messages are listed in the file.
 
-Tally: **10 times** (12 messages, since tonight's question went out 3 times).
+The owner's standing instruction (3 December 2026): assume the caps are off,
+and do not ask. What to do about a blank picture instead is the `focus`
+skill, "No stars". If it is raised again, add a file and a row.
 
-| When (UT) | Question | Cap actually on? |
-|---|---|---|
-| 2026-11-13 20:53 | Is the front cap off the tube? | not recorded |
-| 2026-11-13 21:07 | The guide scope: a cap or dust cover still on? | not recorded |
-| 2026-11-18 20:11 | Can you see Mirfak by eye ... And is the cap off? | not recorded |
-| 2026-11-19 16:03 | Is the cap on the tube under the bag? | not recorded |
-| 2026-11-19 22:49 | Is the cap off, and does the guide scope still sit parallel? | not recorded |
-| 2026-12-02 14:35 | Is the dust cap off the tube? | not recorded |
-| 2026-12-03 17:42 | Is the cap off, and can you see stars around Cassiopeia? | not recorded |
-| 2026-12-03 22:03 | Is the tube pointing almost straight up ... and is the cap off? | not recorded |
-| 2026-12-08 21:29 | Look down the front of the tube with a torch for a dew film or a cap? | not recorded |
-| 2026-12-14 19:18 | Is the cap off, and are the stars ... towards Perseus? (sent 3 times) | no: the owner says it was off. The cause was focus: the drawtube was still out at the LED focus from 12 Dec; 8,192 half-steps in gave stars (HFR 2.99) at 19:30 |
+| When (UT) | Camera | Kind | The cap | What it was |
+|---|---|---|---|---|
+| [2026-11-13 20:53](cap-questions/2026-11-13-2053.md) | main | offered as a reason for a blank picture | off | Focus, a long way out |
+| [2026-11-13 21:07](cap-questions/2026-11-13-2107.md) | guide | offered as a reason for a blank picture | off | Focus far out, at too low a gain |
+| [2026-11-18 20:11](cap-questions/2026-11-18-2011.md) | main | offered as a reason for a blank picture | off | Pointing, and focus |
+| [2026-11-19 16:03](cap-questions/2026-11-19-1603.md) | main | asked for darks, which need it on | on, on purpose | No fault was being explained |
+| [2026-11-19 22:49](cap-questions/2026-11-19-2249.md) | guide | offered as a reason for a blank picture | off | Dew on the guide scope's lens |
+| [2026-11-22 17:33](cap-questions/2026-11-22-1733.md) | guide | offered as a reason for a blank picture | off | No fault found: a short frame |
+| [2026-12-02 14:35](cap-questions/2026-12-02-1435.md) | main | a readiness check before the owner left | off | None |
+| [2026-12-02 20:14](cap-questions/2026-12-02-2014.md) | guide | offered as a reason for a blank picture | not established | Not established |
+| [2026-12-03 02:06](cap-questions/2026-12-03-0206.md) | main, then both | offered as a reason for a blank picture | not established | Not established |
+| [2026-12-03 17:42](cap-questions/2026-12-03-1742.md) | main | offered as a reason for a blank picture | not established | Not established |
+| [2026-12-03 22:03](cap-questions/2026-12-03-2203.md) | main | offered as a reason for a blank picture | off | Focus |
+| [2026-12-07 11:57](cap-questions/2026-12-07-1157.md) | main | offered as a reason for a blank picture | off | Focus |
+| [2026-12-08 21:29](cap-questions/2026-12-08-2129.md) | main | offered as a reason for a blank picture | off | Pointing |
+| [2026-12-12 17:04](cap-questions/2026-12-12-1704.md) | both | offered as a reason for a blank picture | off (main); guide scope not established | Focus |
+| [2026-12-14 19:18](cap-questions/2026-12-14-1918.md) | main | offered as a reason for a blank picture | off | Focus |

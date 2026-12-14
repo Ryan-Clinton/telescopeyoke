@@ -15,17 +15,40 @@ known: ask once, and on their answer `./ty onboard --confirm
 motor-focuser` or `--confirm manual-focuser`, so it is not asked again. On the owner's rig,
 `docs/agents/owner-rig.md` ("Focus") says which it is: read it.
 
-**First, which focus the drawtube was left at.** The focuser's last
-recorded position is not star focus. Before the check, and before blaming
-cloud or a cap for a picture with no stars, find what the last session did
-with the focuser (`docs/focuser-position.md`, `landmarks/*.json` "focus",
-the last night's notes): if the last thing focused was a light or a scene
-(landmark sweeps, the LED, the alarm), the drawtube is out by about 8,000
-half-steps or more, and a star field gives a blank frame. Bring it in first
-(`./focuser.py move 8192` on the owner's rig, where plus is in), then
-`--check`. Don't reuse old absolute counts as star focus either: steps are
-lost (14 December 2026: a dark frame after LED work was put down to cloud and
-the cap; 8,192 in gave HFR 2.99 at once).
+**First, which focus the drawtube is at now.** After work on a light or a
+scene (landmark sweeps, the LED, the alarm) it is about 8,000 half-steps out
+of star focus and a star field gives a blank frame. `./focus.py --check` and
+`--auto` see to this themselves: when the focuser is still where that work
+left it, with no star focus since, they say so and move it in by the measured
+offset before measuring. So run `--check`, and read its first lines.
+
+- **It says it moved:** go on from its reading. Never add a move of your own.
+- **It did not move, and stars measure:** the drawtube is near star focus.
+- **It did not move, and no stars:** "No stars" below.
+
+Never order the 8,192 by hand because the last session used a light: a setup
+restarted after the move in, or an autofocus stopped part way, would get it
+twice. The focuser's count is steps ordered, not a place: it has no encoder
+and loses steps, so an old star count is not star focus, and neither is the
+last count recorded.
+
+**No stars.** The cause is not known until something measures it.
+
+1. What the focuser was last used for, and each move since: the end of
+   `focus-log.jsonl` (star focus; under `cache/`, or the camera's own folder's),
+   the newest `cache/dec-lash/*-sharpen.json` (a light or scene),
+   `cache/focuser-position.json`, the job logs and the last night's notes. Work
+   on a light since the last star focus, and no move in since, makes focus the
+   leading explanation: test it first, and it is settled only when stars show.
+2. Where those do not say: `./focus.py --auto`, whose far search is bounded.
+3. A second part of the sky that the sky evidence or the person says is clear;
+   the pointing (a plate solve, a search round the aim); the exposure, gain,
+   offset and filter against the last good frames.
+4. The guide camera. A frame that did not arrive is a failed measurement, not
+   a dark sky; a 0.5 s frame is nearly black on a clear sky too.
+
+On the owner's rig the caps are off unless the owner says otherwise: do not
+ask (`docs/agents/cap-tally.md`).
 
 **Measure first, always.** Focus that was not touched since it was last
 set is usually still good, and a focus run drives the drawtube well out
@@ -36,7 +59,8 @@ way (17 October 2026: HFR 1.86 at the start, 3.52 after a stopped run).
    person said is clear. If it does not, the GoTo to one is a move, under
    nightly-setup's rule: in setting up, the field `./polaralign.py --where`
    names, so the polar check can start from the same place.
-2. `./focus.py --check`: three frames, about 15 seconds, nothing turns.
+2. `./focus.py --check`: three frames, about 15 seconds; nothing turns, unless
+   the focuser is still at a light's focus (above).
    Tell the person the number and what it is against, in one line:
    "Focus now HFR 1.86, usual 2.38: good." A rig with no usual yet: say
    the number, and that the first good focus becomes the usual.

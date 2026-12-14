@@ -407,6 +407,7 @@ direction tests, `collimation.py`.
 
 - RA lost motion (found 11 December 2026 by the other session from geom-1211, the LED in every look): after each RA reversal of the scan about 0.3-0.4 deg of RA counts moved the picture almost nothing. RA slack or slipping (the RA clutch was found loose on 3 December). Measure it as Dec is measured: a lash test on RA (landmark.py lash is Dec only now). Map positions from counts carry it.
 
-## Guide camera snap fails at 1 s and longer (14 December 2026)
+## Guide camera: 1 s and longer frames sometimes do not arrive (14 December 2026)
 
-`./guidecam.py snap --exposure 1` (and 2, 3) said "sent no frame within 6-8 s", while `./guidecam.py probe` got 1 s and 2 s frames from the same camera a minute later. The 0.5 s snap worked. The snap path's wait is at fault, not the camera. Its frames were also near black (level about 3 of 255) on a field where the main camera saw stars: check the guide scope's focus and cover.
+Cause not established. `./guidecam.py snap` at 3, 2 and 1 s (19:22 to 19:23) sent no frame within its wait; at 0.5 s it did. About five minutes later `probe` got every 1 s and 2 s frame, full size. The known fault at full size (`docs/guide-camera-fault.md`) is frames that do not arrive, so it may be that, come and gone. It is not simply `snap` at long exposures: that got 8 s on 8 December and 3 s on 12 December. By day: `snap` and `probe` in turn, several times each at 1 and 2 s, and once with `probe` started straight at 1 s as `snap` is.
+The frames that came were near black (level about 3 of 255), as this camera's short frames are on clear sky. Its focus is worth a look on a bright star.

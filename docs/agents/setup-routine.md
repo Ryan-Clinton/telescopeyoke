@@ -143,15 +143,16 @@ says it moved and they say it did not, the motors have stalled (6 October
 
 ## 4. Focus
 
-First establish which focus the drawtube was left at: star focus, or a light
-or scene by day (the `focus` skill, "First, which focus"). A blank frame after
-landmark or LED work means focus, before cloud, the cap or the camera is
-looked at. Before asking the person anything about the tube, look with the
-guide camera too, and try a second part of the sky the person says is clear.
+First establish which focus the drawtube is at now (the `focus` skill,
+"First, which focus"). `./focus.py --check` brings it in by itself when it is
+still where work on a light or scene left it; never order that move by hand,
+nor again after a restart. A blank frame after such work makes focus the
+leading explanation, to be tested first; it is settled only when stars show.
+Still none: the skill's "No stars", before asking the person anything.
 
     ./polaralign.py --where    a rich field to focus on that the polar check can also start from
     ./mount.py goto FIELD      the field it names, if that part of the sky is clear
-    ./focus.py --check         the level now: three frames, about 15 seconds, nothing turns
+    ./focus.py --check         the level now: three frames, about 15 seconds
 
 **Measure first, and tell the person the number** against the usual best
 ("HFR 1.86, usual 2.38: good"). Focus left untouched since it was last set
