@@ -433,3 +433,9 @@ the camera's window is not known. The kit came in to dry at 22:49.
   light, a frame every 10 minutes, before any cooled imaging.
 - M31 of that night (`frames/M31/20261214-201220`): the early frames are the least affected. M33's 8: not for use.
 - M33 sat low and left of the middle after "centred": cause not found.
+
+## Dec: small pulses one way, on the LED (15 December 2026 on; before any screw is turned)
+
+The test is "Next", item 0, of `docs/dec-investigation.md`'s 14 December section. Owed first, in code: a one-way run in
+`landmark.py` (a run-up in large moves, then guide-sized pulses the same way, the added-up motion asked for and seen, and
+a plot), tried on the pretend mount, then on the LED. It comes before more mesh or shim work.

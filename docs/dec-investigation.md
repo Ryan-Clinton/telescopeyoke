@@ -407,6 +407,15 @@ by over 12" inside 40 s, the lock unmoved, first 10 frames left out.
 - One way only, the jump is nearly always the way being pushed: all 9 of the south-only runs' were south, 14 of 15 of the
   north-only runs' were north. A knock or flexure would not choose.
 - Since the rebuild (5 December on) alone: 11 in about 330 min pulsed, 0 in about 95 min unpulsed. The same way, but fewer hours.
+- Not 24 separate pieces of evidence: the 9 south jumps are all in one 16-minute run (10 November, before the
+  rebuild), one about every 75 to 100 s, each after about 4 s of pulses in the minute before (about 30" asked for, 13-26" given
+  at once): a regular staircase. The 15 in north-only runs are spread over six runs.
+- The two both-ways runs crossed the reversal slack, so their 9 jumps are not counted as sticking.
+- When they come, one way only: 19 of 24 within about 6 s of the last pulse, 5 after 12 to 32 s with none. So some
+  let go by themselves while the motor is not being pulsed. On 14 December each was larger than the minute's pulses
+  before it (about 10" asked for, 14-27" given by the medians), so the push would have to build up over longer.
+- Not told apart by this: sticking in the axis bearings, the worm or the mesh, something bending and springing back, or a
+  motor that does not turn for small pulses and then does. The last fits a jump 30 s after a pulse least well.
 - Limits: the runs were not matched (different targets, places on the wheel, states of the drive), and many unpulsed runs
   were unpulsed because Dec had failed calibration. Unpulsed Dec still drifts, often far more than 14 December's 1" a minute.
 - So the likelier fault in one-way guiding is sticking under small pulses, then letting go. The LED tests measured the
@@ -414,8 +423,13 @@ by over 12" inside 40 s, the lock unmoved, first 10 frames left out.
   shown to stop these jumps. No LED test has yet used small pulses one way with the slack already taken up.
 
 **Next.**
-0. The LED, slack taken up first, then one way only in guide-sized pulses (about 0.2 to 1.5 s at guide rate), a picture
-   after each: does the tube follow each, or hold and then go? Both ways. Then the same at a tighter and a looser mesh.
+0. The LED, nothing on the mount changed first. `landmark.py still` for the picture's own noise. Then the slack taken up,
+   then one way only in the pulses guiding really sent (1,710 of them: median 0.37 s, 8 in 10 between 0.27 and 0.78 s,
+   longest 2.0 s; about 2 to 15"), a few seconds apart, a picture after each: asked for against moved, added up. A straight
+   line follows; a staircase sticks. A 60" leg the same way beside it. Both ways, and a stretch with no pulses after each.
+   The gear camera filming, to see whether the motor and worm turn while the tube holds. Only then a tighter and a looser mesh.
+   `lash` cannot do it as it is: it reverses each round and has no run-up in large moves before small ones.
+   Friction's history to hold it against: the main-axis thrust bearing fitted on 30 November came out on 3 December.
 1. The cable's Dec guided the motor-plus way: `--dec-one-way south` has to reach calibration first (code).
    And why both ways answer at under a third of the guide rate on the cable when the wire's north gave
    7.2"/s: compare the pulse lengths really sent with those asked for.
