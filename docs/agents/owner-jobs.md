@@ -426,6 +426,9 @@ at 21:20 and not noticed until M33. Moisture near the sensor is likely, not show
 the camera's window is not known. The kit came in to dry at 22:49.
 - The cap on, indoors, 23:03: a 20 s frame at the same gain and offset has no patch (the middle 0.5 ADU
   above the ring; 6.0 below it on the sky at 22:46; that frame's sensor was about 19 C, not 9).
+- Gone by 23:08, indoors 19 minutes, the sensor at about 22 C: cap off on the lit room, 2 s, the middle
+  877.9 and the ring 867.9 ADU (a patch as deep as on M33 would be about 160 below). So it dried or
+  cleared; moisture fits. Whether it returns when cooled is not known.
 - Owed: the window and the filter looked at with a torch; then, indoors, two hours at -5 C on an even
   light, a frame every 10 minutes, before any cooled imaging.
 - M31 of that night (`frames/M31/20261214-201220`): the early frames are the least affected. M33's 8: not for use.
