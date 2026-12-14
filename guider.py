@@ -495,6 +495,16 @@ class _NativeDec:
 
 
 PULSE_PATHS = ("st4", "mount")
+PATH = "st4"        # how this run's pulses go (guidecam.py sets it): a calibration holds for one path only
+
+
+def north_motor(west):
+    """The Dec motor's way (+1 plus) for a north pulse on this side, or None
+    when not known. The ST4 wire's was measured; on the mount's own link
+    north is the sky's, as MountPulses sends it."""
+    if PATH == "mount":
+        return -1 if west else 1
+    return ST4_NORTH_MOTOR.get("west" if west else "east")
 
 
 def pulse_path(asked=None):
@@ -524,6 +534,7 @@ class MountPulses(_NativeDec):
         # the mount is tracking (guidecam.pointing checked), so say so, or an
         # RA pulse would turn at the guide rate alone.
         scope.tracking(True)
+        scope.let_go()      # the lead is held for each pulse only, so imaging can re-centre between them
 
     def pulse(self, direction, seconds):
         import mount
@@ -543,6 +554,8 @@ class MountPulses(_NativeDec):
             except BaseException:
                 pass
             raise
+        finally:
+            self.scope.let_go()
 
     def stop_pulse(self):
         import mount
@@ -551,6 +564,7 @@ class MountPulses(_NativeDec):
                 self.scope.pulse(axis, 0.0, 0.0, creep=0.0)
             except BaseException:
                 pass
+        self.scope.let_go()
         stop = getattr(self.cam, "stop_pulse", None)
         if stop:
             stop()
@@ -743,7 +757,7 @@ def ra_only(columns, steps, ra_step, dec_step, dec, west, rate, why, say=print, 
     ra_rate = float(np.hypot(*west_col)) * SCALE / max(math.cos(math.radians(dec)), 0.05)
     cal = {
         "made": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        **light_path(), "scale": SCALE, "dec": dec, "west": west,
+        **light_path(), "pulses": PATH, "scale": SCALE, "dec": dec, "west": west,
         "columns": {k: [float(v[0]), float(v[1])] for k, v in columns.items()},
         "steps": steps, "step_ms": {"ra": round(ra_step * 1000), "dec": round(dec_step * 1000)},
         "angle_deg": round(math.degrees(math.atan2(west_col[1], west_col[0])), 1), "axes_apart_deg": None,
@@ -981,7 +995,7 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
 
     cal = {
         "made": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        **light_path(), "scale": SCALE, "dec": dec, "west": west,
+        **light_path(), "pulses": PATH, "scale": SCALE, "dec": dec, "west": west,
         "columns": {k: [float(v[0]), float(v[1])] for k, v in columns.items()},
         "steps": steps, "step_ms": {"ra": round(ra_step * 1000), "dec": round(dec_step * 1000)},
         "angle_deg": round(angle, 1), "axes_apart_deg": round(between, 1),
@@ -1055,6 +1069,9 @@ def reuse(cal, dec, west):
         # (CAL-12): it describes a drive that may no longer be there.
         return None, (f"the Dec drive was {'changed' if newer.get('kind') == 'changed' else 'measured'} on "
                       f"{newer.get('date')}, after this calibration: measured again")
+    if cal.get("pulses", "st4") != PATH:
+        # 14 December 2026: the mount's own west moved the star the ST4 wire's east.
+        return None, f"made with guide pulses by {cal.get('pulses', 'st4')}, now by {PATH}"
     if {k: cal.get(k) for k in light_path()} != light_path() or abs((cal.get("scale") or 0) - SCALE) > 0.01:
         return None, (f"made with another guide camera, scope or binning (binning {cal.get('binning')}, "
                       f"{cal.get('scale') or 0:.2f}\"/px; now {BIN}, {SCALE:.2f}\"/px)")
@@ -1109,7 +1126,7 @@ def predicted_slack(west, way):
     FAST_SLACK_RATE (G32), or None. Side unknown: None."""
     if west is None:
         return None
-    sign = ST4_NORTH_MOTOR.get("west" if west else "east")
+    sign = north_motor(west)
     if sign is None:
         return None
     motor = "plus" if (1 if way == "north" else -1) * sign > 0 else "minus"
@@ -1130,8 +1147,11 @@ def fast_mover():
     try:
         import mount as scope
         m = scope.Mount(None, watch=False)
-        west = scope.over_pole(m.axes()[1])
-        north_sign = ST4_NORTH_MOTOR.get("west" if west else "east")
+        try:
+            west = scope.over_pole(m.axes()[1])
+        finally:
+            m.let_go()
+        north_sign = north_motor(west)
         if north_sign is None:          # not measured on this side: guide pulses, as before
             return None
     except (Exception, SystemExit):
@@ -1143,11 +1163,14 @@ def fast_mover():
     def move(way, seconds):
         """Returns the arcsec the motor counted (its own axis, read round the move)."""
         motion_check()
-        # The way the ST4 line turns the motor, measured, not the sky's way.
+        # The way a north pulse turns the motor by the path in use (north_motor).
         sign = (1 if way == "north" else -1) * north_sign
-        before = m.axes()[1]
-        m.pulse(scope.DEC, sign * rate, seconds, creep=0.0, most=rate)
-        return abs(m.axes()[1] - before) * 3600
+        try:
+            before = m.axes()[1]
+            m.pulse(scope.DEC, sign * rate, seconds, creep=0.0, most=rate)
+            return abs(m.axes()[1] - before) * 3600
+        finally:
+            m.let_go()
     return move
 
 
@@ -2509,7 +2532,11 @@ class Supervisor:
     def creep_off(self):
         import mount
         try:
-            mount.Mount(watch=False).dec_creep(0)
+            scope = mount.Mount(watch=False)
+            try:
+                scope.dec_creep(0)
+            finally:
+                scope.let_go()
         except (OSError, SystemExit) as problem:
             raise Fault(f"The Dec creep could not be turned off for guiding ({problem}).") from None
 
@@ -2517,8 +2544,11 @@ class Supervisor:
         import mount
         try:
             scope = mount.Mount(watch=False)
-            if self.site:
-                scope.apply_drift_correction(self.site)
+            try:
+                if self.site:
+                    scope.apply_drift_correction(self.site)
+            finally:
+                scope.let_go()
         except (OSError, SystemExit, KeyError, ValueError) as problem:
             self.say(f"  guide: the Dec creep could not be put back ({problem})")
 
@@ -2688,7 +2718,11 @@ class Supervisor:
         """True west of the pier, False east, None when the mount does not say."""
         import mount
         try:
-            return mount.Mount(watch=False).west()
+            scope = mount.Mount(watch=False)
+            try:
+                return scope.west()
+            finally:
+                scope.let_go()
         except (OSError, SystemExit):
             return None
 

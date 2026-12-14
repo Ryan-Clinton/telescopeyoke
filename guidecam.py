@@ -621,9 +621,7 @@ def pointing(args):
             # An EQDIR lead opens for one command at a time: let it go, or the
             # guider's own pulses (--pulses mount) are refused by this read
             # (14 December 2026).
-            close = getattr(scope.s, "close", None)
-            if close:
-                close()
+            scope.let_go()
     except (OSError, SystemExit) as why:
         raise interface.Refusal("INVALID_REQUEST", f"The handset could not be read ({why}): not guiding a "
                                 "mount whose state is not known.")
@@ -777,6 +775,7 @@ def run_guider(args):
             dec, west = pointing(args)
             if guider.pulse_path(getattr(args, "pulses", None)) == "mount" and args.action != "dectest":
                 import mount
+                guider.PATH = "mount"
                 cam = guider.MountPulses(cam, mount.Mount(watch=False), guider.GUIDE_RATE, west)
                 print("guide pulses: by the mount's own link, both axes (no ST4 lead)", flush=True)
             # Calibration and its check have a heartbeat too, as `calibrating`,

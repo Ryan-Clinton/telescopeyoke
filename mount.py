@@ -683,6 +683,13 @@ class Mount:
         self.ask(bytes([ord("P"), 3, axis, 6 if rate >= 0 else 7, steps >> 8, steps & 0xFF, 0, 0]))
         return math.copysign(steps / 4, rate) if steps else 0.0
 
+    def let_go(self):
+        """The EQDIR lead free for another command (guiding and imaging take
+        turns on it) until this one next asks the mount something."""
+        let_go = getattr(self.s, "let_go", None)
+        if let_go:
+            let_go()
+
     def pulse(self, axis, rate, seconds, creep=0.0, most=PULSE_RATE):
         """Turn one axis at `rate` arcseconds per second (sign is direction)
         for `seconds`, then put it back: tracking on again for RA, the Dec

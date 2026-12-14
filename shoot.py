@@ -575,6 +575,8 @@ def recentre(target, aim_off=(0.0, 0.0), solve=None):
     except BaseException:
         scope.stop()
         raise
+    finally:
+        scope.let_go()      # the guider's pulses may need the same lead
     return True
 
 

@@ -132,6 +132,9 @@ class Udp:
         return found
 
 
+PORT_WAIT_S = 4.0      # how long a command waits for the lead: longer than a guide pulse
+
+
 class Serial:
     """An EQDIR lead: the same conversation over a serial port."""
 
@@ -141,15 +144,35 @@ class Serial:
         # mount is refused at the door, rather than both reading the same
         # answers (9 December 2026: a status read during a search took the
         # search's answer and ended it, "the handset's lead has come out").
-        try:
-            self.port = serial.Serial(port, baud, timeout=1.0, exclusive=True)
-        except serial.SerialException as e:
-            raise Refusal("MOUNT_IN_USE", f"The EQDIR lead on {port} is open in another command: {e}") from e
+        self.port = serial.Serial(None, baud, timeout=1.0, exclusive=True)
+        self.port.port = port
+        self._open()
+
+    def _open(self):
+        """The port opened, waiting PORT_WAIT_S for a command that has it:
+        guiding and imaging take turns on one lead (14 December 2026)."""
+        import serial
+        until = time.monotonic() + PORT_WAIT_S
+        while True:
+            try:
+                self.port.open()
+                return
+            except serial.SerialException as e:
+                if time.monotonic() >= until:
+                    raise Refusal("MOUNT_IN_USE", f"The EQDIR lead on {self.port.port} is open in another "
+                                  f"command: {e}") from e
+                time.sleep(0.05)
+
+    def let_go(self):
+        """The port closed until the next question opens it again."""
+        self.port.close()
 
     def name(self):
         return f"EQDIR lead on {self.port.port}"
 
     def exchange(self, message, again=True):      # a lead sends each message once anyway
+        if not self.port.is_open:
+            self._open()
         self.port.reset_input_buffer()
         self.port.write(message)
         reply = self.port.read_until(b"\r", 32)
@@ -661,6 +684,12 @@ class DirectHandset:
 
     def close(self):
         self.board.link.close()
+
+    def let_go(self):
+        """An EQDIR lead let go between orders; nothing to do on any other link."""
+        let_go = getattr(self.board.link, "let_go", None)
+        if let_go:
+            let_go()
 
     def _answer(self, c):
         kind = c[:1]
