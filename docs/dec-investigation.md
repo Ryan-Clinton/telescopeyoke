@@ -380,14 +380,23 @@ worse either.
 - A third cable calibration, 21:43-21:48: "north" (motor minus) followed at last, 15 steps,
   at 4.0"/s of about 7.1, after 26 s of pulses to cross. In line with the first two having run out of
   steps inside the slack. `--dec-one-way south` was asked for and not obeyed: calibration measured north
-  only, then sent Dec no pulses. So the motor-plus way on the cable is still untried.
+  only, then sent Dec no pulses. So guiding the motor-plus way on the cable is still untried.
 - That run, 21:48-22:02, Dec sent no pulses: 1" to 9", steady, no jump; the star lost and found
   several times (cloud likely). With the run before, about 33 minutes unpulsed with no jump, against three
   in 64 minutes pulsed on the wire. Suggestive; too short to settle it.
+- On M33 (Dec +30, west of the pier), 22:05-22:30, calibration over the cable again found neither way
+  good enough: north 7.5 and 7.1 px of 13 in 15 steps; south, after its slack was said to be crossed,
+  1.2 and 2.0"/s of about 7. So the weak answer is in both directions on the cable, and "it only
+  needs the motor-plus way" is less likely than it looked. A third try lost its star.
+- M33 guided RA only, Dec unpulsed, for 3.3 and 5.8 minutes (RA 1.7" and 2.0" RMS): no jump. All of
+  the night's unpulsed guiding: 43 minutes, no jump over 12".
+- The supervisor measured Dec again after each 10 minutes of RA only: about 5 minutes each time, so
+  M33 got 8 frames in half an hour.
 
 **Next.**
 1. The cable's Dec guided the motor-plus way: `--dec-one-way south` has to reach calibration first (code).
-   M33 tonight is guided by the cable with Dec in effect unpulsed: a longer count of jumps without pulses.
+   And why both ways answer at under a third of the guide rate on the cable when the wire's north gave
+   7.2"/s: compare the pulse lengths really sent with those asked for.
 2. Every guided run: jumps over 12" counted, with the pulses before each. If they
    come only when Dec is pulsed, sticking is the likelier; if with none, look at
    flexure and the guide scope.

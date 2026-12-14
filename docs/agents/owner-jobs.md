@@ -278,6 +278,11 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
     that each Dec pulse sets to 0, and on the EQDIR lead, the serial port
     opened by the guider beside shoot. The ST4 lead stays plugged in (taped)
     until mount pulses have done a night of round stars.
+    14 December 2026, on the mount: RA is guided well over the EQDIR lead (1.8" RMS for 20 minutes), the
+    port shared with imaging. Dec is not: both ways too slow in four calibrations. Owed in code before
+    the next imaging over it: `--dec-one-way` obeyed by calibration; no Dec re-measure every 10
+    minutes when the kept result is "RA only" (it cost M33 most of its half hour); then why Dec answers
+    so slowly (`docs/dec-investigation.md`, 14 December). `[guider] pulses` is left at `mount`, the owner's preference.
 
 19. **Collimation** for Gary: 14% off centre, towards the left of the
     frame (20 November).
@@ -411,3 +416,15 @@ direction tests, `collimation.py`.
 
 Cause not established. `./guidecam.py snap` at 3, 2 and 1 s (19:22 to 19:23) sent no frame within its wait; at 0.5 s it did. About five minutes later `probe` got every 1 s and 2 s frame, full size. The known fault at full size (`docs/guide-camera-fault.md`) is frames that do not arrive, so it may be that, come and gone. It is not simply `snap` at long exposures: that got 8 s on 8 December and 3 s on 12 December. By day: `snap` and `probe` in turn, several times each at 1 and 2 s, and once with `probe` started straight at 1 s as `snap` is.
 The frames that came were near black (level about 3 of 255), as this camera's short frames are on clear sky. Its focus is worth a look on a bright star.
+
+## Dark patch in the middle of the 183M's frames (14 December 2026)
+
+Lost light, not a missing dark: it deepens with the sky's brightness, and M31's stars inside it
+fell to 71% of those outside between frames 2 and 44 (20:14 to 21:15). Absent at 19:17 with the
+camera warm; still there at 22:46 with the sensor at 9 C. It was plain in M31's finished picture
+at 21:20 and not noticed until M33. Moisture near the sensor is likely, not shown; inside or outside
+the camera's window is not known. The kit came in to dry at 22:49.
+- Owed: the window and the filter looked at with a torch; then, indoors, two hours at -5 C on an even
+  light, a frame every 10 minutes, before any cooled imaging.
+- M31 of that night (`frames/M31/20261214-201220`): the early frames are the least affected. M33's 8: not for use.
+- M33 sat low and left of the middle after "centred": cause not found.
