@@ -393,7 +393,29 @@ worse either.
 - The supervisor measured Dec again after each 10 minutes of RA only: about 5 minutes each time, so
   M33 got 8 frames in half an hour.
 
+**Every night's guide log, 10 November to 14 December: the jumps come only when Dec is pulsed.**
+Counted the same way in each run of 60 guide frames or more: the median of 4 frames before and after differs
+by over 12" inside 40 s, the lock unmoved, first 10 frames left out.
+
+| Dec pulses in the run | Runs | Time | Jumps |
+|---|---|---|---|
+| None | 39 | 1,402 min (23 h) | 0 |
+| North only | 18 | 506 min | 15 |
+| South only | 9 | 111 min | 9 |
+| Both ways | 2 | 22 min | 9 |
+
+- One way only, the jump is nearly always the way being pushed: all 9 of the south-only runs' were south, 14 of 15 of the
+  north-only runs' were north. A knock or flexure would not choose.
+- Since the rebuild (5 December on) alone: 11 in about 330 min pulsed, 0 in about 95 min unpulsed. The same way, but fewer hours.
+- Limits: the runs were not matched (different targets, places on the wheel, states of the drive), and many unpulsed runs
+  were unpulsed because Dec had failed calibration. Unpulsed Dec still drifts, often far more than 14 December's 1" a minute.
+- So the likelier fault in one-way guiding is sticking under small pulses, then letting go. The LED tests measured the
+  slack on a reversal, in 60" moves: another fault, and one that one-way guiding avoids. Lowering it was never
+  shown to stop these jumps. No LED test has yet used small pulses one way with the slack already taken up.
+
 **Next.**
+0. The LED, slack taken up first, then one way only in guide-sized pulses (about 0.2 to 1.5 s at guide rate), a picture
+   after each: does the tube follow each, or hold and then go? Both ways. Then the same at a tighter and a looser mesh.
 1. The cable's Dec guided the motor-plus way: `--dec-one-way south` has to reach calibration first (code).
    And why both ways answer at under a third of the guide rate on the cable when the wire's north gave
    7.2"/s: compare the pulse lengths really sent with those asked for.
