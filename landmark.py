@@ -3252,6 +3252,264 @@ def lash(scope, cam, pulses=12, pulse=60.0, rounds=2, settle=1.0, say=print, fas
     return result
 
 
+# The small-pulse test (15 December 2026; docs/dec-investigation.md, 14
+# December, "Next" 0): Dec pulsed one way only, in the pulses guiding really
+# sent (1,710: median 0.37 s, 8 in 10 between 0.27 and 0.78 s), at guiding's
+# own gaps. "nov10" is 10 November's cycle: 45 s still, then 6 pulses of
+# 0.7 s 4 s apart; "steady" a 0.37 s pulse every 10 s.
+ONEWAY_PATTERNS = {"nov10": {"still": 45.0, "burst": 6, "pulse": 0.7, "gap": 4.0},
+                   "steady": {"still": 0.0, "burst": 1, "pulse": 0.37, "gap": 10.0}}
+
+
+def oneway_schedule(pattern="nov10", cycles=10, look_every=5.0, tail=60.0):
+    """The timeline, in seconds from its start: ("pulse", t, seconds, cycle)
+    and ("look", t, None, cycle), in time order. Each cycle is its still,
+    then its burst. A look 1.2 s after each pulse begins, one every
+    `look_every` s through each still, and through `tail` s of stillness
+    after the last pulse (counted as cycle cycles + 1)."""
+    p = ONEWAY_PATTERNS[pattern]
+    events, t = [], 0.0
+    for c in range(1, cycles + 1):
+        n = 0
+        while n * look_every < p["still"]:
+            events.append(("look", t + n * look_every, None, c))
+            n += 1
+        t += p["still"]
+        for _ in range(p["burst"]):
+            events.append(("pulse", t, p["pulse"], c))
+            events.append(("look", t + p["pulse"] + 0.5, None, c))
+            t += p["gap"]
+    n = 0
+    while n * look_every < tail:
+        events.append(("look", t + n * look_every, None, cycles + 1))
+        n += 1
+    return sorted(events, key=lambda e: (e[1], e[0] == "look"))
+
+
+def _guide_rate():
+    import guider
+    return guider.GUIDE_RATE
+
+
+def oneway_summary(rows, pattern):
+    """Asked for against moved, from a run's rows (each with "kind",
+    "cycle", and "asked_arcsec" and "seen_arcsec" added up from the start).
+    Each cycle: what its pulses asked, what was seen by its last pulse's
+    picture (on time), what by the end of the still after it (late), and the
+    biggest single step between pictures (a staircase sticks, a straight
+    line follows)."""
+    seen = [r for r in rows if r.get("seen_arcsec") is not None]
+    cycles = []
+    for c in sorted({r["cycle"] for r in rows}):
+        mine = [r for r in seen if r["cycle"] == c]
+        pulsed = [r for r in mine if r["kind"] == "after-pulse"]
+        if not pulsed:
+            continue
+        before = [r for r in seen if r["cycle"] < c]
+        start = before[-1] if before else {"asked_arcsec": 0.0, "seen_arcsec": 0.0}
+        after = [r for r in seen if r["cycle"] == c + 1 and r["kind"] == "look"]
+        late = after[-1] if after else pulsed[-1]
+        steps = [b["seen_arcsec"] - a["seen_arcsec"] for a, b in zip([start] + mine, mine)]
+        cycles.append({"cycle": c, "asked_arcsec": round(pulsed[-1]["asked_arcsec"] - start["asked_arcsec"], 1),
+                       "on_time_arcsec": round(pulsed[-1]["seen_arcsec"] - start["seen_arcsec"], 1),
+                       "by_end_of_still_arcsec": round(late["seen_arcsec"] - start["seen_arcsec"], 1),
+                       "biggest_step_arcsec": round(max(steps, key=abs), 1)})
+    asked = seen[-1]["asked_arcsec"] if seen else 0.0
+    given = seen[-1]["seen_arcsec"] if seen else 0.0
+    steps = [b["seen_arcsec"] - a["seen_arcsec"] for a, b in zip(seen, seen[1:])]
+    big = 3 * ONEWAY_PATTERNS[pattern]["pulse"] * _guide_rate()
+    return {"asked_arcsec": round(asked, 1), "given_arcsec": round(given, 1),
+            "given_share": round(given / asked, 2) if asked else None,
+            "biggest_step_arcsec": round(max(steps, key=abs), 1) if steps else None,
+            "steps_over_3_pulses": sum(abs(s) > big for s in steps), "cycles": cycles}
+
+
+def oneway_plot(rows, path, title):
+    """Asked for (grey) and moved (black), added up, against time, and the
+    Dec motor's count (blue). Kept beside the run's record."""
+    w, h, m = 1000, 500, 50
+    pts = [r for r in rows if r.get("seen_arcsec") is not None]
+    if not pts:
+        return None
+    tmax = max(r["t"] for r in rows) or 1.0
+    vals = ([r["asked_arcsec"] for r in rows] + [r["seen_arcsec"] for r in pts]
+            + [r["counts_arcsec"] for r in rows] + [0.0])
+    lo, hi = min(vals), max(vals)
+    hi = hi if hi > lo else lo + 1
+
+    def xy(t, v):
+        return m + (w - 2 * m) * t / tmax, h - m - (h - 2 * m) * (v - lo) / (hi - lo)
+    img = Image.new("RGB", (w, h), "white")
+    d = ImageDraw.Draw(img)
+    d.rectangle([m, m, w - m, h - m], outline="black")
+    for key, colour, rs in (("asked_arcsec", (160, 160, 160), rows), ("counts_arcsec", (40, 90, 220), rows),
+                            ("seen_arcsec", (0, 0, 0), pts)):
+        line = [xy(r["t"], r[key]) for r in rs]
+        if len(line) > 1:
+            d.line(line, fill=colour, width=2)
+    d.text((m, 10), f"{title}   grey: asked  black: moved  blue: motor count   "
+                    f"{lo:.0f} to {hi:.0f}\", 0 to {tmax:.0f} s", fill="black")
+    img.save(path)
+    return str(path)
+
+
+def oneway(scope, cam, way=1, pattern="nov10", cycles=10, leg=8, tail=60.0, look_every=5.0, say=print):
+    """Dec pulsed one way only on the fixed light, tracking off. The slack
+    is taken up first by 60" moves the same way until three in a row move
+    the light; then the pattern's guide-rate pulses (sent as MountPulses
+    sends them, by the mount's own link), a picture after each and through
+    the stills; then `tail` s with no pulses; then a leg of `leg` 60" moves
+    the same way. Each picture: the motion asked for (pulses x the guide
+    rate), the motor's count and the light's motion along the Dec line, all
+    added up from the end of the run-up and signed so the asked way is
+    plus. Kept as it goes in cache/dec-lash/ (the rows, and a crop round
+    the light each picture), with a plot at the end. Never reverses: it ends
+    the run-up, the pattern and the leg from where it began."""
+    from camera import luminance
+    guide = _guide_rate()
+    rate = min(mount.PULSE_RATE, 30.0)
+    per_px = scale() * 3600
+    events = oneway_schedule(pattern, cycles, look_every, tail)
+    asked_total = sum(e[2] for e in events if e[0] == "pulse") * guide
+    scope.tracking(False)
+    scope.dec_creep(0)
+    time.sleep(1.0)
+    last, exposure, _ = exposed(cam)
+    h, w = last.shape
+    pos = track_light(last, (w / 2, h / 2), max(h, w))
+    if not pos:
+        raise interface.Refusal("NO_STARS", "No light in view: nothing moved. Find it first (landmark.py acquire).")
+    # Room: the run-up's three following moves, the pattern and the leg, all
+    # one way, along the Dec axis as the kept mapping has it.
+    need = (3 * 60.0 + asked_total + leg * 60.0) / per_px + 20
+    try:
+        u = axes_px()[1]
+        u = way * u / np.hypot(*u)
+        end = np.array(pos[:2], float) + need * u
+        edge = min(end[0], end[1], w - end[0], h - end[1]) + need
+    except (TypeError, IndexError) as why:
+        say(f"  (the kept axes mapping could not be used: {why}; the nearest edge instead)")
+        edge = min(pos[0], pos[1], w - pos[0], h - pos[1])
+    say(f"  the light at ({pos[0]:.0f}, {pos[1]:.0f}) px; room along the run {edge:.0f} px, needs {need:.0f}")
+    if edge < need:
+        raise interface.Refusal("INVALID_REQUEST", f"The light is {edge:.0f} px from the frame's edge the way the "
+                                f"run goes, and it needs {need:.0f}: centre it, or a shorter run (--cycles, --leg 0).")
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    LASH.mkdir(parents=True, exist_ok=True)
+    keep = LASH / f"{stamp}-oneway.jsonl"
+    crops = LASH / f"frames-{stamp}-oneway"
+    crops.mkdir()
+    name = "plus" if way > 0 else "minus"
+    say(f"Dec motor {name} only. Exposure {exposure:g} s; {per_px:.2f}\" a pixel; {pattern} x {cycles}: "
+        f"{asked_total:.0f}\" asked at {guide:g}\"/s over {events[-1][1] / 60:.0f} min, the last {tail:g} s still; "
+        f"then {leg} x 60\".")
+    t0 = time.monotonic()
+    rows = []
+    state = {"lost": 0, "n": 0}
+
+    def look(kind, cycle, asked, counts0, origin, line):
+        nonlocal pos
+        now = luminance(cam.frame(exposure)[0])
+        counts = (scope.axes()[1] - counts0) * 3600 * way
+        reach = max(abs(counts - (rows[-1]["counts_arcsec"] if rows else 0.0)), 60.0) / per_px * 1.5 + 15
+        got = track_light(now, pos[:2], reach)
+        state["n"] += 1
+        x, y = int(pos[0]), int(pos[1])
+        np.save(crops / f"{state['n']:04d}.npy",
+                now[max(0, y - 100):y + 100, max(0, x - 100):x + 100].astype(np.float16))
+        row = {"n": state["n"], "t": round(time.monotonic() - t0, 2), "kind": kind, "cycle": cycle,
+               "asked_arcsec": round(asked, 2), "counts_arcsec": round(counts, 1), "seen_arcsec": None,
+               "across_arcsec": None, "x_px": None, "y_px": None}
+        if got is not None:
+            pos = got
+            state["lost"] = 0
+            if origin is not None:
+                d = np.array(got[:2]) - origin
+                row.update({"seen_arcsec": round(float(d @ line) * per_px, 1),
+                            "across_arcsec": round(float(line[0] * d[1] - line[1] * d[0]) * per_px, 1)})
+            row.update({"x_px": round(got[0], 2), "y_px": round(got[1], 2)})
+        else:
+            state["lost"] += 1
+        rows.append(row)
+        with open(keep, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")      # kept as it comes, for an interrupted run
+        if state["lost"] >= 2:
+            raise interface.Refusal("NO_STARS", f"Lost the light for two pictures running at picture {state['n']}: "
+                                    f"stopped there. Kept: {keep}.")
+        return row
+
+    # The run-up: 60" moves the asked way until three in a row each move the
+    # light over 30" (at most 20 moves, 0.33°).
+    counts0 = scope.axes()[1]
+    start = np.array(pos[:2], float)
+    shifts, follow = [], 0
+    for k in range(1, 21):
+        before = np.array(pos[:2], float)
+        scope.pulse(mount.DEC, way * rate, 60.0 / rate, creep=0.0, most=mount.PULSE_RATE)
+        time.sleep(1.0)
+        r = look("run-up", 0, 0.0, counts0, None, None)
+        moved = np.array(pos[:2], float) - before
+        shifts.append(moved)
+        follow = follow + 1 if r["x_px"] is not None and np.hypot(*moved) * per_px > 30 else 0
+        say(f"  run-up {k}: the light moved {np.hypot(*moved) * per_px:.0f}\" (motor {r['counts_arcsec']:+.0f}\")")
+        if follow >= 3:
+            break
+    else:
+        raise interface.Refusal("NO_STARS", f"20 run-up moves and the light never followed three in a row: "
+                                f"stopped. Kept: {keep}.")
+    # The Dec line, the way it went: from the three moves that followed.
+    line = np.sum(shifts[-3:], axis=0)
+    line = line / np.hypot(*line)
+    say(f"  following: the run-up ended after {k} moves, the light "
+        f"{np.hypot(*(np.array(pos[:2]) - start)) * per_px:.0f}\" from where it began")
+    time.sleep(2.0)
+    origin = np.array(pos[:2], float)
+    counts0 = scope.axes()[1]
+    asked = 0.0
+    t0 = time.monotonic()
+    for kind, t, seconds, cycle in events:
+        time.sleep(max(0.0, t - (time.monotonic() - t0)))
+        if kind == "pulse":
+            scope.pulse(mount.DEC, way * guide, seconds, creep=0.0)
+            asked += seconds * guide
+            continue
+        fresh = not rows or rows[-1]["asked_arcsec"] < round(asked, 2)
+        r = look("after-pulse" if fresh and asked else "look", cycle, asked, counts0, origin, line)
+        if r["kind"] == "after-pulse" or r["n"] % 10 == 0:
+            say(f"  {r['t']:6.1f} s cycle {cycle}: asked {asked:6.1f}\", moved "
+                + ("lost" if r["seen_arcsec"] is None else f"{r['seen_arcsec']:6.1f}\"")
+                + f", motor {r['counts_arcsec']:6.1f}\"")
+    summary = oneway_summary([r for r in rows if r["kind"] != "run-up"], pattern)
+    say(f"Pattern: asked {summary['asked_arcsec']}\", moved {summary['given_arcsec']}\" "
+        f"(share {summary['given_share']}); biggest step between pictures {summary['biggest_step_arcsec']}\"")
+    for c in summary["cycles"]:
+        say(f"  cycle {c['cycle']}: asked {c['asked_arcsec']}\", moved by its last pulse {c['on_time_arcsec']}\", "
+            f"by the end of the still after {c['by_end_of_still_arcsec']}\", biggest step {c['biggest_step_arcsec']}\"")
+    # The 60" leg beside it, the same way.
+    legs = []
+    for _ in range(leg):
+        was = rows[-1]["seen_arcsec"]
+        scope.pulse(mount.DEC, way * rate, 60.0 / rate, creep=0.0, most=mount.PULSE_RATE)
+        asked += 60.0
+        time.sleep(1.0)
+        r = look("leg", cycles + 2, asked, counts0, origin, line)
+        if was is not None and r["seen_arcsec"] is not None:
+            legs.append(r["seen_arcsec"] - was)
+    if legs:
+        say(f"  60\" leg: {np.mean(legs):.1f}\" a move ({', '.join(f'{v:.0f}' for v in legs)})")
+    plot = oneway_plot([r for r in rows if r["kind"] != "run-up"], LASH / f"{stamp}-oneway.png",
+                       f"Dec {name}, {pattern} x {cycles}, {time.strftime('%d %b %Y %H:%M')}")
+    result = {"way": name, "pattern": pattern, "cycles": cycles, "guide_rate": guide, "exposure_s": exposure,
+              "arcsec_per_px": round(per_px, 3), "run_up_moves": k, "line": [round(float(v), 4) for v in line],
+              "summary": summary, "leg_arcsec": [round(v, 1) for v in legs],
+              "leg_mean_arcsec": round(float(np.mean(legs)), 1) if legs else None,
+              "rows": rows, "plot": plot, "frames": str(crops), "when": time.time()}
+    records.write(LASH / f"{stamp}-oneway.json", result, indent=None)
+    if plot:
+        say(f"Plot: {plot}")
+    return result
+
+
 def sharpness(lum, whole=False):
     """How sharp the middle of a daytime view is: the spread of its fine
     detail (a Laplacian of the lightly smoothed middle half), divided by its
@@ -3842,12 +4100,16 @@ def listed():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["remember", "check", "list", "lash", "find", "acquire", "still", "reversal", "sharpen",
+    ap.add_argument("command", choices=["remember", "check", "list", "lash", "oneway", "find", "acquire", "still", "reversal", "sharpen",
                                         "step", "drive", "scan", "hold", "methods", "map"])
     ap.add_argument("--sizes", default="0,60,120,240,360,480,720",
                     help="with hold: arcsec against the engaged way, one trial each (0 the control)")
     ap.add_argument("--way-dec", type=int, choices=(1, -1), default=1,
-                    help="with hold: engaged Dec motor plus 1 or minus -1")
+                    help="with hold: engaged Dec motor plus 1 or minus -1; with oneway: the way it pulses")
+    ap.add_argument("--pattern", choices=sorted(ONEWAY_PATTERNS), default="nov10",
+                    help="with oneway: nov10 (45 s still, 6 x 0.7 s pulses 4 s apart) or steady (0.37 s every 10 s)")
+    ap.add_argument("--cycles", type=int, default=10, help="with oneway: times through the pattern (10; steady: pulses)")
+    ap.add_argument("--leg", type=int, default=8, help="with oneway: 60\" moves the same way after it (8)")
     ap.add_argument("--loops", type=int, default=0, help="with hold: out-and-backs inside the slack after each hold")
     ap.add_argument("--stepped", action="store_true", help="with methods: the run-up in 60\" steps with pauses, as the lash test")
     ap.add_argument("--preload", type=float, default=900.0, help="with methods: the run-up the loaded way before each trial, arcsec")
@@ -4248,6 +4510,27 @@ def run(args):
         try:
             with Camera() as cam:
                 return hold(scope, cam, sizes, way=args.way_dec, loops=args.loops)
+        except BaseException:
+            scope.stop()
+            raise
+    if args.command == "oneway":
+        events = oneway_schedule(args.pattern, args.cycles)
+        asked = sum(e[2] for e in events if e[0] == "pulse") * _guide_rate()
+        most = 20 * 60 + asked + args.leg * 60
+        minutes = (events[-1][1] + 20 * 13 + args.leg * 13) / 60
+        if args.dry_run:
+            print(f"Would turn tracking off and move Dec {'plus' if args.way_dec > 0 else 'minus'} only: "
+                  f"60\" moves until the light follows (at most 20), then {args.pattern} x {args.cycles} "
+                  f"({asked:.0f}\" in guide pulses), 60 s still, then {args.leg} x 60\"; at most "
+                  f"{most / 3600:.2f}° from here, never back. Up to about {minutes:.0f} min.")
+            return {"would_move": True, "most_deg": round(most / 3600, 3), "minutes": round(minutes, 1)}
+        if most > 3600:
+            raise interface.Refusal("INVALID_REQUEST", "oneway moves at most 1°: fewer --cycles or a shorter --leg.")
+        from camera import Camera
+        scope = mount.Mount(watch=False)
+        try:
+            with Camera() as cam:
+                return oneway(scope, cam, args.way_dec, args.pattern, args.cycles, args.leg)
         except BaseException:
             scope.stop()
             raise

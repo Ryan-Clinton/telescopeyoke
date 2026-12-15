@@ -439,3 +439,9 @@ the camera's window is not known. The kit came in to dry at 22:49.
 The test is "Next", item 0, of `docs/dec-investigation.md`'s 14 December section. Owed first, in code: a one-way run in
 `landmark.py` (a run-up in large moves, then guide-sized pulses the same way, the added-up motion asked for and seen, and
 a plot), tried on the pretend mount, then on the LED. It comes before more mesh or shim work.
+
+15 December: the code is in, `landmark.py oneway led --way-dec 1` (and `-1`), `--pattern nov10` (about 18 min) or
+`steady --cycles 30` (about 12 min), tried on a pretend drive (`tests/test_landmark_oneway.py`: a smooth drive gives
+what is asked, a sticking one a staircase). Not yet run on the LED. Its pulses go by the mount's own link (as guiding
+does now); the ST4 wire's pulses are not covered. Owed on the LED: `still` first, then both ways, both patterns, with
+the gear camera filming (`gearcam.py record`).

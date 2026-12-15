@@ -143,6 +143,9 @@ acquire NAME --touched dec` (or `ra`, `none`) looks for a landmark's light from 
 axis that was worked on only, matching each picture against its map, and centres it; `landmark.py
 lash NAME --light` measures the Dec slack on the light (`--rounds 1` one reversal, about 3.5 minutes since
 13 December; its first leg ends once three moves in a row follow, `--full-lead-in` for all of them). `landmark.py
+oneway NAME --way-dec 1` (or `-1`) pulses Dec one way only on the light: 60" moves until it follows, then guide pulses
+in `--pattern nov10` (45 s still, 6 x 0.7 s 4 s apart, `--cycles` times) or `steady` (0.37 s every 10 s), 60 s still,
+then `--leg` 60" moves; the motion asked for against moved, added up, kept in cache/dec-lash/ with a plot. `landmark.py
 remember NAME` and `list` move nothing. `gearcam.py record --cam reolink NAME --secs N` films with the
 security camera, a line every 30 s; `--light` keeps its spotlight on (it switches itself off after 3
 minutes); a stop keeps what was filmed. `gearcam.py light ir-auto` puts its night vision back. `polaris.py check` takes ten frames where the telescope is and says whether Polaris is likely to show
