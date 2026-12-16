@@ -418,6 +418,12 @@ Cause not established. `./guidecam.py snap` at 3, 2 and 1 s (19:22 to 19:23) sen
 The frames that came were near black (level about 3 of 255), as this camera's short frames are on clear sky. Its focus is worth a look on a bright star.
 
 ## Dark patch in the middle of the 183M's frames (14 December 2026)
+16 December: Altair's own help article (manuals/altair-help-articles.txt, "dew on the OUTSIDE of my TEC camera optical
+window") describes it: in very humid air the cooler outruns the window's built-in warmer and dew forms as a round spot in
+the middle. Their fixes: cool less (-5 °C, or 0 °C when very humid) or more slowly, and a gentle dew strap on the camera's
+front. The likelier cause, ahead of the drying agent (Altair's articles say nothing of one). This 183M (flags 0x836b24d9)
+has no heater the software can set (no ALTAIRCAM_FLAG_HEAT): its window warmer is fixed.
+
 
 Lost light, not a missing dark: it deepens with the sky's brightness, and M31's stars inside it
 fell to 71% of those outside between frames 2 and 44 (20:14 to 21:15). Absent at 19:17 with the
