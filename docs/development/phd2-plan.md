@@ -170,6 +170,49 @@ refusals no longer stand between every command and the mount by
 themselves: what PHD2 can send (pulses only), and what limits EQMod
 itself enforces, are worked out before real mount control moves to INDI.
 
+### Read against EQMod's source (16 December 2026, indi-3rdparty v1.9.9; no mount touched)
+
+**Where it plugs in.** `mount.py` never drives the motor board itself for a
+GoTo: it speaks the SynScan handset's serial commands, and `direct.py`'s
+`DirectHandset` answers them over the board (`K h L e z r T M P`). So the
+INDI route is one more answerer, an `IndiHandset` giving the same answers
+from EQMod's properties (`r` to `EQUATORIAL_EOD_COORD` with `ON_COORD_SET`
+TRACK, `e` from it, `L` from its Busy state, `T` to `TELESCOPE_TRACK_STATE`,
+`M` to `TELESCOPE_ABORT_MOTION`, `P` slews to `TELESCOPE_MOTION_NS/WE`).
+Every refusal in `mount.py` sits above the handset and stays where it is,
+for every command that moves. The commands that reach the board directly
+(`directions`, `jog`, `findhome`, the Dec creep's rate) are refused under
+INDI until each has its EQMod equivalent: `TRACK_CUSTOM` rates for the
+creep, `SLEWSPEEDS` and the motion switches for a jog.
+
+**What EQMod has of ours, and what it does not:**
+
+| TelescopeYoke | EQMod 1.9.9 |
+|---|---|
+| 20 degrees minimum altitude, the measured skyline | horizon limits (built into the system's driver): an az/alt table checked before a GoTo and, if asked, a stop when tracking or slewing goes below it. Our `cache/horizon.json` with the 20 degree floor can be written as its table: a second check in the driver itself, also against PHD2 |
+| 7.5 h from the meridian | none (only `TARGETPIERSIDE`, which can force a side). Ours stays, and needs a watch while tracking, since the driver will not stop at it |
+| 40 degrees from the Sun | none: ours stays |
+| motion lock, one mover, dry run, example site | none: ours stays, in `mount.py` above the handset |
+| backlash | `USEBACKLASHRA/DE`, `BACKLASHRA/DE` (its own) |
+| park, home | `Park`/`UnPark` with park encoder positions; it assumes the motors were switched on at home (pole). Our `sethome` maps to its park position: to be worked out on the simulator |
+| plate-solve centring | `ON_COORD_SET` SYNC (and its alignment module) |
+| pulse guiding | `TELESCOPE_TIMED_GUIDE_NS/WE`, `GUIDE_RATE`, `PULSE_LIMITS` |
+
+**Two things to settle before real mount control moves to INDI:**
+
+1. `indiserver` 1.9.9 listens on every interface (port 7624; it has no
+   option to listen on 127.0.0.1 only), and any INDI client on the home
+   network could slew the mount, around every refusal of ours. AGENTS.md
+   (safety invariant 2) rules that out. A firewall rule keeping 7624 to
+   this computer needs root (the owner's), or a newer indiserver.
+2. Besides pulses, PHD2's calibration assistant can slew the mount through
+   INDI. It is a button a person presses, but the horizon table in the
+   driver is then the only limit in its way; worth knowing, not a blocker.
+
+EQMod has its own simulator (`SIMULATION` on), so `IndiHandset` is built
+and tried against the real EQMod driver with no mount attached (rule 4
+of the safety invariants: the demo first).
+
 ## 3. The same question across the project
 
 Replace only where it serves the objective: judge each against what it
