@@ -941,8 +941,11 @@ def main(argv=None):
     a = sub.add_parser("align", help="where the guide scope points against the main camera (moves nothing)")
     a.add_argument("--exposure", type=float, default=2.0, help="seconds")
     a.add_argument("--gain", type=int, default=400, help="the camera's gain, per cent")
-    p = sub.add_parser("pulse", help="test the ST4 lead to the mount: a pulse each way, the handset read around each")
+    p = sub.add_parser("pulse", help="test the ST4 lead (or with --pulses mount, the mount's own link): a pulse "
+                                     "each way, the axes read around each")
     p.add_argument("--seconds", type=float, default=5.0, help="length of each pulse")
+    p.add_argument("--pulses", choices=("st4", "mount"), default="st4",
+                   help="the path tested: st4 (the lead) or mount (the mount's own link)")
     p.add_argument("--dry-run", action="store_true", help="say what it would do, open nothing")
     q = sub.add_parser("probe", help="when frames arrive at each exposure, video or triggered")
     q.add_argument("--exposures", default="0.1,0.5,1,2", help="seconds, comma-separated")
@@ -1088,6 +1091,13 @@ def main(argv=None):
             import mount
             scope = mount.Mount(watch=False)
             with GuideCamera(role="ST4 test") as cam:
+                if getattr(args, "pulses", None) == "mount":
+                    # The same test through the mount's own link (16 December 2026:
+                    # Dec answered slowly over it, link or mechanics not known).
+                    import guider
+                    cam = guider.MountPulses(cam, scope, guider.GUIDE_RATE, scope.west())
+                    print(f"through the mount's link at {guider.GUIDE_RATE:g}\"/s: "
+                          f"{guider.GUIDE_RATE * args.seconds:.1f}\" asked a pulse")
                 cable_test(cam, scope, args.seconds)
             return
         with GuideCamera(role=args.action or "find") as cam:
