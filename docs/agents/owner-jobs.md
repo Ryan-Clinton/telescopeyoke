@@ -479,7 +479,14 @@ TelescopeYoke both through one INDI EQMod driver, or PHD2 guiding through
 TelescopeYoke's own link (to be found out, in daylight, from PHD2's and
 INDI's documentation). `phd2.py` (built 19 November, tried only against a
 pretend PHD2) is the integration. The native guider stays until PHD2 has
-guided whole nights here.
+guided whole nights here. For (b), INDI's EQMod driver as the one owner of
+the port, with PHD2 and TelescopeYoke both its clients, is tried first (the
+established way); before it, list what TelescopeYoke's own mount code
+does that would have to sit on top of INDI: the limits and refusals, the
+motion lock and `may_move`, pointing corrections, plate-solve centring,
+park and home, and the pole swing. Then the same question across the
+project: where TelescopeYoke repeats mature astronomy software, name it
+and why (integrate before extending, extend before reinventing).
 
 - The M31 panels patrol starts one shoot.py per panel, each starting and stopping its own guider, each re-checking (often fully recalibrating, ~6 min) the calibration. Use shoot.py's existing multi-target blocks (`run_blocks`, FILTER@TARGET) and the guider's `before_move`/`after_move`/relock instead of a new mechanism; measure the overhead per panel before and after.
 - After a short same-side GoTo: take up Dec slack in the guiding direction (confirmed engagement, not first movement) and reuse the calibration, instead of the full check.
