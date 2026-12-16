@@ -451,3 +451,14 @@ a plot), tried on the pretend mount, then on the LED. It comes before more mesh 
 what is asked, a sticking one a staircase). Not yet run on the LED. Its pulses go by the mount's own link (as guiding
 does now); the ST4 wire's pulses are not covered. Owed on the LED: `still` first, then both ways, both patterns, with
 the gear camera filming (`gearcam.py record`).
+
+## Guiding across a mosaic (16 December 2026; code, daylight, pretend mount first)
+
+- The M31 panels patrol starts one shoot.py per panel, each starting and stopping its own guider, each re-checking (often fully recalibrating, ~6 min) the calibration. Use shoot.py's existing multi-target blocks (`run_blocks`, FILTER@TARGET) and the guider's `before_move`/`after_move`/relock instead of a new mechanism; measure the overhead per panel before and after.
+- After a short same-side GoTo: take up Dec slack in the guiding direction (confirmed engagement, not first movement) and reuse the calibration, instead of the full check.
+- Relock: reset all controller history (ra_last, dec_dir, dec_waiting, dec_from, unanswered, reversal state), not only the limits.
+- `after_move()` relocks when the pier side is unknown: treat unknown as changed.
+- The calibration check's RA rate (0.91 against 0.62 px/s on P4): investigate from the logs (the check's east follows west: RA reversal slack?); do not widen the tolerance.
+- Measure settle() time against frames accepted before changing it.
+- North-only: tell the owner's asked direction apart from one chosen by drift; no restarts when the asked direction cannot correct the error.
+- The reused-calibration path's engagement test to match the new calibration's (across RA, one way, 3 in a row).
