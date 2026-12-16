@@ -254,6 +254,34 @@ driver on another site refused a GoTo, a target 15° up refused, one 9 h
 from the meridian refused. All passed. The hold and the doubt check are
 the same code for every link.
 
+## 4. phd2.py against the real PHD2 (16 December 2026, PHD2's own simulator)
+
+`./phd2.py sim` runs PHD2 2.6.14 in a hidden display as instance 2 (port
+4401), with its own home folder (never the person's PHD2 settings) and
+PHD2's simulated camera and mount, and drives it through `Supervisor` as
+shoot.py does; the Dec creep, which Supervisor turns off on the real mount,
+is left alone. Run tonight on the owner's go (the night's 5-second test
+rule lifted for it).
+
+Proven against the real PHD2: its server reached, equipment connected,
+`guide` with its own calibration and star (45 to 50 s), settled, the
+guiding figures from its GuideStep events (19 steps in 20 s, RMS 0.43" and
+0.58", coverage 1.0), a dither sized from its pixel scale and settled,
+`stop_capture` before a move.
+
+Found and fixed: `stop_capture` returns before PHD2 has stopped (it still
+said "Guiding" just after), and its "Guiding stopped" was then read as
+the restart's own failure. `before_move` now waits until PHD2 says Stopped
+(15 s at most) before the mount slews. The pretend PHD2 stopped at once, so
+it never showed this.
+
+Open: guiding again after the move did not settle within 300 s in the last
+run. PHD2's simulator also made the test uneven: it chose a hot pixel as
+its star (hot pixels now off), its default stars sit at PHD2's 1.5 px HFD
+floor and were lost, and 4" seeing was too rough to settle; 2.5" is set.
+Whether the restart failure is the simulator's star or phd2.py's restart
+is not yet known: PHD2's debug log of that run is the next thing to read.
+
 ## 3. The same question across the project
 
 Replace only where it serves the objective: judge each against what it

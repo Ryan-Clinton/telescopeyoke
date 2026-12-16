@@ -282,6 +282,15 @@ class Supervisor:
         if self.active:
             self.link.call("stop_capture")
             self.active = False
+            # stop_capture returns before PHD2 has stopped (seen against PHD2
+            # 2.6.14, 16 December 2026: still "Guiding" just after, and its
+            # "Guiding stopped" then read as the restart's own failure): the
+            # mount does not slew until PHD2 says it has stopped.
+            end = time.monotonic() + 15
+            while self.link.call("get_app_state") not in ("Stopped", "Looping"):
+                if time.monotonic() > end:
+                    raise Fault("PHD2 did not stop guiding for the move in 15 s: not slewing under it.")
+                time.sleep(0.2)
 
     def after_move(self):
         """The creep the GoTo set off again, and PHD2 guiding on a star where
@@ -401,11 +410,107 @@ def status(link=None):
         link.close()
 
 
+SIM_INSTANCE = 2            # PHD2's instance 2 answers on 4401, never the real one's 4400
+SIM_PROFILE = {             # PHD2's own simulated camera and mount (wx config types: 1 text, 3 whole number, 4 decimal)
+    "/ConfigVersion": (3, 2001), "/currentProfile": (3, 1), "/ServerMode": (3, 1),
+    "/profile/1/name": (1, "Simulator"), "/profile/1/camera/LastMenuChoice": (1, "Simulator"),
+    "/profile/1/scope/LastMenuChoice": (1, "On-camera"), "/profile/1/frame/focalLength": (3, 750),
+    "/profile/1/SimCam/nr_hot_pixels": (3, 0),  # 16 Dec 2026: it chose a hot pixel as its star and lost it
+    "/profile/1/SimCam/seeing_scale": (4, 2.5),  # FWHM 2.5": its default star sat at the 1.5 px HFD floor (lost again and again), 4" too rough to settle
+    "/profile/1/camera/pixelsize": (4, 3.75),   # with the focal length, PHD2's pixel scale (1.03"/px)
+}
+
+
+def sim(say=print):
+    """The real PHD2 (2.6.14) with its own simulated camera and mount, driven
+    through Supervisor as shoot.py drives it: start (its own calibration and
+    star), settle, dither, pause and resume round a move, the guiding
+    figures, stop. In a hidden display, as instance 2 (port 4401), with its
+    own home folder: never the person's PHD2 settings, never the mount (the
+    Dec creep, which Supervisor turns off on the real mount, is left alone)."""
+    import os
+    import random
+    import signal
+    import subprocess
+    from pathlib import Path
+    home = Path(__file__).resolve().parent / "cache" / "phd2-sim-home"
+    home.mkdir(parents=True, exist_ok=True)
+    profile = home / "profile.txt"
+    profile.write_text("PHD Config 1\n" + "".join(f"{k}\t{t}\t{v}\n" for k, (t, v) in SIM_PROFILE.items()))
+    env = dict(os.environ, HOME=str(home))
+    port = PORT + SIM_INSTANCE - 1
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=1).close()
+        raise Fault(f"Something already answers on port {port}: not using it.")
+    except OSError:
+        pass
+    subprocess.run(["xvfb-run", "-a", "phd2", "-i", str(SIM_INSTANCE), "-l", str(profile)],
+                   env=env, timeout=60, capture_output=True)
+    log = open(home / "phd2.log", "w")
+    app = subprocess.Popen(["xvfb-run", "-a", "phd2", "-i", str(SIM_INSTANCE)], env=env,
+                           stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    steps = []
+
+    def step(what, ok, detail=""):
+        steps.append(ok)
+        say(f"  {'ok  ' if ok else 'FAIL'} {what}{': ' + detail if detail else ''}")
+
+    link = None
+    try:
+        for _ in range(120):
+            try:
+                link = Phd2(f"127.0.0.1:{port}")
+                break
+            except Refusal:
+                time.sleep(0.5)
+        if link is None:
+            raise Fault("PHD2 did not start its server (cache/phd2-sim-home/phd2.log)")
+        say(f"PHD2 {link.call('get_app_state')} at 127.0.0.1:{port}, profile "
+            f"{(link.call('get_profile') or {}).get('name')}")
+        link.call("set_connected", [True])
+        step("camera and mount connected", bool(link.call("get_connected")))
+        link.call("set_exposure", [1000])
+        guide = Supervisor(say=say, link=link, settle={"timeout": 300})
+        guide.creep_off = guide.creep_back = lambda: None      # the real mount is not this test's
+        t = time.time()
+        guide.start()
+        step("started guiding (its own calibration and star)", guide.active, f"{time.time() - t:.0f} s")
+        t = time.time()
+        step("settled for a frame", guide.settle() is True, f"{time.time() - t:.0f} s")
+        start = time.time()
+        time.sleep(20)
+        seen = guide.during(start, time.time())
+        step("guiding figures for a 20 s frame", seen.get("frames", 0) >= 5 and seen.get("guided"),
+             ", ".join(f"{k} {seen.get(k)}" for k in ("frames", "rms", "max", "coverage", "guided") if k in seen))
+        offset, word = guide.dither(3.0, random.Random(1))
+        step("dither, settled", True, word)
+        guide.before_move()
+        step("stopped for a move", link.call("get_app_state") in ("Stopped", "Looping"), link.call("get_app_state"))
+        guide.after_move()
+        step("guiding again after the move", link.call("get_app_state") == "Guiding")
+        guide.stop()                # closes its link
+        time.sleep(2)
+        link = Phd2(f"127.0.0.1:{port}")
+        state = link.call("get_app_state")
+        step("stopped at the end", state != "Guiding", state)
+    finally:
+        if link:
+            link.close()
+        try:
+            os.killpg(app.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        app.wait(15)
+    return all(steps)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["status"])
+    ap.add_argument("command", choices=["status", "sim"])
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+    if args.command == "sim":
+        sys.exit(0 if sim() else 1)
     seen = status()
     print(json.dumps(seen) if args.json else "\n".join(f"{k}: {v}" for k, v in seen.items()))
 
