@@ -17,7 +17,7 @@ def no_real_mount(monkeypatch):
 
     def refuse():
         raise AssertionError("a test reached for the real mount")
-    monkeypatch.setattr(guider, "fast_mover", lambda: refuse() if guider.FAST_SLACK_RATE else None)
+    monkeypatch.setattr(guider, "fast_mover", lambda held=None: refuse() if guider.FAST_SLACK_RATE else None)
 
 COLS = {"west": [1.0, 0.0], "east": [-1.0, 0.0], "north": [0.0, 1.0], "south": [0.0, -1.0]}
 

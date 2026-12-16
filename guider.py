@@ -72,6 +72,7 @@ CAL_LONGEST_MS = 3000
 CAL_SLACK_STEPS = 60  # most steps north before the Dec slack counts as taken up (10 Nov 2026: over 15 s east of the
                       # pier; 19 November 2026, after the service: a creep for 13 steps, a jump as the gears caught,
                       # then the full rate, and on other runs longer than 27 steps)
+ENGAGED_STEPS = 3      # steps in a row at SLACK_RATE_SHARE or more before the Dec slack counts as taken up
 SLACK_RATE_SHARE = 0.5  # the slack is taken up only once a step moves the star this share of the rate due
 CAL_REVERSAL_STEPS = 6  # steps of each extra Dec reversal that measures the slack again
 CAL_STILL_FRAMES = 8  # frames with no pulses that measure the drift before calibrating
@@ -809,13 +810,19 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         last = start
         moved = 0.0
         crossing = cross(c, "north", "calibrating", rate=rate, dec=dec, west=west)      # long steps first, kept; then judged as before
+        running = 0
         for n in range(CAL_SLACK_STEPS if crossing else 0):
             pulse = SLACK_PULSE if moved < SLACK_MOVED else dec_step
             here = c.step("north", pulse)
             moved = math.hypot(here[0] - start[0], here[1] - start[1])
             step_px = math.hypot(here[0] - last[0], here[1] - last[1]) * dec_step / pulse
             last = here
-            if moved >= SLACK_MOVED and step_px >= SLACK_RATE_SHARE * due_px:
+            # Engaged only after ENGAGED_STEPS steps in a row at near the rate
+            # due, not one: a single step of seeing or drift passed this on
+            # 14 December 2026, and the rate was then measured inside the slack
+            # (1.3-1.6"/s of 7 over the mount's link).
+            running = running + 1 if moved >= SLACK_MOVED and step_px >= SLACK_RATE_SHARE * due_px else 0
+            if running >= ENGAGED_STEPS:
                 break
         else:
             raise Fault(f"{CAL_SLACK_STEPS} north steps of {dec_step:.2f} s did not move the star: "
@@ -1137,16 +1144,20 @@ def predicted_slack(west, way):
         return None
 
 
-def fast_mover():
+def fast_mover(held=None):
     """A function (way, seconds) turning Dec `way` ("north"/"south") at
     FAST_SLACK_RATE through the mount's own link, or None when off or the
     mount cannot be had. Motor plus is sky north east of the pier and sky
-    south west of it (the Dec axis reads past 90 degrees over the pole)."""
+    south west of it (the Dec axis reads past 90 degrees over the pole).
+    `held`: the guider's own mount when its pulses go by the mount's link
+    (MountPulses). A second Mount is refused the port that one holds
+    (16 December 2026: every crossing over the link fell back to guide
+    pulses that way, and the measured slack was never sent)."""
     if not FAST_SLACK_RATE:
         return None
     try:
         import mount as scope
-        m = scope.Mount(None, watch=False)
+        m = held if held is not None else scope.Mount(None, watch=False)
         try:
             west = scope.over_pole(m.axes()[1])
         finally:
@@ -1182,7 +1193,7 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reve
     December 2026). True if the star moved."""
     begun, sent, n = time.monotonic(), 0.0, 0
     moved, problem = False, None
-    fast = fast_mover()
+    fast = fast_mover(getattr(getattr(c, "cam", None), "scope", None))
     counted, blind, blind_moved = 0.0, None, None
     try:
         start = c.look()

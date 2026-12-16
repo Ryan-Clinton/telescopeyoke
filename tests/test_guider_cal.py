@@ -17,7 +17,7 @@ def no_real_mount(monkeypatch):
 
     def refuse():
         raise AssertionError("a test reached for the real mount")
-    monkeypatch.setattr(guider, "fast_mover", lambda: refuse() if guider.FAST_SLACK_RATE else None)
+    monkeypatch.setattr(guider, "fast_mover", lambda held=None: refuse() if guider.FAST_SLACK_RATE else None)
 
 NOISE = np.random.default_rng(1)
 
@@ -316,7 +316,7 @@ def _fast(monkeypatch, cam, rate=120.0):
     monkeypatch.setattr(guider, "FAST_SLACK_RATE", rate)
     moves = []
 
-    def mover():
+    def mover(held=None):
         def move(way, seconds):
             moves.append((way, seconds))
             before = cam.gear
@@ -411,7 +411,7 @@ def test_predicted_slack_motor_direction(monkeypatch):
 def test_fast_move_refused_falls_back_to_guide_pulses(monkeypatch, kept):
     monkeypatch.setattr(guider, "FAST_SLACK_RATE", 120.0)
 
-    def mover():
+    def mover(held=None):
         def move(way, seconds):
             raise RuntimeError("MOUNT_IN_USE")
         return move
@@ -420,3 +420,26 @@ def test_fast_move_refused_falls_back_to_guide_pulses(monkeypatch, kept):
     c = guider.Calibrator(cam, 1.0, None, lambda *_: None, None)
     c.where = (200.0, 200.0)
     assert guider.cross(c, "north", "test") is True
+
+
+REAL_FAST_MOVER = guider.fast_mover     # taken at import, before the fixture replaces it
+
+
+def test_fast_mover_uses_the_guiders_own_mount(monkeypatch):
+    """Over the mount's link the guider already holds the port: the fast
+    crossing must use that mount, never open a second (16 December 2026)."""
+    import mount
+
+    class Held:
+        def axes(self):
+            return (0.0, 120.0)
+
+        def let_go(self):
+            pass
+
+    def no_second(*a, **k):
+        raise AssertionError("a second Mount was opened")
+    monkeypatch.setattr(mount, "Mount", no_second)
+    monkeypatch.setattr(guider, "PATH", "mount")
+    monkeypatch.setattr(guider, "FAST_SLACK_RATE", 120.0)
+    assert REAL_FAST_MOVER(Held()) is not None
