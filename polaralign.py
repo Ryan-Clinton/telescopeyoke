@@ -103,6 +103,8 @@ BOLTS_FILE = config.DATA / "cache" / "polar_bolts.json"
 # Degrees: further out in azimuth than this and the whole tripod is turned
 # on the ground; the bolts have only a few degrees of travel. A first figure.
 WHOLE_TRIPOD = 2.0
+# Waits before each new try of a picture that saw no stars: about 3.5 minutes in all.
+CLOUD_WAITS = (20, 30, 40, 60, 60)
 # The newest measurement on each side of the meridian, for --cross-check.
 SIDES_FILE = config.DATA / "cache" / "polar_sides.json"
 # Degrees on the sky: two sides further apart than this are not measuring
@@ -405,6 +407,16 @@ def _measure(scope, site, step=STEP, skyline=None):
             # up to the wait it used to make: the picture says when it settled.
             found = scope.where_really(hint_ra, hint_dec, radius=40, wider=90,
                                        settle_until=time.monotonic() + SETTLE - mount.SETTLE_LEAST if i else None)
+            for wait in CLOUD_WAITS if not found else ():
+                # Passing cloud: wait where it is and take this one picture again,
+                # rather than throwing the others away (the owner, 16 December
+                # 2026). Tracking keeps the axis still, so the point stays on the circle.
+                scope.say(f"position {i + 1}: {getattr(scope, 'unsolved', None) or 'no stars'}; "
+                          f"trying this picture again in {wait} s (cloud passing?)")
+                time.sleep(wait)
+                found = scope.where_really(hint_ra, hint_dec, radius=40, wider=90)
+                if found:
+                    break
             if found:
                 # Where it really pointed is the pointing error on this side:
                 # kept, so the next picture's hint (read back above), tonight's
