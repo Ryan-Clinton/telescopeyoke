@@ -238,6 +238,22 @@ taken as home by mount.py's at-home checks, so it must be set to the pole
 home; the slow rates (the Dec creep, `shoot --assist`) are refused, not
 mapped; directions, jog and findhome need the board and are unavailable.
 
+**ChatGPT's audit of c1fe326 (partial pass), taken the same night:** the
+side of the pier is used only when the driver reports it, never guessed
+from the hour angle on a real mount; a missing state or motion property
+counts as moving; an INDI stop first tells PHD2 to stop (`stop_capture`
+through its own server: its pulses reach EQMod without passing through
+`mount.py`); `phd2.py` stops PHD2 and ends a guided run while
+`MOTION_LOCKED` is there, checked before each guide start and in each
+settle; the simulator uses its own `INDICONFIG` (never the saved EQMod
+settings), turns `DEVICE_AUTO_SEARCH` off (INDI's own advice for tests: no
+scan of real serial ports), and refuses a port something already answers
+on. `mount.Mount(handset=...)` is a demo mount (no hold claimed, no doubt
+check), so `sim` checks the refusals that matter to INDI by themselves: a
+driver on another site refused a GoTo, a target 15° up refused, one 9 h
+from the meridian refused. All passed. The hold and the doubt check are
+the same code for every link.
+
 ## 3. The same question across the project
 
 Replace only where it serves the objective: judge each against what it

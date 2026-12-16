@@ -91,6 +91,11 @@ class IndiHandset:
         side = self._get("TELESCOPE_PIER_SIDE")
         if side and "On" in side.values():
             return side.get("PIER_EAST") == "On"
+        # The hour angle does not say the side: a mount tracks past the
+        # meridian without swinging. Only a driver that reports it is used.
+        if not self.simulation_ok:
+            raise Refusal("HANDSET_NOT_SUPPORTED", "The INDI driver does not report its side of the pier "
+                          "(TELESCOPE_PIER_SIDE), and it is not guessed from the hour angle.")
         if ra is None:
             ra, _ = self.pointing()
         return (self.sidereal() - ra + 180) % 360 - 180 > 0
@@ -127,10 +132,14 @@ class IndiHandset:
 
     def _slewing(self):
         """A GoTo, or a fixed-rate turn of either axis (a switch still on)."""
-        if self._state("EQUATORIAL_EOD_COORD") == "Busy":
+        # Unknown is moving: a missing property or state is never read as stopped.
+        if self._state("EQUATORIAL_EOD_COORD") in (None, "Busy"):
             return True
-        return any("On" in (self._get(name) or {}).values()
-                   for name in ("TELESCOPE_MOTION_WE", "TELESCOPE_MOTION_NS"))
+        for name in ("TELESCOPE_MOTION_WE", "TELESCOPE_MOTION_NS"):
+            switches = self._get(name)
+            if not switches or "On" in switches.values():
+                return True
+        return False
 
     def _rate(self, axis, speed):
         """A fixed-rate turn of one axis (degrees a second, on top of tracking) or its stop."""
@@ -149,7 +158,10 @@ class IndiHandset:
         self._set(name, **{plus if way else minus: "On"})
 
     def _stop(self):
-        """Abort, and both motion switches off; each tried whatever the others do."""
+        """PHD2 told to stop guiding (its pulses reach EQMod without passing
+        here), then abort and both motion switches off; each tried whatever
+        the others do."""
+        self._stop_phd2()
         failed = []
         for action in (lambda: self._set("TELESCOPE_ABORT_MOTION", ABORT="On"),
                        lambda: self._rate(RA, 0), lambda: self._rate(DEC, 0)):
@@ -165,6 +177,23 @@ class IndiHandset:
             raise Refusal("HANDSET_NOT_ANSWERING", "The INDI driver did not take every stop ("
                           + "; ".join(failed) + ") and does not say it has stopped. "
                           "Switch the mount off at the mount if it is moving.")
+
+    def _stop_phd2(self):
+        """PHD2's own stop (stop_capture through its server), if a PHD2 is
+        answering; none answering is nothing to stop. A stop never waits on it."""
+        if self.simulation_ok:
+            return              # the simulator check has no PHD2 of its own
+        import phd2
+        try:
+            link = phd2.Phd2(phd2.address(), timeout=1.0)
+        except Refusal:
+            return
+        try:
+            link.call("stop_capture", timeout=3)
+        except Refusal:
+            pass
+        finally:
+            link.close()
 
     def go_home(self, timeout=150):
         """EQMod's park position, waited for."""
@@ -249,9 +278,19 @@ class IndiHandset:
 def simulated(port=SIM_PORT, say=print):
     """indiserver with EQMod, simulation switched on before it connects and
     its port pointed nowhere: (server process, client)."""
-    log = open(Path(__file__).resolve().parent / "cache" / "indimount-sim.log", "w")
+    cache = Path(__file__).resolve().parent / "cache"
+    # Something already answering there would be driven instead of ours.
+    try:
+        indi.socket.create_connection(("127.0.0.1", port), timeout=1).close()
+        raise Refusal("INVALID_REQUEST", f"Something already answers on port {port}: not using it.")
+    except OSError:
+        pass
+    log = open(cache / "indimount-sim.log", "w")
+    # Its own settings file (INDI's own advice for tests): never the user's
+    # saved EQMod settings, read or written.
+    env = dict(os.environ, INDICONFIG=str(cache / "indimount-sim-config.xml"))
     server = subprocess.Popen(["indiserver", "-p", str(port), "indi_eqmod_telescope"],
-                              stdout=log, stderr=subprocess.STDOUT)
+                              stdout=log, stderr=subprocess.STDOUT, env=env)
     try:
         client = None
         for _ in range(20):
@@ -263,6 +302,9 @@ def simulated(port=SIM_PORT, say=print):
         if client is None:
             raise Refusal("HANDSET_NOT_ANSWERING", "indiserver did not start (cache/indimount-sim.log)")
         client.wait_for(DEVICE, "SIMULATION", 10)
+        if client.get(DEVICE, "DEVICE_AUTO_SEARCH") is not None:
+            # A failed connection would otherwise try the serial ports in turn.
+            client.set(DEVICE, "DEVICE_AUTO_SEARCH", INDI_DISABLED="On")
         client.set(DEVICE, "DEVICE_PORT", PORT="/dev/null-no-mount")
         client.set(DEVICE, "SIMULATION", ENABLE="On")
         client.pump(0.5)
@@ -315,6 +357,28 @@ def sim(say=print):
              f"Dec moved {moved:+.2f}° (dec_sign {hand.dec_sign}: the reading went "
              f"{'up' if moved > 0 else 'down'} for plus)")
         m.stop()
+        # The refusals: a driver on another site is not sent a GoTo, and the
+        # limits (mount.py's own, the same for every link) still refuse.
+        hand.site = (lat + 1.0, lon)
+        try:
+            m.goto(ra, 40.0)
+            step("GoTo refused when the driver's site differs", False)
+        except Refusal as refusal:
+            step("GoTo refused when the driver's site differs", refusal.code_name == "GOTO_REFUSED")
+        finally:
+            hand.site = (lat, lon)
+        # On the meridian, 15° above the southern horizon: below the 20° floor.
+        low = {"ra": mount.true_sidereal(site) % 360, "dec": lat - 90 + 15}
+        for label, check, code in (
+                ("a target 15° up refused", lambda: mount.check_target(low, site, "low"),
+                 "TARGET_BELOW_ALTITUDE_LIMIT"),
+                ("a target 9 h from the meridian refused", lambda: mount._plan(9 * 15, 40.0, 30.0, "far west"),
+                 "TARGET_BEYOND_HOUR_ANGLE_LIMIT")):
+            try:
+                check()
+                step(label, False)
+            except Refusal as refusal:
+                step(label, refusal.code_name == code, refusal.code_name)
         step("mount.py's stop", not hand._slewing())
         hand.go_home(timeout=120)
         step("park", hand.at_home())

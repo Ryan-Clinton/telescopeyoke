@@ -223,6 +223,7 @@ class Supervisor:
     def _guide(self, why):
         """PHD2 guiding and settled, with its own calibration (made if it has
         none) and a star it chooses itself."""
+        self._unless_locked()
         since = time.time()
         self.link.call("guide", {"settle": self.settle_rule, "recalibrate": False})
         done = self.link.wait_event(("SettleDone",), since, self.settle_rule["timeout"] + 300)
@@ -231,6 +232,20 @@ class Supervisor:
         if done.get("Status", 0) != 0:
             raise Fault(f"PHD2 could not guide {why}: {done.get('Error') or 'it did not settle'}.")
         self.active = True
+
+    def _unless_locked(self):
+        """The motion lock holds PHD2's pulses too: through INDI they reach
+        the mount without Mount.may_move, so PHD2 is stopped and the guided
+        run ends while MOTION_LOCKED is there."""
+        import mount
+        if mount.LOCK_FILE.exists():
+            if self.link:
+                try:
+                    self.link.call("stop_capture")
+                except Fault:
+                    pass
+            self.active = False
+            raise Fault("Motion is locked (MOTION_LOCKED): PHD2 stopped, guided imaging stops.")
 
     def start(self):
         self._connect()
@@ -282,6 +297,7 @@ class Supervisor:
         settle time; a Fault when it has been lost or stopped LOST_WAIT_S."""
         begun, troubled = time.monotonic(), None
         while True:
+            self._unless_locked()
             state = self.link.call("get_app_state")
             now = time.monotonic()
             if state != "Guiding":
