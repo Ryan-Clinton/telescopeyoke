@@ -70,6 +70,23 @@ layouts above should be confirmed against the library itself (indoors:
 one `EnumV2` call, the model struct's bytes read back) before anything is
 built on them.
 
+### Two ways to bridge it, compared first
+
+INDI 1.9.9's `indi_toupbase.cpp` has a commented-out
+`StartPullModeWithCallback` start just above its `StartPushModeV3` one
+(lines 980-1003), and pull-mode frame handling elsewhere (lines 1618,
+2734). `guidecam.py` already captures with `StartPullModeWithCallback` on
+this camera. So before the shim: (a) the shim, keeping INDI's driver
+unmodified; (b) a small patch to that driver putting its own pull mode
+back, the capture path already proven on this camera. Whichever is the
+smaller reliable change wins. Either way:
+
+- `StartPushModeV3`'s event callback is not ignored: exposure done,
+  errors, timeouts and the camera unplugged must still reach INDI.
+- No invented sequence numbers or timestamps: frame info carries only
+  what the legacy SDK gives, with its validity flags clear for the rest.
+- The legacy library stays apart from the 183M's.
+
 ### The route (daylight, indoors first)
 
 1. Confirm the `EnumV2` model layout on the real library, indoors, with the
@@ -125,7 +142,18 @@ To be checked one by one against EQMod's own features before any change
   person before the first GoTo without a handset.
 - The Dec creep assist (`mount.py drift`, `shoot.py --assist`).
 
+Both TelescopeYoke and PHD2 will be INDI clients, so TelescopeYoke's
+refusals no longer stand between every command and the mount by
+themselves: what PHD2 can send (pulses only), and what limits EQMod
+itself enforces, are worked out before real mount control moves to INDI.
+
 ## 3. The same question across the project
+
+Replace only where it serves the objective: judge each against what it
+is for, how mature the alternative is and what is actually gained. Kept
+as TelescopeYoke's own: the discovery programmes, the autonomous
+running of the observatory, nova and variable-star monitoring.
+
 
 Where TelescopeYoke repeats mature astronomy software, each to be named
 with why it is kept (to be filled in, daylight):
