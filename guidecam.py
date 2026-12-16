@@ -809,8 +809,14 @@ def run_guider(args):
                     cols, why = None, stale
                 if cols is not None:
                     print(f"checking the calibration of {cal['made']}")
-                    ok, why = guider.verify(cam, args.exposure, cal, cols, west, args.gain, tick=tick,
-                                           one_way=args.dec_one_way, say=stamped)
+                    try:
+                        ok, why = guider.verify(cam, args.exposure, cal, cols, west, args.gain, tick=tick,
+                                               one_way=args.dec_one_way, say=stamped)
+                    except guider.Fault as lost:
+                        # A star lost in the check is not a panel lost: the
+                        # calibration below finds a star of its own (16 December
+                        # 2026: M31-P8 ended on its check's lost star).
+                        ok, why = False, f"the check failed ({lost}); a new star and calibration"
                     cols = guider.reuse(cal, dec, west)[0] if ok else None
                 if cols is None:
                     if args.action == "guide":
