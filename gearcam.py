@@ -226,6 +226,10 @@ def cmd_watch(args):
                         cam.set_lights(spotlight=False, ir="Off")
                         say(f"{datetime.now():%H:%M:%S} the camera's lights were on ({lights}): turned off")
                     dark_at = now
+                if args.spotlight and seen and not reolink.LOCK.exists() and not cam.lights()["spotlight"]:
+                    cam.set_lights(spotlight=True)      # the camera puts it off after 3 minutes: on again
+                elif args.spotlight and not seen and run is not None and now - last_seen > args.hold:
+                    cam.set_lights(spotlight=False)
                 if seen:
                     last_seen = now
                     if run is None:
@@ -405,6 +409,8 @@ def main():
     wa = sub.add_parser("watch")
     wa.add_argument("--until", help="HH:MM, local time, to stop watching")
     wa.add_argument("--hold", type=float, default=60, help="seconds to go on after the person was last seen (60)")
+    wa.add_argument("--spotlight", action="store_true",
+                    help="the spotlight on while a person is there, unless the lights are locked")
     li = sub.add_parser("light")
     li.add_argument("action", choices=("status", "off", "on", "ir-auto", "ir-off", "lock", "unlock"))
     args = p.parse_args()
