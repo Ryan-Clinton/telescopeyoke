@@ -462,3 +462,4 @@ the gear camera filming (`gearcam.py record`).
 - Measure settle() time against frames accepted before changing it.
 - North-only: tell the owner's asked direction apart from one chosen by drift; no restarts when the asked direction cannot correct the error.
 - The reused-calibration path's engagement test to match the new calibration's (across RA, one way, 3 in a row).
+- Calibrating straight after a pole swing (M31-P3, 19:46 on 16 December): the no-pulse drift read 1.15 px/s (678"/min, normal 0.01-0.06), so every rate was nonsense (west 2.68, north 3.22 px/s, axes 7 degrees apart). Dec was rightly refused, but the RA part (32"/s against 8) was kept and guided for 8 minutes. Wait for the drift to settle before calibrating, and refuse the whole calibration when the no-pulse drift is wild.
