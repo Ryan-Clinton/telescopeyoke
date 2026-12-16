@@ -221,6 +221,23 @@ EQMod has its own simulator (`SIMULATION` on), so `IndiHandset` is built
 and tried against the real EQMod driver with no mount attached (rule 4
 of the safety invariants: the demo first).
 
+**Built and tried on that simulation (16 December 2026):** `indimount.py`
+(`IndiHandset`, `link = "indi"` in `mount.py`). `./indimount.py sim` starts
+indiserver with EQMod on port 7698, switches simulation on and points its
+port nowhere before connecting, and drives it through `mount.Mount`, so
+every check of `mount.py`'s runs: the site given and checked, a GoTo 0.2'
+from its target after 9 s, tracking on after it, a fixed-rate Dec turn
+and its stop, `mount.py`'s stop, park. All passed. The motion review's
+points taken: each setting waits for the driver's own answer to it (a late
+refusal is seen); a stop with one part refused is a refusal unless the
+driver says nothing moves; slewing counts the motion switches too; a
+driver left in simulation does not answer as a mount. Still open before
+the real mount: the network port; `indi_dec_sign` (on the simulator plus
+lowered the Dec reading, east of the meridian); EQMod's park position is
+taken as home by mount.py's at-home checks, so it must be set to the pole
+home; the slow rates (the Dec creep, `shoot --assist`) are refused, not
+mapped; directions, jog and findhome need the board and are unavailable.
+
 ## 3. The same question across the project
 
 Replace only where it serves the objective: judge each against what it

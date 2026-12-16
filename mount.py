@@ -143,7 +143,7 @@ def owner():
     return held
 
 
-LINKS = ("handset", "wifi", "eqdir", "alpaca")
+LINKS = ("handset", "wifi", "eqdir", "alpaca", "indi")
 
 
 def link(to=None):
@@ -435,6 +435,19 @@ class Mount:
                                           int(mount_settings().get("alpaca_dec_sign", -1)),
                                           (site["latitude"], site["longitude"]),
                                           bool(mount_settings().get("alpaca_trust_site", False)))
+        elif mount_settings().get("link") == "indi":
+            # Through INDI's EQMod driver, which owns the port so PHD2 can
+            # guide through it too; indimount.py answers the handset's
+            # commands (docs/development/phd2-plan.md, section 2).
+            import indi
+            import indimount
+            site = (config.load() if self.site_set else config.example())["site"]
+            host_name, _, port_text = str(mount_settings().get("indi_address", "127.0.0.1:7624")).rpartition(":")
+            self.s = indimount.IndiHandset(indi.Indi(host_name or "127.0.0.1", int(port_text)),
+                                           lambda: true_sidereal(site),
+                                           mount_settings().get("indi_device", indimount.DEVICE),
+                                           (site["latitude"], site["longitude"]),
+                                           int(mount_settings().get("indi_dec_sign", 1)))
         elif mount_settings().get("link", "handset") != "handset":
             # No handset: the Wi-Fi adapter or an EQDIR lead reaches the motor
             # board, and direct.py does the handset's part.

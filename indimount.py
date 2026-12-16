@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""The mount through INDI's EQMod driver: answers mount.py's handset commands
+from an INDI telescope, as alpaca.py does from an Alpaca one, so that EQMod
+can own the mount's one port and PHD2 guide through it
+(docs/development/phd2-plan.md, section 2).
+
+Every refusal in mount.py (limits, motion lock, one mover, dry run, example
+site) sits above this and is unchanged. What this adds: the driver's site
+checked against this computer's before a GoTo, and nothing else of its own.
+
+  ./indimount.py sim      EQMod in its own simulation on a spare port, driven
+                          through mount.py: GoTo, tracking, a slew, stop, park.
+                          No mount, no serial port.
+
+Not yet for the real mount: indiserver listens on the whole network
+(the plan, "Two things to settle"), and the slow rates (the Dec creep) and
+the board-level commands (directions, jog, findhome) are refused here.
+"""
+import argparse
+import math
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import indi
+from interface import Refusal
+
+DEVICE = "EQMod Mount"
+SIM_PORT = 7698
+RA, DEC = 1, 2                  # as direct.py
+SIDEREAL = 15.041 / 3600        # degrees a second
+RATES = {0: 0, 1: 0.002, 2: 0.004, 3: 0.008, 4: 0.07, 5: 0.13, 6: 0.27, 7: 1.0, 8: 2.5, 9: 3.4}
+SITE_TOLERANCE = 0.01           # degrees
+
+
+def _hex(degrees):
+    return f"{int(degrees % 360 / 360 * 2**32) & 0xFFFFFFFF:08X}"
+
+
+class IndiHandset:
+    """Answers mount.py's handset commands from an INDI telescope driver.
+    Positions pass through in the handset's frame (JNow), which is the one
+    INDI's EQUATORIAL_EOD_COORD uses."""
+
+    can_creep = False           # the Dec creep's arcsecond-a-second rates: not yet mapped to EQMod
+    simulation_ok = False       # only ./indimount.py sim sets it
+
+    def __init__(self, client, sidereal, device=DEVICE, site=None, dec_sign=1):
+        self.c, self.device, self.sidereal, self.site = client, device, sidereal, site
+        # Which way MOTION_NORTH turns the Dec axis reading; the simulator's
+        # and the real mount's are each checked before it is relied on.
+        self.dec_sign = dec_sign
+        self.reply = b""
+        client.connect(device)
+        for name in ("EQUATORIAL_EOD_COORD", "ON_COORD_SET", "TELESCOPE_ABORT_MOTION"):
+            if client.wait_for(device, name, 10) is None:
+                raise Refusal("HANDSET_NOT_SUPPORTED", f"The INDI driver {device} has no {name}.")
+
+    def _get(self, name, element=None):
+        self.c.pump(0.05)
+        return self.c.get(self.device, name, element)
+
+    def _state(self, name):
+        self.c.pump(0.05)
+        return (self.c.props.get((self.device, name)) or {}).get("state")
+
+    def _set(self, name, **items):
+        """Send, then wait for the driver's own answer to this send (its next
+        set of the property), so a refusal that comes late is still seen and
+        an old Alert is never read as the answer."""
+        prop = self.c.wait_for(self.device, name)
+        prop["state"] = "Sent"
+        self.c.set(self.device, name, **items)
+        state = self.c.wait(lambda: prop.get("state") != "Sent" and prop.get("state"), 5,
+                            f"the driver's answer to {name}")
+        if state == "Alert":
+            raise Refusal("GOTO_REFUSED", f"The INDI driver refused {name}: " +
+                          (self.c.messages[-1] if self.c.messages else "no reason given"))
+
+    # -- where it points
+
+    def pointing(self):
+        coords = self._get("EQUATORIAL_EOD_COORD")
+        return float(coords["RA"]) * 15 % 360, float(coords["DEC"])
+
+    def looking_west(self, ra=None):
+        """INDI's PIER_EAST is the mount east of the pier, looking west: the
+        handset's tube over the pole."""
+        side = self._get("TELESCOPE_PIER_SIDE")
+        if side and "On" in side.values():
+            return side.get("PIER_EAST") == "On"
+        if ra is None:
+            ra, _ = self.pointing()
+        return (self.sidereal() - ra + 180) % 360 - 180 > 0
+
+    def axes(self):
+        ra, dec = self.pointing()
+        hour_angle = (self.sidereal() - ra + 180) % 360 - 180
+        if self.looking_west(ra):
+            return (hour_angle - 90) % 360, 180 - dec
+        return (hour_angle + 90) % 360, dec
+
+    def site_problem(self):
+        """None, "SITE_UNKNOWN" or "SITE_DIFFERS": the driver's site against this computer's."""
+        geo = self._get("GEOGRAPHIC_COORD")
+        if not geo or self.site is None:
+            return "SITE_UNKNOWN"
+        lat, lon = float(geo["LAT"]), float(geo["LONG"]) % 360
+        if abs(lat - self.site[0]) > SITE_TOLERANCE or \
+                abs((lon - self.site[1] % 360 + 180) % 360 - 180) > SITE_TOLERANCE:
+            return "SITE_DIFFERS"
+        return None
+
+    # -- movement
+
+    def _goto(self, ra, dec):
+        problem = self.site_problem()
+        if problem:
+            raise Refusal("GOTO_REFUSED", "The INDI driver's site is not this computer's (or it gives none): "
+                          "./mount.py settime gives it this one.")
+        if self._get("TELESCOPE_PARK", "PARK") == "On":
+            self._set("TELESCOPE_PARK", UNPARK="On")
+        self._set("ON_COORD_SET", TRACK="On")
+        self._set("EQUATORIAL_EOD_COORD", RA=f"{ra / 15:.6f}", DEC=f"{dec:.6f}")
+
+    def _slewing(self):
+        """A GoTo, or a fixed-rate turn of either axis (a switch still on)."""
+        if self._state("EQUATORIAL_EOD_COORD") == "Busy":
+            return True
+        return any("On" in (self._get(name) or {}).values()
+                   for name in ("TELESCOPE_MOTION_WE", "TELESCOPE_MOTION_NS"))
+
+    def _rate(self, axis, speed):
+        """A fixed-rate turn of one axis (degrees a second, on top of tracking) or its stop."""
+        name, plus, minus = (("TELESCOPE_MOTION_WE", "MOTION_WEST", "MOTION_EAST") if axis == RA else
+                             ("TELESCOPE_MOTION_NS", "MOTION_NORTH", "MOTION_SOUTH"))
+        if not speed:
+            self._set(name, **{plus: "Off", minus: "Off"})
+            return
+        multiple = abs(speed) / SIDEREAL
+        if not 0.05 <= multiple <= 800:      # EQMod's SLEWSPEEDS range
+            raise Refusal("INVALID_REQUEST", f"EQMod cannot turn an axis at {abs(speed):.5f}°/s "
+                          "(0.05 to 800 times sidereal).")
+        self._set("SLEWSPEEDS", **{"RASLEW" if axis == RA else "DESLEW": f"{multiple:.2f}"})
+        self._set("TELESCOPE_SLEW_RATE", SLEWCUSTOM="On")
+        way = speed > 0 if axis == RA else (speed > 0) == (self.dec_sign > 0)
+        self._set(name, **{plus if way else minus: "On"})
+
+    def _stop(self):
+        """Abort, and both motion switches off; each tried whatever the others do."""
+        failed = []
+        for action in (lambda: self._set("TELESCOPE_ABORT_MOTION", ABORT="On"),
+                       lambda: self._rate(RA, 0), lambda: self._rate(DEC, 0)):
+            try:
+                action()
+            except (indi.IndiError, Refusal, OSError) as error:
+                failed.append(str(error))
+        if len(failed) == 3:
+            raise Refusal("HANDSET_NOT_ANSWERING", "Nothing reached the INDI driver to stop it: "
+                          + "; ".join(failed) + ". Switch the mount off at the mount if it is moving.")
+        # One part refused is not a stop unless the driver says nothing moves.
+        if failed and self._slewing():
+            raise Refusal("HANDSET_NOT_ANSWERING", "The INDI driver did not take every stop ("
+                          + "; ".join(failed) + ") and does not say it has stopped. "
+                          "Switch the mount off at the mount if it is moving.")
+
+    def go_home(self, timeout=150):
+        """EQMod's park position, waited for."""
+        self._set("TELESCOPE_PARK", PARK="On")
+        end = time.monotonic() + timeout
+        while self._state("TELESCOPE_PARK") == "Busy" or self._get("TELESCOPE_PARK", "PARK") != "On":
+            if time.monotonic() > end:
+                self._stop()
+                raise Refusal("SLEW_TIMED_OUT", "The INDI driver did not say it had parked in time; stopped.")
+            self.c.pump(0.5)
+
+    def at_home(self):
+        return self._get("TELESCOPE_PARK", "PARK") == "On"
+
+    def set_site(self, latitude, longitude):
+        self._set("GEOGRAPHIC_COORD", LAT=f"{latitude:.6f}", LONG=f"{longitude % 360:.6f}")
+        self._set("TIME_UTC", UTC=time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()), OFFSET="0")
+        geo = self._get("GEOGRAPHIC_COORD")
+        return float(geo["LAT"]), float(geo["LONG"])
+
+    # -- the serial-port interface mount.py uses
+
+    def reset_input_buffer(self):
+        self.reply = b""
+
+    def write(self, command):
+        try:
+            self.reply = self._answer(bytes(command))
+        except indi.IndiError as error:
+            raise Refusal("HANDSET_NOT_ANSWERING", f"The INDI driver did not answer: {error}") from None
+
+    def read_until(self, terminator=b"#", size=64):
+        reply, self.reply = self.reply, b""
+        return reply
+
+    def close(self):
+        self.c.close()
+
+    def _answer(self, c):
+        kind = c[:1]
+        if kind == b"K":
+            # A driver left in simulation (INDI restores saved settings) would
+            # report moves that never happened: not a mount, unless asked for.
+            if self._get("SIMULATION", "ENABLE") == "On" and not self.simulation_ok:
+                return b""
+            return c[1:2] + b"#" if self._get("CONNECTION", "CONNECT") == "On" else b""
+        if kind == b"h":
+            t = time.localtime()      # a year of 22 would read as "not set up"
+            return bytes([t.tm_hour, t.tm_min, t.tm_sec, t.tm_mon, t.tm_mday, t.tm_year % 100, 0, 0]) + b"#"
+        if kind == b"L":
+            return (b"1" if self._slewing() else b"0") + b"#"
+        if kind == b"e":
+            ra, dec = self.pointing()
+            return f"{_hex(ra)},{_hex(dec)}#".encode()
+        if kind == b"z":
+            ra_axis, dec_axis = self.axes()
+            return f"{_hex(ra_axis)},{_hex(dec_axis)}#".encode()
+        if kind == b"r":
+            ra, dec = (int(x, 16) / 2**32 * 360 for x in c[1:].decode().split(","))
+            self._goto(ra, dec if dec < 180 else dec - 360)
+            return b"#"
+        if kind == b"T":
+            if not (c[1] == 0 and self.at_home()):
+                self._set("TELESCOPE_TRACK_STATE", **{"TRACK_ON" if c[1] else "TRACK_OFF": "On"})
+            return b"#"
+        if kind == b"M":
+            self._stop()
+            return b"#"
+        if kind == b"P":
+            axis, order = RA if c[2] == 16 else DEC, c[3]
+            if order in (36, 37):
+                speed = RATES.get(c[4], 0)
+            else:
+                speed = (c[4] * 256 + c[5]) / 4 / 3600
+            self._rate(axis, speed if order in (36, 6) else -speed)
+            return b"#"
+        return b""
+
+
+# -- the simulator check
+
+def simulated(port=SIM_PORT, say=print):
+    """indiserver with EQMod, simulation switched on before it connects and
+    its port pointed nowhere: (server process, client)."""
+    log = open(Path(__file__).resolve().parent / "cache" / "indimount-sim.log", "w")
+    server = subprocess.Popen(["indiserver", "-p", str(port), "indi_eqmod_telescope"],
+                              stdout=log, stderr=subprocess.STDOUT)
+    try:
+        client = None
+        for _ in range(20):
+            try:
+                client = indi.Indi(port=port)
+                break
+            except OSError:
+                time.sleep(0.25)
+        if client is None:
+            raise Refusal("HANDSET_NOT_ANSWERING", "indiserver did not start (cache/indimount-sim.log)")
+        client.wait_for(DEVICE, "SIMULATION", 10)
+        client.set(DEVICE, "DEVICE_PORT", PORT="/dev/null-no-mount")
+        client.set(DEVICE, "SIMULATION", ENABLE="On")
+        client.pump(0.5)
+        if client.get(DEVICE, "SIMULATION", "ENABLE") != "On":
+            raise Refusal("INVALID_REQUEST", "EQMod would not go into simulation; not connecting it.")
+        say("EQMod in simulation, port pointed nowhere")
+        return server, client
+    except BaseException:
+        server.terminate()
+        raise
+
+
+def sim(say=print):
+    import config
+    import mount
+    site = config.example()["site"]
+    lat, lon = site["latitude"], site["longitude"]
+    server, client = simulated(say=say)
+    steps = []
+
+    def step(what, ok, detail=""):
+        steps.append(ok)
+        say(f"  {'ok  ' if ok else 'FAIL'} {what}{': ' + detail if detail else ''}")
+
+    try:
+        hand = IndiHandset(client, lambda: mount.true_sidereal(site), site=(lat, lon))
+        hand.simulation_ok = True
+        step("site given to the driver", hand.set_site(lat, lon)[0] == round(lat, 6) or hand.site_problem() is None,
+             f"{hand.site_problem() or 'matches'}")
+        m = mount.Mount(handset=hand, watch=False)
+        ra0, dec0 = hand.pointing()
+        step("position read", True, f"RA {ra0:.3f}°, Dec {dec0:.3f}°, parked {hand.at_home()}")
+        ha = 2.0 * 15        # two hours east of the meridian, Dec 40: well up from the example site
+        ra = (mount.true_sidereal(site) - ha) % 360
+        t = time.monotonic()
+        m.goto(ra, 40.0)
+        got_ra, got_dec = hand.pointing()
+        off = math.degrees(math.acos(min(1, math.sin(math.radians(40)) * math.sin(math.radians(got_dec)) +
+                                         math.cos(math.radians(40)) * math.cos(math.radians(got_dec)) *
+                                         math.cos(math.radians(got_ra - ra)))))
+        step("GoTo through mount.py", off < 0.1, f"{off * 60:.1f}' off after {time.monotonic() - t:.0f} s")
+        step("tracking after the GoTo", hand._get("TELESCOPE_TRACK_STATE", "TRACK_ON") == "On")
+        dec_before = hand.pointing()[1]
+        hand.write(bytes([80, 2, 17, 36, 7, 0, 0, 0]))     # Dec, fixed rate 7 (1°/s), positive
+        client.pump(2)
+        hand.write(b"M")
+        client.pump(1)
+        moved = hand.pointing()[1] - dec_before
+        step("a fixed-rate Dec slew, then stop", abs(moved) > 0.3 and not hand._slewing(),
+             f"Dec moved {moved:+.2f}° (dec_sign {hand.dec_sign}: the reading went "
+             f"{'up' if moved > 0 else 'down'} for plus)")
+        m.stop()
+        step("mount.py's stop", not hand._slewing())
+        hand.go_home(timeout=120)
+        step("park", hand.at_home())
+    finally:
+        client.close()
+        server.terminate()
+        server.wait(10)
+    return all(steps)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("command", choices=["sim"])
+    args = ap.parse_args(argv)
+    if args.command == "sim":
+        os.environ.setdefault("TY_NO_WATCH", "1")
+        sys.exit(0 if sim() else 1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Refusal as refusal:
+        sys.exit(refusal.message)

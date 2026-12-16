@@ -203,6 +203,7 @@ a missed one fails only when that line runs.
 | [`planning/targets.py`](../planning/targets.py) | Named objects, the last solve, angles |
 | [`direct.py`](../direct.py) | The mount without its handset |
 | [`alpaca.py`](../alpaca.py) | Mount, camera, wheel, focuser through ASCOM Alpaca |
+| [`indimount.py`](../indimount.py) | Mount through INDI's EQMod driver (so PHD2 can guide through it); `sim` tries it on EQMod's own simulation. Not yet for the real mount |
 | [`tracking.py`](../tracking.py) | Drift from a rough polar alignment |
 | [`moved.py`](../moved.py) | Whether the telescope really turned |
 | [`solve.py`](../solve.py) | Plate solving |
