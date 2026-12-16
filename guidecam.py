@@ -813,6 +813,8 @@ def run_guider(args):
                         ok, why = guider.verify(cam, args.exposure, cal, cols, west, args.gain, tick=tick,
                                                one_way=args.dec_one_way, say=stamped)
                     except guider.Fault as lost:
+                        if "star was lost" not in str(lost):
+                            raise           # a motion, link or hardware fault still ends the run
                         # A star lost in the check is not a panel lost: the
                         # calibration below finds a star of its own (16 December
                         # 2026: M31-P8 ended on its check's lost star).
