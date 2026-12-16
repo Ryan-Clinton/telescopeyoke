@@ -11,6 +11,7 @@ Reolink E1 Outdoor on the house network (`--cam reolink`, docs/gearcam-plan.md).
                                              id, size in pixels, angle (the bench test)
     ./gearcam.py preset list|save N NAME|goto N   the Reolink's own saved framings
     ./gearcam.py light status|off|on|ir-auto|ir-off   the Reolink's lights, read back
+    ./gearcam.py light lock|unlock           lights off and kept off (LIGHTS_LOCKED), for imaging
     ./gearcam.py watch [--until HH:MM]       the Reolink records while it sees a person
                                              (its own person detection), each visit a clip
 
@@ -202,6 +203,8 @@ def cmd_watch(args):
         run = None
         say(f"{datetime.now():%H:%M:%S} clip ended: {mkv.name}")
 
+    reolink.LOCK.write_text("watching while the telescope images: no spotlight or infrared.\n")
+    dark_at = 0.0
     with activity.job("watch", kind="service") as job:
         say(f"watching for a person{f' until {until:%H:%M}' if until else ''}; clips to {out}")
         try:
@@ -218,6 +221,12 @@ def cmd_watch(args):
                     time.sleep(5)
                     continue
                 now = time.monotonic()
+                if now - dark_at > 60:      # the app or a schedule may turn them on: off again
+                    lights = cam.lights()
+                    if lights["spotlight"] or lights["ir"] != "Off":
+                        cam.set_lights(spotlight=False, ir="Off")
+                        say(f"{datetime.now():%H:%M:%S} the camera's lights were on ({lights}): turned off")
+                    dark_at = now
                 if seen:
                     last_seen = now
                     if run is None:
@@ -243,12 +252,19 @@ def cmd_watch(args):
 
 def cmd_light(args):
     import reolink
+    if args.action == "lock":
+        reolink.LOCK.write_text("the telescope is imaging: no spotlight or infrared.\n")
+        args.action = "dark"
+    elif args.action == "unlock":
+        reolink.LOCK.unlink(missing_ok=True)
+        args.action = "status"
     with reolink.Camera() as cam:
         now = {"status": cam.lights,
                "off": lambda: cam.set_lights(spotlight=False),
                "on": lambda: cam.set_lights(spotlight=True),
                "ir-auto": lambda: cam.set_lights(ir="Auto"),
-               "ir-off": lambda: cam.set_lights(ir="Off")}[args.action]()
+               "ir-off": lambda: cam.set_lights(ir="Off"),
+               "dark": lambda: cam.set_lights(spotlight=False, ir="Off")}[args.action]()
     print(json.dumps(now))
     return 0
 
@@ -391,7 +407,7 @@ def main():
     wa.add_argument("--until", help="HH:MM, local time, to stop watching")
     wa.add_argument("--hold", type=float, default=60, help="seconds to go on after the person was last seen (60)")
     li = sub.add_parser("light")
-    li.add_argument("action", choices=("status", "off", "on", "ir-auto", "ir-off"))
+    li.add_argument("action", choices=("status", "off", "on", "ir-auto", "ir-off", "lock", "unlock"))
     args = p.parse_args()
     if args.cmd == "aim" and (len(args.steps) % 2 or any(w not in AIM for w in args.steps[::2])):
         ai.error("give pairs: right 0.3 in 0.5")

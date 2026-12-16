@@ -17,6 +17,11 @@ import urllib.request
 from pathlib import Path
 
 ENV = Path(__file__).resolve().parent / ".env"
+# While this file is there, the spotlight and the infrared stay off: their
+# light reaches the telescope's frames (the owner, 16 December 2026). Its
+# text is the reason. Turning them off is always allowed.
+import config  # noqa: E402
+LOCK = config.DATA / "LIGHTS_LOCKED"
 _CTX = ssl._create_unverified_context()   # the camera's own self-signed certificate
 
 
@@ -134,6 +139,9 @@ class Camera:
         return {"spotlight": bool(led["state"]), "mode": led["mode"], "bright": led["bright"], "ir": ir}
 
     def set_lights(self, spotlight=None, ir=None, bright=100):
+        if (spotlight or ir not in (None, "Off")) and LOCK.exists():
+            raise SystemExit(f"the Reolink's lights are locked off ({LOCK}): {LOCK.read_text().strip()} "
+                             "Unlock with ./gearcam.py light unlock.")
         for _ in range(3):
             if spotlight is not None:
                 self._call("SetWhiteLed", {"WhiteLed": {"channel": 0, "mode": 0, "state": int(spotlight),
