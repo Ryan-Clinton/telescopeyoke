@@ -279,8 +279,11 @@ Open: guiding again after the move did not settle within 300 s in the last
 run. PHD2's simulator also made the test uneven: it chose a hot pixel as
 its star (hot pixels now off), its default stars sit at PHD2's 1.5 px HFD
 floor and were lost, and 4" seeing was too rough to settle; 2.5" is set.
-Whether the restart failure is the simulator's star or phd2.py's restart
-is not yet known: PHD2's debug log of that run is the next thing to read.
+PHD2's debug log of that run settles it: after the move it guided within
+0.4 px, but its simulated star was lost for low HFD every few seconds (116
+of 268 frames dropped), each loss restarting PHD2's own 10 s settle, until
+its 300 s timeout. The simulator's star, not phd2.py's restart; the restart
+itself is to be seen settling on the real guide camera.
 
 ## 3. The same question across the project
 
