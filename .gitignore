@@ -53,3 +53,4 @@ gearcam/
 manuals/
 .env
 LIGHTS_LOCKED
+indi/altair-legacy/build/

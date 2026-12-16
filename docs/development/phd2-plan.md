@@ -87,6 +87,29 @@ smaller reliable change wins. Either way:
   what the legacy SDK gives, with its validity flags clear for the rest.
 - The legacy library stays apart from the 183M's.
 
+### Chosen: the shim, built (16 December 2026, no camera touched)
+
+Compared: a patch to the driver's pull mode would still need
+`PullImageV2`, which the legacy library lacks, and a rebuilt INDI driver;
+the shim needs neither. The driver already has a whole pull path
+(`eventPullCallBack`: `EVENT_IMAGE` then `PullImageV2`) and switches to
+`StartPullModeWithCallback` itself after a mode change. So the shim
+(`indi/altair-legacy/shim.c`, about 60 lines) makes `StartPushModeV3`
+start the legacy pull mode with the driver's own event callback: every
+event (image, error, disconnected, timeout) reaches the driver as the
+library sends it, frames come through the driver's own pull code, and
+the data callback is never called. `PullImageV2`/`PullStillImageV2` give
+the width and height the legacy calls return, with flag 0 (no sequence
+number or time claimed); `AwbOnce`/`AbbOnce` answer not supported.
+
+`indi/altair-legacy/build.sh` builds it, runs its test against a pretend
+legacy library (events passed through, failures kept, nothing invented,
+the data callback unused), checks that all 58 calls the system's
+`indi_altair_ccd` imports are now provided, and makes
+`build/bin/indi_altair_legacy_ccd`: the unmodified driver with the legacy
+library and the shim for it alone. Not yet tried on the camera: step 1
+(the `EnumV2` layout) and step 4 wait until the guider has let go of it.
+
 ### The route (daylight, indoors first)
 
 1. Confirm the `EnumV2` model layout on the real library, indoors, with the
