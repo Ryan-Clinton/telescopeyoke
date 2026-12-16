@@ -276,7 +276,7 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
     10, with the power plug seated; far worse after it worked loose). Watch
     for: pulses made long by a slow link, a Dec creep (`shoot --assist`)
     that each Dec pulse sets to 0, and on the EQDIR lead, the serial port
-    opened by the guider beside shoot. The ST4 lead stays plugged in (taped)
+    opened by the guider beside shoot. The ST4 lead stays plugged in (not taped: the owner, 16 December 2026)
     until mount pulses have done a night of round stars.
     14 December 2026, on the mount: RA is guided well over the EQDIR lead (1.8" RMS for 20 minutes), the
     port shared with imaging. Dec is not: both ways too slow in four calibrations. Owed in code before
