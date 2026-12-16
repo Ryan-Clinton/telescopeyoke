@@ -614,6 +614,12 @@ def guidance(azimuth, altitude, feet_apart_cm=None, cm_per_degree=None, degrees_
         if "cm_at_each_foot" in tripod:
             words += (f": all three feet go the same way round the circle they stand on, each about "
                       f"{tripod['cm_at_each_foot']:g} cm along it (not one foot moved and the others left)")
+        if feet_apart_cm:
+            # Or keep one foot still (a washer glued down) and swing the other two
+            # round it: each is a whole spacing from the pivot, so moves farther.
+            tripod["cm_pivot_on_one_foot"] = round(feet_apart_cm * math.radians(abs(azimuth)), 1)
+            words += (f". Or keep one foot still and swing the tripod round it: the other two feet each about "
+                      f"{tripod['cm_pivot_on_one_foot']:g} cm {way}, seen from above")
         az.update(tripod=tripod, words=words + ". Then measure again.")
     alt = pair("altitude", altitude, "down" if altitude > 0 else "up")
     if degrees_per_mark:
