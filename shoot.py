@@ -2102,7 +2102,7 @@ def image(args, session, exposure, moving, holding, tracker):
                             if asked == "assist-on" and not args.assist:
                                 note_order("not done: the run is guided, and the guider owns Dec")
                         if valued(asked):
-                            take_valued(args, asked, args.exposure)
+                            take_valued(args, asked, exposure)
                         told["recentre"] = told["recentre"] or asked == "recentre"
                         if moving and session.unaligned >= UNALIGNED and not session.unaligned_solved:
                             # Frames good enough to keep whose stars no longer sit on the
