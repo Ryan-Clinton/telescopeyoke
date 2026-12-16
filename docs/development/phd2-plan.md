@@ -1,0 +1,145 @@
+# Guiding through PHD2: the plan and the first findings
+
+16 December 2026. Why: on the night of 16 December the project's own
+guider (`guider.py`, 3,055 lines, with `guidecam.py` 1,124) lost about a
+third of the guided time to its own calibration and recovery (calibrating
+on a tube still moving after a pole swing, a check that lost its star, a
+full recalibration on every mosaic panel, a 10-minute Dec re-measure),
+none of it a fault of the mount. Every one of those is a problem PHD2
+already solves. AGENTS.md ("Established solutions first") says to use the
+established tool and automate it; this is that, for guiding.
+
+The rule taken from it (the auditor, agreed): **integrate before extending,
+extend before reinventing.** The native guider stays until PHD2 has guided
+whole nights on this rig; the daylight fixes to the native guider
+(`docs/agents/owner-jobs.md`, "Guiding across a mosaic") wait unless PHD2
+cannot be made to work.
+
+## What is already here
+
+- PHD2 2.6.14 in `~/.local/opt/phd2` (`phd2` on the path), with its own
+  INDI client library.
+- `phd2.py`: TelescopeYoke's side, through PHD2's event server (start,
+  settle, dither, pause and resume round a GoTo, lost-star restart, the
+  guiding figures in each frame's header). `[guider] backend = "phd2"`
+  selects it. Tried only against a pretend PHD2 (`simulator.PretendPhd2`),
+  never the real one (`docs/autoguiding.md`, "Through PHD2").
+- INDI 1.9.9 from the distribution, with `indi_altair_ccd` and
+  `indi_eqmod_telescope`.
+
+Two things stand in the way: the guide camera, and the mount's one port.
+
+## 1. The guide camera (Altair GPCAM MT9M034M, USB 16d0:0b2a)
+
+Only an old Altair library opens this variant: `libaltaircamlegacy`
+(`vendor/altair-legacy/libaltaircamlegacy.so.1.24.11330`, SDK
+24.11330.20180315, from the Open Astro Project, which shipped it in
+oaCapture 1.6.0 to restore cameras Altair's later SDKs dropped). The
+current library does not list it; INDI's driver uses the current one, so
+INDI cannot see the camera (also reported on the INDI forum, 10 April 2019,
+for this USB ID; the 0547:b121 variant works). PHD2's own legacy Altair
+loader (`cam_altair.cpp`, `LoadLegacy`) is Windows-only.
+
+### Findings (16 December 2026, read-only: no camera or mount touched)
+
+**Symbols.** `indi_altair_ccd` imports 58 `Altaircam_` functions. The
+legacy library exports 132 (and the same again as `Toupcam_`). Missing
+from it, 5:
+
+| INDI 1.9.9 calls | What the legacy library has | Where INDI uses it |
+|---|---|---|
+| `StartPushModeV3(h, data_cb_v3, ctx, event_cb, ctx)` | `StartPushMode(h, data_cb, ctx)`: its callback gets a `BITMAPINFOHEADER`, not `AltaircamFrameInfoV2`, and there is no event callback | starting the camera (line 994): every capture goes through it |
+| `PullImageV2(h, buf, bits, info)` | `PullImage(h, buf, bits, &w, &h)` | reading a frame (lines 2492, 2507) |
+| `PullStillImageV2(h, buf, bits, info)` | `PullStillImage(h, buf, bits, &w, &h)` | still frames (2578, 2593) |
+| `AwbOnce`, `AbbOnce` | `AwbOnePush`, `AwbInit` | white and black balance (1535, 1543, 1631): colour cameras only; this one is mono |
+
+**Structures** (headers, kept locally in `manuals/altair-legacy/` (ignored by git): `altaircamlegacy.h`, from
+openastroproject/openastro `ext/libaltaircamlegacy`, version 30.13010;
+`altaircam-indi-1.9.9.h`, from indi-3rdparty
+v1.9.9): `AltaircamModelV2` is field for field the same (name, 64-bit
+flag, maxspeed, preview, still, maxfanspeed, ioctrol, xpixsz, ypixsz,
+res[16]); the legacy `AltaircamInstV2` is the same layout as
+`AltaircamDeviceV2` (two 64-char names and the model pointer);
+`ALTAIRCAM_MAX` is 16 in both. Every other function INDI imports has the
+same signature in both headers (only argument names differ).
+
+**Caution.** The legacy header found is version 30.13010, the library
+here 24.11330: older still. The header declares `PullImageV2`, which this
+library does not export, so the header is not an exact match for it. The
+layouts above should be confirmed against the library itself (indoors:
+one `EnumV2` call, the model struct's bytes read back) before anything is
+built on them.
+
+### The route (daylight, indoors first)
+
+1. Confirm the `EnumV2` model layout on the real library, indoors, with the
+   camera on its own (nothing else holding it).
+2. A small shim library (C, about 100 lines) giving the 5 missing calls
+   over the legacy ones: `PullImageV2`/`PullStillImageV2` fill
+   `AltaircamFrameInfoV2` (width, height; a sequence count; the time) from
+   `PullImage`/`PullStillImage`; `StartPushModeV3` starts `StartPushMode`
+   with an adapter that turns the `BITMAPINFOHEADER` into a frame info;
+   `AwbOnce`/`AbbOnce` return "not supported" (mono).
+3. Run the system's unmodified `indi_altair_ccd` against the legacy
+   library and the shim, for that driver only (`LD_LIBRARY_PATH` to a
+   folder whose `libaltaircam.so.1` is the legacy library, the shim
+   preloaded). Never replace the system `libaltaircam.so`: the 183M uses
+   it.
+4. Indoors: INDI sees the camera, takes frames at set exposures and gains.
+   Then PHD2 connects to it through INDI and loops frames.
+5. A clear night: PHD2 guides with it, compared with the native guider's
+   figures from the same night (RMS each axis, jumps over 12", minutes
+   lost to calibration).
+6. If it works, it is offered upstream as a small separate project (the
+   legacy library's licence checked first: it is closed and x86 only).
+
+If step 1 or 3 shows the gap is not small, the next places to look are
+older INDI Altair drivers (a closer match to the 2018 SDK), then a
+minimal INDI driver round the code `guidecam.py` already has; a guide
+camera INDI already supports is the last resort and a purchase (the
+owner's decision).
+
+## 2. The mount's one port (EQDIR USB lead)
+
+One program can hold the serial port. Today TelescopeYoke holds it
+(`mount.py`, `direct.py`) for GoTos and pulses. The established
+arrangement is INDI's EQMod driver as the one owner of the port, with
+PHD2 (pulse guiding) and TelescopeYoke (GoTo and the rest) both its
+clients. That also opens other mounts without writing drivers for them.
+
+### What TelescopeYoke's own mount code does that would sit on INDI
+
+To be checked one by one against EQMod's own features before any change
+(none of these may be lost; AGENTS.md "Safety invariants"):
+
+- The limits and refusals: 20 degrees altitude, 7.5 h from the meridian,
+  40 degrees from the Sun, the example-site refusal, the handset or
+  recorded home before any move.
+- The motion lock (`MOTION_LOCKED`) and one mover at a time
+  (`Mount.may_move`, `MOUNT_IN_USE`).
+- The dry run before every move, and stop always allowed.
+- Pointing corrections and plate-solve centring (`mount.last_solve()`,
+  `solve.py` with ASTAP).
+- Home, `sethome`, `truehome`, `findhome`; park.
+- The pole swing (meridian flip), and the Dec direction watched by a
+  person before the first GoTo without a handset.
+- The Dec creep assist (`mount.py drift`, `shoot.py --assist`).
+
+## 3. The same question across the project
+
+Where TelescopeYoke repeats mature astronomy software, each to be named
+with why it is kept (to be filled in, daylight):
+
+| TelescopeYoke | Established | Status |
+|---|---|---|
+| `guider.py`, `guidecam.py` | PHD2 | this plan |
+| `mount.py`, `direct.py` (SynScan and motor board protocol) | INDI EQMod, SynScan driver | section 2 |
+| `stacking.py`, `restack.py` | Siril | pictures already through Siril (`docs/picture-workflow.md`); what stacking.py still does to be listed |
+| `focus.py` (autofocus) | INDI/Ekos focus module, NINA | to review |
+| `solve.py` | ASTAP | already uses ASTAP |
+| the planner (`tonight.py`) | Stellarium, Telescopius, KStars' scheduler | to review |
+
+## Not tonight
+
+Nothing here changes the night's imaging; no hardware tests while it
+runs; no purchases.
