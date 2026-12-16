@@ -11,6 +11,8 @@ Reolink E1 Outdoor on the house network (`--cam reolink`, docs/gearcam-plan.md).
                                              id, size in pixels, angle (the bench test)
     ./gearcam.py preset list|save N NAME|goto N   the Reolink's own saved framings
     ./gearcam.py light status|off|on|ir-auto|ir-off   the Reolink's lights, read back
+    ./gearcam.py watch [--until HH:MM]       the Reolink records while it sees a person
+                                             (its own person detection), each visit a clip
 
 Each recording goes to DATA/gearcam/NAME/: original.mkv untouched, frames.csv
 (the phone's own presentation time of every frame, from ffprobe, so uneven
@@ -166,6 +168,79 @@ def cmd_aim(args):
     return 0
 
 
+def cmd_watch(args):
+    """Record the Reolink's feed whenever its own person detection fires, until
+    `--until` (local time) or stopped. The camera has no card (16 December
+    2026), so the laptop keeps the clips: DATA/gearcam/watch/STAMP.mkv, each
+    going on `--hold` seconds after the person was last seen. Asks the camera
+    every 2 s; logs in again every 30 minutes (its token lasts an hour)."""
+    import signal
+    import reolink
+    import activity
+
+    def _stopped(number, frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, _stopped)
+    until = None
+    if args.until:
+        hh, mm = (int(x) for x in args.until.split(":"))
+        until = datetime.now().replace(hour=hh, minute=mm, second=0, microsecond=0)
+        if until <= datetime.now():
+            until = until.replace(day=until.day) + __import__("datetime").timedelta(days=1)
+    out = folder() / "watch"
+    out.mkdir(parents=True, exist_ok=True)
+    clips, run, last_seen, mkv = [], None, 0.0, None
+    cam, login_at = None, 0.0
+
+    def end_clip():
+        nonlocal run
+        run.send_signal(signal.SIGINT)
+        try:
+            run.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            run.kill()
+        run = None
+        say(f"{datetime.now():%H:%M:%S} clip ended: {mkv.name}")
+
+    with activity.job("watch", kind="service") as job:
+        say(f"watching for a person{f' until {until:%H:%M}' if until else ''}; clips to {out}")
+        try:
+            while until is None or datetime.now() < until:
+                if cam is None or time.monotonic() - login_at > 1800:
+                    if cam is not None:
+                        cam.logout()
+                    cam, login_at = reolink.Camera().__enter__(), time.monotonic()
+                try:
+                    seen = bool(cam._call("GetAiState", {"channel": 0})["value"]["people"]["alarm_state"])
+                except Exception as e:      # a dropped answer: log in again next time round
+                    say(f"camera did not answer: {cam.safe(e)}")
+                    cam = None
+                    time.sleep(5)
+                    continue
+                now = time.monotonic()
+                if seen:
+                    last_seen = now
+                    if run is None:
+                        mkv = out / f"{datetime.now():%Y%m%d-%H%M%S}.mkv"
+                        run = subprocess.Popen(["ffmpeg", "-v", "error", "-rtsp_transport", "tcp", "-i",
+                                                cam.rtsp_url(), "-c", "copy", "-y", str(mkv)],
+                                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        clips.append(str(mkv))
+                        job.milestone(f"person seen: recording {mkv.name}")
+                elif run is not None and (now - last_seen > args.hold or run.poll() is not None):
+                    end_clip()
+                time.sleep(2)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            if run is not None:
+                end_clip()
+            if cam is not None:
+                cam.logout()
+    print(json.dumps({"clips": clips}))
+    return 0
+
+
 def cmd_light(args):
     import reolink
     with reolink.Camera() as cam:
@@ -312,11 +387,16 @@ def main():
     ai = sub.add_parser("aim")
     ai.add_argument("steps", nargs="+", metavar="WAY SECS", help="left, right, up, down, in or out, and for how long")
     ai.add_argument("--speed", type=int, default=8, help="1 to 64 (8)")
+    wa = sub.add_parser("watch")
+    wa.add_argument("--until", help="HH:MM, local time, to stop watching")
+    wa.add_argument("--hold", type=float, default=60, help="seconds to go on after the person was last seen (60)")
     li = sub.add_parser("light")
     li.add_argument("action", choices=("status", "off", "on", "ir-auto", "ir-off"))
     args = p.parse_args()
     if args.cmd == "aim" and (len(args.steps) % 2 or any(w not in AIM for w in args.steps[::2])):
         ai.error("give pairs: right 0.3 in 0.5")
+    if args.cmd == "watch":
+        return cmd_watch(args)
     if args.cmd in ("markers", "preset", "light", "aim"):
         if args.cmd == "preset" and args.action != "list" and args.number is None:
             p.error("preset save and goto need a number")
