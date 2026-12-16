@@ -205,6 +205,14 @@ creep, `SLEWSPEEDS` and the motion switches for a jog.
    network could slew the mount, around every refusal of ours. AGENTS.md
    (safety invariant 2) rules that out. A firewall rule keeping 7624 to
    this computer needs root (the owner's), or a newer indiserver.
+   Checked 16 December 2026: the installed indiserver, started for a
+   moment on a spare port with the CCD simulator, listened on 0.0.0.0.
+   Its only loopback setting is compile-time (`SSH_TUNNEL`, binding
+   `INADDR_LOOPBACK`); INDI's master branch of that day (a765801) is the
+   same, with no runtime option. The firewall's state could not be read
+   without root. Preferred, when real mount control moves to INDI: one
+   persistent firewall rule (the owner runs it once), not a custom INDI
+   build to maintain. Not a blocker for the simulator work.
 2. Besides pulses, PHD2's calibration assistant can slew the mount through
    INDI. It is a button a person presses, but the horizon table in the
    driver is then the only limit in its way; worth knowing, not a blocker.
