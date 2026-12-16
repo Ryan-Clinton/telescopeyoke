@@ -245,6 +245,21 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
     may be redistributed (closed, x86 only). PHD2 2.6.14 is in
     `~/.local/opt/phd2` with its own INDI library (run `phd2`; the system
     INDI stays 1.9.9, so the driver is built against that). Not on a night.
+    **Adapt, don't write (16 December 2026):** the system's
+    `indi_altair_ccd` (INDI 1.9.9) imports 58 `Altaircam_` functions; the
+    legacy library (`vendor/altair-legacy/libaltaircamlegacy.so.1.24.11330`,
+    132 `Altaircam_` and the same as `Toupcam_`) has all but 5:
+    `PullImageV2`, `PullStillImageV2` (the legacy has `PullImage`,
+    `PullStillImage`, `...WithRowPitch`), `StartPushModeV3` (legacy:
+    `StartPushMode`), `AwbOnce`, `AbbOnce` (colour balance; this camera is
+    mono; legacy has `AwbOnePush`, `AwbInit`). So first try: a small shim
+    library giving those 5 over the legacy calls, and `indi_altair_ccd` run
+    against legacy + shim by `LD_LIBRARY_PATH` for that driver only (never
+    replace the system `libaltaircam.so`: the 183M needs it). Before that,
+    compare the SDK headers: `EnumV2`'s model struct and any changed
+    signatures (a matching name is not a matching ABI). Then indoors, then
+    PHD2 through INDI on a clear night. Older INDI Altair drivers are the
+    other place to look for a closer match.
 
 ## In the next clear gap
 
