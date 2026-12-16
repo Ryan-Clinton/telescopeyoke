@@ -443,3 +443,57 @@ def test_fast_mover_uses_the_guiders_own_mount(monkeypatch):
     monkeypatch.setattr(guider, "PATH", "mount")
     monkeypatch.setattr(guider, "FAST_SLACK_RATE", 120.0)
     assert REAL_FAST_MOVER(Held()) is not None
+
+
+def _along_ra(cam, seconds):
+    cam.t += seconds
+    d = cam.tube_dec / guider.SCALE
+    x, y = 200 + cam.ra / guider.SCALE + 0.99 * d, 200 - 0.1 * d
+    yy, xx = np.mgrid[0:400, 0:400]
+    frame = 20 + 150 * np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2 * 1.5 ** 2))
+    return (frame + NOISE.normal(0, 2, frame.shape)).astype(np.float32), {"mid": cam.t - seconds / 2}
+
+
+def test_north_along_ra_is_refused(monkeypatch, kept):
+    """North moving the star along RA (16 December 2026: 1 degree apart, a
+    runaway in 10 frames) is not a Dec calibration: RA only, said so."""
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    monkeypatch.setattr(SlackyMount, "timed_frame", lambda self, s, g=None: _along_ra(self, s))
+    try:
+        cal = calibrate(SlackyMount())
+    except guider.Fault:
+        return                      # refused outright is as good
+    assert "dec_works" not in cal and cal.get("dec_guided") is False
+
+
+def test_fast_mover_pulses_dec_on_the_held_mount(monkeypatch):
+    """The mover returned sends one Dec move on the guider's own mount, the
+    motor's way for north on this side, at FAST_SLACK_RATE for the time asked,
+    and returns what the motor counted."""
+    import mount
+
+    class Held:
+        def __init__(self):
+            self.dec, self.sent = 120.0, []
+
+        def axes(self):
+            return (0.0, self.dec)
+
+        def pulse(self, axis, rate, seconds, creep=0.0, most=None):
+            self.sent.append((axis, rate, seconds))
+            self.dec += rate * seconds / 3600
+
+        def let_go(self):
+            pass
+
+    monkeypatch.setattr(mount, "Mount", lambda *a, **k: (_ for _ in ()).throw(AssertionError("second Mount")))
+    monkeypatch.setattr(guider, "PATH", "mount")
+    monkeypatch.setattr(guider, "FAST_SLACK_RATE", 120.0)
+    monkeypatch.setattr(guider, "motion_check", lambda: None)
+    held = Held()
+    move = REAL_FAST_MOVER(held)
+    counted = move("north", 0.5)
+    (axis, rate, seconds), = held.sent
+    assert axis == mount.DEC and seconds == 0.5
+    assert rate == guider.north_motor(True) * 120.0        # west of the pier (Dec past 90)
+    assert abs(counted - 60.0) < 0.01

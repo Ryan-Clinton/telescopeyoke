@@ -810,7 +810,9 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         last = start
         moved = 0.0
         crossing = cross(c, "north", "calibrating", rate=rate, dec=dec, west=west)      # long steps first, kept; then judged as before
-        running = 0
+        running, first_way, previous = 0, 0.0, start
+        west_col = np.asarray(columns["west"], float)
+        across_ra = np.array([-west_col[1], west_col[0]]) / max(float(np.hypot(*west_col)), 1e-9)
         for n in range(CAL_SLACK_STEPS if crossing else 0):
             pulse = SLACK_PULSE if moved < SLACK_MOVED else dec_step
             here = c.step("north", pulse)
@@ -821,12 +823,22 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
             # due, not one: a single step of seeing or drift passed this on
             # 14 December 2026, and the rate was then measured inside the slack
             # (1.3-1.6"/s of 7 over the mount's link).
-            running = running + 1 if moved >= SLACK_MOVED and step_px >= SLACK_RATE_SHARE * due_px else 0
+            # And across RA, the same way each time: a step along RA, or back
+            # the other way, is not Dec engaging (wrong-way and sideways moves
+            # are on record: docs/dec-investigation.md).
+            across = float(np.dot(np.subtract(here, previous), across_ra)) * dec_step / pulse
+            same_way = running == 0 or across * first_way > 0
+            good = (moved >= SLACK_MOVED and step_px >= SLACK_RATE_SHARE * due_px
+                    and abs(across) >= SLACK_RATE_SHARE * due_px and same_way)
+            if good and running == 0:
+                first_way = across
+            running = running + 1 if good else 0
+            previous = here
             if running >= ENGAGED_STEPS:
                 break
         else:
             raise Fault(f"{CAL_SLACK_STEPS} north steps of {dec_step:.2f} s did not move the star: "
-                        "Dec slack longer than that, or the ST4 north line is not working.")
+                        "Dec slack longer than that, north not moving the star across RA, or the north pulses not reaching the mount.")
         say(f"  Dec slack taken up after {n + 1} north steps")
         north_points = c.leg("north", dec_step)
         steps["north"] = len(north_points) - 1
@@ -902,10 +914,22 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
         # axes measure 110-114 degrees apart every night; the 20:10
         # calibration at 114 guided M31 with 24 of 25 frames kept, and the
         # 10-degree rule then left M33's Dec unguided (5 December 2026).
+        if abs(apart - 90) > APART_MOST:
+            # Not a calibration at all: north moved the star nearly along RA
+            # (16 December 2026: 1 degree apart, guided anyway, a runaway in
+            # 10 frames). Wanting Dec guided is not accepting a wrong one.
+            why = (f"RA and Dec moved the star {apart:.0f} degrees apart, more than {APART_MOST} from square: "
+                   "north did not move the star across RA; Dec NOT guided, RA only")
+            say(f"  REFUSED: {why}")
+            cal["dec_fault"] = why
+            cal["axes_apart_deg"] = round(apart, 1)
+            cal["notes"].append(why)
+            keep_calibration(cal)
+            return cal
         if abs(apart - 90) > ONE_WAY_APART:
-            # Still guided: the owner never accepts Dec unguided (5 December
-            # 2026). The columns are used as measured, not assumed square, so
-            # a skewed north still pulls the star back; it is said, not dropped.
+            # Skewed but across RA: the columns are used as measured, not
+            # assumed square, so north still pulls the star back (5 December
+            # 2026: 114 degrees guided M31, 24 of 25 frames kept).
             say(f"  RA and Dec moved the star {apart:.0f} degrees apart, more than {ONE_WAY_APART} from square: "
                 "north guided as measured even so; watch the Dec error")
             cal["notes"].append(f"axes {apart:.0f} degrees apart, guided as measured")
@@ -1108,6 +1132,7 @@ LASH_FRESH_DAYS = 30     # a dectest older than this, or before the Dec drive la
 
 SOUTH_SLOWEST = 0.5  # of the guide rate: a south leg slower than this is not the motor engaged
 SMEAR_MOST = 3.0     # arcsec of Dec smear in one science frame said as a warning (about 2.6 pixels)
+APART_MOST = 60      # degrees from square past which a one-way calibration is refused: north within 30 of RA
 ONE_WAY_APART = 30   # degrees from square the RA and north columns may be for one-way north guiding
 MOST_DUTY = 0.5   # share of each second Dec can be pulsed one way and still keep up with the seeing
 
@@ -1264,7 +1289,7 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reve
     except OSError:
         pass
     if hasattr(c, "say"):
-        c.say(f"  Dec slack {way}: {'crossed' if moved else 'NOT crossed'} after {sent:.0f} s of pulses "
+        c.say(f"  Dec slack {way}: {'star first moved (engagement still to confirm)' if moved else 'star NOT moved'} after {sent:.0f} s of pulses "
               f"({n} steps, {row['took_s']:.0f} s)")
     if problem:
         raise problem
