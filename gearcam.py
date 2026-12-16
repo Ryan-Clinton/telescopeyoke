@@ -203,7 +203,6 @@ def cmd_watch(args):
         run = None
         say(f"{datetime.now():%H:%M:%S} clip ended: {mkv.name}")
 
-    reolink.LOCK.write_text("watching while the telescope images: no spotlight or infrared.\n")
     dark_at = 0.0
     with activity.job("watch", kind="service") as job:
         say(f"watching for a person{f' until {until:%H:%M}' if until else ''}; clips to {out}")
@@ -221,7 +220,7 @@ def cmd_watch(args):
                     time.sleep(5)
                     continue
                 now = time.monotonic()
-                if now - dark_at > 60:      # the app or a schedule may turn them on: off again
+                if reolink.LOCK.exists() and now - dark_at > 60:   # locked: the app may turn them on
                     lights = cam.lights()
                     if lights["spotlight"] or lights["ir"] != "Off":
                         cam.set_lights(spotlight=False, ir="Off")
