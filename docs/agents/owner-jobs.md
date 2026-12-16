@@ -454,6 +454,18 @@ the gear camera filming (`gearcam.py record`).
 
 ## Guiding across a mosaic (16 December 2026; code, daylight, pretend mount first)
 
+**Before any of these: PHD2 first** (16 December 2026, under AGENTS.md's
+"Established solutions first"). The jobs below re-make what PHD2 already
+does; they wait unless PHD2 cannot be made to work on this rig. The two
+obstacles: (a) the guide camera, job 44 (an INDI driver for the early
+GPCAM), or a guide camera INDI already supports (the owner's choice: a
+purchase); (b) the EQDIR port, which one program holds: PHD2 and
+TelescopeYoke both through one INDI EQMod driver, or PHD2 guiding through
+TelescopeYoke's own link (to be found out, in daylight, from PHD2's and
+INDI's documentation). `phd2.py` (built 19 November, tried only against a
+pretend PHD2) is the integration. The native guider stays until PHD2 has
+guided whole nights here.
+
 - The M31 panels patrol starts one shoot.py per panel, each starting and stopping its own guider, each re-checking (often fully recalibrating, ~6 min) the calibration. Use shoot.py's existing multi-target blocks (`run_blocks`, FILTER@TARGET) and the guider's `before_move`/`after_move`/relock instead of a new mechanism; measure the overhead per panel before and after.
 - After a short same-side GoTo: take up Dec slack in the guiding direction (confirmed engagement, not first movement) and reuse the calibration, instead of the full check.
 - Relock: reset all controller history (ra_last, dec_dir, dec_waiting, dec_from, unanswered, reversal state), not only the limits.
