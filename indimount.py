@@ -286,9 +286,13 @@ def simulated(port=SIM_PORT, say=print):
     except OSError:
         pass
     log = open(cache / "indimount-sim.log", "w")
-    # Its own settings file (INDI's own advice for tests): never the user's
-    # saved EQMod settings, read or written.
-    env = dict(os.environ, INDICONFIG=str(cache / "indimount-sim-config.xml"))
+    # Its own settings (INDI's own advice for tests) and its own home: EQMod
+    # keeps its park position and scope settings in ~/.indi/ParkData.xml and
+    # ScopeConfig.xml whatever INDICONFIG says (16 December 2026: the first
+    # runs left the simulator's park and port there for the real driver).
+    home = cache / "indimount-sim-home"
+    (home / ".indi").mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, HOME=str(home), INDICONFIG=str(home / ".indi" / "EQMod Mount_config.xml"))
     server = subprocess.Popen(["indiserver", "-p", str(port), "indi_eqmod_telescope"],
                               stdout=log, stderr=subprocess.STDOUT, env=env)
     try:
