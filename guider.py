@@ -512,9 +512,15 @@ def pulse_path(asked=None):
     """How guide pulses reach the mount: "st4" (the guide camera's ST4 lead,
     the default) or "mount" (the mount's own link, both axes). --pulses
     beats [guider] pulses."""
-    path = asked or config.hardware().get("guider", {}).get("pulses", "st4")
+    guider_cfg = config.hardware().get("guider", {})
+    path = asked or guider_cfg.get("pulses", "st4")
     if path not in PULSE_PATHS:
         raise Fault(f"[guider] pulses = {path!r}: it is one of {', '.join(PULSE_PATHS)}")
+    if path == "st4" and guider_cfg.get("st4_lead") is False:
+        # This rig has no ST4 lead (16 December 2026: a test was run down one
+        # that had been taken off, and measured nothing).
+        raise Fault("[guider] st4_lead = false: this rig has no ST4 lead; guide pulses go by the mount's link "
+                    "(--pulses mount)")
     return path
 
 
