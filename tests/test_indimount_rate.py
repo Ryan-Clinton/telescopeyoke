@@ -1,0 +1,94 @@
+"""EQMod fixed-rate turns (indimount.IndiHandset._rate) against a fake INDI
+client: a running axis is stopped and seen still on fresh reports before its
+speed changes, a quiet driver is never taken for a still axis, a failed speed
+change stops the mount, and a parked mount is refused, not unparked."""
+import pytest
+
+import indimount
+from interface import Refusal
+
+DEV = indimount.DEVICE
+
+
+class FakeClient:
+    def __init__(self, props, reports=()):
+        self.props = props
+        self.reports = list(reports)    # DEStepsCurrent values EQMod sends, one per pump
+
+    def pump(self, seconds):
+        if self.reports:
+            prop = self.props[(DEV, "CURRENTSTEPPERS")]
+            prop["items"]["DEStepsCurrent"] = self.reports.pop(0)
+            prop["updates"] = prop.get("updates", 0) + 1
+
+    def get(self, device, name, element=None):
+        prop = self.props.get((device, name))
+        if prop is None:
+            return None
+        return prop["items"] if element is None else prop["items"].get(element)
+
+
+def handset(props, reports=(), fail=None):
+    hand = object.__new__(indimount.IndiHandset)
+    hand.c, hand.device, hand.dec_sign = FakeClient(props, reports), DEV, 1
+    hand.sent, hand.stops = [], 0
+
+    def _set(name, **items):
+        hand.sent.append((name, items))
+        if name == fail:
+            raise Refusal("GOTO_REFUSED", "no answer")
+        if name in props:
+            props[name_key(name)]["items"].update(items)
+
+    def _stop():
+        hand.stops += 1
+    hand._set, hand._stop = _set, _stop
+    return hand
+
+
+def name_key(name):
+    return (DEV, name)
+
+
+def props(parked=False, running=False):
+    return {(DEV, "TELESCOPE_PARK"): {"items": {"PARK": "On" if parked else "Off"}},
+            (DEV, "TELESCOPE_MOTION_NS"): {"items": {"MOTION_NORTH": "On" if running else "Off",
+                                                     "MOTION_SOUTH": "Off"}},
+            (DEV, "CURRENTSTEPPERS"): {"items": {"DEStepsCurrent": "9532608"}, "updates": 1}}
+
+
+def test_stale_cache_is_not_a_still_axis():
+    hand = handset(props())       # EQMod sends nothing: the cache never changes
+    with pytest.raises(Refusal):
+        hand._wait_still(indimount.DEC, timeout=0.3)
+    assert hand.stops == 1
+
+
+def test_two_fresh_agreeing_reports_are_still():
+    hand = handset(props(), reports=["9533000", "9532800", "9532800"])
+    hand._wait_still(indimount.DEC, timeout=2)
+    assert hand.stops == 0
+
+
+def test_running_axis_stopped_and_seen_still_before_speed_change():
+    hand = handset(props(running=True), reports=["9533000"] * 6)
+    hand._rate(indimount.DEC, -0.1)
+    names = [name for name, _ in hand.sent]
+    assert names.index("TELESCOPE_MOTION_NS") < names.index("SLEWSPEEDS")
+    assert hand.sent[0] == ("TELESCOPE_MOTION_NS", {"MOTION_NORTH": "Off", "MOTION_SOUTH": "Off"})
+    assert hand.sent[-1] == ("TELESCOPE_MOTION_NS", {"MOTION_SOUTH": "On"})
+
+
+def test_failed_speed_change_stops_the_mount():
+    hand = handset(props(), fail="SLEWSPEEDS")
+    with pytest.raises(Refusal):
+        hand._rate(indimount.DEC, 0.1)
+    assert hand.stops == 1
+    assert not any(items.get("MOTION_NORTH") == "On" for _, items in hand.sent)
+
+
+def test_parked_mount_refused_not_unparked():
+    hand = handset(props(parked=True))
+    with pytest.raises(Refusal):
+        hand._rate(indimount.DEC, 0.1)
+    assert hand.sent == []

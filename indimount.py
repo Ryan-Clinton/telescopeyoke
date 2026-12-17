@@ -154,17 +154,21 @@ class IndiHandset:
         return False
 
     def _wait_still(self, axis, timeout=8):
-        """Until the axis's step count reads the same twice 1.2 s apart (EQMod sends it once a second)."""
+        """Until two fresh reports of the axis's step count, each a new send
+        from EQMod (about one a second), agree. The cache read twice is not
+        two reports: a driver gone quiet is never taken for an axis at rest."""
         key = "RAStepsCurrent" if axis == RA else "DEStepsCurrent"
         end = time.monotonic() + timeout
-        last = None
+        seen, last = None, None
         while time.monotonic() < end:
-            steppers = self._get("CURRENTSTEPPERS")
-            now = steppers.get(key) if steppers else None
+            self.c.pump(0.2)
+            prop = self.c.props.get((self.device, "CURRENTSTEPPERS")) or {}
+            if prop.get("updates") is None or prop["updates"] == seen:
+                continue
+            seen, now = prop["updates"], prop.get("items", {}).get(key)
             if now is not None and now == last:
                 return
             last = now
-            self.c.pump(1.2)
         self._stop()
         raise Refusal("SLEW_TIMED_OUT", "The axis did not come to rest before its speed changed; stopped.")
 
@@ -185,6 +189,14 @@ class IndiHandset:
             # 150 s). A parked mount is never unparked as a side effect:
             # refused at once instead.
             raise Refusal("GOTO_REFUSED", "EQMod is parked: a fixed-rate turn is refused, not unparked for.")
+        try:
+            self._turn(axis, name, plus, minus, speed, multiple)
+        except BaseException:
+            # A failed speed change never leaves an axis running.
+            self._stop()
+            raise
+
+    def _turn(self, axis, name, plus, minus, speed, multiple):
         switches = self._get(name)
         if not switches or "On" in switches.values():
             # EQMod will not change a running axis's speed when its direction
@@ -475,6 +487,20 @@ def sim(say=print):
              f"Dec moved {moved:+.2f}° (dec_sign {hand.dec_sign}: the reading went "
              f"{'up' if moved > 0 else 'down'} for plus)")
         m.stop()
+        # A reversal while the axis turns: EQMod silently refuses a speed
+        # change in the other direction (17 December 2026, the real mount),
+        # so the axis is stopped and seen still on fresh reports first.
+        hand._rate(DEC, 1.0)
+        client.pump(1.5)
+        before = hand.pointing()[1]
+        hand._rate(DEC, -1.0)
+        client.pump(2)
+        after = hand.pointing()[1]
+        hand._rate(DEC, 0)
+        client.pump(1)
+        step("a reversal while turning", (after - before) * (moved or 1) < 0 and not hand._slewing(),
+             f"Dec went {after - before:+.2f}° after the reversal")
+        m.stop()
         # The refusals: a driver on another site is not sent a GoTo, and the
         # limits (mount.py's own, the same for every link) still refuse.
         hand.site = (lat + 1.0, lon)
@@ -500,6 +526,12 @@ def sim(say=print):
         step("mount.py's stop", not hand._slewing())
         hand.go_home(timeout=120)
         step("park", hand.parked())
+        try:
+            hand._rate(DEC, 1.0)
+            step("a fixed-rate turn refused while parked", False)
+        except Refusal as refusal:
+            step("a fixed-rate turn refused while parked", hand.parked() and not hand._slewing(),
+                 refusal.code_name)
     finally:
         client.close()
         server.terminate()

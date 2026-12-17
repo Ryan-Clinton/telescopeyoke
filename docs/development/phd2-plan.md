@@ -487,3 +487,34 @@ disagreed with the tube before: the clutch and slack investigations).
 
 Before any further physical test: a written test programme, agreed by the
 owner, limited to what PHD2 guiding needs (below in the round's reply).
+
+### The physical test programme, revised (17 December 2026; not started, needs the owner's agreement once)
+
+Done without moving anything: the speed-change fix now needs two fresh
+reports from EQMod (a quiet driver is refused, not taken for a still axis),
+a failed speed change stops the mount, a parked mount refuses a turn
+(`tests/test_indimount_rate.py`, 5 tests); the EQMod simulator check adds a
+reversal while turning and the parked refusal (12 of 12).
+
+Why not indoors: a 2 s pulse at 0.5x is about 15", 1.6 px binned on the
+GPCAM, under the Dec slack (about 240") and the short-move shortfalls
+already measured; a still picture would not show a fault, and the guide
+scope's locked focus is not changed for a test. Stars measure it properly,
+and PHD2's own calibration is that measurement.
+
+1. Any time, nothing moves: `serve` after the power-on at home; PHD2 with
+   the rig profile connects to both; 2 x 2 GPCAM frames for 10 minutes
+   through INDI (every frame, the gaps).
+2. The next clear night, as its setup (the power-on at home is part of
+   it), the whole night on EQMod, the owner told before the first move:
+   - a GoTo to a star near the meridian through `mount.py` on the INDI
+     link, confirmed by a plate solve on the 183M (physical position);
+   - PHD2 calibrates on a star: its RA and Dec legs are the guide pulses
+     measured on the sky, each direction, Dec slack cleared by its own
+     procedure;
+   - the stop and the motion lock during guiding and during a slew, each
+     confirmed by frames/plate solve, not counts;
+   - a guided `shoot.py` run with dithers and one GoTo to a second target;
+   - park at home; back to the eqdir link; `sethome` on the owner's word.
+Evidence named as commanded, reported (counts) or physical (pictures)
+throughout.

@@ -68,6 +68,9 @@ class Indi:
         elif tag.startswith(("def", "set")) and tag.endswith("Vector"):
             prop = self.props.setdefault((device, name), {"items": {}, "meta": {}})
             prop["kind"] = tag[3:-6]
+            # Counts the driver's own sends, so a caller can tell a fresh
+            # report from the same cached one read twice.
+            prop["updates"] = prop.get("updates", 0) + 1
             prop["state"] = el.get("state", prop.get("state"))
             for one in el:
                 prop["items"][one.get("name")] = (one.text or "").strip()
