@@ -665,6 +665,10 @@ def rig_profile(indi_address=None):
         "/profile/1/indi/INDIcam": (1, GPCAM_DEVICE), "/profile/1/indi/INDImount": (1, indimount.DEVICE),
         "/profile/1/frame/focalLength": (3, round(guider.FOCAL_MM)),
         "/profile/1/camera/pixelsize": (4, guider.PIXEL_UM),
+        # Binned as guider.py reads it (2 x 2): full-size frames at guiding
+        # exposures stall on this camera (docs/guide-camera-fault.md), 2 x 2
+        # streams. PHD2's pixel scale is then 9.55"/px.
+        "/profile/1/camera/binning": (3, guider.BIN),
     }
 
 

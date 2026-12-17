@@ -379,3 +379,22 @@ public archives, AI-agent workflows, alerts in the house and a public
 science broadcast, and keeps physical safety outside the language model.
 Its failures are kept as carefully as its successes: a transit that was
 not a detection says so, and why.
+
+## The guide camera through INDI, and PHD2 on it: 17 December 2026
+
+- **Question:** can the GPCAM, which only the legacy Altair library opens,
+  reach PHD2 through INDI's own Altair driver, and can EQMod read the mount?
+- **How:** a small shim supplying the five calls the driver needs from the
+  legacy library (`indi/altair-legacy/`); `indiserver` with it; `./phd2.py
+  gpcam` (PHD2 2.6.14, hidden, its own folder, no mount); EQMod on the
+  EQDIR lead with no park file, reads only.
+- **Result:** the library listed only the GPCAM; 1280 x 960 frames came
+  through the driver; PHD2 connected and looped 3 frames in 8 s and kept
+  one. The first frames after connecting took 2 to 19 s for 1 s, then one
+  every 2 s. EQMod read the mount (EQ3, 4576000 steps a turn), left its
+  counts alone, and agreed with `mount.py` on RA; its Dec counts from a
+  zero a quarter turn from ours.
+- **Limits:** full-size frames only (the camera's known fault is at full
+  size; PHD2's profile now bins 2 x 2, untried); no stars (cloud); no
+  guiding and nothing moved through INDI.
+- **Record:** `docs/development/phd2-plan.md` sections 5 and 6.

@@ -343,7 +343,7 @@ that night finds no software or setup problem.
 | Prerequisite | Indoors? | State |
 |---|---|---|
 | GPCAM through INDI (shim) | yes | done 17 Dec: frames, PHD2 looping |
-| GPCAM's slow first frames after connect | yes | open: measure, and warm it up before PHD2 connects if needed |
+| GPCAM's slow first frames after connect | yes | open: `serve` warms it; the 17 Dec frames were full size, where this camera's known fault is (`docs/guide-camera-fault.md`); PHD2's profile now bins 2 x 2 as `guider.py` does. Commissioning checks 2 x 2 streams steadily through INDI |
 | EQMod on the real mount (EQDIR CP2102, /dev/ttyUSB0) | yes | done 17 Dec 02:54, reads only: EQ3, controller 0107, 4576000 steps a turn; the step counts left as they were (the board was already set up and there was no park file); it set the board's ST4 guide rate to 0.5x (no ST4 lead on this rig). RA axis 320.49° by both EQMod and `./mount.py status`. Dec: EQMod read -52.01° from its own zero, `mount.py` 37.99°: the two count Dec from different places, so EQMod's Dec, pier side and park are wrong until its home is set to this rig's home |
 | Which way EQMod's Dec turns (`indi_dec_sign`) | yes | open: one small move, watched on the LED |
 | EQMod park position = this rig's home | yes | open |
