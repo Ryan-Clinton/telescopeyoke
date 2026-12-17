@@ -200,3 +200,12 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   failed again (it thought its start was 20022 by then); the command aborted it and put the
   focuser back at 19950, checked on a fresh count. On a clear night: `./ekos.py focus` with
   the scope on a star field, the cap off.
+- 17 December night, on M45 at 23:26: the stars were doughnuts about 350 px across (5 s,
+  full frame): star focus "by count" (-16932, put back from the light's focus by the offset,
+  not measured since 16 December) was well off, perhaps 2,000-3,000 old half-steps, side
+  unknown. Ekos's run as set (out 800, travel 3000) cannot reach that; `./ekos.py focus` now
+  takes `--step`, `--out` and `--travel` for a far start (e.g. 1000, 6, 15000). Not run: the
+  scope came in before the camera was free. focuser.py through IndiFocuser was tried once
+  (`./focuser.py move 1`, 3 counts): the driver took the new position but no fresh count came
+  within 30 s, so it reported "did not reach"; a 3-count move may finish before the next
+  poll or not report Busy at all: to fix before the backend is used. The focuser is at 19947.

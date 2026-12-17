@@ -212,8 +212,16 @@ def frame(say=print):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=("focus", "frame", "stop"))
+    ap.add_argument("--step", type=int, help="counts between sweep positions (default 200; a far start: 1000)")
+    ap.add_argument("--out", type=int, help="sweep positions out before coming in (default 4)")
+    ap.add_argument("--travel", type=int, help="the most Ekos may go from the start (default 3000)")
     args = ap.parse_args()
     if args.command == "focus":
+        for key, value in (("focusTicks", args.step), ("focusOutSteps", args.out), ("focusMaxTravel", args.travel)):
+            if value:
+                SETTINGS[key] = value
+        if args.step:
+            SETTINGS["focusMaxSingleStep"] = SETTINGS["focusMaxTravel"]
         sys.exit(0 if focus()["state"] == COMPLETE else 1)
     elif args.command == "frame":
         frame()
