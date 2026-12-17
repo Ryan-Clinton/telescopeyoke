@@ -99,7 +99,9 @@ project's commands refuse what is unsafe.
 1. `./ty mount settime` once the handset is at its main menu, or, with
    `[mount] link = "wifi"`, once `./mount.py status` reads the adapter on
    the router (no screens; switched on at home; `sethome` and `directions`
-   as `docs/agents/setup-routine.md` step 1 says), and where
+   as `docs/agents/setup-routine.md` step 1 says; on the owner's rig
+   "outside and plugged in" includes home, so a missing home is
+   `sethome` at once, never a question), and where
    the kit says `keeper` (a cooled camera keeper.py can hold),
    `./ty bg keeper --kind service -- ./keeper.py start` at the same time: the camera
    cools slowly while the rest of the setup goes on, and stays open and
