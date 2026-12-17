@@ -4163,7 +4163,7 @@ def main():
     ap.add_argument("--radius", type=float, default=2.0, help="with find: how far to look each way (2°)")
     ap.add_argument("--down", type=int, default=0, metavar="N",
                     help="with find: straight down from --from, N steps of --step, a picture at each")
-    ap.add_argument("--exposure", type=float, default=2.0,
+    ap.add_argument("--exposure", type=float, default=None,
                     help="with find: seconds a look (2, for night; by day a few thousandths, or every look is white)")
     ap.add_argument("--step", type=float, default=0.4,
                     help="with find: degrees between looks (0.4°: the overlap OpenCV's stitcher needs, 7 December 2026)")
@@ -4198,7 +4198,7 @@ def main():
     return interface.main(kind, lambda: run(args), args.json)
 
 
-LOOKS_AT_A_LIGHT = {"remember", "check", "find", "acquire", "still", "reversal", "scan", "hold", "lash", "oneway"}
+LOOKS_AT_A_LIGHT = {"remember", "check", "find", "acquire", "still", "reversal", "scan", "hold", "lash", "oneway", "drive", "step"}
 
 
 def run(args):
@@ -4254,7 +4254,7 @@ def run(args):
             with Camera() as cam:
                 # --exposure when given (its default is the night's 2 s): 7 December's brighter
                 # day saturated the box's own 0.015 s into a white mosaic.
-                shot = args.exposure if args.exposure != 2.0 else note.get("exposure_s", 2.0)
+                shot = args.exposure if args.exposure is not None else note.get("exposure_s", 2.0)
                 return find(scope, site, *centre, cam, args.radius, args.step, exposure=shot,
                             axes=(note["ra_axis_deg"], note["dec_axis_deg"]),
                             level_at=(note["bearing_deg"], note["height_deg"]))
@@ -4283,7 +4283,7 @@ def run(args):
         scope = mount.Mount()
         try:
             with Camera() as cam:
-                return find(scope, site, *args.start, cam, args.radius, args.step, exposure=args.exposure, down=args.down)
+                return find(scope, site, *args.start, cam, args.radius, args.step, exposure=args.exposure if args.exposure is not None else 2.0, down=args.down)
         except BaseException:
             scope.stop()
             raise
@@ -4300,7 +4300,7 @@ def run(args):
         scope = mount.Mount()
         with Camera() as cam:
             return drive(scope, cam, args.name, args.way, steps=min(args.steps, 20), measure=args.measure,
-                         **({"exposure": args.exposure} if args.exposure != 2.0 else {}))
+                         **({"exposure": args.exposure} if args.exposure is not None else {"exposure": note.get("exposure_s", 2.0)}))
     if args.command == "scan":
         if args.cols * args.rows > 81 or args.step * max(args.cols, args.rows) > 30:
             raise interface.Refusal("INVALID_REQUEST", "A scan is at most 9 x 9 looks and 30° across.")
@@ -4327,7 +4327,7 @@ def run(args):
         try:
             with Camera() as cam:
                 return scan(scope, cam, args.cols, args.rows, args.step if args.step != 0.4 else None,
-                            args.exposure if args.exposure != 2.0 else 1.0, centre=tuple(args.at), latitude=site["latitude"],
+                            args.exposure if args.exposure is not None else 1.0, centre=tuple(args.at), latitude=site["latitude"],
                             wide=args.wide, stop_on_light=args.light)
         except BaseException:
             scope.stop()
@@ -4505,7 +4505,7 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return methods(scope, cam, way=args.way_dec, fixed=args.exposure if args.exposure != 2.0 else None,
+                return methods(scope, cam, way=args.way_dec, fixed=args.exposure if args.exposure is not None else None,
                                preload=args.preload, stepped=args.stepped)
         except BaseException:
             scope.stop()
