@@ -1244,9 +1244,16 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
 
     # The nearest gaps, each followed by the cloud round it.
     masks = []
-    for p in pictures:
-        masks.append(None if p is None else
-                     ((uniform_filter(p, 9) - float(np.percentile(p[:, v.near], 10))) < CLEAR_MARGIN, v))
+    for p, when in zip(pictures, times):
+        if p is None:
+            masks.append(None)
+            continue
+        # The same reading of clear on every picture as on the newest: the
+        # edge's movement is not measured from 10.5 um alone against a
+        # newest picture read with the microphysics too.
+        clear_then = (uniform_filter(p, 9) - float(np.percentile(p[:, v.near], 10))) < CLEAR_MARGIN
+        high_then = microphysics(v, when) if high is not None else None
+        masks.append((clear_then & ~high_then if high_then is not None else clear_then, v))
     edge_move = _edge_move(masks, band)
     if edge_move:
         answer["edge_kmh"] = round(math.hypot(*edge_move))

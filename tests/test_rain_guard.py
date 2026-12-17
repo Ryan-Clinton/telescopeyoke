@@ -115,3 +115,23 @@ def test_nothing_plugged_keeps_a_said_in(tmp_path):
     records.write(path, {"state": "in", "since": 1, "by": "said"})
     kitwatch.watch(look=lambda: set(), path=path, say=lambda *a: None)
     assert kitwatch.status(path)["state"] == "in"
+
+
+def test_warning_state_unknown_and_model():
+    import time
+    import rain
+    dry = {"rain_here": False, "nearest_km": None, "arrives_min": None}
+    assert rain.warning_state(dry) == "dry"
+    assert rain.warning_state(dict(dry, nearest_km=12)) == "due"                       # movement unknown
+    assert rain.warning_state(dict(dry, nearest_km=12, speed_kmh=40)) == "dry"         # known, not coming
+    soon = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(time.time() + 20 * 60))
+    model = {"first_wet": soon}
+    assert rain.warning_state(dict(dry, nearest_km=80, speed_kmh=40, model=model)) == "due"
+    assert rain.warning_state(dict(dry, model=model)) == "dry"                          # model alone, radar clear
+    assert rain.warning_state(dict(dry, stale=True, model=model)) == "due"
+
+
+def test_pace_never_slower_than_asked_nor_past_the_hung_check():
+    import rain
+    assert rain.pace({"nearest_km": 50}, 5, None)[0] == 5
+    assert rain.CALM_EVERY_MIN < 30

@@ -302,7 +302,8 @@ def lines(a):
     return out
 
 
-CALM_EVERY_MIN = 60      # forecast clear and dry to the end, no rain on the radar near: this seldom
+CALM_EVERY_MIN = 25      # forecast clear and dry to the end, no rain on the radar near: this seldom (under
+                         # readiness's 30 min, after which a watch with no look reads as hung)
 CLOSE_EVERY_MIN = 10     # rain on the radar within CLOSE_KM: this often
 CLOSE_KM = 100
 CALM_CLOUD, CALM_RAIN = 20, 10   # the forecast's most cloud (%) and rain chance (%) left in the night, for calm
@@ -314,7 +315,7 @@ def pace(a, every, until, weather=None):
     radar has nothing near, else `every`. 12 November 2026, the person: with
     perfect clear skies forecast all night, these can be turned down."""
     if a and a.get("nearest_km") is not None and a["nearest_km"] <= CLOSE_KM:
-        return CLOSE_EVERY_MIN, f"rain {a['nearest_km']} km away"
+        return min(every, CLOSE_EVERY_MIN), f"rain {a['nearest_km']} km away"     # never slower than asked
     if not a or a.get("error") or a.get("stale"):
         # No fresh radar: never the relaxed pace, which is for a radar that
         # shows nothing near, not for one that cannot be seen.
@@ -334,6 +335,39 @@ def pace(a, every, until, weather=None):
                                                      or a["nearest_km"] > CLOSE_KM):
         return max(every, CALM_EVERY_MIN), f"forecast clear and dry to the end (cloud at most {cloud}%, rain {wet}%)"
     return every, f"forecast cloud up to {cloud}%, rain chance up to {wet}%"
+
+
+UNKNOWN_KM = 30          # rain this near with its movement unknown: warned of, never read as dry
+
+
+def warning_state(a, now=None):
+    """ "here", "due" or "dry" from one look. Due: the radar's rain reaches
+    here within WARN_MIN; or rain within UNKNOWN_KM whose movement could
+    not be found (unknown is not dry); or the Met Office model has rain here
+    within WARN_MIN while the radar has rain within CLOSE_KM or no fresh
+    picture (the model alone, hourly underneath, would wake the person for
+    showers it places loosely). 17 December 2026: the model and an unknown
+    movement were printed but never part of the warning."""
+    import datetime as dt
+    if a["rain_here"]:
+        return "here"
+    due = a.get("arrives_in_min", a.get("arrives_min"))
+    if due is not None and due <= WARN_MIN:
+        return "due"
+    near = a.get("nearest_km")
+    if near is not None and near <= UNKNOWN_KM and a.get("speed_kmh") is None:
+        return "due"
+    m = a.get("model") or {}
+    if m.get("first_wet") and (a.get("stale") or (near is not None and near <= CLOSE_KM)):
+        try:
+            wet = dt.datetime.fromisoformat(m["first_wet"].replace("Z", "+00:00"))
+            if wet.tzinfo is None:
+                wet = wet.replace(tzinfo=dt.timezone.utc)
+            if (wet.timestamp() - (now or time.time())) / 60 <= WARN_MIN:
+                return "due"
+        except ValueError:
+            pass
+    return "dry"
 
 
 def watch(every, until, room=None, say=print, wake=False):
@@ -383,8 +417,7 @@ def watch(every, until, room=None, say=print, wake=False):
                              kwargs={"say_it": say}, daemon=True).start()
         if a and not a.get("error"):
             # From now, not from the picture; a stale picture never clears a warning.
-            due = a.get("arrives_in_min", a.get("arrives_min"))
-            state = ("here" if a["rain_here"] else "due" if due is not None and due <= WARN_MIN else "dry")
+            state = warning_state(a)
             if a.get("stale") and last in ("here", "due") and state == "dry":
                 say(f"{datetime.now():%H:%M} the radar's newest picture is {a['age_min']:.0f} min old: the rain "
                     "warning stands until a fresh one says otherwise")
