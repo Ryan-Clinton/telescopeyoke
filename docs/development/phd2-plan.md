@@ -309,3 +309,27 @@ with why it is kept (to be filled in, daylight):
 
 Nothing here changes the night's imaging; no hardware tests while it
 runs; no purchases.
+
+## 5. The real GPCAM through INDI, and PHD2 on it (17 December 2026, 02:35-02:42)
+
+The imaging session released the GPCAM (not the mount). `indiserver -p 7625`
+ran `indi/altair-legacy/build/bin/indi_altair_legacy_ccd` with its own HOME
+under `cache/`.
+
+- The legacy library's EnumV2 through the shim listed one camera, "Altair
+  GPCAMMT9M034M" (the 183M on the same bus was not listed and not touched).
+  So the layout matches.
+- Connected: 1280 x 960, 3.75 µm, 16-bit. Frames came through the shim's
+  pull path (event 0x04, PullImageV2): real data, median 203 ADU on a dark
+  sky, the same in every frame.
+- The first few exposures after connecting took 2 to 19 s for 1 s frames. After
+  that, back-to-back 1 s exposures came every 2 s, steadily (debug log: start,
+  0x04, image, next start).
+- `./phd2.py gpcam` runs PHD2 2.6.14, instance 3, port 4402, its own HOME,
+  camera "INDI Camera [Altair GPCAMMT9M034M]", mount None. It connected, looped
+  3 frames in 8 s, and kept a frame. Its first run failed only because an
+  earlier check of mine had left the driver saving frames to disk rather than
+  sending them (UPLOAD_LOCAL); its second because of the slow first frames.
+
+Not yet proven: guiding on stars with it (cloud tonight), the restart after a
+GoTo, and the mount through EQMod.

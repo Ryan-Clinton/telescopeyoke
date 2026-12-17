@@ -472,27 +472,8 @@ def sim(say=print):
     figures, stop. In a hidden display, as instance 2 (port 4401), with its
     own home folder: never the person's PHD2 settings, never the mount (the
     Dec creep, which Supervisor turns off on the real mount, is left alone)."""
-    import os
     import random
-    import signal
-    import subprocess
-    from pathlib import Path
-    home = Path(__file__).resolve().parent / "cache" / "phd2-sim-home"
-    home.mkdir(parents=True, exist_ok=True)
-    profile = home / "profile.txt"
-    profile.write_text("PHD Config 1\n" + "".join(f"{k}\t{t}\t{v}\n" for k, (t, v) in SIM_PROFILE.items()))
-    env = dict(os.environ, HOME=str(home))
-    port = PORT + SIM_INSTANCE - 1
-    try:
-        socket.create_connection(("127.0.0.1", port), timeout=1).close()
-        raise Fault(f"Something already answers on port {port}: not using it.")
-    except OSError:
-        pass
-    subprocess.run(["xvfb-run", "-a", "phd2", "-i", str(SIM_INSTANCE), "-l", str(profile)],
-                   env=env, timeout=60, capture_output=True)
-    log = open(home / "phd2.log", "w")
-    app = subprocess.Popen(["xvfb-run", "-a", "phd2", "-i", str(SIM_INSTANCE)], env=env,
-                           stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    app, port = _hidden_phd2(SIM_INSTANCE, SIM_PROFILE, "phd2-sim-home")
     steps = []
 
     def step(what, ok, detail=""):
@@ -540,21 +521,112 @@ def sim(say=print):
     finally:
         if link:
             link.close()
-        try:
-            os.killpg(app.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-        app.wait(15)
+        _end(app)
+    return all(steps)
+
+
+def _hidden_phd2(instance, settings, home_name):
+    """A PHD2 of our own in a hidden display: instance N (port 4400+N-1, never
+    the person's 4400), its own home folder under cache/ with its profile
+    loaded from `settings`. Returns the process and its port."""
+    import os
+    import subprocess
+    from pathlib import Path
+    home = Path(__file__).resolve().parent / "cache" / home_name
+    home.mkdir(parents=True, exist_ok=True)
+    profile = home / "profile.txt"
+    profile.write_text("PHD Config 1\n" + "".join(f"{k}\t{t}\t{v}\n" for k, (t, v) in settings.items()))
+    env = dict(os.environ, HOME=str(home))
+    port = PORT + instance - 1
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=1).close()
+        raise Fault(f"Something already answers on port {port}: not using it.")
+    except OSError:
+        pass
+    subprocess.run(["xvfb-run", "-a", "phd2", "-i", str(instance), "-l", str(profile)],
+                   env=env, timeout=60, capture_output=True)
+    log = open(home / "phd2.log", "w")
+    app = subprocess.Popen(["xvfb-run", "-a", "phd2", "-i", str(instance)], env=env,
+                           stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    return app, port
+
+
+def _end(app):
+    import os
+    import signal
+    try:
+        os.killpg(app.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    app.wait(15)
+
+
+GPCAM_INSTANCE = 3          # port 4402
+GPCAM_DEVICE = "Altair GPCAMMT9M034M"
+
+
+def gpcam(indi_address="127.0.0.1:7625", say=print):
+    """The real PHD2 looping on the GPCAM through INDI (indi_altair_ccd with
+    the legacy-library shim, indi/altair-legacy/, already running under an
+    indiserver at `indi_address`): connected, frames looped, one kept. No
+    mount in PHD2 ("None"): this never guides or moves anything."""
+    host, _, port_text = indi_address.rpartition(":")
+    settings = {
+        "/ConfigVersion": (3, 2001), "/currentProfile": (3, 1), "/ServerMode": (3, 1),
+        "/profile/1/name": (1, "GPCAM test"),
+        "/profile/1/camera/LastMenuChoice": (1, f"INDI Camera [{GPCAM_DEVICE}]"),
+        "/profile/1/indi/INDIhost": (1, host or "127.0.0.1"), "/profile/1/indi/INDIport": (3, int(port_text)),
+        "/profile/1/indi/INDIcam": (1, GPCAM_DEVICE),
+        "/profile/1/scope/LastMenuChoice": (1, "None"),
+        "/profile/1/frame/focalLength": (3, 750), "/profile/1/camera/pixelsize": (4, 3.75),
+    }
+    app, port = _hidden_phd2(GPCAM_INSTANCE, settings, "phd2-gpcam-home")
+    steps, link = [], None
+
+    def step(what, ok, detail=""):
+        steps.append(ok)
+        say(f"  {'ok  ' if ok else 'FAIL'} {what}{': ' + detail if detail else ''}")
+
+    try:
+        for _ in range(120):
+            try:
+                link = Phd2(f"127.0.0.1:{port}")
+                break
+            except Refusal:
+                time.sleep(0.5)
+        if link is None:
+            raise Fault("PHD2 did not start its server (cache/phd2-gpcam-home/phd2.log)")
+        kit = link.call("get_current_equipment") or {}
+        say(f"PHD2 at 127.0.0.1:{port}, camera {(kit.get('camera') or {}).get('name')}")
+        link.call("set_connected", [True])
+        step("camera connected through INDI", bool(link.call("get_connected")))
+        link.call("set_exposure", [1000])
+        since = time.time()
+        link.call("loop")
+        time.sleep(8)
+        with link.changed:
+            events = list(link.events)
+        frames = sum(1 for e in events if e.get("Event") == "LoopingExposures" and e["_seen"] >= since)
+        step("frames looping", frames >= 3, f"{frames} frames in 8 s, state {link.call('get_app_state')}")
+        kept = link.call("save_image")
+        step("a frame kept", bool(kept and kept.get("filename")), (kept or {}).get("filename", ""))
+        link.call("stop_capture")
+    finally:
+        if link:
+            link.close()
+        _end(app)
     return all(steps)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["status", "sim"])
+    ap.add_argument("command", choices=["status", "sim", "gpcam"])
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     if args.command == "sim":
         sys.exit(0 if sim() else 1)
+    if args.command == "gpcam":
+        sys.exit(0 if gpcam() else 1)
     seen = status()
     print(json.dumps(seen) if args.json else "\n".join(f"{k}: {v}" for k, v in seen.items()))
 
