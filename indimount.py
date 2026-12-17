@@ -626,6 +626,10 @@ def serve(port=7624, say=print):
         drivers.append(str(camera))
     else:
         say(f"the guide camera's driver is not built ({camera}): indi/altair-legacy/build.sh")
+    # A stop (./ty jobs --stop sends SIGTERM) runs the finally below, so the
+    # server goes with it (17 December 2026: it was left holding the port).
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
     server = subprocess.Popen(["indiserver", "-p", str(port), *drivers], env=env)
     # While it runs, ./mount.py stop goes through it first (EQMod holds the
     # EQDIR port): the mark names this process, so a stale one is ignored.
@@ -648,6 +652,11 @@ def serve(port=7624, say=print):
         client.set(DEVICE, "SIMULATION", DISABLE="On")
         client.set(DEVICE, "DEVICE_PORT", PORT=lead)
         client.connect(DEVICE)
+        # Its position four times a second, not once: mount.py steers a
+        # fixed-rate slew by the readout, and at 2.5 deg/s a second-old one
+        # ran 1.3 deg past home (17 December 2026).
+        if client.get(DEVICE, "POLLING_PERIOD") is not None:
+            client.set(DEVICE, "POLLING_PERIOD", PERIOD_MS="250")
         # EQMod must have set the board up itself at home: the counts read
         # its pole home exactly (RA 0x800000, Dec 0x800000 + a quarter turn),
         # or the park it was started parked at. Anything else (a board some

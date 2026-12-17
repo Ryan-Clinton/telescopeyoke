@@ -510,3 +510,28 @@ where they are seen, with no separate test.
 
 The direct link's home has been forgotten since 14:41 on 17 December (serve
 forgets it); the next night's switch-on at home and `sethome` put it back.
+
+### Indoor moves watched on the security camera (17 December 2026, 18:46 to 18:59)
+
+The Reolink filmed the whole mount (preset 3, `eqmod-indoor`; the film is
+gearcam/eqmod-indoor/). Evidence named by kind.
+
+- EQMod's position report was once a second: a 3 deg Dec jog came back
+  1.3 deg past home by the counts. `serve` now sets POLLING_PERIOD 250 ms;
+  the same jog then came back to 89.99 deg (counts).
+- Dec 5 deg out and back (18:53:14 to 18:53:58): counts 85.0 deg out,
+  90.26 back. Physical: the film's frames differ from the one before the
+  move more and more as it goes out (mean difference 1.5, 2.8, 5.2, 7.1
+  grey levels) and come back to 1.7 after it, against 1.5 between still
+  frames: the tube went out and back. The size of the move is not
+  measured from the film (a wide, soft view).
+- Stop during a Dec jog (18:55:57): counts stopped 0.5 deg out and stayed;
+  the film shows a change under its noise's double, so not settled on film.
+- Park through `./mount.py home`: counts at the pole home, PARK on; `serve`
+  restarted accepted it. A parked EQMod refused a jog until unparked
+  (deliberately, with indi_setprop).
+- Not done indoors: RA moves (a GoTo from home swings 40 deg or more, and
+  the room's clearance is not known from the camera) and the motion lock
+  (only the owner removes it once made). Both on the clear night.
+- Found: `./ty jobs --stop` on `serve` left indiserver holding the port;
+  serve now ends its server on SIGTERM (seen: gone after the stop).
