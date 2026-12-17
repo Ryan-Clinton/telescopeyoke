@@ -123,7 +123,9 @@ def start():
     write_settings()
     here().mkdir(parents=True, exist_ok=True)
     log = open(here() / "kstars.log", "w")
-    kstars = subprocess.Popen(["kstars"], stdout=log, stderr=log, start_new_session=True)
+    # No windows on the desktop: Qt draws offscreen, D-Bus works the same.
+    env = dict(__import__("os").environ, QT_QPA_PLATFORM="offscreen")
+    kstars = subprocess.Popen(["kstars"], stdout=log, stderr=log, start_new_session=True, env=env)
     (here() / "kstars.pid").write_text(str(kstars.pid))
     for _ in range(60):
         time.sleep(2)
@@ -215,13 +217,17 @@ def main():
     ap.add_argument("--step", type=int, help="counts between sweep positions (default 200; a far start: 1000)")
     ap.add_argument("--out", type=int, help="sweep positions out before coming in (default 4)")
     ap.add_argument("--travel", type=int, help="the most Ekos may go from the start (default 3000)")
+    ap.add_argument("--exposure", type=float, help="seconds a frame (default 1; far out of focus: 5)")
+    ap.add_argument("--detection", choices=("SEP", "Threshold", "Gradient", "Centroid"),
+                    help="Ekos's star detection (default SEP; big doughnuts: Threshold)")
     args = ap.parse_args()
+    for key, value in (("focusTicks", args.step), ("focusOutSteps", args.out), ("focusMaxTravel", args.travel),
+                       ("focusExposure", args.exposure), ("focusDetection", args.detection)):
+        if value:
+            SETTINGS[key] = value
+    if args.step:
+        SETTINGS["focusMaxSingleStep"] = SETTINGS["focusMaxTravel"]
     if args.command == "focus":
-        for key, value in (("focusTicks", args.step), ("focusOutSteps", args.out), ("focusMaxTravel", args.travel)):
-            if value:
-                SETTINGS[key] = value
-        if args.step:
-            SETTINGS["focusMaxSingleStep"] = SETTINGS["focusMaxTravel"]
         sys.exit(0 if focus()["state"] == COMPLETE else 1)
     elif args.command == "frame":
         frame()
