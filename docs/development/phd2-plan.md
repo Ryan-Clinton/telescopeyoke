@@ -441,9 +441,11 @@ Steps, with the mount indoors and the GPCAM on it:
 8. Back to native: `./mount.py link eqdir`, stop `serve`, the mount at home, `./mount.py sethome`;
    `./mount.py status` on the eqdir link.
 
-Not settled before step 1: indiserver listens on every address (a firewall
-rule needs root: the owner's); until then `serve` runs only with the laptop
-on the house network.
+Before step 1: KStars closed (its own indiserver holds INDI's one local
+socket name, so `serve` cannot start beside it), and `./indimount.py sim`
+run again. The firewall is in (17 December 2026: ufw denies 7624 and
+4400:4402 from other machines, loopback allowed); still to try is a
+refusal from another device on the house network.
 
 On the clear night that follows: PHD2 calibrates, guides, a guided
 `shoot.py` run with dithers and a GoTo between targets (the restart).
