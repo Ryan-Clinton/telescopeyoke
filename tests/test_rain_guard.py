@@ -118,17 +118,37 @@ def test_nothing_plugged_keeps_a_said_in(tmp_path):
 
 
 def test_warning_state_unknown_and_model():
+    """The cases an independent check ran against the rain decision (17 December 2026)."""
     import time
     import rain
+    st = lambda a: rain.warning_state(a)[0]  # noqa: E731
     dry = {"rain_here": False, "nearest_km": None, "arrives_min": None}
-    assert rain.warning_state(dry) == "dry"
-    assert rain.warning_state(dict(dry, nearest_km=12)) == "due"                       # movement unknown
-    assert rain.warning_state(dict(dry, nearest_km=12, speed_kmh=40)) == "dry"         # known, not coming
-    soon = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(time.time() + 20 * 60))
-    model = {"first_wet": soon}
-    assert rain.warning_state(dict(dry, nearest_km=80, speed_kmh=40, model=model)) == "due"
-    assert rain.warning_state(dict(dry, model=model)) == "dry"                          # model alone, radar clear
-    assert rain.warning_state(dict(dry, stale=True, model=model)) == "due"
+    assert st(dry) == "dry"
+    assert st(dict(dry, nearest_km=12)) == "due"                       # movement unknown
+    assert st(dict(dry, nearest_km=31)) == "due"                       # 31 km, unknown: was dry
+    assert st(dict(dry, nearest_km=12, speed_kmh=40)) == "dry"         # known, not coming
+    iso = lambda dt_s: time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(time.time() + dt_s))  # noqa: E731
+    soon, yesterday = {"first_wet": iso(20 * 60)}, {"first_wet": iso(-86400)}
+    assert st(dict(dry, nearest_km=80, speed_kmh=40, model=soon)) == "due"
+    assert st(dict(dry, nearest_km=80, speed_kmh=40, model=yesterday)) == "dry"   # was due
+    assert st(dict(dry, model=soon)) == "dry"                          # model alone, radar clear
+    assert st(dict(dry, stale=True, model=soon)) == "due"
+    assert st(dict(dry, stale=True)) == "unknown"                      # was dry
+    assert st(None) == st({"error": "x"}) == "unknown"
+
+
+def test_flats_use_the_watch_s_decision():
+    import schedule
+    assert schedule.rain_due(look=lambda: {"rain_here": False, "nearest_km": 40, "arrives_min": None})
+    assert schedule.rain_due(look=lambda: {"rain_here": False, "nearest_km": None, "arrives_min": None}) is None
+
+
+def test_pace_missing_forecast_is_not_calm():
+    import time
+    import rain
+    hours = [time.time() + 3600 * k for k in range(3)]
+    w = {"time": hours, "cloud_cover": [0, None, 0], "precipitation_probability": [0, 0, 0]}
+    assert rain.pace({"nearest_km": None}, 5, __import__("datetime").datetime.fromtimestamp(hours[-1]), w)[0] == 5
 
 
 def test_pace_never_slower_than_asked_nor_past_the_hung_check():

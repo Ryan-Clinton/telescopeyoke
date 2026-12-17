@@ -321,14 +321,19 @@ def pace(a, every, until, weather=None):
         # shows nothing near, not for one that cannot be seen.
         return every, "no fresh radar picture"
     try:
+        import feeds
         if weather is None:
-            import feeds
             site = config.load()["site"]
             weather = feeds.weather(site["latitude"], site["longitude"])
         now = time.time()
         hours = [i for i, t in enumerate(weather["time"]) if now - 3600 <= t <= until.timestamp()]
-        cloud = max((weather["cloud_cover"][i] or 0) for i in hours)
-        wet = max((weather["precipitation_probability"][i] or 0) for i in hours)
+        clouds_ = [weather["cloud_cover"][i] for i in hours]
+        wets = [weather["precipitation_probability"][i] for i in hours]
+        if not hours or None in clouds_ or None in wets:
+            return every, "the forecast has hours missing"      # missing is not clear and dry
+        if feeds.used.get("Open-Meteo", {}).get("state") == "stale":
+            return every, "the forecast is an old copy"          # a stale forecast never relaxes the watch
+        cloud, wet = max(clouds_), max(wets)
     except Exception:            # no forecast: the pace asked for
         return every, "no forecast to go by"
     if cloud <= CALM_CLOUD and wet < CALM_RAIN and (not a or a.get("nearest_km") is None
@@ -337,37 +342,46 @@ def pace(a, every, until, weather=None):
     return every, f"forecast cloud up to {cloud}%, rain chance up to {wet}%"
 
 
-UNKNOWN_KM = 30          # rain this near with its movement unknown: warned of, never read as dry
+UNKNOWN_KM = 60          # rain this near with its movement unknown is warned of: at 80 km/h, the fastest
+                         # we have seen rain carried, 60 km is the 45 minutes of WARN_MIN
+MODEL_PAST_MIN = 15      # a model's wet quarter this long gone is over, not due (a stale copy's yesterday)
 
 
 def warning_state(a, now=None):
-    """ "here", "due" or "dry" from one look. Due: the radar's rain reaches
-    here within WARN_MIN; or rain within UNKNOWN_KM whose movement could
-    not be found (unknown is not dry); or the Met Office model has rain here
-    within WARN_MIN while the radar has rain within CLOSE_KM or no fresh
-    picture (the model alone, hourly underneath, would wake the person for
-    showers it places loosely). 17 December 2026: the model and an unknown
-    movement were printed but never part of the warning."""
+    """(state, why) from one look: state "here", "due", "unknown" or "dry".
+    The one rain decision: the watch and the night end's flats both use it.
+    Due: the radar's rain reaches here within WARN_MIN; rain within
+    UNKNOWN_KM whose movement could not be found; or the Met Office model has
+    a wet quarter from MODEL_PAST_MIN ago to WARN_MIN ahead while the radar
+    has rain within CLOSE_KM or no fresh picture. Unknown: no look, or a
+    stale radar picture with nothing else wet: never "dry" (17 December 2026:
+    each of these read as dry or due on yesterday's forecast in an
+    independent check)."""
     import datetime as dt
-    if a["rain_here"]:
-        return "here"
+    if not a or a.get("error"):
+        return "unknown", "the rain radar could not be read"
+    if a.get("rain_here"):
+        return "here", "rain is over the site now"
     due = a.get("arrives_in_min", a.get("arrives_min"))
     if due is not None and due <= WARN_MIN:
-        return "due"
+        return "due", f"rain is due in about {due:.0f} min"
     near = a.get("nearest_km")
     if near is not None and near <= UNKNOWN_KM and a.get("speed_kmh") is None:
-        return "due"
+        return "due", f"rain {near} km away, its movement unknown"
     m = a.get("model") or {}
     if m.get("first_wet") and (a.get("stale") or (near is not None and near <= CLOSE_KM)):
         try:
             wet = dt.datetime.fromisoformat(m["first_wet"].replace("Z", "+00:00"))
             if wet.tzinfo is None:
                 wet = wet.replace(tzinfo=dt.timezone.utc)
-            if (wet.timestamp() - (now or time.time())) / 60 <= WARN_MIN:
-                return "due"
+            ahead = (wet.timestamp() - (now or time.time())) / 60
+            if -MODEL_PAST_MIN <= ahead <= WARN_MIN:
+                return "due", f"the Met Office model has rain here in about {max(ahead, 0):.0f} min"
         except ValueError:
             pass
-    return "dry"
+    if a.get("stale"):
+        return "unknown", "the rain radar's newest picture is stale"
+    return "dry", None
 
 
 def watch(every, until, room=None, say=print, wake=False):
@@ -415,23 +429,28 @@ def watch(every, until, room=None, say=print, wake=False):
             threading.Thread(target=alert.wake, args=("The rain radar cannot be read: rain is not being watched. "
                                                       "Check the sky or cover the telescope.",),
                              kwargs={"say_it": say}, daemon=True).start()
-        if a and not a.get("error"):
+        if a is not None:
             # From now, not from the picture; a stale picture never clears a warning.
-            state = warning_state(a)
-            if a.get("stale") and last in ("here", "due") and state == "dry":
-                say(f"{datetime.now():%H:%M} the radar's newest picture is {a['age_min']:.0f} min old: the rain "
-                    "warning stands until a fresh one says otherwise")
+            state, why = warning_state(a)
+            if state == "unknown" and last in ("here", "due"):
+                say(f"{datetime.now():%H:%M} {why}: the rain warning stands until a fresh look says otherwise")
                 state = last
-            if state != last:
-                if state != "dry" or last is not None:
-                    say(f"{datetime.now():%H:%M} " + ("RAIN WARNING: " if state != "dry" else "rain warning over: ")
+            if state == "unknown":
+                # Not dry and not an alarm: said once; three failed looks wake the person (above).
+                if last != "unknown":
+                    say(f"{datetime.now():%H:%M} rain not known: {why}")
+                last = state
+            elif state != last:
+                alarm = state in ("here", "due")
+                if alarm or last is not None:
+                    say(f"{datetime.now():%H:%M} " + (f"RAIN WARNING ({why}): " if alarm else "rain warning over: ")
                         + "; ".join(a["lines"]))
-                if state != "dry" and room:
+                if alarm and room:
                     try:
                         alert.flash(room, "Blue")
                     except Exception as problem:        # a light that fails never stops the watch
                         say(f"  the {room} lights could not be pulsed: {problem}")
-                if state != "dry" and wake:
+                if alarm and wake:
                     # The phone, in the background so the watch keeps looking while it rings.
                     import threading
                     words = "Rain is here. Cover the telescope." if state == "here" else \
@@ -440,7 +459,8 @@ def watch(every, until, room=None, say=print, wake=False):
                 if last is None and state == "dry":
                     say(f"{datetime.now():%H:%M} rain watch on: " + "; ".join(a["lines"]))
                 last = state
-            _keep(a)
+            if not a.get("error"):
+                _keep(a)
         minutes, why = pace(a, every, end)
         if minutes != paced:
             say(f"{datetime.now():%H:%M} rain watch: looking every {minutes:g} min ({why})")

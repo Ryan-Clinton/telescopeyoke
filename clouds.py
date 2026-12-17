@@ -786,7 +786,7 @@ def _movement(pictures, rows=slice(None), cols=slice(None)):
     return vx, vy, agree, len(moves)
 
 
-def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None, edge_move=None):
+def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None, edge_move=None, high_then=None):
     """The nearest clear areas, each with its own movement and where it goes:
     reaching the site (when, and for how long) or passing it (how near, and
     when). 13 November 2026: the person saw a big gap coming from the west;
@@ -839,7 +839,7 @@ def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None, edge_m
             out.append(gap)
             continue
         gap["by"] = use[1]
-        trend = _trend(pictures, now, ref, v, xs_of[n], ys_of[n], use[0])
+        trend = _trend(pictures, now, ref, v, xs_of[n], ys_of[n], use[0], high_then)
         if trend is not None:
             gap["grew_pct_h"] = trend
         path = (_path(taken, move=use[0], band=band) if use[1] in ("satellite", "edge")
@@ -885,7 +885,7 @@ def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None, edge_m
     return out
 
 
-def _trend(pictures, now, ref, v, xs, ys, move):
+def _trend(pictures, now, ref, v, xs, ys, move, high_then=None):
     """How much a gap grew (+) or shrank (-) in the last hour, per cent:
     its clear area now against the clear area an hour ago where the wind
     had it then, in the same box. None when the hour-old picture is missing
@@ -903,6 +903,8 @@ def _trend(pictures, now, ref, v, xs, ys, move):
     if any(a < 0 or b > v.width or c < 0 or d > v.height for a, b, c, d in boxes):
         return None
     then = (uniform_filter(old, 9) - float(np.percentile(old[:, v.near], 10))) < CLEAR_MARGIN
+    if high_then is not None:
+        then &= ~high_then          # read as the newest is: its cold tops cloud
     nowc = (now - ref) < CLEAR_MARGIN
     a_now = int(nowc[y0:y1, x0:x1].sum())
     b = boxes[1]
@@ -1269,7 +1271,8 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     edge_move = _edge_move(masks, band)
     if edge_move:
         answer["edge_kmh"] = round(math.hypot(*edge_move))
-    answer["gaps"] = _gaps(pictures, now, ref, v, taken, steer, main, band, edge_move)
+    answer["gaps"] = _gaps(pictures, now, ref, v, taken, steer, main, band, edge_move,
+                           microphysics(v, times[0]) if high is not None else None)
 
     # The movement: every pair of pictures 20 to 40 minutes apart, and the
     # median of them. 12 November 2026: one hour-long pair read 51 px east
@@ -1453,6 +1456,23 @@ def _at(picture, minutes):
     return when
 
 
+_CODE = []
+
+
+def code_version():
+    """The commit the forecasting code was run from (with -dirty for local
+    changes), kept in every prediction so nights forecast by different code
+    are scored apart."""
+    if not _CODE:
+        import subprocess
+        try:
+            _CODE.append(subprocess.run(["git", "-C", str(config.ROOT), "describe", "--always", "--dirty"],
+                                        capture_output=True, text=True, timeout=5).stdout.strip() or "unknown")
+        except (OSError, subprocess.SubprocessError):
+            _CODE.append("unknown")
+    return _CODE[0]
+
+
 def note_prediction(kind, picture, minutes, span, lasts, **extra):
     """One prediction ("clear" or "rain") from one picture, kept once."""
     for row in _rows(PREDICTIONS, 50):
@@ -1461,7 +1481,7 @@ def note_prediction(kind, picture, minutes, span, lasts, **extra):
     _append(PREDICTIONS, {"t": time.time(), "kind": kind, "picture": picture,
                           "arrives": _at(picture, minutes).isoformat() if minutes is not None else None,
                           "range": [_at(picture, m).isoformat() for m in span] if span else None,
-                          "lasts_min": lasts, **extra})
+                          "lasts_min": lasts, "code": code_version(), **extra})
 
 
 HORIZONS = config.DATA / "cache" / "sky_horizons.jsonl"
@@ -1490,6 +1510,7 @@ def _note_horizons(answer, ahead, site, taken):
         said = {}
     met = said.get("Met Office", {})
     _append(HORIZONS, {"t": time.time(), "picture": answer["picture"], "view": answer.get("view"),
+                       "code": code_version(),
                        "method": answer.get("by"), "now_clear": answer["here"] == "probably clear",
                        "ahead": {str(m): ahead.get(m) for m in HORIZONS_MIN},
                        "met_office": {str(m): met.get(m) for m in HORIZONS_MIN},

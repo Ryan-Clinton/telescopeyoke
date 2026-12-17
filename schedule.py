@@ -1366,16 +1366,10 @@ def rain_due(look=None):
         a = (look or rain.look)()
     except Exception as problem:            # noqa: BLE001 - not known is not dry
         return f"the rain radar could not be read ({problem})"
-    if not a or a.get("error"):
-        return "the rain radar could not be read"
-    if a.get("stale"):
-        return "the rain radar's newest picture is stale"
-    due = a.get("arrives_in_min", a.get("arrives_min"))
-    if a.get("rain_here"):
-        return "rain is over the site now"
-    if due is not None:
-        return f"rain is due in about {due:.0f} min"
-    return None
+    # The rain watch's own decision (rain.warning_state), so the flats and
+    # the watch never disagree; anything but dry stops the flats.
+    state, why = rain.warning_state(a)
+    return None if state == "dry" else why
 
 
 STALE_WATCH_S = 30 * 60
