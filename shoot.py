@@ -1450,7 +1450,7 @@ def run(args):
     # Star focus before any sky frame (17 December 2026): a focuser still at a
     # light's focus goes back in; anywhere else it is left as it is.
     import focus
-    focus.back_to_stars()
+    focus.ready_for_stars()
     with activity.job(f"shoot-{args.name}", steps=steps):
         return _run(args)
 

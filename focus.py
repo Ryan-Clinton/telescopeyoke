@@ -2196,6 +2196,32 @@ def back_to_stars():
         motor.close()
 
 
+STAR_FOCUS_SPREAD = 1500   # half-steps from the last star focus still near it (it drifts ~200 a night)
+
+
+def ready_for_stars():
+    """back_to_stars, then a check that the focuser is near the last star
+    focus, for the commands that take sky frames without focusing first
+    (shoot, snap, polaralign, goto --solve). Far from it, and at no
+    landmark's focus, the way to stars is not known: refused, naming
+    ./focus.py --auto, which finds star focus from anywhere (17 December
+    2026). A rig with no motor focuser or no star focus logged yet is left
+    alone."""
+    back_to_stars()
+    try:
+        import focuser
+        here = (focuser.position() or {}).get("position")
+        lines = FOCUS_LOG.read_text(encoding="utf-8").splitlines()
+        star = json.loads(lines[-1]).get("position") if lines else None
+    except (OSError, ValueError, ImportError):
+        return
+    if here is None or star is None or abs(here - star) <= STAR_FOCUS_SPREAD:
+        return
+    raise interface.Refusal("FOCUS_UNKNOWN", f"No sky frames: the focuser ({here}) is {abs(here - star)} half-steps "
+                            f"from the last star focus ({star}) and at no landmark's focus. './focus.py --auto' "
+                            "finds star focus from anywhere; run it first.")
+
+
 def to_light_focus():
     """The change from the sky to a light on the ground, in code, the mirror
     of back_to_stars: every landmark command that takes a picture calls it

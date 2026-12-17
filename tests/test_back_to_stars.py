@@ -186,3 +186,38 @@ def test_sky_frames_go_back_to_star_focus_first(monkeypatch):
     except Called:
         return
     raise AssertionError("shoot.run did not go back to star focus first")
+
+
+def test_sky_frames_refused_far_from_star_focus(tmp_path, monkeypatch):
+    import interface
+    tracked(tmp_path, monkeypatch, here=-5000, star_at=-16932)
+    try:
+        focus.ready_for_stars()
+    except interface.Refusal as e:
+        assert e.code_name == "FOCUS_UNKNOWN"
+    else:
+        raise AssertionError("not refused")
+
+
+def test_sky_frames_after_the_light_go_back_and_pass(tmp_path, monkeypatch):
+    moves, where = tracked(tmp_path, monkeypatch, here=-16932, star_at=-16932)
+    focus.to_light_focus()
+    focus.ready_for_stars()
+    assert where["at"] == -16932
+
+
+def test_sky_frames_near_star_focus_pass(tmp_path, monkeypatch):
+    moves, _ = tracked(tmp_path, monkeypatch, here=-16700, star_at=-16932)
+    focus.ready_for_stars()
+    assert moves == []
+
+
+def test_repeated_transitions_end_where_they_began(tmp_path, monkeypatch):
+    moves, where = tracked(tmp_path, monkeypatch, here=-16932, star_at=-16932)
+    for _ in range(3):
+        focus.to_light_focus()
+        focus.to_light_focus()          # a second landmark command
+        focus.ready_for_stars()
+        focus.ready_for_stars()         # a second sky command
+    assert where["at"] == -16932
+    assert moves == [-focus.LANDMARK_TO_STARS, focus.LANDMARK_TO_STARS] * 3
