@@ -763,7 +763,8 @@ def guide(minutes, wait=0, say=print):
                 sup.start()
                 break
             except Fault as fault:
-                if "guide star" not in str(fault) or time.time() > give_up:
+                # A star lost to cloud mid-calibration ends as "did not settle".
+                if not ("guide star" in str(fault) or "settle" in str(fault)) or time.time() > give_up:
                     raise
                 say(f"  guide: no star ({fault}); asking again in a minute")
                 time.sleep(60)
