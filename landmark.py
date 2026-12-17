@@ -651,9 +651,13 @@ def acquire(name, scope, site, cam, start=None, tolerance_deg=0.03, tries=4, say
         say(f"Starting away from it: bearing {b0:.1f}°, {h0:.1f}° up.")
         scope.point(b0, h0, site, clearance_test=True, behind_ok=True)
     if not here:        # here: a search has just put it in view; its kept readings are out of date
-        with scope.watching():              # as check(): Dec first, then RA, to the kept readings
-            scope.seek(mount.DEC, note["dec_axis_deg"])
-            scope.seek(mount.RA, note["ra_axis_deg"])
+        # Where it was last centred, before the readings kept with its picture
+        # (17 December 2026: those were 9 December's, 4.8° in Dec from the
+        # 13 December centring, and the search looked at the wrong wall).
+        ra_to, dec_to = last_axes(name, note)
+        with scope.watching():              # as check(): Dec first, then RA
+            scope.seek(mount.DEC, dec_to)
+            scope.seek(mount.RA, ra_to)
     scope.tracking(False)
     per_px = scale()
 

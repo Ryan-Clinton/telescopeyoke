@@ -3242,6 +3242,9 @@ def act(args, site):
             elif args.command == "zenith":
                 mount.zenith(site)
             elif args.command == "goto":
+                if args.solve:      # its plate solve needs star focus (17 December 2026); no change to the move
+                    import focus
+                    focus.back_to_stars()
                 mount.goto_target(" ".join(args.target), site, solve=args.solve,
                                   aim_off=tuple(args.aim_off), behind_ok=args.behind)
             elif args.command == "point":
