@@ -218,80 +218,78 @@ def focus(timeout=900, say=print):
     return result
 
 
-def doughnuts():
-    """skywatch's count of blurred stars in the frame the driver last saved, or None."""
+CAMERA = "Altair AA183MPROTEC"
+
+
+def shoot(seconds=5.0, timeout=60):
+    """One frame taken through INDI and kept in cache/ekos (Ekos keeps none of
+    its own, and resets the driver's saving for its captures); its data, or None."""
     from astropy.io import fits
-
-    import skywatch
-    saved = sorted(here().glob("look_*.fits"), key=lambda f: f.stat().st_mtime)
-    if not saved or time.time() - saved[-1].stat().st_mtime > 60:
-        return None
-    return skywatch.blurred_stars(fits.getdata(saved[-1]).astype(float))
-
-
-def save_frames():
-    """The driver keeps a copy of each frame Ekos takes, for doughnuts()."""
-    camera = "Altair AA183MPROTEC"
+    here().mkdir(parents=True, exist_ok=True)
+    before = set(here().glob("look_*.fits"))
     subprocess.run(["indi_setprop", "-p", str(INDI_PORT),
-                    f"{camera}.UPLOAD_SETTINGS.UPLOAD_DIR={here()}", f"{camera}.UPLOAD_SETTINGS.UPLOAD_PREFIX=look_XXX"])
-    subprocess.run(["indi_setprop", "-p", str(INDI_PORT), f"{camera}.UPLOAD_MODE.UPLOAD_BOTH=On"])
+                    f"{CAMERA}.UPLOAD_SETTINGS.UPLOAD_DIR={here()}", f"{CAMERA}.UPLOAD_SETTINGS.UPLOAD_PREFIX=look_XXX"])
+    subprocess.run(["indi_setprop", "-p", str(INDI_PORT), f"{CAMERA}.UPLOAD_MODE.UPLOAD_BOTH=On"])
+    subprocess.run(["indi_setprop", "-p", str(INDI_PORT), f"{CAMERA}.CCD_EXPOSURE.CCD_EXPOSURE_VALUE={seconds}"])
+    end = time.monotonic() + seconds + timeout
+    while time.monotonic() < end:
+        time.sleep(1)
+        new = set(here().glob("look_*.fits")) - before
+        if new:
+            time.sleep(1)
+            return fits.getdata(max(new, key=lambda f: f.stat().st_mtime)).astype(float)
+    return None
 
 
-def ring(say=print):
-    """One frame through Ekos; the brightest star's diameter (focus.measure:
-    a doughnut's too, which Ekos 3.6.2 cannot measure), or None."""
-    from astropy.io import fits
-
+def look(seconds=5.0):
+    """(blurred stars, the brightest ring's diameter) in a fresh kept frame."""
     import focus as ours
-    follow(lambda: focus_call("capture"), 120, lambda line: None, final=(0, FAILED, ABORTED))
-    saved = sorted(here().glob("look_*.fits"), key=lambda f: f.stat().st_mtime)
-    if not saved:
-        return None
-    found = ours.measure(fits.getdata(saved[-1]).astype(float))
-    return found[2] if found else None
+    import skywatch
+    data = shoot(seconds)
+    if data is None:
+        return None, None
+    found = ours.measure(data)
+    return skywatch.blurred_stars(data), (found[2] if found else None)
 
 
 def rough(step=2000, most=6, say=print):
-    """Near focus before Ekos's run, as one does by eye: frames a `step` apart,
-    the way the doughnuts shrink, to the smallest; left there."""
+    """Near focus before Ekos's run, as one does by eye: frames `step` apart
+    the way the rings shrink (inward first), to the smallest; left there."""
     start()
-    save_frames()
-    here_ = indi_count()
-    size = ring()
-    say(f"rough: {here_} doughnut {size}")
-    best = (size or 1e9, here_)
+    seconds = SETTINGS["focusExposure"]
+    origin = indi_count()
+    _, size = look(seconds)
+    say(f"rough: {origin} ring {size}")
+    best = (size or 1e9, origin)
     for way in (-1, 1):
-        at, last = here_, size or 1e9
+        at, last = origin, size or 1e9
         for _ in range(most):
             at += way * step
             if not indi_go(at):
                 break
-            now = ring()
-            say(f"rough: {at} doughnut {now}")
+            count, now = look(seconds)
+            say(f"rough: {at} ring {now} ({count} blurred)")
             if now is None or now > last:
                 break
             last = now
             best = min(best, (now, at))
-        if best[1] != here_:
+        if best[1] != origin:
             break
     indi_go(best[1])
-    say(f"rough: left at {best[1]} (doughnut {best[0]:.0f} px)")
+    say(f"rough: left at {best[1]} (ring {best[0]:.0f} px)")
     return best[1]
 
 
 def watch(say=print, every=5):
-    """Frames until one shows stars, then the run: for a gap that has not come yet."""
+    """Kept frames until one shows stars, then the rough search and Ekos's run."""
+    start()
+    seconds = SETTINGS["focusExposure"]
     while True:
-        start()
-        save_frames()
-        _, points, _ = follow(lambda: focus_call("capture"), 120, lambda line: None, final=(0, FAILED, ABORTED))
-        hfr = points[-1][0] if points else -1
-        blurred = doughnuts()
-        say(f"{time.strftime('%H:%M:%S')} frame: HFR {hfr}, doughnuts {blurred}")
-        # Noise reads HFR 1.2-1.5 on this camera (17 Dec); far out of focus Ekos
-        # finds nothing, so skywatch's count of blurred stars says sky or cloud.
-        if hfr > 3 or (blurred or 0) >= 3:
-            say("stars: starting the run")
+        count, size = look(seconds)
+        say(f"{time.strftime('%H:%M:%S')} frame: {count} blurred, ring {size}")
+        if (count or 0) >= 3:
+            say("stars: the rough search, then Ekos")
+            rough(say=say)
             return focus(say=say)
         time.sleep(every)
 
