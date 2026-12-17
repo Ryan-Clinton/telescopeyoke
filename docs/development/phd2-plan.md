@@ -502,3 +502,9 @@ gearcam/eqmod-indoor/). Evidence named by kind.
   without its infrared, so frames differ from the still one before the
   move by 4.6 to 5.5 grey levels against 3.3 between still frames, and
   3.4 once home: a small change, not settled on film.
+- Again lit (19:16 to 19:18, gearcam/eqmod-ra-lit): counts Dec 85.00,
+  RA +5.24 out and back, home and parked. Film, mean difference in grey
+  levels: still frames 1.1; tipped against before 7.0; RA out against
+  tipped 11.0; RA back against tipped 1.9; home against before 1.4. The
+  tube is seen to tip, turn in RA, come back, and return home. Physical,
+  by film; the sizes are the counts'.
