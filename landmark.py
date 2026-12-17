@@ -894,11 +894,46 @@ def map_locate(name, look, need=12, skip=(), entries=None):
             # middle + e: so in now it is at middle + e - shift
             found.append((n, np.array(entry["e"]) - shift, entry["file"]))
     if not found:
-        return None
+        return map_place(name, look, skip=skip, entries=looks)
     found.sort(key=lambda f: -f[0])
     n, e, via = found[0]
     agree = sum(1 for f in found if np.hypot(*(f[1] - e)) < TRUST)
     return {"e": e, "via": via, "features": n, "agree": agree, "of": len(found)}
+
+
+def map_place(name, look, top=5, need=3, skip=(), entries=None):
+    """Where the landmark sits in a quarter-size look, by the whole scene
+    rather than features, for when map_locate's SIFT finds none: every map
+    look is compared with this one (scene_shift both ways round, as its
+    template is only the middle half and cannot see a shift past a quarter
+    of the frame), each gives where the landmark is, and the place is taken
+    only when `need` of the `top` best agree within 2 x TRUST. One best
+    score alone is not trusted: on 17 December 2026 the right pictures
+    scored 0.70-0.77 and a wrong one 0.67. Built from that night's pipe look,
+    which SIFT could not place (its 989 features mostly the camera's banding).
+    Returns map_locate's dict ("features" the number agreeing) or None."""
+    looks = entries if entries is not None else (
+        json.loads(map_file(name).read_text(encoding="utf-8"))["looks"] if map_file(name).exists() else [])
+    now = np.asarray(look, np.float32)
+    ranked = []
+    for entry in looks:
+        if entry["file"] in skip or not (LOOKS / entry["file"]).exists():
+            continue
+        try:
+            ref = np.load(LOOKS / entry["file"])["look"].astype(np.float32)
+        except (OSError, ValueError, zipfile.BadZipFile):
+            continue
+        f, b = scene_shift(ref, now), scene_shift(now, ref)
+        dx, dy, s = (f[0], f[1], f[3]) if f[3] >= b[3] else (-b[0], -b[1], b[3])
+        ranked.append((s, np.array(entry["e"], float) + (dx, dy), entry["file"]))
+    ranked.sort(key=lambda r: -r[0])
+    best = ranked[:top]
+    for s, e, via in best:
+        near = [r[1] for r in best if np.hypot(*(r[1] - e)) < 2 * TRUST]
+        if len(near) >= need:
+            return {"e": np.median(near, axis=0), "via": via, "features": len(near), "agree": len(near),
+                    "of": len(best), "ranked": [(round(r[0], 3), r[2]) for r in best]}
+    return None
 
 
 TRUST = 150    # quarter-size px (about 0.25 degree): how far the map may be from a look's counts (the Dec slack)
