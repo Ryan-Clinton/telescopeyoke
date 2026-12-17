@@ -731,11 +731,37 @@ def gpcam(indi_address="127.0.0.1:7625", say=print):
     return all(steps)
 
 
+def guide(minutes, say=print):
+    """PHD2 guiding where the mount points now, with no imaging and no GoTo:
+    it calibrates (or uses its kept calibration), guides, and says its RMS
+    each minute until `minutes` are up or the job is stopped, then stops.
+    The same Supervisor a guided shoot.py run uses (17 December 2026: the
+    main camera was focusing while the guiding was tried)."""
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
+    sup = Supervisor(say=say)
+    try:
+        sup.start()
+        end = time.time() + minutes * 60
+        while time.time() < end:
+            begun = time.time()
+            time.sleep(60)
+            seen = sup.during(begun, time.time())
+            say(f"  guided minute: RMS {seen['rms']}\", largest {seen['max']}\", {seen['frames']} steps, "
+                f"lost {seen['lost_s']} s, {'guided' if seen['guided'] else 'NOT guided: ' + seen['why']}")
+    finally:
+        sup.stop()
+    return True
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["status", "sim", "gpcam"])
+    ap.add_argument("command", choices=["status", "sim", "gpcam", "guide"])
+    ap.add_argument("--minutes", type=float, default=30, help="with guide: how long to guide")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+    if args.command == "guide":
+        sys.exit(0 if guide(args.minutes) else 1)
     if args.command == "sim":
         sys.exit(0 if sim() else 1)
     if args.command == "gpcam":
