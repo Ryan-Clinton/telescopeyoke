@@ -209,3 +209,15 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   (`./focuser.py move 1`, 3 counts): the driver took the new position but no fresh count came
   within 30 s, so it reported "did not reach"; a 3-count move may finish before the next
   poll or not report Busy at all: to fix before the backend is used. The focuser is at 19947.
+- 17 December 23:36-23:57, on M45 through a broken gap, Ekos's run did not reach focus:
+  - At 19947 the 183M saw doughnuts: 5 s at 23:49:28, skywatch's blurred count 5, the brightest
+    ring 257 px across (`focus.measure`). Ekos 3.6.2 (SEP and Threshold, 1x1) found no star in
+    them: HFR -1, or 1.2-1.5 on noise. Its "focus" at 18979 (23:47) was on noise, the curve flat;
+    Ekos's R2 limit (0.8) now fails such a curve.
+  - 4x4 binning at 5 s, gain 1500 saturated every pixel (median 4095): removed.
+  - The driver kept a copy only of the first frame of each Ekos session (UPLOAD_BOTH set before;
+    Ekos resets it), so the rough search through Ekos frames measured stale or no files.
+  - Several stops (to restart with new settings) left the focuser where the run stood (21106,
+    19306): my stop by job signal does not always reach the return. Put back at 19947 by hand.
+  - So: from a defocus this large, Ekos 3.6.2 has no means of its own. What is left to do is
+    bring it near focus first (the doughnut's size from frames we keep ourselves), then Ekos.

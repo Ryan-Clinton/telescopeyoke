@@ -34,7 +34,7 @@ FOCUSER = "MyFocuserPro2"
 # From our own focus runs, in the controller's counts (3.125 to our half-step):
 # 1 s at gain 1500; sweep positions 64 half-steps apart (200), four each side;
 # 32 half-steps of slack taken up (100), Ekos's one layer of backlash.
-SETTINGS = {"focusAlgorithm": "Linear 1 Pass", "focusExposure": 1, "focusGain": 1500,
+SETTINGS = {"focusAlgorithm": "Linear 1 Pass", "focusBinning": "1x1", "focusExposure": 1, "focusGain": 1500,
             "focusTicks": 200, "focusOutSteps": 4, "focusBacklash": "100",
             "focusMaxTravel": 3000, "focusMaxSingleStep": 1000, "focusUseFullField": True,
             "focusAutoStarEnabled": False, "focusFramesCount": 1, "focusTolerance": 1,
@@ -237,6 +237,48 @@ def save_frames():
     subprocess.run(["indi_setprop", "-p", str(INDI_PORT), f"{camera}.UPLOAD_MODE.UPLOAD_BOTH=On"])
 
 
+def ring(say=print):
+    """One frame through Ekos; the brightest star's diameter (focus.measure:
+    a doughnut's too, which Ekos 3.6.2 cannot measure), or None."""
+    from astropy.io import fits
+
+    import focus as ours
+    follow(lambda: focus_call("capture"), 120, lambda line: None, final=(0, FAILED, ABORTED))
+    saved = sorted(here().glob("look_*.fits"), key=lambda f: f.stat().st_mtime)
+    if not saved:
+        return None
+    found = ours.measure(fits.getdata(saved[-1]).astype(float))
+    return found[2] if found else None
+
+
+def rough(step=2000, most=6, say=print):
+    """Near focus before Ekos's run, as one does by eye: frames a `step` apart,
+    the way the doughnuts shrink, to the smallest; left there."""
+    start()
+    save_frames()
+    here_ = indi_count()
+    size = ring()
+    say(f"rough: {here_} doughnut {size}")
+    best = (size or 1e9, here_)
+    for way in (-1, 1):
+        at, last = here_, size or 1e9
+        for _ in range(most):
+            at += way * step
+            if not indi_go(at):
+                break
+            now = ring()
+            say(f"rough: {at} doughnut {now}")
+            if now is None or now > last:
+                break
+            last = now
+            best = min(best, (now, at))
+        if best[1] != here_:
+            break
+    indi_go(best[1])
+    say(f"rough: left at {best[1]} (doughnut {best[0]:.0f} px)")
+    return best[1]
+
+
 def watch(say=print, every=5):
     """Frames until one shows stars, then the run: for a gap that has not come yet."""
     while True:
@@ -262,7 +304,7 @@ def frame(say=print):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("focus", "frame", "watch", "stop"))
+    ap.add_argument("command", choices=("focus", "frame", "watch", "rough", "stop"))
     ap.add_argument("--step", type=int, help="counts between sweep positions (default 200; a far start: 1000)")
     ap.add_argument("--out", type=int, help="sweep positions out before coming in (default 4)")
     ap.add_argument("--travel", type=int, help="the most Ekos may go from the start (default 3000)")
@@ -277,6 +319,9 @@ def main():
     if args.step:
         SETTINGS["focusMaxSingleStep"] = SETTINGS["focusMaxTravel"]
     if args.command == "focus":
+        sys.exit(0 if focus()["state"] == COMPLETE else 1)
+    elif args.command == "rough":
+        rough()
         sys.exit(0 if focus()["state"] == COMPLETE else 1)
     elif args.command == "watch":
         sys.exit(0 if watch()["state"] == COMPLETE else 1)
