@@ -178,6 +178,14 @@ def update(site, when=None, timeout=60, save="auto", view="close"):
     x, y = v.x, v.y
     here = float(levels[y - 4:y + 5, x - 4:x + 5].mean())
     clear = float(np.percentile(levels[:, v.near], 10))
+    high = microphysics(v, when) if when else None
+    if high is not None and high[y, x] and here - clear < BROKEN_MARGIN:
+        # Thin high cloud the 10.5 um picture reads as clear or broken: called
+        # cloud, and said (update.high_cloud tells the callers it was changed).
+        update.high_cloud = verdict(here, clear)
+        here = clear + BROKEN_MARGIN + 1
+    else:
+        update.high_cloud = None
 
     coast = coastline(v.box, (v.width, v.height))
     if coast:
@@ -198,6 +206,60 @@ def update(site, when=None, timeout=60, save="auto", view="close"):
         out.parent.mkdir(exist_ok=True)
         infrared.resize((v.width, true_height)).save(out, quality=88)
     return here, clear, out
+
+
+MICRO_LAYER = "mtg_fd:rgb_fog"     # MTG's night microphysics RGB (Meteosat's msg_* ones came back black, 17 Dec 2026)
+
+
+def microphysics(v, when, timeout=20):
+    """Where the night microphysics RGB sees high cloud the 10.5 um picture
+    alone may read as clear: a boolean map the size of view `v`, or None
+    when the picture will not come. The standard recipe: red 12.0-10.8 um
+    (-4 to 2 K), green 10.8-3.9 um (0 to 10 K), blue 10.8 um (243 to 293 K).
+    High cloud is any of: a cold top (blue under 100, below about 263 K),
+    the split-window difference of thin cirrus under a cool top (red under 75
+    and blue under 150),
+    or 3.9 um as warm as 10.8 um under a cool top (green under 15 and blue
+    under 150), how thin ice cloud looks at night. Clear sea is lilac (about
+    120, 90, 165 by the site that night) and left clear. Low red alone is not
+    cirrus: water vapour over a moist sea lowers 12.0 um too, and red alone
+    called 78,000 km2 of that night's clear sea (red about 70, blue 168)
+    cloud. EUMETSAT's quick guide: red is optical thickness (low, thin),
+    green phase (low, thin ice), blue top temperature (low, cold).
+    17 December 2026, 22:50: the camera saw no stars while the 10.5 um edge
+    put clear sky 14 km NW; the high cloud at 100% in the model is the
+    question one channel cannot answer. Daytime colours differ: used at night."""
+    from scipy.ndimage import uniform_filter
+    if _sun_up(v, when):
+        return None
+    kept = SAT_KEPT / f"fog-{when:%Y%m%d%H%M}-{v.box[0]:.2f}_{v.box[1]:.2f}.png"
+    try:
+        if kept.exists():
+            picture = Image.open(kept).convert("RGB")
+        else:
+            picture = _layer(MICRO_LAYER, v.box, (v.width, v.height), when=when, timeout=timeout).convert("RGB")
+            SAT_KEPT.mkdir(parents=True, exist_ok=True)
+            picture.save(kept)
+    except (RuntimeError, requests.RequestException, OSError):
+        return None
+    rgb = np.asarray(picture, float)
+    if rgb.max() == 0:
+        return None                       # an empty (black) picture: none to be had
+    red, green, blue = (uniform_filter(rgb[:, :, k], 9) for k in range(3))
+    return (blue < 100) | ((red < 75) & (blue < 150)) | ((green < 15) & (blue < 150))
+
+
+def _sun_up(v, when):
+    """Whether the Sun is above the horizon at the view's middle (within a
+    degree, from the day of the year and the time; enough to keep the night
+    recipe off daylight pictures)."""
+    lat, lon = (v.box[0] + v.box[2]) / 2, (v.box[1] + v.box[3]) / 2
+    day = when.timetuple().tm_yday
+    dec = -23.44 * math.cos(math.radians(360 / 365 * (day + 10)))
+    hour_angle = (when.hour + when.minute / 60 - 12) * 15 + lon
+    alt = math.asin(math.sin(math.radians(lat)) * math.sin(math.radians(dec))
+                    + math.cos(math.radians(lat)) * math.cos(math.radians(dec)) * math.cos(math.radians(hour_angle)))
+    return math.degrees(alt) > 0
 
 
 def verdict(here, clear):
@@ -317,7 +379,7 @@ def _satellite(site):
     out = {"satellite_time": taken.isoformat(), "satellite_why": None}
     try:
         here, clear, _ = update(site, taken, timeout=15, save="page")
-        out.update(satellite=verdict(here, clear), satellite_here=round(here, 1), satellite_clear=round(clear, 1),
+        out.update(satellite=verdict(here, clear), satellite_high_cloud=update.high_cloud, satellite_here=round(here, 1), satellite_clear=round(clear, 1),
                    satellite_margin=round(here - clear, 1))
     except (RuntimeError, requests.RequestException, OSError) as problem:
         return {**out, "satellite": None, "satellite_was": None, "satellite_why": f"no picture: {problem}"}
@@ -568,6 +630,9 @@ def evidence_words(found=None):
     found = found or evidence()
     if found["satellite"]:
         sat = f"{found['satellite']} over the site"
+        if found.get("satellite_high_cloud"):
+            sat += (f" (thin high cloud by the night microphysics RGB, which 10.5 um alone "
+                    f"called {found['satellite_high_cloud']})")
     else:
         sat = f"no verdict ({found.get('satellite_why') or 'no picture'})"
     near = "; ".join(f"{a['name'].split('/')[0]} {a['km']} km {a['from']} {a['says']}"
@@ -1132,9 +1197,24 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     kx, ky = v.kx, v.ky
     now = uniform_filter(pictures[-1], 9)
     ref = float(np.percentile(pictures[-1][:, v.near], 10))
+    high = microphysics(v, taken)
+    if high is not None:
+        # Thin high cloud the 10.5 um picture reads as clear is cloud: the
+        # site's verdict, the nearest clear sky, the gaps and the band all
+        # follow from `now`.
+        was_clear = (now - ref) < CLEAR_MARGIN
+        site_was = verdict(float(now[v.y, v.x]), ref)
+        now = np.where(high & was_clear, ref + BROKEN_MARGIN + 1, now)
+        changed = float((high & was_clear).sum() * v.kx * v.ky)
+        micro = {"km2_called_cloud": round(changed, -1)}
+        if site_was != verdict(float(now[v.y, v.x]), ref):
+            micro["site_was"] = site_was
+    else:
+        micro = None
     cx, cy = v.x, v.y
     answer = {"t": time.time(), "picture": taken.isoformat(), "here": verdict(float(now[cy, cx]), ref),
               "view": view, "map_km": [round(k) for k in v.km]}
+    answer["microphysics"] = micro
     if missing:
         answer["pictures_missing"] = f"{missing} of {PICTURES}"
 
@@ -1825,6 +1905,12 @@ def _approach_lines(a):
     clock = lambda minutes: _at(a["picture"], minutes).strftime("%H:%M")  # noqa: E731
     reach = f" ({a['view']} view, out to {a['map_km'][0]} km west)" if a.get("map_km") else ""
     out = [f"satellite picture {a['picture'][11:16]} UT{reach}: {a['here']} over the site"]
+    if "microphysics" in a:
+        m = a["microphysics"]
+        out.append("night microphysics RGB: none to be had, so thin high cloud may read as clear" if m is None else
+                   f"night microphysics RGB: thin high cloud called cloud over about {m['km2_called_cloud']:.0f} km² "
+                   "the 10.5 um picture read as clear"
+                   + (f"; over the site, which 10.5 um alone called {m['site_was']}" if m.get("site_was") else ""))
     if a.get("layers"):
         main = a.get("main_layer")
         out.append("model's cloud: " + ", ".join(f"{k} {c['cover']}%" for k, c in a["layers"].items())

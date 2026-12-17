@@ -92,3 +92,24 @@ def test_the_edge_s_own_movement():
     move = clouds._edge_move(masks, {"clear_side": 270})
     assert move and abs(move[0] - 60) < 3 and abs(move[1]) < 1
     assert clouds._edge_move(masks[::-1], {"clear_side": 270}) is None          # going away
+
+
+def test_night_microphysics_colours(tmp_path, monkeypatch):
+    """Dark red (thick high), dark blue (thin cirrus) and black are high
+    cloud; lilac clear sea and aqua low cloud are not."""
+    import datetime as dt
+    from PIL import Image
+    colours = [(68, 2, 33), (40, 20, 120), (0, 0, 0), (120, 60, 165), (60, 200, 200)]
+    rgb = np.zeros((20, 100, 3), np.uint8)
+    for k, c in enumerate(colours):
+        rgb[:, 20 * k:20 * k + 20] = c
+    rgb[0, 0] = (1, 1, 1)                     # not an empty picture
+    monkeypatch.setattr(clouds, "SAT_KEPT", tmp_path)
+    monkeypatch.setattr(clouds, "_layer", lambda *a, **k: Image.fromarray(rgb))
+
+    class V:
+        box = (54.0, -7.0, 55.0, -6.0)
+        width, height = 100, 20
+    high = clouds.microphysics(V(), dt.datetime(2026, 12, 17, 23, 0, tzinfo=dt.timezone.utc))
+    assert [bool(high[10, 20 * k + 10]) for k in range(5)] == [True, True, True, False, False]
+    assert clouds.microphysics(V(), dt.datetime(2026, 12, 17, 12, 0, tzinfo=dt.timezone.utc)) is None
