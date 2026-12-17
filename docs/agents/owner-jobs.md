@@ -500,24 +500,23 @@ and why (integrate before extending, extend before reinventing).
   The cause of the 1.15 px/s drift is not established: check from the logs whether the centring move (second solve 19:46:38) had ended, tracking was on after the swing, the right star was followed and the frame times were sound, before any wait is added. Validate the no-pulse drift before both a fresh calibration and a check; keep the last good calibration when a new one is rejected whole; try the pole-swing case (wild drift, tracking off, bad rates) on the pretend mount.
 - schedule.py add: a patrol step given fewer minutes than the patrol's own estimate (45 for 47, 85 for 87) is silently skipped at its start (16 December, twice): warn at add time with the minutes it needs.
 
-## Focusing: established software first (17 December 2026; code, daylight)
+## Focusing: established software first (17 December 2026)
 
-Under "Established solutions first" (AGENTS.md), before any more work on the focus engine itself:
-- Find out how established tools would focus this rig: Ekos Focus (Linear 1 Pass, its SEP star
-  measure, backlash/AF overscan, adaptive focus, its D-Bus `start`/`abort`/`checkFocus`) and
-  AstraFocus (a Python library over our own camera and focuser). What either needs from our
-  focuser: Ekos takes an INDI focuser, so whether our firmware can sit behind an existing INDI
-  driver's protocol (myFocuserPro2) or `alpaca.py`'s existing Alpaca side; and whether Ekos can run
-  focus alone while TelescopeYoke keeps the camera and mount. Their documentation and users first;
-  no benchmarking of their algorithms.
-- Meanwhile no new autofocus code: `--motor` (`motor_focus`) and `--auto` (`focus_motor`) stay two
-  engines, `--auto` keeps its default 32-half-step sweep, focusing stays at 1 s and gain 1500
-  (`MOTOR_EXPOSURE`, `MOTOR_GAIN`: the patrols moved to gain 800 on 12 December), and the backlash
-  approach stays in `Drive.arrive`, `focus_motor`'s `arrive`, `Settled.home` and the filter offsets,
-  until the replacement is chosen. A replacement goes in only after indoor integration on the
-  pretend kit and a clear-night comparison with the present engine.
+Found on 17 December 2026 (`docs/development/focus-established.md`): Ekos Focus can be driven
+by script on this laptop (KStars 3.6.2, INDI 1.9.9 installed); AstraFocus is too small and has no
+backlash handling. What is left, in order:
+- A full Ekos autofocus run on INDI's simulators, so its D-Bus run, result and failure are seen
+  end to end: the CCD simulator needs a star catalogue (GSC) to show stars, not installed. Close
+  KStars after: its indiserver blocks `indimount.py serve` (one local socket name).
+- Our focuser behind an INDI driver that is installed already: `indi_moonlite_focus` or
+  `indi_myfocuserpro2_focus`. The firmware answering one of those protocols beside its own
+  `:M` commands (so `focuser.py` keeps working), tried with the Nano plugged in, indoors.
+- Ekos focusing with the 183M through INDI (the camera's INDI backend exists in `camera.py`), our
+  run handing the camera and focuser to Ekos for the focus and taking them back.
+- Then one clear night, Ekos against `focus.py --auto` on the same star.
+Meanwhile no new autofocus code: the two engines, the 32-half-step default, 1 s at gain 1500 and the
+four backlash approaches stay as they are until Ekos replaces them.
 - The focuser's direction: on this rig `move(+n)` takes the drawtube in (seen 3 December), while
-  the code's words and `docs/focuser.md` say plus is out and `[focuser] reversed` is false. The
-  counter's records (landmark focus, `LANDMARK_TO_STARS`, `out_limit`, the focus log) all hold
-  this rig's sign, so setting `reversed = true` means re-signing them together, by day, the
-  pretend focuser first. Until then, focus runs' `"way"` field says "out" for inward.
+  `[focuser] reversed` is false. Every kept count (landmark focus, `LANDMARK_TO_STARS`, `out_limit`,
+  the focus log) is in this rig's sign and nothing reads focus runs' `"way"` label, so only the
+  words were wrong (fixed); with Ekos the INDI driver's own reverse setting takes this over.
