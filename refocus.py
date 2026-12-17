@@ -153,11 +153,10 @@ def last_focus(now=None):
     motor: on 1-2 December 2026 every restarted run counted from 4.3 °C."""
     now = time.time() if now is None else now
     found = []
-    try:
-        line = json.loads(filepaths.focus_log().read_text(encoding="utf-8").strip().splitlines()[-1])
+    import focus
+    line = focus.last_star_focus(filepaths.focus_log())     # a measured end only
+    if line:
         found.append((line.get("time"), line.get("focuser_c")))
-    except (OSError, ValueError, IndexError):
-        pass
     try:
         for raw in reversed(temperature_log().read_text(encoding="utf-8").strip().splitlines()):
             line = json.loads(raw)

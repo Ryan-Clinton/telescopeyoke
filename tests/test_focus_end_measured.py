@@ -52,3 +52,15 @@ def test_better_or_back_keeps_no_unmeasured_end():
     out = focus.better_or_back(Drive(), lambda: {"readings": [(0, 2.5)], "fit": {"ok": True}, "ended_hfr": None},
                                0, say=lambda *a: None)
     assert out["kept"] is False and Drive.homed
+
+
+def test_an_unmeasured_end_is_no_star_focus_reference(tmp_path, monkeypatch):
+    import json
+    import refocus
+    log = tmp_path / "focus-log.jsonl"
+    log.write_text(json.dumps({"time": 100.0, "position": -17000, "ended_hfr": 1.9, "focuser_c": 5.0}) + "\n"
+                   + json.dumps({"time": 200.0, "position": -9000, "ended_hfr": None, "focuser_c": 4.0}) + "\n")
+    assert focus.last_star_focus(log)["position"] == -17000
+    monkeypatch.setattr(refocus.filepaths, "focus_log", lambda: log)
+    monkeypatch.setattr(refocus, "temperature_log", lambda: tmp_path / "none.jsonl")
+    assert refocus.last_focus(now=300.0) == (100.0, 5.0)

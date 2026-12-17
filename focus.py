@@ -1446,6 +1446,24 @@ def log_focus(motor, result, band):
         pass
 
 
+def last_star_focus(path=None):
+    """The newest FOCUS_LOG line whose end was measured (ended_hfr), or None.
+    A run whose last look found no stars is logged for the record but is no
+    reference: an earlier best is not focus now (17 December 2026)."""
+    try:
+        lines = (path or FOCUS_LOG).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for raw in reversed(lines):
+        try:
+            line = json.loads(raw)
+        except ValueError:
+            continue
+        if "ended_hfr" not in line or line["ended_hfr"] is not None:   # older lines had no field
+            return line
+    return None
+
+
 def practise_order(names, groups):
     """L, the other filters with the sets taken in turn, L, the same the
     other way round, L: every filter reached twice, from different filters,
@@ -1875,7 +1893,8 @@ def run_motor(args, mode="focus"):
                     # is in the path, so a change to another moves by the offsets' difference.
                     import sxwheel
                     here = sxwheel.confirmed()
-                    if here:
+                    # Only a measured end is what the drawtube is focused for.
+                    if here and result.get("ended_hfr") is not None:
                         filters.set_focused(here[1])
                 log_focus(motor, result, here[1] if here else None)
                 if "doughnut" in seen:
@@ -2220,9 +2239,8 @@ def ready_for_stars():
     try:
         import focuser
         here = (focuser.position() or {}).get("position")
-        lines = FOCUS_LOG.read_text(encoding="utf-8").splitlines()
-        star = json.loads(lines[-1]).get("position") if lines else None
-    except (OSError, ValueError, ImportError):
+        star = (last_star_focus() or {}).get("position")
+    except ImportError:
         return
     if here is None or star is None or abs(here - star) <= STAR_FOCUS_SPREAD:
         return
@@ -2243,12 +2261,7 @@ def to_light_focus():
         return {"moved": 0, "why": "already at a landmark's focus"}
     import focuser
     here = (focuser.position() or {}).get("position")
-    star = None
-    try:
-        lines = FOCUS_LOG.read_text(encoding="utf-8").splitlines()
-        star = json.loads(lines[-1]).get("position") if lines else None
-    except (OSError, ValueError):
-        pass
+    star = (last_star_focus() or {}).get("position")
     if here is None or star is None or abs(here - star) > 1000:
         raise interface.Refusal("FOCUS_UNKNOWN", f"Not looking for a light: the focuser ({here}) is at neither a "
                                 f"landmark's focus nor the last star focus ({star}), so the way to the light's "
