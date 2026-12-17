@@ -4343,7 +4343,7 @@ def run(args):
         from camera import Camera
         scope = mount.Mount()
         with Camera() as cam:
-            return step(scope, cam, args.name, args.way)
+            return step(scope, cam, args.name, args.way, exposure=args.exposure if args.exposure is not None else note.get("exposure_s", 2.0))
     if args.command == "acquire":
         if args.lead is not None and not 0 < args.lead <= 1.5:
             raise interface.Refusal("INVALID_REQUEST", "--lead is between 0 and 1.5 degrees.")
