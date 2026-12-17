@@ -27,7 +27,7 @@ it down. The motor sits on the printed bracket ([Printables 436129](https://www.
 the knob one to one: 4096 half-steps a turn, as the firmware still counts
 them, which at the driver's 1/64 is 12,800 microsteps (200 microsteps to 64
 half-steps). Half a turn of the knob is about half the drawtube's travel.
-A plus move takes the drawtube out. Run its 12 V lead with slack: on 18
+With our firmware a plus move took the drawtube in (seen 3 December); on myFocuserPro2 with its reverse on, increasing counts take it out (seen 17 December). Run its 12 V lead with slack: on 18
 November it was found pulled tight across the mount, and may have been
 holding the tube back in Dec.
 

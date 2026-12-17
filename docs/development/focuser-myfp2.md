@@ -153,7 +153,7 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   (`MotorStepClockwise`, `MOVINGOUT 1`); our firmware's plus also set DIR high, and that took
   the drawtube in (seen 3 December). So increasing went in. The first move (20000 to 32800, one
   turn) went in; it came back to 20000, then the driver's reverse was set
-  (`FOCUS_REVERSE_MOTION`, kept in its EEPROM): increasing is out from here. Not yet seen.
+  (`FOCUS_REVERSE_MOTION`, kept in its EEPROM): increasing is out from here (seen 17 December).
 - Speed: one turn (12,800) in 85 s, 6.6 ms a microstep: our old speed.
 - Stop: a move to 26400 stopped by `FOCUS_ABORT_MOTION` 20 s in: it stood at 23112, unchanged
   5 s later, the move idle.
@@ -174,5 +174,5 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   since an unexpected restart may have lost it. Our kept position is worked from the
   controller's count, never added up: `[focuser] indi_scale` (-3.125: our plus is in, its
   increasing counts out) and `indi_reference = [-16932, 20000]` (our count at the flash, its
-  count synced there, the drawtube unmoved between). Still to see once: which way increasing
-  counts go with the reverse on (worked out from the code, not watched).
+  count synced there, the drawtube unmoved between). Increasing counts with the reverse on
+  take the drawtube out: seen by the owner on 17 December (21950 to 34750).
