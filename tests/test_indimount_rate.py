@@ -2,6 +2,8 @@
 client: a running axis is stopped and seen still on fresh reports before its
 speed changes, a quiet driver is never taken for a still axis, a failed speed
 change stops the mount, and a parked mount is refused, not unparked."""
+import time
+
 import pytest
 
 import indimount
@@ -80,11 +82,23 @@ def test_ra_still_while_tracking():
     p = props()
     p[(DEV, "CURRENTSTEPPERS")]["items"]["RAStepsCurrent"] = "8388608"
     hand = handset(p)
-    hand.c.pump = lambda s, n=iter(range(1, 99)): p[(DEV, "CURRENTSTEPPERS")].update(
-        items={"RAStepsCurrent": str(8388608 + 53 * next(n)), "DEStepsCurrent": "9532608"},
+    # Each fake report 0.2 s after the last, at the tracking rate (53 steps/s).
+    hand.c.pump = lambda s, n=iter(range(1, 99)): time.sleep(s) or p[(DEV, "CURRENTSTEPPERS")].update(
+        items={"RAStepsCurrent": str(8388608 + round(53 * s * next(n))), "DEStepsCurrent": "9532608"},
         updates=p[(DEV, "CURRENTSTEPPERS")]["updates"] + 1)
     hand._wait_still(indimount.RA, timeout=2)
     assert hand.stops == 0
+
+
+def test_ra_slewing_is_not_still():
+    p = props()
+    p[(DEV, "CURRENTSTEPPERS")]["items"]["RAStepsCurrent"] = "8388608"
+    hand = handset(p)
+    hand.c.pump = lambda s, n=iter(range(1, 999)): time.sleep(s) or p[(DEV, "CURRENTSTEPPERS")].update(
+        items={"RAStepsCurrent": str(8388608 + 5000 * next(n)), "DEStepsCurrent": "9532608"},
+        updates=p[(DEV, "CURRENTSTEPPERS")]["updates"] + 1)
+    with pytest.raises(Refusal):
+        hand._wait_still(indimount.RA, timeout=0.5)
 
 
 def test_running_axis_stopped_and_seen_still_before_speed_change():

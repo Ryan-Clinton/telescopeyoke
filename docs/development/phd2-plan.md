@@ -488,33 +488,25 @@ disagreed with the tube before: the clutch and slack investigations).
 Before any further physical test: a written test programme, agreed by the
 owner, limited to what PHD2 guiding needs (below in the round's reply).
 
-### The physical test programme, revised (17 December 2026; not started, needs the owner's agreement once)
+### What is left before a guided picture (17 December 2026)
 
-Done without moving anything: the speed-change fix now needs two fresh
-reports from EQMod (a quiet driver is refused, not taken for a still axis),
-a failed speed change stops the mount, a parked mount refuses a turn
-(`tests/test_indimount_rate.py`, 5 tests); the EQMod simulator check adds a
-reversal while turning and the parked refusal (12 of 12).
+The milestone is one picture guided by PHD2 through EQMod. Nothing below is
+a recurring check: on a normal night PHD2 connects, calibrates when needed,
+guides, stops for a slew and resumes, and a camera stall shows in its own
+frames.
 
-Why not indoors: a 2 s pulse at 0.5x is about 15", 1.6 px binned on the
-GPCAM, under the Dec slack (about 240") and the short-move shortfalls
-already measured; a still picture would not show a fault, and the guide
-scope's locked focus is not changed for a test. Stars measure it properly,
-and PHD2's own calibration is that measurement.
+- Software: done offline (EQMod's still check on fresh reports, RA judged
+  by its rate against tracking, a failed speed change stops, a parked mount
+  refuses a turn; `tests/test_indimount_rate.py`, `./indimount.py sim`).
+- The next clear night, as its ordinary setup (the mount is switched on at
+  home anyway): `serve`, PHD2 connects to the GPCAM and EQMod, a GoTo to a
+  star, PHD2 calibrates and guides, a guided `shoot.py` run with dithers
+  and one change of target, park, back to the eqdir link. Movement is
+  judged on pictures (plate solves, PHD2's calibration, the security
+  camera where a move needs watching), never on counts alone.
 
-1. Any time, nothing moves: `serve` after the power-on at home; PHD2 with
-   the rig profile connects to both; 2 x 2 GPCAM frames for 10 minutes
-   through INDI (every frame, the gaps).
-2. The next clear night, as its setup (the power-on at home is part of
-   it), the whole night on EQMod, the owner told before the first move:
-   - a GoTo to a star near the meridian through `mount.py` on the INDI
-     link, confirmed by a plate solve on the 183M (physical position);
-   - PHD2 calibrates on a star: its RA and Dec legs are the guide pulses
-     measured on the sky, each direction, Dec slack cleared by its own
-     procedure;
-   - the stop and the motion lock during guiding and during a slew, each
-     confirmed by frames/plate solve, not counts;
-   - a guided `shoot.py` run with dithers and one GoTo to a second target;
-   - park at home; back to the eqdir link; `sethome` on the owner's word.
-Evidence named as commanded, reported (counts) or physical (pictures)
-throughout.
+The 2 x 2 GPCAM frames through INDI are untried as such; PHD2's guiding is
+where they are seen, with no separate test.
+
+The direct link's home has been forgotten since 14:41 on 17 December (serve
+forgets it); the next night's switch-on at home and `sethome` put it back.

@@ -159,22 +159,23 @@ class IndiHandset:
         two reports: a driver gone quiet is never taken for an axis at rest."""
         key = "RAStepsCurrent" if axis == RA else "DEStepsCurrent"
         # RA keeps tracking once its switch is off: still is no faster than
-        # tracking (about 53 steps a second; 150 between reports allows for
-        # one missed). Dec still is the same count.
-        allowed = 150 if axis == RA else 0
+        # tracking, measured per second between reports (half as fast again
+        # allowed for timing). Dec still is the same count.
+        allowed = 1.5 * STEPS_360 / 86164.1 if axis == RA else 0
         end = time.monotonic() + timeout
         # The report already cached predates the stop: never one of the two.
         seen = (self.c.props.get((self.device, "CURRENTSTEPPERS")) or {}).get("updates")
-        last = None
+        last = None, None
         while time.monotonic() < end:
             self.c.pump(0.2)
             prop = self.c.props.get((self.device, "CURRENTSTEPPERS")) or {}
             if prop.get("updates") is None or prop["updates"] == seen:
                 continue
-            seen, now = prop["updates"], prop.get("items", {}).get(key)
-            if now is not None and last is not None and abs(float(now) - float(last)) <= allowed:
+            seen, now, at = prop["updates"], prop.get("items", {}).get(key), time.monotonic()
+            if now is not None and last[0] is not None and \
+                    abs(float(now) - float(last[0])) <= allowed * (at - last[1]):
                 return
-            last = now
+            last = now, at
         self._stop()
         raise Refusal("SLEW_TIMED_OUT", "The axis did not come to rest before its speed changed; stopped.")
 
