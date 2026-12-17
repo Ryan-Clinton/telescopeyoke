@@ -208,25 +208,35 @@ INDI_PORT = 7625          # its own server: camera.py restarts the camera's (762
 DEVICE = "MyFocuserPro2"
 
 
-def serve(port=None):
+def serve(port=None, camera=False):
     """INDI's myFocuserPro2 driver on its own server, connected to the Nano;
-    left running (start it with ./ty bg). Ekos and IndiFocuser use it."""
+    left running (start it with ./ty bg) and stopped with it. Ekos and
+    IndiFocuser use it. With `camera`, the camera's INDI driver too, for Ekos
+    (the camera is then INDI's until this stops: nothing else may open it)."""
+    import signal
+
     import indi
     where = config.hardware().get("focuser", {}).get("indi_port", INDI_PORT)
     serial_port = focuser.find_port(port)
-    server = subprocess.Popen(["indiserver", "-p", str(where), "-u", str(here() / "indi.sock"),
-                               "indi_myfocuserpro2_focus"])
-    time.sleep(2)
-    client = indi.Indi(port=where)
+    drivers = ["indi_myfocuserpro2_focus"] + ([config.hardware()["camera"].get("indi_driver", "indi_altair_ccd")]
+                                              if camera else [])
+    server = subprocess.Popen(["indiserver", "-p", str(where), "-u", str(here() / "indi.sock")] + drivers)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # so the server below is stopped too
     try:
-        client.wait_for(DEVICE, "DEVICE_PORT")
-        client.set(DEVICE, "DEVICE_PORT", PORT=serial_port)
-        client.connect(DEVICE)
-        print(f"INDI on port {where}: {DEVICE} at "
-              f"{client.get(DEVICE, 'ABS_FOCUS_POSITION', 'FOCUS_ABSOLUTE_POSITION')}", flush=True)
+        time.sleep(2)
+        client = indi.Indi(port=where)
+        try:
+            client.wait_for(DEVICE, "DEVICE_PORT")
+            client.set(DEVICE, "DEVICE_PORT", PORT=serial_port)
+            client.connect(DEVICE)
+            print(f"INDI on port {where}: {', '.join(drivers)}; {DEVICE} at "
+                  f"{client.get(DEVICE, 'ABS_FOCUS_POSITION', 'FOCUS_ABSOLUTE_POSITION')}", flush=True)
+        finally:
+            client.close()
+        server.wait()
     finally:
-        client.close()
-    server.wait()
+        server.terminate()
+        server.wait(10)
 
 
 def live_position(kept):
@@ -337,6 +347,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=("build", "flash", "setup", "status", "serve"))
     ap.add_argument("--port")
+    ap.add_argument("--camera", action="store_true", help="serve: the camera's INDI driver too, for Ekos")
     args = ap.parse_args()
     if args.command == "build":
         build()
@@ -345,7 +356,7 @@ def main():
     elif args.command == "setup":
         setup(args.port)
     elif args.command == "serve":
-        serve(args.port)
+        serve(args.port, args.camera)
     else:
         status(args.port)
 
