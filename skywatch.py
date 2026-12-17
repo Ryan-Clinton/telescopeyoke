@@ -33,9 +33,27 @@ GO_NOW = ("Gaps in the cloud can be small. In live observation (anything past se
           "the handset) start the next step now: do not wait for the person to say go.")
 
 
+BLURRED_ENOUGH = 3   # out-of-focus stars, in two frames running: the sky is clear
+
+
 def count_stars(lum):
     """Number of star-like spots standing clear of the sky background."""
     return len(star_places(lum))
+
+
+def blurred_stars(lum, bin_by=16):
+    """Out-of-focus stars (doughnuts): broad bright patches standing clear
+    of the sky once the frame is shrunk and smoothed. 17 December 2026: the
+    scope far out of focus, 15 Pleiades doughnuts 350 px across counted as
+    0 stars, so a clear sky read as cloud for 25 minutes."""
+    from scipy import ndimage
+    h, w = lum.shape
+    small = lum[:h // bin_by * bin_by, :w // bin_by * bin_by].astype(float)
+    small = small.reshape(h // bin_by, bin_by, w // bin_by, bin_by).mean(axis=(1, 3))
+    small = ndimage.gaussian_filter(small - ndimage.median_filter(small, size=61), 4)
+    spread = np.median(np.abs(small - np.median(small))) * 1.4826 or 1.0
+    peaks = (small == ndimage.maximum_filter(small, size=15)) & (small > np.median(small) + 5 * spread)
+    return int(peaks.sum())
 
 
 def main():
@@ -146,10 +164,15 @@ def _watch(end, every, exposure, guide_check):
         while datetime.now() < end:
             started = time.monotonic()
             mosaic, header = cam.frame(exposure)
-            stars = count_stars(luminance(mosaic))
+            lum = luminance(mosaic)
+            stars = count_stars(lum)
+            blurred = blurred_stars(lum) if stars < ENOUGH_STARS else 0
             publish(mosaic, kind="sky check", detail=f"{exposure:g} s")
             print(f"{datetime.now():%H:%M:%S}  {stars} stars, sky level "
-                  f"{np.median(mosaic):.0f}", flush=True)
+                  f"{np.median(mosaic):.0f}" + (f"; {blurred} blurred stars: OUT OF FOCUS, the sky clear"
+                                                if blurred >= BLURRED_ENOUGH else ""), flush=True)
+            if blurred >= BLURRED_ENOUGH:
+                stars = max(stars, ENOUGH_STARS)    # a clear sky, whatever the focus
             import clouds
             clouds.note_seen("camera", "clear", clouds.clear_from_stars(stars, FILTER_SURE[0]),   # for --scores
                              f"{stars} stars", stars=stars, exposure_s=exposure, filter_sure=FILTER_SURE[0])
