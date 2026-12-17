@@ -333,3 +333,25 @@ under `cache/`.
 
 Not yet proven: guiding on stars with it (cloud tonight), the restart after a
 GoTo, and the mount through EQMod.
+
+## 6. Before the next clear night: everything that needs no stars (17 December 2026)
+
+The next clear night is for one thing: a guided imaging run end to end,
+with PHD2 guiding through INDI. Everything below is done indoors first, so
+that night finds no software or setup problem.
+
+| Prerequisite | Indoors? | State |
+|---|---|---|
+| GPCAM through INDI (shim) | yes | done 17 Dec: frames, PHD2 looping |
+| GPCAM's slow first frames after connect | yes | open: measure, and warm it up before PHD2 connects if needed |
+| EQMod on the real mount (EQDIR CP2102, /dev/ttyUSB0) | yes | open: connect and read position against `./mount.py status`, no motion |
+| Which way EQMod's Dec turns (`indi_dec_sign`) | yes | open: one small move, watched on the LED |
+| EQMod park position = this rig's home | yes | open |
+| Stop, MOTION_LOCKED, GUIDER_NOT_STOPPED on the real mount | yes | open (code done, 798618f) |
+| Shared access: mount.py and PHD2 both through one indiserver (`[mount] link = "indi"`) | yes | open: needs the owner's go to switch the link for the night |
+| PHD2's real profile: GPCAM + "INDI Mount [EQMod Mount]", focal length, pixel size | yes | open |
+| PHD2 guide pulses reaching the mount (PHD2's manual guide on the LED) | yes | open |
+| PHD2 calibration and guiding | no: stars | the night |
+| Restart after a GoTo | no: stars | the night |
+
+The procedure for the night is written here once the indoor rows are done.
