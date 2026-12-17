@@ -9,7 +9,7 @@ indi_myfocuserpro2_focus then drives it, and Ekos through that.
     ./myfp2.py flash            load it on the Nano (./focuser.py flash puts ours back)
     ./myfp2.py setup            after flashing: our proven speed, no backlash of its own
     ./myfp2.py status           what it says: position, moving, step mode, speed, delay
-    ./myfp2.py repeat           ten moves out and back, the camera's view against the first
+    ./myfp2.py serve            INDI's driver for it on its own server (run with ./ty bg)
 
 The firmware is "All Rights Reserved" (free to use), so it is fetched into
 cache/myfp2 and never kept in this repository.
@@ -204,95 +204,114 @@ def setup(port=None):
         sys.exit(f"It did not take: {', '.join(wrong)}")
 
 
-def go(link, place, sleep=time.sleep):
-    link.tell(5, place)
-    while link.ask(1) != "0":
-        sleep(0.5)
-    return int(link.ask(0))
+INDI_PORT = 7625          # its own server: camera.py restarts the camera's (7624)
+DEVICE = "MyFocuserPro2"
 
 
-def difference(a, b):
-    """How far apart two views are: the RMS of their difference over the
-    middle half, each smoothed and scaled to its own mean, so noise and a
-    light that drifts count for little."""
-    import numpy as np
-    from scipy import ndimage
-
-    def norm(f):
-        h, w = f.shape
-        f = ndimage.uniform_filter(np.asarray(f, float)[h // 4:3 * h // 4, w // 4:3 * w // 4], 8)
-        return f / f.mean()
-    return float(np.sqrt(np.mean((norm(a) - norm(b)) ** 2)))
-
-
-def exposure_for(frame_of):
-    """The shortest of a few that puts the bright end of the view past a quarter full."""
-    import numpy as np
-    for seconds in (0.0005, 0.002, 0.01, 0.05, 0.2, 1.0):
-        top = float(np.percentile(frame_of(seconds), 99))
-        if top > 0.25 * 65535:
-            break
-    return seconds, top
-
-
-def repeat(port=None, times=10, away=3200, probes=(50, 200), say=print):
-    """Whether it comes back to the same place: the camera's view at the
-    start, then the view after each move `away` out and back, against views
-    a known `probes` count off, which set what one count looks like. Every
-    place is approached the same way (from out). Kept as it goes in
-    cache/myfp2/repeat-TIME.json."""
-    import activity
-    import camera
-    import records
-    out = here() / f"repeat-{time.strftime('%Y%m%d-%H%M%S')}.json"
-    result = {"start": None, "away": away, "probes": {}, "returns": [], "still": None}
-    steps = 1 + 2 * len(probes) + times
-    link = Link(port)
+def serve(port=None):
+    """INDI's myFocuserPro2 driver on its own server, connected to the Nano;
+    left running (start it with ./ty bg). Ekos and IndiFocuser use it."""
+    import indi
+    where = config.hardware().get("focuser", {}).get("indi_port", INDI_PORT)
+    serial_port = focuser.find_port(port)
+    server = subprocess.Popen(["indiserver", "-p", str(where), "-u", str(here() / "indi.sock"),
+                               "indi_myfocuserpro2_focus"])
+    time.sleep(2)
+    client = indi.Indi(port=where)
     try:
-        start = result["start"] = int(link.ask(0))
-        with camera.Camera(gain=100) as cam, activity.job("myfp2 repeat", steps=[f"step {i + 1}" for i in range(steps)]) as job:
-            def view(seconds=None):
-                return cam.frame(seconds or result["exposure_s"])[0]
-            result["exposure_s"], top = exposure_for(view)
-            say(f"exposure {result['exposure_s']} s (99th percentile {top:.0f})")
-            ref = view()
-            result["still"] = difference(ref, view())
-            say(f"step 1 of {steps}: the same place twice, not moved: {result['still']:.5f}")
-            job.step(1, "still")
-            k = 1
-            for n in probes:
-                for sign in (1, -1):
-                    k += 1
-                    go(link, start + sign * n + away)
-                    at = go(link, start + sign * n)
-                    d = difference(ref, view())
-                    result["probes"][str(sign * n)] = {"at": at, "difference": d}
-                    say(f"step {k} of {steps}: {sign * n:+d} counts off (at {at}): {d:.5f}")
-                    records.write(out, result)
-                    job.step(k, f"probe {sign * n:+d}")
-            for r in range(times):
-                k += 1
-                go(link, start + away)
-                at = go(link, start)
-                d = difference(ref, view())
-                result["returns"].append({"at": at, "difference": d})
-                say(f"step {k} of {steps}: return {r + 1} of {times} (at {at}): {d:.5f}")
-                records.write(out, result)
-                job.step(k, f"return {r + 1}")
+        client.wait_for(DEVICE, "DEVICE_PORT")
+        client.set(DEVICE, "DEVICE_PORT", PORT=serial_port)
+        client.connect(DEVICE)
+        print(f"INDI on port {where}: {DEVICE} at "
+              f"{client.get(DEVICE, 'ABS_FOCUS_POSITION', 'FOCUS_ABSOLUTE_POSITION')}", flush=True)
     finally:
-        link.close()
-    small = min(v["difference"] for key, v in result["probes"].items() if abs(int(key)) == min(probes))
-    worst = max(r["difference"] for r in result["returns"])
-    result["verdict"] = (f"worst return {worst:.5f} against {small:.5f} for {min(probes)} counts off "
-                         f"and {result['still']:.5f} not moved")
-    records.write(out, result)
-    say(result["verdict"] + f"; kept in {out}")
-    return result
+        client.close()
+    server.wait()
+
+
+class IndiFocuser:
+    """myFocuserPro2 through INDI, answering as focuser.Focuser does: move(n)
+    in our half-steps (plus is in on the owner's rig), each `scale` of its
+    counts ([focuser] indi_scale, -3.125 there: 12,800 to a turn, its counts
+    increasing outward with its reverse on). The controller owns the count;
+    ours is worked from it and [focuser] indi_reference = [ours, its], never
+    added up here. A move is done only when a fresh count equals the one
+    asked for (the 1.9.9 driver reads a failed exchange as "not moving"),
+    and a move that fails or times out forgets our position: an unexpected
+    restart may have lost it."""
+
+    def __init__(self, client, scale, reference=None):
+        self.client, self.scale, self.reference = client, float(scale), reference
+
+    @classmethod
+    def open(cls, port=None, full=True, ms=None):
+        import indi
+        settings = config.hardware().get("focuser", {})
+        try:
+            client = indi.Indi(port=settings.get("indi_port", INDI_PORT))
+            client.wait_for(DEVICE, "ABS_FOCUS_POSITION")
+        except (OSError, indi.IndiError) as problem:
+            raise RuntimeError(f"no myFocuserPro2 on INDI ({problem}): "
+                               "./ty bg myfp2 -- ./myfp2.py serve") from None
+        return cls(client, settings.get("indi_scale", -3.125), settings.get("indi_reference"))
+
+    def count(self):
+        self.client.pump(0.6)       # the driver asks the Nano every 500 ms
+        return int(float(self.client.get(DEVICE, "ABS_FOCUS_POSITION", "FOCUS_ABSOLUTE_POSITION")))
+
+    def busy(self):
+        return (self.client.props.get((DEVICE, "ABS_FOCUS_POSITION")) or {}).get("state") == "Busy"
+
+    def move(self, steps, clock=time.monotonic):
+        n = round(steps * self.scale)
+        if not n:
+            return
+        target = self.count() + n
+        top = int(float(self.client.get(DEVICE, "FOCUS_MAX", "FOCUS_MAX_VALUE") or 0))
+        if target < 0 or (top and target > top):
+            raise ValueError(f"the focuser's travel is 0 to {top}: a move to {target} is outside it; nothing moved")
+        self.client.set(DEVICE, "ABS_FOCUS_POSITION", FOCUS_ABSOLUTE_POSITION=target)
+        end = clock() + abs(n) * STEP_DELAY_US / 1e6 * 1.5 + 30
+        try:
+            while self.busy() or self.count() != target:
+                if clock() > end:
+                    self.client.set(DEVICE, "FOCUS_ABORT_MOTION", ABORT="On")
+                    focuser.forget_position()
+                    raise RuntimeError(f"the focuser did not reach {target} in time (at {self.count()}); "
+                                       "stopped, and its place forgotten")
+        except KeyboardInterrupt:
+            self.client.set(DEVICE, "FOCUS_ABORT_MOTION", ABORT="On")       # it stops part way
+            self.keep()
+            raise
+        self.keep()
+
+    def keep(self):
+        """Our kept position, from the controller's count and the reference."""
+        if not self.reference:
+            return
+        import records
+        ours, its = self.reference
+        now = time.time()
+        records.write(config.DATA / focuser.POSITION_FILE, {
+            "position": round(ours + (self.count() - its) / self.scale),
+            "zero": f"myFocuserPro2's count {its} = our {ours}", "zeroed": now, "updated": now})
+
+    def speed(self, ms):
+        pass
+
+    def full(self):
+        pass
+
+    def temperature(self):
+        return None             # no sensor: refocusing goes by the stars' size
+
+    def close(self):
+        self.client.close()
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("build", "flash", "setup", "status", "repeat"))
+    ap.add_argument("command", choices=("build", "flash", "setup", "status", "serve"))
     ap.add_argument("--port")
     args = ap.parse_args()
     if args.command == "build":
@@ -301,8 +320,8 @@ def main():
         flash(args.port)
     elif args.command == "setup":
         setup(args.port)
-    elif args.command == "repeat":
-        repeat(args.port)
+    elif args.command == "serve":
+        serve(args.port)
     else:
         status(args.port)
 

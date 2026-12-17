@@ -47,25 +47,59 @@ def test_our_firmware_is_sent_nothing(monkeypatch):
     assert link.sent == []
 
 
-def test_difference_sees_a_shift_more_than_noise():
-    import numpy as np
-    from scipy import ndimage
-    rng = np.random.default_rng(1)
-    scene = ndimage.gaussian_filter(rng.random((200, 200)) * 1000 + 1000, 3)
-    same = scene + rng.normal(0, 1, scene.shape)
-    assert myfp2.difference(scene, same) < myfp2.difference(scene, np.roll(scene, 4, axis=1))
+class FakeIndi:
+    """The driver: reports Ok with a count that reaches the target, or (stuck)
+    Ok at once with the count left where it was, as 1.9.9 does when the
+    serial exchange fails."""
+
+    def __init__(self, at=20000, stuck=False):
+        self.at, self.stuck, self.sent = at, stuck, []
+        self.props = {(myfp2.DEVICE, "ABS_FOCUS_POSITION"): {"state": "Ok"}}
+
+    def pump(self, s):
+        pass
+
+    def get(self, device, name, element=None):
+        return {"ABS_FOCUS_POSITION": str(self.at), "FOCUS_MAX": "40000"}[name]
+
+    def set(self, device, name, **items):
+        self.sent.append((name, items))
+        if name == "ABS_FOCUS_POSITION" and not self.stuck:
+            self.at = items["FOCUS_ABSOLUTE_POSITION"]
 
 
-def test_go_waits_until_still():
-    class L:
-        polls = iter(["1", "1", "0"])
+def clock():
+    t = [0.0]
 
-        def tell(self, n, v=""):
-            self.to = v
+    def tick():
+        t[0] += 10
+        return t[0]
+    return tick
 
-        def ask(self, n, v=""):
-            return next(self.polls) if n == 1 else str(self.to)
-    assert myfp2.go(L(), 20500, sleep=lambda s: None) == 20500
+
+def test_indi_move_converts_our_steps_and_keeps_our_position(tmp_path, monkeypatch):
+    import records
+    monkeypatch.setattr(myfp2.config, "DATA", tmp_path)
+    f = myfp2.IndiFocuser(FakeIndi(), -3.125, reference=[-16932, 20000])
+    f.move(-64, clock=clock())                  # our 64 half-steps out: 200 of its counts up
+    assert f.client.at == 20200
+    assert records.read(tmp_path / myfp2.focuser.POSITION_FILE)["position"] == -16996
+
+
+def test_indi_move_not_reached_is_stopped_and_forgotten(monkeypatch):
+    forgot = []
+    monkeypatch.setattr(myfp2.focuser, "forget_position", lambda: forgot.append(True))
+    f = myfp2.IndiFocuser(FakeIndi(stuck=True), -3.125)
+    with pytest.raises(RuntimeError, match="did not reach"):
+        f.move(100, clock=clock())
+    assert forgot and ("FOCUS_ABORT_MOTION", {"ABORT": "On"}) in f.client.sent
+
+
+def test_indi_move_outside_travel_sends_nothing():
+    f = myfp2.IndiFocuser(FakeIndi(at=100), -3.125)
+    with pytest.raises(ValueError):
+        f.move(100)
+    assert f.client.sent == []
 
 
 def test_flashing_forgets_our_count(tmp_path, monkeypatch):

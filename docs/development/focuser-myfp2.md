@@ -163,10 +163,16 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   not told apart. 12 s after a move back: 20000.
 - Not done: the ten out-and-back moves against a fixed mark (the camera was not plugged in);
   `focuser.py` and Ekos on it. The focuser is left on myFP2 at 20000, where the drawtube was.
-- `./myfp2.py repeat` (the camera's view after each move out and back, against views 50 and
-  200 counts off) began at 13:34 and was stopped: at 1 s the view's 99th percentile was 58 ADU
-  of 65535 with L in the wheel, so the camera saw no light (the scope's cap, or a dark room).
-  The focuser stood at 19950 (a probe's place) when stopped.
-- For the INDI backend still to come: the INDI 1.9.9 driver's `isMoving()` reads a failed
-  serial exchange as "not moving", so a move counts as done only on a fresh position equal to
-  the one asked for; and an unexpected restart is taken to lose the position.
+- An image-comparison repeat test was written and withdrawn the same afternoon: indoors with the
+  cap on there is no target for it, and a stepper that is not stalling does not lose steps.
+  Whether focus comes back is shown by Ekos's runs on stars, the first clear night.
+- The INDI backend (`[focuser] backend = "indi"`, off until the owner's rig moves to it):
+  `./myfp2.py serve` runs the driver on its own server (port 7625; the camera's 7624 is
+  restarted by camera.py), and `myfp2.IndiFocuser` answers as `focuser.Focuser`. A move is done
+  only when a fresh count equals the one asked for (1.9.9's `isMoving()` reads a failed serial
+  exchange as "not moving"); one not reached in time is stopped and our position forgotten,
+  since an unexpected restart may have lost it. Our kept position is worked from the
+  controller's count, never added up: `[focuser] indi_scale` (-3.125: our plus is in, its
+  increasing counts out) and `indi_reference = [-16932, 20000]` (our count at the flash, its
+  count synced there, the drawtube unmoved between). Still to see once: which way increasing
+  counts go with the reverse on (worked out from the code, not watched).

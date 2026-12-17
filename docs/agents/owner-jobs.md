@@ -505,12 +505,9 @@ and why (integrate before extending, extend before reinventing).
 Found on 17 December 2026 (`docs/development/focus-established.md`): Ekos Focus can be driven
 by script on this laptop (KStars 3.6.2, INDI 1.9.9 installed); AstraFocus is too small and has no
 backlash handling. What is left, in order:
-- One owner of the focuser's position before Ekos moves the real focuser: today it is
-  `focuser.py`'s kept count, which a move through INDI would not update.
-- The focuser on myFocuserPro2's own TMC2209 firmware and INDI's `indi_myfocuserpro2_focus`,
-  not our own protocol (`docs/development/focuser-myfp2.md`: compiled unchanged; the wiring
-  from ours to the author's; the parts). Then on the bench: flash, the driver's current and
-  speed, plus out, Ekos moving it through INDI; our firmware kept as the way back.
+- Done 17 December: myFocuserPro2 (DRV8825 build, our two pins) on the Nano, set up, and driven
+  through INDI (stop, speed, restarts); `focuser.py`'s INDI backend written, off until used
+  (`docs/development/focuser-myfp2.md`). Left: see once which way increasing counts go.
 - Ekos focusing with the 183M through INDI (the camera's INDI backend exists in `camera.py`), our
   run handing the camera and focuser to Ekos for the focus and taking them back.
 - Then one clear night, Ekos against `focus.py --auto` on the same star.

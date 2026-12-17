@@ -163,6 +163,9 @@ class Focuser:
         if config.hardware().get("focuser", {}).get("backend") == "alpaca":
             import alpaca
             return alpaca.Focuser.open(port, full, ms)
+        if config.hardware().get("focuser", {}).get("backend") == "indi":
+            import myfp2                # myFocuserPro2 through INDI (docs/development/focuser-myfp2.md)
+            return myfp2.IndiFocuser.open(port, full, ms)
         import serial
         link = serial.Serial(find_port(port), 9600, timeout=1)
         time.sleep(2)               # opening the port restarts a Nano; let it come up
