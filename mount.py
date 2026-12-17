@@ -2667,7 +2667,10 @@ def save_pointing_error(error, west):
     """Keep the error for this side, and leave the other side's as it was."""
     sides = {}
     if POINTING_FILE.exists():
-        sides = json.loads(POINTING_FILE.read_text(encoding="utf-8")).get("sides", {})
+        kept = json.loads(POINTING_FILE.read_text(encoding="utf-8"))
+        # The other backend's sides are dropped, never relabelled as this one's.
+        if kept.get("link", "native") == _pointing_link():
+            sides = kept.get("sides", {})
     now = time.time()
     sides[side_name(west)] = {"error_deg": list(error), "saved": now}
     # The newest is also kept at the top, as it always was.

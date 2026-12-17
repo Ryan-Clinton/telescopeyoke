@@ -447,3 +447,16 @@ on the house network.
 
 On the clear night that follows: PHD2 calibrates, guides, a guided
 `shoot.py` run with dithers and a GoTo between targets (the restart).
+
+### Listening addresses and the firewall (17 December 2026, 04:55)
+
+- PHD2 2.6.14's server listens on every address (0.0.0.0:4401 seen on its
+  simulator), as indiserver 1.9.9 does on 7624.
+- The owner turned ufw on, everything else still allowed, with 7624 and
+  4400:4402 denied from other machines (ufw accepts loopback first, so this
+  laptop's own clients still connect). The phone's page on 8080 still
+  loaded after it. A refusal from another machine is not yet tried.
+- Every indiserver also binds one local socket name (`@/tmp/indiserver`):
+  while KStars/Ekos runs its own server, `indimount.py serve` and `sim`
+  cannot start ("Local server: bind: Address already in use"). Close
+  KStars before the commissioning.

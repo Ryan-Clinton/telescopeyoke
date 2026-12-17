@@ -157,8 +157,9 @@ class Supervisor:
     guiding measured from PHD2's guide steps, dithers by PHD2. Every way it
     gives up is a Fault: a guided run never carries on unguided."""
 
-    def __init__(self, exposure=2.0, say=print, site=None, dec_one_way=None, link=None, settle=None):
+    def __init__(self, exposure=2.0, say=print, site=None, dec_one_way=None, link=None, settle=None, profile=None):
         self.say, self.site = say, site
+        self.profile = profile      # the profile expected, for the tests' own PHD2 (sim)
         self.settle_rule = dict(SETTLE, **(settle or {}))
         self.link = link
         self.launched = self.active = False
@@ -200,6 +201,25 @@ class Supervisor:
             except Refusal as refusal:
                 if not self._launch():
                     raise Fault(refusal.message) from None
+        # Which PHD2 equipment profile, camera and mount, before anything is
+        # connected or set: phd2_profile under [guider], or this rig's own
+        # (rig_profile, "TelescopeYoke", with its camera and mount checked).
+        # Any other is refused: a PHD2 guiding another telescope would give
+        # this rig's frames its guiding.
+        import config
+        profile = (self._quiet_call("get_profile") or {}).get("name")
+        wanted = self.profile or config.hardware().get("guider", {}).get("phd2_profile") or RIG_PROFILE
+        if profile != wanted:
+            raise Fault(f"PHD2's equipment profile is {profile!r}, not {wanted!r} (phd2_profile under [guider]): "
+                        "not this rig's guiding.")
+        kit = self._quiet_call("get_current_equipment") or {}
+        if wanted == RIG_PROFILE:
+            import indimount
+            expected = {"camera": f"INDI Camera [{GPCAM_DEVICE}]", "mount": f"INDI Mount [{indimount.DEVICE}]"}
+            for part, name in expected.items():
+                if (kit.get(part) or {}).get("name") != name:
+                    raise Fault(f"PHD2's {part} is {(kit.get(part) or {}).get('name')!r}, not {name!r}: "
+                                "not this rig's guiding.")
         if not self.link.call("get_connected"):
             # Its own equipment profile's camera and mount, connected through
             # its server: no one at its window.
@@ -210,16 +230,6 @@ class Supervisor:
             if not self.link.call("get_connected"):
                 raise Fault("PHD2's camera and mount would not connect (its equipment profile).")
         self.scale = float(self.link.call("get_pixel_scale") or 0) or None
-        # Which PHD2 equipment profile, camera and mount: with phd2_profile
-        # set, any other profile is refused (a PHD2 guiding another telescope
-        # would give this rig's frames its guiding).
-        import config
-        profile = (self._quiet_call("get_profile") or {}).get("name")
-        wanted = config.hardware().get("guider", {}).get("phd2_profile")
-        if wanted and profile != wanted:
-            raise Fault(f"PHD2's equipment profile is {profile!r}, not {wanted!r} (phd2_profile under [guider]): "
-                        "not this rig's guiding.")
-        kit = self._quiet_call("get_current_equipment") or {}
         names = ", ".join(f"{part} {(kit.get(part) or {}).get('name')}" for part in ("camera", "mount")
                           if (kit.get(part) or {}).get("name"))
         self.identity = f"PHD2 (profile {profile or 'unnamed'}{'; ' + names if names else ''})"
@@ -369,14 +379,25 @@ class Supervisor:
         (left from an earlier run) is stopped all the same."""
         self.resume = self.active
         if not self.active:
-            try:
-                if self.link is None:
+            # Only a known-safe PHD2 lets the mount slew: none there (the
+            # connection refused: nothing listens), or Stopped or Looping
+            # (no pulses). Calibrating, LostLock or Guiding is stopped and
+            # waited for; one that cannot be reached otherwise is unknown.
+            if self.link is None:
+                host, _, port_text = address().rpartition(":")
+                try:
+                    socket.create_connection((host or "127.0.0.1", int(port_text or PORT)), timeout=1.0).close()
+                except ConnectionRefusedError:
+                    return                  # no PHD2 there: nothing to stop
+                except OSError as problem:
+                    raise Fault(f"PHD2 at {address()} could not be reached before the move ({problem}): "
+                                "not slewing.") from None
+                try:
                     self.link = Phd2(address(), timeout=1.0)
-                self.active = self.link.call("get_app_state") == "Guiding"
-            except Refusal:
-                pass                # none answering: nothing guiding
-            except OSError as problem:
-                raise Fault(f"PHD2's state could not be read before the move ({problem}): not slewing.") from None
+                except Refusal as refusal:
+                    raise Fault(f"PHD2's state could not be read before the move ({refusal.message}): "
+                                "not slewing.") from None
+            self.active = self.link.call("get_app_state") not in ("Stopped", "Looping")
         if self.active:
             self.link.call("stop_capture")
             self.active = False
@@ -561,7 +582,7 @@ def sim(say=print):
         link.call("set_connected", [True])
         step("camera and mount connected", bool(link.call("get_connected")))
         link.call("set_exposure", [1000])
-        guide = Supervisor(say=say, link=link, settle={"timeout": 300})
+        guide = Supervisor(say=say, link=link, settle={"timeout": 300}, profile="Simulator")
         guide.creep_off = guide.creep_back = lambda: None      # the real mount is not this test's
         t = time.time()
         guide.start()
@@ -637,7 +658,7 @@ def rig_profile(indi_address=None):
     host, _, port_text = (indi_address or indimount.INDI_ADDRESS).rpartition(":")
     return {
         "/ConfigVersion": (3, 2001), "/currentProfile": (3, 1), "/ServerMode": (3, 1),
-        "/profile/1/name": (1, "TelescopeYoke"),
+        "/profile/1/name": (1, RIG_PROFILE),
         "/profile/1/camera/LastMenuChoice": (1, f"INDI Camera [{GPCAM_DEVICE}]"),
         "/profile/1/scope/LastMenuChoice": (1, f"INDI Mount [{indimount.DEVICE}]"),
         "/profile/1/indi/INDIhost": (1, host or "127.0.0.1"), "/profile/1/indi/INDIport": (3, int(port_text)),
@@ -647,6 +668,7 @@ def rig_profile(indi_address=None):
     }
 
 
+RIG_PROFILE = "TelescopeYoke"   # rig_profile's name, the one phd2.py accepts unless phd2_profile says another
 GPCAM_INSTANCE = 3          # port 4402
 GPCAM_DEVICE = "Altair GPCAMMT9M034M"
 

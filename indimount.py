@@ -533,7 +533,10 @@ def serve(port=7624, say=print):
     direct.DirectHandset.forget_home("EQMod started on the board (indimount serve)")
     say("direct.py's home forgotten: native moves refused until ./mount.py sethome at home")
     (REAL_HOME / ".indi").mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, HOME=str(REAL_HOME), INDICONFIG=str(REAL_HOME / ".indi" / "EQMod Mount_config.xml"))
+    # Its own HOME only: each driver keeps INDI's own file per device there
+    # (INDICONFIG would make the mount and the camera share one).
+    env = dict(os.environ, HOME=str(REAL_HOME))
+    env.pop("INDICONFIG", None)
     # One INDI server for the mount and the guide camera (the legacy-library
     # shim, indi/altair-legacy/): PHD2's camera and mount read the same
     # INDIhost and INDIport.
@@ -609,10 +612,13 @@ def _warm_camera(client, say, frames=6):
             start = time.monotonic()
             client.props[(GUIDE_CAMERA, "CCD_EXPOSURE")]["state"] = "Sent"   # its next answer, not the last
             client.set(GUIDE_CAMERA, "CCD_EXPOSURE", CCD_EXPOSURE_VALUE="1")
-            client.wait(lambda: (client.props.get((GUIDE_CAMERA, "CCD_EXPOSURE")) or {}).get("state") in ("Ok", "Alert"),
-                        30, "a guide frame")
-            took.append(time.monotonic() - start)
-        say("guide camera warmed: " + ", ".join(f"{t:.1f}" for t in took) + " s a frame")
+            state = client.wait(lambda: (client.props.get((GUIDE_CAMERA, "CCD_EXPOSURE")) or {}).get("state")
+                                in ("Ok", "Alert") and client.props[(GUIDE_CAMERA, "CCD_EXPOSURE")]["state"], 30,
+                                "a guide frame")
+            took.append(f"{time.monotonic() - start:.1f}" if state == "Ok" else "failed")
+        good = sum(1 for t in took if t != "failed")
+        say(f"guide camera: {good} of {frames} frames came ({', '.join(took)} s)"
+            + ("" if good >= frames - 1 else ": not warmed; PHD2 may lose frames"))
     except (indi.IndiError, OSError) as problem:
         say(f"guide camera not warmed ({problem}): PHD2 will meet its slow first frames")
 
