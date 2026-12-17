@@ -28,3 +28,10 @@ def test_none_plugged_in_starts_none():
 
 def test_one_already_running_is_not_doubled():
     assert not _guard({"10c4:ea60"}, procs=[(1, ["python3", "./rain.py", "--watch", "--wake"])])
+
+
+def test_the_systemd_guard_starts_a_missing_watch_and_says_so(monkeypatch):
+    sent = []
+    monkeypatch.setattr(schedule, "rain_guard", lambda say=print: "job")
+    schedule.guard(say=lambda *_: None, send=sent.append, now=0)
+    assert sent and "rain watch" in sent[0]

@@ -1561,6 +1561,16 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
     running, nothing driving the mount or camera, this night not already
     ended, and the mount tracking unmoved since the last look. Returns why
     it did nothing, or "ended"."""
+    # The rain watch first, at every hour, by this systemd timer and not by
+    # an agent (17 December 2026): a kit plugged in with no watch running is
+    # started one, and the phone is told it was missing.
+    try:
+        if rain_guard(say=say):
+            import notify
+            (send or notify.send)("No rain watch was running with the telescope plugged in: one has been started "
+                                  "(it wakes you if rain is due).")
+    except Exception as problem:            # noqa: BLE001 - said; the guard goes on
+        say(f"the rain watch could not be started: {problem}")
     now = now or time.time()
     hour = datetime.fromtimestamp(now).hour
     if not MORNING[0] <= hour < MORNING[1]:
