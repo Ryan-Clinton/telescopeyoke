@@ -797,6 +797,9 @@ def run(args):
     exposure = getattr(args, "exposure", FRAME_S)
     if not 1 <= repeat <= MOST_REPEATS:
         raise interface.Refusal("INVALID_REQUEST", f"--repeat is from 2 to {MOST_REPEATS}.")
+    if not args.dry_run:
+        import focus
+        focus.back_to_stars()       # star focus before the three pictures (17 December 2026)
     if args.dry_run:
         note = (f"Photographs the sky where the telescope is, slews {step:.0f}° away from the meridian and "
                 f"photographs again, then another {step:.0f}°, and returns to where it started. The three "

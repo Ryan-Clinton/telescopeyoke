@@ -1447,6 +1447,10 @@ def run(args):
     milestone, so ./ty jobs says where it is and what follows can be queued."""
     blocks = getattr(args, "blocks", None)
     steps = [f"{n} for {m:g} min" for n, m in blocks] if blocks else None
+    # Star focus before any sky frame (17 December 2026): a focuser still at a
+    # light's focus goes back in; anywhere else it is left as it is.
+    import focus
+    focus.back_to_stars()
     with activity.job(f"shoot-{args.name}", steps=steps):
         return _run(args)
 

@@ -167,3 +167,22 @@ def test_landmark_pictures_call_it_first(monkeypatch):
             pass        # stops later for want of arguments: only the order is tested
         assert called, command
         called.clear()
+
+
+class Called(Exception):
+    pass
+
+
+def test_sky_frames_go_back_to_star_focus_first(monkeypatch):
+    """shoot (and so patrol and the schedule) after the LED: star focus first."""
+    import argparse
+    import shoot
+
+    def stop():
+        raise Called
+    monkeypatch.setattr(focus, "back_to_stars", stop)
+    try:
+        shoot.run(argparse.Namespace(name="M31", blocks=None))
+    except Called:
+        return
+    raise AssertionError("shoot.run did not go back to star focus first")

@@ -83,6 +83,8 @@ def main():
         why = mount.not_on_sky()
         if why:
             raise Refusal("NOT_POINTED_AT_SKY", f"No frame taken: {why}")
+        import focus
+        focus.back_to_stars()       # star focus before a look for stars (17 December 2026)
 
     started = time.monotonic()
     mosaic, header = look(args.exposure, args.gain, args.port)
