@@ -972,7 +972,8 @@ class AltairCamera:
                 # Back to the night's target from where the warm-up got to:
                 # ramp() steps the set point down at its usual pace.
                 self.target = kept_target
-                self.level = max(self.level, getattr(self, "warm_level", None) or self.level)
+                warm_level = getattr(self, "warm_level", None)     # 0 °C is a level (not `or`)
+                self.level = self.level if warm_level is None else max(self.level, warm_level)
                 self._stepped = clock()
                 self.held_since = None
                 say(f"camera: the warm-up was cancelled; cooling back to {kept_target:g} °C at the usual ramp")

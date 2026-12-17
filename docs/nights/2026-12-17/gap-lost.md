@@ -46,7 +46,7 @@ a result.
    the setup measured focus before the sky cleared; when the owner said it
    looked off, the agent answered from the counts.
 2. **The sky watch read a clear, defocused sky as cloud.** It counted only
-   sharp stars. 25 minutes of clear sky were not seen.
+   sharp stars. The clear sky from about 23:20 (the owner's word) was not seen; how long before that it was clear is unknown.
 3. **Freeing the camera warmed it.** The keeper had no way to hand the
    camera to another program except `stop`, its night's-end warm-up; the
    warm-up could not be cancelled; camera.py's own refusals said

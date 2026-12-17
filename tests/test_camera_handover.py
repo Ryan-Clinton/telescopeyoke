@@ -99,3 +99,73 @@ def test_messages_point_at_the_cold_handover():
     import camera as cammod
     text = inspect.getsource(cammod.Kept)
     assert "keeper.py stop first" not in text and "keeper.py release" in text
+
+
+def test_cancel_keeps_a_zero_degree_set_point():
+    """A warm-up from -3 °C cancelled at a 0 °C set point keeps 0 as the level
+    (`0.0 or level` dropped it: the record and the cooler then disagree)."""
+    cam, clock, cancel = camera(), Clock(), threading.Event()
+    cam.target, cam.level = -3.0, -3.0
+    cam.temperature = lambda: -3.0
+
+    def sleep(s):
+        clock.sleep(s)
+        if clock.t >= 60:
+            cancel.set()
+    assert cam.warm_up(say=lambda _: None, sleep=sleep, clock=clock, cancel=cancel) == "cancelled"
+    assert cam.level == 0.0 and cam.target == -3.0
+
+
+class FakeClient:
+    def __init__(self, state="Ok"):
+        self.props, self.state, self.sent = {}, state, []
+
+    def devices(self):
+        return ["myFP2", "Altair AA183MPRO"]
+
+    def connect(self, device):
+        pass
+
+    def wait_for(self, device, name):
+        return {}
+
+    def set(self, device, name, **items):
+        self.sent.append(items)
+        self.props[(device, name)] = {"state": self.state}
+
+    def wait(self, test, timeout, what=""):
+        import indi
+        value = test()
+        if not value:
+            raise indi.IndiError(f"timed out waiting for {what}")
+        return value
+
+
+def handover(tmp_path, monkeypatch, **record):
+    import time
+
+    import myfp2
+    import records
+    path = tmp_path / "camera-handover.json"
+    records.write(path, {"t": time.time(), **record}, indent=None)
+    monkeypatch.setattr(keeper, "HANDOVER", path)
+    monkeypatch.setattr(myfp2, "DEVICE", "myFP2")
+    return myfp2, path
+
+
+def test_handover_sets_a_zero_degree_target(tmp_path, monkeypatch):
+    myfp2, path = handover(tmp_path, monkeypatch, target_c=0.0)
+    client = FakeClient()
+    assert myfp2.take_cold(client) == 0.0
+    assert client.sent == [{"CCD_TEMPERATURE_VALUE": 0.0}] and not path.exists()   # used once
+
+
+def test_handover_not_taken_by_the_driver_is_said(tmp_path, monkeypatch):
+    myfp2, path = handover(tmp_path, monkeypatch, target_c=0.0)
+    assert myfp2.take_cold(FakeClient(state="Alert")) is None and path.exists()
+
+
+def test_handover_after_a_cooler_fault_does_not_cool(tmp_path, monkeypatch):
+    myfp2, _ = handover(tmp_path, monkeypatch, target_c=0.0, fault=True)
+    client = FakeClient()
+    assert myfp2.take_cold(client) is None and client.sent == []

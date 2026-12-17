@@ -251,8 +251,13 @@ def take_cold(client, timeout=20):
     warmed it for six minutes first."""
     import keeper
     import records
+    import indi
     handed = records.read(keeper.HANDOVER, {}) if keeper.HANDOVER.exists() else {}
-    if not handed.get("target_c") or time.time() - handed.get("t", 0) > 600:
+    # 0 °C is a target (17 December 2026: `not 0.0` dropped it).
+    if handed.get("target_c") is None or time.time() - handed.get("t", 0) > 600:
+        return None
+    if handed.get("fault"):
+        print("camera: the keeper's cooler had failed safe: not cooling it through INDI", flush=True)
         return None
     try:
         client.wait(lambda: any(d != DEVICE for d in client.devices()), timeout, "the camera's INDI driver")
@@ -260,7 +265,11 @@ def take_cold(client, timeout=20):
         client.connect(device)
         client.wait_for(device, "CCD_TEMPERATURE")
         client.set(device, "CCD_TEMPERATURE", CCD_TEMPERATURE_VALUE=handed["target_c"])
-    except (RuntimeError, StopIteration, OSError) as problem:
+        # Taken only when the driver says so: Busy (ramping) or Ok, never Alert.
+        client.wait(lambda: (client.props.get((device, "CCD_TEMPERATURE")) or {}).get("state")
+                    in ("Busy", "Ok"), timeout, "the driver to take the cooling target")
+        keeper.HANDOVER.unlink(missing_ok=True)      # used: a later start must not take it again
+    except (RuntimeError, StopIteration, OSError, indi.IndiError) as problem:
         print(f"camera: the handed-over target could not be set in INDI ({problem}): set "
               f"{handed['target_c']:g} °C in Ekos now", flush=True)
         return None

@@ -338,7 +338,10 @@ def serve(cam, say=print, job=None):
             "(./keeper.py cancel stops the warm-up and cools again)")
         if job is not None:
             job.expect(15 * 60, "the slow warm-up, then the camera closed")
-        cancel.clear()
+        if cancel.is_set():         # called off before the warm-up began
+            cancel.clear()
+            say("camera: the warm-up was cancelled before it began; holding the camera cold")
+            return "cancelled"
         status.update(warming=True, ready=False)
         with calls:
             def warming(line):
@@ -382,7 +385,9 @@ def serve(cam, say=print, job=None):
                 break
             if warm() != "cancelled":
                 break
+            cancel.clear()
             stopping.clear()            # the warm-up cancelled: hold the camera cold again
+            status["cancelled_at"] = time.time()
     finally:
         stopping.set()
         if releasing.is_set():
@@ -396,6 +401,7 @@ def serve(cam, say=print, job=None):
                 degrees = None
             import records
             records.write(HANDOVER, {"t": time.time(), "target_c": target, "sensor_c": degrees,
+                                     "fault": bool(getattr(cam, "disobeying", False)),
                                      "ambient_c": getattr(cam, "ambient", None)}, indent=None)
             say(f"camera: released cold to another program (sensor {degrees} °C, target {target} °C): "
                 "no warm-up; the taker sets the target, and ./keeper.py start takes it back cold")
@@ -459,7 +465,12 @@ def stop(say=print, wait=900, release=False, sleep=time.sleep):
         "The camera keeper is warming the sensor slowly, then closing the camera (./keeper.py cancel stops "
         "the warm-up).")
     end = time.monotonic() + wait
+    asked = time.time()
     while time.monotonic() < end and (_alive() or running()):
+        state = {} if release else ask(("status",), quiet=True)
+        if isinstance(state, dict) and (state.get("cancelled_at") or 0) >= asked:
+            say("The warm-up was cancelled: the keeper holds the camera cold again.")
+            return False
         sleep(1 if release else 5)
     if _alive() or running():
         say(f"The camera keeper has not gone after {wait / 60:.0f} minutes: whether the camera is closed "

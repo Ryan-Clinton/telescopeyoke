@@ -45,7 +45,7 @@ def blurred_stars(lum, bin_by=16):
     """Out-of-focus stars (doughnuts): broad bright patches standing clear
     of the sky once the frame is shrunk and smoothed. 17 December 2026: the
     scope far out of focus, 15 Pleiades doughnuts 350 px across counted as
-    0 stars, so a clear sky read as cloud for 25 minutes."""
+    0 stars, so the clear sky read as cloud."""
     from scipy import ndimage
     h, w = lum.shape
     small = lum[:h // bin_by * bin_by, :w // bin_by * bin_by].astype(float)
