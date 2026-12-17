@@ -623,18 +623,27 @@ def _hidden_phd2(instance, settings, home_name):
     home.mkdir(parents=True, exist_ok=True)
     profile = home / "profile.txt"
     profile.write_text("PHD Config 1\n" + "".join(f"{k}\t{t}\t{v}\n" for k, (t, v) in settings.items()))
-    env = dict(os.environ, HOME=str(home))
+    # Its own X display, started here: on 17 December 2026 xvfb-run's
+    # PHD2 showed its windows on the person's screen, and closing them
+    # ended PHD2 mid-calibration.
+    display = f":{90 + instance}"
+    xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "1280x1024x24", "-nolisten", "tcp"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    time.sleep(1)
+    env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "XAUTHORITY")}
+    env.update(HOME=str(home), DISPLAY=display, QT_QPA_PLATFORM="xcb", GDK_BACKEND="x11")
     port = PORT + instance - 1
     try:
         socket.create_connection(("127.0.0.1", port), timeout=1).close()
         raise Fault(f"Something already answers on port {port}: not using it.")
     except OSError:
         pass
-    subprocess.run(["xvfb-run", "-a", "phd2", "-i", str(instance), "-l", str(profile)],
+    subprocess.run(["phd2", "-i", str(instance), "-l", str(profile)],
                    env=env, timeout=60, capture_output=True)
     log = open(home / "phd2.log", "w")
-    app = subprocess.Popen(["xvfb-run", "-a", "phd2", "-i", str(instance)], env=env,
+    app = subprocess.Popen(["phd2", "-i", str(instance)], env=env,
                            stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    app.xvfb = xvfb
     return app, port
 
 
@@ -646,6 +655,10 @@ def _end(app):
     except ProcessLookupError:
         pass
     app.wait(15)
+    xvfb = getattr(app, "xvfb", None)
+    if xvfb:
+        xvfb.terminate()
+        xvfb.wait(5)
 
 
 def rig_profile(indi_address=None):
