@@ -129,7 +129,7 @@ class Kept:
         target = self.target
         if target is not None and abs(float(degrees) - target) > 0.05:
             raise Refusal("CAMERA_BUSY", f"The camera keeper holds the sensor at {target:g} °C, not "
-                                         f"{float(degrees):g} °C: ./keeper.py stop first.")
+                                         f"{float(degrees):g} °C: ./keeper.py release hands it over cold.")
         return True
 
     def settle(self, say=print, sleep=time.sleep, wait=3600, **_):
@@ -161,7 +161,7 @@ class Kept:
             raise AttributeError(name)
         if name in ("handle", "lib", "client"):
             raise Refusal("CAMERA_BUSY", "The camera keeper holds the camera, and this needs the camera's "
-                                         "library itself: ./keeper.py stop first.")
+                                         "library itself: ./keeper.py release hands it over cold (stop warms it).")
         if name in self.VALUES:
             return keeper.ask(("get", name))
 

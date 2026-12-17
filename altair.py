@@ -881,7 +881,7 @@ class AltairCamera:
                 said = clock()
             sleep(COOL_POLL_S)
 
-    def warm_up(self, say=print, sleep=time.sleep, clock=time.monotonic, most=None):
+    def warm_up(self, say=print, sleep=time.sleep, clock=time.monotonic, most=None, cancel=None):
         """At the end of a run: step the cooler's target up WARM_STEP_C every
         WARM_EVERY_S towards the temperature the sensor had before it was
         cooled, then turn the cooler off, rather than cutting it cold (the
@@ -891,13 +891,36 @@ class AltairCamera:
         Bounded: after `most` seconds (WARM_MOST_S), a step the camera
         refuses, or any failure part way, the cooler is turned off regardless.
         Never raises, so a run that failed can warm on its way out without its
-        own error being hidden."""
+        own error being hidden.
+
+        `cancel` (a threading.Event): set, the warm-up ends within a second,
+        the cooler stays on and the target goes back to where it was, the
+        normal ramp taking the sensor down again; returns "cancelled".
+        17 December 2026: a keeper stopped to free the camera warmed for six
+        minutes nobody could stop, a minute after the gap arrived."""
         if self.target is None or not self.flags & TEC or self.handle is None:
             return False
         lib, handle = self.lib, self.handle
         most = WARM_MOST_S if most is None else most
         began = clock()
-        self.warm_finished, self.warm_from = False, None
+        self.warm_finished, self.warm_from, self.warm_level = False, None, None
+        kept_target = self.target
+        cancelled = False
+
+        def rest(seconds):
+            """The wait between steps, cut short by `cancel`."""
+            nonlocal cancelled
+            if cancel is None:
+                sleep(seconds)
+                return
+            end = clock() + seconds
+            while clock() < end:
+                if cancel.is_set():
+                    cancelled = True
+                    return
+                sleep(min(1.0, end - clock()))
+            cancelled = cancel.is_set()
+
         try:
             degrees = self.temperature()
             self.warm_from = degrees
@@ -912,6 +935,10 @@ class AltairCamera:
                 say(f"camera: warming the sensor from {degrees:.1f} °C to {self.ambient:.1f} °C, "
                     f"{WARM_STEP_C:g} °C a minute, before the cooler is turned off")
                 for _ in range(WARM_STEPS_MOST):
+                    if cancel is not None and cancel.is_set():
+                        cancelled = True
+                    if cancelled:
+                        break
                     if level >= self.ambient:
                         self.warm_finished = True   # every step taken: keeper.py tells cold air from a fault
                         break
@@ -924,7 +951,10 @@ class AltairCamera:
                         handle.put_Temperature(int(round(level * 10)))
                     except lib.HRESULTException:
                         break
-                    sleep(WARM_EVERY_S)
+                    self.warm_level = level         # the set point now, for a cancel to ramp down from
+                    rest(WARM_EVERY_S)
+                    if cancelled:
+                        break
                     # Each step said with what the sensor reads now (4 December
                     # 2026: seven silent minutes, the status left at -4.9 °C).
                     try:
@@ -938,14 +968,24 @@ class AltairCamera:
         except Exception as problem:             # a failing camera still has its cooler turned off
             say(f"camera: the warm-up stopped ({problem}); the cooler goes off now")
         finally:
-            option = getattr(lib, "ALTAIRCAM_OPTION_TEC", None)
-            off = True
-            if option is not None:
-                try:
-                    handle.put_Option(option, 0)
-                except Exception:
-                    off = False         # closing the camera stops the cooler; the caller says it is not confirmed
-            self.target = None
+            if cancelled and not getattr(self, "disobeying", False):
+                # Back to the night's target from where the warm-up got to:
+                # ramp() steps the set point down at its usual pace.
+                self.target = kept_target
+                self.level = max(self.level, getattr(self, "warm_level", None) or self.level)
+                self._stepped = clock()
+                self.held_since = None
+                say(f"camera: the warm-up was cancelled; cooling back to {kept_target:g} °C at the usual ramp")
+                off = "cancelled"
+            else:
+                option = getattr(lib, "ALTAIRCAM_OPTION_TEC", None)
+                off = True
+                if option is not None:
+                    try:
+                        handle.put_Option(option, 0)
+                    except Exception:
+                        off = False     # closing the camera stops the cooler; the caller says it is not confirmed
+                self.target = None
         return off
 
     # --- the library's thread ----------------------------------------------------

@@ -1,0 +1,101 @@
+"""The camera handed over cold, and a warm-up that can be called off.
+
+17 December 2026: to free the 183M for Ekos the keeper was stopped, which
+warmed the sensor for six minutes nobody could stop, a minute after the gap
+arrived. These run on a pretend camera and clock.
+"""
+import threading
+
+import altair
+import keeper
+
+
+class Handle:
+    def __init__(self):
+        self.temps, self.options = [], []
+
+    def put_Temperature(self, v):
+        self.temps.append(v)
+
+    def put_Option(self, o, v):
+        self.options.append((o, v))
+
+
+class Lib:
+    HRESULTException = RuntimeError
+    ALTAIRCAM_OPTION_TEC = 1
+
+
+def camera():
+    cam = object.__new__(altair.AltairCamera)
+    cam.flags, cam.target, cam.level, cam.ambient = altair.TEC, 0.0, 0.0, 15.0
+    cam._stepped, cam.held_since, cam.disobeying = 0.0, None, False
+    cam.handle, cam.lib = Handle(), Lib()
+    cam.temperature = lambda: 0.0
+    return cam
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+def test_cancel_keeps_the_cooler_on_and_the_target():
+    cam, clock, cancel = camera(), Clock(), threading.Event()
+
+    def sleep(s):
+        clock.sleep(s)
+        if clock.t >= 10:           # called off ten seconds in
+            cancel.set()
+    out = cam.warm_up(say=lambda _: None, sleep=sleep, clock=clock, cancel=cancel)
+    assert out == "cancelled"
+    assert cam.target == 0.0                      # cooling back to the night's target
+    assert (Lib.ALTAIRCAM_OPTION_TEC, 0) not in cam.handle.options   # the cooler never turned off
+    assert clock.t <= 11                          # within a second of the cancel
+
+
+def test_cancel_after_some_steps_ramps_down_from_where_it_got():
+    cam, clock, cancel = camera(), Clock(), threading.Event()
+
+    def sleep(s):
+        clock.sleep(s)
+        if clock.t >= 90:
+            cancel.set()
+    assert cam.warm_up(say=lambda _: None, sleep=sleep, clock=clock, cancel=cancel) == "cancelled"
+    assert cam.level > 0.0 and cam.target == 0.0  # the set point steps down from there by ramp()
+
+
+def test_no_cancel_still_warms_and_turns_the_cooler_off():
+    cam, clock = camera(), Clock()
+    cam.warm_up(say=lambda _: None, sleep=clock.sleep, clock=clock, cancel=threading.Event())
+    assert (Lib.ALTAIRCAM_OPTION_TEC, 0) in cam.handle.options and cam.target is None
+
+
+def test_stop_waits_for_the_process_not_the_ping(monkeypatch):
+    """A keeper warming does not answer a ping in time: stop must not call
+    the camera closed while its process is still there."""
+    checks = {"n": 0}
+
+    def _alive():
+        checks["n"] += 1
+        return checks["n"] <= 3     # the process holds the camera for three looks
+    monkeypatch.setattr(keeper, "running", lambda: checks["n"] == 0)   # the ping fails once warming
+    monkeypatch.setattr(keeper, "_alive", _alive)
+    monkeypatch.setattr(keeper, "ask", lambda *a, **k: "stopping")
+    said = []
+    assert keeper.stop(say=said.append, sleep=lambda s: None)
+    assert checks["n"] >= 4 and said[-1].startswith("The camera is closed")
+
+
+def test_messages_point_at_the_cold_handover():
+    import inspect
+
+    import camera as cammod
+    text = inspect.getsource(cammod.Kept)
+    assert "keeper.py stop first" not in text and "keeper.py release" in text

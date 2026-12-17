@@ -6,7 +6,14 @@
                            the background, at the start of setup)
     ./keeper.py status     the sensor's temperature, its target, and whether
                            it is ready
-    ./keeper.py stop       warm the sensor slowly, then close the camera
+    ./keeper.py stop       warm the sensor slowly, then close the camera (the
+                           night's end); ./keeper.py cancel during the warm-up
+                           stops it and cools back to the target
+    ./keeper.py release    hand the camera to another program (INDI, Ekos,
+                           PHD2) cold: closed at once with no warm-up, its
+                           target kept in cache/camera-handover.json for the
+                           taker to set (myfp2.py --camera does); start takes
+                           it back cold
 
 The 183M's cooler runs only while a program has the camera open, and each
 command (focus, polar alignment, a plate solve, a run, the darks) used to
@@ -40,6 +47,7 @@ KEY = config.DATA / "cache" / "camera.key"
 STATE = filepaths.KEEPER
 POLL_S = 5          # seconds between the cooler's ramp steps and temperature checks
 SAY_EVERY_S = 60
+HANDOVER = config.DATA / "cache" / "camera-handover.json"   # the target a cold hand-over leaves for the taker
 SEND_WAIT_S = 30    # a video frame a borrower has not taken after this long ends the video
 
 
@@ -185,6 +193,8 @@ def serve(cam, say=print, job=None):
     import altair
     calls = threading.Lock()        # one camera call at a time, from any borrower
     stopping = threading.Event()
+    releasing = threading.Event()   # stop with no warm-up: the camera handed to another program cold
+    cancel = threading.Event()      # ends a warm-up; the keeper goes on holding the camera
     streaming = threading.Event()   # a video holds `calls`; plain values may still be read
     status = {"ready": False, "sensor_c": None, "target_c": getattr(cam, "target", None)}
 
@@ -228,6 +238,13 @@ def serve(cam, say=print, job=None):
                     elif kind == "stop":
                         stopping.set()
                         answer = "stopping"
+                    elif kind == "release":
+                        releasing.set()
+                        stopping.set()
+                        answer = "releasing"
+                    elif kind == "cancel":
+                        cancel.set()
+                        answer = "cancelling" if status.get("warming") else "nothing to cancel"
                     elif kind == "get" and streaming.is_set():
                         # The video's borrower asks the camera's name while
                         # the video holds `calls`: waiting would stop both.
@@ -266,19 +283,24 @@ def serve(cam, say=print, job=None):
     listener = Listener(address(), family="AF_UNIX", authkey=key())
 
     def accept():
-        while not stopping.is_set():
+        # Answers until the camera is closed, the warm-up included: a ping,
+        # status and cancel all work while it warms (17 December 2026: stop
+        # was told "gone" by a ping that failed during the warm-up).
+        # It ends with the process, once start() has closed the camera.
+        while True:
             try:
                 link = listener.accept()
             except Exception:
-                if stopping.is_set():
-                    return
                 continue
             threading.Thread(target=handle, args=(link,), daemon=True).start()
 
     threading.Thread(target=accept, daemon=True).start()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     said = 0.0
-    try:
+
+    def hold():
+        """Ramp, watch and report the cooler until told to stop."""
+        nonlocal said
         while not stopping.is_set():
             with calls:
                 ramped = cam.ramp()
@@ -309,22 +331,27 @@ def serve(cam, say=print, job=None):
             status.update(ready=ready, sensor_c=degrees, target_c=target, level_c=getattr(cam, "level", None))
             write_state(**status, pid=os.getpid())
             stopping.wait(POLL_S)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        stopping.set()
-        say("camera: the keeper is stopping: warming the sensor slowly, then closing the camera")
+
+    def warm():
+        """The slow warm-up; "cancelled" when `cancel` ended it, the camera still held."""
+        say("camera: the keeper is stopping: warming the sensor slowly, then closing the camera "
+            "(./keeper.py cancel stops the warm-up and cools again)")
         if job is not None:
             job.expect(15 * 60, "the slow warm-up, then the camera closed")
+        cancel.clear()
+        status.update(warming=True, ready=False)
         with calls:
             def warming(line):
                 # keeper.json follows the warm-up, so the jobs' status line
                 # shows the sensor warming, not the last cold reading.
                 say(line)
                 if getattr(cam, "warm_now", None) is not None:
-                    write_state(ready=False, warming=True, sensor_c=cam.warm_now,
-                                target_c=getattr(cam, "warm_level", None), pid=os.getpid())
-            off = cam.warm_up(say=warming)
+                    status.update(sensor_c=cam.warm_now, target_c=getattr(cam, "warm_level", None))
+                    write_state(**status, pid=os.getpid())
+            off = cam.warm_up(say=warming, cancel=cancel)
+            status["warming"] = False
+            if off == "cancelled":
+                return off
             try:
                 degrees = cam.temperature()
             except Exception:       # noqa: BLE001 - the message goes either way
@@ -340,12 +367,41 @@ def serve(cam, say=print, job=None):
             notify.send(warmed)
         except Exception as problem:   # noqa: BLE001 - a help, never a step anything waits on
             say(f"camera: the phone could not be told ({problem})")
-        listener.close()
-        for path in (SOCKET, STATE):
+        return off
+
+    try:
+        while True:
             try:
-                path.unlink()
-            except OSError:
-                pass
+                hold()
+            except KeyboardInterrupt:
+                stopping.set()
+            except Exception as problem:        # noqa: BLE001 - the camera still warms and closes
+                say(f"camera: the keeper's loop failed ({problem}): warming and closing")
+                stopping.set()
+            if releasing.is_set():
+                break
+            if warm() != "cancelled":
+                break
+            stopping.clear()            # the warm-up cancelled: hold the camera cold again
+    finally:
+        stopping.set()
+        if releasing.is_set():
+            # A cold hand-over: no warm-up. The camera stops its cooler when
+            # closed, so the taker sets the target at once (myfp2.py --camera
+            # reads it from here); the sensor drifts up only for those seconds.
+            target = getattr(cam, "target", None)
+            try:
+                degrees = cam.temperature()
+            except Exception:       # noqa: BLE001
+                degrees = None
+            import records
+            records.write(HANDOVER, {"t": time.time(), "target_c": target, "sensor_c": degrees,
+                                     "ambient_c": getattr(cam, "ambient", None)}, indent=None)
+            say(f"camera: released cold to another program (sensor {degrees} °C, target {target} °C): "
+                "no warm-up; the taker sets the target, and ./keeper.py start takes it back cold")
+        # The camera is closed by start()'s `with` after this returns, and
+        # the socket and keeper.json go only then: stop() waits for this
+        # process to end, so "closed" is said only once it really is.
 
 
 def start(say=print):
@@ -363,6 +419,11 @@ def start(say=print):
         import activity
         with activity.job("keeper", kind="service") as job:
             serve(cam, say=lambda line: print(line, flush=True), job=job)
+    for path in (SOCKET, STATE):        # the camera is closed now
+        try:
+            path.unlink()
+        except OSError:
+            pass
     return {"started": True}
 
 
@@ -376,21 +437,44 @@ def words(status):
                else "still cooling"))
 
 
-def stop(say=print, wait=900):
-    """Tell the keeper to warm up and close; wait for it to go."""
+def _alive():
+    """Whether the keeper's process is still there (the camera still open)."""
+    import host
+    import records
+    state = records.read(STATE, {}) if STATE.exists() else {}
+    return bool(state.get("pid")) and host.alive(state["pid"])
+
+
+def stop(say=print, wait=900, release=False, sleep=time.sleep):
+    """Tell the keeper to warm up and close (or, with `release`, to close at
+    once with no warm-up for another program to take the camera cold); wait
+    until its process has ended, so the camera is really closed. Not the
+    ping: 17 December 2026, stop took a ping failing during the warm-up for
+    the camera closed."""
     if not running():
         say("The camera keeper is not running.")
         return False
-    ask(("stop",))
-    say("The camera keeper is warming the sensor slowly, then closing the camera.")
+    ask(("release",) if release else ("stop",))
+    say("The camera keeper is closing the camera now, with no warm-up (a cold hand-over)." if release else
+        "The camera keeper is warming the sensor slowly, then closing the camera (./keeper.py cancel stops "
+        "the warm-up).")
     end = time.monotonic() + wait
-    while time.monotonic() < end and running():
-        time.sleep(5)
-    if running():
-        say(f"The camera keeper has not gone after {wait / 60:.0f} minutes: whether the camera is warm "
-            "and closed is not known. ./keeper.py status")
+    while time.monotonic() < end and (_alive() or running()):
+        sleep(1 if release else 5)
+    if _alive() or running():
+        say(f"The camera keeper has not gone after {wait / 60:.0f} minutes: whether the camera is closed "
+            "is not known. ./keeper.py status")
         return False
+    say("The camera is closed" + (": released cold, its target in cache/camera-handover.json." if release else "."))
     return True
+
+
+def cancel(say=print):
+    """Stop a warm-up under way: the keeper cools back to its target and holds the camera."""
+    answer = ask(("cancel",), quiet=True)
+    say("The warm-up is cancelled: cooling back to the target." if answer == "cancelling" else
+        "No warm-up to cancel." if answer else "The camera keeper is not answering.")
+    return answer == "cancelling"
 
 
 def main():
@@ -402,7 +486,7 @@ def main():
     except (AttributeError, ValueError):
         pass
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("action", choices=["start", "status", "stop"])
+    ap.add_argument("action", choices=["start", "status", "stop", "release", "cancel"])
     ap.add_argument("--after-fault", action="store_true",
                     help="with start: a person's go to cool again after the cooler failed safe "
                          "(refused within 10 minutes of it)")
@@ -432,6 +516,10 @@ def main():
             print("The camera keeper: running but not answering (warming up, or a long camera call)")
         else:
             print("The camera keeper: " + words(answer))
+    elif args.action == "release":
+        stop(release=True, wait=60)
+    elif args.action == "cancel":
+        cancel()
     else:
         stop()
 

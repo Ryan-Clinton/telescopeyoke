@@ -129,6 +129,14 @@ once, at the night's end (`schedule.py end`, after the dawn flats), or on
 closed the camera, the cooler stopped each time, and the night went on
 warming and re-cooling.
 
+Another program that needs the camera itself (Ekos or PHD2 through INDI)
+gets it with `./keeper.py release`: closed at once with no warm-up, its
+target left for the taker (`myfp2.py serve --camera` sets it in INDI), and
+`./keeper.py start` takes it back. Never `stop` to free the camera: stop is
+the night's end and warms for six minutes (17 December 2026: a stop to free
+the camera for Ekos warmed it a minute after the gap arrived).
+`./keeper.py cancel` calls a warm-up off and cools back to the target.
+
 ## 2. Where the sky is clear: check, then ask only what is left open
 
 **Check the sky's evidence first** (20 November 2026, the owner's rule):
