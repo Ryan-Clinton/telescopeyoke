@@ -3397,7 +3397,8 @@ def oneway_plot(rows, path, title):
     return str(path)
 
 
-def oneway(scope, cam, way=1, pattern="nov10", cycles=10, leg=8, tail=60.0, look_every=5.0, say=print):
+def oneway(scope, cam, way=1, pattern="nov10", cycles=10, leg=8, tail=60.0, look_every=5.0, follow_at=30.0,
+           run_up=20, say=print):
     """Dec pulsed one way only on the fixed light, tracking off. The slack
     is taken up first by 60" moves the same way until three in a row move
     the light; then the pattern's guide-rate pulses (sent as MountPulses
@@ -3483,23 +3484,25 @@ def oneway(scope, cam, way=1, pattern="nov10", cycles=10, leg=8, tail=60.0, look
         return row
 
     # The run-up: 60" moves the asked way until three in a row each move the
-    # light over 30" (at most 20 moves, 0.33°).
+    # light over follow_at (30" unless asked; at most run_up moves, 20 unless
+    # asked). On 17 December minus took 13 moves to pass 30" and was still
+    # rising (32, 37, 42" a 60" move): --follow 50 waits for full moves.
     counts0 = scope.axes()[1]
     start = np.array(pos[:2], float)
     shifts, follow = [], 0
-    for k in range(1, 21):
+    for k in range(1, run_up + 1):
         before = np.array(pos[:2], float)
         scope.pulse(mount.DEC, way * rate, 60.0 / rate, creep=0.0, most=mount.PULSE_RATE)
         time.sleep(1.0)
         r = look("run-up", 0, 0.0, counts0, None, None)
         moved = np.array(pos[:2], float) - before
         shifts.append(moved)
-        follow = follow + 1 if r["x_px"] is not None and np.hypot(*moved) * per_px > 30 else 0
+        follow = follow + 1 if r["x_px"] is not None and np.hypot(*moved) * per_px > follow_at else 0
         say(f"  run-up {k}: the light moved {np.hypot(*moved) * per_px:.0f}\" (motor {r['counts_arcsec']:+.0f}\")")
         if follow >= 3:
             break
     else:
-        raise interface.Refusal("NO_STARS", f"20 run-up moves and the light never followed three in a row: "
+        raise interface.Refusal("NO_STARS", f"{run_up} run-up moves and the light never followed three in a row: "
                                 f"stopped. Kept: {keep}.")
     # The Dec line, the way it went: from the three moves that followed.
     line = np.sum(shifts[-3:], axis=0)
@@ -4148,6 +4151,8 @@ def main():
                                         "step", "drive", "scan", "hold", "methods", "map"])
     ap.add_argument("--sizes", default="0,60,120,240,360,480,720",
                     help="with hold: arcsec against the engaged way, one trial each (0 the control)")
+    ap.add_argument("--follow", type=float, default=30.0, help="with oneway: a run-up move follows when the light moves over this, arcsec (of 60)")
+    ap.add_argument("--run-up", type=int, default=20, help="with oneway: at most this many 60\" run-up moves")
     ap.add_argument("--way-dec", type=int, choices=(1, -1), default=1,
                     help="with hold: engaged Dec motor plus 1 or minus -1; with oneway: the way it pulses")
     ap.add_argument("--pattern", choices=sorted(ONEWAY_PATTERNS), default="nov10",
@@ -4570,11 +4575,11 @@ def run(args):
     if args.command == "oneway":
         events = oneway_schedule(args.pattern, args.cycles)
         asked = sum(e[2] for e in events if e[0] == "pulse") * _guide_rate()
-        most = 20 * 60 + asked + args.leg * 60
-        minutes = (events[-1][1] + 20 * 13 + args.leg * 13) / 60
+        most = args.run_up * 60 + asked + args.leg * 60
+        minutes = (events[-1][1] + args.run_up * 13 + args.leg * 13) / 60
         if args.dry_run:
             print(f"Would turn tracking off and move Dec {'plus' if args.way_dec > 0 else 'minus'} only: "
-                  f"60\" moves until the light follows (at most 20), then {args.pattern} x {args.cycles} "
+                  f"60\" moves until three in a row move the light over {args.follow:.0f}\" (at most {args.run_up}), then {args.pattern} x {args.cycles} "
                   f"({asked:.0f}\" in guide pulses), 60 s still, then {args.leg} x 60\"; at most "
                   f"{most / 3600:.2f}° from here, never back. Up to about {minutes:.0f} min.")
             return {"would_move": True, "most_deg": round(most / 3600, 3), "minutes": round(minutes, 1)}
@@ -4584,7 +4589,8 @@ def run(args):
         scope = mount.Mount(watch=False)
         try:
             with Camera() as cam:
-                return oneway(scope, cam, args.way_dec, args.pattern, args.cycles, args.leg)
+                return oneway(scope, cam, args.way_dec, args.pattern, args.cycles, args.leg,
+                              follow_at=args.follow, run_up=args.run_up)
         except BaseException:
             scope.stop()
             raise
