@@ -355,3 +355,47 @@ that night finds no software or setup problem.
 | Restart after a GoTo | no: stars | the night |
 
 The procedure for the night is written here once the indoor rows are done.
+
+### The two Dec conventions, from the source and the 02:54 reading (17 December 2026)
+
+Nothing was changed. This section only says what each number means.
+
+- **Raw counts** (the motor board's own, read by both): RA 7886404, Dec 7727447.
+- **The board's power-on value** is 0x800000 (8388608) on both axes. TelescopeYoke's
+  recorded home is `[8388608, 8388608]` (`cache/direct_mount.json`), adopted
+  because the board was switched on at home (`direct.py`, POWER_ON). So for
+  TelescopeYoke, counts 0x800000 on Dec are the pole: Dec axis =
+  90 + (counts − home) in degrees (`direct.axes`), here 90 − 52.01 = 37.99°.
+- **EQMod's zero** for a board already set up by someone else is also
+  0x800000 on both axes (`skywatcher.cpp` Init, "already initialized"), but
+  EQMod puts the pole a quarter turn from it: its Dec home is
+  0x800000 + 4576000/4 = 9532608, and Dec = (counts − zero) in degrees
+  (`EncoderToDegrees`), here −52.01°. When EQMod sets up a fresh board itself,
+  it writes 9532608 into the Dec counts at home (the "not parked, not
+  initialized" branch), so its own convention then holds.
+- **RA agrees.** EQMod's hour value is +6 h from (zero − counts), and its RA =
+  that + LST; TelescopeYoke's hour angle is the RA axis − 90°, and RA = LST −
+  hour angle. Both give LST + 8.63 h here.
+- **So the difference is only where each puts the pole in Dec counts, exactly
+  a quarter turn.** EQMod's park position is a separate thing: counts it
+  slews to and, if it starts up parked, writes into the board. Setting it
+  does not move EQMod's zero, which is fixed for an already set-up board.
+
+What follows, for any night through INDI:
+
+1. Started on a board TelescopeYoke has already used, EQMod reads Dec 90° wrong:
+   its GoTos, pier side and limits would be wrong. Not usable as it is.
+2. Started first on a board just switched on at home, EQMod writes 9532608
+   into the Dec counts, and its coordinates are right. But then TelescopeYoke's
+   recorded home (8388608) is a quarter turn out in Dec for any later use of
+   `direct.py`, and `direct.py` would not notice (it adopts home only when both
+   counts read 0x800000). That is a mount-safety hazard to close before any
+   INDI night: either `direct.py` refuses counts that EQMod has rewritten, or
+   home is re-recorded at the same time.
+3. Writing the counts ourselves (the board's own set-position command) to
+   EQMod's convention, with TelescopeYoke's home moved to match in the same
+   step, is the third way. It changes the counts, so it is not done without a
+   worked procedure and the owner's go.
+
+Not checked on the mount: the physical side (that 0x800000 really was the pole
+when it was switched on), and EQMod's pier-side naming against TelescopeYoke's.
