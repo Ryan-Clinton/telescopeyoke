@@ -1,5 +1,6 @@
 """The stream's conversation, telescope camera and choice of view."""
 import json
+import threading
 import time
 
 import numpy as np
@@ -115,19 +116,18 @@ def test_it_follows_the_session(live):
     c.step(T)
     assert c.view(T) is None                  # nothing from before it was put on
     add(typed("how is it"))
-    add(said({"type": "text", "text": "Good. " * 100}))
+    add(said({"type": "text", "text": "Good. " * 300}))
     c.step(T + 1)
-    v = c.view(T + 1)
-    assert [e["text"] for e in v["entries"]] == ["how is it"] and v["lively"] and v["reading"]
+    v = c.view(T + 1)                         # the answer starts at once, up to what there is time to read
+    assert [(e["name"], e["part"], e["parts"]) for e in v["entries"]] == [("Ryan", 1, 1), ("Claude", 1, 6),
+                                                                              ("Claude", 2, 6)]
+    assert v["lively"] and v["reading"]
     c.step(T + 2)
-    assert len(c.view(T + 2)["entries"]) == 1           # still being read
-    c.step(T + 7)
-    e = c.view(T + 7)["entries"][-1]
-    assert (e["name"], e["part"], e["parts"]) == ("Claude", 1, 2)
-    for i in range(60):
-        c.step(T + 8 + i)
-    v = c.view(T + 200)
-    assert v["entries"][-1]["part"] == 2 and not v["lively"] and v["recent"]
+    assert len(c.view(T + 2)["entries"]) == 3           # the rest as these are read
+    for i in range(150):
+        c.step(T + 3 + i)
+    v = c.view(T + 300)
+    assert v["entries"][-1]["part"] == 6 and not v["lively"] and v["recent"]
 
 
 def test_hidden_is_never_shown_later(live):
@@ -144,14 +144,21 @@ def test_hidden_is_never_shown_later(live):
     assert [e["text"] for e in c.view(T + 61)["entries"]] == ["two"]
 
 
-def test_a_slow_spelling_check_does_not_hold_a_message(live):
+def test_a_slow_spelling_check_mends_it_in_place(live):
     c, add = live
-    c.proof = lambda text: time.sleep(5) or text
+    go = threading.Event()
+    c.proof = lambda text: go.wait(5) and "How is it?"
     add(typed("how is it"))
     c.step(T)
     assert c.view(T) is None
-    c.step(T + talk.PROOF_S + 2)
-    assert c.view(T + talk.PROOF_S + 2)["entries"][0]["text"] == "how is it"
+    c.step(T + talk.WAIT_S)
+    assert c.view(T + talk.WAIT_S)["entries"][0]["text"] == "how is it"
+    go.set()
+    for _ in range(100):
+        if c.view(T + 5)["entries"][0]["text"] == "How is it?":
+            return
+        time.sleep(0.02)
+    raise AssertionError("not mended")
 
 
 def test_the_view():

@@ -40,9 +40,11 @@ As built, in [streaming.md](streaming.md). What was settled on the way:
 - **Long replies go up whole, in pages**, not their opening only: a conclusion
   often comes last.
 - **No delay on purpose**, so what is said and what the telescope does are seen
-  together. On the night of 16 December replayed (193 messages, 464 pages), a page
-  was up a median of 18 s after it was written, 85 s for nine in ten, 158 s at worst
-  (without the spelling check, which can add up to 12 s).
+  together. Pages go up at once until there is 30 s of reading on the screen
+  (`AHEAD_S`), then as they are read. On the night of 16 December replayed (193
+  messages, 464 pages), a message's first page was up in under a second for half and
+  1 s for nine in ten, 78 s at worst (behind a long reply); the last pages of long
+  replies took longer. The spelling check adds up to 4 s to what is typed, drawing about 3 s.
 - **A failed or slow spelling check shows the message as typed.** The figures,
   the terms (gain, Dec) and nearly all the letters must match, or the original is
   shown: the model turned "doing gain 1500" into "doing again 1500".

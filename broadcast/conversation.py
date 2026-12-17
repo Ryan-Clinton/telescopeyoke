@@ -37,9 +37,11 @@ KEYS = Path.home() / ".config" / "telescopeyoke"
 PAGE = 300                 # characters on a page: about 50 words
 WORDS_S = 3.5              # words read in a second
 PAGE_MIN_S = 5
+AHEAD_S = 30               # this much unread may be on the screen at once: about two pages, what the smallest layout holds
 BEHIND_S = 60              # further behind than this, pages go by twice as fast
 KEEP = 12                  # pages kept to look back on
-PROOF_S = 12               # a typed message waits this long for its spelling, no longer
+PROOF_S = 12               # the spelling is given up after this
+WAIT_S = 4                 # a typed message waits this long for it, then goes up as typed and is mended in place
 LIVELY_S = 240             # what Claude says this soon after something typed is part of a conversation
 LINGER_S = 15              # the conversation counts as going on this long after its last page
 RECENT_S = 600             # a conversation quiet for longer is nothing to go on air for
@@ -346,20 +348,29 @@ class Conversation:
             item["ready"] = False
 
             def tidy():
-                item["text"] = self.proof(m["text"])
-                item["ready"] = True
+                new = self.proof(m["text"])
+                with self.lock:
+                    item["text"], item["ready"] = new, True
+                    up = [e for e in self.shown if e["who"] == "typed" and e["at"] == m["at"]]
+                    if len(up) == 1 and up[0]["parts"] == 1 and safe(new, self.known):
+                        self.shown[self.shown.index(up[0])] = dict(up[0], text=new)
             threading.Thread(target=tidy, daemon=True).start()
         with self.lock:
             self.waiting.append(item)
 
     def turn(self, now):
-        """The next page, once the one up has been there long enough to read."""
-        if now < self.until or not self.waiting:
-            return
+        """The pages due: at once, unless there is already as much on the
+        screen as there is time to read before it would be pushed off."""
+        while self.waiting and self.until - now < AHEAD_S:
+            if not self.page(now):
+                return
+
+    def page(self, now):
+        """One page more; False when the next message is not ready."""
         m = self.waiting[0]
         if "pages" not in m:
-            if not m["ready"] and now - m["read_at"] < PROOF_S + 1:
-                return                       # its spelling is still being looked at
+            if not m["ready"] and now - m["read_at"] < WAIT_S:
+                return False                       # its spelling is still being looked at
             text = m["text"]
             m["pages"], m["part"] = pages(text if safe(text, self.known) else ""), 0
         if m["part"] < len(m["pages"]):
@@ -369,9 +380,10 @@ class Conversation:
                                          "at": m["at"], "text": words, "part": m["part"], "parts": len(m["pages"]),
                                          "lively": m["lively"]}])[-KEEP:]
             hurry = 2 if now - m["read_at"] > BEHIND_S else 1
-            self.until = now + reading_s(words) / hurry
+            self.until = max(now, self.until) + reading_s(words) / hurry
         if m["part"] >= len(m["pages"]):
             self.waiting.pop(0)
+        return True
 
     def view(self, now):
         """{"entries", "reading", "lively", "recent"}, or None with nothing to

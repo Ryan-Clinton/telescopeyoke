@@ -69,7 +69,7 @@ on recordings, not yet on air.
   before it was named, or while hidden, is shown. Long messages go up whole, a
   page at a time. The owner's spelling is tidied by a small model
   (`claude -p --model haiku`, one call a message), and shown as typed if that
-  fails or takes over 12 s. A message holding a password, key or token is left
+  fails; after 4 s it goes up as typed and is mended in place. A message holding a password, key or token is left
   out. `[stream] owner` ("Your name on the stream" in Settings) is the name shown.
 - **The telescope's camera** (`broadcast/scopecam.py`): the Reolink, without
   sound, turned and cut down to `[stream] camera_crop` as it is read; with no
