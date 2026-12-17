@@ -127,8 +127,9 @@ project's commands refuse what is unsafe.
    fills one gap, not the night), then `./schedule.py` (no action: the plan) read back to
    check it, then `./schedule.py run` as a job: the `imaging-run` skill for
    one target, `discovery-night` for a patrol.
-8. Once frames are being kept: the streams last (they follow observing,
-   never lead it): `./readiness.py` checks their services.
+8. The streams: nothing to start. The `ty-stream` service puts the stream on
+   air once the kit is recorded outside (setup included) and takes it off at
+   the night's end; `./readiness.py` checks it is running.
 
 Finished when `./readiness.py` says ready to leave (kit recorded out, rain
 watch, camera kept cold, schedule running, a frame in the last 15 min), or
