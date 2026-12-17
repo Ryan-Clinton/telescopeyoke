@@ -59,6 +59,9 @@ def watch(look=present, now=time.time, sleep=time.sleep, path=KIT, most_s=14 * 3
     kit = look()
     started = now()
     if not kit:
+        if status(path).get("state") == "in":   # the person's word or an earlier unplug stands
+            say("No telescope device on USB, and the kit is recorded in: left as it is.")
+            return status(path)
         rec = {"state": "unknown", "since": started, "note": "no telescope device on USB at the night's end"}
         records.write(path, rec)
         say("No telescope device on USB now: nothing to watch.")

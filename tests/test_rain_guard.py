@@ -107,3 +107,11 @@ def test_sky_steps_need_the_kit_out_and_a_watch():
     assert schedule.outdoor_unready(sky, {"state": "out"}, lambda: [])
     assert schedule.outdoor_unready(sky, {"state": "out"}, watch) is None
     assert schedule.outdoor_unready(darks, {"state": "in"}, lambda: []) is None
+
+
+def test_nothing_plugged_keeps_a_said_in(tmp_path):
+    path = tmp_path / "kit.json"
+    import records
+    records.write(path, {"state": "in", "since": 1, "by": "said"})
+    kitwatch.watch(look=lambda: set(), path=path, say=lambda *a: None)
+    assert kitwatch.status(path)["state"] == "in"
