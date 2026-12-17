@@ -668,7 +668,7 @@ def rig_profile(indi_address=None):
         # Binned as guider.py reads it (2 x 2): full-size frames at guiding
         # exposures stall on this camera (docs/guide-camera-fault.md), 2 x 2
         # streams. PHD2's pixel scale is then 9.55"/px.
-        "/profile/1/camera/binning": (3, guider.BIN),
+        "/profile/1/camera/binning": (3, 1),   # 17 Dec 2026 23:39: 2 x 2 through INDI gave PHD2 no frame (exposure error, streaming, then nothing); full size looped on 17 Dec,
     }
 
 
