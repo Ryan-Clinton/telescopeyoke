@@ -537,10 +537,20 @@ def go(args, target, aim_off=(0.0, 0.0), solve=None):
     if supervisor:
         supervisor.before_move()
     try:
-        return recentre(target, aim_off, solve)
-    finally:
-        if supervisor:
+        result = recentre(target, aim_off, solve)
+    except BaseException as problem:
+        # A failed or cut-short move leaves where the mount is unknown:
+        # guiding is not started again on it (PHD2 refuses after it).
+        if supervisor and hasattr(supervisor, "moved_badly"):
+            supervisor.moved_badly(problem)
+        elif supervisor:
             supervisor.after_move()
+        raise
+    if supervisor:
+        # False: the mount was not reached, so nothing moved; a refusal
+        # before moving returns True. Both leave the tube where it was.
+        supervisor.after_move()
+    return result
 
 
 def recentre(target, aim_off=(0.0, 0.0), solve=None):

@@ -2628,6 +2628,8 @@ def load_pointing_error(west):
     if POINTING_FILE.exists() and CLOCK_FILE.exists():
         saved = json.loads(POINTING_FILE.read_text(encoding="utf-8"))
         since = json.loads(CLOCK_FILE.read_text(encoding="utf-8"))["saved"]
+        if saved.get("link", "native") != _pointing_link():
+            return [0.0, 0.0]       # measured through the other backend
         here = saved.get("sides", {}).get(side_name(west))
         if here and here["saved"] > since:
             return list(here["error_deg"])
@@ -2645,7 +2647,7 @@ def pointing_measured(west):
     saved = json.loads(POINTING_FILE.read_text(encoding="utf-8"))
     since = json.loads(CLOCK_FILE.read_text(encoding="utf-8"))["saved"]
     here = saved.get("sides", {}).get(side_name(west))
-    return bool(here) and here["saved"] > since
+    return bool(here) and here["saved"] > since and saved.get("link", "native") == _pointing_link()
 
 
 def over_pole(dec_axis):
@@ -2669,8 +2671,14 @@ def save_pointing_error(error, west):
     now = time.time()
     sides[side_name(west)] = {"error_deg": list(error), "saved": now}
     # The newest is also kept at the top, as it always was.
-    records.write(POINTING_FILE, {"error_deg": list(error), "west": bool(west), "saved": now, "sides": sides},
-                  indent=None)
+    # Which link measured it: EQMod counts Dec from another zero than the
+    # native links, so an error measured on one is not used on the other.
+    records.write(POINTING_FILE, {"error_deg": list(error), "west": bool(west), "saved": now, "sides": sides,
+                                  "link": _pointing_link()}, indent=None)
+
+
+def _pointing_link():
+    return "indi" if mount_settings().get("link") == "indi" else "native"
 
 
 def where(target, site, when=None):
@@ -2936,6 +2944,7 @@ def own_site_set():
 
 
 LINK_OVERRIDE = None    # set only by stop_by_any_link, for the one stop it sends
+SERVING_ADDRESS = None  # indimount serve's own server, for that stop
 
 
 def mount_settings():
@@ -2948,6 +2957,8 @@ def mount_settings():
         found = dict(config.example()["mount"])
     if LINK_OVERRIDE:
         found["link"] = LINK_OVERRIDE
+        if LINK_OVERRIDE == "indi" and SERVING_ADDRESS:
+            found["indi_address"] = SERVING_ADDRESS
     return found
 
 
@@ -2957,7 +2968,7 @@ def stop_by_any_link(port=None, say=print):
     a stop must reach the mount whichever way it can be reached (5 December
     2026: the adapter dropped while the handset lead was in). Only a stop is
     ever sent this way; the configured link is not changed."""
-    global LINK_OVERRIDE
+    global LINK_OVERRIDE, SERVING_ADDRESS
     first = mount_settings().get("link", "handset")
     tried = []
     # The command holding the mount keeps its port open (the EQDIR lead is
@@ -2985,7 +2996,12 @@ def stop_by_any_link(port=None, say=print):
     if first != "indi":
         try:
             serving = json.loads((config.DATA / "cache" / "indimount-serving.json").read_text(encoding="utf-8"))
-            if host.alive(serving.get("pid")):
+            # That process, and still the serve that wrote the mark (a reused
+            # process number is not it); its own server's port, not the setting.
+            words = _command_of(serving.get("pid"))
+            if host.alive(serving.get("pid")) and words is not None and words == serving.get("argv") \
+                    and "serve" in words:
+                SERVING_ADDRESS = f"127.0.0.1:{int(serving['port'])}"
                 ways.insert(0, "indi")
         except (OSError, ValueError, AttributeError):
             pass
@@ -2997,6 +3013,10 @@ def stop_by_any_link(port=None, say=print):
             if link_name != first:
                 say(f"stopped through the {link_name} link" + ("" if link_name == "indi" else f" (the {first} link did not answer)"))
             return mount
+        except Refusal as problem:
+            if problem.code_name == "GUIDER_NOT_STOPPED":
+                raise           # the mount stopped; PHD2's state is the news, not another link
+            tried.append(f"{link_name}: {problem}")
         except (Exception, SystemExit) as problem:    # noqa: BLE001 - try the next way in
             tried.append(f"{link_name}: {problem}")
         finally:

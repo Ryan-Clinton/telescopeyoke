@@ -420,8 +420,9 @@ Steps, with the mount indoors and the GPCAM on it:
    switched off and on. Nothing else opens the EQDIR port after that.
 2. `./ty bg eqmod -- ./indimount.py serve`: refuses under the lock, the
    example site, a held mount or a park that is not the pole home; forgets
-   `direct.py`'s home. Check its log: EQMod set up the board itself
-   ("Mount in Home position -- setting encoders"), not "already initialized".
+   `direct.py`'s home; starts one INDI server with EQMod and the GPCAM's
+   driver; disconnects and refuses unless EQMod reads its pole home counts
+   (it set the board up itself); warms the GPCAM and says its frame times.
 3. Read: Dec 90.0, the hour angle 6 h ("home"), the pier side, with
    `./mount.py link indi` for the commissioning (put back in step 8), then
    `./mount.py status`.
@@ -430,11 +431,13 @@ Steps, with the mount indoors and the GPCAM on it:
    Then RA plus 1°. Each checked on a GPCAM frame.
 5. Stop: `./mount.py stop` during a slow move (goes through EQMod now);
    the motion lock made during a move stops PHD2 and refuses the next.
-6. Park through EQMod: it returns to the pole home; `serve` restarted
+6. PHD2 with this rig's profile (`phd2.rig_profile`: GPCAM and EQMod on
+   the one server, 162 mm, 3.75 µm, 4.77"/px), started by `phd2.py` itself
+   when none answers; its manual guide pulses (Tools > Manual Guide) seen to
+   move the picture on the LED, each direction, with the mount unparked and
+   tracking.
+7. Park through EQMod: it returns to the pole home; `serve` restarted
    finds the park at the pole home and accepts it.
-7. PHD2's real profile (GPCAM + "INDI Mount [EQMod Mount]", 750 mm, 3.75 µm),
-   connected; its manual guide pulses (Tools > Manual Guide) seen to move
-   the picture on the LED, each direction.
 8. Back to native: `./mount.py link eqdir`, stop `serve`, the mount at home, `./mount.py sethome`;
    `./mount.py status` on the eqdir link.
 

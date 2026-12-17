@@ -167,8 +167,11 @@ class Supervisor:
         self.restarts = 0
         self.scale = None
         self.cycle = 2.0 + READOUT_S
-        if dec_one_way:
-            say("  guide: PHD2 keeps its own Dec guide mode; --dec-one-way is not passed to it")
+        # One-way Dec asked for is set in PHD2 (set_dec_guide_mode, its own
+        # North/South modes), never only logged: _connect sets it or refuses.
+        self.dec_one_way = dec_one_way
+        self.app = None             # a PHD2 this run started itself (_launch), ended by stop()
+        self.move_failed = None     # why the last move failed: guiding is not started again
 
     # -- the mount's Dec creep: off while PHD2 owns Dec (as guider.Supervisor)
 
@@ -195,9 +198,17 @@ class Supervisor:
             try:
                 self.link = Phd2(address())
             except Refusal as refusal:
-                raise Fault(refusal.message) from None
+                if not self._launch():
+                    raise Fault(refusal.message) from None
         if not self.link.call("get_connected"):
-            raise Fault("PHD2's camera and mount are not connected in PHD2: connect them there first.")
+            # Its own equipment profile's camera and mount, connected through
+            # its server: no one at its window.
+            try:
+                self.link.call("set_connected", [True])
+            except Fault:
+                pass
+            if not self.link.call("get_connected"):
+                raise Fault("PHD2's camera and mount would not connect (its equipment profile).")
         self.scale = float(self.link.call("get_pixel_scale") or 0) or None
         # Which PHD2 equipment profile, camera and mount: with phd2_profile
         # set, any other profile is refused (a PHD2 guiding another telescope
@@ -212,9 +223,38 @@ class Supervisor:
         names = ", ".join(f"{part} {(kit.get(part) or {}).get('name')}" for part in ("camera", "mount")
                           if (kit.get(part) or {}).get("name"))
         self.identity = f"PHD2 (profile {profile or 'unnamed'}{'; ' + names if names else ''})"
+        if self.dec_one_way:
+            mode = {"north": "North", "south": "South"}.get(str(self.dec_one_way).lower())
+            if not mode:
+                raise Fault(f"--dec-one-way {self.dec_one_way!r}: PHD2 takes north or south.")
+            self.link.call("set_dec_guide_mode", {"mode": mode})
+            if self.link.call("get_dec_guide_mode") != mode:
+                raise Fault(f"PHD2 did not take Dec guide mode {mode}: not guiding the other way.")
+            self.say(f"  guide: PHD2's Dec guide mode set to {mode}")
         # The guide cycle PHD2 is set to, not one read from the gaps it leaves.
         exposure = self._quiet_call("get_exposure")
         self.cycle = (float(exposure) / 1000 if exposure else 2.0) + READOUT_S
+
+    def _launch(self):
+        """No PHD2 answering at a local address: this run starts one itself
+        (hidden, its own folder cache/phd2-home), with this rig's equipment
+        profile, and ends it at the run's end. False when the address is
+        another computer's (nothing is started there)."""
+        host, _, port_text = address().rpartition(":")
+        if host not in ("", "127.0.0.1", "localhost"):
+            return False
+        instance = int(port_text or PORT) - PORT + 1
+        self.say(f"  guide: no PHD2 answering at {address()}; starting one (instance {instance})")
+        self.app, port = _hidden_phd2(instance, rig_profile(), "phd2-home")
+        for _ in range(120):
+            try:
+                self.link = Phd2(f"127.0.0.1:{port}")
+                return True
+            except Refusal:
+                time.sleep(0.5)
+        _end(self.app)
+        self.app = None
+        raise Fault("PHD2 was started but its server did not answer (cache/phd2-home/phd2.log).")
 
     def _quiet_call(self, method):
         try:
@@ -234,6 +274,12 @@ class Supervisor:
         if done.get("Status", 0) != 0:
             raise Fault(f"PHD2 could not guide {why}: {done.get('Error') or 'it did not settle'}.")
         self.active = True
+
+    def moved_badly(self, why):
+        """The GoTo failed or was cut short: where the mount is is not known,
+        so guiding is not started again (after_move and recover refuse)."""
+        self.move_failed = str(why) or "unknown"
+        self.resume = False
 
     def _unless_locked(self):
         """The motion lock holds PHD2's pulses too: through INDI they reach
@@ -294,9 +340,12 @@ class Supervisor:
             self._watch_lock()
             return
         self.say(f"  guide: asking PHD2 at {self.link.address} to guide (its own calibration and star)")
-        self._guide("at the start")
+        # Ours from the moment it is asked (a calibration that fails still
+        # leaves it ours to stop), and the lock watched from before its
+        # calibration, which moves the mount.
         self.launched = True
         self._watch_lock()
+        self._guide("at the start")
         self.say(f"  guide: PHD2 guiding{f', {self.scale:.2f} arcsec a guide pixel' if self.scale else ''}")
 
     def dither(self, size_arcsec, rng):
@@ -316,8 +365,18 @@ class Supervisor:
 
     def before_move(self):
         """PHD2 stopped, so no pulse goes while the mount slews. Before the
-        guiding has started (the run's first GoTo) there is nothing to stop."""
+        guiding has started (the run's first GoTo), a PHD2 found guiding
+        (left from an earlier run) is stopped all the same."""
         self.resume = self.active
+        if not self.active:
+            try:
+                if self.link is None:
+                    self.link = Phd2(address(), timeout=1.0)
+                self.active = self.link.call("get_app_state") == "Guiding"
+            except Refusal:
+                pass                # none answering: nothing guiding
+            except OSError as problem:
+                raise Fault(f"PHD2's state could not be read before the move ({problem}): not slewing.") from None
         if self.active:
             self.link.call("stop_capture")
             self.active = False
@@ -334,6 +393,8 @@ class Supervisor:
     def after_move(self):
         """The creep the GoTo set off again, and PHD2 guiding on a star where
         it now is, if it was guiding before the move."""
+        if self.move_failed:
+            raise Fault(f"The move failed ({self.move_failed}): PHD2 is not started again.")
         if getattr(self, "resume", False):
             self.resume = False
             self.creep_off()
@@ -378,6 +439,8 @@ class Supervisor:
             sleep(0.5)
 
     def recover(self, why):
+        if self.move_failed:
+            raise Fault(f"PHD2 {why} after a failed move ({self.move_failed}): guided imaging stops.")
         if self.restarts >= 1:
             raise Fault(f"PHD2 failed again ({why}): guided imaging stops.")
         self.restarts += 1
@@ -440,6 +503,9 @@ class Supervisor:
                 self.creep_back()
             if self.link:
                 self.link.close()
+            if self.app:
+                _end(self.app)      # the PHD2 this run started
+                self.app = None
 
 
 def status(link=None):
@@ -561,6 +627,26 @@ def _end(app):
     app.wait(15)
 
 
+def rig_profile(indi_address=None):
+    """This rig's PHD2 equipment profile: the GPCAM and EQMod, both through
+    one INDI server (PHD2's camera and mount read the same INDIhost and
+    INDIport), the guide scope's focal length and the camera's pixel from
+    guider.py's settings ([guider] focal_mm; 162 mm, 3.75 um, 4.77"/px)."""
+    import guider
+    import indimount
+    host, _, port_text = (indi_address or indimount.INDI_ADDRESS).rpartition(":")
+    return {
+        "/ConfigVersion": (3, 2001), "/currentProfile": (3, 1), "/ServerMode": (3, 1),
+        "/profile/1/name": (1, "TelescopeYoke"),
+        "/profile/1/camera/LastMenuChoice": (1, f"INDI Camera [{GPCAM_DEVICE}]"),
+        "/profile/1/scope/LastMenuChoice": (1, f"INDI Mount [{indimount.DEVICE}]"),
+        "/profile/1/indi/INDIhost": (1, host or "127.0.0.1"), "/profile/1/indi/INDIport": (3, int(port_text)),
+        "/profile/1/indi/INDIcam": (1, GPCAM_DEVICE), "/profile/1/indi/INDImount": (1, indimount.DEVICE),
+        "/profile/1/frame/focalLength": (3, round(guider.FOCAL_MM)),
+        "/profile/1/camera/pixelsize": (4, guider.PIXEL_UM),
+    }
+
+
 GPCAM_INSTANCE = 3          # port 4402
 GPCAM_DEVICE = "Altair GPCAMMT9M034M"
 
@@ -570,6 +656,7 @@ def gpcam(indi_address="127.0.0.1:7625", say=print):
     the legacy-library shim, indi/altair-legacy/, already running under an
     indiserver at `indi_address`): connected, frames looped, one kept. No
     mount in PHD2 ("None"): this never guides or moves anything."""
+    import guider
     host, _, port_text = indi_address.rpartition(":")
     settings = {
         "/ConfigVersion": (3, 2001), "/currentProfile": (3, 1), "/ServerMode": (3, 1),
@@ -578,7 +665,7 @@ def gpcam(indi_address="127.0.0.1:7625", say=print):
         "/profile/1/indi/INDIhost": (1, host or "127.0.0.1"), "/profile/1/indi/INDIport": (3, int(port_text)),
         "/profile/1/indi/INDIcam": (1, GPCAM_DEVICE),
         "/profile/1/scope/LastMenuChoice": (1, "None"),
-        "/profile/1/frame/focalLength": (3, 750), "/profile/1/camera/pixelsize": (4, 3.75),
+        "/profile/1/frame/focalLength": (3, round(guider.FOCAL_MM)), "/profile/1/camera/pixelsize": (4, guider.PIXEL_UM),
     }
     app, port = _hidden_phd2(GPCAM_INSTANCE, settings, "phd2-gpcam-home")
     steps, link = [], None

@@ -29,11 +29,22 @@ import indi
 from interface import Refusal
 
 DEVICE = "EQMod Mount"
+INDI_ADDRESS = "127.0.0.1:7624"   # serve's server: the mount and the guide camera
 SIM_PORT = 7698
 RA, DEC = 1, 2                  # as direct.py
 SIDEREAL = 15.041 / 3600        # degrees a second
 RATES = {0: 0, 1: 0.002, 2: 0.004, 3: 0.008, 4: 0.07, 5: 0.13, 6: 0.27, 7: 1.0, 8: 2.5, 9: 3.4}
 SITE_TOLERANCE = 0.01           # degrees
+
+
+class Unknown:
+    """PHD2's state after a stop could not be learned (not the same as no PHD2)."""
+
+    def __init__(self, why):
+        self.why = why
+
+    def close(self):
+        pass
 
 
 def _hex(degrees):
@@ -171,11 +182,15 @@ class IndiHandset:
         try:
             self._stop_mount()
         except BaseException:
-            tell.join(5)
+            # The mount's failure is the one to report, at once (the next
+            # link is tried without waiting for PHD2's answer).
+            tell.join(0.1)
             if told.get("link"):
-                told["link"].close()    # the mount's failure is the one to report
+                told["link"].close()
             raise
         tell.join(5)
+        if tell.is_alive():
+            told["link"] = Unknown("PHD2's stop did not return in 5 s")
         self._phd2_stopped(told.get("link"))
 
     def _stop_mount(self):
@@ -200,14 +215,24 @@ class IndiHandset:
         answering, and the link kept so _phd2_stopped can confirm it after
         the mount's own stop: stop_capture returns before PHD2 has stopped
         (c7dbec9), and the mount's stop never waits for PHD2. None answering
-        is nothing to stop: None returned."""
+        is nothing to stop only when it is known to be absent (the connection
+        refused: nothing listens there): None. A PHD2 that cannot be reached
+        otherwise is unknown, reported after the mount's stop."""
         if self.simulation_ok:
             return None         # the simulator check has no PHD2 of its own
+        import socket
         import phd2
+        host, _, port_text = phd2.address().rpartition(":")
+        try:
+            socket.create_connection((host or "127.0.0.1", int(port_text or phd2.PORT)), timeout=1.0).close()
+        except ConnectionRefusedError:
+            return None         # nothing listens: no PHD2 there
+        except OSError as problem:
+            return Unknown(f"PHD2 at {phd2.address()} could not be reached ({problem})")
         try:
             link = phd2.Phd2(phd2.address(), timeout=1.0)
-        except Refusal:
-            return None
+        except Refusal as refusal:
+            return Unknown(refusal.message)
         try:
             link.call("stop_capture", timeout=3)
         except (phd2.Fault, OSError) as problem:
@@ -220,6 +245,9 @@ class IndiHandset:
         without passing here."""
         if link is None:
             return
+        if isinstance(link, Unknown):
+            raise Refusal("GUIDER_NOT_STOPPED", f"The mount was stopped, but whether PHD2 is still guiding is "
+                          f"not known: {link.why}. Stop it in PHD2 or close PHD2.")
         import phd2
         state, end = None, time.monotonic() + wait
         try:
@@ -506,11 +534,20 @@ def serve(port=7624, say=print):
     say("direct.py's home forgotten: native moves refused until ./mount.py sethome at home")
     (REAL_HOME / ".indi").mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, HOME=str(REAL_HOME), INDICONFIG=str(REAL_HOME / ".indi" / "EQMod Mount_config.xml"))
-    server = subprocess.Popen(["indiserver", "-p", str(port), "indi_eqmod_telescope"], env=env)
+    # One INDI server for the mount and the guide camera (the legacy-library
+    # shim, indi/altair-legacy/): PHD2's camera and mount read the same
+    # INDIhost and INDIport.
+    drivers = ["indi_eqmod_telescope"]
+    camera = Path(__file__).resolve().parent / "indi" / "altair-legacy" / "build" / "bin" / "indi_altair_legacy_ccd"
+    if camera.exists():
+        drivers.append(str(camera))
+    else:
+        say(f"the guide camera's driver is not built ({camera}): indi/altair-legacy/build.sh")
+    server = subprocess.Popen(["indiserver", "-p", str(port), *drivers], env=env)
     # While it runs, ./mount.py stop goes through it first (EQMod holds the
     # EQDIR port): the mark names this process, so a stale one is ignored.
     import json
-    SERVING.write_text(json.dumps({"pid": os.getpid(), "port": port}), encoding="utf-8")
+    SERVING.write_text(json.dumps({"pid": os.getpid(), "port": port, "argv": mount._command_of(os.getpid())}), encoding="utf-8")
     try:
         client = None
         for _ in range(20):
@@ -528,7 +565,23 @@ def serve(port=7624, say=print):
         client.set(DEVICE, "SIMULATION", DISABLE="On")
         client.set(DEVICE, "DEVICE_PORT", PORT=lead)
         client.connect(DEVICE)
-        say(f"EQMod on {lead}, INDI port {port}; stop with ./ty jobs --stop")
+        # EQMod must have set the board up itself at home: the counts read
+        # its pole home exactly (RA 0x800000, Dec 0x800000 + a quarter turn),
+        # or the park it was started parked at. Anything else (a board some
+        # other program set up, EQMod's Dec then 90 degrees out) disconnects.
+        client.wait_for(DEVICE, "CURRENTSTEPPERS", 10)
+        client.pump(1.0)
+        counts = (float(client.get(DEVICE, "CURRENTSTEPPERS", "RAStepsCurrent") or -1),
+                  float(client.get(DEVICE, "CURRENTSTEPPERS", "DEStepsCurrent") or -1))
+        home = (POWER_ON, POWER_ON + STEPS_360 / 4)
+        if any(abs(a - b) > 50 for a, b in zip(counts, home)):
+            client.set(DEVICE, "CONNECTION", DISCONNECT="On")
+            raise Refusal("HANDSET_NOT_SET_UP", f"EQMod reads counts {counts[0]:.0f}, {counts[1]:.0f}, not its "
+                          f"pole home {home[0]:.0f}, {home[1]:.0f}: it did not set the board up itself at home. "
+                          "Disconnected. With the mount at home, switch it off and on, then start this again.")
+        say(f"EQMod on {lead}, INDI port {port}, set up from home (counts {counts[0]:.0f}, {counts[1]:.0f})")
+        if camera.exists():
+            _warm_camera(client, say)
         client.close()
         return server.wait()
     finally:
@@ -536,6 +589,32 @@ def serve(port=7624, say=print):
             server.terminate()
             server.wait(10)
         SERVING.unlink(missing_ok=True)
+
+
+GUIDE_CAMERA = "Altair GPCAMMT9M034M"
+
+
+def _warm_camera(client, say, frames=6):
+    """The guide camera connected, its frames sent to clients (PHD2), never
+    saved here, and a few 1 s frames taken: its first frames after connecting
+    are slow (2 to 19 s, 17 December 2026), steady after (one every 2 s).
+    Says how long each took; PHD2 then connects to a camera already steady."""
+    try:
+        client.wait_for(GUIDE_CAMERA, "CONNECTION", 10)
+        client.connect(GUIDE_CAMERA)
+        client.set(GUIDE_CAMERA, "UPLOAD_MODE", UPLOAD_CLIENT="On")
+        client.wait_for(GUIDE_CAMERA, "CCD_EXPOSURE", 10)
+        took = []
+        for _ in range(frames):
+            start = time.monotonic()
+            client.props[(GUIDE_CAMERA, "CCD_EXPOSURE")]["state"] = "Sent"   # its next answer, not the last
+            client.set(GUIDE_CAMERA, "CCD_EXPOSURE", CCD_EXPOSURE_VALUE="1")
+            client.wait(lambda: (client.props.get((GUIDE_CAMERA, "CCD_EXPOSURE")) or {}).get("state") in ("Ok", "Alert"),
+                        30, "a guide frame")
+            took.append(time.monotonic() - start)
+        say("guide camera warmed: " + ", ".join(f"{t:.1f}" for t in took) + " s a frame")
+    except (indi.IndiError, OSError) as problem:
+        say(f"guide camera not warmed ({problem}): PHD2 will meet its slow first frames")
 
 
 def main(argv=None):
