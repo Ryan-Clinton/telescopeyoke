@@ -139,3 +139,27 @@ each way and which way the drawtube went (the owner's eye, once), stop in the mi
 move, sync to a number, the count after a restart after 10 s (kept), and inside 10 s as a failure test (stale, never trusted), and ten
 out-and-back moves to the same place against the camera's view of a fixed mark. Only then
 `focuser.py` and the kept positions on INDI, our units converted at that boundary.
+
+## On the Nano (17 December 2026, 12:33-13:25, the focuser plugged into this laptop indoors)
+
+- `./myfp2.py flash`: loaded on the Nano (atmega328old); our count, -16932 (zero set by hand on
+  20 November), kept in `cache/myfp2/position-before-myfp2.json` and forgotten.
+- `./myfp2.py setup`: it answered as `DRV8825_M_MT_F_BT 338`; step mode 1, speed 2 (fast),
+  6400 us, coil power 0, both backlash 0, max step 40000, position 20000, all read back.
+- INDI 1.9.9's `indi_myfocuserpro2_focus` on its own server (port 7699, its own socket),
+  9600 baud: connected, position 20000 (kept through the restart that opening the port makes),
+  max 40000, its backlash off.
+- Direction, from the two firmwares' code: increasing counts are myFP2's "out" and set DIR high
+  (`MotorStepClockwise`, `MOVINGOUT 1`); our firmware's plus also set DIR high, and that took
+  the drawtube in (seen 3 December). So increasing went in. The first move (20000 to 32800, one
+  turn) went in; it came back to 20000, then the driver's reverse was set
+  (`FOCUS_REVERSE_MOTION`, kept in its EEPROM): increasing is out from here. Not yet seen.
+- Speed: one turn (12,800) in 85 s, 6.6 ms a microstep: our old speed.
+- Stop: a move to 26400 stopped by `FOCUS_ABORT_MOTION` 20 s in: it stood at 23112, unchanged
+  5 s later, the move idle.
+- Restart: opening the port directly (`./myfp2.py status`) more than 10 s after a move: 21000
+  kept, reverse kept. A move to 22000 and the port reopened at once: 22000 kept too, so the
+  save came sooner than the 10 s the source suggests, or that open did not restart the Nano;
+  not told apart. 12 s after a move back: 20000.
+- Not done: the ten out-and-back moves against a fixed mark (the camera was not plugged in);
+  `focuser.py` and Ekos on it. The focuser is left on myFP2 at 20000, where the drawtube was.
