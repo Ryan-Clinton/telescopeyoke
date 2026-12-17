@@ -37,7 +37,7 @@ def handset(props, reports=(), fail=None):
         hand.sent.append((name, items))
         if name == fail:
             raise Refusal("GOTO_REFUSED", "no answer")
-        if name in props:
+        if name_key(name) in props:
             props[name_key(name)]["items"].update(items)
 
     def _stop():
@@ -67,6 +67,23 @@ def test_stale_cache_is_not_a_still_axis():
 def test_two_fresh_agreeing_reports_are_still():
     hand = handset(props(), reports=["9533000", "9532800", "9532800"])
     hand._wait_still(indimount.DEC, timeout=2)
+    assert hand.stops == 0
+
+
+def test_cached_report_is_not_one_of_the_two():
+    hand = handset(props(), reports=["9532608"])    # the cache holds 9532608 already
+    with pytest.raises(Refusal):
+        hand._wait_still(indimount.DEC, timeout=0.5)
+
+
+def test_ra_still_while_tracking():
+    p = props()
+    p[(DEV, "CURRENTSTEPPERS")]["items"]["RAStepsCurrent"] = "8388608"
+    hand = handset(p)
+    hand.c.pump = lambda s, n=iter(range(1, 99)): p[(DEV, "CURRENTSTEPPERS")].update(
+        items={"RAStepsCurrent": str(8388608 + 53 * next(n)), "DEStepsCurrent": "9532608"},
+        updates=p[(DEV, "CURRENTSTEPPERS")]["updates"] + 1)
+    hand._wait_still(indimount.RA, timeout=2)
     assert hand.stops == 0
 
 

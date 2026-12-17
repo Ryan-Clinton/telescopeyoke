@@ -158,15 +158,21 @@ class IndiHandset:
         from EQMod (about one a second), agree. The cache read twice is not
         two reports: a driver gone quiet is never taken for an axis at rest."""
         key = "RAStepsCurrent" if axis == RA else "DEStepsCurrent"
+        # RA keeps tracking once its switch is off: still is no faster than
+        # tracking (about 53 steps a second; 150 between reports allows for
+        # one missed). Dec still is the same count.
+        allowed = 150 if axis == RA else 0
         end = time.monotonic() + timeout
-        seen, last = None, None
+        # The report already cached predates the stop: never one of the two.
+        seen = (self.c.props.get((self.device, "CURRENTSTEPPERS")) or {}).get("updates")
+        last = None
         while time.monotonic() < end:
             self.c.pump(0.2)
             prop = self.c.props.get((self.device, "CURRENTSTEPPERS")) or {}
             if prop.get("updates") is None or prop["updates"] == seen:
                 continue
             seen, now = prop["updates"], prop.get("items", {}).get(key)
-            if now is not None and now == last:
+            if now is not None and last is not None and abs(float(now) - float(last)) <= allowed:
                 return
             last = now
         self._stop()
@@ -324,12 +330,12 @@ class IndiHandset:
         return self._get("TELESCOPE_PARK", "PARK") == "On"
 
     def at_home(self):
-        """Parked, or at the pole home by the axes as direct.py reads it:
+        """At the pole home by the axes, as direct.py reads it, parked or not:
         EQMod starts unparked when it has no park saved (17 December 2026:
         a jog from home was then judged by the hour angle, which means
         nothing at the pole, and refused as 8 h from the meridian)."""
-        if self.parked():
-            return True
+        # Parked counts only at the pole: EQMod's park can be set elsewhere,
+        # and home skips the limit checks.
         ra_axis, dec_axis = self.axes()
         return abs((ra_axis + 180) % 360 - 180) < 0.3 and abs(90 - dec_axis) < 0.3
 
