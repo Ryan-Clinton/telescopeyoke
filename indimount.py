@@ -153,6 +153,21 @@ class IndiHandset:
                 return True
         return False
 
+    def _wait_still(self, axis, timeout=8):
+        """Until the axis's step count reads the same twice 1.2 s apart (EQMod sends it once a second)."""
+        key = "RAStepsCurrent" if axis == RA else "DEStepsCurrent"
+        end = time.monotonic() + timeout
+        last = None
+        while time.monotonic() < end:
+            steppers = self._get("CURRENTSTEPPERS")
+            now = steppers.get(key) if steppers else None
+            if now is not None and now == last:
+                return
+            last = now
+            self.c.pump(1.2)
+        self._stop()
+        raise Refusal("SLEW_TIMED_OUT", "The axis did not come to rest before its speed changed; stopped.")
+
     def _rate(self, axis, speed):
         """A fixed-rate turn of one axis (degrees a second, on top of tracking) or its stop."""
         name, plus, minus = (("TELESCOPE_MOTION_WE", "MOTION_WEST", "MOTION_EAST") if axis == RA else
@@ -164,6 +179,19 @@ class IndiHandset:
         if not 0.05 <= multiple <= 800:      # EQMod's SLEWSPEEDS range
             raise Refusal("INVALID_REQUEST", f"EQMod cannot turn an axis at {abs(speed):.5f}°/s "
                           "(0.05 to 800 times sidereal).")
+        if self.parked():
+            # A parked EQMod ignores motion with only a warning (17 December
+            # 2026: home parks it, and the next jog's turns did nothing).
+            self._set("TELESCOPE_PARK", UNPARK="On")
+        switches = self._get(name)
+        if not switches or "On" in switches.values():
+            # EQMod will not change a running axis's speed when its direction
+            # or speed range differs (Skywatcher::SetDERate throws, and the
+            # driver then never answers SLEWSPEEDS): 17 December 2026, a jog's
+            # way back timed out and ran 0.73 deg past home before the stop.
+            # The axis is stopped and seen still before the new speed.
+            self._set(name, **{plus: "Off", minus: "Off"})
+            self._wait_still(axis)
         self._set("SLEWSPEEDS", **{"RASLEW" if axis == RA else "DESLEW": f"{multiple:.2f}"})
         self._set("TELESCOPE_SLEW_RATE", SLEWCUSTOM="On")
         way = speed > 0 if axis == RA else (speed > 0) == (self.dec_sign > 0)
@@ -278,8 +306,18 @@ class IndiHandset:
                 raise Refusal("SLEW_TIMED_OUT", "The INDI driver did not say it had parked in time; stopped.")
             self.c.pump(0.5)
 
-    def at_home(self):
+    def parked(self):
         return self._get("TELESCOPE_PARK", "PARK") == "On"
+
+    def at_home(self):
+        """Parked, or at the pole home by the axes as direct.py reads it:
+        EQMod starts unparked when it has no park saved (17 December 2026:
+        a jog from home was then judged by the hour angle, which means
+        nothing at the pole, and refused as 8 h from the meridian)."""
+        if self.parked():
+            return True
+        ra_axis, dec_axis = self.axes()
+        return abs((ra_axis + 180) % 360 - 180) < 0.3 and abs(90 - dec_axis) < 0.3
 
     def set_site(self, latitude, longitude):
         self._set("GEOGRAPHIC_COORD", LAT=f"{latitude:.6f}", LONG=f"{longitude % 360:.6f}")
@@ -329,7 +367,7 @@ class IndiHandset:
             self._goto(ra, dec if dec < 180 else dec - 360)
             return b"#"
         if kind == b"T":
-            if not (c[1] == 0 and self.at_home()):
+            if not (c[1] == 0 and self.parked()):
                 self._set("TELESCOPE_TRACK_STATE", **{"TRACK_ON" if c[1] else "TRACK_OFF": "On"})
             return b"#"
         if kind == b"M":
@@ -366,8 +404,9 @@ def simulated(port=SIM_PORT, say=print):
     home = cache / "indimount-sim-home"
     (home / ".indi").mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, HOME=str(home), INDICONFIG=str(home / ".indi" / "EQMod Mount_config.xml"))
-    server = subprocess.Popen(["indiserver", "-p", str(port), "indi_eqmod_telescope"],
-                              stdout=log, stderr=subprocess.STDOUT, env=env)
+    # Its own local socket (-u), so it runs beside serve's server.
+    server = subprocess.Popen(["indiserver", "-p", str(port), "-u", str(home / "indi.sock"),
+                               "indi_eqmod_telescope"], stdout=log, stderr=subprocess.STDOUT, env=env)
     try:
         client = None
         for _ in range(20):
@@ -413,7 +452,7 @@ def sim(say=print):
              f"{hand.site_problem() or 'matches'}")
         m = mount.Mount(handset=hand, watch=False)
         ra0, dec0 = hand.pointing()
-        step("position read", True, f"RA {ra0:.3f}°, Dec {dec0:.3f}°, parked {hand.at_home()}")
+        step("position read", True, f"RA {ra0:.3f}°, Dec {dec0:.3f}°, parked {hand.parked()}")
         ha = 2.0 * 15        # two hours east of the meridian, Dec 40: well up from the example site
         ra = (mount.true_sidereal(site) - ha) % 360
         t = time.monotonic()
@@ -458,7 +497,7 @@ def sim(say=print):
                 step(label, refusal.code_name == code, refusal.code_name)
         step("mount.py's stop", not hand._slewing())
         hand.go_home(timeout=120)
-        step("park", hand.at_home())
+        step("park", hand.parked())
     finally:
         client.close()
         server.terminate()
