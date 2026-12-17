@@ -194,3 +194,9 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   itself, moved out 1000 and in 500, found none and aborted at 20448, not at its start. So
   after a failed Ekos run our side puts the focuser back where the run began, checked on a
   fresh count. Exposure and gain are not on Focus's D-Bus interface (KStars 3.6.2).
+- `./ekos.py focus` (17 December, 14:45, cap on): starts KStars on "TY focus" with our settings
+  (Linear 1 Pass, 1 s at gain 1500, 200 counts a step, 4 out, backlash 100, travel 3000), runs
+  Ekos's autofocus over D-Bus and follows it. With no stars Ekos failed, restarted itself and
+  failed again (it thought its start was 20022 by then); the command aborted it and put the
+  focuser back at 19950, checked on a fresh count. On a clear night: `./ekos.py focus` with
+  the scope on a star field, the cap off.

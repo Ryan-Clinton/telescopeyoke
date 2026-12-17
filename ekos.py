@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Ekos's own autofocus on the owner's rig: the 183M and the myFocuserPro2
+focuser through INDI (./ty bg myfp2 --kind service -- ./myfp2.py serve --camera),
+driven over KStars's D-Bus. TelescopeYoke only starts it, sets it up from our
+own focus history, follows it, and puts the focuser back where it began when
+a run fails (Ekos restarts a failed run by itself and has been seen to stop
+elsewhere: docs/development/focuser-myfp2.md).
+
+    ./ekos.py focus             one autofocus run on whatever is in the field
+    ./ekos.py frame             one frame through Ekos (tests the link; HFR -1 is no stars)
+    ./ekos.py stop              close KStars (the camera stays INDI's until serve stops)
+
+Each run is kept in cache/ekos/last-focus.json.
+"""
+import argparse
+import json
+import signal
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import config
+
+PROFILE = "TY focus"
+USERDB = Path.home() / ".local/share/kstars/userdb.sqlite"
+BUS = ["gdbus", "call", "--session", "-d", "org.kde.kstars"]
+FOCUS = "/KStars/Ekos/Focus"
+INDI_PORT = 7625
+FOCUSER = "MyFocuserPro2"
+
+# From our own focus runs, in the controller's counts (3.125 to our half-step):
+# 1 s at gain 1500; sweep positions 64 half-steps apart (200), four each side;
+# 32 half-steps of slack taken up (100), Ekos's one layer of backlash.
+SETTINGS = {"focusAlgorithm": "Linear 1 Pass", "focusExposure": 1, "focusGain": 1500,
+            "focusTicks": 200, "focusOutSteps": 4, "focusBacklash": "100",
+            "focusMaxTravel": 3000, "focusMaxSingleStep": 1000, "focusUseFullField": True,
+            "focusAutoStarEnabled": False, "focusFramesCount": 1, "focusTolerance": 1}
+
+# Ekos::FocusState in KStars 3.6.2.
+COMPLETE, FAILED, ABORTED, WAITING = 1, 2, 3, 4
+
+
+def here():
+    return config.DATA / "cache" / "ekos"
+
+
+def call(path, method, *args):
+    done = subprocess.run(BUS + ["-o", path, "-m", method, *map(str, args)],
+                          capture_output=True, text=True, timeout=20)
+    if done.returncode:
+        raise RuntimeError(done.stderr.strip())
+    return done.stdout.strip()
+
+
+def focus_call(method, *args):
+    return call(FOCUS, "org.kde.kstars.Ekos.Focus." + method, *args)
+
+
+def prop(name):
+    return call(FOCUS, "org.freedesktop.DBus.Properties.Get", "org.kde.kstars.Ekos.Focus", name)
+
+
+def indi_count():
+    out = subprocess.run(["indi_getprop", "-p", str(INDI_PORT), "-1",
+                          f"{FOCUSER}.ABS_FOCUS_POSITION.FOCUS_ABSOLUTE_POSITION"],
+                         capture_output=True, text=True, timeout=10).stdout.strip()
+    return int(float(out)) if out else None
+
+
+def indi_go(place, timeout=120):
+    """Back to `place`, done only on a fresh count equal to it."""
+    subprocess.run(["indi_setprop", "-p", str(INDI_PORT),
+                    f"{FOCUSER}.ABS_FOCUS_POSITION.FOCUS_ABSOLUTE_POSITION={place}"], timeout=10)
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        time.sleep(2)
+        if indi_count() == place:
+            return True
+    return False
+
+
+def write_settings():
+    """Our settings into the profile's optical train (KStars closed: it keeps its own copy)."""
+    db = sqlite3.connect(USERDB)
+    try:
+        (profile,) = db.execute("select id from profile where name=?", (PROFILE,)).fetchone()
+        row = db.execute("select id, settings from opticaltrainsettings where opticaltrain="
+                         "(select id from opticaltrains where profile=?)", (profile,)).fetchone()
+        if row is None:
+            sys.exit(f"Ekos has no optical train for '{PROFILE}' yet: open Ekos on that profile once")
+        settings = json.loads(row[1])
+        settings.setdefault("1", {}).update(SETTINGS)
+        db.execute("update opticaltrainsettings set settings=? where id=?", (json.dumps(settings).encode(), row[0]))
+        db.commit()
+    finally:
+        db.close()
+
+
+def running():
+    return subprocess.run(["pgrep", "-x", "kstars"], capture_output=True).returncode == 0
+
+
+def stop():
+    pid_file = here() / "kstars.pid"
+    if pid_file.exists():
+        subprocess.run(["kill", pid_file.read_text().strip()])
+        pid_file.unlink()
+        for _ in range(30):
+            if not running():
+                return
+            time.sleep(1)
+    if running():
+        sys.exit("KStars is open and was not started by this command: close it first")
+
+
+def start():
+    """KStars with our settings, Ekos on our profile, the camera and focuser online."""
+    if indi_count() is None:
+        sys.exit("No focuser on INDI port 7625: ./ty bg myfp2 --kind service -- ./myfp2.py serve --camera")
+    stop()
+    write_settings()
+    here().mkdir(parents=True, exist_ok=True)
+    log = open(here() / "kstars.log", "w")
+    kstars = subprocess.Popen(["kstars"], stdout=log, stderr=log, start_new_session=True)
+    (here() / "kstars.pid").write_text(str(kstars.pid))
+    for _ in range(60):
+        time.sleep(2)
+        try:
+            call("/KStars", "org.kde.KMainWindow.activateAction", "show_ekos")
+            call("/KStars/Ekos", "org.kde.kstars.Ekos.setProfile", PROFILE)
+            call("/KStars/Ekos", "org.kde.kstars.Ekos.start")
+            break
+        except (RuntimeError, subprocess.TimeoutExpired):
+            continue
+    else:
+        sys.exit("KStars did not come up on D-Bus in 2 minutes")
+    for _ in range(45):
+        time.sleep(2)
+        try:
+            if "Altair" in prop("camera") and FOCUSER in prop("focuser") and "true" in focus_call("canAutoFocus"):
+                return
+        except (RuntimeError, subprocess.TimeoutExpired):
+            pass
+    sys.exit("Ekos did not bring the camera and focuser online in 90 s")
+
+
+def follow(begin, timeout, say=print, final=(COMPLETE, FAILED, ABORTED, WAITING)):
+    """Start Ekos (begin), follow its signals until a final state; (state, [(hfr, count)], log)."""
+    monitor = subprocess.Popen(["gdbus", "monitor", "--session", "-d", "org.kde.kstars", "-o", FOCUS],
+                               stdout=subprocess.PIPE, text=True)
+    points, lines, state = [], [], None
+    end = time.monotonic() + timeout
+    try:
+        time.sleep(1)
+        begin()
+        for line in monitor.stdout:
+            if "newHFR" in line:
+                hfr, count = line.split("(")[-1].rstrip(")\n").split(",")
+                points.append((float(hfr), int(count)))
+                say(f"HFR {float(hfr):.2f} at {int(count)}")
+            elif "newLog" in line:
+                text = line.split("('", 1)[-1].rsplit("',)", 1)[0]
+                lines.append(text)
+                say(text)
+            elif "newStatus" in line:
+                state = int(line.split("((")[-1].split(",")[0])
+                if state in final:
+                    return state, points, lines
+            if time.monotonic() > end:
+                return None, points, lines
+    finally:
+        monitor.terminate()
+    return state, points, lines
+
+
+def focus(timeout=900, say=print):
+    import records
+    start()
+    began = indi_count()
+    say(f"Ekos autofocus from {began}")
+    result = {"start": began, "began_at": time.time(), "settings": SETTINGS}
+
+    def interrupted(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, interrupted)
+    try:
+        state, points, lines = follow(lambda: focus_call("start"), timeout, say)
+    except KeyboardInterrupt:
+        state, points, lines = ABORTED, [], ["stopped by hand"]
+    result.update(state=state, points=points, log=lines[-20:], hfr=points[-1][0] if points else None)
+    if state != COMPLETE:
+        focus_call("abort")
+        time.sleep(3)
+        back = indi_go(began)
+        result["returned"] = back
+        say(f"Ekos did not finish (state {state}); the focuser {'back at' if back else 'NOT back at'} {began}")
+    result["end"] = indi_count()
+    records.write(here() / "last-focus.json", result)
+    if state == COMPLETE:
+        say(f"Ekos focused: at {result['end']}, HFR {result['hfr']}")
+    return result
+
+
+def frame(say=print):
+    start()
+    state, points, _ = follow(lambda: focus_call("capture"), 120, say, final=(0, FAILED, ABORTED))
+    say(f"frame: HFR {points[-1][0] if points else 'none'} at {indi_count()}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=("focus", "frame", "stop"))
+    args = ap.parse_args()
+    if args.command == "focus":
+        sys.exit(0 if focus()["state"] == COMPLETE else 1)
+    elif args.command == "frame":
+        frame()
+    else:
+        stop()
+
+
+if __name__ == "__main__":
+    main()
