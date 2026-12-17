@@ -162,6 +162,8 @@ class Supervisor:
         self.settle_rule = dict(SETTLE, **(settle or {}))
         self.link = link
         self.launched = self.active = False
+        self.locked = None          # the watch's reason, once MOTION_LOCKED appeared
+        self.watching = None
         self.restarts = 0
         self.scale = None
         self.cycle = 2.0 + READOUT_S
@@ -238,7 +240,7 @@ class Supervisor:
         the mount without Mount.may_move, so PHD2 is stopped and the guided
         run ends while MOTION_LOCKED is there."""
         import mount
-        if mount.LOCK_FILE.exists():
+        if self.locked or mount.LOCK_FILE.exists():
             if self.link:
                 try:
                     self.link.call("stop_capture")
@@ -247,17 +249,54 @@ class Supervisor:
             self.active = False
             raise Fault("Motion is locked (MOTION_LOCKED): PHD2 stopped, guided imaging stops.")
 
+    def _watch_lock(self):
+        """MOTION_LOCKED looked for every second while the run lasts, not only
+        between frames: a lock made during a long exposure stops PHD2 within a
+        second or two, through a link of the watch's own (the run's link is
+        not shared between threads). The frame then ends unguided and the run
+        stops at its next settle."""
+        if self.watching:
+            return
+        import mount
+        self.watching = threading.Event()
+
+        def watch(done=self.watching):
+            while not done.wait(1.0):
+                if not mount.LOCK_FILE.exists():
+                    continue
+                self.locked = "MOTION_LOCKED appeared"
+                for _ in range(10):         # tried until PHD2 says it has stopped
+                    try:
+                        own = Phd2(self.link.address, timeout=2.0)
+                        try:
+                            own.call("stop_capture", timeout=3)
+                            if own.call("get_app_state", timeout=3) in ("Stopped", "Looping"):
+                                return
+                        finally:
+                            own.close()
+                    except (Fault, Refusal, OSError):
+                        pass
+                    if done.wait(1.0):
+                        return
+                self.say("  guide: MOTION_LOCKED: PHD2 did not confirm it had stopped guiding")
+                return
+        threading.Thread(target=watch, daemon=True, name="phd2-lock").start()
+
     def start(self):
         self._connect()
         state = self.link.call("get_app_state")
         self.creep_off()
         if state == "Guiding":
+            # Adopted guiding is pulses too: the lock is checked as for a start.
+            self._unless_locked()
             self.say(f"  guide: PHD2 already guiding at {self.link.address}; using it")
             self.active = True
+            self._watch_lock()
             return
         self.say(f"  guide: asking PHD2 at {self.link.address} to guide (its own calibration and star)")
         self._guide("at the start")
         self.launched = True
+        self._watch_lock()
         self.say(f"  guide: PHD2 guiding{f', {self.scale:.2f} arcsec a guide pixel' if self.scale else ''}")
 
     def dither(self, size_arcsec, rng):
@@ -367,7 +406,9 @@ class Supervisor:
         covered = max(0.0, (end - start) - lost)
         state = self.link.call("get_app_state")
         ok, why = True, ""
-        if state != "Guiding":
+        if self.locked:
+            ok, why = False, "motion locked during it: PHD2 stopped"
+        elif state != "Guiding":
             ok, why = False, f"PHD2 was {state} at the frame's end"
         elif not moved:
             ok, why = False, "no guide step during it"
@@ -392,6 +433,9 @@ class Supervisor:
             self.say(f"  guide: PHD2 did not take the stop ({problem})")
         finally:
             self.active = False
+            if self.watching:
+                self.watching.set()
+                self.watching = None
             if self.launched:
                 self.creep_back()
             if self.link:

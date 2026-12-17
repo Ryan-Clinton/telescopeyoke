@@ -43,6 +43,8 @@ ERRORS = {
                                 "move; if the tube does not turn, switch the mount off and on."),
     "MOUNT_UNREACHABLE": (True, "No link reached the mount to stop it: switch the mount off if it is still moving, "
                                 "then check the lead."),
+    "GUIDER_NOT_STOPPED": (True, "The mount was stopped, but PHD2 did not confirm it stopped guiding: stop it in "
+                                 "PHD2 (the stop button), or close PHD2, before anything else moves."),
     "MOUNT_IN_USE": (True, "Another command is moving the mount (the message names it): let it finish, "
                            "or stop it, then try again. ./mount.py stop always works."),
     "FOCUSER_NOT_MOVING": (False, "The focuser's motor turns and the stars do not change. Watch "

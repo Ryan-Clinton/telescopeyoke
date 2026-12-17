@@ -161,7 +161,16 @@ class IndiHandset:
         """PHD2 told to stop guiding (its pulses reach EQMod without passing
         here), then abort and both motion switches off; each tried whatever
         the others do."""
-        self._stop_phd2()
+        guider = self._stop_phd2()
+        try:
+            self._stop_mount()
+        except BaseException:
+            if guider:
+                guider.close()      # the mount's failure is the one to report
+            raise
+        self._phd2_stopped(guider)
+
+    def _stop_mount(self):
         failed = []
         for action in (lambda: self._set("TELESCOPE_ABORT_MOTION", ABORT="On"),
                        lambda: self._rate(RA, 0), lambda: self._rate(DEC, 0)):
@@ -179,21 +188,49 @@ class IndiHandset:
                           "Switch the mount off at the mount if it is moving.")
 
     def _stop_phd2(self):
-        """PHD2's own stop (stop_capture through its server), if a PHD2 is
-        answering; none answering is nothing to stop. A stop never waits on it."""
+        """PHD2 told to stop (stop_capture through its server), if a PHD2 is
+        answering, and the link kept so _phd2_stopped can confirm it after
+        the mount's own stop: stop_capture returns before PHD2 has stopped
+        (c7dbec9), and the mount's stop never waits for PHD2. None answering
+        is nothing to stop: None returned."""
         if self.simulation_ok:
-            return              # the simulator check has no PHD2 of its own
+            return None         # the simulator check has no PHD2 of its own
         import phd2
         try:
             link = phd2.Phd2(phd2.address(), timeout=1.0)
         except Refusal:
-            return
+            return None
         try:
             link.call("stop_capture", timeout=3)
-        except Refusal:
-            pass
+        except (phd2.Fault, OSError) as problem:
+            link.refused = str(problem)
+        return link
+
+    def _phd2_stopped(self, link, wait=5.0):
+        """After the mount has stopped: PHD2 seen stopped, or the stop
+        reported as unconfirmed (GUIDER_NOT_STOPPED): its pulses reach EQMod
+        without passing here."""
+        if link is None:
+            return
+        import phd2
+        state, end = None, time.monotonic() + wait
+        try:
+            while True:
+                try:
+                    state = link.call("get_app_state", timeout=2)
+                except (phd2.Fault, OSError) as problem:
+                    state = f"not answering ({problem})"
+                if state in ("Stopped", "Looping"):
+                    return
+                if time.monotonic() > end:
+                    break
+                time.sleep(0.2)
         finally:
             link.close()
+        refused = getattr(link, "refused", None)
+        raise Refusal("GUIDER_NOT_STOPPED", "The mount was stopped, but PHD2 did not confirm it stopped guiding "
+                      f"(its state: {state}{'; the stop was refused: ' + refused if refused else ''}). "
+                      "Stop it in PHD2 or close PHD2.")
 
     def go_home(self, timeout=150):
         """EQMod's park position, waited for."""

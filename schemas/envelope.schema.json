@@ -55,6 +55,7 @@
               "MOUNT_NOT_MOVING",
               "MOUNT_IN_USE",
               "MOUNT_UNREACHABLE",
+              "GUIDER_NOT_STOPPED",
               "HANDSET_NOT_ANSWERING",
               "HANDSET_NOT_SET_UP",
               "INTERNAL_ERROR",
