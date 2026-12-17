@@ -76,7 +76,7 @@ def set_zero(why):
 
 
 def out_limit():
-    """The lowest count a move may go to (minus is out), or None when not
+    """The lowest count a move may go to (minus is out: what the owner's rig does, where plus was seen to go in), or None when not
     known: just short of the drawtube's fully out stop."""
     return (position() or {}).get("out_limit")
 
@@ -198,7 +198,7 @@ class Focuser:
             raise ValueError(f"a move of {steps} from {position()['position']} would end past {low}, the drawtube's "
                              "fully out stop; nothing moved")
         wait = abs(steps) * self.step_seconds + 3
-        sent = steps * self.sign            # plus is always out, whichever way the wires are on
+        sent = steps * self.sign            # meant as plus out with [focuser] reversed set right; on the owner's rig plus is in (3 December 2026)
         try:
             reply = self.ask(f":M{sent:+d}", wait)
         except (KeyboardInterrupt, SystemExit):     # Ctrl-C, or main()'s SIGTERM, which exits

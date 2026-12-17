@@ -499,3 +499,25 @@ and why (integrate before extending, extend before reinventing).
 - Calibrating straight after a pole swing (M31-P3, 19:46 on 16 December): the no-pulse drift read 1.15 px/s (678"/min, normal 0.01-0.06), so every rate was nonsense (west 2.68, north 3.22 px/s, axes 7 degrees apart). Dec was rightly refused, but the RA part (32"/s against 8) was kept and guided for 8 minutes. Wait for the drift to settle before calibrating, and refuse the whole calibration when the no-pulse drift is wild.
   The cause of the 1.15 px/s drift is not established: check from the logs whether the centring move (second solve 19:46:38) had ended, tracking was on after the swing, the right star was followed and the frame times were sound, before any wait is added. Validate the no-pulse drift before both a fresh calibration and a check; keep the last good calibration when a new one is rejected whole; try the pole-swing case (wild drift, tracking off, bad rates) on the pretend mount.
 - schedule.py add: a patrol step given fewer minutes than the patrol's own estimate (45 for 47, 85 for 87) is silently skipped at its start (16 December, twice): warn at add time with the minutes it needs.
+
+## Focusing: established software first (17 December 2026; code, daylight)
+
+Under "Established solutions first" (AGENTS.md), before any more work on the focus engine itself:
+- Find out how established tools would focus this rig: Ekos Focus (Linear 1 Pass, its SEP star
+  measure, backlash/AF overscan, adaptive focus, its D-Bus `start`/`abort`/`checkFocus`) and
+  AstraFocus (a Python library over our own camera and focuser). What either needs from our
+  focuser: Ekos takes an INDI focuser, so whether our firmware can sit behind an existing INDI
+  driver's protocol (myFocuserPro2) or `alpaca.py`'s existing Alpaca side; and whether Ekos can run
+  focus alone while TelescopeYoke keeps the camera and mount. Their documentation and users first;
+  no benchmarking of their algorithms.
+- Meanwhile no new autofocus code: `--motor` (`motor_focus`) and `--auto` (`focus_motor`) stay two
+  engines, `--auto` keeps its default 32-half-step sweep, focusing stays at 1 s and gain 1500
+  (`MOTOR_EXPOSURE`, `MOTOR_GAIN`: the patrols moved to gain 800 on 12 December), and the backlash
+  approach stays in `Drive.arrive`, `focus_motor`'s `arrive`, `Settled.home` and the filter offsets,
+  until the replacement is chosen. A replacement goes in only after indoor integration on the
+  pretend kit and a clear-night comparison with the present engine.
+- The focuser's direction: on this rig `move(+n)` takes the drawtube in (seen 3 December), while
+  the code's words and `docs/focuser.md` say plus is out and `[focuser] reversed` is false. The
+  counter's records (landmark focus, `LANDMARK_TO_STARS`, `out_limit`, the focus log) all hold
+  this rig's sign, so setting `reversed = true` means re-signing them together, by day, the
+  pretend focuser first. Until then, focus runs' `"way"` field says "out" for inward.

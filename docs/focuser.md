@@ -279,7 +279,9 @@ Then:
     ./focuser.py move 200      that many half-steps; 4096 is one turn, minus is the other way
 
 On the 150P, with the motor in place of the knob on the bracket's side, a
-plus move takes the drawtube out and a minus move brings it in. The
+plus move takes the drawtube out and a minus move brings it in. (That is how it was meant; on 3 December 2026 the owner saw
+`move 2048` take it in, so on that rig plus is in until `[focuser] reversed`
+is put right: `docs/agents/owner-rig.md`.) The
 28BYJ-48 was too weak to harm anything at the end of the travel: it stalled
 and ticked. **The NEMA 17 is not:** keep its moves within the travel, as
 the commands do (see the drive's section above).

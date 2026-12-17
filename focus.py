@@ -665,8 +665,9 @@ class OutOfReach(Exception):
 
 class StarsLost(Exception):
     """Stars that measured at the start of a run have gone partway through
-    it: the focuser has run away from focus (23 October 2026, put down to
-    cloud while the drawtube ended about an inch out)."""
+    it. Cloud, or the focuser run away from focus: the frames alone do not
+    tell them apart (23 October 2026, put down to cloud while the drawtube
+    ended about an inch out)."""
 
 
 TRAVEL_MOST = 8192      # the most [focuser] travel may be, as config.SETTINGS allows
@@ -803,7 +804,8 @@ class Broadcast:
         self.write()
 
     def done(self, outcome, words, **extra):
-        """How the run ended: "complete", "left_alone" or "passed" (good as
+        """How the run ended: "complete", "unmeasured" (complete, but no stars
+        where it ended), "left_alone" or "passed" (good as
         it was), "soft" (a check that found it worth focusing), "rejected"
         (no curve fitted), "returned" (the fitted focus was no better), "found"
         or "not_found" (the search for stars), or "failed"."""
@@ -1019,7 +1021,8 @@ def curve_picture(points, fitted=None, width=40):
 
 def motor_focus(motor, read, usual, say=progress, step=None, backlash=None, sweep_only=False, live=None):
     """Bring the stars to focus with the motor by a measured focus curve.
-    `motor.move(n)` turns it (plus is out); `read(frames)` gives that many
+    `motor.move(n)` turns it by the motor's count (plus is out by the
+    code's words; on the owner's rig plus is in, docs/agents/owner-rig.md); `read(frames)` gives that many
     frames' HFRs (None for a frame with no stars). `usual` is the HFR good
     focus usually comes to: it says only whether focusing is needed, never
     where focus is. Returns {"hfr", "moved", "found", "readings", "fit",
@@ -1087,8 +1090,8 @@ def motor_focus(motor, read, usual, say=progress, step=None, backlash=None, swee
         say("  the next move would go beyond the focuser's travel from the start")
         fitted = None
     except StarsLost:
-        say(f"  the stars measured at the start and are gone at {drive.at:+d}: the focuser has run away "
-            "from focus, not cloud. Stopped: back to the start")
+        say(f"  the stars measured at the start and are gone at {drive.at:+d}: cloud, or the focuser "
+            "run away from focus (the frames do not tell which). Stopped: back to the start")
         drive.arrive(0, backlash)
         point("back to start", 1)
         live.done("returned", "The stars went partway through the sweep, so the focuser stopped and went back "
@@ -1261,13 +1264,15 @@ def focus_motor(motor, read, usual, say=progress, coarse=64, step=32, points=7, 
     reading, if no curve fitted), arriving moving inward.
 
     Returns {"best_hfr", "best_at", "ended_at", "ended_hfr", "way", "fit",
-    "readings"}, places in half-steps from the start, out positive."""
+    "readings"}, places in half-steps from the start in the motor's count
+    ("way" names out as plus, which on the owner's rig is in)."""
     def still():
-        live.done("failed", "The stars did not change as the focuser turned: the drawtube is not moving.")
+        live.done("failed", "The stars did not change as the focuser turned.")
         raise interface.Refusal("FOCUSER_NOT_MOVING", f"The stars did not change over {STILL_AFTER} half-steps "
-                                                      "(an eighth of a turn): the motor is turning but the "
-                                                      "drawtube is not moving. Check that the coupler grips the "
-                                                      "knob's shaft.")
+                                                      "(an eighth of a turn) of the motor. Likeliest: the "
+                                                      "drawtube is not moving (check that the coupler grips the "
+                                                      "knob's shaft); the frames alone do not rule out cloud "
+                                                      "or seeing.")
 
     live = live or Broadcast("auto", usual, path=None)
     slack = focuser_settings()["backlash"] if slack is None else slack
@@ -1382,11 +1387,15 @@ def focus_motor(motor, read, usual, say=progress, coarse=64, step=32, points=7, 
 
     live.stage("to the best")
     arrive(target)
+    # Where it ended is what was measured there, or None: an earlier best
+    # reading is not focus now, and better_or_back keeps no run whose end
+    # was not measured.
     ended = measure("at the best")["hfr"]
     live.stage("done")
-    live.done("complete", None, end_hfr=ended if ended is not None else best)
+    live.done("complete" if ended is not None else "unmeasured",
+              None if ended is not None else "No stars measured where the focus ended.", end_hfr=ended)
     return {"best_hfr": fit["hfr"] if fit and fit["ok"] else best, "best_at": target, "ended_at": state["at"],
-            "ended_hfr": ended if ended is not None else best, "way": {1: "out", -1: "in", 0: "none"}[way],
+            "ended_hfr": ended, "way": {1: "out", -1: "in", 0: "none"}[way],
             "fit": fit, "readings": readings}
 
 
@@ -2051,7 +2060,7 @@ def main():
                          "not at all if focus is already as good as usual")
     ap.add_argument("--anyway", action="store_true", help="with --motor: focus even if it is already good")
     ap.add_argument("--check", action="store_true",
-                    help="how sharp the stars are now against the usual best; takes three frames, turns nothing")
+                    help="how sharp the stars are now against the usual best; takes three frames; turns the focuser only to bring it back from a light's focus to about star focus (back_to_stars)")
     ap.add_argument("--sweep", action="store_true",
                     help="measure and fit one focus sweep with the motor, then go back to the start")
     ap.add_argument("--measure-step", action="store_true",
