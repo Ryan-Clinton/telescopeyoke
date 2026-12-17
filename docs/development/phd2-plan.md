@@ -491,3 +491,14 @@ gearcam/eqmod-indoor/). Evidence named by kind.
   (only the owner removes it once made). Both on the clear night.
 - Found: `./ty jobs --stop` on `serve` left indiserver holding the port;
   serve now ends its server on SIGTERM (seen: gone after the stop).
+
+### RA 5 deg on EQMod, indoors (17 December 2026, 19:12 to 19:14; the owner checked the clearance)
+
+- Counts: a GoTo (`point 8.7 54.8 --behind`, hour angle -5.97 h, east,
+  the skyline note ignored indoors) tipped Dec to 85.00; `jog ra 5` went
+  to +4.98 and back to within 0.01; `home` returned to the pole counts
+  and parked; `serve` read back its polling period.
+- Film (gearcam/eqmod-ra, 164 s): the room was dark and the camera
+  without its infrared, so frames differ from the still one before the
+  move by 4.6 to 5.5 grey levels against 3.3 between still frames, and
+  3.4 once home: a small change, not settled on film.
