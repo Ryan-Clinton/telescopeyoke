@@ -218,14 +218,37 @@ def focus(timeout=900, say=print):
     return result
 
 
+def doughnuts():
+    """skywatch's count of blurred stars in the frame the driver last saved, or None."""
+    from astropy.io import fits
+
+    import skywatch
+    saved = sorted(here().glob("look_*.fits"), key=lambda f: f.stat().st_mtime)
+    if not saved or time.time() - saved[-1].stat().st_mtime > 60:
+        return None
+    return skywatch.blurred_stars(fits.getdata(saved[-1]).astype(float))
+
+
+def save_frames():
+    """The driver keeps a copy of each frame Ekos takes, for doughnuts()."""
+    camera = "Altair AA183MPROTEC"
+    subprocess.run(["indi_setprop", "-p", str(INDI_PORT),
+                    f"{camera}.UPLOAD_SETTINGS.UPLOAD_DIR={here()}", f"{camera}.UPLOAD_SETTINGS.UPLOAD_PREFIX=look_XXX"])
+    subprocess.run(["indi_setprop", "-p", str(INDI_PORT), f"{camera}.UPLOAD_MODE.UPLOAD_BOTH=On"])
+
+
 def watch(say=print, every=5):
     """Frames until one shows stars, then the run: for a gap that has not come yet."""
     while True:
         start()
+        save_frames()
         _, points, _ = follow(lambda: focus_call("capture"), 120, lambda line: None, final=(0, FAILED, ABORTED))
         hfr = points[-1][0] if points else -1
-        say(f"{time.strftime('%H:%M:%S')} frame: HFR {hfr}")
-        if hfr > 3:            # noise reads 1.2-1.5 on this camera (17 Dec); the doughnuts far more
+        blurred = doughnuts()
+        say(f"{time.strftime('%H:%M:%S')} frame: HFR {hfr}, doughnuts {blurred}")
+        # Noise reads HFR 1.2-1.5 on this camera (17 Dec); far out of focus Ekos
+        # finds nothing, so skywatch's count of blurred stars says sky or cloud.
+        if hfr > 3 or (blurred or 0) >= 3:
             say("stars: starting the run")
             return focus(say=say)
         time.sleep(every)
