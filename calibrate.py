@@ -192,6 +192,12 @@ def off_air(args):
     import activity
     steps = ([f"{e:g} s darks" for e in args.exposure] if args.kind == "dark"
              else list(args.filters or []) if args.kind == "flat" else None)
+    if args.kind == "flat":
+        # Flats at star focus, or their dust rings miss the frames': on 17
+        # December 2026 the night ended at the LED's focus and the dawn flats
+        # would have been taken there. Only the focuser moves.
+        import focus
+        focus.ready_for_stars()
     with testmode.during(f"{args.kind} frames"), activity.job(f"calibrate-{args.kind}", steps=steps):
         return indexed(args)
 
