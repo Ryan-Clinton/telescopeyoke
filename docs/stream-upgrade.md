@@ -30,7 +30,7 @@ No OBS, no screen capture, no second terminal.
   sky has it when nothing else is going on.
 - **Setup goes on air in the new look** (the owner, 17 December 2026). It came
   off because a card or an empty screen was boring; the camera and the
-  conversation replace that. Until they are built, setup stays off air as now.
+  conversation replace that.
   With neither to show (camera off or dark, nobody talking), it stays off air.
 
 ## Design
@@ -72,10 +72,11 @@ PHD2 2.6.14 with its own simulated camera was read and drawn; no real guiding.
 
 ## Still to do
 
-1. The camera live: it was off the network on 17 December. Then its crop
-   (`[stream] camera_crop`, `camera_turn`) and the processor time beside a
-   real run. In the trial the stream's helpers (both encoders, the camera, the
+1. The camera's crop (`[stream] camera_crop`, `camera_turn`), from a
+   daylight still once the camera is fixed in its final place: on 17 December
+   it was back on the network (a still read at 21:52, lights off) but stands
+   on a temporary tripod. Then the processor time beside a real run. In the trial the stream's helpers (both encoders, the camera, the
    spelling) took about 0.7 of a core and the stream itself 0.4.
-2. The owner's word on the look: then "Show the conversation" on, and the stream
-   service started again on this code.
+2. The first night on air in the new look (the owner chose it on 17 December;
+   "Show the conversation" on and `ty-stream` restarted on this code at 21:54).
 3. PHD2's graph on a real guided night.

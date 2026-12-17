@@ -56,15 +56,15 @@ not known is left out.
 ## The conversation, the telescope's camera and the cloud map
 
 Built 17 December 2026 ([stream-upgrade.md](stream-upgrade.md) has why); tried
-on recordings, not yet on air.
+on recordings; in service from 17 December 2026 at 21:54 (first night on air still to come).
 
     ./stream.py conversation this     from the observing session: its conversation goes on the stream
     ./stream.py conversation hide     off the screen within a few seconds; `show` brings it back
     ./stream.py conversation off      no session on the stream
     ./stream.py conversation          which session it is
 
-- **Off until "Show the conversation" is on in Settings** (`[stream]
-  conversation`). The `nightly-setup` skill names the observing session; a name
+- **On while "Show the conversation" is on in Settings** (`[stream]
+  conversation`; on since 17 December 2026, the owner's choice). The `nightly-setup` skill names the observing session; a name
   lasts until the next noon.
 - **The conversation** (`broadcast/conversation.py`): what the owner types and
   what Claude says, read from the named session's own file. Never its thinking,
