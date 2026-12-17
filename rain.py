@@ -315,7 +315,7 @@ def watch(every, until, room=None, say=print, wake=False):
                                                          day=datetime.now().day)
         if end < datetime.now():
             end += timedelta(days=1)
-    last, paced = None, None
+    last, paced, failed = None, None, 0
     while (kitwatch.status().get("state") != "in") if till_in else datetime.now() < end:
         if till_in:
             end = datetime.now() + timedelta(hours=1)
@@ -324,6 +324,20 @@ def watch(every, until, room=None, say=print, wake=False):
         except (requests.RequestException, ValueError, OSError) as problem:
             say(f"{datetime.now():%H:%M} rain check failed ({problem}); trying again next time")
             a = None
+        # The watch's own heartbeat, so a hung or blind watch is told from a
+        # working one (readiness.py, schedule.py's guard), and the radar lost
+        # three looks running is said to the person (17 December 2026).
+        failed = 0 if a and not a.get("error") else failed + 1
+        try:
+            import records
+            records.write(WATCH_BEAT, {"t": time.time(), "radar_ok": failed == 0, "failed_looks": failed}, indent=None)
+        except (OSError, TypeError, ValueError):
+            pass
+        if failed == 3 and wake:
+            import threading
+            threading.Thread(target=alert.wake, args=("The rain radar cannot be read: rain is not being watched. "
+                                                      "Check the sky or cover the telescope.",),
+                             kwargs={"say_it": say}, daemon=True).start()
         if a and not a.get("error"):
             # From now, not from the picture; a stale picture never clears a warning.
             due = a.get("arrives_in_min", a.get("arrives_min"))
@@ -356,6 +370,9 @@ def watch(every, until, room=None, say=print, wake=False):
             say(f"{datetime.now():%H:%M} rain watch: looking every {minutes:g} min ({why})")
             paced = minutes
         time.sleep(minutes * 60)
+
+
+WATCH_BEAT = config.DATA / "cache" / "rain-watch.json"   # each look of a running watch
 
 
 def _keep(a):

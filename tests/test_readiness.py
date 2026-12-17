@@ -15,7 +15,26 @@ def test_an_old_out_record_is_unknown_not_ok():
 
 def test_no_rain_watch_is_not():
     assert readiness.check_rain(processes=lambda: [])["state"] == "NOT"
-    assert readiness.check_rain(processes=lambda: [(1, ["python3", "rain.py", "--watch", "--wake"])])["state"] == "ok"
+    watch = lambda: [(1, ["python3", "rain.py", "--watch", "--wake"])]  # noqa: E731
+    assert readiness.check_rain(watch, {"t": NOW - 300, "radar_ok": True}, NOW)["state"] == "ok"
+
+
+def test_a_running_watch_must_be_looking():
+    watch = lambda: [(1, ["python3", "rain.py", "--watch", "--wake"])]  # noqa: E731
+    assert readiness.check_rain(watch, {"t": NOW - 3600, "radar_ok": True}, NOW)["state"] == "NOT"   # hung
+    assert readiness.check_rain(watch, {"t": NOW - 60, "radar_ok": False, "failed_looks": 3}, NOW)["state"] == "NOT"
+    assert readiness.check_rain(watch, {}, NOW)["state"] == "NOT"
+
+
+def test_any_not_stops_ready(monkeypatch):
+    ok = {"state": "ok"}
+    for name in ("outside", "rain", "clock", "camera", "focus", "polar", "calibration", "schedule"):
+        monkeypatch.setattr(readiness, f"check_{name}", lambda *a, n=name, **k: {**ok, "check": n})
+    monkeypatch.setattr(readiness, "check_imaging", lambda *a, **k: {**ok, "check": "imaging"})
+    monkeypatch.setattr(readiness, "check_streams", lambda *a, **k: {"state": "NOT", "check": "streams"})
+    assert readiness.report(NOW)["ready_to_leave"]        # streams never block
+    monkeypatch.setattr(readiness, "check_clock", lambda *a, **k: {"state": "NOT", "check": "clock"})
+    assert not readiness.report(NOW)["ready_to_leave"]
 
 
 def test_streams_wait_for_frames():

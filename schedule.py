@@ -44,6 +44,7 @@ import argparse
 import functools
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -835,8 +836,14 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         pass
     try:
         rain_guard(say=say)
-    except Exception as problem:            # noqa: BLE001 - said, and the night goes on
+    except Exception as problem:            # noqa: BLE001 - said to the phone too, never silently
         say(f"the rain watch could not be started: {problem}")
+        try:
+            import notify
+            notify.send(f"The rain watch could not be started ({problem}): the telescope is not "
+                        "protected from rain. The guard tries again every 10 minutes.")
+        except Exception:                   # noqa: BLE001
+            pass
     ran = False
     started_here = set()
     try:
@@ -1365,7 +1372,18 @@ def rain_due(look=None):
     return None
 
 
-def rain_guard(say=print, launch=None, processes=None, present=None, room=None):
+STALE_WATCH_S = 30 * 60
+
+
+def watch_age(beat=None, now=None):
+    """Seconds since the rain watch's last look (rain.py's heartbeat), or None."""
+    import records
+    import rain
+    rec = records.read(beat or rain.WATCH_BEAT, {}) or {}
+    return (now or time.time()) - rec["t"] if rec.get("t") else None
+
+
+def rain_guard(say=print, launch=None, processes=None, present=None, room=None, beat=None):
     """A rain watch that wakes the person, whenever telescope devices are
     recorded out (kitwatch.py --out, the setup's first step) and none is running: started by the schedule's run and its
     end, so the kit is guarded by code and not by an agent reading its
@@ -1384,9 +1402,19 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None):
     # tests and is no longer the trigger.
     if kitwatch.status().get("state") != "out":
         return None
-    for _pid, line in processes():
-        if any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line:
+    running = [pid for pid, line in processes()
+               if any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line]
+    if running:
+        # Running is not working: a watch whose last look is over half an
+        # hour old is hung, and is replaced (17 December 2026).
+        if watch_age(beat) is None or watch_age(beat) < STALE_WATCH_S:
             return None
+        for pid in running:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+        say("the rain watch had not looked for over half an hour: replaced")
     if room is None:
         try:
             import alert

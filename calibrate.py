@@ -142,11 +142,21 @@ def sun_altitude(when=None):
     return sky.sun_now(config.load()["site"], when)[0]
 
 
-def wait_for_twilight(sleep=time.sleep, altitude=sun_altitude):
+def _rain_due():
+    import schedule
+    return schedule.rain_due()
+
+
+def wait_for_twilight(sleep=time.sleep, altitude=sun_altitude, wet=_rain_due):
     """Before dawn sky flats: wait, with the camera closed, for the Sun to
     reach TWILIGHT_SUN, so the cooler has settled by the time the sky is
-    bright enough. Refuses once the Sun is up."""
+    bright enough. Refuses once the Sun is up, and whenever rain is due
+    while it waits, and again at the end (17 December 2026: the rain check
+    was only made when the flats were queued, hours before)."""
     while True:
+        why = wet()
+        if why:
+            raise interface.Refusal("CALIBRATION_REFUSED", f"No dawn flats: {why}. Cover the scope or bring it in.")
         sun = altitude()
         if sun > 0:
             raise interface.Refusal("CALIBRATION_REFUSED", f"The Sun is {sun:.0f}° up: too late for sky flats.")

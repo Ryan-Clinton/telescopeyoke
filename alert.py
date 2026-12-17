@@ -574,7 +574,9 @@ def indoors():
         # (13 December 2026: "in since 8 December" still stood with the
         # scope out and in use; the alerts went out only because this
         # record was not reached first).
-        return not kitwatch.present() and bool(kitwatch.status())
+        # Only the person's word, or the night's end, records it in: no USB
+        # device is not proof (17 December 2026: unplugged kit can stand out).
+        return not kitwatch.present() and kitwatch.status().get("state") == "in"
     except Exception:
         return False        # not known: warn, as before
 

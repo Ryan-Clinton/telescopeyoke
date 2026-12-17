@@ -1,6 +1,6 @@
 ---
 name: imaging-run
-description: Start, watch or switch an imaging run of one target. Use when the person asks to image or photograph an object ("image M31", "start a run"), to switch target ("switch to M33"), or after nightly-setup for the first target.
+description: Within nightly-setup: start, watch or switch an imaging run of one target once the setup has the kit outside, its rain watch running and focus checked ("image M31", "switch to M33"). A request to image tonight with nothing set up goes to nightly-setup first.
 compatibility: telescopeyoke at the telescope with the mount and camera plugged in, focused
 allowed-tools: Bash(./ty onboard *) Bash(./ty mount goto * --dry-run) Bash(./ty shoot * --dry-run) Bash(./ty watch-run --once) Bash(./ty session *) Bash(./ty tonight *) Bash(./clouds.py) Bash(./clouds.py *)
 ---

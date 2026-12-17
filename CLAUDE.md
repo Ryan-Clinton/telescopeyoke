@@ -36,6 +36,16 @@ what is specific to Claude.
   camera, INDI) and `./mount.py status`, which only reads. Then advise from
   that, and from what the person has already said.
 
+## The observing night
+
+At the first talk about a night's observing (how tonight looks, what to
+image, going out, starting imaging), load the `nightly-setup` skill before
+answering: it is the night's procedure, and discovery-night, imaging-run,
+focus and polar-align are its steps. Planning records nothing and moves
+nothing; outside begins on the person's word. After a summary or restart,
+`./readiness.py` and `./ty jobs` say where the night is: go on from there.
+(17 December 2026: setup had been run from memory on 18 of 22 nights.)
+
 ## Someone else's telescope: suggestions
 
 `CLAUDE.local.md` (ignored by git) holds one owner's own conventions with

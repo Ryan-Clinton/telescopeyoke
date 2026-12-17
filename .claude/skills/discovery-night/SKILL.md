@@ -1,6 +1,6 @@
 ---
 name: discovery-night
-description: Plan and run a night hunting for novae, new transients and strange stars (Tabby's star and its proposed companion's transit windows, AAVSO campaigns, exoplanet transits). Use when the person asks what is interesting tonight, for tonight's outlook or plan, what to do tonight, for the research or papers, asks to patrol M31 or M33, look for novae, or run a discovery night.
+description: Within nightly-setup (load that first for any night's plan): choosing a discovery night's targets: novae in M31 and M33, transients, Tabby's star and its companion's transit windows, AAVSO campaigns, exoplanet transits, and the research or papers behind them. Use for those once nightly-setup is loaded, or when asked about the research alone.
 compatibility: telescopeyoke at the telescope, set up and focused (nightly-setup), with a reference for each field or a first night to make one
 allowed-tools: Bash(./instrument.py) Bash(./instrument.py --json) Bash(./ty outlook) Bash(./ty night) Bash(./ty night --json) Bash(./ty research) Bash(./ty research *) Bash(./ty context) Bash(./patrol.py * --plan) Bash(./starwatch.py * --plan) Bash(./ty candidates) Bash(./ty candidates *) Bash(./ty watch-run --once) Bash(./transits.py) Bash(./transits.py *) Bash(./brokers.py) Bash(./literature.py *) Bash(./archive.py screen *) Bash(./investigate.py) Bash(./investigate.py *)
 ---

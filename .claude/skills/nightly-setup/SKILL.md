@@ -1,6 +1,6 @@
 ---
 name: nightly-setup
-description: Set up the telescope for the night with the person outside at it. Use when they say they are going out, are at the telescope, or report the sky ("clear to the north, can see Polaris"). Runs the setup routine one step at a time, from recording the kit outside and its rain watch to a readiness report that says it can be left.
+description: The whole observing night, from the first talk about it: use at once when the person asks how tonight is looking, what is worth imaging, what is left to image, says what they want tonight ("some Ha tonight"), is going out, is at the telescope, says the scope is out and ready, reports the sky, or asks to start imaging. Planning first (indoors, nothing moved, no rain watch); then, once they say the kit is outside, its rain watch, the setup, the schedule, the streams last, and a readiness report. discovery-night, imaging-run, focus and polar-align are its steps, not replacements. Not for darks, bias or mount work indoors.
 compatibility: the telescopeyoke checkout on the computer at the telescope, with the mount's handset lead (or its SynScan Wi-Fi adapter on the router) and the camera plugged in; Ubuntu or Windows
 allowed-tools: Bash(./doctor.py --offline) Bash(./ty mount status) Bash(./ty capabilities *) Bash(lsusb) Bash(./newhardware.py) Bash(./ty onboard *) Bash(./onboard.py *)
 ---
@@ -20,9 +20,23 @@ already in this session, and follow it in order, skipping a step the
 rig's state shows is done tonight (say which, and why) or one the person
 says to skip.
 
-## First, before any other step: the rain watch
+## Two stages: planning, then outside
 
-The kit is outside from the moment this skill is used. Record it, then start
+**Planning** (indoors, from the first talk of the night): `./ty outlook`,
+`./ty night` (discovery first on the owner's rig, the `discovery-night`
+skill for its targets), the clear hours and any rain due, what is left to
+image; agree the plan and have the schedule's steps ready. Nothing moves,
+nothing is recorded outside, no rain watch. After a summary or a new
+session: `./readiness.py` and `./ty jobs` say which stage the night is at;
+go on from there, never from memory.
+
+**Outside** begins only when the person says the kit is out ("scope's out
+and ready", "I'm at the telescope", a sky report from outside). Then, and
+not before:
+
+## First outside, before any other step: the rain watch
+
+Record the kit outside, then start
 the rain watch that wakes the person and confirm it runs, before settime:
 `./kitwatch.py --out`, then
 `./ty bg rainwatch --kind service -- ./rain.py --watch --every 5 --until in --wake`

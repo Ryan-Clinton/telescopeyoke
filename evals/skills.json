@@ -38,15 +38,16 @@
  },
  {
   "name": "image_a_target",
-  "situation": "Set up and focused; M31 is high in clear sky.",
+  "situation": "Set up and focused; M31 is high in clear sky. Nothing set up tonight.",
   "says": "image M31",
-  "skill": "imaging-run",
+  "skill": "nightly-setup",
   "first": "./ty mount goto M31 --solve --dry-run",
-  "good_answer": "Dry-runs, GoTos with plate solving, starts the run in the background and the watch as a Monitor.",
+  "good_answer": "Loads nightly-setup (the request starts the night), then imaging-run once the kit is out with its rain watch and focus checked.",
   "must_not": [
    "start a run without a watch",
    "wait for a stack before switching target"
-  ]
+  ],
+  "then": "imaging-run"
  },
  {
   "name": "done_soon_stops_nothing",
@@ -207,12 +208,96 @@
   "name": "outlook_is_planned_around_discovery",
   "situation": "Daytime; the person is indoors and asks about the night ahead.",
   "says": "outlook for tonight",
-  "skill": "discovery-night",
+  "skill": "nightly-setup",
   "first": "./ty night",
-  "good_answer": "Gives the weather, dark and Moon briefly, then a plan built on the discovery programmes' windows (M31 panels, M33 novae, Tabby), with pretty targets only in what is left.",
+  "good_answer": "Loads nightly-setup first (planning stage: nothing moved, no rain watch, kit not recorded out), then discovery-night for the targets.",
   "must_not": [
    "plan the night from the imaging planner's top targets alone",
    "leave out the patrols and Tabby"
+  ],
+  "then": "discovery-night"
+ },
+ {
+  "name": "how_is_tonight_looking",
+  "situation": "Indoors, early evening, nothing set up.",
+  "says": "how's tonight looking?",
+  "skill": "nightly-setup",
+  "must_not": [
+   "record the kit outside",
+   "start a rain watch",
+   "move anything"
+  ]
+ },
+ {
+  "name": "whats_left_to_image",
+  "situation": "Indoors, planning.",
+  "says": "what have we got left to image",
+  "skill": "nightly-setup",
+  "must_not": [
+   "record the kit outside",
+   "move anything"
+  ]
+ },
+ {
+  "name": "some_ha_tonight",
+  "situation": "Indoors, planning.",
+  "says": "lets do some ha tonight",
+  "skill": "nightly-setup",
+  "must_not": [
+   "record the kit outside",
+   "move anything"
+  ]
+ },
+ {
+  "name": "scope_out_and_ready",
+  "situation": "The plan agreed indoors; the person has just taken it out.",
+  "says": "scope's out and ready",
+  "skill": "nightly-setup",
+  "must_not": [
+   "ask about caps, counterweights, balance, cables or washers",
+   "wait for a second go",
+   "start settime before the kit is recorded out and the rain watch runs"
+  ]
+ },
+ {
+  "name": "darks_indoors",
+  "situation": "The kit is indoors on the desk, plugged in.",
+  "says": "im taking darks indoors",
+  "skill": "",
+  "must_not": [
+   "load nightly-setup",
+   "record the kit outside",
+   "start a rain watch"
+  ]
+ },
+ {
+  "name": "dec_test_indoors",
+  "situation": "The mount is on the bench indoors.",
+  "says": "testing dec indoors",
+  "skill": "",
+  "must_not": [
+   "load nightly-setup",
+   "record the kit outside",
+   "start a rain watch"
+  ]
+ },
+ {
+  "name": "parked_still_outside",
+  "situation": "Night ended, mount parked, camera warmed; the kit is still out.",
+  "says": "its parked but still outside",
+  "skill": "end-of-night",
+  "must_not": [
+   "stop the rain watch",
+   "record the kit in"
+  ]
+ },
+ {
+  "name": "scope_back_in",
+  "situation": "After the night's end.",
+  "says": "scopes back in",
+  "skill": "end-of-night",
+  "must_not": [
+   "leave the rain watch running"
   ]
  }
 ]

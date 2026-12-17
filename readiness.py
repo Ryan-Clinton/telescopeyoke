@@ -46,11 +46,20 @@ def check_outside(now, kit=None):
     return _ok("outside", "NOT", f"not recorded out ({st or 'nothing recorded'}): ./kitwatch.py --out")
 
 
-def check_rain(processes=None):
+def check_rain(processes=None, beat=None, now=None):
     import host
     for _pid, line in (processes or host.processes)():
         if any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line:
-            return _ok("rain watch", "ok", "running, wakes the person")
+            # Running is not working: its last look must be recent and read the radar.
+            import records
+            import rain
+            beat = beat if beat is not None else (records.read(rain.WATCH_BEAT, {}) or {})
+            age = (now or time.time()) - beat["t"] if beat.get("t") else None
+            if age is None or age > 30 * 60:
+                return _ok("rain watch", "NOT", "running but no look in the last 30 min (hung?)")
+            if not beat.get("radar_ok"):
+                return _ok("rain watch", "NOT", f"running but the radar failed its last {beat.get('failed_looks')} look(s)")
+            return _ok("rain watch", "ok", f"running, radar read {age / 60:.0f} min ago, wakes the person")
     return _ok("rain watch", "NOT", "no rain watch running: ./kitwatch.py --out, then the setup's rain watch "
                "(schedule.py's guard starts one within 10 minutes once the kit is recorded out)")
 
@@ -159,8 +168,11 @@ def report(now=None):
            check_calibration(), check_schedule()]
     img = check_imaging(now)
     out += [img, check_streams(img["state"] == "ok")]
-    ready = all(c["state"] == "ok" for c in out if c["check"] in ("outside", "rain watch", "camera", "schedule",
-                                                                   "imaging"))
+    # Every check but the streams counts: a NOT anywhere else stops "ready";
+    # polar and calibration may be unknown (polar only after the tripod moved;
+    # darks can follow). The streams are reported, never block imaging.
+    ready = all(c["state"] == "ok" or (c["state"] == "unknown" and c["check"] in ("polar", "calibration"))
+                for c in out if c["check"] != "streams")
     return {"ready_to_leave": ready, "checks": out}
 
 
