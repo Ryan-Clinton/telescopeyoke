@@ -460,7 +460,9 @@ class DirectHandset:
             state["board"] = board
             self._save(state)
         now = [self.board.position(RA), self.board.position(DEC)]
-        if now == [POWER_ON, POWER_ON] and state["home"] != now:
+        if now == [POWER_ON, POWER_ON] and state["home"] != now and not state.get("home_forgotten"):
+            # (Not after EQMod has had the board: its Dec counts read 0x800000
+            # a quarter turn from the pole, so a person sets home again.)
             # Just switched on, and nothing has moved it or changed its counts:
             # the mount is at home by its own convention, as the handset assumes.
             state["home"] = now
@@ -494,6 +496,19 @@ class DirectHandset:
         raise Refusal("HANDSET_NOT_ANSWERING", "The motor board's answers about itself do not agree from one "
                       "reading to the next. Home and the Dec direction are kept; try again.")
 
+    @staticmethod
+    def forget_home(why, state_file=None):
+        """Home forgotten before another driver (INDI's EQMod) takes the
+        board: EQMod may rewrite the Dec counts to its own convention (the pole
+        a quarter turn from 0x800000, docs/development/phd2-plan.md section 6),
+        and the power-on check here would not notice. Every move is then
+        refused until ./mount.py sethome at home. Moves nothing."""
+        path = Path(state_file or STATE_FILE)
+        state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        state.update(home=None, home_forgotten=why)
+        path.parent.mkdir(exist_ok=True)
+        records.write(path, state, indent=None)
+
     def _save(self, state=None):
         self.state_file.parent.mkdir(exist_ok=True)
         records.write(self.state_file, state or self.state, indent=None)
@@ -501,6 +516,7 @@ class DirectHandset:
     def set_home(self):
         """Record that the mount is at its home position now. Moves nothing."""
         self.state["home"] = [self.board.position(RA), self.board.position(DEC)]
+        self.state.pop("home_forgotten", None)
         self._save()
         return self.state["home"]
 

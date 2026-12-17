@@ -103,7 +103,8 @@ COMMANDS = {
     "onboard.py": ("read_only", {"--confirm": "local_write"}, {}),   # the person's word for a setup step, kept
     "lighttest.py":("read_only", {}, {}),       # what a house light did to the sky, from a run's records
     "alpaca.py": ("read_only", {}, {}),
-    "phd2.py": ("read_only", {}, {}),
+    "phd2.py": ("read_only", {"gpcam": "hardware", "sim": "local_write"}, {}),   # gpcam uses the guide camera; sim its own PHD2
+    "indimount.py": ("local_write", {"serve": "hardware"}, {}),   # serve: EQMod on the real mount; sim: EQMod's simulator
     "companion.py": ("read_only", {"watch": "local_write"}, {}),   # reads another program's frames; touches no device
     "newhardware.py": ("read_only", {"--probe": "hardware", "--known": "local_write", "--watch": "local_write"}, {}),
     "kitwatch.py": ("local_write", {"--status": "read_only"}, {}),

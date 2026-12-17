@@ -430,10 +430,86 @@ def sim(say=print):
     return all(steps)
 
 
+REAL_HOME = Path(__file__).resolve().parent / "cache" / "indi-eqmod-home"
+
+
+def serve(port=7624, say=print):
+    """EQMod on the real mount, the one way it is started (runs until
+    stopped; start it with ./ty bg). Before EQMod opens the port:
+    direct.py's recorded home is forgotten, since EQMod may rewrite the Dec
+    counts and direct.py would not notice (every native move is refused until
+    ./mount.py sethome at home); EQMod's own folder is cache/indi-eqmod-home,
+    whose park file is shown here, because a saved park makes EQMod write the
+    park counts into the board as it connects. The port is found as mount.py
+    finds the EQDIR lead (serial_match). EQMod sets up a board freshly
+    switched on with its own Dec convention, so start this with the mount
+    switched on at home and nothing else having talked to it."""
+    import config
+    import direct
+    import host
+    import mount
+    # EQMod moves the mount for any INDI client (PHD2 too) without
+    # Mount.may_move, so it is not started while the lock is there, on the
+    # example site, or while another command holds the mount (which may have
+    # the port open). Moves through mount.py's INDI link keep its limits;
+    # other clients get EQMod's own horizon limits only. indiserver 1.9.9
+    # listens on every address (section "indiserver listening check").
+    if mount.LOCK_FILE.exists():
+        raise Refusal("MOTION_LOCKED", "MOTION_LOCKED is there: EQMod is not started.")
+    if not mount.own_site_set():
+        raise Refusal("SITE_NOT_SET", "config.toml has no site of its own: EQMod is not started.")
+    held = mount.owner()
+    if held:
+        raise Refusal("MOUNT_IN_USE", f"{held.get('what', 'another command')} (process {held['pid']}) holds "
+                      "the mount: EQMod is not started.")
+    try:
+        indi.Indi("127.0.0.1", port).close()
+        raise Refusal("MOUNT_IN_USE", f"Something already answers on INDI's port {port}: not starting another.")
+    except (OSError, indi.IndiError):
+        pass
+    match = config.hardware().get("mount", {}).get("serial_match", "CP2102")
+    lead = host.one_serial_port(match, "EQDIR lead")
+    if not lead:
+        raise Refusal("MOUNT_NOT_CONNECTED", f"No serial port matches {match!r}: plug in the EQDIR lead.")
+    park = REAL_HOME / ".indi" / "ParkData.xml"
+    say(f"EQMod's park file: {park.read_text(encoding='utf-8').strip() if park.exists() else 'none (EQMod starts unparked)'}")
+    direct.DirectHandset.forget_home("EQMod started on the board (indimount serve)")
+    say("direct.py's home forgotten: native moves refused until ./mount.py sethome at home")
+    (REAL_HOME / ".indi").mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, HOME=str(REAL_HOME), INDICONFIG=str(REAL_HOME / ".indi" / "EQMod Mount_config.xml"))
+    server = subprocess.Popen(["indiserver", "-p", str(port), "indi_eqmod_telescope"], env=env)
+    try:
+        client = None
+        for _ in range(20):
+            try:
+                client = indi.Indi(port=port)
+                break
+            except OSError:
+                time.sleep(0.25)
+        if client is None:
+            raise Refusal("HANDSET_NOT_ANSWERING", "indiserver did not start.")
+        client.wait_for(DEVICE, "SIMULATION", 10)
+        if client.get(DEVICE, "DEVICE_AUTO_SEARCH") is not None:
+            # A failed connection would otherwise try the serial ports in turn.
+            client.set(DEVICE, "DEVICE_AUTO_SEARCH", INDI_DISABLED="On")
+        client.set(DEVICE, "SIMULATION", DISABLE="On")
+        client.set(DEVICE, "DEVICE_PORT", PORT=lead)
+        client.connect(DEVICE)
+        say(f"EQMod on {lead}, INDI port {port}; stop with ./ty jobs --stop")
+        client.close()
+        return server.wait()
+    finally:
+        if server.poll() is None:
+            server.terminate()
+            server.wait(10)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["sim"])
+    ap.add_argument("command", choices=["sim", "serve"])
     args = ap.parse_args(argv)
+    if args.command == "serve":
+        sys.exit(serve())
     if args.command == "sim":
         os.environ.setdefault("TY_NO_WATCH", "1")
         sys.exit(0 if sim() else 1)
