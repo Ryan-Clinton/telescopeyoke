@@ -77,3 +77,32 @@ count half-steps, 4096 a turn, plus inward, from a zero that drifts (`focuser.py
 one of ours is 3.125 microsteps. Nothing kept is rewritten: what reads a kept position
 converts at the boundary (microsteps = half-steps x 3.125, the sign turned, an offset fixed
 once by syncing myFP2 at a known place).
+
+## The simpler variant: myFP2's DRV8825 build on our wiring as it is (17 December 2026)
+
+The owner does not want the controller rebuilt. myFP2's STEP/DIR builds drive the motor with
+STEP, DIR and ENABLE only, which is how our TMC2209 already runs (standalone, 1/64 set by the
+carrier's switches, current by its pot). Checked in `myFP2_DRV8825_338` (same release):
+
+- Pins: DIR D3, STEP D4, ENABLE D8 (low on, as the TMC2209's EN), and M0-M2 on D5-D7 as
+  outputs for the DRV8825's step mode. Ours are STEP D9, DIR D10, EN D8. Either two
+  `#define`s in its `myBoards.h` (`DRV8825DIR 10`, `DRV8825STEP 9`), or two wires moved on
+  the Nano's screw terminals. D5-D7 are not connected on our carrier, so its step-mode
+  outputs drive nothing; D9 and D10 are free in that build (IR and the rotary encoder are off).
+- Compiled for the Nano: 14,658 bytes (47%), 389 bytes (18%) RAM.
+- It counts STEP pulses. With the switches setting 1/64, one count is one of 12,800
+  microsteps a turn, whatever step mode the driver reports (the INDI step-mode setting only
+  changes D5-D7 and the step timing, `get_motortimerinterval` dividing its delay by it).
+- Speed: its step delay over the step mode, so a few hundred microseconds a pulse, against
+  ours of 6.4 ms (20 ms a half-step). Faster than the NEMA 17 has been run; the slow speed
+  setting and the bench say whether it holds the camera.
+- Temperature: a DS18B20 only (`TEMPERATURE_PROBE`); our thermistor would not be read, so the
+  focuser's temperature (refocus.py's) is lost until a DS18B20 is fitted.
+- Position kept in EEPROM as in the TMC2209 build (written 10 s after a move).
+
+### Against a small INDI driver for our own firmware
+
+Our firmware blocks the serial line during a move, has no stop, and keeps no position: an INDI
+driver of ours (C++, against `libindi-dev`, which is installed) would have to keep the count
+on the PC and hold Ekos's polls while a move runs, and stop would still not stop. About as
+much code as the firmware change it avoids, and all of it ours.
