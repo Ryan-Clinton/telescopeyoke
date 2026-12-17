@@ -1896,6 +1896,9 @@ def run_motor(args, mode="focus"):
                     # Only a measured end is what the drawtube is focused for.
                     if here and result.get("ended_hfr") is not None:
                         filters.set_focused(here[1])
+                    elif result.get("ended_hfr") is None:
+                        # It moved and its end is unmeasured: the old reference is wrong too.
+                        filters.set_unknown("a focus run whose end was not measured")
                 log_focus(motor, result, here[1] if here else None)
                 if "doughnut" in seen:
                     # The doughnuts it started from show the collimation for free
@@ -2164,7 +2167,9 @@ def light_focus_file():     # where to_light_focus last moved it out to
 
 def landmark_focus_left():
     """The landmark whose focus the focuser is still at, that focus set after
-    the last star focus (FOCUS_LOG); else None. Two records say so: the focus
+    the last star focus (FOCUS_LOG, every run, measured or not: the question
+    is whether the drawtube has been taken to the sky since, not whether its
+    focus is trusted); else None. Two records say so: the focus
     kept with the landmark, and the newest landmark.py sharpen run, which
     does not update the first (14 December 2026: the LED's kept focus was five
     days and 5,300 half-steps old, so nothing was moved and the check saw no

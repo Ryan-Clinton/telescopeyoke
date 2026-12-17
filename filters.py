@@ -273,6 +273,27 @@ def set_focused(name, where=None):
     save(store, where)
 
 
+def set_unknown(why, where=None, **extra):
+    """Where the focus is is not known (a move cut part way, a focus whose end
+    was not measured): change() refuses until a focus run sets it again."""
+    store = load(where)
+    store["focused_for"] = {"filter": None, "unknown": True, "why": why, "when": time.time(), **extra}
+    save(store, where)
+
+
+def focus_verified(found):
+    """A focus run that can set a filter's place: its curve fitted and its
+    end was measured (17 December 2026: an earlier best is not focus now)."""
+    return bool((found.get("fit") or {}).get("ok")) and found.get("ended_hfr") is not None
+
+
+def _unverified(name, found, where):
+    set_unknown(f"the focus in {name} was not verified", where)
+    why = "no curve fitted" if not (found.get("fit") or {}).get("ok") else "no stars measured where it ended"
+    return interface.Refusal("REFOCUS_NEEDED", f"The focus in {name} was not verified ({why}): no offset kept, "
+                             "and the focus is marked unknown until the next focus run.")
+
+
 def keep_last_l(fwhm, where=None):
     store = load(where)
     store["last_l"] = {"fwhm": round(float(fwhm), 3), "when": time.time()}
@@ -391,8 +412,9 @@ def change(wanted, say=print, open_wheel=None, open_focuser=None, sleep=time.sle
         # somewhere between two filters' focus, and an offset from either
         # would be wrong. A focus run (which sets the filter it focused in)
         # clears this.
-        raise interface.Refusal("REFOCUS_NEEDED", "The last filter change's focus move did not finish, so where the "
-                                "focus is is not known: focus again (./focus.py --auto) before changing filter.")
+        why = store["focused_for"].get("why") or "a filter change's focus move"
+        raise interface.Refusal("REFOCUS_NEEDED", f"Where the focus is is not known ({why} did not finish or was "
+                                "not verified): focus again (./focus.py --auto) before changing filter.")
     try:
         wheel = (open_wheel or sxwheel.Wheel.open)()
     except sxwheel.WheelError as problem:
@@ -451,9 +473,7 @@ def change(wanted, say=print, open_wheel=None, open_focuser=None, sleep=time.sle
                                     f"focus to {wanted}'s ({problem}): no frames kept out of focus.") from None
         # Unknown from the first turn until the last: a move cut part way
         # leaves no focus reference that is wrong.
-        store = load(where)
-        store["focused_for"] = {"filter": None, "unknown": True, "between": [focused, wanted], "when": time.time()}
-        save(store, where)
+        set_unknown("a filter change's focus move", where, between=[focused, wanted])
         try:
             if steps > 0:
                 motor.move(steps + slack)     # out past it, then in: the last move inward, as a motor focus ends
@@ -507,11 +527,15 @@ def measure_offset(name, drive, focus_run, wheel_to, say=print, temperature=None
     wheel_to(DEFAULT)
     began = drive.moved                       # the drive counts half-steps from where the run began
     first = focus_run(drive)
+    if not focus_verified(first):
+        raise _unverified(DEFAULT, first, where)
     at_l = began + first["best_at"]           # a focus run counts from where it started
     say(f"offset: L best at {at_l:+d} (HFR {first['best_hfr']}); now {name}")
     wheel_to(name)
     began = drive.moved
     second = focus_run(drive)
+    if not focus_verified(second):
+        raise _unverified(name, second, where)
     at_f = began + second["best_at"]
     offset = at_f - at_l
     keep_measurement(name, offset, temperature=temperature, l_hfr=first["best_hfr"], f_hfr=second["best_hfr"],
@@ -551,6 +575,8 @@ def prove_all(drive, focus_run, wheel_to, names=None, say=print, temperature=Non
         wheel_to(name)
         began = drive.moved
         found = focus_run(drive)
+        if not focus_verified(found):
+            raise _unverified(name, found, where)
         at = began + found["best_at"]
         say(f"sets: {name} best at {at:+d} (HFR {found['best_hfr']})")
         return at
