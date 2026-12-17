@@ -1663,7 +1663,9 @@ def install(say=print, run=subprocess.run, home=None):
     place.mkdir(parents=True, exist_ok=True)
     (place / "ty-night-end.service").write_text(
         "[Unit]\nDescription=telescopeyoke: park and say so when the night is over\n\n"
-        f"[Service]\nType=oneshot\nWorkingDirectory={root}\n"
+        # KillMode=process: the rain watch the guard starts outlives the
+        # oneshot (17 December 2026: systemd killed it as the guard ended).
+        f"[Service]\nType=oneshot\nKillMode=process\nWorkingDirectory={root}\n"
         f"ExecStart={sys.executable} {root / 'jobs.py'} bg night-end-guard --wait --kind routine -- "
         f"{sys.executable} {root / 'schedule.py'} guard\n", encoding="utf-8")
     (place / "ty-night-end.timer").write_text(
