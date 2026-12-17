@@ -187,7 +187,7 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   above 14400 the landmark routine would hit the limit. Star focus is fine inside it; the
   limit is set from where star focus falls on the first clear night, not before.
 - Ekos on the real kit (17 December, 13:58, cap on): profile "TY focus" (localhost:7625, the
-  Altair driver and MyFocuserPro2, both online; `./myfp2.py serve --camera` runs the server).
+  Altair driver and MyFocuserPro2, both online; `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera` runs the server).
   A frame through Focus's `capture()` came from the 183M, focuser read at 19950, HFR -1 (no
   stars). An autofocus with no stars (step 100, travel 3000): four frames without stars,
   "Autofocus failed, moving back to initial focus position 19,950", then it restarted by
