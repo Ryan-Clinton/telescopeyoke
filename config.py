@@ -518,6 +518,8 @@ SETTINGS = (
     ("stream", "owner", "Your name on the stream", "text",
      "Shown beside what you type when your conversation with Claude is on the stream "
      "(./stream.py conversation this).", {}),
+    ("stream", "conversation", "Show the conversation", "yesno",
+     "Puts what you type to Claude and what it answers on the stream, from the observing session only.", {}),
     ("stream", "focus_tones", "Focus tones on the stream", "yesno",
      "While the telescope focuses, the stream's sound has a click and a tone for each reading, higher the sharper "
      "the stars, as the focus aid's. Off: the stream stays silent. Takes effect when the stream next starts.", {}),

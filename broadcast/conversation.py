@@ -34,11 +34,12 @@ import records
 STATE = config.DATA / "cache" / "conversation.json"
 SESSIONS = Path.home() / ".claude" / "projects"
 KEYS = Path.home() / ".config" / "telescopeyoke"
-PAGE = 300                 # characters on a page: about 50 words
-WORDS_S = 3.5              # words read in a second
-PAGE_MIN_S = 5
-AHEAD_S = 30               # this much unread may be on the screen at once: about two pages, what the smallest layout holds
-BEHIND_S = 60              # further behind than this, pages go by twice as fast
+PAGE = 240                 # characters on a page: about 40 words
+WORDS_S = 4              # words read in a second
+PAGE_MIN_S = 3
+CATCH_UP_S = 30            # said longer ago than this when the stream starts: before it
+DRAW_S = 3                 # a page is on the screen this long after it goes up (stream.Composer)
+CATCH_UP = 3               # messages from before the stream started that are shown, as already read
 KEEP = 12                  # pages kept to look back on
 PROOF_S = 12               # the spelling is given up after this
 WAIT_S = 4                 # a typed message waits this long for it, then goes up as typed and is mended in place
@@ -244,19 +245,29 @@ def tidied(old, new):
 
 # --- pages ---------------------------------------------------------------------------
 
-def pages(text, size=PAGE):
-    """A message as pages of whole sentences, every word of it."""
+def pages(text, size=PAGE, fits=None):
+    """A message as pages of whole sentences, every word of it, each short
+    enough to fit (`fits`, studio.fits: the smallest place it is drawn)."""
+    def ok(words):
+        return len(words) <= size and (fits is None or fits([{"text": words}]))
+
+    def cut_to_fit(part):
+        cut = part if len(part) <= size else part[:size].rsplit(" ", 1)[0]
+        while " " in cut and not ok(cut):
+            cut = cut.rsplit(" ", 1)[0]
+        return cut
+
     units = []
     for line in text.splitlines():
         first = True
         for part in re.split(r"(?<=[.!?])\s+", line):
             while part:
-                cut = part if len(part) <= size else part[:size].rsplit(" ", 1)[0]
+                cut = cut_to_fit(part)
                 units.append(("\n" if first else " ", cut))
                 part, first = part[len(cut):].strip(), False
     out = []
     for joint, unit in units:
-        if out and len(out[-1]) + len(unit) + 1 <= size:
+        if out and ok(out[-1] + joint + unit):
             out[-1] += joint + unit
         else:
             out.append(unit)
@@ -267,6 +278,20 @@ def reading_s(page):
     return max(PAGE_MIN_S, len(page.split()) / WORDS_S)
 
 
+def allowed():
+    """Whether the owner has the conversation switched on ([stream]
+    conversation): off until they say so, whatever session names itself."""
+    return bool(config.hardware().get("stream", {}).get("conversation"))
+
+
+def tonight(state, now):
+    """Whether the session was put on since the last noon: last night's, left
+    on, is somebody's daytime work by the next."""
+    local = time.localtime(now)
+    noon = time.mktime((*local[:3], 12, 0, 0, 0, 0, -1))
+    return state["since"] >= (noon if now >= noon else noon - 86400)
+
+
 # --- following it live ----------------------------------------------------------------
 
 class Conversation:
@@ -274,15 +299,16 @@ class Conversation:
     the page when it is due; `view` is what to draw. `start` runs `step`
     once a second on its own thread, so the picture never waits for it."""
 
-    def __init__(self, name="Owner", proof=proofread, say=print):
-        self.name, self.proof, self.say = name, proof, say
+    def __init__(self, name="Owner", proof=proofread, say=print, fits=None):
+        from broadcast import studio
+        self.name, self.proof, self.say, self.fits = name, proof, say, fits or studio.fits
         self.lock, self.stopped = threading.Lock(), threading.Event()
         self.known, self.known_at = set(), None
         self.reset(None)
 
     def reset(self, state):
         self.state, self.offset, self.waiting, self.shown = state, 0, [], []
-        self.until, self.typed_at, self.seen = 0.0, None, []
+        self.until, self.typed_at, self.seen, self.fresh = 0.0, None, [], True
 
     def start(self):
         threading.Thread(target=self.run, daemon=True).start()
@@ -303,14 +329,19 @@ class Conversation:
 
     def step(self, now):
         state = chosen()
-        if state is None or state.get("hidden"):
+        if state is None or state.get("hidden") or not allowed() or not tonight(state, now):
             with self.lock:
                 self.reset(state)
             return
         if state != self.state:
             with self.lock:
                 self.reset(state)
-        for m in self.read(state):
+        new = self.read(state)
+        if self.fresh:
+            # The stream has just started, perhaps halfway through a night:
+            # the last few messages to look back on, never the whole night again.
+            self.fresh, new = False, self.catch_up(new, now)
+        for m in new:
             self.take(m, now)
         with self.lock:
             self.turn(now)
@@ -330,7 +361,18 @@ class Conversation:
         found = [message(line) for line in data.decode("utf-8", "replace").splitlines()]
         return [m for m in found if m and m["at"] >= state["since"]]
 
-    def take(self, m, now):
+    def catch_up(self, found, now):
+        """Puts the last of what was said before now on the screen, as already
+        read. Returns what is new."""
+        old = [m for m in found if m["at"] < now - CATCH_UP_S]
+        for m in [m for m in old if now - m["at"] < RECENT_S][-CATCH_UP:]:
+            self.take(m, now, tidy=False)
+            with self.lock:
+                while self.waiting:
+                    self.page(now, read_at=m["at"])
+        return found[len(old):]
+
+    def take(self, m, now, tidy=True):
         if self.known_at is None or now - self.known_at > 60:
             self.known, self.known_at = secrets(), now
         if not safe(m["text"], self.known):
@@ -344,43 +386,50 @@ class Conversation:
             self.typed_at = m["at"]
         item = dict(m, lively=self.typed_at is not None and m["at"] - self.typed_at <= LIVELY_S, ready=True,
                     read_at=now)
-        if m["who"] == "typed" and self.proof and len(m["text"]) > 3:
+        if tidy and m["who"] == "typed" and self.proof and len(m["text"]) > 3:
             item["ready"] = False
 
-            def tidy():
+            def mend():
                 new = self.proof(m["text"])
                 with self.lock:
                     item["text"], item["ready"] = new, True
                     up = [e for e in self.shown if e["who"] == "typed" and e["at"] == m["at"]]
                     if len(up) == 1 and up[0]["parts"] == 1 and safe(new, self.known):
                         self.shown[self.shown.index(up[0])] = dict(up[0], text=new)
-            threading.Thread(target=tidy, daemon=True).start()
+            threading.Thread(target=mend, daemon=True).start()
         with self.lock:
-            self.waiting.append(item)
+            # What is typed goes up ahead of the rest of an older long reply,
+            # which then goes on: it is being said now.
+            first = next((i for i, w in enumerate(self.waiting) if w["who"] != "typed"), len(self.waiting))
+            self.waiting.insert(first if m["who"] == "typed" else len(self.waiting), item)
 
     def turn(self, now):
-        """The pages due: at once, unless there is already as much on the
-        screen as there is time to read before it would be pushed off."""
-        while self.waiting and self.until - now < AHEAD_S:
-            if not self.page(now):
-                return
+        """The pages due: each at once, unless it would push off the screen
+        one there has not yet been time to read."""
+        while self.waiting and self.page(now):
+            pass
 
-    def page(self, now):
-        """One page more; False when the next message is not ready."""
+    def page(self, now, read_at=None):
+        """One page more; False when it has to wait. `read_at`: it was said,
+        and read, before the stream was there."""
         m = self.waiting[0]
         if "pages" not in m:
             if not m["ready"] and now - m["read_at"] < WAIT_S:
                 return False                       # its spelling is still being looked at
             text = m["text"]
-            m["pages"], m["part"] = pages(text if safe(text, self.known) else ""), 0
+            m["pages"], m["part"] = pages(text if safe(text, self.known) else "",
+                                           fits=self.fits), 0
         if m["part"] < len(m["pages"]):
             words = m["pages"][m["part"]]
+            until = read_at or max(now + DRAW_S, self.until) + reading_s(words)
+            new = {"who": m["who"], "name": self.name if m["who"] == "typed" else "Claude", "at": m["at"],
+                   "text": words, "part": m["part"] + 1, "parts": len(m["pages"]), "lively": m["lively"], "until": until}
+            unread = [e for e in self.shown if e["until"] > now]
+            if unread and not self.fits(unread + [new]):
+                return False
             m["part"] += 1
-            self.shown = (self.shown + [{"who": m["who"], "name": self.name if m["who"] == "typed" else "Claude",
-                                         "at": m["at"], "text": words, "part": m["part"], "parts": len(m["pages"]),
-                                         "lively": m["lively"]}])[-KEEP:]
-            hurry = 2 if now - m["read_at"] > BEHIND_S else 1
-            self.until = max(now, self.until) + reading_s(words) / hurry
+            self.shown = (self.shown + [new])[-KEEP:]
+            self.until = until
         if m["part"] >= len(m["pages"]):
             self.waiting.pop(0)
         return True
@@ -444,5 +493,7 @@ def main(words, say=print):
         return 0
     say(f"On the stream: session {found['session']}, from {time.strftime('%H:%M', time.localtime(found['since']))}"
         + (", hidden" if found.get("hidden") else "")
-        + ("" if session_file(found["session"]) else ", but its file is not there"))
+        + ("" if session_file(found["session"]) else ", but its file is not there")
+        + ("" if tonight(found, time.time()) else ", from an earlier night, so not shown")
+        + ("" if allowed() else ". Nothing is shown until \"Show the conversation\" is on in Settings"))
     return 0

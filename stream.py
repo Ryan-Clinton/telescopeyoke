@@ -452,30 +452,57 @@ def setup_steps(now, imaging_now=False):
     return out
 
 
-def setup_card_due(directed, segment, now):
-    """Whether the stream shows the setup card rather than the telescope:
-    while the star watch waits for cloud to clear, whatever else is done;
-    and while tonight's setting up is not finished, until a run is imaging.
+def setup_card_due(directed, segment, now, st=None, talking=False):
+    """Whether the stream is setting up rather than observing: while the star
+    watch waits for cloud to clear, whatever else is done; and from the kit
+    being recorded outside (or the handset set) until a run is imaging.
     Focusing and polar alignment keep their own looks (`segment`)."""
     if segment:
         return False
     if directed.get("programme") == _cloud_words():
         return True
-    if directed.get("run_current"):
+    if directed.get("run_current") or (directed.get("scene") or "").startswith("moon_") \
+            or directed.get("programme") == "live view":
         return False
-    # Only once tonight's setting up has begun (the handset set) and while it
-    # goes on (a step within SETUP_S): never all afternoon, nor after packing up.
+    # Only once tonight's setting up has begun and while it goes on (a step, or
+    # the two talking, within SETUP_S): never all afternoon, nor after packing up.
     began = night_began(now)
     clock, _ = _record("handset_clock.json", "saved")
     focused, _ = _record("focus_runs.jsonl", "saved", config.camera_folder())
     polar, _ = _record("polar.json", "measured")
-    times = [t for t in (clock, focused, polar) if t and t >= began]
-    if not (clock and clock >= began) or now - max(times) > SETUP_S:
+    out = _kit_out_since(now)
+    if not out and not (clock and clock >= began):
         return False
-    return any(state != "done" for _, state, _ in setup_steps(now)[:3])
+    times = [t for t in (out, clock, focused, polar) if t and t >= began]
+    if not times or (now - max(times) > SETUP_S and not talking):
+        return False
+    start = out if out and out >= began else began
+    if imaged_tonight(st or {}, start, now) or night_ended(start):
+        return False                    # between targets, or packing up: not setting up
+    return True
 
 
 SETUP_S = 90 * 60
+# The steps a night needs before its imaging goes on air (onair.set_up), by name: never by their place in the list.
+NEEDED = ("Set the handset", "Check focus, and fine-tune it if needed", "Check the polar alignment")
+
+
+def needed_done(now):
+    return sum(state == "done" for label, state, _ in setup_steps(now) if label in NEEDED)
+
+
+def imaged_tonight(st, since, now):
+    """Whether a run has taken a picture since `since`."""
+    age = st.get("age")
+    return bool(st.get("name")) and isinstance(age, (int, float)) and now - age > since
+
+
+def night_ended(since):
+    """Whether the night was ended (schedule.py end) after `since`."""
+    try:
+        return float((config.DATA / "cache" / "night.ended").read_text(encoding="utf-8").strip()) > since
+    except (OSError, ValueError):
+        return False
 
 
 def _cloud_words():
@@ -553,15 +580,28 @@ MAP_S = 45 * 60           # a cloud map older than this is not the sky now
 
 
 def cloud_map(now):
-    """clouds.py's newest satellite picture, or None when it is old."""
+    """clouds.py's newest satellite picture with the radar's rain on it
+    (rain.py), {"map", "map_label", "map_short"}, or {} when it is old."""
     path = WEB / "clouds.jpg"
     try:
         if now - path.stat().st_mtime > MAP_S:
-            return None
+            return {}
         with Image.open(path) as im:
-            return im.convert("RGB")
+            picture = im.convert("RGB")
     except OSError:
-        return None
+        return {}
+    seen = None
+    try:
+        import clouds
+        import rain
+        picture, seen = rain.painted(picture, clouds.View(config.load()["site"], "close").box, now)
+    except Exception:       # noqa: BLE001 - the cloud alone, then
+        pass
+    if not seen:
+        return {"map": picture}
+    when = time.strftime("%H:%M", time.localtime(seen))
+    return {"map": picture, "map_short": "CLOUD, AND RAIN IN BLUE",
+            "map_label": f"CLOUD FROM THE SATELLITE · RAIN IN BLUE, RADAR {when} · THE RING IS THE TELESCOPE"}
 
 
 def studio_state(st):
@@ -570,6 +610,16 @@ def studio_state(st):
     found = st.get("studio") or {}
     camera = found.get("camera")
     return dict(found, camera=None if camera is None else Image.fromarray(camera))
+
+
+def observing_state(st, now):
+    """The observing picture's state: the run's, the studio's, and PHD2's
+    guiding where that is what guides."""
+    from broadcast import streamlook
+    state = dict(streamlook.from_status(st, now, session_of(st)), **studio_state(st))
+    if state.get("guiding"):
+        state["instruments"] = dict(state.get("instruments") or {}, guiding=state["guiding"])
+    return state
 
 
 def studio_card(state, st, directed):
@@ -584,31 +634,55 @@ class Studio:
     be missing: the stream goes on without it."""
 
     def __init__(self, say=print, talk=None, camera=None):
-        from broadcast import conversation, scopecam
+        from broadcast import conversation, guidefeed, scopecam
         owner = config.hardware().get("stream", {}).get("owner") or "Owner"
         self.talk = talk or conversation.Conversation(owner, say=say).start()
         s = scopecam.settings()
         self.camera = camera or (scopecam.ScopeCam(s, say=say).start() if s else None)
         self.view, self.checks, self.checked_at, self.was_moving = None, None, 0.0, False
+        self.guide = guidefeed.Guiding().start()
+        self.chart, self.chart_at = {}, 0.0
+        self.place, self.place_of, self.place_at = None, None, 0.0
 
-    def look(self, directed, carded, on_air, outside, now):
+    def look(self, directed, carded, on_air, outside, now, upcoming=None):
         """What there is now, for `frame`."""
         from broadcast import director
-        moving = directed["activity"] == "slewing"
+        parking = directed["activity"] == "parking"
+        moving = parking or directed["activity"] == "slewing"
         waiting = directed["programme"] == director.CLOUD
         if self.camera is not None:
             self.camera.want(on_air or (carded and outside), now_please=moving and not self.was_moving)
         self.was_moving = moving
         talk = self.talk.view(now)
         camera = self.camera.picture(now) if self.camera is not None else None
-        chart = cloud_map(now) if waiting else None
+        if waiting and now - self.chart_at > 30:
+            self.chart, self.chart_at = cloud_map(now), now
+        chart = self.chart if waiting else {}
         setup = carded and not waiting
         if setup and now - self.checked_at > 30:
             self.read_checks(now)
-        self.view = director.main_view({"talk": talk, "camera": camera is not None, "map": chart is not None,
+        self.view = director.main_view({"talk": talk, "camera": camera is not None, "map": bool(chart),
                                         "moving": moving, "setup": setup, "cloud": waiting}, self.view, now)
-        return {"talk": talk, "camera": camera, "map": chart, "view": self.view["view"], "moving": moving,
-                "checks": self.checks}
+        self.find_place(directed.get("target") if moving or not carded else upcoming, now)
+        return dict({"map": None}, **chart, talk=talk, camera=camera, view=self.view["view"], moving=moving,
+                    parking=parking, checks=self.checks, place=None if parking else self.place,
+                    guiding=self.guide.view(now))
+
+    def find_place(self, name, now):
+        """Where in the sky `name` is, over the skyline, read on its own thread."""
+        import threading
+        if name != self.place_of:
+            self.place, self.place_of, self.place_at = None, name, 0.0
+        if not name or now - self.place_at < 60:
+            return
+        self.place_at = now
+
+        def read():
+            from broadcast import skyplace
+            found = skyplace.read(name)
+            if name == self.place_of:
+                self.place = found
+        threading.Thread(target=read, daemon=True).start()
 
     def read_checks(self, now):
         """How ready the observatory is (readiness.py), read on its own thread."""
@@ -625,6 +699,7 @@ class Studio:
 
     def stop(self):
         self.talk.stop()
+        self.guide.stop()
         if self.camera is not None:
             self.camera.stop()
 
@@ -637,11 +712,18 @@ def worth_showing(found):
 
 def kit_outside(now):
     """Whether the telescope is recorded outside tonight (kitwatch.py)."""
+    return _kit_out_since(now) is not None
+
+
+def _kit_out_since(now):
+    """When the telescope was recorded going outside for tonight, or None."""
     try:
+        import kitwatch
         import readiness
-        return readiness.check_outside(now)["state"] == "ok"
+        kit = kitwatch.status()
+        return float(kit["since"]) if readiness.check_outside(now, kit)["state"] == "ok" else None
     except Exception:       # noqa: BLE001 - not known: not outside
-        return False
+        return None
 
 
 def frame(st, now=None, mode="imaging"):
@@ -663,7 +745,7 @@ def frame(st, now=None, mode="imaging"):
         from broadcast import streamstory
         found = (streamlook.focus_stream_state if mode == "focus" else streamlook.polar_stream_state)(now)
         if found is not None:
-            state = {"kind": mode, "target": "", "now": now, mode: found,
+            state = {"kind": mode, "target": "", "now": now, mode: found, "talk": (st.get("studio") or {}).get("talk"),
                      "headline": streamlook.headline_of(st["director"], now)}
             state["story"] = streamstory.plan(state, st, now)
             return streamlook.compose(state).image
@@ -686,7 +768,7 @@ def frame(st, now=None, mode="imaging"):
     elif mode == "between":
         state = between_state(st, now)
     else:
-        state = dict(streamlook.from_status(st, now, session_of(st)), **studio_state(st))
+        state = observing_state(st, now)
     canvas = streamlook.compose(state, stack, single)
     canvas.image.info["camera_box"] = canvas.camera_box
     canvas.image.info["crawl"] = canvas.crawl          # run along the bottom by Composer, not drawn in
@@ -1156,7 +1238,7 @@ def frame_vertical(st, now=None, mode="imaging"):
     stack, single = pictures(st)
     d = st["director"]
     picture = stack if d["image"] == "stack" and d["run_current"] else single
-    state = dict(streamlook.from_status(st, now, session_of(st)), **studio_state(st))
+    state = observing_state(st, now)
     if mode in ("focus", "polar"):
         state = dict(state, kind=mode)
     if mode == "cloud":
@@ -1336,8 +1418,9 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                     side_jobs(st, directed, now, voice if tones is not None else None, s["clips"] and to is None, say)
             surveying = directed["scene"] == "skyline"       # never streamed (director.py)
             # The setup card is something to watch: on air while it is due.
-            carded = not surveying and setup_card_due(directed, segment, now)
-            sources = studio.look(directed, carded, process is not None, outside, now)
+            carded = not surveying and setup_card_due(directed, segment, now, st,
+                                                      bool((sources.get("talk") or {}).get("recent")))
+            sources = studio.look(directed, carded, process is not None, outside, now, next_label(st))
             # Setting up is on air for the telescope and the talk, never for a
             # card alone (the owner, 17 December 2026).
             waiting = directed["programme"] == director.CLOUD
@@ -1346,8 +1429,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             ending = surveying or (directed["scene"] == "end" and not carded and night_ending(st, between, active))
             action, quiet_since = decide(process is not None, st, quiet_since, now, between, ending, active)
             if action == "start" and not (outside and (carded or segment) and not waiting and worth_showing(sources)) \
-                    and not set_up(st, directed, sum(1 for _, state, _ in setup_steps(now)[:3]
-                                                                  if state == "done")):
+                    and not set_up(st, directed, needed_done(now)):
                 action = "carry on"      # nothing observed yet, and nothing of the setup to show
             if testing:          # darks, flats and tests never go on air (testmode.py)
                 action, quiet_since = ("stop" if process is not None else "carry on"), None
@@ -1545,6 +1627,13 @@ def ended(process, say=print, wait=10):
         code = None
     say(f"{time.strftime('%H:%M')} ffmpeg ended ({'still running' if code is None else f'exit {code}'})")
     return code
+
+
+def next_label(st):
+    """The target of the plan's next observing step ("IC 405, Ha": IC 405)."""
+    return next((x["label"].split(",")[0] for x in ((st.get("schedule") or {}).get("steps") or [])
+                 if x.get("status") in ("running", "queued") and x.get("label")
+                 and not x["label"].lower().startswith(("goto", "focus", "keep going"))), None)
 
 
 def opening(st, directed, now):

@@ -349,7 +349,7 @@ def run_state(session, entries=None):
 # (mount.py, solve.py, focus.py, polaralign.py, patrol.py, shoot.py): the
 # stream reads this rather than the words. Focusing and polar alignment are
 # told apart by stage, since the stream shows each its own way.
-PHASES = {"Moving": "goto", "Plate solving": "solve",
+PHASES = {"Moving": "goto", "Parking": "park", "Plate solving": "solve",
           "Checking focus": "focus_check", "Focusing with the motor": "focus_sweep", "Focusing": "focus_aid",
           "Fitting the focus curve": "focus_fit", "Checking the fitted focus": "focus_verify",
           "Polar check": "polar_measure", "Polar recheck": "polar_recheck",

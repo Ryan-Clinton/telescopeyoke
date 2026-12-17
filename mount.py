@@ -1227,6 +1227,7 @@ class Mount:
         hour_angle = ra_axis - MERIDIAN_RA_AXIS + (180 if 90 < dec_axis < 270 else 0)
         return (ra + hour_angle) % 360
 
+    @activity.during("Parking", "at home")
     def home(self):
         self.tracking(False)
         self.dec_creep(0)   # a drift correction left running would fight the seek

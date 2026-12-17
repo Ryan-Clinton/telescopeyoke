@@ -83,7 +83,7 @@ ON_AIR = 80               # a scene this high puts the stream on air by itself
 # What each kind of target is doing, by the activity, in plain words for the stream.
 PROGRAMMES = {"moon": "lunar lucky imaging", "transit": "exoplanet transit", "patrol": "nova patrol",
               "deep_sky": "deep-sky imaging", "planet": "planetary imaging"}
-ACTIVITIES = {"goto": "slewing", "solve": "plate solving", "focus": "focusing", "polar": "polar aligning",
+ACTIVITIES = {"goto": "slewing", "park": "parking", "solve": "plate solving", "focus": "focusing", "polar": "polar aligning",
               "imaging": "imaging", "live": "live view", "centring": "centring", "capturing": "capturing",
               "ranking": "ranking frames", "stacking": "stacking", "done": "result ready",
               "mineral": "mineral processing", "lucky": "lucky imaging", "colour": "capturing colour",
@@ -98,7 +98,8 @@ STATES = {"slewing": "moving", "centring": "centring", "reached": "observing", "
           "filming": "observing", "imaging": "observing", "failed": None, "off": None}
 HEADLINES = {"capturing": "LUCKY IMAGING STARTED", "stacking": "STACKING THE BEST FRAMES",
              "mineral": "MINERAL COLOUR PROCESSING", "done": "RESULT READY", "focus": "CHECKING FOCUS",
-             "polar": "POLAR ALIGNMENT", "imaging": "IMAGING STARTED", "goto": "MOVING THE TELESCOPE"}
+             "polar": "POLAR ALIGNMENT", "imaging": "IMAGING STARTED", "goto": "MOVING THE TELESCOPE",
+             "park": "PARKING THE TELESCOPE"}
 
 
 def aim(name, kind=None, now=None, state="slewing", confirmed=None):
@@ -293,7 +294,7 @@ def direct(given, before=None):
             "stack" if stacked else "latest", "live"
     elif phase in ("lucky", "mineral") and (family == "moon" or kind is None):
         scene, image, room = f"moon_{_moon_scene(activity)}", "latest" if age is not None else "none", "processing"
-    elif phase == "goto":
+    elif phase in ("goto", "park"):
         scene, image, room = "slew", "none", "slew"
     elif given.get("schedule_over") and not given.get("between"):
         scene, image, room = "end", "none", "end"

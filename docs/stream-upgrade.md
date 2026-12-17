@@ -40,15 +40,17 @@ As built, in [streaming.md](streaming.md). What was settled on the way:
 - **Long replies go up whole, in pages**, not their opening only: a conclusion
   often comes last.
 - **No delay on purpose**, so what is said and what the telescope does are seen
-  together. Pages go up at once until there is 30 s of reading on the screen
-  (`AHEAD_S`), then as they are read. On the night of 16 December replayed (193
-  messages, 464 pages), a message's first page was up in under a second for half and
-  1 s for nine in ten, 78 s at worst (behind a long reply); the last pages of long
-  replies took longer. The spelling check adds up to 4 s to what is typed, drawing about 3 s.
+  together. On the night of 16 December replayed (193 messages, 564 pages, 4 words
+  read a second): what the owner typed was up in about 1 s for nine in ten and 15 s
+  at worst; Claude's messages began within 1 s for three in four, 47 s for nine in
+  ten, 159 s at worst (behind replies that take that long to read). The spelling
+  check adds up to 4 s to what is typed, drawing about 3 s. Going faster means
+  pages gone before they can be read: an earlier version did that.
 - **A failed or slow spelling check shows the message as typed.** The figures,
   the terms (gain, Dec) and nearly all the letters must match, or the original is
   shown: the model turned "doing gain 1500" into "doing again 1500".
-- **The session is named by hand.** None named: no conversation.
+- **The session is named, never guessed**, by the `nightly-setup` skill. None
+  named: no conversation.
 - **What was pasted shows as "[pasted text]".** Claude Code marks it, so nothing
   has to be detected; unmarked, one pasted review would hold the screen for
   minutes as the owner's own words.
@@ -60,13 +62,20 @@ As built, in [streaming.md](streaming.md). What was settled on the way:
   after 20 s and looked at once a minute.
 - **Places are never filtered.** Only passwords, keys and tokens are.
 
+## Tried
+
+17 December 2026, into files in place of YouTube and Twitch, by the ordinary
+route (both encoders, 1920x1080 and 1080x1920, the setup, the conversation,
+parking, then test mode taking it off): on air about 10 s after the kit was
+recorded outside, before any clock was set. A recording stood in for the camera.
+PHD2 2.6.14 with its own simulated camera was read and drawn; no real guiding.
+
 ## Still to do
 
 1. The camera live: it was off the network on 17 December. Then its crop
    (`[stream] camera_crop`, `camera_turn`) and the processor time beside a
-   real run. In the trial, with a recording for the camera, the stream's
-   helpers (encoding, the camera, the spelling) took about 1.1 cores and the
-   stream itself 0.2.
-2. The observing session naming itself in the `nightly-setup` skill, and the
-   stream service started again on this code, once the owner has seen the look.
-3. Radar, the horizon, and PHD2's figures once it guides for real.
+   real run. In the trial the stream's helpers (both encoders, the camera, the
+   spelling) took about 0.7 of a core and the stream itself 0.4.
+2. The owner's word on the look: then "Show the conversation" on, and the stream
+   service started again on this code.
+3. PHD2's graph on a real guided night.

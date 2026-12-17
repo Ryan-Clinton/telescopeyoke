@@ -100,6 +100,7 @@ def live(tmp_path, monkeypatch):
     monkeypatch.setattr(talk, "STATE", tmp_path / "conversation.json")
     monkeypatch.setattr(talk, "SESSIONS", tmp_path)
     monkeypatch.setattr(talk, "secrets", lambda: set())
+    monkeypatch.setattr(talk, "allowed", lambda: True)
     path = tmp_path / "p" / f"{ID}.jsonl"
     path.parent.mkdir()
     path.write_text(typed("before it was on the stream", at="2026-12-16T21:00:00Z") + "\n")
@@ -118,16 +119,65 @@ def test_it_follows_the_session(live):
     add(typed("how is it"))
     add(said({"type": "text", "text": "Good. " * 300}))
     c.step(T + 1)
-    v = c.view(T + 1)                         # the answer starts at once, up to what there is time to read
-    assert [(e["name"], e["part"], e["parts"]) for e in v["entries"]] == [("Ryan", 1, 1), ("Claude", 1, 6),
-                                                                              ("Claude", 2, 6)]
+    v = c.view(T + 1)                         # the answer starts at once, up to what fits unread
+    assert [(e["name"], e["part"], e["parts"]) for e in v["entries"]] == [("Ryan", 1, 1), ("Claude", 1, 8)]
     assert v["lively"] and v["reading"]
     c.step(T + 2)
-    assert len(c.view(T + 2)["entries"]) == 3           # the rest as these are read
+    assert len(c.view(T + 2)["entries"]) == 2           # the rest as these are read
+    add(typed("go on then", at="2026-12-16T21:14:03Z"))
     for i in range(150):
         c.step(T + 3 + i)
     v = c.view(T + 300)
-    assert v["entries"][-1]["part"] == 6 and not v["lively"] and v["recent"]
+    assert v["entries"][-1]["part"] == 8 and not v["lively"] and v["recent"]
+    order = [(e["who"], e["part"]) for e in v["entries"]]
+    assert order.index(("typed", 1), 1) < order.index(("claude", 4))      # ahead of the rest of the long reply
+
+
+def test_nothing_goes_by_unread(live):
+    """Every page is on every layout, whole, until there was time to read it."""
+    c, add = live
+    add(typed("how is it looking then?"))
+    add(said({"type": "text", "text": "\n".join(f"- point {i}" for i in range(60))}))
+    add(said({"type": "text", "text": "See https://example.org/" + "a" * 90 + " for it. " + "Steady guiding. " * 60}))
+    unread, seen = {}, set()
+    for now in range(int(T) + 1, int(T) + 400):
+        c.step(now)
+        v = c.view(now)
+        for e in v["entries"]:
+            unread.setdefault((e["who"], e["at"], e["text"]), e["until"])
+        due = [text for (_, _, text), until in unread.items() if until > now]
+        if not due or now % 5:
+            continue
+        for w, h, size in studio.PLACES:
+            canvas = streamlook.Canvas(w, h)
+            studio.transcript(canvas, v, (0, 0, w, h), size)
+            drawn = "".join("".join(x["words"].split()) for x in canvas.written)
+            assert not ["".join(text.split()) for text in due if "".join(text.split()) not in drawn], (size, drawn)
+            assert not [x for x in canvas.written if x["box"][2] > w + 2 or x["box"][3] > h + 4], (w, h)
+        seen |= set(due)
+    assert len(seen) == len(unread) > 4 and not c.waiting
+
+
+def test_a_restart_does_not_play_the_night_again(live):
+    c, add = live
+    for i in range(50):
+        add(typed(f"old {i}", at=f"2026-12-16T21:{i // 4 + 13:02d}:{i % 4 * 15:02d}Z"))
+    now = talk._when("2026-12-16T21:26:00Z")
+    c.step(now)
+    v = c.view(now)
+    assert [e["text"] for e in v["entries"]] == ["old 47", "old 48", "old 49"] and not v["reading"]
+    add(typed("new", at="2026-12-16T21:26:01Z"))
+    c.step(now + 2)
+    assert c.view(now + 2)["entries"][-1]["text"] == "new"
+
+
+def test_last_nights_session_is_not_tonights(live):
+    c, add = live
+    add(typed("one"))
+    c.step(T + 1)
+    assert c.view(T + 1)
+    c.step(T + 24 * 3600)
+    assert c.view(T + 24 * 3600) is None
 
 
 def test_hidden_is_never_shown_later(live):
@@ -142,6 +192,14 @@ def test_hidden_is_never_shown_later(live):
     add(typed("two", at="2026-12-16T21:15:00Z"))
     c.step(T + 61)
     assert [e["text"] for e in c.view(T + 61)["entries"]] == ["two"]
+
+
+def test_not_until_the_owner_has_it_on(live, monkeypatch):
+    c, add = live
+    monkeypatch.setattr(talk, "allowed", lambda: False)
+    add(typed("one"))
+    c.step(T)
+    assert c.view(T) is None
 
 
 def test_a_slow_spelling_check_mends_it_in_place(live):
@@ -181,6 +239,110 @@ def test_the_view():
     assert view({"view": "sky", "since": 990}, talk=lively) == "sky"
 
 
+@pytest.fixture
+def evening(tmp_path, monkeypatch):
+    import kitwatch
+    import stream
+    monkeypatch.setattr(stream.config, "DATA", tmp_path)
+    monkeypatch.setattr(stream.config, "camera_folder", lambda: tmp_path)
+    (tmp_path / "cache").mkdir()
+    kit = {}
+    monkeypatch.setattr(kitwatch, "status", lambda: kit)
+    return stream, kit, tmp_path / "cache"
+
+
+def test_setting_up_begins_with_the_telescope_outside(evening):
+    stream, kit, cache = evening
+    idle = {"scene": "idle", "programme": None, "run_current": False}
+
+    def due(now=T, d=idle, st=None, **more):
+        return stream.setup_card_due(d, None, now, st, **more)
+    assert not due()
+    kit.update(state="out", since=T - 60)
+    assert due()                                            # the handset not set yet
+    assert not due(T + 2 * 3600) and due(T + 2 * 3600, talking=True)
+    assert not due(d=dict(idle, run_current=True)) and not due(d=dict(idle, scene="moon_live"))
+    assert not due(T + 900, st={"name": "M31", "age": 300})           # between targets
+    assert due(T + 900, st={"name": "M31", "age": 5000})              # an earlier run's
+    (cache / "night.ended").write_text(str(T + 100))
+    assert not due(T + 200)
+    kit.update(state="in")
+    assert not due()
+
+
+def test_the_steps_a_night_needs_go_by_name(evening):
+    stream, _, cache = evening
+    for name, key in (("handset_clock.json", "saved"), ("focus_runs.jsonl", "saved")):
+        (cache / name).write_text(json.dumps({key: T - 60}) + "\n")
+    assert stream.needed_done(T) == 2                       # whatever the rain watch says
+    (cache / "polar.json").write_text(json.dumps({"measured": T - 30, "total_deg": 0.1}))
+    assert stream.needed_done(T) == 3
+    assert set(stream.NEEDED) <= {label for label, _, _ in stream.setup_steps(T)}
+
+
+def test_parking_is_shown_as_moving():
+    import activity
+    import mount
+    assert activity.phase([{"what": "Parking", "detail": "at home"}]) == "park"
+    answer = director.direct({"now": T, "status": {}, "phase": "park", "schedule_over": True})
+    assert answer["activity"] == "parking" and answer["scene"] == "slew"
+    seen = []
+
+    class Still(mount.Mount):
+        def __init__(self):
+            self.s = self
+
+        def tracking(self, on):
+            seen.append(activity.phase())
+
+        def dec_creep(self, rate):
+            raise RuntimeError("far enough")
+    with pytest.raises(RuntimeError):
+        Still().home()
+    assert seen == ["park"]
+
+
+def test_phd2s_guiding_is_drawn_in_arcseconds():
+    from broadcast import guidefeed
+
+    class Link:
+        closed, steps = False, staticmethod(lambda a, b: [
+            {"Event": "GuideStep", "Timestamp": T - 8, "RADistanceRaw": 0.5, "DECDistanceRaw": 0.0},
+            {"Event": "GuideStep", "Timestamp": T - 4, "RADistanceRaw": -0.5, "DECDistanceRaw": 0.0}])
+
+        def call(self, method):
+            return 2.0
+    g = guidefeed.Guiding(connect=Link)
+    assert g.view(T) is None
+    g.look()
+    v = g.view(T)
+    assert v["state"] == "guiding" and v["rms"] == pytest.approx(1.0) and len(v["points"]) == 2
+    assert g.view(T + 120) is None                          # it has stopped
+
+    def refuse():
+        raise SystemExit("PHD2 is not answering")           # what phd2's Refusal is
+    none = guidefeed.Guiding(connect=refuse)
+    none.look()
+    assert none.view(T) is None
+
+
+def test_the_radars_rain_is_put_where_it_fell(tmp_path, monkeypatch):
+    import rain
+    from PIL import Image
+    monkeypatch.setattr(rain, "MAP", tmp_path / "rain-map.npz")
+    lat, lon = 54.0, -6.0
+    gx, gy = rain._pixel(lat, lon)
+    x0, y0 = (int(gx // 256) - 1) * 256, (int(gy // 256) - 1) * 256
+    wet = np.zeros((768, 768), bool)
+    wet[int(gy - y0) - 3:int(gy - y0) + 4, int(gx - x0) - 3:int(gx - x0) + 4] = True
+    rain._keep_map(wet, x0, y0, T)
+    picture = Image.new("RGB", (740, 600), (90, 90, 90))
+    out, seen = rain.painted(picture, (lat - 1.7, lon - 3.7, lat + 1.7, lon + 3.7), T + 60)
+    ys, xs = np.nonzero(np.ptp(np.asarray(out), axis=2) > 50)
+    assert seen == T and abs(xs.mean() - 370) < 2 and abs(ys.mean() - 300) < 2 and len(xs) < 600
+    assert rain.painted(picture, (0, 0, 1, 1), T + 7200)[1] is None
+
+
 def test_the_camera_only_with_a_crop_and_light(monkeypatch):
     monkeypatch.setattr(scopecam.config, "hardware", lambda: {"stream": {}})
     assert scopecam.settings() is None
@@ -195,6 +357,15 @@ def test_the_camera_only_with_a_crop_and_light(monkeypatch):
     assert cam.picture(102) is dark and cam.picture(110) is None
 
 
+@pytest.mark.parametrize("kind", ["focus", "polar"])
+def test_what_is_said_while_focusing_is_shown(kind):
+    said = {"entries": [{"who": "claude", "name": "Claude", "at": T, "text": "Turn the left bolt half a turn.",
+                         "part": 1, "parts": 1, "lively": True}], "reading": True, "lively": True, "recent": True}
+    s = next(s for s in streamlook.examples(T).values() if s["kind"] == kind)
+    for c in (streamlook.compose(dict(s, talk=said)), streamlook.vertical(dict(s, talk=said, view="sky"))):
+        assert "Turn the left bolt half a" in " ".join(w["words"] for w in c.written)
+
+
 @pytest.mark.parametrize("view", ["conversation", "camera", "map"])
 @pytest.mark.parametrize("part", ["setup", "cloud", "imaging"])
 def test_the_layouts_stay_in_their_boxes(view, part):
@@ -206,6 +377,8 @@ def test_the_layouts_stay_in_their_boxes(view, part):
          "setup": part == "setup", "cloud": part == "cloud", "kept": 50, "captured": 60, "integration_s": 9000,
          "talk": {"entries": [dict(long, who="typed", name="Ryan", parts=1, text="how is it?")] + [long] * 5,
                   "reading": True, "lively": True, "recent": True},
+         "place": {"name": "IC 405", "az": 95, "alt": 48, "top": 22, "tops": [(0, 20), (360, 20)]},
+         "instruments": {"guiding": {"state": "guiding", "rms": 0.8, "ra": 0.6, "dec": 0.5, "points": [(5, 0.1, 0.1)] * 3}},
          "hopes": [("21:00", "Photograph IC 405")] * 5, "checks": [
              {"check": n, "state": "ok", "detail": ""} for n in studio.CHECKS]}
     for c in (studio.compose(s, picture, picture), studio.vertical(s, picture)):

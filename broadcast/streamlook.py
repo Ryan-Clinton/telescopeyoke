@@ -899,19 +899,29 @@ def chapter_card(c, card, x, y, width):
     return y
 
 
+def talk_panel(c, s, title):
+    """What is being said, in the side panel's place while it is read.
+    Whether there was anything."""
+    talk = s.get("talk")
+    if not (talk and talk["recent"] and (talk["reading"] or talk["lively"])):
+        return False
+    from broadcast import studio
+    x, y, w, h = PANEL_BOX
+    c.box((x, y, x + w, y + h), "panel", radius=14)
+    top = c.wrap((x + 28, y + 26), title, "bold", 44, w - 56, "text", on="panel") + 16
+    studio.transcript(c, talk, (x + 28, top, w - 56, y + h - 20 - top), studio.PANEL_SIZE)
+    return True
+
+
 def side_panel(c, s):
     x, y, w, h = PANEL_BOX
     c.box((x, y, x + w, y + h), "panel", radius=14)
     inner = x + 28
     width = w - 56
-    top = about(c, s, inner, y + 26, width)
     story = s.get("story") or {}
-    talk = s.get("talk")
-    if talk and talk["recent"] and (talk["reading"] or talk["lively"]):
-        # What is being said, in the programme's place while it is read.
-        from broadcast import studio
-        studio.transcript(c, talk, (inner, top, width, y + h - 20 - top), 23)
+    if talk_panel(c, s, s["target"]):
         return
+    top = about(c, s, inner, y + 26, width)
     if s.get("decision"):
         top = decision_card(c, s["decision"], inner, top, width)
     elif story.get("chapter") == "RESULT" and s.get("reveal"):
@@ -1447,6 +1457,7 @@ def compose(state, stack=None, single=None):
         header(c, state)
         c.text((WIDTH - MARGIN_X, MARGIN_Y), "● LIVE", "bold", 22, "live", anchor="ra")
         (focus_layout if state["kind"] == "focus" else polar_layout)(c, state)
+        talk_panel(c, state, "FOCUSING" if state["kind"] == "focus" else "POLAR ALIGNMENT")
         footer(c, state)
         headline_band(c, state)
         return c
@@ -1480,8 +1491,8 @@ def vertical(state, picture=None):
     where it has got and its open question, and one line for the filter,
     the sensor and the guiding. No figures, no panel: the full 16:9
     picture carries those."""
-    if state["kind"] not in ("focus", "polar") and (
-            state.get("view") in ("conversation", "camera", "map") or (state.get("talk") or {}).get("recent")):
+    if (state.get("talk") or {}).get("recent") or (
+            state["kind"] not in ("focus", "polar") and state.get("view") in ("conversation", "camera", "map")):
         from broadcast import studio
         return studio.vertical(state, picture)
     w, h = VERTICAL

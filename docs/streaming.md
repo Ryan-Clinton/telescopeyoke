@@ -63,11 +63,17 @@ on recordings, not yet on air.
     ./stream.py conversation off      no session on the stream
     ./stream.py conversation          which session it is
 
+- **Off until "Show the conversation" is on in Settings** (`[stream]
+  conversation`). The `nightly-setup` skill names the observing session; a name
+  lasts until the next noon.
 - **The conversation** (`broadcast/conversation.py`): what the owner types and
   what Claude says, read from the named session's own file. Never its thinking,
   tool calls, output, code blocks, job notices or another session. Nothing said
-  before it was named, or while hidden, is shown. Long messages go up whole, a
-  page at a time. The owner's spelling is tidied by a small model
+  before it was named, or while hidden, is shown. Long messages go up whole, in
+  pages cut to fit: a page goes up as soon as it and everything not yet read fit
+  together in the smallest place they are drawn, so nothing goes by unread. What
+  the owner types goes ahead of the rest of an older long reply. A stream that
+  starts again halfway through a night shows the last three messages, not the night. The owner's spelling is tidied by a small model
   (`claude -p --model haiku`, one call a message), and shown as typed if that
   fails; after 4 s it goes up as typed and is mended in place. A message holding a password, key or token is left
   out. `[stream] owner` ("Your name on the stream" in Settings) is the name shown.
@@ -78,11 +84,17 @@ on recordings, not yet on air.
 - **Which is large** (`director.main_view`): the camera while the telescope
   slews; the conversation while the two are talking; the camera, then the
   conversation, while setting up; the cloud map while waiting for cloud; else the
-  sky. A view stays at least 20 s, but for a slew. Whatever is not large is
-  beside it. Focusing and polar alignment keep their own looks.
+  sky. A view stays at least 20 s, but for a slew or parking. Whatever is not large is
+  beside it. The 9:16 picture follows the same choice. Focusing and polar alignment
+  keep their own looks, with what is said in the side panel while it is read.
+- **Beside them**: the radar's rain on the cloud map (`rain.painted`, from
+  `rain.py`'s last look), where the target is over the skyline while slewing and
+  planning (`broadcast/skyplace.py`), and PHD2's guiding graph when PHD2 is what
+  guides (`broadcast/guidefeed.py`, which only listens).
 - **Setting up is on air** once the kit is recorded outside (`./kitwatch.py
-  --out`) and there is the camera or a conversation to show; never for a card
-  alone, and never in test mode.
+  --out`), whether or not the clock is set yet, and there is the camera or a
+  conversation to show, until a run is imaging; never for a card alone, never in
+  test mode, and not once 90 minutes go by with no step and nothing said.
 
 ## Running it
 

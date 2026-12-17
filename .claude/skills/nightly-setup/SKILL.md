@@ -38,7 +38,9 @@ not before:
 
 Record the kit outside, then start
 the rain watch that wakes the person and confirm it runs, before settime:
-`./kitwatch.py --out`, then
+`./kitwatch.py --out`, `./stream.py conversation this` (this session's talk is
+the stream's tonight, where the owner has that on; a session that takes the
+night over runs it too, and one doing development never does), then
 `./ty bg rainwatch --kind service -- ./rain.py --watch --every 5 --until in --wake`
 (with `--flash ROOM`, the room in `[alerts] call_room`; never a child's room),
 then `./ty jobs rainwatch --tail 2`. It stays through imaging, LED work,

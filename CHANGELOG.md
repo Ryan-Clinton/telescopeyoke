@@ -8,8 +8,9 @@ proven is `docs/validation.md` ("Current conclusions").
 
 - **The stream shows the conversation, the telescope and the cloud** (17
   December 2026, not yet on air): the owner's talk with Claude, the security
-  camera's view of the telescope and the satellite map, one large at a time
-  (`docs/streaming.md`). Setting up can go on air. The stream and the status page no
+  camera's view of the telescope and the satellite map with the radar's rain, one
+  large at a time, with the target over the skyline and PHD2's guiding beside them
+  (`docs/streaming.md`). Parking is shown. Setting up can go on air. The stream and the status page no
   longer hide where the telescope is.
 - **A GoTo behind the house is refused** (2-3 December 2026: Capella, M33,
   M81 and home went at the house one after another): `mount.py goto` and

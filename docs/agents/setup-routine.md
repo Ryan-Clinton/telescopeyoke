@@ -65,7 +65,7 @@ any rain due, agreed with them, so the schedule is filled at once outside.
 
 ## 0b. Outside: record it, then the rain watch (the first step)
 
-`./kitwatch.py --out`, then the rain watch that wakes them, `--until in`
+`./kitwatch.py --out`, `./stream.py conversation this`, then the rain watch that wakes them, `--until in`
 (the `nightly-setup` skill has the command). It runs until the kit is
 recorded in. Nothing else first: on 17 December 2026 none ran all night.
 Darks and mount work indoors are not this routine and record nothing.

@@ -26,8 +26,8 @@ def imaging(st, now=None):
 
 def set_up(st, directed, steps_done):
     """Whether the stream may go on air: tonight's setting up finished and
-    something real being observed. `steps_done` is how many of the setup
-    card's steps tonight's own records show done (stream.setup_steps: the
+    something real being observed. `steps_done` is how many of
+    stream.NEEDED tonight's own records show done (stream.setup_steps: the
     handset set, focus checked, polar alignment checked). A run imaging
     needs all three; the Moon's lucky imaging needs only the handset set,
     as it needs neither. Focusing, polar alignment, the setup card, test

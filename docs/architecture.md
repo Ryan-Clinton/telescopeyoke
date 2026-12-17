@@ -336,6 +336,8 @@ a missed one fails only when that line runs.
 | [`broadcast/studio.py`](../broadcast/studio.py) | The layouts with the conversation, the telescope's camera and the cloud map |
 | [`broadcast/conversation.py`](../broadcast/conversation.py) | The owner's conversation with Claude, from the named session's file |
 | [`broadcast/scopecam.py`](../broadcast/scopecam.py) | The security camera's view of the telescope |
+| [`broadcast/skyplace.py`](../broadcast/skyplace.py) | Where a target is over the skyline, for the stream |
+| [`broadcast/guidefeed.py`](../broadcast/guidefeed.py) | PHD2's guiding for the stream's graph; only listens |
 | [`broadcast/streamchat.py`](../broadcast/streamchat.py) | Chat commands |
 | [`broadcast/narrator.py`](../broadcast/narrator.py) | Its voice |
 | [`broadcast/mission.py`](../broadcast/mission.py) | Programmes as missions |

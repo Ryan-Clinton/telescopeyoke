@@ -50,6 +50,7 @@ STALE_MIN = 30           # a radar picture older than this is history, not the r
 SHOWER_MIN = 30          # rain lasting no more than this on the track: a shower
 AHEAD_H = 4
 STATE = config.DATA / "cache" / "rain.json"
+MAP = config.DATA / "cache" / "rain-map.npz"      # the newest radar picture, for the stream's cloud map
 MAX_RAIN_KMH = 100       # the fastest rain the movement is looked for at
 
 
@@ -71,6 +72,41 @@ def _frame(host, path, x0, y0):
             alpha = np.asarray(Image.open(io.BytesIO(r.content)).convert("RGBA"))[..., 3]
             rain[(j + TILES) * 256:(j + TILES + 1) * 256, (i + TILES) * 256:(i + TILES + 1) * 256] = alpha > 0
     return rain
+
+
+def _keep_map(rain, x0, y0, taken):
+    try:
+        MAP.parent.mkdir(parents=True, exist_ok=True)
+        part = MAP.with_name("rain-map.part.npz")
+        np.savez_compressed(part, rain=rain, corner=(x0, y0), taken=taken)
+        part.replace(MAP)
+    except OSError:
+        pass
+
+
+def painted(picture, box, now=None):
+    """(`picture` with the radar's rain in blue, when the radar saw it), or
+    (picture, None) when there is no radar picture fresh enough. `box` is the
+    picture's south, west, north and east; its rows are even in latitude."""
+    try:
+        with np.load(MAP) as kept:
+            rain, (x0, y0), taken = kept["rain"], kept["corner"], float(kept["taken"])
+    except (OSError, ValueError, KeyError):
+        return picture, None
+    if (now or time.time()) - taken > STALE_MIN * 60:
+        return picture, None
+    south, west, north, east = box
+    w, h = picture.size
+    n = 2 ** ZOOM * 256
+    col = ((west + (np.arange(w) + 0.5) / w * (east - west) + 180) / 360 * n - x0).astype(int)
+    lat = np.radians(north - (np.arange(h) + 0.5) / h * (north - south))
+    row = ((1 - np.arcsinh(np.tan(lat)) / math.pi) / 2 * n - y0).astype(int)
+    inside = ((row >= 0) & (row < rain.shape[0]))[:, None] & ((col >= 0) & (col < rain.shape[1]))[None]
+    wet = rain[np.clip(row, 0, rain.shape[0] - 1)][:, np.clip(col, 0, rain.shape[1] - 1)] & inside
+    out = np.asarray(picture.convert("RGB")).astype(float)
+    wet &= np.ptp(out, axis=2) < 70             # the coast and the telescope's ring stay on top
+    out[wet] = out[wet] * 0.55 + np.array((30, 110, 255)) * 0.45
+    return Image.fromarray(out.astype(np.uint8)), taken
 
 
 WET_CODES = range(9, 31)   # Met Office weather codes: showers, drizzle, rain, sleet, hail, snow, thunder
@@ -125,6 +161,7 @@ def look(site=None):
     with concurrent.futures.ThreadPoolExecutor(3) as pool:
         frames = list(pool.map(lambda f: _frame(maps["host"], f["path"], x0, y0), chosen))
     now = frames[-1]
+    _keep_map(now, (x0 - TILES) * 256, (y0 - TILES) * 256, chosen[-1]["time"])
     taken = datetime.fromtimestamp(chosen[-1]["time"])
     age_min = max(0.0, (datetime.now() - taken).total_seconds() / 60)
     answer = {"picture": taken.strftime("%H:%M"), "picture_at": taken.astimezone().isoformat(),
