@@ -94,7 +94,16 @@ def _recent_looks(path, minutes=20):
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()[-40:]]
     except (OSError, ValueError):
         return []
-    return [r for r in rows if r.get("source") == "camera" and time.time() - r.get("t", 0) < minutes * 60]
+    # Spans whose looks saw nothing for a reason not the sky (out of focus,
+    # the cap on): clouds.py's UNUSABLE, left out here as from the scores.
+    spans = []
+    try:
+        for line in (path.parent / "sky_unusable.jsonl").read_text(encoding="utf-8").splitlines():
+            spans.append(json.loads(line))
+    except (OSError, ValueError):
+        pass
+    return [r for r in rows if r.get("source") == "camera" and time.time() - r.get("t", 0) < minutes * 60
+            and not any(u["start"] <= r.get("t", 0) <= u["end"] for u in spans)]
 
 
 def _camera(path):
