@@ -225,7 +225,7 @@ def watch(say=print, every=5):
         _, points, _ = follow(lambda: focus_call("capture"), 120, lambda line: None, final=(0, FAILED, ABORTED))
         hfr = points[-1][0] if points else -1
         say(f"{time.strftime('%H:%M:%S')} frame: HFR {hfr}")
-        if hfr > 0:
+        if hfr > 3:            # noise reads 1.2-1.5 on this camera (17 Dec); the doughnuts far more
             say("stars: starting the run")
             return focus(say=say)
         time.sleep(every)
