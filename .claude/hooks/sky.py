@@ -160,10 +160,19 @@ def _kit():
         rec, now = kitwatch.status(), kitwatch.present()
     except Exception:      # noqa: BLE001 - never blocks
         return []
-    kept = (f"recorded {rec['state']} since {time.strftime('%H:%M', time.localtime(rec['since']))}"
+    # The date as well as the time, and the record never given the last word:
+    # on 17 December 2026 "recorded in since 22:49" (from 14 December) stood
+    # with five devices plugged in and the scope out, and rain was waved off.
+    kept = (f"recorded {rec['state']} since {time.strftime('%d %b %H:%M', time.localtime(rec['since']))}"
             if rec.get("since") else "nothing recorded")
-    return [f"kit: {kept} (kitwatch); telescope devices on USB now: {len(now)}. "
-            "Say rain is on the kit only if it is out and connected."]
+    if now and rec.get("state") != "out":
+        return [f"kit: OUT, treat it as exposed to rain: {len(now)} telescope device(s) plugged in now; "
+                f"kitwatch's record ({kept}) is stale and does not count."]
+    if not now and rec.get("state") != "in":
+        return [f"kit: not known ({kept}; no telescope device on USB): treat it as exposed to rain until "
+                "the person says it is in."]
+    return [f"kit: {kept} (kitwatch); telescope devices on USB now: {len(now)}."
+            + (" Exposed to rain." if now else "")]
 
 
 if __name__ == "__main__":
