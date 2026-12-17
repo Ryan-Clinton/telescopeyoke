@@ -2129,6 +2129,9 @@ def main():
 # days, so the way back is this offset from where the focuser was left, never
 # the counter's old star position.
 LANDMARK_TO_STARS = 8192
+def light_focus_file():     # where to_light_focus last moved it out to
+    return config.DATA / "cache" / "light-focus.json"
+
 
 
 def landmark_focus_left():
@@ -2166,6 +2169,12 @@ def landmark_focus_left():
         if at is not None and when > last_star and abs(here - at) <= 1000:
             return {"landmark": "last sharpened scene or light", "position": here, "kept_at": at}
         break           # only the newest: an older one says nothing of where it is now
+    try:                # to_light_focus's own move out, until the next star focus or sharpen
+        moved = json.loads(light_focus_file().read_text(encoding="utf-8"))
+        if moved["when"] > last_star and abs(here - moved["position"]) <= 1000:
+            return {"landmark": "light (moved out from star focus)", "position": here, "kept_at": moved["position"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     return None
 
 
@@ -2185,6 +2194,43 @@ def back_to_stars():
         motor.move(LANDMARK_TO_STARS)
     finally:
         motor.close()
+
+
+def to_light_focus():
+    """The change from the sky to a light on the ground, in code, the mirror
+    of back_to_stars: every landmark command that takes a picture calls it
+    first (17 December 2026: the LED was searched for with the drawtube still
+    at star focus, -16932, and nothing in the search moved it). Already at a
+    landmark's focus: nothing. At the last star focus (within 1000): out by
+    the measured offset. Anywhere else, or unknown: refused, since a move from
+    an unknown place could land anywhere."""
+    if landmark_focus_left():
+        return {"moved": 0, "why": "already at a landmark's focus"}
+    import focuser
+    here = (focuser.position() or {}).get("position")
+    star = None
+    try:
+        lines = FOCUS_LOG.read_text(encoding="utf-8").splitlines()
+        star = json.loads(lines[-1]).get("position") if lines else None
+    except (OSError, ValueError):
+        pass
+    if here is None or star is None or abs(here - star) > 1000:
+        raise interface.Refusal("FOCUS_UNKNOWN", f"Not looking for a light: the focuser ({here}) is at neither a "
+                                f"landmark's focus nor the last star focus ({star}), so the way to the light's "
+                                "focus is not known. Run './landmark.py sharpen' from near it, or focus on stars first.")
+    progress(f"the focuser is at star focus ({here}): moving {-LANDMARK_TO_STARS:+} half-steps out to about "
+             "a nearby light's focus first")
+    motor = focuser.Focuser.open()
+    try:
+        motor.move(-LANDMARK_TO_STARS)
+    finally:
+        motor.close()
+    after = (focuser.position() or {}).get("position")
+    if after != here - LANDMARK_TO_STARS:
+        raise interface.Refusal("FOCUS_UNKNOWN", f"The focuser was told {-LANDMARK_TO_STARS:+} from {here} but "
+                                f"reads {after}: stopped before any picture.")
+    records.write(light_focus_file(), {"position": after, "when": time.time()})
+    return {"moved": -LANDMARK_TO_STARS, "from": here, "to": after}
 
 
 def hand_aid_refusal(args):

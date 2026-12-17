@@ -43,6 +43,7 @@ Defined in `interface.py`; `schemas/errors.schema.json` lists them.
 | `TARGET_UNKNOWN` | no | Not in the catalogue. |
 | `TARGET_BELOW_ALTITUDE_LIMIT` | no | Under 20° up. |
 | `NOT_POINTED_AT_SKY` | no | A frame meant to find stars (`snap.py`, `focus.py` without `--field`) with the tube at home, below 20°, behind the skyline, or its pointing unreadable (`mount.not_on_sky`). Point at open sky first; `snap.py --camera-test` for a frame not looking for stars. |
+| `FOCUS_UNKNOWN` | no | A landmark picture asked for with the focuser at neither a landmark's focus nor the last star focus, or not where it was told to go (`focus.to_light_focus`). Focus on stars or sharpen on the light first. |
 | `TARGET_BEHIND_SKYLINE` | no | Behind the measured skyline or a `[horizon] blocked` direction: `mount.py goto` and `point` refuse it unless a person adds `--behind`; the skyline survey and landmarks look there on purpose. |
 | `GOTO_NOT_ARRIVED` | yes | The mount stopped more than 1° from where it was sent, by its own position read back after the slew; it proves the motors' count, not the tube (a plate solve does). |
 | `TARGET_BEYOND_HOUR_ANGLE_LIMIT` | no | More than 7.5 h from the meridian. |

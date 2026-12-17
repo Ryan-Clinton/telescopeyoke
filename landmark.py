@@ -4194,7 +4194,17 @@ def main():
     return interface.main(kind, lambda: run(args), args.json)
 
 
+LOOKS_AT_A_LIGHT = {"remember", "check", "find", "acquire", "still", "reversal", "scan", "hold", "lash", "oneway"}
+
+
 def run(args):
+    # The light's focus before any picture of it, enforced here rather than
+    # remembered by whoever runs it (17 December 2026: the LED was searched
+    # for at star focus). sharpen is left out: it is how a focus unknown to
+    # to_light_focus is found.
+    if args.command in LOOKS_AT_A_LIGHT and not args.dry_run:
+        import focus
+        focus.to_light_focus()
     if args.command == "list":
         found = listed()
         for note in found:

@@ -28,7 +28,10 @@ offset before measuring. So run `--check`, and read its first lines.
 
 Never order the 8,192 by hand because the last session used a light: a setup
 restarted after the move in, or an autofocus stopped part way, would get it
-twice. The focuser's count is steps ordered, not a place: it has no encoder
+twice. The other way is in code too: every `landmark.py` command that takes a
+picture of a light (`acquire`, `scan`, `find`, `oneway`, ...) first moves out
+by the same offset from star focus, and refuses (`FOCUS_UNKNOWN`) when the
+focuser is at neither focus (17 December 2026). The focuser's count is steps ordered, not a place: it has no encoder
 and loses steps, so an old star count is not star focus, and neither is the
 last count recorded.
 

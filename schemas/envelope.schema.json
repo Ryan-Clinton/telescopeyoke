@@ -70,6 +70,7 @@
               "SLEW_TIMED_OUT",
               "TARGET_BELOW_ALTITUDE_LIMIT",
               "NOT_POINTED_AT_SKY",
+              "FOCUS_UNKNOWN",
               "TARGET_BEHIND_SKYLINE",
               "GOTO_NOT_ARRIVED",
               "TARGET_BEYOND_HOUR_ANGLE_LIMIT",

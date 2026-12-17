@@ -30,6 +30,8 @@ ERRORS = {
     "TARGET_BELOW_ALTITUDE_LIMIT": (False, "Wait for it to rise, or pick a higher target."),
     "NOT_POINTED_AT_SKY": (False, "Point the tube at open sky first (./polaralign.py --clearest, ./mount.py goto), "
                            "or --camera-test for a frame that is not looking for stars."),
+    "FOCUS_UNKNOWN": (False, "The focuser is not where the change between star focus and a light's focus starts: "
+                      "focus on stars (./focus.py --auto) or sharpen on the light (./landmark.py sharpen) first."),
     "TARGET_BEHIND_SKYLINE": (False, "Pick a target in open sky, or --behind if the skyline is wrong there."),
     "GOTO_NOT_ARRIVED": (True, "The mount stopped away from where it was sent: check it by eye or plate solve."),
     "TARGET_BEYOND_HOUR_ANGLE_LIMIT": (False, "Pick a target nearer the meridian."),

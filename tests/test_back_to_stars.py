@@ -85,3 +85,85 @@ def test_unknown_position_is_left_alone(tmp_path, monkeypatch):
     sharpened(tmp_path, "20261212-191950", -25300, 200)
     focus.back_to_stars()
     assert moves == []
+
+
+# The other way: sky to a light (17 December 2026: the LED was searched for
+# with the drawtube at star focus, -16932, and nothing moved it out).
+
+def tracked(tmp_path, monkeypatch, here, star_at, landmark_at=-19997, landmark_kept=50, star_time=100):
+    """A focuser whose position follows its moves."""
+    moves = setup(tmp_path, monkeypatch, here, landmark_at, landmark_kept, star_time)
+    focus.FOCUS_LOG.write_text(json.dumps({"time": star_time, "position": star_at}) + "\n")
+    where = {"at": here}
+
+    class Motor:
+        def move(self, steps):
+            moves.append(steps)
+            where["at"] += steps
+
+        def close(self):
+            pass
+
+    fake = types.SimpleNamespace(position=lambda: {"position": where["at"]},
+                                 Focuser=types.SimpleNamespace(open=lambda: Motor()))
+    monkeypatch.setitem(sys.modules, "focuser", fake)
+    return moves, where
+
+
+def test_at_star_focus_goes_out_to_the_light(tmp_path, monkeypatch):
+    moves, where = tracked(tmp_path, monkeypatch, here=-16932, star_at=-16932)
+    focus.to_light_focus()
+    assert moves == [-focus.LANDMARK_TO_STARS]
+    assert where["at"] == -16932 - focus.LANDMARK_TO_STARS
+
+
+def test_a_second_landmark_command_does_not_move_it_again(tmp_path, monkeypatch):
+    moves, _ = tracked(tmp_path, monkeypatch, here=-16932, star_at=-16932)
+    focus.to_light_focus()
+    focus.to_light_focus()
+    assert moves == [-focus.LANDMARK_TO_STARS]
+
+
+def test_back_to_stars_after_the_move_out(tmp_path, monkeypatch):
+    moves, where = tracked(tmp_path, monkeypatch, here=-16932, star_at=-16932)
+    focus.to_light_focus()
+    focus.back_to_stars()
+    assert moves == [-focus.LANDMARK_TO_STARS, focus.LANDMARK_TO_STARS]
+    assert where["at"] == -16932
+
+
+def test_already_at_the_lights_focus_is_left_alone(tmp_path, monkeypatch):
+    moves, _ = tracked(tmp_path, monkeypatch, here=-19997, star_at=-11735, landmark_at=-19997,
+                       landmark_kept=200, star_time=100)
+    focus.to_light_focus()
+    assert moves == []
+
+
+def test_focus_unknown_is_refused_before_any_move(tmp_path, monkeypatch):
+    import interface
+    moves, _ = tracked(tmp_path, monkeypatch, here=-5000, star_at=-16932)
+    try:
+        focus.to_light_focus()
+    except interface.Refusal as e:
+        assert e.code_name == "FOCUS_UNKNOWN"
+    else:
+        raise AssertionError("not refused")
+    assert moves == []
+
+
+def test_landmark_pictures_call_it_first(monkeypatch):
+    import argparse
+    import landmark
+    called = []
+    monkeypatch.setattr(focus, "to_light_focus", lambda: called.append(1))
+    monkeypatch.setattr(landmark, "listed", lambda: [])
+    landmark.run(argparse.Namespace(command="list", dry_run=False, json=False))
+    assert called == []
+    for command in ("acquire", "scan", "find"):
+        args = argparse.Namespace(command=command, dry_run=False)
+        try:
+            landmark.run(args)
+        except Exception:
+            pass        # stops later for want of arguments: only the order is tested
+        assert called, command
+        called.clear()
