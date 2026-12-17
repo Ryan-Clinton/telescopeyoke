@@ -657,6 +657,10 @@ def serve(port=7624, say=print):
         # ran 1.3 deg past home (17 December 2026).
         if client.get(DEVICE, "POLLING_PERIOD") is not None:
             client.set(DEVICE, "POLLING_PERIOD", PERIOD_MS="250")
+            client.pump(1.0)
+            said = client.get(DEVICE, "POLLING_PERIOD", "PERIOD_MS")
+            if said is None or float(said) > 250:
+                say(f"EQMod kept its position report at {said} ms, not 250: slews steer on older readings")
         # EQMod must have set the board up itself at home: the counts read
         # its pole home exactly (RA 0x800000, Dec 0x800000 + a quarter turn),
         # or the park it was started parked at. Anything else (a board some
