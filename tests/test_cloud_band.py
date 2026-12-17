@@ -110,6 +110,7 @@ def test_night_microphysics_colours(tmp_path, monkeypatch):
     class V:
         box = (54.0, -7.0, 55.0, -6.0)
         width, height = 100, 20
-    high = clouds.microphysics(V(), dt.datetime(2026, 12, 17, 23, 0, tzinfo=dt.timezone.utc))
-    assert [bool(high[10, 20 * k + 10]) for k in range(5)] == [True, True, True, False, False]
+    cold, thin = clouds.microphysics(V(), dt.datetime(2026, 12, 17, 23, 0, tzinfo=dt.timezone.utc), thin=True)
+    assert [bool(cold[10, 20 * k + 10] | thin[10, 20 * k + 10]) for k in range(5)] == [True, True, True, False, False]
+    assert [bool(cold[10, 20 * k + 10]) for k in range(5)] == [True, False, True, False, False]   # only cold changes a call
     assert clouds.microphysics(V(), dt.datetime(2026, 12, 17, 12, 0, tzinfo=dt.timezone.utc)) is None

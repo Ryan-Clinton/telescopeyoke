@@ -211,7 +211,7 @@ def update(site, when=None, timeout=60, save="auto", view="close"):
 MICRO_LAYER = "mtg_fd:rgb_fog"     # MTG's night microphysics RGB (Meteosat's msg_* ones came back black, 17 Dec 2026)
 
 
-def microphysics(v, when, timeout=20):
+def microphysics(v, when, timeout=20, thin=False):
     """Where the night microphysics RGB sees high cloud the 10.5 um picture
     alone may read as clear: a boolean map the size of view `v`, or None
     when the picture will not come. The standard recipe: red 12.0-10.8 um
@@ -228,7 +228,14 @@ def microphysics(v, when, timeout=20):
     green phase (low, thin ice), blue top temperature (low, cold).
     17 December 2026, 22:50: the camera saw no stars while the 10.5 um edge
     put clear sky 14 km NW; the high cloud at 100% in the model is the
-    question one channel cannot answer. Daytime colours differ: used at night."""
+    question one channel cannot answer. Daytime colours differ: used at night.
+
+    Only the cold tops change a call. The thin-cirrus colours (with `thin`,
+    a second map) are said, never used: at 23:10 they put thin high cloud
+    over the site, which then pushed the gap's arrival to 01:30, while at
+    23:26 the person saw it "pretty clear" and a 5 s frame showed about 15
+    Pleiades stars. Unscored and contradicted once, they wait for the
+    EUMETSAT cloud mask (docs/agents/owner-jobs.md)."""
     from scipy.ndimage import uniform_filter
     if _sun_up(v, when):
         return None
@@ -246,7 +253,10 @@ def microphysics(v, when, timeout=20):
     if rgb.max() == 0:
         return None                       # an empty (black) picture: none to be had
     red, green, blue = (uniform_filter(rgb[:, :, k], 9) for k in range(3))
-    return (blue < 100) | ((red < 75) & (blue < 150)) | ((green < 15) & (blue < 150))
+    cold = blue < 100
+    if not thin:
+        return cold
+    return cold, ~cold & (((red < 75) & (blue < 150)) | ((green < 15) & (blue < 150)))
 
 
 def _sun_up(v, when):
@@ -1197,7 +1207,8 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     kx, ky = v.kx, v.ky
     now = uniform_filter(pictures[-1], 9)
     ref = float(np.percentile(pictures[-1][:, v.near], 10))
-    high = microphysics(v, taken)
+    found = microphysics(v, taken, thin=True)
+    high, thin = found if found is not None else (None, None)
     if high is not None:
         # Thin high cloud the 10.5 um picture reads as clear is cloud: the
         # site's verdict, the nearest clear sky, the gaps and the band all
@@ -1209,6 +1220,7 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
         micro = {"km2_called_cloud": round(changed, -1)}
         if site_was != verdict(float(now[v.y, v.x]), ref):
             micro["site_was"] = site_was
+        micro["thin_over_site"] = bool(thin[v.y, v.x])
     else:
         micro = None
     cx, cy = v.x, v.y
@@ -1416,6 +1428,7 @@ def _note_gap(answer):
 # person: record the cloud predictions against reality for calibration.
 PREDICTIONS = config.DATA / "cache" / "sky_predictions.jsonl"
 SEEN = filepaths.SKY_SEEN
+UNUSABLE = config.DATA / "cache" / "sky_unusable.jsonl"   # camera spans not to score: {start, end, why}
 CLEAR_STARS = 20       # stars in a sky-check frame counted as clear here
 CLOUD_STARS = 8        # under this, cloud (skywatch's ENOUGH_STARS, its mark to start); between: unknown
 COVER_GAP_S = 3600     # a stretch is covered when no hour in it (edges included) went without a look
@@ -1612,6 +1625,13 @@ def _looks(since):
     sky_seen.jsonl, and the imaging frames."""
     kept = _rows(SEEN)
     kept = [_sky_check(r) if r.get("source") == "camera" else r for r in kept if r["t"] >= since]
+    # Camera looks that saw nothing for a reason not the sky (out of focus,
+    # the cap on): kept as they were, left out of the scoring. 17 December
+    # 2026, 22:39-23:27: the scope thousands of steps out of focus, 0 stars
+    # under a sky the person called pretty clear.
+    spans = _rows(UNUSABLE)
+    kept = [r for r in kept if r.get("source") != "camera"
+            or not any(u["start"] <= r["t"] <= u["end"] for u in spans)]
     rows = [r for r in kept if r.get("yes") is not None] + _imaging_looks(since)
     return sorted(rows, key=lambda r: r["t"])
 
@@ -1915,9 +1935,11 @@ def _approach_lines(a):
     if "microphysics" in a:
         m = a["microphysics"]
         out.append("night microphysics RGB: none to be had, so thin high cloud may read as clear" if m is None else
-                   f"night microphysics RGB: thin high cloud called cloud over about {m['km2_called_cloud']:.0f} km² "
+                   f"night microphysics RGB: cold high cloud called cloud over about {m['km2_called_cloud']:.0f} km² "
                    "the 10.5 um picture read as clear"
-                   + (f"; over the site, which 10.5 um alone called {m['site_was']}" if m.get("site_was") else ""))
+                   + (f"; over the site, which 10.5 um alone called {m['site_was']}" if m.get("site_was") else "")
+                   + ("; its thin-cirrus colours are over the site (said only: unproven, wrong once on 17 Dec)"
+                      if m.get("thin_over_site") else ""))
     if a.get("layers"):
         main = a.get("main_layer")
         out.append("model's cloud: " + ", ".join(f"{k} {c['cover']}%" for k, c in a["layers"].items())
