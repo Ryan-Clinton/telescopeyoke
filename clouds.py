@@ -297,6 +297,8 @@ SATELLITE_STALE_MIN = 40
 TREND_MIN = 30         # the satellite's picture this long before, for which way it is going
 UPWIND_DEG = 60        # an airport within this of the wind's direction is upwind
 ASIDE_KM = 40          # an upwind airport further than this off the cloud's track to here says little
+BAND_KM = 150          # a cloud band's shape is read this far round the site
+BAND_RATIO = 2.0       # cloud round the site this much longer than wide is a band, not a lump
 NEAR_KM = 30           # an airport this close shares the site's sky
 
 
@@ -685,7 +687,7 @@ def _movement(pictures, rows=slice(None), cols=slice(None)):
     return vx, vy, agree, len(moves)
 
 
-def _gaps(pictures, now, ref, v, taken, steer=None, main=None):
+def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None):
     """The nearest clear areas, each with its own movement and where it goes:
     reaching the site (when, and for how long) or passing it (how near, and
     when). 13 November 2026: the person saw a big gap coming from the west;
@@ -740,7 +742,8 @@ def _gaps(pictures, now, ref, v, taken, steer=None, main=None):
         trend = _trend(pictures, now, ref, v, xs_of[n], ys_of[n], use[0])
         if trend is not None:
             gap["grew_pct_h"] = trend
-        path = _path(taken, move=use[0]) if use[1] == "satellite" else _path(taken, hourly=steer[use[1]]["hourly"])
+        path = (_path(taken, move=use[0], band=band) if use[1] == "satellite"
+                else _path(taken, hourly=steer[use[1]]["hourly"], band=band))
         step = max(1, len(east) // 2000)
         e, nn = east[::step], north[::step]
 
@@ -820,7 +823,55 @@ def _wind_at(hourly, t):
     return hourly[-1][1:]
 
 
-def _path(taken, move=None, hourly=None):
+def _band(clear, v):
+    """The cloud over the site as a band: {"axis": degrees 0-180 of its long
+    axis, "ratio"}, or None when the site is clear or its cloud is no longer
+    than it is wide. 17 December 2026: a bank ran NNE-SSW over the site with
+    clear sky west and the wind from the SW; carried along the wind, Belfast
+    (50 km S, along the bank, under the same cloud) was named upwind and the
+    gap given the wind's full 70 km/h, when Derry, across the bank to the
+    W, was clearing and the edge came at about 30 km/h. A band clears only
+    when its edge passes, and the edge moves across the band, never along it."""
+    from scipy.ndimage import label
+    cx, cy, kx, ky = v.x, v.y, v.kx, v.ky
+    rx, ry = int(BAND_KM / kx), int(BAND_KM / ky)
+    y0, x0 = max(cy - ry, 0), max(cx - rx, 0)
+    window = ~clear[y0:cy + ry + 1, x0:cx + rx + 1]
+    labels, _ = label(window)
+    n = labels[cy - y0, cx - x0]
+    if not n:
+        return None
+    ys, xs = np.nonzero(labels == n)
+    east, north = (xs + x0 - cx) * kx, (cy - ys - y0) * ky
+    inside = np.hypot(east, north) <= BAND_KM
+    if inside.sum() < 10:
+        return None
+    vals, vecs = np.linalg.eigh(np.cov(np.vstack([east[inside], north[inside]])))
+    if vals[0] <= 0 or math.sqrt(vals[1] / vals[0]) < BAND_RATIO:
+        return None
+    e, nn = vecs[:, 1]
+    return {"axis": round(math.degrees(math.atan2(e, nn)) % 180), "ratio": round(math.sqrt(vals[1] / vals[0]), 1)}
+
+
+def _across(band, move):
+    """The part of a movement (east, north km/h) across the band, the one
+    that moves its edge; along the band changes nothing."""
+    if band is None:
+        return move
+    r = math.radians(band["axis"] + 90)
+    ne, nn = math.sin(r), math.cos(r)
+    k = move[0] * ne + move[1] * nn
+    return k * ne, k * nn
+
+
+def _band_words(band, move):
+    points = "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split()
+    a = band["axis"]
+    return (f"band {points[round(a / 22.5) % 16]}-{points[round((a + 180) / 22.5) % 16]}, edge moving from the {_from(move)} "
+            f"at {round(math.hypot(*move))} km/h (the wind's part across the band)")
+
+
+def _path(taken, move=None, hourly=None, band=None):
     """How far the air has gone (east, north km) at each 5 minutes from the
     picture, out to APPROACH_HOURS + LASTS_HOURS: at the satellite's own
     steady movement, or at the model's wind hour by hour. 13 November 2026:
@@ -830,7 +881,7 @@ def _path(taken, move=None, hourly=None):
     clear about 22:00-01:00."""
     out, e, n = [(0.0, 0.0)], 0.0, 0.0
     for k in range(1, (APPROACH_HOURS + LASTS_HOURS) * 12 + 1):
-        ve, vn = move if hourly is None else _wind_at(hourly, taken.timestamp() + (k - 0.5) * 300)
+        ve, vn = _across(band, move if hourly is None else _wind_at(hourly, taken.timestamp() + (k - 0.5) * 300))
         e, n = e + ve / 12, n + vn / 12
         out.append((e, n))
     return out
@@ -997,6 +1048,9 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
         i = int(np.argmin(dist))
         answer["nearest_clear_km"] = round(float(dist[i]))
         answer["nearest_clear_bearing"] = _compass(math.degrees(math.atan2(east[i], north[i])) % 360)
+    band = _band(clear, v)
+    if band:
+        answer["band"] = band
 
     # The model's layers: which has the cloud, and how each one's wind blows.
     steer = _steering(site, taken)
@@ -1008,7 +1062,7 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     answer["earlier"] = _earlier(answer)
 
     # The nearest gaps, each followed by the cloud round it.
-    answer["gaps"] = _gaps(pictures, now, ref, v, taken, steer, main)
+    answer["gaps"] = _gaps(pictures, now, ref, v, taken, steer, main, band)
 
     # The movement: every pair of pictures 20 to 40 minutes apart, and the
     # median of them. 12 November 2026: one hour-long pair read 51 px east
@@ -1032,9 +1086,14 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
         elif steer:
             answer["seen_layer"] = _which_layer(seen, steer)
     use = _choose(seen, answer.get("seen_layer"), steer, main)
+    if use and band:
+        edge = _across(band, use[0])
+        answer["band_words"] = _band_words(band, edge)
+        if math.hypot(*edge) < SLOW_KMH:
+            answer["band_words"] += ": the wind runs along it, so its edge barely moves"
     try:
         found = reports.result(timeout=10)
-        answer["airports_upwind"] = _airports_upwind(found, use[0]) if use else None
+        answer["airports_upwind"] = _airports_upwind(found, _across(band, use[0])) if use else None
         # Every airport near enough to say what the sky here is like, not only
         # the upwind one (17 November 2026: Belfast City overcast at 1,100 ft
         # while the satellite, blind to cloud that low, said clear).
@@ -1052,9 +1111,10 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     if use[1] == "satellite":
         # rain.py borrows the movement; only the satellite's own is lent.
         answer["move_kmh"] = [round(float(seen[0]), 1), round(float(seen[1]), 1)]   # east, north
-        paths = [_path(taken, move=seen)] + [_path(taken, move=(a[0] * kx * 60, -a[1] * ky * 60)) for a in agree]
+        paths = ([_path(taken, move=seen, band=band)]
+                 + [_path(taken, move=(a[0] * kx * 60, -a[1] * ky * 60), band=band) for a in agree])
     else:
-        paths = [_path(taken, hourly=steer[use[1]]["hourly"])]
+        paths = [_path(taken, hourly=steer[use[1]]["hourly"], band=band)]
     from scipy.ndimage import label
     labels, count = label((now - ref) < CLEAR_MARGIN)
     sizes = np.bincount(labels.ravel())
@@ -1680,6 +1740,8 @@ def _approach_lines(a):
     else:
         out.append(f"clear sky upwind carried by {_layer_words(a, a['by'])}: {_seen_words(a, 'the whole map')}"
                    f"{missing}")
+    if a.get("band_words"):
+        out.append(a["band_words"])
     if a.get("arrives_min") == 0:
         out.append("clear sky is over the site now by the satellite"
                    + (f", for about {a['lasts_min']} min more at this speed" if a.get("lasts_min") else ""))
