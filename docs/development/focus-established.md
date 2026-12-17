@@ -54,9 +54,19 @@ https://github.com/dgegen/astrafocus, https://kstars.kde.org/indi/focusers/
 - **Failure seen end to end.** With no stars in its frames Ekos tried four times, then
   "Autofocus failed, moving back to initial focus position 50,000." and status 3 (aborted) on
   D-Bus: the failure and the way back are its own, and a caller sees them.
-- **Not yet: a run with stars.** The simulator's frames still had none. Whether the unpacked `gsc`
-  answers was not tried: running the downloaded binary was refused by this session's permission
-  check, so it waits for the owner's word.
+- **A run with stars (17 December 2026, about 09:45-10:00, with the owner's go to run the unpacked
+  `gsc`).** It answers (12 stars round M45's place to mag 12). With the simulated mount unparked and
+  tracking at RA 3.78 h, Dec +24.1 (`indi_setprop -p 7699`), Ekos's Linear autofocus by D-Bus:
+  - defaults (500-step moves, its default travel): HFR 1.31 at 52500 falling to 0.74 at 45000, still
+    falling at the end of its travel, so it aborted and went back to 50,000;
+  - `setAutoFocusParameters 64 2000 40000 1.0`, then full field (`setAutoSubFrameEnabled false`):
+    two attempts lost the stars near focus (HFR under 0.6 px: the simulator's stars under a pixel,
+    which raising its seeing to 10" did not change), each going back to 50,000 and restarting by
+    itself; the third swept 60000 to 26000 (HFR 2.20 down to 0.46 at 36000, up to 0.94 at 26000)
+    and ended "Focus procedure completed after 19 iterations", status 1, at 36812, HFR 0.46.
+    The three attempts took about 4 minutes on the simulator.
+  So start, progress (`newHFR` per step), failure with the way back, retry and completion are all
+  visible to a caller over D-Bus on the installed KStars 3.6.2. Its logs: `cache/ekos-trial/`.
 
 ### The Moonlite protocol, as INDI 1.9.9's driver speaks it (its source, moonlite.cpp)
 

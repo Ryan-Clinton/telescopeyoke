@@ -505,10 +505,6 @@ and why (integrate before extending, extend before reinventing).
 Found on 17 December 2026 (`docs/development/focus-established.md`): Ekos Focus can be driven
 by script on this laptop (KStars 3.6.2, INDI 1.9.9 installed); AstraFocus is too small and has no
 backlash handling. What is left, in order:
-- A full Ekos autofocus run with stars on INDI's simulators: its own server (port 7699, its own
-  socket) and the "TY focus trial" profile are set up and a failed run was seen end to end; the
-  GSC catalogue is unpacked in `cache/gsc`, and running its `gsc` waits for the owner's word
-  (`docs/development/focus-established.md`, "Second pass").
 - One owner of the focuser's position before Ekos moves the real focuser: today it is
   `focuser.py`'s kept count, which a move through INDI would not update.
 - Our focuser behind an INDI driver that is installed already: `indi_moonlite_focus` or
