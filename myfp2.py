@@ -9,6 +9,7 @@ indi_myfocuserpro2_focus then drives it, and Ekos through that.
     ./myfp2.py flash            load it on the Nano (./focuser.py flash puts ours back)
     ./myfp2.py setup            after flashing: our proven speed, no backlash of its own
     ./myfp2.py status           what it says: position, moving, step mode, speed, delay
+    ./myfp2.py repeat           ten moves out and back, the camera's view against the first
 
 The firmware is "All Rights Reserved" (free to use), so it is fetched into
 cache/myfp2 and never kept in this repository.
@@ -203,9 +204,95 @@ def setup(port=None):
         sys.exit(f"It did not take: {', '.join(wrong)}")
 
 
+def go(link, place, sleep=time.sleep):
+    link.tell(5, place)
+    while link.ask(1) != "0":
+        sleep(0.5)
+    return int(link.ask(0))
+
+
+def difference(a, b):
+    """How far apart two views are: the RMS of their difference over the
+    middle half, each smoothed and scaled to its own mean, so noise and a
+    light that drifts count for little."""
+    import numpy as np
+    from scipy import ndimage
+
+    def norm(f):
+        h, w = f.shape
+        f = ndimage.uniform_filter(np.asarray(f, float)[h // 4:3 * h // 4, w // 4:3 * w // 4], 8)
+        return f / f.mean()
+    return float(np.sqrt(np.mean((norm(a) - norm(b)) ** 2)))
+
+
+def exposure_for(frame_of):
+    """The shortest of a few that puts the bright end of the view past a quarter full."""
+    import numpy as np
+    for seconds in (0.0005, 0.002, 0.01, 0.05, 0.2, 1.0):
+        top = float(np.percentile(frame_of(seconds), 99))
+        if top > 0.25 * 65535:
+            break
+    return seconds, top
+
+
+def repeat(port=None, times=10, away=3200, probes=(50, 200), say=print):
+    """Whether it comes back to the same place: the camera's view at the
+    start, then the view after each move `away` out and back, against views
+    a known `probes` count off, which set what one count looks like. Every
+    place is approached the same way (from out). Kept as it goes in
+    cache/myfp2/repeat-TIME.json."""
+    import activity
+    import camera
+    import records
+    out = here() / f"repeat-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    result = {"start": None, "away": away, "probes": {}, "returns": [], "still": None}
+    steps = 1 + 2 * len(probes) + times
+    link = Link(port)
+    try:
+        start = result["start"] = int(link.ask(0))
+        with camera.Camera(gain=100) as cam, activity.job("myfp2 repeat", steps=[f"step {i + 1}" for i in range(steps)]) as job:
+            def view(seconds=None):
+                return cam.frame(seconds or result["exposure_s"])[0]
+            result["exposure_s"], top = exposure_for(view)
+            say(f"exposure {result['exposure_s']} s (99th percentile {top:.0f})")
+            ref = view()
+            result["still"] = difference(ref, view())
+            say(f"step 1 of {steps}: the same place twice, not moved: {result['still']:.5f}")
+            job.step(1, "still")
+            k = 1
+            for n in probes:
+                for sign in (1, -1):
+                    k += 1
+                    go(link, start + sign * n + away)
+                    at = go(link, start + sign * n)
+                    d = difference(ref, view())
+                    result["probes"][str(sign * n)] = {"at": at, "difference": d}
+                    say(f"step {k} of {steps}: {sign * n:+d} counts off (at {at}): {d:.5f}")
+                    records.write(out, result)
+                    job.step(k, f"probe {sign * n:+d}")
+            for r in range(times):
+                k += 1
+                go(link, start + away)
+                at = go(link, start)
+                d = difference(ref, view())
+                result["returns"].append({"at": at, "difference": d})
+                say(f"step {k} of {steps}: return {r + 1} of {times} (at {at}): {d:.5f}")
+                records.write(out, result)
+                job.step(k, f"return {r + 1}")
+    finally:
+        link.close()
+    small = min(v["difference"] for key, v in result["probes"].items() if abs(int(key)) == min(probes))
+    worst = max(r["difference"] for r in result["returns"])
+    result["verdict"] = (f"worst return {worst:.5f} against {small:.5f} for {min(probes)} counts off "
+                         f"and {result['still']:.5f} not moved")
+    records.write(out, result)
+    say(result["verdict"] + f"; kept in {out}")
+    return result
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("build", "flash", "setup", "status"))
+    ap.add_argument("command", choices=("build", "flash", "setup", "status", "repeat"))
     ap.add_argument("--port")
     args = ap.parse_args()
     if args.command == "build":
@@ -214,6 +301,8 @@ def main():
         flash(args.port)
     elif args.command == "setup":
         setup(args.port)
+    elif args.command == "repeat":
+        repeat(args.port)
     else:
         status(args.port)
 

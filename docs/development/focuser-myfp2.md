@@ -163,3 +163,10 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   not told apart. 12 s after a move back: 20000.
 - Not done: the ten out-and-back moves against a fixed mark (the camera was not plugged in);
   `focuser.py` and Ekos on it. The focuser is left on myFP2 at 20000, where the drawtube was.
+- `./myfp2.py repeat` (the camera's view after each move out and back, against views 50 and
+  200 counts off) began at 13:34 and was stopped: at 1 s the view's 99th percentile was 58 ADU
+  of 65535 with L in the wheel, so the camera saw no light (the scope's cap, or a dark room).
+  The focuser stood at 19950 (a probe's place) when stopped.
+- For the INDI backend still to come: the INDI 1.9.9 driver's `isMoving()` reads a failed
+  serial exchange as "not moving", so a move counts as done only on a fresh position equal to
+  the one asked for; and an unexpected restart is taken to lose the position.

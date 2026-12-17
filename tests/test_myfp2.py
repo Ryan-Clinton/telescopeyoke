@@ -47,6 +47,27 @@ def test_our_firmware_is_sent_nothing(monkeypatch):
     assert link.sent == []
 
 
+def test_difference_sees_a_shift_more_than_noise():
+    import numpy as np
+    from scipy import ndimage
+    rng = np.random.default_rng(1)
+    scene = ndimage.gaussian_filter(rng.random((200, 200)) * 1000 + 1000, 3)
+    same = scene + rng.normal(0, 1, scene.shape)
+    assert myfp2.difference(scene, same) < myfp2.difference(scene, np.roll(scene, 4, axis=1))
+
+
+def test_go_waits_until_still():
+    class L:
+        polls = iter(["1", "1", "0"])
+
+        def tell(self, n, v=""):
+            self.to = v
+
+        def ask(self, n, v=""):
+            return next(self.polls) if n == 1 else str(self.to)
+    assert myfp2.go(L(), 20500, sleep=lambda s: None) == 20500
+
+
 def test_flashing_forgets_our_count(tmp_path, monkeypatch):
     forgot = []
     monkeypatch.setattr(myfp2, "here", lambda: tmp_path)
