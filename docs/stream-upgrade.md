@@ -27,8 +27,10 @@ No OBS, no screen capture, no second terminal.
 - **The main picture follows what is happening.** The conversation, the
   camera or the sky takes the large place, whichever is the story then; the
   sky has it when nothing else is going on.
-- **Setup is off air today** by the owner's word (3 December 2026). The
-  camera is worth most during setup, so this needs their decision.
+- **Setup goes on air in the new look** (the owner, 17 December 2026). It came
+  off because a card or an empty screen was boring; the camera and the
+  conversation replace that. Until they are built, setup stays off air as now.
+  With neither to show (camera off or dark, nobody talking), it stays off air.
 
 ## Design
 
@@ -56,7 +58,7 @@ No OBS, no screen capture, no second terminal.
 
 **Director**
 - Slewing or parking: the camera, when there is light to see by.
-- Setup, if it goes on air: camera and conversation together; focusing and
+- Setup: camera and conversation together; focusing and
   polar alignment keep their own looks.
 - Imaging: the sky large and the conversation beside it. While the conversation
   is active, or a problem is being worked on, the conversation is large and the
@@ -75,6 +77,6 @@ is about false claims, not the place.
 1. The location rule out of the code, docs and tests.
 2. The conversation, against last night's session file, in both formats.
 3. The camera, once it is powered and its crop set.
-4. The director's scenes, with `./stream.py preview` and `scenes`.
+4. The director's scenes, and setup let on air (`onair.set_up`), with `./stream.py preview` and `scenes`.
 5. CPU, video encoder and network load beside a pretend run; then on air.
 6. Local time, cloud map and radar. PHD2's figures once it guides for real.
