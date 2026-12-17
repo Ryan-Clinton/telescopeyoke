@@ -731,7 +731,7 @@ def gpcam(indi_address="127.0.0.1:7625", say=print):
     return all(steps)
 
 
-def guide(minutes, say=print):
+def guide(minutes, wait=0, say=print):
     """PHD2 guiding where the mount points now, with no imaging and no GoTo:
     it calibrates (or uses its kept calibration), guides, and says its RMS
     each minute until `minutes` are up or the job is stopped, then stops.
@@ -741,7 +741,19 @@ def guide(minutes, say=print):
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
     sup = Supervisor(say=say)
     try:
-        sup.start()
+        # Cloud: PHD2 finds no star. It is asked again each minute until
+        # `wait` minutes are up (17 December 2026: cloud came back as PHD2
+        # first got frames, and the gap after it was hours away).
+        give_up = time.time() + wait * 60
+        while True:
+            try:
+                sup.start()
+                break
+            except Fault as fault:
+                if "guide star" not in str(fault) or time.time() > give_up:
+                    raise
+                say(f"  guide: no star ({fault}); asking again in a minute")
+                time.sleep(60)
         end = time.time() + minutes * 60
         while time.time() < end:
             begun = time.time()
@@ -758,10 +770,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["status", "sim", "gpcam", "guide"])
     ap.add_argument("--minutes", type=float, default=30, help="with guide: how long to guide")
+    ap.add_argument("--wait", type=float, default=0, help="with guide: minutes to keep asking while no star is found (cloud)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     if args.command == "guide":
-        sys.exit(0 if guide(args.minutes) else 1)
+        sys.exit(0 if guide(args.minutes, args.wait) else 1)
     if args.command == "sim":
         sys.exit(0 if sim() else 1)
     if args.command == "gpcam":
