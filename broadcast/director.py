@@ -488,7 +488,8 @@ def main_view(given, before=None, now=None):
         view = "sky"
     if before and before["view"] != view and has[before["view"]] and now - before["since"] < VIEW_S \
             and not (view == "camera" and given.get("moving")) \
-            and not (before["view"] == "map" and not given.get("cloud")):
+            and not (before["view"] == "map" and not given.get("cloud")) \
+            and not (before["view"] == "sky" and (given.get("setup") or given.get("cloud"))):    # only a card then
         view = before["view"]
     return dict(before) if before and before["view"] == view else {"view": view, "since": now}
 

@@ -170,6 +170,8 @@ def test_the_view():
     assert view(held, talk=quiet, moving=True, camera=True) == "camera"
     assert view(held) == "sky"                        # what is gone is not held
     assert view({"view": "camera", "since": 990}) == "sky"
+    assert view({"view": "sky", "since": 990}, setup=True, camera=True) == "camera"      # a card is not held
+    assert view({"view": "sky", "since": 990}, talk=lively) == "sky"
 
 
 def test_the_camera_only_with_a_crop_and_light(monkeypatch):
