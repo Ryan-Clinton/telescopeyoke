@@ -13,7 +13,6 @@ are checked last and only once frames are coming: they follow observing,
 never lead it. It reads only: nothing here moves or starts anything.
 """
 import argparse
-import json
 import re
 import subprocess
 import sys
@@ -83,7 +82,11 @@ def check_camera(status=None):
         s = None
     if not s:
         return _ok("camera", "NOT", "no camera keeper: the cooled camera is not being held cold")
-    return _ok("camera", "ok", f"kept: {s}" if isinstance(s, str) else f"kept: {json.dumps(s)[:80]}")
+    if isinstance(s, dict) and not s.get("ready"):
+        return _ok("camera", "NOT", f"kept but not at temperature: sensor {s.get('sensor_c')} °C, "
+                   f"aim {s.get('target_c')} °C")
+    return _ok("camera", "ok", f"at temperature: sensor {s.get('sensor_c')} °C" if isinstance(s, dict)
+               else f"kept: {s}")
 
 
 def check_focus(now):
@@ -121,13 +124,19 @@ def check_calibration(index=None, gain=None, temp=None):
                f"{'; flats listed' if flats else ''}")
 
 
-def check_schedule(plan=None):
+def check_schedule(plan=None, runner=None):
     import schedule
     steps = (plan or schedule.load()).get("steps", [])
     left = [s for s in steps if s.get("status") in (None, "queued", "waiting", "running")]
     if not left:
         return _ok("schedule", "NOT", "nothing queued for tonight: plan it (./ty night, ./schedule.py add)")
-    return _ok("schedule", "ok", f"{len(left)} step(s) queued or running, next: {left[0].get('label', '?')}")
+    try:
+        running = runner if runner is not None else schedule.alive(schedule.RUNNER.read_text(encoding="utf-8").strip())
+    except OSError:
+        running = False
+    if not running:
+        return _ok("schedule", "NOT", f"{len(left)} step(s) queued but no runner: ./ty bg schedule -- ./schedule.py run")
+    return _ok("schedule", "ok", f"runner going, {len(left)} step(s) left, next: {left[0].get('label', '?')}")
 
 
 def newest_frame(now):

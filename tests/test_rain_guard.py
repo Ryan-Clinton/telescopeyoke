@@ -10,6 +10,7 @@ import schedule
 
 def _guard(monkeypatch, state, procs=()):
     monkeypatch.setattr(kitwatch, "status", lambda: {"state": state, "since": 0} if state else {})
+    monkeypatch.setattr(schedule, "watch_age", lambda beat=None, now=None: 60)   # a watch that is looking
     started = []
     schedule.rain_guard(say=lambda *_: None, launch=lambda name, cmd, **kw: started.append(cmd) or "job",
                         processes=lambda: list(procs), room="Daddy Bedroom")
@@ -83,3 +84,26 @@ def test_unplugged_is_not_indoors(monkeypatch):
     assert not alert.indoors()
     monkeypatch.setattr(kitwatch, "status", lambda: {"state": "in"})
     assert alert.indoors()
+
+
+def test_stale_radar_is_not_dry():
+    assert schedule.rain_due(look=lambda: {"stale": True})
+
+
+def test_a_watch_with_no_beat_is_replaced(tmp_path, monkeypatch):
+    killed, started = [], []
+    monkeypatch.setattr(schedule.os, "kill", lambda pid, sig: killed.append(pid))
+    monkeypatch.setattr(kitwatch, "status", lambda: {"state": "out"})
+    schedule.rain_guard(say=lambda *a: None, launch=lambda *a, **k: started.append(a),
+                        processes=lambda: [(7, ["python3", "rain.py", "--watch", "--wake"])], beat=tmp_path / "none.json")
+    assert killed == [7] and started
+
+
+def test_sky_steps_need_the_kit_out_and_a_watch():
+    sky = {"steps": [{"command": ["./shoot.py", "M31"]}]}
+    darks = {"steps": [{"command": ["./calibrate.py", "dark"]}]}
+    watch = lambda: [(1, ["python3", "rain.py", "--watch", "--wake"])]  # noqa: E731
+    assert schedule.outdoor_unready(sky, {"state": "in"}, watch)
+    assert schedule.outdoor_unready(sky, {"state": "out"}, lambda: [])
+    assert schedule.outdoor_unready(sky, {"state": "out"}, watch) is None
+    assert schedule.outdoor_unready(darks, {"state": "in"}, lambda: []) is None

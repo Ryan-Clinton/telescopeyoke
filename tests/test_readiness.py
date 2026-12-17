@@ -55,4 +55,15 @@ def test_darks_must_match_gain_and_temperature():
 
 def test_finished_steps_are_not_a_plan():
     assert readiness.check_schedule({"steps": [{"status": "done"}]})["state"] == "NOT"
-    assert readiness.check_schedule({"steps": [{"status": None, "label": "M31"}]})["state"] == "ok"
+    assert readiness.check_schedule({"steps": [{"status": None, "label": "M31"}]}, runner=True)["state"] == "ok"
+
+
+def test_camera_must_be_at_temperature():
+    assert readiness.check_camera({"ready": False, "sensor_c": 12, "target_c": 0})["state"] == "NOT"
+    assert readiness.check_camera({"ready": True, "sensor_c": 0.1, "target_c": 0})["state"] == "ok"
+
+
+def test_queued_steps_need_a_runner():
+    plan = {"steps": [{"label": "M31"}]}
+    assert readiness.check_schedule(plan, runner=False)["state"] == "NOT"
+    assert readiness.check_schedule(plan, runner=True)["state"] == "ok"

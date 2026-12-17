@@ -836,6 +836,10 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         pass
     try:
         rain_guard(say=say)
+        why = outdoor_unready()
+        if why:
+            say(f"Not starting: {why}")
+            return False
     except Exception as problem:            # noqa: BLE001 - said to the phone too, never silently
         say(f"the rain watch could not be started: {problem}")
         try:
@@ -1364,6 +1368,8 @@ def rain_due(look=None):
         return f"the rain radar could not be read ({problem})"
     if not a or a.get("error"):
         return "the rain radar could not be read"
+    if a.get("stale"):
+        return "the rain radar's newest picture is stale"
     due = a.get("arrives_in_min", a.get("arrives_min"))
     if a.get("rain_here"):
         return "rain is over the site now"
@@ -1373,6 +1379,25 @@ def rain_due(look=None):
 
 
 STALE_WATCH_S = 30 * 60
+SKY_STEPS = ("shoot.py", "patrol.py", "focus.py", "polaralign.py", "mosaic.py", "lucky.py", "moon.py")
+
+
+def outdoor_unready(plan=None, kit=None, processes=None):
+    """Why the queued sky steps may not start, or None. A step under the sky
+    needs the kit recorded outside and a rain watch running (17 December
+    2026: the runtime, not the procedure, holds this). Darks, flats indoors
+    and mount work queue no sky step and are never stopped by it."""
+    import host
+    import kitwatch
+    steps = [s for s in (plan or load()).get("steps", []) if s.get("status") in (None, "queued", "waiting")]
+    if not any(Path(str(w)).name in SKY_STEPS for s in steps for w in s.get("command") or []):
+        return None
+    if (kit if kit is not None else kitwatch.status()).get("state") != "out":
+        return "the night's steps are under the sky but the kit is not recorded outside: ./kitwatch.py --out"
+    if not any(any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line
+               for _pid, line in (processes or host.processes)()):
+        return "no rain watch running with the kit outside"
+    return None
 
 
 def watch_age(beat=None, now=None):
@@ -1407,14 +1432,17 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None, 
     if running:
         # Running is not working: a watch whose last look is over half an
         # hour old is hung, and is replaced (17 December 2026).
-        if watch_age(beat) is None or watch_age(beat) < STALE_WATCH_S:
+        # Every watch writes a beat as it starts and at each look; none at
+        # all, or none for half an hour, is a watch not watching.
+        age = watch_age(beat)
+        if age is not None and age < STALE_WATCH_S:
             return None
         for pid in running:
             try:
                 os.kill(pid, signal.SIGTERM)
             except OSError:
                 pass
-        say("the rain watch had not looked for over half an hour: replaced")
+        say("the rain watch had not looked for over half an hour (or never): replaced")
     if room is None:
         try:
             import alert

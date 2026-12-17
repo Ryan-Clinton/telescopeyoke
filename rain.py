@@ -316,6 +316,12 @@ def watch(every, until, room=None, say=print, wake=False):
         if end < datetime.now():
             end += timedelta(days=1)
     last, paced, failed = None, None, 0
+    try:        # a beat at the start: a watch hung before its first look is then seen
+        import records
+        records.write(WATCH_BEAT, {"t": time.time(), "radar_ok": False, "failed_looks": 0, "started": True},
+                      indent=None)
+    except (OSError, TypeError, ValueError):
+        pass
     while (kitwatch.status().get("state") != "in") if till_in else datetime.now() < end:
         if till_in:
             end = datetime.now() + timedelta(hours=1)
@@ -327,7 +333,7 @@ def watch(every, until, room=None, say=print, wake=False):
         # The watch's own heartbeat, so a hung or blind watch is told from a
         # working one (readiness.py, schedule.py's guard), and the radar lost
         # three looks running is said to the person (17 December 2026).
-        failed = 0 if a and not a.get("error") else failed + 1
+        failed = 0 if a and not a.get("error") and not a.get("stale") else failed + 1   # stale is not a look
         try:
             import records
             records.write(WATCH_BEAT, {"t": time.time(), "radar_ok": failed == 0, "failed_looks": failed}, indent=None)
