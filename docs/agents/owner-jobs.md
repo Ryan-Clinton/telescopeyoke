@@ -263,6 +263,15 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
 
 ## In the next clear gap
 
+- **PHD2 guiding on stars with the GPCAM through INDI, first thing (about
+  10 minutes).** Before the first target, the PHD2/INDI session (or
+  whoever runs the night) takes the GPCAM, which is idle unless something
+  guides: indiserver with `indi/altair-legacy/build/bin/indi_altair_legacy_ccd`
+  on port 7625, then `./phd2.py gpcam` on stars, then PHD2 looping and
+  selecting a star (`docs/development/phd2-plan.md`, section 5). Proven
+  through INDI on a cloudy sky on 17 December 2026; stars still owed,
+  because nobody asked for the camera while it was clear.
+
 - **Flats for the 183M, each filter.** The camera was found partly
   unscrewed on 5 December 2026 and tightened, so its dust and vignetting
   have moved: frames from that night on need new flats (dawn sky flats, or
