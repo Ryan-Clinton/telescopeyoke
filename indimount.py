@@ -181,8 +181,10 @@ class IndiHandset:
                           "(0.05 to 800 times sidereal).")
         if self.parked():
             # A parked EQMod ignores motion with only a warning (17 December
-            # 2026: home parks it, and the next jog's turns did nothing).
-            self._set("TELESCOPE_PARK", UNPARK="On")
+            # 2026: home parks it, and the next jog's turns did nothing for
+            # 150 s). A parked mount is never unparked as a side effect:
+            # refused at once instead.
+            raise Refusal("GOTO_REFUSED", "EQMod is parked: a fixed-rate turn is refused, not unparked for.")
         switches = self._get(name)
         if not switches or "On" in switches.values():
             # EQMod will not change a running axis's speed when its direction

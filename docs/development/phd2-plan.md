@@ -462,3 +462,28 @@ On the clear night that follows: PHD2 calibrates, guides, a guided
   while KStars/Ekos runs its own server, `indimount.py serve` and `sim`
   cannot start ("Local server: bind: Address already in use"). Close
   KStars before the commissioning.
+
+### Indoor session of 17 December 2026 (14:41 to 14:58), and where it stopped
+
+What the evidence is: EQMod's reported motor counts only. No picture was
+taken during the moves and the owner had not been told moves were coming,
+so nothing here is a physical confirmation (the board's counts have
+disagreed with the tube before: the clutch and slack investigations).
+
+- `serve` after the owner's power cycle: EQMod set the board up from the
+  pole home (counts 8388608, 9532608); the GPCAM warm-up gave 6 of 6 frames.
+- Commanded Dec 1 deg out and back from home through `mount.py` on the
+  INDI link. Reported counts: out (89.0 deg by the readout), then the way
+  back failed (EQMod silently refuses a speed change on a running axis)
+  and the counts stopped 9225 steps (0.73 deg) the other side of home when
+  stopped; after the fixes in 8ef6052 a second try reported out and back to
+  1165 steps (0.09 deg) from home. Not seen, not imaged.
+- Stopped there, on the owner's word: these were mount-control tests the
+  owner had not agreed. The link is back on eqdir and serve stopped;
+  direct.py's home stays forgotten until `./mount.py sethome` with the
+  owner's word that the tube is at home.
+- The automatic unpark added in 8ef6052 is withdrawn: a parked EQMod now
+  refuses a fixed-rate turn.
+
+Before any further physical test: a written test programme, agreed by the
+owner, limited to what PHD2 guiding needs (below in the round's reply).
