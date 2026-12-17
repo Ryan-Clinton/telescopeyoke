@@ -7,7 +7,7 @@ proven is `docs/validation.md` ("Current conclusions").
 ## Not yet released
 
 - **The stream shows the conversation, the telescope and the cloud** (17
-  December 2026; in service that evening, the camera waiting on its final place): the owner's talk with Claude, the security
+  December 2026; started each night by the nightly setup at the owner's choice, no longer by a service from boot; the camera waiting on its final place): the owner's talk with Claude, the security
   camera's view of the telescope and the satellite map with the radar's rain, one
   large at a time, with the target over the skyline and PHD2's guiding beside them
   (`docs/streaming.md`). Parking is shown. Setting up can go on air. The stream and the status page no

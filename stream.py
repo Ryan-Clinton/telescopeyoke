@@ -1338,11 +1338,12 @@ def rejoin_due(process, now, rejoins):
     return lost is not None and now - lost >= REJOIN_S and len(recent) < REJOINS_PER_HOUR
 
 
-def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.Popen, wait=True):
-    """Stream while a run is imaging, until stopped. While streaming is off
+def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.Popen, wait=True, tonight=False):
+    """Stream while a run is imaging, until stopped (`tonight`: until the
+    night is ended, then it ends itself: the nightly setup starts it). While streaming is off
     or there is no key it waits, looking again each minute, so switching it
     on is all it takes (`wait` False: say why and return)."""
-    told = None
+    told, began = None, clock()
     while True:
         s = settings()
         found, left = ([("file", to, None)], []) if to else (destinations(s) if s["enabled"] else ([], []))
@@ -1353,7 +1354,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
         if why != told:
             say(why)
             told = why
-        if not wait:
+        if not wait or (tonight and night_ended(began)):
             return
         sleep(60)
     for _, why in left:
@@ -1402,6 +1403,9 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                     say(f"{time.strftime('%H:%M')} the stream's services or keys have changed: starting again")
                     reload = True
                     break
+            if tonight and night_ended(began):
+                say(f"{time.strftime('%H:%M')} the night is ended: the stream with it")
+                break
             if now - looked_at >= LOOK_S:
                 # Focusing or polar alignment going on: read from their files, not every picture.
                 segment, segment_state, _ = broadcasting(now)
@@ -1606,7 +1610,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             process.stdin.close()
             process.wait(timeout=30)
     if reload:
-        return watch(to, say, sleep, clock, run, wait)
+        return watch(to, say, sleep, clock, run, wait, tonight)
 
 
 KEYS_LOOK_S = 60      # how often a streaming watcher looks for changed services or keys
@@ -1759,6 +1763,8 @@ def main(argv=None):
     ap.add_argument("service", nargs="?", help="with key: whose key it is; with conversation: this, a session's ID, "
                     "hide, show or off")
     ap.add_argument("--to", help="with watch: stream into this file instead, to try it")
+    ap.add_argument("--tonight", action="store_true",
+                    help="with watch: end at the night's end (schedule.py end); the nightly setup starts it")
     ap.add_argument("--install", action="store_true", help="with watch: run it as a systemd user service")
     ap.add_argument("--director", action="store_true",
                     help="with frame: write the director's answer over the picture (kept here, never sent)")
@@ -1770,7 +1776,7 @@ def main(argv=None):
     if args.action == "watch" and args.install:
         return install()
     if args.action == "watch":
-        return watch(args.to)
+        return watch(args.to, tonight=args.tonight)
     if args.action == "twitch-login":
         from broadcast import twitch
         return 0 if twitch.login() else 1

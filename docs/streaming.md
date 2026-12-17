@@ -56,7 +56,7 @@ not known is left out.
 ## The conversation, the telescope's camera and the cloud map
 
 Built 17 December 2026 ([stream-upgrade.md](stream-upgrade.md) has why); tried
-on recordings; in service from 17 December 2026 at 21:54 (first night on air still to come).
+on recordings; in use from 17 December 2026 (first night on air still to come), started each night by the nightly setup.
 
     ./stream.py conversation this     from the observing session: its conversation goes on the stream
     ./stream.py conversation hide     off the screen within a few seconds; `show` brings it back
@@ -101,7 +101,11 @@ on recordings; in service from 17 December 2026 at 21:54 (first night on air sti
     ./stream.py key                once: paste the stream key (kept readable only by you)
     ./stream.py twitch-login       once: let it set the channel's title, category and tags,
                                    and answer in the chat (asks for chat:read and chat:edit)
-    ./stream.py watch --install    run the watcher as a user service from boot (ty-stream)
+    ./stream.py watch --tonight    tonight's stream: the nightly setup starts it as a job with the kit
+                                   going out (`./ty bg stream --kind service -- ...`); it ends itself
+                                   at the night's end. The owner's choice each night (17 December 2026:
+                                   no service from boot any more)
+    ./stream.py watch --install    the old way: the watcher as a user service from boot (ty-stream)
     ./stream.py                    what it would do now, and why; sends nothing
     ./stream.py preview            every state at full and phone size, cache/stream-preview/
     ./stream.py scenes             each of the director's scenes, cache/stream-scenes/
@@ -472,7 +476,7 @@ twitch-login` must have been run since they were added (20 October 2026).
   the project's commands: `./stream.py director --clear`, or a GoTo through
   `./ty mount goto`, puts it right.
 - The picture freezes: the watcher logs a drawing error once and carries
-  on; `journalctl --user -u ty-stream` shows it. Restart it after changing
+  on; `./ty jobs stream --tail 20` shows it. Restart it after changing
   `stream-targets.toml`'s layout (on 20 October old code met new words and
   froze the picture for nine minutes).
 - The stream key or the Twitch sign-in lapses: it says so once, and keeps

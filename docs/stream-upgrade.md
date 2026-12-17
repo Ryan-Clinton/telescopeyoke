@@ -78,5 +78,6 @@ PHD2 2.6.14 with its own simulated camera was read and drawn; no real guiding.
    on a temporary tripod. Then the processor time beside a real run. In the trial the stream's helpers (both encoders, the camera, the
    spelling) took about 0.7 of a core and the stream itself 0.4.
 2. The first night on air in the new look (the owner chose it on 17 December;
-   "Show the conversation" on and `ty-stream` restarted on this code at 21:54).
+   "Show the conversation" on). From the same evening the stream is started
+   each night by the nightly setup, at the owner's choice, not by a service.
 3. PHD2's graph on a real guided night.

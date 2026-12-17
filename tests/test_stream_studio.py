@@ -390,3 +390,14 @@ def test_the_layouts_stay_in_their_boxes(view, part):
             for b in boxes[i + 1:]:
                 (ax, ay, bx, by), (cx, cy, dx, dy) = a["box"], b["box"]
                 assert min(bx, dx) - max(ax, cx) <= 2 or min(by, dy) - max(ay, cy) <= 2, (a["words"], b["words"])
+
+
+def test_watch_tonight_ends_at_the_nights_end(monkeypatch):
+    """Started by the nightly setup, the watcher ends with the night, even while
+    it waits for a key or for streaming to be switched on."""
+    import stream
+    monkeypatch.setattr(stream, "settings", lambda: {"enabled": False})
+    monkeypatch.setattr(stream, "night_ended", lambda since: True)
+    slept = []
+    assert stream.watch(say=lambda *_: None, sleep=slept.append, tonight=True) is None
+    assert slept == []

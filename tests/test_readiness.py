@@ -37,8 +37,11 @@ def test_any_not_stops_ready(monkeypatch):
     assert not readiness.report(NOW)["ready_to_leave"]
 
 
-def test_streams_wait_for_frames():
-    assert readiness.check_streams(False)["state"] == "unknown"
+def test_streams_follow_the_nights_watcher():
+    """No stream tonight is the owner's choice, never a NOT."""
+    assert readiness.check_streams(False, processes=lambda: [])["state"] == "unknown"
+    running = lambda: [(1, ["python3", "./stream.py", "watch", "--tonight"])]  # noqa: E731
+    assert readiness.check_streams(True, processes=running)["state"] == "ok"
 
 
 def test_imaging_needs_a_recent_frame():

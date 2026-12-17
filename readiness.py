@@ -14,7 +14,6 @@ never lead it. It reads only: nothing here moves or starts anything.
 """
 import argparse
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -157,18 +156,14 @@ def check_imaging(now, newest=None):
     return _ok("imaging", "NOT", "no frame kept in the last 15 minutes")
 
 
-def check_streams(imaging_ok, run=subprocess.run):
-    """Last, and only once frames come: the streams follow observing."""
-    if not imaging_ok:
-        return _ok("streams", "unknown", "not checked: the streams come after frames are coming")
-    try:
-        out = run(["systemctl", "--user", "is-active", "ty-stream", "ryanclinton-live"],
-                  capture_output=True, text=True, timeout=10).stdout.split()
-    except (OSError, subprocess.SubprocessError):
-        out = []
-    if out and all(s == "active" for s in out):
-        return _ok("streams", "ok", "the stream services run (whether viewers see it live: the stream's own page)")
-    return _ok("streams", "NOT", f"stream services: {', '.join(out) or 'not known'}")
+def check_streams(imaging_ok, processes=None):
+    """Reported, never blocking: the stream is the owner's choice each night,
+    started by the nightly setup (`./stream.py watch --tonight`)."""
+    import host
+    for _pid, line in (processes or host.processes)():
+        if any(Path(w.strip('"')).name == "stream.py" for w in line) and "watch" in line:
+            return _ok("streams", "ok", "the stream's watcher runs (whether viewers see it live: the stream's own page)")
+    return _ok("streams", "unknown", "no stream tonight (the nightly setup starts one if the owner wants it)")
 
 
 def report(now=None):
