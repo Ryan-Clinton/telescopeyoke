@@ -2976,13 +2976,26 @@ def stop_by_any_link(port=None, say=print):
                 time.sleep(0.1)
         except (OSError, ValueError) as problem:
             tried.append(f"pid {held.get('pid')}: {problem}")
-    for link_name in [first] + [x for x in ("handset", "wifi") if x != first]:
+    ways = [first] + [x for x in ("handset", "wifi") if x != first]
+    # EQMod started on this mount by `indimount.py serve` owns the EQDIR
+    # port, so a stop on the eqdir link cannot open it: while serve's mark
+    # names a live process, the INDI link is tried first, whatever the
+    # configured link. Never any INDI server merely answering (Ekos, a
+    # simulator, another computer's mount).
+    if first != "indi":
+        try:
+            serving = json.loads((config.DATA / "cache" / "indimount-serving.json").read_text(encoding="utf-8"))
+            if host.alive(serving.get("pid")):
+                ways.insert(0, "indi")
+        except (OSError, ValueError, AttributeError):
+            pass
+    for link_name in ways:
         LINK_OVERRIDE = link_name
         try:
             mount = Mount(port if link_name == first else None, watch=False)
             mount.stop()
             if link_name != first:
-                say(f"stopped through the {link_name} link (the {first} link did not answer)")
+                say(f"stopped through the {link_name} link" + ("" if link_name == "indi" else f" (the {first} link did not answer)"))
             return mount
         except (Exception, SystemExit) as problem:    # noqa: BLE001 - try the next way in
             tried.append(f"{link_name}: {problem}")

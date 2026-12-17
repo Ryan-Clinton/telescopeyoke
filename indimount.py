@@ -24,6 +24,7 @@ import sys
 import time
 from pathlib import Path
 
+import config
 import indi
 from interface import Refusal
 
@@ -158,17 +159,24 @@ class IndiHandset:
         self._set(name, **{plus if way else minus: "On"})
 
     def _stop(self):
-        """PHD2 told to stop guiding (its pulses reach EQMod without passing
-        here), then abort and both motion switches off; each tried whatever
-        the others do."""
-        guider = self._stop_phd2()
+        """The mount's abort and both motion switches off, each tried
+        whatever the others do; PHD2 told to stop guiding at the same time
+        on a thread of its own (its pulses reach EQMod without passing here),
+        so its connect and answer never hold up the mount's stop; then its
+        stop confirmed."""
+        import threading
+        told = {}
+        tell = threading.Thread(target=lambda: told.update(link=self._stop_phd2()), daemon=True)
+        tell.start()
         try:
             self._stop_mount()
         except BaseException:
-            if guider:
-                guider.close()      # the mount's failure is the one to report
+            tell.join(5)
+            if told.get("link"):
+                told["link"].close()    # the mount's failure is the one to report
             raise
-        self._phd2_stopped(guider)
+        tell.join(5)
+        self._phd2_stopped(told.get("link"))
 
     def _stop_mount(self):
         failed = []
@@ -430,7 +438,10 @@ def sim(say=print):
     return all(steps)
 
 
-REAL_HOME = Path(__file__).resolve().parent / "cache" / "indi-eqmod-home"
+REAL_HOME = config.DATA / "cache" / "indi-eqmod-home"
+SERVING = config.DATA / "cache" / "indimount-serving.json"   # while serve runs
+POWER_ON = 0x800000         # the board's counts when switched on
+STEPS_360 = 4576000         # this rig's EQ3 Pro (EQMod's STEPPERS, 17 December 2026)
 
 
 def serve(port=7624, say=print):
@@ -471,13 +482,35 @@ def serve(port=7624, say=print):
     lead = host.one_serial_port(match, "EQDIR lead")
     if not lead:
         raise Refusal("MOUNT_NOT_CONNECTED", f"No serial port matches {match!r}: plug in the EQDIR lead.")
+    # A saved park marked parked is written into the board's counts as EQMod
+    # connects (skywatcher.cpp Init). Right only when that park is the pole
+    # home (EQMod's own: RA 0x800000, Dec 0x800000 + a quarter turn) and the
+    # mount was parked there: any other park is refused, unread too.
+    # Unparked, or none, leaves the counts alone.
     park = REAL_HOME / ".indi" / "ParkData.xml"
-    say(f"EQMod's park file: {park.read_text(encoding='utf-8').strip() if park.exists() else 'none (EQMod starts unparked)'}")
+    if park.exists():
+        import re
+        text = park.read_text(encoding="utf-8")
+        found = [re.search(rf"<{tag}>\s*([\w.]+)\s*</{tag}>", text)
+                 for tag in ("parkstatus", "axis1position", "axis2position")]
+        if not all(found):
+            raise Refusal("INVALID_REQUEST", f"EQMod's saved park ({park}) cannot be read: not started.")
+        parked, axis1, axis2 = found[0].group(1).lower(), float(found[1].group(1)), float(found[2].group(1))
+        if parked != "false" and (axis1, axis2) != (POWER_ON, POWER_ON + STEPS_360 / 4):
+            raise Refusal("INVALID_REQUEST", f"EQMod's saved park ({park}) is parked at counts {axis1:.0f}, "
+                          f"{axis2:.0f}, not the pole home: EQMod would write them into the board. Not started.")
+        say(f"EQMod's park file: {'parked at the pole home' if parked != 'false' else 'unparked'}")
+    else:
+        say("EQMod's park file: none, so it starts unparked")
     direct.DirectHandset.forget_home("EQMod started on the board (indimount serve)")
     say("direct.py's home forgotten: native moves refused until ./mount.py sethome at home")
     (REAL_HOME / ".indi").mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, HOME=str(REAL_HOME), INDICONFIG=str(REAL_HOME / ".indi" / "EQMod Mount_config.xml"))
     server = subprocess.Popen(["indiserver", "-p", str(port), "indi_eqmod_telescope"], env=env)
+    # While it runs, ./mount.py stop goes through it first (EQMod holds the
+    # EQDIR port): the mark names this process, so a stale one is ignored.
+    import json
+    SERVING.write_text(json.dumps({"pid": os.getpid(), "port": port}), encoding="utf-8")
     try:
         client = None
         for _ in range(20):
@@ -502,6 +535,7 @@ def serve(port=7624, say=print):
         if server.poll() is None:
             server.terminate()
             server.wait(10)
+        SERVING.unlink(missing_ok=True)
 
 
 def main(argv=None):

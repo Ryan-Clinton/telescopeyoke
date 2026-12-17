@@ -399,3 +399,48 @@ What follows, for any night through INDI:
 
 Not checked on the mount: the physical side (that 0x800000 really was the pole
 when it was switched on), and EQMod's pier-side naming against TelescopeYoke's.
+
+## 7. Indoor commissioning, in one session (to do; needs the owner's hands once)
+
+The decision (ChatGPT, 17 December 2026, passed on by the owner): EQMod and
+PHD2 are to be developed and proven as the backend for normal nights. The
+native EQDIR backend stays, with its maintenance and diagnostic commands
+(`findhome`, `directions`, jog, nudge, `shoot --assist`). `[mount] link` is
+not switched until this procedure and one clear night have passed.
+
+What normal guided nights lose through EQMod, and why it does not matter
+there: the Dec creep (PHD2 guides Dec); `shoot --assist` (for unguided
+runs, which stay native); jog and nudge (EQMod has its own fixed-rate
+motion, `TELESCOPE_MOTION_*`); `findhome` and `directions` (commissioning,
+native).
+
+Steps, with the mount indoors and the GPCAM on it:
+
+1. **Hands:** the mount at home (counterweight down, tube at the pole),
+   switched off and on. Nothing else opens the EQDIR port after that.
+2. `./ty bg eqmod -- ./indimount.py serve`: refuses under the lock, the
+   example site, a held mount or a park that is not the pole home; forgets
+   `direct.py`'s home. Check its log: EQMod set up the board itself
+   ("Mount in Home position -- setting encoders"), not "already initialized".
+3. Read: Dec 90.0, the hour angle 6 h ("home"), the pier side, with
+   `./mount.py link indi` for the commissioning (put back in step 8), then
+   `./mount.py status`.
+4. **One small move, watched on the LED or the wall:** Dec plus 1° through
+   `mount.py` on the INDI link; which way it went sets `indi_dec_sign`.
+   Then RA plus 1°. Each checked on a GPCAM frame.
+5. Stop: `./mount.py stop` during a slow move (goes through EQMod now);
+   the motion lock made during a move stops PHD2 and refuses the next.
+6. Park through EQMod: it returns to the pole home; `serve` restarted
+   finds the park at the pole home and accepts it.
+7. PHD2's real profile (GPCAM + "INDI Mount [EQMod Mount]", 750 mm, 3.75 µm),
+   connected; its manual guide pulses (Tools > Manual Guide) seen to move
+   the picture on the LED, each direction.
+8. Back to native: `./mount.py link eqdir`, stop `serve`, the mount at home, `./mount.py sethome`;
+   `./mount.py status` on the eqdir link.
+
+Not settled before step 1: indiserver listens on every address (a firewall
+rule needs root: the owner's); until then `serve` runs only with the laptop
+on the house network.
+
+On the clear night that follows: PHD2 calibrates, guides, a guided
+`shoot.py` run with dithers and a GoTo between targets (the restart).
