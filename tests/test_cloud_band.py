@@ -56,3 +56,19 @@ def test_a_lump_keeps_the_wind():
     assert clouds._across(None, _wind(225, 70)) == _wind(225, 70)
     ups = clouds._airports_upwind([_airport("BELFAST", 180, 50), _airport("DERRY", 270, 42)], _wind(225, 70))
     assert {u["id"] for u in ups} == {"BELFAST", "DERRY"}
+
+
+def test_an_edge_on_wide_cloud_is_a_band():
+    """Cloud over all the map east of a NNE-SSW edge 40 km W: no band by
+    its shape, but its edge facing the site runs NNE-SSW."""
+    v = _V()
+    ys, xs = np.mgrid[0:v.height, 0:v.width]
+    east, north = (xs - v.x) * v.kx, (v.y - ys) * v.ky
+    r = math.radians(20)
+    clear = east * math.cos(r) - north * math.sin(r) < -40
+    assert clouds._band(clear, v) is None
+    edge = clouds._edge(clear, v)
+    assert edge and abs(edge["axis"] - 20) <= 3 and abs(edge["km"] - 40) <= 5
+    ups = clouds._airports_upwind([_airport("BELFAST", 180, 50), _airport("DERRY", 270, 42)],
+                                  clouds._across(edge, _wind(225, 70)))
+    assert [u["id"] for u in ups] == ["DERRY"]

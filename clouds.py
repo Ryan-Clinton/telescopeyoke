@@ -853,6 +853,48 @@ def _band(clear, v):
     return {"axis": round(math.degrees(math.atan2(e, nn)) % 180), "ratio": round(math.sqrt(vals[1] / vals[0]), 1)}
 
 
+EDGE_KM = 150          # the cloud's edge facing the site is looked for this far out
+EDGE_SPREAD = 75       # degrees either side of the nearest clear sky the edge is followed
+
+
+def _edge(clear, v):
+    """The edge of the site's cloud facing it, as a line: {"axis": degrees
+    0-180, "ratio", "km" to it, "clear_side" bearing}, or None. The nearest
+    clear sky in each 10-degree direction, those within EDGE_SPREAD of the
+    nearest of all, and the line through them. The whole cloud's shape
+    misses a band that the map's other cloud joins onto (17 December 2026,
+    22:10: 1.5 to 1 overall, while its edge to the W ran NNE-SSW)."""
+    ys, xs = np.nonzero(clear)
+    if not len(xs):
+        return None
+    east, north = (xs - v.x) * v.kx, (v.y - ys) * v.ky
+    dist = np.hypot(east, north)
+    if dist.min() == 0:
+        return None
+    bearing = np.degrees(np.arctan2(east, north)) % 360
+    sector = (bearing // 10).astype(int)
+    points = []
+    for k in np.unique(sector[dist <= EDGE_KM]):
+        i = np.flatnonzero((sector == k) & (dist <= EDGE_KM))
+        j = i[np.argmin(dist[i])]
+        points.append((east[j], north[j], bearing[j]))
+    first = bearing[int(np.argmin(dist))]
+    pts = np.array([(e, n) for e, n, b in points if abs((b - first + 180) % 360 - 180) <= EDGE_SPREAD])
+    if len(pts) < 4:
+        return None
+    mean = pts.mean(axis=0)
+    vals, vecs = np.linalg.eigh(np.cov(pts.T))
+    ratio = math.sqrt(vals[1] / vals[0]) if vals[0] > 0 else 99.0
+    if ratio < BAND_RATIO:
+        return None
+    e, nn = vecs[:, 1]
+    axis = math.degrees(math.atan2(e, nn)) % 180
+    r = math.radians(axis + 90)
+    side = mean[0] * math.sin(r) + mean[1] * math.cos(r)
+    return {"axis": round(axis), "ratio": round(min(ratio, 99.0), 1), "km": round(abs(side)),
+            "clear_side": round((axis + 90) % 360 if side > 0 else (axis + 270) % 360)}
+
+
 def _across(band, move):
     """The part of a movement (east, north km/h) across the band, the one
     that moves its edge; along the band changes nothing."""
@@ -866,7 +908,7 @@ def _across(band, move):
 
 def _band_words(band, move):
     points = "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split()
-    a = band["axis"]
+    a = band["axis"] + (180 if band["axis"] > 90 else 0)       # its northern end first
     return (f"band {points[round(a / 22.5) % 16]}-{points[round((a + 180) / 22.5) % 16]}, edge moving from the {_from(move)} "
             f"at {round(math.hypot(*move))} km/h (the wind's part across the band)")
 
@@ -1048,7 +1090,7 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
         i = int(np.argmin(dist))
         answer["nearest_clear_km"] = round(float(dist[i]))
         answer["nearest_clear_bearing"] = _compass(math.degrees(math.atan2(east[i], north[i])) % 360)
-    band = _band(clear, v)
+    band = _band(clear, v) or _edge(clear, v)
     if band:
         answer["band"] = band
 
