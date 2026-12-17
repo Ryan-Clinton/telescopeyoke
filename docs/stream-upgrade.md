@@ -24,9 +24,9 @@ No OBS, no screen capture, no second terminal.
 
 - **The camera is a setup, slew and parking source, not an imaging one.**
   During imaging it is dark, so it is not shown: no black inset.
-- **The sky stays the main picture while imaging** (the owner, 30 October
-  2026: "like looking through the eyepiece"). The conversation takes a part
-  of the side panel, larger for a short while after a new message.
+- **The main picture follows what is happening.** The conversation, the
+  camera or the sky takes the large place, whichever is the story then; the
+  sky has it when nothing else is going on.
 - **Setup is off air today** by the owner's word (3 December 2026). The
   camera is worth most during setup, so this needs their decision.
 
@@ -58,7 +58,9 @@ No OBS, no screen capture, no second terminal.
 - Slewing or parking: the camera, when there is light to see by.
 - Setup, if it goes on air: camera and conversation together; focusing and
   polar alignment keep their own looks.
-- Imaging: as now, with the conversation in the side panel.
+- Imaging: the sky large and the conversation beside it. While the conversation
+  is active, or a problem is being worked on, the conversation is large and the
+  sky small; it goes back when the talk quietens.
 - Cloud: conversation and cloud map.
 - Test mode keeps everything off air, as now.
 
