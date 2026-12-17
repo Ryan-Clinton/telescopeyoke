@@ -65,7 +65,11 @@ BOARDS = ("arduino:avr:nano:cpu=atmega328old", "arduino:avr:nano:cpu=atmega328")
 def position():
     """The kept position {"position", "zero", "updated"}, or None before a zero."""
     import records
-    return records.read(config.DATA / POSITION_FILE, empty=None) or None
+    kept = records.read(config.DATA / POSITION_FILE, empty=None) or None
+    if kept and config.hardware().get("focuser", {}).get("backend") == "indi":
+        import myfp2            # the controller's count is the position, whoever moved it (Ekos too)
+        kept = myfp2.live_position(kept)
+    return kept
 
 
 def set_zero(why):

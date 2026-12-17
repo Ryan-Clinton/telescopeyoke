@@ -176,3 +176,13 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   increasing counts out) and `indi_reference = [-16932, 20000]` (our count at the flash, its
   count synced there, the drawtube unmoved between). Increasing counts with the reverse on
   take the drawtube out: seen by the owner on 17 December (21950 to 34750).
+- Whose count is the position: with the INDI backend `focuser.position()` reads the controller's
+  count at the time (`myfp2.live_position`), so a move by Ekos or INDI's panel counts; the
+  kept file only says the reference still holds. Any failure in a move (timeout, link lost,
+  interrupt) stops it and forgets the position. Not covered: a reset the firmware does not
+  notice (power lost inside its 10 s save) gives back an older count with nothing to say so;
+  the next focus on stars re-finds focus whatever the count says.
+- The travel: max step 40000 is the bench range. The light's focus is 8192 of our half-steps
+  out from the stars' (`focus.LANDMARK_TO_STARS`), 25,600 counts, so from star focus anywhere
+  above 14400 the landmark routine would hit the limit. Star focus is fine inside it; the
+  limit is set from where star focus falls on the first clear night, not before.

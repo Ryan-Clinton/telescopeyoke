@@ -229,6 +229,28 @@ def serve(port=None):
     server.wait()
 
 
+def live_position(kept):
+    """The kept record with its position from the controller's count now, so
+    a move by Ekos or INDI's panel counts too; None (unknown) when INDI or the
+    reference is not there. A record forgotten after a failure stays
+    forgotten: this is only called when one is kept."""
+    settings = config.hardware().get("focuser", {})
+    reference = settings.get("indi_reference")
+    if not reference:
+        return None
+    try:
+        f = IndiFocuser.open()
+    except RuntimeError:
+        return None
+    try:
+        ours, its = reference
+        return dict(kept, position=round(ours + (f.count() - its) / f.scale))
+    except (TypeError, ValueError):
+        return None
+    finally:
+        f.close()
+
+
 class IndiFocuser:
     """myFocuserPro2 through INDI, answering as focuser.Focuser does: move(n)
     in our half-steps (plus is in on the owner's rig), each `scale` of its
@@ -270,18 +292,20 @@ class IndiFocuser:
         top = int(float(self.client.get(DEVICE, "FOCUS_MAX", "FOCUS_MAX_VALUE") or 0))
         if target < 0 or (top and target > top):
             raise ValueError(f"the focuser's travel is 0 to {top}: a move to {target} is outside it; nothing moved")
-        self.client.set(DEVICE, "ABS_FOCUS_POSITION", FOCUS_ABSOLUTE_POSITION=target)
         end = clock() + abs(n) * STEP_DELAY_US / 1e6 * 1.5 + 30
         try:
+            self.client.set(DEVICE, "ABS_FOCUS_POSITION", FOCUS_ABSOLUTE_POSITION=target)
             while self.busy() or self.count() != target:
                 if clock() > end:
-                    self.client.set(DEVICE, "FOCUS_ABORT_MOTION", ABORT="On")
-                    focuser.forget_position()
-                    raise RuntimeError(f"the focuser did not reach {target} in time (at {self.count()}); "
-                                       "stopped, and its place forgotten")
-        except KeyboardInterrupt:
-            self.client.set(DEVICE, "FOCUS_ABORT_MOTION", ABORT="On")       # it stops part way
-            self.keep()
+                    raise RuntimeError(f"the focuser did not reach {target} in time (at {self.count()})")
+        except BaseException:
+            # Any failure (a timeout, the link gone, an interrupt): stop it and
+            # take the position as unknown until a focus finds it again.
+            try:
+                self.client.set(DEVICE, "FOCUS_ABORT_MOTION", ABORT="On")
+            except Exception:
+                pass
+            focuser.forget_position()
             raise
         self.keep()
 

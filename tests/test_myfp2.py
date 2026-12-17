@@ -95,6 +95,27 @@ def test_indi_move_not_reached_is_stopped_and_forgotten(monkeypatch):
     assert forgot and ("FOCUS_ABORT_MOTION", {"ABORT": "On"}) in f.client.sent
 
 
+def test_indi_link_lost_mid_move_forgets(monkeypatch):
+    forgot = []
+    monkeypatch.setattr(myfp2.focuser, "forget_position", lambda: forgot.append(True))
+    client = FakeIndi()
+
+    def gone(*a, **k):
+        raise OSError("INDI server closed the connection")
+    client.set = gone
+    with pytest.raises(OSError):
+        myfp2.IndiFocuser(client, -3.125).move(100, clock=clock())
+    assert forgot
+
+
+def test_position_follows_the_controller_when_another_program_moved_it(monkeypatch):
+    client = FakeIndi(at=20200)                 # Ekos moved it 200 counts out
+    monkeypatch.setattr(myfp2.config, "hardware", lambda: {"focuser": {"indi_reference": [-16932, 20000]}})
+    monkeypatch.setattr(myfp2.IndiFocuser, "open", classmethod(lambda cls, *a: cls(client, -3.125)))
+    client.close = lambda: None
+    assert myfp2.live_position({"position": -16932})["position"] == -16996
+
+
 def test_indi_move_outside_travel_sends_nothing():
     f = myfp2.IndiFocuser(FakeIndi(at=100), -3.125)
     with pytest.raises(ValueError):
