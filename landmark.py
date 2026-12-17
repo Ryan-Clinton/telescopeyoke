@@ -998,6 +998,7 @@ def map_check(name, entries=None, say=print):
     looks = entries if entries is not None else json.loads(map_file(name).read_text(encoding="utf-8"))["looks"]
     placed, out = 0, []
     errors = []
+    vias = []
     for entry in looks:
         f = LOOKS / entry["file"]
         if not f.exists():
@@ -1013,12 +1014,16 @@ def map_check(name, entries=None, say=print):
         if got is None:
             continue
         placed += 1
+        vias.append("scene" if "ranked" in got else "sift")
         err = float(np.hypot(*(got["e"] - np.array(entry["e"]))))
+        say(f"  {entry['file']}: {err:.0f} px off ({vias[-1]})")
         errors.append(err)
         if err > TRUST:
             out.append((entry["file"], round(err), got["via"], got["features"]))
     say(f"  {placed} of {len(looks)} placed from the others; {sum(e <= TRUST for e in errors)} within {TRUST} px; "
-        f"median {np.median(errors) if errors else float('nan'):.1f} px, worst {max(errors) if errors else 0:.0f} px")
+        f"median {np.median(errors) if errors else float('nan'):.1f} px, 95% {np.percentile(errors, 95) if errors else float('nan'):.0f} px, "
+        f"worst {max(errors) if errors else 0:.0f} px; by SIFT {sum(1 for v in vias if v == 'sift')}, by the whole scene "
+        f"{sum(1 for v in vias if v == 'scene')}")
     for f, err, via, n in out:
         say(f"    {f}: {err} px off (by {via}, {n} features)")
     return {"looks": len(looks), "placed": placed, "within_trust": sum(e <= TRUST for e in errors),
