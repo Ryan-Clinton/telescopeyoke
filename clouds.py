@@ -398,7 +398,8 @@ def _refresh(max_age_s):
         found = _gather(config.load()["site"])
         found["at"] = time.time()
         found["partial"] = found["satellite"] is None or found["airports"] is None
-        found["together"] = together(found["satellite"], found["airports"], found.get("satellite_was"))
+        found["together"] = together(found["satellite"], found["airports"], found.get("satellite_was"),
+                                     _kept_band())
         try:
             spare = EVIDENCE.with_suffix(f".{os.getpid()}.tmp")
             spare.write_text(json.dumps(found))
@@ -493,7 +494,20 @@ def _airport_upwind_lines(a):
     return out
 
 
-def together(seen, near, was=None):
+def _kept_band():
+    """The band or edge the last approach found, while its picture is fresh, else None."""
+    import datetime as dt
+    import json
+    try:
+        kept = json.loads(APPROACH.read_text(encoding="utf-8"))
+        if (time.time() - dt.datetime.fromisoformat(kept["picture"]).timestamp()) / 60 <= SATELLITE_STALE_MIN:
+            return kept.get("band")
+    except (OSError, ValueError, KeyError):
+        pass
+    return None
+
+
+def together(seen, near, was=None, band=None):
     """What the satellite and the airports say between them. An airport
     within 30 km shares the site's sky; one upwind says what is coming;
     any other only says there is cloud in the region, which supports a
@@ -503,7 +517,16 @@ def together(seen, near, was=None):
     near = near or []
     low = [a for a in near if set(a["covers"]) & {"BKN", "OVC", "VV"}]
     here = [a for a in low if a["km"] <= NEAR_KM]
-    coming = [a for a in low if a["km"] > NEAR_KM and _upwind(a)]
+    # Over a band, upwind is across it on the clear side, not the way the
+    # surface wind comes from (17 December 2026: Belfast, 50 km S along a
+    # band, read as cloud heading here while Derry, across it, cleared).
+    if band and band.get("clear_side") is not None:
+        coming = [a for a in low if a["km"] > NEAR_KM
+                  and abs((a["bearing"] - band["clear_side"] + 180) % 360 - 180) <= UPWIND_DEG]
+        by = "across the cloud's edge, on its clear side"
+    else:
+        coming = [a for a in low if a["km"] > NEAR_KM and _upwind(a)]
+        by = "by its surface wind"
     region = [a for a in low if a not in here and a not in coming]
     named = lambda found: ", ".join(f"{a['name'].split('/')[0]} {a['km']} km {a['from']}" for a in found)  # noqa: E731
     cloudy = seen in ("cloud", "thin or broken cloud")
@@ -525,10 +548,11 @@ def together(seen, near, was=None):
     if here:
         words.append(f"low cloud at {named(here)}, close enough to share this sky")
     if coming:
-        words.append(f"low cloud upwind at {named(coming)} by its surface wind: it may be heading here")
+        words.append(f"low cloud upwind at {named(coming)} {by}: it may be heading here")
     if region:
-        words.append(f"low cloud elsewhere in the region at {named(region)}, not upwind: "
-                     "only loose support")
+        words.append(f"low cloud elsewhere in the region at {named(region)}, not upwind"
+                     + (" (along the cloud's edge: the same cloud, says nothing of the clearing)" if band else "")
+                     + ": only loose support")
     if not low and near:
         words.append("no low cloud at the airports" + (": high cloud, which their ceilometers don't reach"
                                                        if cloudy else ""))
@@ -687,7 +711,7 @@ def _movement(pictures, rows=slice(None), cols=slice(None)):
     return vx, vy, agree, len(moves)
 
 
-def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None):
+def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None, edge_move=None):
     """The nearest clear areas, each with its own movement and where it goes:
     reaching the site (when, and for how long) or passing it (how near, and
     when). 13 November 2026: the person saw a big gap coming from the west;
@@ -734,7 +758,8 @@ def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None):
             gap["unsure"] = 2 * len(agree) < total
             if not gap["unsure"] and steer:
                 gap["seen_layer"] = _which_layer(own, steer)
-        use = _choose(own if m and not gap["unsure"] else None, gap.get("seen_layer"), steer, main)
+        use = ((edge_move, "edge") if edge_move else
+               _choose(own if m and not gap["unsure"] else None, gap.get("seen_layer"), steer, main))
         if use is None:
             out.append(gap)
             continue
@@ -742,7 +767,7 @@ def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None):
         trend = _trend(pictures, now, ref, v, xs_of[n], ys_of[n], use[0])
         if trend is not None:
             gap["grew_pct_h"] = trend
-        path = (_path(taken, move=use[0], band=band) if use[1] == "satellite"
+        path = (_path(taken, move=use[0], band=band) if use[1] in ("satellite", "edge")
                 else _path(taken, hourly=steer[use[1]]["hourly"], band=band))
         step = max(1, len(east) // 2000)
         e, nn = east[::step], north[::step]
@@ -854,16 +879,19 @@ def _band(clear, v):
 
 
 EDGE_KM = 150          # the cloud's edge facing the site is looked for this far out
-EDGE_SPREAD = 75       # degrees either side of the nearest clear sky the edge is followed
+EDGE_ONE_SIDE = 0.6    # the clear sky this much to one side of the site (0 all round, 1 one way) is an edge
 
 
 def _edge(clear, v):
-    """The edge of the site's cloud facing it, as a line: {"axis": degrees
-    0-180, "ratio", "km" to it, "clear_side" bearing}, or None. The nearest
-    clear sky in each 10-degree direction, those within EDGE_SPREAD of the
-    nearest of all, and the line through them. The whole cloud's shape
-    misses a band that the map's other cloud joins onto (17 December 2026,
-    22:10: 1.5 to 1 overall, while its edge to the W ran NNE-SSW)."""
+    """The edge of the site's cloud facing it: {"axis": degrees 0-180,
+    "clear_side" bearing, "one_side", "km" to the nearest clear}, or None.
+    The nearest clear sky in each 10-degree direction out to EDGE_KM, its
+    directions averaged with the nearest weighted most (1/km squared): the
+    clear side, and the edge across it. The whole cloud's shape misses a
+    band the map's other cloud joins onto (17 December 2026, 22:10: 1.5 to 1
+    overall, while its edge ran about 160 degrees, clear to the W); a line
+    fitted through the edge failed once the gap's tip came round the site
+    (22:30), and the averaged direction held W through both."""
     ys, xs = np.nonzero(clear)
     if not len(xs):
         return None
@@ -873,26 +901,54 @@ def _edge(clear, v):
         return None
     bearing = np.degrees(np.arctan2(east, north)) % 360
     sector = (bearing // 10).astype(int)
-    points = []
+    se = sn = total = 0.0
     for k in np.unique(sector[dist <= EDGE_KM]):
         i = np.flatnonzero((sector == k) & (dist <= EDGE_KM))
         j = i[np.argmin(dist[i])]
-        points.append((east[j], north[j], bearing[j]))
-    first = bearing[int(np.argmin(dist))]
-    pts = np.array([(e, n) for e, n, b in points if abs((b - first + 180) % 360 - 180) <= EDGE_SPREAD])
-    if len(pts) < 4:
+        w = 1 / dist[j] ** 2
+        r = math.radians(bearing[j])
+        se, sn, total = se + w * math.sin(r), sn + w * math.cos(r), total + w
+    if not total:
         return None
-    mean = pts.mean(axis=0)
-    vals, vecs = np.linalg.eigh(np.cov(pts.T))
-    ratio = math.sqrt(vals[1] / vals[0]) if vals[0] > 0 else 99.0
-    if ratio < BAND_RATIO:
+    one_side = math.hypot(se, sn) / total
+    if one_side < EDGE_ONE_SIDE:
         return None
-    e, nn = vecs[:, 1]
-    axis = math.degrees(math.atan2(e, nn)) % 180
-    r = math.radians(axis + 90)
-    side = mean[0] * math.sin(r) + mean[1] * math.cos(r)
-    return {"axis": round(axis), "ratio": round(min(ratio, 99.0), 1), "km": round(abs(side)),
-            "clear_side": round((axis + 90) % 360 if side > 0 else (axis + 270) % 360)}
+    side = math.degrees(math.atan2(se, sn)) % 360
+    return {"axis": round((side + 90) % 180), "clear_side": round(side), "one_side": round(float(one_side), 2),
+            "km": round(float(dist.min()))}
+
+
+EDGE_ASIDE_KM = 40     # the edge's distance is read within this of the line through the site to the clear side
+
+
+def _edge_move(masks, band):
+    """The edge's own movement toward the site (east, north km/h), measured
+    from its distance on each picture of the last hour (masks, STEP_MIN
+    apart, None where a picture is missing), or None when fewer than four
+    pictures show it or it is not coming. Preferred to any layer's wind:
+    17 December 2026, 22:30, the model's 700 hPa wind had backed to S, along
+    the edge, while the edge itself had come 63 km in the hour."""
+    if not band or band.get("clear_side") is None:
+        return None
+    r = math.radians(band["clear_side"])
+    times, kms = [], []
+    for k, (mask, v) in enumerate(masks):
+        if mask is None:
+            continue
+        ys, xs = np.nonzero(mask)
+        east, north = (xs - v.x) * v.kx, (v.y - ys) * v.ky
+        out = east * math.sin(r) + north * math.cos(r)
+        aside = np.abs(-east * math.cos(r) + north * math.sin(r))
+        m = (out >= 0) & (aside <= EDGE_ASIDE_KM)
+        if m.any():
+            times.append(k * STEP_MIN / 60)
+            kms.append(float(out[m].min()))
+    if len(times) < 4:
+        return None
+    speed = -float(np.polyfit(times, kms, 1)[0])          # km/h toward the site
+    if speed < SLOW_KMH:
+        return None
+    return -speed * math.sin(r), -speed * math.cos(r)
 
 
 def _across(band, move):
@@ -909,8 +965,9 @@ def _across(band, move):
 def _band_words(band, move):
     points = "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split()
     a = band["axis"] + (180 if band["axis"] > 90 else 0)       # its northern end first
+    words = "the edge's own movement" if band.get("measured") else "the wind's part across the band"
     return (f"band {points[round(a / 22.5) % 16]}-{points[round((a + 180) / 22.5) % 16]}, edge moving from the {_from(move)} "
-            f"at {round(math.hypot(*move))} km/h (the wind's part across the band)")
+            f"at {round(math.hypot(*move))} km/h ({words})")
 
 
 def _path(taken, move=None, hourly=None, band=None):
@@ -1090,7 +1147,9 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
         i = int(np.argmin(dist))
         answer["nearest_clear_km"] = round(float(dist[i]))
         answer["nearest_clear_bearing"] = _compass(math.degrees(math.atan2(east[i], north[i])) % 360)
-    band = _band(clear, v) or _edge(clear, v)
+    edge = _edge(clear, v)
+    band = _band(clear, v)
+    band = dict(band, **{k: edge[k] for k in ("clear_side", "km")}) if band and edge else band or edge
     if band:
         answer["band"] = band
 
@@ -1104,7 +1163,14 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     answer["earlier"] = _earlier(answer)
 
     # The nearest gaps, each followed by the cloud round it.
-    answer["gaps"] = _gaps(pictures, now, ref, v, taken, steer, main, band)
+    masks = []
+    for p in pictures:
+        masks.append(None if p is None else
+                     ((uniform_filter(p, 9) - float(np.percentile(p[:, v.near], 10))) < CLEAR_MARGIN, v))
+    edge_move = _edge_move(masks, band)
+    if edge_move:
+        answer["edge_kmh"] = round(math.hypot(*edge_move))
+    answer["gaps"] = _gaps(pictures, now, ref, v, taken, steer, main, band, edge_move)
 
     # The movement: every pair of pictures 20 to 40 minutes apart, and the
     # median of them. 12 November 2026: one hour-long pair read 51 px east
@@ -1127,10 +1193,10 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
             seen = None
         elif steer:
             answer["seen_layer"] = _which_layer(seen, steer)
-    use = _choose(seen, answer.get("seen_layer"), steer, main)
+    use = (edge_move, "edge") if edge_move else _choose(seen, answer.get("seen_layer"), steer, main)
     if use and band:
         edge = _across(band, use[0])
-        answer["band_words"] = _band_words(band, edge)
+        answer["band_words"] = _band_words(dict(band, measured=use[1] == "edge"), edge)
         if math.hypot(*edge) < SLOW_KMH:
             answer["band_words"] += ": the wind runs along it, so its edge barely moves"
     try:
@@ -1150,7 +1216,9 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
         answer["lines"] = _approach_lines(answer)
         return _keep_approach(answer)
     answer["by"] = use[1]
-    if use[1] == "satellite":
+    if use[1] == "edge":
+        paths = [_path(taken, move=edge_move, band=band)]
+    elif use[1] == "satellite":
         # rain.py borrows the movement; only the satellite's own is lent.
         answer["move_kmh"] = [round(float(seen[0]), 1), round(float(seen[1]), 1)]   # east, north
         paths = ([_path(taken, move=seen, band=band)]
@@ -1711,7 +1779,9 @@ def _gap_lines(a, clock):
         if g.get("by") is None:
             out.append(f"{head}: {_seen_words(g, 'its movement')}; no wind to carry it by")
             continue
-        if g["by"] == "satellite":
+        if g["by"] == "edge":
+            moving = f"carried by the cloud's edge, measured coming at {a.get('edge_kmh')} km/h"
+        elif g["by"] == "satellite":
             moving = (f"moving from the {g['moving_from']} at about {g['speed_kmh']} km/h ({g['pairs_agreeing']} "
                       "pairs agreeing" + (f", the {g['seen_layer']} cloud's wind" if g.get("seen_layer") else "") + ")")
         else:
@@ -1775,7 +1845,9 @@ def _approach_lines(a):
         out += _tail_lines(a, clock)
         out.append("a guide: clouds grow and melt as they move")
         return out
-    if a["by"] == "satellite":
+    if a["by"] == "edge":
+        out.append(f"clear sky carried by the cloud's edge, its own movement on the last hour's pictures{missing}")
+    elif a["by"] == "satellite":
         out.append(f"cloud moving from the {a['moving_from']} at about {a['speed_kmh']} km/h (last hour's pictures, "
                    f"{a.get('pairs_agreeing', '?')} pairs agreeing{missing}"
                    + (f", the {a['seen_layer']} cloud's wind" if a.get("seen_layer") else "") + ")")

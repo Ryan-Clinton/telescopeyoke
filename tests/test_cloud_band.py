@@ -72,3 +72,23 @@ def test_an_edge_on_wide_cloud_is_a_band():
     ups = clouds._airports_upwind([_airport("BELFAST", 180, 50), _airport("DERRY", 270, 42)],
                                   clouds._across(edge, _wind(225, 70)))
     assert [u["id"] for u in ups] == ["DERRY"]
+
+
+def test_upwind_words_follow_the_edge():
+    low = lambda ident, bearing: {"name": ident, "id": ident, "km": 45, "from": "", "bearing": bearing,  # noqa: E731
+                                  "covers": ["BKN"], "wind_from": 190, "wind_kt": 10}
+    near = [low("BELFAST", 180), low("DERRY", 270)]
+    assert "BELFAST 45 km  by its surface wind" in clouds.together("cloud", near)
+    words = clouds.together("cloud", near, band={"axis": 160, "clear_side": 250})
+    assert "upwind at DERRY 45 km  across" in words and "region at BELFAST" in words
+
+
+def test_the_edge_s_own_movement():
+    """An edge 60 km W coming 10 km each 10 minutes reads 60 km/h from the W."""
+    v = _V()
+    ys, xs = np.mgrid[0:v.height, 0:v.width]
+    east = (xs - v.x) * v.kx
+    masks = [(east < -(60 - 10 * k), v) for k in range(clouds.PICTURES)]
+    move = clouds._edge_move(masks, {"clear_side": 270})
+    assert move and abs(move[0] - 60) < 3 and abs(move[1]) < 1
+    assert clouds._edge_move(masks[::-1], {"clear_side": 270}) is None          # going away
