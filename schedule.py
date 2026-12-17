@@ -833,6 +833,10 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         RUNNER.write_text(str(os.getpid()), encoding="utf-8")
     except OSError:
         pass
+    try:
+        rain_guard(say=say)
+    except Exception as problem:            # noqa: BLE001 - said, and the night goes on
+        say(f"the rain watch could not be started: {problem}")
     ran = False
     started_here = set()
     try:
@@ -1343,6 +1347,40 @@ def watch_kit():
 # What watches the sky or the guide star for a night and has no business
 # after it: stopped by tidy() at the night's end. The status page, the
 # stream's watcher and the night-end timer are services and stay.
+def rain_guard(say=print, launch=None, processes=None, present=None, room=None):
+    """A rain watch that wakes the person, whenever telescope devices are
+    plugged in and none is running: started by the schedule's run and its
+    end, so the kit is guarded by code and not by an agent reading its
+    briefing (17 December 2026: no rain watch ran all night, the night end
+    left the kit out with a shower 8 km off, and the agent waved it off on a
+    stale "in" record). Connected counts as exposed; it stays past the
+    night's end (tidy leaves rain.py --wake running) until the kit is in.
+    Returns the job started, or None."""
+    import host
+    import jobs
+    import kitwatch
+    launch = launch or jobs.launch
+    processes = processes or host.processes
+    present = present or kitwatch.present
+    if not present():
+        return None
+    for _pid, line in processes():
+        if any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line:
+            return None
+    if room is None:
+        try:
+            import alert
+            room = alert.settings().get("call_room")
+        except Exception:       # noqa: BLE001 - the watch goes without a light
+            room = None
+    cmd = [sys.executable, str(Path(__file__).with_name("rain.py")), "--watch", "--every", "5", "--until", "09:00", "--wake"]
+    if room:
+        cmd += ["--flash", room]
+    job = launch("rainwatch", cmd, why="rain on the kit while it is plugged in", cwd=Path(__file__).parent, kind="service")
+    say(f"rain watch started (it wakes the person{' and flashes ' + room if room else ''}): the kit is plugged in")
+    return job
+
+
 WATCHERS = ("skywatch.py", "rain.py", "mountprobe.py", "runwatch.py", "liveview.py")
 
 
@@ -1406,6 +1444,10 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     send = send or notify.send
     now = now or time.time()
     tidy(say=say)
+    try:
+        rain_guard(say=say)
+    except Exception as problem:            # noqa: BLE001
+        say(f"the rain watch could not be started: {problem}")
     sessions = tonight(now)
     got = summary(sessions)
     try:
