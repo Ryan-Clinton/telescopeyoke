@@ -429,7 +429,14 @@ def setup_steps(now, imaging_now=False):
     focused, f = _record("focus_runs.jsonl", "saved", config.camera_folder())
     polar, p = _record("polar.json", "measured")
     hfr = f.get("checked_hfr") or f.get("hfr") or f.get("best_hfr")
-    found = [("Set the handset", bool(clock and clock >= began), None),
+    try:
+        import readiness
+        rain_on = readiness.check_rain()["state"] == "ok"
+    except Exception:       # noqa: BLE001 - the card goes on without it
+        rain_on = False
+    # The rain watch first, as the setup does (17 December 2026).
+    found = [("Rain watch on", rain_on, None),
+             ("Set the handset", bool(clock and clock >= began), None),
              ("Check focus, and fine-tune it if needed", bool(focused and focused >= began),
               f"in focus: star size {hfr:.2f}" if hfr else None),
              ("Check the polar alignment", bool(polar and polar >= began),

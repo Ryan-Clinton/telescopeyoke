@@ -1,6 +1,6 @@
 ---
 name: nightly-setup
-description: Set up the telescope for the night with the person outside at it. Use when they say they are going out, are at the telescope, or report the sky ("clear to the north, can see Polaris"). Runs the setup routine one step at a time, from checking what is plugged in to the first target centred.
+description: Set up the telescope for the night with the person outside at it. Use when they say they are going out, are at the telescope, or report the sky ("clear to the north, can see Polaris"). Runs the setup routine one step at a time, from recording the kit outside and its rain watch to a readiness report that says it can be left.
 compatibility: the telescopeyoke checkout on the computer at the telescope, with the mount's handset lead (or its SynScan Wi-Fi adapter on the router) and the camera plugged in; Ubuntu or Windows
 allowed-tools: Bash(./doctor.py --offline) Bash(./ty mount status) Bash(./ty capabilities *) Bash(lsusb) Bash(./newhardware.py) Bash(./ty onboard *) Bash(./onboard.py *)
 ---
@@ -101,8 +101,19 @@ project's commands refuse what is unsafe.
    soft or the person asks. No stars: the skill's "No stars", before any
    question to the person.
 5. Polar alignment only if the tripod moved: the `polar-align` skill.
-6. The night's steps into the schedule (`./schedule.py add`, `fill`),
-   then `./schedule.py run` as a job: the `imaging-run` skill for one
-   target, `discovery-night` for a patrol.
+6. Darks for tonight: `./readiness.py`'s calibration line says whether
+   darks exist at tonight's gain; none, and the night's end or the next
+   cloudy spell takes them (`./calibrate.py dark`), said now, not found at
+   stacking.
+7. The night's whole plan into the schedule, from the plan agreed before
+   they went out (`./ty outlook`, `./ty night`'s `discovery` list, the clear
+   hours and any rain due): every block added (`./schedule.py add`; `fill`
+   fills one gap, not the night), then `./schedule.py` (no action: the plan) read back to
+   check it, then `./schedule.py run` as a job: the `imaging-run` skill for
+   one target, `discovery-night` for a patrol.
+8. Once frames are being kept: the streams last (they follow observing,
+   never lead it): `./readiness.py` checks their services.
 
-Finished when the first target is centred and running, or they stop.
+Finished when `./readiness.py` says ready to leave (kit recorded out, rain
+watch, camera kept cold, schedule running, a frame in the last 15 min), or
+they stop. Tell them its NOT lines, never "all good" without it.

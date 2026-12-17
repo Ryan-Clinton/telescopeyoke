@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/readiness.schema.json",
+  "title": "Readiness",
+  "description": "data of: readiness.py --json. Each check read from what runs and what tonight's steps kept; the streams last, only once frames come.",
+  "type": "object",
+  "required": ["ready_to_leave", "checks"],
+  "properties": {
+    "ready_to_leave": {"type": "boolean", "description": "outside, rain watch, camera, schedule and imaging all ok."},
+    "checks": {"type": "array", "items": {"type": "object", "required": ["check", "state", "detail"],
+      "properties": {"check": {"enum": ["outside", "rain watch", "clock", "camera", "focus", "polar", "calibration", "schedule", "imaging", "streams"]},
+                     "state": {"enum": ["ok", "NOT", "unknown"]}, "detail": {"type": "string"}}}}
+  }
+}

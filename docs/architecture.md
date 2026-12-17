@@ -196,7 +196,8 @@ a missed one fails only when that line runs.
 | [`doctor.py`](../doctor.py) | What is installed and connected |
 | [`onboard.py`](../onboard.py) | How far a first setup has got |
 | [`newhardware.py`](../newhardware.py) | Notices and identifies new devices |
-| [`kitwatch.py`](../kitwatch.py) | Records the kit as brought in when its USB devices are unplugged after the night's end |
+| [`kitwatch.py`](../kitwatch.py) | Where the kit is: `--out` at the setup's first step, `--in` on the person's word, or in when every device is unplugged after the night's end |
+| [`readiness.py`](../readiness.py) | Is it ready to be left: each check read from what runs and what tonight's steps kept (outside, rain watch, clock, camera, focus, polar, darks, schedule, frames, then the streams) |
 | [`companion.py`](../companion.py) | Reads another observatory's night |
 | **Mount and pointing** | |
 | [`mount.py`](../mount.py) | Mount control and its limits |

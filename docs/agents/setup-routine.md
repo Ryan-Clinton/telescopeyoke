@@ -59,6 +59,17 @@ the old and roughly how far the things in the way are from the old one.
 Polar alignment does not need Polaris (`polaralign.py` measures from three
 plate solves anywhere), so a spot without a view of the pole is fine.
 
+The plan for the night is made here too, before they go out: `./ty outlook`
+and `./ty night` (discovery first on the owner's rig), the clear hours and
+any rain due, agreed with them, so the schedule is filled at once outside.
+
+## 0b. Outside: record it, then the rain watch (the first step)
+
+`./kitwatch.py --out`, then the rain watch that wakes them, `--until in`
+(the `nightly-setup` skill has the command). It runs until the kit is
+recorded in. Nothing else first: on 17 December 2026 none ran all night.
+Darks and mount work indoors are not this routine and record nothing.
+
 ## 1. Set the handset, or reach the Wi-Fi adapter
 
 They have put the mount in home by eye (counterweight bar down, tube at the
@@ -213,7 +224,9 @@ From `./tonight.py` and what they said is clear:
     ./mount.py goto TARGET --solve
     ./shoot.py TARGET --frames 0 --recentre 8
 
-Tell them when it is running and they can go in.
+Better: the night's whole plan in the schedule (`./schedule.py add`, then
+`run`). Then, once frames are kept, the streams, last. Tell them they can
+go in when `./readiness.py` says ready to leave, with any NOT lines.
 
 ## 6b. Or a discovery patrol, when they ask for one
 
