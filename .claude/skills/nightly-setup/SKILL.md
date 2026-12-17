@@ -22,15 +22,19 @@ says to skip.
 
 ## First, before any other step: the rain watch
 
-The kit is outside from the moment this skill is used. Start the rain watch
-that wakes the person and confirm it runs, before settime:
-`./ty bg rainwatch --kind service -- ./rain.py --watch --every 5 --until 12:00 --wake`
+The kit is outside from the moment this skill is used. Record it, then start
+the rain watch that wakes the person and confirm it runs, before settime:
+`./kitwatch.py --out`, then
+`./ty bg rainwatch --kind service -- ./rain.py --watch --every 5 --until in --wake`
 (with `--flash ROOM`, the room in `[alerts] call_room`; never a child's room),
 then `./ty jobs rainwatch --tail 2`. It stays through imaging, LED work,
-waiting, parking and the night's end, and stops only when the person says the
-kit is in. `schedule.py`'s guard (every 10 minutes) starts one if it is
-missing while the kit is plugged in, and tells the phone: that is the
-backstop, not the plan. 17 December 2026: no watch ran all night; neither
+waiting, parking and the night's end, until the kit is recorded in
+(`./kitwatch.py --in` on the person's word, or every device unplugged after
+the night's end). `schedule.py`'s guard (every 10 minutes) starts one if it
+is missing while the kit is recorded out, and tells the phone: the backstop,
+not the plan. Darks and mount work indoors are not this skill: no record, no
+watch. The person sets up their own kit: never ask about caps, counterweights,
+balance, dew shields, cables or the washers; look at the evidence first. 17 December 2026: no watch ran all night; neither
 this skill nor setup-routine.md said to start one.
 
 ## How to talk to them

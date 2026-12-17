@@ -1347,9 +1347,27 @@ def watch_kit():
 # What watches the sky or the guide star for a night and has no business
 # after it: stopped by tidy() at the night's end. The status page, the
 # stream's watcher and the night-end timer are services and stay.
+def rain_due(look=None):
+    """Why the night end takes no flats for the rain, or None: rain on the
+    radar here or due within its reach. A failed look is not dry: it is said."""
+    try:
+        import rain
+        a = (look or rain.look)()
+    except Exception as problem:            # noqa: BLE001 - not known is not dry
+        return f"the rain radar could not be read ({problem})"
+    if not a or a.get("error"):
+        return "the rain radar could not be read"
+    due = a.get("arrives_in_min", a.get("arrives_min"))
+    if a.get("rain_here"):
+        return "rain is over the site now"
+    if due is not None:
+        return f"rain is due in about {due:.0f} min"
+    return None
+
+
 def rain_guard(say=print, launch=None, processes=None, present=None, room=None):
     """A rain watch that wakes the person, whenever telescope devices are
-    plugged in and none is running: started by the schedule's run and its
+    recorded out (kitwatch.py --out, the setup's first step) and none is running: started by the schedule's run and its
     end, so the kit is guarded by code and not by an agent reading its
     briefing (17 December 2026: no rain watch ran all night, the night end
     left the kit out with a shower 8 km off, and the agent waved it off on a
@@ -1361,8 +1379,10 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None):
     import kitwatch
     launch = launch or jobs.launch
     processes = processes or host.processes
-    present = present or kitwatch.present
-    if not present():
+    # Out by the record the setup makes (kitwatch.py --out), not by USB:
+    # darks and mount work indoors are plugged in too. `present` stays for
+    # tests and is no longer the trigger.
+    if kitwatch.status().get("state") != "out":
         return None
     for _pid, line in processes():
         if any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line:
@@ -1373,11 +1393,11 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None):
             room = alert.settings().get("call_room")
         except Exception:       # noqa: BLE001 - the watch goes without a light
             room = None
-    cmd = [sys.executable, str(Path(__file__).with_name("rain.py")), "--watch", "--every", "5", "--until", "09:00", "--wake"]
+    cmd = [sys.executable, str(Path(__file__).with_name("rain.py")), "--watch", "--every", "5", "--until", "in", "--wake"]
     if room:
         cmd += ["--flash", room]
     job = launch("rainwatch", cmd, why="rain on the kit while it is plugged in", cwd=Path(__file__).parent, kind="service")
-    say(f"rain watch started (it wakes the person{' and flashes ' + room if room else ''}): the kit is plugged in")
+    say(f"rain watch started (it wakes the person{' and flashes ' + room if room else ''}): the kit is recorded out")
     return job
 
 
@@ -1478,13 +1498,18 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
                  f"{state.get('state', 'where it was')}. Please check it.")
         said = coming_in_tonight(now)
         bringing_in = said and said.get("when") != "all-night"
+        # No flats waiting out the night with rain on the radar (17 December
+        # 2026: flats were queued with a shower 8 km off and the kit out).
+        wet = rain_due() if parked and sessions and not bringing_in else None
         try:
-            flats = (start_flats or dawn_flats)() if parked and sessions and not bringing_in else None
+            flats = (start_flats or dawn_flats)() if parked and sessions and not bringing_in and not wet else None
         except OSError as problem:      # could not start: the camera is still warmed below
             say(f"The dawn flats could not be started ({problem}).")
             flats = None
         if flats:
             words += f" {flats}"
+        if wet:
+            words += f" No dawn flats: {wet}. Cover the scope or bring it in."
         if bringing_in:
             words += (f" No dawn flats: you are bringing the scope in at {said['when']}"
                       + (f" ({said['why']})" if said.get("why") else "") + ".")
@@ -1567,7 +1592,7 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
     try:
         if rain_guard(say=say):
             import notify
-            (send or notify.send)("No rain watch was running with the telescope plugged in: one has been started "
+            (send or notify.send)("No rain watch was running with the telescope recorded outside: one has been started "
                                   "(it wakes you if rain is due).")
     except Exception as problem:            # noqa: BLE001 - said; the guard goes on
         say(f"the rain watch could not be started: {problem}")

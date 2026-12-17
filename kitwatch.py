@@ -5,6 +5,8 @@
                                watching; when they are all unplugged, record
                                the kit as brought in (cache/kit.json) and stop
     ./kitwatch.py --status     what is recorded: out (since when) or in (when)
+    ./kitwatch.py --out        record the kit taken outside (the setup's first step)
+    ./kitwatch.py --in         record it brought in (the person's word)
 
 Started by the end-of-night steps once the mount has parked for the night,
 never by a park during setting up. Only reads which USB devices are present
@@ -80,7 +82,20 @@ def watch(look=present, now=time.time, sleep=time.sleep, path=KIT, most_s=14 * 3
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--status", action="store_true", help="what is recorded, and nothing else")
+    ap.add_argument("--out", action="store_true", help="record the kit taken outside: the rain watch is kept "
+                    "running (schedule.py's guard) until it is recorded in")
+    ap.add_argument("--in", dest="brought_in", action="store_true", help="record the kit brought in, on the person's word")
     args = ap.parse_args(argv)
+    if args.out or args.brought_in:
+        # Where the kit is comes from the setup and the person, not from USB
+        # or the mount (17 December 2026): darks and mount work indoors have
+        # the kit plugged in, and a record left from days before said "in"
+        # all night with the scope out.
+        rec = {"state": "out" if args.out else "in", "since": time.time(), "by": "said",
+               "devices": sorted(present())}
+        records.write(KIT, rec)
+        print(f"kit recorded {rec['state']}")
+        return 0
     if args.status:
         rec = status()
         if not rec:

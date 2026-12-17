@@ -1,33 +1,32 @@
-"""The rain watch is started by code whenever the kit is plugged in
-(17 December 2026: none ran all night and a stale kitwatch "in" record let
-the rain be waved off). Whatever kitwatch recorded, plugged in is exposed."""
+"""The rain watch is started by code while the kit is recorded outside
+(17 December 2026: none ran all night, and a stale kitwatch "in" record let
+the rain be waved off). Where the kit is comes from the setup's record and
+the person's word, not from USB: darks and mount work indoors are plugged in."""
+import kitwatch
 import schedule
 
 
-def _guard(present, procs=()):
+def _guard(monkeypatch, state, procs=()):
+    monkeypatch.setattr(kitwatch, "status", lambda: {"state": state, "since": 0} if state else {})
     started = []
     schedule.rain_guard(say=lambda *_: None, launch=lambda name, cmd, **kw: started.append(cmd) or "job",
-                        processes=lambda: list(procs), present=lambda: present, room="Daddy Bedroom")
+                        processes=lambda: list(procs), room="Daddy Bedroom")
     return started
 
 
-def test_plugged_in_starts_a_watch_that_wakes():
-    (cmd,) = _guard({"10c4:ea60"})
-    assert "--wake" in cmd and "--flash" in cmd and "Daddy Bedroom" in cmd
+def test_recorded_out_starts_a_watch_that_wakes_until_the_kit_is_in(monkeypatch):
+    (cmd,) = _guard(monkeypatch, "out")
+    assert "--wake" in cmd and "Daddy Bedroom" in cmd
+    assert cmd[cmd.index("--until") + 1] == "in"          # no hour of the morning ends it
 
 
-def test_a_stale_in_record_does_not_stop_it(monkeypatch):
-    import kitwatch
-    monkeypatch.setattr(kitwatch, "status", lambda: {"state": "in", "since": 0})
-    assert _guard({"10c4:ea60"})
+def test_darks_indoors_plugged_in_start_none(monkeypatch):
+    monkeypatch.setattr(kitwatch, "present", lambda: {"10c4:ea60", "1278:0920"})
+    assert not _guard(monkeypatch, "in")
 
 
-def test_none_plugged_in_starts_none():
-    assert not _guard(set())
-
-
-def test_one_already_running_is_not_doubled():
-    assert not _guard({"10c4:ea60"}, procs=[(1, ["python3", "./rain.py", "--watch", "--wake"])])
+def test_one_already_running_is_not_doubled(monkeypatch):
+    assert not _guard(monkeypatch, "out", procs=[(1, ["python3", "./rain.py", "--watch", "--wake"])])
 
 
 def test_the_systemd_guard_starts_a_missing_watch_and_says_so(monkeypatch):
@@ -35,3 +34,19 @@ def test_the_systemd_guard_starts_a_missing_watch_and_says_so(monkeypatch):
     monkeypatch.setattr(schedule, "rain_guard", lambda say=print: "job")
     schedule.guard(say=lambda *_: None, send=sent.append, now=0)
     assert sent and "rain watch" in sent[0]
+
+
+def test_out_and_in_are_recorded_by_word(tmp_path, monkeypatch):
+    monkeypatch.setattr(kitwatch, "KIT", tmp_path / "kit.json")
+    monkeypatch.setattr(kitwatch, "present", lambda: set())
+    kitwatch.main(["--out"])
+    assert kitwatch.status(tmp_path / "kit.json")["state"] == "out"
+    kitwatch.main(["--in"])
+    assert kitwatch.status(tmp_path / "kit.json")["state"] == "in"
+
+
+def test_rain_on_the_radar_stops_the_flats():
+    assert "now" in schedule.rain_due(lambda: {"rain_here": True})
+    assert "due" in schedule.rain_due(lambda: {"rain_here": False, "arrives_in_min": 40})
+    assert schedule.rain_due(lambda: {"rain_here": False}) is None
+    assert "could not" in schedule.rain_due(lambda: {"error": "down"})

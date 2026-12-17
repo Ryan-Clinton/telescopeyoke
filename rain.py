@@ -304,12 +304,21 @@ def watch(every, until, room=None, say=print, wake=False):
     as pace() says; say a line only when the warning changes (rain due
     within WARN_MIN, rain here, or clear again) or the pace does."""
     import alert
-    end = datetime.strptime(until, "%H:%M").replace(year=datetime.now().year, month=datetime.now().month,
-                                                     day=datetime.now().day)
-    if end < datetime.now():
-        end += timedelta(days=1)
+    import kitwatch
+    # "in": until the kit is recorded brought in, however long (17 December
+    # 2026: a watch ending at a set hour would leave a kit still out bare).
+    till_in = until == "in"
+    if till_in:
+        end = datetime.now() + timedelta(hours=1)
+    else:
+        end = datetime.strptime(until, "%H:%M").replace(year=datetime.now().year, month=datetime.now().month,
+                                                         day=datetime.now().day)
+        if end < datetime.now():
+            end += timedelta(days=1)
     last, paced = None, None
-    while datetime.now() < end:
+    while (kitwatch.status().get("state") != "in") if till_in else datetime.now() < end:
+        if till_in:
+            end = datetime.now() + timedelta(hours=1)
         try:
             a = look()
         except (requests.RequestException, ValueError, OSError) as problem:
@@ -364,7 +373,7 @@ def main():
                     help="reuse the last look if it is this new (the sky hook's), else look again")
     ap.add_argument("--watch", action="store_true", help="look again every --every minutes until --until")
     ap.add_argument("--every", type=float, default=15)
-    ap.add_argument("--until", default="06:00", help="HH:MM")
+    ap.add_argument("--until", default="06:00", help="HH:MM, or in: until the kit is recorded brought in (kitwatch.py --in)")
     ap.add_argument("--flash", metavar="ROOM", help="with --watch: pulse this Hue room's lights blue on a warning")
     ap.add_argument("--wake", action="store_true",
                     help="with --watch: on a warning, wake the person by ntfy (./alert.py ntfy) until they answer")

@@ -496,7 +496,11 @@ def docs_only(payload):
 RUN = r"(^|[\s'\"(])(\./|python3?\s+(\S*/)?)"
 PROCEDURES = (("focus", re.compile(RUN + r"focus\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?focus(?![\w.-])")),
               ("polar-align", re.compile(RUN + r"polaralign\.py(?![\w.-])")),
-              ("imaging-run", re.compile(RUN + r"shoot\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?shoot(?![\w.-])")))
+              ("imaging-run", re.compile(RUN + r"shoot\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?shoot(?![\w.-])")),
+              # settime is the outdoor setup's first command to the mount: the
+              # setup procedure (rain watch first) is read before it (17
+              # December 2026: setup was run from memory in 18 of 22 nights).
+              ("nightly-setup", re.compile(RUN + r"mount\.py\s+settime\b|(^|[\s/])ty(\.cmd)?\s(.*\s)?mount\s+settime\b")))
 ONLY_SAYS = re.compile(r"--(dry-run|help|where)\b|(^|\s)-h(\s|$)|TY_DEMO=1|--demo\b|schedule\.py")
 
 

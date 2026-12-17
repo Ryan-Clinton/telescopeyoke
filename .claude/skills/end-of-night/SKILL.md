@@ -33,6 +33,7 @@ the camera by itself; this skill tidies up after either.
    to be spoiled (dew seen or measured: stars many times their usual size
    at a focus that was sharp), when flats would not match the frames: then
    `./mount.py home` and `./keeper.py stop`, and say why.
+2a. When the person says the kit is in, `./kitwatch.py --in` at once: that ends the rain watch. Until then the kit is out, parked, warmed or unplugged alike, and the watch stays.
 2b. `schedule.py end` starts `kitwatch.py` itself (also at the dawn
    timer's end), which records the kit as brought in once its USB devices
    are unplugged (`./kitwatch.py --status`). Read that before saying

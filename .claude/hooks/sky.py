@@ -166,8 +166,11 @@ def _kit():
     kept = (f"recorded {rec['state']} since {time.strftime('%d %b %H:%M', time.localtime(rec['since']))}"
             if rec.get("since") else "nothing recorded")
     if now and rec.get("state") != "out":
-        return [f"kit: OUT, treat it as exposed to rain: {len(now)} telescope device(s) plugged in now; "
-                f"kitwatch's record ({kept}) is stale and does not count."]
+        # Plugged in is not proof of outside (darks and mount work indoors),
+        # nor is the record proof of inside: it can be days old.
+        return [f"kit: NOT SETTLED: {len(now)} telescope device(s) plugged in, kitwatch's record says {kept}. "
+                "If this session has imaged the sky or the person set up outside, it is OUT: record it "
+                "(./kitwatch.py --out), which keeps the rain watch running. Until settled, treat it as exposed."]
     if not now and rec.get("state") != "in":
         return [f"kit: not known ({kept}; no telescope device on USB): treat it as exposed to rain until "
                 "the person says it is in."]
