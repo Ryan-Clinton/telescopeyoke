@@ -13,6 +13,7 @@
     ./stream.py key youtube-vertical  YouTube's vertical live key: the 9:16 picture is sent too
     ./stream.py director           what the stream shows now and why, and what it left out (director.py)
     ./stream.py director --clear   forget the target the telescope was last aimed at
+    ./stream.py conversation this  put this Claude session's conversation on the stream (hide, show, off)
     ./stream.py twitch-login       once: let it set the Twitch channel's title, category and tags (twitch.py)
     ./stream.py key                paste the stream key in (not shown as typed); kept readable only by you
     ./stream.py key youtube        the same for one service, when streaming to more than one
@@ -36,9 +37,10 @@ were two. A service with no key is left out, said once, and the stream goes
 to the others.
 
 What is sent: the running stack, beside the newest frame, with the target,
-how many frames, and what is next. Nothing else: no webcam, no cloud map,
-nothing that names the place (the same rule as the status page and the
-site's live page). The pictures change every few seconds, so a few frames a
+how many frames, and what is next; the owner's conversation with Claude
+(broadcast/conversation.py), the security camera's view of the telescope
+(broadcast/scopecam.py) and the cloud map, drawn by broadcast/studio.py.
+The pictures change every few seconds, so a few frames a
 second are sent, the picture repeating between updates, with a sound track
 as the services expect: silent, but for the focus tones while focusing
 ([stream] focus_tones, on unless set false). The video is encoded by the laptop's own
@@ -307,7 +309,7 @@ def programme_words(p):
 def open_lines(brief, st):
     """The night-opens card: the forecast's verdict and clear spell, the
     darkness, the Moon, and what tonight will try, from agent.night() and
-    tonight's schedule. Only what is known; never the site."""
+    tonight's schedule. Only what is known."""
     lines = []
     if brief.get("verdict"):
         cloud = brief.get("mean_cloud_percent")
@@ -375,7 +377,7 @@ def cloud_lines(brief, schedule=None):
     """The waiting-for-cloud card (4 November 2026: "a card saying what we
     hope to achieve if the cloud clears"): [(time, hope)] for tonight's plan
     and the forecast's clear spell. Prefer the actual queue to the planner's
-    recommendations. Never show the site."""
+    recommendations."""
     queued = (schedule or {}).get("steps") or []
     if queued:
         hopes = []
@@ -547,13 +549,108 @@ def between_state(st, now):
             "between": {"programme": label, "begins_in_s": begins, "steps": checklist}, "tonight": tonight}
 
 
+MAP_S = 45 * 60           # a cloud map older than this is not the sky now
+
+
+def cloud_map(now):
+    """clouds.py's newest satellite picture, or None when it is old."""
+    path = WEB / "clouds.jpg"
+    try:
+        if now - path.stat().st_mtime > MAP_S:
+            return None
+        with Image.open(path) as im:
+            return im.convert("RGB")
+    except OSError:
+        return None
+
+
+def studio_state(st):
+    """The conversation, the telescope's camera and the view (watch's
+    `Studio`), as the picture's state has them."""
+    found = st.get("studio") or {}
+    camera = found.get("camera")
+    return dict(found, camera=None if camera is None else Image.fromarray(camera))
+
+
+def studio_card(state, st, directed):
+    """The setup card's state, or the cloud card's, for studio.py's layouts."""
+    card = state["cloud"]
+    return dict(state, setup=not card["waiting"], cloud=card["waiting"], hopes=card["hopes"], last_age=None)
+
+
+class Studio:
+    """The stream's two other sources, the conversation and the telescope's
+    camera, and which is large. Each is on a thread of its own and either can
+    be missing: the stream goes on without it."""
+
+    def __init__(self, say=print, talk=None, camera=None):
+        from broadcast import conversation, scopecam
+        owner = config.hardware().get("stream", {}).get("owner") or "Owner"
+        self.talk = talk or conversation.Conversation(owner, say=say).start()
+        s = scopecam.settings()
+        self.camera = camera or (scopecam.ScopeCam(s, say=say).start() if s else None)
+        self.view, self.checks, self.checked_at, self.was_moving = None, None, 0.0, False
+
+    def look(self, directed, carded, on_air, outside, now):
+        """What there is now, for `frame`."""
+        from broadcast import director
+        moving = directed["activity"] == "slewing"
+        waiting = directed["programme"] == director.CLOUD
+        if self.camera is not None:
+            self.camera.want(on_air or (carded and outside), now_please=moving and not self.was_moving)
+        self.was_moving = moving
+        talk = self.talk.view(now)
+        camera = self.camera.picture(now) if self.camera is not None else None
+        chart = cloud_map(now) if waiting else None
+        setup = carded and not waiting
+        if setup and now - self.checked_at > 30:
+            self.read_checks(now)
+        self.view = director.main_view({"talk": talk, "camera": camera is not None, "map": chart is not None,
+                                        "moving": moving, "setup": setup, "cloud": waiting}, self.view, now)
+        return {"talk": talk, "camera": camera, "map": chart, "view": self.view["view"], "moving": moving,
+                "checks": self.checks}
+
+    def read_checks(self, now):
+        """How ready the observatory is (readiness.py), read on its own thread."""
+        import threading
+        self.checked_at = now
+
+        def read():
+            try:
+                import readiness
+                self.checks = readiness.report()["checks"]
+            except Exception:       # noqa: BLE001 - the picture goes on without them
+                pass
+        threading.Thread(target=read, daemon=True).start()
+
+    def stop(self):
+        self.talk.stop()
+        if self.camera is not None:
+            self.camera.stop()
+
+
+def worth_showing(found):
+    """Whether there is something better than a card to show while setting up:
+    the telescope in light, or a conversation."""
+    return found.get("camera") is not None or bool((found.get("talk") or {}).get("recent"))
+
+
+def kit_outside(now):
+    """Whether the telescope is recorded outside tonight (kitwatch.py)."""
+    try:
+        import readiness
+        return readiness.check_outside(now)["state"] == "ok"
+    except Exception:       # noqa: BLE001 - not known: not outside
+        return False
+
+
 def frame(st, now=None, mode="imaging"):
     """The picture sent (docs/stream-look.md, drawn by streamlook.py): while
     imaging, the stack with one exposure and the side panel; between
     targets, the card with what comes next; at the night's end, its
     summary; while focusing or polar aligning ("focus", "polar"), their
     looks. What it shows is the director's answer (st["director"], worked
-    out here when not given). Never anything that names the place."""
+    out here when not given)."""
     from broadcast import director
     from broadcast import streamlook
     now = now or time.time()
@@ -578,14 +675,20 @@ def frame(st, now=None, mode="imaging"):
                  "cloud": dict(cloud_lines(st.get("night_brief"), st.get("schedule")),
                                waiting=st["director"].get("programme") == director.CLOUD,
                                steps=setup_steps(now, st["director"].get("run_current")))}
-        return streamlook.compose(state).image
+        state = dict(state, **studio_state(st))
+        if state.get("view") in ("conversation", "camera", "map"):
+            state = studio_card(state, st, st["director"])
+        canvas = streamlook.compose(state)
+        canvas.image.info["camera_box"] = canvas.camera_box
+        return canvas.image
     if mode == "open" and st.get("night_brief"):
         state = {"kind": "open", "target": "", "now": now, "open": {"lines": open_lines(st["night_brief"], st)}}
     elif mode == "between":
         state = between_state(st, now)
     else:
-        state = streamlook.from_status(st, now, session_of(st))
+        state = dict(streamlook.from_status(st, now, session_of(st)), **studio_state(st))
     canvas = streamlook.compose(state, stack, single)
+    canvas.image.info["camera_box"] = canvas.camera_box
     canvas.image.info["crawl"] = canvas.crawl          # run along the bottom by Composer, not drawn in
     return canvas.image
 
@@ -980,6 +1083,7 @@ class Composer:
         self.draw, self.every = draw or frame, every
         self.view, self.ready, self.lock = None, [], threading.Lock()
         self.base, self.strip, self.crawl, self.crawl_from = None, None, None, 0.0
+        self.camera, self.camera_box = None, None      # scopecam.ScopeCam, and where its picture goes
         self.stopped = threading.Event()
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
@@ -996,9 +1100,11 @@ class Composer:
                         if last is not None and last.size == new.size else []
                     out.append(new.tobytes())
                     crawl = new.info.get("crawl")
+                    box = new.info.get("camera_box")
                     with self.lock:
                         self.ready = out
-                        self.base = np.asarray(new) if crawl else None
+                        self.base = np.asarray(new) if crawl or box else None
+                        self.camera_box = box
                         if crawl and crawl != self.crawl:
                             from broadcast import streamlook
                             self.strip, self.crawl, self.crawl_from = streamlook.crawl_strip(crawl), crawl, time.time()
@@ -1023,6 +1129,16 @@ class Composer:
                 if moved is not None:
                     return moved.tobytes()
                 self.strip = None                       # it has run out at the left
+            if self.camera_box and self.base is not None and self.camera is not None:
+                live = self.camera.picture()
+                if live is not None:                    # the telescope moves between drawings
+                    x, y, w, h = self.camera_box
+                    moved = self.base.copy()
+                    label = moved[y:y + 34, x:x + streamlook.CAMERA_LABEL].copy()
+                    moved[y:y + h, x:x + w] = live if live.shape[:2] == (h, w) else np.asarray(
+                        streamlook.fit(Image.fromarray(live), (w, h), streamlook.COLOURS["panel"]))
+                    moved[y:y + 34, x:x + streamlook.CAMERA_LABEL] = label
+                    return moved.tobytes()
             return self.ready[0] if self.ready else current
 
     def stop(self):
@@ -1040,14 +1156,18 @@ def frame_vertical(st, now=None, mode="imaging"):
     stack, single = pictures(st)
     d = st["director"]
     picture = stack if d["image"] == "stack" and d["run_current"] else single
-    state = streamlook.from_status(st, now, session_of(st))
+    state = dict(streamlook.from_status(st, now, session_of(st)), **studio_state(st))
     if mode in ("focus", "polar"):
         state = dict(state, kind=mode)
     if mode == "cloud":
         state, picture = dict(state, kind="cloud", cloud=dict(
             cloud_lines(st.get("night_brief"), st.get("schedule")), waiting=d.get("programme") == director.CLOUD,
             steps=setup_steps(now, d.get("run_current")))), None
-    return streamlook.vertical(state, picture).image
+        if state.get("view") or state.get("talk"):
+            state = studio_card(state, st, d)
+    canvas = streamlook.vertical(state, picture)
+    canvas.image.info["camera_box"] = canvas.camera_box
+    return canvas.image
 
 
 class VerticalFeed:
@@ -1175,6 +1295,9 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
     # bandwidth test chose 1280x720, pictures shrunk here were read as
     # 1920x1080 and the stream showed garbage.
     composer = Composer(draw=frame)
+    studio = Studio(say=say)
+    composer.camera = studio.camera
+    sources, outside = {}, False
     tick = clock()
     hopes = Hopes()
     from broadcast import director
@@ -1205,7 +1328,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                 # has a fresh picture, whatever takes it, and the night over
                 # only when nothing is happening, whatever the schedule says.
                 directed = director.update(st, now, segment)
-                looked_at = now
+                looked_at, outside = now, kit_outside(now)
                 testing = testmode.active(now) if to is None else None
                 if tones is not None and segment == "focus" and s["tones"]:
                     tones.hear(segment_state)
@@ -1214,13 +1337,18 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             surveying = directed["scene"] == "skyline"       # never streamed (director.py)
             # The setup card is something to watch: on air while it is due.
             carded = not surveying and setup_card_due(directed, segment, now)
-            active = directed["on_air"] or carded
+            sources = studio.look(directed, carded, process is not None, outside, now)
+            # Setting up is on air for the telescope and the talk, never for a
+            # card alone (the owner, 17 December 2026).
+            waiting = directed["programme"] == director.CLOUD
+            active = directed["on_air"] or (carded and (waiting or worth_showing(sources)))
             between = not surveying and not imaging(st) and runner_alive() and due_soon(st, now)
             ending = surveying or (directed["scene"] == "end" and not carded and night_ending(st, between, active))
             action, quiet_since = decide(process is not None, st, quiet_since, now, between, ending, active)
-            if action == "start" and not set_up(st, directed, sum(1 for _, state, _ in setup_steps(now)[:3]
+            if action == "start" and not (outside and (carded or segment) and not waiting and worth_showing(sources)) \
+                    and not set_up(st, directed, sum(1 for _, state, _ in setup_steps(now)[:3]
                                                                   if state == "done")):
-                action = "carry on"      # setting up never goes on air (onair.set_up)
+                action = "carry on"      # nothing observed yet, and nothing of the setup to show
             if testing:          # darks, flats and tests never go on air (testmode.py)
                 action, quiet_since = ("stop" if process is not None else "carry on"), None
             # What the telescope sees, in the usual layout: no card ever takes
@@ -1233,11 +1361,13 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             # and again whenever the star watch waits for cloud.
             cloudy = carded
             mode = segment or ("cloud" if cloudy else "imaging")
-            composer.view = (dict(st, director=directed, night_brief=hopes(now) if cloudy else None), mode)
+            composer.view = (dict(st, director=directed, studio=sources, night_brief=hopes(now) if cloudy else None), mode)
             if phones is not None and phones.dead and now - phones.dead >= 60 and process is not None:
                 phones.stop()
                 upright = vertical_address()
                 phones = VerticalFeed(upright, device, say=say) if upright else None
+                if phones is not None:
+                    phones.composer.camera = studio.camera
                 say(f"{time.strftime('%H:%M')} the 9:16 picture broke off: " + ("sending it again" if phones
                                                                                   else "no key now, so not"))
             if phones is not None:
@@ -1257,6 +1387,10 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                 say(f"{time.strftime('%H:%M')} {doing}: streaming {size[0]}x{size[1]} to "
                     f"{to or ' and '.join(NAMES[n] for n in names)} "
                     f"({hidden(' '.join([target] if isinstance(target, str) else target), stream_keys)})")
+                if carded:                             # not the card it had ready from before this was worth showing
+                    shown = None
+                    with composer.lock:
+                        composer.ready, composer.base = [], None
                 PROGRESS.parent.mkdir(parents=True, exist_ok=True)
                 PROGRESS.write_text("")
                 listen = os.pipe() if (s["tones"] or s["narration"]) and os.name == "posix" else None
@@ -1277,6 +1411,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                 upright = vertical_address() if to is None else None
                 if upright and phones is None:
                     phones = VerticalFeed(upright, device, say=say)
+                    phones.composer.camera = studio.camera
                     say(f"{time.strftime('%H:%M')} and the 9:16 picture to YouTube's vertical live")
             elif action == "stop":
                 say(f"{time.strftime('%H:%M')} " + (f"test mode ({testing})" if testing else
@@ -1381,6 +1516,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
         pass
     finally:
         composer.stop()
+        studio.stop()
         quiet(tones)
         if phones is not None:
             phones.stop()
@@ -1530,8 +1666,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("action", nargs="?",
                     choices=["watch", "frame", "preview", "scenes", "director", "key", "twitch-login",
-                             "youtube-login", "youtube-end"])
-    ap.add_argument("service", nargs="?", choices=sorted(NAMES), help="with key: whose key it is")
+                             "youtube-login", "youtube-end", "conversation"])
+    ap.add_argument("service", nargs="?", help="with key: whose key it is; with conversation: this, a session's ID, "
+                    "hide, show or off")
     ap.add_argument("--to", help="with watch: stream into this file instead, to try it")
     ap.add_argument("--install", action="store_true", help="with watch: run it as a systemd user service")
     ap.add_argument("--director", action="store_true",
@@ -1556,8 +1693,11 @@ def main(argv=None):
         return 0 if youtube.login(args.client) else 1
     if args.action == "youtube-end":
         return youtube_end()
-    if args.service and args.action != "key":
-        ap.error("a service is named only with key")
+    if args.action == "conversation":
+        from broadcast import conversation
+        return conversation.main(args.service)
+    if args.service and (args.action != "key" or args.service not in NAMES):
+        ap.error(f"a service is named only with key, and is one of {', '.join(sorted(NAMES))}")
     if args.action == "key":
         whose = f"{NAMES[args.service]} stream key" if args.service else "Stream key"
         text = getpass.getpass(f"{whose} (not shown): ") if sys.stdin.isatty() else sys.stdin.readline()

@@ -33,7 +33,10 @@ def set_up(st, directed, steps_done):
     as it needs neither. Focusing, polar alignment, the setup card, test
     frames and an old stack never start the stream (3 December 2026, the
     owner: no live stream during setup; it went on air at 17:40 from the
-    setup's frames while the Dec drive was being tested). Once on air, the
+    setup's frames while the Dec drive was being tested). Since 17 December
+    2026 setting up is on air too, but only with the kit recorded outside and
+    the telescope's camera or a conversation to show: stream.worth_showing,
+    beside this, not here. Once on air, the
     stream's usual rules keep it there."""
     scene = (directed or {}).get("scene") or ""
     return (imaging(st) and steps_done >= 3) or (scene.startswith("moon_") and steps_done >= 1)

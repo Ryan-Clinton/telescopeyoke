@@ -461,6 +461,38 @@ def opening(words, now=None):
         pass
 
 
+VIEW_S = 20               # a view stays large at least this long: time to take it in
+
+
+def main_view(given, before=None, now=None):
+    """Which source is large, {"view", "since"}: "sky" (the usual layout),
+    "conversation", "camera" or "map" (docs/stream-upgrade.md). `given` says
+    what there is: "talk" (conversation.Conversation.view), "camera" (a
+    picture worth showing), "map" (a fresh cloud map), and what is going on:
+    "moving" (the telescope), "setup", "cloud". `before` is the last answer.
+    A view is held for VIEW_S, but for the telescope starting to move, which
+    would be over by then. What is not large stays on screen beside it."""
+    now = now or time.time()
+    talk = given.get("talk")
+    lively = bool(talk and talk["lively"])
+    has = {"sky": True, "conversation": bool(talk), "camera": bool(given.get("camera")), "map": bool(given.get("map"))}
+    if given.get("moving") and has["camera"]:
+        view = "camera"
+    elif lively:
+        view = "conversation"
+    elif given.get("setup"):
+        view = "camera" if has["camera"] else "conversation" if talk and talk["recent"] else "sky"
+    elif given.get("cloud"):
+        view = "map" if has["map"] else "sky"
+    else:
+        view = "sky"
+    if before and before["view"] != view and has[before["view"]] and now - before["since"] < VIEW_S \
+            and not (view == "camera" and given.get("moving")) \
+            and not (before["view"] == "map" and not given.get("cloud")):
+        view = before["view"]
+    return dict(before) if before and before["view"] == view else {"view": view, "since": now}
+
+
 def report(answer):
     """The answer in lines, for a person at a terminal: what is on screen,
     and what was left out and why."""

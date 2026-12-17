@@ -51,8 +51,38 @@ status page's own data:
   "second look", then the result, or "awaiting private review".
 
 Nothing is made up: every word is curated or measured, and a figure that is
-not known is left out. Nothing names the place, times are UTC, and no webcam
-is ever shown.
+not known is left out.
+
+## The conversation, the telescope's camera and the cloud map
+
+Built 17 December 2026 ([stream-upgrade.md](stream-upgrade.md) has why); tried
+on recordings, not yet on air.
+
+    ./stream.py conversation this     from the observing session: its conversation goes on the stream
+    ./stream.py conversation hide     off the screen within a few seconds; `show` brings it back
+    ./stream.py conversation off      no session on the stream
+    ./stream.py conversation          which session it is
+
+- **The conversation** (`broadcast/conversation.py`): what the owner types and
+  what Claude says, read from the named session's own file. Never its thinking,
+  tool calls, output, code blocks, job notices or another session. Nothing said
+  before it was named, or while hidden, is shown. Long messages go up whole, a
+  page at a time. The owner's spelling is tidied by a small model
+  (`claude -p --model haiku`, one call a message), and shown as typed if that
+  fails or takes over 12 s. A message holding a password, key or token is left
+  out. `[stream] owner` ("Your name on the stream" in Settings) is the name shown.
+- **The telescope's camera** (`broadcast/scopecam.py`): the Reolink, without
+  sound, turned and cut down to `[stream] camera_crop` as it is read; with no
+  crop set it is not read at all. A picture too dark to see the telescope in is
+  not shown, and its lights are never touched.
+- **Which is large** (`director.main_view`): the camera while the telescope
+  slews; the conversation while the two are talking; the camera, then the
+  conversation, while setting up; the cloud map while waiting for cloud; else the
+  sky. A view stays at least 20 s, but for a slew. Whatever is not large is
+  beside it. Focusing and polar alignment keep their own looks.
+- **Setting up is on air** once the kit is recorded outside (`./kitwatch.py
+  --out`) and there is the camera or a conversation to show; never for a card
+  alone, and never in test mode.
 
 ## Running it
 

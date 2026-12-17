@@ -333,6 +333,9 @@ a missed one fails only when that line runs.
 | [`broadcast/director.py`](../broadcast/director.py) | What it shows |
 | [`broadcast/streamlook.py`](../broadcast/streamlook.py) | Draws it |
 | [`broadcast/streamstory.py`](../broadcast/streamstory.py) | The presenter's words |
+| [`broadcast/studio.py`](../broadcast/studio.py) | The layouts with the conversation, the telescope's camera and the cloud map |
+| [`broadcast/conversation.py`](../broadcast/conversation.py) | The owner's conversation with Claude, from the named session's file |
+| [`broadcast/scopecam.py`](../broadcast/scopecam.py) | The security camera's view of the telescope |
 | [`broadcast/streamchat.py`](../broadcast/streamchat.py) | Chat commands |
 | [`broadcast/narrator.py`](../broadcast/narrator.py) | Its voice |
 | [`broadcast/mission.py`](../broadcast/mission.py) | Programmes as missions |

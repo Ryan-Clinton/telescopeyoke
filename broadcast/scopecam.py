@@ -1,0 +1,143 @@
+"""The security camera's view of the telescope, for the stream.
+
+Shown only once [stream] camera_crop in config.toml says which part of the
+picture is the telescope: [left, top, right, bottom] as shares of the
+picture once it is turned (camera_turn, 0 or 180). Everything outside it (the
+house's doors and windows) is cut off as the feed is read, so it never
+reaches the stream.
+
+One ffmpeg reads the feed on its own thread, without sound. Nothing waits for
+it, and it never touches the camera's lights: a picture too dark to show the
+telescope is not shown, and the feed is then looked at once a minute rather
+than read all night.
+"""
+import subprocess
+import threading
+import time
+
+import numpy as np
+
+import config
+
+SIZE = (1274, 870)         # as large as the stream shows it (streamlook.STACK_BOX)
+FPS = 5
+STALE_S = 5                # a picture older than this is not now
+DARK_S = 20                # dark for this long: stop reading
+LOOK_S = 60                # and look again this often
+BRIGHT, SHARE = 24, 0.25   # enough light: this share of the picture above this level of 255
+
+
+def settings():
+    """{"crop", "turn", "feed"}, or None when no crop is set."""
+    found = config.hardware().get("stream", {})
+    crop = found.get("camera_crop")
+    try:
+        left, top, right, bottom = (float(v) for v in crop)
+    except (TypeError, ValueError):
+        return None
+    if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
+        return None
+    return {"crop": (left, top, right, bottom), "turn": int(found.get("camera_turn", 0)),
+            "feed": "sub" if found.get("camera_feed") == "sub" else "main"}
+
+
+def filters(s, size=SIZE, fps=FPS):
+    left, top, right, bottom = s["crop"]
+    turn = "hflip,vflip," if s["turn"] == 180 else ""
+    return (f"fps={fps},{turn}crop=iw*{right - left:.4f}:ih*{bottom - top:.4f}:iw*{left:.4f}:ih*{top:.4f},"
+            f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]}")
+
+
+def command(source, s, size=SIZE, one=False):
+    rtsp = ["-rtsp_transport", "tcp", "-timeout", "10000000"] if source.startswith("rtsp") else []
+    return ["ffmpeg", "-loglevel", "error", *rtsp, "-i", source, "-an", "-vf", filters(s, size),
+            *(["-frames:v", "1"] if one else []), "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
+
+
+def useful(picture):
+    """Whether there is light to see the telescope by: a lit laptop screen in
+    a black garden is not enough."""
+    return float((np.asarray(picture)[::8, ::8].mean(axis=2) > BRIGHT).mean()) >= SHARE
+
+
+def _source(feed):
+    import reolink
+    with reolink.Camera() as camera:
+        return camera.rtsp_url(feed), camera.safe
+
+
+class ScopeCam:
+    """The newest picture of the telescope while `wanted`. `picture(now)` is
+    it, or None when there is none worth showing."""
+
+    def __init__(self, s, source=_source, run=subprocess.Popen, say=print):
+        self.s, self.source, self.popen, self.say = s, source, run, say
+        self.wanted, self.newest, self.at, self.lit_at = False, None, 0.0, 0.0
+        self.stopped, self.process, self.told = threading.Event(), None, None
+        self.nudge = threading.Event()
+
+    def start(self):
+        threading.Thread(target=self.run, daemon=True).start()
+        return self
+
+    def want(self, wanted, now_please=False):
+        """Read it or not; `now_please` does not wait for the next look (a
+        slew is starting)."""
+        self.wanted = wanted
+        if now_please:
+            self.nudge.set()
+
+    def run(self):
+        while not self.stopped.is_set():
+            if self.wanted:
+                self.nudge.clear()
+                try:
+                    self.read()
+                except (Exception, SystemExit) as error:     # noqa: BLE001 - reolink ends with SystemExit when it is off
+                    if not self.stopped.is_set() and str(error) != self.told:              # said once, not every minute
+                        self.say(f"telescope camera: {error}")
+                        self.told = str(error)
+                self.nudge.wait(LOOK_S)
+            self.stopped.wait(1)
+
+    def read(self):
+        """Read the feed until it ends, is not wanted or has been dark for DARK_S."""
+        address, safe = self.source(self.s["feed"])
+        n = SIZE[0] * SIZE[1] * 3
+        self.process = self.popen(command(address, self.s), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        try:
+            began = time.time()
+            while self.wanted and not self.stopped.is_set():
+                data = self.process.stdout.read(n)
+                if len(data) < n:
+                    raise RuntimeError(safe("the feed stopped"))
+                picture, now = np.frombuffer(data, np.uint8).reshape(SIZE[1], SIZE[0], 3), time.time()
+                if useful(picture):
+                    self.lit_at, self.told = now, None
+                self.newest, self.at = picture, now
+                if now - max(began, self.lit_at) > DARK_S:
+                    return
+        finally:
+            self.process.kill()
+            self.process.wait()
+            self.process.stdout.close()
+
+    def picture(self, now=None):
+        now = now or time.time()
+        return self.newest if self.newest is not None and now - self.at < STALE_S and now - self.lit_at < STALE_S \
+            else None
+
+    def stop(self):
+        self.stopped.set()
+        self.nudge.set()
+        if self.process is not None:
+            self.process.kill()
+
+
+def still(source, s, at=None):
+    """One picture from a feed or a recording, as the stream would show it."""
+    cmd = command(source, s, one=True)
+    if at is not None:
+        cmd[3:3] = ["-ss", str(at)]
+    data = subprocess.run(cmd, capture_output=True, timeout=30).stdout
+    return np.frombuffer(data, np.uint8).reshape(SIZE[1], SIZE[0], 3) if len(data) == SIZE[0] * SIZE[1] * 3 else None

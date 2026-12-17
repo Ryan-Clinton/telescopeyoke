@@ -1,7 +1,8 @@
 # Stream upgrade: telescope camera and conversation on air
 
-**Status: proposal, 17 December 2026. Nothing here is built.** The stream as
-it runs is [streaming.md](streaming.md).
+**Status: built 17 December 2026 and tried on recordings of the night
+before; not yet on air, and the camera not yet tried live.** How to run it is
+[streaming.md](streaming.md); this page is the design and why.
 
 Two new sources join the telescope's pictures: the Reolink camera (what the
 telescope is doing) and the owner's conversation with Claude (why). The
@@ -34,49 +35,36 @@ No OBS, no screen capture, no second terminal.
 
 ## Design
 
-**Conversation** (`broadcast/conversation.py`)
-- Follows one named session: the one that starts the streams, changed by command.
-- Shows typed messages and Claude's text. Leaves out thinking, tool calls and
-  results, code blocks, job notices, hook text, other sessions' messages and
-  pasted blocks (the typed words round a paste stay).
-- A long reply shows its opening paragraphs, word for word, and stops at a
-  paragraph's end. Nothing is summarised.
-- The owner's spelling and punctuation are tidied by a small model; the
-  session file is never touched. If that fails or is slow, the message is held back.
-- Anything matching a value in `.env` or a stream key, or shaped like a token,
-  password or address, holds the whole message back.
-- Messages go out about a minute late, so `./stream.py hide` can stop one
-  before it is seen. Hidden stays hidden until `./stream.py show`.
-- An unknown file format shows nothing, and says so in the log.
+As built, in [streaming.md](streaming.md). What was settled on the way:
 
-**Telescope camera** (`broadcast/scopecam.py`)
-- One ffmpeg reads the sub stream on its own thread at 5 fps, without sound,
-  reconnecting by itself. The stream never waits for it.
-- Turned the right way up and cropped to the telescope, leaving out the doors
-  and windows. No crop set: not shown. Too dark or stale: not shown.
-- It never changes the camera's lights.
+- **Long replies go up whole, in pages**, not their opening only: a conclusion
+  often comes last.
+- **No delay on purpose**, so what is said and what the telescope does are seen
+  together. On the night of 16 December replayed (193 messages, 464 pages), a page
+  was up a median of 18 s after it was written, 85 s for nine in ten, 158 s at worst
+  (without the spelling check, which can add up to 12 s).
+- **A failed or slow spelling check shows the message as typed.** The figures,
+  the terms (gain, Dec) and nearly all the letters must match, or the original is
+  shown: the model turned "doing gain 1500" into "doing again 1500".
+- **The session is named by hand.** None named: no conversation.
+- **What was pasted shows as "[pasted text]".** Claude Code marks it, so nothing
+  has to be detected; unmarked, one pasted review would hold the screen for
+  minutes as the owner's own words.
+- **Messages typed while Claude works** are written differently in the session
+  file (an attachment, not a message), and are read too.
+- **The camera is shown whenever there is light to see by**, whatever the stage.
+- **The full-size feed is read, not the sub stream**: cut down to the telescope,
+  the sub stream would be too coarse. Not measured live. A dark feed is dropped
+  after 20 s and looked at once a minute.
+- **Places are never filtered.** Only passwords, keys and tokens are.
 
-**Director**
-- Slewing or parking: the camera, when there is light to see by.
-- Setup: camera and conversation together; focusing and
-  polar alignment keep their own looks.
-- Imaging: the sky large and the conversation beside it. While the conversation
-  is active, or a problem is being worked on, the conversation is large and the
-  sky small; it goes back when the talk quietens.
-- Cloud: conversation and cloud map.
-- Test mode keeps everything off air, as now.
+## Still to do
 
-**Location.** The owner's location is not private (20 November, 2 December
-2026), so the ban in `stream-look.md`, `streaming.md`, `live-page.md`,
-`stream.py` and `serve.py` goes. Local time, weather, cloud map, radar and
-horizon may be shown. Unvetted candidates' positions stay off air: that rule
-is about false claims, not the place.
-
-## Order
-
-1. The location rule out of the code, docs and tests.
-2. The conversation, against last night's session file, in both formats.
-3. The camera, once it is powered and its crop set.
-4. The director's scenes, and setup let on air (`onair.set_up`), with `./stream.py preview` and `scenes`.
-5. CPU, video encoder and network load beside a pretend run; then on air.
-6. Local time, cloud map and radar. PHD2's figures once it guides for real.
+1. The camera live: it was off the network on 17 December. Then its crop
+   (`[stream] camera_crop`, `camera_turn`) and the processor time beside a
+   real run. In the trial, with a recording for the camera, the stream's
+   helpers (encoding, the camera, the spelling) took about 1.1 cores and the
+   stream itself 0.2.
+2. The observing session naming itself in the `nightly-setup` skill, and the
+   stream service started again on this code, once the owner has seen the look.
+3. Radar, the horizon, and PHD2's figures once it guides for real.

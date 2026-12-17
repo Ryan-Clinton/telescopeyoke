@@ -9,10 +9,10 @@ The telescope is public in two places while it works:
   transit, and in its 1080p look from 01:43 UTC. The picture it sends is
   described in [stream-look.md](stream-look.md).
 
-Both show what the status page (`serve.py`, port 8080) shows. Neither ever
-shows where the telescope is: no site name (`serve.unplaced()` blanks it in
-every `/api/v1` answer), no cloud map, no weather, and no webcam (all webcam
-features are off unless switched on, `[webcam]`).
+Both show what the status page (`serve.py`, port 8080) shows; the stream
+also has the owner's conversation, the telescope's camera and the cloud map
+([streaming.md](streaming.md)). The owner's location is not a secret (2
+December 2026), and nothing here hides it.
 
 ## The live page: what runs, and where
 

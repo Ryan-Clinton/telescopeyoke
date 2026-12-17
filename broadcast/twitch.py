@@ -41,7 +41,7 @@ def client_id():
 
 def describe(state, targets=None):
     """(title, tags) for the channel, from the stream's picture state
-    (streamlook.from_status). Nothing that names the place."""
+    (streamlook.from_status)."""
     if targets is None:
         from broadcast import streamlook
         targets = streamlook.targets()

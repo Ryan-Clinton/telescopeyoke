@@ -178,6 +178,7 @@ class Canvas:
         self.image = Image.new("RGB", (width, height), COLOURS["background"])
         self.draw = ImageDraw.Draw(self.image)
         self.written = []                       # (words, box, colour, background)
+        self.camera_box = None                  # where the telescope's camera is, for stream.py to keep it moving
         self.crawl = None                       # a slow line for stream.py to run along the bottom
 
     def text(self, xy, words, kind, size, colour="text", on="background", anchor="la"):
@@ -221,6 +222,13 @@ class Canvas:
 
 def utc(t, seconds=False):
     return time.strftime("%H:%M:%S" if seconds else "%H:%M", time.gmtime(t)) + " UTC"
+
+
+def clock(t):
+    """The time at the telescope, and UTC beside it when they differ."""
+    local = time.localtime(t)
+    words = time.strftime("%H:%M:%S %Z", local)
+    return words if local.tm_gmtoff == 0 else f"{words} · {utc(t)}"
 
 
 def live_state(s):
@@ -271,7 +279,7 @@ def footer(c, s):
     y = HEIGHT - MARGIN_Y - 24
     if s.get("last_age") is not None:
         c.text((MARGIN_X, y), f"LAST EXPOSURE {int(s['last_age'])} s ago", "mono", 21, "secondary")
-    c.text((WIDTH // 2, y), utc(s["now"], seconds=True), "mono", 21, "secondary", anchor="ma")
+    c.text((WIDTH // 2, y), clock(s["now"]), "mono", 21, "secondary", anchor="ma")
     if s.get("next"):
         c.text((WIDTH - MARGIN_X, y), f"COMING UP · {s['next']}", "mono", 21, "secondary", anchor="ra")
 
@@ -285,6 +293,7 @@ def plate(c, rect, strength=0.65, colour=COLOURS["background"]):
 
 
 STACK_BOX = (MARGIN_X, MARGIN_Y + 50, 1274, 870)        # x, y, width, height
+CAMERA_LABEL = 250         # px at the camera picture's top left kept for its label
 PANEL_BOX = (MARGIN_X + 1274 + 24, MARGIN_Y + 50, WIDTH - 2 * MARGIN_X - 1274 - 24, 870)
 
 
@@ -897,6 +906,12 @@ def side_panel(c, s):
     width = w - 56
     top = about(c, s, inner, y + 26, width)
     story = s.get("story") or {}
+    talk = s.get("talk")
+    if talk and talk["recent"] and (talk["reading"] or talk["lively"]):
+        # What is being said, in the programme's place while it is read.
+        from broadcast import studio
+        studio.transcript(c, talk, (inner, top, width, y + h - 20 - top), 23)
+        return
     if s.get("decision"):
         top = decision_card(c, s["decision"], inner, top, width)
     elif story.get("chapter") == "RESULT" and s.get("reveal"):
@@ -1424,6 +1439,9 @@ def polar_layout(c, s):
 
 def compose(state, stack=None, single=None):
     """The stream's picture for `state`, as a Canvas (its image and what was written)."""
+    if state.get("view") in ("conversation", "camera", "map") and state["kind"] not in ("focus", "polar"):
+        from broadcast import studio
+        return studio.compose(state, stack, single)
     c = Canvas()
     if state["kind"] in ("focus", "polar"):
         header(c, state)
@@ -1462,6 +1480,10 @@ def vertical(state, picture=None):
     where it has got and its open question, and one line for the filter,
     the sensor and the guiding. No figures, no panel: the full 16:9
     picture carries those."""
+    if state["kind"] not in ("focus", "polar") and (
+            state.get("view") in ("conversation", "camera", "map") or (state.get("talk") or {}).get("recent")):
+        from broadcast import studio
+        return studio.vertical(state, picture)
     w, h = VERTICAL
     c = Canvas(w, h)
     m = state.get("mission") or {}
@@ -2137,6 +2159,8 @@ def scenes(out, now=None, say=print):
         vertical(s, picture if d["image"] != "none" else None).image.save(out / f"{name}-vertical.png")
         drawn[name] = (d, canvas)
         say(f"{out / (name + '.png')}  {d['scene']}")
+    from broadcast import studio
+    studio.scenes(out, now, say=say)
     return drawn
 
 

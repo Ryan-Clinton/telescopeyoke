@@ -515,6 +515,9 @@ SETTINGS = (
      "Where the live stream goes. youtube+twitch sends the same stream to both at once; one without a key "
      "is left out.",
      {"choices": ["youtube", "twitch", "youtube+twitch", "custom"]}),
+    ("stream", "owner", "Your name on the stream", "text",
+     "Shown beside what you type when your conversation with Claude is on the stream "
+     "(./stream.py conversation this).", {}),
     ("stream", "focus_tones", "Focus tones on the stream", "yesno",
      "While the telescope focuses, the stream's sound has a click and a tone for each reading, higher the sharper "
      "the stars, as the focus aid's. Off: the stream stays silent. Takes effect when the stream next starts.", {}),

@@ -52,12 +52,9 @@ should be able to answer:
 
 ## Rules carried over (unchanged)
 
-- **Nothing names or locates the place.** That means no site name, no
-  latitude or longitude, no horizon picture, no cloud map, no weather and no
-  webcam. All times are UTC and labelled "UTC", which astronomers use anyway
-  and which does not give away the time zone. Sunrise and sunset are never
-  shown as clock times, because with the date they give the latitude. Only
-  "dawn in 2 h 10 min" is allowed.
+- **The place is not a secret** (the owner, 2 December 2026; until then this
+  page kept it off the screen). Local time, weather, the cloud map, the
+  horizon and the telescope's camera may all be shown.
 - **The stream key appears nowhere**: not in the picture, the log or the tests.
 - **No candidate position is ever shown**: no coordinates, no cut-out and no
   marker on the picture, until it has been vetted and reported. An unvetted
@@ -988,9 +985,9 @@ registered for the channel), and the chat's read-only commands
     own files.
   The parts each state has are checked by drawing into a recorder, not by
   reading pixels.
-- No text drawn in any state contains the site's name, its latitude or
-  longitude, the stream key, or a candidate's RA or Dec.
-- Every time drawn is UTC and labelled.
+- No text drawn in any state contains the stream key, or a candidate's RA or
+  Dec.
+- Every time drawn says its zone.
 - Each text colour has at least 7:1 contrast with its background.
 - Every important box lies inside the safe margins at 1080p and at 720p.
 - Every `stream-targets.toml` entry has its fields and fits its box.
