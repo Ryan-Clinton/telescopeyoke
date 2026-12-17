@@ -125,9 +125,17 @@ speed and its own backlash off; `status` reads it back. `./focuser.py flash` put
 - The thermistor stays wired and unread: temperature refocusing has no reading, so
   refocus.py's size trigger does the work until a DS18B20 is fitted.
 
-The bench, with the Nano, 12 V and the motor indoors (12 V on before the USB): flash, setup,
+Before and after: `flash` keeps our kept count beside the build and forgets it, since once
+myFP2 has turned the motor it says nothing of where the drawtube is (after `./focuser.py flash`
+too: a star focus or a landmark sharpen finds it again). `setup` sends nothing unless the Nano
+answers as release 338's DRV8825 build, syncs the count to 20000 where the drawtube stands and
+holds moves to 0..40000 (about 1.6 turns either way, clear of both stops, which are not looked
+for), and reads every setting back. Opening the port restarts the Nano: `status` never within
+10 s of a move, and once INDI holds the port, the position comes from INDI.
+
+The bench (the focuser plugged into this laptop): flash, setup,
 then through INDI (`indi_myfocuserpro2_focus` on its own server, as the Ekos trial): a move
 each way and which way the drawtube went (the owner's eye, once), stop in the middle of a long
-move, sync to a number, the count after a restart (after 10 s, and inside 10 s), and ten
+move, sync to a number, the count after a restart after 10 s (kept), and inside 10 s as a failure test (stale, never trusted), and ten
 out-and-back moves to the same place against the camera's view of a fixed mark. Only then
 `focuser.py` and the kept positions on INDI, our units converted at that boundary.

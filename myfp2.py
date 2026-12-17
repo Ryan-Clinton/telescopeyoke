@@ -41,6 +41,11 @@ BAUD = 9600
 # it in an int, which overflows above 10922, so SLOW is never used with this.
 STEP_MODE, SPEED_FAST, STEP_DELAY_US = 1, 2, 6400
 
+# A bench range clear of both stops: the count is synced to START where the
+# drawtube stands and moves are held inside 0..MAX_STEP by the firmware, about
+# 1.6 turns of the knob either way (12,800 a turn). The stops are not looked for.
+START, MAX_STEP = 20000, 40000
+
 
 def here():
     return config.ROOT / "cache" / "myfp2"
@@ -99,9 +104,24 @@ def build():
     return sketch
 
 
+def keep_and_forget_position():
+    """Our kept count is ours alone: once myFP2 has turned the motor it says
+    nothing of where the drawtube is, now or after ./focuser.py flash. Kept
+    beside the build for the record, then forgotten, so nothing reads a
+    stale place (re-found by a star focus or a landmark sharpen)."""
+    import records
+    kept = focuser.position()
+    if kept:
+        records.write(here() / "position-before-myfp2.json", dict(kept, kept_at=time.time()))
+        print(f"our count was {kept.get('position')} ({kept.get('zero')}); kept in "
+              f"{here() / 'position-before-myfp2.json'} and forgotten")
+    focuser.forget_position()
+
+
 def flash(port=None):
     sketch = build()
     port = focuser.find_port(port)
+    keep_and_forget_position()
     for board in focuser.BOARDS:
         if run([cli(), "upload", "-b", board, "-p", port, str(sketch)]).returncode == 0:
             print(f"myFocuserPro2 loaded on {port} ({board}). Ours goes back with ./focuser.py flash. "
@@ -135,6 +155,8 @@ class Link:
 
 
 def status(port=None):
+    """Opening the port restarts the Nano, and its count is saved 10 s after a
+    move ends: never within 10 s of one. Once INDI holds the port, ask INDI."""
     link = Link(port)
     try:
         for name, number in (("firmware", 3), ("position", 0), ("moving", 1), ("step mode", 29),
@@ -146,11 +168,22 @@ def status(port=None):
 
 
 def setup(port=None):
-    """Our speed, coil power off between moves (as ours), no backlash of its
-    own (one layer of it: Ekos's), then its EEPROM saved now rather than in
-    10 s."""
+    """It is myFP2; then our speed, coil power off between moves (as ours), no
+    backlash of its own (one layer of it: Ekos's), the bench range, and its
+    EEPROM saved now rather than in 10 s. Every setting read back."""
     link = Link(port)
     try:
+        try:
+            name = link.ask(4)          # "DRV8825_M_MT_F_BT\r\n338"; ours answers nothing to it
+        except RuntimeError:
+            name = ""
+        if "DRV8825" not in name or "338" not in name:
+            sys.exit(f"The Nano does not answer as myFocuserPro2 338's DRV8825 build ({name!r}): nothing sent")
+        name = " ".join(name.split())
+        if link.ask(1) != "0":
+            sys.exit("It is moving: nothing sent")
+        link.tell(7, MAX_STEP)
+        link.tell(31, START)
         link.tell(30, STEP_MODE)
         link.tell(15, SPEED_FAST)
         link.tell(56, STEP_DELAY_US)
@@ -158,13 +191,16 @@ def setup(port=None):
         link.tell(73, 0)
         link.tell(75, 0)
         link.tell(48)
-        got = {"step mode": link.ask(29), "speed": link.ask(43), "step delay us": link.ask(55),
-               "backlash in": link.ask(74), "backlash out": link.ask(76)}
+        want = {"step mode": (29, STEP_MODE), "speed": (43, SPEED_FAST), "step delay us": (55, STEP_DELAY_US),
+                "coil power": (11, 0), "backlash in": (74, 0), "backlash out": (76, 0),
+                "max step": (8, MAX_STEP), "position": (0, START)}
+        got = {k: link.ask(n) for k, (n, _) in want.items()}
     finally:
         link.close()
-    print(", ".join(f"{k} {v}" for k, v in got.items()))
-    if got["step delay us"] != str(STEP_DELAY_US) or got["step mode"] != str(STEP_MODE):
-        sys.exit("It did not take the settings: see above.")
+    print(f"{name}: " + ", ".join(f"{k} {v}" for k, v in got.items()))
+    wrong = [k for k, (_, v) in want.items() if got[k] != str(v)]
+    if wrong:
+        sys.exit(f"It did not take: {', '.join(wrong)}")
 
 
 def main():
