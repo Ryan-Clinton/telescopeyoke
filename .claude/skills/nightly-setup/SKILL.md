@@ -20,6 +20,19 @@ already in this session, and follow it in order, skipping a step the
 rig's state shows is done tonight (say which, and why) or one the person
 says to skip.
 
+## First, before any other step: the rain watch
+
+The kit is outside from the moment this skill is used. Start the rain watch
+that wakes the person and confirm it runs, before settime:
+`./ty bg rainwatch --kind service -- ./rain.py --watch --every 5 --until 12:00 --wake`
+(with `--flash ROOM`, the room in `[alerts] call_room`; never a child's room),
+then `./ty jobs rainwatch --tail 2`. It stays through imaging, LED work,
+waiting, parking and the night's end, and stops only when the person says the
+kit is in. `schedule.py`'s guard (every 10 minutes) starts one if it is
+missing while the kit is plugged in, and tells the phone: that is the
+backstop, not the plan. 17 December 2026: no watch ran all night; neither
+this skill nor setup-routine.md said to start one.
+
 ## How to talk to them
 
 - One short line at a time, only what needs their hands or their eyes.
