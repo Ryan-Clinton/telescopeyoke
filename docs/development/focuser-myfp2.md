@@ -106,3 +106,28 @@ Our firmware blocks the serial line during a move, has no stop, and keeps no pos
 driver of ours (C++, against `libindi-dev`, which is installed) would have to keep the count
 on the PC and hold Ekos's polls while a move runs, and stop would still not stop. About as
 much code as the firmware change it avoids, and all of it ours.
+
+## Approved, and ready for the bench (17 December 2026)
+
+The DRV8825 build with the two pins changed in its `myBoards.h` (no wire moved), our motor
+current and 1/64 kept. `./myfp2.py build` fetches release 338, checks its SHA-256, sets
+`DRV8825DIR 10` and `DRV8825STEP 9`, and compiles (47%); `flash` loads it; `setup` sets our
+speed and its own backlash off; `status` reads it back. `./focuser.py flash` puts ours back.
+
+- Speed: step mode 1 (its D5-D7 drive nothing here), FAST, step delay 6400 us: the timer's
+  period is then 6.4 ms a microstep, our proven 20 ms a half-step. Raised later in steps.
+  Never SLOW with a delay over 10922 us (it triples the delay in an `int`).
+- The step mode it reports (1) is not the driver's: the carrier's switches set 1/64, so one
+  count is 1/12,800 of a turn, 3.125 of our half-steps' counts to one.
+- One layer of backlash: its own (commands 73, 75) off; Ekos's.
+- Its EEPROM is written 10 s after a move ends; `setup` saves at once (command 48). Nothing
+  resets or unplugs it within 10 s of a move.
+- The thermistor stays wired and unread: temperature refocusing has no reading, so
+  refocus.py's size trigger does the work until a DS18B20 is fitted.
+
+The bench, with the Nano, 12 V and the motor indoors (12 V on before the USB): flash, setup,
+then through INDI (`indi_myfocuserpro2_focus` on its own server, as the Ekos trial): a move
+each way and which way the drawtube went (the owner's eye, once), stop in the middle of a long
+move, sync to a number, the count after a restart (after 10 s, and inside 10 s), and ten
+out-and-back moves to the same place against the camera's view of a fixed mark. Only then
+`focuser.py` and the kept positions on INDI, our units converted at that boundary.

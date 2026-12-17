@@ -76,6 +76,7 @@ COMMANDS = {
     "doctor.py": ("read_only", {}, {}),
     "focus.py": ("hardware", {}, DRY),
     "focuser.py": ("hardware", {}, {}),
+    "myfp2.py": ("hardware", {"build": "local_write"}, {}),   # myFocuserPro2 on the focuser's Nano; build only compiles
     "forced.py": ("local_write", {}, {}),
     "history.py": ("read_only", {}, {}),          # what observing costs, from the sessions' records
     "stats.py": ("read_only", {}, {}),
