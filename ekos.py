@@ -8,6 +8,7 @@ elsewhere: docs/development/focuser-myfp2.md).
 
     ./ekos.py focus             one autofocus run on whatever is in the field
     ./ekos.py frame             one frame through Ekos (tests the link; HFR -1 is no stars)
+    ./ekos.py watch             frames until stars show, then the run (waiting for a gap)
     ./ekos.py stop              close KStars (the camera stays INDI's until serve stops)
 
 Each run is kept in cache/ekos/last-focus.json.
@@ -36,7 +37,10 @@ FOCUSER = "MyFocuserPro2"
 SETTINGS = {"focusAlgorithm": "Linear 1 Pass", "focusExposure": 1, "focusGain": 1500,
             "focusTicks": 200, "focusOutSteps": 4, "focusBacklash": "100",
             "focusMaxTravel": 3000, "focusMaxSingleStep": 1000, "focusUseFullField": True,
-            "focusAutoStarEnabled": False, "focusFramesCount": 1, "focusTolerance": 1}
+            "focusAutoStarEnabled": False, "focusFramesCount": 1, "focusTolerance": 1,
+            # Ekos's own check on the curve: on 17 Dec a run "focused" on noise, its
+            # HFR flat 1.36-1.47 over 3,500 counts; a curve fitting this badly fails.
+            "focusR2Limit": 0.8}
 
 # Ekos::FocusState in KStars 3.6.2.
 COMPLETE, FAILED, ABORTED, WAITING = 1, 2, 3, 4
@@ -119,8 +123,17 @@ def start():
     """KStars with our settings, Ekos on our profile, the camera and focuser online."""
     if indi_count() is None:
         sys.exit("No focuser on INDI port 7625: ./ty bg myfp2 --kind service -- ./myfp2.py serve --camera")
+    kept = here() / "settings.json"
+    if (here() / "kstars.pid").exists() and running() and kept.exists() and json.loads(kept.read_text()) == SETTINGS:
+        try:
+            if "true" in focus_call("canAutoFocus"):
+                return              # ours, up, with these settings: no restart
+        except (RuntimeError, subprocess.TimeoutExpired):
+            pass
     stop()
     write_settings()
+    here().mkdir(parents=True, exist_ok=True)
+    kept.write_text(json.dumps(SETTINGS))
     here().mkdir(parents=True, exist_ok=True)
     log = open(here() / "kstars.log", "w")
     # No windows on the desktop: Qt draws offscreen, D-Bus works the same.
@@ -205,6 +218,19 @@ def focus(timeout=900, say=print):
     return result
 
 
+def watch(say=print, every=5):
+    """Frames until one shows stars, then the run: for a gap that has not come yet."""
+    while True:
+        start()
+        _, points, _ = follow(lambda: focus_call("capture"), 120, lambda line: None, final=(0, FAILED, ABORTED))
+        hfr = points[-1][0] if points else -1
+        say(f"{time.strftime('%H:%M:%S')} frame: HFR {hfr}")
+        if hfr > 0:
+            say("stars: starting the run")
+            return focus(say=say)
+        time.sleep(every)
+
+
 def frame(say=print):
     start()
     state, points, _ = follow(lambda: focus_call("capture"), 120, say, final=(0, FAILED, ABORTED))
@@ -213,7 +239,7 @@ def frame(say=print):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("focus", "frame", "stop"))
+    ap.add_argument("command", choices=("focus", "frame", "watch", "stop"))
     ap.add_argument("--step", type=int, help="counts between sweep positions (default 200; a far start: 1000)")
     ap.add_argument("--out", type=int, help="sweep positions out before coming in (default 4)")
     ap.add_argument("--travel", type=int, help="the most Ekos may go from the start (default 3000)")
@@ -229,6 +255,8 @@ def main():
         SETTINGS["focusMaxSingleStep"] = SETTINGS["focusMaxTravel"]
     if args.command == "focus":
         sys.exit(0 if focus()["state"] == COMPLETE else 1)
+    elif args.command == "watch":
+        sys.exit(0 if watch()["state"] == COMPLETE else 1)
     elif args.command == "frame":
         frame()
     else:
