@@ -538,3 +538,7 @@ positions), not EQMod's counts.
   2.9 px/s (about sidereal) the same way in every step while EQMod said
   it was tracking. The next calibration, after a fresh GoTo, did not.
 - Not yet: a guided frame on the 183M with dithers.
+- Settled before each frame is now PHD2's own get_settling, not our test
+  of its last three guide steps (which held frames up to 30 s and then
+  took them anyway). The guiding health checks stay: state, fresh steps,
+  lost star, motion lock.

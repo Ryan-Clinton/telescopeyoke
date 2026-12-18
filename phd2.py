@@ -422,8 +422,8 @@ class Supervisor:
             self._guide("after the GoTo")
 
     def settle(self, sleep=time.sleep):
-        """True when PHD2 is guiding with its last guide steps inside its own
-        settle distance; False if still guiding but not inside it after its
+        """True when PHD2 is guiding, its guide steps are coming and it says
+        it is not settling (get_settling); False if still settling after its
         settle time; a Fault when it has been lost or stopped LOST_WAIT_S."""
         begun, troubled = time.monotonic(), None
         while True:
@@ -452,8 +452,9 @@ class Supervisor:
                     if now - self.silent_since > LOST_WAIT_S:
                         raise Fault(f"PHD2 says it is guiding but has sent no guide step for "
                                     f"{LOST_WAIT_S / 60:.0f} minutes: guided imaging stops.")
-                if fresh and len(recent) == 3 and all(math.hypot(e.get("RADistanceRaw", 0), e.get("DECDistanceRaw", 0))
-                                                      < self.settle_rule["pixels"] for e in recent):
+                # Settled is PHD2's own word (get_settling, after its start or
+                # a dither), not a test of our own on its guide steps.
+                if fresh and not self._quiet_call("get_settling"):
                     return True
                 if now - begun > self.settle_rule["time"] * 3:
                     return False

@@ -517,6 +517,8 @@ class PretendPhd2:
                     result = True
                 elif method == "get_pixel_scale":
                     result = self.scale
+                elif method == "get_settling":
+                    result = False      # its settle is over before guide or dither answers
                 elif method == "get_exposure":
                     result = int(max(self.cycle - 0.25, 0.05) * 1000)
                 elif method == "get_profile":
