@@ -454,7 +454,7 @@ class Supervisor:
                                     f"{LOST_WAIT_S / 60:.0f} minutes: guided imaging stops.")
                 # Settled is PHD2's own word (get_settling, after its start or
                 # a dither), not a test of our own on its guide steps.
-                if fresh and not self._quiet_call("get_settling"):
+                if fresh and self._quiet_call("get_settling") is False:   # unknown is not settled
                     return True
                 if now - begun > self.settle_rule["time"] * 3:
                     return False
