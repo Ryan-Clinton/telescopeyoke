@@ -760,6 +760,11 @@ def guide(minutes, wait=0, say=print):
         give_up = time.time() + wait * 60
         while True:
             try:
+                # A calibration still going after our settle wait (PHD2
+                # "blunders on" through a star lost to cloud, 18 December
+                # 2026 00:15) is left to finish, never asked to guide again.
+                while sup.link and sup._quiet_call("get_app_state") == "Calibrating":
+                    time.sleep(5)
                 sup.start()
                 break
             except Fault as fault:
