@@ -269,11 +269,3 @@ def test_radar_picture_failure_still_reads_the_model(monkeypatch):
     a = rain.look({"latitude": 55.0, "longitude": -6.5})
     assert a["error"] and calls
 
-
-def test_no_usb_at_the_night_end_keeps_out(tmp_path):
-    import kitwatch
-    import records
-    p = tmp_path / "kit.json"
-    records.write(p, {"state": "out", "since": 1})
-    rec = kitwatch.watch(look=set, path=p, say=lambda *a: None)
-    assert rec["state"] == "out"          # was "unknown", and the rain guard restarted nothing

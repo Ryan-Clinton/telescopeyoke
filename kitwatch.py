@@ -59,11 +59,8 @@ def watch(look=present, now=time.time, sleep=time.sleep, path=KIT, most_s=14 * 3
     kit = look()
     started = now()
     if not kit:
-        if status(path).get("state") in ("in", "out"):
-            # the person's word or an earlier unplug stands; so does "out": no USB at the
-            # night's end is not the kit indoors (a hub or the power gone), and "out" keeps
-            # the rain watch kept running
-            say(f"No telescope device on USB; the kit stays recorded {status(path)['state']}.")
+        if status(path).get("state") == "in":   # the person's word or an earlier unplug stands
+            say("No telescope device on USB, and the kit is recorded in: left as it is.")
             return status(path)
         rec = {"state": "unknown", "since": started, "note": "no telescope device on USB at the night's end"}
         records.write(path, rec)
