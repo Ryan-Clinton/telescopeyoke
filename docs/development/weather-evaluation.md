@@ -7,11 +7,11 @@ nights first (`cache/sky_predictions.jsonl`, `sky_horizons.jsonl`, `sky_seen.jso
 
 | Product | Tried | What it gives here | Blocker |
 |---|---|---|---|
-| EUMETSAT MTG Cloud Mask (EO:EUM:DAT:0678) | Catalogue searched without an account, 00:00 UT | The 23:40-23:50 UT full disc was listed at 00:00: about 10-20 min after its scan. 97,536 products | Download needs an EUMETSAT account's API key (a download without one: HTTP 404) |
+| EUMETSAT MTG Cloud Mask (EO:EUM:DAT:0678) | Catalogue searched without an account, 00:00 UT | The 23:40-23:50 UT full disc was listed at 00:00: about 10-20 min after its scan. 97,536 products | Download needs a signed-in EUMETSAT account (v1 download without one: HTTP 404) |
 | Optimal Cloud Analysis (0684) | Catalogue search | Search timed out once (20 s) | As above |
 | Cloud Top Temperature and Height (0681) | Catalogue search | Listed to 23:50 UT at 00:00 | As above |
 | Atmospheric Motion Vectors (0676) | Catalogue search | Listed to 23:40 UT at 00:00 (20-min product) | As above |
-| EUMDAC 4.0.0 | Installed (`cache/weather-venv`) | The official client: search, download, tailor; needs `eumdac set-credentials` (consumer key and secret) | As above |
+| EUMDAC 4.0.0 | Installed (`cache/weather-venv`) | The official client: search, download, tailor. Since 16 December 2026 the Data Store APIs are v2 with OAuth2: EUMDAC 4.0.0 signs in with the user portal's username and password (`eumdac auth --interactive`), not a consumer key and secret; the old api-key page fails for a new account ("Unable to get or create subscriptions for user", 18 December). v1 ends in January 2027 | An account with a password (one made with Google sign-in has none until one is set) |
 | Satpy 0.60.0 | Installed | Has `fci_l2_nc`, the reader for MTG FCI level 2 NetCDF (the cloud products) | Data, as above |
 | pySTEPS 2.1.0 | Installed; run on a Met Eireann file | Its ODIM importer wants a composite (`projdef`): it failed on a single-radar volume | Needs a gridded composite (below) |
 | Met Eireann open radar | Downloaded `T_PAGZ41_C_EIDB_20261217235000.h5` from https://opendata2.met.ie/radar/latest/, no account | ODIM H5rad 2.3 polar volumes (PVOL), every 5 min, 10 elevations, 1 km x 250 km, DBZH; Dublin radar (53.43 N, 6.24 W). The site is 183 km away: inside the range, but the 0.5 degree beam is about 3.5 km up there, over low showers. The Shannon file at the same time was empty (196 bytes). Hourly composites (PASH) only. CC BY 4.0 | For pySTEPS: gridding the volumes into a composite (wradlib), work not done |
