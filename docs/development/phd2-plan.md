@@ -542,3 +542,24 @@ positions), not EQMod's counts.
   of its last three guide steps (which held frames up to 30 s and then
   took them anyway). The guiding health checks stay: state, fresh steps,
   lost star, motion lock.
+
+### The guided run on M45, 18 December 2026 00:50 to 01:20
+
+- `./shoot.py M45 --guide --exposure 30 --dither 3 --minutes 20 --no-refocus`
+  on the 183M (L, gain 800, 0 deg C), PHD2 guiding through EQMod: 21 frames,
+  11 accepted, 10 rejected for cloud (stars down 61 to 68%). Six PHD2
+  dithers of 6 to 11", each settled by PHD2 (1.3 to 2.4 px). The first
+  accepted frame: FWHM 5.8, roundness 0.93, 300 stars.
+- Open: the kept light frames (frames/M45/20261218-005920) carry no GUIDED
+  or GUIDE* cards, though shoot.py writes them into the frame's header
+  before it is kept; to be found before the guiding figures are relied on.
+- The Dec home was about 3.5 deg from the pole when EQMod took over (the
+  first solve after its GoTo was off +219' in Dec; polaralign said home is
+  out by at least 3.2 deg in Dec). EQMod carried that home over; it did not
+  make it.
+- One mount controller in normal operation: EQMod listens on this laptop's
+  port 7624 only to local clients (ufw denies the port from other machines);
+  every TelescopeYoke command that moves the mount, `phd2.py guide`
+  included, holds it through `mount.claim`. A PHD2 or KStars started by
+  hand outside TelescopeYoke is not covered: it is not used in normal
+  operation.

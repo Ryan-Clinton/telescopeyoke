@@ -297,13 +297,11 @@ class Supervisor:
         run ends while MOTION_LOCKED is there."""
         import mount
         if self.locked or mount.LOCK_FILE.exists():
-            if self.link:
-                try:
-                    self.link.call("stop_capture")
-                except Fault:
-                    pass
+            stopped = bool(self.link) and self._stop_confirmed()
             self.active = False
-            raise Fault("Motion is locked (MOTION_LOCKED): PHD2 stopped, guided imaging stops.")
+            raise Fault("Motion is locked (MOTION_LOCKED): "
+                        + ("PHD2 stopped" if stopped else "PHD2 asked to stop, NOT confirmed stopped")
+                        + ", guided imaging stops.")
 
     def _watch_lock(self):
         """MOTION_LOCKED looked for every second while the run lasts, not only
@@ -399,17 +397,25 @@ class Supervisor:
                                 "not slewing.") from None
             self.active = self.link.call("get_app_state") not in ("Stopped", "Looping")
         if self.active:
-            self.link.call("stop_capture")
             self.active = False
-            # stop_capture returns before PHD2 has stopped (seen against PHD2
-            # 2.6.14, 16 December 2026: still "Guiding" just after, and its
-            # "Guiding stopped" then read as the restart's own failure): the
-            # mount does not slew until PHD2 says it has stopped.
-            end = time.monotonic() + 15
+            if not self._stop_confirmed():
+                raise Fault("PHD2 did not stop guiding for the move in 15 s: not slewing under it.")
+
+    def _stop_confirmed(self, wait=15):
+        """stop_capture, then True only once PHD2 says Stopped or Looping:
+        stop_capture returns before PHD2 has stopped (seen against PHD2
+        2.6.14, 16 December 2026: still "Guiding" just after). False when it
+        did not say so in `wait` seconds or could not be asked."""
+        try:
+            self.link.call("stop_capture")
+            end = time.monotonic() + wait
             while self.link.call("get_app_state") not in ("Stopped", "Looping"):
                 if time.monotonic() > end:
-                    raise Fault("PHD2 did not stop guiding for the move in 15 s: not slewing under it.")
+                    return False
                 time.sleep(0.2)
+            return True
+        except Fault:
+            return False
 
     def after_move(self):
         """The creep the GoTo set off again, and PHD2 guiding on a star where
@@ -468,6 +474,9 @@ class Supervisor:
         self.restarts += 1
         self.say(f"  guide: {why}; asking PHD2 to guide again, once")
         self.creep_off()
+        # Its camera may have been disconnected by PHD2 itself (a GPCAM frame
+        # stalled past 16 s, 18 December 2026): reconnected first, as at the start.
+        self._connect()
         self._guide("after a fault")
 
     def during(self, start, end):
@@ -512,10 +521,8 @@ class Supervisor:
         """PHD2 stopped if this run started it, and the creep put back; one
         found guiding is left guiding."""
         try:
-            if self.launched and self.link:
-                self.link.call("stop_capture")
-        except Fault as problem:
-            self.say(f"  guide: PHD2 did not take the stop ({problem})")
+            if self.launched and self.link and not self._stop_confirmed():
+                self.say("  guide: PHD2 asked to stop, NOT confirmed stopped")
         finally:
             self.active = False
             if self.watching:
@@ -767,6 +774,10 @@ def guide(minutes, say=print):
     main camera was focusing while the guiding was tried)."""
     import signal
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
+    import mount
+    # PHD2's pulses move the mount: this command holds it as any mover does,
+    # so no other command slews under the guiding (MOUNT_IN_USE).
+    mount.claim("phd2.py guide")
     sup = Supervisor(say=say)
     try:
         sup.start()

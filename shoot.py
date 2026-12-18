@@ -1480,13 +1480,16 @@ def _run(args):
             return in_blocks(args)
         return lent_held(args)
     finally:
-        if args.supervisor:
-            # The guider stopped (if this run started it) and the Dec creep put back.
-            args.supervisor.stop()
-        # Let go as the run ends, however it ends: on 1 November 2026 a run
-        # stopped by a jammed camera kept the lock while anything still held
-        # its error, and the next run in the same process was refused.
-        rig.close()
+        try:
+            if args.supervisor:
+                # The guider stopped (if this run started it) and the Dec creep put back.
+                args.supervisor.stop()
+        finally:
+            # Let go as the run ends, however it ends (the guider's stop
+            # failing too): on 1 November 2026 a run stopped by a jammed
+            # camera kept the lock while anything still held its error, and
+            # the next run in the same process was refused.
+            rig.close()
 
 
 def run_ladder(args):
