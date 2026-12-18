@@ -50,6 +50,14 @@ thresholds, not a third opinion beside them. In order:
    same moment (`cache/rain_forecasts.jsonl`; the first, 11:43: radar rain 15 km off due in
    35 min, Google none in 6 h), to be judged against the radar and the station at the
    segments' own times once there are wet spells in it.
+
+   First score (18 December, `products.py --backfill 30`: 42 scans at the times of kept
+   camera looks, 6 nights from 18 November to 5 December): on the 27 looks both could be
+   judged on, the Cloud Mask 16 right, our own call 16 right; over all 36 it could be
+   judged on, 21. Its commonest miss: clear at the site pixel with the camera seeing cloud
+   (9). A tie on few nights, each night's looks not independent: no basis yet either way.
+   The replacement (step 2) waits until, over at least 10 nights, it is right at least as
+   often as ours on the same looks; `--scores` keeps the count.
 2. When the Cloud Mask scores at least as well as our call over the kept nights, it becomes
    the site verdict, and these go: the 10.5 um mask against the darkest tenth in `update()`,
    `microphysics()` and its colour rules, and the high-cloud flags built on them.
