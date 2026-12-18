@@ -622,7 +622,12 @@ def _hidden_phd2(instance, settings, home_name):
     home = Path(__file__).resolve().parent / "cache" / home_name
     home.mkdir(parents=True, exist_ok=True)
     profile = home / "profile.txt"
-    profile.write_text("PHD Config 1\n" + "".join(f"{k}\t{t}\t{v}\n" for k, (t, v) in settings.items()))
+    text = "PHD Config 1\n" + "".join(f"{k}\t{t}\t{v}\n" for k, (t, v) in settings.items())
+    # Loaded only when it has changed: loading replaces PHD2's whole
+    # profile, its last calibration with it (18 December 2026: a restart
+    # cost a 7-minute calibration in a short gap).
+    load = not profile.exists() or profile.read_text() != text
+    profile.write_text(text)
     # Its own X display, started here: on 17 December 2026 xvfb-run's
     # PHD2 showed its windows on the person's screen, and closing them
     # ended PHD2 mid-calibration.
@@ -638,8 +643,9 @@ def _hidden_phd2(instance, settings, home_name):
         raise Fault(f"Something already answers on port {port}: not using it.")
     except OSError:
         pass
-    subprocess.run(["phd2", "-i", str(instance), "-l", str(profile)],
-                   env=env, timeout=60, capture_output=True)
+    if load:
+        subprocess.run(["phd2", "-i", str(instance), "-l", str(profile)],
+                       env=env, timeout=60, capture_output=True)
     log = open(home / "phd2.log", "w")
     app = subprocess.Popen(["phd2", "-i", str(instance)], env=env,
                            stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
