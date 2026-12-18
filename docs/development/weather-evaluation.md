@@ -118,3 +118,52 @@ camera.
 The cost, measured: a 15-minute radar against RainViewer's 10, and the composite's 5-minute
 delay. The rain watch is not switched until it has run alongside RainViewer through
 wet spells.
+
+## Integration and replay, 18 December 2026
+
+Running every 15 min in `products.py` since 15:16 UT (`metoffice.py`), with no alarm of its own:
+the Met Office composite and pySTEPS nowcast (`cache/met_nowcasts.jsonl`), and the IMPROVER
+spot blend at 00350223, 0.6 km off, each validity hour with its thresholds and blend time
+(`cache/improver_spot.jsonl`). The rain watch (`rain.py`, RainViewer) remains the alarm.
+
+**Cloud feed.** First appearance of a scan, polled each minute from 15:16 to 15:45 UT,
+measured from the scan's end:
+- EUMETSAT's own Cloud Mask: 7.3-7.9 min (3 scans).
+- KNMI: 13-14 min (2 scans; its times are the scan's start, seen 23-24 min after it). Its
+  anonymous service then answered 403 (the shared hourly quota).
+
+EUMETSAT's mask is the feed (`clouds.MASK_FEED`). It also keeps "partly cloudy", which KNMI's
+two-valued mask does not. Its scan is made on the clouds.py view's own grid in about 6 s.
+
+**Rain replay** (`metoffice.py --replay 7`, 11-18 December, `cache/rain_replays.jsonl`):
+- **Method.** At each quarter-hour, the nowcast from the four frames to then, issued 5 min
+  after its last frame. A shower is the composite over the site turning wet after half an hour
+  dry. A warning is rain predicted within 60 min of its own time; lead time is counted from
+  the earliest warning in the 90 min before onset (so 85 min is the most it can show).
+- **Result.** 26 showers. The nowcast warned of 25 (lead 10-85 min, median 70) and missed one
+  (14 December 09:30). It gave 37 false alarms in 673 nowcasts (5.5%).
+- **Our own predictions.** These are kept only when the watch ran: before 10 of the showers. They
+  warned of all 10, with leads of 38-83 min against the nowcast's 40-85 on the same showers. They
+  gave 15 false alarms in 107 looks (14%).
+- **Limits.** What was seen is the same Met Office composite the nowcast is made from, which
+  favours it; ours is drawn from RainViewer's merge of the same radars. Times are on 15-min
+  frames, so a shower is placed within 15 min.
+
+**IMPROVER replay** (`--improver-replay 7`): each hour's P(rain rate above 0) from the blend an
+hour before, against the composite over the site at that hour, 154 hours:
+
+| IMPROVER said | Hours | Rain seen |
+|---|---|---|
+| under 10% | 84 | 1% |
+| 10-30% | 28 | 14% |
+| 30-60% | 16 | 25% |
+| over 60% | 26 | 58% |
+
+These are hourly instants: nothing finer is read from it.
+
+**Retired so far.** From `clouds.py`: the brightness thresholds, `verdict()`,
+`microphysics()`, `_sun_up()`, CLEAR_MARGIN and BROKEN_MARGIN (net 78 lines fewer).
+
+**Not yet retired.** RainViewer, rain.py's movement and arrival code, and `feeds.ukv_rain` stay.
+The alarm moves to the nowcast and IMPROVER when `rain.warning_state` reads them. That change
+is next, with the replay above as its evidence.

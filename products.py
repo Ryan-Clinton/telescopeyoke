@@ -269,7 +269,7 @@ def rain_lines(days=14):
 
 def one_round(say=print):
     import metoffice
-    for step in (cloud_mask, rain_forecasts, metoffice.radar_round, metoffice.improver_round, metoffice.knmi_round):
+    for step in (cloud_mask, rain_forecasts, metoffice.radar_round, metoffice.improver_round):
         try:
             step(say=say)
         except Exception as e:     # noqa: BLE001 - one product failing never stops the other

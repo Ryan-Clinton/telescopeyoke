@@ -15,10 +15,10 @@ until this is shown to do the job (docs/development/weather-evaluation.md).
   of total cloud above each fraction, per hourly validity time, with the
   blend time and when we had it (cache/improver_spot.jsonl). Hourly is what
   it is: nothing finer is made of it.
-- knmi_round: KNMI's MTG cloud mask and cloud-top height for the region
-  (WCS, anonymous), the site and the share cloudy near it, the scan time and
-  when we had it (cache/knmi_cloud.jsonl); the regional mask kept as
-  cache/knmi_mask.nc for the cloud approach.
+- grid: the operational cloud mask on one of clouds.py's views, EUMETSAT's
+  own (in use: about 6 min ahead of KNMI's on the same scan, 18 December
+  2026) or KNMI's (its anonymous service, whose shared quota refused us
+  within the hour).
 - latency(minutes): when each new scan first appears, KNMI's and EUMETSAT's
   own Cloud Mask, polled each minute (cache/cloud_latency.jsonl).
 - replay(days): the radar archive and nowcast re-run at each quarter-hour of
@@ -41,8 +41,6 @@ import config
 CACHE = config.DATA / "cache"
 NOWCASTS = CACHE / "met_nowcasts.jsonl"
 IMPROVER = CACHE / "improver_spot.jsonl"
-KNMI = CACHE / "knmi_cloud.jsonl"
-KNMI_MASK = CACHE / "knmi_mask.nc"
 LATENCY = CACHE / "cloud_latency.jsonl"
 FRAMES = CACHE / "met_radar"           # the site's box of each composite, kept for replays
 RADAR = "https://met-office-radar-obs-data.s3.eu-west-2.amazonaws.com"
@@ -256,34 +254,6 @@ def _knmi(coverage, lat, lon, half=(3.0, 1.5), time_="current"):
     r = requests.get(q, timeout=60)
     r.raise_for_status()
     return r.content
-
-
-def knmi_round(say=print):
-    import xarray as xr
-    lat, lon = _site()
-    raw = _knmi("cloud_area_fraction", lat, lon)
-    tmp = KNMI_MASK.with_suffix(".part")
-    tmp.write_bytes(raw)
-    m = xr.open_dataset(tmp, engine="netcdf4").load()
-    scan = str(m.time.values[0])[:16] + "Z"
-    if any(r.get("scan") == scan for r in _rows(KNMI)[-6:]):
-        tmp.unlink()
-        return None
-    tmp.replace(KNMI_MASK)
-    c = m.cldmask.squeeze()
-    with tempfile.TemporaryDirectory(dir=CACHE) as d:
-        f = Path(d) / "h.nc"
-        f.write_bytes(_knmi("height_at_cloud_top", lat, lon))
-        h = xr.open_dataset(f, engine="netcdf4").cth.squeeze().load()
-    near = lambda a, km: a.where((np.hypot((a.y - lat) * 111, (a.x - lon) * 111 * np.cos(np.radians(lat))) <= km))  # noqa: E731
-    site = c.sel(y=lat, x=lon, method="nearest")
-    row = {"t": time.time(), "scan": scan, "site": None if np.isnan(site) else ("cloud" if site > 0.5 else "clear"),
-           "cloudy_10km": round(float(near(c, 10).mean()), 2), "cloudy_25km": round(float(near(c, 25).mean()), 2),
-           "missing_25km": round(float(near(c, 25).isnull().mean()), 2),
-           "cth_site_m": None if np.isnan(h.sel(y=lat, x=lon, method="nearest")) else float(h.sel(y=lat, x=lon, method="nearest"))}
-    _append(KNMI, row)
-    say(f"KNMI {scan[11:16]}: site {row['site']}, {row['cloudy_10km']:.0%} cloudy within 10 km")
-    return row
 
 
 def _clm_grid(box, width, height, when, out):
@@ -510,6 +480,6 @@ if __name__ == "__main__":
         with activity.job("cloud-latency") as job:
             latency(a.latency, say=job.say)
     else:
-        for f in (radar_round, improver_round, knmi_round):
+        for f in (radar_round, improver_round):
             f()
     sys.exit(0)
