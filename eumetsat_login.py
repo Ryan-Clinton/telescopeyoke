@@ -21,7 +21,7 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import requests
-from eumdac import config
+from eumdac.config import config as eumdac_config
 from eumdac.auth import AuthTokens, build_auth_url
 
 import records
@@ -57,7 +57,7 @@ def finish(answer):
     tokens = AuthTokens(t["access_token"], t["refresh_token"], t.get("token_type", "Bearer"),
                         datetime.now(tz=UTC) + timedelta(seconds=int(t["expires_in"])),
                         t.get("scope", ""))
-    path = config.eumdac_home / "tokens"
+    path = eumdac_config.eumdac_home / "tokens"
     tokens.to_file(path)
     PENDING.unlink(missing_ok=True)
     print(f"signed in: tokens kept in {path}, access until {tokens.expires:%H:%M} UT, renewed by EUMDAC")
