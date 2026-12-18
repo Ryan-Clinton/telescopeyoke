@@ -157,7 +157,8 @@ UKV = "ukmo_uk_deterministic_2km"   # the Met Office's own 2 km model
 
 
 def ukv_rain(lat, lon, hours=4):
-    """The Met Office UKV model's rain at the site, 15 minutes at a time
+    """The Met Office UKV model's rain at the site, in Open-Meteo's 15-minute
+    steps (the model itself is hourly there, and its open data 4 h late),
     (a forecast from a weather service), or None. Kept 15 minutes."""
     def fetch():
         r = _get("https://api.open-meteo.com/v1/forecast", latitude=round(lat, 1), longitude=round(lon, 1),

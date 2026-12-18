@@ -520,21 +520,6 @@ four backlash approaches stay as they are until Ekos replaces them.
 
 ## Weather: established products before more of our own (17 December 2026)
 
-`clouds.py` reads cloud from rendered satellite pictures (10.5 um brightness against the darkest
-tenth, and since 17 December the night microphysics RGB's colours, thresholds set from one night),
-and `rain.py` carries radar pixels along. AGENTS.md ("Established solutions first") applies: no more
-custom cloud or rain algorithms until these are tried, each against the kept nights
-(`cache/sky_predictions.jsonl`, `sky_horizons.jsonl`, `sky_seen`) with the present code as baseline:
-- EUMETSAT MTG level 2 products: Cloud Mask (EO:EUM:DAT:0678), Optimal Cloud Analysis (0684),
-  Cloud Top Temperature and Height (0681), Atmospheric Motion Vectors (0676), through EUMDAC and
-  Satpy (its FCI L2 NetCDF reader). Needs an EUMETSAT Data Store account (none in `.env`). Their
-  latency over Northern Ireland decides whether they can drive a night.
-- NWC SAF EXIM (extrapolated cloud mask and type to 60 min): free with registration, an RTTOV
-  licence and local processing; only if the ready-made products fall short.
-- Rain: Met Eireann's open radar (ODIM HDF5) with pySTEPS; a ready-made minute rain forecast
-  (OpenWeather One Call, Google Weather Nowcast: both need billing set up, the owner's decision);
-  Met Office Weather DataHub (an account exists) in place of Open-Meteo's UKV, whose 15-minute
-  values are said to be interpolated from hourly (check Open-Meteo's own docs).
-- INDI Safety Monitor and the Ekos scheduler's weather states, beside the move to INDI drivers.
-- Score rain warnings against the ground (the Met Office station, the camera) and not only the
-  radar they come from; keep the scoring code's version in every kept prediction.
+What each product gave when tried, and what blocks the rest: `docs/development/weather-evaluation.md`.
+Next: the EUMETSAT cloud mask (a free EUMETSAT account), scored against the kept nights before it
+replaces `clouds.py`'s thresholds.

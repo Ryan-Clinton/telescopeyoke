@@ -123,7 +123,10 @@ def model_rain(lat, lon, hours=AHEAD_H):
     if not r:
         return None
     wet = [(t, mm) for t, mm in zip(r["time"], r["precipitation"]) if mm and mm >= 0.1]
-    return {"source": "Met Office UKV 2 km model (Open-Meteo)", "kind": "forecast",
+    # Open-Meteo lists the UKV as hourly, updated every hour, and says "UKMO
+    # open-data has an additional delay of 4 hours": its quarters are not the
+    # model's own, and its newest run is hours old (checked 18 December 2026).
+    return {"source": "Met Office UKV 2 km model, hourly, its open data 4 h late (Open-Meteo)", "kind": "forecast",
             "first_wet": wet[0][0] + "Z" if wet else None, "most_mm_15min": max(r["precipitation"] or [0]),
             "wet_quarters": len(wet), "quarters": len(r["time"])}
 
