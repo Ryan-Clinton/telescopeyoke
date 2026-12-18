@@ -493,6 +493,7 @@ Buster and Scan for Start Position, 3.6.2 kept (`[focuser] ekos = "system"`).
 - Filter focus offsets: the proving run went with our engines. The kept offsets are still
   applied; measuring new ones is Ekos's own filter offsets (its documented tool), not ours.
 - No new focusing code (the owner's "established solutions first").
+- Unrelated, found on 18 December: `tests/test_landmark_map.py::test_blank_and_foreign_looks_placed_nowhere` fails with or without the Ekos work; look at it in daylight.
 
 ## Weather: established products before more of our own (17 December 2026)
 
