@@ -30,7 +30,7 @@ import time
 from interface import Refusal
 
 PORT = 4400
-SETTLE = {"pixels": 1.5, "time": 10, "timeout": 90}     # PHD2's own settle test, as NINA's defaults
+SETTLE = {"pixels": 1.5, "time": 10, "timeout": 300}    # PHD2's own settle test, as NINA's, but 300 s: after its calibration PHD2 starts the star ~30 px off and took over 90 s to pull it in (18 Dec 2026)
 LOST_WAIT_S = 300          # lost or stopped this long while a frame waits: guided imaging stops
 CALL_S = 15.0
 READOUT_S = 2.0            # a guide frame's download and pulses on top of its exposure
