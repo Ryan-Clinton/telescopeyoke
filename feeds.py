@@ -32,7 +32,6 @@ SOURCES = {
     "weathercentres": ("Open-Meteo, four centres", "https://open-meteo.com/en/docs#models"),
     "meteosource": ("Meteosource", "https://www.meteosource.com"),
     "winds": ("Open-Meteo, winds aloft", "https://open-meteo.com/en/docs"),
-    "ukvrain": ("Met Office UKV model via Open-Meteo", "https://open-meteo.com/en/docs/ukmo-api"),
     "metobs": ("Met Office land observations", "https://datahub.metoffice.gov.uk"),
     "seeing": ("7Timer ASTRO", "https://www.7timer.info"),
     "lightpollution": ("Lorenz light-pollution atlas", "https://djlorenz.github.io/astronomy/lp/"),
@@ -154,18 +153,6 @@ def _key(section):
 
 
 UKV = "ukmo_uk_deterministic_2km"   # the Met Office's own 2 km model
-
-
-def ukv_rain(lat, lon, hours=4):
-    """The Met Office UKV model's rain at the site, in Open-Meteo's 15-minute
-    steps (the model itself is hourly there, and its open data 4 h late),
-    (a forecast from a weather service), or None. Kept 15 minutes."""
-    def fetch():
-        r = _get("https://api.open-meteo.com/v1/forecast", latitude=round(lat, 3), longitude=round(lon, 3),
-                 minutely_15="precipitation", models=UKV, forecast_minutely_15=hours * 4,
-                 timezone="UTC").json()["minutely_15"]
-        return {"time": r["time"], "precipitation": r["precipitation"]}
-    return _cached(f"ukvrain_{lat:.3f}_{lon:.3f}", 0.25, fetch)   # the site itself, not an 11 km square
 
 
 OBS = "https://data.hub.api.metoffice.gov.uk/observation-land/1/"

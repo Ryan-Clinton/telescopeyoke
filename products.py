@@ -164,7 +164,7 @@ WET_CODES = range(9, 31)       # Met Office weather codes with something falling
 LEAD_H = 2                     # forecasts judged over their first 2 hours
 
 
-UNKNOWN_KM = 60                # rain this near with no movement: no forecast (rain.UNKNOWN_KM)
+UNKNOWN_KM = 60                # rain this near with no movement: no forecast (rows before 18 Dec 2026)
 
 
 def _ts(iso):
@@ -269,7 +269,8 @@ def rain_lines(days=14):
 
 def one_round(say=print):
     import metoffice
-    for step in (cloud_mask, rain_forecasts, metoffice.radar_round, metoffice.improver_round):
+    for step in (cloud_mask, rain_forecasts, metoffice.improver_round,
+                 metoffice.obs_fetch):
         try:
             step(say=say)
         except Exception as e:     # noqa: BLE001 - one product failing never stops the other

@@ -2,14 +2,12 @@
 """Finished national weather products for the site, kept beside our own.
 
 Run by products.py in cache/weather-venv (pySTEPS, xarray, netCDF4, h5py
-live there). Nothing here raises an alarm: rain.py's watch stays the alarm
-until this is shown to do the job (docs/development/weather-evaluation.md).
+live there). Nothing here raises an alarm: rain.py decides from what look() gives it.
 
-- radar_round: the Met Office 1 km UK rain-rate composite (anonymous S3,
-  every 15 min, about 5 min late), the last four frames through pySTEPS's
-  own Lucas-Kanade motion and extrapolation nowcast at library defaults,
-  2 h ahead; the site's rate now and at each step, and the first wet step,
-  to cache/met_nowcasts.jsonl.
+- look (rain.py's, the rain watch's): the Met Office 1 km UK rain-rate
+  composite (anonymous S3, every 15 min, about 5 min late), the last four
+  frames through pySTEPS's own Lucas-Kanade motion and extrapolation
+  nowcast at library defaults, 2 h ahead, and IMPROVER's newest blend.
 - improver_round: the Met Office IMPROVER blend at its spot site nearest
   ours: probability of precipitation rate above each of its thresholds, and
   of total cloud above each fraction, per hourly validity time, with the
@@ -39,7 +37,6 @@ import requests
 import config
 
 CACHE = config.DATA / "cache"
-NOWCASTS = CACHE / "met_nowcasts.jsonl"
 IMPROVER = CACHE / "improver_spot.jsonl"
 LATENCY = CACHE / "cloud_latency.jsonl"
 FRAMES = CACHE / "met_radar"           # the site's box of each composite, kept for replays
@@ -48,7 +45,7 @@ SPOT = "https://met-office-uk-spot-probabilities.s3.eu-west-2.amazonaws.com"
 KNMI_WCS = "https://anonymous.api.dataplatform.knmi.nl/wms/adaguc-server?dataset=mtg_cpp_products"
 BOX_KM = 200            # the nowcast's box: rain at 60 km/h needs 120 km for 2 h
 STEPS = 8               # 15-min steps: 2 h
-WET = 0.0               # any echo counts, as for RainViewer's (rain.py)
+WET = 0.0               # any echo counts: the alarm's threshold
 NEAR_PX = 1             # the site and its 8 neighbours: the composite's 1 km pixels
 
 
@@ -98,13 +95,17 @@ def _frame_key(t):
     return f"radar/{d:%Y/%m/%d}/{d:%Y%m%d%H%M}_ODIM_ng_radar_rainrate_composite_1km_UK.h5"
 
 
-def frame(t):
+def frame(t, geo=False):
     """The site's box of the composite at t (a quarter-hour), kept on disk;
-    None when the Met Office has none for it."""
+    None when the Met Office has none for it. With geo: (rate, its x and y
+    in the composite's own projection, that projection)."""
     path = FRAMES / f"{int(t)}.npz"
     if path.exists():
         z = np.load(path)
-        return z["rate"]
+        if not geo:
+            return z["rate"]
+        if "proj" in z:
+            return z["rate"], z["x"], z["y"], str(z["proj"])
     from pysteps.io import importers
     r = requests.get(f"{RADAR}/{_frame_key(t)}", timeout=120)
     if r.status_code != 200:
@@ -117,9 +118,10 @@ def frame(t):
     km = np.hypot((ds.lat.values - lat) * 111, (ds.lon.values - lon) * 111 * np.cos(np.radians(lat)))
     y, x = np.unravel_index(km.argmin(), km.shape)
     rate = ds.precip_intensity.values[y - BOX_KM:y + BOX_KM, x - BOX_KM:x + BOX_KM].astype("float32")
+    xs, ys = ds.x.values[x - BOX_KM:x + BOX_KM], ds.y.values[y - BOX_KM:y + BOX_KM]
     FRAMES.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(path, rate=rate)
-    return rate
+    np.savez_compressed(path, rate=rate, x=xs, y=ys, proj=ds.attrs["projection"])
+    return (rate, xs, ys, ds.attrs["projection"]) if geo else rate
 
 
 def _near(field):
@@ -130,7 +132,7 @@ def _near(field):
     return None if np.isnan(w).any() else float(w.max())
 
 
-def nowcast(t):
+def nowcast(t, motion=False):
     """pySTEPS's extrapolation nowcast from the frames ending at t: the site's
     rate at each 15-min step, or None when a frame is missing."""
     import xarray as xr
@@ -158,8 +160,15 @@ def nowcast(t):
     gaps["precip_intensity"] = gaps.precip_intensity.copy(data=np.isnan(fs[-1])[None].astype(float))
     lost = extrapolation.forecast(gaps, STEPS).precip_intensity.values
     c = BOX_KM
-    return [None if np.nanmax(g[c - NEAR_PX:c + NEAR_PX + 1, c - NEAR_PX:c + NEAR_PX + 1]) > 0.5 else _near(f)
-            for f, g in zip(out, lost)]
+    series = [None if np.nanmax(g[c - NEAR_PX:c + NEAR_PX + 1, c - NEAR_PX:c + NEAR_PX + 1]) > 0.5 else _near(f)
+              for f, g in zip(out, lost)]
+    if not motion:
+        return series
+    # pySTEPS's motion field near the site (1 km pixels, 15-min steps; rows run south)
+    w = slice(c - 60, c + 61)
+    vx = float(np.squeeze(v.velocity_x.values)[w, w].mean()) * 4
+    vy = float(np.squeeze(v.velocity_y.values)[w, w].mean()) * 4
+    return series, (vx, -vy)
 
 
 FRAMES_KEEP_DAYS = 8     # a week's replay without fetching again; the Met Office keeps two years
@@ -183,33 +192,6 @@ def _code():
 
 def _first_wet(series, step_min=15):
     return next(((k + 1) * step_min for k, r in enumerate(series) if r is not None and r > WET), None)
-
-
-def radar_round(say=print):
-    now = time.time()
-    t = now // 900 * 900
-    for back in range(3):            # the newest frame out: each is about 5 min late
-        s = t - 900 * back
-        head = requests.head(f"{RADAR}/{_frame_key(s)}", timeout=30)
-        if head.status_code == 200:
-            break
-    else:
-        say("Met Office radar: no frame in the last 45 min")
-        return None
-    if any(r.get("frame") == _iso(s) for r in _rows(NOWCASTS)[-4:]):
-        return None
-    series = nowcast(s)
-    if series is None:
-        say("Met Office radar: a frame of the last four is missing")
-        return None
-    now_rate = _near(frame(s))
-    _prune_frames()
-    row = {"t": time.time(), "code": _code(), "frame": _iso(s), "published": head.headers.get("Last-Modified"),
-           "site_now": now_rate, "series": series, "first_wet_min": 0 if (now_rate or 0) > WET else _first_wet(series)}
-    _append(NOWCASTS, row)
-    say(f"Met Office radar {_iso(s)[11:16]}: site {now_rate} mm/h, nowcast first wet "
-        f"{row['first_wet_min']} min after the frame")
-    return row
 
 
 # --- IMPROVER spot ------------------------------------------------------------
@@ -440,6 +422,21 @@ def _score(warnings, wet, onsets):
     return {"warnings": n, "right": len(right), "false_alarms": false, "showers": per}
 
 
+IMPROVER_DUE = 0.6       # rain.IMPROVER_DUE
+
+
+def _improver_at(valid, cache):
+    """IMPROVER's P(rain rate > 0) at a validity hour from the blend out an
+    hour and more before it (its time + 20 min), cached by hour."""
+    if valid not in cache:
+        v = datetime.fromtimestamp(valid, timezone.utc)
+        b = datetime.fromtimestamp((valid - 3600 - 1200) // 900 * 900, timezone.utc)
+        key = f"uk-spot-probabilities/{b:%Y/%m/%d}/T{b:%H%M}Z/{v:%Y%m%dT%H%M}Z-B{b:%Y%m%dT%H%M}Z-precip_rate.nc"
+        got = _spot_read(f"{SPOT}/{key}", "rain")
+        cache[valid] = None if got is None else got["p_above"].get("0")
+    return cache[valid]
+
+
 def replay(days, say=print):
     """Each quarter-hour of the past `days`: the composite over the site (what
     was seen; None where it did not measure) and the nowcast from the frames
@@ -460,13 +457,17 @@ def replay(days, say=print):
     wet = {k: v > WET for k, v in seen.items() if v is not None}
     onsets = [k for k in sorted(wet) if start <= k <= end and wet[k]
               and wet.get(k - 900) is False and wet.get(k - 1800) is False]
-    mine = []
+    mine, both, blend = [], [], {}
     t = start
     while t <= end:
         series = nowcast(t)
         if series is not None:
             had = t + FRAME_DELAY_MIN * 60
-            mine.append((had, _warns(seen.get(t), _first_wet(series), had, t)))
+            w = _warns(seen.get(t), _first_wet(series), had, t)
+            mine.append((had, w))
+            hours = [h for h in (had // 3600 * 3600 + 3600 * k for k in range(0, 3)) if had - 1800 <= h <= had + WARN_MIN * 60 + 1800]
+            ps = [p for p in (_improver_at(h, blend) for h in hours) if p is not None]
+            both.append((had, True if ps and max(ps) >= IMPROVER_DUE else w))
         t += 900
         if int(t) % 21600 == 0:
             say(f"replay: {_iso(t)[:13]} done")
@@ -482,6 +483,7 @@ def replay(days, say=print):
     result = {"days": days, "from": _iso(start), "to": _iso(end), "rule": f"rain here, or due within {WARN_MIN} min",
               "showers_seen": len(onsets),
               "nowcast_all": _score(mine, wet, onsets),
+              "nowcast_or_improver": _score(both, wet, onsets),
               "matched_forecasts": len(pairs),
               "nowcast_matched": _score([a for a, _ in pairs], wet, onsets),
               "ours_matched": _score([b for _, b in pairs], wet, onsets)}
@@ -561,6 +563,133 @@ def obs_fetch(say=print):
     return got
 
 
+GAUGE_SLACK_MIN = 30     # a gauge 15-18 km off sees a shower up to about this much before or after the site
+
+
+def gauges(onsets, stations=("altnahinch_filters", "giants_causeway")):
+    """For each shower over the site by the radar, whether either nearby rain
+    gauge measured rain within GAUGE_SLACK_MIN of it: a second, independent
+    check on the radar, from gauges 15-18 km off, not the garden. None where
+    neither gauge has those minutes kept."""
+    import csv
+    minutes = {}
+    for f in OBS_KEPT.glob("*.csv"):
+        if not any(f"-{st}_automatic" in f.name for st in stations):
+            continue
+        for r in csv.DictReader(open(f, encoding="utf-8"), delimiter="|"):
+            v = r.get("accumulated_precipitation_1_minute_total")
+            if v in (None, ""):
+                continue
+            t = _ts(r["timestep"].replace(" ", "T")[:19] + "Z")
+            minutes[t] = minutes.get(t, False) or float(v) > 0
+    out = []
+    for o in onsets:
+        o = _ts(o) if isinstance(o, str) else o
+        w = [wet for t, wet in minutes.items() if abs(t - o) <= GAUGE_SLACK_MIN * 60]
+        out.append({"onset": _iso(o), "gauge_rain": (any(w) if w else None)})
+    return out
+
+
+STALE_MIN = 30           # rain.STALE_MIN: a composite older than this is history, not the rain now
+MAP_STEP = 0.01          # degrees: the radar map kept for the stream's picture
+MAP = CACHE / "rain-map.npz"
+
+
+def _compass(deg):
+    return "N NE E SE S SW W NW".split()[round((deg % 360) / 45) % 8]
+
+
+def look():
+    """One look for the rain watch (rain.look runs it): the newest composite
+    over the site, pySTEPS's nowcast from it, and IMPROVER's newest blend for
+    the next hours. Observed, extrapolated and blended forecast kept apart."""
+    now = time.time()
+    t = now // 900 * 900
+    for back in range(4):
+        s = t - 900 * back
+        if requests.head(f"{RADAR}/{_frame_key(s)}", timeout=30).status_code == 200:
+            break
+    else:
+        return {"error": "the Met Office radar has no composite in the last hour"}
+    got = frame(s, geo=True)
+    if got is None or len(got) != 4:
+        (FRAMES / f"{int(s)}.npz").unlink(missing_ok=True)
+        got = frame(s, geo=True)
+    if got is None:
+        return {"error": "the newest Met Office composite could not be read"}
+    rate, xs, ys, proj = got
+    age = (now - s) / 60
+    here = _near(rate)
+    picture = datetime.fromtimestamp(s).astimezone()
+    a = {"source": "Met Office 1 km radar composite (observed)", "picture": picture.strftime("%H:%M"),
+         "picture_at": picture.isoformat(), "age_min": round(age, 1), "stale": age > STALE_MIN,
+         "rain_here": None if here is None else here > WET, "code": _code()}
+    wet = np.argwhere(np.nan_to_num(rate) > WET)
+    if len(wet):
+        dy, dx = wet[:, 0] - BOX_KM, wet[:, 1] - BOX_KM          # 1 km pixels, rows to the south
+        d = np.hypot(dx, dy)
+        i = int(d.argmin())
+        a.update(nearest_km=round(float(d[i])), nearest_bearing=_compass(np.degrees(np.arctan2(dx[i], -dy[i]))))
+    else:
+        a["nearest_km"] = None
+    try:
+        got = nowcast(s, motion=True)
+    except Exception as e:           # noqa: BLE001 - no nowcast: the observation still stands
+        got, a["nowcast_error"] = None, f"{type(e).__name__}: {e}"
+    if got is not None:
+        series, (ve, vn) = got
+        first = 0 if a["rain_here"] else _first_wet(series)
+        unknown = next(((k + 1) * 15 for k, r in enumerate(series) if r is None), None)
+        lasts = None
+        if first is not None:
+            k0 = max(first // 15 - 1, 0)
+            run = 0
+            for r in series[k0:]:
+                if r is None or r <= WET:
+                    break
+                run += 1
+            lasts = run * 15 if k0 + run < len(series) else None
+        a.update(nowcast="pySTEPS extrapolation (Lucas-Kanade, library defaults), 15-min steps to 2 h",
+                 series=series, arrives_min=first, lasts_min=lasts, unknown_from_min=unknown,
+                 arrives_in_min=None if first is None else max(0, round(first - age)),
+                 speed_kmh=round(float(np.hypot(ve, vn))),
+                 moving_from=_compass(np.degrees(np.arctan2(ve, vn)) + 180))
+    _keep_map(rate, xs, ys, proj, s)
+    try:
+        improver_round(say=lambda *_: None)
+    except Exception as e:           # noqa: BLE001 - the blend is guidance; the radar stands without it
+        a["improver_error"] = f"{type(e).__name__}: {e}"
+    newest = {}
+    for r in _rows(IMPROVER)[-200:]:
+        if r["kind"] != "rain" or not now - 3600 < _ts(r["valid"]) <= now + 4 * 3600:
+            continue
+        if r["valid"] not in newest or r["blend"] > newest[r["valid"]]["blend"]:
+            newest[r["valid"]] = r
+    a["improver"] = [{"valid": v, "p_rain": r["p_above"].get("0"), "blend": r["blend"], "spot_km": r["spot_km"]}
+                     for v, r in sorted(newest.items())]
+    return a
+
+
+def _keep_map(rate, xs, ys, proj, taken):
+    """The composite's rain on a plain latitude-longitude grid round the site
+    (rain.painted puts it on the stream's satellite picture)."""
+    from pyproj import Proj
+    p = Proj(proj)
+    lon0, lat0 = p(xs.min(), ys.min(), inverse=True)
+    lon1, lat1 = p(xs.max(), ys.max(), inverse=True)
+    lats = np.arange(max(lat0, lat1), min(lat0, lat1), -MAP_STEP)
+    lons = np.arange(min(lon0, lon1), max(lon0, lon1), MAP_STEP)
+    gx, gy = p(*np.meshgrid(lons, lats))
+    col = np.round((gx - xs[0]) / (xs[1] - xs[0])).astype(int)
+    row = np.round((gy - ys[0]) / (ys[1] - ys[0])).astype(int)
+    ok = (col >= 0) & (col < rate.shape[1]) & (row >= 0) & (row < rate.shape[0])
+    wet = np.zeros(gx.shape, bool)
+    wet[ok] = np.nan_to_num(rate[row[ok], col[ok]]) > WET
+    part = MAP.with_name("rain-map.part.npz")
+    np.savez_compressed(part, rain=wet, north=lats[0], west=lons[0], step=MAP_STEP, taken=taken)
+    part.replace(MAP)
+
+
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -568,6 +697,8 @@ if __name__ == "__main__":
     ap.add_argument("--latency", type=float, metavar="MINUTES")
     ap.add_argument("--improver-replay", type=float, metavar="DAYS")
     ap.add_argument("--obs", action="store_true", help="keep the nearby stations' minute observations")
+    ap.add_argument("--gauges", action="store_true", help="the last replay's showers against the rain gauges")
+    ap.add_argument("--look", action="store_true", help="one look for the rain watch, as JSON")
     ap.add_argument("--feed", default="KNMI", choices=("KNMI", "EUMETSAT"))
     ap.add_argument("--grid", nargs="+", metavar="ARG",
                     help="S,W,N,E WIDTH HEIGHT YYYY-MM-DDTHH:MM=FILE.npy ...: KNMI's mask on that grid")
@@ -576,6 +707,15 @@ if __name__ == "__main__":
     if a.grid:
         box = tuple(float(x) for x in a.grid[0].split(","))
         grid(box, int(a.grid[1]), int(a.grid[2]), [x.split("=", 1) for x in a.grid[3:]], a.feed)
+        sys.exit(0)
+    if a.look:
+        import warnings
+        warnings.simplefilter("ignore")
+        print(json.dumps(look()))
+        sys.exit(0)
+    if a.gauges:
+        last = [r for r in _rows(CACHE / "rain_replays.jsonl") if "nowcast_all" in r][-1]
+        print(json.dumps(gauges([x["onset"] for x in last["nowcast_all"]["showers"]]), indent=1))
         sys.exit(0)
     if a.obs:
         with activity.job("met-obs") as job:
@@ -592,6 +732,6 @@ if __name__ == "__main__":
         with activity.job("cloud-latency") as job:
             latency(a.latency, say=job.say)
     else:
-        for f in (radar_round, improver_round):
+        for f in (improver_round,):
             f()
     sys.exit(0)

@@ -61,7 +61,7 @@ says what each script does.
 | `solve.py` | Plate-solves a frame: where is the telescope really pointing? |
 | `skywatch.py` | Photographs the sky every minute and stops when stars appear. |
 | `guidegraph.py` | Draws a guiding graph (RA and Dec error and the pulses, as PHD2 shows it) of one run from the guider's frame log, to `web/guide-graph.png` and sent by Telegram (`--no-send` keeps it here); `--list` gives each run's RMS, `--date` and `--run` pick one. |
-| `rain.py` | The nearest rain on the radar (RainViewer), its movement, and when rain reaches the site and for how long (a shower or more); `--watch --every 15 --flash ROOM` warns, the room's lights pulsed blue, when rain is due within 45 minutes. |
+| `rain.py` | Rain at the site: the Met Office 1 km radar composite now, the pySTEPS nowcast for 2 h (when rain is due and for how long) and the Met Office IMPROVER blend's chance of rain each hour, read by `metoffice.py` in `cache/weather-venv`; `--watch --every 15 --flash ROOM` warns (rain here, or due within 45 min), `--json` |
 | `doctor.py` | Checks what is installed and connected, and says what is ready: planner, mount, imaging. `--report` writes the same out to post as a hardware report, with the mount's model and the handset's firmware as the handset gives them, and your location left out; `--probe PORT` adds what answers on a serial port you name. |
 | `tour.py` | Records the demo being used, pressing the same buttons a person would: the animation at the top of this page, and a still of each screen. Ubuntu only. |
 | `replay.py` | Turns a centring run recorded with `mount.py goto --solve --record` into a GIF. |

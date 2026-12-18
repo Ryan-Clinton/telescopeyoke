@@ -263,7 +263,7 @@ a missed one fails only when that line runs.
 | [`sky.py`](../sky.py) | Positions, darkness, target scores |
 | [`feeds.py`](../feeds.py) | Network data |
 | [`clouds.py`](../clouds.py) | Satellite cloud |
-| [`rain.py`](../rain.py) | Rain on the radar |
+| [`rain.py`](../rain.py) | Rain at the site and the rain watch's one decision: the Met Office radar composite, the pySTEPS nowcast and the IMPROVER blend, read through `metoffice.py` |
 | [`skywatch.py`](../skywatch.py) | Watches for stars |
 | [`compendium.py`](../compendium.py) | Gary Imm's ratings |
 | [`build_catalogue.py`](../build_catalogue.py) | Builds the target catalogue |

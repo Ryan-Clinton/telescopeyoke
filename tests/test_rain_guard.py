@@ -50,8 +50,8 @@ def test_out_and_in_are_recorded_by_word(tmp_path, monkeypatch):
 
 def test_rain_on_the_radar_stops_the_flats():
     assert "now" in schedule.rain_due(lambda: {"rain_here": True})
-    assert "due" in schedule.rain_due(lambda: {"rain_here": False, "arrives_in_min": 40})
-    assert schedule.rain_due(lambda: {"rain_here": False}) is None
+    assert "due" in schedule.rain_due(lambda: {"rain_here": False, "series": [0.0], "arrives_in_min": 40})
+    assert schedule.rain_due(lambda: {"rain_here": False, "series": [0.0]}) is None
     assert "could not" in schedule.rain_due(lambda: {"error": "down"})
 
 
@@ -113,54 +113,49 @@ def test_sky_steps_need_the_kit_out_and_a_watch():
     assert schedule.outdoor_unready(darks, {"state": "in"}, lambda: []) is None
 
 
-def test_warning_state_unknown_and_model():
-    """The cases an independent check ran against the rain decision (17 December 2026)."""
+def _hour(dt_s):
     import time
+    return time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(time.time() + dt_s))
+
+
+def test_warning_state_on_the_met_office_products():
+    """The one rain decision, on the composite, the pySTEPS nowcast and the
+    IMPROVER blend (18 December 2026); unknown never reads dry."""
     import rain
     st = lambda a: rain.warning_state(a)[0]  # noqa: E731
-    dry = {"rain_here": False, "nearest_km": None, "arrives_min": None}
+    dry = {"rain_here": False, "series": [0.0] * 8, "arrives_min": None, "arrives_in_min": None, "age_min": 10}
     assert st(dry) == "dry"
-    assert st(dict(dry, nearest_km=12)) == "due"                       # movement unknown
-    assert st(dict(dry, nearest_km=31)) == "due"                       # 31 km, unknown: was dry
-    assert st(dict(dry, nearest_km=12, speed_kmh=40)) == "dry"         # known, not coming
-    iso = lambda dt_s: time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(time.time() + dt_s))  # noqa: E731
-    soon, yesterday = {"first_wet": iso(20 * 60)}, {"first_wet": iso(-86400)}
-    assert st(dict(dry, nearest_km=80, speed_kmh=40, model=soon)) == "due"
-    assert st(dict(dry, nearest_km=80, speed_kmh=40, model=yesterday)) == "dry"   # was due
-    assert st(dict(dry, model=soon)) == "unknown"                      # model alone, radar clear: not dry
-    assert st(dict(dry, stale=True, model=soon)) == "due"
-    assert st(dict(dry, stale=True)) == "unknown"                      # was dry
+    assert st(dict(dry, rain_here=True)) == "here"
+    assert st(dict(dry, arrives_min=45, arrives_in_min=35)) == "due"
+    assert st(dict(dry, arrives_min=75, arrives_in_min=65)) == "dry"
+    assert st(dict(dry, rain_here=None)) == "unknown"                  # the site not measured: not dry
+    assert st(dict(dry, series=None)) == "unknown"                     # no nowcast: not dry
+    assert st(dict(dry, unknown_from_min=30)) == "unknown"             # unmeasured sky coming over
+    assert st(dict(dry, unknown_from_min=90)) == "dry"
+    wet_blend = [{"valid": _hour(1200), "p_rain": 0.8}]
+    dry_blend = [{"valid": _hour(1200), "p_rain": 0.1}]
+    assert st({"error": "down", "improver": wet_blend}) == "due"       # the radar gone: the blend decides
+    assert st({"error": "down", "improver": dry_blend}) == "unknown"   # never dry on the blend alone
+    assert st(dict(dry, stale=True, improver=wet_blend)) == "due"
+    assert st(dict(dry, stale=True)) == "unknown"
+    assert st(dict(dry, improver=wet_blend)) == "due"                  # rain forming in place: the blend sees it
+    assert st(dict(dry, improver=dry_blend)) == "dry"
     assert st(None) == st({"error": "x"}) == "unknown"
-    # an old copy of the model (kept when the fetch failed) never raises an alarm, never reads dry
-    old = dict(soon, stale=True)
-    assert st(dict(dry, nearest_km=80, speed_kmh=40, model=old)) == "unknown"
-    assert st(dict(dry, stale=True, model=old)) == "unknown"
-    # the radar gone altogether: the model alone decides
-    assert st({"error": "no pictures", "model": soon}) == "due"
-    assert st({"error": "no pictures", "model": old}) == "unknown"
-    # fresh radar evidence is never weakened by an old model copy (was unknown in each)
-    assert st({"rain_here": True, "model": old}) == "here"
-    assert st(dict(dry, arrives_min=5, model=old)) == "due"
-    assert st(dict(dry, nearest_km=12, model=old)) == "due"
 
 
-def test_model_read_when_the_radar_has_no_pictures(monkeypatch):
+def test_look_failing_is_an_error_not_dry(monkeypatch):
+    import subprocess
     import rain
-    calls = []
-
-    class R:
-        def json(self):
-            return {"radar": {"past": []}}
-    monkeypatch.setattr(rain.requests, "get", lambda *a, **k: R())
-    monkeypatch.setattr(rain, "model_rain", lambda *a, **k: calls.append(1) or {"first_wet": None})
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(OSError("no venv")))
+    monkeypatch.setattr(rain, "station_rain", lambda *a: None)
     a = rain.look({"latitude": 55.0, "longitude": -6.5})
-    assert a["error"] and calls and "model" in a
+    assert a["error"] and rain.warning_state(a)[0] == "unknown"
 
 
 def test_flats_use_the_watch_s_decision():
     import schedule
-    assert schedule.rain_due(look=lambda: {"rain_here": False, "nearest_km": 40, "arrives_min": None})
-    assert schedule.rain_due(look=lambda: {"rain_here": False, "nearest_km": None, "arrives_min": None}) is None
+    assert schedule.rain_due(look=lambda: {"rain_here": False, "series": [0.0], "arrives_in_min": 30})
+    assert schedule.rain_due(look=lambda: {"rain_here": False, "series": [0.0], "arrives_in_min": None}) is None
 
 
 def test_pace_missing_forecast_is_not_calm():
@@ -179,12 +174,11 @@ def test_pace_calm_only_on_a_whole_forecast_and_a_dry_warning():
     end = datetime.datetime.fromtimestamp(t0 + 3 * 3600)
     calm = lambda ts: {"time": ts, "cloud_cover": [0] * len(ts), "precipitation_probability": [0] * len(ts)}  # noqa: E731
     whole = [t0 + 3600 * k for k in range(4)]
-    clear = {"nearest_km": None}
+    clear = {"nearest_km": None, "rain_here": False, "series": [0.0] * 8, "age_min": 5}
     assert rain.pace(clear, 5, end, calm(whole))[0] == rain.CALM_EVERY_MIN
     assert rain.pace(clear, 5, end, calm(whole[:2] + whole[3:]))[0] == 5        # an hour's timestamp missing
     assert rain.pace(clear, 5, end, calm(whole[:1]))[0] == 5                    # one hour only
-    soon = {"first_wet": time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(time.time() + 1200))}
-    assert rain.pace(dict(clear, model=soon), 5, end, calm(whole))[0] == 5     # model wet, radar clear
+    assert rain.pace(dict(clear, error="down"), 5, end, calm(whole))[0] == 5   # no radar: never relaxed
 
 
 def test_pace_never_slower_than_asked_nor_past_the_hung_check():
@@ -225,39 +219,14 @@ def _run_watch(monkeypatch, tmp_path, answers):
 
 
 def test_watch_alarms_reach_phone_and_lights(monkeypatch, tmp_path):
-    import time
-    soon = {"first_wet": time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(time.time() + 1200))}
-    old = dict(soon, stale=True)
-    # fresh radar rain here, with an old copy of the model: still the alarm
-    rang, lit, _ = _run_watch(monkeypatch, tmp_path, [{"rain_here": True, "model": old, "lines": ["x"]}])
+    wet_blend = [{"valid": _hour(1200), "p_rain": 0.9}]
+    rang, lit, _ = _run_watch(monkeypatch, tmp_path, [{"rain_here": True, "series": [1.0], "lines": ["x"]}])
     assert rang and lit == ["bedroom"]
-    # the radar gone, the model fresh and wet: the alarm, with no lines to its answer (was KeyError)
-    rang, lit, _ = _run_watch(monkeypatch, tmp_path, [{"error": "no pictures", "model": soon}])
+    # the radar gone, the blend wet: the alarm, with no lines to its answer
+    rang, lit, _ = _run_watch(monkeypatch, tmp_path, [{"error": "no composite", "improver": wet_blend}])
     assert rang and lit == ["bedroom"]
     # a dry look, then rain here: one alarm
-    rang, lit, said = _run_watch(monkeypatch, tmp_path, [{"rain_here": False, "nearest_km": None, "lines": []},
-                                                         {"rain_here": True, "lines": ["y"]}])
+    rang, lit, said = _run_watch(monkeypatch, tmp_path, [{"rain_here": False, "series": [0.0], "nearest_km": None,
+                                                          "lines": []},
+                                                         {"rain_here": True, "series": [1.0], "lines": ["y"]}])
     assert rang
-
-
-def test_extra_sources_never_lose_the_radar(monkeypatch):
-    import rain
-    monkeypatch.setattr(rain.feeds if hasattr(rain, "feeds") else __import__("feeds"), "ukv_rain",
-                        lambda *a, **k: {"time": ["2026-12-18T10:00", "2026-12-18T10:15"], "precipitation": [None, 0.2]})
-    m = rain.model_rain(55.0, -6.5)
-    assert m["most_mm_15min"] == 0.2
-
-
-def test_radar_picture_failure_still_reads_the_model(monkeypatch):
-    import rain
-    calls = []
-
-    class R:
-        def json(self):
-            return {"host": "h", "radar": {"past": [{"path": "/p", "time": 0}] * 7}}
-    monkeypatch.setattr(rain.requests, "get", lambda *a, **k: R())
-    monkeypatch.setattr(rain, "_frame", lambda *a: (_ for _ in ()).throw(OSError("tile")))
-    monkeypatch.setattr(rain, "model_rain", lambda *a, **k: calls.append(1) or {"first_wet": None})
-    a = rain.look({"latitude": 55.0, "longitude": -6.5})
-    assert a["error"] and calls
-

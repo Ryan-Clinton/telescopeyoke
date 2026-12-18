@@ -164,6 +164,63 @@ These are hourly instants: nothing finer is read from it.
 **Retired so far.** From `clouds.py`: the brightness thresholds, `verdict()`,
 `microphysics()`, `_sun_up()`, CLEAR_MARGIN and BROKEN_MARGIN (net 78 lines fewer).
 
-**Not yet retired.** RainViewer, rain.py's movement and arrival code, and `feeds.ukv_rain` stay.
-The alarm moves to the nowcast and IMPROVER when `rain.warning_state` reads them. That change
-is next, with the replay above as its evidence.
+**Superseded** by the corrected replay and the switch below (the figures above scored a
+60-minute rule, and could count one warning both right and a false alarm).
+
+## The rain watch on the Met Office products, 18 December 2026
+
+**Replay, corrected** (`metoffice.py --replay 7`, 11-18 December):
+- **Rule.** The alarm's own: rain over the site, or due within 45 min of when the forecast was
+  had (its frame plus 5 min).
+- **Scoring.** A warning is right when rain is seen over the site within 60 min of it, and a
+  false alarm otherwise, never both. A shower's lead time comes only from a right warning.
+  Unmeasured radar pixels are unknown, never dry; pySTEPS carries the unmeasured area with the
+  same motion.
+
+| Rule | Showers warned of (26) | Median lead | Warnings | False alarms |
+|---|---|---|---|---|
+| pySTEPS nowcast alone | 23 | 40 min | 213 | 30 (14%) |
+| nowcast, or IMPROVER's chance of rain 60% or more within 45 min | **26** | 55 min | 240 | 39 (16%) |
+
+- **Against our old predictions.** On the 106 times both it and our old radar predictions had a
+  forecast, the nowcast alone was right 29 times with 3 false alarms; ours, 35 right with 16
+  false. Our predictions are not our alarm's decisions: the watch's state, the model and the
+  station were not in them.
+- **The three showers the nowcast missed** (13 Dec 20:00, 14 Dec 09:30, 17 Dec 12:15).
+  - On 14 December the rain formed and grew in place. The site stayed dry for 75 min while rain
+    sat 6-10 km off, moving 3-7 km/h, then 0.04 mm/h fell over the site at 09:30.
+  - Extrapolation carries existing rain; it cannot forecast rain that forms.
+  - IMPROVER, which blends the Met Office's own nowcast with the models, gave 84% for 09:00 that
+    day, from a blend out by 07:50, and 84% for 13:00 on 17 December. Hence IMPROVER_DUE.
+- **Second check: the minute rain gauges.** These are Altnahinch Filters and Giant's Causeway,
+  15-18 km off, kept from 10 December. They had rain within 30 min of 14 of the 26 showers.
+  Gauges that far off often miss a shower over the site; they show the composite is not
+  inventing showers, no more.
+
+**IMPROVER, corrected** (`--improver-replay 7`): the blend published an hour or more before
+each hour, 136 hours. Available 22-82 min ahead (median 73), measured from each file's own
+publication time:
+
+| IMPROVER said | Hours | Rain seen |
+|---|---|---|
+| under 10% | 57 | 0% |
+| 10-30% | 40 | 18% |
+| 30-60% | 19 | 26% |
+| over 60% | 20 | 60% |
+
+**Switched.** `rain.py` now reads `metoffice.look()`: the composite, the nowcast, and IMPROVER's
+newest file of each hour (read the Met Office's documented rolling-blend way), with the
+station's report. `warning_state` decides:
+- **here:** rain over the site;
+- **due:** the blend at 60% or more within 45 min, or the nowcast due within 45 min;
+- **unknown:** the site or the next 45 min unmeasured, no nowcast, or no fresh composite. With no
+  fresh composite the blend alone can still make it due. It never reads dry.
+
+**Removed:**
+- From `rain.py`: RainViewer's tiles and their decoding (`_pixel`, `_frame`, `_keep_map`), our
+  movement (phase correlation, the satellite's and the model's winds) and our arrival
+  extrapolation, `model_rain()`, UNKNOWN_KM and MODEL_PAST_MIN.
+- From `feeds.py`: `ukv_rain()`.
+- From `metoffice.py`: its separate radar round, which the watch's own look replaces.
+- `rain.py` is 395 lines, from 566.
+- The stream's radar overlay is drawn from the composite.

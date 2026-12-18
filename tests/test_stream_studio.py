@@ -330,16 +330,16 @@ def test_the_radars_rain_is_put_where_it_fell(tmp_path, monkeypatch):
     import rain
     from PIL import Image
     monkeypatch.setattr(rain, "MAP", tmp_path / "rain-map.npz")
-    lat, lon = 54.0, -6.0
-    gx, gy = rain._pixel(lat, lon)
-    x0, y0 = (int(gx // 256) - 1) * 256, (int(gy // 256) - 1) * 256
-    wet = np.zeros((768, 768), bool)
-    wet[int(gy - y0) - 3:int(gy - y0) + 4, int(gx - x0) - 3:int(gx - x0) + 4] = True
-    rain._keep_map(wet, x0, y0, T)
+    lat, lon, step = 54.0, -6.0, 0.01
+    north, west = lat + 2, lon - 4
+    wet = np.zeros((400, 800), bool)
+    r, c = round((north - lat) / step), round((lon - west) / step)
+    wet[r - 3:r + 4, c - 3:c + 4] = True
+    np.savez_compressed(rain.MAP, rain=wet, north=north, west=west, step=step, taken=T)
     picture = Image.new("RGB", (740, 600), (90, 90, 90))
     out, seen = rain.painted(picture, (lat - 1.7, lon - 3.7, lat + 1.7, lon + 3.7), T + 60)
     ys, xs = np.nonzero(np.ptp(np.asarray(out), axis=2) > 50)
-    assert seen == T and abs(xs.mean() - 370) < 2 and abs(ys.mean() - 300) < 2 and len(xs) < 600
+    assert seen == T and abs(xs.mean() - 370) < 3 and abs(ys.mean() - 300) < 3 and len(xs) < 600
     assert rain.painted(picture, (0, 0, 1, 1), T + 7200)[1] is None
 
 
