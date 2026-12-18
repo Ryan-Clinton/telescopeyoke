@@ -221,3 +221,11 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
     19306): my stop by job signal does not always reach the return. Put back at 19947 by hand.
   - So: from a defocus this large, Ekos 3.6.2 has no means of its own. What is left to do is
     bring it near focus first (the doughnut's size from frames we keep ourselves), then Ekos.
+- **18 December 00:36-00:41, M45: Ekos 3.6.2 focused on the sky.** From 14447 (the owner's eye
+  put the drawtube 5 mm too far out: 6,400 counts in from 19947, 2,048 old half-steps to 5 mm),
+  2 s frames, 100-count steps, 4 out: HFR 9.17 at 14847 down through 3.81, 2.48, 2.41 (14347)
+  and up to 6.19 at 13947, a clean V; Ekos's fit put focus at **14371, HFR 2.14**. In the old
+  count that is -15131: star focus "by count" (-16932) was 1,801 half-steps (about 4.4 mm) out.
+  Before it, 00:08 from 13547 with 300-count steps: real stars only 13847-14747 (best 2.42 at
+  14447), the rest noise (HFR 1.3-1.5) that Ekos took as focus at 12241: 3.6.2's sweep must stay
+  near focus. KStars 3.7.6 (snap) is installed but its confinement refuses outside D-Bus calls.
