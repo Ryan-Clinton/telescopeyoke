@@ -7,8 +7,6 @@ a run fails (Ekos restarts a failed run by itself and has been seen to stop
 elsewhere: docs/development/focuser-myfp2.md).
 
     ./ekos.py focus             one autofocus run on whatever is in the field
-    ./ekos.py frame             one frame through Ekos (tests the link; HFR -1 is no stars)
-    ./ekos.py watch             frames until stars show, then the run (waiting for a gap)
     ./ekos.py stop              close KStars (the camera stays INDI's until serve stops)
 
 Each run is kept in cache/ekos/last-focus.json.
@@ -218,91 +216,9 @@ def focus(timeout=900, say=print):
     return result
 
 
-CAMERA = "Altair AA183MPROTEC"
-
-
-def shoot(seconds=5.0, timeout=60):
-    """One frame taken through INDI and kept in cache/ekos (Ekos keeps none of
-    its own, and resets the driver's saving for its captures); its data, or None."""
-    from astropy.io import fits
-    here().mkdir(parents=True, exist_ok=True)
-    before = set(here().glob("look_*.fits"))
-    subprocess.run(["indi_setprop", "-p", str(INDI_PORT),
-                    f"{CAMERA}.UPLOAD_SETTINGS.UPLOAD_DIR={here()}", f"{CAMERA}.UPLOAD_SETTINGS.UPLOAD_PREFIX=look_XXX"])
-    subprocess.run(["indi_setprop", "-p", str(INDI_PORT), f"{CAMERA}.UPLOAD_MODE.UPLOAD_BOTH=On"])
-    subprocess.run(["indi_setprop", "-p", str(INDI_PORT), f"{CAMERA}.CCD_EXPOSURE.CCD_EXPOSURE_VALUE={seconds}"])
-    end = time.monotonic() + seconds + timeout
-    while time.monotonic() < end:
-        time.sleep(1)
-        new = set(here().glob("look_*.fits")) - before
-        if new:
-            time.sleep(1)
-            return fits.getdata(max(new, key=lambda f: f.stat().st_mtime)).astype(float)
-    return None
-
-
-def look(seconds=5.0):
-    """(blurred stars, the brightest ring's diameter) in a fresh kept frame."""
-    import focus as ours
-    import skywatch
-    data = shoot(seconds)
-    if data is None:
-        return None, None
-    found = ours.measure(data)
-    return skywatch.blurred_stars(data), (found[2] if found else None)
-
-
-def rough(step=2000, most=6, say=print):
-    """Near focus before Ekos's run, as one does by eye: frames `step` apart
-    the way the rings shrink (inward first), to the smallest; left there."""
-    start()
-    seconds = SETTINGS["focusExposure"]
-    origin = indi_count()
-    _, size = look(seconds)
-    say(f"rough: {origin} ring {size}")
-    best = (size or 1e9, origin)
-    for way in (-1, 1):
-        at, last = origin, size or 1e9
-        for _ in range(most):
-            at += way * step
-            if not indi_go(at):
-                break
-            count, now = look(seconds)
-            say(f"rough: {at} ring {now} ({count} blurred)")
-            if now is None or now > last:
-                break
-            last = now
-            best = min(best, (now, at))
-        if best[1] != origin:
-            break
-    indi_go(best[1])
-    say(f"rough: left at {best[1]} (ring {best[0]:.0f} px)")
-    return best[1]
-
-
-def watch(say=print, every=5):
-    """Kept frames until one shows stars, then the rough search and Ekos's run."""
-    start()
-    seconds = SETTINGS["focusExposure"]
-    while True:
-        count, size = look(seconds)
-        say(f"{time.strftime('%H:%M:%S')} frame: {count} blurred, ring {size}")
-        if (count or 0) >= 3:
-            say("stars: the rough search, then Ekos")
-            rough(say=say)
-            return focus(say=say)
-        time.sleep(every)
-
-
-def frame(say=print):
-    start()
-    state, points, _ = follow(lambda: focus_call("capture"), 120, say, final=(0, FAILED, ABORTED))
-    say(f"frame: HFR {points[-1][0] if points else 'none'} at {indi_count()}")
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("focus", "frame", "watch", "rough", "stop"))
+    ap.add_argument("command", choices=("focus", "stop"))
     ap.add_argument("--step", type=int, help="counts between sweep positions (default 200; a far start: 1000)")
     ap.add_argument("--out", type=int, help="sweep positions out before coming in (default 4)")
     ap.add_argument("--travel", type=int, help="the most Ekos may go from the start (default 3000)")
@@ -318,13 +234,6 @@ def main():
         SETTINGS["focusMaxSingleStep"] = SETTINGS["focusMaxTravel"]
     if args.command == "focus":
         sys.exit(0 if focus()["state"] == COMPLETE else 1)
-    elif args.command == "rough":
-        rough()
-        sys.exit(0 if focus()["state"] == COMPLETE else 1)
-    elif args.command == "watch":
-        sys.exit(0 if watch()["state"] == COMPLETE else 1)
-    elif args.command == "frame":
-        frame()
     else:
         stop()
 
