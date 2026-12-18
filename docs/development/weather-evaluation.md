@@ -13,7 +13,7 @@ nights first (`cache/sky_predictions.jsonl`, `sky_horizons.jsonl`, `sky_seen.jso
 | Atmospheric Motion Vectors (0676) | Downloaded 00:58 UT 18 December with the same sign-in (IR 3.8 um set, 3.4 MB) | Measured cloud-drift winds by height, every 20 min. The 00:20-00:40 UT set had 13 vectors within 150 km of the site (of 40,927), each with speed (m/s), direction, pressure (407-750 hPa there), height and their errors: few, and spread over levels, so a movement for one layer near the site rests on a handful; the 10.5 um set and the quality fields are to be read before using them | None |
 | EUMDAC 4.0.0 | Installed (`cache/weather-venv`) | The official client: search, download, tailor. Since 16 December 2026 the Data Store APIs are v2 with OAuth2: EUMDAC 4.0.0 signs in with the user portal's username and password (`eumdac auth --interactive`), not a consumer key and secret; the old api-key page fails for a new account ("Unable to get or create subscriptions for user", 18 December). v1 ends in January 2027 | None now: `eumetsat_login.py` uses EUMETSAT's browser sign-in (authorisation code with PKCE, its Data Store guide's option 1), so an account signed in with Google needs no password; EUMETSAT gave a code at once on 18 December. The code lasts under a minute and is pasted into the command |
 | Satpy 0.60.0 | Installed | Has `fci_l2_nc`, the reader for MTG FCI level 2 NetCDF (the cloud products) | Data, as above |
-| pySTEPS 2.1.0 | Installed; run on a Met Eireann file | Its ODIM importer wants a composite (`projdef`): it failed on a single-radar volume | Needs a gridded composite (below) |
+| pySTEPS 2.1.0 | Installed; run on a Met Eireann file | Its ODIM importer wants a composite (`projdef`): it failed on a single-radar volume | None now: the Met Office's own 1 km composite is read unchanged (18 December, below) |
 | Met Eireann open radar | Downloaded `T_PAGZ41_C_EIDB_20261217235000.h5` from https://opendata2.met.ie/radar/latest/, no account | ODIM H5rad 2.3 polar volumes (PVOL), every 5 min, 10 elevations, 1 km x 250 km, DBZH; Dublin radar (53.43 N, 6.24 W). The site is 183 km away: inside the range, but the 0.5 degree beam is about 3.5 km up there, over low showers. The Shannon file at the same time was empty (196 bytes). Hourly composites (PASH) only. CC BY 4.0 | For pySTEPS: gridding the volumes into a composite (wradlib), work not done |
 | Open-Meteo UKV (in use) | Its own docs page read | "Hourly", updated "Every hour", and "UKMO open-data has an additional delay of 4 hours". The 15-minute steps are not the model's own | None: `rain.py` now says so in its line |
 | Met Office Weather DataHub (account in use) | Its Land Observations key tried on Site-Specific and Atmospheric Models | Both refused it (HTTP 403): the key is per product | Subscribing to another product (free tiers exist) is a change to the owner's account |
@@ -29,8 +29,8 @@ nights first (`cache/sky_predictions.jsonl`, `sky_horizons.jsonl`, `sky_seen.jso
   is the operational answer to "is this pixel cloud", the question `clouds.py`'s thresholds guess
   at. It needs only a free EUMETSAT account.
 - For rain, Met Eireann's open volumes are free and cover the site, but only through one radar
-  183 km off; RainViewer's picture (in use) already merges the UK and Irish radars. Google Weather's
-  minute forecast can be tried free with a Maps Demo Key (below); pySTEPS needs a composite built first.
+  183 km off. The Met Office's gridded UK composite is the one used (below): pySTEPS reads it as
+  it is.
 - `rain.warning_state()` is the one rain decision, for the watch and the dawn flats. No
   proxy into INDI: Ekos only focuses here, and the kit is protected by being brought in.
 
@@ -60,17 +60,13 @@ thresholds, not a third opinion beside them. In order:
    that matter. If those hold over the coming observing nights (the count is in
    `--scores`), the change is made; there is no fixed number of nights.
 
-   What the change needs: the approach (gaps, the band and its edge, movement) works on a
-   regional clear/cloud mask, not a single pixel. The Cloud Mask is that mask: Satpy can
-   resample its full disc to the approach's own view (`View`: the same box and pixel
-   grid), so `cloud_state == 1` takes the place of the 10.5 um threshold and the
-   microphysics in one array, and everything after it stands. That is the replacement:
-   `_mask`-making in `approach()` and `update()`, `microphysics()`, the cold-top and
-   thin-cirrus colour rules and CLEAR_MARGIN go; the gap, band and edge code reads the new
-   mask unchanged. The scan's 7-20 min delay against the WMS picture's is the one cost.
-2. When the Cloud Mask scores at least as well as our call over the kept nights, it becomes
-   the site verdict, and these go: the 10.5 um mask against the darkest tenth in `update()`,
-   `microphysics()` and its colour rules, and the high-cloud flags built on them.
+   Done 18 December 2026: `clouds.py` reads clear and cloud from the operational mask on each
+   view's own grid (`cloud_masks()`, made by `metoffice.py --grid` in the weather environment):
+   the site's word (`mask_verdict`), the nearest clear sky, the band and its edge, the gaps and
+   their growth (`_trend`). Unprocessed pixels stay unknown, never cloud. The brightness
+   threshold, `verdict()`, `microphysics()` and its colour rules, and CLEAR_MARGIN and
+   BROKEN_MARGIN are gone. The 10.5 um pictures remain for the cloud's movement only.
+2. (Done, above.)
 3. The approach's movement is the next candidate: the Atmospheric Motion Vectors are
    measured cloud-drift winds, in place of our phase correlation and the model's winds,
    used by their own quality and height near the site: they are tracked features, not a

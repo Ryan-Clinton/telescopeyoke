@@ -166,26 +166,16 @@ def picture_time(timeout=8):
 
 
 def update(site, when=None, timeout=60, save="auto", view="close"):
-    """Fetch, annotate and save the image. Returns (brightness over the site,
-    brightness of the darkest tenth of the map), both 0-255; the second is a
-    stand-in for clear sky. `when` (UTC) is a past picture, saved under its
-    own name so the page's live one is left alone: 5 November 2026, dimmed
-    stars were put down to dew without a look at the satellite."""
-    lat = site["latitude"]
+    """Fetch, annotate and save the 10.5 um picture (the page's; it shows the
+    cloud, it no longer decides it). Returns (the operational cloud mask's
+    word on the site, or None when it has none for that scan; the saved
+    picture). `when` (UTC) is a past picture, saved under its own name so the
+    page's live one is left alone."""
     v = View(site, view)
+    when_ = when or picture_time()
     infrared = _layer("mtg_fd:ir105_hrfi", v.box, (v.width, v.height), when=when, timeout=timeout).convert("RGB")
-    levels = np.asarray(infrared.convert("L"), dtype=float)
     x, y = v.x, v.y
-    here = float(levels[y - 4:y + 5, x - 4:x + 5].mean())
-    clear = float(np.percentile(levels[:, v.near], 10))
-    high = microphysics(v, when) if when else None
-    if high is not None and high[y, x] and here - clear < BROKEN_MARGIN:
-        # Thin high cloud the 10.5 um picture reads as clear or broken: called
-        # cloud, and said (update.high_cloud tells the callers it was changed).
-        update.high_cloud = verdict(here, clear)
-        here = clear + BROKEN_MARGIN + 1
-    else:
-        update.high_cloud = None
+    said = mask_verdict(cloud_masks(v, [when_])[0], v) if when_ else None
 
     coast = coastline(v.box, (v.width, v.height))
     if coast:
@@ -196,7 +186,7 @@ def update(site, when=None, timeout=60, save="auto", view="close"):
     draw.ellipse([x - 7, y - 7, x + 7, y + 7], outline=(255, 40, 40), width=3)
     # Stretch vertically so distances look right at this latitude.
     west, east, span, _ = VIEWS[view]
-    true_height = round(v.width * 2 * span / ((west + east) * np.cos(np.radians(lat))))
+    true_height = round(v.width * 2 * span / ((west + east) * np.cos(np.radians(site["latitude"]))))
     # save: "auto" (the page's picture now, a dated one for a past time),
     # "page" (the page's, for a time asked for as the newest), None (not kept).
     out = None
@@ -205,76 +195,50 @@ def update(site, when=None, timeout=60, save="auto", view="close"):
         out = page.with_name(f"{page.stem}-{when:%Y%m%d-%H%M}.jpg") if when and save == "auto" else page
         out.parent.mkdir(exist_ok=True)
         infrared.resize((v.width, true_height)).save(out, quality=88)
-    return here, clear, out
+    return said, out
 
 
-MICRO_LAYER = "mtg_fd:rgb_fog"     # MTG's night microphysics RGB (Meteosat's msg_* ones came back black, 17 Dec 2026)
+MASK_FEED = "EUMETSAT"     # or "KNMI": the operational cloud mask used (weather-evaluation.md, 18 December 2026)
+WEATHER_PY = Path(__file__).resolve().parent / "cache" / "weather-venv" / "bin" / "python"
 
 
-def microphysics(v, when, timeout=20, thin=False):
-    """Where the night microphysics RGB sees high cloud the 10.5 um picture
-    alone may read as clear: a boolean map the size of view `v`, or None
-    when the picture will not come. The standard recipe: red 12.0-10.8 um
-    (-4 to 2 K), green 10.8-3.9 um (0 to 10 K), blue 10.8 um (243 to 293 K).
-    High cloud is any of: a cold top (blue under 100, below about 263 K),
-    the split-window difference of thin cirrus under a cool top (red under 75
-    and blue under 150),
-    or 3.9 um as warm as 10.8 um under a cool top (green under 15 and blue
-    under 150), how thin ice cloud looks at night. Clear sea is lilac (about
-    120, 90, 165 by the site that night) and left clear. Low red alone is not
-    cirrus: water vapour over a moist sea lowers 12.0 um too, and red alone
-    called 78,000 km2 of that night's clear sea (red about 70, blue 168)
-    cloud. EUMETSAT's quick guide: red is optical thickness (low, thin),
-    green phase (low, thin ice), blue top temperature (low, cold).
-    17 December 2026, 22:50: the camera saw no stars while the 10.5 um edge
-    put clear sky 14 km NW; the high cloud at 100% in the model is the
-    question one channel cannot answer. Daytime colours differ: used at night.
+def cloud_masks(v, times, timeout=240):
+    """The operational cloud mask (MASK_FEED's: EUMETSAT's MTG Cloud Mask or
+    KNMI's NWC SAF one) on view `v`'s own grid at each picture time: 1
+    cloud, 0.5 partly cloudy, 0 clear, NaN not processed; None for a time
+    it has none. Made by metoffice.py in the weather environment, which
+    reads the products; kept, as a past scan never changes."""
+    import subprocess
+    files = [None if w is None else SAT_KEPT / f"mask-{MASK_FEED}-{w:%Y%m%d%H%M}-{v.box[0]:.2f}_{v.box[1]:.2f}"
+             f"-{v.width}x{v.height}.npy" for w in times]
+    want = [f"{w:%Y-%m-%dT%H:%M}={f}" for w, f in zip(times, files) if f is not None and not f.exists()]
+    if want:
+        SAT_KEPT.mkdir(parents=True, exist_ok=True)
+        try:
+            subprocess.run([str(WEATHER_PY), str(Path(__file__).resolve().parent / "metoffice.py"), "--feed", MASK_FEED,
+                            "--grid", ",".join(f"{b:.4f}" for b in v.box), str(v.width), str(v.height), *want],
+                           timeout=timeout, capture_output=True)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    out = []
+    for f in files:
+        try:
+            out.append(None if f is None else np.load(f))
+        except (OSError, ValueError):
+            out.append(None)
+    return out
 
-    Only the cold tops change a call. The thin-cirrus colours (with `thin`,
-    a second map) are said, never used: at 23:10 they put thin high cloud
-    over the site, which then pushed the gap's arrival to 01:30, while at
-    23:26 the person saw it "pretty clear" and a 5 s frame showed about 15
-    Pleiades stars. Unscored and contradicted once, they wait for the
-    EUMETSAT cloud mask (docs/agents/owner-jobs.md)."""
-    from scipy.ndimage import uniform_filter
-    if _sun_up(v, when):
+
+def mask_verdict(m, v):
+    """The mask's word on the site (its pixel and the eight round it):
+    "probably clear" all clear, "cloud" all cloud, "thin or broken cloud"
+    between, None when any is unprocessed or there is no mask."""
+    if m is None:
         return None
-    kept = SAT_KEPT / f"fog-{when:%Y%m%d%H%M}-{v.box[0]:.2f}_{v.box[1]:.2f}.png"
-    try:
-        if kept.exists():
-            picture = Image.open(kept).convert("RGB")
-        else:
-            picture = _layer(MICRO_LAYER, v.box, (v.width, v.height), when=when, timeout=timeout).convert("RGB")
-            SAT_KEPT.mkdir(parents=True, exist_ok=True)
-            picture.save(kept)
-    except (RuntimeError, requests.RequestException, OSError):
+    w = m[v.y - 1:v.y + 2, v.x - 1:v.x + 2]
+    if np.isnan(w).any():
         return None
-    rgb = np.asarray(picture, float)
-    if rgb.max() == 0:
-        return None                       # an empty (black) picture: none to be had
-    red, green, blue = (uniform_filter(rgb[:, :, k], 9) for k in range(3))
-    cold = blue < 100
-    if not thin:
-        return cold
-    return cold, ~cold & (((red < 75) & (blue < 150)) | ((green < 15) & (blue < 150)))
-
-
-def _sun_up(v, when):
-    """Whether the Sun is above the horizon at the view's middle (within a
-    degree, from the day of the year and the time; enough to keep the night
-    recipe off daylight pictures)."""
-    lat, lon = (v.box[0] + v.box[2]) / 2, (v.box[1] + v.box[3]) / 2
-    day = when.timetuple().tm_yday
-    dec = -23.44 * math.cos(math.radians(360 / 365 * (day + 10)))
-    hour_angle = (when.hour + when.minute / 60 - 12) * 15 + lon
-    alt = math.asin(math.sin(math.radians(lat)) * math.sin(math.radians(dec))
-                    + math.cos(math.radians(lat)) * math.cos(math.radians(dec)) * math.cos(math.radians(hour_angle)))
-    return math.degrees(alt) > 0
-
-
-def verdict(here, clear):
-    """The satellite's word on the site: "cloud", "thin or broken cloud" or "probably clear"."""
-    return "cloud" if here - clear > 20 else "probably clear" if here - clear < 10 else "thin or broken cloud"
+    return "probably clear" if (w == 0).all() else "cloud" if (w == 1).all() else "thin or broken cloud"
 
 
 AVIATION = "https://aviationweather.gov/api/data"
@@ -388,14 +352,15 @@ def _satellite(site):
                 "satellite_why": f"its newest picture is {age:.0f} min old: stale"}
     out = {"satellite_time": taken.isoformat(), "satellite_why": None}
     try:
-        here, clear, _ = update(site, taken, timeout=15, save="page")
-        out.update(satellite=verdict(here, clear), satellite_high_cloud=update.high_cloud, satellite_here=round(here, 1), satellite_clear=round(clear, 1),
-                   satellite_margin=round(here - clear, 1))
+        said, _ = update(site, taken, timeout=15, save="page")
+        out.update(satellite=said, satellite_source=f"{MASK_FEED} cloud mask")
+        if said is None:
+            out["satellite_why"] = "no cloud mask for that scan yet"
     except (RuntimeError, requests.RequestException, OSError) as problem:
         return {**out, "satellite": None, "satellite_was": None, "satellite_why": f"no picture: {problem}"}
     try:
-        here, clear, _ = update(site, taken - dt.timedelta(minutes=TREND_MIN), timeout=15, save=None)
-        out.update(satellite_was=verdict(here, clear), satellite_was_margin=round(here - clear, 1))
+        said, _ = update(site, taken - dt.timedelta(minutes=TREND_MIN), timeout=15, save=None)
+        out.update(satellite_was=said)
     except (RuntimeError, requests.RequestException, OSError):
         out["satellite_was"] = None
     return out
@@ -497,8 +462,7 @@ def evidence(max_age_s=FRESH_S, context=None):
         with HISTORY.open("a") as log:
             log.write(json.dumps({"t": time.time(), "satellite": found["satellite"],
                                   "satellite_was": found.get("satellite_was"),
-                                  **{k: found.get(k) for k in ("satellite_here", "satellite_clear",
-                                                               "satellite_margin", "satellite_was_margin")},
+                                  "satellite_source": found.get("satellite_source"),
                                   "satellite_time": found.get("satellite_time"),
                                   "airports": [{k: a.get(k) for k in ("id", "km", "bearing", "covers", "layers",
                                                                       "wind_from", "wind_kt", "age_min")}
@@ -640,9 +604,6 @@ def evidence_words(found=None):
     found = found or evidence()
     if found["satellite"]:
         sat = f"{found['satellite']} over the site"
-        if found.get("satellite_high_cloud"):
-            sat += (f" (thin high cloud by the night microphysics RGB, which 10.5 um alone "
-                    f"called {found['satellite_high_cloud']})")
     else:
         sat = f"no verdict ({found.get('satellite_why') or 'no picture'})"
     near = "; ".join(f"{a['name'].split('/')[0]} {a['km']} km {a['from']} {a['says']}"
@@ -685,7 +646,6 @@ APPROACH_MAX_PX = 60       # the most a picture's cloud may move between two of 
 APPROACH_HOURS = 6         # how far ahead an arrival is looked for
 LASTS_HOURS = 4            # and how far past an arrival its end is (13 November 2026: a gap due at 00:05
                            # read "its end not on the map" only because the six hours ran out at 01:00)
-CLEAR_MARGIN, BROKEN_MARGIN = 10, 20   # as verdict(): brightness over the clear tenth
 GAPS = 3                   # the nearest clear areas each followed on its own
 GAP_MIN_KM2 = 1000         # a clear area smaller than this (about 30 x 30 km) is a speck, not a gap
 GAP_WINDOW = (120, 200)    # px (rows, columns), about 90 x 85 km: a gap's own movement is measured in this
@@ -786,7 +746,7 @@ def _movement(pictures, rows=slice(None), cols=slice(None)):
     return vx, vy, agree, len(moves)
 
 
-def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None, edge_move=None, high_then=None):
+def _gaps(pictures, clear, clear_then, v, taken, steer=None, main=None, band=None, edge_move=None):
     """The nearest clear areas, each with its own movement and where it goes:
     reaching the site (when, and for how long) or passing it (how near, and
     when). 13 November 2026: the person saw a big gap coming from the west;
@@ -796,7 +756,7 @@ def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None, edge_m
     reach us. A gap is followed by the cloud round it, not the whole map."""
     from scipy.ndimage import label
     cx, cy, kx, ky = v.x, v.y, v.kx, v.ky
-    labels, count = label((now - ref) < CLEAR_MARGIN)
+    labels, count = label(clear)
     if not count:
         return []
     here = labels[cy, cx]
@@ -839,7 +799,7 @@ def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None, edge_m
             out.append(gap)
             continue
         gap["by"] = use[1]
-        trend = _trend(pictures, now, ref, v, xs_of[n], ys_of[n], use[0], high_then)
+        trend = _trend(clear, clear_then, v, xs_of[n], ys_of[n], use[0])
         if trend is not None:
             gap["grew_pct_h"] = trend
         path = (_path(taken, move=use[0], band=band) if use[1] in ("satellite", "edge")
@@ -885,16 +845,14 @@ def _gaps(pictures, now, ref, v, taken, steer=None, main=None, band=None, edge_m
     return out
 
 
-def _trend(pictures, now, ref, v, xs, ys, move, high_then=None):
+def _trend(clear, clear_then, v, xs, ys, move):
     """How much a gap grew (+) or shrank (-) in the last hour, per cent:
     its clear area now against the clear area an hour ago where the wind
-    had it then, in the same box. None when the hour-old picture is missing
-    or the box reaches the map's edge. A gap is carried along whole, but
-    clouds grow and melt as they move: this says which way this one is
-    going, as a moving edge and a growing one are not the same thing."""
-    from scipy.ndimage import uniform_filter
-    old = pictures[0]
-    if old is None or high_then is False:     # False: the two cannot be read alike
+    had it then, in the same box, both by the operational cloud mask. None
+    when the hour-old mask is missing or the box reaches the map's edge. A
+    gap is carried along whole, but clouds grow and melt as they move: this
+    says which way this one is going."""
+    if clear_then is None:
         return None
     x0, x1, y0, y1 = int(xs.min()) - 10, int(xs.max()) + 11, int(ys.min()) - 10, int(ys.max()) + 11
     hours = (PICTURES - 1) * STEP_MIN / 60
@@ -902,11 +860,8 @@ def _trend(pictures, now, ref, v, xs, ys, move, high_then=None):
     boxes = ((x0, x1, y0, y1), (x0 + dx, x1 + dx, y0 + dy, y1 + dy))
     if any(a < 0 or b > v.width or c < 0 or d > v.height for a, b, c, d in boxes):
         return None
-    then = (uniform_filter(old, 9) - float(np.percentile(old[:, v.near], 10))) < CLEAR_MARGIN
-    if high_then is not None:
-        then &= ~high_then          # read as the newest is: its cold tops cloud
-    nowc = (now - ref) < CLEAR_MARGIN
-    a_now = int(nowc[y0:y1, x0:x1].sum())
+    then = clear_then
+    a_now = int(clear[y0:y1, x0:x1].sum())
     b = boxes[1]
     a_then = int(then[b[2]:b[3], b[0]:b[1]].sum())
     if a_then == 0:
@@ -1142,8 +1097,8 @@ def _failed(why, site):
     --approach stopped on a KeyError instead)."""
     lines = [f"satellite: {why}"]
     try:      # the newest picture alone, asked without a time, often still comes when the past ones do not
-        here, clear, _ = update(site)
-        lines.append(f"newest satellite picture alone: {verdict(here, clear)} over the site (no movement without "
+        said, _ = update(site)
+        lines.append(f"newest satellite scan alone: {said or 'no cloud mask'} over the site (no movement without "
                      "the past pictures)")
     except Exception as problem:      # noqa: BLE001
         lines.append(f"newest satellite picture: none either ({problem.__class__.__name__})")
@@ -1172,7 +1127,6 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     import concurrent.futures
     import datetime as dt
     import json
-    from scipy.ndimage import uniform_filter
     if fresh_s:
         try:
             kept = json.loads(_approach_file(view).read_text(encoding="utf-8"))
@@ -1207,33 +1161,21 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
         return _failed("the newest satellite picture did not come", site)
     missing = sum(p is None for p in pictures)
     kx, ky = v.kx, v.ky
-    now = uniform_filter(pictures[-1], 9)
-    ref = float(np.percentile(pictures[-1][:, v.near], 10))
-    found = microphysics(v, taken, thin=True)
-    high, thin = found if found is not None else (None, None)
-    if high is not None:
-        # Thin high cloud the 10.5 um picture reads as clear is cloud: the
-        # site's verdict, the nearest clear sky, the gaps and the band all
-        # follow from `now`.
-        was_clear = (now - ref) < CLEAR_MARGIN
-        site_was = verdict(float(now[v.y, v.x]), ref)
-        now = np.where(high & was_clear, ref + BROKEN_MARGIN + 1, now)
-        changed = float((high & was_clear).sum() * v.kx * v.ky)
-        micro = {"km2_called_cloud": round(changed, -1)}
-        if site_was != verdict(float(now[v.y, v.x]), ref):
-            micro["site_was"] = site_was
-        micro["thin_over_site"] = bool(thin[v.y, v.x])
-    else:
-        micro = None
+    # Clear and cloud by the operational cloud mask, scan by scan; the
+    # 10.5 um pictures are kept only for the cloud's movement.
+    cms = cloud_masks(v, [taken - dt.timedelta(minutes=STEP_MIN * k) for k in range(PICTURES - 1, -1, -1)])
+    if cms[-1] is None:
+        return _failed(f"no {MASK_FEED} cloud mask for the {taken:%H:%M} scan", site)
+    clears = [None if m is None else (m == 0) for m in cms]
+    clear = clears[-1]
     cx, cy = v.x, v.y
-    answer = {"t": time.time(), "picture": taken.isoformat(), "here": verdict(float(now[cy, cx]), ref),
-              "view": view, "map_km": [round(k) for k in v.km]}
-    answer["microphysics"] = micro
+    answer = {"t": time.time(), "picture": taken.isoformat(), "here": mask_verdict(cms[-1], v) or "unknown",
+              "view": view, "map_km": [round(k) for k in v.km], "cloud_mask": MASK_FEED,
+              "mask_missing_pct": round(100 * float(np.isnan(cms[-1]).mean()), 1)}
     if missing:
         answer["pictures_missing"] = f"{missing} of {PICTURES}"
 
     # The nearest clear area now, any direction.
-    clear = (now - ref) < CLEAR_MARGIN
     ys, xs = np.nonzero(clear)
     if len(xs):
         east, north = (xs - cx) * kx, (cy - ys) * ky
@@ -1257,27 +1199,12 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     answer["earlier"] = _earlier(answer)
 
     # The nearest gaps, each followed by the cloud round it.
-    masks = []
-    # The same reading of clear on every picture: the microphysics for all of
-    # them or for none. A picture whose microphysics is missing would set a
-    # 10.5 um-only mask against ones read with it, and the difference would
-    # read as movement.
-    highs = [microphysics(v, when) if high is not None and p is not None else None
-             for p, when in zip(pictures, times)]
-    if any(h is None for h, p in zip(highs, pictures) if p is not None):
-        highs = [None] * len(pictures)
-    for p, high_then in zip(pictures, highs):
-        if p is None:
-            masks.append(None)
-            continue
-        clear_then = (uniform_filter(p, 9) - float(np.percentile(p[:, v.near], 10))) < CLEAR_MARGIN
-        masks.append((clear_then & ~high_then if high_then is not None else clear_then, v))
+    masks = [None if c is None else (c, v) for c in clears]
     edge_move = _edge_move(masks, band)
     if edge_move:
         answer["edge_kmh"] = round(math.hypot(*edge_move))
     # the hour-old picture read as the newest was, or no growth said (False)
-    answer["gaps"] = _gaps(pictures, now, ref, v, taken, steer, main, band, edge_move,
-                           (highs[0] if highs[0] is not None else False) if high is not None else None)
+    answer["gaps"] = _gaps(pictures, clear, clears[0], v, taken, steer, main, band, edge_move)
 
     # The movement: every pair of pictures 20 to 40 minutes apart, and the
     # median of them. 12 November 2026: one hour-long pair read 51 px east
@@ -1333,7 +1260,7 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     else:
         paths = [_path(taken, hourly=steer[use[1]]["hourly"], band=band)]
     from scipy.ndimage import label
-    labels, count = label((now - ref) < CLEAR_MARGIN)
+    labels, count = label(clear)
     sizes = np.bincount(labels.ravel())
     big = (sizes * kx * ky >= GAP_MIN_KM2)
     big[0] = False
@@ -2003,14 +1930,9 @@ def _approach_lines(a):
     clock = lambda minutes: _at(a["picture"], minutes).strftime("%H:%M")  # noqa: E731
     reach = f" ({a['view']} view, out to {a['map_km'][0]} km west)" if a.get("map_km") else ""
     out = [f"satellite picture {a['picture'][11:16]} UT{reach}: {a['here']} over the site"]
-    if "microphysics" in a:
-        m = a["microphysics"]
-        out.append("night microphysics RGB: none to be had, so thin high cloud may read as clear" if m is None else
-                   f"night microphysics RGB: cold high cloud called cloud over about {m['km2_called_cloud']:.0f} km² "
-                   "the 10.5 um picture read as clear"
-                   + (f"; over the site, which 10.5 um alone called {m['site_was']}" if m.get("site_was") else "")
-                   + ("; its thin-cirrus colours are over the site (said only: unproven, wrong once on 17 Dec)"
-                      if m.get("thin_over_site") else ""))
+    if a.get("cloud_mask"):
+        out.append(f"clear and cloud by {a['cloud_mask']}'s operational cloud mask"
+                   + (f" ({a['mask_missing_pct']}% of the map unprocessed)" if a.get("mask_missing_pct") else ""))
     if a.get("layers"):
         main = a.get("main_layer")
         out.append("model's cloud: " + ", ".join(f"{k} {c['cover']}%" for k, c in a["layers"].items())
@@ -2110,14 +2032,14 @@ if __name__ == "__main__":
     if args.at:
         when = dt.datetime.fromisoformat(args.at).replace(tzinfo=dt.timezone.utc)
         try:
-            here, clear, saved = update(config.load()["site"], when, view=args.view or "close")
+            said, saved = update(config.load()["site"], when, view=args.view or "close")
         except (RuntimeError, requests.RequestException) as problem:
             raise SystemExit(f"No satellite picture: {problem}. Try again in a few minutes.")
-        print(f"over the site: {here:.0f}, clear areas: {clear:.0f} -> {verdict(here, clear)}")
+        print(f"over the site: {said or 'no cloud mask for that scan'} ({MASK_FEED} cloud mask)")
         raise SystemExit(f"saved {saved}")
     if args.view and args.view != "close":
-        here, clear, saved = update(config.load()["site"], view=args.view)
-        print(f"{args.view} view: {verdict(here, clear)} over the site; saved {saved}")
+        said, saved = update(config.load()["site"], view=args.view)
+        print(f"{args.view} view: {said or 'no cloud mask'} over the site; saved {saved}")
         raise SystemExit
     # Now: the same shared look the run and the watches use, fetched fresh.
     found = evidence(max_age_s=0)

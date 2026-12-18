@@ -94,23 +94,31 @@ def test_the_edge_s_own_movement():
     assert clouds._edge_move(masks[::-1], {"clear_side": 270}) is None          # going away
 
 
-def test_night_microphysics_colours(tmp_path, monkeypatch):
-    """Dark red (thick high), dark blue (thin cirrus) and black are high
-    cloud; lilac clear sea and aqua low cloud are not."""
-    import datetime as dt
-    from PIL import Image
-    colours = [(68, 2, 33), (40, 20, 120), (0, 0, 0), (120, 60, 165), (60, 200, 200)]
-    rgb = np.zeros((20, 100, 3), np.uint8)
-    for k, c in enumerate(colours):
-        rgb[:, 20 * k:20 * k + 20] = c
-    rgb[0, 0] = (1, 1, 1)                     # not an empty picture
-    monkeypatch.setattr(clouds, "SAT_KEPT", tmp_path)
-    monkeypatch.setattr(clouds, "_layer", lambda *a, **k: Image.fromarray(rgb))
+def test_the_mask_says_the_site_and_keeps_unknown():
+    import numpy as np
 
     class V:
-        box = (54.0, -7.0, 55.0, -6.0)
-        width, height = 100, 20
-    cold, thin = clouds.microphysics(V(), dt.datetime(2026, 12, 17, 23, 0, tzinfo=dt.timezone.utc), thin=True)
-    assert [bool(cold[10, 20 * k + 10] | thin[10, 20 * k + 10]) for k in range(5)] == [True, True, True, False, False]
-    assert [bool(cold[10, 20 * k + 10]) for k in range(5)] == [True, False, True, False, False]   # only cold changes a call
-    assert clouds.microphysics(V(), dt.datetime(2026, 12, 17, 12, 0, tzinfo=dt.timezone.utc)) is None
+        x, y = 5, 5
+    m = np.zeros((10, 10))
+    assert clouds.mask_verdict(m, V()) == "probably clear"
+    m[4, 4] = 0.5
+    assert clouds.mask_verdict(m, V()) == "thin or broken cloud"
+    m[4:7, 4:7] = 1
+    assert clouds.mask_verdict(m, V()) == "cloud"
+    m[5, 5] = np.nan
+    assert clouds.mask_verdict(m, V()) is None          # not processed is no call, never cloud
+    assert clouds.mask_verdict(None, V()) is None
+
+
+def test_a_gap_s_growth_from_the_masks():
+    import numpy as np
+
+    class V:
+        width, height, kx, ky = 100, 100, 1.0, 1.0
+    now = np.zeros((100, 100), bool)
+    now[40:60, 40:60] = True
+    then = np.zeros((100, 100), bool)
+    then[40:50, 40:60] = True
+    ys, xs = np.nonzero(now)
+    assert clouds._trend(now, then, V(), xs, ys, (0.0, 0.0)) == 100     # doubled in the hour
+    assert clouds._trend(now, None, V(), xs, ys, (0.0, 0.0)) is None
