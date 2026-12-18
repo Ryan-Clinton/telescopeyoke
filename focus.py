@@ -627,19 +627,12 @@ def go_to_field(dry_run=False):
     return name
 
 
-# Motor focusing: a measured focus curve, the way the established autofocus
-# programs do it. One frame's HFR near focus jumps by half again from seeing
-# alone (18 October 2026: 4.9, 10.6, 5.5 over 96 half-steps), so no single
-# reading can say which way focus lies. Instead the drawtube is swept through
-# focus in equal steps, every point reached moving in so the gears' slack
-# never enters a measurement, several frames at each; a curve is fitted to
-# the whole sweep and the focuser goes once to the curve's lowest point, the
-# last move inward; then that is measured, and kept only if it is better.
-# Sizes are HFR in pixels of the full-size picture; positions are motor
-# half-steps (4096 to a turn), plus out, counted from where the run started.
+# What is left of our own motor focusing since Ekos took it over (18 December
+# 2026): --check's frames, and the slack filters.py takes up when it applies a
+# kept filter offset. Positions here are the old half-steps (4096 to a turn).
 MOTOR_EXPOSURE, MOTOR_GAIN = 1.0, 1500
-STEP = 64               # half-steps between sweep positions until --measure-step has measured it
-BACKLASH = 32           # half-steps of slack to overshoot until --measure-backlash has measured it: the
+STEP = 64               # half-steps a sweep step, kept for the focuser file's old records
+BACKLASH = 32           # half-steps of slack to overshoot where none is kept: the
                         # NEMA 17's measured 4 on the bench (16 November 2026) eight times over, for the
                         # drawtube's load; the 256 before was the 28BYJ-48's
 SETTLE_S = 1.0          # seconds after a move before a frame, for the tube to stop shaking
@@ -1011,6 +1004,9 @@ def run_ekos(args):
     Ekos had focused this telescope on M45 (docs/development/focuser-myfp2.md).
     Verified focus, or FOCUS_UNKNOWN: a run that only finished is not focus."""
     import ekos
+    if config.DEMO:     # the handover stops the real keeper and drives the real focuser
+        raise interface.Refusal("DEMO_UNSUPPORTED", "--auto hands the real camera and focuser to Ekos; in the demo, "
+                                "Ekos's own Simulators profile is the way to watch it focus.")
     if args.dry_run:
         return {"would": "hand the camera to INDI cold, focus with Ekos from where the focuser is, hand it back",
                 "settings": ekos.SETTINGS}
@@ -1041,8 +1037,8 @@ def main():
     ap.add_argument("--field", action="store_true",
                     help="first slew to a bright star in a rich part of the sky: MOVES the telescope")
     ap.add_argument("--dry-run", action="store_true",
-                    help="with --field: say which star it would go to; with --motor: check the focuser "
-                    "is plugged in. No camera, no mount, nothing turns")
+                    help="with --field: say which star it would go to; with --auto: the settings Ekos "
+                    "would be given. No camera, no mount, nothing turns")
     ap.add_argument("--hand", action="store_true",
                     help="the spoken aid for a hand on the knob, on a rig whose motor focuser would otherwise be "
                          "asked for (--auto)")

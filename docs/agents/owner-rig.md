@@ -27,7 +27,7 @@ TelescopeYoke was written at: read it when working at that rig (its
 - Leads across the Dec axis (three): 12 V up to the SV241, 12 V down to the mount, one USB 3 from the SV241 to the laptop; taped beside the Dec motor (2 December).
 - USB: everything through the SV241 (hub since 23 November): 183M, GPCAM guide camera, SX filter wheel, focuser's Nano (CH340).
 - Camera: 183M mono, cooled to -5 °C and never colder, held by the keeper; 675 mm with the 0.9 corrector; wheel 1 L 2 R 3 G 4 B 5 Ha 6 SII 7 OIII.
-- Focuser: home-built NEMA 17 motor focuser; position counted from a zero set by hand on 20 November.
+- Focuser: home-built NEMA 17 motor focuser; myFocuserPro2 on its Nano since 17 December 2026, its own count (increasing = out; 12,800 a turn; star focus 14371 on 18 December). Ekos focuses through INDI: `./ty bg myfp2 --kind service -- ./myfp2.py serve`, then `./focus.py --auto`.
 - Faults open (3 December 2026): GoTos counted by the board but the tube not turning (17:45, 18:31, 19:56) while the slow Dec jog turned it. Found by the owner the same night: the gear on the Dec motor slipping ("the wheel from motor to dec is slipping"), and the RA clutch not tight (checked about 20:10; after the 19:56 GoTo the RA counts went 60° with RA still at home). Still open: the keeper said the cooler's 12 V was out at 17:45, most likely a false alarm (the sensor at its set point, the cooler idle; again at 22:07 with the lead found in); the Wi-Fi adapter stopped answering at 18:34: the mount's power lead coming out of the mount, established on 3 December (the owner, 4 December 2026).
 
 ## What it is (history and detail: where it differs from "As it is now", that block holds)
@@ -176,12 +176,15 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
 
 - While the CH340 is plugged in, the motor does the focusing; never the
   hand-turned aid, whatever was said earlier about taking it off.
-- The motor is a NEMA 17 on a BTT TMC2209 since 18 November 2026, when it
-  focused the 183M's train by itself, from rings 470 px across to HFR 1.67
-  (`docs/nights/2026-11-18/focuser.md`). It lifts the drawtube, so
-  `./focus.py --auto` moves it either way from wherever it is: no hand on
-  the knob, no move first. **3 December 2026, 23:19, seen by the owner: `./focuser.py move 2048` took the drawtube IN.** Until `[focuser] reversed` in config.toml is put right, plus is in on this rig, whatever the code's words say; 4096
-  half-steps is a turn of the knob, half a turn about half the travel.
+- The motor is a NEMA 17 on a BTT TMC2209 (since 18 November 2026). Since
+  17-18 December 2026 the Nano runs myFocuserPro2 and Ekos focuses through
+  INDI: `./focus.py --auto` hands the 183M to INDI cold, Ekos focuses, the
+  keeper takes it back. First focus: M45, 00:41 on 18 December, 14371, HFR
+  2.14. Its count: increasing goes out (seen 17 December), 12,800 a turn,
+  3.125 to an old half-step with the sign flipped. Our own sweeps, far
+  search and backlash measurements are removed
+  (`docs/development/focuser-myfp2.md`). The half-step figures below are
+  the old firmware's.
 - Drawtube (3 December 2026, the owner): 40 mm out when fully extended; star
   focus with the 183M train is about 10 mm out or less (the owner's estimate),
   so about 30 mm is left past star focus: a light about 18.6 m away (about
@@ -201,22 +204,17 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   10:04 (the 4 December record was 64.5°, 11.6°). By day,
   `landmark.py find --exposure 0.005`; the owner watches
   `web/landmark.html` and steers.
-- Far out (rings, no star measuring): `./focus.py --find`, a thirty-second
-  of a turn a step, half a turn each way, further only while the doughnuts
-  keep shrinking (from 20 November, not yet tried on the sky; that night
-  focus was about 2,200 half-steps out after the focuser was worked on, and
-  the old half-turn limit stopped two searches); `--auto` runs it itself.
+- Far out (rings, no star measuring): Ekos 3.8's Donut Buster and Scan for
+  Start Position (set by `ekos.py`, not yet tried on the sky). On 17
+  December 3.6.2 could not focus from 19,947, 5,576 counts out; the owner's
+  "about 5 mm too far out, move in" brought it near.
 - Focus moves as the night cools: 20 November, 190 half-steps between
   18:46 and 19:58 as the focuser went from 2.1 to 0.6 °C, the stars from
   HFR 1.96 to 6-8 (taken at first for cloud). Soft stars with clear sky:
   `./focus.py --check` before blaming the sky.
-- The sweeps (`--motor`, `--measure-step`) stay refused by the guard: on
-  23 October 2026 two of them, each stopped part way, left the old drive's
-  drawtube about an inch from the Sharpie line. `--measure-backlash`
-  (8 half-steps at a time, from focus) is allowed from 19 November 2026.
 - Its 12 V lead runs with slack: pulled tight on 18 November, it may have
   held the tube back in Dec.
-- A focus run's collimation line saying "off": Gary collimates it
+- A collimation check saying "off" (`collimation.py`; Ekos's runs give no such line): Gary collimates it
   (`docs/collimation.md`).
 
 ## Imaging
@@ -302,7 +300,7 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   the wheel to the barrel and adjusted the tension screw; 156 on 19
   November). Focus moved about 2,200 half-steps out with that work. The
   drawtube slipped about 4 half-steps a round trip on 19 November; not
-  measured since the tension screw was adjusted again. `--measure-step` stays refused by the small-focus guard.
+  measured since the tension screw was adjusted again.
 - **Guide camera**: gain 400 (`[guider] gain`, the default since
   20 November). Dew: none seen since the dew shields were fitted on
   20 November (checked 2 December 2026). The nights of 20, 21, 22 and

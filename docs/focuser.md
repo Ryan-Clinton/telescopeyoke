@@ -3,9 +3,10 @@
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
 A stepper motor on the focuser's shaft, driven by an Arduino Nano on a USB
-lead. `./focuser.py` loads the Nano and turns the motor; `./focus.py
---motor` focuses with it, measuring the stars as it goes, with nobody's hand
-on the telescope.
+lead. Since 18 December 2026 the Nano runs myFocuserPro2 and Ekos focuses
+with it through INDI (`./focus.py --auto`, below), with nobody's hand on the
+telescope. Our own firmware and focusing, described in the history sections
+here, are retired; `./focuser.py flash` still puts that firmware back.
 
 **Status, 18 November 2026: built and working on the telescope.** A NEMA
 17 on a BTT TMC2209 focused the 150P with the 183M's train on, by itself,
@@ -36,18 +37,7 @@ harmlessly at the ends of the travel. Nothing has met the ends with the
 NEMA 17: the far-focus search goes at most half a turn either way from
 where it starts, and `--auto` keeps within `[focuser] travel`.
 
-How it focuses now (19 November 2026): `./focus.py --check` first, then
-`./focus.py --auto` from wherever the focuser is. With only rings it runs
-the far search (`--find`: a thirty-second of a turn at a time, to the
-smallest rings or where stars measure); far out, 64 half-steps at a time
-the way the stars shrink; near focus, seven places 32 half-steps apart,
-measured one after another moving inward, and a curve fitted through
-them; then to its focus. Every place measured, and the end, is arrived at
-moving inward with the gears' slack taken up, so the slack never hides a
-move (19 November 2026: single 8-step moves near focus changed the stars
-less than the seeing does, and the step back was lost in the slack). The NEMA 17 moves the
-drawtube either way, so nothing is set out of focus first and there is no
-inward-only rule; that was the 28BYJ-48's.
+How it focuses now: "Focusing with it" below (Ekos, since 18 December 2026).
 
 | Part | |
 |---|---|
@@ -212,8 +202,8 @@ whole time the 12 V is in.
    - See whether the drawtube slips with the driver off between moves
      (`--hold` if it does). **Not measured;** no slip was seen on
      18 November with the tension set as above.
-   - Measure the gear slack (`./focus.py --measure-backlash`). **Owed**: a
-     clear night and a rich field.
+   - Measure the gear slack: Ekos's own backlash setting (100 counts) took
+     this over on 18 December 2026.
 
 Steps 1 to 8 were done on the bench from 9 to 16 November 2026
 ([the bench session](nights/2026-11-09/nema-bench.md)). The driver turned
@@ -288,113 +278,20 @@ the commands do (see the drive's section above).
 
 ## Focusing with it
 
-    ./focus.py --motor
-    ./focus.py --motor --dry-run    only checks the focuser is plugged in; nothing turns
+Since 18 December 2026 Ekos focuses, through INDI's own myFocuserPro2
+driver; our sweeps, curve fit, far search and backlash and step
+measurements are removed (`docs/development/focuser-myfp2.md`):
 
-Point at a field with plenty of stars first (a rich cluster such as the
-Double Cluster gives steadier readings than a lone bright star; `--motor`
-focuses wherever the telescope is). It takes 1 s pictures at gain 1500 and
-does what the established autofocus programs (N.I.N.A., Ekos's Linear 1
-Pass) do, because one frame's HFR near focus jumps by half again from
-seeing alone (18 October 2026: 4.9, 10.6, 5.5 over 96 half-steps), so no
-single reading can say which way focus lies:
+    ./ty bg myfp2 --kind service -- ./myfp2.py serve    the focuser's INDI server, port 7625
+    ./focus.py --check                                  measures; nothing turns
+    ./focus.py --auto --dry-run                         the settings Ekos would be given
+    ./focus.py --auto                                   the 183M handed to INDI cold, Ekos focuses, handed back
 
-1. measures where it is (three frames); within 10% of the usual best it
-   leaves focus alone (`--anyway` focuses regardless). The usual best only
-   decides this: it is never the target, since a night of worse seeing has
-   its own best;
-2. goes out beyond the gears' slack and comes in to the top of a sweep, so
-   every point is reached moving in and the slack never enters a reading;
-3. sweeps in through nine positions a step apart, three frames at each,
-   keeping each point's median and scatter, with a second's pause after
-   each move for the tube to settle;
-4. fits a hyperbola to the whole sweep, checked against two straight wings,
-   and refuses a fit with too few points, no rise on one side, focus near an
-   end of the sweep, R² under 0.8, a focus that moves by over half a step
-   when any one point is left out, or wings that cross more than a step
-   away. Focus off one end moves the next sweep that way; a flat sweep
-   doubles the step; up to four sweeps;
-5. goes out beyond the slack and in once to the fitted focus, so the last
-   move is inward, and checks it with five frames: kept only if no worse
-   than the start and near what the fit predicted (within the frames'
-   scatter); otherwise back to where it started.
-
-Every reading is numbered with its step and shown on the status page;
-each sweep is drawn as text in the log. A run never goes more than two
-turns from where it started. Each kept run is in `cache/focus_runs.jsonl`.
-As it goes, a run (and `--check`, `--auto`, `--find`, `--sweep`) also
-keeps its stage, readings and result in `cache/focus_stream.json`, with the
-brightest star at the start and now, for the live stream's focus look
-([streaming.md](streaming.md#focusing-and-polar-alignment-on-air)).
-
-    ./focus.py --sweep               one sweep and fit, then back to the start: the curve only
-    ./focus.py --find                far out, no star measuring: a thirty-second of a turn at a time in, then out (half a turn each way, further while the doughnuts keep shrinking), until stars do
-    ./focus.py --measure-step        from focus, in until the stars are 2.5 times their size; a quarter of that is the step
-    ./focus.py --measure-backlash    the slack, on the steep side of the curve, twice; half as much again is kept
-    ./focuser.py zero                call where the drawtube is now 0 (at a focus); every move after it is counted
-    ./focuser.py position            where it is from that zero
-    ./focus.py --practise L=0,R=32,...   move between filters by their places alone, no curve, the sets
-                                     crossed in turn, one reading at each
-    ./focus.py --auto                from wherever it is, either way: the far search first if only rings show;
-                                     far out, 64 half-steps at a time the way the stars shrink; near focus,
-                                     seven places 32 apart measured moving inward and a curve fitted; then
-                                     to its focus; every place arrived at moving in with the slack (the
-                                     measured backlash, or 32) taken up; the collimation is checked on its
-                                     first doughnuts
-
-No move of a run goes further than `[focuser] travel` (512 half-steps by
-default, overshoot included) from where it started: a move beyond it is
-refused before the motor turns. The Sharpie line marks focus, so focus is
-always that close. On 23 October 2026, with focus "within microns", a sweep
-on guessed sizes, stopped part way twice and started again, left the
-drawtube about an inch out. Since then:
-
-- `--motor` and `--sweep` refuse until the step and slack are measured
-  (`--auto` to focus, then `--measure-step` and `--measure-backlash`),
-  and refuse a sweep whose ends and overshoot would not fit in the travel;
-- stars that measured at the start and are gone near it partway through a
-  sweep stop the run and send the focuser back to the start: that is the
-  focuser, not cloud;
-- a run stopped part way (Ctrl-C, or a background stop's SIGTERM) lets the
-  move under way finish and takes the focuser back to where it started.
-
-The guesses, used only for the measuring, are a step of 64 and an overshoot
-of 256, small enough to fit the travel. What is measured is kept in
-`cache/focuser.json`. That slack was seen
-before the night of 18 October 2026, when the motor's screws were tightened
-to take up backlash, so it is likely less now: measure it again
-(`--measure-backlash`) before trusting the starting figure.
-
-A Sharpie line on the focuser's drawtube marks where focus was on 18 October
-2026. With the drawtube at the line the stars are already close, so a focus
-run starts in the right place instead of searching for it. A hair's breadth
-either side of focus was the difference between a good reading and a poor
-one on the focus aid, which is why the step has to be measured
-(`--measure-step`): the starting 256 half-steps is many times the depth of
-sharp focus at f/5.
-
-The two shafts have to be in line. With the motor's ear screws done up
-where they happened to sit, the printed coupler bound and the motor fell
-short of every move, camera on or off. Slacken the ear screws, run the
-motor so it settles where it wants to be, and tighten them there: draw
-round the ears and tighten on the bench if the nuts cannot be reached on
-the telescope. Screws left loose show as a quarter turn of nothing each
-time the direction changes.
-
-The firmware steps every 10 ms, twenty seconds to the half turn. At 2 ms the
-motor turned on the bench but had too little pull for the drawtube.
-
-The Nano's USB socket is the weak point. With the box hanging on the
-telescope the lead's weight worked the plug loose, and the Nano came and
-went every second or two until it was reseated: tie the lead to the tube.
-
-The Nano cannot tell whether the motor turned, so watch the shaft. A motor
-that buzzes without turning has two of the four signal wires swapped.
-
-The Nano is found by its USB chip's name (`1a86`, the CH340), or by
-`serial_match` under `[focuser]` in `config.toml`, or name it with `--port`.
-Its orders are lines beginning with a colon, so bytes meant for a mount's
-handset that reach it by mistake move nothing.
+A focus Ekos does not verify (completed, and an HFR measured where it
+stopped) is FOCUS_UNKNOWN, and frames are refused until one is. Ekos runs
+from KDE's KStars Flatpak (3.8.6: Donut Buster, and Scan for Start Position
+after a failed run) or the distro's 3.6.2 with `[focuser] ekos = "system"`.
+First focus: M45 at 00:41 on 18 December 2026, 14371, HFR 2.14.
 
 ## Checking the motor on the bench
 

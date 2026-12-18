@@ -16,24 +16,13 @@ motor-focuser` or `--confirm manual-focuser`, so it is not asked again. On the o
 `docs/agents/owner-rig.md` ("Focus") says which it is: read it.
 
 **First, which focus the drawtube is at now.** After work on a light or a
-scene (landmark sweeps, the LED, the alarm) it is about 8,000 half-steps out
-of star focus and a star field gives a blank frame. `./focus.py --check` and
-`--auto` see to this themselves: when the focuser is still where that work
-left it, with no star focus since, they say so and move it in by the measured
-offset before measuring. So run `--check`, and read its first lines.
-
-- **It says it moved:** go on from its reading. Never add a move of your own.
-- **It did not move, and stars measure:** the drawtube is near star focus.
-- **It did not move, and no stars:** "No stars" below.
-
-Never order the 8,192 by hand because the last session used a light: a setup
-restarted after the move in, or an autofocus stopped part way, would get it
-twice. The other way is in code too: every `landmark.py` command that takes a
-picture of a light (`acquire`, `scan`, `find`, `oneway`, ...) first moves out
-by the same offset from star focus, and refuses (`FOCUS_UNKNOWN`) when the
-focuser is at neither focus (17 December 2026). The focuser's count is steps ordered, not a place: it has no encoder
-and loses steps, so an old star count is not star focus, and neither is the
-last count recorded.
+scene (landmark sweeps, the LED, the alarm) the drawtube is far out of star
+focus and a star field gives a blank frame. On myFocuserPro2 (since 17
+December 2026) the LED and landmark routines refuse (`FOCUS_UNKNOWN`) until
+they work in the controller's own counts, so a light's focus should not
+arise; if the record shows one since the last star focus, say so and let
+the person's word or Ekos's start scan bring it in. Never a move of your own
+by an old half-step offset.
 
 **No stars.** The cause is not known until something measures it.
 
@@ -95,8 +84,10 @@ HFR measured where it ended) is refused as FOCUS_UNKNOWN, and no frames
 are taken at that focus. The focuser is myFocuserPro2 on INDI (port 7625,
 `./ty bg myfp2 --kind service -- ./myfp2.py serve`).
 
-- Ekos 3.6.2 needs focus near to begin with: far out it sees doughnuts it
-  cannot measure, or noise it takes for stars. The person's word on how
+- Ekos runs from KDE's KStars 3.8.6 Flatpak: Donut Buster, and Scan for
+  Start Position after a failed run (not yet tried on the sky). 3.6.2
+  (`[focuser] ekos = "system"`) needs focus near to begin with: far out it
+  sees doughnuts it cannot measure, or noise it takes for stars. The person's word on how
   far out it is beats the HFR: on 18 December "about 5 mm too far out, go
   in" (6,400 counts) was what made it work.
 - Run it as a job (`./ty bg focus -- ./focus.py --auto`); it reports

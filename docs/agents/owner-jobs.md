@@ -353,7 +353,7 @@ handset and direct.py's pretend motor board. Still to do:
 Check each long-running command that drives the mount or camera for a
 measurement said and kept only at the end (AGENTS.md, Conventions, 4 December
 2026): `landmark.py lash` is fixed; look at `polaralign.py`, `polaris.py find`,
-`mount.py dectest`, `focus.py --auto` and `--find`, `horizon.py`, `moon.py`'s
+`mount.py dectest`, `horizon.py`, `moon.py`'s
 direction tests, `collimation.py`.
 
 ## From the imaging planner review of 5 December 2026 (code, daylight)
@@ -475,23 +475,24 @@ used. The PHD2 jobs owed are in "PHD2 guiding, owed" below.
   The cause of the 1.15 px/s drift is not established: check from the logs whether the centring move (second solve 19:46:38) had ended, tracking was on after the swing, the right star was followed and the frame times were sound, before any wait is added. Validate the no-pulse drift before both a fresh calibration and a check; keep the last good calibration when a new one is rejected whole; try the pole-swing case (wild drift, tracking off, bad rates) on the pretend mount.
 - schedule.py add: a patrol step given fewer minutes than the patrol's own estimate (45 for 47, 85 for 87) is silently skipped at its start (16 December, twice): warn at add time with the minutes it needs.
 
-## Focusing: established software first (17 December 2026)
+## Focusing: Ekos is the engine (18 December 2026)
 
-Found on 17 December 2026 (`docs/development/focus-established.md`): Ekos Focus can be driven
-by script on this laptop (KStars 3.6.2, INDI 1.9.9 installed); AstraFocus is too small and has no
-backlash handling. What is left, in order:
-- Done 17 December: myFocuserPro2 (DRV8825 build, our two pins) on the Nano, set up, and driven
-  through INDI (stop, speed, restarts); `focuser.py`'s INDI backend written, off until used
-  (`docs/development/focuser-myfp2.md`). Increasing counts go out (seen).
-- Ekos focusing with the 183M through INDI (the camera's INDI backend exists in `camera.py`), our
-  run handing the camera and focuser to Ekos for the focus and taking them back.
-- Then one clear night, Ekos against `focus.py --auto` on the same star.
-Meanwhile no new autofocus code: the two engines, the 32-half-step default, 1 s at gain 1500 and the
-four backlash approaches stay as they are until Ekos replaces them.
-- The focuser's direction: on this rig `move(+n)` takes the drawtube in (seen 3 December), while
-  `[focuser] reversed` is false. Every kept count (landmark focus, `LANDMARK_TO_STARS`, `out_limit`,
-  the focus log) is in this rig's sign and nothing reads focus runs' `"way"` label, so only the
-  words were wrong (fixed); with Ekos the INDI driver's own reverse setting takes this over.
+Done: myFocuserPro2 on the Nano through INDI (`./myfp2.py serve`, port 7625); Ekos focused on M45
+at 00:41 on 18 December (14371, HFR 2.14); `focus.py --auto` and the in-run refocus hand the
+183M to Ekos and back; our own engines removed (4c96239); KDE's KStars 3.8.6 Flatpak with Donut
+Buster and Scan for Start Position, 3.6.2 kept (`[focuser] ekos = "system"`).
+`docs/development/focuser-myfp2.md` has the record. Owed, in order:
+- With the kit plugged in: restart `./ty bg myfp2 --kind service -- ./myfp2.py serve` (it now
+  makes the FIFO the handover needs), then on stars one `./focus.py --auto` round trip on 3.8.6
+  and one imaging run that refocuses part way. Then `docs/validation.md`.
+- Donut Buster from a far defocus (a start like 17 December's 19,947) on the sky.
+- The LED and landmark routines refuse until they work in the controller's own counts: the
+  LED's focus is about 25,600 counts out from star focus, past the 40,000 bench limit from
+  14371; the travel limit is set once a safe range is measured.
+- Moves of 5 counts or fewer are refused (INDI 1.9.9's driver never reports them done).
+- Filter focus offsets: the proving run went with our engines. The kept offsets are still
+  applied; measuring new ones is Ekos's own filter offsets (its documented tool), not ours.
+- No new focusing code (the owner's "established solutions first").
 
 ## Weather: established products before more of our own (17 December 2026)
 

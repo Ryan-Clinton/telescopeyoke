@@ -221,11 +221,10 @@ Reporting a dip is a person's.
 `calibrate.py dark|bias|flat` for the 183C is as it always was. For a camera with matched darks (the cooled 183M) it waits for the cooler, keeps each master as a new version never overwriting one, files darks by exposure, gain, offset, binning, readout speed and set temperature and flats by train and filter (its flat-dark is a dark at the flat's exposure), takes no bias, and `calibrate.py badpixels` makes the camera's bad-pixel map from its longest dark without the camera. Science (difference, depth, photometry, transits) refuses a 183M frame or stack whose masters are missing or do not match with `CALIBRATION_MISSING`; such a stack is labelled uncalibrated (`TY_CALIB`, `TY_MISS`, `restack.json` `calibration`) and is a quick look only (`docs/calibration.md`).
 
 `focus.py --check` takes three frames and says the stars' size against the
-usual best; it turns nothing. `focus.py --motor` measures first the same way
-and, if focus is already within 10% of the usual best, leaves it alone
-(`--anyway` focuses regardless); otherwise it turns the focuser and takes
-pictures. With `--dry-run` it only looks for the focuser's port and says what
-it would do.
+usual best; it turns nothing. `focus.py --auto` hands the 183M to INDI cold,
+lets Ekos focus, and hands it back; a focus Ekos does not verify is
+FOCUS_UNKNOWN. With `--dry-run` it says the settings Ekos would be given.
+Our own sweeps were removed on 18 December 2026.
 
 `focus.py --auto --only-if-better` is what an imaging run uses to focus again
 between frames (`refocus.py`, `docs/focus.md`; not yet tried on the sky): it
@@ -300,8 +299,7 @@ Filters in the plan (`filters.py`, `docs/mono-upgrade.md` items 5 and 6), on a l
 - `--filter` on a light path without the wheel (the 183C's) is refused; with nothing said, the 183C runs as it always has.
 - `./schedule.py add LABEL MINUTES --filters L:10,R:5,G:5,B:5 -- ./shoot.py TARGET` adds one step per filter (its own run and stack), minutes in proportion to frames; refused for a `--protect hard` window, which keeps one filter for its whole time.
 - Offsets are kept by parfocal set (`[filterwheel] sets`, by default `L,R,G,B;SII,Ha,OIII`): none within a set, one from L's set to each other set.
-- `./focus.py --auto --prove-sets`, once on the first clear night, focuses in L and then each other filter with L again after it (L, R, L, SII, L, G, L, Ha, L, B, L, OIII, L; each filter against the L either side, so drift cancels; after it) and keeps which sets it confirmed; a filter further than the tolerance from its set's median gets its own offset from then on.
-- `./focus.py --auto --offset NAME` measures a set's offset once more: L in the path and focused, NAME in the path and focused again, the difference kept with the night, the focuser's thermistor temperature and the side approached from (inward), in `cache/filter-focus-TRAIN.json` under the camera's folder.
+- Offsets kept in `cache/filter-focus-TRAIN.json` under the camera's folder are applied; measuring new ones (`--prove-sets`, `--offset`) went with our focusing engines on 18 December 2026: Ekos's own filter offsets are the way now.
 - An offset is used only when measured on at least three different nights (each night counted once) whose spread is within `[filterwheel] offset_tolerance` (16 half-steps, provisional until the focuser's steps per mm are measured); otherwise a change between sets needs its own focus (`./focus.py --auto`).
 - A plain `./focus.py --auto` on a light path with the wheel records which filter the drawtube is now focused for.
 

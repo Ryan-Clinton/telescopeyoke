@@ -207,12 +207,11 @@ go, never from their log:
 
 | File (under `cache/`) | Written by | What it holds |
 |---|---|---|
-| `focus_stream.json` | `focus.py --motor`, `--auto`, `--find`, `--sweep`, `--check` (`focus.Broadcast`) | kind, stage, steps, every reading with the focuser's position, start, current, best and usual HFR, the fit, how it ended and why |
+| `focus_stream.json` | `focus.py --check` (`focus.Broadcast`); Ekos's runs (`--auto`, since 18 December 2026) write none | kind, stage, steps, every reading with the focuser's position, start, current, best and usual HFR, the fit, how it ended and why |
 | `focus_star_start.png`, `focus_star_now.png` | the same | the brightest star in a small square, at the start and now |
 | `polar_stream.json` | `polaralign.py` (`polaralign.tell`) | stage (measuring, adjust, complete, failed), picture n of 3, a recheck or not, every round tonight, the error now and the round before, the drift per axis, the drift limit, the advice |
 
-Focusing by ear (`./focus.py` with no `--motor`) and the focuser's own
-measurements (`--measure-step`, `--measure-backlash`) write no stream file
+Focusing by ear (`./focus.py` alone) and Ekos's runs write no stream file
 and are not shown. `streamlook.focus_stream_state()` and
 `polar_stream_state()` read them. The
 stream is on air while a run is going (its process alive and its file

@@ -164,6 +164,10 @@ serial_match = "FTDI"
 # half-step of the project's own focuser (the walk-in's step sizes are in
 # those): to be found on the sky. Tried on ASCOM's simulator only.
 travel = 512
+# myFocuserPro2 through INDI (./myfp2.py serve): backend = "indi", and
+# indi_scale, its counts to one half-step (-3.125 on the owner's rig). Ekos
+# focuses with KDE's KStars Flatpak when installed; ekos = "system" picks the
+# distro's KStars instead.
 
 [filterwheel]
 # Another maker's wheel through its ASCOM driver (alpaca.py; ./alpaca.py find
@@ -186,9 +190,8 @@ makers = ""
 # a first frame this many times wider than the last run in L means refocus.
 offset_tolerance = 16
 # The parfocal sets, filters that focus together (Gary, 4 November 2026):
-# no offset within a set, one from L's set to each other. A filter the
-# proving night (./focus.py --walk-in --prove-sets) finds outside its set
-# gets its own offset.
+# no offset within a set, one from L's set to each other. A filter found
+# outside its set gets its own offset.
 sets = "L,R,G,B;SII,Ha,OIII"
 size_tolerance = 1.25
 

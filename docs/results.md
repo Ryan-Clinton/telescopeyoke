@@ -418,3 +418,21 @@ not a detection says so, and why.
   size; 2 x 2 binning later gave no frames through INDI, so PHD2 uses full size); no stars (cloud); no
   guiding and nothing moved through INDI.
 - **Record:** `docs/development/phd2-plan.md` sections 5 and 6.
+
+## Ekos focuses the 150P through myFocuserPro2: 18 December 2026
+
+- **Evidence:** real-sky operation.
+- **Question:** can established software (myFocuserPro2 firmware, INDI's
+  driver, Ekos's autofocus) focus this rig in place of our own engines?
+- **How:** myFocuserPro2 (DRV8825 build, release 338) on the focuser's Nano;
+  `./myfp2.py serve` (INDI, port 7625) with the 183M's driver; Ekos 3.6.2's
+  Linear 1 Pass started and followed over D-Bus by `ekos.py`, on M45.
+- **Result:** 00:41, focus at 14371 counts, HFR 2.14, a clean V curve (2 s
+  frames at gain 1500, steps of 100 counts, four out).
+- **Limits:** one run; it started near focus only after the owner's word
+  ("about 5 mm too far out", moved in): from 19,947 Ekos 3.6.2 could not
+  find it. Since then (not yet on the sky): KStars 3.8.6's Donut Buster
+  and start scan, and the camera handover that `focus.py --auto` and the
+  in-run refocus use; our own focusing engines were removed.
+- **Record:** `docs/development/focuser-myfp2.md`.
+

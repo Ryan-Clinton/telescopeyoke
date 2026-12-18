@@ -23,8 +23,9 @@
     ./focuser.py vref          the TMC2209's current setting, read live off a wire
                                from A2 to its pot, for turning it to about 1.1 V
 
-Building and wiring it: docs/focuser.md. `./focus.py --motor` uses it to
-bring the stars to focus with nobody touching the telescope.
+Building and wiring it: docs/focuser.md. Since 18 December 2026 the Nano runs
+myFocuserPro2 and Ekos focuses through INDI (`./focus.py --auto`); with
+`[focuser] backend = "indi"` the moves here go through INDI too.
 """
 import argparse
 import shutil

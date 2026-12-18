@@ -7,9 +7,11 @@ as not yet done):
 
 - Flats for the 183M in each filter, then a colour picture with the
   drift fix in, and a measured depth against the 183C.
-- The filter focus offsets proved on the sky (`./focus.py --auto --prove-sets`),
-  so the narrowband filters can be used without "focus as is".
-- The NEMA 17 focuser's gear slack and sweep step measured on the sky, so the full focus sweep can run.
+- The filter focus offsets proved on the sky (with Ekos's own filter offsets since our
+  focusing went to Ekos on 18 December 2026), so the narrowband filters can be used
+  without "focus as is".
+- Ekos's autofocus through the camera handover proven on the sky: one `./focus.py --auto`
+  round trip and one imaging run that refocuses (`docs/agents/owner-jobs.md`).
 - A known nova recovered from this rig's own frames; a transit timed
   against its prediction, with `shoot.py --hold` on the real mount.
 - A whole night ended by the runner alone: parked, told, flats taken.

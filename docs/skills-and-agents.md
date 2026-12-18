@@ -209,7 +209,7 @@ one front door, the same checks. The rest (`patrol.py`, `polaralign.py`,
 
 - **Loads:** "focus", "the stars look soft", or from `nightly-setup`.
 - **Does:** checks the telescope points at a rich field in clear sky;
-  `./ty focus --motor` in the background when asked; the HFR (2 to 2.5 is
+  `./ty focus --auto` (Ekos) in the background when asked; the HFR (2 to 2.5 is
   good on the 150P). Never asks for a hand on the knob when the motor is
   plugged in.
 
