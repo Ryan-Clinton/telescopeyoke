@@ -7,7 +7,7 @@ nights first (`cache/sky_predictions.jsonl`, `sky_horizons.jsonl`, `sky_seen.jso
 
 | Product | Tried | What it gives here | Blocker |
 |---|---|---|---|
-| EUMETSAT MTG Cloud Mask (EO:EUM:DAT:0678) | Catalogue searched without an account, 00:00 UT | The 23:40-23:50 UT full disc was listed at 00:00: about 10-20 min after its scan. 97,536 products | Download needs a signed-in EUMETSAT account (v1 download without one: HTTP 404) |
+| EUMETSAT MTG Cloud Mask (EO:EUM:DAT:0678) | Downloaded through EUMDAC 00:41 UT 18 December (00:20-00:30 scan, 7.8 MB zip, read by Satpy `fci_l2_nc`, `cloud_state`): site pixel cloud free; within 10 km 29 free, 1 opaque; within 50 km 459 free, 82 partial, 228 opaque. Scoring against the kept nights still to do | The 23:40-23:50 UT full disc was listed at 00:00: about 10-20 min after its scan. 97,536 products | None: signed in 18 December (`eumetsat_login.py`) |
 | Optimal Cloud Analysis (0684) | Catalogue search | Search timed out once (20 s) | As above |
 | Cloud Top Temperature and Height (0681) | Catalogue search | Listed to 23:50 UT at 00:00 | As above |
 | Atmospheric Motion Vectors (0676) | Catalogue search | Listed to 23:40 UT at 00:00 (20-min product) | As above |
