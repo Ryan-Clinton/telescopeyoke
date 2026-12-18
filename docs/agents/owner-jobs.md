@@ -236,30 +236,9 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
     guides). Output for sale: linear, calibrated, un-denoised masters
     with the acquisition record. A small trial first; nothing bought for it.
 
-44. **An INDI driver for the early GPCAM** (owner's yes, 1 December 2026),
-    to try PHD2 on the laptop and to share: no current Altair or ToupTek
-    library opens the camera. A small driver round the legacy library
-    `guidecam.py` uses: frames, exposure, gain, ST4. First it works indoors,
-    then PHD2 guides with it on a clear night, compared with ours; then a
-    small separate project, offered to INDI. Check first whether the library
-    may be redistributed (closed, x86 only). PHD2 2.6.14 is in
-    `~/.local/opt/phd2` with its own INDI library (run `phd2`; the system
-    INDI stays 1.9.9, so the driver is built against that). Not on a night.
-    **Adapt, don't write (16 December 2026):** the system's
-    `indi_altair_ccd` (INDI 1.9.9) imports 58 `Altaircam_` functions; the
-    legacy library (`vendor/altair-legacy/libaltaircamlegacy.so.1.24.11330`,
-    132 `Altaircam_` and the same as `Toupcam_`) has all but 5:
-    `PullImageV2`, `PullStillImageV2` (the legacy has `PullImage`,
-    `PullStillImage`, `...WithRowPitch`), `StartPushModeV3` (legacy:
-    `StartPushMode`), `AwbOnce`, `AbbOnce` (colour balance; this camera is
-    mono; legacy has `AwbOnePush`, `AwbInit`). So first try: a small shim
-    library giving those 5 over the legacy calls, and `indi_altair_ccd` run
-    against legacy + shim by `LD_LIBRARY_PATH` for that driver only (never
-    replace the system `libaltaircam.so`: the 183M needs it). Before that,
-    compare the SDK headers: `EnumV2`'s model struct and any changed
-    signatures (a matching name is not a matching ABI). Then indoors, then
-    PHD2 through INDI on a clear night. Older INDI Altair drivers are the
-    other place to look for a closer match.
+44. **Done (17 December 2026):** the GPCAM through INDI by the legacy-library
+    shim (`indi/altair-legacy/`), and PHD2 guiding on it through EQMod
+    (`docs/validation.md`).
 
 ## In the next clear gap
 
@@ -469,24 +448,20 @@ the gear camera filming (`gearcam.py record`).
 
 ## Guiding across a mosaic (16 December 2026; code, daylight, pretend mount first)
 
-**Before any of these: PHD2 first** (16 December 2026, under AGENTS.md's
-"Established solutions first"). The jobs below re-make what PHD2 already
-does; they wait unless PHD2 cannot be made to work on this rig. The two
-obstacles: (a) the guide camera, job 44 (an INDI driver for the early
-GPCAM), or a guide camera INDI already supports (the owner's choice: a
-purchase); (b) the EQDIR port, which one program holds: PHD2 and
-TelescopeYoke both through one INDI EQMod driver, or PHD2 guiding through
-TelescopeYoke's own link (to be found out, in daylight, from PHD2's and
-INDI's documentation). `phd2.py` (built 19 November, tried only against a
-pretend PHD2) is the integration. The native guider stays until PHD2 has
-guided whole nights here. For (b), INDI's EQMod driver as the one owner of
-the port, with PHD2 and TelescopeYoke both its clients, is tried first (the
-established way); before it, list what TelescopeYoke's own mount code
-does that would have to sit on top of INDI: the limits and refusals, the
-motion lock and `may_move`, pointing corrections, plate-solve centring,
-park and home, and the pole swing. Then the same question across the
-project: where TelescopeYoke repeats mature astronomy software, name it
-and why (integrate before extending, extend before reinventing).
+**On hold: PHD2 guides this rig now** (17 to 18 December 2026, through
+INDI EQMod on the EQDIR lead; the owner's settled route, `owner-rig.md`).
+The jobs below improve the native guider, which stays only as the fallback
+until PHD2 has guided whole nights; they are not done unless PHD2 cannot be
+used. The PHD2 jobs owed are in "PHD2 guiding, owed" below.
+
+## PHD2 guiding, owed (18 December 2026)
+
+- The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.
+- Guiding performance from PHD2's own guide log and its tools (Guide Assistant, calibration review: Dec calibration varied 1.7 to 3.2 px/s), not our own measurements.
+- GPCAM stalls at full size through INDI (`docs/guide-camera-fault.md`): INDI and PHD2 settings first (USB speed, subframes).
+- Recovery after a camera fault (`Supervisor.recover` reconnects since 7ba969e): unproven until a stall happens during a run.
+- `./phd2.py sim` did not pass cleanly on 18 December (a settle timeout on the older code, "guided False" on a 20 s frame on the newer): find why in daylight.
+- Making PHD2 through EQMod the normal guiding (`[guider] backend = "phd2"` and `[mount] link = "indi"` are test settings now, put back after the night), then retiring the native guider: after PHD2 has guided whole nights here.
 
 - The M31 panels patrol starts one shoot.py per panel, each starting and stopping its own guider, each re-checking (often fully recalibrating, ~6 min) the calibration. Use shoot.py's existing multi-target blocks (`run_blocks`, FILTER@TARGET) and the guider's `before_move`/`after_move`/relock instead of a new mechanism; measure the overhead per panel before and after.
 - After a short same-side GoTo: take up Dec slack in the guiding direction (confirmed engagement, not first movement) and reuse the calibration, instead of the full check.
@@ -524,4 +499,4 @@ What each product gave when tried, and what blocks the rest: `docs/development/w
 Next: the EUMETSAT cloud mask (a free EUMETSAT account), scored against the kept nights before it
 replaces `clouds.py`'s thresholds.
 
-- Dec home out about 3.5° (17 December 2026): the first solve after EQMod's GoTo to M45 was off by +219' in Dec, and polaralign said home was out by at least 3.2° on Dec. The tube's home position at sethome was off, not EQMod. Check with `./mount.py findhome` / `truehome` on the next clear night.
+- Dec home out about 3.5° (17 December 2026): the first solve after EQMod's GoTo to M45 was off by +219' in Dec, and polaralign said home was out by at least 3.2° on Dec. The physical home mark, the encoder reference EQMod adopted and the pointing error are not yet told apart. Check with `./mount.py findhome` / `truehome` on the next clear night.

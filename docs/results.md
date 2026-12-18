@@ -380,6 +380,26 @@ science broadcast, and keeps physical safety outside the language model.
 Its failures are kept as carefully as its successes: a transit that was
 not a detection says so, and why.
 
+## PHD2 guiding through EQMod on the sky: 17 to 18 December 2026
+
+- **Question:** does unmodified PHD2 guide this rig through INDI EQMod on
+  the EQDIR lead (no ST4), with the GPCAM through the legacy-library shim,
+  and does a guided imaging run with dithering work through it?
+- **How:** `./indimount.py serve` (EQMod and the GPCAM driver), PHD2 2.6.14
+  hidden on its own display, `[guider] backend = "phd2"`, then `./shoot.py
+  --guide --dither` on M45.
+- **Result:** three calibrations (RA 1.18 to 1.67 px/s, Dec 1.71 to 3.23
+  px/s); guided 00:21 to 00:26 at RA 0.1 to 0.4 px, Dec 0.1 to 1.4 px; the
+  guided M45 run 00:59 to 01:20, 21 frames of 30 s, 11 kept (10 lost to
+  cloud), six dithers of 6 to 11" each settled by PHD2, the first kept
+  frame FWHM 5.8 px, roundness 0.93.
+- **Limits:** one short run; RMS only as our estimates from PHD2's steps
+  (the frames' GUIDE* cards), not PHD2's log; the guide camera stalled and
+  its driver was restarted; at 00:40 the star drifted at the sidereal rate
+  while EQMod reported tracking (unexplained); Dec calibration varied by 2x.
+- **Record:** `docs/development/phd2-plan.md`, "First guiding on the sky"
+  and "The guided run on M45".
+
 ## The guide camera through INDI, and PHD2 on it: 17 December 2026
 
 - **Question:** can the GPCAM, which only the legacy Altair library opens,
@@ -395,6 +415,6 @@ not a detection says so, and why.
   counts alone, and agreed with `mount.py` on RA; its Dec counts from a
   zero a quarter turn from ours.
 - **Limits:** full-size frames only (the camera's known fault is at full
-  size; PHD2's profile now bins 2 x 2, untried); no stars (cloud); no
+  size; 2 x 2 binning later gave no frames through INDI, so PHD2 uses full size); no stars (cloud); no
   guiding and nothing moved through INDI.
 - **Record:** `docs/development/phd2-plan.md` sections 5 and 6.

@@ -639,12 +639,11 @@ spare. Results go in `docs/nights/DATE/` like the rest.
 
 ## Questions for review
 
-1. **PHD2 instead of our own guider?** PHD2 can drive the camera through
-   INDI. But this early GPCAM is only opened by the oaCapture legacy
-   library, and INDI's ToupTek driver does not list it (tested 2 November
-   2026). So PHD2 would need its own camera support for it, which is
-   unknown. Is a guider of our own the right call, given the hold already
-   exists?
+1. **PHD2 instead of our own guider?** Answered: yes. The GPCAM reaches
+   INDI's Altair driver through a shim over the legacy library
+   (`indi/altair-legacy/`), and PHD2 guided the owner's rig through EQMod on
+   17 to 18 December 2026 (below, "Through PHD2"). The owner's route is PHD2
+   through EQMod; this guider stays only until PHD2 has guided whole nights.
 2. **Calibration reuse:** is cos(Dec) scaling plus a Dec reversal after a
    swing over the pole enough on this mount, or should we recalibrate
    every target?
@@ -708,4 +707,6 @@ Built 19 November 2026 to PHD2's published event-server protocol, and
 tried against a pretend PHD2 (`simulator.PretendPhd2`): start, settle, a
 dither, a pause and resume around a GoTo, a lost star marking its frame
 unguided, one restart, and a whole guided `shoot.py` run whose frames
-carried the guide cards. Not yet against PHD2 itself.
+carried the guide cards. Against PHD2 itself on the owner's rig, 17 to 18
+December 2026: calibration, guiding and a guided, dithered M45 run through
+INDI EQMod (`docs/validation.md`).
