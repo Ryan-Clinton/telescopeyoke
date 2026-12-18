@@ -46,10 +46,6 @@ thresholds, not a third opinion beside them. In order:
    (`products.py --every 15`); `--scores` has its line ("Cloud Mask at the site ..."), our
    own call at the nearest picture beside it on the same looks. First row: 11:30 UT scan,
    site partly cloudy, 7% clear within 10 km.
-   Google's rain segments are kept the same way, each beside the radar's answer of the
-   same moment (`cache/rain_forecasts.jsonl`; the first, 11:43: radar rain 15 km off due in
-   35 min, Google none in 6 h), to be judged against the radar and the station at the
-   segments' own times once there are wet spells in it.
 
    First score (18 December, `products.py --backfill 30`: 42 scans at the times of kept
    camera looks, 6 nights from 18 November to 5 December), each judged only on looks with a
@@ -93,3 +89,36 @@ the rain's own predicted spell, against the radar's pictures over the site in th
 one quarter that holds its time (independent, but at the station, hourly). A look that
 failed, was stale or saw rain near with its movement unknown made no call and gets no
 credit.
+
+## Finished national products, tried 18 December 2026 (14:00-14:35 UT)
+
+Each was fetched live for the site (55.073 N, 6.499 W) with no account, and read with the
+library meant for it in `cache/weather-venv`. Trial files are in `cache/trials/`.
+
+| Source | Got | At the site | Cadence, delay seen | Access, licence | Would replace |
+|---|---|---|---|---|---|
+| Met Office radar composite (`s3://met-office-radar-obs-data`, ODIM HDF5, 1 km rain rate) | 14:15 file plus 13:30-14:00 | Pixel 0.4 km off; nothing missing within 60 km; rain 3.1 km off, 0.43 mm/h max within 10 km | **Every 15 min** (not 5), each out about 5 min after its time (14:15 out at 14:20:50) | Anonymous S3, about 0.85 MB a file, 2-year archive | RainViewer tiles, their colour decoding, our movement estimate (phase correlation and the wind fallbacks) and our arrival extrapolation in `rain.py` |
+| pySTEPS on that composite (installed release, xarray API) | Lucas-Kanade motion and extrapolation nowcast, library defaults, 4 frames, 400 km box | 14:30 0.08 mm/h, dry from 15:00; motion 34 km/h | 0.9 s to compute | Installed | The same code as above. Its ODIM importer read the Met Office file unchanged |
+| Met Office IMPROVER blend, spot (`s3://met-office-uk-spot-probabilities`) | 14:00 blend: rain rate at 15:00 and 16:00; 13:00 blend: total cloud at 15:00, 18:00, 21:00 | Spot site 00350223 is **0.6 km off**. Chance of any rain 3% at 15:00, 5% at 16:00. Chance of cover above 7/8 at 18:00 is 100% | New blend every 15 min, out 15-19 min after its time; **hourly validity times**; total cloud is not in every blend's first hours | Anonymous S3, about 0.4 MB a parameter-hour, 30 days kept | Open-Meteo UKV rain (`feeds.ukv_rain`), our model-versus-radar rules in `warning_state`, and the forecast centres' cloud hours in `--approach` |
+| KNMI MTG-CPP via WCS (anonymous host `anonymous.api.dataplatform.knmi.nl`) | 14:00 cloud mask and cloud top height, a 6 x 3 degree box, NetCDF | Site clear; 55% cloudy within about 10 km; cloud tops around 450 m | 10-min scans; the 14:00 scan was there at 14:32; 35-68 KB in 2-4 s | No key (1 request/s per IP, shared hourly quota); a free registered key is the reliable route. CC BY 4.0 | The 10.5 um threshold mask, `microphysics()` and its colour rules, and CLEAR_MARGIN in `clouds.py`. Unlike EUMETSAT's own full-disc files, this is regional and needs neither Satpy nor EUMDAC, only a NetCDF reader |
+| Met Office minute land observations (`s3://met-office-land-observations-data`) | 12:00-12:59 files for 8 Northern Ireland stations | Rain gauges every minute at Altnahinch Filters (15.4 km) and Giant's Causeway (17.5 km). Ceilometer cloud cover at Ballypatrick (25 km), Magilligan (30 km) and Aldergrove (49 km) | An hour's file out about 1 h after the hour ends; 7 days kept | Anonymous S3 | The hourly station report as the second "seen" in the rain scores. Nearby stations, not the garden |
+| EUMETNET OPERA (`s3.r1.cloud.eumetsat.int/openradar-24h`) | 14:25 composite reflectivity (DBZH, 3 MB); RATE and ACRR also kept | Covered: 9 dBZ at the site, nothing missing within 150 km. **The UK is not among the contributing countries** (Ireland is) | DBZH every 5 min, out about 4 min later; RATE less often | Anonymous, CC BY 4.0; 24 h store. The EDR point query gave no data (HTTP 204) | Nothing the Met Office composite does not do better here: it has the UK radars. Kept as the fallback |
+
+Not tried this round: EUMETSAT OCA (0684) and precipitating clouds (1195); EXIM; HARMONIE; LibreWXR.
+Cloud mask and height now come regionally from KNMI. OCA's night retrievals are limited, and
+1195 is not a forecast.
+
+**What this changes.** Both halves have a finished replacement within reach:
+- **Rain watch:** read the Met Office composite every 15 min, run pySTEPS's extrapolation
+  nowcast, and read the site. That replaces RainViewer, our motion estimate and our arrival
+  rules. IMPROVER's spot chance of rain replaces the Open-Meteo UKV rain and the
+  model-versus-radar rules.
+- **Cloud:** KNMI's regional cloud mask replaces our threshold mask and microphysics. The
+  gap, band and edge code then reads it unchanged.
+
+What stays is ours: the alarm, the phone and lights, the schedule, and the scoring against the
+camera.
+
+The cost, measured: a 15-minute radar against RainViewer's 10, and the composite's 5-minute
+delay. The rain watch is not switched until it has run alongside RainViewer through
+wet spells.

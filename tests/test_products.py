@@ -15,11 +15,11 @@ def _iso(t):
     return datetime.fromtimestamp(t, timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _score(tmp_path, monkeypatch, radar, wet_quarters):
+def _score(tmp_path, monkeypatch, radar, wet_quarters, made=None):
     monkeypatch.setattr(config, "DATA", tmp_path)
     (tmp_path / "cache").mkdir(exist_ok=True)
     monkeypatch.setattr(products, "FORECASTS", tmp_path / "cache" / "f.jsonl")
-    products.FORECASTS.write_text(json.dumps({"t": T0, "radar": radar}) + "\n")
+    products.FORECASTS.write_text(json.dumps({"t": made if made is not None else T0 - 60, "radar": radar}) + "\n")
     seen = [{"t": T0 + 900 * k + 400, "at": _iso(T0 + 900 * k + 300), "kind": "rain", "source": "radar",
              "yes": k in wet_quarters} for k in range(8)]
     (tmp_path / "cache" / "sky_seen.jsonl").write_text("".join(json.dumps(s) + "\n" for s in seen))
@@ -51,6 +51,17 @@ def test_no_call_gets_no_credit(tmp_path, monkeypatch):
     for bad in ({"error": "down"}, _radar(stale=True), _radar(fresh=False), _radar(nearest_km=20)):
         r, lines = _score(tmp_path, monkeypatch, bad, set())
         assert not r["our radar"] and any("unjudged" in x for x in lines)
+
+
+def test_no_credit_for_rain_before_the_forecast(tmp_path, monkeypatch):
+    # forecast had at 12:14-like (14 min into the first quarter): that quarter's rain is not its to call
+    r, _ = _score(tmp_path, monkeypatch, _radar(rain_here=True, lasts_min=10), {0}, made=T0 + 840)
+    assert "0 wet called wet" in r["our radar"] and "0 missed" in r["our radar"]
+
+
+def test_rain_here_going_unknown_is_no_call(tmp_path, monkeypatch):
+    r, lines = _score(tmp_path, monkeypatch, _radar(rain_here=True), {0, 7})
+    assert not r["our radar"] and any("unjudged" in x for x in lines)
 
 
 def test_station_judges_only_its_own_quarter(tmp_path, monkeypatch):

@@ -153,7 +153,8 @@ def rain_forecasts(say=print):
     """Our radar's answer of this moment, with the station's report, one row
     (Google's minute forecast is not kept: its terms allow an hour's cache,
     then deletion, 18 December 2026)."""
-    row = {"t": time.time(), "radar": _radar_now(say)}
+    radar = _radar_now(say)
+    row = {"t": time.time(), "radar": radar}     # stamped once the look is in hand: when the forecast was had
     _append(FORECASTS, row)
     say(f"radar: rain here {row['radar'].get('rain_here')}, nearest {row['radar'].get('nearest_km')} km")
     return row
@@ -181,6 +182,8 @@ def radar_said(radar, a, b):
         return None
     base = _ts(radar["picture_at"])
     lasts = radar.get("lasts_min")
+    if radar.get("rain_here") and lasts is None and radar.get("speed_kmh") is None:
+        return None                               # raining now, its going unknown: no call on what follows
     if radar.get("rain_here"):
         start = base
     elif radar.get("arrives_min") is not None:
@@ -238,8 +241,8 @@ def rain_lines(days=14):
     unjudged = 0
     for r in rows:
         made = r["t"]
-        for k in range(LEAD_H * 4):          # the quarter-hours from the forecast on, on the clock's quarters
-            a = (made // 900 + k) * 900
+        for k in range(LEAD_H * 4):          # whole quarter-hours after the forecast was had: none before it
+            a = (made // 900 + 1 + k) * 900
             b = a + 900
             calls = {"our radar": radar_said(r.get("radar"), a, b)}
             if calls["our radar"] is None:
