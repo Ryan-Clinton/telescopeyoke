@@ -229,6 +229,10 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   Before it, 00:08 from 13547 with 300-count steps: real stars only 13847-14747 (best 2.42 at
   14447), the rest noise (HFR 1.3-1.5) that Ekos took as focus at 12241: 3.6.2's sweep must stay
   near focus. KStars 3.7.6 (snap) is installed but its confinement refuses outside D-Bus calls.
+  18 December, 10:15: reinstalled with `--devmode` (its old settings restored from the snap's
+  snapshot). D-Bus calls now reach it, but its main window offers no Ekos action (108 actions,
+  none for Ekos or INDI, with or without a window drawn), so `/KStars/Ekos` never appears,
+  though the binary holds Ekos's focus code and its Donut options. Not yet known why.
 
 ## Ekos the focusing engine (18 December 2026)
 
