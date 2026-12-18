@@ -15,37 +15,14 @@ def test_present_keeps_only_telescope_makers(tmp_path):
     assert kitwatch.present(root) == {"0403:6015", "1a86:7523"}
 
 
-def _clock():
-    t = [1000.0]
-    return (lambda: t[0]), (lambda s: t.__setitem__(0, t[0] + s))
-
-
-def test_unplugged_kit_is_recorded_in(tmp_path):
-    looks = iter([{"0403:6015", "1a86:7523"}, {"0403:6015", "1a86:7523"}, {"1a86:7523"}, set(), set()])
-    now, sleep = _clock()
-    rec = kitwatch.watch(look=lambda: next(looks), now=now, sleep=sleep, path=tmp_path / "kit.json", say=lambda s: None)
-    assert rec["state"] == "in"
-    assert kitwatch.status(tmp_path / "kit.json")["state"] == "in"
-
-
-def test_one_missed_look_is_not_brought_in(tmp_path):
-    looks = iter([{"0403:6015"}, set(), {"0403:6015"}] + [{"0403:6015"}] * 10)
-    now, sleep = _clock()
-    rec = kitwatch.watch(look=lambda: next(looks), now=now, sleep=sleep, path=tmp_path / "kit.json",
-                         most_s=100, say=lambda s: None)
-    assert rec["state"] == "out"
-
-
-def test_nothing_plugged_in_says_unknown(tmp_path):
-    now, sleep = _clock()
-    rec = kitwatch.watch(look=set, now=now, sleep=sleep, path=tmp_path / "kit.json", say=lambda s: None)
-    assert rec["state"] == "unknown"
-
-
-def test_night_end_starts_the_watch(monkeypatch):
-    import jobs
-    import schedule
-    started = []
-    monkeypatch.setattr(jobs, "launch", lambda name, command, **kw: started.append((name, command[-1])))
-    schedule.watch_kit()
-    assert started and started[0][0] == "kitwatch" and started[0][1].endswith("kitwatch.py")
+def test_only_the_owners_word_moves_the_kit(tmp_path, monkeypatch):
+    """Unplugging every lead changes nothing: out stays out until the owner says in."""
+    import alert
+    monkeypatch.setattr(kitwatch, "KIT", tmp_path / "kit.json")
+    monkeypatch.setattr(kitwatch, "present", lambda: {"1a86:7523"})
+    kitwatch.main(["--out"])
+    monkeypatch.setattr(kitwatch, "present", lambda: set())        # every lead unplugged
+    assert kitwatch.status()["state"] == "out" and alert.indoors() is False
+    kitwatch.main(["--in"])
+    monkeypatch.setattr(kitwatch, "present", lambda: {"1a86:7523"})  # plugged in indoors (darks)
+    assert kitwatch.status()["state"] == "in" and alert.indoors() is True

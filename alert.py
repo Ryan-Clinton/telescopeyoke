@@ -562,21 +562,12 @@ def check(dry_run=False, say_it=print):
 
 
 def indoors():
-    """The kit brought in: recorded so by kitwatch, or no telescope device on
-    USB at all (8 December 2026: the bedroom light flashed for rain at 02:00
-    with the scope indoors and unplugged since about 00:50). Every device of
-    the owner's rig is on USB through the hub on the tube, so none there
-    means none outside; a rig on Wi-Fi alone shows none either way, so with
-    no USB device ever seen this says out."""
+    """The kit recorded brought in, on the owner's word (kitwatch.py --in):
+    the record alone (18 December 2026: only the owner's word changes where
+    the kit is; nothing on USB is read for it)."""
     import kitwatch
     try:
-        # A device plugged in now is the kit out, whatever was recorded
-        # (13 December 2026: "in since 8 December" still stood with the
-        # scope out and in use; the alerts went out only because this
-        # record was not reached first).
-        # Only the person's word, or the night's end, records it in: no USB
-        # device is not proof (17 December 2026: unplugged kit can stand out).
-        return not kitwatch.present() and kitwatch.status().get("state") == "in"
+        return kitwatch.status().get("state") == "in"
     except Exception:
         return False        # not known: warn, as before
 

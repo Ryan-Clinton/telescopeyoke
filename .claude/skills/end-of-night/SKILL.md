@@ -34,11 +34,9 @@ the camera by itself; this skill tidies up after either.
    at a focus that was sharp), when flats would not match the frames: then
    `./mount.py home` and `./keeper.py stop`, and say why.
 2a. When the person says the kit is in, `./kitwatch.py --in` at once: that ends the rain watch. Until then the kit is out, parked, warmed or unplugged alike, and the watch stays.
-2b. `schedule.py end` starts `kitwatch.py` itself (also at the dawn
-   timer's end), which records the kit as brought in once its USB devices
-   are unplugged (`./kitwatch.py --status`). Read that before saying
-   anything about the kit being outside (8 December 2026: "still outside,
-   uncovered" said for 20 minutes after it was in).
+2b. Where the kit is is the person's word alone, as `./kitwatch.py --status`
+   says: read it before saying anything about the kit being outside, and
+   never infer it from USB or the night's end (the owner, 18 December 2026: only their word changes where the kit is; nothing read from USB, a park, the warm-up or the session ending).
 3. Where the person stacks on another computer (the owner: the desktop),
    `./restack.py SESSION --on HOST` for each session tonight (SESSION is
    the folder, `frames/OBJECT/DATE-TIME`), and where the other computer

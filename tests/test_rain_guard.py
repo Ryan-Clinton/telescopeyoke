@@ -113,14 +113,6 @@ def test_sky_steps_need_the_kit_out_and_a_watch():
     assert schedule.outdoor_unready(darks, {"state": "in"}, lambda: []) is None
 
 
-def test_nothing_plugged_keeps_a_said_in(tmp_path):
-    path = tmp_path / "kit.json"
-    import records
-    records.write(path, {"state": "in", "since": 1, "by": "said"})
-    kitwatch.watch(look=lambda: set(), path=path, say=lambda *a: None)
-    assert kitwatch.status(path)["state"] == "in"
-
-
 def test_warning_state_unknown_and_model():
     """The cases an independent check ran against the rain decision (17 December 2026)."""
     import time

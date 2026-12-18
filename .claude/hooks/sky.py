@@ -162,29 +162,17 @@ def main():
 
 
 def _kit():
-    """Where the kit is, so rain is never put on a scope already brought in
-    (8 December 2026, trip 2): kitwatch's record and what is on USB now."""
+    """Where the kit is: the owner's word as recorded (kitwatch.py), nothing
+    read from USB (18 December 2026)."""
     try:
         import kitwatch
-        rec, now = kitwatch.status(), kitwatch.present()
+        rec = kitwatch.status()
     except Exception:      # noqa: BLE001 - never blocks
         return []
-    # The date as well as the time, and the record never given the last word:
-    # on 17 December 2026 "recorded in since 22:49" (from 14 December) stood
-    # with five devices plugged in and the scope out, and rain was waved off.
-    kept = (f"recorded {rec['state']} since {time.strftime('%d %b %H:%M', time.localtime(rec['since']))}"
-            if rec.get("since") else "nothing recorded")
-    if now and rec.get("state") != "out":
-        # Plugged in is not proof of outside (darks and mount work indoors),
-        # nor is the record proof of inside: it can be days old.
-        return [f"kit: NOT SETTLED: {len(now)} telescope device(s) plugged in, kitwatch's record says {kept}. "
-                "If this session has imaged the sky or the person set up outside, it is OUT: record it "
-                "(./kitwatch.py --out), which keeps the rain watch running. Until settled, treat it as exposed."]
-    if not now and rec.get("state") != "in":
-        return [f"kit: not known ({kept}; no telescope device on USB): treat it as exposed to rain until "
-                "the person says it is in."]
-    return [f"kit: {kept} (kitwatch); telescope devices on USB now: {len(now)}."
-            + (" Exposed to rain." if now else "")]
+    if not rec.get("since"):
+        return ["kit: nothing recorded (the owner's word sets it: ./kitwatch.py --out or --in)."]
+    kept = f"recorded {rec['state']} since {time.strftime('%d %b %H:%M', time.localtime(rec['since']))}"
+    return [f"kit: {kept} (the owner's word)." + (" Exposed to rain." if rec["state"] == "out" else "")]
 
 
 if __name__ == "__main__":

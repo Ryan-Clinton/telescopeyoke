@@ -1,21 +1,16 @@
 #!/usr/bin/env python3
-"""Has the kit been brought in? Watched from the night's end.
+"""Where the kit is: only the owner's word changes it.
 
-    ./kitwatch.py              note the telescope's USB devices now and keep
-                               watching; when they are all unplugged, record
-                               the kit as brought in (cache/kit.json) and stop
     ./kitwatch.py --status     what is recorded: out (since when) or in (when)
     ./kitwatch.py --out        record the kit taken outside (the setup's first step)
     ./kitwatch.py --in         record it brought in (the person's word)
 
-Started by the end-of-night steps once the mount has parked for the night,
-never by a park during setting up. Only reads which USB devices are present
-(/sys/bus/usb), never sends them anything.
-
-Why (8 December 2026, the faults register's trip 2): after the night was
-called done, the owner was told for twenty minutes that the scope was still
-outside, uncovered, in the rain; it had been brought in and unplugged before
-the first warning. Before saying the kit is outside, read `--status`.
+The owner (18 December 2026): "You say the telescope is outside: record it
+as outside. You say the telescope is indoors: record it as indoors. Until
+you say otherwise, retain the last confirmed status. Warn about rain while
+it is recorded outside." Nothing else changes it: not USB, a park, the
+camera's warm-up, a power cut or the session ending. present() only lists
+what is plugged in, for reports.
 """
 import argparse
 import sys
@@ -31,8 +26,6 @@ USB = Path("/sys/bus/usb/devices")
 # Prolific lead, CH340 and CP210x boards, Altair, ZWO, QHY, Starlight Xpress):
 # the laptop's own webcam, hubs and Bluetooth are none of these.
 MAKERS = {"0403", "067b", "1a86", "10c4", "16d0", "03c3", "1618", "1278"}
-GONE_LOOKS = 2          # unplugged on two looks running, not a lead's flicker
-LOOK_S = 10.0
 
 
 def present(root=USB):
@@ -49,37 +42,8 @@ def present(root=USB):
     return found
 
 
-def status(path=KIT):
-    return records.read(path, {}) or {}
-
-
-def watch(look=present, now=time.time, sleep=time.sleep, path=KIT, most_s=14 * 3600, say=print):
-    """Watch until the kit present at the start is all unplugged, then record
-    it brought in. Returns the record kept."""
-    kit = look()
-    started = now()
-    if not kit:
-        if status(path).get("state") == "in":   # the person's word or an earlier unplug stands
-            say("No telescope device on USB, and the kit is recorded in: left as it is.")
-            return status(path)
-        rec = {"state": "unknown", "since": started, "note": "no telescope device on USB at the night's end"}
-        records.write(path, rec)
-        say("No telescope device on USB now: nothing to watch.")
-        return rec
-    records.write(path, {"state": "out", "since": started, "devices": sorted(kit)})
-    say(f"Watching {len(kit)} telescope device(s) on USB: {', '.join(sorted(kit))}.")
-    gone_for = 0
-    while now() - started < most_s:
-        sleep(LOOK_S)
-        left = kit & look()
-        gone_for = gone_for + 1 if not left else 0
-        if gone_for >= GONE_LOOKS:
-            rec = {"state": "in", "since": now(), "devices": sorted(kit)}
-            records.write(path, rec)
-            say(f"Brought in: every telescope device unplugged by {time.strftime('%H:%M', time.localtime(rec['since']))}.")
-            return rec
-    say("Still plugged in at the watch's end: recorded as out.")
-    return status(path)
+def status(path=None):
+    return records.read(path or KIT, {}) or {}
 
 
 def main(argv=None):
@@ -106,13 +70,8 @@ def main(argv=None):
         else:
             print(f"{rec['state']} since {time.strftime('%Y-%m-%d %H:%M', time.localtime(rec['since']))}"
                   + (f": {', '.join(rec.get('devices', []))}" if rec.get("devices") else ""))
-        if rec and rec.get("state") == "in" and present():
-            print(f"but plugged in now: {', '.join(sorted(present()))} (the kit is out)")
         return 0
-    import activity
-    with activity.job("kitwatch", kind="service") as job:
-        rec = watch(say=job.say)
-        job.milestone(f"kit {rec['state']}", wake=rec["state"] == "in")
+    ap.print_help()
     return 0
 
 

@@ -49,8 +49,7 @@ takes it off at any time), then
 (with `--flash ROOM`, the room in `[alerts] call_room`; never a child's room),
 then `./ty jobs rainwatch --tail 2`. It stays through imaging, LED work,
 waiting, parking and the night's end, until the kit is recorded in
-(`./kitwatch.py --in` on the person's word, or every device unplugged after
-the night's end). `schedule.py`'s guard (every 10 minutes) starts one if it
+(`./kitwatch.py --in` on the person's word, and only that). `schedule.py`'s guard (every 10 minutes) starts one if it
 is missing while the kit is recorded out, and tells the phone: the backstop,
 not the plan. Darks and mount work indoors are not this skill: no record, no
 watch. The person sets up their own kit: never ask about caps, counterweights,
