@@ -16,6 +16,7 @@ import contextlib
 import io
 import json
 import os
+import signal
 import subprocess
 import time
 from pathlib import Path
@@ -405,14 +406,24 @@ def replugged(devices=Path("/sys/bus/usb/devices"), procs=Path("/proc")):
 
 
 def start_driver(port=PORT):
-    """(Re)start the INDI server with the camera driver. This stops any INDI
-    server already running, so it is only used when manage_server is on."""
-    subprocess.run(["pkill", "-x", "indiserver"])
-    subprocess.run(["pkill", "-x", DRIVER])
-    time.sleep(2)
-    subprocess.Popen(["indiserver", "-p", str(port), DRIVER],
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
+    """(Re)start the INDI server with the camera driver, only when manage_server
+    is on. Only the server this started is stopped (its PID kept beside the
+    cache): other INDI servers on the machine (EQMod and PHD2's, the focuser's)
+    are never touched, and nothing is stopped by name."""
+    kept = config.DATA / "cache" / f"indiserver-{port}.pid"
+    if kept.exists():
+        try:
+            pid = int(kept.read_text())
+            if Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")[0].endswith(b"indiserver"):
+                os.kill(pid, signal.SIGTERM)    # indiserver stops its drivers with it
+                time.sleep(2)
+        except (ValueError, OSError):
+            pass
+    server = subprocess.Popen(["indiserver", "-p", str(port), DRIVER],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              start_new_session=True)
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    kept.write_text(str(server.pid))
     time.sleep(4)
 
 

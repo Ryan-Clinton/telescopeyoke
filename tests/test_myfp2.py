@@ -52,12 +52,18 @@ class FakeIndi:
     Ok at once with the count left where it was, as 1.9.9 does when the
     serial exchange fails."""
 
-    def __init__(self, at=20000, stuck=False):
-        self.at, self.stuck, self.sent = at, stuck, []
+    def __init__(self, at=20000, stuck=False, pumps=0):
+        self.at, self.stuck, self.sent, self.pumps, self.going = at, stuck, [], pumps, None
         self.props = {(myfp2.DEVICE, "ABS_FOCUS_POSITION"): {"state": "Ok"}}
 
     def pump(self, s):
-        pass
+        # As the real driver: Busy while it moves, the new count and Ok only
+        # after some reads of what it sent.
+        if self.going is not None:
+            self.left -= 1
+            if self.left <= 0:
+                self.at, self.going = self.going, None
+                self.props[(myfp2.DEVICE, "ABS_FOCUS_POSITION")]["state"] = "Ok"
 
     def get(self, device, name, element=None):
         return {"ABS_FOCUS_POSITION": str(self.at), "FOCUS_MAX": "40000"}[name]
@@ -65,7 +71,11 @@ class FakeIndi:
     def set(self, device, name, **items):
         self.sent.append((name, items))
         if name == "ABS_FOCUS_POSITION" and not self.stuck:
-            self.at = items["FOCUS_ABSOLUTE_POSITION"]
+            if self.pumps:
+                self.going, self.left = items["FOCUS_ABSOLUTE_POSITION"], self.pumps
+                self.props[(myfp2.DEVICE, "ABS_FOCUS_POSITION")]["state"] = "Busy"
+            else:
+                self.at = items["FOCUS_ABSOLUTE_POSITION"]
 
 
 def clock():
@@ -80,7 +90,8 @@ def clock():
 def test_indi_move_converts_our_steps_and_keeps_our_position(tmp_path, monkeypatch):
     import records
     monkeypatch.setattr(myfp2.config, "DATA", tmp_path)
-    f = myfp2.IndiFocuser(FakeIndi(), -3.125, reference=[-16932, 20000])
+    records.write(tmp_path / myfp2.focuser.POSITION_FILE, {"position": -16932})
+    f = myfp2.IndiFocuser(FakeIndi(pumps=4), -3.125, reference=[-16932, 20000])
     f.move(-64, clock=clock())                  # our 64 half-steps out: 200 of its counts up
     assert f.client.at == 20200
     assert records.read(tmp_path / myfp2.focuser.POSITION_FILE)["position"] == -16996
@@ -130,3 +141,16 @@ def test_flashing_forgets_our_count(tmp_path, monkeypatch):
     monkeypatch.setattr(myfp2.focuser, "forget_position", lambda: forgot.append(True))
     myfp2.keep_and_forget_position()
     assert forgot and (tmp_path / "position-before-myfp2.json").exists()
+
+
+def test_a_forgotten_position_is_not_made_again_by_a_move(tmp_path, monkeypatch):
+    monkeypatch.setattr(myfp2.config, "DATA", tmp_path)
+    myfp2.IndiFocuser(FakeIndi(pumps=3), -3.125, reference=[-16932, 20000]).move(-64, clock=clock())
+    assert not (tmp_path / myfp2.focuser.POSITION_FILE).exists()
+
+
+def test_a_move_below_what_the_driver_reports_is_refused():
+    f = myfp2.IndiFocuser(FakeIndi(), -3.125)
+    with pytest.raises(ValueError, match="below what the driver reports"):
+        f.move(1)
+    assert f.client.sent == []

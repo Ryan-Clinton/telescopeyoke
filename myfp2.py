@@ -337,6 +337,10 @@ class IndiFocuser:
         n = round(steps * self.scale)
         if not n:
             return
+        if abs(n) <= 5:
+            # INDI 1.9.9's driver publishes a new count only when it changes by
+            # more than 5, so a move this small could never be seen to arrive.
+            raise ValueError(f"a move of {n} counts is below what the driver reports (6 or more); nothing moved")
         target = self.count() + n
         top = int(float(self.client.get(DEVICE, "FOCUS_MAX", "FOCUS_MAX_VALUE") or 0))
         if target < 0 or (top and target > top):
@@ -344,7 +348,8 @@ class IndiFocuser:
         end = clock() + abs(n) * STEP_DELAY_US / 1e6 * 1.5 + 30
         try:
             self.client.set(DEVICE, "ABS_FOCUS_POSITION", FOCUS_ABSOLUTE_POSITION=target)
-            while self.busy() or self.count() != target:
+            # The count first: it reads what the driver has sent, which busy() only looks at.
+            while (self.count(), self.busy()) != (target, False):
                 if clock() > end:
                     raise RuntimeError(f"the focuser did not reach {target} in time (at {self.count()})")
         except BaseException:
@@ -359,8 +364,10 @@ class IndiFocuser:
         self.keep()
 
     def keep(self):
-        """Our kept position, from the controller's count and the reference."""
-        if not self.reference:
+        """Our kept position, from the controller's count and the reference;
+        only updated, never made again: once forgotten (a failed move, a reset),
+        it stays unknown until a focus or a zero sets it."""
+        if not self.reference or not (config.DATA / focuser.POSITION_FILE).exists():
             return
         import records
         ours, its = self.reference

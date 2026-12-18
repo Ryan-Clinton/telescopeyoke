@@ -13,6 +13,8 @@ Each run is kept in cache/ekos/last-focus.json.
 """
 import argparse
 import json
+import os
+import selectors
 import signal
 import sqlite3
 import subprocess
@@ -29,11 +31,11 @@ FOCUS = "/KStars/Ekos/Focus"
 INDI_PORT = 7625
 FOCUSER = "MyFocuserPro2"
 
-# From our own focus runs, in the controller's counts (3.125 to our half-step):
-# 1 s at gain 1500; sweep positions 64 half-steps apart (200), four each side;
-# 32 half-steps of slack taken up (100), Ekos's one layer of backlash.
-SETTINGS = {"focusAlgorithm": "Linear 1 Pass", "focusBinning": "1x1", "focusExposure": 1, "focusGain": 1500,
-            "focusTicks": 200, "focusOutSteps": 4, "focusBacklash": "100",
+# The run that focused on M45 on 18 December 2026 (14371, HFR 2.14): 2 s at
+# gain 1500, sweep positions 100 counts apart, four out; 100 counts of slack
+# taken up, Ekos's one layer of backlash.
+SETTINGS = {"focusAlgorithm": "Linear 1 Pass", "focusBinning": "1x1", "focusExposure": 2, "focusGain": 1500,
+            "focusTicks": 100, "focusOutSteps": 4, "focusBacklash": "100",
             "focusMaxTravel": 3000, "focusMaxSingleStep": 1000, "focusUseFullField": True,
             "focusAutoStarEnabled": False, "focusFramesCount": 1, "focusTolerance": 1,
             # Ekos's own check on the curve: on 17 Dec a run "focused" on noise, its
@@ -69,6 +71,12 @@ def indi_count():
                           f"{FOCUSER}.ABS_FOCUS_POSITION.FOCUS_ABSOLUTE_POSITION"],
                          capture_output=True, text=True, timeout=10).stdout.strip()
     return int(float(out)) if out else None
+
+
+def indi_state():
+    """The focuser's move state as the driver gives it: Ok, Busy or Alert."""
+    return subprocess.run(["indi_getprop", "-p", str(INDI_PORT), "-1", f"{FOCUSER}.ABS_FOCUS_POSITION._STATE"],
+                          capture_output=True, text=True, timeout=10).stdout.strip()
 
 
 def indi_go(place, timeout=120):
@@ -159,16 +167,41 @@ def start():
     sys.exit("Ekos did not bring the camera and focuser online in 90 s")
 
 
+def lines_until(pipe, end):
+    """The pipe's lines as they come, then None once the time is up or the pipe
+    ends. The pipe is read straight from its descriptor, so a line is never left
+    in a buffer while the wait goes on, and a silent pipe cannot hold it past end."""
+    fd, held = pipe.fileno(), b""
+    waiting = selectors.DefaultSelector()
+    waiting.register(fd, selectors.EVENT_READ)
+    while True:
+        while b"\n" in held:
+            line, held = held.split(b"\n", 1)
+            yield line.decode(errors="replace") + "\n"
+        left = end - time.monotonic()
+        if left <= 0:
+            yield None
+            return
+        if waiting.select(timeout=min(5.0, left)):
+            more = os.read(fd, 65536)
+            if not more:
+                yield None
+                return
+            held += more
+
+
 def follow(begin, timeout, say=print, final=(COMPLETE, FAILED, ABORTED, WAITING)):
     """Start Ekos (begin), follow its signals until a final state; (state, [(hfr, count)], log)."""
     monitor = subprocess.Popen(["gdbus", "monitor", "--session", "-d", "org.kde.kstars", "-o", FOCUS],
-                               stdout=subprocess.PIPE, text=True)
+                               stdout=subprocess.PIPE)
     points, lines, state = [], [], None
     end = time.monotonic() + timeout
     try:
         time.sleep(1)
         begin()
-        for line in monitor.stdout:
+        for line in lines_until(monitor.stdout, end):
+            if line is None:        # out of time, or the monitor itself ended
+                return None, points, lines
             if "newHFR" in line:
                 hfr, count = line.split("(")[-1].rstrip(")\n").split(",")
                 points.append((float(hfr), int(count)))
@@ -181,8 +214,6 @@ def follow(begin, timeout, say=print, final=(COMPLETE, FAILED, ABORTED, WAITING)
                 state = int(line.split("((")[-1].split(",")[0])
                 if state in final:
                     return state, points, lines
-            if time.monotonic() > end:
-                return None, points, lines
     finally:
         monitor.terminate()
     return state, points, lines
@@ -202,18 +233,51 @@ def focus(timeout=900, say=print):
         state, points, lines = follow(lambda: focus_call("start"), timeout, say)
     except KeyboardInterrupt:
         state, points, lines = ABORTED, [], ["stopped by hand"]
-    result.update(state=state, points=points, log=lines[-20:], hfr=points[-1][0] if points else None)
+    result.update(state=state, points=points, log=lines[-20:])
     if state != COMPLETE:
-        focus_call("abort")
-        time.sleep(3)
-        back = indi_go(began)
+        try:
+            focus_call("abort")
+        except (RuntimeError, subprocess.TimeoutExpired):
+            pass
+        # Sent back only once the driver says the focuser is still (Ekos's
+        # last move ended), so nothing of Ekos's crosses the return.
+        for _ in range(30):
+            if indi_state() != "Busy":
+                break
+            time.sleep(1)
+        try:
+            back = indi_go(began)
+        except Exception:
+            back = False
+        if not back:
+            import focuser
+            focuser.forget_position()   # focus unknown until a run sets it again
         result["returned"] = back
         say(f"Ekos did not finish (state {state}); the focuser {'back at' if back else 'NOT back at'} {began}")
     result["end"] = indi_count()
+    # The HFR is the final one only when Ekos measured it where it left the
+    # focuser; otherwise the run finished but its end was not measured.
+    last = points[-1] if points else None
+    result["hfr"] = last[0] if last and last[1] == result["end"] else None
     records.write(here() / "last-focus.json", result)
     if state == COMPLETE:
-        say(f"Ekos focused: at {result['end']}, HFR {result['hfr']}")
+        say(f"Ekos focused: at {result['end']}, "
+            + (f"HFR {result['hfr']:.2f}" if result["hfr"] else "its final HFR not measured"))
+        if result["hfr"]:
+            history(result)
     return result
+
+
+def history(result):
+    """Into the focus history the rest of TelescopeYoke reads (readiness,
+    usual_best, last_focused), with focus.py's own fields."""
+
+    import focus
+    arcsec = round(result["hfr"] * config.scale(config.hardware(), 1), 2)   # Ekos measures at 1x1
+    focus.RUNS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with focus.RUNS_FILE.open("a", encoding="utf-8") as log:
+        log.write(json.dumps({"saved": time.time(), "engine": "ekos", "position": result["end"],
+                              "hfr_1x1": round(result["hfr"], 2), "best_arcsec": arcsec}) + "\n")
 
 
 def main():
