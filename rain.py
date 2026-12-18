@@ -129,7 +129,7 @@ def model_rain(lat, lon, hours=AHEAD_H):
     # open-data has an additional delay of 4 hours": its quarters are not the
     # model's own, and its newest run is hours old (checked 18 December 2026).
     return {"source": "Met Office UKV 2 km model, hourly, its open data 4 h late (Open-Meteo)", "kind": "forecast",
-            "first_wet": wet[0][0] + "Z" if wet else None, "most_mm_15min": max(r["precipitation"] or [0]),
+            "first_wet": wet[0][0] + "Z" if wet else None, "most_mm_15min": max([mm for mm in r["precipitation"] if mm is not None] or [0]),
             "wet_quarters": len(wet), "quarters": len(r["time"]),
             "stale": got.get("state") == "stale", "fetched": got.get("fetched")}
 
@@ -175,8 +175,12 @@ def look(site=None):
     sx, sy = gx - (x0 - TILES) * 256, gy - (y0 - TILES) * 256        # the site in the block, pixels
     km = 40075.0 * math.cos(math.radians(lat)) / (2 ** ZOOM * 256)   # km a pixel, both ways (Mercator)
     chosen = [past[-7], past[-4], past[-1]] if len(past) >= 7 else [past[0], past[-1]]
-    with concurrent.futures.ThreadPoolExecutor(3) as pool:
-        frames = list(pool.map(lambda f: _frame(maps["host"], f["path"], x0, y0), chosen))
+    try:
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            frames = list(pool.map(lambda f: _frame(maps["host"], f["path"], x0, y0), chosen))
+    except Exception as e:       # noqa: BLE001 - any picture lost: the model still stands
+        return {"error": f"the radar pictures could not be fetched ({type(e).__name__})",
+                "model": _model_or_none(lat, lon)}
     now = frames[-1]
     _keep_map(now, (x0 - TILES) * 256, (y0 - TILES) * 256, chosen[-1]["time"])
     taken = datetime.fromtimestamp(chosen[-1]["time"])
@@ -233,8 +237,11 @@ def look(site=None):
         else:
             source += f", the {layer} cloud's wind"
     answer["movement_from"] = source
-    answer["model"] = model_rain(lat, lon, AHEAD_H)
-    answer["station"] = station_rain(lat, lon)
+    answer["model"] = _model_or_none(lat, lon)        # a failing extra source never loses the radar's answer
+    try:
+        answer["station"] = station_rain(lat, lon)
+    except Exception:          # noqa: BLE001
+        answer["station"] = None
     if move is None or answer["nearest_km"] is None:
         answer["arrives_min"] = 0 if answer["rain_here"] else None
         answer["lines"] = lines(answer)
@@ -396,13 +403,13 @@ def warning_state(a, now=None):
             pass
     model_wet = ahead is not None and -MODEL_PAST_MIN <= ahead <= WARN_MIN
     model_says = f"the Met Office model has rain here in about {max(ahead or 0, 0):.0f} min"
-    if model_wet and m.get("stale"):
-        # an old copy kept when the fetch failed: not evidence enough for an alarm, never "dry"
-        return "unknown", model_says + " (an old copy of it)"
+    old_copy = " (an old copy of it)" if m.get("stale") else ""
     if a.get("error"):
-        if model_wet:
+        if model_wet and not m.get("stale"):
             return "due", model_says + "; the radar could not be read"
-        return "unknown", f"the rain radar could not be read: {a['error']}"
+        return "unknown", f"the rain radar could not be read: {a['error']}" + (
+            f"; {model_says}{old_copy}" if model_wet else "")
+    # the radar's own evidence first: nothing about the model can weaken it
     if a.get("rain_here"):
         return "here", "rain is over the site now"
     due = a.get("arrives_in_min", a.get("arrives_min"))
@@ -411,6 +418,9 @@ def warning_state(a, now=None):
     near = a.get("nearest_km")
     if near is not None and near <= UNKNOWN_KM and a.get("speed_kmh") is None:
         return "due", f"rain {near} km away, its movement unknown"
+    if model_wet and m.get("stale"):
+        # an old copy kept when the fetch failed: not evidence enough for an alarm, never "dry"
+        return "unknown", model_says + old_copy
     if model_wet:
         if a.get("stale") or (near is not None and near <= CLOSE_KM):
             return "due", model_says
@@ -449,7 +459,7 @@ def watch(every, until, room=None, say=print, wake=False):
             end = datetime.now() + timedelta(hours=1)
         try:
             a = look()
-        except (requests.RequestException, ValueError, OSError) as problem:
+        except Exception as problem:     # noqa: BLE001 - whatever a look trips on, the watch goes on
             say(f"{datetime.now():%H:%M} rain check failed ({problem}); trying again next time")
             a = None
         # The watch's own heartbeat, so a hung or blind watch is told from a
@@ -481,20 +491,20 @@ def watch(every, until, room=None, say=print, wake=False):
                 alarm = state in ("here", "due")
                 if alarm or last is not None:
                     say(f"{datetime.now():%H:%M} " + (f"RAIN WARNING ({why}): " if alarm else "rain warning over: ")
-                        + "; ".join(a["lines"]))
+                        + "; ".join(a.get("lines") or [why or "radar clear"]))
+                if alarm and wake:
+                    # The phone first and in the background, so neither the lights nor the next look wait on it.
+                    import threading
+                    words = "Rain is here. Cover the telescope." if state == "here" else \
+                        "Rain is on the way. Cover the telescope."
+                    threading.Thread(target=alert.wake, args=(words,), kwargs={"say_it": say}, daemon=True).start()
                 if alarm and room:
                     try:
                         alert.flash(room, "Blue")
                     except Exception as problem:        # a light that fails never stops the watch
                         say(f"  the {room} lights could not be pulsed: {problem}")
-                if alarm and wake:
-                    # The phone, in the background so the watch keeps looking while it rings.
-                    import threading
-                    words = "Rain is here. Cover the telescope." if state == "here" else \
-                        "Rain is on the way. Cover the telescope."
-                    threading.Thread(target=alert.wake, args=(words,), kwargs={"say_it": say}, daemon=True).start()
                 if last is None and state == "dry":
-                    say(f"{datetime.now():%H:%M} rain watch on: " + "; ".join(a["lines"]))
+                    say(f"{datetime.now():%H:%M} rain watch on: " + "; ".join(a.get("lines") or []))
                 last = state
             if not a.get("error"):
                 _keep(a)

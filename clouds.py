@@ -894,7 +894,7 @@ def _trend(pictures, now, ref, v, xs, ys, move, high_then=None):
     going, as a moving edge and a growing one are not the same thing."""
     from scipy.ndimage import uniform_filter
     old = pictures[0]
-    if old is None:
+    if old is None or high_then is False:     # False: the two cannot be read alike
         return None
     x0, x1, y0, y1 = int(xs.min()) - 10, int(xs.max()) + 11, int(ys.min()) - 10, int(ys.max()) + 11
     hours = (PICTURES - 1) * STEP_MIN / 60
@@ -1275,8 +1275,9 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     edge_move = _edge_move(masks, band)
     if edge_move:
         answer["edge_kmh"] = round(math.hypot(*edge_move))
+    # the hour-old picture read as the newest was, or no growth said (False)
     answer["gaps"] = _gaps(pictures, now, ref, v, taken, steer, main, band, edge_move,
-                           microphysics(v, times[0]) if high is not None else None)
+                           (highs[0] if highs[0] is not None else False) if high is not None else None)
 
     # The movement: every pair of pictures 20 to 40 minutes apart, and the
     # median of them. 12 November 2026: one hour-long pair read 51 px east

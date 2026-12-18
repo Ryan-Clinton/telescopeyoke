@@ -1376,7 +1376,7 @@ STALE_WATCH_S = 30 * 60
 SKY_STEPS = ("shoot.py", "patrol.py", "focus.py", "polaralign.py", "mosaic.py", "lucky.py", "moon.py")
 
 
-def outdoor_unready(plan=None, kit=None, processes=None):
+def outdoor_unready(plan=None, kit=None, processes=None, beat=None):
     """Why the queued sky steps may not start, or None. A step under the sky
     needs the kit recorded outside and a rain watch running (17 December
     2026: the runtime, not the procedure, holds this). Darks, flats indoors
@@ -1391,6 +1391,14 @@ def outdoor_unready(plan=None, kit=None, processes=None):
     if not any(any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line
                for _pid, line in (processes or host.processes)()):
         return "no rain watch running with the kit outside"
+    # Running is not working: readiness's own check of its heartbeat. A watch
+    # with no look in 30 min is hung and holds the sky steps; one whose radar
+    # fails still looks (the model stands in, and three failures wake the
+    # person), so it does not.
+    import readiness
+    r = readiness.check_rain(processes=processes, beat=beat)
+    if r["state"] == "NOT" and "no look" in r["detail"]:
+        return f"the rain watch is {r['detail']}"
     return None
 
 

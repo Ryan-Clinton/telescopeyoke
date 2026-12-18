@@ -161,11 +161,11 @@ def ukv_rain(lat, lon, hours=4):
     steps (the model itself is hourly there, and its open data 4 h late),
     (a forecast from a weather service), or None. Kept 15 minutes."""
     def fetch():
-        r = _get("https://api.open-meteo.com/v1/forecast", latitude=round(lat, 1), longitude=round(lon, 1),
+        r = _get("https://api.open-meteo.com/v1/forecast", latitude=round(lat, 3), longitude=round(lon, 3),
                  minutely_15="precipitation", models=UKV, forecast_minutely_15=hours * 4,
                  timezone="UTC").json()["minutely_15"]
         return {"time": r["time"], "precipitation": r["precipitation"]}
-    return _cached(f"ukvrain_{lat:.1f}_{lon:.1f}", 0.25, fetch)
+    return _cached(f"ukvrain_{lat:.3f}_{lon:.3f}", 0.25, fetch)   # the site itself, not an 11 km square
 
 
 OBS = "https://data.hub.api.metoffice.gov.uk/observation-land/1/"

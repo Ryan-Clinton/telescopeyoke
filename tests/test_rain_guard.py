@@ -105,7 +105,11 @@ def test_sky_steps_need_the_kit_out_and_a_watch():
     watch = lambda: [(1, ["python3", "rain.py", "--watch", "--wake"])]  # noqa: E731
     assert schedule.outdoor_unready(sky, {"state": "in"}, watch)
     assert schedule.outdoor_unready(sky, {"state": "out"}, lambda: [])
-    assert schedule.outdoor_unready(sky, {"state": "out"}, watch) is None
+    import time
+    fresh, hung = {"t": time.time(), "radar_ok": True}, {"t": time.time() - 3600, "radar_ok": True}
+    assert schedule.outdoor_unready(sky, {"state": "out"}, watch, fresh) is None
+    assert schedule.outdoor_unready(sky, {"state": "out"}, watch, hung)            # running, not looking
+    assert schedule.outdoor_unready(sky, {"state": "out"}, watch, dict(fresh, radar_ok=False)) is None  # degraded
     assert schedule.outdoor_unready(darks, {"state": "in"}, lambda: []) is None
 
 
@@ -142,6 +146,10 @@ def test_warning_state_unknown_and_model():
     # the radar gone altogether: the model alone decides
     assert st({"error": "no pictures", "model": soon}) == "due"
     assert st({"error": "no pictures", "model": old}) == "unknown"
+    # fresh radar evidence is never weakened by an old model copy (was unknown in each)
+    assert st({"rain_here": True, "model": old}) == "here"
+    assert st(dict(dry, arrives_min=5, model=old)) == "due"
+    assert st(dict(dry, nearest_km=12, model=old)) == "due"
 
 
 def test_model_read_when_the_radar_has_no_pictures(monkeypatch):
@@ -191,3 +199,81 @@ def test_pace_never_slower_than_asked_nor_past_the_hung_check():
     import rain
     assert rain.pace({"nearest_km": 50}, 5, None)[0] == 5
     assert rain.CALM_EVERY_MIN < 30
+
+
+def _run_watch(monkeypatch, tmp_path, answers):
+    """The whole watch, as it runs: each answer one look; the phone and the
+    lights recorded, not sent; the kit recorded in after the last look."""
+    import threading
+    import alert
+    import kitwatch
+    import rain
+    looks = iter(answers)
+    rang, lit, said = [], [], []
+    monkeypatch.setattr(rain, "WATCH_BEAT", tmp_path / "beat.json")
+    monkeypatch.setattr(rain, "_keep", lambda a: None)
+    monkeypatch.setattr(rain, "look", lambda: next(looks))
+    left = [len(answers)]
+
+    def status():
+        left[0] -= 1
+        return {"state": "out" if left[0] >= 0 else "in"}
+    monkeypatch.setattr(kitwatch, "status", status)
+    monkeypatch.setattr(alert, "wake", lambda words, say_it=None: rang.append(words))
+    monkeypatch.setattr(alert, "flash", lambda room, colour: lit.append(room))
+
+    class Now(threading.Thread):
+        def start(self):
+            self.run()
+    monkeypatch.setattr(threading, "Thread", Now)
+    monkeypatch.setattr(rain.time, "sleep", lambda s: None)
+    monkeypatch.setattr(rain, "pace", lambda a, every, end: (every, "test"))
+    rain.watch(5, "in", room="bedroom", say=said.append, wake=True)
+    return rang, lit, said
+
+
+def test_watch_alarms_reach_phone_and_lights(monkeypatch, tmp_path):
+    import time
+    soon = {"first_wet": time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(time.time() + 1200))}
+    old = dict(soon, stale=True)
+    # fresh radar rain here, with an old copy of the model: still the alarm
+    rang, lit, _ = _run_watch(monkeypatch, tmp_path, [{"rain_here": True, "model": old, "lines": ["x"]}])
+    assert rang and lit == ["bedroom"]
+    # the radar gone, the model fresh and wet: the alarm, with no lines to its answer (was KeyError)
+    rang, lit, _ = _run_watch(monkeypatch, tmp_path, [{"error": "no pictures", "model": soon}])
+    assert rang and lit == ["bedroom"]
+    # a dry look, then rain here: one alarm
+    rang, lit, said = _run_watch(monkeypatch, tmp_path, [{"rain_here": False, "nearest_km": None, "lines": []},
+                                                         {"rain_here": True, "lines": ["y"]}])
+    assert rang
+
+
+def test_extra_sources_never_lose_the_radar(monkeypatch):
+    import rain
+    monkeypatch.setattr(rain.feeds if hasattr(rain, "feeds") else __import__("feeds"), "ukv_rain",
+                        lambda *a, **k: {"time": ["2026-12-18T10:00", "2026-12-18T10:15"], "precipitation": [None, 0.2]})
+    m = rain.model_rain(55.0, -6.5)
+    assert m["most_mm_15min"] == 0.2
+
+
+def test_radar_picture_failure_still_reads_the_model(monkeypatch):
+    import rain
+    calls = []
+
+    class R:
+        def json(self):
+            return {"host": "h", "radar": {"past": [{"path": "/p", "time": 0}] * 7}}
+    monkeypatch.setattr(rain.requests, "get", lambda *a, **k: R())
+    monkeypatch.setattr(rain, "_frame", lambda *a: (_ for _ in ()).throw(OSError("tile")))
+    monkeypatch.setattr(rain, "model_rain", lambda *a, **k: calls.append(1) or {"first_wet": None})
+    a = rain.look({"latitude": 55.0, "longitude": -6.5})
+    assert a["error"] and calls
+
+
+def test_no_usb_at_the_night_end_keeps_out(tmp_path):
+    import kitwatch
+    import records
+    p = tmp_path / "kit.json"
+    records.write(p, {"state": "out", "since": 1})
+    rec = kitwatch.watch(look=set, path=p, say=lambda *a: None)
+    assert rec["state"] == "out"          # was "unknown", and the rain guard restarted nothing
