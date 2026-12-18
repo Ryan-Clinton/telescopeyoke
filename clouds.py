@@ -220,6 +220,7 @@ def cloud_masks(v, times, timeout=240):
                            timeout=timeout, capture_output=True)
         except (OSError, subprocess.SubprocessError):
             pass
+    _prune()
     out = []
     for f in files:
         try:
@@ -693,10 +694,15 @@ def _levels(site, when, view, timeout=30, tries=3):
             time.sleep(3 * (attempt + 1))
     SAT_KEPT.mkdir(parents=True, exist_ok=True)
     picture.save(kept)
-    for old in SAT_KEPT.glob("ir105-*.png"):       # a few hours' worth is all any check needs
+    _prune()
+    return np.asarray(picture, float)
+
+
+def _prune():
+    """A few hours' pictures and cloud masks are all any check needs."""
+    for old in [*SAT_KEPT.glob("ir105-*.png"), *SAT_KEPT.glob("mask-*.npy")]:
         if time.time() - old.stat().st_mtime > SAT_KEEP_HOURS * 3600:
             old.unlink(missing_ok=True)
-    return np.asarray(picture, float)
 
 
 def _shift(before, after, max_px=APPROACH_MAX_PX):
@@ -746,7 +752,7 @@ def _movement(pictures, rows=slice(None), cols=slice(None)):
     return vx, vy, agree, len(moves)
 
 
-def _gaps(pictures, clear, clear_then, v, taken, steer=None, main=None, band=None, edge_move=None):
+def _gaps(pictures, mask, mask_then, v, taken, steer=None, main=None, band=None, edge_move=None):
     """The nearest clear areas, each with its own movement and where it goes:
     reaching the site (when, and for how long) or passing it (how near, and
     when). 13 November 2026: the person saw a big gap coming from the west;
@@ -756,7 +762,7 @@ def _gaps(pictures, clear, clear_then, v, taken, steer=None, main=None, band=Non
     reach us. A gap is followed by the cloud round it, not the whole map."""
     from scipy.ndimage import label
     cx, cy, kx, ky = v.x, v.y, v.kx, v.ky
-    labels, count = label(clear)
+    labels, count = label(mask == 0)
     if not count:
         return []
     here = labels[cy, cx]
@@ -799,7 +805,7 @@ def _gaps(pictures, clear, clear_then, v, taken, steer=None, main=None, band=Non
             out.append(gap)
             continue
         gap["by"] = use[1]
-        trend = _trend(clear, clear_then, v, xs_of[n], ys_of[n], use[0])
+        trend = _trend(mask, mask_then, v, xs_of[n], ys_of[n], use[0])
         if trend is not None:
             gap["grew_pct_h"] = trend
         path = (_path(taken, move=use[0], band=band) if use[1] in ("satellite", "edge")
@@ -845,14 +851,18 @@ def _gaps(pictures, clear, clear_then, v, taken, steer=None, main=None, band=Non
     return out
 
 
-def _trend(clear, clear_then, v, xs, ys, move):
+TREND_KNOWN = 0.9      # a gap's growth only when this share of its boxes is known at both times
+
+
+def _trend(mask, mask_then, v, xs, ys, move):
     """How much a gap grew (+) or shrank (-) in the last hour, per cent:
     its clear area now against the clear area an hour ago where the wind
-    had it then, in the same box, both by the operational cloud mask. None
-    when the hour-old mask is missing or the box reaches the map's edge. A
-    gap is carried along whole, but clouds grow and melt as they move: this
-    says which way this one is going."""
-    if clear_then is None:
+    had it then, in the same box, both by the operational cloud mask and
+    counted only where both scans saw the sky. None when the hour-old scan
+    is missing, too little of the boxes was seen at both times, or the box
+    reaches the map's edge. Clouds grow and melt as they move: this says
+    which way this one is going."""
+    if mask_then is None:
         return None
     x0, x1, y0, y1 = int(xs.min()) - 10, int(xs.max()) + 11, int(ys.min()) - 10, int(ys.max()) + 11
     hours = (PICTURES - 1) * STEP_MIN / 60
@@ -860,10 +870,13 @@ def _trend(clear, clear_then, v, xs, ys, move):
     boxes = ((x0, x1, y0, y1), (x0 + dx, x1 + dx, y0 + dy, y1 + dy))
     if any(a < 0 or b > v.width or c < 0 or d > v.height for a, b, c, d in boxes):
         return None
-    then = clear_then
-    a_now = int(clear[y0:y1, x0:x1].sum())
+    now = mask[y0:y1, x0:x1]
     b = boxes[1]
-    a_then = int(then[b[2]:b[3], b[0]:b[1]].sum())
+    then = mask_then[b[2]:b[3], b[0]:b[1]]
+    seen = ~np.isnan(now) & ~np.isnan(then)
+    if seen.mean() < TREND_KNOWN:
+        return None
+    a_now, a_then = int(((now == 0) & seen).sum()), int(((then == 0) & seen).sum())
     if a_then == 0:
         return None
     return round(100 * (a_now / a_then - 1) / hours)
@@ -880,7 +893,7 @@ def _wind_at(hourly, t):
     return hourly[-1][1:]
 
 
-def _band(clear, v):
+def _band(cloudy, v):
     """The cloud over the site as a band: {"axis": degrees 0-180 of its long
     axis, "ratio"}, or None when the site is clear or its cloud is no longer
     than it is wide. 17 December 2026: a bank ran NNE-SSW over the site with
@@ -893,7 +906,7 @@ def _band(clear, v):
     cx, cy, kx, ky = v.x, v.y, v.kx, v.ky
     rx, ry = int(BAND_KM / kx), int(BAND_KM / ky)
     y0, x0 = max(cy - ry, 0), max(cx - rx, 0)
-    window = ~clear[y0:cy + ry + 1, x0:cx + rx + 1]
+    window = cloudy[y0:cy + ry + 1, x0:cx + rx + 1]     # known cloud only: unprocessed is not cloud
     labels, _ = label(window)
     n = labels[cy - y0, cx - x0]
     if not n:
@@ -964,9 +977,10 @@ def _edge_move(masks, band):
         return None
     r = math.radians(band["clear_side"])
     times, kms = [], []
-    for k, (mask, v) in enumerate(masks):
-        if mask is None:
+    for k, entry in enumerate(masks):
+        if entry is None:                 # a scan missing: skipped, never unpacked
             continue
+        mask, v = entry
         ys, xs = np.nonzero(mask)
         east, north = (xs - v.x) * v.kx, (v.y - ys) * v.ky
         out = east * math.sin(r) + north * math.cos(r)
@@ -1166,8 +1180,8 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     cms = cloud_masks(v, [taken - dt.timedelta(minutes=STEP_MIN * k) for k in range(PICTURES - 1, -1, -1)])
     if cms[-1] is None:
         return _failed(f"no {MASK_FEED} cloud mask for the {taken:%H:%M} scan", site)
-    clears = [None if m is None else (m == 0) for m in cms]
-    clear = clears[-1]
+    clear = cms[-1] == 0                  # known clear; NaN (unprocessed) is neither clear nor cloud
+    cloudy = cms[-1] > 0                  # known partly cloudy or cloud
     cx, cy = v.x, v.y
     answer = {"t": time.time(), "picture": taken.isoformat(), "here": mask_verdict(cms[-1], v) or "unknown",
               "view": view, "map_km": [round(k) for k in v.km], "cloud_mask": MASK_FEED,
@@ -1184,7 +1198,7 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
         answer["nearest_clear_km"] = round(float(dist[i]))
         answer["nearest_clear_bearing"] = _compass(math.degrees(math.atan2(east[i], north[i])) % 360)
     edge = _edge(clear, v)
-    band = _band(clear, v)
+    band = _band(cloudy, v)
     band = dict(band, **{k: edge[k] for k in ("clear_side", "km")}) if band and edge else band or edge
     if band:
         answer["band"] = band
@@ -1199,12 +1213,12 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
     answer["earlier"] = _earlier(answer)
 
     # The nearest gaps, each followed by the cloud round it.
-    masks = [None if c is None else (c, v) for c in clears]
+    masks = [None if m is None else (m == 0, v) for m in cms]
     edge_move = _edge_move(masks, band)
     if edge_move:
         answer["edge_kmh"] = round(math.hypot(*edge_move))
     # the hour-old picture read as the newest was, or no growth said (False)
-    answer["gaps"] = _gaps(pictures, clear, clears[0], v, taken, steer, main, band, edge_move)
+    answer["gaps"] = _gaps(pictures, cms[-1], cms[0], v, taken, steer, main, band, edge_move)
 
     # The movement: every pair of pictures 20 to 40 minutes apart, and the
     # median of them. 12 November 2026: one hour-long pair read 51 px east
@@ -1393,13 +1407,13 @@ _CODE = []
 
 def code_version():
     """The last commit to the forecasting code itself (clouds.py, rain.py,
-    feeds.py; + for local changes to them), kept in every prediction so nights
+    feeds.py, metoffice.py; + for local changes to them), kept in every prediction so nights
     forecast by different code are scored apart, and a commit elsewhere in
     the project does not split them."""
     if not _CODE:
         import subprocess
         try:
-            files = ["clouds.py", "rain.py", "feeds.py"]
+            files = ["clouds.py", "rain.py", "feeds.py", "metoffice.py"]
             git = ["git", "-C", str(config.ROOT)]
             last = subprocess.run(git + ["log", "-1", "--format=%h", "--", *files],
                                   capture_output=True, text=True, timeout=5).stdout.strip() or "unknown"
@@ -1450,7 +1464,7 @@ def _note_horizons(answer, ahead, site, taken):
     met = said.get("Met Office", {})
     _append(HORIZONS, {"t": time.time(), "picture": answer["picture"], "view": answer.get("view"),
                        "code": code_version(),
-                       "method": answer.get("by"), "now_clear": answer["here"] == "probably clear",
+                       "method": answer.get("by"), "now_clear": None if answer["here"] == "unknown" else answer["here"] == "probably clear",
                        "ahead": {str(m): ahead.get(m) for m in HORIZONS_MIN},
                        "met_office": {str(m): met.get(m) for m in HORIZONS_MIN},
                        "centres": {name: {str(m): v.get(m) for m in HORIZONS_MIN} for name, v in said.items()}})

@@ -36,7 +36,7 @@ def _airport(ident, bearing, km):
 
 
 def test_band_picks_the_airport_across_it():
-    band = clouds._band(_mask(20, 30), _V())
+    band = clouds._band(~_mask(20, 30), _V())
     assert band and abs(band["axis"] - 20) <= 3
     edge = clouds._across(band, _wind(225, 70))
     assert abs(math.hypot(*edge) - 70 * math.sin(math.radians(25))) < 3      # about 30, not 70
@@ -52,7 +52,7 @@ def test_a_lump_keeps_the_wind():
     v = _V()
     ys, xs = np.mgrid[0:v.height, 0:v.width]
     lump = np.hypot((xs - v.x) * v.kx, (ys - v.y) * v.ky) > 60
-    assert clouds._band(lump, v) is None
+    assert clouds._band(~lump, v) is None
     assert clouds._across(None, _wind(225, 70)) == _wind(225, 70)
     ups = clouds._airports_upwind([_airport("BELFAST", 180, 50), _airport("DERRY", 270, 42)], _wind(225, 70))
     assert {u["id"] for u in ups} == {"BELFAST", "DERRY"}
@@ -66,7 +66,7 @@ def test_an_edge_on_wide_cloud_is_a_band():
     east, north = (xs - v.x) * v.kx, (v.y - ys) * v.ky
     r = math.radians(20)
     clear = east * math.cos(r) - north * math.sin(r) < -40
-    assert clouds._band(clear, v) is None
+    assert clouds._band(~clear, v) is None
     edge = clouds._edge(clear, v)
     assert edge and abs(edge["axis"] - 20) <= 3 and abs(edge["km"] - 40) <= 5
     ups = clouds._airports_upwind([_airport("BELFAST", 180, 50), _airport("DERRY", 270, 42)],
@@ -115,10 +115,50 @@ def test_a_gap_s_growth_from_the_masks():
 
     class V:
         width, height, kx, ky = 100, 100, 1.0, 1.0
-    now = np.zeros((100, 100), bool)
-    now[40:60, 40:60] = True
-    then = np.zeros((100, 100), bool)
-    then[40:50, 40:60] = True
-    ys, xs = np.nonzero(now)
+    now = np.ones((100, 100))
+    now[40:60, 40:60] = 0
+    then = np.ones((100, 100))
+    then[40:50, 40:60] = 0
+    ys, xs = np.nonzero(now == 0)
     assert clouds._trend(now, then, V(), xs, ys, (0.0, 0.0)) == 100     # doubled in the hour
     assert clouds._trend(now, None, V(), xs, ys, (0.0, 0.0)) is None
+
+
+def test_half_unseen_then_is_no_growth():
+    # the auditor's case: the hour-old scan saw only half the gap's box
+    import numpy as np
+
+    class V:
+        width, height, kx, ky = 100, 100, 1.0, 1.0
+    now = np.ones((100, 100))
+    now[40:60, 40:60] = 0
+    then = now.copy()
+    then[50:70, 30:70] = np.nan
+    ys, xs = np.nonzero(now == 0)
+    assert clouds._trend(now, then, V(), xs, ys, (0.0, 0.0)) is None
+
+
+def test_unprocessed_stripe_is_not_a_band():
+    import numpy as np
+
+    class V:
+        x, y, kx, ky = 50, 50, 2.0, 2.0
+    m = np.zeros((100, 100))
+    m[:, 48:53] = np.nan
+    assert clouds._band(m > 0, V()) is None
+
+
+def test_a_missing_scan_does_not_stop_the_edge():
+    import numpy as np
+
+    class V:
+        x, y, kx, ky = 50, 50, 1.0, 1.0
+    masks = []
+    for k in range(7):
+        clear = np.zeros((100, 100), bool)
+        clear[:, 50 - 30 + 3 * k:] = False
+        clear[:, :max(0, 20 + 3 * k)] = True       # clear sky to the west, its edge coming east
+        masks.append((clear, V()))
+    masks[2] = None
+    got = clouds._edge_move(masks, {"clear_side": 270})
+    assert got is not None and got[0] > 0           # coming from the west, no TypeError

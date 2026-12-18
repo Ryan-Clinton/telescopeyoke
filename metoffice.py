@@ -123,9 +123,11 @@ def frame(t):
 
 
 def _near(field):
+    """The most rain on the site and its 8 neighbours, or None (unknown)
+    when any of them was not measured: a gap in coverage is not dry."""
     c = BOX_KM
     w = field[c - NEAR_PX:c + NEAR_PX + 1, c - NEAR_PX:c + NEAR_PX + 1]
-    return None if np.isnan(w).all() else float(np.nanmax(w))
+    return None if np.isnan(w).any() else float(w.max())
 
 
 def nowcast(t):
@@ -150,7 +152,33 @@ def nowcast(t):
     ds.y.attrs.update(stepsize=1000.0, units="m")
     v = lucaskanade.dense_lucaskanade(ds)
     out = extrapolation.forecast(v.isel(time=slice(-1, None)), STEPS).precip_intensity.values
-    return [_near(f) for f in out]
+    # The zero-filled gaps (pySTEPS's own way in) carried by the same motion: a
+    # step whose rain over the site came from unmeasured sky is unknown, not dry.
+    gaps = v.isel(time=slice(-1, None)).copy()
+    gaps["precip_intensity"] = gaps.precip_intensity.copy(data=np.isnan(fs[-1])[None].astype(float))
+    lost = extrapolation.forecast(gaps, STEPS).precip_intensity.values
+    c = BOX_KM
+    return [None if np.nanmax(g[c - NEAR_PX:c + NEAR_PX + 1, c - NEAR_PX:c + NEAR_PX + 1]) > 0.5 else _near(f)
+            for f, g in zip(out, lost)]
+
+
+FRAMES_KEEP_DAYS = 8     # a week's replay without fetching again; the Met Office keeps two years
+
+
+def _prune_frames():
+    for old in FRAMES.glob("*.npz"):
+        if time.time() - old.stat().st_mtime > FRAMES_KEEP_DAYS * 86400:
+            old.unlink(missing_ok=True)
+
+
+def _code():
+    """The forecasting code's version (clouds.code_version: clouds, rain,
+    feeds and this file), so rows made by different code are scored apart."""
+    try:
+        import clouds
+        return clouds.code_version()
+    except Exception:          # noqa: BLE001 - a row without its version beats no row
+        return "unknown"
 
 
 def _first_wet(series, step_min=15):
@@ -175,7 +203,8 @@ def radar_round(say=print):
         say("Met Office radar: a frame of the last four is missing")
         return None
     now_rate = _near(frame(s))
-    row = {"t": time.time(), "frame": _iso(s), "published": head.headers.get("Last-Modified"),
+    _prune_frames()
+    row = {"t": time.time(), "code": _code(), "frame": _iso(s), "published": head.headers.get("Last-Modified"),
            "site_now": now_rate, "series": series, "first_wet_min": 0 if (now_rate or 0) > WET else _first_wet(series)}
     _append(NOWCASTS, row)
     say(f"Met Office radar {_iso(s)[11:16]}: site {now_rate} mm/h, nowcast first wet "
@@ -211,37 +240,40 @@ def _spot_read(url, kind):
             "variable": v, "p_above": probs}
 
 
-def improver_round(say=print, at=None, hours=4):
-    """The newest blend (or the one at `at`), its next `hours` validity hours."""
-    now = at or time.time()
-    for back in range(1, 9):                       # blends come every 15 min, 15-20 min late
+def improver_round(say=print, hours=4):
+    """The Met Office's documented way with a rolling blend: for each
+    parameter and validity time, the newest file any recent blend has, with
+    that file's own publication time; each hour kept once per blend."""
+    now = time.time()
+    files = {}                         # (kind, validity) -> (blend, key, published)
+    for back in range(8):              # the last two hours' blends
         b = datetime.fromtimestamp(now // 900 * 900 - 900 * back, timezone.utc)
-        keys = _keys(SPOT, f"uk-spot-probabilities/{b:%Y/%m/%d}/T{b:%H%M}Z/")
-        if any(k.endswith("precip_rate.nc") for k, _ in keys):
-            break
-    else:
-        say("IMPROVER: no blend found in the last 2 h")
-        return None
-    bt = f"B{b:%Y%m%dT%H%M}Z"
-    if not at and any(r.get("blend") == b.strftime("%Y-%m-%dT%H:%MZ") for r in _rows(IMPROVER)[-12:]):
-        return None
-    published = max(m for k, m in keys)
+        for key, mod in _keys(SPOT, f"uk-spot-probabilities/{b:%Y/%m/%d}/T{b:%H%M}Z/"):
+            name = key.rsplit("/", 1)[-1]
+            kind = "rain" if name.endswith("-precip_rate.nc") else "cloud" if name.endswith("-cloud_amount_of_total_cloud.nc") else None
+            if kind is None:
+                continue
+            valid = datetime.strptime(name[:14], "%Y%m%dT%H%MZ").replace(tzinfo=timezone.utc).timestamp()
+            if not now - 3600 < valid <= now + hours * 3600:
+                continue
+            have = files.get((kind, valid))
+            if have is None or b.timestamp() > have[0]:
+                files[(kind, valid)] = (b.timestamp(), key, mod)
+    kept = {(r["kind"], r["valid"], r["blend"]) for r in _rows(IMPROVER)[-200:]}
     rows = []
-    for h in range(1, hours + 1):
-        v = (b.replace(minute=0) + timedelta(hours=h))
-        for kind, name in (("rain", "precip_rate"), ("cloud", "cloud_amount_of_total_cloud")):
-            key = f"uk-spot-probabilities/{b:%Y/%m/%d}/T{b:%H%M}Z/{v:%Y%m%dT%H%M}Z-{bt}-{name}.nc"
-            if not any(k == key for k, _ in keys):
-                continue                                    # not every blend carries every field at every hour
-            got = _spot_read(f"{SPOT}/{key}", kind)
-            if got:
-                rows.append({"t": time.time(), "kind": kind, "published": published, **got})
+    for (kind, valid), (blend, key, mod) in sorted(files.items(), key=lambda kv: kv[0][1]):
+        if (kind, _iso(valid)[:16] + "Z", _iso(blend)[:16] + "Z") in kept:
+            continue
+        got = _spot_read(f"{SPOT}/{key}", kind)
+        if got:
+            rows.append({"t": time.time(), "code": _code(), "kind": kind, "published": mod,
+                         "lead_from_published_min": round((valid - _ts(mod)) / 60), **got})
     for r in rows:
         _append(IMPROVER, r)
     rain = [r for r in rows if r["kind"] == "rain"]
     if rain:
-        say("IMPROVER " + b.strftime("%H:%M") + " blend, spot " + rain[0]["spot"] + f" {rain[0]['spot_km']} km: "
-            + ", ".join(f"{r['valid'][11:16]} P(any rain) {r['p_above'].get('0', '?')}" for r in rain))
+        say("IMPROVER, newest per hour: " + ", ".join(
+            f"{r['valid'][11:16]} P(rain rate > 0) {r['p_above'].get('0', '?')} (blend {r['blend'][11:16]})" for r in rain))
     return rows
 
 
@@ -366,62 +398,99 @@ def latency(minutes, say=print):
 
 # --- replay ------------------------------------------------------------------
 
-def replay(days, say=print, lead_min=60, before_min=90):
+WARN_MIN = 45            # rain.WARN_MIN: rain due within this is warned of
+FRAME_DELAY_MIN = 5      # a composite is out about 5 min after its time (measured 18 December 2026)
+
+
+def _warns(rate_now, first_wet_min, made, picture):
+    """The alarm's rule on one forecast: rain over the site now, or due within
+    WARN_MIN of when the forecast was had (its picture's time plus its
+    lead); None when neither the site now nor any step is known."""
+    if rate_now is not None and rate_now > WET:
+        return True
+    if first_wet_min is None:
+        return False if rate_now is not None else None
+    return picture + first_wet_min * 60 - made <= WARN_MIN * 60
+
+
+def _score(warnings, wet, onsets):
+    """Warnings [(time had, warns)] against what was seen. A warning is
+    right when rain is seen over the site within WARN_MIN (+ the frames'
+    15 min) of it, a false alarm otherwise; never both. A shower is warned
+    of when a right warning came before its onset, its lead the earliest
+    such within WARN_MIN + 15 min; it is missed otherwise."""
+    span = (WARN_MIN + 15) * 60
+    right, false = [], 0
+    for t, w in warnings:
+        if not w:
+            continue
+        seen = [wet[k] for k in wet if t - 900 < k <= t + span]
+        if not seen:
+            continue                   # nothing seen after it: unjudged
+        if any(seen):
+            right.append(t)
+        else:
+            false += 1
+    per = []
+    for o in onsets:
+        lead = [o - t for t in right if 0 < o - t <= span]
+        had = [t for t, w in warnings if 0 < o - t <= span and w is not None]
+        per.append({"onset": _iso(o), "lead_min": round(max(lead) / 60) if lead else None, "forecasts_before": len(had)})
+    n = sum(1 for _, w in warnings if w)
+    return {"warnings": n, "right": len(right), "false_alarms": false, "showers": per}
+
+
+def replay(days, say=print):
     """Each quarter-hour of the past `days`: the composite over the site (what
-    was seen) and the nowcast from the frames to then (issued when its last
-    frame was out, 5 min after it). Each change from dry to wet over the site
-    is a shower; a warning is a nowcast, or one of our own kept rain
-    predictions, saying rain within `lead_min` from its own time."""
-    end = time.time() // 900 * 900 - 1800
+    was seen; None where it did not measure) and the nowcast from the frames
+    to then, had FRAME_DELAY_MIN after its last frame, put through the
+    alarm's rule. Beside it, our own radar's kept predictions put through the
+    same rule, both judged only on the forecast times they share (a nowcast
+    and one of ours had within 7.5 min of each other). Our predictions are
+    not our alarm's decisions: the watch's state, the model and the station
+    are not in them."""
+    end = time.time() // 900 * 900 - 3600
     start = end - days * 86400
-    seen, fc = {}, {}
+    seen = {}
     t = start - 2700
-    while t <= end:
+    while t <= end + 3600:
         f = frame(t)
         seen[t] = None if f is None else _near(f)
         t += 900
+    wet = {k: v > WET for k, v in seen.items() if v is not None}
+    onsets = [k for k in sorted(wet) if start <= k <= end and wet[k]
+              and wet.get(k - 900) is False and wet.get(k - 1800) is False]
+    mine = []
     t = start
     while t <= end:
-        s = nowcast(t)
-        if s is not None:
-            fc[t] = s
+        series = nowcast(t)
+        if series is not None:
+            had = t + FRAME_DELAY_MIN * 60
+            mine.append((had, _warns(seen.get(t), _first_wet(series), had, t)))
         t += 900
         if int(t) % 21600 == 0:
             say(f"replay: {_iso(t)[:13]} done")
-    wet = {k: v is not None and v > WET for k, v in seen.items() if v is not None}
-    onsets = [k for k in sorted(wet) if k >= start and wet[k] and wet.get(k - 900) is False and wet.get(k - 1800) is False]
-    ours = [r for r in _rows(CACHE / "sky_predictions.jsonl") if r.get("kind") == "rain" and start - 5400 <= r["t"] <= end]
-
-    def ours_warns(r):
+    ours = []
+    for r in _rows(CACHE / "sky_predictions.jsonl"):
+        if r.get("kind") != "rain" or not start <= r["t"] <= end:
+            continue
         if r.get("arrives") is None:
-            return False
-        return _ts(r["arrives"]) - r["t"] <= lead_min * 60
-
-    def wet_within(a, b):
-        ks = [k for k in wet if a <= k + 900 and k < b]
-        return any(wet[k] for k in ks) if ks else None
-
-    result = {"days": days, "from": _iso(start), "to": _iso(end), "showers": len(onsets), "per_shower": []}
-    for o in onsets:
-        issued = {k + 300: s for k, s in fc.items() if o - before_min * 60 <= k + 300 < o}
-        mine = [k for k, s in issued.items() if (f := _first_wet(s)) is not None and k - 300 + f * 60 - k <= lead_min * 60]
-        had = [r for r in ours if o - before_min * 60 <= r["t"] < o]
-        theirs = [r["t"] for r in had if ours_warns(r)]
-        result["per_shower"].append({
-            "onset": _iso(o),
-            "nowcast_lead_min": round((o - min(mine)) / 60) if mine else None,
-            "nowcast_issued": len(issued),
-            "ours_lead_min": round((o - min(theirs)) / 60) if theirs else None,
-            "ours_looks": len(had)})
-    fa_now = sum(1 for k, s in fc.items() if (f := _first_wet(s)) is not None and f <= lead_min
-                 and not wet.get(k) and wet_within(k + 300, k + 300 + (lead_min + 15) * 60) is False)
-    fa_ours = sum(1 for r in ours if ours_warns(r) and wet_within(r["t"], r["t"] + (lead_min + 15) * 60) is False)
-    result.update(nowcasts=len(fc), nowcast_false_alarms=fa_now, ours_rows=len(ours), ours_false_alarms=fa_ours)
-    _append(CACHE / "rain_replays.jsonl", {"t": time.time(), **result})
-    sh = result["per_shower"]
-    say(f"replay {days} d: {len(sh)} showers over the site; nowcast warned {sum(1 for x in sh if x['nowcast_lead_min'] is not None)}"
-        f", ours warned {sum(1 for x in sh if x['ours_lead_min'] is not None)} (ours looked before "
-        f"{sum(1 for x in sh if x['ours_looks'])}); false alarms: nowcast {fa_now} of {len(fc)}, ours {fa_ours} of {len(ours)}")
+            ours.append((r["t"], False))
+        else:
+            ours.append((r["t"], _ts(r["arrives"].replace("+00:00", "Z")) - r["t"] <= WARN_MIN * 60 or r["arrives"] == r["picture"]))
+    pairs = [(a, b) for a in mine for b in ours if abs(a[0] - b[0]) <= 450]
+    result = {"days": days, "from": _iso(start), "to": _iso(end), "rule": f"rain here, or due within {WARN_MIN} min",
+              "showers_seen": len(onsets),
+              "nowcast_all": _score(mine, wet, onsets),
+              "matched_forecasts": len(pairs),
+              "nowcast_matched": _score([a for a, _ in pairs], wet, onsets),
+              "ours_matched": _score([b for _, b in pairs], wet, onsets)}
+    _append(CACHE / "rain_replays.jsonl", {"t": time.time(), "code": _code(), **result})
+    a, m, o = result["nowcast_all"], result["nowcast_matched"], result["ours_matched"]
+    warned = lambda x: sum(1 for s in x["showers"] if s["lead_min"] is not None)  # noqa: E731
+    say(f"replay {days} d, {len(onsets)} showers: nowcast alone warned {warned(a)}, {a['false_alarms']} false of "
+        f"{a['warnings']} warnings; on the {len(pairs)} times both had a forecast: nowcast {m['right']} right, "
+        f"{m['false_alarms']} false; ours {o['right']} right, {o['false_alarms']} false")
     return result
 
 
@@ -431,19 +500,27 @@ def improver_replay(days, say=print, lead_h=1):
     over the site at that instant: the rate is an instantaneous one, so it is
     judged at its own validity time and nothing finer."""
     end = time.time() // 3600 * 3600 - 3600
-    rows = []
+    rows, leads = [], []
     for k in range(int(days * 24)):
         h = end - 3600 * k
-        b = datetime.fromtimestamp(h - lead_h * 3600, timezone.utc)
+        # the blend published by an hour before: its time plus the 15-20 min it takes (measured)
+        b = datetime.fromtimestamp((h - lead_h * 3600 - 1200) // 900 * 900, timezone.utc)
         v = datetime.fromtimestamp(h, timezone.utc)
         key = (f"uk-spot-probabilities/{b:%Y/%m/%d}/T{b:%H%M}Z/{v:%Y%m%dT%H%M}Z-B{b:%Y%m%dT%H%M}Z-precip_rate.nc")
+        head = requests.head(f"{SPOT}/{key}", timeout=30)
+        if head.status_code != 200:
+            continue
+        lead = (h - datetime.strptime(head.headers["Last-Modified"], "%a, %d %b %Y %H:%M:%S %Z")
+                .replace(tzinfo=timezone.utc).timestamp()) / 60
         got = _spot_read(f"{SPOT}/{key}", "rain")
         f = frame(h)
         if got is None or f is None or _near(f) is None:
             continue
+        leads.append(lead)
         rows.append((got["p_above"].get("0"), _near(f) > WET))
     bins = [(0, 0.1), (0.1, 0.3), (0.3, 0.6), (0.6, 1.01)]
-    out = {"days": days, "lead_h": lead_h, "hours": len(rows), "bins": []}
+    out = {"days": days, "lead_h": lead_h, "hours": len(rows), "bins": [],
+           "lead_from_published_min": [round(min(leads)), round(float(np.median(leads))), round(max(leads))] if leads else None}
     for lo, hi in bins:
         sel = [w for p, w in rows if p is not None and lo <= p < hi]
         out["bins"].append({"p": f"{lo:.0%}-{min(hi, 1):.0%}", "hours": len(sel),
@@ -454,12 +531,43 @@ def improver_replay(days, say=print, lead_h=1):
     return out
 
 
+OBS = "https://met-office-land-observations-data.s3.eu-west-2.amazonaws.com"
+OBS_KEPT = CACHE / "met_obs"           # one CSV per station-hour: the archive keeps 7 days only
+OBS_STATIONS = ("altnahinch_filters", "giants_causeway", "ballypatrick_forest", "magilligan_no_2",
+                "banagher_caugh_hill")   # within 40 km of the site, the nearest first (18 December 2026)
+
+
+def obs_fetch(say=print):
+    """Every hourly file of the nearby stations' one-minute observations not
+    yet kept: rain in each minute, and cloud where the station measures it.
+    Rain gauges 15-36 km off: a second check on the radar, not the garden."""
+    OBS_KEPT.mkdir(parents=True, exist_ok=True)
+    x = requests.get(OBS + "/", params={"list-type": "2", "delimiter": "/", "max-keys": "1000"}, timeout=60).text
+    hours = re.findall(r"<Prefix>(\d{12}_\d{12}_\d{12}/)</Prefix>", x)
+    got = 0
+    for h in hours:
+        for key, _ in _keys(OBS, h):
+            name = key.split("/")[-1]
+            if not any(name.startswith(st + "_automatic") for st in OBS_STATIONS):
+                continue
+            out = OBS_KEPT / (h.rstrip("/") + "-" + name)
+            if out.exists():
+                continue
+            r = requests.get(f"{OBS}/{key}", timeout=60)
+            if r.status_code == 200:
+                out.write_bytes(r.content)
+                got += 1
+    say(f"minute observations: {got} new station-hours kept ({len(hours)} hours listed)")
+    return got
+
+
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--replay", type=float, metavar="DAYS")
     ap.add_argument("--latency", type=float, metavar="MINUTES")
     ap.add_argument("--improver-replay", type=float, metavar="DAYS")
+    ap.add_argument("--obs", action="store_true", help="keep the nearby stations' minute observations")
     ap.add_argument("--feed", default="KNMI", choices=("KNMI", "EUMETSAT"))
     ap.add_argument("--grid", nargs="+", metavar="ARG",
                     help="S,W,N,E WIDTH HEIGHT YYYY-MM-DDTHH:MM=FILE.npy ...: KNMI's mask on that grid")
@@ -468,6 +576,10 @@ if __name__ == "__main__":
     if a.grid:
         box = tuple(float(x) for x in a.grid[0].split(","))
         grid(box, int(a.grid[1]), int(a.grid[2]), [x.split("=", 1) for x in a.grid[3:]], a.feed)
+        sys.exit(0)
+    if a.obs:
+        with activity.job("met-obs") as job:
+            obs_fetch(say=job.say)
         sys.exit(0)
     if a.improver_replay:
         with activity.job("improver-replay") as job:
