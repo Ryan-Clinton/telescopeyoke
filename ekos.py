@@ -27,10 +27,12 @@ ROOT = Path(__file__).resolve().parent
 import config
 
 PROFILE = "TY focus"
-# KDE's own build (Flatpak, 3.8) when installed, as KDE recommends for Linux:
-# Ekos with INDI, and its D-Bus open to outside callers (the 3.7 snap had neither).
-# The distro's 3.6.2 stays as the fallback. 3.8's calls name the optical train.
-FLATPAK = (Path.home() / ".local/share/flatpak/app/org.kde.kstars").exists()
+# KDE's own build (Flatpak, 3.8), as KDE recommends for Linux: Ekos with INDI,
+# and its D-Bus open to outside callers (the 3.7 snap had neither). The distro's
+# 3.6.2 is the fallback, chosen by `[focuser] ekos = "system"` in config.toml.
+# 3.8's calls name the optical train.
+FLATPAK = (config.hardware().get("focuser", {}).get("ekos", "flatpak") == "flatpak"
+           and (Path.home() / ".local/share/flatpak/app/org.kde.kstars").exists())
 USERDB = Path.home() / (".var/app/org.kde.kstars/data" if FLATPAK else ".local/share") / "kstars/userdb.sqlite"
 TRAIN = ("Primary",) if FLATPAK else ()
 KSTARS = (["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", "org.kde.kstars"] if FLATPAK else ["kstars"])
@@ -44,11 +46,23 @@ FOCUSER = "MyFocuserPro2"
 # taken up, Ekos's one layer of backlash.
 SETTINGS = {"focusAlgorithm": "Linear 1 Pass", "focusBinning": "1x1", "focusExposure": 2, "focusGain": 1500,
             "focusTicks": 100, "focusOutSteps": 4, "focusBacklash": "100",
-            "focusMaxTravel": 3000, "focusMaxSingleStep": 1000, "focusUseFullField": True,
+            # From the furthest start seen (19,947 on 17 Dec) to focus (14,371) is 5,576;
+            # 12,241-20,022 has been driven without a stop.
+            "focusMaxTravel": 6000, "focusMaxSingleStep": 1000, "focusUseFullField": True,
             "focusAutoStarEnabled": False, "focusFramesCount": 1, "focusTolerance": 1,
             # Ekos's own check on the curve: on 17 Dec a run "focused" on noise, its
             # HFR flat 1.36-1.47 over 3,500 counts; a curve fitting this badly fails.
             "focusR2Limit": 0.8}
+
+# 3.8 only (the handbook, "Donut Buster", "Scan for Start Position"): both need
+# Linear 1 Pass, Fixed Steps, a hyperbola or parabola, and HFR. The scan runs when
+# a run fails (Always On off), from five points; Donut Buster for the 150P's
+# central obstruction, and the star detection profile made for doughnuts.
+SETTINGS_38 = {"focusWalk": "Fixed Steps", "focusCurveFit": "Hyperbola", "focusStarMeasure": "HFR",
+               "focusDonut": True, "focusScanStartPos": True, "focusScanAlwaysOn": False,
+               "focusScanDatapoints": 5}
+if FLATPAK:
+    SETTINGS.update(SETTINGS_38)
 
 # Ekos::FocusState, the same in KStars 3.6.2 and 3.8 (3.8.6 on the simulators: 1 at the end).
 COMPLETE, FAILED, ABORTED, WAITING = 1, 2, 3, 4
@@ -219,7 +233,8 @@ def follow(begin, timeout, say=print, final=(COMPLETE, FAILED, ABORTED, WAITING)
             if line is None:        # out of time, or the monitor itself ended
                 return None, points, lines
             if "newHFR" in line:
-                hfr, count = line.split("(")[-1].rstrip(")\n").split(",")
+                # 3.6.2: (hfr, count); 3.8 adds whether the frame is in focus, and the train.
+                hfr, count = line.split("(", 1)[-1].rstrip(")\n").split(",")[:2]
                 points.append((float(hfr), int(count)))
                 say(f"HFR {float(hfr):.2f} at {int(count)}")
             elif "newLog" in line:

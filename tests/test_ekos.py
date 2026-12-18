@@ -36,6 +36,22 @@ def test_follow_reads_points_and_stops_at_a_final_state(monkeypatch):
     assert state == ekos.ABORTED and points == [(2.5, 20200)] and lines == ["Capturing image..."]
 
 
+def test_follow_reads_ekos_3_8_signals(monkeypatch):
+    """As KStars 3.8.6 sent them on the simulators, 18 December 2026: newHFR
+    carries whether the frame is in focus and the train's name too."""
+    lines = [
+        "/KStars/Ekos/Focus: org.kde.kstars.Ekos.Focus.newStatus ((5,), 'Primary')\n",
+        "/KStars/Ekos/Focus: org.kde.kstars.Ekos.Focus.newHFR (3.9734820464383001, 75000, true, 'Primary')\n",
+        "/KStars/Ekos/Focus: org.kde.kstars.Ekos.Focus.newLog ('[Focuser Simulator] Autofocus starting...',)\n",
+        "/KStars/Ekos/Focus: org.kde.kstars.Ekos.Focus.newStatus ((1,), 'Primary')\n",
+    ]
+    monkeypatch.setattr(ekos.subprocess, "Popen", monitor(lines))
+    monkeypatch.setattr(ekos.time, "sleep", lambda s: None)
+    state, points, log = ekos.follow(lambda: None, 60, say=lambda s: None)
+    assert state == ekos.COMPLETE and points == [(3.9734820464383001, 75000)]
+    assert log == ["[Focuser Simulator] Autofocus starting..."]
+
+
 def test_a_silent_monitor_still_times_out(monkeypatch):
     monkeypatch.setattr(ekos.subprocess, "Popen", monitor(LINES[:2], close=False))
     monkeypatch.setattr(ekos.time, "sleep", lambda s: None)

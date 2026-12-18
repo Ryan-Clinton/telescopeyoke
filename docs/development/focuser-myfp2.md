@@ -241,6 +241,14 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   Flatpak when installed, 3.6.2 otherwise, and quits KStars over D-Bus (a signal to
   `flatpak run` leaves it running). Not yet tried: the TY focus profile on our 7625 server
   with the real focuser and camera, and Donut Buster on a far defocus.
+  11:00: 3.8's newHFR carries two more fields (in focus, the train); the parser takes the
+  first two. `ekos.follow` on a live simulator run: complete, 13 points, its last HFR
+  (0.71 at 36838) the same as Ekos's getHFR. The 3.8 settings now add Donut Buster and Scan
+  for Start Position (after a failed run, 5 points), with Fixed Steps, Hyperbola and HFR,
+  which the handbook says both need; Max Travel 6000 (last night's start was 5,576 from
+  focus; 12,241-20,022 has been driven). `[focuser] ekos = "system"` in config.toml picks
+  3.6.2 with the Flatpak still installed. The whole `focus.py --auto` handover still needs
+  the camera and focuser: it is not run on the simulators.
 
 ## Ekos the focusing engine (18 December 2026)
 
