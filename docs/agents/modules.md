@@ -61,5 +61,6 @@ The one full list of modules is [docs/architecture.md](../architecture.md); this
 | `kitwatch.py` | Where the kit is (`cache/kit.json`): `--out` is the setup's first step and keeps the rain watch running (schedule.py's guard); `--in` on the person's word ends it; nothing else changes it (not USB, a park or the night's end). `--status` says out or in |
 | `readiness.py` | Reads only. Whether the observatory can be left: outside recorded, rain watch running, clock, camera keeper, focus, polar, darks at tonight's gain, schedule queued, a frame in 15 min, then the streams (only once frames come). The setup ends on it, not on the first target centred |
 | `eumetsat_login.py` | Signs EUMDAC in to EUMETSAT by the browser (run with `cache/weather-venv/bin/python`): with no argument it opens the sign-in page; then again with the code from that page. Writes only `~/.eumdac/tokens`. Moves nothing |
+| `products.py` | Run with `cache/weather-venv/bin/python` (`./ty bg products -- ... --every 15`): keeps `cache/sky_cloudmask.jsonl` and `cache/rain_forecasts.jsonl`. Reads only; moves nothing |
 | `mosaic.py` | Panels for an object bigger than the frame, kept in `mosaics/`; `mount.find_target` turns a panel name (`M31-P2`) into its centre |
 | `schemas/`, `evals/` | Output schemas, agent scenarios |

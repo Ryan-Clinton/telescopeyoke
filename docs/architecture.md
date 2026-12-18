@@ -246,6 +246,7 @@ a missed one fails only when that line runs.
 | [`focuser.py`](../focuser.py) | The focuser's motor |
 | [`ekos.py`](../ekos.py) | Ekos's autofocus through INDI, started and followed over D-Bus: the focusing engine since 18 December 2026 |
 | [`eumetsat_login.py`](../eumetsat_login.py) | Signs EUMDAC in to EUMETSAT's Data Store by the browser's sign-in (OAuth2 code with PKCE), no password typed; EUMDAC keeps and renews the tokens (being tried) |
+| [`products.py`](../products.py) | Established weather products recorded beside our own every 15 min: EUMETSAT's Cloud Mask at the site (timed by its scan) and Google's rain forecast with the radar's answer of the same moment; scored by `clouds.py --scores` (being tried) |
 | [`myfp2.py`](../myfp2.py) | myFocuserPro2's firmware on the focuser's Nano, and its INDI server for Ekos (on the Nano since 17 December 2026) |
 | [`focus.py`](../focus.py) | Focusing |
 | [`refocus.py`](../refocus.py) | Focusing again during a run |

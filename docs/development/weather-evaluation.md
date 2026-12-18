@@ -42,8 +42,14 @@ thresholds, not a third opinion beside them. In order:
 1. Each sky look records the Cloud Mask's call over the site beside ours (the newest
    10-minute scan, 7.8 MB, read with Satpy), timed at the scan's own time, not the
    download's (a scan is 10-20 min old when it can be had), so both are judged by the same
-   star rule in `--scores`, each version of the code apart. No new scoring: the existing
-   records gain one field.
+   star rule in `--scores`, each version of the code apart. Running since 18 December 11:43
+   (`products.py --every 15`); `--scores` has its line ("Cloud Mask at the site ..."), our
+   own call at the nearest picture beside it on the same looks. First row: 11:30 UT scan,
+   site partly cloudy, 7% clear within 10 km.
+   Google's rain segments are kept the same way, each beside the radar's answer of the
+   same moment (`cache/rain_forecasts.jsonl`; the first, 11:43: radar rain 15 km off due in
+   35 min, Google none in 6 h), to be judged against the radar and the station at the
+   segments' own times once there are wet spells in it.
 2. When the Cloud Mask scores at least as well as our call over the kept nights, it becomes
    the site verdict, and these go: the 10.5 um mask against the darkest tenth in `update()`,
    `microphysics()` and its colour rules, and the high-cloud flags built on them.

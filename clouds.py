@@ -1529,6 +1529,39 @@ def _note_horizons(answer, ahead, site, taken):
                        "centres": {name: {str(m): v.get(m) for m in HORIZONS_MIN} for name, v in said.items()}})
 
 
+CLOUDMASK = config.DATA / "cache" / "sky_cloudmask.jsonl"   # products.py: EUMETSAT's Cloud Mask over the site
+
+
+def cloudmask_lines(days=14):
+    """EUMETSAT's Cloud Mask at the site pixel, against the looks within
+    10 minutes of its scan's end (its own time, not the download's): clear
+    called clear, cloud and partly cloudy called not clear, by the same star
+    rule as everything else. Our own call at the nearest picture is set
+    beside it on the same looks (products.py records the mask; it replaces
+    ours only if it does at least as well)."""
+    import datetime as dt
+    since = time.time() - days * 86400
+    looks = [r for r in _looks(since) if r["kind"] == "clear"]
+    mine = [h for h in _rows(HORIZONS) if h["t"] >= since and h.get("now_clear") is not None]
+    tally = {"Cloud Mask": [0, 0], "ours at the nearest picture": [0, 0]}
+    for m in (r for r in _rows(CLOUDMASK) if r["t"] >= since and r.get("site") in ("clear", "partly cloudy", "cloud")):
+        at = dt.datetime.fromisoformat(m["scan_end"]).timestamp()
+        near = [s for s in looks if abs(s["t"] - at) <= HORIZON_MATCH_MIN * 60]
+        if not near:
+            continue
+        seen = min(near, key=lambda s: abs(s["t"] - at))["yes"]
+        tally["Cloud Mask"][1] += 1
+        tally["Cloud Mask"][0] += (m["site"] == "clear") == seen
+        ours = [h for h in mine if abs(dt.datetime.fromisoformat(h["picture"]).timestamp() - at) <= 600]
+        if ours:
+            tally["ours at the nearest picture"][1] += 1
+            tally["ours at the nearest picture"][0] += bool(ours[0]["now_clear"]) == seen
+    if not tally["Cloud Mask"][1]:
+        return ["Cloud Mask: none judged yet (each needs a look within 10 min of its scan)"]
+    return ["Cloud Mask at the site, against the looks at its scan time, right: "
+            + ", ".join(f"{k} {ok}/{n}" for k, (ok, n) in tally.items())]
+
+
 def horizon_lines(days=14):
     """How often the satellite's forecast, the sky staying as it was, and the
     Met Office's hourly cloud were right, against the looks within 10 minutes
@@ -2058,7 +2091,7 @@ if __name__ == "__main__":
                     "with no option the picture is saved as clouds-VIEW.jpg")
     args = ap.parse_args()
     if args.scores:
-        lines = score_lines(args.scores) + horizon_lines(args.scores)
+        lines = score_lines(args.scores) + horizon_lines(args.scores) + cloudmask_lines(args.scores)
         print("\n".join(lines))
         if args.keep:
             print(f"kept in {keep_scores(lines, args.scores)}")
