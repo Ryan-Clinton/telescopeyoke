@@ -4,6 +4,7 @@ they replace it (docs/development/weather-evaluation.md, "From trial to use").
 
     cache/weather-venv/bin/python products.py           one round now
     cache/weather-venv/bin/python products.py --every 15  a round every 15 min (run with ./ty bg)
+    cache/weather-venv/bin/python products.py --backfill 30  the Cloud Mask at each kept sky look
 
 Each round keeps two rows:
 - cache/sky_cloudmask.jsonl: EUMETSAT's MTG Cloud Mask (EO:EUM:DAT:0678) over
@@ -66,24 +67,29 @@ def _env(name):
     return None
 
 
-def cloud_mask(say=print):
-    """The newest Cloud Mask over the site, kept as one row, or None."""
+def cloud_mask(say=print, at=None):
+    """The newest Cloud Mask over the site (or the scan ending nearest `at`,
+    a UTC datetime), kept as one row, or None."""
     import eumdac
     import numpy as np
     from satpy import Scene
     lat, lon = _site()
     store = eumdac.DataStore(eumdac.token.OAuth2Token())
-    now = datetime.now(timezone.utc)
-    found = list(store.get_collection(CLM).search(dtstart=now - timedelta(minutes=50), dtend=now))
+    now = at or datetime.now(timezone.utc)
+    span = timedelta(minutes=10) if at else timedelta(minutes=50)
+    found = list(store.get_collection(CLM).search(dtstart=now - span, dtend=now + (span if at else timedelta(0))))
     if not found:
-        say("Cloud Mask: none in the last 50 min")
+        say(f"Cloud Mask: none near {now:%d %b %H:%M}")
         return None
-    product = found[0]                         # newest first
+    if at:
+        product = min(found, key=lambda p: abs(p.sensing_end.replace(tzinfo=timezone.utc) - at))
+    else:
+        product = found[0]                     # newest first
     scan_end = product.sensing_end
-    for r in (records.read(CLOUDMASK.with_suffix(".last.json"), {}) or {},):
-        if r.get("product") == str(product):
-            say(f"Cloud Mask: {scan_end:%H:%M} UT already kept")
-            return None
+    kept = {r.get("product") for r in _kept_rows()}
+    if str(product) in kept:
+        say(f"Cloud Mask: {scan_end:%d %b %H:%M} UT already kept")
+        return None
     with tempfile.TemporaryDirectory(dir=config.DATA / "cache") as d:
         with product.open() as src:
             zipped = Path(d) / "clm.zip"
@@ -107,9 +113,30 @@ def cloud_mask(say=print):
         ok = near[(near >= 1) & (near <= 3)]
         row[f"clear_{r}km"] = round(float((ok == 1).mean()), 3) if ok.size else None
     _append(CLOUDMASK, row)
-    records.write(CLOUDMASK.with_suffix(".last.json"), {"product": str(product)}, indent=None)
     say(f"Cloud Mask {scan_end:%H:%M} UT: site {row['site']}, clear within 10 km {row['clear_10km']}")
     return row
+
+
+def _kept_rows():
+    if not CLOUDMASK.exists():
+        return []
+    return [json.loads(line) for line in CLOUDMASK.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def backfill(days, say=print):
+    """The scans nearest each camera sky look of the last `days` days, so the
+    Cloud Mask is scored on nights already kept, not only from now."""
+    since = time.time() - days * 86400
+    seen = config.DATA / "cache" / "sky_seen.jsonl"
+    looks = [json.loads(line) for line in seen.read_text(encoding="utf-8").splitlines() if line.strip()]
+    times = sorted({int(r["t"] // 600) * 600 for r in looks
+                    if r["t"] >= since and r.get("kind") == "clear" and r.get("yes") is not None})
+    say(f"{len(times)} ten-minute spells with sky looks in the last {days} days")
+    for n, t in enumerate(times, 1):
+        try:
+            cloud_mask(say=say, at=datetime.fromtimestamp(t + 300, timezone.utc))
+        except Exception as e:     # noqa: BLE001 - one scan failing never stops the rest
+            say(f"{n}/{len(times)}: {type(e).__name__}: {e}"[:200])
 
 
 def _radar_now(say):
@@ -118,7 +145,7 @@ def _radar_now(say):
         # the project's own Python (the venv lacks the radar's libraries): rain.py's shebang
         subprocess.run([str(ROOT / "rain.py")], cwd=ROOT, capture_output=True, timeout=180)
         rec = records.read(RAIN_STATE, {}) or {}
-    keep = ("picture_at", "rain_here", "nearest_km", "arrives_min", "speed_kmh", "stale", "error")
+    keep = ("picture_at", "rain_here", "nearest_km", "arrives_min", "speed_kmh", "stale", "error", "station")
     return {k: rec.get(k) for k in keep} | {"t": rec.get("t")}
 
 
@@ -154,6 +181,68 @@ def rain_forecasts(say=print):
     return row
 
 
+WET_CODES = range(9, 31)       # Met Office weather codes with something falling (rain.WET_CODES)
+LEAD_H = 2                     # forecasts judged over their first 2 hours
+
+
+def _wet_seen(rows_seen, stations, a, b):
+    """(radar over the site wet in [a, b), the station wet in its report
+    nearest b): each True, False or None when nothing saw that time."""
+    radar = [r["yes"] for r in rows_seen if a <= r["t"] < b]
+    near = [s for s in stations if abs(s[0] - b) <= 3600]
+    station = min(near, key=lambda s: abs(s[0] - b))[1] if near else None
+    return (any(radar) if radar else None), station
+
+
+def rain_lines(days=14):
+    """Google's segments and our radar's arrival, each set against rain seen
+    at the segments' own times: the radar over the site (observed, but the
+    same radar ours is drawn from) and the Met Office station (independent,
+    hourly, the county). A segment with nothing seen in it is unjudged."""
+    since = time.time() - days * 86400
+    seen = config.DATA / "cache" / "sky_seen.jsonl"
+    rows_seen = [json.loads(x) for x in seen.read_text(encoding="utf-8").splitlines() if x.strip()]
+    rows_seen = [r for r in rows_seen if r.get("kind") == "rain" and r.get("yes") is not None and r["t"] >= since]
+    rows = [json.loads(x) for x in FORECASTS.read_text(encoding="utf-8").splitlines() if x.strip()] \
+        if FORECASTS.exists() else []
+    rows = [r for r in rows if r["t"] >= since]
+    stations = []
+    for r in rows:
+        st = (r.get("radar") or {}).get("station") or {}
+        if st.get("at") and st.get("weather_code") is not None:
+            t = datetime.fromisoformat(st["at"].replace("Z", "+00:00")).timestamp()
+            stations.append((t, st["weather_code"] in WET_CODES))
+    stations = sorted(set(stations))
+    # tally[who][truth] = [hits, misses, false alarms, right dry]
+    tally = {w: {k: [0, 0, 0, 0] for k in ("radar over the site", "station")} for w in ("Google", "our radar")}
+    for r in rows:
+        made = r["t"]
+        radar = r.get("radar") or {}
+        due = radar.get("arrives_min")
+        for seg in (r.get("google") or {}).get("segments", []):
+            a = datetime.fromisoformat(seg["start"].replace("Z", "+00:00")).timestamp()
+            b = datetime.fromisoformat(seg["end"].replace("Z", "+00:00")).timestamp()
+            if a < made - 60 or a > made + LEAD_H * 3600:
+                continue
+            g_wet = seg["type"] not in (None, "NONE")
+            ours = bool(radar.get("rain_here")) if a < made + 60 else \
+                (due is not None and made + due * 60 < b and not radar.get("error"))
+            for truth, wet in zip(("radar over the site", "station"), _wet_seen(rows_seen, stations, a, b)):
+                if wet is None:
+                    continue
+                for who, said in (("Google", g_wet), ("our radar", ours)):
+                    t = tally[who][truth]
+                    t[0 if said and wet else 1 if wet else 2 if said else 3] += 1
+    out = []
+    for who, by in tally.items():
+        for truth, (hit, miss, false, dry) in by.items():
+            n = hit + miss + false + dry
+            if n:
+                out.append(f"rain, {who} against the {truth}: {n} quarter-hours, {hit} wet called wet, "
+                           f"{miss} missed, {false} false alarms, {dry} dry called dry")
+    return out or ["rain forecasts: none judged yet (products.py keeps them; each needs rain seen at its times)"]
+
+
 def one_round(say=print):
     for step in (cloud_mask, rain_forecasts):
         try:
@@ -165,7 +254,13 @@ def one_round(say=print):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--every", type=float, help="minutes between rounds, until stopped")
+    ap.add_argument("--backfill", type=float, metavar="DAYS", help="the Cloud Mask at each kept sky look's time")
     args = ap.parse_args(argv)
+    if args.backfill:
+        import activity
+        with activity.job("products-backfill") as job:
+            backfill(args.backfill, say=job.say)
+        return 0
     if not args.every:
         one_round()
         return 0

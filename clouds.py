@@ -2091,7 +2091,9 @@ if __name__ == "__main__":
                     "with no option the picture is saved as clouds-VIEW.jpg")
     args = ap.parse_args()
     if args.scores:
-        lines = score_lines(args.scores) + horizon_lines(args.scores) + cloudmask_lines(args.scores)
+        import products
+        lines = (score_lines(args.scores) + horizon_lines(args.scores) + cloudmask_lines(args.scores)
+                 + products.rain_lines(args.scores))
         print("\n".join(lines))
         if args.keep:
             print(f"kept in {keep_scores(lines, args.scores)}")
