@@ -43,7 +43,7 @@ last count recorded.
    `cache/focuser-position.json`, the job logs and the last night's notes. Work
    on a light since the last star focus, and no move in since, makes focus the
    leading explanation: test it first, and it is settled only when stars show.
-2. Where those do not say: `./focus.py --auto`, whose far search is bounded.
+2. Where those do not say: ask the person how far out it looks, then `./focus.py --auto` (Ekos).
 3. A second part of the sky that the sky evidence or the person says is clear;
    the pointing (a plate solve, a search round the aim); the exposure, gain,
    offset and filter against the last good frames.
@@ -83,40 +83,26 @@ result. Do not start another focus over it.
 
 Focus comes before anything that plate-solves.
 
-## With the motor focuser: `./focus.py --auto`
+## With the motor focuser: `./focus.py --auto` (Ekos)
 
-`./focus.py --auto --dry-run` first, then `./focus.py --auto` from
-wherever the focuser is: no move beforehand, nothing set out of focus.
-The NEMA 17 moves the drawtube either way (18 November 2026). With no
-star measuring it runs the far search itself (`--find`: a thirty-second
-of a turn a step, half a turn each way and on while the rings keep
-shrinking, to the smallest rings, stopping
-if the star leaves the frame). Far out, 64 half-steps at a time the way
-the stars shrink; near focus, seven places 32 half-steps apart measured
-moving inward and a curve fitted through them; then to its focus. Every
-place it measures, and the end, is arrived at moving inward with the
-gears' slack taken up (`--measure-backlash` measures it; 32 until then). **Never `--motor` or `--measure-step`**
-(the guard refuses them): on 23 October 2026 two
-sweeps on the old motor, each stopped part way, left the drawtube about
-an inch out. The person's word on how far out it is beats the HFR: HFR
-13 can be a few tens of microns. Stars that vanish during a run: first
-whether the star is still in the frame (a GoTo off by up to a degree
-without a star alignment, or drift on a rough polar alignment: 18 November
-2026), then the focuser, and cloud last.
+`./focus.py --auto` is Ekos's autofocus (`ekos.py`), since 18 December
+2026; our own focusing engines are gone, and no new focusing, star-finding
+or curve code is written. It hands the main camera from the keeper to
+INDI cold, Ekos sweeps from wherever the focuser is (2 s frames, 100-count
+steps, 4 out: the settings that focused on M45 at 14371, HFR 2.14), and
+the camera goes back to the keeper. A run Ekos does not verify (its final
+HFR measured where it ended) is refused as FOCUS_UNKNOWN, and no frames
+are taken at that focus. The focuser is myFocuserPro2 on INDI (port 7625,
+`./ty bg myfp2 --kind service -- ./myfp2.py serve`).
 
-- It says where the curve put focus and the HFR it ended on: report those.
-- It checks the collimation on its first doughnuts: say that line once,
-  and if it says "off", that the mirrors want collimating
-  (`docs/collimation.md`).
-- Run it as a job (`./ty bg focus -- ./focus.py --auto`); `./ty jobs
-  --watch` says when it ends or stalls. Say nothing per reading: say only
-  a fault, or the end.
-- Asked for progress: `./ty jobs focus --tail 5`, and answer in one line,
-  "coming in, +480, HFR 6.1, best 6.1, aim 2.3, 4 min in". Every line
-  starts with its time; a frame late by 15 s says "no picture from the
-  camera ... still waiting". A run that ends "the camera sent no picture
-  ... it has hung" says where the focuser was left: `./camera_setup.py`,
-  then `--check`. Never answer with guesses about buffering.
+- Ekos 3.6.2 needs focus near to begin with: far out it sees doughnuts it
+  cannot measure, or noise it takes for stars. The person's word on how
+  far out it is beats the HFR: on 18 December "about 5 mm too far out, go
+  in" (6,400 counts) was what made it work.
+- Run it as a job (`./ty bg focus -- ./focus.py --auto`); it reports
+  Ekos's own lines and each `HFR h at count`. Say only a fault, or the
+  end: where it focused and the HFR.
+- Asked for progress: `./ty jobs focus --tail 5`, one line.
 
 While the motor focuser is plugged in, never ask for a hand on the knob.
 

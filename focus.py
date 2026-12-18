@@ -45,6 +45,7 @@ import json
 import os
 import queue
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -121,11 +122,6 @@ SMOOTH = {1: 1, 2: 2, 3: 3}             # readings each level steadies over
 PERCENT = {1: 10.0, 2: 6.0, 3: 4.0}     # the smallest change each level calls a change
 ENOUGH = 10         # stars in the middle of a full-size frame that make the rest not worth measuring
 SURE = 3            # readings in a row that settle a change of level
-MOTOR_MS = 10       # ms a half-step for --auto (19 November 2026: 40, the 28BYJ-48's slowest and strongest,
-                    # made a focus run spend a fifth of its time turning; the NEMA 17's own 20 lifts it)
-AUTO_FRAMES = 2     # frames at each place --auto measures: a third of a run's time went on the third
-STILL = 0.05        # stars within this share of the start ...
-STILL_AFTER = 512   # ... after this many half-steps in: the drawtube is not moving
 HOLD = 5            # readings that must stay on the best before "Focus good"
 # Half-flux radius at good focus, in arcseconds: HFR 2 on the 150P with the
 # 183C. A starting figure only. Once runs have ended on "Focus good", what
@@ -642,17 +638,11 @@ def go_to_field(dry_run=False):
 # Sizes are HFR in pixels of the full-size picture; positions are motor
 # half-steps (4096 to a turn), plus out, counted from where the run started.
 MOTOR_EXPOSURE, MOTOR_GAIN = 1.0, 1500
-SWEEP_POINTS = 9        # positions in a sweep, the guess in the middle
-SWEEP_FRAMES = 3        # frames at each position: their median and scatter
-CHECK_FRAMES = 5        # frames to check the fitted focus with
-SWEEPS = 4              # sweeps a run may take, moving or widening it, before giving up
 STEP = 64               # half-steps between sweep positions until --measure-step has measured it
 BACKLASH = 32           # half-steps of slack to overshoot until --measure-backlash has measured it: the
                         # NEMA 17's measured 4 on the bench (16 November 2026) eight times over, for the
                         # drawtube's load; the 256 before was the 28BYJ-48's
 SETTLE_S = 1.0          # seconds after a move before a frame, for the tube to stop shaking
-NOISE = 0.4             # a "star" this many times smaller than the usual best is a hot pixel
-CEILING = 12.0          # HFR beyond this is the measuring box's size, not the star's
 MOTOR_TRAVEL = 8192     # the furthest a run goes from where it started, either way (two turns)
 FOCUSER_FILE = config.DATA / "cache" / "focuser.json"
 SLOW_FRAME_S = 15       # a frame not come this long after its exposure is said to be late, then every 30 s
@@ -663,39 +653,6 @@ class OutOfReach(Exception):
     travel setting, from where it started."""
 
 
-class StarsLost(Exception):
-    """Stars that measured at the start of a run have gone partway through
-    it. Cloud, or the focuser run away from focus: the frames alone do not
-    tell them apart (23 October 2026, put down to cloud while the drawtube
-    ended about an inch out)."""
-
-
-TRAVEL_MOST = 8192      # the most [focuser] travel may be, as config.SETTINGS allows
-
-
-def focuser_travel():
-    """How far, in half-steps either way, a run may turn the motor from
-    where it started ([focuser] travel)."""
-    given = config.hardware().get("focuser", {})
-    travel = int(given.get("travel") or config.DEFAULTS["focuser"]["travel"])
-    return min(travel, TRAVEL_MOST)     # a hand-edited config.toml is held to the Settings form's limit
-
-
-def motor_refusal(mode, settings, travel):
-    """Why a motor run of `mode` must not start, or None: a sweep needs its
-    measured sizes, and all of it, overshoot included, inside the travel."""
-    if mode not in ("focus", "sweep"):
-        return None
-    if not (settings["step_measured"] and settings["backlash_measured"]):
-        return ("Refused: the focuser's step and backlash are only guesses until measured (on 23 October 2026 "
-                "a sweep on guesses left the drawtube about an inch out). From focus, by ./focus.py --auto, "
-                "run ./focus.py --measure-step and ./focus.py --measure-backlash first.")
-    reach = SWEEP_POINTS // 2 * settings["step"] + settings["backlash"]
-    if reach > travel:
-        return (f"Refused: a sweep {settings['step']} half-steps apart with {settings['backlash']} of overshoot "
-                f"reaches {reach} half-steps from the start, beyond the focuser's travel of "
-                f"{travel} ([focuser] travel).")
-    return None
 
 
 # What a focus run is doing, as one small file for the live stream
@@ -876,576 +833,6 @@ def focuser_settings():
             "step_measured": bool(kept.get("step")), "backlash_measured": bool(kept.get("backlash"))}
 
 
-def keep_focuser(**measured):
-    kept = {}
-    try:
-        kept = json.loads(FOCUSER_FILE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        pass
-    kept.update(measured, saved=time.time())
-    keep(FOCUSER_FILE, kept)
-
-
-class Drive:
-    """The motor, counting where it is from the start of a run and refusing
-    to go further than MOTOR_TRAVEL from there."""
-
-    def __init__(self, motor):
-        self.motor, self.at = motor, 0
-
-    def to(self, place):
-        n = place - self.at
-        if abs(place) > MOTOR_TRAVEL:
-            raise OutOfReach
-        if n:
-            self.motor.move(n)
-            self.at = place
-        return n
-
-    def arrive(self, place, backlash):
-        """Go to `place` with the last move inward: out beyond it by the
-        slack first when it lies out from here, or when the last move was not
-        inward. Returns the moves made."""
-        moves = []
-        if place >= self.at or not getattr(self, "loaded_in", False):
-            moves.append(self.to(place + backlash))
-        moves.append(self.to(place))
-        self.loaded_in = True
-        return moves
-
-
-def sample(read, frames, usual):
-    """The HFRs `read(frames)` gave that are stars: not hot pixels, not the
-    measuring box. Their median, their scatter (median absolute deviation)
-    and how many there were."""
-    values = [v for v in read(frames) if v and NOISE * usual <= v <= CEILING]
-    if not values:
-        return {"hfr": None, "scatter": None, "frames": 0, "all": []}
-    median = float(np.median(values))
-    scatter = float(np.median(np.abs(np.array(values) - median))) if len(values) > 1 else None
-    return {"hfr": round(median, 2), "scatter": scatter and round(scatter, 2),
-            "frames": len(values), "all": [round(v, 2) for v in values]}
-
-
-def hyperbola(x, a, b, x0, c):
-    return a + b * np.sqrt((x - x0) ** 2 + c ** 2)
-
-
-def fit_curve(points, step):
-    """The focus curve through a sweep: a hyperbola, checked against two
-    straight wings. Returns {"ok", "focus", "hfr", "r2", "spread", "reason",
-    "toward"}: "reason" says why a fit is refused ("too few", "flat",
-    "edge", "poor fit", "unstable", "wings disagree"), and with "edge",
-    "toward" is +1 or -1, the way the sweep should move."""
-    from scipy.optimize import curve_fit
-    good = [p for p in points if p["hfr"] is not None]
-    out = {"ok": False, "focus": None, "hfr": None, "r2": None, "spread": None, "reason": None, "toward": 0}
-    if len(good) < 7:
-        out["reason"] = "too few"
-        if good:        # the stars that were seen lie that way
-            lowest = min(good, key=lambda p: p["hfr"])["at"]
-            middle = (points[0]["at"] + points[-1]["at"]) / 2
-            out["toward"] = 1 if lowest > middle else -1
-        return out
-    x = np.array([p["at"] for p in good], float)
-    y = np.array([p["hfr"] for p in good], float)
-    sigma = np.array([max(p["scatter"] or 0, 0.05 * p["hfr"]) for p in good])
-    low, high = x.min(), x.max()
-    lowest = x[np.argmin(y)]
-    if y.max() < 1.3 * y.min():
-        out["reason"] = "flat"
-        return out
-
-    def fit(xs, ys, ss):
-        guess = [0.5 * ys.min(), (ys.max() - ys.min()) / max(xs.max() - xs.min(), 1) * 2,
-                 xs[np.argmin(ys)], step]
-        values, _ = curve_fit(hyperbola, xs, ys, p0=guess, sigma=ss, maxfev=20000,
-                              bounds=([-np.inf, 0, low - 4 * step, 1], [np.inf, np.inf, high + 4 * step, 50 * step]))
-        return values
-
-    try:
-        a, b, x0, c = fit(x, y, sigma)
-    except (RuntimeError, ValueError):
-        out["reason"], out["toward"] = "poor fit", (1 if lowest > (low + high) / 2 else -1)
-        return out
-    model = hyperbola(x, a, b, x0, c)
-    r2 = 1 - float(np.sum((y - model) ** 2)) / max(float(np.sum((y - y.mean()) ** 2)), 1e-9)
-    out.update(focus=float(x0), hfr=round(float(hyperbola(x0, a, b, x0, c)), 2), r2=round(r2, 3))
-    margin = 0.15 * (high - low)
-    if not low + margin <= x0 <= high - margin or (x < x0).sum() < 3 or (x > x0).sum() < 3:
-        out["reason"], out["toward"] = "edge", (1 if x0 > (low + high) / 2 else -1)
-        return out
-    if r2 < 0.8:
-        out["reason"] = "poor fit"
-        return out
-    # Leave each point out in turn: a focus that moves with one point is not known.
-    others = []
-    for i in range(len(x)):
-        keep_ = np.arange(len(x)) != i
-        try:
-            others.append(fit(x[keep_], y[keep_], sigma[keep_])[2])
-        except (RuntimeError, ValueError):
-            pass
-    spread = float(np.std(others)) if others else float("inf")
-    out["spread"] = round(spread, 1)
-    if spread > 0.5 * step:
-        out["reason"] = "unstable"
-        return out
-    # Two straight wings, split at the fitted focus, should cross near it.
-    left, right = x < x0, x > x0
-    if left.sum() >= 2 and right.sum() >= 2:
-        l1, l0 = np.polyfit(x[left], y[left], 1)
-        r1, r0 = np.polyfit(x[right], y[right], 1)
-        if l1 < 0 < r1 and abs((r0 - l0) / (l1 - r1) - x0) > step:
-            out["reason"] = "wings disagree"
-            return out
-    out["ok"] = True
-    return out
-
-
-def curve_picture(points, fitted=None, width=40):
-    """The sweep as text: one row a position, a bar as long as its HFR."""
-    good = [p["hfr"] for p in points if p["hfr"] is not None]
-    if not good:
-        return []
-    top = max(good)
-    rows = []
-    for p in points:
-        bar = "" if p["hfr"] is None else "#" * max(1, round(width * p["hfr"] / top))
-        mark = "  <- fitted focus near here" if fitted is not None and abs(p["at"] - fitted) < 0.5 * abs(
-            points[1]["at"] - points[0]["at"]) else ""
-        size = "none" if p["hfr"] is None else f"{p['hfr']:5.2f}"
-        rows.append(f"    {p['at']:+6d}  {size}  {bar}{mark}")
-    return rows
-
-
-def motor_focus(motor, read, usual, say=progress, step=None, backlash=None, sweep_only=False, live=None):
-    """Bring the stars to focus with the motor by a measured focus curve.
-    `motor.move(n)` turns it by the motor's count (plus is out by the
-    code's words; on the owner's rig plus is in, docs/agents/owner-rig.md); `read(frames)` gives that many
-    frames' HFRs (None for a frame with no stars). `usual` is the HFR good
-    focus usually comes to: it says only whether focusing is needed, never
-    where focus is. Returns {"hfr", "moved", "found", "readings", "fit",
-    "start_hfr"}; with "found" false the focuser is back where it started.
-    With `sweep_only`, one sweep is measured and fitted and the focuser
-    goes back to the start, the last move inward. `live` (a Broadcast) is
-    told each stage and reading, for the stream."""
-    settings = focuser_settings()
-    step, backlash = step or settings["step"], backlash or settings["backlash"]
-    drive, readings = Drive(motor), []
-    half = SWEEP_POINTS // 2
-    live = live or Broadcast("sweep" if sweep_only else "focus", usual, path=None)
-
-    def point(doing, frames, n=0):
-        found = sample(read, frames, usual)
-        found.update(at=drive.at, doing=doing)
-        readings.append(found)
-        live.reading(drive.at, found["hfr"], doing)
-        spread = f" ±{found['scatter']:.2f}" if found["scatter"] is not None else ""
-        size = "none" if found["hfr"] is None else f"{found['hfr']:.2f}"
-        say(f"  #{len(readings):<3} {doing:<15} step {n:+5d}  at {drive.at:+6d}  "
-            f"HFR {size}{spread}  ({found['frames']}/{frames} frames)")
-        # A sweep's ends may be too blurred to measure; no stars back near
-        # the start, where they measured, is the drawtube having run away.
-        if (doing == "sweep" and found["hfr"] is None and readings[0]["hfr"] is not None
-                and abs(drive.at) <= step):
-            raise StarsLost
-        return found
-
-    live.stage("measure")
-    start = point("start", SWEEP_FRAMES)
-    fitted, centre, tries = None, 0, 0
-    try:
-        for sweep in range(SWEEPS):
-            tries += 1
-            say(f"  sweep {sweep + 1}: {SWEEP_POINTS} positions {step} half-steps apart around {centre:+d}, "
-                f"{SWEEP_FRAMES} frames each, every one reached moving in")
-            live.stage("sweep", 1, SWEEP_POINTS)
-            drive.arrive(centre + half * step, backlash)
-            points = [point("sweep", SWEEP_FRAMES)]
-            for k in range(SWEEP_POINTS - 1):
-                live.stage("sweep", k + 2, SWEEP_POINTS)
-                n = drive.to(drive.at - step)
-                points.append(point("sweep", SWEEP_FRAMES, n))
-            live.stage("fit")
-            with activity.doing("Fitting the focus curve"):
-                fitted = fit_curve(points, step)
-            live.fitted(fitted)
-            for row in curve_picture(points, fitted["focus"] if fitted["ok"] else None):
-                say(row)
-            if fitted["ok"]:
-                say(f"  fit: focus at {fitted['focus']:+.0f}, HFR {fitted['hfr']:.2f} there, R² {fitted['r2']:.2f}, "
-                    f"±{fitted['spread']:.0f} half-steps")
-                break
-            say(f"  fit refused: {fitted['reason']}")
-            if fitted["reason"] == "flat":
-                step *= 2               # the sweep did not reach the wings: wider
-            elif fitted["toward"]:
-                centre += fitted["toward"] * half * step    # the low end of the curve is that way
-            else:
-                fitted = None
-                break
-            fitted = None
-    except OutOfReach:
-        say("  the next move would go beyond the focuser's travel from the start")
-        fitted = None
-    except StarsLost:
-        say(f"  the stars measured at the start and are gone at {drive.at:+d}: cloud, or the focuser "
-            "run away from focus (the frames do not tell which). Stopped: back to the start")
-        drive.arrive(0, backlash)
-        point("back to start", 1)
-        live.done("returned", "The stars went partway through the sweep, so the focuser stopped and went back "
-                              "to where it started.")
-        return {"readings": readings, "fit": None, "start_hfr": start["hfr"], "sweeps": tries, "step": step,
-                "backlash": backlash, "hfr": None, "moved": 0, "found": False, "stars_lost": True}
-    result = {"readings": readings, "fit": fitted, "start_hfr": start["hfr"], "sweeps": tries,
-              "step": step, "backlash": backlash}
-    if sweep_only or not fitted:
-        if not sweep_only:
-            say("  no focus curve found: back to the start")
-        drive.arrive(0, backlash)
-        point("back to start", 1)
-        if sweep_only:
-            live.done("swept", f"Focus curve fitted: best focus at HFR {fitted['hfr']:.2f}; the focuser went back "
-                               "to where it started." if fitted else
-                               "No focus curve could be fitted; the focuser went back to where it started.")
-        else:
-            live.done("rejected", "No focus curve could be fitted to the sweep, so the focuser went back to where "
-                                  "it started.")
-        return dict(result, hfr=None, moved=0, found=False)
-    target = round(fitted["focus"])
-    moves = drive.arrive(target, backlash)
-    live.stage("verify")
-    with activity.doing("Checking the fitted focus"):
-        check = point("to focus", CHECK_FRAMES, moves[-1])
-    # Within what seeing alone scatters a median of a few frames by.
-    allow = (check["scatter"] or 0) + (start["scatter"] or 0)
-    better = check["hfr"] is not None and (start["hfr"] is None or check["hfr"] <= 1.05 * start["hfr"] + allow)
-    near_fit = check["hfr"] is not None and check["hfr"] <= 1.2 * fitted["hfr"] + allow
-    if better and near_fit:
-        live.done("complete", None, end_hfr=check["hfr"])
-        return dict(result, hfr=check["hfr"], moved=target, found=True)
-    say(f"  checked: HFR {check['hfr']} at the fitted focus is not better than the start "
-        f"({start['hfr']}) or is far from the fit's {fitted['hfr']}: back to the start")
-    drive.arrive(0, backlash)
-    point("back to start", 1)
-    live.done("returned", f"At the fitted focus the stars measured {check['hfr']} against {start['hfr']} at the "
-                          "start: no better, so the focuser went back to where it started.")
-    return dict(result, hfr=None, moved=0, found=False)
-
-
-def search_for_stars(motor, read, usual, say=progress, stride=128, turns=0.5, ring=None, live=None,
-               start_direction=None):
-    """Find sharp enough stars for autofocus using bounded moves in each direction.
-
-    Start with three small probes. When they show no clear trend, try a
-    larger step. Require two readings above the best ring size to reject
-    a direction or return to the smallest rings after passing focus.
-    A ring can disappear for one reading before the search treats it as
-    lost. The search can pass half a turn only while the rings shrink.
-
-    Return the position left and how it ended: found, smallest, lost or
-    not_found. Keep the best improvement of 5% or more even if the rings are
-    lost or the travel limit is reached before stars measure.
-    """
-    drive = Drive(motor)
-    # No further than the focuser's travel ([focuser] travel, which the
-    # Settled motor holds a run to): turn round at it rather than be stopped
-    # there, out from the start.
-    # Past half a turn only while the doughnuts keep shrinking, up to the
-    # travel (20 November 2026: after the focuser was worked on, focus was
-    # about 2,200 half-steps out; twice the search stopped at half a turn
-    # with the doughnuts still shrinking, 159 to 48 px, and went back).
-    travel = getattr(motor, "travel", None) or MOTOR_TRAVEL
-    limit = min(int(turns * 4096), travel)
-    probes = 3
-    live = live or Broadcast("find", usual, path=None)
-    live.stage("searching")
-    start = ring(SWEEP_FRAMES) if ring else None
-    live.reading(0, None, "start", ring=start)
-    directions = ((-1, "in"), (1, "out"))
-    if start_direction == "out":
-        directions = directions[::-1]
-    for way, direction in directions:
-        before, smallest = start, (start, 0)
-        distance = readings = worse = missing = flat = 0
-        shrinking = lost = False
-        while distance < (travel if shrinking else limit):
-            step = 2 * stride if readings >= probes and not shrinking else stride
-            distance = min(distance + step, travel if shrinking else limit)
-            readings += 1
-            live.stage("searching", distance, limit)
-            drive.to(way * distance)
-            found = sample(read, SWEEP_FRAMES, usual)
-            size = ring(SWEEP_FRAMES) if ring and found["hfr"] is None else None
-            live.reading(drive.at, found["hfr"], direction, ring=size)
-            say(f"  {direction:3} {distance:5d}: HFR {found['hfr'] or 'none'}"
-                + (f", doughnuts {size:.0f} px" if size else ""))
-            if found["hfr"] is not None:
-                live.done("found", f"Stars measure again {distance} half-steps {direction} from the start.")
-                return {"at": drive.at, "how": "found"}
-            if size is None:
-                missing += 1
-                worse = flat = 0
-                if before is not None and readings >= probes and missing >= 2:
-                    lost = True
-                    break
-                continue
-            missing = 0
-            if smallest[0] is None or size < smallest[0]:
-                smallest = (size, drive.at)
-            worse = worse + 1 if size > 1.05 * smallest[0] else 0
-            if readings >= probes and worse >= 2:
-                best, at = smallest
-                if at and (start is None or best < 0.95 * start):
-                    drive.to(at)
-                    say(f"  two larger readings: left at the smallest doughnuts, "
-                        f"{best:.0f} px, {abs(at)} half-steps {direction}")
-                    live.done("smallest", f"Smallest doughnuts {abs(at)} half-steps "
-                              f"{direction} from the start; no star measures yet.")
-                    return {"at": at, "how": "smallest"}
-                say(f"  two readings above the smallest doughnuts ({best:.0f} px): "
-                    f"ending the search {direction}")
-                break
-            # Flat readings can be spurious. Check two larger moves before
-            # giving up on a ring that barely responds to the focuser.
-            flat = flat + 1 if start and abs(size - start) <= 0.05 * start else 0
-            if distance >= 7 * stride and flat >= probes:
-                say(f"  the doughnuts stayed near {start:.0f} px over {distance} half-steps: "
-                    f"ending the search {direction}")
-                break
-            shrinking = before is not None and size < before
-            before = size
-        best, at = smallest
-        # Less than 5% is noise (dew, or the wrong way): back to the start instead.
-        if start is not None and at and best < 0.95 * start:
-            drive.to(at)
-            reason = "Far search ended"
-            if lost:
-                reason = "The doughnuts disappeared in consecutive readings"
-            elif distance >= travel:
-                reason = "Travel limit reached"
-            note = (f"{reason}: left at the smallest doughnuts, {best:.0f} px from "
-                    f"{start:.0f} px at the start ({abs(at)} half-steps {direction}). "
-                    "Sharp focus has not been reached.")
-            say(f"  {note}")
-            live.done("smallest", note)
-            return {"at": at, "how": "smallest"}
-        drive.to(0)
-        if lost:
-            live.done("lost", "The doughnuts disappeared in consecutive readings. "
-                      "The focuser is back where it started.")
-            return {"at": 0, "how": "lost"}
-    live.done("not_found", "No stars measured in either direction. The focuser went back to where it started.")
-    return {"at": 0, "how": "not_found"}
-
-
-def focus_motor(motor, read, usual, say=progress, coarse=64, step=32, points=7, far=1.5, most=40, patience=2,
-                tries=3, sweeps=3, ring=None, live=None, slack=None, start_direction=None):
-    """Focus with the motor, moving either way: the NEMA 17 lifts the drawtube
-    as well as lowering it (18 November 2026), so nothing is set out of focus
-    first and no move is bigger than the stars call for.
-
-    Every place that is measured to choose focus is arrived at moving inward
-    with the gears' `slack` taken up first (out past it by the slack, then
-    in), so every reading is in the same frame of the gears and the slack
-    never hides a move. 19 November 2026: near focus, single steps of 8
-    half-steps changed the stars less than the seeing does between frames,
-    and the step back the other way was lost in the slack, so the way to
-    focus was often guessed wrong.
-
-    With no star measuring, the far search first (find_stars, `ring` giving
-    the doughnuts' size). Far out (HFR over `far` x the usual best), steps
-    of `coarse` the way the stars shrink, until they are near or have grown
-    `patience` times. Near focus, a curve: `points` places `step` apart
-    across the best so far, measured one after another moving inward, a
-    hyperbola fitted (fit_curve); a fit at the sweep's edge moves the sweep
-    that way, up to `sweeps` times. Then to the fitted focus (or the best
-    reading, if no curve fitted), arriving moving inward.
-
-    Returns {"best_hfr", "best_at", "ended_at", "ended_hfr", "way", "fit",
-    "readings"}, places in half-steps from the start in the motor's count
-    ("way" names out as plus, which on the owner's rig is in)."""
-    def still():
-        live.done("failed", "The stars did not change as the focuser turned.")
-        raise interface.Refusal("FOCUSER_NOT_MOVING", f"The stars did not change over {STILL_AFTER} half-steps "
-                                                      "(an eighth of a turn) of the motor. Likeliest: the "
-                                                      "drawtube is not moving (check that the coupler grips the "
-                                                      "knob's shaft); the frames alone do not rule out cloud "
-                                                      "or seeing.")
-
-    live = live or Broadcast("auto", usual, path=None)
-    slack = focuser_settings()["backlash"] if slack is None else slack
-    state = {"at": 0, "inward": False}
-    readings = []
-
-    def go(place):
-        if place != state["at"]:
-            motor.move(place - state["at"])
-            state["inward"], state["at"] = place < state["at"], place
-
-    def arrive(place):
-        """To `place`, the last move inward and at least `slack` of it."""
-        if not state["inward"] or place >= state["at"] or state["at"] - place < slack:
-            go(max(place, state["at"]) + slack)
-        go(place)
-
-    def measure(doing):
-        for _ in range(tries):
-            found = sample(read, AUTO_FRAMES, usual)
-            if found["hfr"] is not None:
-                break
-        readings.append((state["at"], found["hfr"]))
-        live.reading(state["at"], found["hfr"], doing)
-        say(f"  {doing} (at {state['at']:+d}): HFR {found['hfr'] if found['hfr'] is not None else 'none'}")
-        return found
-
-    now = sample(read, SWEEP_FRAMES, usual)["hfr"]
-    found = None
-    if now is None and ring:
-        live.stage("finding stars")
-        say("  no star measures here: the far search first")
-        found = search_for_stars(motor, read, usual, say=say, ring=ring, live=live, start_direction=start_direction)
-        state["at"] = found["at"]
-        now = sample(read, SWEEP_FRAMES, usual)["hfr"]
-    if now is None:
-        if found and found["how"] == "smallest":
-            note = f"Sharp stars do not measure yet. The focuser was left at the smallest rings ({found['at']:+d} half-steps)."
-            live.done("failed", note)
-            raise interface.Refusal("NO_STARS", note)
-        live.done("failed", "No stars measured here, so focusing could not start.")
-        raise interface.Refusal("NO_STARS", "No stars measure here, near or far out of focus: point at a rich "
-                                            "star field (the line at the start names one) and run this again.")
-    start_at = state["at"]
-    readings.append((start_at, now))
-    live.reading(start_at, now, "start")
-    say(f"  start: HFR {now}")
-    best, best_at, way = now, start_at, 0
-
-    # Far out: big steps, which change the stars far more than the seeing.
-    if best > far * usual:
-        live.stage("coming to focus")
-        trials = (-1, 1) if start_direction == "in" else (1, -1)
-        for trial in trials:
-            arrive(start_at + trial * coarse) if trial < 0 else go(start_at + coarse)
-            here = measure("out" if trial > 0 else "in")["hfr"]
-            if here is not None and here < best:
-                best, best_at, way = here, state["at"], trial
-                break
-        worse = 0
-        for _ in range(most if way else 0):
-            if best <= far * usual:
-                break
-            go(state["at"] + way * coarse)
-            here = measure("out" if way > 0 else "in")["hfr"]
-            if here is None:
-                break
-            if abs(state["at"] - start_at) >= STILL_AFTER and all(abs(h / now - 1) < STILL for _, h in readings if h):
-                still()
-            if here < best:
-                best, best_at, worse = here, state["at"], 0
-            else:
-                worse += 1
-                if worse >= patience:
-                    break
-
-    # Near focus: a curve through it, every point arrived at moving inward.
-    live.stage("curve")
-    centre, fit = best_at, None
-    for _ in range(sweeps):
-        top = centre + (points // 2) * step
-        arrive(top)
-        points_ = []
-        for k in range(points):
-            if k:
-                go(top - k * step)
-            found = measure("curve")
-            points_.append({"at": state["at"], "hfr": found["hfr"], "scatter": found["scatter"]})
-            if found["hfr"] is not None and found["hfr"] < best:
-                best, best_at = found["hfr"], state["at"]
-        fit = fit_curve(points_, step)
-        live.fitted(fit)
-        if fit["ok"]:
-            say(f"  curve fitted: focus at {fit['focus']:+.0f}, HFR {fit['hfr']} (R² {fit['r2']})")
-            break
-        say(f"  no curve fitted ({fit['reason']})" + (", moving the sweep" if fit["reason"] == "edge" else ""))
-        if fit["reason"] != "edge":
-            break
-        # Centred on where the fit put focus (or the sharpest reading), not
-        # moved a half-sweep: 19 November 2026, focus at about +40 sat
-        # between a sweep round 0 and one round +96, and the sweeps went
-        # back and forth between them three times.
-        lowest = min((p for p in points_ if p["hfr"] is not None), key=lambda p: p["hfr"], default=None)
-        aim = fit["focus"] if fit["focus"] is not None else lowest["at"] if lowest else None
-        if aim is None or abs(round(aim) - centre) < step // 2:
-            centre += fit["toward"] * step
-        else:
-            centre = round(aim)
-    target = round(fit["focus"]) if fit and fit["ok"] else best_at
-    if way == 0:
-        way = 1 if target > start_at else -1 if target < start_at else 0
-
-    live.stage("to the best")
-    arrive(target)
-    # Where it ended is what was measured there, or None: an earlier best
-    # reading is not focus now, and better_or_back keeps no run whose end
-    # was not measured.
-    ended = measure("at the best")["hfr"]
-    live.stage("done")
-    live.done("complete" if ended is not None else "unmeasured",
-              None if ended is not None else "No stars measured where the focus ended.", end_hfr=ended)
-    return {"best_hfr": fit["hfr"] if fit and fit["ok"] else best, "best_at": target, "ended_at": state["at"],
-            "ended_hfr": ended, "way": {1: "out", -1: "in", 0: "none"}[way],
-            "fit": fit, "readings": readings}
-
-
-def better_or_back(drive, focusing, backlash, say=progress):
-    """A focus during a run (refocus.py): `focusing()` kept only if a curve
-    fitted and it ended sharper than it began; otherwise, or if it refused
-    part way, back to where it started, the last move inward. 20 November
-    2026: a focus in SII began at HFR 2.08 and ended at 2.96. A move whose
-    end is not known is raised, since there is then no way back."""
-    try:
-        result = focusing()
-    except (interface.Refusal, OutOfReach) as problem:
-        if drive.moved is None:
-            raise
-        drive.home(backlash)
-        return {"kept": False, "why": str(problem) or "the next move was beyond the focuser's travel"}
-    began, ended = result["readings"][0][1], result.get("ended_hfr")
-    if (result.get("fit") or {}).get("ok") and began and ended is not None and ended < began:
-        return dict(result, kept=True, start_hfr=began)
-    drive.home(backlash)
-    why = (f"it ended at HFR {ended} from {began}" if (result.get("fit") or {}).get("ok")
-           else "no focus curve fitted")
-    say(f"  not sharper ({why}): back where it started")
-    return {"kept": False, "why": why, "start_hfr": began, "ended_hfr": ended}
-
-
-def log_focus(motor, result, band):
-    """One line of FOCUS_LOG for a finished motor focus. Never raises: a
-    line not written is not worth a focus run failing over."""
-    import focuser
-    try:
-        thermistor = motor.temperature()
-    except Exception:
-        thermistor = None
-    kept = focuser.position()
-    fit = result.get("fit") or {}
-    line = {"time": time.time(), "filter": band, "focuser_c": thermistor and round(thermistor, 2),
-            "position": kept["position"] if kept else None, "zero": kept["zero"] if kept else None,
-            "hfr": result.get("best_hfr"), "ended_hfr": result.get("ended_hfr"),
-            "fitted": bool(fit.get("ok")), "r2": fit.get("r2"), "moved": result.get("ended_at")}
-    try:
-        FOCUS_LOG.parent.mkdir(parents=True, exist_ok=True)
-        with FOCUS_LOG.open("a", encoding="utf-8") as log:
-            log.write(json.dumps(line) + "\n")
-        progress(f"logged: {band or 'no filter'}, focuser {line['focuser_c']} °C, position "
-                 f"{line['position'] if line['position'] is not None else 'unknown (no zero kept)'}")
-    except OSError:
-        pass
-
-
 def last_star_focus(path=None):
     """The newest FOCUS_LOG line whose end was measured (ended_hfr), or None.
     A run whose last look found no stars is logged for the record but is no
@@ -1462,122 +849,6 @@ def last_star_focus(path=None):
         if "ended_hfr" not in line or line["ended_hfr"] is not None:   # older lines had no field
             return line
     return None
-
-
-def practise_order(names, groups):
-    """L, the other filters with the sets taken in turn, L, the same the
-    other way round, L: every filter reached twice, from different filters,
-    and the sets crossed at almost every move (the person, 19 November 2026:
-    "mix the readings up between the sets to make your guesses fully
-    tested")."""
-    import filters
-    known = set(names)
-    first = [n for n in filters.mixed(groups) if n in known]
-    lead = [filters.DEFAULT] if filters.DEFAULT in known else []
-    return lead + first + lead + first[::-1] + lead
-
-
-def practise_moves(motor, read, usual, positions, here, wheel_to, order, say=progress, slack=None, frames=3):
-    """Move between filters by their focus places alone, no curve: for each
-    filter in `order`, the wheel to it, the focuser to its place in
-    `positions` (half-steps, any zero), arriving moving inward with the
-    gears' slack taken up, and one reading of `frames` frames. Starts with
-    the focuser at `here`'s focus. Returns [{"filter", "from", "moved",
-    "at", "hfr"}]."""
-    slack = focuser_settings()["backlash"] if slack is None else slack
-    state = {"at": positions[here], "inward": True}
-
-    def go(place):
-        if place != state["at"]:
-            motor.move(place - state["at"])
-            state["inward"], state["at"] = place < state["at"], place
-
-    def arrive(place):
-        if not state["inward"] or place >= state["at"] or state["at"] - place < slack:
-            go(max(place, state["at"]) + slack)
-        go(place)
-
-    done, last = [], here
-    for name in order:
-        wheel_to(name)
-        before = state["at"]
-        arrive(positions[name])
-        hfr = sample(read, frames, usual)["hfr"]
-        done.append({"filter": name, "from": last, "moved": positions[name] - before, "at": positions[name],
-                     "hfr": hfr})
-        say(f"  {last:>4} -> {name:<4} moved {positions[name] - before:+4d} to {positions[name]:+4d}: "
-            f"HFR {hfr if hfr is not None else 'none'}")
-        last = name
-    return done
-
-
-def measure_step(motor, read, usual, say=progress, backlash=None, increment=16, most=4096):
-    """From focus, in by `increment` at a time until the stars are 2.5 times
-    the size they were: a sweep step is a quarter of that distance, so the
-    ends of a nine-position sweep reach well up the curve's sides. Then back
-    to the start, the last move inward. Returns the step, or None."""
-    backlash = backlash or focuser_settings()["backlash"]
-    drive = Drive(motor)
-    drive.arrive(0, backlash)
-    first = sample(read, SWEEP_FRAMES, usual)["hfr"]
-    say(f"  at focus: HFR {first}")
-    distance, found = 0, None
-    while first and distance < most:
-        drive.to(drive.at - increment)
-        distance += increment
-        now = sample(read, SWEEP_FRAMES, usual)["hfr"]
-        say(f"  in {distance:5d}: HFR {now}")
-        if now is None or now >= 2.5 * first:
-            found = max(32, round(distance / 4))
-            break
-    drive.arrive(0, backlash)
-    return found
-
-
-def dead_band(offsets, sizes):
-    """How far a reversal turned before the stars began to change: the best
-    `d` for a curve flat up to `d` and a straight line after it."""
-    x, y = np.array(offsets, float), np.array(sizes, float)
-    best = (float("inf"), None)
-    for d in x[:-2]:
-        after = x >= d
-        flat = float(np.mean(y[~after])) if (~after).any() else y[0]
-        if after.sum() >= 2:
-            slope, _ = np.polyfit(x[after], y[after], 1)
-            model = np.where(after, flat + slope * (x - d), flat)
-            error = float(np.sum((y - model) ** 2))
-            if error < best[0]:
-                best = (error, float(d))
-    return best[1]
-
-
-def measure_backlash(motor, read, usual, step, say=progress, increment=8, most=512, repeats=2):
-    """The gears' slack, measured on the steep side of the curve where a
-    small move changes the stars: in by four sweep steps, then out by
-    `increment` at a time; the turning done before the stars begin to change
-    is the slack. Twice, and half as much again as the larger kept, as the
-    established programs advise: too much costs only time. Start at focus,
-    as a focus run leaves it. Returns it, or None. Eight half-steps at a
-    time, to 512: sized for the NEMA 17, whose slack measured 4 on the bench
-    (16 November 2026); the 64 and 3072 before were the 28BYJ-48's."""
-    drive, found = Drive(motor), []
-    drive.loaded_in = True      # a focus run ends with an inward move, so start from focus
-    for time_ in range(repeats):
-        drive.arrive(-4 * step, most)
-        offsets, sizes = [0], [sample(read, SWEEP_FRAMES, usual)["hfr"]]
-        for k in range(1, most // increment + 1):
-            drive.to(-4 * step + k * increment)
-            offsets.append(k * increment)
-            sizes.append(sample(read, SWEEP_FRAMES, usual)["hfr"])
-        pairs = [(o, s) for o, s in zip(offsets, sizes) if s is not None]
-        if pairs:       # only up to the sharpest: beyond it the stars grow again
-            pairs = pairs[:min(range(len(pairs)), key=lambda i: pairs[i][1]) + 1]
-        d = dead_band(*zip(*pairs)) if len(pairs) >= 5 else None
-        say(f"  reversal {time_ + 1}: the stars began to change after {d if d is None else round(d)} half-steps")
-        if d is not None:
-            found.append(d)
-    drive.arrive(0, most)
-    return round(1.5 * max(found)) if found else None
 
 
 GOOD_ENOUGH = 1.1    # within this of the usual best, focus is left as it is
@@ -1734,324 +1005,25 @@ MODE_WORDS = {"focus": "to the sharpest", "auto": "focusing either way", "find":
               "backlash": "measuring the backlash"}
 
 
-def _motor_dry_run(args, mode, usual, settings):
-    """What run_motor would do, said and returned; nothing is opened."""
-    import focuser
-    if mode == "auto":
-        port = focuser.find_port()
-        start_direction = getattr(args, "start_direction", None)
-        if start_direction:
-            print(f"Would probe {start_direction} first if the stars need a focus search.")
-        print(f"Would turn the focuser on {port} either way at {MOTOR_MS} ms a half-step: the far search first if "
-              "no star measures; far out, 64 half-steps at a time the way the stars shrink; near focus, 7 places "
-              f"32 half-steps apart measured moving inward ({AUTO_FRAMES} frames each) and a curve fitted; then "
-              f"to its focus. Every place measured and the end are arrived at moving inward with the gears' slack "
-              f"({settings['backlash']} half-steps{'' if settings['backlash_measured'] else ', a guess until measured'}) "
-              "taken up. The mount does not move.")
-        return {"would_move": True, "port": port, "usual_hfr": round(usual, 2), "motor_ms": MOTOR_MS}
-    if mode == "practise":
-        import filters
-        names = [part.partition("=")[0].strip() for part in args.practise.split(",")]
-        order = practise_order(names, filters.sets())
-        print(f"Would move between filters by their places alone, no curve: {' '.join(order)}; each arrived at "
-              f"moving inward with the gears' slack ({settings['backlash']} half-steps) taken up, one reading of "
-              "3 frames at each. The mount does not move.")
-        return {"would_move": True, "order": order}
-    port = focuser.find_port()
-    print(f"Would turn the focuser on {port}: {SWEEP_POINTS} positions {settings['step']} half-steps apart "
-          f"through focus, every one reached moving in after {settings['backlash']} half-steps out for the "
-          f"gears' slack, {SWEEP_FRAMES} frames each; then a curve fitted and one move, inward, to its "
-          f"lowest point, checked with {CHECK_FRAMES} frames. The mount does not move.")
-    return {"would_move": True, "port": port, "usual_hfr": round(usual, 2), **settings}
-
-
-@activity.during("Focusing with the motor", lambda a: MODE_WORDS.get(a["mode"], a["mode"]))
-def run_motor(args, mode="focus"):
-    """./focus.py --motor: focus with the motor by a measured focus curve,
-    on the stars in view now; first a reading, and if focus is already as
-    good as usual it is left alone (--anyway to focus regardless).
-    `mode` "sweep" measures and fits one sweep and goes back to the start;
-    "step" and "backlash" measure the focuser and keep what they find."""
-    import focuser
-    scale = arcsec_per_pixel()
-    usual = usual_best() / scale
-    settings, travel = focuser_settings(), focuser_travel()
-    refused = motor_refusal(mode, settings, travel)
-    if refused:
-        raise interface.Refusal("INVALID_REQUEST", refused)
-    if getattr(args, "offset", None) or getattr(args, "prove_sets", False):
-        import filters
-        if mode != "auto" or not filters.wheel_in_train():
-            raise interface.Refusal("INVALID_REQUEST", "--offset and --prove-sets measure focus offsets from L "
-                                    "with --auto, on a light path with the filter wheel.")
-        if args.dry_run and getattr(args, "prove_sets", False):
-            print(f"Would focus in L, then each other filter with L again after it (L, "
-                  f"{', L, '.join(filters.mixed(filters.sets()))}, L), each filter taken against the L before and "
-                  "after it so drift cancels, and keep which filters focus with their parfocal set and which need "
-                  "their own offset. The mount does not move.")
-            return {"would_move": True, "prove_sets": filters.sets()}
-        if args.dry_run:
-            print(f"Would turn the wheel to L and focus, turn the wheel to "
-                  f"{args.offset} and focus again, and keep the difference as one measurement of {args.offset}'s "
-                  "offset. The mount does not move.")
-            return {"would_move": True, "offset": args.offset}
+def run_ekos(args):
+    """--auto: Ekos focuses (ekos.with_camera: the camera handed over cold and
+    back). Our own focusing engines were retired on 18 December 2026, once
+    Ekos had focused this telescope on M45 (docs/development/focuser-myfp2.md).
+    Verified focus, or FOCUS_UNKNOWN: a run that only finished is not focus."""
+    import ekos
     if args.dry_run:
-        return _motor_dry_run(args, mode, usual, settings)
-    # Every stage says so as it starts, so a log is never empty while the
-    # run waits on the focuser or the camera.
-    progress("opening the focuser")
-    motor = focuser.Focuser.open()
-    stopped = stop_on_term()
-    progress(f"focuser open on {getattr(getattr(motor, 'link', None), 'port', None) or 'its port'}; "
-             f"opening the camera (INDI port {args.port})")
-    frames = drive = None
-    seen = {}
-    # For the live stream: what this run is doing, stage by stage. The
-    # focuser's own measurements (step, backlash) are not shown.
-    live = Broadcast(mode, usual, path=STREAM_FILE if mode in STAGES else None, picture=lambda: seen.get("lum"))
-    try:
-        with focusing_camera(args.port, MOTOR_GAIN) as cam:
-            frames = Watched(cam, MOTOR_EXPOSURE)
-            progress(f"camera open; one frame of {MOTOR_EXPOSURE:g} s thrown away (the first can be stale)")
-            frames.frame()
-
-            def read(count):
-                values = []
-                for _ in range(count):
-                    mosaic, _ = frames.frame()
-                    seen["lum"] = luminance(mosaic)
-                    values.append(measure_stars(seen["lum"])[0])
-                return values
-
-            def ring(count):
-                """The doughnuts' size, median over `count` frames, from the
-                brightest star's ring (measure())."""
-                sizes = []
-                for _ in range(count):
-                    mosaic, _ = frames.frame()
-                    seen["lum"] = luminance(mosaic)
-                    found = measure(seen["lum"])
-                    if found:
-                        sizes.append(found[2])
-                        seen.setdefault("doughnut", seen["lum"])    # for the collimation check
-                return float(np.median(sizes)) if sizes else None
-
-            def say(line):
-                progress(line)
-                if "lum" in seen:
-                    show(seen["lum"], "focus: " + line)
-            drive = Settled(motor, travel=travel)
-            if mode == "auto":
-                if hasattr(motor, "speed"):
-                    motor.speed(MOTOR_MS)
-                progress(f"focusing either way at {MOTOR_MS} ms a half-step, {AUTO_FRAMES} frames of "
-                         f"{MOTOR_EXPOSURE:g} s after each move")
-                import filters
-                if getattr(args, "prove_sets", False):
-                    # Once, the first clear night: focus in every filter (filters.py).
-                    try:
-                        thermistor = motor.temperature()
-                    except Exception as problem:
-                        thermistor = None
-                        progress(f"the focuser's temperature could not be read ({problem}): kept without it")
-                    return filters.prove_all(
-                        drive, lambda d: focus_motor(d, read, usual, say=say, ring=ring, live=live),
-                        lambda name: filters.turn_wheel(name, say=progress), say=progress, temperature=thermistor)
-                if getattr(args, "offset", None):
-                    # A filter's focus offset from L: focus in each (filters.py).
-                    try:
-                        thermistor = motor.temperature()
-                    except Exception as problem:
-                        thermistor = None
-                        progress(f"the focuser's temperature could not be read ({problem}): kept without it")
-                    return filters.measure_offset(
-                        args.offset, drive, lambda d: focus_motor(d, read, usual, say=say, ring=ring, live=live),
-                        lambda name: filters.turn_wheel(name, say=progress), say=progress, temperature=thermistor,
-                        verified=args.verified)
-                if getattr(args, "only_if_better", False):
-                    # No far search (no ring): stars gone in the middle of a
-                    # run is cloud, and the drawtube stays where it is.
-                    # Measured first, as every focus is: one still as good as
-                    # usual is left alone, nothing turned.
-                    now = sample(read, SWEEP_FRAMES, usual)["hfr"]
-                    if now is not None and now <= GOOD_ENOUGH * usual:
-                        progress(f"Left as it is: HFR {now}, as good as focusing usually gets.")
-                        return {"kept": False, "why": f"HFR {now} is already as good as usual", "start_hfr": now}
-                    result = better_or_back(drive, lambda: focus_motor(drive, read, usual, say=say, live=live),
-                                            settings["backlash"], say=say)
-                    if not result["kept"]:
-                        return result
-                else:
-                    start_direction = getattr(args, "start_direction", None)
-                    if start_direction:
-                        progress(f"Starting the focus search {start_direction} if a search is needed.")
-                    result = focus_motor(drive, read, usual, say=say, ring=ring, live=live,
-                                         start_direction=start_direction)
-                here = None
-                if filters.wheel_in_train():
-                    # What the drawtube is now focused for: the filter the wheel says
-                    # is in the path, so a change to another moves by the offsets' difference.
-                    import sxwheel
-                    here = sxwheel.confirmed()
-                    # Only a measured end is what the drawtube is focused for.
-                    if here and result.get("ended_hfr") is not None:
-                        filters.set_focused(here[1])
-                    elif result.get("ended_hfr") is None:
-                        # It moved and its end is unmeasured: the old reference is wrong too.
-                        filters.set_unknown("a focus run whose end was not measured")
-                log_focus(motor, result, here[1] if here else None)
-                if "doughnut" in seen:
-                    # The doughnuts it started from show the collimation for free
-                    # (collimation.py; 24 October 2026).
-                    import collimation
-                    checked = collimation.check(seen["doughnut"])
-                    progress(collimation.words(checked))
-                    if checked:
-                        collimation.keep(checked, "motor focus")
-                        result["collimation"] = checked
-                progress(f"Best HFR {result['best_hfr']} at {result['best_at']:+d} half-steps; ended at "
-                         f"{result['ended_at']:+d}, HFR {result['ended_hfr']}.")
-                # Where it ended, if that is good, counts as focused for the
-                # patrol's readiness (21 October 2026: it said "last focused
-                # 52 hours ago" straight after focusing to HFR 2.31).
-                # The last reading is None when cloud took the stars at the
-                # end (5 December 2026: a TypeError after a good focus).
-                # Where it ended is measured as ended_hfr; the very last frame
-                # can have lost its stars to cloud (5 December 2026: HFR 1.63
-                # at the end, nothing recorded, "last focused 44.8 h ago").
-                last = result.get("ended_hfr")
-                if last is None:
-                    last = result["readings"][-1][1]
-                if last is not None and last <= 1.5 * usual:
-                    seen_good(last, scale)
-                return result
-            if mode == "practise":
-                import filters
-                import sxwheel
-                positions = {}
-                for part in args.practise.split(","):
-                    name, _, value = part.partition("=")
-                    positions[name.strip()] = int(value)
-                now_in = sxwheel.confirmed()
-                here = now_in[1] if now_in else None
-                if here not in positions:
-                    raise interface.Refusal("INVALID_REQUEST", f"The wheel has {here or 'no confirmed filter'} in "
-                                            f"the path, which has no place in --practise: focus in one of "
-                                            f"{', '.join(positions)} first (./focus.py --auto).")
-                if hasattr(motor, "speed"):
-                    motor.speed(MOTOR_MS)
-                order = practise_order(list(positions), filters.sets())
-                progress(f"moving between filters by their places alone, no curve, from {here}: "
-                         f"{' '.join(order)}; one reading of 3 frames at each")
-                done = practise_moves(drive, read, usual, positions, here,
-                                      lambda name: filters.turn_wheel(name, say=lambda _: None), order, say=say)
-                filters.set_focused(done[-1]["filter"])
-                by = {}
-                for d in done:
-                    if d["hfr"] is not None:
-                        by.setdefault(d["filter"], []).append(d["hfr"])
-                progress("by filter: " + "; ".join(f"{n} {', '.join(str(h) for h in v)}" for n, v in by.items()))
-                return {"practise": done, "positions": positions, "start": here}
-            if mode == "find":
-                progress("looking for stars: small steps first, then larger steps if the rings give no clear trend")
-                found = search_for_stars(drive, read, usual, say=say, ring=ring, live=live)
-                progress({"found": f"Stars measure {found['at']:+d} half-steps from the start.",
-                          "smallest": f"Left at the smallest doughnuts, {found['at']:+d} half-steps from the start; "
-                                      "focus is close: ./focus.py --auto, or --find again.",
-                          "lost": "The star left the frame or was clouded over: back where it started. Put it back "
-                                  "in view and run it again.",
-                          "not_found": "No stars measured in either direction: the focuser is back where it "
-                                       "started."}[found["how"]])
-                return {"found_at": found["at"] if found["how"] == "found" else None, "left_at": found["at"],
-                        "how": found["how"]}
-            if mode == "step":
-                progress("measuring the sweep step, out from focus")
-                found = measure_step(drive, read, usual, say=say, most=travel)
-                if found:
-                    keep_focuser(step=found)
-                progress(f"Sweep step: {found} half-steps" + (", kept." if found else ": not measured."))
-                return {"step": found}
-            if mode == "backlash":
-                progress("measuring the gears' slack")
-                # Out no further than the travel, the return's overshoot too.
-                # In four steps, then out far enough to pass the sharpest: the
-                # reading beyond it is not used (measure_backlash).
-                found = measure_backlash(drive, read, usual, settings["step"], say=say,
-                                         most=min(4 * settings["step"] + 64, 512, travel - travel % 8))
-                if found:
-                    keep_focuser(backlash=found)
-                progress(f"Backlash to overshoot: {found} half-steps" + (", kept." if found else ": not measured."))
-                return {"backlash": found}
-            progress(f"measuring the start: {SWEEP_FRAMES} frames of {MOTOR_EXPOSURE:g} s")
-            live.stage("measure")
-            now = sample(read, SWEEP_FRAMES, usual)["hfr"]
-            live.reading(0, now, "start")
-            progress(f"Focus now: {verdict(now, usual)}.")
-            if (mode == "focus" and now is not None and now <= GOOD_ENOUGH * usual
-                    and not getattr(args, "anyway", False)):
-                progress("Left as it is: it is already as good as focusing usually gets (--anyway to focus "
-                         "regardless).")
-                live.done("left_alone", None, end_hfr=round(now, 2))
-                seen_good(now, scale)
-                return {"hfr": round(now, 2), "moved": 0, "found": True, "readings": [], "left_alone": True,
-                        "hfr_arcsec": round(now * scale, 2)}
-            progress(f"sweeping: {SWEEP_POINTS} positions {settings['step']} half-steps apart, "
-                     f"{SWEEP_FRAMES} frames each")
-            result = motor_focus(drive, read, usual, say=say, sweep_only=mode == "sweep", live=live)
-    except IndiError as problem:
-        # A hung camera ends the run in one plain line, not a traceback,
-        # saying where it left the focuser.
-        if live.state["outcome"] is None:
-            live.done("failed", "The camera stopped sending pictures, so the focus run could not finish.")
-        raise hung(problem, frames, drive.moved if drive else 0) from None
-    except OutOfReach:
-        live.done("failed", "The next move would have gone beyond the focuser's travel, so the run stopped.")
-        raise interface.Refusal("INVALID_REQUEST", f"Stopped: the next move would have taken the focuser beyond "
-                                                   f"{travel} half-steps from where it started "
-                                                   f"([focuser] travel). It is {drive.moved:+d} half-steps "
-                                                   "from the start.") from None
-    except KeyboardInterrupt:
-        # Stopped part way (Ctrl-C, or the SIGTERM of a background stop):
-        # on 23 October 2026 two runs stopped mid-sweep left the drawtube
-        # wound out. Back to the start, the last move inward. A focus run
-        # (--auto) stays where it is: its moves are small and going home
-        # would throw away the way it found.
-        if drive is not None and drive.moved is None and mode != "auto":
-            progress("stopped: the focuser's last move was not confirmed, so where it is is not known; it is "
-                     "left where it is (zero it again, ./focuser.py zero, before trusting its position)")
-        elif drive is not None and drive.moved and mode != "auto":
-            progress(f"stopped: taking the focuser back {-drive.moved:+d} half-steps to where it started")
-            drive.home(settings["backlash"])
-        live.done("failed", "Focusing was stopped before it finished; the focuser stays where it is."
-                  if mode == "auto" else
-                  "The focus run was stopped before it finished; the focuser went back to where it started.")
-        raise
-    except BaseException:
-        if live.state["outcome"] is None:
-            live.done("failed", "The focus run stopped before it finished.")
-        raise
-    finally:
-        motor.close()
-        stopped()
-    hfr = result["hfr"]
-    fit = result["fit"]
-    if mode == "sweep":
-        progress(f"Sweep: {'focus at ' + format(fit['focus'], '+.0f') + ', HFR ' + str(fit['hfr']) if fit and fit['ok'] else 'no curve fitted'}"
-                 "; the focuser is back where it started.")
-    elif result["found"]:
-        progress(f"Focused: HFR {hfr:.2f} ({hfr * scale:.1f}\"), {result['moved']:+d} half-steps from the start "
-                 f"(it was {result['start_hfr']}).")
-        # Only a run that reached good focus says what good focus is: one
-        # that ended soft (18 October 2026, HFR 5.03) would raise the aim.
-        if hfr <= 1.5 * usual:
-            with RUNS_FILE.open("a", encoding="utf-8") as log:
-                log.write(json.dumps({"saved": time.time(), "best_hfr": round(hfr, 2),
-                                      "best_arcsec": round(hfr * scale, 2), "motor": True, **took()}) + "\n")
-        else:
-            progress(f"That is {hfr / usual:.1f} times the usual best, so it is not kept as what good focus is.")
-    else:
-        progress("No focus found: the focuser is back where it started.")
-    return dict(result, hfr_arcsec=hfr and round(hfr * scale, 2))
+        return {"would": "hand the camera to INDI cold, focus with Ekos from where the focuser is, hand it back",
+                "settings": ekos.SETTINGS}
+    result = ekos.with_camera(say=progress)
+    if not result.get("verified"):
+        raise interface.Refusal("FOCUS_UNKNOWN", "Ekos did not verify focus: " + (
+            result.get("why") or f"state {result.get('state')}, final HFR "
+            f"{'not measured' if result.get('hfr') is None else result['hfr']}") + "; no frames at an unverified focus.")
+    if result.get("camera_back") is False:
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", f"Ekos focused at {result['end']} (HFR {result['hfr']:.2f}), "
+                                "but the camera keeper did not take the camera back: ./keeper.py start")
+    return {"kept": True, "engine": "ekos", "position": result["end"], "start_position": result.get("start"),
+            "ended_hfr": round(result["hfr"], 2)}
 
 
 def main():
@@ -2077,52 +1049,15 @@ def main():
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--frames", type=int, help="stop after this many frames")
     ap.add_argument("--json", action="store_true", help="the last reading as JSON at the end")
-    ap.add_argument("--motor", action="store_true",
-                    help="focus with the motor focuser, no hand on the knob; turns the focuser only, and "
-                         "not at all if focus is already as good as usual")
-    ap.add_argument("--anyway", action="store_true", help="with --motor: focus even if it is already good")
     ap.add_argument("--check", action="store_true",
                     help="how sharp the stars are now against the usual best; takes three frames; turns the focuser only to bring it back from a light's focus to about star focus (back_to_stars)")
-    ap.add_argument("--sweep", action="store_true",
-                    help="measure and fit one focus sweep with the motor, then go back to the start")
-    ap.add_argument("--measure-step", action="store_true",
-                    help="from focus, measure how far the motor must turn to grow the stars 2.5 times; keeps a "
-                         "quarter of it as the sweep step")
-    ap.add_argument("--find", action="store_true",
-                    help="far out of focus: start with small steps in both directions, then try larger steps if needed, "
-                         "until stars measure")
     ap.add_argument("--auto", action="store_true",
-                    help="focus with the motor from wherever it is, moving either way: the far search first if no "
-                         "star measures, then small steps the way the stars get sharper, ending on the best with "
-                         "the gears' slack taken up")
-    ap.add_argument("--start-direction", choices=("in", "out"),
-                    help="with --auto: try this direction first when searching for focus")
+                    help="focus with Ekos (ekos.py): the camera handed to INDI cold and back, Ekos's own "
+                         "curve from where the focuser is; refused (FOCUS_UNKNOWN) unless Ekos verifies focus")
     ap.add_argument("--only-if-better", action="store_true",
-                    help="with --auto: keep the new focus only if a curve fitted and it ended sharper than it began; "
-                         "otherwise back to where it started. No far search. What an imaging run uses to focus "
-                         "again part way through (refocus.py)")
-    ap.add_argument("--offset", metavar="FILTER",
-                    help="with --auto, on a light path with the filter wheel: focus in L, out a little, focus in "
-                         "FILTER, and the difference kept as one measurement of its set's focus offset")
-    ap.add_argument("--verified", action="store_true",
-                    help="with --offset, when you watched it and the stars were sharp in both filters: this one "
-                         "measurement may be used on runs you start yourself (never scheduled ones) until three "
-                         "nights prove it")
-    ap.add_argument("--practise", metavar="FILTER=PLACE,...",
-                    help="move between filters by their focus places alone (half-steps, e.g. L=0,R=32,SII=-8), "
-                         "no curve: the sets crossed in turn, each filter reached twice, one reading at each; "
-                         "starts from the focus of the filter in the path")
-    ap.add_argument("--prove-sets", action="store_true",
-                    help="with --auto, once on the first clear night: focus in L, then each filter with L after "
-                         "it (L, R, L, SII, L, ...), to confirm the "
-                         "parfocal sets ([filterwheel] sets); one outside its set gets its own offset")
-    ap.add_argument("--measure-backlash", action="store_true",
-                    help="measure the focuser gears' slack on the steep side of the curve; keeps half as much "
-                         "again as the overshoot")
+                    help="with --auto: an imaging run's own focus part way through (refocus.py), already on "
+                         "its target, so the check that the tube points at the sky is left out")
     args = ap.parse_args()
-    if args.start_direction and (not args.auto or any((args.sweep, args.find, args.measure_step, args.measure_backlash,
-                                                      args.only_if_better, args.offset, args.prove_sets))):
-        ap.error("--start-direction requires a single --auto focus run")
     global STARTED
     STARTED = time.time()
     # Written to a file, stdout is held back in blocks: line by line, a log
@@ -2142,14 +1077,10 @@ def main():
             raise interface.Refusal("NOT_POINTED_AT_SKY", f"Not focusing: {why}")
     if (args.auto or args.check) and not (args.scene or args.dry_run):
         back_to_stars()
-    for flag, mode in (("sweep", "sweep"), ("find", "find"), ("measure_step", "step"),
-                       ("measure_backlash", "backlash"), ("auto", "auto"), ("practise", "practise")):
-        if getattr(args, flag):
-            return interface.main("focus.motor", lambda: run_motor(args, mode), args.json)
+    if args.auto:
+        return interface.main("focus.motor", lambda: run_ekos(args), args.json)
     if args.check:
         return interface.main("focus.check", lambda: run_check(args), args.json)
-    if args.motor:
-        return interface.main("focus.motor", lambda: run_motor(args), args.json)
     return interface.main("focus", lambda: (hand_aid_refusal(args), run(args))[1], args.json)
 
 
@@ -2232,6 +1163,35 @@ def back_to_stars():
 STAR_FOCUS_SPREAD = 1500   # half-steps from the last star focus still near it (it drifts ~200 a night)
 
 
+EKOS_SPREAD = 1000     # the controller's counts from Ekos's star focus still near it (its curve: 100 a step)
+
+
+def ekos_ready(star):
+    """ready_for_stars once Ekos sets star focus, in the controller's own
+    counts: refused when the newest Ekos run did not verify focus, when the
+    focuser cannot be read, or when it is away from Ekos's focus."""
+    import ekos
+    try:
+        last = json.loads((ekos.here() / "last-focus.json").read_text())
+    except (OSError, ValueError):
+        last = {}
+    if last.get("began_at", 0) > star["time"] and not last.get("verified"):
+        raise interface.Refusal("FOCUS_UNKNOWN", "No sky frames: the last Ekos focus did not verify focus. "
+                                "./focus.py --auto first.")
+    try:
+        here = ekos.indi_count()
+    except (OSError, subprocess.SubprocessError):
+        here = None
+    if here is None:
+        raise interface.Refusal("FOCUS_UNKNOWN", "No sky frames: the focuser cannot be read on INDI, so where it "
+                                "is against star focus is not known. Start its server: "
+                                "./ty bg myfp2 --kind service -- ./myfp2.py serve")
+    if abs(here - star["indi_position"]) > EKOS_SPREAD:
+        raise interface.Refusal("FOCUS_UNKNOWN", f"No sky frames: the focuser ({here}) is "
+                                f"{abs(here - star['indi_position'])} counts from Ekos's star focus "
+                                f"({star['indi_position']}). ./focus.py --auto first.")
+
+
 def ready_for_stars():
     """back_to_stars, then a check that the focuser is near the last star
     focus, for the commands that take sky frames without focusing first
@@ -2240,11 +1200,14 @@ def ready_for_stars():
     ./focus.py --auto, which finds star focus from anywhere (17 December
     2026). A rig with no motor focuser or no star focus logged yet is left
     alone."""
+    last = last_star_focus() or {}
+    if last.get("engine") == "ekos":
+        return ekos_ready(last)
     back_to_stars()
     try:
         import focuser
         here = (focuser.position() or {}).get("position")
-        star = (last_star_focus() or {}).get("position")
+        star = last.get("position")
     except ImportError:
         return
     if here is None or star is None or abs(here - star) <= STAR_FOCUS_SPREAD:

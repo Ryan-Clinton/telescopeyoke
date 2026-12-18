@@ -22,6 +22,8 @@ import sys
 import time
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent
+
 import config
 
 PROFILE = "TY focus"
@@ -246,11 +248,10 @@ def focus(timeout=900, say=print):
         except Exception:
             stopped = False
         back = False
-        if stopped and indi_state() == "Ok":
-            try:
-                back = indi_go(began)
-            except Exception:
-                back = False
+        try:
+            back = bool(stopped and indi_state() == "Ok" and indi_go(began))
+        except Exception:           # the driver not answering: nothing sent, the place unknown
+            back = False
         if not back:
             import focuser
             focuser.forget_position()   # focus unknown until a run sets it again
@@ -270,6 +271,68 @@ def focus(timeout=900, say=print):
             + (f"HFR {result['hfr']:.2f}" if result["verified"] else "but its final HFR was not measured: not verified"))
         if result["verified"]:
             history(result)
+    return result
+
+
+def camera_driver(action):
+    """Start or stop the camera's INDI driver on the focuser's own server,
+    through indiserver's FIFO (its own way to add and remove drivers), so the
+    focuser's server never restarts."""
+    import myfp2
+    driver = config.hardware()["camera"].get("indi_driver", "indi_altair_ccd")
+    fifo = myfp2.here() / "indi.fifo"
+    if not fifo.exists():
+        raise RuntimeError("the focuser's INDI server has no FIFO: restart it "
+                           "(./ty bg myfp2 --kind service -- ./myfp2.py serve)")
+    with open(fifo, "w") as pipe:       # opening waits for the server, which always reads it
+        pipe.write(f"{action} {driver}\n")
+
+
+def with_camera(say=print, run=None):
+    """A focus with the main camera handed over and back: the keeper lets it
+    go cold (keeper.py release), INDI's driver takes it with the same cooler
+    target (myfp2.take_cold), Ekos focuses, the driver is stopped and the
+    keeper takes it back cold. The result says whether focus is verified and
+    whether the camera went back; any failure on the way leaves focus
+    unverified (never a reason to image). `run` is focus() (a test's own)."""
+    import keeper
+    import myfp2
+    import indi
+    run = run or focus
+    kept = keeper.running()
+    result = {"verified": False, "camera_back": None}
+    if kept and not keeper.stop(say=say, release=True, wait=60):
+        result["why"] = "the camera keeper did not let the camera go"
+        return result
+    try:
+        camera_driver("start")
+        time.sleep(5)
+        client = indi.Indi(port=INDI_PORT)
+        try:
+            myfp2.take_cold(client)
+        finally:
+            client.close()
+        result.update(run(say=say))
+    except Exception as e:
+        result["why"] = f"the focus with the camera handed over failed: {e}"
+        say(result["why"])
+    finally:
+        try:
+            stop()                          # KStars lets go of the camera first
+            camera_driver("stop")
+            time.sleep(3)
+        except Exception as e:
+            say(f"stopping the camera's INDI driver failed: {e}")
+        if kept:
+            started = subprocess.run([str(ROOT / "ty"), "bg", "keeper", "--", "./keeper.py", "start"],
+                                     cwd=ROOT, capture_output=True, text=True)
+            for _ in range(60):
+                if keeper.running():
+                    break
+                time.sleep(1)
+            result["camera_back"] = keeper.running()
+            if not result["camera_back"]:
+                say("the camera keeper did not start again: " + (started.stdout + started.stderr)[-300:])
     return result
 
 

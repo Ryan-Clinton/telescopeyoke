@@ -23,14 +23,9 @@ time the camera opens, and only when that is the filter asked for
 
 The filters come in parfocal sets ([filterwheel] sets, by default
 "L,R,G,B;SII,Ha,OIII", from Gary, 4 November 2026): within a set no offset,
-and one offset from L's set to each other set. focus.py --auto
---prove-sets, once on the first clear night, focuses in L and then in
-each other filter with L again after it, each taken against the L focus
-either side so drift cancels: a
-filter further than the tolerance from its set's median gets its own offset
-from then on, and the result is kept. focus.py --auto --offset FILTER
-measures a set's offset once more: focus in L, the wheel to FILTER and
-focus there, from where L's focus left it, the difference kept
+and one offset from L's set to each other set. The offsets already measured
+(by our own focusing, retired 18 December 2026 for Ekos's) are applied here;
+measuring new ones is Ekos's work once it focuses in each filter. Each was kept
 with the night, the focuser's thermistor temperature and the side
 approached from. An offset is used only when measured on at least NEEDED
 different nights (each night's mean counted once), all approached inward,
@@ -45,7 +40,6 @@ config.camera_folder()/cache/filter-focus-TRAIN.json.
 import os
 import statistics
 import time
-from datetime import datetime
 
 import config
 import interface
@@ -110,20 +104,6 @@ def blocks(text):
     if not out:
         raise ValueError("no blocks given")
     return out
-
-
-# --- focus offsets ------------------------------------------------------------------
-
-def keep_measurement(name, offset, temperature=None, l_hfr=None, f_hfr=None, approach="in", night=None,
-                     where=None, verified=False):
-    store = load(where)
-    store["measurements"].append({"filter": name, "offset": int(offset), "approach": approach,
-                                  "verified": bool(verified),
-                                  "night": night or datetime.now().strftime("%Y-%m-%d"),
-                                  "temperature_c": temperature, "l_hfr": l_hfr, "f_hfr": f_hfr,
-                                  "when": time.time()})
-    save(store, where)
-    return store
 
 
 SETS = "L,R,G,B;SII,Ha,OIII"   # the parfocal sets (Gary, 4 November 2026): each focuses together
@@ -209,39 +189,6 @@ def offset_of(name, store=None, tolerance=None):
     return None, f"{key}: {found['why']}"
 
 
-def prove_sets(positions, tolerance=None, where=None, night=None, temperature=None):
-    """The proving night: `positions` is each filter's best focus (half-steps,
-    the same run, all approached inward). Within each parfocal set, a filter
-    further than the tolerance from its set's median gets its own offset
-    (store["own"]); every filter's offset from L is kept as a measurement.
-    Returns {"confirmed": [sets], "own": [filters], "positions"}."""
-    tolerance = float(settings().get("offset_tolerance", OFFSET_TOLERANCE) if tolerance is None else tolerance)
-    if DEFAULT not in positions:
-        raise interface.Refusal("INVALID_REQUEST", "The proving night needs focus in L: offsets are from L.")
-    store = load(where)
-    own, confirmed = [], []
-    for group in sets():
-        here = {n: positions[n] for n in group if n in positions}
-        if not here:
-            continue
-        middle = statistics.median(here.values())
-        out = [n for n, p in here.items() if abs(p - middle) > tolerance]
-        own += out
-        if not out and len(here) == len(group):
-            confirmed.append(",".join(group))
-    store["own"] = sorted(set(store.get("own") or []) | set(own))
-    night = night or datetime.now().strftime("%Y-%m-%d")
-    store["proof"] = {"night": night, "positions": positions, "own": own, "confirmed": confirmed,
-                      "tolerance": tolerance, "temperature_c": temperature}
-    for name, at in positions.items():
-        if name != DEFAULT:
-            store["measurements"].append({"filter": name, "offset": int(at - positions[DEFAULT]), "approach": "in",
-                                          "night": night, "temperature_c": temperature, "when": time.time(),
-                                          "proving": True})
-    save(store, where)
-    return {"confirmed": confirmed, "own": own, "positions": positions}
-
-
 def provisional(name, store=None, tolerance=None):
     """True when `name`'s focus offset in use is a single verified
     measurement (a first night), not one proved on three nights."""
@@ -261,8 +208,7 @@ def steps_between(current, wanted, store=None, tolerance=None):
         value, why = offset_of(name, store, tolerance)
         if value is None:
             raise interface.Refusal("REFOCUS_NEEDED", f"No usable focus offset for {name} ({why}): it needs its "
-                                    f"own focus (./focus.py --auto with {name} in the light path), or the "
-                                    f"offset measured (./focus.py --auto --offset {name}) on {NEEDED} nights.")
+                                    f"own focus (./focus.py --auto with {name} in the light path).")
         moves.append(value)
     return int(round(moves[1] - moves[0]))
 
@@ -512,43 +458,6 @@ def turn_wheel(wanted, say=print, open_wheel=None):
     return number
 
 
-def measure_offset(name, drive, focus_run, wheel_to, say=print, temperature=None, where=None, verified=False):
-    """One measurement of filter `name`'s focus offset from L, with the
-    motor (`drive`, a focus.Settled), a motor focus (`focus_run(drive)`,
-    returning focus.focus_motor's result) and `wheel_to(filter)`: L in the
-    path, focused; `name` in the path, focused from there (the motor moves
-    either way, so nothing is backed out first); the difference of the two
-    best places, both arrived at moving inward, is kept with the night and
-    the temperature. The drawtube is left at `name`'s focus."""
-    if key_of(name, load(where)) == key_of(DEFAULT, load(where)):
-        raise interface.Refusal("INVALID_REQUEST", f"{name} is in L's parfocal set ({key_of(DEFAULT, load(where))}): "
-                                "its offset is 0. Measure a filter from the other set (Ha), or prove the sets "
-                                "(--prove-sets).")
-    wheel_to(DEFAULT)
-    began = drive.moved                       # the drive counts half-steps from where the run began
-    first = focus_run(drive)
-    if not focus_verified(first):
-        raise _unverified(DEFAULT, first, where)
-    at_l = began + first["best_at"]           # a focus run counts from where it started
-    say(f"offset: L best at {at_l:+d} (HFR {first['best_hfr']}); now {name}")
-    wheel_to(name)
-    began = drive.moved
-    second = focus_run(drive)
-    if not focus_verified(second):
-        raise _unverified(name, second, where)
-    at_f = began + second["best_at"]
-    offset = at_f - at_l
-    keep_measurement(name, offset, temperature=temperature, l_hfr=first["best_hfr"], f_hfr=second["best_hfr"],
-                     where=where, verified=verified)
-    set_focused(name, where)
-    found = offsets(load(where)).get(key_of(name, load(where)), {})
-    say(f"offset: {name} is {offset:+d} half-steps from L (HFR {second['best_hfr']}); "
-        f"{found.get('count')} kept, mean {found.get('mean')}, "
-        + ("usable" if found.get("usable") else f"not used yet: {found.get('why')}"))
-    return {"filter": name, "offset": offset, "l_best_at": at_l, "f_best_at": at_f,
-            "l_hfr": first["best_hfr"], "f_hfr": second["best_hfr"], "temperature_c": temperature, **found}
-
-
 def mixed(groups):
     """Every filter but L, the sets taken in turn (R, SII, G, Ha, B, OIII),
     so neither set is all at one end of the night's run."""
@@ -557,46 +466,6 @@ def mixed(groups):
     for k in range(max((len(r) for r in rows), default=0)):
         out += [r[k] for r in rows if k < len(r)]
     return out
-
-
-def prove_all(drive, focus_run, wheel_to, names=None, say=print, temperature=None, where=None):
-    """The proving night's run: focus in L, then each other filter with L
-    again after it (L, R, L, SII, L, G, L, Ha, L, B, L, OIII, L), the sets
-    mixed (mixed()). Each filter's place is taken against the mean of the L
-    focus before and after it, so focus creeping as the tube cools cancels
-    out, and the L runs show the creep and how well focus repeats (19
-    November 2026: in the order L, R, G, B the places went +72, +104, +111,
-    +108, and an L offset could not be told from a drift). Every focus is
-    arrived at moving inward (focus.focus_motor); then prove_sets() on the
-    places. The drawtube is left at L's focus."""
-    names = [n for n in (names or mixed(sets())) if n != DEFAULT]
-
-    def focus_in(name):
-        wheel_to(name)
-        began = drive.moved
-        found = focus_run(drive)
-        if not focus_verified(found):
-            raise _unverified(name, found, where)
-        at = began + found["best_at"]
-        say(f"sets: {name} best at {at:+d} (HFR {found['best_hfr']})")
-        return at
-
-    l_runs = [(time.time(), focus_in(DEFAULT))]
-    positions = {DEFAULT: 0}
-    for name in names:
-        at = focus_in(name)
-        l_runs.append((time.time(), focus_in(DEFAULT)))
-        between = (l_runs[-2][1] + l_runs[-1][1]) / 2
-        positions[name] = round(at - between)
-        say(f"sets: {name} is {positions[name]:+d} from L (L before {l_runs[-2][1]:+d}, after {l_runs[-1][1]:+d})")
-    places = [at for _, at in l_runs]
-    say(f"sets: L over the run: {', '.join(f'{p:+d}' for p in places)}; it moved {places[-1] - places[0]:+d} "
-        f"in {(l_runs[-1][0] - l_runs[0][0]) / 60:.0f} min, spread {statistics.pstdev(places):.0f} half-steps")
-    proved = prove_sets(positions, where=where, temperature=temperature)
-    set_focused(DEFAULT, where)
-    say("sets: " + (f"confirmed {'; '.join(proved['confirmed'])}" if proved["confirmed"] else "none confirmed")
-        + (f"; on their own offset: {', '.join(proved['own'])}" if proved["own"] else ""))
-    return dict(proved, l_runs=places)
 
 
 # --- what a filter's magnitudes are called (item 8) ---------------------------------

@@ -18,8 +18,7 @@ ring's radius, and says what that means:
     over 10 %    off: time to have it collimated
 
 It moves nothing and needs the stars out of focus, as they are at the start
-of a motor focus far out (./focus.py --auto), which runs this check by
-itself on its first doughnuts. Every check is kept in
+of a focus run far out (Ekos's, through ./focus.py --auto). Every check is kept in
 cache/collimation.jsonl, so drift shows over the weeks.
 
 24 October 2026: Gary collimates the telescope with a laser; this says

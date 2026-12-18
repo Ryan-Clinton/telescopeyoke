@@ -229,3 +229,21 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   Before it, 00:08 from 13547 with 300-count steps: real stars only 13847-14747 (best 2.42 at
   14447), the rest noise (HFR 1.3-1.5) that Ekos took as focus at 12241: 3.6.2's sweep must stay
   near focus. KStars 3.7.6 (snap) is installed but its confinement refuses outside D-Bus calls.
+
+## Ekos the focusing engine (18 December 2026)
+
+`./focus.py --auto` (and so `refocus.py` in an imaging run) is Ekos's autofocus:
+`ekos.with_camera` hands the 183M from the keeper to INDI cold (`keeper.py release`,
+the camera's driver started on the focuser's own server through its FIFO,
+`myfp2.take_cold`), Ekos focuses, and the keeper takes it back. Only a verified
+run (its final HFR measured where it ended) counts; anything else is FOCUS_UNKNOWN
+and an imaging run stops (REFOCUS_NEEDED). A verified run goes into
+`focus_runs.jsonl` and the focus log with the controller's count as
+`indi_position`; `ready_for_stars` then wants the focuser within 1,000 counts of it.
+Our own engines (the far search, the sweeps and curve fitting, the backlash and
+step measurements, the filter-offset and set-proving runs) were removed: focus.py
+2,537 to 1,500 lines, filters.py 622 to 491. Offsets already measured are
+still applied by `filters.change`, through INDI ([focuser] backend = "indi").
+The LED and landmark work refuses (no star focus in the old counts) until it works
+in the controller's counts with a measured safe travel. Not yet proven on the sky:
+the hand-over round trip and a refocus during a run.

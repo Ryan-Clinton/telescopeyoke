@@ -485,8 +485,7 @@ SETTINGS = (
     ("filterwheel", "sets", "Filter wheel: parfocal sets", "text",
      "Filters that focus together, each set's names separated by commas and the sets by a semicolon "
      "(L,R,G,B;SII,Ha,OIII). No focus offset within a set; one from L's set to each other set, measured on "
-     "three nights before it is used. A filter the proving night (./focus.py --auto --prove-sets) finds "
-     "outside its set gets its own offset.", {"optional": True}),
+     "three nights before it is used.", {"optional": True}),
     ("mount", "link", "Mount reached by", "choice",
      "handset: a serial lead to the SynScan handset. wifi: the SynScan Wi-Fi adapter. eqdir: an EQDIR lead. "
      "The last two have no handset. alpaca: the mount's ASCOM driver over the network (address HOST:PORT).",

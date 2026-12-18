@@ -5,6 +5,12 @@ import config
 import focuser
 
 
+@pytest.fixture(autouse=True)
+def own_focuser(monkeypatch):
+    """Our own focuser's firmware, whatever the rig's config.toml has."""
+    monkeypatch.setattr(config, "hardware", lambda: {"focuser": {}})
+
+
 class Link:
     """A Nano that answers every move as made."""
     sent = None

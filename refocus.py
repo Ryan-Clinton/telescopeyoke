@@ -9,14 +9,16 @@ What it does to a night:
 
 - Framing: the mount is not moved, and guiding carries on.
 - The sensor: only with the camera keeper holding it, so it stays cold.
-- Minutes: a motor focus took 80 to 200 s on 20 and 21 November, and one
-  comes at most every AT_MOST_S.
+- Minutes: Ekos's focus on M45 took about 5 minutes with the hand-over (18
+  December 2026), and one comes at most every AT_MOST_S.
 - The mount's safety: nothing here sends the mount anything.
 
-`./focus.py --auto --only-if-better` does the focusing: a focus that does not
-end sharper than it began goes back to where it started. A focus that fails
-with the drawtube's place unknown stops the run (REFOCUS_NEEDED), as a filter
-change's does, so no frames are kept at a focus nobody knows.
+`./focus.py --auto --only-if-better` does the focusing, which is Ekos's since
+18 December 2026: the camera keeper hands the camera to INDI cold, Ekos
+focuses, and the keeper takes it back cold (ekos.with_camera). A focus Ekos
+does not verify (its final HFR measured where it ended) stops the run
+(REFOCUS_NEEDED), as a filter change's does, so no frames are kept at a focus
+nobody knows.
 
 Runs measuring brightness over time are left alone (--hold, and the star
 watches, which pass --no-refocus): a focus change part way through would
@@ -52,7 +54,7 @@ COOLER_C = 3.0
 AT_MOST_S = 1200        # never two in-run focuses closer than this
 TEMPERATURE_S = 600     # how often the thermistor is read, between frames
 LOG_FRESH_S = 6 * 3600  # a focus logged this recently is the one the temperature counts from
-TIMEOUT_S = 600         # a focus still going after this is stopped
+TIMEOUT_S = 1500        # Ekos: KStars up (2-4 min), its run (at most 15), the hand-overs
 TERM_WAIT_S = 60        # and killed if it has not ended this long after
 
 
@@ -278,6 +280,10 @@ def focus_now(stop, say=print):
         else:
             outcome, words = "left", data.get("why") or "no sharper than it began"
     else:
-        words = (answer.get("errors") or [{}])[0].get("message", "the focus failed")
-        outcome = "left" if before is not None and place() == before else "failed"
+        error = (answer.get("errors") or [{}])[0]
+        words = error.get("message", "the focus failed")
+        # Ekos not verifying focus is a failure whatever the counter says: no
+        # frames are kept at a focus nobody has measured.
+        outcome = ("failed" if error.get("code") == "FOCUS_UNKNOWN" or before is None or place() != before
+                   else "left")
     return ("stopped", f"told to stop during the focus; {words}") if asked and outcome != "failed" else (outcome, words)

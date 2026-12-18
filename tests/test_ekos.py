@@ -92,3 +92,54 @@ def test_the_final_hfr_is_only_one_measured_where_it_ended(monkeypatch, tmp_path
     monkeypatch.setattr(ekos, "follow", lambda *a, **k: (ekos.COMPLETE, [(2.41, 14347)], []))
     monkeypatch.setattr(ekos, "history", lambda r: (_ for _ in ()).throw(AssertionError("kept unmeasured")))
     assert ekos.focus(say=lambda s: None)["hfr"] is None
+
+
+def handover(monkeypatch, tmp_path, run, released=True):
+    """with_camera with the keeper, the FIFO and INDI stood in for; what was done, in order."""
+    import keeper
+    import myfp2
+    done, holding = [], {"keeper": True}
+    monkeypatch.setattr(keeper, "running", lambda: holding["keeper"])
+
+    def let_go(say=print, release=False, wait=0):
+        done.append("release")
+        holding["keeper"] = not released
+        return released
+    monkeypatch.setattr(keeper, "stop", let_go)
+    monkeypatch.setattr(ekos, "camera_driver", lambda action: done.append(f"driver {action}"))
+    monkeypatch.setattr(myfp2, "take_cold", lambda client: done.append("cold"))
+    monkeypatch.setattr(ekos, "stop", lambda: done.append("kstars stopped"))
+
+    class Client:
+        def __init__(self, port):
+            pass
+
+        def close(self):
+            pass
+    import indi
+    monkeypatch.setattr(indi, "Indi", Client)
+    monkeypatch.setattr(ekos.time, "sleep", lambda s: None)
+
+    def again(*a, **k):
+        done.append("keeper started")
+        holding["keeper"] = True
+    monkeypatch.setattr(ekos.subprocess, "run", again)
+    return ekos.with_camera(say=lambda s: None, run=run), done
+
+
+def test_the_camera_goes_over_and_comes_back(monkeypatch, tmp_path):
+    result, done = handover(monkeypatch, tmp_path, run=lambda say: {"verified": True, "hfr": 2.1, "end": 14371})
+    assert done == ["release", "driver start", "cold", "kstars stopped", "driver stop", "keeper started"]
+    assert result["verified"] and result["camera_back"]
+
+
+def test_a_focus_that_breaks_still_gives_the_camera_back_unverified(monkeypatch, tmp_path):
+    def broken(say):
+        raise RuntimeError("Ekos did not bring the camera online")
+    result, done = handover(monkeypatch, tmp_path, run=broken)
+    assert not result["verified"] and result["camera_back"] and done[-2:] == ["driver stop", "keeper started"]
+
+
+def test_nothing_is_taken_when_the_keeper_keeps_the_camera(monkeypatch, tmp_path):
+    result, done = handover(monkeypatch, tmp_path, run=lambda say: {"verified": True}, released=False)
+    assert done == ["release"] and not result["verified"]

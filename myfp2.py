@@ -16,6 +16,7 @@ cache/myfp2 and never kept in this repository.
 """
 import argparse
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
@@ -220,7 +221,14 @@ def serve(port=None, camera=False):
     serial_port = focuser.find_port(port)
     drivers = ["indi_myfocuserpro2_focus"] + ([config.hardware()["camera"].get("indi_driver", "indi_altair_ccd")]
                                               if camera else [])
-    server = subprocess.Popen(["indiserver", "-p", str(where), "-u", str(here() / "indi.sock")] + drivers)
+    # Its FIFO lets ekos.with_camera add the camera's driver and take it away
+    # again (indiserver's own way), without restarting the focuser's server.
+    fifo = here() / "indi.fifo"
+    here().mkdir(parents=True, exist_ok=True)
+    if not fifo.exists():
+        os.mkfifo(fifo)
+    server = subprocess.Popen(["indiserver", "-p", str(where), "-u", str(here() / "indi.sock"),
+                               "-f", str(fifo)] + drivers)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # so the server below is stopped too
     try:
         time.sleep(2)
