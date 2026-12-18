@@ -19,7 +19,7 @@ nights first (`cache/sky_predictions.jsonl`, `sky_horizons.jsonl`, `sky_seen.jso
 | Met Office Weather DataHub (account in use) | Its Land Observations key tried on Site-Specific and Atmospheric Models | Both refused it (HTTP 403): the key is per product | Subscribing to another product (free tiers exist) is a change to the owner's account |
 | INDI Weather Safety Proxy | Run on its own server, properties listed | Runs a script (`WEATHER_SAFETY_SCRIPT`) or URL and turns its answer into INDI's weather state, which Ekos acts on (OK, Warning, Alert) | Not wanted (the owner, 18 December): Ekos only focuses here, and parking protects nothing in the rain; the rain watch's alarm gets the kit brought in |
 | INDI weather drivers installed | Listed | `indi_openweathermap_weather`, `indi_watcher_weather`, `indi_sqm_weather` and others | OpenWeatherMap needs a key |
-| Google Weather minute precipitation | Demo key got 18 December 10:45 UT (in `.env`, `GOOGLE_WEATHER_DEMO_KEY`); `forecast/minutes:lookup` and `forecast/hours:lookup` answer for the site | Minutes: 15-minute segments for 6 h (type, probability, mm), not single minutes. 10:45 UT: none in every segment while the radar had showers 1 km E at 10:10 and a shower over the site was extrapolated: to be scored against the radar and station, not trusted yet. 100 requests a day each | None for a trial; 100 a day is one look every 15 min |
+| Google Weather minute precipitation | Demo key got 18 December 10:45 UT; `forecast/minutes:lookup` answers for the site in 15-minute segments for 6 h | Not kept: the Maps Service Specific Terms (B.22, modified 16 December 2026) allow minute forecast values cached for one hour, then deleted, and the demo key is for testing only. A 2-hour forecast cannot be held until it can be judged, so it is not evaluated; the four rows kept on 18 December were deleted | Its terms |
 | OpenWeather One Call minute rain | Not tried | | Needs billing details on file, even inside the free allowance |
 | NWC SAF EXIM | Not tried | | Registration, an RTTOV licence and local processing; only if the ready-made products fall short |
 
@@ -52,12 +52,26 @@ thresholds, not a third opinion beside them. In order:
    segments' own times once there are wet spells in it.
 
    First score (18 December, `products.py --backfill 30`: 42 scans at the times of kept
-   camera looks, 6 nights from 18 November to 5 December): on the 27 looks both could be
-   judged on, the Cloud Mask 16 right, our own call 16 right; over all 36 it could be
-   judged on, 21. Its commonest miss: clear at the site pixel with the camera seeing cloud
-   (9). A tie on few nights, each night's looks not independent: no basis yet either way.
-   The replacement (step 2) waits until, over at least 10 nights, it is right at least as
-   often as ours on the same looks; `--scores` keeps the count.
+   camera looks, 6 nights from 18 November to 5 December), each judged only on looks with a
+   picture of ours within 10 minutes too, ours at the picture nearest the scan: on the same
+   27 looks the Cloud Mask 16 right, ours 16 right. Its commonest miss: the site pixel clear
+   with the camera seeing cloud (9). A satellite pixel over the garden is not the
+   telescope's line of sight, so neither figure is a measure of the product itself.
+
+   What decides the change is practical suitability, not out-scoring EUMETSAT: the scan is
+   ready 7-20 min after its end (seen 18 December), every 10 min, through the night; it
+   agrees with the camera at least as often as our call does; and it is had on the nights
+   that matter. If those hold over the coming observing nights (the count is in
+   `--scores`), the change is made; there is no fixed number of nights.
+
+   What the change needs: the approach (gaps, the band and its edge, movement) works on a
+   regional clear/cloud mask, not a single pixel. The Cloud Mask is that mask: Satpy can
+   resample its full disc to the approach's own view (`View`: the same box and pixel
+   grid), so `cloud_state == 1` takes the place of the 10.5 um threshold and the
+   microphysics in one array, and everything after it stands. That is the replacement:
+   `_mask`-making in `approach()` and `update()`, `microphysics()`, the cold-top and
+   thin-cirrus colour rules and CLEAR_MARGIN go; the gap, band and edge code reads the new
+   mask unchanged. The scan's 7-20 min delay against the WMS picture's is the one cost.
 2. When the Cloud Mask scores at least as well as our call over the kept nights, it becomes
    the site verdict, and these go: the 10.5 um mask against the darkest tenth in `update()`,
    `microphysics()` and its colour rules, and the high-cloud flags built on them.
@@ -69,3 +83,13 @@ thresholds, not a third opinion beside them. In order:
 
 What stays ours: the reading of the products for one site and the scoring against the
 camera, which no product does.
+
+## Rain: our radar against what was seen
+
+`products.py` keeps our radar's answer every 15 min with the Met Office station's report.
+`--scores` judges each quarter-hour of the next 2 h, timed from the radar's picture and for
+the rain's own predicted spell, against the radar's pictures over the site in that quarter
+(an estimate over the garden, from the same radar) and against the station's report in the
+one quarter that holds its time (independent, but at the station, hourly). A look that
+failed, was stale or saw rain near with its movement unknown made no call and gets no
+credit.

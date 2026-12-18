@@ -191,7 +191,8 @@ def look(site=None):
               "stale": age_min > STALE_MIN}
     if not answer["stale"]:
         # A stale picture is not a new look at the sky: kept out of the scores.
-        clouds.note_seen("radar", "rain", answer["rain_here"], f"radar {answer['picture']}")
+        clouds.note_seen("radar", "rain", answer["rain_here"], f"radar {answer['picture']}",
+                     at=answer["picture_at"])
 
     ys, xs = np.nonzero(now)
     if len(xs):

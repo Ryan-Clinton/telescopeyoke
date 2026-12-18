@@ -1533,33 +1533,33 @@ CLOUDMASK = config.DATA / "cache" / "sky_cloudmask.jsonl"   # products.py: EUMET
 
 
 def cloudmask_lines(days=14):
-    """EUMETSAT's Cloud Mask at the site pixel, against the looks within
-    10 minutes of its scan's end (its own time, not the download's): clear
-    called clear, cloud and partly cloudy called not clear, by the same star
-    rule as everything else. Our own call at the nearest picture is set
-    beside it on the same looks (products.py records the mask; it replaces
-    ours only if it does at least as well)."""
+    """EUMETSAT's Cloud Mask at the site pixel and our own call at the
+    picture nearest its scan, judged on the same looks only: those within
+    10 minutes of the scan's end with one of ours within 10 minutes too.
+    Clear is clear; partly cloudy and cloud are not. Ours per version of its
+    code. A satellite pixel over the garden is not the telescope's line of
+    sight: this says how often each agreed with the camera, no more."""
     import datetime as dt
     since = time.time() - days * 86400
     looks = [r for r in _looks(since) if r["kind"] == "clear"]
     mine = [h for h in _rows(HORIZONS) if h["t"] >= since and h.get("now_clear") is not None]
-    tally = {"Cloud Mask": [0, 0], "ours at the nearest picture": [0, 0]}
+    tally = {}
     for m in (r for r in _rows(CLOUDMASK) if r["t"] >= since and r.get("site") in ("clear", "partly cloudy", "cloud")):
         at = dt.datetime.fromisoformat(m["scan_end"]).timestamp()
         near = [s for s in looks if abs(s["t"] - at) <= HORIZON_MATCH_MIN * 60]
-        if not near:
+        ours = [h for h in mine if abs(dt.datetime.fromisoformat(h["picture"]).timestamp() - at) <= 600]
+        if not near or not ours:
             continue
         seen = min(near, key=lambda s: abs(s["t"] - at))["yes"]
-        tally["Cloud Mask"][1] += 1
-        tally["Cloud Mask"][0] += (m["site"] == "clear") == seen
-        ours = [h for h in mine if abs(dt.datetime.fromisoformat(h["picture"]).timestamp() - at) <= 600]
-        if ours:
-            tally["ours at the nearest picture"][1] += 1
-            tally["ours at the nearest picture"][0] += bool(ours[0]["now_clear"]) == seen
-    if not tally["Cloud Mask"][1]:
-        return ["Cloud Mask: none judged yet (each needs a look within 10 min of its scan)"]
-    return ["Cloud Mask at the site, against the looks at its scan time, right: "
-            + ", ".join(f"{k} {ok}/{n}" for k, (ok, n) in tally.items())]
+        o = min(ours, key=lambda h: abs(dt.datetime.fromisoformat(h["picture"]).timestamp() - at))
+        t = tally.setdefault(o.get("code", "before versioning"), [0, 0, 0])
+        t[0] += 1
+        t[1] += (m["site"] == "clear") == seen
+        t[2] += bool(o["now_clear"]) == seen
+    if not tally:
+        return ["Cloud Mask: none judged yet (each needs a look and one of our pictures within 10 min of its scan)"]
+    return [f"Cloud Mask against our own call (code {code}), the same {n} looks: Cloud Mask {cm} right, ours {ours} right"
+            for code, (n, cm, ours) in tally.items()]
 
 
 def horizon_lines(days=14):

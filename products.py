@@ -12,19 +12,17 @@ Each round keeps two rows:
   old when it can be had): the site pixel's state and the clear share within
   10 and 25 km. Read with Satpy's fci_l2_nc; the 7.8 MB file is not kept.
   `clouds.py --scores` sets it against the sky looks near the scan's time.
-- cache/rain_forecasts.jsonl: Google Weather's precipitation segments for the
-  site (Maps Demo Key, GOOGLE_WEATHER_DEMO_KEY in .env, 100 requests a day:
-  one round every 15 min is 96) with our radar's own answer of the same
-  moment (rain.py's kept look, a fresh one taken when it is over 10 min old),
-  so each is later judged against the radar and the station by the same
-  times.
+- cache/rain_forecasts.jsonl: our radar's own answer of the moment (rain.py's
+  kept look, a fresh one when it is over 10 min old) with the Met Office
+  station's report, judged later against the rain seen at its times.
+  Google's minute forecast was tried and is not kept: the Maps terms (B.22,
+  16 December 2026) allow it cached for one hour, then deleted.
 
 Uses the weather venv (EUMDAC, Satpy), signed in by eumetsat_login.py.
 Moves nothing and sends nothing; reads and keeps only these records.
 """
 import argparse
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -53,18 +51,6 @@ def _append(path, row):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")
-
-
-def _env(name):
-    v = os.environ.get(name)
-    if v:
-        return v
-    env = ROOT / ".env"
-    if env.exists():
-        for line in env.read_text(encoding="utf-8").splitlines():
-            if line.startswith(name + "="):
-                return line.split("=", 1)[1].strip()
-    return None
 
 
 def cloud_mask(say=print, at=None):
@@ -139,45 +125,37 @@ def backfill(days, say=print):
             say(f"{n}/{len(times)}: {type(e).__name__}: {e}"[:200])
 
 
+RADAR_FRESH_S = 600
+
+
 def _radar_now(say):
+    """Our radar's answer of this moment. A kept one over 10 min old is
+    looked again; if that look fails or leaves nothing newer, the row says
+    so ("fresh": False) and its prediction is not scored."""
     rec = records.read(RAIN_STATE, {}) or {}
-    if not rec.get("t") or time.time() - rec["t"] > 600:
-        # the project's own Python (the venv lacks the radar's libraries): rain.py's shebang
-        subprocess.run([str(ROOT / "rain.py")], cwd=ROOT, capture_output=True, timeout=180)
+    if not rec.get("t") or time.time() - rec["t"] > RADAR_FRESH_S:
+        before = rec.get("t")
+        try:
+            # the project's own Python (the venv lacks the radar's libraries): rain.py's shebang
+            subprocess.run([str(ROOT / "rain.py")], cwd=ROOT, capture_output=True, timeout=180)
+        except (OSError, subprocess.SubprocessError) as e:
+            say(f"radar look failed: {e}")
         rec = records.read(RAIN_STATE, {}) or {}
-    keep = ("picture_at", "rain_here", "nearest_km", "arrives_min", "speed_kmh", "stale", "error", "station")
-    return {k: rec.get(k) for k in keep} | {"t": rec.get("t")}
+        if rec.get("t") == before:
+            say("radar look left nothing newer")
+    keep = ("picture_at", "rain_here", "nearest_km", "arrives_min", "lasts_min", "speed_kmh", "stale",
+            "error", "station")
+    fresh = bool(rec.get("t")) and time.time() - rec["t"] <= RADAR_FRESH_S
+    return {k: rec.get(k) for k in keep} | {"t": rec.get("t"), "fresh": fresh}
 
 
 def rain_forecasts(say=print):
-    """Google's precipitation segments and our radar's answer, one row."""
-    import requests
-    key = _env("GOOGLE_WEATHER_DEMO_KEY")
-    lat, lon = _site()
+    """Our radar's answer of this moment, with the station's report, one row
+    (Google's minute forecast is not kept: its terms allow an hour's cache,
+    then deletion, 18 December 2026)."""
     row = {"t": time.time(), "radar": _radar_now(say)}
-    if not key:
-        row["google"] = {"error": "no GOOGLE_WEATHER_DEMO_KEY"}
-    else:
-        try:
-            r = requests.get("https://weather.googleapis.com/v1/forecast/minutes:lookup", timeout=20,
-                             headers={"X-Goog-Api-Key": key},
-                             params={"location.latitude": round(lat, 3), "location.longitude": round(lon, 3)})
-            d = r.json()
-            if not r.ok:
-                row["google"] = {"error": f"HTTP {r.status_code}: {str(d)[:200]}"}
-            else:
-                row["google"] = {"segments": [{"start": s["timeFrame"]["startTime"], "end": s["timeFrame"]["endTime"],
-                                               "type": s.get("type"), "probability": s.get("probability"),
-                                               "mm": (s.get("qpf") or {}).get("quantity")}
-                                              for s in d.get("segments", [])]}
-        except Exception as e:     # noqa: BLE001 - one failed round is a row saying so
-            row["google"] = {"error": f"{type(e).__name__}: {e}"[:200]}
     _append(FORECASTS, row)
-    g = row["google"]
-    wet = [s for s in g.get("segments", []) if s["type"] not in (None, "NONE")]
-    say("Google: " + (g["error"] if "error" in g else
-                      f"{len(g['segments'])} segments, {len(wet)} wet") +
-        f"; radar: rain here {row['radar'].get('rain_here')}, nearest {row['radar'].get('nearest_km')} km")
+    say(f"radar: rain here {row['radar'].get('rain_here')}, nearest {row['radar'].get('nearest_km')} km")
     return row
 
 
@@ -185,61 +163,104 @@ WET_CODES = range(9, 31)       # Met Office weather codes with something falling
 LEAD_H = 2                     # forecasts judged over their first 2 hours
 
 
-def _wet_seen(rows_seen, stations, a, b):
-    """(radar over the site wet in [a, b), the station wet in its report
-    nearest b): each True, False or None when nothing saw that time."""
-    radar = [r["yes"] for r in rows_seen if a <= r["t"] < b]
-    near = [s for s in stations if abs(s[0] - b) <= 3600]
-    station = min(near, key=lambda s: abs(s[0] - b))[1] if near else None
-    return (any(radar) if radar else None), station
+UNKNOWN_KM = 60                # rain this near with no movement: no forecast (rain.UNKNOWN_KM)
+
+
+def _ts(iso):
+    return datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
+
+
+def radar_said(radar, a, b):
+    """Our radar's call for [a, b): True (wet), False (dry) or None (no
+    forecast: a failed, stale or not-fresh look, or rain near with its
+    movement unknown). Timed from the radar's picture, wet only for the
+    rain's own predicted spell (lasts_min; None is beyond the radar's reach,
+    wet to the end)."""
+    if not radar or radar.get("error") or radar.get("stale") or radar.get("fresh") is False \
+            or not radar.get("picture_at"):
+        return None
+    base = _ts(radar["picture_at"])
+    lasts = radar.get("lasts_min")
+    if radar.get("rain_here"):
+        start = base
+    elif radar.get("arrives_min") is not None:
+        start = base + radar["arrives_min"] * 60
+    elif radar.get("nearest_km") is not None and radar["nearest_km"] <= UNKNOWN_KM and radar.get("speed_kmh") is None:
+        return None
+    else:
+        return False
+    end = start + lasts * 60 if lasts is not None else float("inf")
+    return start < b and end > a
+
+
+def _radar_seen(rows_seen, a, b):
+    """Rain over the site by the radar pictures taken in [a, b) (their own
+    times, not when they were read), or None."""
+    got = []
+    for r in rows_seen:
+        if r.get("source") != "radar":
+            continue
+        if r.get("at"):
+            t = _ts(r["at"])
+        else:                     # rows before 18 December: "radar HH:MM", the picture's UTC clock time
+            try:
+                hh, mm = map(int, r["detail"].split()[-1].split(":"))
+            except (KeyError, ValueError):
+                continue
+            day = datetime.fromtimestamp(r["t"], timezone.utc).replace(hour=hh, minute=mm, second=0, microsecond=0)
+            t = day.timestamp() - (86400 if day.timestamp() > r["t"] + 60 else 0)
+        if a <= t < b:
+            got.append(r["yes"])
+    return any(got) if got else None
 
 
 def rain_lines(days=14):
-    """Google's segments and our radar's arrival, each set against rain seen
-    at the segments' own times: the radar over the site (observed, but the
-    same radar ours is drawn from) and the Met Office station (independent,
-    hourly, the county). A segment with nothing seen in it is unjudged."""
+    """Our radar's call for each quarter-hour of the 2 h after each row,
+    judged only where it made a call and rain was seen. Two kinds of
+    seeing, kept apart: the radar's pictures over the site in that quarter
+    (an estimate over the garden, from the same radar ours is drawn from)
+    and the Met Office station's report (independent, but at the station,
+    and only for the quarter that holds its report's time)."""
     since = time.time() - days * 86400
     seen = config.DATA / "cache" / "sky_seen.jsonl"
-    rows_seen = [json.loads(x) for x in seen.read_text(encoding="utf-8").splitlines() if x.strip()]
+    rows_seen = [json.loads(x) for x in seen.read_text(encoding="utf-8").splitlines() if x.strip()] \
+        if seen.exists() else []
     rows_seen = [r for r in rows_seen if r.get("kind") == "rain" and r.get("yes") is not None and r["t"] >= since]
     rows = [json.loads(x) for x in FORECASTS.read_text(encoding="utf-8").splitlines() if x.strip()] \
         if FORECASTS.exists() else []
     rows = [r for r in rows if r["t"] >= since]
-    stations = []
+    stations = {}
     for r in rows:
         st = (r.get("radar") or {}).get("station") or {}
         if st.get("at") and st.get("weather_code") is not None:
-            t = datetime.fromisoformat(st["at"].replace("Z", "+00:00")).timestamp()
-            stations.append((t, st["weather_code"] in WET_CODES))
-    stations = sorted(set(stations))
-    # tally[who][truth] = [hits, misses, false alarms, right dry]
-    tally = {w: {k: [0, 0, 0, 0] for k in ("radar over the site", "station")} for w in ("Google", "our radar")}
+            stations[_ts(st["at"])] = st["weather_code"] in WET_CODES
+    tally = {("our radar", k): [0, 0, 0, 0] for k in ("radar pictures over the site", "station")}
+    unjudged = 0
     for r in rows:
         made = r["t"]
-        radar = r.get("radar") or {}
-        due = radar.get("arrives_min")
-        for seg in (r.get("google") or {}).get("segments", []):
-            a = datetime.fromisoformat(seg["start"].replace("Z", "+00:00")).timestamp()
-            b = datetime.fromisoformat(seg["end"].replace("Z", "+00:00")).timestamp()
-            if a < made - 60 or a > made + LEAD_H * 3600:
+        for k in range(LEAD_H * 4):          # the quarter-hours from the forecast on, on the clock's quarters
+            a = (made // 900 + k) * 900
+            b = a + 900
+            calls = {"our radar": radar_said(r.get("radar"), a, b)}
+            if calls["our radar"] is None:
+                unjudged += 1
                 continue
-            g_wet = seg["type"] not in (None, "NONE")
-            ours = bool(radar.get("rain_here")) if a < made + 60 else \
-                (due is not None and made + due * 60 < b and not radar.get("error"))
-            for truth, wet in zip(("radar over the site", "station"), _wet_seen(rows_seen, stations, a, b)):
+            truths = {"radar pictures over the site": _radar_seen(rows_seen, a, b),
+                      "station": next((w for t, w in stations.items() if a <= t < b), None)}
+            for truth, wet in truths.items():
                 if wet is None:
                     continue
-                for who, said in (("Google", g_wet), ("our radar", ours)):
-                    t = tally[who][truth]
-                    t[0 if said and wet else 1 if wet else 2 if said else 3] += 1
+                for who, said in calls.items():
+                    tally[(who, truth)][0 if said and wet else 1 if wet else 2 if said else 3] += 1
     out = []
-    for who, by in tally.items():
-        for truth, (hit, miss, false, dry) in by.items():
-            n = hit + miss + false + dry
-            if n:
-                out.append(f"rain, {who} against the {truth}: {n} quarter-hours, {hit} wet called wet, "
-                           f"{miss} missed, {false} false alarms, {dry} dry called dry")
+    for (who, truth), (hit, miss, false, dry) in tally.items():
+        n = hit + miss + false + dry
+        if n:
+            out.append(f"rain, {who} against the {truth}: {n} quarter-hours, {hit} wet called wet, "
+                       f"{miss} missed, {false} false alarms, {dry} dry called dry")
+    if unjudged:
+        out.append(f"rain: {unjudged} quarter-hours unjudged, our radar having made no call (failed, stale or "
+                   "rain near with unknown movement): no credit")
     return out or ["rain forecasts: none judged yet (products.py keeps them; each needs rain seen at its times)"]
 
 

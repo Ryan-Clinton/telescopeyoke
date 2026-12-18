@@ -9,8 +9,9 @@ def test_kit_not_recorded_out_is_not_ready():
     assert readiness.check_outside(NOW, kit={"state": "in", "since": NOW})["state"] == "NOT"
 
 
-def test_an_old_out_record_is_unknown_not_ok():
-    assert readiness.check_outside(NOW, kit={"state": "out", "since": NOW - 5 * 86400})["state"] == "unknown"
+def test_an_old_out_record_stands():
+    # the owner's word does not age (18 December 2026)
+    assert readiness.check_outside(NOW, kit={"state": "out", "since": NOW - 5 * 86400})["state"] == "ok"
 
 
 def test_no_rain_watch_is_not():

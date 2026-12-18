@@ -37,10 +37,8 @@ def check_outside(now, kit=None):
     import kitwatch
     rec = kit if kit is not None else kitwatch.status()
     st, since = rec.get("state"), rec.get("since") or 0
-    if st == "out" and since >= _since_noon(now) - 6 * 3600:
-        return _ok("outside", "ok", f"recorded out since {time.strftime('%H:%M', time.localtime(since))}")
-    if st == "out":
-        return _ok("outside", "unknown", "recorded out, but from an earlier day: ./kitwatch.py --out when set up")
+    if st == "out":      # the owner's word, kept until they say otherwise: it does not age (18 December 2026)
+        return _ok("outside", "ok", f"recorded out since {time.strftime('%d %b %H:%M', time.localtime(since))}")
     return _ok("outside", "NOT", f"not recorded out ({st or 'nothing recorded'}): ./kitwatch.py --out")
 
 
