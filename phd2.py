@@ -758,21 +758,26 @@ def guide(minutes, wait=0, say=print):
         # `wait` minutes are up (17 December 2026: cloud came back as PHD2
         # first got frames, and the gap after it was hours away).
         give_up = time.time() + wait * 60
-        while True:
-            try:
-                # A calibration still going after our settle wait (PHD2
-                # "blunders on" through a star lost to cloud, 18 December
-                # 2026 00:15) is left to finish, never asked to guide again.
-                while sup.link and sup._quiet_call("get_app_state") == "Calibrating":
-                    time.sleep(5)
-                sup.start()
-                break
-            except Fault as fault:
-                # A star lost to cloud mid-calibration ends as "did not settle".
-                if not ("guide star" in str(fault) or "settle" in str(fault)) or time.time() > give_up:
-                    raise
-                say(f"  guide: no star ({fault}); asking again in a minute")
-                time.sleep(60)
+
+        def begin():
+            while True:
+                try:
+                    # A calibration still going after our settle wait (PHD2
+                    # "blunders on" through a star lost to cloud, 18 December
+                    # 2026 00:15) is left to finish, never asked to guide again.
+                    while sup.link and sup._quiet_call("get_app_state") == "Calibrating":
+                        time.sleep(5)
+                    sup.start()
+                    return
+                except Fault as fault:
+                    # A star lost to cloud mid-calibration ends as "did not settle";
+                    # a camera PHD2 disconnected after a stalled frame, "would not connect".
+                    if not any(w in str(fault) for w in ("guide star", "settle", "connect")) or time.time() > give_up:
+                        raise
+                    say(f"  guide: not guiding ({fault}); asking again in a minute")
+                    time.sleep(60)
+
+        begin()
         end = time.time() + minutes * 60
         while time.time() < end:
             begun = time.time()
@@ -780,6 +785,11 @@ def guide(minutes, wait=0, say=print):
             seen = sup.during(begun, time.time())
             say(f"  guided minute: RMS {seen['rms']}\", largest {seen['max']}\", {seen['frames']} steps, "
                 f"lost {seen['lost_s']} s, {'guided' if seen['guided'] else 'NOT guided: ' + seen['why']}")
+            # Stopped (cloud, or PHD2 disconnecting a GPCAM frame that stalled,
+            # 18 December 2026 00:26): the same PHD2, its calibration kept, is
+            # reconnected and asked to guide again while the wait lasts.
+            if sup._quiet_call("get_app_state") in ("Stopped", "Looping", "LostLock") and time.time() < give_up:
+                begin()
     finally:
         sup.stop()
     return True
