@@ -646,6 +646,15 @@ def _hidden_phd2(instance, settings, home_name):
     if load:
         subprocess.run(["phd2", "-i", str(instance), "-l", str(profile)],
                        env=env, timeout=60, capture_output=True)
+    # PHD2's own "auto restore calibration" (a global setting, outside any
+    # profile): a fresh PHD2 uses the calibration it kept, as when a person
+    # restarts it (18 December 2026: the calibration was kept, not loaded,
+    # and PHD2 calibrated again for 7 minutes of a short gap).
+    config = home / ".PHDGuidingV2"
+    if config.exists() and "\nAutoLoadCalibration=1\n" not in config.read_text():
+        head, sep, rest = config.read_text().partition("\n[")
+        head = "\n".join(line for line in head.splitlines() if not line.startswith("AutoLoadCalibration="))
+        config.write_text(head + "\nAutoLoadCalibration=1" + sep + rest)
     log = open(home / "phd2.log", "w")
     app = subprocess.Popen(["phd2", "-i", str(instance)], env=env,
                            stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
@@ -750,40 +759,16 @@ def gpcam(indi_address="127.0.0.1:7625", say=print):
     return all(steps)
 
 
-def guide(minutes, wait=0, say=print):
-    """PHD2 guiding where the mount points now, with no imaging and no GoTo:
-    it calibrates (or uses its kept calibration), guides, and says its RMS
-    each minute until `minutes` are up or the job is stopped, then stops.
-    The same Supervisor a guided shoot.py run uses (17 December 2026: the
+def guide(minutes, say=print):
+    """PHD2 guiding where the mount points now, with no imaging and no GoTo,
+    for `minutes`, through the same Supervisor (start, recovery, stop) a
+    guided shoot.py run uses, reporting each minute (17 December 2026: the
     main camera was focusing while the guiding was tried)."""
     import signal
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
     sup = Supervisor(say=say)
     try:
-        # Cloud: PHD2 finds no star. It is asked again each minute until
-        # `wait` minutes are up (17 December 2026: cloud came back as PHD2
-        # first got frames, and the gap after it was hours away).
-        give_up = time.time() + wait * 60
-
-        def begin():
-            while True:
-                try:
-                    # A calibration still going after our settle wait (PHD2
-                    # "blunders on" through a star lost to cloud, 18 December
-                    # 2026 00:15) is left to finish, never asked to guide again.
-                    while sup.link and sup._quiet_call("get_app_state") == "Calibrating":
-                        time.sleep(5)
-                    sup.start()
-                    return
-                except Fault as fault:
-                    # A star lost to cloud mid-calibration ends as "did not settle";
-                    # a camera PHD2 disconnected after a stalled frame, "would not connect".
-                    if not any(w in str(fault) for w in ("guide star", "settle", "connect")) or time.time() > give_up:
-                        raise
-                    say(f"  guide: not guiding ({fault}); asking again in a minute")
-                    time.sleep(60)
-
-        begin()
+        sup.start()
         end = time.time() + minutes * 60
         while time.time() < end:
             begun = time.time()
@@ -791,11 +776,6 @@ def guide(minutes, wait=0, say=print):
             seen = sup.during(begun, time.time())
             say(f"  guided minute: RMS {seen['rms']}\", largest {seen['max']}\", {seen['frames']} steps, "
                 f"lost {seen['lost_s']} s, {'guided' if seen['guided'] else 'NOT guided: ' + seen['why']}")
-            # Stopped (cloud, or PHD2 disconnecting a GPCAM frame that stalled,
-            # 18 December 2026 00:26): the same PHD2, its calibration kept, is
-            # reconnected and asked to guide again while the wait lasts.
-            if sup._quiet_call("get_app_state") in ("Stopped", "Looping", "LostLock") and time.time() < give_up:
-                begin()
     finally:
         sup.stop()
     return True
@@ -805,11 +785,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["status", "sim", "gpcam", "guide"])
     ap.add_argument("--minutes", type=float, default=30, help="with guide: how long to guide")
-    ap.add_argument("--wait", type=float, default=0, help="with guide: minutes to keep asking while no star is found (cloud)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     if args.command == "guide":
-        sys.exit(0 if guide(args.minutes, args.wait) else 1)
+        sys.exit(0 if guide(args.minutes) else 1)
     if args.command == "sim":
         sys.exit(0 if sim() else 1)
     if args.command == "gpcam":

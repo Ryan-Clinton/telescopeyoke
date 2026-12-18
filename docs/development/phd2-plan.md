@@ -508,3 +508,33 @@ gearcam/eqmod-indoor/). Evidence named by kind.
   tipped 11.0; RA back against tipped 1.9; home against before 1.4. The
   tube is seen to tip, turn in RA, come back, and return home. Physical,
   by film; the sizes are the counts'.
+
+### First guiding on the sky, 17 to 18 December 2026
+
+PHD2 2.6.14 on the GPCAM and EQMod through one indiserver, on M45 in
+cloud gaps. What the evidence is: PHD2's own guide log (its star's
+positions), not EQMod's counts.
+
+- Pulses through EQMod move the mount: in each calibration the guide star
+  moved with the West and North pulses and back with East and South.
+  Calibrations: 00:21 (RA 1.404 px/s, Dec 1.776 px/s, axes 2.5 deg from
+  square), 00:48 (RA 1.184, Dec 1.711), 00:53 (RA 1.674). RA at 0.5x
+  sidereal guide rate is about 6.8"/s at Dec 24, 1.4 px/s at 4.77"/px.
+- Guided 00:21:39 to 00:26:27: once pulled in, RA steps 0.1 to 0.4 px and
+  Dec 0.1 to 1.4 px, with frames dropped to cloud. Ended by a GPCAM frame
+  that took over 16 s; PHD2 disconnected the camera (its documented
+  behaviour).
+- After a calibration PHD2 guides the star back to its lock from about the
+  calibration distance away (25 px, plus Dec backlash clearing): 32 px at
+  00:48, pulled in over about 2.5 minutes. That outlasted the 90 s settle
+  limit of the guided run's start; the limit is now 300 s.
+- Faults found and fixed that night: 2 x 2 binning gave PHD2 no frame
+  through INDI (full size works); xvfb-run left PHD2's windows on the
+  owner's screen, and closing them ended PHD2 (its own Xvfb now); each
+  start reloaded the profile and lost the calibration, and PHD2's
+  auto-restore was off (both fixed: the profile is reloaded only when it
+  changes, and AutoLoadCalibration is set).
+- Not explained: in the 00:40 calibration the star drifted about
+  2.9 px/s (about sidereal) the same way in every step while EQMod said
+  it was tracking. The next calibration, after a fresh GoTo, did not.
+- Not yet: a guided frame on the 183M with dithers.
