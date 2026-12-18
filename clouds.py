@@ -1258,15 +1258,19 @@ def approach(site=None, fresh_s=0, view=APPROACH_VIEW):
 
     # The nearest gaps, each followed by the cloud round it.
     masks = []
-    for p, when in zip(pictures, times):
+    # The same reading of clear on every picture: the microphysics for all of
+    # them or for none. A picture whose microphysics is missing would set a
+    # 10.5 um-only mask against ones read with it, and the difference would
+    # read as movement.
+    highs = [microphysics(v, when) if high is not None and p is not None else None
+             for p, when in zip(pictures, times)]
+    if any(h is None for h, p in zip(highs, pictures) if p is not None):
+        highs = [None] * len(pictures)
+    for p, high_then in zip(pictures, highs):
         if p is None:
             masks.append(None)
             continue
-        # The same reading of clear on every picture as on the newest: the
-        # edge's movement is not measured from 10.5 um alone against a
-        # newest picture read with the microphysics too.
         clear_then = (uniform_filter(p, 9) - float(np.percentile(p[:, v.near], 10))) < CLEAR_MARGIN
-        high_then = microphysics(v, when) if high is not None else None
         masks.append((clear_then & ~high_then if high_then is not None else clear_then, v))
     edge_move = _edge_move(masks, band)
     if edge_move:
@@ -1481,8 +1485,9 @@ def code_version():
 def note_prediction(kind, picture, minutes, span, lasts, **extra):
     """One prediction ("clear" or "rain") from one picture, kept once."""
     for row in _rows(PREDICTIONS, 50):
-        if row.get("kind") == kind and row.get("picture") == picture and row.get("view") == extra.get("view"):
-            return                       # this picture's prediction is already kept
+        if (row.get("kind") == kind and row.get("picture") == picture and row.get("view") == extra.get("view")
+                and row.get("code") == code_version()):
+            return                       # this picture's prediction by this code is already kept
     _append(PREDICTIONS, {"t": time.time(), "kind": kind, "picture": picture,
                           "arrives": _at(picture, minutes).isoformat() if minutes is not None else None,
                           "range": [_at(picture, m).isoformat() for m in span] if span else None,
@@ -1497,8 +1502,9 @@ HORIZON_MATCH_MIN = 10     # a look this near a horizon's time judges it
 def _note_horizons(answer, ahead, site, taken):
     """Each horizon's forecast from this picture, with the two baselines, kept once."""
     for row in _rows(HORIZONS, 30):
-        if row.get("picture") == answer["picture"] and row.get("view") == answer.get("view"):
-            return
+        if (row.get("picture") == answer["picture"] and row.get("view") == answer.get("view")
+                and row.get("code") == code_version()):
+            return                 # kept already by this code
     import feeds
     said = {}                  # each forecast centre's clear or not at each horizon
     try:
@@ -1534,8 +1540,8 @@ def horizon_lines(days=14):
     since = time.time() - days * 86400
     looks = [r for r in _looks(since) if r["kind"] == "clear"]
     import feeds
-    tally = {m: {name: [0, 0] for name in ("satellite", "as the picture", "as last seen", *feeds.CENTRES.values())}
-             for m in HORIZONS_MIN}
+    names = ("as the picture", "as last seen", *feeds.CENTRES.values())
+    tally = {m: {name: [0, 0] for name in names} for m in HORIZONS_MIN}
     for h in (r for r in _rows(HORIZONS) if r["t"] >= since):
         made = dt.datetime.fromisoformat(h["picture"]).timestamp()
         for m in HORIZONS_MIN:
@@ -1551,7 +1557,10 @@ def horizon_lines(days=14):
             before = [s for s in looks if h["t"] - 900 <= s["t"] <= h["t"]]
             last = before[-1]["yes"] if before else None
             centres = h.get("centres") or {"Met Office": h.get("met_office") or {}}   # rows before 16 Nov 2026
-            for name, said in (("satellite", h["ahead"].get(str(m))), ("as the picture", h.get("now_clear")),
+            # our own nowcast scored per version of its code; the baselines and centres are not ours
+            ours = f"satellite (code {h.get('code', 'before versioning')})"
+            tally[bucket].setdefault(ours, [0, 0])
+            for name, said in ((ours, h["ahead"].get(str(m))), ("as the picture", h.get("now_clear")),
                                ("as last seen", last),
                                *((n, (v or {}).get(str(m))) for n, v in centres.items())):
                 if said is not None and name in tally[bucket]:

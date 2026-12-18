@@ -135,6 +135,26 @@ def test_warning_state_unknown_and_model():
     assert st(dict(dry, stale=True, model=soon)) == "due"
     assert st(dict(dry, stale=True)) == "unknown"                      # was dry
     assert st(None) == st({"error": "x"}) == "unknown"
+    # an old copy of the model (kept when the fetch failed) never raises an alarm, never reads dry
+    old = dict(soon, stale=True)
+    assert st(dict(dry, nearest_km=80, speed_kmh=40, model=old)) == "unknown"
+    assert st(dict(dry, stale=True, model=old)) == "unknown"
+    # the radar gone altogether: the model alone decides
+    assert st({"error": "no pictures", "model": soon}) == "due"
+    assert st({"error": "no pictures", "model": old}) == "unknown"
+
+
+def test_model_read_when_the_radar_has_no_pictures(monkeypatch):
+    import rain
+    calls = []
+
+    class R:
+        def json(self):
+            return {"radar": {"past": []}}
+    monkeypatch.setattr(rain.requests, "get", lambda *a, **k: R())
+    monkeypatch.setattr(rain, "model_rain", lambda *a, **k: calls.append(1) or {"first_wet": None})
+    a = rain.look({"latitude": 55.0, "longitude": -6.5})
+    assert a["error"] and calls and "model" in a
 
 
 def test_flats_use_the_watch_s_decision():
@@ -149,6 +169,22 @@ def test_pace_missing_forecast_is_not_calm():
     hours = [time.time() + 3600 * k for k in range(3)]
     w = {"time": hours, "cloud_cover": [0, None, 0], "precipitation_probability": [0, 0, 0]}
     assert rain.pace({"nearest_km": None}, 5, __import__("datetime").datetime.fromtimestamp(hours[-1]), w)[0] == 5
+
+
+def test_pace_calm_only_on_a_whole_forecast_and_a_dry_warning():
+    import datetime
+    import time
+    import rain
+    t0 = time.time() - 600
+    end = datetime.datetime.fromtimestamp(t0 + 3 * 3600)
+    calm = lambda ts: {"time": ts, "cloud_cover": [0] * len(ts), "precipitation_probability": [0] * len(ts)}  # noqa: E731
+    whole = [t0 + 3600 * k for k in range(4)]
+    clear = {"nearest_km": None}
+    assert rain.pace(clear, 5, end, calm(whole))[0] == rain.CALM_EVERY_MIN
+    assert rain.pace(clear, 5, end, calm(whole[:2] + whole[3:]))[0] == 5        # an hour's timestamp missing
+    assert rain.pace(clear, 5, end, calm(whole[:1]))[0] == 5                    # one hour only
+    soon = {"first_wet": time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(time.time() + 1200))}
+    assert rain.pace(dict(clear, model=soon), 5, end, calm(whole))[0] == 5     # model wet, radar clear
 
 
 def test_pace_never_slower_than_asked_nor_past_the_hung_check():

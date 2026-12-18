@@ -19,7 +19,8 @@ nights first (`cache/sky_predictions.jsonl`, `sky_horizons.jsonl`, `sky_seen.jso
 | Met Office Weather DataHub (account in use) | Its Land Observations key tried on Site-Specific and Atmospheric Models | Both refused it (HTTP 403): the key is per product | Subscribing to another product (free tiers exist) is a change to the owner's account |
 | INDI Weather Safety Proxy | Run on its own server, properties listed | Runs a script (`WEATHER_SAFETY_SCRIPT`) or URL and turns its answer into INDI's weather state, which Ekos acts on (OK, Warning, Alert) | Not wanted (the owner, 18 December): Ekos only focuses here, and parking protects nothing in the rain; the rain watch's alarm gets the kit brought in |
 | INDI weather drivers installed | Listed | `indi_openweathermap_weather`, `indi_watcher_weather`, `indi_sqm_weather` and others | OpenWeatherMap needs a key |
-| OpenWeather One Call minute rain, Google Weather Nowcast | Not tried | | Both need billing details on file, even inside their free allowances |
+| Google Weather minute precipitation | Not tried | Google's Maps Demo Key is for prototyping with no billing details (https://developers.google.com/maps/documentation/weather/demo-key): a personal Google account, a daily limit that pauses rather than charges; whether the minute endpoint answers for this site is to be tried | Getting the key accepts Google's demo-key terms on the owner's account |
+| OpenWeather One Call minute rain | Not tried | | Needs billing details on file, even inside the free allowance |
 | NWC SAF EXIM | Not tried | | Registration, an RTTOV licence and local processing; only if the ready-made products fall short |
 
 ## What follows
@@ -28,10 +29,10 @@ nights first (`cache/sky_predictions.jsonl`, `sky_horizons.jsonl`, `sky_seen.jso
   is the operational answer to "is this pixel cloud", the question `clouds.py`'s thresholds guess
   at. It needs only a free EUMETSAT account.
 - For rain, Met Eireann's open volumes are free and cover the site, but only through one radar
-  183 km off; RainViewer's picture (in use) already merges the UK and Irish radars. A ready-made
-  minute forecast needs billing; pySTEPS needs a composite built first.
-- `rain.warning_state()` is the one rain decision; the Weather Safety Proxy can run it as its
-  script, so Ekos sees the same state the watch acts on.
+  183 km off; RainViewer's picture (in use) already merges the UK and Irish radars. Google Weather's
+  minute forecast can be tried free with a Maps Demo Key (below); pySTEPS needs a composite built first.
+- `rain.warning_state()` is the one rain decision, for the watch and the dawn flats. No
+  proxy into INDI: Ekos only focuses here, and the kit is protected by being brought in.
 
 ## From trial to use: one cloud system, not two
 
@@ -39,13 +40,17 @@ The Cloud Mask is EUMETSAT's own clear/cloud call, so it is a replacement for ou
 thresholds, not a third opinion beside them. In order:
 
 1. Each sky look records the Cloud Mask's call over the site beside ours (the newest
-   10-minute scan, 7.8 MB, read with Satpy), so both are judged by the same star rule in
-   `--scores`, each version of the code apart.
+   10-minute scan, 7.8 MB, read with Satpy), timed at the scan's own time, not the
+   download's (a scan is 10-20 min old when it can be had), so both are judged by the same
+   star rule in `--scores`, each version of the code apart. No new scoring: the existing
+   records gain one field.
 2. When the Cloud Mask scores at least as well as our call over the kept nights, it becomes
    the site verdict, and these go: the 10.5 um mask against the darkest tenth in `update()`,
    `microphysics()` and its colour rules, and the high-cloud flags built on them.
 3. The approach's movement is the next candidate: the Atmospheric Motion Vectors are
-   measured cloud-drift winds, in place of our phase correlation and the model's winds.
+   measured cloud-drift winds, in place of our phase correlation and the model's winds,
+   used by their own quality and height near the site: they are tracked features, not a
+   movement for every edge.
    Not before step 2: one replacement at a time, each scored.
 
 What stays ours: the reading of the products for one site and the scoring against the

@@ -122,13 +122,23 @@ def model_rain(lat, lon, hours=AHEAD_H):
     r = feeds.ukv_rain(lat, lon, hours)
     if not r:
         return None
+    # the copy's own state, noted by feeds as it was read: "stale" is an old copy kept when the fetch failed
+    got = feeds.used.get(feeds.SOURCES.get("ukvrain", ("Open-Meteo",))[0], {})
     wet = [(t, mm) for t, mm in zip(r["time"], r["precipitation"]) if mm and mm >= 0.1]
     # Open-Meteo lists the UKV as hourly, updated every hour, and says "UKMO
     # open-data has an additional delay of 4 hours": its quarters are not the
     # model's own, and its newest run is hours old (checked 18 December 2026).
     return {"source": "Met Office UKV 2 km model, hourly, its open data 4 h late (Open-Meteo)", "kind": "forecast",
             "first_wet": wet[0][0] + "Z" if wet else None, "most_mm_15min": max(r["precipitation"] or [0]),
-            "wet_quarters": len(wet), "quarters": len(r["time"])}
+            "wet_quarters": len(wet), "quarters": len(r["time"]),
+            "stale": got.get("state") == "stale", "fetched": got.get("fetched")}
+
+
+def _model_or_none(lat, lon):
+    try:
+        return model_rain(lat, lon, AHEAD_H)
+    except Exception:          # noqa: BLE001 - a fallback that fails is just absent
+        return None
 
 
 def station_rain(lat, lon):
@@ -152,10 +162,14 @@ def look(site=None):
     from scipy.ndimage import binary_dilation
     site = site or config.load()["site"]
     lat, lon = site["latitude"], site["longitude"]
-    maps = requests.get(API, timeout=15).json()
-    past = maps["radar"]["past"]
+    try:
+        maps = requests.get(API, timeout=15).json()
+        past = maps["radar"]["past"]
+    except (requests.RequestException, ValueError, KeyError) as e:
+        return {"error": f"the radar service could not be read ({type(e).__name__})", "model": _model_or_none(lat, lon)}
     if not past:
-        return {"error": "the radar service has no pictures just now"}
+        # the model stands alone when the radar is gone: it is what it is there for
+        return {"error": "the radar service has no pictures just now", "model": _model_or_none(lat, lon)}
     gx, gy = _pixel(lat, lon)
     x0, y0 = int(gx // 256), int(gy // 256)
     sx, sy = gx - (x0 - TILES) * 256, gy - (y0 - TILES) * 256        # the site in the block, pixels
@@ -319,6 +333,8 @@ def pace(a, every, until, weather=None):
     perfect clear skies forecast all night, these can be turned down."""
     if a and a.get("nearest_km") is not None and a["nearest_km"] <= CLOSE_KM:
         return min(every, CLOSE_EVERY_MIN), f"rain {a['nearest_km']} km away"     # never slower than asked
+    if warning_state(a)[0] != "dry":
+        return every, "the rain warning is not dry"        # conflicting or missing evidence never relaxes it
     if not a or a.get("error") or a.get("stale"):
         # No fresh radar: never the relaxed pace, which is for a radar that
         # shows nothing near, not for one that cannot be seen.
@@ -332,8 +348,12 @@ def pace(a, every, until, weather=None):
         hours = [i for i, t in enumerate(weather["time"]) if now - 3600 <= t <= until.timestamp()]
         clouds_ = [weather["cloud_cover"][i] for i in hours]
         wets = [weather["precipitation_probability"][i] for i in hours]
-        if not hours or None in clouds_ or None in wets:
-            return every, "the forecast has hours missing"      # missing is not clear and dry
+        stamps = [weather["time"][i] for i in hours]
+        # every hour from now to the end, none missing: a gap or a short forecast is not clear and dry
+        whole = (stamps and stamps[0] <= now and stamps[-1] >= until.timestamp() - 3600
+                 and all(b - a_ == 3600 for a_, b in zip(stamps, stamps[1:])))
+        if not whole or None in clouds_ or None in wets:
+            return every, "the forecast has hours missing"
         if feeds.used.get("Open-Meteo", {}).get("state") == "stale":
             return every, "the forecast is an old copy"          # a stale forecast never relaxes the watch
         cloud, wet = max(clouds_), max(wets)
@@ -358,20 +378,12 @@ def warning_state(a, now=None):
     a wet quarter from MODEL_PAST_MIN ago to WARN_MIN ahead while the radar
     has rain within CLOSE_KM or no fresh picture. Unknown: no look, a
     stale radar picture with nothing else wet, or the model's wet quarter
-    with the radar clear near: never "dry" (17 December 2026:
+    with the radar clear near, or with an old copy of the model: never "dry" (17 December 2026:
     each of these read as dry or due on yesterday's forecast in an
     independent check)."""
     import datetime as dt
-    if not a or a.get("error"):
+    if not a:
         return "unknown", "the rain radar could not be read"
-    if a.get("rain_here"):
-        return "here", "rain is over the site now"
-    due = a.get("arrives_in_min", a.get("arrives_min"))
-    if due is not None and due <= WARN_MIN:
-        return "due", f"rain is due in about {due:.0f} min"
-    near = a.get("nearest_km")
-    if near is not None and near <= UNKNOWN_KM and a.get("speed_kmh") is None:
-        return "due", f"rain {near} km away, its movement unknown"
     m = a.get("model") or {}
     ahead = None
     if m.get("first_wet"):
@@ -382,11 +394,28 @@ def warning_state(a, now=None):
             ahead = (wet.timestamp() - (now or time.time())) / 60
         except ValueError:
             pass
-    if ahead is not None and -MODEL_PAST_MIN <= ahead <= WARN_MIN:
+    model_wet = ahead is not None and -MODEL_PAST_MIN <= ahead <= WARN_MIN
+    model_says = f"the Met Office model has rain here in about {max(ahead or 0, 0):.0f} min"
+    if model_wet and m.get("stale"):
+        # an old copy kept when the fetch failed: not evidence enough for an alarm, never "dry"
+        return "unknown", model_says + " (an old copy of it)"
+    if a.get("error"):
+        if model_wet:
+            return "due", model_says + "; the radar could not be read"
+        return "unknown", f"the rain radar could not be read: {a['error']}"
+    if a.get("rain_here"):
+        return "here", "rain is over the site now"
+    due = a.get("arrives_in_min", a.get("arrives_min"))
+    if due is not None and due <= WARN_MIN:
+        return "due", f"rain is due in about {due:.0f} min"
+    near = a.get("nearest_km")
+    if near is not None and near <= UNKNOWN_KM and a.get("speed_kmh") is None:
+        return "due", f"rain {near} km away, its movement unknown"
+    if model_wet:
         if a.get("stale") or (near is not None and near <= CLOSE_KM):
-            return "due", f"the Met Office model has rain here in about {max(ahead, 0):.0f} min"
+            return "due", model_says
         # the model alone, the radar clear: never "dry", but no alarm on an hourly model run 4 h late
-        return "unknown", f"the Met Office model has rain here in about {max(ahead, 0):.0f} min; the radar sees none near"
+        return "unknown", model_says + "; the radar sees none near"
     if a.get("stale"):
         return "unknown", "the rain radar's newest picture is stale"
     return "dry", None
