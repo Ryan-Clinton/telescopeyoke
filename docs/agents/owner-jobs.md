@@ -523,3 +523,5 @@ four backlash approaches stay as they are until Ekos replaces them.
 What each product gave when tried, and what blocks the rest: `docs/development/weather-evaluation.md`.
 Next: the EUMETSAT cloud mask (a free EUMETSAT account), scored against the kept nights before it
 replaces `clouds.py`'s thresholds.
+
+- Dec home out about 3.5° (17 December 2026): the first solve after EQMod's GoTo to M45 was off by +219' in Dec, and polaralign said home was out by at least 3.2° on Dec. The tube's home position at sethome was off, not EQMod. Check with `./mount.py findhome` / `truehome` on the next clear night.
