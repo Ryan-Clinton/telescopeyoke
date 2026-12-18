@@ -1460,14 +1460,19 @@ _CODE = []
 
 
 def code_version():
-    """The commit the forecasting code was run from (with -dirty for local
-    changes), kept in every prediction so nights forecast by different code
-    are scored apart."""
+    """The last commit to the forecasting code itself (clouds.py, rain.py,
+    feeds.py; + for local changes to them), kept in every prediction so nights
+    forecast by different code are scored apart, and a commit elsewhere in
+    the project does not split them."""
     if not _CODE:
         import subprocess
         try:
-            _CODE.append(subprocess.run(["git", "-C", str(config.ROOT), "describe", "--always", "--dirty"],
-                                        capture_output=True, text=True, timeout=5).stdout.strip() or "unknown")
+            files = ["clouds.py", "rain.py", "feeds.py"]
+            git = ["git", "-C", str(config.ROOT)]
+            last = subprocess.run(git + ["log", "-1", "--format=%h", "--", *files],
+                                  capture_output=True, text=True, timeout=5).stdout.strip() or "unknown"
+            dirty = subprocess.run(git + ["diff", "--quiet", "HEAD", "--", *files], timeout=5).returncode
+            _CODE.append(last + ("+" if dirty else ""))
         except (OSError, subprocess.SubprocessError):
             _CODE.append("unknown")
     return _CODE[0]
@@ -1764,12 +1769,14 @@ def score_lines(days=14):
              "not enough looks", "no forecast")
     stats = {}
     for p in (r for r in _rows(PREDICTIONS) if r["t"] >= since):
-        st = stats.setdefault(p["kind"], {"tally": dict.fromkeys(kinds, 0), "errors": [], "spans": [],
+        # each version of the code scored apart, so a change to it is not mixed with the
+        # forecasts made before it (rows from before 17 December carry no version)
+        st = stats.setdefault((p["kind"], p.get("code", "before versioning")), {"tally": dict.fromkeys(kinds, 0), "errors": [], "spans": [],
                                           "events": set()})
         out.append(_judged(p, seen, st))
-    for kind, st in stats.items():
+    for (kind, code), st in stats.items():
         n = sum(st["tally"].values())
-        summary.append(f"{kind}: {n} forecasts: " + ", ".join(f"{v} {k}" for k, v in st["tally"].items() if v)
+        summary.append(f"{kind} (code {code}): {n} forecasts: " + ", ".join(f"{v} {k}" for k, v in st["tally"].items() if v)
                        + f"; against {len(st['events'])} separate changes seen (forecasts made 10 minutes apart "
                        "share one, so they are not independent)")
         if st["errors"]:

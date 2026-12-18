@@ -131,7 +131,7 @@ def test_warning_state_unknown_and_model():
     soon, yesterday = {"first_wet": iso(20 * 60)}, {"first_wet": iso(-86400)}
     assert st(dict(dry, nearest_km=80, speed_kmh=40, model=soon)) == "due"
     assert st(dict(dry, nearest_km=80, speed_kmh=40, model=yesterday)) == "dry"   # was due
-    assert st(dict(dry, model=soon)) == "dry"                          # model alone, radar clear
+    assert st(dict(dry, model=soon)) == "unknown"                      # model alone, radar clear: not dry
     assert st(dict(dry, stale=True, model=soon)) == "due"
     assert st(dict(dry, stale=True)) == "unknown"                      # was dry
     assert st(None) == st({"error": "x"}) == "unknown"

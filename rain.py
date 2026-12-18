@@ -356,8 +356,9 @@ def warning_state(a, now=None):
     Due: the radar's rain reaches here within WARN_MIN; rain within
     UNKNOWN_KM whose movement could not be found; or the Met Office model has
     a wet quarter from MODEL_PAST_MIN ago to WARN_MIN ahead while the radar
-    has rain within CLOSE_KM or no fresh picture. Unknown: no look, or a
-    stale radar picture with nothing else wet: never "dry" (17 December 2026:
+    has rain within CLOSE_KM or no fresh picture. Unknown: no look, a
+    stale radar picture with nothing else wet, or the model's wet quarter
+    with the radar clear near: never "dry" (17 December 2026:
     each of these read as dry or due on yesterday's forecast in an
     independent check)."""
     import datetime as dt
@@ -372,16 +373,20 @@ def warning_state(a, now=None):
     if near is not None and near <= UNKNOWN_KM and a.get("speed_kmh") is None:
         return "due", f"rain {near} km away, its movement unknown"
     m = a.get("model") or {}
-    if m.get("first_wet") and (a.get("stale") or (near is not None and near <= CLOSE_KM)):
+    ahead = None
+    if m.get("first_wet"):
         try:
             wet = dt.datetime.fromisoformat(m["first_wet"].replace("Z", "+00:00"))
             if wet.tzinfo is None:
                 wet = wet.replace(tzinfo=dt.timezone.utc)
             ahead = (wet.timestamp() - (now or time.time())) / 60
-            if -MODEL_PAST_MIN <= ahead <= WARN_MIN:
-                return "due", f"the Met Office model has rain here in about {max(ahead, 0):.0f} min"
         except ValueError:
             pass
+    if ahead is not None and -MODEL_PAST_MIN <= ahead <= WARN_MIN:
+        if a.get("stale") or (near is not None and near <= CLOSE_KM):
+            return "due", f"the Met Office model has rain here in about {max(ahead, 0):.0f} min"
+        # the model alone, the radar clear: never "dry", but no alarm on an hourly model run 4 h late
+        return "unknown", f"the Met Office model has rain here in about {max(ahead, 0):.0f} min; the radar sees none near"
     if a.get("stale"):
         return "unknown", "the rain radar's newest picture is stale"
     return "dry", None
