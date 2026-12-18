@@ -413,17 +413,21 @@ def start_driver(port=PORT):
     kept = config.DATA / "cache" / f"indiserver-{port}.pid"
     if kept.exists():
         try:
-            pid = int(kept.read_text())
-            if Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")[0].endswith(b"indiserver"):
+            pid, began = kept.read_text().split()
+            pid = int(pid)
+            # Ours only if that PID is still the process started then (a PID can be reused).
+            if Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19] == began:
                 os.kill(pid, signal.SIGTERM)    # indiserver stops its drivers with it
                 time.sleep(2)
         except (ValueError, OSError):
             pass
-    server = subprocess.Popen(["indiserver", "-p", str(port), DRIVER],
+    sock = config.DATA / "cache" / f"indiserver-{port}.sock"    # its own socket, like the focuser's
+    server = subprocess.Popen(["indiserver", "-p", str(port), "-u", str(sock), DRIVER],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                               start_new_session=True)
     kept.parent.mkdir(parents=True, exist_ok=True)
-    kept.write_text(str(server.pid))
+    began = Path(f"/proc/{server.pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+    kept.write_text(f"{server.pid} {began}")
     time.sleep(4)
 
 

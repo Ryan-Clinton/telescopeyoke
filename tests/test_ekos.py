@@ -43,14 +43,15 @@ def test_a_silent_monitor_still_times_out(monkeypatch):
     assert state is None and lines == ["Capturing image..."]
 
 
-def fake_run(monkeypatch, tmp_path, back):
+def fake_run(monkeypatch, tmp_path, back, lets_go=True, moving="Ok"):
     went, forgot = [], []
+    endings = iter([(ekos.FAILED, [], []), (ekos.ABORTED if lets_go else None, [], [])])
     monkeypatch.setattr(ekos, "here", lambda: tmp_path)
     monkeypatch.setattr(ekos, "start", lambda: None)
     monkeypatch.setattr(ekos, "indi_count", lambda: 19950)
-    monkeypatch.setattr(ekos, "indi_state", lambda: "Ok")
+    monkeypatch.setattr(ekos, "indi_state", lambda: moving)
     monkeypatch.setattr(ekos, "focus_call", lambda *a: "")
-    monkeypatch.setattr(ekos, "follow", lambda *a, **k: (ekos.FAILED, [], []))
+    monkeypatch.setattr(ekos, "follow", lambda *a, **k: next(endings))
     monkeypatch.setattr(ekos, "indi_go", lambda place: went.append(place) or back)
     monkeypatch.setattr(ekos.time, "sleep", lambda s: None)
     import focuser
@@ -66,6 +67,22 @@ def test_a_failed_run_goes_back_to_its_start(monkeypatch, tmp_path):
 def test_a_return_that_fails_leaves_the_position_unknown(monkeypatch, tmp_path):
     result, went, forgot = fake_run(monkeypatch, tmp_path, back=False)
     assert not result["returned"] and forgot == [1]
+
+
+def test_nothing_is_sent_back_until_ekos_says_it_has_let_go(monkeypatch, tmp_path):
+    for kw in ({"lets_go": False}, {"moving": "Busy"}, {"moving": "Alert"}, {"moving": ""}):
+        result, went, forgot = fake_run(monkeypatch, tmp_path, back=True, **kw)
+        assert went == [] and forgot == [1] and not result["verified"]
+
+
+def test_a_star_not_measured_is_no_focus(monkeypatch, tmp_path):
+    monkeypatch.setattr(ekos, "here", lambda: tmp_path)
+    monkeypatch.setattr(ekos, "start", lambda: None)
+    monkeypatch.setattr(ekos, "indi_count", lambda: 14371)
+    monkeypatch.setattr(ekos, "follow", lambda *a, **k: (ekos.COMPLETE, [(-1.0, 14371)], []))
+    monkeypatch.setattr(ekos, "history", lambda r: (_ for _ in ()).throw(AssertionError("kept unmeasured")))
+    result = ekos.focus(say=lambda s: None)
+    assert result["hfr"] is None and not result["verified"]
 
 
 def test_the_final_hfr_is_only_one_measured_where_it_ended(monkeypatch, tmp_path):

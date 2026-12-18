@@ -232,23 +232,25 @@ def focus(timeout=900, say=print):
     try:
         state, points, lines = follow(lambda: focus_call("start"), timeout, say)
     except KeyboardInterrupt:
-        state, points, lines = ABORTED, [], ["stopped by hand"]
+        state, points, lines = None, [], ["stopped by hand"]
+    except Exception as e:      # D-Bus gone, a line not understood: recovered like any other ending
+        state, points, lines = None, [], [f"following Ekos failed: {e}"]
     result.update(state=state, points=points, log=lines[-20:])
     if state != COMPLETE:
+        # Ekos 3.6.2 restarts a failed run by itself, so no ending says it has
+        # let go: only its own "aborted", after our abort, does. The return is
+        # sent only then and with the driver's move state Ok; otherwise nothing
+        # more is sent and the position is unknown.
         try:
-            focus_call("abort")
-        except (RuntimeError, subprocess.TimeoutExpired):
-            pass
-        # Sent back only once the driver says the focuser is still (Ekos's
-        # last move ended), so nothing of Ekos's crosses the return.
-        for _ in range(30):
-            if indi_state() != "Busy":
-                break
-            time.sleep(1)
-        try:
-            back = indi_go(began)
+            stopped = follow(lambda: focus_call("abort"), 30, say, final=(ABORTED,))[0] == ABORTED
         except Exception:
-            back = False
+            stopped = False
+        back = False
+        if stopped and indi_state() == "Ok":
+            try:
+                back = indi_go(began)
+            except Exception:
+                back = False
         if not back:
             import focuser
             focuser.forget_position()   # focus unknown until a run sets it again
@@ -258,26 +260,35 @@ def focus(timeout=900, say=print):
     # The HFR is the final one only when Ekos measured it where it left the
     # focuser; otherwise the run finished but its end was not measured.
     last = points[-1] if points else None
-    result["hfr"] = last[0] if last and last[1] == result["end"] else None
+    # Ekos gives -1 for a frame with no star measured: no HFR at all.
+    result["hfr"] = last[0] if last and last[1] == result["end"] and last[0] > 0 else None
+    # Ekos finishing is not focus verified: that needs the HFR measured where it ended.
+    result["verified"] = state == COMPLETE and result["hfr"] is not None
     records.write(here() / "last-focus.json", result)
     if state == COMPLETE:
         say(f"Ekos focused: at {result['end']}, "
-            + (f"HFR {result['hfr']:.2f}" if result["hfr"] else "its final HFR not measured"))
-        if result["hfr"]:
+            + (f"HFR {result['hfr']:.2f}" if result["verified"] else "but its final HFR was not measured: not verified"))
+        if result["verified"]:
             history(result)
     return result
 
 
 def history(result):
     """Into the focus history the rest of TelescopeYoke reads (readiness,
-    usual_best, last_focused), with focus.py's own fields."""
-
+    usual_best, last_focused, last_star_focus), with focus.py's own fields.
+    The place is the controller's own count, `indi_position`: never written as
+    `position`, which is the old half-step count the landmark work reads, so
+    nothing takes it for an old count and the LED work finds no star focus to
+    work from until it uses the controller's counts (its travel unproven)."""
     import focus
-    arcsec = round(result["hfr"] * config.scale(config.hardware(), 1), 2)   # Ekos measures at 1x1
-    focus.RUNS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with focus.RUNS_FILE.open("a", encoding="utf-8") as log:
-        log.write(json.dumps({"saved": time.time(), "engine": "ekos", "position": result["end"],
-                              "hfr_1x1": round(result["hfr"], 2), "best_arcsec": arcsec}) + "\n")
+    hfr = round(result["hfr"], 2)       # in Ekos's 1x1 pixels; best_arcsec is what compares
+    arcsec = round(result["hfr"] * config.scale(config.hardware(), 1), 2)
+    now = time.time()
+    for path, line in ((focus.RUNS_FILE, {"saved": now, "hfr": hfr, "best_arcsec": arcsec}),
+                       (focus.FOCUS_LOG, {"time": now, "hfr": hfr, "ended_hfr": hfr, "position": None})):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as log:
+            log.write(json.dumps({**line, "engine": "ekos", "indi_position": result["end"]}) + "\n")
 
 
 def main():
@@ -297,7 +308,7 @@ def main():
     if args.step:
         SETTINGS["focusMaxSingleStep"] = SETTINGS["focusMaxTravel"]
     if args.command == "focus":
-        sys.exit(0 if focus()["state"] == COMPLETE else 1)
+        sys.exit(0 if focus()["verified"] else 1)
     else:
         stop()
 
