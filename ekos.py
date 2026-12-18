@@ -27,7 +27,13 @@ ROOT = Path(__file__).resolve().parent
 import config
 
 PROFILE = "TY focus"
-USERDB = Path.home() / ".local/share/kstars/userdb.sqlite"
+# KDE's own build (Flatpak, 3.8) when installed, as KDE recommends for Linux:
+# Ekos with INDI, and its D-Bus open to outside callers (the 3.7 snap had neither).
+# The distro's 3.6.2 stays as the fallback. 3.8's calls name the optical train.
+FLATPAK = (Path.home() / ".local/share/flatpak/app/org.kde.kstars").exists()
+USERDB = Path.home() / (".var/app/org.kde.kstars/data" if FLATPAK else ".local/share") / "kstars/userdb.sqlite"
+TRAIN = ("Primary",) if FLATPAK else ()
+KSTARS = (["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", "org.kde.kstars"] if FLATPAK else ["kstars"])
 BUS = ["gdbus", "call", "--session", "-d", "org.kde.kstars"]
 FOCUS = "/KStars/Ekos/Focus"
 INDI_PORT = 7625
@@ -44,7 +50,7 @@ SETTINGS = {"focusAlgorithm": "Linear 1 Pass", "focusBinning": "1x1", "focusExpo
             # HFR flat 1.36-1.47 over 3,500 counts; a curve fitting this badly fails.
             "focusR2Limit": 0.8}
 
-# Ekos::FocusState in KStars 3.6.2.
+# Ekos::FocusState, the same in KStars 3.6.2 and 3.8 (3.8.6 on the simulators: 1 at the end).
 COMPLETE, FAILED, ABORTED, WAITING = 1, 2, 3, 4
 
 
@@ -61,10 +67,12 @@ def call(path, method, *args):
 
 
 def focus_call(method, *args):
-    return call(FOCUS, "org.kde.kstars.Ekos.Focus." + method, *args)
+    return call(FOCUS, "org.kde.kstars.Ekos.Focus." + method, *TRAIN, *args)
 
 
 def prop(name):
+    if FLATPAK:
+        return focus_call(name)
     return call(FOCUS, "org.freedesktop.DBus.Properties.Get", "org.kde.kstars.Ekos.Focus", name)
 
 
@@ -117,6 +125,12 @@ def running():
 def stop():
     pid_file = here() / "kstars.pid"
     if pid_file.exists():
+        # The Flatpak's KStars outlives a signal to `flatpak run`: ask it to quit.
+        if FLATPAK:
+            try:
+                call("/KStars", "org.kde.KMainWindow.activateAction", "quit")
+            except (RuntimeError, subprocess.TimeoutExpired):
+                pass
         subprocess.run(["kill", pid_file.read_text().strip()])
         pid_file.unlink()
         for _ in range(30):
@@ -146,7 +160,7 @@ def start():
     log = open(here() / "kstars.log", "w")
     # No windows on the desktop: Qt draws offscreen, D-Bus works the same.
     env = dict(__import__("os").environ, QT_QPA_PLATFORM="offscreen")
-    kstars = subprocess.Popen(["kstars"], stdout=log, stderr=log, start_new_session=True, env=env)
+    kstars = subprocess.Popen(KSTARS, stdout=log, stderr=log, start_new_session=True, env=env)
     (here() / "kstars.pid").write_text(str(kstars.pid))
     for _ in range(60):
         time.sleep(2)

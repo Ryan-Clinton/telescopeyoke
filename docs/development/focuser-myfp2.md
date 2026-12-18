@@ -233,6 +233,14 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   snapshot). D-Bus calls now reach it, but its main window offers no Ekos action (108 actions,
   none for Ekos or INDI, with or without a window drawn), so `/KStars/Ekos` never appears,
   though the binary holds Ekos's focus code and its Donut options. Not yet known why.
+  10:30: the snap removed for KDE's own Flatpak (org.kde.kstars, 3.8.6, `flatpak install --user`),
+  which KDE recommends for Linux. Its D-Bus is open to outside callers as installed (no
+  permission changed). 3.6.2's settings copied in (`~/.var/app/org.kde.kstars/`), the
+  profiles there. On the Simulators profile a scripted `start` focused in 12 iterations,
+  status 1, HFR 0.58. 3.8's Focus calls name the optical train ("Primary"); `ekos.py` uses the
+  Flatpak when installed, 3.6.2 otherwise, and quits KStars over D-Bus (a signal to
+  `flatpak run` leaves it running). Not yet tried: the TY focus profile on our 7625 server
+  with the real focuser and camera, and Donut Buster on a far defocus.
 
 ## Ekos the focusing engine (18 December 2026)
 
