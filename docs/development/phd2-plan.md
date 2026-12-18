@@ -550,13 +550,20 @@ positions), not EQMod's counts.
   11 accepted, 10 rejected for cloud (stars down 61 to 68%). Six PHD2
   dithers of 6 to 11", each settled by PHD2 (1.3 to 2.4 px). The first
   accepted frame: FWHM 5.8, roundness 0.93, 300 stars.
-- Open: the kept light frames (frames/M45/20261218-005920) carry no GUIDED
-  or GUIDE* cards, though shoot.py writes them into the frame's header
-  before it is kept; to be found before the guiding figures are relied on.
+- The light frames carry GUIDED and GUIDE* cards in extension 1 (the image
+  is a compressed HDU after an empty primary); an earlier check read only
+  final.fits and wrongly called them missing. The figures are the
+  Supervisor's estimates from PHD2's guide steps (light-0001 RMS 2.56",
+  -0002 5.01", -0003 16.14" not guided); PHD2's own guide log and its
+  analysis tools are the reference for guiding performance.
+- Out of EQMod's reported TRACK_ON at 00:40, the star moved about 2.9 px/s
+  = 13.8"/s, the sidereal rate at Dec +24 (13.7"/s): effectively no RA
+  tracking. Open; the EQMod and PHD2 logs of that minute are where to look.
 - The Dec home was about 3.5 deg from the pole when EQMod took over (the
   first solve after its GoTo was off +219' in Dec; polaralign said home is
-  out by at least 3.2 deg in Dec). EQMod carried that home over; it did not
-  make it.
+  out by at least 3.2 deg in Dec). The physical home mark, the encoder
+  reference EQMod adopted and the pointing error are still to be told apart
+  (the findhome check owed in owner-jobs).
 - One mount controller in normal operation: EQMod listens on this laptop's
   port 7624 only to local clients (ufw denies the port from other machines);
   every TelescopeYoke command that moves the mount, `phd2.py guide`

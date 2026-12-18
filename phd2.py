@@ -518,24 +518,32 @@ class Supervisor:
                 "mode": "PHD2"}
 
     def stop(self):
-        """PHD2 stopped if this run started it, and the creep put back; one
-        found guiding is left guiding."""
+        """PHD2 stopped if this run started it, and the creep put back only
+        once the guiding is known to have ended; one found guiding is left
+        guiding. True when nothing of this run's guiding can still be
+        pulsing the mount."""
+        stopped = True
         try:
             if self.launched and self.link and not self._stop_confirmed():
+                stopped = False
                 self.say("  guide: PHD2 asked to stop, NOT confirmed stopped")
         finally:
             self.active = False
             if self.watching:
                 self.watching.set()
                 self.watching = None
-            if self.launched:
-                self.creep_back()
             if self.link:
                 self.link.close()
             if self.app:
-                _end(self.app)      # the PHD2 this run started
+                _end(self.app)      # the PHD2 this run started: its pulses end with it
                 self.app = None
-
+                stopped = True
+            if self.launched:
+                if stopped:
+                    self.creep_back()
+                else:
+                    self.say("  guide: own Dec creep NOT put back, PHD2 may still be guiding")
+        return stopped
 
 def status(link=None):
     """What PHD2 says: its state, whether its equipment is connected, its
@@ -789,8 +797,8 @@ def guide(minutes, say=print):
             say(f"  guided minute: RMS {seen['rms']}\", largest {seen['max']}\", {seen['frames']} steps, "
                 f"lost {seen['lost_s']} s, {'guided' if seen['guided'] else 'NOT guided: ' + seen['why']}")
     finally:
-        sup.stop()
-    return True
+        stopped = sup.stop()
+    return stopped
 
 
 def main(argv=None):
