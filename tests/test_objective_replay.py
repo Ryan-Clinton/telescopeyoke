@@ -32,6 +32,9 @@ def sky(stars, at):
 @pytest.fixture
 def night(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "home", lambda: tmp_path)
+    # No test starts a real Claude session: a watchdog() here given no run=
+    # did, on 16 and 19 December 2026 ("taking over from session s").
+    monkeypatch.setattr(objective, "_run", lambda argv: (False, "no Claude in tests"))
     seen = []
     monkeypatch.setattr(jobs, "_sky_seen", lambda now: seen)
     PLAN.clear()
