@@ -222,6 +222,9 @@ Reporting a dip is a person's.
 
 `darktest.py [--plan] [--warm-after]` compares the 183M's darks at +5, 0, -2.5 and -5 °C with the cap on (about 90 minutes): dark signal, noise, hot pixels and amp glow, kept in `cache/darktest/`. It keeps no frames, adds nothing to `calibration/`, needs the keeper stopped, and cannot set the cooler below the -5 °C limit unless given `--colder` (the owner's word, 24 November 2026: this test only, down to -10 °C; every other command keeps -5 °C). After the last temperature it stays cold, up to 30 minutes: `darktest.py --more TEMPS` has it measure more without warming, and `--finish` (or a plain kill) ends it through the slow warm-up; a job queued for the camera (`./ty bg ... --needs camera`) ends the hold at once.
 
+`indicam.py look | bench [--dry-run] | replug` is the bench check of the cooled camera kept by INDI's driver (cap on,
+about 3 hours, nothing moves), with `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera` running and no keeper.
+
 `calibrate.py dark|bias|flat` for the 183C is as it always was. For a camera with matched darks (the cooled 183M) it waits for the cooler, keeps each master as a new version never overwriting one, files darks by exposure, gain, offset, binning, readout speed and set temperature and flats by train and filter (its flat-dark is a dark at the flat's exposure), takes no bias, and `calibrate.py badpixels` makes the camera's bad-pixel map from its longest dark without the camera. Science (difference, depth, photometry, transits) refuses a 183M frame or stack whose masters are missing or do not match with `CALIBRATION_MISSING`; such a stack is labelled uncalibrated (`TY_CALIB`, `TY_MISS`, `restack.json` `calibration`) and is a quick look only (`docs/calibration.md`).
 
 `focus.py --check` takes three frames and says the stars' size against the

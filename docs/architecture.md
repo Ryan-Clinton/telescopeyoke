@@ -239,6 +239,7 @@ a missed one fails only when that line runs.
 | [`camera_test.py`](../camera_test.py) | Finds good camera settings |
 | [`camera_probe.py`](../camera_probe.py) | Records a camera losing frames |
 | [`darktest.py`](../darktest.py) | Dark frames by temperature |
+| [`indicam.py`](../indicam.py) | The bench check: can INDI's driver keep the cooled camera all evening |
 | [`snap.py`](../snap.py) | One frame |
 | [`liveview.py`](../liveview.py) | A fresh frame every few seconds |
 | [`sxwheel.py`](../sxwheel.py) | The filter wheel |

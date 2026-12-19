@@ -217,6 +217,26 @@ re-measured, on a different set of frames, and the 21 and 22 November
 L nights now differ by 70 mmag. Until that is explained, the L baseline
 is not trustworthy.
 
+#### Which brightness measurements stand
+
+Kept as they were made, and marked (19 December 2026). Until 24 November (f266206)
+hot-pixel cleaning cut the cores of stars, by 11-23% in a tight aperture.
+
+| Night | Filters | Kept measurement | Standing |
+|---|---|---|---|
+| 17 October, 2 November | colour camera | made the same night | provisional: before the fix |
+| 21 November | L | same night | **wrong by 60-70 mmag** against two later measurements of the same frames |
+| 21 November | B, R, G | same night | provisional: before the fix, not measured again |
+| 22 November | L | again on 2 December | stands; agrees with Photutils within about 11 mmag |
+| 22 November | B, R, G | same night | provisional: before the fix, not measured again |
+| 28 November | L | 2 December | stands; agrees with Photutils within about 11 mmag |
+| 5 December | L | same night | **cannot be judged**: stars 10-17 px wide; the aperture figure (+167 mmag) is wrong |
+
+The B, R and G of 21 and 22 November agreeing within 2 sigma is therefore no
+check of the method: both nights have the same fault. The provisional 183M nights
+are measured again when Photutils takes over, not before; the colour camera's
+are not needed.
+
 ### 4. How completely each period is covered (no sky to build; then every night)
 
 Planting the proposed transit at each possible period and timing and

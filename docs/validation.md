@@ -273,7 +273,8 @@ hooks. The code's own protections (limits, motion lock, dry runs,
   without the hang of 21 November, when a status read from another process
   coincided with it stopping.
 - ✅ **Tabby's star**, second 183M night in L, B, R and G, each within 2 sigma of
-  the first ([job 26](agents/owner-jobs.md)).
+  the first ([job 26](agents/owner-jobs.md)). ⚠️ Provisional: measured before the star-core fix of 24 November
+  ([which stand](tabby-flagship.md#which-brightness-measurements-stand)).
 - ❌ **A Moon video on the 183M** cannot run while the keeper holds the camera
   (job 34). `./ty moon`'s centring also lost the disc.
 - ⚠️ **Garbled motor board answers**, three in the evening, one of which erased

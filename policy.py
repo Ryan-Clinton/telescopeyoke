@@ -68,6 +68,7 @@ COMMANDS = {
     "console.py": ("hardware", {}, {}),             # its server runs the other scripts on request
     "steer.py": ("hardware", {}, {}),               # steering by hand: it holds and moves the mount
     "darktest.py": ("hardware", {}, {"--plan": "read_only"}),   # the camera and its cooler; keeps no frames
+    "indicam.py": ("hardware", {}, DRY),   # the cooled camera through INDI; moves nothing
     "desktopqueue.py": ("local_write", {"status": "read_only", "report": "read_only"}, {}),   # runs only the jobs added to it, on the desktop
     "depth.py": ("local_write", {}, {}),
     # The jobs' records and the report; bg is classed by the command it starts (classify).

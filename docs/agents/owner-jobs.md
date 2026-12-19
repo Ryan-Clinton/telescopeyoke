@@ -107,17 +107,15 @@ its job comes off this list.
 
 ## By day, with the kit (indoors or out)
 
-- **The 183M kept by INDI all evening** ([why](../roadmap.md#handing-work-to-established-software), step 2). Indoors, its
-  12 V and USB in, `./myfp2.py serve --camera` as a job, no keeper. Once through, with the driver's own log kept:
-  1. Set the ramp (`CCD_TEMP_RAMP`, 1 °C a minute), then -5 °C: does it ramp down, hold, and ramp up again?
-  2. Two hours cold of 60 s frames at gain 800, offset 50: every frame arrives, on time, its header carrying what
-     `altair.py`'s does (gain, offset, temperature, exposure).
-  3. Start and close Ekos part way (`./ekos.py focus`, then `stop`): is the camera still connected and cold?
-     If closing KStars disconnects it, find the Ekos setting before writing anything.
-  4. The USB lead out and in: what comes back by itself.
-  It passes: cooling through INDI goes into `camera.py`, with our -5 °C floor and one exposer at a time. It fails: the
-  keeper stays, and what failed is written here.
-- **Star brightness for Tabby by Photutils** (step 5; no kit needed): the reduction of 8 December
+- **The 183M kept by INDI all evening** ([why](../roadmap.md#handing-work-to-established-software)). Indoors, its 12 V and
+  USB in, cap on, no keeper: `./myfp2.py serve --camera` as a job, then `./indicam.py bench` (3 hours: the cooling ramp,
+  two hours of cold 60 s frames, their headers, Ekos opened and closed half way, the warm-up) and `./indicam.py replug`.
+  First run 19 December 2026, figures in `cache/indicam/`. Then, still indoors, Ekos Capture as the only exposer: one
+  short sequence loaded and run over D-Bus, stopped part way and gone on with, and its files read.
+- **Ekos's polar alignment on INDI's simulators** (no kit; KStars not in use by another job): a local server for
+  KStars's EkosLive link, `polar_start`, our two RA moves, `polar_slew_done`, and the errors read back against the
+  simulator's own misalignment. Then written as a project command, before the mount.
+- **Star brightness for Tabby by Photutils** (no kit needed): the reduction of 8 December
   (`docs/nights/2026-12-08/tabby-aperture-check.md`) made the project's own in place of `starwatch.py`'s aperture sums,
   with its errors and provenance kept, before the windows of 14 and 16 January 2027. The flat-dark (job 49) comes first.
 
