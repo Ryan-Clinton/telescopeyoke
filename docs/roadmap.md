@@ -20,6 +20,62 @@ as not yet done):
   daytime Polaris again, now the axis is close to the pole.
 - A night with mount and camera together on Windows.
 
+## Handing work to established software
+
+TelescopeYoke decides what to observe, keeps the limits and the records, and
+runs the science. Taking frames, guiding, focusing and stacking go to the
+software made for it, one responsibility at a time. Each step starts when the
+one before has worked on this rig, and ends with our code for it removed, so
+two ways of doing a thing are never kept for good. No clear night is spent on
+what can be tried indoors.
+
+| Step | Goes to | Starts when | Then removed |
+|---|---|---|---|
+| 1. Guiding and focus | PHD2, Ekos | under way | the native guider |
+| 2. The 183M open all night | INDI's Altair driver | the bench check below passes | `keeper.py`, the handover in `ekos.py`; `altair.py` last |
+| 3. An ordinary one-filter run | Ekos Capture, told by D-Bus | 1 and 2 have run whole nights | the exposure, filter, refocus and dither code in `shoot.py`, `filters.py`, `refocus.py`, `sxwheel.py` |
+| 4. The live stack and previews | Siril on the laptop | 3, or sooner if the preview needs work | the live stack and `process.py` |
+| 5. Star brightness | Photutils | the next Tabby measurement, before January's windows | our aperture sums, in `starwatch.py` first |
+| 6. Image subtraction | STDPipe | the discovery pipeline is next worked on | the subtraction in `difference.py` |
+
+**2, the camera.** INDI's own simulated camera (1.9.9, 19 December 2026) showed
+that two programs can share it, and that it stays connected at its temperature
+when one leaves. It also showed what INDI does not do:
+- it does not take turns: a second program's exposure replaced the first's
+  6 s one without a word, so only one may expose at a time, and something of
+  ours must say which;
+- one program's disconnect disconnects it for all, and the 183M's cooler stops
+  when it is closed;
+- its cooling ramp is off until set, and it has no -5 °C floor: ours stays.
+
+`camera.py` already takes frames through INDI, but does not cool through it.
+Ekos has had the 183M through this driver since 17 December, so it works; hours
+of it, cold, have not been tried. The bench check is in
+[jobs owed](agents/owner-jobs.md#by-day-with-the-kit-indoors-or-out).
+
+**3, the run.** KStars 3.8.6 has the calls needed (load a sequence, start,
+suspend, stop, progress). Ekos is not given the mount's moves: its centring and
+meridian flips go to EQMod directly, past `Mount.may_move` and our limits, so
+centring and flips stay with `mount.py`. The wheel needs INDI's `indi-sx`, not installed.
+
+**4, stacking.** Finished pictures are already stacked from the raw frames by
+Siril (`picture.py`), so `restack.py` makes none. It still chooses and stacks
+the frames the nova patrols and variable stars are measured from, and stays
+until 5 and 6 have something in its place. Siril's live stack does not judge
+frames: ours would still say which go in. No kept data is stacked again.
+
+**5 and 6, the science.** Each has a reason beyond fewer lines. Photutils, on the
+same frames, showed on 8 December that `starwatch.py`'s star widths were 1.5
+times too large and that it had taken noise for a star
+([record](nights/2026-12-08/tabby-aperture-check.md)). M31-P8's false candidates
+came from our subtraction's noise estimate. Choosing targets, vetting, planted
+stars, depth and follow-up stay ours; past results stand as they are.
+
+**Left as it is.** Polar alignment, until the owner has talked it over (19 December
+2026). Cloud movement: EXIM needs a registration, a licence and local
+processing, so only if the present forecast proves not good enough. The
+schedule, skyline, landmark tests and stream are this project's own.
+
 Then:
 
 - Someone other than the author running it. Reports from other SynScan

@@ -16,9 +16,9 @@ This page is the one guide to finished pictures. Other processing has its own pl
 | Photometry (transits, variables, Tabby's star) | `transits.py`, `variables.py`, `forced.py`, from calibrated frames, never from a finished picture |
 | New objects | `patrol.py`, `difference.py`, `vet.py` ([Discovery](discovery.md)) |
 
-The photometry and discovery code is kept for its measurements, and changed only
-where the measurement is shown to be wrong or another method shown to be right,
-never to save lines.
+The photometry and discovery code changes only for the measurement's sake, never to
+save lines. What goes to Photutils and STDPipe, and when: the
+[roadmap](roadmap.md#handing-work-to-established-software).
 
 Existing stacks (`frames/NAME/combined-FILTER/final.fits`) are finished as they are; stacking from the
 raw frames happens only with `--restack` or for a night's new frames (`--tonight`).

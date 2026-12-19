@@ -107,6 +107,20 @@ its job comes off this list.
 
 ## By day, with the kit (indoors or out)
 
+- **The 183M kept by INDI all evening** ([why](../roadmap.md#handing-work-to-established-software), step 2). Indoors, its
+  12 V and USB in, `./myfp2.py serve --camera` as a job, no keeper. Once through, with the driver's own log kept:
+  1. Set the ramp (`CCD_TEMP_RAMP`, 1 °C a minute), then -5 °C: does it ramp down, hold, and ramp up again?
+  2. Two hours cold of 60 s frames at gain 800, offset 50: every frame arrives, on time, its header carrying what
+     `altair.py`'s does (gain, offset, temperature, exposure).
+  3. Start and close Ekos part way (`./ekos.py focus`, then `stop`): is the camera still connected and cold?
+     If closing KStars disconnects it, find the Ekos setting before writing anything.
+  4. The USB lead out and in: what comes back by itself.
+  It passes: cooling through INDI goes into `camera.py`, with our -5 °C floor and one exposer at a time. It fails: the
+  keeper stays, and what failed is written here.
+- **Star brightness for Tabby by Photutils** (step 5; no kit needed): the reduction of 8 December
+  (`docs/nights/2026-12-08/tabby-aperture-check.md`) made the project's own in place of `starwatch.py`'s aperture sums,
+  with its errors and provenance kept, before the windows of 14 and 16 January 2027. The flat-dark (job 49) comes first.
+
 49. **Cap on the 183M for one dark (blocks every Tabby measurement).** The
    L flat of 6 December (0.788 s) has no flat-dark, so no L frame gets a
    flat and Tabby's photometry is refused (`docs/nights/2026-12-08/tabby-aperture-check.md`).

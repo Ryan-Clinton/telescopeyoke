@@ -287,23 +287,8 @@ itself is to be seen settling on the real guide camera.
 
 ## 3. The same question across the project
 
-Replace only where it serves the objective: judge each against what it
-is for, how mature the alternative is and what is actually gained. Kept
-as TelescopeYoke's own: the discovery programmes, the autonomous
-running of the observatory, nova and variable-star monitoring.
-
-
-Where TelescopeYoke repeats mature astronomy software, each to be named
-with why it is kept (to be filled in, daylight):
-
-| TelescopeYoke | Established | Status |
-|---|---|---|
-| `guider.py`, `guidecam.py` | PHD2 | this plan |
-| `mount.py`, `direct.py` (SynScan and motor board protocol) | INDI EQMod, SynScan driver | section 2 |
-| `stacking.py`, `restack.py` | Siril | pictures already through Siril (`docs/picture-workflow.md`); what stacking.py still does to be listed |
-| `focus.py` (autofocus) | INDI/Ekos focus module, NINA | to review |
-| `solve.py` | ASTAP | already uses ASTAP |
-| the planner (`tonight.py`) | Stellarium, Telescopius, KStars' scheduler | to review |
+Answered in the [roadmap](../roadmap.md#handing-work-to-established-software): what goes to
+which established software, in what order, and what stays.
 
 ## Not tonight
 
