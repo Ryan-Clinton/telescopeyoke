@@ -218,6 +218,13 @@ def _run_watch(monkeypatch, tmp_path, answers):
     return rang, lit, said
 
 
+def test_the_beat_says_when_rain_due_is_not_known(monkeypatch, tmp_path):
+    import json
+    _run_watch(monkeypatch, tmp_path, [{"rain_here": False, "series": None, "lines": []}])      # no nowcast
+    beat = json.loads((tmp_path / "beat.json").read_text())
+    assert beat["radar_ok"] and beat["state"] == "unknown"
+
+
 def test_watch_alarms_reach_phone_and_lights(monkeypatch, tmp_path):
     wet_blend = [{"valid": _hour(1200), "p_rain": 0.9}]
     rang, lit, _ = _run_watch(monkeypatch, tmp_path, [{"rain_here": True, "series": [1.0], "lines": ["x"]}])

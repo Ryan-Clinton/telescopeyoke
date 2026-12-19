@@ -1,5 +1,7 @@
 # Pictures made by established tools: the plan (9 December 2026)
 
+> **Superseded on 11 December 2026.** Pictures are made with Siril's own documented workflow (`docs/picture-workflow.md`), and the owner's standing rules (AGENTS.md, "Established solutions first") rule out benchmarking or redeveloping established processing. Kept as history: its verdicts and plans are not work to do.
+
 TelescopeYoke runs the telescope, collects the data, does the science and
 runs the free tools well. It is not a picture-processing suite. The custom
 picture pipeline is retired: pictures are made by Siril, GraXpert and Seti

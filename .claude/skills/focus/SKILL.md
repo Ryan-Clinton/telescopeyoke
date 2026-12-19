@@ -79,7 +79,8 @@ Focus comes before anything that plate-solves.
 or curve code is written. It hands the main camera from the keeper to
 INDI cold, Ekos sweeps from wherever the focuser is (2 s frames, 100-count
 steps, 4 out: the settings that focused on M45 at 14371, HFR 2.14), and
-the camera goes back to the keeper. A run Ekos does not verify (its final
+the camera goes back to the keeper. The focuser's server must be running first
+(below). A run Ekos does not verify (its final
 HFR measured where it ended) is refused as FOCUS_UNKNOWN, and no frames
 are taken at that focus. The focuser is myFocuserPro2 on INDI (port 7625,
 `./ty bg myfp2 --kind service -- ./myfp2.py serve`).

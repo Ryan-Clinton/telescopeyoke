@@ -227,19 +227,6 @@ def set_unknown(why, where=None, **extra):
     save(store, where)
 
 
-def focus_verified(found):
-    """A focus run that can set a filter's place: its curve fitted and its
-    end was measured (17 December 2026: an earlier best is not focus now)."""
-    return bool((found.get("fit") or {}).get("ok")) and found.get("ended_hfr") is not None
-
-
-def _unverified(name, found, where):
-    set_unknown(f"the focus in {name} was not verified", where)
-    why = "no curve fitted" if not (found.get("fit") or {}).get("ok") else "no stars measured where it ended"
-    return interface.Refusal("REFOCUS_NEEDED", f"The focus in {name} was not verified ({why}): no offset kept, "
-                             "and the focus is marked unknown until the next focus run.")
-
-
 def keep_last_l(fwhm, where=None):
     store = load(where)
     store["last_l"] = {"fwhm": round(float(fwhm), 3), "when": time.time()}

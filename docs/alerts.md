@@ -110,6 +110,30 @@ tonight's (9 November: `--until 02:00` at 20:55 ended at once and flashed).
 
 **Calls for the person are Telegram only.** `alert.call` (the schedule's fetch when a step fails twice) pulsed every light on the bridge, a child's bedroom among them, and spoke on the speaker; on 15 November 2026 at 21:58 it woke the children. The lights and the speaker now join a call only with `[alerts] call_house = true`.
 
+## What the rain watch decides
+
+One decision (`rain.warning_state`) serves the watch and the dawn flats:
+
+| State | Meaning | Dawn flats |
+|---|---|---|
+| here | the radar composite, under 30 minutes old, has rain over the site | refused |
+| due | the pySTEPS nowcast has rain over the site within 45 minutes, or the Met Office blend gives 60% or more in that time | refused |
+| unknown | the radar, the nowcast or the site's own pixels are missing, or the next 45 minutes come from sky the radar did not measure | refused |
+| dry | all of them are there and show none | allowed |
+
+- "here" and "due" wake the person. An unknown look never clears a standing warning.
+- With no fresh radar the blend alone can still say due, never dry.
+- Three looks running with no radar wake the person too: rain is not being watched.
+- A running process is not a working watch. Each look leaves a heartbeat with
+  its state. `./readiness.py` says NOT when the last look is over 30 minutes
+  old, the radar failed, or the state is unknown; the schedule's guard
+  replaces a watch that has stopped looking.
+- With `--until in` it runs until the person says the telescope is indoors
+  (`./kitwatch.py --in`). Parking, warming the camera and unplugging change nothing.
+
+How well it warns is a replay of seven past days, not yet nights watched
+([weather evaluation](development/weather-evaluation.md)).
+
 ## Waking the person: the bedroom light and the phone
 
 A text does not wake anyone. `./rain.py --watch --flash ROOM --wake` does

@@ -21,9 +21,38 @@
    start and restart it themselves. Leave it off if a guider, focuser or
    filter wheel shares the server, because a restart cuts them all off.
 
+5. Before leaving a telescope outside: [Rain and cloud](#rain-and-cloud) below.
+
 On Ubuntu and Debian, `install.sh` takes the Python libraries from the
 distribution's own packages. `pyproject.toml` lists the same libraries with
 the oldest versions known to work, and is what `pip install .` uses.
+
+## Rain and cloud
+
+The rain watch (`rain.py`) and the cloud mask (`clouds.py`) read finished
+weather products with libraries the distribution does not package, so they
+have a Python environment of their own, `cache/weather-venv`. `install.sh`
+does not make it unless asked. Without it `./rain.py` answers "not known",
+never "dry", and no rain warning can come.
+
+1. `./install.sh --weather` makes it, or mends it, from
+   `requirements-weather.txt`: pySTEPS, Satpy, EUMDAC, xarray, and NetCDF
+   and HDF5 support. It needs `python3-venv`.
+2. Rain needs no account: the Met Office's radar composite and IMPROVER blend
+   are open. Both cover the UK only. Check with `./rain.py`: a radar time in
+   the last half hour, a line from the pySTEPS nowcast, and the blend's
+   chances by the hour.
+3. The cloud mask needs a free EUMETSAT account
+   (<https://user.eumetsat.int>). Run
+   `cache/weather-venv/bin/python eumetsat_login.py`, sign in on the page it
+   opens, press Copy there, and run it again with the code after it within a
+   minute. EUMDAC renews the sign-in itself; it is needed again only after 30
+   days unused. Check with `./clouds.py --approach`: "clear and cloud by
+   EUMETSAT's operational cloud mask".
+4. `./doctor.py` says whether the environment and the sign-in are there.
+
+What each state of the rain watch means: [Alerts](alerts.md#what-the-rain-watch-decides).
+Tried on Ubuntu 26.04 (Python 3.14) only; on Windows neither works yet.
 
 ## With Claude Code
 
@@ -51,7 +80,8 @@ The tested way to reach the mount is a serial lead to the SynScan handset.
 It can also be reached with the handset unplugged, through the SynScan Wi-Fi
 adapter or an EQDIR lead. Proven so far: on 16 November 2026 the Wi-Fi
 adapter on the EQ3 Pro, with no tube on, had its Dec direction checked and
-made one GoTo and home ([validation](validation.md)). No EQDIR lead yet.
+made one GoTo and home; since 9 December 2026 an EQDIR lead has been the
+author's mount link ([validation](validation.md)).
 
 1. In `config.toml` under `[mount]`, set `link = "wifi"` (or `"eqdir"`).
    The Wi-Fi adapter is found by asking the network. It makes its own

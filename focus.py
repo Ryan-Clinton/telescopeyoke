@@ -998,6 +998,28 @@ MODE_WORDS = {"focus": "to the sharpest", "auto": "focusing either way", "find":
               "backlash": "measuring the backlash"}
 
 
+def keep_filter_focus(result):
+    """What an Ekos run leaves the drawtube focused for, where filters.change
+    starts its next offset from: the filter the wheel confirms, after a
+    verified focus. Unknown when the run moved the focuser and neither
+    verified focus nor put it back, or when the wheel confirms no filter. A
+    run that never began, or went back to its start, changes nothing."""
+    import filters
+    if "state" not in result or not filters.wheel_in_train():
+        return None
+    if not result.get("verified"):
+        if not result.get("returned"):
+            filters.set_unknown("a focus Ekos did not verify")
+        return None
+    import sxwheel
+    here = sxwheel.confirmed(say=progress)
+    if here:
+        filters.set_focused(here[1])
+        return here[1]
+    filters.set_unknown("a focus in a filter the wheel did not confirm")
+    return None
+
+
 def run_ekos(args):
     """--auto: Ekos focuses (ekos.with_camera: the camera handed over cold and
     back). Our own focusing engines were retired on 18 December 2026, once
@@ -1011,6 +1033,7 @@ def run_ekos(args):
         return {"would": "hand the camera to INDI cold, focus with Ekos from where the focuser is, hand it back",
                 "settings": ekos.SETTINGS}
     result = ekos.with_camera(say=progress)
+    in_filter = keep_filter_focus(result)
     if not result.get("verified"):
         raise interface.Refusal("FOCUS_UNKNOWN", "Ekos did not verify focus: " + (
             result.get("why") or f"state {result.get('state')}, final HFR "
@@ -1019,7 +1042,7 @@ def run_ekos(args):
         raise interface.Refusal("CAMERA_NOT_CONNECTED", f"Ekos focused at {result['end']} (HFR {result['hfr']:.2f}), "
                                 "but the camera keeper did not take the camera back: ./keeper.py start")
     return {"kept": True, "engine": "ekos", "position": result["end"], "start_position": result.get("start"),
-            "ended_hfr": round(result["hfr"], 2)}
+            "ended_hfr": round(result["hfr"], 2), "filter": in_filter}
 
 
 def main():
@@ -1050,7 +1073,7 @@ def main():
     ap.add_argument("--auto", action="store_true",
                     help="focus with Ekos (ekos.py): the camera handed to INDI cold and back, Ekos's own "
                          "curve from where the focuser is; refused (FOCUS_UNKNOWN) unless Ekos verifies focus")
-    ap.add_argument("--only-if-better", action="store_true",
+    ap.add_argument("--in-run", action="store_true",
                     help="with --auto: an imaging run's own focus part way through (refocus.py), already on "
                          "its target, so the check that the tube points at the sky is left out")
     args = ap.parse_args()
@@ -1064,9 +1087,9 @@ def main():
         pass
     if not args.scene:
         say_where(file=sys.stderr if args.json else sys.stdout)
-    if not (args.scene or args.field or args.dry_run or args.only_if_better):
+    if not (args.scene or args.field or args.dry_run or args.in_run):
         # Focus needs stars: never at home or into the house (mount.not_on_sky).
-        # --field goes to a star first; --only-if-better is a run's, already on its target.
+        # --field goes to a star first; --in-run is a run's, already on its target.
         import mount
         why = mount.not_on_sky()
         if why:

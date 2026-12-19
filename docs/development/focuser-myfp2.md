@@ -3,7 +3,7 @@
 The aim: our motor, driver and Nano run Robert Brown's myFocuserPro2 (myFP2) firmware as
 it comes, Ekos drives it through INDI's `indi_myfocuserpro2_focus` (installed with INDI
 1.9.9), and our own firmware (`firmware/focuser/focuser.ino`) stays as the way back.
-Nothing here has been flashed or wired yet.
+Written before it was flashed; it has been on the Nano since 17 December 2026 (below).
 
 ## The firmware, as checked
 

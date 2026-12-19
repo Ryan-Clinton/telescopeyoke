@@ -16,6 +16,10 @@
 | `ty doctor` | readiness and every check | same as `doctor.py --skip-handset` |
 | `companion.py check|report|watch FOLDER` | another observatory's night from its saved frames, PHD2 (`--phd2-log`, `--phd2`) and NINA's own log (`--nina-log`; `report` without a folder reads the logs alone; `--night`, `--tz`, `--nina-tz`/`--phd2-tz`, `--nina-offset`/`--phd2-offset`): what spoiled frames, where the time went, NINA's saves reconciled with the files; `--json` | reads only (`watch` keeps its own record under cache/companion) |
 | `phd2.py status` | PHD2's state, its equipment and pixel scale, through its server | reads only |
+| `phd2.py guide [--minutes M]` | PHD2 guiding where the mount points, no imaging: each minute's figures | **Moves the mount** by PHD2's pulses, and holds it meanwhile (others get `MOUNT_IN_USE`) |
+| `phd2.py sim`, `phd2.py gpcam` | PHD2 on its own simulator; PHD2 looping on the real guide camera with no mount | no mount; `gpcam` uses the guide camera |
+| `indimount.py serve` | EQMod and the guide camera's driver on INDI port 7624, for `[mount] link = "indi"` (run with `./ty bg`) | Hardware: takes the EQDIR port and forgets the native home. Refused unless the mount was switched on at home, and under the motion lock |
+| `indimount.py sim` | the INDI link tried on EQMod's own simulation | no mount, no port |
 | `alpaca.py find`, `alpaca.py status` | the Alpaca servers on the network and their devices; what the configured Alpaca telescope says | reads only |
 | `doctor.py --need mount,imaging` | the same check; succeeds only if every part named is ready (`planner`, `mount`, `goto`, `camera`, `imaging`; default `planner`; `camera` is the camera alone, `imaging` adds the plate solver; `goto` is the mount answering with nothing in its setting-up refusing a GoTo). With `--json`, `ok`, the exit code and `data.needed` agree: a part not ready is a `NOT_READY` error | the mount part fails on the example site |
 | `doctor.py --report --skip-handset` | the check as text to post as a hardware report: the system, every check, the site's name left out | no `--json`; without `--skip-handset` it also asks the handset its firmware version and the mount's model, so it then belongs in the next table |
@@ -226,16 +230,28 @@ lets Ekos focus, and hands it back; a focus Ekos does not verify is
 FOCUS_UNKNOWN. With `--dry-run` it says the settings Ekos would be given.
 Our own sweeps were removed on 18 December 2026.
 
-`focus.py --auto --only-if-better` is what an imaging run uses to focus again
-between frames (`refocus.py`, `docs/focus.md`; not yet tried on the sky): it
-measures first, keeps a new focus only if it ended sharper, and otherwise goes
-back to where it started. `shoot.py --no-refocus` turns that off for a run.
+`focus.py --auto --in-run` is what an imaging run uses to focus again
+between frames (`refocus.py`, `docs/focus.md`; not yet tried on the sky). It is
+the same Ekos run; the option only leaves out the check that the tube points
+at the sky. Nothing compares the new focus with the old one: Ekos verifies it,
+or the imaging run stops. `shoot.py --no-refocus` turns that off for a run.
+Plain `focus.py` (and `--hand`, `--field`, `--scene`, `--tones`) is the spoken
+aid for a hand on the knob, refused on a rig with a motor focuser unless `--hand`.
 The planner's Filter column and `moon_filter` (`filters.for_moon`) say which
 filters suit each target under tonight's Moon, as advice: no run's filter
 changes because of them.
 
-`focuser.py test` and `move` turn the focuser's motor, never the mount; `flash`
-loads the Nano's firmware. See `docs/focuser.md`.
+`myfp2.py serve` is the focuser's INDI server (port 7625), needed before
+`focus.py --auto`: `./ty bg myfp2 --kind service -- ./myfp2.py serve`. `status`
+opens the Nano's own port, so only with the server stopped. `build`, `flash`
+and `setup` put myFocuserPro2 on a Nano: done once, not troubleshooting.
+`ekos.py focus` is one Ekos run with the camera already on INDI (`serve
+--camera`); `focus.py --auto` does the hand-over as well. `ekos.py stop` closes KStars.
+
+`focuser.py test` and `move` turn the focuser's motor, never the mount.
+**`focuser.py flash` replaces myFocuserPro2 with TelescopeYoke's retired
+firmware**, after which Ekos cannot focus: never to mend a fault, only on the
+owner's word. See `docs/focuser.md`.
 
 `camera_setup.py` gets the camera ready and is safe to run at any time: it
 checks the camera is plugged in and has a driver, copies Altair's library
@@ -299,8 +315,8 @@ Filters in the plan (`filters.py`, `docs/mono-upgrade.md` items 5 and 6), on a l
 - `--filter` on a light path without the wheel (the 183C's) is refused; with nothing said, the 183C runs as it always has.
 - `./schedule.py add LABEL MINUTES --filters L:10,R:5,G:5,B:5 -- ./shoot.py TARGET` adds one step per filter (its own run and stack), minutes in proportion to frames; refused for a `--protect hard` window, which keeps one filter for its whole time.
 - Offsets are kept by parfocal set (`[filterwheel] sets`, by default `L,R,G,B;SII,Ha,OIII`): none within a set, one from L's set to each other set.
-- Offsets kept in `cache/filter-focus-TRAIN.json` under the camera's folder are applied; measuring new ones (`--prove-sets`, `--offset`) went with our focusing engines on 18 December 2026: Ekos's own filter offsets are the way now.
+- Offsets kept in `cache/filter-focus-TRAIN.json` under the camera's folder are applied. **New ones cannot be added yet:** our measuring went with our focusing engines (18 December 2026), and offsets Ekos measures stay in Ekos's own database, which nothing here reads. Until that is joined up, a filter with no usable offset is focused in its own right.
 - An offset is used only when measured on at least three different nights (each night counted once) whose spread is within `[filterwheel] offset_tolerance` (16 half-steps, provisional until the focuser's steps per mm are measured); otherwise a change between sets needs its own focus (`./focus.py --auto`).
-- A plain `./focus.py --auto` on a light path with the wheel records which filter the drawtube is now focused for.
+- A verified `./focus.py --auto` on a light path with the wheel records the filter the wheel confirms as the one the drawtube is focused for, which clears an unknown focus. A run that moved the focuser without verifying focus or returning it, or a wheel that confirms no filter, marks the focus unknown, and changes of filter are refused until a focus is verified.
 
 Bands (item 8): a filtered stack (the 183M's) says its camera and filter (`INSTRUME`, `FILTER` in `final.fits`), and its magnitudes are instrumental, named for what took them: `L (Optolong), 183M` (makers from `[filterwheel] makers`), never Gaia G or V. `depth.py` names the band with the colour term it fitted against Gaia G from comparison stars of different colours (`band`, `band_key`), or says there were too few. References are kept per camera and, for a filtered camera, per band (`reference/M31/L/`); `difference.py` takes the new stack's band's reference and refuses a pair from two cameras or two bands, and every candidate's `mag` carries `mag_error` (the aperture's noise in both stacks and the zero point's). `forced.py` gives each filtered measurement its own `band`. `transits.py measure` records the target's comparison `ensemble` (up to 8 stars within 1.5 G and 0.5 BP-RP) and measures a filtered night against it, in its own band. The 183C's unfiltered wording and results are as before.

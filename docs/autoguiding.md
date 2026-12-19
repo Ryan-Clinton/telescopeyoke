@@ -2,12 +2,66 @@
 
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
+PHD2 does the guiding; TelescopeYoke starts it, waits for it and records
+what it did.
+
+| Part | Does |
+|---|---|
+| TelescopeYoke | the schedule, the target, the safety limits, imaging; asks PHD2 to guide, settle, dither and stop (`phd2.py`) |
+| PHD2 | calibration, the guide star, the corrections and the dithers |
+| INDI's EQMod driver | the mount and its pulse guiding (`indimount.py`) |
+| EQDIR lead | the one wire to the mount; no ST4 lead |
+
+**Status:** one guided, dithered run on the sky; not yet a whole night. The
+native guider is the configured default and the fallback until PHD2 has guided
+whole nights. What is proven is kept in one place,
+[Validation](validation.md) ("Guiding by PHD2"); what is owed,
+[owner-jobs](agents/owner-jobs.md) ("PHD2 guiding", and "Faults in what is in use now"). The route was
+settled by the owner on 17 December 2026. The native guider gets no further
+development unless PHD2 cannot be used.
+
+## Running it
+
+The order on the owner's rig ([the plan and its record](development/phd2-plan.md)):
+
+1. The mount switched on at home, nothing else having talked to it:
+   `./ty bg eqmod --kind service -- ./indimount.py serve` (EQMod and the guide
+   camera on INDI port 7624). It refuses rather than start on a mount not at home.
+2. In `config.toml`, `[mount] link = "indi"` and `[guider] backend = "phd2"`.
+3. `./phd2.py guide --minutes 10` to see it guide, or `./shoot.py TARGET
+   --guide --dither 3` for a guided run. With no PHD2 answering on this
+   computer, either starts its own, hidden, with this rig's equipment, and ends
+   it afterwards. One already open is used only if its profile is this rig's.
+   `./phd2.py status` reads it.
+4. Back to the native link afterwards: both settings put back, the service
+   stopped, and `./mount.py sethome` with the tube at home.
+
+## What `shoot.py --guide` asks of PHD2
+
+For a rig whose guiding is PHD2 (any guide camera and mount connection PHD2
+has), `[guider] backend = "phd2"` and `phd2_address` ("HOST:PORT",
+127.0.0.1:4400 unless set) make `shoot.py --guide` use PHD2 through its
+server (Tools > Enable Server) in place of the project's guider (`phd2.py`).
+PHD2 keeps its own calibration, star, exposure and Dec guide mode. The run
+asks it to guide and waits for it to settle; stops it before each GoTo and
+asks again after; dithers by it (its own direction, the size from
+`--dither-size`); and measures each frame's guiding from PHD2's guide steps
+(RMS and largest error in arcseconds by PHD2's pixel scale, lost-star
+events, coverage), written as the same GUIDED, GUIDERMS and GUIDEMAX. A
+lost or stopped PHD2 is asked to guide again once; after that, or after
+five minutes not guiding, guided imaging stops. PHD2 is stopped at the end
+only if the run started it. `./phd2.py status` reads its state.
+
+## The native guider (the fallback): its specification
+
+Kept as a reference for the code that is there, not as a plan of work.
+
 **Specification, 6 November 2026.** **Status:** the ST4 lead works; stages 1 to 7 (star, calibration, loop; the guider's ownership, heartbeat, orders and watch on a hung loop; `shoot.py --guide`; dithering by the guider's lock; the sub-length ladder and `--exposure ladder`) are built; on 10 November 2026 the guider held Vega 10 minutes at RMS 3.45" and the first guided run kept round stars in 120 s Ha frames ([record](nights/2026-11-10/guiding.md)), longer subs not yet tried; the guide camera streams 2 s frames read 2 x 2 binned at USB speed 0, and does so beside the filter wheel (299 of 300 frames and 37 of 37 wheel turns in 10 minutes, 6 November; [the fault](guide-camera-fault.md)), which is how it guided; the sub lengths themselves wait for the ladder on the sky. This says what autoguiding
 should do on this rig, what has to change around it, and how the first clear
 night proves it. Figures measured on this rig say when; figures from other
 people say whose; the rest are starting values to be tuned on the sky.
 
-## Why
+### Why
 
 Unguided, the EQ3 Pro keeps stars round for tens of seconds, and the 183M
 runs short subs. Guiding should allow 2 to 5 minute subs. That gives fewer
@@ -19,7 +73,7 @@ Gary's warning comes with it. Once guiding holds the stars on the same
 pixels, the sensor's fixed pattern noise "walks" across a long stack. So
 guiding and dithering are one piece of work here, never guiding alone.
 
-## What is proven already
+### What is proven already
 
 | What | Result | When |
 |---|---|---|
@@ -28,7 +82,7 @@ guiding and dithering are one piece of work here, never guiding alone.
 | Guide rate | About 7.1"/s, just under 0.5x sidereal (15.04"/s), the handset's setting | 6 Nov 2026 |
 | Pulses from the camera need no serial port | The ST4 lead goes from the guide camera to the mount, not through the handset, so a guider never competes with `mount.py` and `shoot.py` for `/dev/ttyUSB0` | by design |
 
-## What is not ready
+### What is not ready
 
 | What | State |
 |---|---|
@@ -39,7 +93,7 @@ guiding and dithering are one piece of work here, never guiding alone.
 | Guide frames of 1 s and more | 6 November 2026, `./guidecam.py probe`: on the 183M's hub through the Trust hub, with the wheel unplugged, frames came with gaps of about 3 s even at 0.1 s, one frame in 12 s at 0.5 and 1 s, none at 2 s; the same in software trigger mode and at the slowest USB speed. The 2 November test took single frames only, so it was never seen. Guiding needs 2 s frames every few seconds. Later that evening, 2 x 2 binned (640 x 480) at USB speed 0: 149 of 150 2 s frames in 5 minutes, no gap over 2.08 s ([the fault](guide-camera-fault.md#what-cured-it)). Overnight, 14,399 of 14,400 in 8 hours, no gap over 2.08 s ([the fault](guide-camera-fault.md#still-to-do)). Since 79a2f2d the guider opens the camera that way, at 9.55"/px |
 | Long darks for the 183M at -5 °C | ✅ 120 s and 300 s masters, 20 frames each (6 to 7 November 2026, [record](nights/2026-11-06/darks-183m.md)): dark current at most about 0.002 ADU/s, about 0.3 % of the R sky |
 
-## The numbers
+### The numbers
 
 | | Guide camera on the 50 mm Orion Mini | 183M on the 150P with the 0.9x corrector |
 |---|---|---|
@@ -64,10 +118,10 @@ the guider does not use it yet: an on-sky comparison
 - **One guide pixel at the guide rate:** 9.55" / 7.1"/s, about **1.3 s** of
   pulse.
 
-## The guiding command
+### The guiding command
 
-`./guidecam.py guide`, a project command like the rest. PHD2 is not
-installed. The project's rule is that anything used every night is a
+`./guidecam.py guide`, a project command like the rest. (PHD2 was not
+installed when this was written.) The project's rule is that anything used every night is a
 project command before its first use, and the photometric hold in
 `shoot.py` already contains a guider's hard parts. That hold learns each
 direction separately, takes up Dec gear slack on a reversal, corrects only
@@ -84,7 +138,7 @@ talk through one small state file, `config.DATA/cache/guide.json`, and an
 order file, the way `shoot.tell()` works. The guide camera is not the
 imaging camera, so `keeper.py` holding the 183M open is untouched.
 
-### 1. Find a star
+#### 1. Find a star
 
 - Guide exposure: 2 s to start, so seeing averages out. Allowed range is
   0.5 to 4 s.
@@ -101,7 +155,7 @@ imaging camera, so `keeper.py` holding the 183M open is untouched.
   through cloud. The state is `lost`, not `fault`: cloud is not a broken
   guider.
 
-### 2. Calibrate
+#### 2. Calibrate
 
 - Pulse west in steps, measuring the star after each, until it has moved
   about 13 guide pixels (about 2', 25 at full size) or 15 steps have been sent. Then pulse east to come
@@ -137,7 +191,7 @@ imaging camera, so `keeper.py` holding the 183M open is untouched.
   towards the pole (forum consensus [4]). Calibrating on the target is
   acceptable below Dec +60°.
 
-### 3. Guide
+#### 3. Guide
 
 Each guide frame:
 
@@ -195,7 +249,7 @@ Starting settings, modelled on PHD2's defaults [1]:
   frame, treating it as a passing satellite, a bird or a cosmic ray. Not
   while settling after a dither or relock, when large moves are expected.
 
-### 4. What the state file says
+#### 4. What the state file says
 
 The guider writes the state file every frame, for `shoot.py`, the 8080 page
 and the night's notes. It holds:
@@ -217,7 +271,7 @@ and the night's notes. It holds:
 The guider also appends every frame to `guide-DATE.jsonl` beside the
 session's frames, for later analysis.
 
-### 5. Orders it takes
+#### 5. Orders it takes
 
 `pause`, `resume`, `dither DX DY` (guide px), `relock` (find the star
 again after a GoTo), `stop`. `shoot.py` sends them, each a file of its own
@@ -237,7 +291,7 @@ order has a timeout: 10 s for `pause`, 60 s for `relock` and `dither`. A
 timed-out or `failed` order is a fault, and `shoot.py` stops guided imaging
 with the reason.
 
-### 6. Owning the guide camera
+#### 6. Owning the guide camera
 
 - One user of the guide camera at a time: every command that opens it
   takes a kernel lock (`flock` on `cache/guide.lock`) before opening it and
@@ -271,7 +325,7 @@ with the reason.
   release the pid file. A crash or a power cut cannot send the stop, so
   the protection there is the pulse cap: no pulse is longer than 2.5 s.
 
-## Changes to `shoot.py`
+### Changes to `shoot.py`
 
 - **`--guide`:** starts the guider, or uses one already running. While it
   guides:
@@ -344,7 +398,7 @@ with the reason.
     A run stops only on a fault that persists: the camera, the mount or the
     guider, not cloud.
 
-### The four things every change to a night's imaging must say
+#### The four things every change to a night's imaging must say
 
 - **Framing:** better. The guide star holds the field to about a pixel
   between re-centres, and dithers are kept small. Across filters, the lock
@@ -384,7 +438,7 @@ with the reason.
   - limits, the Sun exclusion and dry runs are still enforced by
     `mount.py` for every GoTo.
 
-## On the 8080 page
+### On the 8080 page
 
 A small guide panel showing:
 
@@ -396,7 +450,7 @@ A small guide panel showing:
 
 The status JSON and its schema in `schemas/` change with it.
 
-## Hardware before the first guided night
+### Hardware before the first guided night
 
 These need daylight or the user's hands. None needs the sky.
 
@@ -421,7 +475,7 @@ These need daylight or the user's hands. None needs the sky.
    for the ladder's lengths. Science refuses frames without matched darks,
    so these come first.
 
-### For another night: a Barlow on the guide scope
+#### For another night: a Barlow on the guide scope
 
 Not tried. The owner has an Omni 1.25" Barlow (taken here as 2×; check its
 marking). The guider bins 2×2, so at 162 mm it works at 9.55" a pixel, and a
@@ -444,14 +498,14 @@ coarse view, and not until the Dec drive is fixed. To try the Barlow:
    the camera's distance from the Barlow), set `[guider] focal_mm` to it, and
    calibrate the guider again.
 
-## The order it is built in
+### The order it is built in
 
 The camera and the star tracking, then calibration, then the closed loop,
 then the safety and recovery above, then `shoot.py`, then dithering, then
 longer subs, then an unattended run. Each is proven on the sky before the
 next is given control.
 
-## The first clear night: proving it
+### The first clear night: proving it
 
 Before the sky: the wheel and the guide camera together for 10 minutes, as
 in hardware step 1.
@@ -500,9 +554,9 @@ In order, each with what counts as passing.
 Each result goes in `docs/nights/DATE/` and, where it changes what is
 proven, is linked from `docs/validation.md`.
 
-## Measuring and publishing the mount's periodic error
+### Measuring and publishing the mount's periodic error
 
-### Why it is worth doing
+#### Why it is worth doing
 
 - **Sky-Watcher publishes no periodic error figure** for the EQ3 Pro, or
   for any of its mounts as far as a search on 6 November 2026 found.
@@ -526,14 +580,14 @@ first. What is offered is an openly reproducible measurement of one EQ3
 Pro: the raw data, the method and the code, so anyone can check it or
 measure their own the same way.
 
-### What is known about ours
+#### What is known about ours
 
 The RA worm wheel has 130 teeth: 35,200 handset counts per worm turn
 (`docs/agents/hardware.md`). A sidereal day of 86,164.1 s divided by 130
 gives a worm period of **662.8 s, about 11 minutes**. The periodic error
 should repeat on that cycle, with harmonics from the other gears.
 
-### The measurement: `./guidecam.py pe`
+#### The measurement: `./guidecam.py pe`
 
 A project command, written before its first use.
 
@@ -608,7 +662,7 @@ called that.
 periodic error correction is ever added, its improvement is measured
 against it.
 
-### What gets published
+#### What gets published
 
 - `docs/results.md`, with the figure, the curve as a picture, the method,
   and the raw CSV in the repository. Linked from `docs/validation.md`.
@@ -622,7 +676,7 @@ against it.
   peak-to-peak, method and link to data. It would show the spread between
   units that single spec numbers hide.
 
-### Limits
+#### Limits
 
 - **One mount is not the model.** The first result is "this EQ3 Pro", and
   only many owners would make a figure for the model.
@@ -631,13 +685,13 @@ against it.
 - **Phase between nights** is fitted, not measured (above).
 - **Wind** shows as spikes that do not repeat with the worm.
 
-### When
+#### When
 
 On the first clear night, after the guider's calibration (proof step 1),
 since `pe` uses its scale and angle. Or on any later night with an hour
 spare. Results go in `docs/nights/DATE/` like the rest.
 
-## Questions for review
+### Questions for review
 
 1. **PHD2 instead of our own guider?** Answered: yes. The GPCAM reaches
    INDI's Altair driver through a shim over the legacy library
@@ -660,7 +714,7 @@ spare. Results go in `docs/nights/DATE/` like the rest.
    angle from the handset sound? And has anyone already published an EQ3
    Pro curve that the search missed?
 
-## Sources
+### Sources
 
 1. [PHD2 manual: guide algorithms](https://openphdguiding.org/man/Guide_algorithms.htm) (hysteresis, resist switch, minimum move); [PHD2 2.4.1 trouble-shooting](https://www.adgsoftware.com/phd2/archive/man-2.4.1/Trouble_shooting.htm) (at least 8 calibration steps); [PHD2 forum: calibration step size](https://groups.google.com/g/open-phd-guiding/c/gD9nPvqv3AI)
 2. [N.I.N.A. docs: dithering](https://nighttime-imaging.eu/docs/master/site/advanced/dithering); [PHD2 forum: dither scale](https://groups.google.com/g/open-phd-guiding/c/SdXKBJehRWc); [SGP forum: optimal dithering settings](https://forum.sequencegeneratorpro.com/t/optimal-dithering-settings/248); [AstroBin: ASIAIR dithering, how much?](https://app.astrobin.com/forum/topic/134018/asiair-dithering-how-much)
@@ -676,7 +730,7 @@ spare. Results go in `docs/nights/DATE/` like the rest.
 12. [astrojolo: mount periodic error](https://astrojolo.com/gears/mount-periodic-error/)
 13. [EQMOD PECPrep](https://eq-mod.sourceforge.net/docs/PECPrep.pdf); EQ3-2's 130-tooth wheel: [IceInSpace](https://iceinspace.com.au/forum/archive/index.php/t-143412.html)
 
-## Pulses by the mount's link, without the ST4 lead
+### Pulses by the mount's link, without the ST4 lead
 
 `--pulses mount` on `./guidecam.py calibrate` and `guide` (or `[guider]
 pulses = "mount"`) sends both axes' guide pulses by the mount's own link
@@ -686,27 +740,3 @@ back after its pulse. The default stays `st4`. Tried on the demo mount on 3
 December 2026 (2 s pulses: RA 14" either side of tracking, Dec 14" each way,
 at 7.1"/s); not yet on the sky (owner-jobs job 47). The link's delay falls
 inside each pulse, so it suits a link answering in tens of milliseconds.
-
-## Through PHD2
-
-For a rig whose guiding is PHD2 (any guide camera and mount connection PHD2
-has), `[guider] backend = "phd2"` and `phd2_address` ("HOST:PORT",
-127.0.0.1:4400 unless set) make `shoot.py --guide` use PHD2 through its
-server (Tools > Enable Server) in place of the project's guider (`phd2.py`).
-PHD2 keeps its own calibration, star, exposure and Dec guide mode. The run
-asks it to guide and waits for it to settle; stops it before each GoTo and
-asks again after; dithers by it (its own direction, the size from
-`--dither-size`); and measures each frame's guiding from PHD2's guide steps
-(RMS and largest error in arcseconds by PHD2's pixel scale, lost-star
-events, coverage), written as the same GUIDED, GUIDERMS and GUIDEMAX. A
-lost or stopped PHD2 is asked to guide again once; after that, or after
-five minutes not guiding, guided imaging stops. PHD2 is stopped at the end
-only if the run started it. `./phd2.py status` reads its state.
-
-Built 19 November 2026 to PHD2's published event-server protocol, and
-tried against a pretend PHD2 (`simulator.PretendPhd2`): start, settle, a
-dither, a pause and resume around a GoTo, a lost star marking its frame
-unguided, one restart, and a whole guided `shoot.py` run whose frames
-carried the guide cards. Against PHD2 itself on the owner's rig, 17 to 18
-December 2026: calibration, guiding and a guided, dithered M45 run through
-INDI EQMod (`docs/validation.md`).

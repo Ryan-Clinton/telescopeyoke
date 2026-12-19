@@ -6,6 +6,20 @@ with their normal settings. TelescopeYoke chooses the frames and calibration mas
 desktop and delivers the JPEG. Decided by the owner on 11 December 2026, replacing the custom finishing
 (coverage maps, cropping, GraXpert, StarNet, VeraLux) and the benchmark runner; the old work is in git.
 
+This page is the one guide to finished pictures. Other processing has its own place:
+
+| What | Done by |
+|---|---|
+| Taking the frames, and judging each as it comes | `shoot.py`, `stacking.py` |
+| The live stack and the night's previews | `shoot.py`, `restack.py`, `process.py`: not finished pictures; Siril may replace the preview finish |
+| A finished picture | Siril, run by `picture.py` (this page) |
+| Photometry (transits, variables, Tabby's star) | `transits.py`, `variables.py`, `forced.py`, from calibrated frames, never from a finished picture |
+| New objects | `patrol.py`, `difference.py`, `vet.py` ([Discovery](discovery.md)) |
+
+The photometry and discovery code is kept for its measurements, and changed only
+where the measurement is shown to be wrong or another method shown to be right,
+never to save lines.
+
 Existing stacks (`frames/NAME/combined-FILTER/final.fits`) are finished as they are; stacking from the
 raw frames happens only with `--restack` or for a night's new frames (`--tonight`).
 

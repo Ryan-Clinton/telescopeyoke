@@ -12,7 +12,7 @@ established tool and automate it; this is that, for guiding.
 The rule taken from it (the auditor, agreed): **integrate before extending,
 extend before reinventing.** The native guider stays until PHD2 has guided
 whole nights on this rig; the daylight fixes to the native guider
-(`docs/agents/owner-jobs.md`, "Guiding across a mosaic") wait unless PHD2
+(`docs/agents/owner-jobs.md`, "The native guider: only if PHD2 cannot be used") wait unless PHD2
 cannot be made to work.
 
 ## What is already here

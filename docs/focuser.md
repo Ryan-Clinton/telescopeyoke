@@ -3,21 +3,33 @@
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
 A stepper motor on the focuser's shaft, driven by an Arduino Nano on a USB
-lead. Since 18 December 2026 the Nano runs myFocuserPro2 and Ekos focuses
-with it through INDI (`./focus.py --auto`, below), with nobody's hand on the
-telescope. Our own firmware and focusing, described in the history sections
-here, are retired; `./focuser.py flash` still puts that firmware back.
+lead. The Nano runs myFocuserPro2, INDI's own driver turns it, and Ekos
+focuses with it, with nobody's hand on the telescope.
 
-**Status, 18 November 2026: built and working on the telescope.** A NEMA
-17 on a BTT TMC2209 focused the 150P with the 183M's train on, by itself,
-from far out to HFR 1.67, and lifted the drawtube outward
-([the night](nights/2026-11-18/focuser.md)). The first drive, a 28BYJ-48 on
-a ULN2003 board (Parts and Wiring below), couldn't lift that train; the
-firmware in `firmware/focuser/` **no longer drives the 28BYJ-48**. Still to
-measure on the sky: the gear slack and the sweep step (`./focus.py
---measure-backlash`, `--measure-step`), which the sweeps need before the
-guard lets them run. The whole story, from the first idea:
+    ./ty bg myfp2 --kind service -- ./myfp2.py serve    the focuser's INDI server, port 7625
+    ./focus.py --check                                  measures; nothing turns
+    ./focus.py --auto --dry-run                         the settings Ekos would be given
+    ./focus.py --auto                                   the 183M handed to INDI cold, Ekos focuses, handed back
+
+A focus Ekos does not verify (completed, and an HFR measured where it
+stopped) is FOCUS_UNKNOWN, and frames are refused until one is. Ekos runs
+from KDE's KStars Flatpak (3.8.6: Donut Buster, and Scan for Start Position
+after a failed run) or the distro's 3.6.2 with `[focuser] ekos = "system"`.
+First focus: M45 at 00:41 on 18 December 2026, 14371, HFR 2.14.
+
+If it does not answer: is the server running (`./ty jobs`), is the Nano on USB
+(`lsusb`, 1a86:7523), is its 12 V on. **Never `./focuser.py flash` to mend a
+fault:** it replaces myFocuserPro2 with our retired firmware, and Ekos can then
+no longer focus.
+
+What is proven: [Validation](validation.md). Wiring, firmware and settings of
+the controller: [myFocuserPro2](development/focuser-myfp2.md). The whole story:
 [the build](focuser-build.md).
+
+**Below is the drive as built, then the record of how it got there.** The
+motor, carrier and wiring of the NEMA 17 are current. Our own firmware
+(`firmware/focuser/`), its half-steps, and the sweeps and measurements named in
+the dated sections are retired.
 
 ## The NEMA 17 drive (commissioned 18 November 2026)
 
@@ -34,10 +46,9 @@ holding the tube back in Dec.
 
 The motor is far stronger than the 28BYJ-48, which stalled and ticked
 harmlessly at the ends of the travel. Nothing has met the ends with the
-NEMA 17: the far-focus search goes at most half a turn either way from
-where it starts, and `--auto` keeps within `[focuser] travel`.
+NEMA 17: Ekos keeps within the travel set in `ekos.py`.
 
-How it focuses now: "Focusing with it" below (Ekos, since 18 December 2026).
+How it focuses now: the top of this page.
 
 | Part | |
 |---|---|
@@ -214,6 +225,8 @@ to match (74459b2); 512 half-steps then turned 44.6° (45° on paper), with
    The firmware counts the steps it sends, not where the shaft is, so a
    stall under load goes unnoticed until the stars say so.
 
+# History: the first drive and our own firmware (retired)
+
 ## Parts (the 28BYJ-48 drive, until 9 November 2026)
 
 | Part | Notes |
@@ -254,7 +267,7 @@ Red for 5V and black for GND by custom; any four colours for the rest.
 Leave the board's jumper cap on: it switches the motor's supply. Wire it
 with the USB lead out.
 
-## Loading and trying it
+## Loading and trying it (our own firmware, retired: this removes myFocuserPro2)
 
 `arduino-cli` compiles the firmware in `firmware/focuser/`. Once, to install it:
 
@@ -275,23 +288,6 @@ is put right: `docs/agents/owner-rig.md`.) The
 28BYJ-48 was too weak to harm anything at the end of the travel: it stalled
 and ticked. **The NEMA 17 is not:** keep its moves within the travel, as
 the commands do (see the drive's section above).
-
-## Focusing with it
-
-Since 18 December 2026 Ekos focuses, through INDI's own myFocuserPro2
-driver; our sweeps, curve fit, far search and backlash and step
-measurements are removed (`docs/development/focuser-myfp2.md`):
-
-    ./ty bg myfp2 --kind service -- ./myfp2.py serve    the focuser's INDI server, port 7625
-    ./focus.py --check                                  measures; nothing turns
-    ./focus.py --auto --dry-run                         the settings Ekos would be given
-    ./focus.py --auto                                   the 183M handed to INDI cold, Ekos focuses, handed back
-
-A focus Ekos does not verify (completed, and an HFR measured where it
-stopped) is FOCUS_UNKNOWN, and frames are refused until one is. Ekos runs
-from KDE's KStars Flatpak (3.8.6: Donut Buster, and Scan for Start Position
-after a failed run) or the distro's 3.6.2 with `[focuser] ekos = "system"`.
-First focus: M45 at 00:41 on 18 December 2026, 14371, HFR 2.14.
 
 ## Checking the motor on the bench
 

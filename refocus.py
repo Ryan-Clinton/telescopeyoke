@@ -13,7 +13,7 @@ What it does to a night:
   December 2026), and one comes at most every AT_MOST_S.
 - The mount's safety: nothing here sends the mount anything.
 
-`./focus.py --auto --only-if-better` does the focusing, which is Ekos's since
+`./focus.py --auto --in-run` does the focusing, which is Ekos's since
 18 December 2026: the camera keeper hands the camera to INDI cold, Ekos
 focuses, and the keeper takes it back cold (ekos.with_camera). A focus Ekos
 does not verify (its final HFR measured where it ended) stops the run
@@ -240,7 +240,7 @@ class Watch:
 
 
 def focus_now(stop, say=print):
-    """./focus.py --auto --only-if-better, waited for. A stop asked meanwhile
+    """./focus.py --auto --in-run, waited for. A stop asked meanwhile
     (`stop()`, every couple of seconds) takes effect when the focus has
     finished: a focus stopped part way can leave the drawtube well off
     (17 October 2026: HFR 1.86 before, 3.52 after). Returns ("better" | "left"
@@ -253,7 +253,7 @@ def focus_now(stop, say=print):
         return kept["position"] if kept else None
 
     before = place()
-    child = subprocess.Popen([sys.executable, str(ROOT / "focus.py"), "--auto", "--only-if-better", "--json"],
+    child = subprocess.Popen([sys.executable, str(ROOT / "focus.py"), "--auto", "--in-run", "--json"],
                              stdout=subprocess.PIPE, text=True, cwd=ROOT)
     deadline, asked, killed_at = time.monotonic() + TIMEOUT_S, False, None
     while True:
@@ -276,7 +276,7 @@ def focus_now(stop, say=print):
     if answer.get("ok"):
         data = answer.get("data") or {}
         if data.get("kept"):
-            outcome, words = "better", f"HFR {data.get('start_hfr')} to {data.get('ended_hfr')}"
+            outcome, words = "better", f"HFR {data.get('ended_hfr')}, verified by Ekos"
         else:
             outcome, words = "left", data.get("why") or "no sharper than it began"
     else:

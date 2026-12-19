@@ -156,8 +156,10 @@ a run is kept, in `focuser-temps.jsonl` beside the focus log, and each frame
 carries the newest as `FOCTEMP`, also when focusing during the run is off
 (a star watch, `--hold`, `--no-refocus`), wherever the motor focuser is plugged in.
 
-It runs `./focus.py --auto --only-if-better`: since 18 December 2026 that is
-Ekos's autofocus, the 183M handed from the keeper to INDI cold and back. A
+It runs `./focus.py --auto --in-run`: since 18 December 2026 that is
+Ekos's autofocus, the 183M handed from the keeper to INDI cold and back. The
+1-2 December checks above were our own engine's, which left a good focus
+alone; Ekos focuses each time, and nothing compares the two. A
 focus Ekos does not verify stops the run (no frames at an unverified focus).
 On myFocuserPro2 (from 17 December 2026) the thermistor is not read: the
 firmware reads only a DS18B20 probe, so on the owner's rig refocusing goes

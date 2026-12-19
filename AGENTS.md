@@ -59,8 +59,11 @@ to how the mount moves is tried in the demo first. Why the ban was there:
 Everything runs without a telescope: `./tonight.py --demo`, `./serve.py --demo`,
 `./ty mount --demo goto M27`. `./app.py --demo` (or `TY_DEMO=1` before any
 command) is the full demo: a pretend mount, camera and sky from
-`simulator.py`, with the real focusing, imaging and centring code running on
-them and every file kept under `demo/`.
+`simulator.py`, with the real imaging and centring code and the hand-focus aid
+running on them and every file kept under `demo/`. Not in it: `focus.py --auto`
+(refused there, as it would hand over the real camera and focuser; Ekos has its
+own Simulators profile), PHD2 (`./phd2.py sim`, PHD2's own simulator) and EQMod
+(`./indimount.py sim`).
 
 ## Public home
 

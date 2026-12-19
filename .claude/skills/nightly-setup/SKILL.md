@@ -97,14 +97,17 @@ project's commands refuse what is unsafe.
 
 1. `./ty mount settime` once the handset is at its main menu, or, with
    `[mount] link = "wifi"`, once `./mount.py status` reads the adapter on
-   the router (no screens; switched on at home; `sethome` and `directions`
+   the router (no screens, and the same on an EQDIR lead; switched on at home; `sethome` and `directions`
    as `docs/agents/setup-routine.md` step 1 says; on the owner's rig
    "outside and plugged in" includes home, so a missing home is
    `sethome` at once, never a question), and where
    the kit says `keeper` (a cooled camera keeper.py can hold),
    `./ty bg keeper --kind service -- ./keeper.py start` at the same time: the camera
    cools slowly while the rest of the setup goes on, and stays open and
-   cold for every step until the night's end. Say it is cooling only once
+   cold for every step until the night's end. Then the focuser's INDI server
+   (`./ty bg myfp2 --kind service -- ./myfp2.py serve`) where Ekos focuses, and
+   the guide camera and wheel seen, as the routine's step 1 lists, each with
+   its one owner. Say it is cooling only once
    `./keeper.py status` says so. A cooled camera without `keeper`: its own
    software cools it, if at all; say so. Not cooled: no keeper.
 2. Where the sky is clear: check the satellite, airports and radar first

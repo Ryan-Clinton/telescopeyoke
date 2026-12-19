@@ -6,7 +6,8 @@
 
 *The demo, recorded by `./tour.py`. These are not mocked-up screens: a
 complete pretend rig is built in (mount, camera, sky, focuser, cloud, drift),
-and the real centring, focusing and stacking code runs on it.*
+and the real centring, hand-focusing and stacking code runs on it. Motor
+autofocus is Ekos's and guiding PHD2's; neither is part of the demo.*
 
 **[Try the demo](#quick-start) · [First night](docs/first-night.md) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
 

@@ -156,12 +156,13 @@ serial_match = "FTDI"
 # [webcam]
 # device = "USB2.0 PC CAMERA"
 
-# The motor focuser (docs/focuser.md). travel: the furthest, in half-steps
-# either way, a focus run may turn it from where it started.
+# The motor focuser (docs/focuser.md). Ekos focuses it (./focus.py --auto);
+# how far Ekos may go is its own setting (ekos.py). travel: not read
+# since then.
 [focuser]
 # Another maker's focuser through its ASCOM driver: backend = "alpaca",
 # address = "HOST:PORT", device = 0, and alpaca_steps, its steps to one
-# half-step of the project's own focuser (the walk-in's step sizes are in
+# half-step of the project's own focuser (the kept filter offsets are in
 # those): to be found on the sky. Tried on ASCOM's simulator only.
 travel = 512
 # myFocuserPro2 through INDI (./myfp2.py serve): backend = "indi", and
@@ -249,4 +250,4 @@ archive = ""
 # phd2_address = "127.0.0.1:4400"
 
 [pictures]
-# host = "desktop"   # an SSH host with Siril, GraXpert, StarNet and the VeraLux suite: picture.py --tonight --on HOST at the night's end
+# host = "desktop"   # an SSH host with Siril 1.4 (docs/picture-workflow.md): picture.py --tonight --on HOST at the night's end

@@ -26,8 +26,7 @@ before estimating, and add a row after each ordinary setup.
 status` (which only reads) say what is plugged in, whether the handset is
 past its start-up screens, and where the axes are. Name every device `lsusb`
 (or `./newhardware.py`) lists before doing anything. On the owner's rig:
-`0403:6015` the handset lead, `16d0:0c77` the camera, `16d0:0b2a` the guide
-camera (`./guidecam.py`), `1a86:7523` (CH340) the motor focuser, which
+its page's USB table, where `1a86:7523` (CH340) is the motor focuser, which
 `doctor.py` does not check; on another, a CH340 can be any lead, and the
 motor focuser is the one the person has said it has. A camera that sends no frame: the `troubleshoot` skill (the owner's rig's
 lead, hub and focuser history are in `docs/agents/owner-rig.md`). When what the person said disagrees with the list, ask that one
@@ -63,11 +62,23 @@ The plan for the night is made here too, before they go out: `./ty outlook`
 and `./ty night` (discovery first on the owner's rig), the clear hours and
 any rain due, agreed with them, so the schedule is filled at once outside.
 
+Check too, indoors, what tonight will run on (it only reads):
+
+- **The mount's link**: `[mount] link` in config.toml, and that its lead shows
+  in `./doctor.py --offline`. Guiding: `[guider] backend` (none set is the
+  native guider).
+- **Weather**: `./doctor.py`'s weather line, and `./rain.py` answering with a
+  radar time and a nowcast. "Not known" means no rain warning tonight: mend it
+  before the kit goes out (`docs/setup.md`, "Rain and cloud").
+
 ## 0b. Outside: record it, then the rain watch (the first step)
 
 `./kitwatch.py --out`, `./stream.py conversation this`, then the rain watch that wakes them, `--until in`
 (the `nightly-setup` skill has the command). It runs until the kit is
 recorded in. Nothing else first: on 17 December 2026 none ran all night.
+Running is not enough: `./readiness.py`'s rain line must say ok, which needs a
+look in the last 30 minutes that read the radar and could tell whether rain is
+due ([what it decides](../alerts.md#what-the-rain-watch-decides)).
 Darks and mount work indoors are not this routine and record nothing.
 
 ## 1. Set the handset, or reach the Wi-Fi adapter
@@ -85,6 +96,13 @@ laptop reaches it:
   address` (or, with no address, wherever it answers on this network;
   `./newhardware.py --probe wifi` finds it). Nothing answering: is the mount
   on, and is the adapter in range of the router?
+- **An EQDIR lead** (`link = "eqdir"`, the owner's rig): no screens either;
+  `./mount.py status` reads the motor board on the lead `serial_match` names.
+  What is said below of the adapter (the clock, home, the Dec direction) holds
+  for the lead too.
+- **INDI's EQMod** (`link = "indi"`), only for a night PHD2 guides: start
+  `./indimount.py serve` first, before any other command talks to the mount
+  ([the order](../autoguiding.md#running-it)).
 
 Then, either way:
 
@@ -137,6 +155,18 @@ the night's end and warms for six minutes (17 December 2026: a stop to free
 the camera for Ekos warmed it a minute after the gap arrived).
 `./keeper.py cancel` calls a warm-up off and cools back to the target.
 
+**Then the rest of the kit, each with one owner**, where the rig has it:
+
+- **The focuser**, where Ekos focuses: its INDI server, needed before step 4:
+  `./ty bg myfp2 --kind service -- ./myfp2.py serve`, then `./ty jobs myfp2
+  --tail 2` says the focuser's count.
+- **The main camera**: the keeper has it all night. `./focus.py --auto` takes
+  it to INDI and gives it back by itself; nothing else opens it.
+- **The guide camera**, if tonight is guided: `./guidecam.py` finds and opens
+  it. The native guider opens it itself. With PHD2 it belongs to
+  `./indimount.py serve`, so do not run `guidecam.py` as well.
+- **The filter wheel**: `./sxwheel.py status` names the filter in the path.
+
 ## 2. Where the sky is clear: check, then ask only what is left open
 
 **Check the sky's evidence first** (20 November 2026, the owner's rule):
@@ -183,7 +213,7 @@ is usually still good: then move on, and focus only if they ask
 (`./focus.py --auto`). Only when it is soft, and with the motor focuser,
 from wherever the focuser is (no move first):
 
-    ./focus.py --auto          Ekos focuses: the 183M handed to INDI cold and back (myfp2 serve running)
+    ./focus.py --auto          Ekos focuses: the camera handed to INDI cold and back (the focuser's server running, step 1)
 
 Their word on how far out it is beats the HFR: HFR 13 can be a
 few tens of microns. Stars that vanish during a run: first whether the

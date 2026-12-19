@@ -25,6 +25,9 @@ def test_a_running_watch_must_be_looking():
     assert readiness.check_rain(watch, {"t": NOW - 3600, "radar_ok": True}, NOW)["state"] == "NOT"   # hung
     assert readiness.check_rain(watch, {"t": NOW - 60, "radar_ok": False, "failed_looks": 3}, NOW)["state"] == "NOT"
     assert readiness.check_rain(watch, {}, NOW)["state"] == "NOT"
+    blind = {"t": NOW - 60, "radar_ok": True, "state": "unknown", "why": "no nowcast from the radar"}
+    assert readiness.check_rain(watch, blind, NOW)["state"] == "NOT"         # the radar read, but no warning possible
+    assert readiness.check_rain(watch, dict(blind, state="due"), NOW)["state"] == "ok"
 
 
 def test_any_not_stops_ready(monkeypatch):

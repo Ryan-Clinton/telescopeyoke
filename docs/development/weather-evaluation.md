@@ -1,8 +1,23 @@
 # Weather: established products, tried (18 December 2026)
 
+**What runs now.** Rain: `rain.py` decides from the Met Office radar composite,
+the pySTEPS nowcast and the IMPROVER blend ([the states](../alerts.md#what-the-rain-watch-decides)).
+Cloud: `clouds.py` reads EUMETSAT's operational Cloud Mask. RainViewer, our own
+rain movement and our cloud thresholds are removed. Installing it:
+[Setup](../setup.md#rain-and-cloud).
+
+**What is shown, and what is not.** Over 26 showers of a seven-day replay the
+nowcast alone warned of 23 (median 40 min ahead, 14% of warnings false); with
+IMPROVER at 60%, all 26 (55 min, 16%). The combined rule was chosen on those
+same showers, so this is not independent evidence, and no night's watch has
+been scored yet.
+
+**Everything below is the dated record** of 17 and 18 December 2026, in the order
+it was found. Where it says what is in use or still to do, the lines above hold.
+
 What each established product or library was found to give TelescopeYoke's site, checked by
 using it, not from its documentation alone. The baseline is the present code (`clouds.py`,
-`rain.py`). Nothing here replaces anything yet: each replacement is scored against the kept
+`rain.py`). At the time nothing here replaced anything: each replacement is scored against the kept
 nights first (`cache/sky_predictions.jsonl`, `sky_horizons.jsonl`, `sky_seen.jsonl`).
 
 | Product | Tried | What it gives here | Blocker |

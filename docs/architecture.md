@@ -51,8 +51,8 @@ A picture of the main routes, not of every import.
 | How a frame is taken | `camera.py`, then `altair.py` or `indi.py` |
 | How an image is stacked | `stacking.py`; afterwards, `restack.py` |
 | What light each target has, and what reached its stacks | `inventory.py` |
-| How focusing works | `focus.py`; the motor itself, `focuser.py` |
-| How guiding works | `guider.py`, `tylib/guidemath.py`; PHD2, `phd2.py` |
+| How focusing works | `focus.py --auto`, then `ekos.py` (Ekos) and `myfp2.py` (the motor, through INDI); by hand, `focus.py` |
+| How guiding works | PHD2: `phd2.py`, the mount through `indimount.py`; the native fallback, `guider.py`, `tylib/guidemath.py` |
 | How nova candidates are found and vetted | `patrol.py`, `difference.py`, `vet.py` |
 | How Kepler and TESS are searched | `archive.py`, `investigate.py` |
 | How a command's permission is decided | `policy.py` |
@@ -204,7 +204,7 @@ a missed one fails only when that line runs.
 | [`planning/targets.py`](../planning/targets.py) | Named objects, the last solve, angles |
 | [`direct.py`](../direct.py) | The mount without its handset |
 | [`alpaca.py`](../alpaca.py) | Mount, camera, wheel, focuser through ASCOM Alpaca |
-| [`indimount.py`](../indimount.py) | Mount through INDI's EQMod driver (so PHD2 can guide through it); `sim` tries it on EQMod's own simulation. Not yet for the real mount |
+| [`indimount.py`](../indimount.py) | Mount through INDI's EQMod driver (so PHD2 can guide through it); `serve` on the real mount, `sim` on EQMod's own simulation ([status](validation.md)) |
 | [`tracking.py`](../tracking.py) | Drift from a rough polar alignment |
 | [`moved.py`](../moved.py) | Whether the telescope really turned |
 | [`solve.py`](../solve.py) | Plate solving |
@@ -220,7 +220,7 @@ a missed one fails only when that line runs.
 | [`mountprobe.py`](../mountprobe.py) | Drift and flex, both cameras |
 | [`replay.py`](../replay.py) | A recorded GoTo as a GIF |
 | **Guiding** | |
-| [`guider.py`](../guider.py) | Autoguiding through ST4 |
+| [`guider.py`](../guider.py) | The native guider, by ST4 or the mount's link: the fallback |
 | [`guidecam.py`](../guidecam.py) | The guide camera |
 | [`tylib/guidemath.py`](../tylib/guidemath.py) | A guider's arithmetic |
 | [`guidelog.py`](../guidelog.py) | How well guiding went |

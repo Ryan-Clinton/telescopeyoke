@@ -4,6 +4,8 @@
 #   ./install.sh            everything that can be installed from packages
 #   ./install.sh --planner  only what the night planner and demo need
 #   ./install.sh --demo     the same as --planner, then opens TelescopeYoke (demo)
+#   ./install.sh --weather  only the weather environment (cache/weather-venv): the rain
+#                           watch and the cloud mask need it (docs/setup.md, "Rain and cloud")
 #   ./install.sh --check    install nothing; report what is present and connected
 #
 # Python libraries come from the distribution's packages (python3-astropy and
@@ -26,6 +28,24 @@ if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; 
     echo "TelescopeYoke needs Python 3.11 or newer; this python3 is $(python3 -V 2>&1 || echo missing)." >&2
     echo "Ubuntu 24.04 or Debian 12 (or newer) have it." >&2
     exit 1
+fi
+
+# The rain watch's and the cloud mask's libraries, in an environment of their
+# own beside the distribution's (requirements-weather.txt). Run again, it
+# mends or updates what is there.
+if [ "${1:-}" = "--weather" ]; then
+    venv=cache/weather-venv
+    mkdir -p cache
+    if ! python3 -m venv --system-site-packages "$venv"; then
+        echo "Python's venv module is missing: sudo apt-get install python3-venv, then this again." >&2
+        exit 1
+    fi
+    "$venv/bin/pip" install --no-input -r requirements-weather.txt
+    echo
+    echo "Done. Rain (UK, no account):  ./rain.py"
+    echo "Cloud mask, once, with a free EUMETSAT account:  $venv/bin/python eumetsat_login.py"
+    echo "then:  ./clouds.py --approach"
+    exit 0
 fi
 
 planner_only=false
@@ -106,7 +126,9 @@ Done. Still to do by hand:
   2. Star database for plate solving (about 400 MB): install the D20 database
      from https://sourceforge.net/projects/astap-program/files/star_databases/
      so that it sits in /opt/astap.
-  3. Camera driver: if your camera's INDI driver is not packaged for your
+  3. The rain watch and cloud mask, before leaving a telescope outside:
+     ./install.sh --weather (docs/setup.md, "Rain and cloud").
+  4. Camera driver: if your camera's INDI driver is not packaged for your
      system, build it; the README has the steps used for the Altair driver.
 
 Then try, with nothing plugged in:

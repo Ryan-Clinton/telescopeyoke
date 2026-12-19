@@ -103,9 +103,13 @@ def look(site=None):
     import clouds
     site = site or config.load()["site"]
     try:
+        if not WEATHER_PY.exists():
+            raise FileNotFoundError(WEATHER_PY)
         run = subprocess.run([str(WEATHER_PY), str(Path(__file__).resolve().parent / "metoffice.py"), "--look"],
                              capture_output=True, text=True, timeout=240)
         answer = json.loads(run.stdout.strip().splitlines()[-1])
+    except FileNotFoundError:
+        answer = {"error": "the weather environment is not installed: ./install.sh --weather"}
     except (OSError, subprocess.SubprocessError, ValueError, IndexError) as e:
         answer = {"error": f"the Met Office radar could not be read ({type(e).__name__})"}
     try:
@@ -303,7 +307,10 @@ def watch(every, until, room=None, say=print, wake=False):
         failed = 0 if a and not a.get("error") and not a.get("stale") else failed + 1   # stale is not a look
         try:
             import records
-            records.write(WATCH_BEAT, {"t": time.time(), "radar_ok": failed == 0, "failed_looks": failed}, indent=None)
+            # A radar read is not yet a warning that can be given: the decision goes with it (readiness.py).
+            decided, reason = warning_state(a)
+            records.write(WATCH_BEAT, {"t": time.time(), "radar_ok": failed == 0, "failed_looks": failed,
+                                       "state": decided, "why": reason}, indent=None)
         except (OSError, TypeError, ValueError):
             pass
         if failed == 3 and wake:

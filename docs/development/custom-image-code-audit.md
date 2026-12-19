@@ -1,5 +1,7 @@
 # Our own image-processing code: what each piece does, what free tool already does it, and the verdict
 
+> **Superseded on 11 December 2026.** Pictures are made with Siril's own documented workflow (`docs/picture-workflow.md`), and the owner's standing rules (AGENTS.md, "Established solutions first") rule out benchmarking or redeveloping established processing. Kept as history: its verdicts and plans are not work to do. A change to the science code is judged on scientific correctness, when there is a reason to make one.
+
 10 December 2026. This covers all of TelescopeYoke's image code, not only the code already marked
 for deletion. The aim: TelescopeYoke owns the data, the calibration library, the orchestration of
 the established tools, job and intermediate management, judging the results, and recording

@@ -11,11 +11,14 @@ guider.Supervisor does; [guider] backend = "phd2" picks it, with
 phd2_address = "HOST:PORT" (127.0.0.1:4400 unless set).
 
     ./phd2.py status        what PHD2 says it is doing; changes nothing
+    ./phd2.py guide         guides where the mount points, with no imaging
+    ./phd2.py sim           PHD2 on its own simulator; no camera or mount
+    ./phd2.py gpcam         PHD2 looping on the real guide camera; no mount
 
 PHD2 keeps its own calibration, guide star, exposure and Dec guide mode:
 this never changes them. It needs its camera and mount connected in PHD2
-first. Built to PHD2's published protocol (EventMonitoring), tried against
-the pretend PHD2 in simulator.py, not yet against PHD2 itself.
+first. Built to PHD2's published protocol (EventMonitoring). What is proven:
+docs/validation.md, "Guiding by PHD2".
 """
 import argparse
 import collections

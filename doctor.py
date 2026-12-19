@@ -97,6 +97,18 @@ def check_network():
     return OK, "weather service reachable"
 
 
+def check_weather():
+    """The rain watch's and cloud mask's own environment: without it no rain
+    warning can be given (rain.py says unknown, never dry)."""
+    import rain
+    if not rain.WEATHER_PY.exists():
+        return WARN, "no weather environment: no rain warning or cloud mask until ./install.sh --weather"
+    if not (Path.home() / ".eumdac" / "tokens").exists():
+        return WARN, ("weather environment installed; not signed in to EUMETSAT, so no cloud mask: "
+                      "cache/weather-venv/bin/python eumetsat_login.py")
+    return OK, "weather environment installed, EUMETSAT sign-in kept (./rain.py shows whether data comes)"
+
+
 def _demo():
     import config
     return config.DEMO
@@ -478,6 +490,8 @@ def run(offline=False, skip_handset=False, name_site=True):
     planner = [check_python(), check_libraries(), check_catalogue(), check_config(name_site)]
     if not offline:
         planner.append(check_network())
+    if not config.DEMO:
+        planner.append(check_weather())
     mount = [check_site_for_moves(), check_serial_access(), check_serial_lead()]
     if not skip_handset:
         mount.append(check_handset())

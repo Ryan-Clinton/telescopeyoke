@@ -107,7 +107,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | Page | Kind | What is in it |
 |---|---|---|
 | [Adding the 183M, filter wheel and corrector](mono-upgrade.md) | specification | The cooled mono train: what changed and why. |
-| [Autoguiding](autoguiding.md) | specification | Guiding through the guide camera's ST4 lead, with dithering, or by PHD2. Proven: 120 s guided subs (10 November 2026); longer subs not yet. PHD2: tried against a pretend PHD2 only. |
+| [Autoguiding](autoguiding.md) | specification | Guiding by PHD2 through INDI's EQMod, and the native guider kept as the fallback. What is proven: [Validation](validation.md). |
 | [The cloud sensor](cloudsensor.md) | specification | A plan for a box on the wall that says whether the sky is clear. Not built. |
 
 ## Faults by hardware
@@ -133,8 +133,9 @@ Each is a record of a real fault on the author's equipment: the symptom, what wa
 | [Running on Windows](windows-port.md) | specification | The Windows port. |
 | [Planning a night by what it gets](observing-plan-spec.md) | specification | The outcome-led planner, phase by phase. |
 | [Flexible plans](flexible-plans.md) | specification | Changing a night's plan when it goes wrong. |
-| [Free tools for pictures](free-tools-plan.md) | specification | Which free image tools it uses, and why. Partly built. |
-| [Finished pictures](image-processing-spec.md) | specification | What paid tools do; our own models, tried and retired. |
+| [Finished pictures](picture-workflow.md) | guide | How a finished picture is made now: Siril's own workflow. |
+| [Free tools for pictures](free-tools-plan.md) | record | Superseded 11 December 2026: the free image tools compared. |
+| [Our own picture processing](image-processing-spec.md) | record | Superseded 11 December 2026: what paid tools do; our own models, tried and retired. |
 | [Second sweep](development/second-sweep-plan.md) | record | Packages, long functions, records, errors: what was done, and what was left. |
 | [Maintainability plan](development/maintainability-plan.md) | record | What the source needed, and what was done. |
 | [Daytime landmark calibration](daytime-landmark-calibration-plan.md) | plan | Deferred until the Dec compensation investigation concludes: relative mount metrology and independent pointing references. |

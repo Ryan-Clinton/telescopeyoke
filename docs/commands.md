@@ -57,7 +57,7 @@ says what each script does.
 | `camera_test.py` | `--capabilities` lists what the camera is and offers (model, firmware, FPGA, when it was made, frame buffer, USB link: the camera's part of Altair's Diagnose File); `--throughput` times every way of getting frames off it; `--gain-sweep` tries a range of gains on tonight's sky and suggests one. `--timing` shows whether frames arrive sooner than their exposures could have ended; `--trail` stops the mount following the sky for one frame and reads the real exposure from the stars' trails. `--banding` and `--stripes` measure the row stripes; `--cooldown`, cap on outside, measures them every few minutes as the camera cools, with the air temperature, dew point and USB port (`docs/banding.md`). |
 | `compare.py` | Shows the same patch of sky from several stacks side by side at full size, with star measurements for each. |
 | `process.py` | Turns a finished stack into a cleaner picture: level sky, white stars, smoothed colour noise. |
-| `focus.py` | Hands-free focusing aid: a click and a tone for every frame measured, higher as focus improves, in three levels from quick binned frames to many stars on the full sensor. `--quiet` for no sound, `--numbers` for each reading spoken as a number, `--field` to go first to a bright star with many round it (this moves the telescope), `--scene` for a daytime view. `--report` says how quickly the last run answered a turn of the knob, level by level. |
+| `focus.py` | Hands-free focusing aid: a click and a tone for every frame measured, higher as focus improves, in three levels from quick binned frames to many stars on the full sensor. `--quiet` for no sound, `--numbers` for each reading spoken as a number, `--field` to go first to a bright star with many round it (this moves the telescope), `--scene` for a daytime view. With a motor focuser: `--check` measures the focus, `--auto` has Ekos focus. |
 | `solve.py` | Plate-solves a frame: where is the telescope really pointing? |
 | `skywatch.py` | Photographs the sky every minute and stops when stars appear. |
 | `guidegraph.py` | Draws a guiding graph (RA and Dec error and the pulses, as PHD2 shows it) of one run from the guider's frame log, to `web/guide-graph.png` and sent by Telegram (`--no-send` keeps it here); `--list` gives each run's RMS, `--date` and `--run` pick one. |
@@ -87,6 +87,8 @@ The cooled camera, discovery and research scripts:
 | `instrument.py` | What the camera in use is ready for and what it still needs (darks, flats, focus offsets, references) before its science counts. |
 | `cameras.py` | The camera profiles and light paths (trains). |
 | `corners.py` | Star shapes in the corners against the middle: the corrector's spacing, a tilt or the collimation. |
+| `ekos.py`, `myfp2.py` | Ekos's autofocus, and the motor focuser's myFocuserPro2 firmware and INDI server (`myfp2.py serve`, needed before `focus.py --auto`). |
+| `phd2.py`, `indimount.py` | Guiding by PHD2, and the mount through INDI's EQMod so PHD2 can reach it ([Autoguiding](autoguiding.md#running-it)). |
 | `guidecam.py` | The guide camera: finds it, takes frames, tests its ST4 lead to the mount (`pulse`), and guides: `star`, `calibrate`, `guide` (proven on the sky for 120 s subs: Vega held 10 minutes at RMS 3.45" and round 120 s Eastern Veil frames, 10 November 2026; RA alone kept 12 round 120 s IC 405 frames, 19-20 November, with the Dec drive faulty since its service; 300 s subs not yet; `docs/autoguiding.md`). |
 | `patrol.py` | A discovery patrol of one field, from pointing the telescope to the morning's answer: is there anything new? |
 | `vet.py`, `candidates.py`, `realbogus.py` | Each candidate checked against catalogues, asteroids and the rig's own history; followed from night to night; scored real or bogus from this rig's own nights. |
@@ -99,7 +101,10 @@ The cooled camera, discovery and research scripts:
 | `investigate.py` | Looks into a lead from those searches by one fixed procedure and says what it is: explained, an artefact, or unexplained ([docs/research](research/README.md)). |
 | `alert.py`, `notify.py` | The house's lights and speaker, and the phone by Telegram ([docs/alerts.md](alerts.md)). |
 
-### Guiding, in order
+### The native guider, in order
+
+Guiding is going to PHD2 ([Autoguiding](autoguiding.md#running-it)); this is the
+fallback, and steps 3 to 5 by the ST4 lead suit a rig that has one.
 
 Proven on the sky for 120 s subs: Vega held 10 minutes at RMS 3.45" and round 120 s Eastern Veil frames, 10 November 2026; RA alone kept 12 round 120 s IC 405 frames, 19-20 November, with the Dec drive faulty since its service; 300 s subs not yet ([Autoguiding](autoguiding.md), [validation](validation.md)). The mount must be tracking. **Moves the mount** marks the ones that send ST4 pulses; each has `--dry-run`, and each checks the motion lock before every pulse.
 

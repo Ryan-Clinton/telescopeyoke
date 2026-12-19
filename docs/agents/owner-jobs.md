@@ -7,74 +7,105 @@ there can pick it up. Read it at the start of a daytime conversation and
 before setup; strike a job out (delete it) when it is done, with where its
 result is recorded.
 
-## Pictures in progress
+In order of use: [the next clear night](#the-next-clear-night), [by day with the kit](#by-day-with-the-kit-indoors-or-out),
+[weather](#weather-checks-as-nights-come), [code](#code-no-hands-needed), [pictures](#pictures-in-progress), [deferred](#deferred-or-legacy) and
+[settled](#settled-not-to-be-done). Job numbers are kept, as other pages name them.
 
-**New camera settings from 12 December 2026 (the owner):** pictures at gain 800, offset 50 for the
-183M, Altair's own recommendation for the AA183MTEC (`config.toml` `[imaging] gain`, `[cameras.183m]
-offset`). Gain 1500 and offset 80 came from the 183C and were never chosen for the 183M. The patrols
-are at 800 too (`instrument.PATROL_GAIN`); photometry (Tabby, transits) at about unity gain, 400
-(`instrument.PHOTOMETRY_GAIN`, worked from the sensor's figures; AAVSO advises 1-5 e-/ADU), Tabby 16 s
-frames in place of 4 s. Ultra Low Noise stays off: Altair's own article advises against it on amateur rigs
-(USB load).
-None of it tried on the camera yet.
-Every master in `calibration/INDEX.md` is at offset 80, so none matches the new frames:
-- Darks, cap on, daylight: at gain 800, 120 s (narrowband) and 16 s and 60 s (patrols, broadband);
-  at gain 400, 16 s (Tabby) and the transits' lengths; a bias at each gain. `./calibrate.py dark --exposure ... --gain ...`.
-- Flats at the next dawn, every filter, at gain 800, with their flat-darks (the end of the night does
-  this); and at gain 400 in the filters the photometry uses. `stacking.Calibration` takes a flat at the
-  light's own gain first, else the newest for the filter.
-- Measure the 183M itself (daytime or cloud, not clear-sky time, not before the Dec work): SharpCap's
-  Sensor Analysis (Windows only, so the camera on the desktop PC; SharpCap free from sharpcap.co.uk,
-  installed by the owner, its installer asks for Windows' permission). At gains 100, 200, 400 and 800:
-  e-/ADU, read noise, full well, dynamic range, where it saturates and how linear. Keep its raw results
-  in `docs/results/`; from them set `instrument.PHOTOMETRY_GAIN` (unity) and `starwatch.LINEAR_ADU`
-  (3800 now, a guess). SharpCap's developer found his 183M differed from Altair's figures
-  (https://forums.sharpcap.co.uk/viewtopic.php?t=674).
-- Tabby at 16 s, gain 400: on its first night check the star and its comparisons stay well under the
-  top of the range (no clipped peaks); shorten the frames if not.
-- Nothing restacked: the existing stacks keep their own calibration.
+## The next clear night
 
+Ekos first, as everything else needs focus; then the polar alignment (job 48); then PHD2.
 
-Pictures as of 11 December 2026, made by `picture.py` (Siril's standard finish) from the stacks below,
-nothing restacked; sent to the owner's phone:
+### Ekos focusing
 
-| Picture | State |
-|---|---|
-| IC 405 SHO (`web/IC405-SHO.jpg`) | Good detail; magenta stars; `subsky -rbf` cuts dark holes in the frame-filling nebula (`subsky 1` left brown corners instead) |
-| NGC 2174 SHO (`web/NGC2174-SHO.jpg`) | Good; even background with RBF; magenta stars |
-| NGC 2403 Ha (`web/NGC2403-Ha.jpg`) | Mono, grainy; colour needs L, R, G, B |
-| M33 | No R, G or B stack: no colour picture |
-| NGC 281, M81-M82 | No kept stacks |
+- One `./focus.py --auto` round trip on KStars 3.8.6 (`./myfp2.py serve` freshly started), and one
+  imaging run that refocuses part way. Then `docs/validation.md`.
+- Donut Buster from a far defocus (a start like 17 December's 19,947).
+- One filter change by a kept offset after an Ekos focus, the HFR checked after it: `filters.change` ends
+  its move outward on this rig (its `-slack` through `indi_scale` -3.125) while Ekos ends inward, so the
+  change may be out by the slack. Read from the source, not measured.
 
-**How the finish gets better: the Discord thread**
-(https://discord.com/channels/794642864218439681/1580949297468276746, IC 405's linear stacks shared on
-the owner's Drive). The first reply processed them in Siril alone: background extraction,
-Richardson-Lucy, NL-Bayes with the Anscombe VST, GHS; no rmgreen/SCNR, each channel stretched apart; a
-linear extraction first. Asked for their exact sequence and settings: `picture.py` stays as it is until
-they give it, then their steps are automated as they are, no experiments.
+### PHD2 guiding
 
-What the reply said about the data, checked against the records:
-- Flats: fine. IC 405 (lights 20 Nov-1 Dec) used the dawn flats of 21 Nov (Ha, SII) and 6 Dec (OIII).
-  Only the L and R flats lack a flat-dark.
-- Collimation: measured by each focus run from its doughnuts; last on 21 Nov, "slightly off: fine for
-  deep sky" (`cache/collimation.jsonl`). Read the line at the next focus run.
-- OIII is too short: more OIII, moonless (below).
-- Banding: the 183M at gain 1500, 120 s subs. The owner asks in the thread what gain and sub length 183M
-  owners use for narrowband.
+- PHD2 guiding, next clear night (from 17 December's log, `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-17_233024.txt`): RA was 6.4" RMS over 193 settled frames (4.2" without six early outliers), against 1.22" RMS from the native guider on 1-2 December, at the same 4.77"/px. Dec was 3.6" RMS, with 99 south and 18 north pulses under Dec mode Auto. Before any mechanical change, in this order: (1) PHD2's Guide Assistant, which measures RA periodic error and drift unguided, plus Dec backlash; (2) RA guided with Dec off; (3) Dec one way only (south or north, by the drift the Guide Assistant measures). Separate mechanics from settings, calibration and cloud first.
 
-Minutes in each filter's best stack on the 183M, as of 2 December 2026. Brought up to date at each
-night's end; the plan for a night reads it.
+- Dec home out about 3.5° (17 December 2026): the first solve after EQMod's GoTo to M45 was off by +219' in Dec, and polaralign said home was out by at least 3.2° on Dec. The physical home mark, the encoder reference EQMod adopted and the pointing error are not yet told apart. Check with `./mount.py findhome` / `truehome` on the next clear night.
 
-| Target | Ha | OIII | SII | Next |
-|---|---|---|---|---|
-| IC 405, Flaming Star | 178 | 79 (39 of 56 frames, 28 Nov and 1 Dec) | 100 (50 of 75, 22 and 28 Nov) | OIII first, moonless: 3-4 h. Then about 1 h of RGB (or B) for the blue reflection nebula round AE Aur. No more Ha |
-| NGC 2174, Monkey Head | 39 | 74 | 130 (65 of 85, 21 and 29 Nov) | Ha, its shortest stack |
-| NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | 144 (48 of 83 frames, 1-2 Dec; 10 good ones left out, job 46) | - | - | L, R, G, B moonless; more Ha |
+- Then whole nights guided by PHD2, which is what retires the native guider (below).
 
-OIII suffers most from moonlight. A narrowband filter's first use in a queue still needs the wheel moved
-and `./focus.py --auto` run in it (job 33).
+### Setup and calibration
 
-## By day, the owner's hands at the mount
+- **Flats for the 183M, each filter.** The camera was found partly
+  unscrewed on 5 December 2026 and tightened, so its dust and vignetting
+  have moved: frames from that night on need new flats (dawn sky flats, or
+  a light panel). The only flat kept is one from 3 November with its light
+  path unknown (`calibration/INDEX.md`).
+
+48. **Polar align, then mark the tripod's feet with three washers** glued
+   to the slabs, each foot in a washer's hole (the owner, 5 December 2026,
+   in place of drilled dents: "i cant re-do holes so im going to go with
+   washers"); Evo-Stik Sticks Like Sh*t, applied at +5 °C or more on the
+   slab, so on a mild cloudy day, covered overnight. The scope is no longer
+   polar aligned, and rain has washed the foot stickers away for the third
+   time. The first job of the next clear night. Straight after the
+   alignment, `./landmark.py remember NAME` on a distant fixed light or
+   chimney, so the azimuth can be checked by day from then on
+   (`./landmark.py check NAME`). Then job 9.
+
+19. **Collimation** for Gary: 14% off centre, towards the left of the
+    frame (20 November).
+
+### The filter science: built on 21 November, still to prove on the sky
+
+Each result goes in `docs/validation.md` when it has run on real data, and
+its job comes off this list.
+
+26. **Tabby's baseline.** 21 November gave the 183M's first night in L
+    (11.879 ± 0.011), B (11.832 ± 0.040), R (11.804 ± 0.019) and G
+    (11.880 ± 0.014). 22 November gave the second: L 11.849 ± 0.018, B
+    11.802 ± 0.013, R 11.858 ± 0.028, G 11.835 ± 0.039, each within 2 sigma
+    of the first. Each band needs three nights before a dip or colour
+    change can be judged: `./starwatch.py tabby`, then `--colour`.
+27. **`./starwatch.py tabby --colour` from start to finish.** On 21 November
+    B and R were finished by hand after the fix that takes both bands before
+    stacking, so the command as it now stands has only had a dry run.
+28. **Tabby's proposed 1.1% transit.** Next windows from 14 and 16 January
+    2027. Before them, `./starwatch.py tabby --transit-reach` must say the L
+    nights are steady enough. It compares nights; it has not recovered a
+    real 21-hour transit in a time series.
+29. **The 183M's L references for M31 and M33.** The patrols' first good
+    dark visits make them. Dark, Moon-down evenings with both well up:
+    28 November 18:20-20:20, 29 November to 22:00, 30 November to 23:30.
+30. **Nova follow-up in R and Ha**, `./patrol.py M31-P4 --characterise
+    M31-P4-20261018-225844-001,M31-P4-20261018-233620-003`, on a dark night
+    after job 29. Not yet run on the sky. Those candidates were last seen at
+    G 17.4 and 18.0, too faint under a bright Moon.
+31. **The filters compared fairly.** Every filter has a first depth from
+    21 November (half of planted stars: B 15.62, G 15.75, R 15.05, Ha 15.32,
+    OIII 16.22, SII 15.81), but from different fields, exposures and sky.
+    Ranking them needs the same field on the same night.
+32. **L or R for transits**: a whole transit in each on shared nights, then
+    `./precision.py SESSION --planet NAME` and `--compare FIELD`. One shared
+    night is provisional, two wins are firm. `precision.py`'s mono path has
+    not yet run on a real 183M transit.
+35. **Mineral Moon from B, G and R** (`./ty lucky capture --filter`, stack
+    each, `./ty lucky mineral --mono B G R`), and **a supernova's colour**
+    (`./patrol.py TARGET --colour-at RA,DEC`): both built, neither run on
+    the sky. The owner chose not to run them on 21 November.
+36. **Focus during a run** (`refocus.py`, `docs/focus.md`): built 21 November.
+    First triggered on 22 November at 20:40 (the focuser 1 °C cooler), when
+    cloud took the stars part way and it went back where it started, so it
+    has not yet been seen to improve focus. The next clear run will: read its `focusing again` and `focus:` lines, check the stars
+    after it, and record the result in `docs/validation.md`. Its 1.25 width
+    and 1 °C triggers are first estimates.
+37. **The Moon's filter advice** (`filters.for_moon`): it changes where the
+    Moon doubles the sky, from one moonlit L run. Measure it by band as
+    moonlit runs come in.
+38. **The Omni 1.25" Barlow**, for another night: on the guide scope
+    (`docs/autoguiding.md`) and on the 183C for the Moon and planets
+    (`docs/lucky-imaging.md`). Check its marking says 2×, and try focus by
+    day first. The owner was thinking of sending it back: keep it until then.
+
+## By day, with the kit (indoors or out)
 
 49. **Cap on the 183M for one dark (blocks every Tabby measurement).** The
    L flat of 6 December (0.788 s) has no flat-dark, so no L frame gets a
@@ -109,29 +140,98 @@ and `./focus.py --auto` run in it (job 33).
    were lowered "by quite a lot" on 20 November (the owner, 4 December
    2026); ralphie-side's skyline was measured on 2-3 November, higher up. After the polar alignment and the dents (job 48): the survey
    reads directions from the mount, so it waits for those.
-## Deferred until January 2027: Dec, the end plug a tiny step tighter (from 11 December 2026)
 
-Deferred: the owner decided to keep the present mechanical setting until the precision engineering review in January 2027 ("ive reduced it by half and eliminated the wrong way movement i think it might be leave it with the win ive got and wait", said in a ChatGPT conversation, relayed 12 December 2026). The order below is kept as a deferred plan; the Dec work now is watching the gears (`docs/gearcam-plan.md`), changing nothing.
+- Dec calibration unreliable (PHD2's guide and debug logs, 17-18 December): the same configured guide speed (7.5"/s on both axes, unchanged) gave Dec 8.5"/s at 00:21, 8.2"/s at 00:48 and 15.4"/s at 00:55. The last one, used for the whole M45 run, had 27 backlash-clearing steps before North, and PHD2 itself warned "RA and Dec rates vary by an unexpected amount (often caused by large Dec backlash)". RA varied 6.0-8.5"/s against 7.5 expected. Cloudy-day test on the LED, before the star tests above: identical guide-sized pulses (N, S, E, W, repeated, both after a take-up and after a reversal) sent through the native link and through PHD2/EQMod, the movement measured on the light; this says whether the rates and Dec's response are the mount or the software. RA tracking and periodic error still need stars (the Guide Assistant).
 
-The current state and the agreed order are `docs/dec-investigation.md`
-("Current state", "Next"): worm-block screws left alone; the end plug a
-tiny step tighter, stopping at any sign of binding (rate once engaged under
-58" for 60", or a catch-then-let-go); then worm phase, worm height, shaft
-spacing, radial bearing clearance, the spur gears' share. Only on the
-owner's go: no mechanical change until he says.
-Each test: `landmark.py lash led --rate 120 --pulse 60 --pulses 15 --rounds 2 --light`
-(short), `--pulses 20 --rounds 6` (full, about 50 min) to confirm a setting.
-After each, update the engineering briefing
-(https://ryanclinton.uk/astro/2026-12-10-dec-drive-engineering-briefing/,
-now Revision 4): add the run to `RUNS` in `entry-data/.../make_report.py`,
-`build` then `plot` (plot on the desktop: matplotlib is not on the laptop),
-a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
+### Dec: small pulses one way, on the LED (15 December 2026 on; before any screw is turned)
 
-## In code, no hands needed
+The test is "Next", item 0, of `docs/dec-investigation.md`'s 14 December section. Owed first, in code: a one-way run in
+`landmark.py` (a run-up in large moves, then guide-sized pulses the same way, the added-up motion asked for and seen, and
+a plot), tried on the pretend mount, then on the LED. It comes before more mesh or shim work.
+
+15 December: the code is in, `landmark.py oneway led --way-dec 1` (and `-1`), `--pattern nov10` (about 18 min) or
+`steady --cycles 30` (about 12 min), tried on a pretend drive (`tests/test_landmark_oneway.py`: a smooth drive gives
+what is asked, a sticking one a staircase). Not yet run on the LED. Its pulses go by the mount's own link (as guiding
+does now); the ST4 wire's pulses are not covered. Owed on the LED: `still` first, then both ways, both patterns, with
+the gear camera filming (`gearcam.py record`).
+
+### Dark patch in the middle of the 183M's frames (14 December 2026)
+16 December: Altair's own help article (manuals/altair-help-articles.txt, "dew on the OUTSIDE of my TEC camera optical
+window") describes it: in very humid air the cooler outruns the window's built-in warmer and dew forms as a round spot in
+the middle. Their fixes: cool less (-5 °C, or 0 °C when very humid) or more slowly, and a gentle dew strap on the camera's
+front. The likelier cause, ahead of the drying agent (Altair's articles say nothing of one). This 183M (flags 0x836b24d9)
+has no heater the software can set (no ALTAIRCAM_FLAG_HEAT): its window warmer is fixed.
+
+
+Lost light, not a missing dark: it deepens with the sky's brightness, and M31's stars inside it
+fell to 71% of those outside between frames 2 and 44 (20:14 to 21:15). Absent at 19:17 with the
+camera warm; still there at 22:46 with the sensor at 9 C. It was plain in M31's finished picture
+at 21:20 and not noticed until M33. Moisture near the sensor is likely, not shown; inside or outside
+the camera's window is not known. The kit came in to dry at 22:49.
+- The cap on, indoors, 23:03: a 20 s frame at the same gain and offset has no patch (the middle 0.5 ADU
+  above the ring; 6.0 below it on the sky at 22:46; that frame's sensor was about 19 C, not 9).
+- Gone by 23:08, indoors 19 minutes, the sensor at about 22 C: cap off on the lit room, 2 s, the middle
+  877.9 and the ring 867.9 ADU (a patch as deep as on M33 would be about 160 below). So it dried or
+  cleared; moisture fits. Whether it returns when cooled is not known.
+- Owed: the window and the filter looked at with a torch; then, indoors, two hours at -5 C on an even
+  light, a frame every 10 minutes, before any cooled imaging.
+- M31 of that night (`frames/M31/20261214-201220`): the early frames are the least affected. M33's 8: not for use.
+- M33 sat low and left of the middle after "centred": cause not found.
+
+### Guide camera: 1 s and longer frames sometimes do not arrive (14 December 2026)
+
+Cause not established. `./guidecam.py snap` at 3, 2 and 1 s (19:22 to 19:23) sent no frame within its wait; at 0.5 s it did. About five minutes later `probe` got every 1 s and 2 s frame, full size. The known fault at full size (`docs/guide-camera-fault.md`) is frames that do not arrive, so it may be that, come and gone. It is not simply `snap` at long exposures: that got 8 s on 8 December and 3 s on 12 December. By day: `snap` and `probe` in turn, several times each at 1 and 2 s, and once with `probe` started straight at 1 s as `snap` is.
+The frames that came were near black (level about 3 of 255), as this camera's short frames are on clear sky. Its focus is worth a look on a bright star.
+
+### Next daylight (from 6 December 2026's landmark tests)
+
+- Dec spring-back on `faraerial` (~100 m, focus +220): `landmark.py still` first (wind), then `reversal --target 2` both ways; compare with the ADT box (8-16" wrong way at 28 m) to settle parallax against real swing.
+- `reversal --control --rest 10`: all 4 (only 1 ran: 0.5-1.9" in 18 s, no reversal).
+- Load the slack with guide-rate pulses instead of 60" jumps, then the small corrections.
+- Unaided reacquisition of `adtbox` and `faraerial` from 0.5°, 1°, 2° and home: time, centring, failed matches.
+- Focus sweep on the aerial; check its distance against Google Earth (the chimney with two Yagis).
+- Dec lost motion: the next experiment (the worm end adjuster a little tighter, then the 6 December daylight test repeated) is section 8 of `docs/dec-investigation.md`.
+
+- Keyboard steering (WASD, space stops) with the live picture, asked 7 Dec 2026: either a console screen on the laptop, or from the 8080 page once authentication is designed (owner to choose).
+
+## Weather checks, as nights come
+
+Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Cloud Mask are in use
+([weather evaluation](../development/weather-evaluation.md)). Owed is evidence from nights not used to choose the rule:
+
+- The rain watch's warnings against what fell, shower by shower: warned or missed, how far ahead, false
+  warnings, and how often it said unknown. The replay's 26 of 26 chose the rule, so it does not count.
+- The Cloud Mask against the camera's stars (`./clouds.py --scores`), with its delay each time.
+- How long the Cloud Mask's sign-in and the weather environment run untouched.
+
+## Code, no hands needed
+
+### Faults in what is in use now
+
+- The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.
+- Guiding performance from PHD2's own guide log and its tools (Guide Assistant, calibration review: Dec calibration varied 1.7 to 3.2 px/s), not our own measurements.
+- GPCAM stalls at full size through INDI (`docs/guide-camera-fault.md`): INDI and PHD2 settings first (USB speed, subframes).
+- Recovery after a camera fault (`Supervisor.recover` reconnects since 7ba969e): unproven until a stall happens during a run.
+- `./phd2.py sim` did not pass cleanly on 18 December (a settle timeout on the older code, "guided False" on a 20 s frame on the newer): find why in daylight.
+- Making PHD2 through EQMod the normal guiding (`[guider] backend = "phd2"` and `[mount] link = "indi"` are test settings now, put back after the night), then retiring the native guider: after PHD2 has guided whole nights here.
+
+- schedule.py add: a patrol step given fewer minutes than the patrol's own estimate (45 for 47, 85 for 87) is silently skipped at its start (16 December, twice): warn at add time with the minutes it needs.
+
+- Ekos's measured filter offsets have no way into our store: they stay in KStars' own database. Until
+  they are read from there, a filter with no usable offset is focused in its own right. No measuring of our own.
+- `[focuser] travel` is read by nothing since Ekos focuses: take the setting out of the application.
+
+- `tests/test_steer.py::test_steering_holds_the_mount_against_other_movers` passes alone and fails after the other
+  hardware tests (19 December 2026, on fb3d34b too): something earlier leaves the mount held or its owner set.
+- The LED and landmark routines refuse until they work in the controller's own counts: the
+  LED's focus is about 25,600 counts out from star focus, past the 40,000 bench limit from
+  14371; the travel limit is set once a safe range is measured.
+- Moves of 5 counts or fewer are refused (INDI 1.9.9's driver never reports them done).
+- Unrelated, found on 18 December: `tests/test_landmark_map.py::test_blank_and_foreign_looks_placed_nowhere` fails with or without the Ekos work; look at it in daylight.
+
+### The rest
 
 - Dec slack test, first real use since 13 December: time it (the second look and patches now after the run; the first leg ends once three moves in a row follow, `--full-lead-in` for the old way) and the first centring since the slack is taken up first.
-
-- `tests/test_steer.py`: `test_limits_refuse_start_and_stop_on_the_way` and `test_predicted_position_stops_it_before_the_limit` fail with or without the sky-direction steering of 11 December 2026 (found then); look at why by day.
 
 - Reolink E1 Outdoor camera to watch the telescope: set up 12 December 2026 (192.168.1.232 on the house network, model E1 Outdoor, firmware v3.1.0.4366; HTTPS, RTSP and ONVIF on, HTTP only redirects; spotlight off; login in `.env` as REOLINK_*; RTSP main stream h264 2560x1920 checked). Still owed: a project command to point, zoom and capture it, and its picture in `./ty diagnose`. Its feed is on the stream once `[stream] camera_crop` is set (docs/stream-upgrade.md, "Still to do"): back on the network on 17 December (21:52) but on a temporary tripod: the crop is set from a daylight still once it is in its final place.
 
@@ -201,12 +301,6 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
       (11) no brightness check or dark frame. The guide star's size grew
       from about 2.3 to 4.3 px since 20 November: guide scope focus or dew.
 
-16. **The demo drives the real focuser**: on 20 November `TY_DEMO=1
-    ./focus.py --auto` opened the real Nano while `--measure-backlash` was
-    using it, broke that measurement and lost the focuser's kept position.
-    The demo needs a pretend focuser, or to refuse the real one; until
-    then, never run the demo's focus while the focuser is in use.
-
 13. **Automatic recovery from mount faults**: (done 22 November, not yet seen
     working on a real fault: a garbled answer to a read-only question is asked
     again, and one cannot erase home.) Still owed: a command that leaves the mount stopped
@@ -227,6 +321,146 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
 22. **The real/bogus model is stale** (trained on uncommitted code):
     `./realbogus.py train`, minutes of computing, not while imaging.
 
+### From the night of 10 December 2026 (code, daylight)
+
+- Watched moves to the LED (`landmark.py scan`/`acquire` from home) take 4-8 minutes: timed pulses at a slow rate, 10 s each. The owner: "these slow moves are taking the piss". Make the long leg fast, slow only near the end.
+- `scan` with a name did not stop on the light it saw (look 1, brightest 12957, 21:40) and the RA leg once hunted back and forth for 3 minutes (22:13).
+- `mount.py stop` when the port is held: `MOUNT_UNREACHABLE` is not in interface.ERRORS, so it crashes.
+- The search for the LED after home set by eye: down and left first (owner-rig), built into `acquire --find`.
+- Steering: true live video (binning or a region of the sensor) instead of a full frame a second.
+
+- Dec, after the mesh-depth sequence (agreed 10 December 2026): vary only the outer bolts' clamping, middle push screw and end plug left alone, the same 2-round test each time, to tell mesh clearance apart from how the carrier is seated. The bolts must still hold the carrier firmly.
+
+- `scan` stops on "light in view" for things far dimmer than the LED (about 4,340 against the LED's 16,376, 11 December 2026): judge by the LED's known brightness, and stop when the LED really is in view.
+- Check whether slew rate 9 is really faster than rate 8 on this mount.
+
+- RA lost motion (found 11 December 2026 by the other session from geom-1211, the LED in every look): after each RA reversal of the scan about 0.3-0.4 deg of RA counts moved the picture almost nothing. RA slack or slipping (the RA clutch was found loose on 3 December). Measure it as Dec is measured: a lash test on RA (landmark.py lash is Dec only now). Map positions from counts carry it.
+
+### From the imaging planner review of 5 December 2026 (code, daylight)
+
+- Exposure chosen from evidence, not by hand: read noise, the measured sky
+  background in that filter, past kept frames by exposure, filter and guiding
+  mode, and tonight's guiding RMS; the agent then proposes a length with its
+  reason.
+- An imaging step's success judged by accepted integration (minutes of
+  light), not frame count; the schedule's minutes for a step worked out from
+  exposure plus measured overheads (`history.py`).
+- `ladder.longest_for_now()` reuses a result without checking the filter, the
+  guiding mode or a mount change since.
+- A dithering policy per kind of step (guided narrowband dithers each frame,
+  Dec north-only on this rig).
+- No new exposure started that cannot finish before the step's end.
+- A future step checked at its own start time (a target behind the house at
+  22:00 can be up at 03:00): the dry run now only checks now.
+
+### Live hardware commands that go quiet (code, daylight)
+
+Check each long-running command that drives the mount or camera for a
+measurement said and kept only at the end (AGENTS.md, Conventions, 4 December
+2026): `landmark.py lash` is fixed; look at `polaralign.py`, `polaris.py find`,
+`mount.py dectest`, `horizon.py`, `moon.py`'s
+direction tests, `collimation.py`.
+
+### The simulator (daylight; from 3 December 2026)
+
+The jog tests run on a pretend clock (2 min to 3 s), on both the pretend
+handset and direct.py's pretend motor board. Still to do:
+1. The pretend clock for the `--demo` commands, not only the tests.
+2. What the pretend board models against what the real one has been
+   measured doing (GoTo speed, ramps, stalls, lost answers, stops); never
+   a behaviour the real board has not shown.
+3. Every safety check, listed: dry run, simulator and real run, with gaps.
+4. A verbose mode: orders, positions, timings.
+5. That the demo can never reach real hardware or the real state files.
+6. The timings of the rest of the simulator.
+
+## Pictures in progress
+
+**New camera settings from 12 December 2026 (the owner):** pictures at gain 800, offset 50 for the
+183M, Altair's own recommendation for the AA183MTEC (`config.toml` `[imaging] gain`, `[cameras.183m]
+offset`). Gain 1500 and offset 80 came from the 183C and were never chosen for the 183M. The patrols
+are at 800 too (`instrument.PATROL_GAIN`); photometry (Tabby, transits) at about unity gain, 400
+(`instrument.PHOTOMETRY_GAIN`, worked from the sensor's figures; AAVSO advises 1-5 e-/ADU), Tabby 16 s
+frames in place of 4 s. Ultra Low Noise stays off: Altair's own article advises against it on amateur rigs
+(USB load).
+None of it tried on the camera yet.
+Every master in `calibration/INDEX.md` is at offset 80, so none matches the new frames:
+- Darks, cap on, daylight: at gain 800, 120 s (narrowband) and 16 s and 60 s (patrols, broadband);
+  at gain 400, 16 s (Tabby) and the transits' lengths; a bias at each gain. `./calibrate.py dark --exposure ... --gain ...`.
+- Flats at the next dawn, every filter, at gain 800, with their flat-darks (the end of the night does
+  this); and at gain 400 in the filters the photometry uses. `stacking.Calibration` takes a flat at the
+  light's own gain first, else the newest for the filter.
+- Measure the 183M itself (daytime or cloud, not clear-sky time, not before the Dec work): SharpCap's
+  Sensor Analysis (Windows only, so the camera on the desktop PC; SharpCap free from sharpcap.co.uk,
+  installed by the owner, its installer asks for Windows' permission). At gains 100, 200, 400 and 800:
+  e-/ADU, read noise, full well, dynamic range, where it saturates and how linear. Keep its raw results
+  in `docs/results/`; from them set `instrument.PHOTOMETRY_GAIN` (unity) and `starwatch.LINEAR_ADU`
+  (3800 now, a guess). SharpCap's developer found his 183M differed from Altair's figures
+  (https://forums.sharpcap.co.uk/viewtopic.php?t=674).
+- Tabby at 16 s, gain 400: on its first night check the star and its comparisons stay well under the
+  top of the range (no clipped peaks); shorten the frames if not.
+- Nothing restacked: the existing stacks keep their own calibration.
+
+
+Pictures as of 11 December 2026, made by `picture.py` (Siril's standard finish) from the stacks below,
+nothing restacked; sent to the owner's phone:
+
+| Picture | State |
+|---|---|
+| IC 405 SHO (`web/IC405-SHO.jpg`) | Good detail; magenta stars; `subsky -rbf` cuts dark holes in the frame-filling nebula (`subsky 1` left brown corners instead) |
+| NGC 2174 SHO (`web/NGC2174-SHO.jpg`) | Good; even background with RBF; magenta stars |
+| NGC 2403 Ha (`web/NGC2403-Ha.jpg`) | Mono, grainy; colour needs L, R, G, B |
+| M33 | No R, G or B stack: no colour picture |
+| NGC 281, M81-M82 | No kept stacks |
+
+**How the finish gets better: the Discord thread**
+(https://discord.com/channels/794642864218439681/1580949297468276746, IC 405's linear stacks shared on
+the owner's Drive). The first reply processed them in Siril alone: background extraction,
+Richardson-Lucy, NL-Bayes with the Anscombe VST, GHS; no rmgreen/SCNR, each channel stretched apart; a
+linear extraction first. Asked for their exact sequence and settings: `picture.py` stays as it is until
+they give it, then their steps are automated as they are, no experiments.
+
+What the reply said about the data, checked against the records:
+- Flats: fine. IC 405 (lights 20 Nov-1 Dec) used the dawn flats of 21 Nov (Ha, SII) and 6 Dec (OIII).
+  Only the L and R flats lack a flat-dark.
+- Collimation: measured by each focus run from its doughnuts; last on 21 Nov, "slightly off: fine for
+  deep sky" (`cache/collimation.jsonl`). Read the line at the next focus run.
+- OIII is too short: more OIII, moonless (below).
+- Banding: the 183M at gain 1500, 120 s subs. The owner asks in the thread what gain and sub length 183M
+  owners use for narrowband.
+
+Minutes in each filter's best stack on the 183M, as of 2 December 2026. Brought up to date at each
+night's end; the plan for a night reads it.
+
+| Target | Ha | OIII | SII | Next |
+|---|---|---|---|---|
+| IC 405, Flaming Star | 178 | 79 (39 of 56 frames, 28 Nov and 1 Dec) | 100 (50 of 75, 22 and 28 Nov) | OIII first, moonless: 3-4 h. Then about 1 h of RGB (or B) for the blue reflection nebula round AE Aur. No more Ha |
+| NGC 2174, Monkey Head | 39 | 74 | 130 (65 of 85, 21 and 29 Nov) | Ha, its shortest stack |
+| NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | 144 (48 of 83 frames, 1-2 Dec; 10 good ones left out, job 46) | - | - | L, R, G, B moonless; more Ha |
+
+OIII suffers most from moonlight. A narrowband filter's first use in a queue still needs the wheel moved
+and `./focus.py --auto` run in it (job 33).
+
+## Deferred or legacy
+
+### Deferred until January 2027: Dec, the end plug a tiny step tighter (from 11 December 2026)
+
+Deferred: the owner decided to keep the present mechanical setting until the precision engineering review in January 2027 ("ive reduced it by half and eliminated the wrong way movement i think it might be leave it with the win ive got and wait", said in a ChatGPT conversation, relayed 12 December 2026). The order below is kept as a deferred plan; the Dec work now is watching the gears (`docs/gearcam-plan.md`), changing nothing.
+
+The current state and the agreed order are `docs/dec-investigation.md`
+("Current state", "Next"): worm-block screws left alone; the end plug a
+tiny step tighter, stopping at any sign of binding (rate once engaged under
+58" for 60", or a catch-then-let-go); then worm phase, worm height, shaft
+spacing, radial bearing clearance, the spur gears' share. Only on the
+owner's go: no mechanical change until he says.
+Each test: `landmark.py lash led --rate 120 --pulse 60 --pulses 15 --rounds 2 --light`
+(short), `--pulses 20 --rounds 6` (full, about 50 min) to confirm a setting.
+After each, update the engineering briefing
+(https://ryanclinton.uk/astro/2026-12-10-dec-drive-engineering-briefing/,
+now Revision 4): add the run to `RUNS` in `entry-data/.../make_report.py`,
+`build` then `plot` (plot on the desktop: matplotlib is not on the laptop),
+a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
+
 43. **Campaign mode, after Gary fixes the Dec drive** (owner's yes, 29
     November 2026, from a ChatGPT chat on selling data on
     AstrophotoMarket): long campaigns kept across nights, each target's
@@ -236,28 +470,10 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
     guides). Output for sale: linear, calibrated, un-denoised masters
     with the acquisition record. A small trial first; nothing bought for it.
 
-44. **Done (17 December 2026):** the GPCAM through INDI by the legacy-library
-    shim (`indi/altair-legacy/`), and PHD2 guiding on it through EQMod
-    (`docs/validation.md`).
+### The native guider: only if PHD2 cannot be used
 
-## In the next clear gap
-
-- **Flats for the 183M, each filter.** The camera was found partly
-  unscrewed on 5 December 2026 and tightened, so its dust and vignetting
-  have moved: frames from that night on need new flats (dawn sky flats, or
-  a light panel). The only flat kept is one from 3 November with its light
-  path unknown (`calibration/INDEX.md`).
-
-48. **Polar align, then mark the tripod's feet with three washers** glued
-   to the slabs, each foot in a washer's hole (the owner, 5 December 2026,
-   in place of drilled dents: "i cant re-do holes so im going to go with
-   washers"); Evo-Stik Sticks Like Sh*t, applied at +5 °C or more on the
-   slab, so on a mild cloudy day, covered overnight. The scope is no longer
-   polar aligned, and rain has washed the foot stickers away for the third
-   time. The first job of the next clear night. Straight after the
-   alignment, `./landmark.py remember NAME` on a distant fixed light or
-   chimney, so the azimuth can be checked by day from then on
-   (`./landmark.py check NAME`). Then job 9.
+PHD2 is the settled route (`owner-rig.md`); the native guider is the fallback until PHD2 has guided whole
+nights. Nothing here is done before that is known to fail.
 
 47. **Guide pulses by the mount's link, no ST4 lead** (owner's ask, 3
     December 2026; built and tried on the demo mount the same day). The ST4
@@ -278,190 +494,14 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
     minutes when the kept result is "RA only" (it cost M33 most of its half hour); then why Dec answers
     so slowly (`docs/dec-investigation.md`, 14 December). `[guider] pulses` is left at `mount`, the owner's preference.
 
-19. **Collimation** for Gary: 14% off centre, towards the left of the
-    frame (20 November).
-
 14. **The guide camera window on a star**: `./guidecam.py star --count 30
     --compare-window`, binned against the full-resolution window, then the
     ST4-pulse comparison before any guider change.
-## The filter science: built on 21 November, still to prove on the sky
-
-Each result goes in `docs/validation.md` when it has run on real data, and
-its job comes off this list.
-
-26. **Tabby's baseline.** 21 November gave the 183M's first night in L
-    (11.879 ± 0.011), B (11.832 ± 0.040), R (11.804 ± 0.019) and G
-    (11.880 ± 0.014). 22 November gave the second: L 11.849 ± 0.018, B
-    11.802 ± 0.013, R 11.858 ± 0.028, G 11.835 ± 0.039, each within 2 sigma
-    of the first. Each band needs three nights before a dip or colour
-    change can be judged: `./starwatch.py tabby`, then `--colour`.
-27. **`./starwatch.py tabby --colour` from start to finish.** On 21 November
-    B and R were finished by hand after the fix that takes both bands before
-    stacking, so the command as it now stands has only had a dry run.
-28. **Tabby's proposed 1.1% transit.** Next windows from 14 and 16 January
-    2027. Before them, `./starwatch.py tabby --transit-reach` must say the L
-    nights are steady enough. It compares nights; it has not recovered a
-    real 21-hour transit in a time series.
-29. **The 183M's L references for M31 and M33.** The patrols' first good
-    dark visits make them. Dark, Moon-down evenings with both well up:
-    28 November 18:20-20:20, 29 November to 22:00, 30 November to 23:30.
-30. **Nova follow-up in R and Ha**, `./patrol.py M31-P4 --characterise
-    M31-P4-20261018-225844-001,M31-P4-20261018-233620-003`, on a dark night
-    after job 29. Not yet run on the sky. Those candidates were last seen at
-    G 17.4 and 18.0, too faint under a bright Moon.
-31. **The filters compared fairly.** Every filter has a first depth from
-    21 November (half of planted stars: B 15.62, G 15.75, R 15.05, Ha 15.32,
-    OIII 16.22, SII 15.81), but from different fields, exposures and sky.
-    Ranking them needs the same field on the same night.
-32. **L or R for transits**: a whole transit in each on shared nights, then
-    `./precision.py SESSION --planet NAME` and `--compare FIELD`. One shared
-    night is provisional, two wins are firm. `precision.py`'s mono path has
-    not yet run on a real 183M transit.
-35. **Mineral Moon from B, G and R** (`./ty lucky capture --filter`, stack
-    each, `./ty lucky mineral --mono B G R`), and **a supernova's colour**
-    (`./patrol.py TARGET --colour-at RA,DEC`): both built, neither run on
-    the sky. The owner chose not to run them on 21 November.
-36. **Focus during a run** (`refocus.py`, `docs/focus.md`): built 21 November.
-    First triggered on 22 November at 20:40 (the focuser 1 °C cooler), when
-    cloud took the stars part way and it went back where it started, so it
-    has not yet been seen to improve focus. The next clear run will: read its `focusing again` and `focus:` lines, check the stars
-    after it, and record the result in `docs/validation.md`. Its 1.25 width
-    and 1 °C triggers are first estimates.
-37. **The Moon's filter advice** (`filters.for_moon`): it changes where the
-    Moon doubles the sky, from one moonlit L run. Measure it by band as
-    moonlit runs come in.
-38. **The Omni 1.25" Barlow**, for another night: on the guide scope
-    (`docs/autoguiding.md`) and on the 183C for the Moon and planets
-    (`docs/lucky-imaging.md`). Check its marking says 2×, and try focus by
-    day first. The owner was thinking of sending it back: keep it until then.
-
-## The simulator (daylight; from 3 December 2026)
-
-The jog tests run on a pretend clock (2 min to 3 s), on both the pretend
-handset and direct.py's pretend motor board. Still to do:
-1. The pretend clock for the `--demo` commands, not only the tests.
-2. What the pretend board models against what the real one has been
-   measured doing (GoTo speed, ramps, stalls, lost answers, stops); never
-   a behaviour the real board has not shown.
-3. Every safety check, listed: dry run, simulator and real run, with gaps.
-4. A verbose mode: orders, positions, timings.
-5. That the demo can never reach real hardware or the real state files.
-6. The timings of the rest of the simulator.
-
-## Live hardware commands that go quiet (code, daylight)
-
-Check each long-running command that drives the mount or camera for a
-measurement said and kept only at the end (AGENTS.md, Conventions, 4 December
-2026): `landmark.py lash` is fixed; look at `polaralign.py`, `polaris.py find`,
-`mount.py dectest`, `horizon.py`, `moon.py`'s
-direction tests, `collimation.py`.
-
-## From the imaging planner review of 5 December 2026 (code, daylight)
-
-- Exposure chosen from evidence, not by hand: read noise, the measured sky
-  background in that filter, past kept frames by exposure, filter and guiding
-  mode, and tonight's guiding RMS; the agent then proposes a length with its
-  reason.
-- An imaging step's success judged by accepted integration (minutes of
-  light), not frame count; the schedule's minutes for a step worked out from
-  exposure plus measured overheads (`history.py`).
-- `ladder.longest_for_now()` reuses a result without checking the filter, the
-  guiding mode or a mount change since.
-- A dithering policy per kind of step (guided narrowband dithers each frame,
-  Dec north-only on this rig).
-- No new exposure started that cannot finish before the step's end.
-- A future step checked at its own start time (a target behind the house at
-  22:00 can be up at 03:00): the dry run now only checks now.
-
-## Guider, one-way Dec (code; to try on the sky)
 
 - The slack crossed faster than the guide rate (the mount's own slow-motion
   rates through the handset link): measure on the fixed light first.
 - Each slack crossing kept (way, steps, seconds, pointing) so the slack's
   size can be predicted and the crossing timed against it.
-
-## Next daylight (from 6 December 2026's landmark tests)
-
-- Dec spring-back on `faraerial` (~100 m, focus +220): `landmark.py still` first (wind), then `reversal --target 2` both ways; compare with the ADT box (8-16" wrong way at 28 m) to settle parallax against real swing.
-- `reversal --control --rest 10`: all 4 (only 1 ran: 0.5-1.9" in 18 s, no reversal).
-- Load the slack with guide-rate pulses instead of 60" jumps, then the small corrections.
-- Unaided reacquisition of `adtbox` and `faraerial` from 0.5°, 1°, 2° and home: time, centring, failed matches.
-- Focus sweep on the aerial; check its distance against Google Earth (the chimney with two Yagis).
-- Dec lost motion: the next experiment (the worm end adjuster a little tighter, then the 6 December daylight test repeated) is section 8 of `docs/dec-investigation.md`.
-
-- Keyboard steering (WASD, space stops) with the live picture, asked 7 Dec 2026: either a console screen on the laptop, or from the 8080 page once authentication is designed (owner to choose).
-
-## From the night of 10 December 2026 (code, daylight)
-
-- Watched moves to the LED (`landmark.py scan`/`acquire` from home) take 4-8 minutes: timed pulses at a slow rate, 10 s each. The owner: "these slow moves are taking the piss". Make the long leg fast, slow only near the end.
-- `scan` with a name did not stop on the light it saw (look 1, brightest 12957, 21:40) and the RA leg once hunted back and forth for 3 minutes (22:13).
-- `mount.py stop` when the port is held: `MOUNT_UNREACHABLE` is not in interface.ERRORS, so it crashes.
-- The search for the LED after home set by eye: down and left first (owner-rig), built into `acquire --find`.
-- Steering: true live video (binning or a region of the sensor) instead of a full frame a second.
-
-- Dec, after the mesh-depth sequence (agreed 10 December 2026): vary only the outer bolts' clamping, middle push screw and end plug left alone, the same 2-round test each time, to tell mesh clearance apart from how the carrier is seated. The bolts must still hold the carrier firmly.
-
-- `scan` stops on "light in view" for things far dimmer than the LED (about 4,340 against the LED's 16,376, 11 December 2026): judge by the LED's known brightness, and stop when the LED really is in view.
-- Check whether slew rate 9 is really faster than rate 8 on this mount.
-
-- RA lost motion (found 11 December 2026 by the other session from geom-1211, the LED in every look): after each RA reversal of the scan about 0.3-0.4 deg of RA counts moved the picture almost nothing. RA slack or slipping (the RA clutch was found loose on 3 December). Measure it as Dec is measured: a lash test on RA (landmark.py lash is Dec only now). Map positions from counts carry it.
-
-## Guide camera: 1 s and longer frames sometimes do not arrive (14 December 2026)
-
-Cause not established. `./guidecam.py snap` at 3, 2 and 1 s (19:22 to 19:23) sent no frame within its wait; at 0.5 s it did. About five minutes later `probe` got every 1 s and 2 s frame, full size. The known fault at full size (`docs/guide-camera-fault.md`) is frames that do not arrive, so it may be that, come and gone. It is not simply `snap` at long exposures: that got 8 s on 8 December and 3 s on 12 December. By day: `snap` and `probe` in turn, several times each at 1 and 2 s, and once with `probe` started straight at 1 s as `snap` is.
-The frames that came were near black (level about 3 of 255), as this camera's short frames are on clear sky. Its focus is worth a look on a bright star.
-
-## Dark patch in the middle of the 183M's frames (14 December 2026)
-16 December: Altair's own help article (manuals/altair-help-articles.txt, "dew on the OUTSIDE of my TEC camera optical
-window") describes it: in very humid air the cooler outruns the window's built-in warmer and dew forms as a round spot in
-the middle. Their fixes: cool less (-5 °C, or 0 °C when very humid) or more slowly, and a gentle dew strap on the camera's
-front. The likelier cause, ahead of the drying agent (Altair's articles say nothing of one). This 183M (flags 0x836b24d9)
-has no heater the software can set (no ALTAIRCAM_FLAG_HEAT): its window warmer is fixed.
-
-
-Lost light, not a missing dark: it deepens with the sky's brightness, and M31's stars inside it
-fell to 71% of those outside between frames 2 and 44 (20:14 to 21:15). Absent at 19:17 with the
-camera warm; still there at 22:46 with the sensor at 9 C. It was plain in M31's finished picture
-at 21:20 and not noticed until M33. Moisture near the sensor is likely, not shown; inside or outside
-the camera's window is not known. The kit came in to dry at 22:49.
-- The cap on, indoors, 23:03: a 20 s frame at the same gain and offset has no patch (the middle 0.5 ADU
-  above the ring; 6.0 below it on the sky at 22:46; that frame's sensor was about 19 C, not 9).
-- Gone by 23:08, indoors 19 minutes, the sensor at about 22 C: cap off on the lit room, 2 s, the middle
-  877.9 and the ring 867.9 ADU (a patch as deep as on M33 would be about 160 below). So it dried or
-  cleared; moisture fits. Whether it returns when cooled is not known.
-- Owed: the window and the filter looked at with a torch; then, indoors, two hours at -5 C on an even
-  light, a frame every 10 minutes, before any cooled imaging.
-- M31 of that night (`frames/M31/20261214-201220`): the early frames are the least affected. M33's 8: not for use.
-- M33 sat low and left of the middle after "centred": cause not found.
-
-## Dec: small pulses one way, on the LED (15 December 2026 on; before any screw is turned)
-
-The test is "Next", item 0, of `docs/dec-investigation.md`'s 14 December section. Owed first, in code: a one-way run in
-`landmark.py` (a run-up in large moves, then guide-sized pulses the same way, the added-up motion asked for and seen, and
-a plot), tried on the pretend mount, then on the LED. It comes before more mesh or shim work.
-
-15 December: the code is in, `landmark.py oneway led --way-dec 1` (and `-1`), `--pattern nov10` (about 18 min) or
-`steady --cycles 30` (about 12 min), tried on a pretend drive (`tests/test_landmark_oneway.py`: a smooth drive gives
-what is asked, a sticking one a staircase). Not yet run on the LED. Its pulses go by the mount's own link (as guiding
-does now); the ST4 wire's pulses are not covered. Owed on the LED: `still` first, then both ways, both patterns, with
-the gear camera filming (`gearcam.py record`).
-
-## Guiding across a mosaic (16 December 2026; code, daylight, pretend mount first)
-
-**On hold: PHD2 guides this rig now** (17 to 18 December 2026, through
-INDI EQMod on the EQDIR lead; the owner's settled route, `owner-rig.md`).
-The jobs below improve the native guider, which stays only as the fallback
-until PHD2 has guided whole nights; they are not done unless PHD2 cannot be
-used. The PHD2 jobs owed are in "PHD2 guiding, owed" below.
-
-## PHD2 guiding, owed (18 December 2026)
-
-- The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.
-- Guiding performance from PHD2's own guide log and its tools (Guide Assistant, calibration review: Dec calibration varied 1.7 to 3.2 px/s), not our own measurements.
-- GPCAM stalls at full size through INDI (`docs/guide-camera-fault.md`): INDI and PHD2 settings first (USB speed, subframes).
-- Recovery after a camera fault (`Supervisor.recover` reconnects since 7ba969e): unproven until a stall happens during a run.
-- `./phd2.py sim` did not pass cleanly on 18 December (a settle timeout on the older code, "guided False" on a 20 s frame on the newer): find why in daylight.
-- Making PHD2 through EQMod the normal guiding (`[guider] backend = "phd2"` and `[mount] link = "indi"` are test settings now, put back after the night), then retiring the native guider: after PHD2 has guided whole nights here.
 
 - The M31 panels patrol starts one shoot.py per panel, each starting and stopping its own guider, each re-checking (often fully recalibrating, ~6 min) the calibration. Use shoot.py's existing multi-target blocks (`run_blocks`, FILTER@TARGET) and the guider's `before_move`/`after_move`/relock instead of a new mechanism; measure the overhead per panel before and after.
 - After a short same-side GoTo: take up Dec slack in the guiding direction (confirmed engagement, not first movement) and reuse the calibration, instead of the full check.
@@ -473,36 +513,11 @@ used. The PHD2 jobs owed are in "PHD2 guiding, owed" below.
 - The reused-calibration path's engagement test to match the new calibration's (across RA, one way, 3 in a row).
 - Calibrating straight after a pole swing (M31-P3, 19:46 on 16 December): the no-pulse drift read 1.15 px/s (678"/min, normal 0.01-0.06), so every rate was nonsense (west 2.68, north 3.22 px/s, axes 7 degrees apart). Dec was rightly refused, but the RA part (32"/s against 8) was kept and guided for 8 minutes. Wait for the drift to settle before calibrating, and refuse the whole calibration when the no-pulse drift is wild.
   The cause of the 1.15 px/s drift is not established: check from the logs whether the centring move (second solve 19:46:38) had ended, tracking was on after the swing, the right star was followed and the frame times were sound, before any wait is added. Validate the no-pulse drift before both a fresh calibration and a check; keep the last good calibration when a new one is rejected whole; try the pole-swing case (wild drift, tracking off, bad rates) on the pretend mount.
-- schedule.py add: a patrol step given fewer minutes than the patrol's own estimate (45 for 47, 85 for 87) is silently skipped at its start (16 December, twice): warn at add time with the minutes it needs.
 
-## Focusing: Ekos is the engine (18 December 2026)
+## Settled, not to be done
 
-Done: myFocuserPro2 on the Nano through INDI (`./myfp2.py serve`, port 7625); Ekos focused on M45
-at 00:41 on 18 December (14371, HFR 2.14); `focus.py --auto` and the in-run refocus hand the
-183M to Ekos and back; our own engines removed (4c96239); KDE's KStars 3.8.6 Flatpak with Donut
-Buster and Scan for Start Position, 3.6.2 kept (`[focuser] ekos = "system"`).
-`docs/development/focuser-myfp2.md` has the record. Owed, in order:
-- With the kit plugged in: restart `./ty bg myfp2 --kind service -- ./myfp2.py serve` (it now
-  makes the FIFO the handover needs), then on stars one `./focus.py --auto` round trip on 3.8.6
-  and one imaging run that refocuses part way. Then `docs/validation.md`.
-- Donut Buster from a far defocus (a start like 17 December's 19,947) on the sky.
-- The LED and landmark routines refuse until they work in the controller's own counts: the
-  LED's focus is about 25,600 counts out from star focus, past the 40,000 bench limit from
-  14371; the travel limit is set once a safe range is measured.
-- Moves of 5 counts or fewer are refused (INDI 1.9.9's driver never reports them done).
-- Filter focus offsets: the proving run went with our engines. The kept offsets are still
-  applied; measuring new ones is Ekos's own filter offsets (its documented tool), not ours.
-- No new focusing code (the owner's "established solutions first").
-- Unrelated, found on 18 December: `tests/test_landmark_map.py::test_blank_and_foreign_looks_placed_nowhere` fails with or without the Ekos work; look at it in daylight.
-
-## Weather: established products before more of our own (17 December 2026)
-
-What each product gave when tried, and what blocks the rest: `docs/development/weather-evaluation.md`.
-Next: the EUMETSAT cloud mask (a free EUMETSAT account), scored against the kept nights before it
-replaces `clouds.py`'s thresholds.
-
-- Dec home out about 3.5° (17 December 2026): the first solve after EQMod's GoTo to M45 was off by +219' in Dec, and polaralign said home was out by at least 3.2° on Dec. The physical home mark, the encoder reference EQMod adopted and the pointing error are not yet told apart. Check with `./mount.py findhome` / `truehome` on the next clear night.
-
-- PHD2 guiding, next clear night (from 17 December's log, `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-17_233024.txt`): RA was 6.4" RMS over 193 settled frames (4.2" without six early outliers), against 1.22" RMS from the native guider on 1-2 December, at the same 4.77"/px. Dec was 3.6" RMS, with 99 south and 18 north pulses under Dec mode Auto. Before any mechanical change, in this order: (1) PHD2's Guide Assistant, which measures RA periodic error and drift unguided, plus Dec backlash; (2) RA guided with Dec off; (3) Dec one way only (south or north, by the drift the Guide Assistant measures). Separate mechanics from settings, calibration and cloud first.
-
-- Dec calibration unreliable (PHD2's guide and debug logs, 17-18 December): the same configured guide speed (7.5"/s on both axes, unchanged) gave Dec 8.5"/s at 00:21, 8.2"/s at 00:48 and 15.4"/s at 00:55. The last one, used for the whole M45 run, had 27 backlash-clearing steps before North, and PHD2 itself warned "RA and Dec rates vary by an unexpected amount (often caused by large Dec backlash)". RA varied 6.0-8.5"/s against 7.5 expected. Cloudy-day test on the LED, before the star tests above: identical guide-sized pulses (N, S, E, W, repeated, both after a take-up and after a reversal) sent through the native link and through PHD2/EQMod, the movement measured on the light; this says whether the rates and Dec's response are the mount or the software. RA tracking and periodic error still need stars (the Guide Assistant).
+- Custom focusing, weather prediction, guiding algorithms or finished-picture processing (AGENTS.md,
+  "Established solutions first").
+- Restacking kept data for a change of finish, or comparing processing tools.
+- A pretend focuser for `--auto` in the demo (job 16): it refuses there instead (`DEMO_UNSUPPORTED`).
+- The ST4 cable (the owner, 17 December 2026: `owner-rig.md`).

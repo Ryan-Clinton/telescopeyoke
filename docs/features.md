@@ -151,7 +151,7 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 
 - 🏠 **Shows it all on a status page** you can watch from indoors, and a public live page with the place left out
 - 📺 **Broadcasts the night live on YouTube and Twitch**: the stack building up, what the object is and why it matters, a presenter that explains the method, cards between targets, and chat commands that let viewers ask but not operate
-- 🧪 **Has a complete pretend rig built in**: the demo runs the real centring, focusing and imaging code against a simulated mount, camera and sky
+- 🧪 **Has a complete pretend rig built in**: the demo runs the real centring, hand-focusing and imaging code (not Ekos's autofocus or PHD2's guiding) against a simulated mount, camera and sky
 
 Every script and what it does: [Commands](commands.md).
 

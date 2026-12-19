@@ -7,9 +7,9 @@ as not yet done):
 
 - Flats for the 183M in each filter, then a colour picture with the
   drift fix in, and a measured depth against the 183C.
-- The filter focus offsets proved on the sky (with Ekos's own filter offsets since our
-  focusing went to Ekos on 18 December 2026), so the narrowband filters can be used
-  without "focus as is".
+- Filter focus offsets measured by Ekos and made readable here (nothing reads them
+  yet), so the narrowband filters can be used without "focus as is".
+- PHD2 guiding whole nights ([Autoguiding](autoguiding.md)).
 - Ekos's autofocus through the camera handover proven on the sky: one `./focus.py --auto`
   round trip and one imaging run that refocuses (`docs/agents/owner-jobs.md`).
 - A known nova recovered from this rig's own frames; a transit timed
@@ -29,11 +29,8 @@ Then:
   animation at the top is the demo.
 - More of the cameras' quirks moved into `config.toml` as other cameras are tried.
 
-Later, for image quality, in this order: colour calibration from catalogue
-stars (the plate solve already identifies them); gentle deconvolution, once
-calibration and alignment are proven; sky-gradient removal frame by frame;
-drizzle on the 183C's raw Bayer frames. None of these before a controlled comparison has shown what the current
-pipeline gains on real data.
+Finished pictures follow Siril's own workflow ([Picture workflow](picture-workflow.md));
+no picture processing of our own is planned.
 
 Later, if people ask for them:
 
@@ -45,10 +42,9 @@ Later, if people ask for them:
   rely on. Today's hand-written one speaks the protocol directly to avoid a dependency;
   the telescope logic stays in `agent.py` either way.
 - The agent scenarios in `evals/` run with a real model in the loop.
-- Guiding through the guide camera's ST4 lead: proven for 120 s subs (10 November 2026: 10 minutes on Vega at RMS 3.45", then round stars in 120 s Ha frames of the Eastern Veil); longer subs not yet ([Autoguiding](autoguiding.md)).
 
 Already have an observatory that works? [The companion](companion.md) watches its night from the frames it saves and PHD2, and says what went wrong and why, without touching it.
 
-Not planned: ASCOM's Windows-only COM interface (Alpaca reaches the same drivers: a mount, camera, focuser and filter wheel through Alpaca, and guiding by PHD2, are built and tried on simulators only, [Mounts](mounts.md), [Hardware](hardware.md)), mobile apps, a React front end, cloud services, Docker images, plugin systems, a sequencing language. Bigger
+Not planned: ASCOM's Windows-only COM interface (Alpaca reaches the same drivers: a mount, camera, focuser and filter wheel through Alpaca are built and tried on simulators only, [Mounts](mounts.md), [Hardware](hardware.md)), mobile apps, a React front end, cloud services, Docker images, plugin systems, a sequencing language. Bigger
 projects (NINA, KStars/Ekos) do those well; this one stays small, readable,
 and aimed at ordinary SynScan gear.
