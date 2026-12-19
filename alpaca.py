@@ -336,6 +336,7 @@ class AlpacaHandset:
             raise Refusal("SLEW_TIMED_OUT", f"The mount's driver did not {action}: {error}") from None
         end = time.monotonic() + timeout
         while not (_quiet(self.client, there) and not self.client.get("slewing")):
+            getattr(self, "still_allowed", lambda: None)()      # the motion lock, made after the move began
             if time.monotonic() > end:
                 self._stop()
                 raise Refusal("SLEW_TIMED_OUT", f"The driver did not say it was there ({there}) in time; stopped.")

@@ -9,7 +9,7 @@ import mount
 class Fake:
     stopped = 0
 
-    def __init__(self, port=None, watch=False):
+    def __init__(self, port=None, watch=False, stopping=False):
         pass
 
     def stop(self):

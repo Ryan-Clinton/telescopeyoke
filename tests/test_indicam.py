@@ -21,6 +21,9 @@ class Driver:
         return str(self.now)
 
     def set(self, device, name, **items):
+        if name == "CCD_TEMP_RAMP":
+            self.ramp = items["RAMP_SLOPE"]
+            return
         self.goal = items["CCD_TEMPERATURE_VALUE"]
         self.aims.append(self.goal)
 
@@ -35,7 +38,7 @@ def test_a_ramp_that_does_not_hold_is_stepped():
     assert not indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t)
     steps = d.aims[1:]
     assert max(a - b for a, b in zip(steps, steps[1:])) <= indicam.STEP_C and min(d.aims) == -5
-    assert d.t > 10 * 60
+    assert d.t > 10 * 60 and d.ramp == 0       # one of them steers, not both
 
 
 def test_never_below_the_floor():

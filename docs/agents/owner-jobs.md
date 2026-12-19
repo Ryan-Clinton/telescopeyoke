@@ -112,6 +112,9 @@ its job comes off this list.
   two hours of cold 60 s frames, their headers, Ekos opened and closed half way, the warm-up) and `./indicam.py replug`.
   First run 19 December 2026, figures in `cache/indicam/`. Then, still indoors, Ekos Capture as the only exposer: one
   short sequence loaded and run over D-Bus, stopped part way and gone on with, and its files read.
+- **EQMod's horizon limits set by `indimount.py serve`**: the 20° floor and the skyline written out, read back, and
+  nothing moved unless they match; proven on its simulator already (`./indimount.py sim`). Then one GoTo below the floor
+  asked of EQMod on the real mount, which must not move.
 - **Ekos's polar alignment on INDI's simulators** (no kit; KStars not in use by another job): a local server for
   KStars's EkosLive link, `polar_start`, our two RA moves, `polar_slew_done`, and the errors read back against the
   simulator's own misalignment. Then written as a project command, before the mount.
@@ -138,7 +141,12 @@ its job comes off this list.
    20 November, by hand: after the tube was lowered, only one position
    lets the tube's back end touch a leg: tube straight up on the east side
    of the mount, against the leg carrying the SynScan Wi-Fi box. Not yet
-   checked whether the limits keep a GoTo out of it.
+   checked whether the limits keep a GoTo out of it. By day, the owner
+   watching, power to hand: bring the tube slowly to that place with the
+   camera and leads on, write down both axes' readings where it comes
+   within a hand's width, and the same near the meridian on the west side;
+   then those readings become the mount's clearance limit, apart from the
+   observing ones (`docs/roadmap.md`, "The mount's limits").
 2. **The Dec drive**: rebuilt by the owner on 3 December; about 540" of
    backlash both ways on a fixed light (4 December), then the up-down bolts
    found slack and tightened: measure again with `landmark.py lash

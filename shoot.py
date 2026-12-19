@@ -530,14 +530,14 @@ def order(name=None, now=None, only=None):
     return taken["order"] if taken else None
 
 
-def go(args, target, aim_off=(0.0, 0.0), solve=None):
+def go(args, target, aim_off=(0.0, 0.0), solve=None, first=False):
     """recentre(), and while guided the guider paused (confirmed) before the
     GoTo and relocked after it, the creep the GoTo set turned off again."""
     supervisor = getattr(args, "supervisor", None)
     if supervisor:
         supervisor.before_move()
     try:
-        result = recentre(target, aim_off, solve)
+        result = recentre(target, aim_off, solve, first)
     except BaseException as problem:
         # A failed or cut-short move leaves where the mount is unknown:
         # guiding is not started again on it (PHD2 refuses after it).
@@ -548,15 +548,19 @@ def go(args, target, aim_off=(0.0, 0.0), solve=None):
         raise
     if supervisor:
         # False: the mount was not reached, so nothing moved; a refusal
-        # before moving returns True. Both leave the tube where it was.
+        # before moving returns "refused". Both leave the tube where it was.
         supervisor.after_move()
     return result
 
 
-def recentre(target, aim_off=(0.0, 0.0), solve=None):
+def recentre(target, aim_off=(0.0, 0.0), solve=None, first=False):
     """Put the target back in the middle of the frame by plate solving, or
     with `aim_off` (arcminutes east and north) a little off it, for
-    dithering. Returns False if the mount cannot be reached."""
+    dithering. Returns True once it has gone there, "refused" if the move was
+    refused before anything turned, False if the mount cannot be reached.
+    `first`, the GoTo that brings the mount to a new target: a refusal ends
+    the run, as the tube is still on whatever it was on before, whose frames
+    would be filed under this name (19 December 2026)."""
     import config
     import mount
     try:
@@ -579,9 +583,17 @@ def recentre(target, aim_off=(0.0, 0.0), solve=None):
             # is not known, so the run ends here rather than taking frames of
             # wherever it is.
             raise
+        if getattr(scope, "went", False):
+            print(f"  could not finish centring: {problem}", flush=True)
+            return True         # it got there; only what came after (a plate solve) failed
         # Refused before anything moved (a limit, the Sun): the mount still
-        # tracks where it was, and the run goes on, its frames judged as ever.
+        # tracks where it was. On the target already, the run goes on, its
+        # frames judged as ever. A name not in the catalogue is one a person
+        # pointed at by hand: that goes on too, never marked as on target.
+        if first and getattr(problem, "code_name", None) != "TARGET_UNKNOWN":
+            raise
         print(f"  could not re-centre: {problem}", flush=True)
+        return "refused"
     except BaseException:
         scope.stop()
         raise
@@ -902,6 +914,16 @@ def night_over(name, site, when=None):
     sun = get_sun(when).transform_to(AltAz(obstime=when, location=mount.location(site))).alt.deg
     if sun > DAWN_SUN:
         return f"the Sun is {sun:.0f}° up"
+    return past_limit(name, site, when)
+
+
+def past_limit(name, site, when=None):
+    """Why the mount must not follow `name` any longer, or None. Asked in every
+    run that moves the mount, however its end was set: until 19 December 2026
+    one given --frames or --accepted never asked."""
+    import mount
+    from astropy.time import Time
+    when = when or Time.now()
     try:
         hour_angle, _, _ = mount.where(mount.find_target(name), site, when)
     except interface.Refusal:
@@ -1730,14 +1752,14 @@ def held(args):
         # 2026: -4.4 °C after a solved re-centre through the kept camera).
         # 5 November 2026: M33's colour failed because nothing checked the
         # framing between blocks and B ended 1070 px from L.
-        moving = go(args, args.name)
+        moving = go(args, args.name, first=not getattr(args, "same_target", False))
     elif moving:
         # Camera not kept open (TY_NO_LEND): back to the target with one
         # plain GoTo (the pointing error the last solve measured applied), no
         # plate solve, which would close the camera and stop its cooler.
         moving = go(args, args.name, solve=False)
         time.sleep(DITHER_SETTLE_S)
-    if moving:
+    if moving is True:          # not "refused"
         stages["on_target"] = time.time()
     # --blocks, a block of the same target as the one before: already on it,
     # so no plate-solved re-centre. 5 November 2026: the solve kept the camera
@@ -1846,9 +1868,10 @@ def image(args, session, exposure, moving, holding, tracker):
     plain_failed = [False]  # it missed: the next drift is centred with a plate solve
     solve_retry = [-SOLVE_RETRY_FRAMES]   # frames kept when a failed centring was last tried again
     checked = [0.0]   # when the Sun and the target were last checked
+    limit_checked = [0.0]   # when the target's hour angle alone was last checked
     paused = [0.0]    # when the run last said it was paused for cloud
     site = None
-    if args.through_cloud:
+    if args.through_cloud or moving:
         site = (config.load() if config.FILE.exists() else config.example())["site"]
     shown = 0.0   # when the newest raw frame was last put on the web page
     waiting = deque()   # (future, time taken) for frames being processed, oldest first
@@ -1889,6 +1912,13 @@ def image(args, session, exposure, moving, holding, tracker):
                 told["timed"] = True
                 print(f"  {args.minutes:g} minutes taken: finishing", flush=True)
             return False
+        if moving and time.monotonic() - limit_checked[0] >= NIGHT_CHECK:
+            limit_checked[0] = time.monotonic()
+            why = past_limit(args.name, site)
+            if why:
+                print(f"  {why}; stopping", flush=True)
+                told["limit"] = True
+                return False
         if getattr(args, "accepted", None):
             go, why = goal_reached(session, index, time.monotonic() - started, args)
             if not go:

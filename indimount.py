@@ -155,7 +155,12 @@ class IndiHandset:
         return False
 
     def _wait_still(self, axis, timeout=8):
-        """Until two fresh reports of the axis's step count, each a new send
+        if not self._at_rest(axis, timeout):
+            self._stop()
+            raise Refusal("SLEW_TIMED_OUT", "The axis did not come to rest before its speed changed; stopped.")
+
+    def _at_rest(self, axis, timeout=8):
+        """True once two fresh reports of the axis's step count, each a new send
         from EQMod (about one a second), agree. The cache read twice is not
         two reports: a driver gone quiet is never taken for an axis at rest."""
         key = "RAStepsCurrent" if axis == RA else "DEStepsCurrent"
@@ -175,10 +180,9 @@ class IndiHandset:
             seen, now, at = prop["updates"], prop.get("items", {}).get(key), time.monotonic()
             if now is not None and last[0] is not None and \
                     abs(float(now) - float(last[0])) <= allowed * (at - last[1]):
-                return
+                return True
             last = now, at
-        self._stop()
-        raise Refusal("SLEW_TIMED_OUT", "The axis did not come to rest before its speed changed; stopped.")
+        return False
 
     def _rate(self, axis, speed):
         """A fixed-rate turn of one axis (degrees a second, on top of tracking) or its stop."""
@@ -259,6 +263,14 @@ class IndiHandset:
             raise Refusal("HANDSET_NOT_ANSWERING", "The INDI driver did not take every stop ("
                           + "; ".join(failed) + ") and does not say it has stopped. "
                           "Switch the mount off at the mount if it is moving.")
+        # Taken is not stopped: EQMod's step counts, each a new report and not
+        # the last one kept, must say both axes are at rest (19 December 2026).
+        # A driver that gives no counts is judged by its own state alone.
+        if (self.device, "CURRENTSTEPPERS") in self.c.props:
+            moving = [name for axis, name in ((RA, "RA"), (DEC, "Dec")) if not self._at_rest(axis)]
+            if moving:
+                raise Refusal("HANDSET_NOT_ANSWERING", "The INDI driver took the stop, but its counts do not "
+                              f"show {' and '.join(moving)} at rest. Switch the mount off at the mount if it is moving.")
 
     def _stop_phd2(self):
         """PHD2 told to stop (stop_capture through its server), if a PHD2 is
@@ -323,10 +335,14 @@ class IndiHandset:
         self._set("TELESCOPE_PARK", PARK="On")
         end = time.monotonic() + timeout
         while self._state("TELESCOPE_PARK") == "Busy" or self._get("TELESCOPE_PARK", "PARK") != "On":
+            self.still_allowed()        # the motion lock, made after the move began
             if time.monotonic() > end:
                 self._stop()
                 raise Refusal("SLEW_TIMED_OUT", "The INDI driver did not say it had parked in time; stopped.")
             self.c.pump(0.5)
+
+    def still_allowed(self):
+        """Mount's own check, put here by Mount.home(); nothing on its own."""
 
     def parked(self):
         return self._get("TELESCOPE_PARK", "PARK") == "On"
@@ -532,6 +548,7 @@ def sim(say=print):
             except Refusal as refusal:
                 step(label, refusal.code_name == code, refusal.code_name)
         step("mount.py's stop", not hand._slewing())
+        native_limits(client, hand, m, mount, site, step)
         hand.go_home(timeout=120)
         step("park", hand.parked())
         try:
@@ -545,6 +562,75 @@ def sim(say=print):
         server.terminate()
         server.wait(10)
     return all(steps)
+
+
+def floor_at(client, height):
+    """EQMod's own horizon limits, as one flat floor all the way round. Setting
+    a point adds it; LISTADDCURRENT would add where the tube points instead."""
+    client.set(DEVICE, "HORIZONLIMITSMANAGE", HORIZONLIMITSLISTCLEAR="On")
+    for bearing in (0, 90, 180, 270, 359.9):
+        client.set(DEVICE, "HORIZONLIMITSPOINT", HORIZONLIMITS_POINT_AZ=bearing, HORIZONLIMITS_POINT_ALT=height)
+        client.pump(0.3)
+
+
+def native_limits(client, hand, m, mount, site, step):
+    """What EQMod's horizon limits do by themselves (docs/roadmap.md, "The
+    mount's limits"): asked of the driver directly, past mount.py's checks,
+    as Ekos or PHD2 would."""
+    def to(hours, dec):
+        hand._goto((mount.true_sidereal(site) - hours * 15) % 360, dec)
+        client.pump(1.0)
+
+    def settle(seconds=60):
+        end = time.monotonic() + seconds
+        while hand._slewing() and time.monotonic() < end:
+            client.pump(0.5)
+
+    def tracking():
+        return hand._get("TELESCOPE_TRACK_STATE", "TRACK_ON") == "On"
+    if client.get(DEVICE, "HORIZONLIMITSPOINT") is None:
+        step("EQMod's horizon limits offered", False)
+        return
+    client.set(DEVICE, "HORIZONLIMITSLIMITGOTO", HORIZONLIMITSLIMITGOTOENABLE="On")
+    client.set(DEVICE, "HORIZONLIMITSONLIMIT", HORIZONLIMITSONLIMITTRACK="On", HORIZONLIMITSONLIMITSLEW="On",
+               HORIZONLIMITSONLIMITGOTO="On")
+    client.pump(0.5)
+    said = client.get(DEVICE, "HORIZONLIMITSONLIMIT") or {}
+    step("EQMod keeps its three limit switches on together", list(said.values()).count("On") == 3, str(said))
+    floor_at(client, 20)
+    to(-2, 40)
+    settle()
+    before = hand.axes()
+    try:
+        to(0, site["latitude"] - 90 + 10)       # on the meridian, 10 degrees up
+        refused = "no answer of its own"
+    except Refusal as refusal:
+        refused = refusal.message
+    settle()
+    moved = max(abs((a - b + 180) % 360 - 180) for a, b in zip(hand.axes(), before))
+    step("EQMod itself refuses a GoTo under its floor", moved < 1, f"moved {moved:.1f}°; {refused}")
+    to(-2, 40)
+    settle()
+    was = tracking()
+    floor_at(client, 89)                        # the floor raised over the tube: it is now outside
+    client.pump(3)
+    said = [line for line in client.messages[-12:] if "orizon" in line]
+    step("EQMod itself stops tracking outside its limits", was and not tracking(),
+         f"tracking {was} -> {tracking()}; it said: {said[-4:]}")
+    try:
+        # Reported, not judged: eqmodbase.cpp's MoveNS and MoveWE leave the
+        # state as it was ("//TrackState = SCOPE_SLEWING;"), so the limit on
+        # slews has nothing to stop when the mount was not tracking.
+        hand._rate(DEC, 1.0)
+        client.pump(3)
+        ended = not hand._slewing()
+        step("a fixed-rate slew from rest outside EQMod's limits", True,
+             "EQMod ended it" if ended else "EQMod let it run (known: our own checks are needed for these)")
+    except Refusal as refusal:
+        step("a fixed-rate slew from rest outside EQMod's limits", not hand._slewing(), refusal.code_name)
+    finally:
+        client.set(DEVICE, "HORIZONLIMITSMANAGE", HORIZONLIMITSLISTCLEAR="On")
+        hand._stop()
 
 
 REAL_HOME = config.DATA / "cache" / "indi-eqmod-home"

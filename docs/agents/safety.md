@@ -27,7 +27,12 @@ confirmed, and makes the plan again at the moment of confirming. It runs
 apply unchanged. A program on the same computer running `mount.py`
 itself gets the same limits and lock, and while another command is moving
 the mount its moves are refused (`MOUNT_IN_USE`: one command, with the
-children it starts, holds the mount from its first move to its end). Rule 1 is a convention: nothing in the code can tell a person's
+children it starts, holds the mount from its first move to its end). The lock
+is read before a move and all through it: created while a GoTo, home, a
+centring turn or steering is going, it stops that move. It does not reach
+tracking with no command running, PHD2's pulses or another INDI client
+(`docs/roadmap.md`, "The mount's limits"): `./mount.py stop` is what stops
+the mount whoever moved it. Rule 1 is a convention: nothing in the code can tell a person's
 request from an agent's own idea when both run the same command.
 
 **Weather is advice, not protection.** `clouds.py` and `rain.py` choose

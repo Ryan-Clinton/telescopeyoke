@@ -93,6 +93,10 @@ def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=
         minute = [t for at, t in seen if at >= seen[-1][0] - 60]
         if native and max(minute) - now > FASTEST:
             native, level = False, max(now, target)
+            # Off, or the two fight: the driver's ramp goes on asking for a
+            # degree below the reading, and the sensor sat at -0.9 °C on its
+            # way to -5 (19 December 2026).
+            client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)
             aim(client, cam, level)
             say(f"  the driver's ramp is not holding ({max(minute) - now:.1f} °C in a minute): stepped from here")
         if not native and clock() - stepped >= STEP_S and level > target:

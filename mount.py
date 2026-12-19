@@ -387,9 +387,11 @@ class Mount:
         top = getattr(getattr(self.s, "board", None), "top", None)
         return max(SLEW_TIMEOUT, 180 / min(top.values()) + 60) if top else SLEW_TIMEOUT
 
-    def __init__(self, port=None, watch=True, demo=False, handset=None):
+    def __init__(self, port=None, watch=True, demo=False, handset=None, stopping=False):
         """`demo` drives a simulated handset; `handset` supplies one directly
-        (anything with the serial port's write/read_until interface)."""
+        (anything with the serial port's write/read_until interface).
+        `stopping`: opened only to send a stop, so the checks of whether the
+        handset is set up and supported, which are for moving, never refuse it."""
         stop_on_termination()
         self.demo = demo or handset is not None or config.DEMO
         # Read now, refused at the first move (self.may_move): stop and
@@ -483,6 +485,11 @@ class Mount:
                 raise Refusal("MOUNT_NOT_CONNECTED", f"The handset's lead is not there ({port} cannot be "
                               "opened). Plug it in at both ends.")
         if self.ask(b"Kx") != b"x#":
+            if stopping:
+                try:
+                    self.stop()         # sent all the same: silence is not proof that it does not hear
+                except (Exception, SystemExit):     # noqa: BLE001 - the refusal below is the news
+                    pass
             raise Refusal("HANDSET_NOT_ANSWERING", "The handset is not answering. Is it on "
                           "and past its start-up screens?")
         if not host.WINDOWS:
@@ -491,6 +498,8 @@ class Mount:
                 usbguard.remember("handset")      # where it is, for recover() if it drops later
             except Exception:      # noqa: BLE001 - keeping its place never stops the mount
                 pass
+        if stopping:
+            return
         # The handset answers even while still on its version screen, where it
         # has not read the mount's gearing and moves by the wrong amounts. Its
         # clock shows the default year 2022 until someone sets it up.
@@ -547,8 +556,11 @@ class Mount:
         raise Refusal("HANDSET_NOT_ANSWERING", "The handset stopped answering position queries.")
 
     def radec(self):
-        """Sky position (RA, Dec) in degrees, as the handset believes it."""
-        return self._pair(b"e")
+        """Sky position (RA, Dec) in degrees, as the handset believes it.
+        Dec signed: the handset counts every angle 0 to 360, so -20 came out
+        as 340, which steering and jog then took for +90 (19 December 2026)."""
+        ra, dec = self._pair(b"e")
+        return ra, wrap(dec)
 
     def axes(self):
         """Raw (RA axis, Dec axis) angles in degrees; each read kept with its
@@ -586,14 +598,17 @@ class Mount:
             raise
 
     def state(self):
-        """'slewing', 'tracking' or 'stopped', by asking and by watching the
-        RA axis for a moment: tracking turns it at the sky's rate."""
+        """'slewing', 'tracking' or 'stopped', by asking and by watching both
+        axes for a moment: tracking turns RA at the sky's rate (Dec may creep
+        with it). Any other turning of either axis is "slewing"."""
         if self.slewing():
             return "slewing"
-        first = self.axes()[0]
+        first = self.axes()
         time.sleep(1.5)
-        rate = wrap(self.axes()[0] - first) * 3600 / 1.5   # arcseconds per second
-        return "tracking" if 8 < rate < 25 else "stopped"
+        ra, dec = (wrap(b - a) * 3600 / 1.5 for a, b in zip(first, self.axes()))   # arcseconds per second
+        if 8 < ra < 25 and abs(dec) < CREEPING:
+            return "tracking"
+        return "slewing" if max(abs(ra), abs(dec)) > STILL else "stopped"
 
     def at_home(self):
         if hasattr(self.s, "at_home"):
@@ -631,6 +646,14 @@ class Mount:
             raise Refusal("SITE_NOT_SET", "config.toml has no location of its own (missing, unreadable or "
                                           "still the example's): set your own latitude and longitude "
                                           "before the mount is used. Stop still works.")
+
+    def still_allowed(self):
+        """Asked again and again while a move runs: the lock made after it
+        began ends it too (the caller's stopped_if_it_fails stops the motors).
+        Until 19 December 2026 it only kept new moves from starting."""
+        if LOCK_FILE.exists():
+            raise Refusal("MOTION_LOCKED", "Motion was locked during the move: "
+                          f"{LOCK_FILE.read_text(encoding='utf-8').strip()}")
 
     def rate(self, axis, direction, rate):
         if rate:
@@ -1136,7 +1159,10 @@ class Mount:
 
     def _seek(self, axis, target, turning=None, stages=STAGES):
         index = 0 if axis == RA else 1
-        error = lambda: wrap(target - self.axes()[index])
+
+        def error():
+            self.still_allowed()
+            return wrap(target - self.axes()[index])
         start = error()
         if abs(start) <= stages[-1][1]:
             return
@@ -1193,7 +1219,9 @@ class Mount:
             if answer != b"#":
                 raise Refusal("GOTO_REFUSED", "The handset refused the GoTo.")
             began = time.monotonic()
-            while self.slewing():
+            # The lock before each look: the look itself closes the last gap
+            # with a second move (direct.py).
+            while self.still_allowed() or self.slewing():
                 if time.monotonic() - began > self.slew_timeout:
                     self.stop()
                     raise Refusal("SLEW_TIMED_OUT", "GoTo did not finish in time; stopped.")
@@ -1210,6 +1238,7 @@ class Mount:
                 math.sin(math.radians(dec)) * math.sin(math.radians(got_dec))
                 + math.cos(math.radians(dec)) * math.cos(math.radians(got_dec))
                 * math.cos(math.radians(got_ra - ra))))))
+            self.went = True        # it has moved the tube: a later refusal does not leave it where it was
             if off > ARRIVAL_TOLERANCE:
                 raise Refusal("GOTO_NOT_ARRIVED", f"The mount stopped {off:.1f}° from where it was sent "
                                                   f"(RA {got_ra / 15:.2f} h, Dec {got_dec:+.1f}°); stopped.")
@@ -1239,6 +1268,7 @@ class Mount:
                 # on the Wi-Fi adapter (17 November 2026) the motors buzzed and
                 # stalled: the RA axis turned 11° in two and a half minutes.
                 self.may_move()
+                self.s.still_allowed = self.still_allowed
                 self.s.go_home(self.slew_timeout)
                 return
             # Dec first, so the tube is up by the pole before the RA axis swings.
@@ -2001,6 +2031,8 @@ def refuse_near_sun(hour_angle, dec, site):
         raise Refusal("TARGET_NEAR_SUN", "That is within 40° of the Sun; not slewing.")
 
 
+STILL = 3.0              # arcsec/s: an axis turning no faster than this reads as still (state)
+CREEPING = 60.0          # arcsec/s: the most Dec creeps or is guided at while the mount counts as tracking
 STOP_CONFIRM_S = 6.0     # seconds a stopped GoTo may take to slow down before the stop is doubted
 NEAR_MERIDIAN = 0.33     # hours from the meridian inside which the handset's choice of side is not to be relied on
 
@@ -3019,7 +3051,7 @@ def stop_by_any_link(port=None, say=print):
     for link_name in ways:
         LINK_OVERRIDE = link_name
         try:
-            mount = Mount(port if link_name == first else None, watch=False)
+            mount = Mount(port if link_name == first else None, watch=False, stopping=True)
             mount.stop()
             if link_name != first:
                 say(f"stopped through the {link_name} link" + ("" if link_name == "indi" else f" (the {first} link did not answer)"))

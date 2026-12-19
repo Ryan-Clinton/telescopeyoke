@@ -77,15 +77,43 @@ near the live figure is to a fresh measurement.
 
 | Ours (`mount.py`) | Ekos or EQMod |
 |---|---|
-| 20° least altitude | Ekos Mount's altitude limit; EQMod's horizon limits |
-| The measured skyline | EQMod's horizon limits: a list of points that refuses a GoTo and stops a slew or tracking; ours could be written out to it |
+| 20° least altitude | EQMod's horizon limits (below); Ekos Mount's altitude limit |
+| The measured skyline | EQMod's horizon limits: a list of points; ours could be written out to it |
 | 7.5 h from the meridian, either side | Ekos's hour-angle limit stops tracking past the meridian; whether it refuses a GoTo is to be tried |
 | 40° from the Sun | none found |
 | The lock file; one command at a time; home recorded; pointing in doubt | none found |
 
+EQMod's horizon limits were tried on its simulator (`./indimount.py sim`, 19
+December 2026), asked past `mount.py` as Ekos or PHD2 would: it refused a GoTo
+under its floor, and stopped tracking once the tube was outside. It let a
+fixed-rate slew from rest run on: its source never marks such a slew as one. `indimount.py
+serve` does not set these limits on the real mount yet: that comes next, with the
+limits read back before anything moves.
+
 So the limits on where the tube goes may move to EQMod, which holds them
-whichever program asks. The Sun and the last row would need a check of ours
-before a GoTo is passed on.
+whichever program asks. Fixed-rate slews, the Sun and the last row would still
+need a check of ours first.
+
+**Three kinds of limit, kept apart.** *Observing* (20° up, the skyline): what is worth
+pointing at. *The Sun* (40°): always. *The mount's own clearance* (7.5 h from the
+meridian): one figure standing in for where the tube, the camera and the leads
+meet the tripod, which nothing models. It is to be a simple envelope measured on the
+rig ([job 1](agents/owner-jobs.md)), not a 3D model.
+
+**Who may move the mount.** `mount.py`'s claim covers every command of ours. PHD2,
+Ekos and any other INDI client do not join it.
+
+| Movement | Asked by | Held by |
+|---|---|---|
+| GoTo, home, centring, steering | our commands | the claim, the limits, the lock (checked through the move too) |
+| Tracking during a run | `shoot.py` | the hour-angle limit, checked as it runs |
+| Tracking with no command running | the mount itself | nothing of ours: EQMod's limits, once set |
+| Guide pulses | PHD2 | the run that started it; left guiding after that run dies, nothing |
+
+The middle gap is why EQMod's limits come before more checks of ours. Once EQMod has
+carried whole nights, `mount.py` need no longer speak the handset's SynScan commands
+to it (`indimount.py` imitates a handset so nothing above it had to change), and that
+layer goes.
 
 **Stacking.** New frames are stacked for pictures by Siril (`picture.py
 --tonight`). A picture remade from kept data uses the stacks it has, and the

@@ -53,6 +53,7 @@ SIDEREAL = 360 / 86164.0905  # degrees per second
 # The handset's fixed slew rates 1 to 9, in degrees per second.
 RATES = {0: 0, 1: 0.002, 2: 0.004, 3: 0.008, 4: 0.07, 5: 0.13, 6: 0.27, 7: 1.0, 8: 2.5, 9: 3.4}
 FAST = 128 * SIDEREAL        # above this the motors need their high-speed mode
+SLOW = 0.05                 # degrees per second: faster than any tracking, creep or guiding correction
 LONG_WAY = 2.5               # degrees: a GoTo longer than this goes at high speed
 # A low-speed GoTo's speed times its step period, in degrees a second: one
 # measurement, the EQ3 over Wi-Fi on 3 December 2026 (period 6 turned RA 60°
@@ -361,6 +362,10 @@ class Board:
         while self.status(axis)["running"]:
             if time.monotonic() > end:
                 self.ask("L", axis)     # stop dead
+                time.sleep(0.5)
+                if self.status(axis)["running"]:
+                    raise Refusal("HANDSET_NOT_ANSWERING", f"The {'RA' if axis == RA else 'Dec'} motor was told to "
+                                  "stop, twice, and the board says it is still turning. Switch the mount off.")
                 break
             time.sleep(0.1)
 
@@ -557,6 +562,7 @@ class DirectHandset:
             self.board.move(axis, want[index] - self.board.position(axis))
         began = time.monotonic()
         while True:
+            self.still_allowed()        # the motion lock, made after the move began
             try:
                 if not (self.board.status(RA)["running"] or self.board.status(DEC)["running"]):
                     break
@@ -579,6 +585,9 @@ class DirectHandset:
         if max(off) > ARRIVED:
             raise Refusal("SLEW_TIMED_OUT", f"The motors stopped {off[0]:.2f}° (RA) and {off[1]:.2f}° (Dec) short "
                           f"of {where}, by their own counts: stalled or held. Check it is free to move.")
+
+    def still_allowed(self):
+        """Mount's own check, put here by Mount.home(); nothing on its own."""
 
     def _stop_when_back(self, wait=60.0):
         """Keep trying to stop both motors until the board answers or `wait`
@@ -655,7 +664,12 @@ class DirectHandset:
         """Whether a GoTo is still under way. When both motors have stopped,
         the sky has moved on a little: close the gap once, then follow it."""
         if self.target is None:
-            return False
+            # No GoTo of this process's: the board is asked all the same (one
+            # sent by a command that has ended, or a fixed-rate turn). Tracking,
+            # creep and guiding are slow turns that are not a GoTo.
+            states = [self.board.status(RA), self.board.status(DEC)]
+            return any(s["running"] and (s["goto"] or s["fast"]) for s in states) or \
+                max(abs(rate) for rate in self.slew.values()) > SLOW
         if self.board.status(RA)["running"] or self.board.status(DEC)["running"]:
             return True
         ra, dec, corrections = self.target
