@@ -84,8 +84,15 @@ def main():
 @activity.during("Watching for stars", "a {exposure:g} s frame every {every:g} s until {until}")
 def guide_sees_star(seconds=2.0, gain=400):
     """Whether the guide camera finds a guide star now (guider.find_star),
-    and why not."""
+    and why not. With PHD2 running the camera is PHD2's, and its word is taken."""
     import guider
+    import phd2
+    try:
+        state = phd2.status()["state"]
+    except Exception:       # noqa: BLE001 - no PHD2: the camera is ours to open
+        state = None
+    if state:
+        return state != "LostLock", f"PHD2 has the guide camera and says {state}"
     from guidecam import GUIDE_SIZE, GUIDE_SPEED, GuideCamera
     with GuideCamera(role="skywatch", size=GUIDE_SIZE, speed=GUIDE_SPEED) as cam:
         for _ in range(2):

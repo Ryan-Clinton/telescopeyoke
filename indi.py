@@ -130,14 +130,20 @@ class Indi:
                       timeout, f"{device} to connect")
             self.pump(2)  # let the driver publish its full property list
 
-    def expose(self, device, seconds, timeout=None, attempts=3):
-        """Take one exposure and return (format, image bytes)."""
+    def expose(self, device, seconds, timeout=None, attempts=3, watch=None):
+        """Take one exposure and return (format, image bytes): the image this
+        device sent after it was asked, never another camera's on the same
+        server. `watch` is called as it waits, and may raise."""
+        def ours():
+            if watch:
+                watch()
+            return next((b for b in self.blobs if b[0] == device), None)
         self._send(f"<enableBLOB device={quoteattr(device)}>Also</enableBLOB>")
         for attempt in range(attempts):
             self.blobs.clear()
             self.set(device, "CCD_EXPOSURE", CCD_EXPOSURE_VALUE=seconds)
             try:
-                self.wait(lambda: self.blobs, timeout or seconds + 15, "the image")
+                _, fmt, data = self.wait(ours, timeout or seconds + 15, "the image")
             except IndiError:
                 # The driver sometimes sticks on the first exposure after a
                 # settings change or an interrupted client; abort and retry.
@@ -146,5 +152,4 @@ class Indi:
                 self.set(device, "CCD_ABORT_EXPOSURE", ABORT="On")
                 self.pump(1)
                 continue
-            _, fmt, data = self.blobs.pop(0)
             return fmt, data

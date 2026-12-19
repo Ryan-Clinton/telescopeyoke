@@ -2,7 +2,7 @@
 """Can INDI's own driver keep the cooled camera all evening, in place of
 keeper.py (docs/roadmap.md, "Handing work to established software")?
 
-    ./indicam.py look             what the driver offers and says now; sets nothing
+    ./indicam.py look             what the driver offers and says now; sets nothing, connects nothing
     ./indicam.py bench --dry-run  what the bench check would do, and how long
     ./indicam.py bench            cap on: cool by the driver's own ramp, hold it cold for hours of
                                   frames, open and close Ekos part way, warm up slowly
@@ -11,15 +11,19 @@ keeper.py (docs/roadmap.md, "Handing work to established software")?
 Needs the camera on INDI first, and no keeper:
     ./ty bg myfp2 --kind service -- ./myfp2.py serve --camera
 
-Every frame's figures go in cache/indicam/ as they are taken; no frame is
-kept. The focuser and the mount are never moved. The sensor is never sent
-below altair.py's TEC_LOWEST, and is warmed slowly however the check ends.
+Every frame's figures go in cache/indicam/ as they are taken, with the first,
+middle and last frames themselves. The focuser and the mount are never moved. The
+sensor is never sent below altair.py's TEC_LOWEST, and is warmed slowly however
+the check ends. A sensor colder than it was ever told to be (the runaways of
+November 2026) has the cooler switched off, the camera disconnected and the
+fault kept, as altair.py does; with such a fault kept, nothing here connects.
 """
 import argparse
 import io
 import signal
 import sys
 import time
+from datetime import datetime, timezone
 
 import numpy as np
 
@@ -28,7 +32,7 @@ import config
 import indi
 import interface
 import records
-from altair import TEC_LOWEST
+from altair import COOL_POLL_S, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, fault_latched, latch_fault
 from camera import WHITE
 
 PORT = 7625             # myfp2.py's server
@@ -36,6 +40,8 @@ SLOPE = 1.0             # °C a minute, altair.py's own pace
 FASTEST = 2.5           # °C lost in a minute: the driver's ramp is not working
 ON_TARGET = 0.5
 STEP_C, STEP_S = 0.5, 30.0      # our own steps, where the driver's ramp does not hold
+STALL_S, STALL_C = 300.0, 0.3   # no colder than this in this long, well short of the target: it will not get there
+CLOCK_S = 5.0           # a frame's DATE-OBS this far from when it was asked for is wrong
 LATE_S = 15.0           # a frame this much over its exposure is late
 
 
@@ -48,14 +54,20 @@ def find(client):
     return found[0]
 
 
-def open_camera():
+def open_camera(connect=True):
+    """(client, camera). Connecting turns this driver's cooler on by itself (19
+    December 2026), so never with a cooler fault kept."""
+    fault = fault_latched()
+    if connect and fault and not fault.get("cleared_at"):
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the cooler failed safe ({fault.get('reason')}): not connected "
+                                "until ./keeper.py start --after-fault, with the 12 V lead secure")
     try:
         client = indi.Indi("127.0.0.1", PORT)
     except OSError:
         raise interface.Refusal("CAMERA_NOT_CONNECTED", f"Nothing answers on INDI port {PORT}: "
                                 "./ty bg myfp2 --kind service -- ./myfp2.py serve --camera") from None
     for name in client.devices():
-        if name != "MyFocuserPro2":
+        if connect and name != "MyFocuserPro2":
             client.connect(name)        # its cooler and controls appear only once connected
     client.pump(2)
     return client, find(client)
@@ -71,25 +83,60 @@ def aim(client, cam, degrees):
         raise interface.Refusal("INVALID_REQUEST", f"{degrees:g} °C is below {TEC_LOWEST:g} °C, the coldest this "
                                 "sensor is set to")
     client.set(cam, "CCD_TEMPERATURE", CCD_TEMPERATURE_VALUE=degrees)
+    client.aimed = degrees
 
 
-def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=5.0):
+class Guard:
+    """The sensor watched all the while, exposures included: colder than it was
+    ever told to be, twice running, and the cooler goes off, the camera is
+    disconnected (the one thing shown to stop a runaway) and the fault is kept."""
+
+    def __init__(self, client, cam, clock=time.monotonic):
+        self.client, self.cam, self.clock = client, cam, clock
+        self.looked, self.below, self.seen, self.fastest = None, 0, [], 0.0
+
+    def __call__(self):
+        at = self.clock()
+        if self.looked is not None and at - self.looked < COOL_POLL_S:
+            return
+        self.looked = at
+        now = float(self.client.get(self.cam, "CCD_TEMPERATURE", "CCD_TEMPERATURE_VALUE"))
+        self.seen = [(t, c) for t, c in self.seen if at - t <= 60] + [(at, now)]
+        self.fastest = max(self.fastest, max(c for _, c in self.seen) - now)
+        aimed = getattr(self.client, "aimed", None)
+        low = TEC_LOWEST - RAMP_LEAD_C
+        if aimed is not None:
+            low = max(low, aimed - RUNAWAY_BELOW_C)
+        self.below = self.below + 1 if now < low else 0
+        if self.below < 2:
+            return
+        why = f"the sensor is at {now:.1f} °C through INDI, set to {'nothing yet' if aimed is None else f'{aimed:g} °C'}"
+        try:
+            self.client.set(self.cam, "CCD_COOLER", COOLER_OFF="On")
+            self.client.set(self.cam, "CONNECTION", DISCONNECT="On")
+        finally:
+            latch_fault(why + ": the cooler is not obeying its set point", kind=RUNAWAY)
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", why + ": cooler off and camera disconnected. Leave it closed "
+                                "10 minutes, then ./keeper.py start --after-fault")
+
+
+def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=5.0, guard=None):
     """The sensor to `target` by the driver's ramp, or by our own steps once
     that is seen to fall too fast. True when it got there by the ramp."""
     began, native = clock(), True
     seen = [(began, temperature(client, cam))]
     aim(client, cam, target)
-    level, stepped, said = None, began, began
+    level, stepped, said, falling = None, began, began, (began, seen[0][1])
     while clock() - began < limit_s:
         client.pump(wait)
         now = temperature(client, cam)
         seen.append((clock(), now))
         note(now)
+        if guard:
+            guard()
         if clock() - said >= 60:
             said = clock()
             say(f"  {now:.1f} °C, going to {target:g}")
-        if abs(now - target) <= ON_TARGET:
-            return native
         minute = [t for at, t in seen if at >= seen[-1][0] - 60]
         if native and max(minute) - now > FASTEST:
             native, level = False, max(now, target)
@@ -99,6 +146,15 @@ def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=
             client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)
             aim(client, cam, level)
             say(f"  the driver's ramp is not holding ({max(minute) - now:.1f} °C in a minute): stepped from here")
+        # Judged after the rate: a sensor that fell straight there did not ramp.
+        if abs(now - target) <= ON_TARGET:
+            return native
+        if now <= falling[1] - STALL_C:
+            falling = (clock(), now)
+        elif clock() - falling[0] >= STALL_S:
+            raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the sensor has stayed at {now:.1f} °C for "
+                                    f"{STALL_S / 60:.0f} min on its way to {target:g}: the cooler is at its limit, or "
+                                    "the reading has stopped")
         if not native and clock() - stepped >= STEP_S and level > target:
             stepped = clock()
             level = max(target, level - STEP_C)
@@ -107,15 +163,49 @@ def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=
                             f"after {limit_s / 60:.0f} min")
 
 
-def gaps(header, seconds, gain, offset):
-    """What a frame's header lacks, or has wrong, of what altair.py writes."""
+def gaps(header, seconds, gain, offset, sensor=None, asked=None):
+    """What a frame's header lacks, or has wrong, of what altair.py writes and
+    the darks and the timing rest on: against the sensor's own reading and the
+    time it was asked for, where those are given."""
     out = []
     for name, value in (("EXPTIME", seconds), ("GAIN", gain), ("OFFSET", offset), ("CCD-TEMP", None),
-                        ("DATE-OBS", None)):
+                        ("DATE-OBS", None), ("XBINNING", 1), ("READSPD", None), ("SET-TEMP", None)):
         if header.get(name) is None:
             out.append(f"no {name}")
         elif value is not None and abs(float(header[name]) - value) > 0.01 * max(value, 1):
             out.append(f"{name} says {header[name]}, not {value:g}")
+    if sensor is not None and header.get("CCD-TEMP") is not None and abs(float(header["CCD-TEMP"]) - sensor) > 1:
+        out.append("CCD-TEMP is not the sensor's temperature")
+    if asked is not None and header.get("DATE-OBS") is not None:
+        try:
+            when = datetime.fromisoformat(str(header["DATE-OBS"])).replace(tzinfo=timezone.utc).timestamp()
+            if abs(when - asked) > CLOCK_S:
+                out.append("DATE-OBS is not when the exposure began")
+        except ValueError:
+            out.append("DATE-OBS cannot be read")
+    return out
+
+
+def verdict(kept):
+    """What stops INDI taking over the cooled camera, from a bench check's
+    record: [] only when every part of it held."""
+    out, said = [], kept.get("summary")
+    if not kept.get("ramp_held"):
+        out.append("the driver's own ramp did not hold")
+    if kept.get("fastest_fall_c_min", 0) > FASTEST:
+        out.append(f"the sensor fell {kept['fastest_fall_c_min']:.1f} °C in a minute")
+    if not said:
+        return out + ["no frames were judged"]
+    if said["arrived"] < said["asked"] or said["late"]:
+        out.append(f"{said['arrived']} of {said['asked']} frames arrived, {said['late']} late")
+    if said["sensor_c"] and max(abs(c - kept["target_c"]) for c in said["sensor_c"]) > ON_TARGET:
+        out.append(f"the sensor wandered {said['sensor_c'][0]:g} to {said['sensor_c'][1]:g} °C")
+    out += [f"headers: {gap}" for gap in said["header_gaps"]]
+    ekos = kept.get("ekos") or {}
+    if not ekos.get("connected_after") or ekos.get("problem"):
+        out.append(f"Ekos did not open and close cleanly on the camera ({ekos.get('problem') or 'it was disconnected'})")
+    if not (kept.get("warming") or {}).get("reached"):
+        out.append("the warm-up did not get there")
     return out
 
 
@@ -127,21 +217,26 @@ def judge(rows, seconds, gain, offset):
             "overhead_s": [round(min(late), 2), round(float(np.median(late)), 2), round(max(late), 2)] if got else None,
             "sensor_c": [min(r["sensor_c"] for r in got), max(r["sensor_c"] for r in got)] if got else None,
             "level_adu": [min(r["level"] for r in got), max(r["level"] for r in got)] if got else None,
-            "header_gaps": sorted({g for r in got for g in gaps(r["header"], seconds, gain, offset)})}
+            "header_gaps": sorted({g for r in got for g in gaps(r["header"], seconds, gain, offset, r["sensor_c"],
+                                                                r.get("asked"))})}
 
 
-def frame(client, cam, seconds):
+def frame(client, cam, seconds, guard=None, keep=None):
+    """One exposure's figures; the file itself to `keep`, as the driver sent it."""
     from astropy.io import fits
-    began = time.monotonic()
+    began, asked = time.monotonic(), time.time()
     try:
-        _, raw = client.expose(cam, seconds, timeout=seconds + 60, attempts=1)
+        _, raw = client.expose(cam, seconds, timeout=seconds + 60, attempts=1, watch=guard)
     except indi.IndiError as problem:
         return {"at": time.time(), "error": str(problem)}
     took = time.monotonic() - began
+    if keep:
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        keep.write_bytes(raw)
     with fits.open(io.BytesIO(raw)) as hdul:
         data, header = hdul[0].data, dict(hdul[0].header)
     header = {k: v for k, v in header.items() if isinstance(v, (str, int, float, bool))}
-    return {"at": time.time(), "took_s": round(took, 2), "sensor_c": temperature(client, cam),
+    return {"at": time.time(), "asked": asked, "took_s": round(took, 2), "sensor_c": temperature(client, cam),
             "shape": list(data.shape), "level": round(float(np.median(data[::8, ::8])), 1), "header": header}
 
 
@@ -197,7 +292,11 @@ def warm(client, cam, start, say, ramped=False, clock=time.monotonic):
     if now < start - 1:
         if ramped:
             aim(client, cam, start)
+        said = began
         while level < start - 1 and clock() - began < 2700:
+            if clock() - said >= 120:
+                said = clock()
+                say(f"  warming: {level:.1f} °C, to {start:.1f}")
             if not ramped:
                 aim(client, cam, max(TEC_LOWEST, min(start, now + SLOPE * (clock() - began) / 60 + STEP_C)))
             client.pump(10)
@@ -205,8 +304,10 @@ def warm(client, cam, start, say, ramped=False, clock=time.monotonic):
             track.append((round(clock() - began), level))
     client.set(cam, "CCD_COOLER", COOLER_OFF="On")
     minutes = (clock() - began) / 60
-    say(f"warmed from {now:.1f} to {level:.1f} °C in {minutes:.0f} min, cooler off")
-    return {"from_c": now, "to_c": level, "minutes": round(minutes, 1), "track": track[::6]}
+    reached = level >= start - 1
+    say(f"warmed from {now:.1f} to {level:.1f} °C in {minutes:.0f} min, cooler off"
+        + ("" if reached else f": NOT back to {start:.1f} °C, the cooler went off with it still cold"))
+    return {"reached": reached, "from_c": now, "to_c": level, "minutes": round(minutes, 1), "track": track[::6]}
 
 
 def clocked(line, form="%H:%M"):
@@ -221,9 +322,13 @@ def bench(args):
     path = config.DATA / "cache" / "indicam" / f"{time.strftime('%Y%m%d-%H%M%S')}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     client, cam = open_camera()
+    # As it connects this driver runs the cooler flat out: off until the ramp is set.
+    cooler = dict(client.get(cam, "CCD_COOLER") or {})
+    client.set(cam, "CCD_COOLER", COOLER_OFF="On")
+    guard = Guard(client, cam)
     say = clocked
     kept = {"camera": cam, "exposure_s": args.exposure, "gain": args.gain, "offset": args.offset,
-            "target_c": args.target, "frames": [], "cooling": []}
+            "target_c": args.target, "cooler_at_connect": cooler, "frames": [], "cooling": []}
 
     def keep():
         records.write(path, kept, stamp=True)
@@ -233,7 +338,7 @@ def bench(args):
         job.expect(3600, words)
         began = time.monotonic()
         held = go(client, cam, args.target, say,
-                  lambda t: kept["cooling"].append((round(time.monotonic() - began), t)))
+                  lambda t: kept["cooling"].append((round(time.monotonic() - began), t)), guard=guard)
         say(f"at {args.target:g} °C after {(time.monotonic() - began) / 60:.0f} min, "
             f"{'by the driver ramp' if held else 'by our own steps'}")
         return held
@@ -242,7 +347,7 @@ def bench(args):
         start = kept["start_c"] = temperature(client, cam)
         try:
             controls(client, cam, args.gain, args.offset)
-            first = frame(client, cam, 1.0)
+            first = frame(client, cam, 1.0, guard)
             if "error" in first:
                 raise interface.Refusal("CAMERA_NOT_CONNECTED", f"no first frame: {first['error']}")
             say(f"{cam}: {first['shape']}, level {first['level']}, sensor {start:.1f} °C")
@@ -253,7 +358,8 @@ def bench(args):
             total = round(args.hold * 60 / args.exposure)
             for n in range(1, total + 1):
                 job.expect(args.exposure + 90, f"frame {n} of {total}")
-                row = frame(client, cam, args.exposure)
+                row = frame(client, cam, args.exposure, guard,
+                            path.with_suffix("") / f"frame-{n}.fits" if n in (1, total // 2, total) else None)
                 kept["frames"].append(row)
                 keep()
                 said = f"frame {n} of {total}: " + (row.get("error") or f"{row['took_s']} s, sensor "
@@ -279,7 +385,10 @@ def bench(args):
                 job.expect(2800, "warming slowly")
                 kept["warming"] = warm(client, cam, start, say, ramped=kept.get("ramp_held", False))
             finally:
-                kept["driver_said"] = client.messages[-40:]
+                kept["driver_said"], kept["fastest_fall_c_min"] = client.messages[-40:], round(guard.fastest, 1)
+                kept["against"] = verdict(kept)
+                say("PASSED: nothing here stops INDI taking the camera over" if not kept["against"] else
+                    "NOT PASSED: " + "; ".join(kept["against"]))
                 keep()
                 client.close()
     say(f"kept in {path}")
@@ -311,7 +420,11 @@ def replug(args):
 
 
 def look():
-    client, cam = open_camera()
+    client, _ = open_camera(connect=False)
+    cam = next((d for d in client.devices() if client.get(d, "CCD_TEMPERATURE")), None)
+    if cam is None:
+        print("No cooled camera is connected on INDI; connecting one would start its cooler, so it is left. Drivers: "
+              + ", ".join(client.devices()))
     for (device, name), prop in sorted(client.props.items()):
         if device == cam:
             print(f"{name} ({prop['state']}): " + ", ".join(f"{k}={v}" for k, v in prop["items"].items()))
@@ -334,7 +447,7 @@ def main():
     if args.dry_run:
         print(f"Cap on. Cool to {args.target:g} °C at {SLOPE:g} °C a minute, {args.hold:g} min of {args.exposure:g} s "
               f"frames at gain {args.gain}, offset {args.offset}, Ekos opened and closed half way, then a slow "
-              f"warm-up: about {(args.hold + 60) / 60:.1f} h. Nothing moves; no frame is kept.")
+              f"warm-up: about {(args.hold + 60) / 60:.1f} h. Nothing moves; three frames are kept.")
     elif args.command == "look":
         look()
     elif args.command == "bench":

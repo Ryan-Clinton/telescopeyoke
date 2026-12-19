@@ -110,7 +110,9 @@ its job comes off this list.
 - **The 183M kept by INDI all evening** ([why](../roadmap.md#handing-work-to-established-software)). Indoors, its 12 V and
   USB in, cap on, no keeper: `./myfp2.py serve --camera` as a job, then `./indicam.py bench` (3 hours: the cooling ramp,
   two hours of cold 60 s frames, their headers, Ekos opened and closed half way, the warm-up) and `./indicam.py replug`.
-  First run 19 December 2026, figures in `cache/indicam/`. Then, still indoors, Ekos Capture as the only exposer: one
+  First run 19 December 2026, stopped: the driver's ramp and our own steps were both steering the cooler, and the sensor
+  stuck at -0.9 °C. Its own verdict (PASSED, or what stands against it) is the last line. Then darks from its three kept
+  frames' settings on the native driver, compared. Then, still indoors, Ekos Capture as the only exposer: one
   short sequence loaded and run over D-Bus, stopped part way and gone on with, and its files read.
 - **EQMod's horizon limits set by `indimount.py serve`**: the 20° floor and the skyline written out, read back, and
   nothing moved unless they match; proven on its simulator already (`./indimount.py sim`). Then one GoTo below the floor

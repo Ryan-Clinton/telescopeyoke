@@ -351,7 +351,7 @@ def with_camera(say=print, run=None):
         finally:
             client.close()
         result.update(run(say=say))
-    except Exception as e:
+    except (Exception, SystemExit) as e:        # ekos.start() ends by sys.exit where KStars does not come up
         result["why"] = f"the focus with the camera handed over failed: {e}"
         say(result["why"])
     finally:
@@ -359,7 +359,7 @@ def with_camera(say=print, run=None):
             stop()                          # KStars lets go of the camera first
             camera_driver("stop")
             time.sleep(3)
-        except Exception as e:
+        except (Exception, SystemExit) as e:    # whatever happens, the keeper takes the camera back below
             say(f"stopping the camera's INDI driver failed: {e}")
         if kept:
             started = subprocess.run([str(ROOT / "ty"), "bg", "keeper", "--", "./keeper.py", "start"],

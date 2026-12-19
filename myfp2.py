@@ -264,7 +264,9 @@ def take_cold(client, timeout=20):
     # 0 °C is a target (17 December 2026: `not 0.0` dropped it).
     if handed.get("target_c") is None or time.time() - handed.get("t", 0) > 600:
         return None
-    if handed.get("fault"):
+    from altair import fault_latched
+    latched = fault_latched()
+    if handed.get("fault") or (latched and not latched.get("cleared_at")):
         print("camera: the keeper's cooler had failed safe: not cooling it through INDI", flush=True)
         return None
     try:

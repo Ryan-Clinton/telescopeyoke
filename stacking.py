@@ -312,14 +312,19 @@ def calibration_cards(header):
     return tuple((k, header.get(k)) for k in keys) if header is not None else None
 
 
+def _number(value):
+    """A card that is a number, as a float; anything else as it is."""
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
+
+
 def matches(master_header, cards, keys):
     for key in keys:
         want, have = cards.get(key), master_header.get(key)
         if key in ("EXPTIME", "SET-TEMP") and want is not None and have is not None:
             if abs(float(want) - float(have)) > 1e-6:
                 return False
-        elif (None if want is None else str(want)) != (None if have is None else str(have)):
-            return False
+        elif (None if want is None else _slug(_number(want))) != (None if have is None else _slug(_number(have))):
+            return False        # 800 and 800.0 are one gain, whoever wrote the header
     return True
 
 
@@ -766,17 +771,31 @@ def one_setting(paths, say=print):
     return groups[best]
 
 
+def _cooled_to(header):
+    """The target a frame without TY_ONTGT should have been at: its own
+    SET-TEMP, or a cooled camera's profile's; None for an uncooled one."""
+    if header.get("SET-TEMP") is not None:
+        return float(header["SET-TEMP"])
+    profile = config.hardware().get("cameras", {}).get(camera_from(header)) or {}
+    return profile.get("tec_target") if profile.get("cooled") else None
+
+
 def on_target(paths, say=print):
     """Science leaves out frames taken while a cooled camera's sensor was
-    more than 0.5 °C off its target (TY_ONTGT false, altair.py), saying how
-    many. Frames without the card (the 183C, or a camera with no cooler) are
+    more than 0.5 °C off its target (TY_ONTGT false, altair.py; or, from another
+    program, its own CCD-TEMP against the profile's target), saying how many. Frames without the card (the 183C, or a camera with no cooler) are
     all kept, as before. The stream and quick looks never call this."""
     kept, off, unknown = [], 0, 0
     for path in paths:
         header = fits.getheader(path, 1)
         if header.get("TY_ONTGT") is False:
             off += 1
-        elif "SET-TEMP" in header and "TY_ONTGT" not in header:
+        elif "TY_ONTGT" not in header and (wanted := _cooled_to(header)) is not None and "CCD-TEMP" in header:
+            if abs(float(header["CCD-TEMP"]) - wanted) > 0.5:
+                off += 1
+            else:
+                kept.append(path)
+        elif "TY_ONTGT" not in header and ("SET-TEMP" in header or _cooled_to(header) is not None):
             # A cooled camera's frame whose sensor could not be read: not
             # known to match its darks, so not science. (None of the 1,067
             # cooled frames kept by 20 November 2026 is one.)

@@ -54,6 +54,36 @@ turned the cooler on by itself as it connected and, with INDI's 1 °C a minute
 ramp set, fell 2.7 °C in a minute. The bench check is
 in [jobs owed](agents/owner-jobs.md#by-day-with-the-kit-indoors-or-out).
 
+How it ends up: one INDI driver holds each device and is never swapped in the
+night; one Ekos session, kept open, is the only program that exposes (capture,
+focus, filters); everything else (sky watch, live stack, quality checks, the
+stream) reads finished frames. A plate solve or a diagnostic frame is asked of Ekos.
+High-speed planets, terrestrial views and mechanical tests may take the camera for
+themselves, with nothing else running. While PHD2 runs, the guide camera is its
+alone, and its word on the star is what the sky watch uses.
+
+What `keeper.py` and `altair.py` do that must not be lost, each shown through INDI
+before they go:
+- **The cooler's protection.** On 19 November the sensor was at -8.8 °C with the cooler
+  set to +11. A floor on what is *asked* is no floor on what *happens*: something
+  small of ours watches the sensor, through exposures too, switches the cooler off and
+  disconnects the camera, and keeps the fault (`indicam.Guard` does it for the bench). INDI
+  gives no figure for the cooler's power, so a lost 12 V lead can only be seen as warming.
+- **What the frames say.** Darks are matched by exposure, gain, offset, binning,
+  readout speed and set temperature; timing rests on when the exposure began. The bench
+  keeps three of INDI's own files. They are compared with the native driver's at
+  the same settings (level, noise, scaling of the 12 bits) before any science uses one, and
+  a card INDI does not write is never filled in with a guess.
+- **Everyone who borrows the camera**: `schedule.py` (release, flats), `readiness.py`,
+  `shoot.py`, `skywatch.py`, `solve.py`, `liveview.py`, `calibrate.py`, `mount.py`,
+  `landmark.py`, `gearcam.py`. Each is moved to finished frames, to a request, or to time
+  of its own.
+- **A stop that stays stopped**: an Ekos sequence suspended for rain must not go on by
+  itself; safety stops abort it.
+
+`indi.py` grows no further: if something needs more of INDI than it does, PyIndi is
+looked at first.
+
 **Polar alignment** (the owner agreed this, 19 December 2026): replace the
 measuring, keep the rest. Ekos takes and solves the three pictures, works out
 the error, and follows it live as the bolts turn. TelescopeYoke makes the moves
