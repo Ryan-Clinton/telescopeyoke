@@ -165,6 +165,11 @@ each roll), Tabby's SAP flux falls 2.6% over the four years (-1.1% a
 year), against the about 3% Montet & Simon (2016) measured; the PDCSAP
 flux joined the same way shows +0.6%: the cleaning took the fading out.
 
+Joining the edges assumes the star was level across each break: a real step
+there is taken out with the instrument's, and each join adds its own error.
+So this is the change seen *inside* quarters, not a measured total. Kepler's
+full-frame images (what Montet & Simon used) do not have that gap.
+
 ## TESS
 
     ./archive.py tess TIC 185336364      or: tess Tabby, tess KIC 8462852 (by the TIC's own cross-match)

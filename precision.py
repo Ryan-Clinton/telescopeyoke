@@ -164,15 +164,18 @@ def measure_night(session, planet, say=print, again=False, workers=None, first=N
     p, stars, xy, fwhm = chosen_stars(session, planet)
     frames = vet.restack_frames(session)[:first]
     stacking.require_frames(frames, "Photometry")
+    import variables
+    print_ = json.dumps(variables.fingerprint(frames), sort_keys=True)
     if first:
         kept = session / f"precision-flux-first{first}.npz"
     if kept.exists() and not again:
         saved = np.load(kept)
         # The flux is [variants, channels, frames, stars, apertures].
         current = "version" in saved.files and int(saved["version"]) == MEASURED_VERSION
-        if current and saved["flux"].shape[2] == len(frames) and saved["flux"].shape[3] == len(xy):
+        made = str(saved["fingerprint"]) if "fingerprint" in saved.files else None
+        if current and made == print_ and saved["flux"].shape[3] == len(xy):
             say(f"{session.name}: {len(frames)} frames, as measured before")
-            return p, stars, {k: saved[k] for k in saved.files if k != "version"}
+            return p, stars, {k: saved[k] for k in saved.files if k not in ("version", "fingerprint")}
     log = {r["index"]: r for r in stacking.log_entries(session / "frames.jsonl")}
     head = stacking.load_light(frames[0])[1]
     exposure, gain = float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0)))
@@ -200,7 +203,7 @@ def measure_night(session, planet, say=print, again=False, workers=None, first=N
            "y": np.array([(r.get("shift") or (0, 0))[1] for r in rows], float),
            "fwhm": np.array([r.get("fwhm", np.nan) for r in rows], float),
            "sky": np.array([r.get("background", np.nan) for r in rows], float)}
-    np.savez_compressed(kept, version=MEASURED_VERSION, **out)
+    np.savez_compressed(kept, version=MEASURED_VERSION, fingerprint=print_, **out)
     return p, stars, out
 
 
@@ -249,9 +252,23 @@ def falls(mag, bins=BINS):
     return rms, float(np.median(ratios)) if ratios else np.nan
 
 
+PRESENT = 0.95       # a comparison star is used only if measured in this share of the frames
+
+
+def steady_sum(comps):
+    """(the comparison stars' summed light, which stars are in it). One fixed
+    set for the whole night: a star often missing is left out of every frame,
+    and a frame without one of the rest has no sum. Summing whatever is there
+    would make the target jump each time a comparison star is lost."""
+    good = np.isfinite(comps)
+    frames = good.any(axis=1)
+    used = good[frames].mean(axis=0) >= PRESENT if frames.any() else np.zeros(comps.shape[1], bool)
+    return (comps[:, used].sum(axis=1) if used.any() else np.full(len(comps), np.nan)), used
+
+
 def light_curve(target, comps):
     """The target's magnitude against the sum of the comparison stars."""
-    total = np.nansum(comps, axis=1)
+    total, _ = steady_sum(comps)
     with np.errstate(divide="ignore", invalid="ignore"):
         return -2.5 * np.log10(target / total)
 
@@ -262,8 +279,11 @@ def ranked(flux):
     baseline alone: stars picked for being steady there would flatter the
     target's scatter there, where it is judged."""
     scores = []
-    total = np.nansum(flux, axis=1)
+    total, used = steady_sum(flux)
     for j in range(flux.shape[1]):
+        if not used[j]:
+            scores.append(np.nan)
+            continue
         with np.errstate(divide="ignore", invalid="ignore"):
             m = -2.5 * np.log10(flux[:, j] / (total - flux[:, j]))
         scores.append(robust(binned(m, BIN)))
@@ -327,9 +347,9 @@ def judge(p, stars, xy, data):
             for a, aperture in enumerate(APERTURES):
                 f = flux[v, c, :, :, a]
                 target, comps = f[:, 0], f[:, 1:]
-                bright = [robust(binned(-2.5 * np.log10(comps[:, j] / (np.nansum(comps, axis=1) - comps[:, j]))
-                                        [before], BIN))
-                          for j in np.flatnonzero(stars[1:, 2] < 13.0)]
+                total, used = steady_sum(comps)
+                bright = [robust(binned(-2.5 * np.log10(comps[:, j] / (total - comps[:, j]))[before], BIN))
+                          for j in np.flatnonzero((stars[1:, 2] < 13.0) & used)]
                 bright_rms = 1000 * float(np.nanmedian(bright)) if bright else np.nan
                 for name, pick in comparison_sets(comps, stars, xy).items():
                     mag = light_curve(target, comps[:, pick])

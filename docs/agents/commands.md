@@ -188,7 +188,9 @@ patrol and its checks, measures it against the stars round it, keeps each
 night in `frames/NAME/starwatch.json` and calls a night 0.03 mag or more
 fainter than usual, beyond its scatter, a dip (`schemas/starwatch.schema.json`);
 `--plan` moves nothing, `--measure SESSION` and `--history` only read frames
-already taken. Only nights of the same camera and filter share a usual level.
+already taken. `--mark SESSION "WHY"` says a kept measurement does not stand:
+it stays in the record and enters no usual level, gate, colour or verdict.
+A dip is called only when check stars were measured. Only nights of the same camera and filter share a usual level.
 `--colour [MINUTES]` (moves the mount; 5 minutes each by default) images it in
 B then R and, once each band has three earlier nights, says whether B changed
 more than R that night. `--transit-reach` only reads the kept nights and applies `docs/tabby-plan.md`:

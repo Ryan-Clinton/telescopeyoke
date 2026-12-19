@@ -447,14 +447,29 @@ def headroom(session, ra, dec, size=BIN, frames=5):
             "longest_linear_s": round(exposure * LINEAR * FULL / max(peak, 1.0), 1)}
 
 
+LEAST_SIGMA = 3.0    # a depth this many times its error before it is called a transit
+LEAST_POINTS = 5     # points needed in the transit, and out of it
+
+
 def verdict(result, expected):
     """The headline: what the night shows, before any fitted number."""
     if not result:
         return "No transit measured: the frames do not cover one with time either side."
-    if not result["timed"]:
+    if not result["timed"] and result["depth"] > 0 and result["depth"] >= LEAST_SIGMA * result["depth_error"]:
         return ("Transit-like dimming seen, but not independently measurable: the star was not watched both "
                 f"before and after the transit. Exploratory fit: {result['depth']:.2f} ± "
                 f"{result['depth_error']:.2f}% (expected {expected:.2f}%); timing unconstrained.")
+    if result["in_transit_points"] < LEAST_POINTS or result["out_of_transit_points"] < LEAST_POINTS:
+        return (f"No transit measured: {result['in_transit_points']} points in transit and "
+                f"{result['out_of_transit_points']} out of it; {LEAST_POINTS} of each are needed.")
+    # A best fit always exists, for a steady or a brightening star too.
+    if not (result["depth"] > 0 and result["depth"] >= LEAST_SIGMA * result["depth_error"]):
+        return (f"No transit detected: the best fit is {result['depth']:.2f} ± {result['depth_error']:.2f}% "
+                f"(expected {expected:.2f}%), " + (f"under {LEAST_SIGMA:g} times its error."
+                                                   if result["depth"] > 0 else "brighter, not dimmer."))
+    if str(result.get("time_standard", "")).startswith("JD_UTC:"):
+        return (f"Transit measured: {result['depth']:.2f} ± {result['depth_error']:.2f}% deep (expected "
+                f"{expected:.2f}%); early or late not given, the ephemeris's time standard being unknown.")
     return (f"Transit measured: {result['depth']:.2f} ± {result['depth_error']:.2f}% deep (expected "
             f"{expected:.2f}%), middle {result['early_late_min']:+.1f} min against the prediction.")
 

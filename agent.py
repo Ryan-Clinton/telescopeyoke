@@ -1410,7 +1410,8 @@ def discovery(hours=14, now=None, data=None):
     tabby = None
     watched = base / "frames" / "Tabby" / "starwatch.json"
     if watched.exists():
-        nights = json.loads(watched.read_text(encoding="utf-8")).get("nights") or []
+        nights = [n for n in json.loads(watched.read_text(encoding="utf-8")).get("nights") or []
+                  if not n.get("unvalidated")]          # starwatch.stands
         if nights:
             tabby = {"nights": len(nights), "last": nights[-1].get("session"),
                      "mag": round(nights[-1]["mag"], 3) if nights[-1].get("mag") is not None else None,

@@ -42,7 +42,7 @@ injection tests (A5) are run at both depths.
 
 | # | Work | Done when |
 |---|---|---|
-| S1 | **Baseline nights at 25-45°.** At least three before 13 January; every clear one more. | `./starwatch.py tabby --transit-reach` says the noise |
+| S1 | **Baseline nights at 25-45°.** Three give a first figure for the spread; the gate says yes or no only at ten separate nights, so every clear one counts before 13 January. | `./starwatch.py tabby --transit-reach` says the noise |
 | S2 | **Guided against unguided.** Two looks the same night, the same settings. | The night-to-night and within-night scatter of each |
 | S3 | **Exposure and gain.** 4, 8, 15, 30 s at gain 1500, then one lower gain, with matched darks. Peak counts against linearity. | The lowest noise per minute, with no frame past the linear range |
 | S4 | **A little defocus.** Focused against a measured small defocus, keeping clear of the 2" neighbour. | Whether it lowers the noise; the defocus kept if so |

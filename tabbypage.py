@@ -356,13 +356,15 @@ def data_files(out, nights, windows):
     measurement, every batch, and every open period range. No altitude
     goes beside a time (the site's rule for published looks)."""
     import csv
-    cols = ["session", "jd", "camera", "filter", "mag", "scatter", "batches", "check_scatter", "check_level"]
+    cols = ["session", "jd", "camera", "filter", "mag", "scatter", "batches", "check_scatter", "check_level",
+            "does_not_stand"]
     with open(out / "tabby-nights.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(cols)
         for n in nights:
             w.writerow([n["session"], n["jd"], n.get("camera", "183c"), n.get("filter", "none"), n["mag"],
-                        n["scatter"], n["points"], n.get("check_scatter", ""), n.get("check_level", "")])
+                        n["scatter"], n["points"], n.get("check_scatter", ""), n.get("check_level", ""),
+                        n.get("unvalidated", "")])
     with open(out / "tabby-batches.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["session", "batch", "mag"])

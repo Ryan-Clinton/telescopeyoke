@@ -165,7 +165,27 @@ Nothing then needs `restack.py`.
 **The science.** On the same frames Photutils showed, on 8 December, that
 `starwatch.py --aperture`'s star widths were 1.5 times too large and that it had
 taken noise for a star ([record](nights/2026-12-08/tabby-aperture-check.md)).
-M31-P8's false candidates came from our subtraction's noise estimate. Choosing
+M31-P8's false candidates came from our subtraction's noise estimate. Two faults of
+ours stay until the replacements take over: the Gaia scale is fitted afresh in each
+batch, to whichever stars were measured in it; and a candidate is found by one
+subtraction (`difference.py`, matched to the star shapes) and followed by a simpler
+one (`forced.py`), so "seen again" by the second is weaker evidence than a second
+detection. The order:
+- **Photutils first, on Tabby's kept nights**: one fixed set of comparison stars, check
+  stars, the sky's and the camera's noise in each error, a time for every point. The
+  183M's provisional nights are measured again with it, once.
+- **AstroImageJ for a transit**: the WASP-12 b frames through its own workflow
+  before another transit is reported. `transits.py` keeps the planning.
+- **STDPipe for finding and following**, one subtraction for both.
+- **Lightkurve for Kepler and TESS light curves.** `archive.py` joins quarters at their
+  edges, which takes out any real step there; its catalogue checks and questions stay.
+
+**What planted stars prove.** `depth.py` and `difference.py` plant into finished
+stacks: that shows what the search finds in a stack, not what survives calibration,
+cleaning, rejection, lining up and vetting. `depth.py`'s 90% is 90% of the share
+found among bright planted stars, not of all planted. Before any claim of what the
+programme would catch, stars are planted into one field's raw frames and taken
+through everything. Choosing
 targets, vetting, planted stars, depth and follow-up stay ours. Old results are
 kept, and those a known fault touches are
 [marked](tabby-flagship.md#which-brightness-measurements-stand).

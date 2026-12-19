@@ -654,7 +654,7 @@ def say_star(answer, say=print):
             + ", ".join(f"day {d['middle']:.1f} {d['depth_percent']:.1f}%" for d in real_sap[:6]))
     for name, tr in (answer.get("trend") or {}).items():
         if tr:
-            say(f"  long-term ({name.upper()}, quarters joined at their edges): {tr['percent_per_year']:+.2f}% a "
+            say(f"  long-term ({name.upper()}, quarters joined at their edges, so any real step between quarters is lost): {tr['percent_per_year']:+.2f}% a "
                 f"year, {tr['change_percent']:+.2f}% over {tr['years']:.1f} years")
 
 

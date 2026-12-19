@@ -21,6 +21,7 @@ def session(tmp_path, monkeypatch):
     monkeypatch.setattr(vet, "restack_frames", lambda sess: sorted(sess.glob("light-*.fits")))
     import stacking
     monkeypatch.setattr(stacking, "require_frames", lambda frames, why: None)
+    monkeypatch.setattr(stacking, "masters_of", lambda frames: [{"dark": "dark-v1.fits"}])
     return s
 
 
@@ -31,6 +32,9 @@ def test_fingerprint_follows_code_and_frames(session, monkeypatch):
     assert a["frame_list"] != variables.fingerprint(frames[:-1])["frame_list"]
     (session / "light-0003.fits").write_bytes(b"x" * 11)          # the same count, a different frame
     assert a["frame_list"] != variables.fingerprint(sorted(session.glob("light-*.fits")))["frame_list"]
+    import stacking
+    monkeypatch.setattr(stacking, "masters_of", lambda frames: [{"dark": "dark-v2.fits"}])
+    assert variables.fingerprint(frames) != dict(a, frame_list=variables.fingerprint(frames)["frame_list"])   # a new dark
 
 
 def test_a_stale_measurement_is_not_read_back_and_is_kept(session):

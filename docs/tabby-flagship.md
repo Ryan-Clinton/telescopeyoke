@@ -232,6 +232,10 @@ hot-pixel cleaning cut the cores of stars, by 11-23% in a tight aperture.
 | 28 November | L | 2 December | stands; agrees with Photutils within about 11 mmag |
 | 5 December | L | same night | **cannot be judged**: stars 10-17 px wide; the aperture figure (+167 mmag) is wrong |
 
+The records carry these marks (`starwatch.py tabby --mark`), and no baseline, dip,
+colour or gate uses a marked night. That leaves 22 and 28 November in L standing,
+neither at the window nights' altitude, so the gate stands at 0 nights of 10.
+
 The B, R and G of 21 and 22 November agreeing within 2 sigma is therefore no
 check of the method: both nights have the same fault. The provisional 183M nights
 are measured again when Photutils takes over, not before; the colour camera's

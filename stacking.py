@@ -306,9 +306,18 @@ def keep_master(folder, stem, data, header):
     return path
 
 
+READ_CARDS = ("TY_BITS", "TY_LNOIS")     # how the sensor was read: bit depth, low-noise mode
+
+
+def read_alike(master_header, cards):
+    """Whether a master was read out as the frame was, where both say."""
+    return all(_number(master_header[k]) == _number(cards[k]) for k in READ_CARDS
+               if master_header.get(k) is not None and cards.get(k) is not None)
+
+
 def calibration_cards(header):
     """The cards a matched calibration is chosen by, from a frame's header."""
-    keys = DARK_CARDS + ("INSTRUME", "TELESCOP", "FILTER")
+    keys = DARK_CARDS + ("INSTRUME", "TELESCOP", "FILTER", *READ_CARDS, "ZNAXIS1", "ZNAXIS2", "NAXIS1", "NAXIS2")
     return tuple((k, header.get(k)) for k in keys) if header is not None else None
 
 
@@ -381,7 +390,7 @@ class MatchedCalibration(Calibration):
         for path in reversed(found):
             with fits.open(path) as hdul:
                 head = hdul[0].header
-                if matches(head, cards, keys):
+                if matches(head, cards, keys) and (kind == "bad-pixel map" or read_alike(head, cards)):
                     if self.shape and hdul[0].data is not None and hdul[0].data.shape != self.shape:
                         continue          # another size of frame (binning, a cropped read): not this one's
                     self.masters[kind] = path.name
@@ -446,6 +455,19 @@ def require(calibration, purpose):
 
 
 CALIBRATION_KEYS = DARK_CARDS + ("INSTRUME", "TELESCOP", "FILTER")   # what chooses a frame's masters
+
+
+def masters_of(paths):
+    """The masters a set of raw frames is calibrated with, by name: one entry
+    for each set of settings among them."""
+    found = {}
+    for path in paths:
+        head = fits.getheader(path, 1)
+        key = tuple(head.get(k) for k in CALIBRATION_KEYS)
+        if key not in found:
+            used = Calibration(float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0))), head).masters
+            found[key] = {kind: str(name) for kind, name in sorted(used.items())}
+    return sorted(found.values(), key=str)
 
 
 def require_frames(paths, purpose):

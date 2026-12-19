@@ -588,15 +588,21 @@ def tonight(session, measured):
     import depth
     import forced
     lum = depth.brightness(fits.getdata(session / "final.fits"))
+    band = fits.getheader(session / "final.fits").get("FILTER") or None
     wcs = depth.plate(lum, session.parent.name)
     rng = np.random.default_rng(3)
     # The light above the reference, where there is one: the galaxy and the
     # faint stars under a candidate are not its light.
-    above = forced.above_reference(lum, wcs, session.parent.name, lambda image: depth.plate(image, session.parent.name))
+    above = forced.above_reference(lum, wcs, session.parent.name,
+                                   lambda image: depth.plate(image, session.parent.name), band=band)
     if above is not None:
         lum = np.nan_to_num(above)
 
     def at(ra, dec):
+        if above is None:
+            # No reference in this camera and band: the light there is the
+            # galaxy's too, and would count as the candidate seen again.
+            return None, None, None
         x, y = (float(v) for v in wcs.world_to_pixel_values(ra, dec))
         if not (40 <= x < lum.shape[1] - 40 and 40 <= y < lum.shape[0] - 40):
             return None, None, None

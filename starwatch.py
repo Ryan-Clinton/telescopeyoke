@@ -109,16 +109,42 @@ def scale(night):
     return f"{night['band']}, on Gaia's G scale," if night.get("band") else "G"
 
 
+def stands(night):
+    """Whether a kept measurement may be relied on. One marked (`--mark`, or
+    measured on a flat at another gain) stays in the record and the files,
+    with its reason, and enters no baseline, verdict, gate or colour."""
+    return not night.get("unvalidated")
+
+
+def usual_level(levels):
+    """(the usual level, how far it wanders). The plain standard deviation as
+    well as the median deviation: with few nights the median deviation can
+    read 0 beside one night 70 mmag off."""
+    levels = np.asarray(levels, float)
+    usual = float(np.median(levels))
+    mad = 1.4826 * float(np.median(np.abs(levels - usual)))
+    return usual, max(mad, float(np.std(levels, ddof=1)) if len(levels) > 1 else 0.0)
+
+
+def by_night(looks):
+    """One level a night, not a look: two looks one evening share its sky and
+    calibration."""
+    nights = {}
+    for n in looks:
+        nights.setdefault(int(n["jd"]), []).append(n["mag"])
+    return [float(np.median(m)) for m in nights.values()]
+
+
 def judge_night(nights, latest):
     """How the latest night compares with the usual level of the others
     taken with the same camera and filter."""
-    before = [n["mag"] for n in nights if n["session"] != latest["session"] and series(n) == series(latest)]
+    before = [n["mag"] for n in nights if n["session"] != latest["session"] and series(n) == series(latest)
+              and stands(n)]
     if len(before) < BASELINE_NIGHTS:
         return {"baseline": None, "dimmer": None, "dipping": False,
                 "why": f"{len(before)} other night(s) measured with this camera and filter; "
                        f"a usual level needs {BASELINE_NIGHTS}"}
-    usual = float(np.median(before))
-    spread = 1.4826 * float(np.median(np.abs(np.array(before) - usual)))
+    usual, spread = usual_level(before)
     error = latest["scatter"] / math.sqrt(max(latest["points"], 1))
     dimmer = latest["mag"] - usual
     dipping = dimmer >= WARN and dimmer >= 3 * math.hypot(error, spread)
@@ -126,10 +152,14 @@ def judge_night(nights, latest):
            f"tonight's error {error:.3f})")
     # A dip is the star's alone: not on a night whose check stars were unsteady or moved with it.
     doubt = None
-    if latest.get("check_scatter") is not None and latest["check_scatter"] >= WARN:
+    if not stands(latest):
+        doubt = f"the measurement does not stand ({latest['unvalidated']})"
+    elif latest.get("check_scatter") is None or latest.get("check_level") is None:
+        doubt = "no check star was measured, so the star's own change cannot be told from the measurement's"
+    elif latest["check_scatter"] >= WARN:
         doubt = f"the check stars scattered {latest['check_scatter']:.3f} mag that night"
     levels = [n["check_level"] for n in nights if n["session"] != latest["session"]
-              and series(n) == series(latest) and n.get("check_level") is not None]
+              and series(n) == series(latest) and stands(n) and n.get("check_level") is not None]
     if doubt is None and latest.get("check_level") is not None and len(levels) >= BASELINE_NIGHTS:
         moved = latest["check_level"] - float(np.median(levels))
         if abs(moved) >= WARN / 2:
@@ -145,7 +175,7 @@ def colour_change(nights, blue="B", red="R"):
     each against its own usual level. Positive: redder than usual. A colour
     change is evidence about what is in the way, not an answer."""
     def last(band):
-        found = [n for n in nights if n.get("filter") == band]
+        found = [n for n in nights if n.get("filter") == band and stands(n)]
         return found[-1] if found else None
     b, r = last(blue), last(red)
     if b is None or r is None:
@@ -171,6 +201,8 @@ def left_out(night, nights, windows=()):
     """Why the plan leaves this look out (docs/tabby-plan.md), or None. The
     check stars' usual level comes from nights outside the windows only, so a
     window night cannot move the yardstick it is judged by."""
+    if not stands(night):
+        return f"does not stand: {night['unvalidated']}"
     if night["points"] < MIN_BATCHES:
         return f"{night['points']} batches, fewer than {MIN_BATCHES}"
     if night.get("check_scatter") is None:
@@ -178,7 +210,7 @@ def left_out(night, nights, windows=()):
     if night.get("check_scatter") is not None and night["check_scatter"] >= WARN:
         return f"check stars scattered {night['check_scatter']:.3f} mag"
     levels = [n["check_level"] for n in nights if n["session"] != night["session"] and series(n) == series(night)
-              and n.get("check_level") is not None and n.get("jd") is not None and not in_window(n["jd"], windows)]
+              and stands(n) and n.get("check_level") is not None and n.get("jd") is not None and not in_window(n["jd"], windows)]
     if night.get("check_level") is not None and len(levels) >= BASELINE_NIGHTS:
         moved = night["check_level"] - float(np.median(levels))
         if abs(moved) >= WARN / 2:
@@ -216,18 +248,11 @@ def transit_reach(nights, depth=TRANSIT_DEPTH, windows=()):
     enough to see the proposed transit at three sigma."""
     _, same = primary_looks(nights, windows)
     label = f"{PRIMARY[0]}, {PRIMARY[1]}"
-    # Separate nights, not looks: two looks one evening share its sky and calibration.
-    by_night = {}
-    for n in same:
-        by_night.setdefault(int(n["jd"]), []).append(n["mag"])
-    levels = np.array([float(np.median(m)) for m in by_night.values()])
+    levels = by_night(same)
     if len(levels) < BASELINE_NIGHTS:
         return {"can_see": None, "nights": len(levels),
                 "why": f"{label}: {len(levels)} baseline night(s), {BASELINE_NIGHTS} needed to measure the spread"}
-    # The plain standard deviation as well as the median deviation: with few
-    # nights the median deviation can read 0 beside one night 70 mmag off.
-    mad = 1.4826 * float(np.median(np.abs(levels - np.median(levels))))
-    spread = max(mad, float(np.std(levels, ddof=1)))
+    _, spread = usual_level(levels)
     noise = math.hypot(spread, look_error(same))
     if len(levels) < QUALIFY_NIGHTS:
         return {"can_see": None, "nights": len(levels), "noise": round(noise, 4),
@@ -240,9 +265,7 @@ def transit_reach(nights, depth=TRANSIT_DEPTH, windows=()):
 
 def judge_stretch(looks, outside, depth=TRANSIT_DEPTH):
     """One stretch of looks against the baseline, by the plan's table."""
-    level = np.array([n["mag"] for n in outside])
-    usual = float(np.median(level))
-    spread = 1.4826 * float(np.median(np.abs(level - usual)))
+    usual, spread = usual_level(by_night(outside))         # the gate's own figures (transit_reach)
     change = float(np.median([n["mag"] for n in looks])) - usual
     error = math.hypot(spread, look_error(looks))
     if change >= depth / 2 and change >= 3 * error:
@@ -391,7 +414,6 @@ def export(s, folder, windows):
         encoding="utf-8")
     measured = history(s).get("provenance", {})
     ready = made["uncommitted_changes"] is False and measured.get("uncommitted_changes") is False
-    ready = ready and not any(n.get("unvalidated") for n in nights)   # no night on a mismatched flat
     return {"folder": str(folder), "looks": len(nights), "ready_to_post": ready,
             "why": "ready" if ready else "not ready to post: the code or the kept measurements have uncommitted "
                                          "changes, so measure again from a clean commit first"}
@@ -467,6 +489,33 @@ def compare(key, session, size=BIN, say=print):
     return {"session": session.name, "star": s["id"], "name": s["name"], "ways": rows, "kind": "compared"}
 
 
+def flat_at_another_gain(session):
+    import stacking
+    lights = sorted(Path(session).glob("light-*.fits"))
+    if not lights:
+        return False
+    head = stacking.load_light(lights[0])[1]
+    return bool(getattr(stacking.Calibration(float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0))), head),
+                        "flat_other_gain", False))
+
+
+def mark(key, session, why, say=print):
+    """Say a kept measurement does not stand, and why; an empty `why` lifts
+    it. The figures stay. Measuring the session again makes a new entry."""
+    s = star(key)
+    record = history(s)
+    found = [n for n in record["nights"] if n["session"] == session]
+    if not found:
+        raise interface.Refusal("NO_SESSION", f"{s['id']} has no measurement of {session} kept.")
+    if why.strip():
+        found[0]["unvalidated"] = why.strip()
+    else:
+        found[0].pop("unvalidated", None)
+    records.write(record_path(s), record, stamp=True)
+    say(f"{session}: " + (f"does not stand: {why.strip()}" if why.strip() else "stands"))
+    return {"star": s["id"], "name": s["name"], "night": found[0], "kind": "measured"}
+
+
 def measure(key, session, size=BIN, say=print, night=None):
     """The star in one night's frames, added to its record."""
     import variables
@@ -483,18 +532,21 @@ def measure(key, session, size=BIN, say=print, night=None):
     if near[j] > WITHIN:
         raise interface.Refusal("NO_SESSION", f"{s['id']} is not among the stars measured in {session.name} (nearest "
                                               f"{near[j]:.0f}\" away): outside the picture, too bright or crowded.")
-    mags = np.asarray(n["mags"])[:, j]
-    mags = mags[np.isfinite(mags)]
+    mags = np.asarray(n["mags"], float)[:, j]
+    seen = np.isfinite(mags)
+    jd = [t for t, ok in zip(n["jd"], seen) if ok and t is not None]   # the batches the star was measured in
+    batch_jd = [None if t is None else round(float(t), 5) for t, ok in zip(n["jd"], seen) if ok]
+    mags = mags[seen]
     if not len(mags):
         raise interface.Refusal("NO_SESSION", f"{s['id']} was not measured in any batch of {session.name}.")
-    jd = [t for t in n["jd"] if t is not None]
     check_scatter, check_level = check_stars(n, j)
     latest = {"session": session.name, "jd": round(float(np.mean(jd)), 5) if jd else None,
               "mag": round(float(np.median(mags)), 4), "points": int(len(mags)),
               "scatter": round(float(np.std(mags, ddof=1)) if len(mags) > 1 else 0.0, 4),
-              "batches": [round(float(m), 4) for m in mags], "check_scatter": check_scatter,
+              "batches": [round(float(m), 4) for m in mags], "batch_jd": batch_jd, "check_scatter": check_scatter,
               "check_level": check_level,
               "altitude": round(altitude(s, float(np.mean(jd))), 1) if jd else None,
+              **({"unvalidated": "flat at another gain than the frames"} if flat_at_another_gain(session) else {}),
               **session_band(session)}
     record = history(s)
     record["nights"] = [x for x in record["nights"] if x["session"] != latest["session"]] + [latest]
@@ -826,8 +878,11 @@ def run(args, say=print):
     if args.history:
         record = history(s)
         for n in record["nights"]:
-            say(f"  {n['session']}: {scale(n)} {n['mag']:.3f} ± {n['scatter']:.3f} ({n['points']} batches)")
+            say(f"  {n['session']}: {scale(n)} {n['mag']:.3f} ± {n['scatter']:.3f} ({n['points']} batches)"
+                + ("" if stands(n) else f"  DOES NOT STAND: {n['unvalidated']}"))
         return {"star": s["id"], "name": s["name"], "nights": record["nights"], "kind": "measured"}
+    if args.mark:
+        return mark(args.star, *args.mark, say)
     if args.measure:
         return measure(args.star, args.measure, args.bin, say)
     if args.compare:
@@ -845,6 +900,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="every step as it would be run")
     ap.add_argument("--measure", metavar="SESSION", help="only measure a night already taken")
     ap.add_argument("--history", action="store_true", help="every night measured so far")
+    ap.add_argument("--mark", nargs=2, metavar=("SESSION", "WHY"),
+                    help="this night's kept measurement does not stand, and why (\"\" lifts it): kept, but in no baseline")
     ap.add_argument("--compare", metavar="SESSION",
                     help="measure a night four ways (kept or every frame, target in or out of the fit); only reads")
     ap.add_argument("--colour", type=float, nargs="?", const=COLOUR_MINUTES, metavar="MINUTES",
