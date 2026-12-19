@@ -237,3 +237,17 @@ def test_watch_alarms_reach_phone_and_lights(monkeypatch, tmp_path):
                                                           "lines": []},
                                                          {"rain_here": True, "series": [1.0], "lines": ["y"]}])
     assert rang
+
+
+def test_three_looks_that_cannot_tell_wake_the_person_once(monkeypatch, tmp_path):
+    """The radar reading but rain never judged is as blind as no radar; one
+    count for both, started again by a look that can tell."""
+    cannot = {"rain_here": False, "series": None, "lines": []}
+    dry = {"rain_here": False, "series": [0.0], "lines": []}
+    down = {"error": "down"}
+    rang = lambda looks: len(_run_watch(monkeypatch, tmp_path, looks)[0])  # noqa: E731
+    assert rang([cannot] * 2) == 0
+    assert rang([cannot] * 6) == 1
+    assert rang([down, down, cannot, cannot, down, down]) == 1        # the two kinds mixed: still one call
+    assert rang([cannot, cannot, dry, cannot, cannot]) == 0
+    assert rang([cannot] * 3 + [dry] + [cannot] * 3) == 2

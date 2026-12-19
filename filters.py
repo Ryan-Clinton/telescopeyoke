@@ -227,6 +227,21 @@ def set_unknown(why, where=None, **extra):
     save(store, where)
 
 
+def focus_moving(why, where=None):
+    """Unknown from before a focus run's first turn, so one cut short at any
+    point leaves no wrong reference. Returns the record it replaced, for
+    focus_back when the run put the focuser back where it began."""
+    before = load(where)["focused_for"]
+    set_unknown(why, where)
+    return before
+
+
+def focus_back(before, where=None):
+    store = load(where)
+    store["focused_for"] = before
+    save(store, where)
+
+
 def keep_last_l(fwhm, where=None):
     store = load(where)
     store["last_l"] = {"fwhm": round(float(fwhm), 3), "when": time.time()}

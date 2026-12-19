@@ -47,6 +47,7 @@
             "ALPACA_NOT_SUPPORTED",
             "SITE_DIFFERS",
             "ALPACA_NOT_CONNECTED",
+            "EQMOD_NOT_RUNNING",
             "SITE_UNKNOWN"
           ],
           "description": "why mount.py would refuse a GoTo on a mount that answers, or null; the same as doctor.ready()'s goto"

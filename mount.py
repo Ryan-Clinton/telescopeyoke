@@ -2966,6 +2966,23 @@ def mount_settings():
     return found
 
 
+def eqmod_serving():
+    """The INDI port of a running `indimount.py serve` (EQMod, which then owns
+    the EQDIR lead), or None. Never any INDI server merely answering (Ekos, a
+    simulator, another computer's mount)."""
+    try:
+        serving = json.loads((config.DATA / "cache" / "indimount-serving.json").read_text(encoding="utf-8"))
+        # That process, and still the serve that wrote the mark (a reused
+        # process number is not it); its own server's port, not the setting.
+        words = _command_of(serving.get("pid"))
+        if host.alive(serving.get("pid")) and words is not None and words == serving.get("argv") \
+                and "serve" in words:
+            return int(serving["port"])
+    except (OSError, ValueError, AttributeError):
+        pass
+    return None
+
+
 def stop_by_any_link(port=None, say=print):
     """Stop through the configured link, and if it cannot be opened, through
     each other link this rig has used (the handset lead, the Wi-Fi adapter):
@@ -2995,20 +3012,10 @@ def stop_by_any_link(port=None, say=print):
     # EQMod started on this mount by `indimount.py serve` owns the EQDIR
     # port, so a stop on the eqdir link cannot open it: while serve's mark
     # names a live process, the INDI link is tried first, whatever the
-    # configured link. Never any INDI server merely answering (Ekos, a
-    # simulator, another computer's mount).
-    if first != "indi":
-        try:
-            serving = json.loads((config.DATA / "cache" / "indimount-serving.json").read_text(encoding="utf-8"))
-            # That process, and still the serve that wrote the mark (a reused
-            # process number is not it); its own server's port, not the setting.
-            words = _command_of(serving.get("pid"))
-            if host.alive(serving.get("pid")) and words is not None and words == serving.get("argv") \
-                    and "serve" in words:
-                SERVING_ADDRESS = f"127.0.0.1:{int(serving['port'])}"
-                ways.insert(0, "indi")
-        except (OSError, ValueError, AttributeError):
-            pass
+    # configured link.
+    if first != "indi" and (serving := eqmod_serving()):
+        SERVING_ADDRESS = f"127.0.0.1:{serving}"
+        ways.insert(0, "indi")
     for link_name in ways:
         LINK_OVERRIDE = link_name
         try:

@@ -115,7 +115,7 @@ def _demo():
 
 
 def mount_link():
-    """How config.toml says the mount is reached: "handset", "wifi" or "eqdir"."""
+    """How config.toml says the mount is reached: "handset", "wifi", "eqdir", "alpaca" or "indi"."""
     import config
     return config.hardware()["mount"].get("link", "handset")
 
@@ -152,6 +152,8 @@ def goto_blocked():
         return None
     if mount_link() == "alpaca":
         return alpaca_blocked()
+    if mount_link() == "indi":
+        return indi_mount()[0]
     import direct
     try:
         state = json.loads(direct.STATE_FILE.read_text(encoding="utf-8"))
@@ -191,6 +193,36 @@ def alpaca_blocked():
     return problem
 
 
+def indi_mount():
+    """(why a GoTo through INDI's EQMod would be refused, as goto_blocked's
+    code, or None; the words). Asks its server only: EQMod owns the EQDIR
+    lead, and before it starts nothing else may talk to the board, so the
+    port is never opened here and the driver is never told to connect."""
+    import config
+    import indi
+    import indimount
+    settings = config.hardware()["mount"]
+    where, _, port = str(settings.get("indi_address", indimount.INDI_ADDRESS)).rpartition(":")
+    device = settings.get("indi_device", indimount.DEVICE)
+    try:
+        client = indi.Indi(where or "127.0.0.1", int(port))
+    except (OSError, indi.IndiError):
+        return "EQMOD_NOT_RUNNING", ("EQMod is not running (the motor board was not asked): with the mount switched "
+                                     "on at home, ./ty bg eqmod --kind service -- ./indimount.py serve")
+    try:
+        if client.get(device, "CONNECTION", "CONNECT") != "On":
+            return "EQMOD_NOT_RUNNING", f"INDI answers, but {device} is not connected: ./ty jobs eqmod says why"
+        site = config.load()["site"]
+        problem = indimount.IndiHandset(client, None, device, (site["latitude"], site["longitude"])).site_problem()
+    except (Exception, SystemExit) as error:      # noqa: BLE001 - a Refusal is a SystemExit
+        return "EQMOD_NOT_RUNNING", f"{device} not answering through INDI: {getattr(error, 'message', error)}"
+    finally:
+        client.close()
+    if problem:
+        return problem, f"{device} connected through INDI; its site is not this one's, {GOTO_REFUSED_WORDS}: ./mount.py settime"
+    return None, f"{device} connected through INDI"
+
+
 GOTO_REFUSED_WORDS = "and GoTo waits for it"
 
 
@@ -198,6 +230,7 @@ GOTO_NEXT = {"HOME_NOT_RECORDED": "with the mount at home, ./mount.py sethome",
              "DEC_DIRECTION_UNWATCHED": "./mount.py directions, with someone watching the mount",
              "ALPACA_NOT_ANSWERING": "start the driver's Alpaca server; ./alpaca.py status",
              "ALPACA_NOT_CONNECTED": "./mount.py status, which connects the driver (or connect it in its own program)",
+             "EQMOD_NOT_RUNNING": "./ty bg eqmod --kind service -- ./indimount.py serve, the mount switched on at home",
              "SITE_UNKNOWN": "set the site in the driver and ./mount.py settime; or alpaca_trust_site = true under "
                              "[mount] if the driver has none to give",
              "ALPACA_NOT_SUPPORTED": "a German equatorial mount giving JNow or J2000 positions is needed",
@@ -236,6 +269,10 @@ def check_direct():
     has been told the two things a handset would know. Reads only."""
     import direct
     import config
+    import mount
+    if mount_link() == "eqdir" and mount.eqmod_serving():
+        return WARN, ("motor board not asked: EQMod (./indimount.py serve) has the EQDIR lead, while [mount] link is "
+                      "\"eqdir\". For PHD2 set it to \"indi\"; otherwise stop that service")
     where = find_serial_port()
     if not where:
         return FAIL, "motor board not checked: no link to the mount"
@@ -276,15 +313,16 @@ def check_serial_lead():
         return FAIL, ("SynScan Wi-Fi adapter not found: join its network (SynScan_WiFi_xxxx), or "
                       "put it on this one and set address under [mount] in config.toml")
     port = find_serial_port()
+    lead = "EQDIR lead" if mount_link() in ("eqdir", "indi") else "handset serial lead"
     if not port:
         if host.WINDOWS:
             import config
             seen = ", ".join(f"{device} {name}" for device, name in host.serial_ports()) or "none"
-            return FAIL, (f"handset serial lead not found: no COM port matches "
+            return FAIL, (f"{lead} not found: no COM port matches "
                           f"\"{config.hardware()['mount']['serial_match']}\" (serial_match "
                           f"under [mount] in config.toml). Ports seen: {seen}")
-        return FAIL, "handset serial lead not found (is it plugged in?)"
-    return OK, f"handset serial lead ({Path(port).name})"
+        return FAIL, f"{lead} not found (is it plugged in?)"
+    return OK, f"{lead} ({Path(port).name})"
 
 
 def check_handset():
@@ -292,6 +330,9 @@ def check_handset():
         return OK, "simulated handset, set up (demo)"
     if mount_link() == "alpaca":
         return check_alpaca()
+    if mount_link() == "indi":
+        blocked, said = indi_mount()
+        return (FAIL if blocked == "EQMOD_NOT_RUNNING" else WARN if blocked else OK), said
     if mount_link() != "handset":
         return check_direct()
     port = find_serial_port()
@@ -724,7 +765,7 @@ def hardware_report(offline=False, skip_handset=False, probe_port=None):
     out, since it is for posting in public."""
     import agent
     link = {"handset": "a serial lead to the SynScan handset", "wifi": "the SynScan Wi-Fi adapter (no handset)",
-            "eqdir": "an EQDIR lead (no handset)"}.get(mount_link(), mount_link())
+            "eqdir": "an EQDIR lead (no handset)", "indi": "INDI's EQMod driver, on an EQDIR lead"}.get(mount_link(), mount_link())
     lines = ["### telescopeyoke hardware report", "",
              f"- telescopeyoke {agent.VERSION} ({source()}), Python {'.'.join(str(v) for v in sys.version_info[:3])}",
              f"- System: {system()}",

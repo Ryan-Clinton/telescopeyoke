@@ -1003,7 +1003,8 @@ def keep_filter_focus(result):
     starts its next offset from: the filter the wheel confirms, after a
     verified focus. Unknown when the run moved the focuser and neither
     verified focus nor put it back, or when the wheel confirms no filter. A
-    run that never began, or went back to its start, changes nothing."""
+    run that never began, or went back to its start, changes nothing here; one
+    that broke part way (no "state") was marked unknown by ekos.focus."""
     import filters
     if "state" not in result or not filters.wheel_in_train():
         return None

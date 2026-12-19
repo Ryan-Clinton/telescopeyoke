@@ -286,7 +286,7 @@ def watch(every, until, room=None, say=print, wake=False):
                                                          day=datetime.now().day)
         if end < datetime.now():
             end += timedelta(days=1)
-    last, paced, failed = None, None, 0
+    last, paced, failed, undecided = None, None, 0, 0
     try:        # a beat at the start: a watch hung before its first look is then seen
         import records
         records.write(WATCH_BEAT, {"t": time.time(), "radar_ok": False, "failed_looks": 0, "started": True},
@@ -303,19 +303,24 @@ def watch(every, until, room=None, say=print, wake=False):
             a = None
         # The watch's own heartbeat, so a hung or blind watch is told from a
         # working one (readiness.py, schedule.py's guard), and the radar lost
-        # three looks running is said to the person (17 December 2026).
+        # three looks running is said to the person (17 December 2026). So is
+        # a radar that reads but never lets rain be judged (no nowcast, the
+        # site not measured): as blind, with the process and the radar fine.
         failed = 0 if a and not a.get("error") and not a.get("stale") else failed + 1   # stale is not a look
+        # A radar read is not yet a warning that can be given: the decision goes with it (readiness.py).
+        decided, reason = warning_state(a)
+        undecided = undecided + 1 if failed or decided == "unknown" else 0      # one count, so one call
         try:
             import records
-            # A radar read is not yet a warning that can be given: the decision goes with it (readiness.py).
-            decided, reason = warning_state(a)
             records.write(WATCH_BEAT, {"t": time.time(), "radar_ok": failed == 0, "failed_looks": failed,
                                        "state": decided, "why": reason}, indent=None)
         except (OSError, TypeError, ValueError):
             pass
-        if failed == 3 and wake:
+        if undecided == 3 and wake:
             import threading
-            threading.Thread(target=alert.wake, args=("The rain radar cannot be read: rain is not being watched. "
+            threading.Thread(target=alert.wake, args=(("The rain radar cannot be read" if failed else
+                                                       "Whether rain is coming cannot be told") +
+                                                      ": rain is not being watched. "
                                                       "Check the sky or cover the telescope.",),
                              kwargs={"say_it": say}, daemon=True).start()
         if a is not None:
@@ -325,7 +330,7 @@ def watch(every, until, room=None, say=print, wake=False):
                 say(f"{datetime.now():%H:%M} {why}: the rain warning stands until a fresh look says otherwise")
                 state = last
             if state == "unknown":
-                # Not dry and not an alarm: said once; three failed looks wake the person (above).
+                # Not dry and not an alarm: said once; three such looks wake the person (above).
                 if last != "unknown":
                     say(f"{datetime.now():%H:%M} rain not known: {why}")
                 last = state

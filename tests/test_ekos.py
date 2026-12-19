@@ -3,6 +3,8 @@ when D-Bus goes silent, and a run that does not complete puts the focuser back
 where it began, or leaves its position unknown."""
 import os
 
+import pytest
+
 import ekos
 
 LINES = [
@@ -11,6 +13,13 @@ LINES = [
     "/KStars/Ekos/Focus: org.kde.kstars.Ekos.Focus.newHFR (2.5, 20200)\n",
     "/KStars/Ekos/Focus: org.kde.kstars.Ekos.Focus.newStatus ((3,),)\n",
 ]
+
+
+@pytest.fixture(autouse=True)
+def own_filter_record(monkeypatch, tmp_path):
+    import filters
+    monkeypatch.setattr(filters, "path", lambda cfg=None: tmp_path / "filter-focus.json")
+    monkeypatch.setattr(filters, "wheel_in_train", lambda cfg=None: True)
 
 
 def monitor(lines, close=True):
@@ -159,3 +168,41 @@ def test_a_focus_that_breaks_still_gives_the_camera_back_unverified(monkeypatch,
 def test_nothing_is_taken_when_the_keeper_keeps_the_camera(monkeypatch, tmp_path):
     result, done = handover(monkeypatch, tmp_path, run=lambda say: {"verified": True}, released=False)
     assert done == ["release"] and not result["verified"]
+
+
+@pytest.mark.parametrize("how, kept", [("starts not", "L"), ("returned", "L"), ("lost", None), ("breaks after", None),
+                                       ("killed", None)])
+def test_the_filter_reference_survives_only_a_focuser_put_back(monkeypatch, tmp_path, how, kept):
+    """Through the handover, where a break inside the run leaves no "state"."""
+    import filters
+    import focus
+    import focuser
+    filters.set_focused("L")
+    monkeypatch.setattr(ekos, "here", lambda: tmp_path)
+    monkeypatch.setattr(ekos, "start", lambda: None)
+    counts = iter([19950, RuntimeError("INDI gone")] if how == "breaks after" else [19950, 19950])
+
+    def count():
+        n = next(counts)
+        if isinstance(n, Exception):
+            raise n
+        return n
+    monkeypatch.setattr(ekos, "indi_count", count)
+    monkeypatch.setattr(ekos, "indi_state", lambda: "Ok")
+    monkeypatch.setattr(ekos, "indi_go", lambda place: how == "returned")
+    monkeypatch.setattr(focuser, "forget_position", lambda: None)
+    endings = iter([(ekos.COMPLETE if how == "breaks after" else ekos.FAILED, [], []), (ekos.ABORTED, [], [])])
+
+    def follow(*a, **k):
+        if how == "killed":
+            raise SystemExit(143)
+        return next(endings)
+    monkeypatch.setattr(ekos, "follow", follow)
+    if how == "starts not":
+        monkeypatch.setattr(ekos, "start", lambda: (_ for _ in ()).throw(RuntimeError("no KStars")))
+    try:
+        focus.keep_filter_focus(handover(monkeypatch, tmp_path, run=ekos.focus)[0])
+    except SystemExit:
+        assert how == "killed"
+    now = filters.load()["focused_for"]
+    assert now["filter"] == kept and bool(now.get("unknown")) == (kept is None)

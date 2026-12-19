@@ -69,7 +69,8 @@ this skill nor setup-routine.md said to start one.
 ## Before each step
 
 1. Look first: `./newhardware.py` (or `lsusb` on Ubuntu), `./doctor.py
-   --offline` and `./ty mount status` (read only). Name every device on
+   --offline` and `./ty mount status` (read only; with `[mount] link =
+   "indi"`, no mount status until EQMod is serving, step 1). Name every device on
    the list before doing anything, as this rig's devices are known (the
    owner's: `docs/agents/owner-rig.md`); anything else is named and left
    alone. If what the person said disagrees with the list, the list is
@@ -95,7 +96,11 @@ project's commands refuse what is unsafe.
 
 ## The steps, in short
 
-1. `./ty mount settime` once the handset is at its main menu, or, with
+1. With `[mount] link = "indi"` (PHD2 guides tonight), first of all, the mount
+   switched on at home: `./ty bg eqmod --kind service -- ./indimount.py serve`,
+   then `./ty jobs eqmod --tail 5` until it says set up from home. EQMod has the
+   EQDIR lead from then on; no `sethome` or `directions` on this link. Then
+   `./ty mount settime`, as on any link: once the handset is at its main menu, or, with
    `[mount] link = "wifi"`, once `./mount.py status` reads the adapter on
    the router (no screens, and the same on an EQDIR lead; switched on at home; `sethome` and `directions`
    as `docs/agents/setup-routine.md` step 1 says; on the owner's rig

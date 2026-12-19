@@ -251,6 +251,11 @@ def follow(begin, timeout, say=print, final=(COMPLETE, FAILED, ABORTED, WAITING)
 
 
 def focus(timeout=900, say=print):
+    """One Ekos autofocus. The filter the drawtube is focused for is unknown
+    from before it starts, whatever ends it; put back only when the focuser
+    is confirmed back at its start. A verified focus is recorded by
+    focus.keep_filter_focus, once the wheel has said which filter."""
+    import filters
     import records
     start()
     began = indi_count()
@@ -260,6 +265,8 @@ def focus(timeout=900, say=print):
     def interrupted(*_):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, interrupted)
+    wheel = filters.wheel_in_train()
+    before = filters.focus_moving("a focus Ekos did not verify") if wheel else None
     try:
         state, points, lines = follow(lambda: focus_call("start"), timeout, say)
     except KeyboardInterrupt:
@@ -284,6 +291,8 @@ def focus(timeout=900, say=print):
         if not back:
             import focuser
             focuser.forget_position()   # focus unknown until a run sets it again
+        elif wheel:
+            filters.focus_back(before)
         result["returned"] = back
         say(f"Ekos did not finish (state {state}); the focuser {'back at' if back else 'NOT back at'} {began}")
     result["end"] = indi_count()

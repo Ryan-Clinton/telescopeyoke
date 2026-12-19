@@ -118,15 +118,18 @@ One decision (`rain.warning_state`) serves the watch and the dawn flats:
 |---|---|---|
 | here | the radar composite, under 30 minutes old, has rain over the site | refused |
 | due | the pySTEPS nowcast has rain over the site within 45 minutes, or the Met Office blend gives 60% or more in that time | refused |
-| unknown | the radar, the nowcast or the site's own pixels are missing, or the next 45 minutes come from sky the radar did not measure | refused |
-| dry | all of them are there and show none | allowed |
+| unknown | neither of those, and the radar is missing or over 30 minutes old, did not measure the site, gave no nowcast, or did not measure the sky the next 45 minutes come from | refused |
+| dry | none of the above: a fresh radar picture with the site measured, and a nowcast that covers the next 45 minutes, neither with rain | allowed |
 
 - "here" and "due" wake the person. An unknown look never clears a standing warning.
-- With no fresh radar the blend alone can still say due, never dry.
-- Three looks running with no radar wake the person too: rain is not being watched.
+- The Met Office blend is not needed for dry. With it missing, dry rests on the
+  radar and nowcast alone, which cannot see rain forming in place; the look says
+  the blend is unavailable. The blend alone can say due, never dry.
+- Three looks running with no radar, or with rain unknown, wake the person once
+  too: rain is not being watched. The count starts again at the next look that can tell.
 - A running process is not a working watch. Each look leaves a heartbeat with
   its state. `./readiness.py` says NOT when the last look is over 30 minutes
-  old, the radar failed, or the state is unknown; the schedule's guard
+  old, the radar failed, or the state is unknown or missing; the schedule's guard
   replaces a watch that has stopped looking.
 - With `--until in` it runs until the person says the telescope is indoors
   (`./kitwatch.py --in`). Parking, warming the camera and unplugging change nothing.

@@ -17,7 +17,8 @@ def test_an_old_out_record_stands():
 def test_no_rain_watch_is_not():
     assert readiness.check_rain(processes=lambda: [])["state"] == "NOT"
     watch = lambda: [(1, ["python3", "rain.py", "--watch", "--wake"])]  # noqa: E731
-    assert readiness.check_rain(watch, {"t": NOW - 300, "radar_ok": True}, NOW)["state"] == "ok"
+    assert readiness.check_rain(watch, {"t": NOW - 300, "radar_ok": True, "state": "dry"}, NOW)["state"] == "ok"
+    assert readiness.check_rain(watch, {"t": NOW - 300, "radar_ok": True}, NOW)["state"] == "NOT"   # no decision kept
 
 
 def test_a_running_watch_must_be_looking():

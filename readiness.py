@@ -57,6 +57,8 @@ def check_rain(processes=None, beat=None, now=None):
                 return _ok("rain watch", "NOT", f"running but the radar failed its last {beat.get('failed_looks')} look(s)")
             if beat.get("state") == "unknown":
                 return _ok("rain watch", "NOT", f"running and the radar read, but rain due is not known: {beat.get('why')}")
+            if beat.get("state") not in ("here", "due", "dry"):     # a watch from before the decision was kept
+                return _ok("rain watch", "NOT", "running, but its heartbeat does not say whether rain is due: start it again")
             return _ok("rain watch", "ok", f"running, radar read {age / 60:.0f} min ago, wakes the person")
     return _ok("rain watch", "NOT", "no rain watch running: ./kitwatch.py --out, then the setup's rain watch "
                "(schedule.py's guard starts one within 10 minutes once the kit is recorded out)")

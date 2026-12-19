@@ -12,9 +12,10 @@ checked against this computer's before a GoTo, and nothing else of its own.
                           through mount.py: GoTo, tracking, a slew, stop, park.
                           No mount, no serial port.
 
-Not yet for the real mount: indiserver listens on the whole network
-(the plan, "Two things to settle"), and the slow rates (the Dec creep) and
-the board-level commands (directions, jog, findhome) are refused here.
+  ./indimount.py serve    EQMod on the real mount, for PHD2 (docs/autoguiding.md).
+
+The slow rates (the Dec creep) and the board-level commands (directions, jog,
+findhome) are refused here.
 """
 import argparse
 import math

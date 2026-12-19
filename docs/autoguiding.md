@@ -24,10 +24,11 @@ development unless PHD2 cannot be used.
 
 The order on the owner's rig ([the plan and its record](development/phd2-plan.md)):
 
-1. The mount switched on at home, nothing else having talked to it:
+1. In `config.toml`, `[mount] link = "indi"` and `[guider] backend = "phd2"`,
+   first: `./doctor.py` then leaves the EQDIR lead to EQMod.
+2. The mount switched on at home, nothing else having talked to it:
    `./ty bg eqmod --kind service -- ./indimount.py serve` (EQMod and the guide
    camera on INDI port 7624). It refuses rather than start on a mount not at home.
-2. In `config.toml`, `[mount] link = "indi"` and `[guider] backend = "phd2"`.
 3. `./phd2.py guide --minutes 10` to see it guide, or `./shoot.py TARGET
    --guide --dither 3` for a guided run. With no PHD2 answering on this
    computer, either starts its own, hidden, with this rig's equipment, and ends

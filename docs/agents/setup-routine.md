@@ -66,7 +66,9 @@ Check too, indoors, what tonight will run on (it only reads):
 
 - **The mount's link**: `[mount] link` in config.toml, and that its lead shows
   in `./doctor.py --offline`. Guiding: `[guider] backend` (none set is the
-  native guider).
+  native guider). For a night PHD2 guides, set `link = "indi"` and `backend =
+  "phd2"` now, before the mount is switched on: the doctor then leaves the
+  motor board alone and asks only EQMod.
 - **Weather**: `./doctor.py`'s weather line, and `./rain.py` answering with a
   radar time and a nowcast. "Not known" means no rain warning tonight: mend it
   before the kit goes out (`docs/setup.md`, "Rain and cloud").
@@ -102,7 +104,9 @@ laptop reaches it:
   for the lead too.
 - **INDI's EQMod** (`link = "indi"`), only for a night PHD2 guides: start
   `./indimount.py serve` first, before any other command talks to the mount
-  ([the order](../autoguiding.md#running-it)).
+  ([the order](../autoguiding.md#running-it)). Until it is up, look with `lsusb`
+  and `./doctor.py --offline` only; after it, `./mount.py status` and the rest
+  go through INDI. `sethome` and `directions` are not for this link.
 
 Then, either way:
 
