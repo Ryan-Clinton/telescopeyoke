@@ -120,9 +120,8 @@ its job comes off this list.
   stuck at -0.9 °C. Run again the same night with the cooler watched by the service throughout (Ekos's visit too). Its own verdict (PASSED, or what stands against it) is the last line. Then darks from its three kept
   frames' settings on the native driver, compared. Then, still indoors, Ekos Capture as the only exposer: one
   short sequence loaded and run over D-Bus, stopped part way and gone on with, and its files read.
-- **EQMod's horizon limits set by `indimount.py serve`**: the 20° floor and the skyline written out, read back, and
-  nothing moved unless they match; proven on its simulator already (`./indimount.py sim`). Then one GoTo below the floor
-  asked of EQMod on the real mount, which must not move.
+- **EQMod's 20° floor on the real mount**: `./indimount.py serve` now sets it and reads it back (19 December 2026, shown
+  on its simulator by `./indimount.py sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.
 - **Ekos's polar alignment on INDI's simulators** (no kit; KStars not in use by another job): a local server for
   KStars's EkosLive link, `polar_start`, our two RA moves, `polar_slew_done`, and the errors read back against the
   simulator's own misalignment. Then written as a project command, before the mount.

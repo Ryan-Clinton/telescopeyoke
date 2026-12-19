@@ -123,3 +123,30 @@ def test_parked_mount_refused_not_unparked():
     with pytest.raises(Refusal):
         hand._rate(indimount.DEC, 0.1)
     assert hand.sent == []
+
+
+class LimitsDriver(FakeClient):
+    """EQMod's list of limits as scope-limits.cpp keeps it, or forgetting a point."""
+
+    def __init__(self, forgets=None):
+        super().__init__({})
+        self.points, self.at, self.forgets = [], 0, forgets
+
+    def wait_for(self, device, name, timeout=10):
+        return {}
+
+    def set(self, device, name, **items):
+        self.props.setdefault((device, name), {"items": {}})["items"].update(items)
+        if name == "HORIZONLIMITSMANAGE":
+            self.points = []
+        elif name == "HORIZONLIMITSPOINT" and items["HORIZONLIMITS_POINT_AZ"] != self.forgets:
+            self.points.append(dict(items))
+        elif name == "HORIZONLIMITSTRAVERSE":
+            self.at = 0 if "HORIZONLIMITSLISTFIRST" in items else min(self.at + 1, len(self.points) - 1)
+            self.props[(device, "HORIZONLIMITSPOINT")]["items"] = dict(self.points[self.at])
+
+
+def test_eqmods_floor_is_read_back_and_a_lost_point_refused():
+    indimount.kept_floor(LimitsDriver(), 20)
+    with pytest.raises(Refusal, match="did not keep the 20"):
+        indimount.kept_floor(LimitsDriver(forgets=180), 20)

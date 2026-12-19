@@ -573,6 +573,35 @@ def floor_at(client, height):
         client.pump(0.3)
 
 
+def kept_floor(client, height):
+    """EQMod told the mount's least altitude as limits of its own, for every
+    program that moves the mount through it (Ekos, PHD2), and read back: a
+    GoTo to below it is refused, and tracking stops on reaching it. Raises
+    where what it reads back is not what it was told.
+
+    The floor only, never the measured skyline: the tube's home at the pole is
+    behind the house here, and EQMod would stop the mount there. Nor its
+    limits on a slew or a GoTo under way: they judge where the tube is now,
+    so a way out from below the floor would be stopped too, and a fixed-rate
+    slew runs past them anyway (the simulator, 19 December 2026)."""
+    client.wait_for(DEVICE, "HORIZONLIMITSPOINT", 10)
+    floor_at(client, height)
+    client.set(DEVICE, "HORIZONLIMITSLIMITGOTO", HORIZONLIMITSLIMITGOTOENABLE="On")
+    client.set(DEVICE, "HORIZONLIMITSONLIMIT", HORIZONLIMITSONLIMITTRACK="On", HORIZONLIMITSONLIMITSLEW="Off",
+               HORIZONLIMITSONLIMITGOTO="Off")
+    client.pump(0.5)
+    read = []
+    for way in ("HORIZONLIMITSLISTFIRST", *["HORIZONLIMITSLISTNEXT"] * 4):
+        client.set(DEVICE, "HORIZONLIMITSTRAVERSE", **{way: "On"})
+        client.pump(0.3)
+        read.append(tuple(float(client.get(DEVICE, "HORIZONLIMITSPOINT", f"HORIZONLIMITS_POINT_{x}")) for x in ("AZ", "ALT")))
+    ok = ([az for az, _ in read] == [0, 90, 180, 270, 359.9] and all(abs(alt - height) < 0.01 for _, alt in read)
+          and client.get(DEVICE, "HORIZONLIMITSLIMITGOTO", "HORIZONLIMITSLIMITGOTOENABLE") == "On"
+          and client.get(DEVICE, "HORIZONLIMITSONLIMIT", "HORIZONLIMITSONLIMITTRACK") == "On")
+    if not ok:
+        raise Refusal("HANDSET_NOT_SET_UP", f"EQMod did not keep the {height:g}° floor it was told: it reads back {read}.")
+
+
 def native_limits(client, hand, m, mount, site, step):
     """What EQMod's horizon limits do by themselves (docs/roadmap.md, "The
     mount's limits"): asked of the driver directly, past mount.py's checks,
@@ -591,13 +620,11 @@ def native_limits(client, hand, m, mount, site, step):
     if client.get(DEVICE, "HORIZONLIMITSPOINT") is None:
         step("EQMod's horizon limits offered", False)
         return
-    client.set(DEVICE, "HORIZONLIMITSLIMITGOTO", HORIZONLIMITSLIMITGOTOENABLE="On")
-    client.set(DEVICE, "HORIZONLIMITSONLIMIT", HORIZONLIMITSONLIMITTRACK="On", HORIZONLIMITSONLIMITSLEW="On",
-               HORIZONLIMITSONLIMITGOTO="On")
-    client.pump(0.5)
-    said = client.get(DEVICE, "HORIZONLIMITSONLIMIT") or {}
-    step("EQMod keeps its three limit switches on together", list(said.values()).count("On") == 3, str(said))
-    floor_at(client, 20)
+    try:
+        kept_floor(client, mount.MIN_ALTITUDE)
+        step("EQMod keeps the floor serve gives it", True)
+    except Refusal as refusal:
+        step("EQMod keeps the floor serve gives it", False, refusal.message)
     to(-2, 40)
     settle()
     before = hand.axes()
@@ -658,7 +685,7 @@ def serve(port=7624, say=print):
     # Mount.may_move, so it is not started while the lock is there, on the
     # example site, or while another command holds the mount (which may have
     # the port open). Moves through mount.py's INDI link keep its limits;
-    # other clients get EQMod's own horizon limits only. indiserver 1.9.9
+    # other clients get EQMod's own floor only (kept_floor). indiserver 1.9.9
     # listens on every address (section "indiserver listening check").
     if mount.LOCK_FILE.exists():
         raise Refusal("MOTION_LOCKED", "MOTION_LOCKED is there: EQMod is not started.")
@@ -763,6 +790,12 @@ def serve(port=7624, say=print):
                           f"pole home {home[0]:.0f}, {home[1]:.0f}: it did not set the board up itself at home. "
                           "Disconnected. With the mount at home, switch it off and on, then start this again.")
         say(f"EQMod on {lead}, INDI port {port}, set up from home (counts {counts[0]:.0f}, {counts[1]:.0f})")
+        try:
+            kept_floor(client, mount.MIN_ALTITUDE)
+        except (Refusal, indi.IndiError):
+            client.set(DEVICE, "CONNECTION", DISCONNECT="On")       # nothing may move it without
+            raise
+        say(f"EQMod refuses a GoTo below {mount.MIN_ALTITUDE}° itself, and stops tracking there; read back")
         if camera.exists():
             _warm_camera(client, say)
         client.close()

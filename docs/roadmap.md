@@ -121,8 +121,8 @@ polar error at 20° steps, so guiding and Dec creep are off while it measures.
 
 | Ours (`mount.py`) | Ekos or EQMod |
 |---|---|
-| 20° least altitude | EQMod's horizon limits (below); Ekos Mount's altitude limit |
-| The measured skyline | EQMod's horizon limits: a list of points; ours could be written out to it |
+| 20° least altitude | EQMod's own floor, set and read back by `indimount.py serve`; Ekos Mount's altitude limit |
+| The measured skyline | not EQMod's: home is behind the house, and it would stop the mount there (below) |
 | 7.5 h from the meridian, either side | Ekos's hour-angle limit stops tracking past the meridian; whether it refuses a GoTo is to be tried |
 | 40° from the Sun | none found |
 | The lock file; one command at a time; home recorded; pointing in doubt | none found |
@@ -131,8 +131,12 @@ EQMod's horizon limits were tried on its simulator (`./indimount.py sim`, 19
 December 2026), asked past `mount.py` as Ekos or PHD2 would: it refused a GoTo
 under its floor, and stopped tracking once the tube was outside. It let a
 fixed-rate slew from rest run on: its source never marks such a slew as one. `indimount.py
-serve` does not set these limits on the real mount yet: that comes next, with the
-limits read back before anything moves.
+serve` gives EQMod the 20° floor as it starts, reads it back, and disconnects if it is
+not kept: a GoTo below it is refused and tracking stops on reaching it, whichever
+program asked. Shown on the simulator, not yet on the mount. The measured skyline is
+not given to it: the pole, where the tube parks, is behind the house, and EQMod judges
+where the tube is as well as where it is going. Its limits on a slew or GoTo under way
+stay off, as they would stop the way out from below the floor too.
 
 So the limits on where the tube goes may move to EQMod, which holds them
 whichever program asks. Fixed-rate slews, the Sun and the last row would still
@@ -151,7 +155,7 @@ Ekos and any other INDI client do not join it.
 |---|---|---|
 | GoTo, home, centring, steering | our commands | the claim, the limits, the lock (checked through the move too) |
 | Tracking during a run | `shoot.py` | the hour-angle limit, checked as it runs |
-| Tracking with no command running | the mount itself | nothing of ours: EQMod's limits, once set |
+| Tracking with no command running | the mount itself | nothing of ours: EQMod's 20° floor; nothing past the meridian |
 | Guide pulses | PHD2 | the run that started it; left guiding after that run dies, nothing |
 
 The middle gap is why EQMod's limits come before more checks of ours. Once EQMod has
