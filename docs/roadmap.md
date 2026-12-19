@@ -16,8 +16,7 @@ as not yet done):
   against its prediction, with `shoot.py --hold` on the real mount.
 - A whole night ended by the runner alone: parked, told, flats taken.
 - The click-and-tone focusing under real stars.
-- A phone panorama tied to the compass and checked by the telescope;
-  daytime Polaris again, now the axis is close to the pole.
+- A phone panorama tied to the compass and checked by the telescope.
 - A night with mount and camera together on Windows.
 
 ## Handing work to established software
@@ -69,9 +68,20 @@ own instructions and the history. KStars 3.8's source has what this needs:
   `updatedAZError`, `updatedALTError` as the bolts turn. KStars can be pointed
   at a server on the same computer for it.
 
-To find out: whether a small local server is enough for KStars to sign in to;
-whether our moves through EQMod and Ekos's view of the mount agree; and how
-near the live figure is to a fresh measurement.
+To find out, in this order, before any of it is built on:
+- whether a small local server is enough for KStars to sign in to. If it grows past
+  an adapter, a few D-Bus methods offered to KStars itself is the better way;
+- which stage lets us move, and whether our moves through EQMod and Ekos's view of the
+  mount agree;
+- the signs, units and meaning of the errors, first and live: azimuth as a turn
+  of the base or as an angle on the sky, and whether altitude and azimuth are the right
+  way round (KDE bug 523510 reports them swapped while adjusting, in 3.8.2);
+- what it says when cancelled, failed, or no longer updating;
+- how near the live figure is to a fresh measurement. A fresh one always ends the job.
+
+Turns are learned from the live figure only once that is known. The measuring is
+touchy whoever does it: a Dec shift of 36" in the middle picture reads as 10' of
+polar error at 20° steps, so guiding and Dec creep are off while it measures.
 
 **The mount's limits**, ours against what exists. Ours stay until each is shown held.
 

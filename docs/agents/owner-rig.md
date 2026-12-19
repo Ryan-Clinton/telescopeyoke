@@ -301,8 +301,10 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   polar alignment and give jumps. Polar align again once they are tight.
 - **Latitude bolts**: the owner reported the rear elevation bolt replaced
   on 28 November 2026. The old rear bolt rose then jerked lower. Turning
-  the rear bolt in lowers the axis, and turning the front bolt in raises
-  it (13 October 2026).
+  the rear bolt in **raises** the axis: every measured turn of the new one
+  did (14 and 16 December 2026, five turns, 0.9 to 2.2° a turn), and the old
+  one's half turn in on 18 November. This page said the opposite until 19
+  December, from 13 October.
 - **Focuser**: backlash 16 and 32 half-steps at two reversals, 48 kept
   (measured 20 November, after the owner tightened the four screws holding
   the wheel to the barrel and adjusted the tension screw; 156 on 19

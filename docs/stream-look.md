@@ -479,7 +479,7 @@ in `stream-targets.toml` (`[missions.NAME]`) and the measured state only:
 | transit | Measure a planet crossing in front of its star. | Will the star dim by the expected 1.4 %? |
 | picture | Build a deep picture of M31, one exposure at a time. | How much fainter detail will each extra exposure bring out? |
 | focus | Make the stars as small as possible. | Can it reach the usual best of 2.3 HFR? |
-| polar | Get the mount's axis pointing at the sky's pole. | Can it get both axes under the drift limit? |
+| polar | Get the mount's axis pointing at the sky's pole. | Can it get both axes within the target? |
 
 The figures in a question are tonight's own. A question whose figure is
 not known is asked without it, and a question already answered is not
@@ -820,17 +820,17 @@ each has a look of its own in place of the stack and the object panel.
 ```
           TOO HIGH                ROUND BY ROUND               POLAR ALIGNMENT
      ( ( (  +  ) ) )              1 ███████████████ 9.6°       Waiting for the mount to be adjusted
- WEST   [drift limit]   EAST      2 ████ 2.5°                   1.8°  FROM THE POLE
+ WEST     [target]      EAST      2 ████ 2.5°                   1.8°  FROM THE POLE
           ●                       3 ███████ 4.2°                2.1°  AZIMUTH · WEST OF NORTH
           TOO LOW                 4 ███ 1.8°                    1.3°  ALTITUDE · TOO LOW
  + TRUE POLE  ● POLAR AXIS        WHAT TO DO                    the round before: 4.2°
-                                  Turn the whole tripod 2.1°    drift in a 16 s frame: 3.4 px, 2.1 px
-                                  clockwise, seen from above…   target: under the drift limit, 1.25°
+                                  Turn the whole tripod 2.1°    stars drift by up to 28.3" a minute
+                                  clockwise, seen from above…   target: under 10' on each axis
 ```
 
 - The bullseye has the true pole at its centre and the axis at its measured
   azimuth and altitude errors, as polaralign.py gives them: up is too high,
-  east to the right as seen facing north. The drift limit is a square, since
+  east to the right as seen facing north. The target is a square, since
   it holds on each axis alone. While a measurement is under way the last
   one is dimmed and the three pictures are ticked off in its place.
 - Every round tonight is a bar, the newest in the accent colour.

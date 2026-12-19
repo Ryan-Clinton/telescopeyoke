@@ -94,7 +94,8 @@ def home_hint(aims, dec, polar_total):
 # The newest measurement, kept through a power cycle (the drift model is not):
 # the bolts do not move when the handset is switched off. ./polaris.py looks
 # less far when this says the axis is close, and `ty characterise` reports it.
-POLAR_FILE = config.DATA / "cache" / "polar.json"
+POLAR_FILE = config.DATA / "cache" / "polar.json"      # the last trusted measurement
+TRIED_FILE = config.DATA / "cache" / "polar_tried.json"     # the last one, trusted or not
 MOST_REPEATS = 10
 # What turning the bolts has been seen to do on this mount, learned from
 # --turned. Nothing is assumed about which bolt moves the axis which way, or
@@ -113,16 +114,15 @@ SIDES_FILE = config.DATA / "cache" / "polar_sides.json"
 # handset was moving the Dec axis unseen; the axis was really about 3° out.
 CROSS_WITHIN = 3600.0   # seconds: the other side's measurement used only this fresh
 CROSS_LIMIT = 0.5   # degrees on the sky: two sides further apart are not one axis (PA-08; was 1.0)
-# How much an error on one axis shows: the stars drift about 0.1 pixel a
-# second for each degree (13 and 14 October 2026: 0.30 px/s at 3°, 0.07 at
-# 0.1°, the rest being other drift). A bolt turn is asked for only where the
-# drift over one frame would be more than a star's own size (HFR about 2);
-# the altitude bolts are hard to turn on this mount, and half a degree that
-# cannot show is not worth the struggle (19 October 2026).
-DRIFT_PX_PER_S_PER_DEG = 0.1
-SHOWS_PX = 2.0
-FRAME_S = 16.0           # the patrol's frames; --exposure for longer ones
-LONGER_S = (60, 120, 300)  # the frames the runs really take, said beside it (5 December 2026)
+# Good enough for guided frames, in arcminutes on each axis: the figures PHD2's
+# own Guiding Assistant advises by (guiding_assistant.cpp: over 10 use a drift
+# alignment, over 5 "could probably be improved"). It is also about the least
+# a hand can turn here (an eighth of a turn moves the axis 10 to 15'). Until 19
+# December 2026 the target was 1.25 degrees, from 16 s unguided frames.
+TARGET_ARCMIN = 10.0
+# The most the sky drifts in Dec for each arcminute the axis is out, "/min
+# (Barrett's formula, as PHD2 uses it: error = 3.8197 x drift).
+DRIFT_PER_ARCMIN = 1 / 3.8197
 LEARN_WITHIN = 2 * 3600     # seconds: turns are matched to a measurement no older than this
 # How the two bolts of each pair are told apart, and what a positive number
 # of turns means. Left and right are as seen by the person at the bolts, in
@@ -378,6 +378,8 @@ def ra_only(scope, turn_deg):
 
 def _measure(scope, site, step=STEP, skyline=None):
     offset = json.loads(mount.CLOCK_FILE.read_text(encoding="utf-8"))["offset_deg"]
+    # No creep left from a drift correction: only the RA axis may turn.
+    scope.dec_creep(0)
 
     def believed_hour_angle():
         return mount.wrap(mount.true_sidereal(site) + offset - scope.radec()[0])
@@ -537,38 +539,87 @@ def bolts():
         return {}
 
 
-def learned(axis):
+LEAST_MOVED = 0.1      # degrees: under this a turn was not seen to move the axis (one reading scatters 0.06)
+
+
+def judged(axis):
+    """Every turn kept for this pair since its hardware last changed, oldest
+    first, each with `says`: "counted", "not seen to move" or "wrong way" (against
+    most of the others), and `reversed`: whether it went the other way from the turn
+    before (None for the first). Judged afresh each time, so what is kept stays as
+    it was measured."""
+    kept = bolts()
+    since = max([r["saved"] for r in kept.get("changes", []) if r["axis"] == axis], default=0)
+    seen = [dict(o) for o in kept.get(axis, []) if o["saved"] >= since]
+    moved = [o for o in seen if abs(o["moved_deg"]) >= LEAST_MOVED]
+    votes = sum(1 if o["deg_per_turn"] > 0 else -1 for o in moved)
+    last = None
+    for o in seen:
+        o["reversed"] = None if last is None else o["turns"] * last < 0
+        last = o["turns"]
+        o["says"] = ("not seen to move" if o not in moved else
+                     "wrong way" if votes * o["deg_per_turn"] < 0 else "counted")
+    return seen if votes else [dict(o, says="not seen to move" if o not in moved else "unsettled") for o in seen]
+
+
+def tried_at():
+    """When the axis was last measured, trusted or not (0 if never)."""
+    try:
+        return json.loads(TRIED_FILE.read_text(encoding="utf-8"))["measured"]
+    except (OSError, ValueError, KeyError):
+        return 0
+
+
+def learned(axis, reversing=None):
     """What a turn of this pair of bolts does, from what has been seen:
     {"deg_per_turn" (the middle of what was seen; its sign says which bolt
-    does which), "low", "high", "times"}, or None if nothing has been seen."""
-    seen = [o["deg_per_turn"] for o in bolts().get(axis, [])]
-    if not seen:
+    does which), "low", "high", "times", "last_turn", "after_reversal"}, or None if
+    nothing has been seen, or what was seen does not agree on a direction. With
+    `reversing` True or False, from turns of that kind alone where at least two
+    were seen: one after a change of direction first takes up the slack (1
+    November 2026: half turns moved it 0.96° carrying on, 0.54° after one)."""
+    every = judged(axis)
+    counted = [o for o in every if o["says"] == "counted"]
+    if not counted:
         return None
-    middle = float(np.median(seen))
-    same_way = [abs(v) for v in seen if v * middle > 0]
-    return {"deg_per_turn": round(middle, 3), "low": round(min(same_way), 3), "high": round(max(same_way), 3),
-            "times": len(seen)}
+    alike = [o for o in counted if reversing is not None and o["reversed"] is reversing]
+    used = alike if len(alike) >= 2 else counted
+    sizes = [o["deg_per_turn"] for o in used]
+    return {"deg_per_turn": round(float(np.median(sizes)), 3), "low": round(min(map(abs, sizes)), 3),
+            "high": round(max(map(abs, sizes)), 3), "times": len(sizes), "last_turn": every[-1]["turns"],
+            "after_reversal": reversing if used is alike else None}
 
 
 def learn(before, now, turned):
-    """Note what the turns made between two measurements did. `before` and
-    `now` are {"azimuth_deg", "altitude_deg"}; `turned` is (azimuth turns,
-    altitude turns), positive for the left and the rear bolt going in.
-    Returns what was noted, as [(axis, degrees per turn)]. A turn of under an
+    """Keep what the turns made between two measurements did. `before` and
+    `now` are {"azimuth_deg", "altitude_deg"} with whatever else is known of them;
+    `turned` is (azimuth turns, altitude turns), positive for the left and the rear
+    bolt going in. Every turn is kept, with both readings; whether it counts
+    is judged()'s. Returns [(axis, that turn as judged)]. A turn of under an
     eighth, or a pair not touched, teaches nothing."""
-    kept, noted = bolts(), []
+    kept, axes = bolts(), []
+    reading = ("azimuth_deg", "altitude_deg", "spread_deg", "measured")
     for axis, turns in zip(("azimuth", "altitude"), turned):
         if abs(turns) < 0.125:
             continue
-        per_turn = (now[f"{axis}_deg"] - before[f"{axis}_deg"]) / turns
-        kept.setdefault(axis, []).append({"turns": turns, "moved_deg": round(now[f"{axis}_deg"] - before[f"{axis}_deg"], 3),
-                                          "deg_per_turn": round(per_turn, 3), "saved": time.time()})
-        kept[axis] = kept[axis][-12:]
-        noted.append((axis, per_turn))
-    if noted:
+        moved = now[f"{axis}_deg"] - before[f"{axis}_deg"]
+        kept.setdefault(axis, []).append({
+            "turns": turns, "moved_deg": round(moved, 3), "deg_per_turn": round(moved / turns, 3), "saved": time.time(),
+            "before": {k: before[k] for k in reading if k in before}, "after": {k: now[k] for k in reading if k in now}})
+        axes.append(axis)
+    if axes:
         BOLTS_FILE.parent.mkdir(parents=True, exist_ok=True)
         records.write(BOLTS_FILE, kept)
-    return noted
+    return [(axis, judged(axis)[-1]) for axis in axes]
+
+
+def bolts_changed(axis, what, saved=None):
+    """The bolts or the part they push on were repaired or replaced: the turns seen
+    before are kept, and no longer used."""
+    kept = bolts()
+    kept.setdefault("changes", []).append({"axis": axis, "what": what, "saved": saved or time.time()})
+    BOLTS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    records.write(BOLTS_FILE, kept)
 
 
 def guidance(azimuth, altitude, feet_apart_cm=None, cm_per_degree=None, degrees_per_mark=None):
@@ -586,7 +637,11 @@ def guidance(azimuth, altitude, feet_apart_cm=None, cm_per_degree=None, degrees_
         out = {"error_deg": round(error, 2), "move": towards, "by_deg": round(abs(error), 2),
                "bolts": [first, second], "view": VIEW, "known": False}
         know = learned(axis)
-        if know and abs(know["deg_per_turn"]) > 0.02:
+        if know:
+            # What a turn does depends on whether it carries on the way the
+            # last one went or turns back against the slack.
+            back = -error / know["deg_per_turn"] * know["last_turn"] < 0
+            know = learned(axis, back)
             # Sized by the most a turn has ever moved it, so a turn that does more
             # than usual cannot carry it past the pole: on 1 November 2026 the
             # middle of 0.58 to 1.64° a turn asked for about 2 turns, a turn did
@@ -597,12 +652,14 @@ def guidance(azimuth, altitude, feet_apart_cm=None, cm_per_degree=None, degrees_
             least, most = abs(error) / know["high"], abs(error) / know["low"]
             out.update(known=True, turns=round(abs(turns), 2), tighten=goes_in, loosen=eases,
                        turns_least=round(least, 2), turns_most=round(most, 2), times_seen=know["times"],
-                       deg_per_turn=abs(know["deg_per_turn"]),
+                       deg_per_turn=abs(know["deg_per_turn"]), reverses=back,
                        words=f"Ease the {eases} bolt out (anticlockwise) first, then turn the {goes_in} bolt in (clockwise) about "
                              f"{turns_in_words(turns)}"
                              + (f": on this mount a turn has moved it between {know['low']:g}° and {know['high']:g}°, "
                                 f"seen {know['times']} times." if know["times"] > 1 else
-                                f": on this mount a turn moved it {abs(know['deg_per_turn']):g}°, seen once."))
+                                f": on this mount a turn moved it {abs(know['deg_per_turn']):g}°, seen once.")
+                             + (" This goes back the other way from the last turn, so the first part may only take up slack."
+                                if back else ""))
         else:
             out["words"] = (f"Which bolt moves the axis {towards} on this mount is not known yet. Ease the {second} "
                             f"bolt out (anticlockwise) a little and turn the {first} bolt in (clockwise) a quarter of a turn, then "
@@ -646,20 +703,14 @@ def guidance(azimuth, altitude, feet_apart_cm=None, cm_per_degree=None, degrees_
                      "each, so there is room to go either way."}
 
 
-def shows(error_deg, exposure=FRAME_S):
-    """How many pixels an error on one axis drifts the stars over one frame,
-    and whether that is more than a star's own size."""
-    pixels = DRIFT_PX_PER_S_PER_DEG * abs(error_deg) * exposure
-    return round(pixels, 1), pixels > SHOWS_PX
+def out_by(azimuth, altitude, latitude):
+    """Each axis's error in arcminutes on the sky, and whether it is over
+    TARGET_ARCMIN: {"azimuth": (arcmin, over), "altitude": (arcmin, over)}."""
+    sizes = {"azimuth": abs(azimuth) * math.cos(math.radians(latitude)) * 60, "altitude": abs(altitude) * 60}
+    return {axis: (round(size, 1), size > TARGET_ARCMIN) for axis, size in sizes.items()}
 
 
-def limit_deg(exposure=FRAME_S):
-    """The error on one axis below which its drift over one frame stays under
-    a star's own size: where shows() says leave it."""
-    return SHOWS_PX / (DRIFT_PX_PER_S_PER_DEG * exposure)
-
-
-def stream_advice(guidance, exposure=FRAME_S):
+def stream_advice(guidance):
     """What to do, for people watching who are not standing behind the
     mount: turns said as clockwise or anticlockwise seen from above, or
     raise and lower; bolts by the side they are on, never left or right."""
@@ -684,7 +735,7 @@ def stream_advice(guidance, exposure=FRAME_S):
             words += (f": the {SIDES[pair['tighten']]} bolt in (clockwise) about {turns_in_words(pair['turns'])}, "
                       f"the {SIDES[pair['loosen']]} bolt eased out (anticlockwise) first")
         if not pair.get("worth_turning", True):
-            words += f" (small: about {pair['drift_px']:g} px over a {exposure:g} s frame)"
+            words += " (within the target already)"
         lines.append(words + ".")
     return lines
 
@@ -700,10 +751,15 @@ def describe(azimuth, altitude):
             f"{'lower' if altitude > 0 else 'raise'} the axis by {abs(altitude):.1f}°")
 
 
-def broadcast(result, exposure=FRAME_S):
+def broadcast(result):
     """This measurement as a round of tonight's alignment, for the stream:
-    "complete" when neither axis is worth a turn (the drift limit), else
-    "adjust", waiting for a person to turn what the advice says."""
+    "complete" when both axes are within the target, else "adjust", for a
+    person to turn what the advice says; a rough one is never either, unless the
+    whole tripod is to be turned."""
+    if not result["trusted"] and not result["guidance"]["azimuth"].get("whole_tripod"):
+        tell(stage="failed", words="Only a rough reading of the axis: it is measured again before any bolt is turned.",
+             ended=time.time())
+        return
     rounds = rounds_tonight() + [{"total_deg": result["total_deg"], "azimuth_deg": result["azimuth_deg"],
                                   "altitude_deg": result["altitude_deg"], "measured": result["measured"]}]
     guidance = result["guidance"]
@@ -711,10 +767,10 @@ def broadcast(result, exposure=FRAME_S):
     tell(stage="adjust" if any(worth) else "complete", rounds=rounds[-20:],
          azimuth_deg=result["azimuth_deg"], altitude_deg=result["altitude_deg"], total_deg=result["total_deg"],
          previous_total_deg=rounds[-2]["total_deg"] if len(rounds) > 1 else None,
-         drift_px={axis: guidance[axis]["drift_px"] for axis in ("azimuth", "altitude")},
+         drift_arcsec_min=result["drift_arcsec_min"],
          worth_turning={axis: guidance[axis]["worth_turning"] for axis in ("azimuth", "altitude")},
-         limit_deg=round(limit_deg(exposure), 2), limit_px=SHOWS_PX, exposure_s=exposure,
-         advice=stream_advice(guidance, exposure), words=None, ended=time.time())
+         limit_deg=round(TARGET_ARCMIN / 60, 3), limit_arcmin=TARGET_ARCMIN,
+         advice=stream_advice(guidance), words=None, ended=time.time())
 
 
 def main():
@@ -738,9 +794,9 @@ def main():
                     help="the turns made since the last measurement, to learn what a turn does on this mount: "
                          "the azimuth pair then the altitude pair, positive for the left bolt and the rear bolt "
                          f"going in (clockwise), {VIEW}; 0 for a pair not touched")
-    ap.add_argument("--exposure", type=float, default=FRAME_S, metavar="S",
-                    help=f"the frames to be taken, seconds (default {FRAME_S:g}): an error is only worth a bolt "
-                         "turn if it would show in one of them")
+    ap.add_argument("--bolts-changed", nargs=2, metavar=("PAIR", "WORDS"),
+                    help="azimuth or altitude, and what was repaired or replaced: the turns learned before it are "
+                         "kept but no longer used; nothing is measured or moved")
     ap.add_argument("--cross-check", action="store_true",
                     help="compare with the last measurement from the other side of the meridian (in the last "
                          "two hours, bolts untouched since) and give no advice if the two disagree")
@@ -753,6 +809,13 @@ def main():
                     help="the rich field furthest above what is in the way, for a look at the sky (do stars "
                          "show at all?), not for this check; nothing moves")
     args = ap.parse_args()
+    if args.bolts_changed:
+        pair, words = args.bolts_changed
+        if pair not in PAIRS:
+            ap.error("--bolts-changed is azimuth or altitude, then what was done")
+        bolts_changed(pair, words)
+        print(f"Noted. What a turn of the {pair} bolts does is learned afresh from the next one.")
+        return 0
     if args.clearest:
         settings = config.load()
         found = clearest(settings["site"], settings.get("horizon"), toward=args.toward)
@@ -794,7 +857,6 @@ def run(args):
     if not LEAST <= step <= STEP:
         raise interface.Refusal("INVALID_REQUEST", f"--step is from {LEAST:.0f} to {STEP:.0f} degrees.")
     repeat = getattr(args, "repeat", 1)
-    exposure = getattr(args, "exposure", FRAME_S)
     if not 1 <= repeat <= MOST_REPEATS:
         raise interface.Refusal("INVALID_REQUEST", f"--repeat is from 2 to {MOST_REPEATS}.")
     if not args.dry_run:
@@ -841,9 +903,15 @@ def run(args):
         print(f"(The other side's measurement is {(time.time() - other['measured']) / 3600:.1f} h old: "
               "not compared with.)")
         other = None
-    sides[side] = {"azimuth_deg": azimuth, "altitude_deg": altitude, "measured": time.time()}
+    # Trusted only from turns long enough and, repeated, answers that agree
+    # (5 December 2026: 5° readings wandered by 4° and fed the drift model,
+    # the bolt record and the advice alike). An untrusted one is still said,
+    # as rough, but changes nothing kept.
+    trusted = step >= SHORT_STEP and (repeat == 1 or scatter is None or scatter <= TRUSTED_SCATTER)
     if turned and any(turned):
-        sides = {side: sides[side]}
+        sides = {}
+    if trusted:
+        sides[side] = {"azimuth_deg": azimuth, "altitude_deg": altitude, "measured": time.time()}
     SIDES_FILE.parent.mkdir(parents=True, exist_ok=True)
     records.write(SIDES_FILE, sides, indent=None)
     checked = None
@@ -870,11 +938,6 @@ def run(args):
                         "cross_check": checked, "advice": None, "measured": time.time()}
             azimuth, altitude = mid_az, mid_alt
             print("They agree; the advice below is for the axis between them.")
-    # Trusted only from turns long enough and, repeated, answers that agree
-    # (5 December 2026: 5° readings wandered by 4° and fed the drift model,
-    # the bolt record and the advice alike). An untrusted one is still said,
-    # as rough, but changes nothing kept.
-    trusted = step >= SHORT_STEP and (repeat == 1 or scatter is None or scatter <= TRUSTED_SCATTER)
     if trusted:
         # Keep it: the drift it causes can now be predicted anywhere in the sky.
         scope.drift_model(site).set_polar(azimuth, altitude)
@@ -886,7 +949,10 @@ def run(args):
     print("\n" + words)
     total = math.hypot(azimuth * math.cos(math.radians(site["latitude"])), altitude)
     result = {"azimuth_deg": round(azimuth, 2), "altitude_deg": round(altitude, 2), "total_deg": round(total, 2),
-              "east_of_north": azimuth > 0, "too_high": altitude > 0, "advice": words, "measured": time.time()}
+              "east_of_north": azimuth > 0, "too_high": altitude > 0, "advice": words, "measured": time.time(),
+              "trusted": trusted, "drift_arcsec_min": round(total * 60 * DRIFT_PER_ARCMIN, 1)}
+    if repeat > 1:
+        result["spread_deg"] = round(scatter, 3)
     if checked:
         result["cross_check"] = checked
     # The pictures also say something about home, at no cost: a miss bigger
@@ -914,35 +980,41 @@ def run(args):
             before = json.loads(POLAR_FILE.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             before = None
-        if before and before.get("trusted", True) and time.time() - before.get("measured", 0) <= LEARN_WITHIN:
-            for axis, per_turn in learn(before, result, turned):
+        if (before and before.get("trusted", True) and time.time() - before.get("measured", 0) <= LEARN_WITHIN
+                and before.get("measured", 0) >= tried_at()):
+            for axis, turn in learn(before, result, turned):
                 first, second = PAIRS[axis]
-                print(f"Learned: a turn of the {axis} bolts moved the axis {abs(per_turn):.2f}° "
-                      f"({first if per_turn > 0 else second} bolt in moves it "
-                      f"{('east' if axis == 'azimuth' else 'up')}).")
+                per_turn = turn["deg_per_turn"]
+                if turn["says"] == "counted":
+                    print(f"Learned: a turn of the {axis} bolts moved the axis {abs(per_turn):.2f}° "
+                          f"({first if per_turn > 0 else second} bolt in moves it "
+                          f"{('east' if axis == 'azimuth' else 'up')}).")
+                else:
+                    print(f"The {axis} turn moved the axis {turn['moved_deg']:+.2f}°: {turn['says']}. Kept, not learned "
+                          "from. The bolt may only have taken up slack or not bitten, the mount may still be settling, or "
+                          "the other bolt of the pair went in; measure once more before the next turn.")
         else:
-            print("Nothing learned from --turned: there is no measurement from the last two hours to compare with.")
+            print("Nothing learned from --turned: no trusted measurement in the last two hours, with none but this "
+                  "since, to compare with.")
     result["guidance"] = for_mount(azimuth, altitude, settings)
-    for axis, error in (("azimuth", azimuth), ("altitude", altitude)):
-        pixels, worth = shows(error, exposure)
-        result["guidance"][axis].update(drift_px=pixels, worth_turning=worth)
-        if not worth:
-            # The turn is still said: the person decides, not the frame
-            # length this was asked for (20 November 2026: 0.2° each way was
-            # "leave it" for 16 s frames, with no bolts named, while 120 s
-            # guided frames with Dec uncorrected drifted 2.8"/min).
-            result["guidance"][axis]["words"] += (
-                f" (Small: it drifts a {exposure:g} s frame about {pixels:g} px, under a star's own size "
-                f"({SHOWS_PX:g}); " + ", ".join(f"a {s} s frame {shows(error, s)[0]:g} px" for s in LONGER_S
-                                                if s > exposure) + ".)")
-        print("  " + result["guidance"][axis]["words"])
+    for axis, (arcmin, over) in out_by(azimuth, altitude, site["latitude"]).items():
+        pair = result["guidance"][axis]
+        pair.update(arcmin=arcmin, worth_turning=over)
+        if not trusted and not pair.get("whole_tripod"):
+            # A rough reading is enough to swing a tripod by, never to turn a bolt by.
+            pair.update(known=False, worth_turning=False,
+                        words=f"The {axis} reading is rough: measure again with --step 20 before turning a bolt.")
+        elif not over:
+            # The turn is still said: the person decides (20 November 2026).
+            pair["words"] += f" ({arcmin:g}', within the {TARGET_ARCMIN:g}' that guided frames need: leave it.)"
+        print("  " + pair["words"])
+    print(f"  Left as it is, stars drift in Dec by up to {result['drift_arcsec_min']:g}\"/min.")
     print(f"  (Left and right: {VIEW}. Rear is the south bolt, front the north one.)")
-    broadcast(result, exposure)
+    broadcast(result)
     kept = dict(result)
     kept.pop("guidance")
     if repeat > 1:
         result["runs"] = [{"azimuth_deg": round(az, 3), "altitude_deg": round(alt, 3)} for az, alt in runs]
-        result["spread_deg"] = kept["spread_deg"] = round(scatter, 3)
         kept["repeats"] = repeat
         print(f"\nOver {repeat} measurements with nothing changed, the answers scatter by {scatter:.2f}° "
               "(one standard deviation). "
@@ -952,9 +1024,10 @@ def run(args):
     # A single measurement keeps no scatter: an earlier --repeat's was of
     # another night's sky and mount (PA-08).
     kept.pop("advice")
-    kept["trusted"] = trusted
-    POLAR_FILE.parent.mkdir(parents=True, exist_ok=True)
-    records.write(POLAR_FILE, kept, indent=None)
+    TRIED_FILE.parent.mkdir(parents=True, exist_ok=True)
+    records.write(TRIED_FILE, kept, indent=None)
+    if trusted:
+        records.write(POLAR_FILE, kept, indent=None)
     print("Adjust and run this again, or leave it and run './mount.py drift' to "
           "cancel the drift it causes.")
     return result

@@ -225,7 +225,7 @@ def polar_answer(p, now):
         told += f" after {len(rounds)} rounds (it began at {rounds[0]['total_deg']:.1f}°)"
     told += "."
     if p.get("limit_deg"):
-        told += f" Target: under {p['limit_deg']:.2f}° on each axis, where the drift stays under a star's own size."
+        told += f" Target: under {p['limit_deg'] * 60:.0f} arcminutes on each axis, close enough for guided frames."
     return doing + told
 
 

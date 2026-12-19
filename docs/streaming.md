@@ -35,10 +35,10 @@ status page's own data:
   way, coming to focus, to the best, done); with the focus run's tones as the stream's sound;
 - while the mount is polar aligned, the polar look: a bullseye with the true
   pole at the centre, the axis at its measured azimuth and altitude errors
-  and the drift limit as a square, picture 1, 2 and 3 ticked off, every
+  and the target as a square, picture 1, 2 and 3 ticked off, every
   round tonight as a bar (9.6° → 2.5° → 4.2° → 1.8° → 1.2° on 22 October
-  2026), the error and the round before, the drift each axis causes in a
-  frame, "target: under the drift limit", and what to do, said as clockwise
+  2026), the error and the round before, how fast the stars drift,
+  the target, and what to do, said as clockwise
   or anticlockwise seen from above (never left or right);
 - a card for ten seconds when either ends: "FOCUS COMPLETE 5.07 → 2.19 HFR,
   57% smaller stars", "FOCUS CHECK PASSED", "POLAR ALIGNMENT COMPLETE 9.6° →
@@ -229,10 +229,9 @@ focus" (`activity.step_of`).
 
 Only what the code has is shown. The usual best is `focus.usual_best()`;
 tonight's best is this run's and those in `cache/focus_runs.jsonl` from the
-last twelve hours. The drift limit is polaralign's own: an error is left
-alone when the drift it causes over one frame stays under a star's own size
-(2 px; 1.25° for 16 s frames), and the drift shown is what polaralign
-works out from 0.1 px a second per degree. The polar history starts again
+last twelve hours. The target is polaralign's: 10' on each axis (docs/calibration.md,
+"Good enough"), and the drift shown is the most that error can cause. A rough
+measurement is never shown as complete. The polar history starts again
 when the last round is more than six hours old. The polar alignment's three
 numbers (azimuth, altitude and the total) together hint at the latitude to
 a few degrees, as the objects and times already do; nothing more is shown.
@@ -459,7 +458,7 @@ command once in 30 s:
 best HFR against the start and the usual best) or how tonight's last one
 ended; `!polar` how far tonight's polar alignment has got (picture n of 3,
 waiting for an adjustment, the error now, the rounds and where it began, and
-the drift limit it aims for). Both read the same files as the picture.
+the target it aims for). Both read the same files as the picture.
 
 The mission's commands and `!vote` are described in docs/stream-look.md
 ("Chat"). Viewers can ask the observatory what it is doing and choose what

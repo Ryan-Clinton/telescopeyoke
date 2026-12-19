@@ -13,6 +13,7 @@ are checked last and only once frames are coming: they follow observing,
 never lead it. It reads only: nothing here moves or starts anything.
 """
 import argparse
+import math
 import re
 import sys
 import time
@@ -100,8 +101,16 @@ def check_focus(now):
 
 def check_polar(now):
     t, p = _record("polar.json", "measured")
+    tried, _ = _record("polar_tried.json", "measured")
+    if tried and tried >= _since_noon(now) and tried > (t or 0):
+        return _ok("polar", "unknown", "tonight's last measurement was only rough: ./polaralign.py --step 20 again")
     if t and t >= _since_noon(now):
-        return _ok("polar", "ok", f"{p.get('total_deg', float('nan')):.2f}° from the pole, measured tonight")
+        out = p.get("total_deg", float("nan"))
+        import polaralign
+        if out * 60 <= polaralign.TARGET_ARCMIN * math.sqrt(2):     # the target is for each axis
+            return _ok("polar", "ok", f"{out:.2f}° from the pole, measured tonight")
+        return _ok("polar", "unknown", f"{out:.2f}° from the pole, measured tonight: over the "
+                   f"{polaralign.TARGET_ARCMIN:g}' an axis that guided frames need; imaging can go on")
     return _ok("polar", "unknown", "not measured tonight: needed only if the tripod moved (the setup's rule)")
 
 

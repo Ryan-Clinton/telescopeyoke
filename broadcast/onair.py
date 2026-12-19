@@ -267,7 +267,7 @@ def polar_card(p):
     if p["stage"] == "complete":
         totals = [r["total_deg"] for r in p.get("rounds") or []]
         line = (f"{totals[0]:.1f}° → {totals[-1]:.1f}° from the pole" if len(totals) > 1
-                else f"{p['total_deg']:.1f}° from the pole") + ": under the drift limit on both axes."
+                else f"{p['total_deg']:.1f}° from the pole") + ": within the target on both axes."
         return "POLAR ALIGNMENT COMPLETE", line, "live"
     return "POLAR MEASUREMENT FAILED", p.get("words") or "Nothing was measured.", "attention"
 
@@ -276,7 +276,7 @@ def polar_stream_state(now=None, path=None):
     """Where a polar alignment has got, from polaralign.py's STREAM_FILE:
     the stage (measuring, adjust, complete, failed), the picture being taken
     of three, the error now and the round before, tonight's rounds, the
-    drift each axis causes, the drift limit and the advice; and a card once
+    drift it causes, the target and the advice; and a card once
     it is complete or has failed. None when there is no such file."""
     p = _kept(Path(path or filepaths.POLAR_STREAM))
     if not p:

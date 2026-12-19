@@ -32,6 +32,7 @@ SIDEREAL = 15.041          # arcseconds of sky per second of time
 AGGRESSIVENESS = 0.7       # share of a measured error corrected in one go
 DEADBAND = 0.15            # arcsec/s of leftover drift not worth chasing
 MIN_SPREAD = 15.0          # degrees of hour angle needed to fit both terms
+AXIS_MOVED = 0.1           # degrees between two polar measurements: more and the axis itself moved
 
 
 def polar_terms(azimuth, altitude_error, latitude):
@@ -158,6 +159,11 @@ class Model:
         self.save()
 
     def set_polar(self, azimuth, altitude_error):
+        """The axis as just measured. Drifts seen before are kept only if it has not
+        moved: they outrank it in terms(), and would describe the old axis."""
+        was = self.polar
+        if not was or math.hypot(was["azimuth"] - azimuth, was["altitude"] - altitude_error) > AXIS_MOVED:
+            self.observations, self.creep = [], None
         self.polar = {"azimuth": azimuth, "altitude": altitude_error}
         self.save()
 

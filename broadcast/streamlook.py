@@ -1356,7 +1356,7 @@ NICE = (0.5, 1, 2, 3, 5, 10, 15, 20, 30)
 def bullseye(c, p, cx, cy, r):
     """The true pole at the centre and the polar axis at its measured
     azimuth and altitude errors, as polaralign.py gives them: up is too
-    high, east is to the right as seen facing north. The drift limit is a
+    high, east is to the right as seen facing north. The target is a
     square, since it holds for each axis on its own. While a measurement is
     under way the last one is shown dimmed."""
     az, alt, limit = p.get("azimuth_deg"), p.get("altitude_deg"), p.get("limit_deg") or 1.0
@@ -1369,7 +1369,7 @@ def bullseye(c, p, cx, cy, r):
                on="background", anchor="lb")
     side = r * limit / reach
     c.draw.rectangle((cx - side, cy - side, cx + side, cy + side), outline=COLOURS["live"], width=3)
-    c.text((cx, cy + side + 6), "DRIFT LIMIT", "mono", 18, "live", on="raised", anchor="ma")
+    c.text((cx, cy + side + 6), "TARGET", "mono", 18, "live", on="raised", anchor="ma")
     c.draw.line([(cx - 14, cy), (cx + 14, cy)], fill=COLOURS["text"], width=3)
     c.draw.line([(cx, cy - 14), (cx, cy + 14)], fill=COLOURS["text"], width=3)
     for words, xy, anchor in (("TOO HIGH", (cx, cy - r - 8), "mb"), ("TOO LOW", (cx, cy + r + 8), "ma"),
@@ -1434,13 +1434,11 @@ def polar_layout(c, s):
     if p.get("previous_total_deg") is not None:
         top = c.wrap((inner, top), f"the round before: {p['previous_total_deg']:.1f}°", "mono", 18, width,
                      "secondary", on="panel") + 4
-    if p.get("drift_px"):
-        d = p["drift_px"]
-        top = c.wrap((inner, top), f"drift in a {p['exposure_s']:g} s frame: {d['azimuth']:g} px azimuth, "
-                     f"{d['altitude']:g} px altitude", "mono", 18, width, "secondary", on="panel") + 4
+    if p.get("drift_arcsec_min") is not None:
+        top = c.wrap((inner, top), f"stars drift by up to {p['drift_arcsec_min']:g}\" a minute", "mono", 18, width,
+                     "secondary", on="panel") + 4
     if p.get("limit_deg"):
-        top = c.wrap((inner, top), f"target: under the drift limit, {p['limit_deg']:.2f}° on each axis "
-                     f"({p['limit_px']:g} px, a star's own size, in a {p['exposure_s']:g} s frame)", "mono", 18,
+        top = c.wrap((inner, top), f"target: under {p['limit_deg'] * 60:.0f}' on each axis, close enough for guided frames", "mono", 18,
                      width, "live", on="panel") + 10
     story_card(c, s, inner, top, width, py + ph - 20)
     if p.get("card"):
@@ -1712,8 +1710,8 @@ def polar_examples(now):
     totals = [9.6, 2.5, 4.2, 1.8, 1.2]
     rounds = [{"total_deg": t, "measured": now - 600 * (len(totals) - i)} for i, t in enumerate(totals)]
     base = {"stage": "adjust", "rounds": rounds[:4], "azimuth_deg": -2.1,
-            "altitude_deg": -1.3, "total_deg": 1.8, "previous_total_deg": 4.2, "limit_deg": 1.25, "limit_px": 2.0,
-            "exposure_s": 16.0, "drift_px": {"azimuth": 3.4, "altitude": 2.1},
+            "altitude_deg": -1.3, "total_deg": 1.8, "previous_total_deg": 4.2, "limit_deg": 0.167,
+            "drift_arcsec_min": 28.3,
             "advice": ["Turn the whole tripod 2.1° clockwise, seen from above: about 4.8 cm at each foot, all "
                        "three the same way round.",
                        "Raise the polar axis 1.3° (about three quarters of a mark on the latitude scale)."],
@@ -1723,11 +1721,11 @@ def polar_examples(now):
         "Three pictures with only the polar axis turned between them land on a circle. The circle's centre is "
         "where the axis really points."])}
     measuring = dict(base, stage="measuring", rounds=rounds[:3], total_deg=4.2, previous_total_deg=2.5,
-                     azimuth_deg=7.1, altitude_deg=-0.9, drift_px=None, advice=None,
+                     azimuth_deg=7.1, altitude_deg=-0.9, drift_arcsec_min=None, advice=None,
                      doing="Recheck: picture 2 of 3",
                      pictures_steps=[("picture 1", "done"), ("picture 2", "now"), ("picture 3", "open")])
     done = dict(base, stage="complete", rounds=rounds, total_deg=1.2, previous_total_deg=1.8, azimuth_deg=-0.4,
-                altitude_deg=-1.2, drift_px={"azimuth": 0.6, "altitude": 1.9}, advice=None,
+                altitude_deg=-1.2, drift_arcsec_min=18.8, advice=None,
                 doing="Complete: the axis is close enough")
     done["card"] = polar_card(done)
     failed = dict(measuring, stage="failed", doing="The measurement failed",

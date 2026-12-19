@@ -104,19 +104,30 @@ alignment screen with a drawing of each bolt as a clock face, says:
   minus). The screen never asks for a plus or a minus: for each pair it asks
   which bolt you turned in, by name, and how far, from a quarter of a turn
   to four turns. The change in the
-  axis divided by the turns is kept (`cache/polar_bolts.json`, the last
-  twelve for each pair), the middle figure is used, and the advice says how
-  far apart the figures have been: bolts have slack, and bind under load, so
-  "about" is meant.
+  axis divided by the turns is used, the middle of what has been seen, and the
+  advice says how far apart the figures have been: bolts have slack, and bind
+  under load, so "about" is meant.
+- **Every turn is kept, and not every one is learned from** (19 December 2026;
+  `cache/polar_bolts.json`, with the readings before and after). A turn that
+  moved the axis under 0.1° is "not seen to move", and one against most of the
+  others is "wrong way": both are said at the time, as a sign that the bolt did not
+  bite or something else moved, and neither changes the figures. Nothing is
+  learned from a rough measurement, or across one.
+- **A turn back the other way** is sized from turns that also went back, once two
+  have been seen, and the advice says its first part may only take up slack.
+- **After a repair**, `./polaralign.py --bolts-changed altitude "new rear bolt"`:
+  the turns before it stay in the file and are no longer used.
 
-None of this has been used on the real mount yet. Left for when real
-figures exist, and not built:
+**Good enough** is 10' on each axis, the figure PHD2's Guiding Assistant advises by
+(over 10', align again; over 5', "could probably be improved"). It is also about the
+least a hand can turn here.
+
+What the real mount has shown, and what is not built:
 
 - **Slack on reversing.** A bolt turned back the other way may do nothing
-  for the first part of a turn. If the kept figures show it (turns made
-  after a reversal moving the axis less than turns continued the same way),
-  the slack can be learned by itself and the advice can say "take up a
-  quarter turn, then half a turn more". **Measured on 1 November 2026**
+  for the first part of a turn. Later turns have not all agreed (18 and 22 November:
+  a half turn carrying on moved it 0.41°, one after a reversal 0.97°), so no fixed
+  allowance is added. **Measured on 1 November 2026**
   (EQ3 Pro azimuth bolts, a half turn at a time, one bolt eased and the
   other turned in): the two half turns that continued the way the last one
   went moved the axis **0.94° and 0.98°**; the four that came straight
