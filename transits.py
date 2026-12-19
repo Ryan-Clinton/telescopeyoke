@@ -455,13 +455,13 @@ def verdict(result, expected):
     """The headline: what the night shows, before any fitted number."""
     if not result:
         return "No transit measured: the frames do not cover one with time either side."
+    if result["in_transit_points"] < LEAST_POINTS or result["out_of_transit_points"] < LEAST_POINTS:
+        return (f"No transit measured: {result['in_transit_points']} points in transit and "
+                f"{result['out_of_transit_points']} out of it; {LEAST_POINTS} of each are needed.")
     if not result["timed"] and result["depth"] > 0 and result["depth"] >= LEAST_SIGMA * result["depth_error"]:
         return ("Transit-like dimming seen, but not independently measurable: the star was not watched both "
                 f"before and after the transit. Exploratory fit: {result['depth']:.2f} ± "
                 f"{result['depth_error']:.2f}% (expected {expected:.2f}%); timing unconstrained.")
-    if result["in_transit_points"] < LEAST_POINTS or result["out_of_transit_points"] < LEAST_POINTS:
-        return (f"No transit measured: {result['in_transit_points']} points in transit and "
-                f"{result['out_of_transit_points']} out of it; {LEAST_POINTS} of each are needed.")
     # A best fit always exists, for a steady or a brightening star too.
     if not (result["depth"] > 0 and result["depth"] >= LEAST_SIGMA * result["depth_error"]):
         return (f"No transit detected: the best fit is {result['depth']:.2f} ± {result['depth_error']:.2f}% "
@@ -472,6 +472,24 @@ def verdict(result, expected):
                 f"{expected:.2f}%); early or late not given, the ephemeris's time standard being unknown.")
     return (f"Transit measured: {result['depth']:.2f} ± {result['depth_error']:.2f}% deep (expected "
             f"{expected:.2f}%), middle {result['early_late_min']:+.1f} min against the prediction.")
+
+
+def invalidate(session, why, say=print):
+    """Mark what was concluded from a session as not standing, with the
+    reason, the day and this code's revision. The measurement and the words
+    first written stay as they were."""
+    found = sorted(Path(session).glob("transit-*.json"))
+    if not found:
+        raise interface.Refusal("NO_SESSION", f"No measured transit in {session}.")
+    out = []
+    for path in found:
+        kept = records.read(path)
+        kept["invalidated"] = {"why": why, "at": time.strftime("%Y-%m-%d"), "code": records.code(),
+                               "read_now": verdict(kept.get("fit"), kept["expected_depth"])}
+        records.write(path, kept, schema="transits", stamp=False)
+        say(f"{kept['planet']} on {kept['session']}: marked as not standing: {why}")
+        out.append({"planet": kept["planet"], "session": kept["session"], **kept["invalidated"]})
+    return {"invalidated": out, "kind": "measured"}
 
 
 ENSEMBLE = 8          # comparison stars at most
@@ -630,6 +648,10 @@ def run(args, say=print):
         if not args.session or not args.planet:
             raise interface.Refusal("INVALID_REQUEST", "measure needs a session and --planet.")
         return measure(args.session, args.planet, args.bin, say)
+    if args.action == "invalidate":
+        if not args.session or not args.why:
+            raise interface.Refusal("INVALID_REQUEST", "invalidate needs a session and --why.")
+        return invalidate(args.session, args.why, say)
     cfg = config.example() if args.demo else config.load()
     answer = tonight(cfg, planets(), args.deeper, listed={} if args.demo else exoclock())
     if not args.demo:
@@ -654,8 +676,9 @@ def run(args, say=print):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("action", nargs="?", choices=("tonight", "measure"), default="tonight")
+    ap.add_argument("action", nargs="?", choices=("tonight", "measure", "invalidate"), default="tonight")
     ap.add_argument("session", nargs="?", help="measure: the night's session folder")
+    ap.add_argument("--why", help="invalidate: why what was concluded from that session does not stand")
     ap.add_argument("--planet", help="measure: the planet, as the archive names it (\"HAT-P-32 b\")")
     ap.add_argument("--deeper", type=float, default=DEEPER, help=f"percent: the shallowest listed (default {DEEPER:g})")
     ap.add_argument("--bin", type=int, default=BIN, help=f"measure: frames in each point (default {BIN})")

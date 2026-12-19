@@ -32,6 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
+import candidates
 import config
 import interface
 import records
@@ -141,7 +142,7 @@ def assemble(name, k, folder, rec, when, earlier=None):
         "zero_point": depth.get("zeropoint"),
         "calibration": calibration_of(found.get("new")),
         "limit_5sigma": (depth.get("limit_5sigma") or {}).get("sky"),
-        "nights_seen": sum(1 for n in k["nights"] if n["seen"]), "nights_measured": len(k["nights"]),
+        "nights_seen": candidates.nights_seen(k), "nights_measured": candidates.nights_looked(k),
         "reference": found.get("reference"), "science": found.get("new"),
         "difference": str(folder / "difference.fits") if folder else None,
         "checks": {key: (vetted or {}).get(key) for key in ("halves", "asteroid", "variable", "reported", "gaia",
@@ -165,7 +166,7 @@ def missing(p):
     """What a report would still want before it is sent."""
     out = []
     if p["nights_seen"] < 2:
-        out.append("seen on one night only: confirm it on another night, or in someone else's picture")
+        out.append("found by the search on one night only: confirm it on another night, or in someone else's picture")
     if p["mag"] is not None and p["limit_5sigma"] is not None and p["mag"] > p["limit_5sigma"]:
         out.append(f"G {p['mag']} is fainter than that night's 5-sigma limit ({p['limit_5sigma']}): "
                    "at the edge of what the stack can show")
@@ -252,7 +253,6 @@ def chart(science, ra, dec, name, path, half=CHART):
 
 
 def run(args, say=print):
-    import candidates
     import forced
     began = time.monotonic()
     name = field_of(args.id)

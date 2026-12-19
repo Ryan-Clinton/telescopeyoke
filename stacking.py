@@ -362,6 +362,7 @@ class MatchedCalibration(Calibration):
         self.shape = tuple(int(n) for n in size) if all(size) else None
         folder = library(self.camera)
         self.missing, self.masters = [], {}
+        self.unstated = set()           # how it was read out, said by a master used and not by the frame
         self.dark = self._newest(folder, dark_stem(cards), cards, DARK_CARDS, "dark")
         self.flat = None
         # A flat at the light's own gain first (AAVSO: calibration at the science settings; pictures and
@@ -394,6 +395,8 @@ class MatchedCalibration(Calibration):
                     if self.shape and hdul[0].data is not None and hdul[0].data.shape != self.shape:
                         continue          # another size of frame (binning, a cropped read): not this one's
                     self.masters[kind] = path.name
+                    if kind != "bad-pixel map":
+                        self.unstated |= {k for k in READ_CARDS if head.get(k) is not None and cards.get(k) is None}
                     if kind == "flat":
                         # Its flat-dark is the flat's own settings', not the light's.
                         self._flat_cards = {k: head[k] for k in DARK_CARDS if k in head}
@@ -413,6 +416,8 @@ class MatchedCalibration(Calibration):
 
     def describe(self):
         have = ", ".join(f"{k} {v}" for k, v in self.masters.items()) or "none"
+        if self.calibrated and self.unstated:
+            return f"matched ({have}) as far as the frame says: no {', '.join(sorted(self.unstated))} in its header"
         return (f"matched ({have})" if self.calibrated else
                 f"UNCALIBRATED, quick look only: missing {'; '.join(self.missing)} (have: {have})")
 
@@ -454,16 +459,13 @@ def require(calibration, purpose):
     return calibration
 
 
-CALIBRATION_KEYS = DARK_CARDS + ("INSTRUME", "TELESCOP", "FILTER")   # what chooses a frame's masters
-
-
 def masters_of(paths):
     """The masters a set of raw frames is calibrated with, by name: one entry
     for each set of settings among them."""
     found = {}
     for path in paths:
         head = fits.getheader(path, 1)
-        key = tuple(head.get(k) for k in CALIBRATION_KEYS)
+        key = calibration_cards(head)
         if key not in found:
             used = Calibration(float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0))), head).masters
             found[key] = {kind: str(name) for kind, name in sorted(used.items())}
@@ -477,11 +479,19 @@ def require_frames(paths, purpose):
     seen = set()
     for path in paths:
         head = fits.getheader(path, 1)
-        key = (Path(path).parent,) + tuple(head.get(k) for k in CALIBRATION_KEYS)
+        key = (Path(path).parent, calibration_cards(head))
         if key in seen:
             continue
         seen.add(key)
-        require(Calibration(float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0))), head), purpose)
+        used = require(Calibration(float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0))), head), purpose)
+        if getattr(used, "unstated", None) and not any(k.startswith("TY_") for k in head):
+            # Another program's frame (INDI's) that does not say how the sensor
+            # was read: unknown is not matched. Our own frames from before the
+            # cards were written are known by the path that took them.
+            import interface
+            raise interface.Refusal("CALIBRATION_MISSING", f"{purpose} refused: {Path(path).name} does not say how it "
+                                    f"was read out ({', '.join(sorted(used.unstated))}), so its masters cannot be "
+                                    "called matched.")
 
 
 def require_stack(path, purpose):

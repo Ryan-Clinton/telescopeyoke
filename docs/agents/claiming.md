@@ -15,8 +15,9 @@ What happens before anyone asks:
    (`notify.py`) with the night, the reference and the difference side by
    side.
 2. If the person started the run, the patrol takes 10 more minutes of the
-   same field at once (no GoTo) and searches them: a real object is there
-   again, and the second alert says "seen on 2 of 2 nights".
+   same field at once and searches them: a real object is there again. That
+   is still one night: a second night is the search finding it again on
+   another evening, and light measured at its place is said apart.
 
 ## "claim ID": a nova or other transient, to the Transient Name Server
 

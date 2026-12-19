@@ -886,7 +886,7 @@ class Reader:
             for k in json.loads(book.read_text(encoding="utf-8")).get("candidates", []):
                 if k.get("open"):
                     out["open"].append({"id": k["id"], "ra": k["ra"], "dec": k["dec"],
-                                        "seen_on": candidates.nights_seen(k), "of": len(k["nights"])})
+                                        "seen_on": candidates.nights_seen(k), "of": candidates.nights_looked(k)})
         return out
 
     def knowledge(self):

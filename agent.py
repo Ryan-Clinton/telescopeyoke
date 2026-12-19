@@ -1237,7 +1237,7 @@ def outlook(demo=False, tonight=None, open_candidates=None):
     again = [k for k in found if book.nights_seen(k) > 1]
     planned = " ".join(s["why"] for s in rec.get("steps") or [])
     for k in again:
-        out.append(f"CANDIDATE: {k['id']} in {k['field']}, seen on {book.nights_seen(k)} nights"
+        out.append(f"CANDIDATE: {k['id']} in {k['field']}, found by the search on {book.nights_seen(k)} nights"
                    + ("; in the plan" if k["id"] in planned else "; its field is not in the plan tonight"))
     rs = t.get("research") or {}
     for row in rs.get("observe_tonight", []):

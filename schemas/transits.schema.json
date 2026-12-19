@@ -6,6 +6,7 @@
   "type": "object",
   "anyOf": [
     {"required": ["night", "deeper", "planets", "bright_and_deep", "transits", "kind"]},
+    {"required": ["invalidated", "kind"]},
     {"required": ["planet", "star", "session", "predicted_middle", "expected_depth", "hours", "fit", "jd", "mag", "kind"]}
   ],
   "properties": {
@@ -27,6 +28,7 @@
                      "aperture_enough": {"type": ["boolean", "null"], "description": "Whether this telescope is at least the smallest ExoClock lists for the planet."},
                      "wanted": {"type": "boolean", "description": "ExoClock asks for more timings of it (priority alert or high). These come first."}}}},
     "exoclock_listed": {"type": "boolean", "description": "Whether ExoClock's list was had (fetched or kept this week)."},
+    "invalidated": {"type": ["object", "array"], "description": "The conclusion does not stand: why, the day, the code's revision, and what the same figures are read as now. The first verdict is kept as written. From transits.py invalidate, the list of what was marked."},
     "planet": {"type": "string"},
     "star": {"type": "string"},
     "session": {"type": "string"},

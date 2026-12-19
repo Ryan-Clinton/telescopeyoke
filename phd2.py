@@ -372,7 +372,7 @@ class Supervisor:
         done = self.link.wait_event(("SettleDone",), since, self.settle_rule["timeout"] + 60)
         if done is None or done.get("Status", 0) != 0:
             raise Fault(f"PHD2's dither did not settle: {(done or {}).get('Error') or 'no answer'}.")
-        return (amount * self.scale / guider.SCALE, 0.0), f"PHD2, {amount:.1f} px, settled"
+        return (amount * self.scale / guider.SCALE, 0.0), f"PHD2, {amount:.1f} px, settled in {time.time() - since:.0f} s"
 
     def before_move(self):
         """PHD2 stopped, so no pulse goes while the mount slews. Before the
@@ -558,6 +558,53 @@ def status(link=None):
                 "pixel_scale": link.call("get_pixel_scale")}
     finally:
         link.close()
+
+
+STAR_WAIT_S = 20.0          # for a guide step while PHD2 guides
+
+
+def star_now(wait=STAR_WAIT_S):
+    """(whether PHD2 has the guide camera, whether it sees a star now or None
+    when it cannot say, the words). Looping, paused, selected or stopped say
+    nothing of a star: only a guide step does, or PHD2 finding one on a frame
+    it is looping now. Nothing of PHD2's is started or stopped for it."""
+    import errno
+    host, _, port = address().rpartition(":")
+    try:
+        socket.create_connection((host or "127.0.0.1", int(port or PORT)), timeout=3).close()
+    except OSError as error:
+        if getattr(error, "errno", None) == errno.ECONNREFUSED:
+            return False, None, "PHD2 is not running"       # the camera is ours to open
+        return True, None, f"PHD2 cannot be asked ({error}): its camera is left alone"
+    link = None
+    try:
+        link = Phd2(address())
+        if not link.call("get_connected"):
+            return False, None, "PHD2 is running with nothing connected"
+        state, since = link.call("get_app_state"), time.time()
+        if state == "Guiding":
+            step = link.wait_event(("GuideStep", "StarLost"), since, wait)
+            if step is None:
+                return True, None, f"PHD2 says it is guiding, but sent no guide step in {wait:g} s"
+            if step["Event"] == "StarLost":
+                return True, False, "PHD2 has lost its guide star"
+            return True, True, f"PHD2 is guiding on a star, SNR {step.get('SNR', '?')}"
+        if state == "Looping":
+            if link.wait_event(("LoopingExposures",), since, wait) is None:
+                return True, None, f"PHD2 says it is looping, but took no frame in {wait:g} s"
+            try:
+                found = link.call("find_star")
+            except Fault as refused:
+                return True, False, f"PHD2 finds no star in the frames it is looping ({refused})"
+            return True, bool(found), "PHD2 finds a star in the frames it is looping"
+        return True, False if state == "LostLock" else None, (
+            "PHD2 has lost its guide star" if state == "LostLock"
+            else f"PHD2 has the guide camera and is {state}: no star measured")
+    except (Fault, Refusal, OSError) as problem:
+        return True, None, f"PHD2 did not answer ({problem}): its camera is left alone"
+    finally:
+        if link is not None:
+            link.close()
 
 
 SIM_INSTANCE = 2            # PHD2's instance 2 answers on 4401, never the real one's 4400

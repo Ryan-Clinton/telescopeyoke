@@ -120,14 +120,14 @@ def follow_up(book, night, measure, depth_here):
         mag, err, limit = measure(k["ra"], k["dec"])
         k["nights"].append({"night": night, "seen": mag is not None, "mag": mag, "error": err, "limit": limit,
                             "kind": "measured", "forced": True, "code": records.code()})
-        misses = 0
+        misses = set()      # nights, not sessions
         for n in reversed(k["nights"]):
             if n["seen"]:
                 break
             if n.get("limit") is not None and deep_enough(k, n):
-                misses += 1
-        if misses >= CLOSE_AFTER:
-            k["open"], k["closed_because"] = (False, f"not seen on {misses} nights, each deep enough to have shown "
+                misses.add(evening(n["night"]))
+        if len(misses) >= CLOSE_AFTER:
+            k["open"], k["closed_because"] = (False, f"not seen on {len(misses)} nights, each deep enough to have shown "
                                               f"it even had it faded {FADE:g} mag a day since it was seen")
 
 
@@ -154,8 +154,46 @@ def k_peak(k):
     return min(seen) if seen else None
 
 
+def evening(session):
+    """The evening a session belongs to (noon to noon): two sessions of one
+    night share its sky, its calibration and its faults, and are one night."""
+    import datetime
+    try:
+        when = datetime.datetime.strptime(str(session)[:15], "%Y%m%d-%H%M%S")
+    except ValueError:
+        return str(session)
+    return (when - datetime.timedelta(hours=12)).date().isoformat()
+
+
+def found_by_search(n):
+    """An independent detection: the night's own search found it. Light
+    measured at a place already known (forced) is weaker: a flaw in the
+    reference shows there just the same."""
+    return bool(n["seen"]) and not n.get("forced")
+
+
 def nights_seen(k):
-    return sum(1 for n in k["nights"] if n["seen"])
+    """The nights a search found it on, each counted once."""
+    return len({evening(n["night"]) for n in k["nights"] if found_by_search(n)})
+
+
+def nights_forced(k):
+    """Further nights on which there was only light at its place."""
+    found = {evening(n["night"]) for n in k["nights"] if found_by_search(n)}
+    return len({evening(n["night"]) for n in k["nights"] if n["seen"]} - found)
+
+
+def nights_looked(k):
+    return len({evening(n["night"]) for n in k["nights"]})
+
+
+def evidence_words(k):
+    """What its nights amount to; `k` a book's candidate, or patrol.follow()'s summary."""
+    if "nights" in k:
+        k = {"seen_on": nights_seen(k), "forced_on": nights_forced(k), "of": nights_looked(k)}
+    forced = k.get("forced_on") or 0
+    return (f"found by the search on {k['seen_on']} of {k['of']} night{'s' if k['of'] != 1 else ''}"
+            + (f", with light at its place on {forced} more" if forced else ""))
 
 
 def find(book, wanted):
@@ -204,8 +242,7 @@ def run(args, say=print):
         say(f"No {'' if args.all else 'open '}candidates for {args.name}.")
     for k in shown:
         state = "open" if k["open"] else f"closed: {k.get('closed_because')}"
-        say(f"{k['id']}  RA {k['ra']:.5f} Dec {k['dec']:+.5f}  seen on {nights_seen(k)} of {len(k['nights'])} "
-            f"nights  ({state})")
+        say(f"{k['id']}  RA {k['ra']:.5f} Dec {k['dec']:+.5f}  {evidence_words(k)}  ({state})")
         for n in k["nights"]:
             what = (f"G {n['mag']}" if n["seen"] and n.get("mag") is not None else
                     "seen" if n["seen"] else f"not seen, fainter than G {n['limit']}" if n.get("limit") is not None
