@@ -60,7 +60,8 @@ class Indi:
         if el.get("message"):
             self.messages.append(el.get("message"))
         if tag == "delProperty":
-            self.props.pop((device, name), None)
+            for key in [k for k in self.props if k[0] == device and name in (None, k[1])]:
+                del self.props[key]         # with no name, the whole device has gone
         elif tag == "setBLOBVector":
             for one in el:
                 self.blobs.append((device, one.get("format"),

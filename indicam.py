@@ -32,7 +32,7 @@ import config
 import indi
 import interface
 import records
-from altair import COOL_POLL_S, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, fault_latched, latch_fault
+from altair import COOL_POLL_S, OTHER, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, fault_latched, latch_fault
 from camera import WHITE
 
 PORT = 7625             # myfp2.py's server
@@ -86,38 +86,135 @@ def aim(client, cam, degrees):
     client.aimed = degrees
 
 
-class Guard:
-    """The sensor watched all the while, exposures included: colder than it was
-    ever told to be, twice running, and the cooler goes off, the camera is
-    disconnected (the one thing shown to stop a runaway) and the fault is kept."""
+STALE_S = 60.0          # the cooler on, no exposure under way, and no fresh reading for this long: unknown
+LONGEST_BLIND_S = 900.0 # and never longer than this, exposure or not
 
-    def __init__(self, client, cam, clock=time.monotonic):
-        self.client, self.cam, self.clock = client, cam, clock
+
+def shut(client, cam, why, kind=RUNAWAY, stop_driver=None, wait=10.0):
+    """The cooler off, the camera disconnected, the fault kept; then whether
+    the driver says it let go, and failing that its process is stopped. The
+    sentence to say. Asking is not doing: what is confirmed is said apart."""
+    kept = fault_latched()
+    if not kept or kept.get("cleared_at"):      # one already kept stays as it is, its rest not begun again
+        latch_fault(why, kind=kind)
+    for name, item in (("CCD_COOLER", {"COOLER_OFF": "On"}), ("CONNECTION", {"DISCONNECT": "On"})):
+        try:
+            client.set(cam, name, **item)
+        except (OSError, indi.IndiError):
+            pass                # the next one, and the check below, still go on
+
+    def gone():
+        # A driver that has been stopped takes its properties with it.
+        return client.get(cam, "CONNECTION", "CONNECT") != "On"
+    try:
+        client.wait(gone, wait, "the camera to be disconnected")
+        return f"{why}: cooler off and camera disconnected, the driver confirms it"
+    except (OSError, indi.IndiError):
+        pass
+    try:
+        if stop_driver is None:
+            from ekos import camera_driver
+            camera_driver("stop")
+        else:
+            stop_driver()
+        client.wait(gone, wait, "the camera's driver to end")
+        return f"{why}: the driver did not confirm the disconnection, so it was stopped, which closed the camera"
+    except (OSError, RuntimeError, indi.IndiError) as problem:
+        return f"{why}: NOT CONFIRMED OFF ({problem}). Take the 12 V lead out of the camera's cooler"
+
+
+class Guard:
+    """The sensor watched all the while a camera is connected through INDI,
+    whoever is using it: myfp2.py serve runs one for as long as it runs (Ekos,
+    a hand-over, a bench check), and each command here runs its own too.
+    Colder than it was ever told to be, twice running, or no fresh reading
+    with the cooler on, and the cooler goes off, the camera is disconnected
+    (the one thing shown to stop a runaway) and the fault is kept. A camera
+    connected while a fault is kept is disconnected again.
+
+    The 1.9.9 driver does not read the sensor during an exposure, and after a
+    failed reading sends nothing more: the age of a reading counts, not only
+    its figure. So a long exposure is unwatched until it ends (`blind`)."""
+
+    def __init__(self, client, cam, clock=time.monotonic, stop_driver=None):
+        self.client, self.cam, self.clock, self.stop_driver = client, cam, clock, stop_driver
         self.looked, self.below, self.seen, self.fastest = None, 0, [], 0.0
+        self.sends, self.read_at, self.blind, self.coldest = None, None, 0.0, None
+        self.exposed_at = 0.0
 
     def __call__(self):
         at = self.clock()
         if self.looked is not None and at - self.looked < COOL_POLL_S:
             return
         self.looked = at
+        if self.client.get(self.cam, "CONNECTION", "CONNECT") != "On":
+            self.read_at = self.sends = None
+            self.seen, self.below = [], 0
+            return
+        fault = fault_latched()
+        if fault and not fault.get("cleared_at"):
+            self.refuse(f"the cooler failed safe before ({fault.get('reason')})", fault.get("kind") or RUNAWAY)
+        prop = self.client.props.get((self.cam, "CCD_TEMPERATURE")) or {}
+        if self.read_at is None:
+            self.read_at = at
+        if (self.client.props.get((self.cam, "CCD_EXPOSURE")) or {}).get("state") == "Busy":
+            self.exposed_at = at
+        silent = at - self.read_at
+        self.blind = max(self.blind, silent)
+        if prop.get("updates") == self.sends or prop.get("state") == "Alert":
+            quiet = at - max(self.read_at, self.exposed_at)
+            if (self.client.get(self.cam, "CCD_COOLER", "COOLER_ON") == "On"
+                    and (quiet > STALE_S or silent > LONGEST_BLIND_S)):
+                self.refuse(f"no reading of the sensor for {silent:.0f} s with the cooler on", OTHER)
+            return
+        self.sends, self.read_at = prop.get("updates"), at
         now = float(self.client.get(self.cam, "CCD_TEMPERATURE", "CCD_TEMPERATURE_VALUE"))
         self.seen = [(t, c) for t, c in self.seen if at - t <= 60] + [(at, now)]
         self.fastest = max(self.fastest, max(c for _, c in self.seen) - now)
+        self.coldest = now if self.coldest is None else min(self.coldest, now)
         aimed = getattr(self.client, "aimed", None)
         low = TEC_LOWEST - RAMP_LEAD_C
         if aimed is not None:
             low = max(low, aimed - RUNAWAY_BELOW_C)
         self.below = self.below + 1 if now < low else 0
-        if self.below < 2:
-            return
-        why = f"the sensor is at {now:.1f} °C through INDI, set to {'nothing yet' if aimed is None else f'{aimed:g} °C'}"
+        if self.below >= 2:
+            self.refuse(f"the sensor is at {now:.1f} °C through INDI, set to "
+                        f"{'nothing we set' if aimed is None else f'{aimed:g} °C'}: the cooler is not obeying "
+                        "its set point", RUNAWAY)
+
+    def refuse(self, why, kind):
+        said = shut(self.client, self.cam, why, kind, self.stop_driver)
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", said + ". Leave it closed 10 minutes, then "
+                                "./keeper.py start --after-fault")
+
+
+WATCH_FILE = config.DATA / "cache" / "indi-cooler.json"     # what the service's own watch last saw
+
+
+def service_watch(client, guards, say=print, send=None):
+    """One look by myfp2.py serve: a Guard for each cooled camera on its
+    server, its figures kept for a check to read. A fault is said, sent to the
+    phone and leaves the focuser's server running."""
+    for cam in [d for d in client.devices() if client.get(d, "CCD_TEMPERATURE")]:
+        guard = guards.setdefault(cam, Guard(client, cam))
         try:
-            self.client.set(self.cam, "CCD_COOLER", COOLER_OFF="On")
-            self.client.set(self.cam, "CONNECTION", DISCONNECT="On")
-        finally:
-            latch_fault(why + ": the cooler is not obeying its set point", kind=RUNAWAY)
-        raise interface.Refusal("CAMERA_NOT_CONNECTED", why + ": cooler off and camera disconnected. Leave it closed "
-                                "10 minutes, then ./keeper.py start --after-fault")
+            guard()
+        except interface.Refusal as refused:
+            say(f"COOLER: {refused}")
+            if send is None:
+                import notify
+                send = notify.send
+            send(f"The camera's cooler was shut off: {refused}", say=say)
+            guards.pop(cam)
+        records.write(WATCH_FILE, {"at": time.time(), "camera": cam, "coldest_c": guard.coldest,
+                                   "fastest_fall_c_min": round(guard.fastest, 1),
+                                   "longest_unread_s": round(guard.blind)})
+
+
+def watched(within=30.0):
+    """The service's watch, if it is looking now; None when nothing guards the cooler but ourselves."""
+    kept = records.read(WATCH_FILE, empty=None)
+    return kept if kept and time.time() - kept.get("at", 0) <= within else None
 
 
 def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=5.0, guard=None):
@@ -206,6 +303,10 @@ def verdict(kept):
         out.append(f"Ekos did not open and close cleanly on the camera ({ekos.get('problem') or 'it was disconnected'})")
     if not (kept.get("warming") or {}).get("reached"):
         out.append("the warm-up did not get there")
+    elif not kept["warming"].get("cooler_off", True):
+        out.append("the driver did not confirm the cooler off")
+    if kept.get("longest_unread_s", 0) > kept.get("exposure_s", 0) + STALE_S:
+        out.append(f"the sensor went unread for {kept['longest_unread_s']} s")
     return out
 
 
@@ -257,9 +358,10 @@ def controls(client, cam, gain, offset):
     client.set(cam, "UPLOAD_MODE", UPLOAD_CLIENT="On")
 
 
-def ekos_visit(client, cam, say):
+def ekos_visit(client, cam, say, guard=None):
     """Ekos opened on the camera and closed again, with no focus run: is it
-    still connected and cold for us?"""
+    still connected and cold for us? The service's watch guards it while this
+    waits for Ekos; then ours again."""
     import ekos
     before, began, problem = temperature(client, cam), time.monotonic(), None
     try:
@@ -268,6 +370,8 @@ def ekos_visit(client, cam, say):
         problem = str(error)
     up = round(time.monotonic() - began)
     client.pump(5)
+    if guard:
+        guard()
     ramp = dict(client.get(cam, "CCD_TEMP_RAMP") or {})
     try:
         ekos.stop()
@@ -276,12 +380,14 @@ def ekos_visit(client, cam, say):
     client.pump(15)
     out = {"ekos_up_s": up, "problem": problem, "sensor_c": [before, temperature(client, cam)],
            "ramp_with_ekos": ramp, "connected_after": client.get(cam, "CONNECTION", "CONNECT") == "On",
-           "cooler_after": dict(client.get(cam, "CCD_COOLER") or {})}
+           "cooler_after": dict(client.get(cam, "CCD_COOLER") or {}), "service_watch": watched()}
+    if out["service_watch"] is None:
+        out["problem"] = f"{problem or ''} the service's cooler watch had stopped".strip()
     say(f"Ekos opened and closed: {out}")
     return out
 
 
-def warm(client, cam, start, say, ramped=False, clock=time.monotonic):
+def warm(client, cam, start, say, ramped=False, clock=time.monotonic, guard=None):
     """Back to where it started, slowly, then the cooler off: by the driver's
     ramp only where the cooling showed it holds, else by our own steps."""
     if client.get(cam, "CONNECTION", "CONNECT") != "On":
@@ -300,14 +406,19 @@ def warm(client, cam, start, say, ramped=False, clock=time.monotonic):
             if not ramped:
                 aim(client, cam, max(TEC_LOWEST, min(start, now + SLOPE * (clock() - began) / 60 + STEP_C)))
             client.pump(10)
+            if guard:
+                guard()
             level = temperature(client, cam)
             track.append((round(clock() - began), level))
     client.set(cam, "CCD_COOLER", COOLER_OFF="On")
+    client.pump(2)
+    off = client.get(cam, "CCD_COOLER", "COOLER_OFF") == "On"
     minutes = (clock() - began) / 60
     reached = level >= start - 1
-    say(f"warmed from {now:.1f} to {level:.1f} °C in {minutes:.0f} min, cooler off"
+    say(f"warmed from {now:.1f} to {level:.1f} °C in {minutes:.0f} min, "
+        + ("cooler off" if off else "cooler told to go off, NOT confirmed by the driver")
         + ("" if reached else f": NOT back to {start:.1f} °C, the cooler went off with it still cold"))
-    return {"reached": reached, "from_c": now, "to_c": level, "minutes": round(minutes, 1), "track": track[::6]}
+    return {"reached": reached, "cooler_off": off, "from_c": now, "to_c": level, "minutes": round(minutes, 1), "track": track[::6]}
 
 
 def clocked(line, form="%H:%M"):
@@ -322,6 +433,11 @@ def bench(args):
     path = config.DATA / "cache" / "indicam" / f"{time.strftime('%Y%m%d-%H%M%S')}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     client, cam = open_camera()
+    if not watched():
+        client.set(cam, "CCD_COOLER", COOLER_OFF="On")
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", "the INDI service is not watching the cooler, so Ekos's visit "
+                                "would go unguarded: start it again (./ty bg myfp2 --kind service -- "
+                                "./myfp2.py serve --camera)")
     # As it connects this driver runs the cooler flat out: off until the ramp is set.
     cooler = dict(client.get(cam, "CCD_COOLER") or {})
     client.set(cam, "CCD_COOLER", COOLER_OFF="On")
@@ -371,7 +487,7 @@ def bench(args):
                     break
                 if n == max(1, total // 2):
                     job.expect(400, "Ekos opened and closed on the camera")
-                    kept["ekos"] = ekos_visit(client, cam, say)
+                    kept["ekos"] = ekos_visit(client, cam, say, guard)
                     keep()
                     if not kept["ekos"]["connected_after"]:
                         say("closing Ekos disconnected the camera: connected and cooled again from here")
@@ -383,9 +499,10 @@ def bench(args):
         finally:
             try:
                 job.expect(2800, "warming slowly")
-                kept["warming"] = warm(client, cam, start, say, ramped=kept.get("ramp_held", False))
+                kept["warming"] = warm(client, cam, start, say, ramped=kept.get("ramp_held", False), guard=guard)
             finally:
                 kept["driver_said"], kept["fastest_fall_c_min"] = client.messages[-40:], round(guard.fastest, 1)
+                kept["longest_unread_s"] = round(guard.blind)
                 kept["against"] = verdict(kept)
                 say("PASSED: nothing here stops INDI taking the camera over" if not kept["against"] else
                     "NOT PASSED: " + "; ".join(kept["against"]))
@@ -396,6 +513,8 @@ def bench(args):
 
 def replug(args):
     client, cam = open_camera()
+    client.set(cam, "CCD_COOLER", COOLER_OFF="On")      # connecting turned it on; this check is warm
+    guard = Guard(client, cam)
 
     def say(line):
         clocked(line, "%H:%M:%S")
@@ -404,7 +523,8 @@ def replug(args):
     end, lost = time.monotonic() + args.wait * 60, False
     while time.monotonic() < end:
         try:
-            row = (frame(client, cam, 1.0) if client.get(cam, "CONNECTION", "CONNECT") == "On"
+            guard()             # plugged back in, the driver may start the cooler by itself
+            row = (frame(client, cam, 1.0, guard) if client.get(cam, "CONNECTION", "CONNECT") == "On"
                    else {"error": "disconnected"})
         except (OSError, indi.IndiError) as problem:
             row = {"error": str(problem)}

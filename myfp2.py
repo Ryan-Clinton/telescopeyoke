@@ -217,6 +217,12 @@ def serve(port=None, camera=False):
     import signal
 
     import indi
+    import indicam
+    from altair import fault_latched
+    fault = fault_latched()
+    if camera and fault and not fault.get("cleared_at"):
+        print(f"camera: the cooler failed safe ({fault.get('reason')}): its driver is not started", flush=True)
+        camera = False
     where = config.hardware().get("focuser", {}).get("indi_port", INDI_PORT)
     serial_port = focuser.find_port(port)
     drivers = ["indi_myfocuserpro2_focus"] + ([config.hardware()["camera"].get("indi_driver", "indi_altair_ccd")]
@@ -241,9 +247,28 @@ def serve(port=None, camera=False):
                   f"{client.get(DEVICE, 'ABS_FOCUS_POSITION', 'FOCUS_ABSOLUTE_POSITION')}", flush=True)
             if camera:
                 take_cold(client)
+            # The cooler watched for as long as a camera is on this server,
+            # added by ekos.with_camera or here, and whoever is using it.
+            guards, failing = {}, 0
+            while server.poll() is None:
+                try:
+                    if client is None:
+                        client = indi.Indi(port=where)
+                    client.pump(1)
+                    indicam.service_watch(client, guards)
+                    failing = 0
+                except (OSError, indi.IndiError) as problem:
+                    failing += 1
+                    print(f"the cooler's watch lost INDI ({problem}): asking again", flush=True)
+                    if failing >= 5:
+                        sys.exit("the cooler cannot be watched: the INDI server is stopped, which closes the camera")
+                    if client is not None:
+                        client.close()
+                    client, guards = None, {}
+                    time.sleep(2)
         finally:
-            client.close()
-        server.wait()
+            if client is not None:
+                client.close()
     finally:
         server.terminate()
         server.wait(10)

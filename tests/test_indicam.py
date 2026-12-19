@@ -79,17 +79,90 @@ def test_a_sensor_that_stops_short_is_said():
         indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t)
 
 
-def test_a_sensor_colder_than_it_was_told_is_stopped(monkeypatch):
-    d, sent, kept = Driver(1.0), [], []
-    d.set = lambda device, name, **items: sent.append((name, items))
+class Watched(Driver):
+    """A connected camera as the guard sees it: its sends counted, its driver obeying or not."""
+
+    def __init__(self, obeys=True):
+        super().__init__(1.0)
+        self.obeys, self.on, self.cooler, self.sent = obeys, "On", "On", []
+        self.props = {(CAM, "CCD_TEMPERATURE"): {"updates": 1, "state": "Busy"}}
+
+    def get(self, device, name, element=None):
+        return {"CONNECTION": self.on, "CCD_COOLER": self.cooler}.get(name, str(self.now))
+
+    def set(self, device, name, **items):
+        self.sent.append(name)
+        if name == "CONNECTION" and self.obeys:
+            self.on = "Off"
+
+    def wait(self, test, timeout, what=""):
+        import indi
+        if not test():
+            raise indi.IndiError(f"timed out waiting for {what}")
+
+    def look(self, guard, seconds=10, fresh=True):
+        self.t += seconds
+        self.props[(CAM, "CCD_TEMPERATURE")]["updates"] += fresh
+        guard()
+
+
+@pytest.fixture
+def latched(monkeypatch):
+    kept = []
     monkeypatch.setattr(indicam, "latch_fault", lambda why, kind: kept.append(kind))
+    monkeypatch.setattr(indicam, "fault_latched", lambda: None)
+    return kept
+
+
+def test_a_sensor_colder_than_it_was_told_is_stopped(latched):
+    d = Watched()
     guard = indicam.Guard(d, CAM, clock=lambda: d.t)
     d.aimed, d.now = 11.0, -8.8     # 19 November 2026
-    guard()
-    d.t += 10
-    with pytest.raises(interface.Refusal):
-        guard()
-    assert sent == [("CCD_COOLER", {"COOLER_OFF": "On"}), ("CONNECTION", {"DISCONNECT": "On"})] and kept == [indicam.RUNAWAY]
+    d.look(guard)
+    with pytest.raises(interface.Refusal, match="the driver confirms it"):
+        d.look(guard)
+    assert d.sent == ["CCD_COOLER", "CONNECTION"] and latched == [indicam.RUNAWAY]
+
+
+@pytest.mark.parametrize("ends, said", [(True, "so it was stopped"), (False, "NOT CONFIRMED OFF")])
+def test_a_driver_that_does_not_let_go_is_stopped(latched, ends, said):
+    d = Watched(obeys=False)
+    guard = indicam.Guard(d, CAM, clock=lambda: d.t, stop_driver=lambda: ends and setattr(d, "on", None))
+    d.now = -8.8
+    d.look(guard)
+    with pytest.raises(interface.Refusal, match=said):
+        d.look(guard)
+
+
+def test_a_reading_that_stops_is_unknown_not_healthy(latched):
+    d = Watched()
+    guard = indicam.Guard(d, CAM, clock=lambda: d.t)
+    d.look(guard)
+    with pytest.raises(interface.Refusal, match="no reading of the sensor"):
+        for _ in range(10):
+            d.look(guard, fresh=False)
+    assert latched == [indicam.OTHER]
+
+
+def test_an_exposure_goes_unread_and_is_counted(latched):
+    d = Watched()
+    guard = indicam.Guard(d, CAM, clock=lambda: d.t)
+    d.look(guard)
+    d.props[(CAM, "CCD_EXPOSURE")] = {"state": "Busy"}      # the driver does not read during one
+    for _ in range(12):
+        d.look(guard, fresh=False)
+    d.props[(CAM, "CCD_EXPOSURE")] = {"state": "Ok"}
+    d.look(guard)
+    assert guard.blind == 130 and not latched
+
+
+def test_a_camera_connected_with_a_fault_kept_is_let_go(latched, monkeypatch, tmp_path):
+    monkeypatch.setattr(indicam, "WATCH_FILE", tmp_path / "watch.json")
+    monkeypatch.setattr(indicam, "fault_latched", lambda: {"reason": "x", "kind": "runaway", "cleared_at": None})
+    d, said = Watched(), []
+    d.devices = lambda: [CAM]
+    indicam.service_watch(d, {}, say=said.append, send=lambda text, say: said.append(text))
+    assert d.on == "Off" and len(said) == 2 and indicam.watched()
 
 
 def test_a_kept_fault_refuses_the_connection(monkeypatch):
@@ -147,3 +220,13 @@ def test_warming_is_stepped_where_the_ramp_did_not_hold():
     indicam.warm(d, CAM, 20.0, lambda s: None, ramped=False, clock=lambda: d.t)
     assert max(b - a for a, b in zip(d.aims, d.aims[1:])) <= indicam.STEP_C and d.off == {"COOLER_OFF": "On"}
     assert d.t > 20 * 60
+
+
+def test_a_device_taken_away_takes_its_properties():
+    from xml.etree.ElementTree import Element
+
+    import indi
+    client = indi.Indi.__new__(indi.Indi)
+    client.props, client.messages = {(CAM, "CONNECTION"): {}, (CAM, "X"): {}, ("Other", "X"): {}}, []
+    client._handle(Element("delProperty", device=CAM))
+    assert list(client.props) == [("Other", "X")]

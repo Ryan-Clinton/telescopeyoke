@@ -339,6 +339,12 @@ def with_camera(say=print, run=None):
     run = run or focus
     kept = keeper.running()
     result = {"verified": False, "camera_back": None}
+    from altair import fault_latched
+    fault = fault_latched()
+    if fault and not fault.get("cleared_at"):
+        result["why"] = (f"the cooler failed safe ({fault.get('reason')}): the camera is not handed to INDI, "
+                         "which would start it")
+        return result
     if kept and not keeper.stop(say=say, release=True, wait=60):
         result["why"] = "the camera keeper did not let the camera go"
         return result
