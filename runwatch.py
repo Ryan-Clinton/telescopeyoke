@@ -29,7 +29,8 @@ import stacking
 STALLED = 180        # seconds with no new frame: the camera or the run has stopped
 UNKEPT = 300         # seconds with frames coming but none kept
 GIVE_UP = 1800       # seconds of nothing at all, after which the watch ends
-RECENT = 20          # frames the share kept now is judged on
+RECENT = 20          # frames the share kept now is judged on, at most
+RECENT_S, LEAST_RECENT = 1200, 5    # ...or this long of them, never fewer than this
 HALVED = 0.5         # the share kept now, against before, that is worth saying
 
 
@@ -113,7 +114,21 @@ class Watch:
         if status["finished"] or (self.session / "frames.json").exists():   # shoot.py writes it at the end
             self.ended = True
             return [f"{name}: run ended, {status['accepted']} of {status['captured']} frames kept"]
+        try:
+            meta = json.loads((self.session / "session.json").read_text())
+        except (OSError, ValueError):
+            meta = {}
+        exposure = float(meta.get("exposure") or 0)
         if not log:
+            # Never a first frame: nothing else here could say so.
+            begun = (meta.get("stages") or {}).get("camera")
+            waited = now - float(begun) if begun else 0
+            if waited > GIVE_UP:
+                self.ended = True
+                return [f"{name}: no first frame in {minutes(waited)}; the watch is ending"]
+            if waited > STALLED + 3 * exposure:
+                self.once("no first frame", f"{name}: no first frame {minutes(waited)} after the camera was asked for "
+                                            "(it may still be cooling)", lines)
             return lines
         quiet = now - log[-1]["taken"]
         if quiet > GIVE_UP:
@@ -122,14 +137,12 @@ class Watch:
         # A frame is logged once checked, a frame behind the camera: with
         # long frames (120 s, 10 Nov 2026) the gap between two logged frames
         # alone is over STALLED, so the run's own pace is allowed twice over.
-        taken = [f["taken"] for f in log[-5:]]
-        pace = max((b - a for a, b in zip(taken, taken[1:])), default=0.0)
+        taken = [f["taken"] for f in log[-6:]]
+        gaps = sorted(b - a for a, b in zip(taken, taken[1:]))
+        pace = gaps[len(gaps) // 2] if gaps else 0.0     # the usual one: a stall's own gap must not excuse the next
         # With one frame logged there is no gap to go by: the run's own exposure
         # stands in (21 November 2026: every 120 s run's start said "stopped").
-        try:
-            pace = max(pace, float(json.loads((self.session / "session.json").read_text())["exposure"]))
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
+        pace = max(pace, exposure)
         if quiet > STALLED + 2 * pace:
             self.once("stalled", f"{name}: no frame for {minutes(quiet)}: the camera or the run has stopped", lines)
             return lines
@@ -143,11 +156,14 @@ class Watch:
                       lines)
         else:
             self.clear("unkept", f"{name}: frames being kept again", lines)
-        if len(log) >= 2 * RECENT:
-            before = sum(f["accepted"] for f in log[:-RECENT]) / (len(log) - RECENT)
-            recent = sum(f["accepted"] for f in log[-RECENT:]) / RECENT
+        # About 20 minutes of frames: 20 of 180 s were an hour, and the halving
+        # said an hour and a half late.
+        judged = min(RECENT, max(LEAST_RECENT, round(RECENT_S / pace))) if pace else RECENT
+        if len(log) >= 2 * judged:
+            before = sum(f["accepted"] for f in log[:-judged]) / (len(log) - judged)
+            recent = sum(f["accepted"] for f in log[-judged:]) / judged
             if before > 0.2 and recent <= before * HALVED:
-                self.once("halved", f"{name}: kept {recent:.0%} of the last {RECENT} frames, "
+                self.once("halved", f"{name}: kept {recent:.0%} of the last {judged} frames, "
                                     f"against {before:.0%} before", lines)
             elif recent > before * 0.8:
                 self.clear("halved", f"{name}: keeping {recent:.0%} again", lines)

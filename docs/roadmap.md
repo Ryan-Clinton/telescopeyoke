@@ -66,8 +66,12 @@ What `keeper.py` and `altair.py` do that must not be lost, each shown through IN
 before they go:
 - **The cooler's protection.** On 19 November the sensor was at -8.8 °C with the cooler
   set to +11. A floor on what is *asked* is no floor on what *happens*: something
-  small of ours watches the sensor, through exposures too, switches the cooler off and
-  disconnects the camera, and keeps the fault (`indicam.Guard` does it for the bench). INDI
+  small of ours watches the sensor, switches the cooler off, disconnects the camera, checks
+  that it obeyed, and keeps the fault (`indicam.Guard`, run by `myfp2.py serve` for as long
+  as INDI has the camera). The 1.9.9 driver does not read the sensor during an exposure,
+  and says nothing after a failed reading (its source, `ToupBase::TimerHit`): a 180 s frame
+  is 3 minutes unwatched, where the native driver reads every 10 s. A newer driver that
+  reads through exposures, or frames short enough, is settled before the switch. INDI
   gives no figure for the cooler's power, so a lost 12 V lead can only be seen as warming.
 - **What the frames say.** Darks are matched by exposure, gain, offset, binning,
   readout speed and set temperature; timing rests on when the exposure began. The bench

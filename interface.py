@@ -90,6 +90,9 @@ NOT_CLOUD = {"MOTION_LOCKED", "HANDSET_NOT_ANSWERING", "HANDSET_NOT_SET_UP", "HA
              "MOUNT_NOT_CONNECTED", "SLEW_TIMED_OUT", "GOTO_REFUSED", "MOUNT_NOT_MOVING", "MOUNT_IN_USE", "MOUNT_UNREACHABLE", "FOCUSER_NOT_MOVING",
              "FILTER_NOT_CONFIRMED", "CALIBRATION_MISSING", "CAMERA_BUSY", "CAMERA_NOT_CONNECTED", "SITE_NOT_SET",
              "NO_CONFIG"}
+# Refusals about one target, with the telescope well: the night goes on.
+TARGET_ONLY = {"TARGET_UNKNOWN", "TARGET_BELOW_ALTITUDE_LIMIT", "TARGET_BEHIND_SKYLINE", "TARGET_BEYOND_HOUR_ANGLE_LIMIT",
+               "TARGET_NEAR_SUN", "CALIBRATION_MISSING"}
 # Set by the runner for each step it starts: where a refusal's code is kept,
 # so it knows why a step failed and not only that it did.
 REFUSAL_FILE = "TY_REFUSAL_FILE"

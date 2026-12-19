@@ -150,12 +150,16 @@ def check_schedule(plan=None, runner=None):
 
 
 def newest_frame(now):
-    frames = config.DATA / "frames"
+    """When the newest frame a run kept was taken, from the runs' own logs:
+    a picture stacked from old frames is a new file and no imaging."""
+    import stacking
     best = 0.0
-    for p in frames.glob("*/*/*.fits") if frames.exists() else []:
+    for log in (config.DATA / "frames").glob("*/*/frames.jsonl"):
         try:
-            best = max(best, p.stat().st_mtime)
-        except OSError:
+            if now - log.stat().st_mtime > 3600:
+                continue
+            best = max([best, *(f["taken"] for f in stacking.read_log(log.parent) if f.get("accepted") and f.get("taken"))])
+        except (OSError, ValueError, TypeError):
             pass
     return best
 
@@ -163,7 +167,7 @@ def newest_frame(now):
 def check_imaging(now, newest=None):
     t = newest if newest is not None else newest_frame(now)
     if t and now - t < 15 * 60:
-        return _ok("imaging", "ok", f"last frame {int((now - t) / 60)} min ago")
+        return _ok("imaging", "ok", f"last kept frame {int((now - t) / 60)} min ago")
     return _ok("imaging", "NOT", "no frame kept in the last 15 minutes")
 
 

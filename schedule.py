@@ -411,12 +411,13 @@ def achieved(step, command):
     each session begun while it ran. An exit of 0 says the process ended
     well, not that the observation did (5 December 2026: 1 accepted frame of
     24 must not read as 24 of 24). None for any other step, or in doubt."""
-    if not any(Path(w).name in ("shoot.py", "patrol.py") for w in command):
+    if not any(Path(w).name in ("shoot.py", "patrol.py", "starwatch.py") for w in command):
         return None
     try:
         import outcome
         found = next((s for s in load().get("steps", []) if s.get("id") == step.get("id")), step)
-        sessions = outcome.during(found.get("started") or time.time(), time.time())
+        sessions = outcome.during(found.get("started") or time.time(), found.get("finished") or time.time(),
+                                  step=step.get("id"))
         if not sessions:
             return {"achieved": "nothing", "accepted": 0, "wanted": None}
         records_ = [outcome.of_session(x) for x in sessions]
@@ -436,6 +437,22 @@ def achieved(step, command):
         return {"achieved": verdict, "accepted": accepted, "wanted": wanted}
     except Exception:       # a doubt leaves it as the process said
         return None
+
+
+def reconcile(session, say=print):
+    """A background search or measurement has ended: what its step got,
+    worked out again, so "pending" doesn't stand for good."""
+    import outcome
+    step_id = (outcome._json(Path(session) / "session.json") or {}).get("step")
+    step = next((s for s in load().get("steps", []) if step_id and s.get("id") == step_id), None)
+    if step is None or step.get("status") != "done":
+        return None
+    got = achieved(step, step.get("command") or [])
+    if not got or got["achieved"] == step.get("achieved"):
+        return got
+    mark_id(step_id, **got)
+    say(f"  schedule: {step['label']} was {step.get('achieved') or 'not judged'}, now {got['achieved']}")
+    return got
 
 
 def say_outcomes(step, say=print):
@@ -460,18 +477,38 @@ def adjustable(command, step_id):
     the owner wants the night run by its agent, live, with no restarts)."""
     if command[:1] != ["timeout"]:
         return command
-    seconds = command[3]
-    return [sys.executable, str(SOURCE), "backstop", step_id, seconds, "--", *command[4:]]
+    kill, seconds = command[2].partition("=")[2], command[3]
+    return [sys.executable, str(SOURCE), "backstop", "--kill-after", kill, step_id, seconds, "--", *command[4:]]
 
 
-def backstop(step_id, seconds, command, sleep=time.sleep):
+def backstop(step_id, seconds, command, sleep=time.sleep, kill_after=None):
     """Run `command`, and stop it as `timeout --signal=INT` would (exit 124)
     once `seconds`, plus whatever the step has been extended by since (its
-    "extended_s", read every few seconds), have passed; killed KILL_AFTER_S
-    later if it is still going. Otherwise its own exit code."""
+    "extended_s", read every few seconds), have passed; killed `kill_after`
+    (KILL_AFTER_S) later if it is still going, with whatever it started.
+    Otherwise its own exit code. A stop sent here goes on to it once (it
+    has a process group of its own)."""
     import signal
+    kill_after = KILL_AFTER_S if kill_after is None else float(kill_after)
+    own_group = {} if sys.platform == "win32" else {"process_group": 0}
     began = time.time()
-    child = subprocess.Popen(command)
+    child = subprocess.Popen(command, **own_group)
+
+    def tell_all(number, _frame=None):
+        # The whole group, as `timeout` does: a patrol's shoot.py ends its
+        # own run (frames flushed, the guider let go), not only the patrol.
+        try:
+            if own_group:
+                os.killpg(child.pid, number)
+            else:
+                child.send_signal(number)
+        except OSError:
+            pass            # it has ended
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            signal.signal(sig, tell_all)
+        except (OSError, ValueError):       # not the main thread (a test)
+            pass
     stopped_at = None
     while child.poll() is None:
         try:
@@ -480,10 +517,13 @@ def backstop(step_id, seconds, command, sleep=time.sleep):
             extra = 0.0
         now = time.time()
         if stopped_at is None and now >= began + float(seconds) + extra:
-            child.send_signal(signal.SIGINT)
+            tell_all(signal.SIGINT)
             stopped_at = now
-        elif stopped_at is not None and now >= stopped_at + KILL_AFTER_S:
-            child.kill()
+        elif stopped_at is not None and now >= stopped_at + kill_after:
+            if own_group:
+                tell_all(signal.SIGKILL)
+            else:
+                child.kill()
         sleep(5)
     return 124 if stopped_at is not None else child.returncode
 
@@ -504,6 +544,19 @@ def _extend_record(step_id, seconds, why):
     save(plan)
 
 
+def must_start(step, now):
+    """When a queued step with a time of its own has to be started: with
+    [plan] windows on, the same moment the runner will start it (its setup
+    taken off), else its start time."""
+    if choosing():
+        from planning import windows
+        try:
+            return windows.launch_at(step, now, windows.costs())
+        except Exception:       # noqa: BLE001 - its own start time, then
+            pass
+    return not_before(step["not_before"], now) if step.get("not_before") else None
+
+
 def extend(minutes, why="", tell=None):
     """Give the running step `minutes` more (less if negative): its run is
     told between frames (shoot.py "extend N"), and its backstop moves."""
@@ -518,11 +571,11 @@ def extend(minutes, why="", tell=None):
         now = time.time()
         end = float(step.get("started") or now) + 60 * float(step.get("minutes") or 0) + 60 * minutes
         for x in load()["steps"]:
-            if x.get("status") == "queued" and x.get("not_before"):
-                fixed = not_before(x["not_before"], now)
-                if end > fixed:
+            if x.get("status") == "queued" and (x.get("not_before") or x.get("deadline")):
+                fixed = must_start(x, now)
+                if fixed is not None and end > fixed:
                     raise interface.Refusal("INVALID_REQUEST", f"{minutes:g} more minutes would run past "
-                                            f"{x['label']}'s start at {datetime.fromtimestamp(fixed):%H:%M}; "
+                                            f"{x['label']}'s start, setup included, at {datetime.fromtimestamp(fixed):%H:%M}; "
                                             "extend by less, or move that step.")
     _extend_record(step["id"], 60 * minutes, why)
     (tell or shoot.tell)(f"extend {minutes:g}")
@@ -622,6 +675,9 @@ BACKSTOP_S = 240   # a step told its end time is stopped this long after it, wha
 # camera apart, so a killed run does not cut its cooler.
 KILL_AFTER_S = 900
                    # (was 900: on 2 November 2026 the M31 panels ran 10 minutes into the transit's time)
+# ...unless a protected start is waiting and the keeper has the camera: then
+# only this long, as the next window can't be had again and nothing warms up.
+KILL_PROTECTED_S = 120
 RETRIES = 2       # a failed step is started again this many times before the person is fetched
 RETRY_S = 30      # seconds between
 
@@ -700,6 +756,7 @@ def owe_interrupted(step, code, say=print):
         from datetime import date, timedelta as days
         obligations.owe("interrupted", step["label"], f"{step['label']} again, at its next window",
                         "its window was missed: it could not start in time" if code == "missed"
+                        else "it ended without the frames its window needed" if code == "short"
                         else f"its protected window ended with an error (exit {code})",
                         (date.today() + days(days=30)).isoformat(), ref=step.get("id", ""))
     except (Exception, interface.Refusal) as problem:     # a record, never a reason to stop
@@ -709,6 +766,23 @@ def owe_interrupted(step, code, say=print):
 def restart():
     """The runner started again in its own process, with the code on disk now."""
     os.execv(sys.executable, [sys.executable, str(SOURCE), "run"])
+
+
+def told(command, flag, value):
+    """`command` with `flag` once, at `value`: in place of its own, never
+    beside it (19 December 2026: "--minutes 10 --minutes 56.0")."""
+    if flag in command[:-1]:
+        at = command.index(flag) + 1
+        return [*command[:at], value, *command[at + 1:]]
+    return [*command, flag, value]
+
+
+def kill_after(cut):
+    import camera
+    try:
+        return KILL_PROTECTED_S if cut is not None and camera.kept() else KILL_AFTER_S
+    except Exception:       # noqa: BLE001 - not known to be kept: time to warm
+        return KILL_AFTER_S
 
 
 def prepared(step, now, last=None, sunset=last_sunset, cut=None):
@@ -728,8 +802,20 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
     patrolling = any(Path(c).name == "patrol.py" for c in command[:2])
     left = None
     own = not_before(step["until"], now, sunset) if step.get("until") else None
-    ends = [x for x in (own, cut) if x is not None]
     shooting = any(Path(c).name == "shoot.py" for c in command[:2])
+    kill = kill_after(cut)
+    if cut is not None and own is None and (shooting or patrolling) and step.get("minutes"):
+        # The next protected start only ever shortens a step. One whose own
+        # minutes end before it runs those and no more: filling the time up
+        # to a start is what "until" asks for, and is the agent's to ask.
+        flag = "--minutes" if shooting else "--budget"
+        try:
+            length = max(float(step["minutes"]), float(command[command.index(flag) + 1]) if flag in command[:-1] else 0)
+        except ValueError:
+            length = float(step["minutes"])
+        if now + 60 * length + BACKSTOP_S <= cut:
+            cut = None
+    ends = [x for x in (own, cut) if x is not None]
     # --blocks and --ladder time themselves and refuse --minutes (shoot.py).
     timed_itself = any(w in command for w in ("--blocks", "--ladder"))
     if shooting and not ends and step.get("minutes"):
@@ -744,7 +830,7 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
             longest = max(float(step["minutes"]), float(own or 0))
         except ValueError:
             longest = float(step["minutes"])
-        command = ["timeout", "--signal=INT", f"--kill-after={KILL_AFTER_S}",
+        command = ["timeout", "--signal=INT", f"--kill-after={kill}",
                    str(round(60 * longest) + BACKSTOP_S)] + command
     if patrolling and not ends and "--budget" not in command:
         # A patrol is told the step's minutes and takes the panels that fit
@@ -752,7 +838,7 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
         command = command + ["--budget", f"{step['minutes']:g}"]
         # The patrol keeps to it itself; this hard stop is a backstop only,
         # BACKSTOP_S after, as for a step with an end time.
-        command = ["timeout", "--signal=INT", f"--kill-after={KILL_AFTER_S}",
+        command = ["timeout", "--signal=INT", f"--kill-after={kill}",
                    str(round(60 * step["minutes"]) + BACKSTOP_S)] + command
     if ends:
         # More of whatever was imaged last, to fill the time before a
@@ -774,9 +860,9 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
             # mid-picture, and private timers that stopped the wrong run).
             # A patrol's --minutes is each field's; its whole time is --budget.
             if patrolling or not timed_itself:
-                command = command + ["--budget" if patrolling else "--minutes", f"{(left - early) / 60:.1f}"]
+                command = told(command, "--budget" if patrolling else "--minutes", f"{(left - early) / 60:.1f}")
             left += BACKSTOP_S - early
-        command = ["timeout", "--signal=INT", f"--kill-after={KILL_AFTER_S}", str(left)] + command
+        command = ["timeout", "--signal=INT", f"--kill-after={kill}", str(left)] + command
     return command, left
 
 
@@ -907,6 +993,11 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
                     import notify
                     notify.send(f"Tonight's schedule finished at {datetime.now():%H:%M}. The telescope is still where "
                                 "it was; it will be parked in the morning if nothing else runs.", say=say)
+                    try:
+                        # For the agent, whom this job's end wakes: what could follow.
+                        say("The queue is empty and the night is not over. " + fill_words(fill()))
+                    except Exception as problem:    # noqa: BLE001 - an offer, never a reason to fail
+                        say(f"No offer for the time left: {problem.__class__.__name__}: {problem}")
             return True
         number = steps.index(step) + 1
         if waiting:
@@ -990,14 +1081,17 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             say(f"{datetime.now():%H:%M} {step['label']}: ran past its {step['minutes']:g} minutes and was "
                 "stopped by the backstop")
         status = "done" if ok else "failed"
-        got = achieved(step, command) if ok else None
-        if got and got["achieved"] == "nothing":
+        # A failed step's frames count too: what it got is known before it is tried again.
+        got = achieved(step, command)
+        if ok and got and got["achieved"] == "nothing":
             # Exit 0 is not a frame taken (5 December 2026: three patrols
             # "done" in a minute each, "not started ... a panel takes about
             # 61"). Said as left out, so the page and the night's record
             # do not count it observed.
             status = "skipped"
         mark_id(step["id"], status=status, finished=time.time(), exit=done.returncode, **(got or {}))
+        if ok and (backstopped or status == "skipped" or (got and got["achieved"] == "short")):
+            owe_interrupted(step, "short", say)       # a hard window only; it ended, and did not get its event
         if status == "done" and step.get("deferred_sessions"):
             combine(step, say)
         say(f"{datetime.now():%H:%M} {step['label']} " + {"done": "done", "skipped": "took no frames: left out"}
@@ -1032,6 +1126,11 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
                 # lights and speaker off). The night goes on with the next step.
                 say(f"{datetime.now():%H:%M} {step['label']}: lost to cloud ({cloud}); going on, nobody called")
                 continue
+            if why and why["code"] in interface.TARGET_ONLY:
+                # This target's trouble, not the telescope's: the rest of the
+                # night does not wait for a person.
+                say(f"{datetime.now():%H:%M} {step['label']}: left; the telescope is well, going on with the next step")
+                continue
             try:
                 offer = fill_words(fill())
             except Exception as problem:    # the offer is a help: the person is fetched all the same
@@ -1055,24 +1154,27 @@ def step_refusal(since=None):
 def lost_to_cloud(since=None):
     """Why a failed step was cloud's doing, or None: the guider's last fault
     is a missing or lost star (one written since the step started, `since`,
-    never an earlier step's), or the satellite and airports put cloud over
+    never an earlier step's) and the satellite does not call it clear, or the satellite and airports put cloud over
     the site (clouds.evidence)."""
     try:
         import guider
         fresh = since is None or guider.STATE_FILE.stat().st_mtime >= since
         why = str((guider.read_state() or {}).get("reason") or "") if fresh else ""
-        if any(w in why.lower() for w in ("guide star", "star was lost", "no star")):
-            return why.rstrip(".")
+        lost = any(w in why.lower() for w in ("guide star", "star was lost", "no star"))
     except Exception:      # noqa: BLE001 - no guider state: the sky is asked
-        pass
+        lost = False
     try:
         import clouds
         seen = clouds.evidence().get("satellite")
+        if lost and seen == "clear":
+            # Out of focus or off target loses the star as well (17 December
+            # 2026: a clear sky read as cloud for want of focus).
+            return None
         if seen in ("cloud", "thin or broken cloud"):
-            return f"the satellite puts {seen} over the site"
+            return why.rstrip(".") if lost else f"the satellite puts {seen} over the site"
     except Exception:      # noqa: BLE001 - no evidence: not called cloud
         pass
-    return None
+    return why.rstrip(".") if lost else None
 
 
 def tonight(now=None, hours=NIGHT_HOURS):
@@ -2043,6 +2145,7 @@ def main(argv=None):
     de.add_argument("--at", type=int, help="its place in the queue (1 is first); default after the next")
     de.add_argument("why", nargs="?", default="")
     bs = sub.add_parser("backstop", help=argparse.SUPPRESS)
+    bs.add_argument("--kill-after", type=float)
     bs.add_argument("step_id")
     bs.add_argument("seconds")
     bs.add_argument("cmd", nargs=argparse.REMAINDER)
@@ -2119,7 +2222,8 @@ def main(argv=None):
     elif args.action == "defer":
         print(defer(args.at, args.why))
     elif args.action == "backstop":
-        sys.exit(backstop(args.step_id, args.seconds, args.cmd[1:] if args.cmd[:1] == ["--"] else args.cmd))
+        sys.exit(backstop(args.step_id, args.seconds, args.cmd[1:] if args.cmd[:1] == ["--"] else args.cmd,
+                          kill_after=args.kill_after))
     elif args.action == "wait":
         add(args.label, args.minutes, None, pid=args.pid)
     elif args.action == "run":

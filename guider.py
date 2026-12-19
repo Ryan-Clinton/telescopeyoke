@@ -2491,6 +2491,11 @@ SETTLE_PX = 0.5            # guide px (about 5"): every error under this...
 SETTLE_FRAMES = 2          # ...for this many guide frames running, spanning at least SETTLE_SPAN
 SETTLE_SPAN = 3.0          # seconds
 SETTLE_S = 30.0            # still guiding but not settled after this: the frame is taken and marked
+# Once a wait of SETTLE_S has not settled it and nothing has moved since, the
+# next frames wait only this long. December 2026: 11 of 19 guided runs waited
+# the full 30 s before most frames and then took them anyway, as sharp as the
+# settled ones (14 December, FWHM 6.30 px against 6.33): a third of a 60 s run.
+SETTLE_AGAIN_S = 5.0
 LOST_WAIT_S = 300.0        # lost (cloud), relocking or calibrating this long: guided imaging stops
 WRONG_SIDE_S = 600          # one-way Dec's error on the side it cannot push this long, and growing, turns it round
 WRONG_SIDE_ARCSEC = 20.0    # ... once it is at least this far off
@@ -2567,6 +2572,7 @@ class Supervisor:
         self.west = None               # the pier side the guider was started on
         self.active = False
         self.restarts = []              # monotonic times of this run's guider restarts
+        self.unsettled = False          # the last full wait did not settle it, and nothing has moved since
         self.dec_viable = None             # from the calibration: can one-way Dec hold tonight's drift
 
     # -- the mount's Dec creep: off while the guider owns Dec
@@ -2746,6 +2752,7 @@ class Supervisor:
             along = dx * unit[0] + dy * unit[1]
             if along < 0:
                 dx, dy = dx - 2 * along * unit[0], dy - 2 * along * unit[1]
+        self.unsettled = False              # moved: the next frame waits for it in full
         done = self.order("dither", (round(dx, 3), round(dy, 3)))
         return (dx, dy), done.get("reason", "")
 
@@ -2776,6 +2783,7 @@ class Supervisor:
         over the pole, RA run away to 207" and guided imaging stopped). So that
         guider is ended and a new one started, which turns the calibration
         round (reuse) and checks it (verify) before guiding."""
+        self.unsettled = False
         if not self.active:
             return
         now = self.side()
@@ -2882,6 +2890,7 @@ class Supervisor:
         self.reengage_dec()
         self.dec_wrong_side()
         begun = time.monotonic()
+        patience = SETTLE_AGAIN_S if self.unsettled else SETTLE_S
         seen = []                         # (frame time, error in guide px) of guide frames since asked
         troubled = None                   # when it was last found not guiding
         while True:
@@ -2890,9 +2899,11 @@ class Supervisor:
             if not ok:
                 self.recover(why)
                 begun, seen, troubled = time.monotonic(), [], None
+                patience = SETTLE_S
                 continue
             now = time.monotonic()
             if state.get("state") != "guiding":
+                patience = SETTLE_S
                 troubled = troubled or now
                 # Calibrating takes minutes and is the guider recovering, not
                 # a star lost to cloud: it has a new guider's time.
@@ -2914,8 +2925,10 @@ class Supervisor:
                 recent = seen[-SETTLE_FRAMES:]
                 if (len(recent) == SETTLE_FRAMES and all(e is not None and e < SETTLE_PX for _, e, _ in recent)
                         and recent[-1][2] - recent[0][2] >= SETTLE_SPAN * 0.99):
+                    self.unsettled = False
                     return True
-                if now - begun > SETTLE_S:
+                if now - begun > patience:
+                    self.unsettled = True
                     return False
             sleep(0.3)
 

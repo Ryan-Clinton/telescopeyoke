@@ -108,7 +108,8 @@ def clock_state(run=subprocess.run):
 class Session:
     """One run on one target: the folder, the running stack and the log."""
 
-    def __init__(self, name, exposure, gain, save=True, frames=None, preview_every=PREVIEW_EVERY, stages=None):
+    def __init__(self, name, exposure, gain, save=True, frames=None, preview_every=PREVIEW_EVERY, stages=None,
+                 guider=None):
         self.name = stacking.folder_name(name)
         self.folder = config.DATA / "frames" / self.name / f"{datetime.now():%Y%m%d-%H%M%S}"
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -122,7 +123,9 @@ class Session:
         self.stages = dict(stages or {}, camera=time.time())
         records.write(self.folder / "session.json",
                       {"name": self.name, "frames": frames, "exposure": exposure, "gain": gain,
-                       "object_kind": sky.object_kind(name), "clock": clock_state(), "stages": self.stages},
+                       "object_kind": sky.object_kind(name), "clock": clock_state(), "stages": self.stages,
+                       **({"step": os.environ["TY_STEP_ID"]} if os.environ.get("TY_STEP_ID") else {}),
+                       **({"guider": guider} if guider else {})},
                       indent=None)
         self.exposure, self.gain, self.save = exposure, gain, save
         self.calibration = stacking.Calibration(exposure, gain)
@@ -566,6 +569,10 @@ def recentre(target, aim_off=(0.0, 0.0), solve=None, first=False):
     try:
         scope = mount.Mount(watch=False)
     except (OSError, SystemExit) as problem:
+        if first and os.environ.get("TY_PATROL"):
+            # A patrol's field is reached by this GoTo alone: never imaged under its name without it.
+            raise interface.Refusal("MOUNT_UNREACHABLE", f"The mount could not be reached ({problem}), so "
+                                    f"{target} was not pointed at and is not imaged.") from None
         print(f"  mount not available ({problem}); carrying on without re-centring", flush=True)
         return False
     try:
@@ -1794,7 +1801,8 @@ def held(args):
         args.supervisor.science_s = exposure
 
     session = Session(args.name, exposure, args.gain, save=not args.no_save, frames=args.frames or None,
-                      stages=stages)
+                      stages=stages, guider=(config.hardware().get("guider", {}).get("backend") or "native")
+                      if getattr(args, "guide", False) else None)
     session.size_check = bool(args.light_path and args.light_path["changed"] and args.light_path["name"]
                               != filters.DEFAULT)
     session.filter_name = args.light_path["name"] if args.light_path else None

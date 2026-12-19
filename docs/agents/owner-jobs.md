@@ -30,6 +30,12 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 - Dec home out about 3.5° (17 December 2026): the first solve after EQMod's GoTo to M45 was off by +219' in Dec, and polaralign said home was out by at least 3.2° on Dec. The physical home mark, the encoder reference EQMod adopted and the pointing error are not yet told apart. Check with `./mount.py findhome` / `truehome` on the next clear night.
 
+- PHD2's dithers, compared by its own log: random against spiral, and RA only (Dec is slow to reverse here), each with the
+  seconds to settle that `shoot.py` now prints. Ours have settled in 8 to 23 s, some hitting the 50 s limit on 14 December.
+  Choose by the seconds lost and the pattern left in the stack; no dither code of our own.
+- Where a guided run's start goes: `./history.py` has the guider taking about 4 minutes to start (native guider, 59 runs),
+  most of its start. Read PHD2's own start the same way after its first whole night.
+
 - Then whole nights guided by PHD2, which is what retires the native guider (below).
 
 ### Setup and calibration
@@ -111,7 +117,7 @@ its job comes off this list.
   USB in, cap on, no keeper: `./myfp2.py serve --camera` as a job, then `./indicam.py bench` (3 hours: the cooling ramp,
   two hours of cold 60 s frames, their headers, Ekos opened and closed half way, the warm-up) and `./indicam.py replug`.
   First run 19 December 2026, stopped: the driver's ramp and our own steps were both steering the cooler, and the sensor
-  stuck at -0.9 °C. Its own verdict (PASSED, or what stands against it) is the last line. Then darks from its three kept
+  stuck at -0.9 °C. Run again the same night with the cooler watched by the service throughout (Ekos's visit too). Its own verdict (PASSED, or what stands against it) is the last line. Then darks from its three kept
   frames' settings on the native driver, compared. Then, still indoors, Ekos Capture as the only exposer: one
   short sequence loaded and run over D-Bus, stopped part way and gone on with, and its files read.
 - **EQMod's horizon limits set by `indimount.py serve`**: the 20° floor and the skyline written out, read back, and

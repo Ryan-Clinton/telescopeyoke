@@ -275,12 +275,27 @@ go in when `./readiness.py` says ready to leave, with any NOT lines.
 
 Run `--plan` first and read it out: anything marked NO is said once, and
 the focus line comes before going on. The patrol moves the mount only
-through `mount.py goto` and `shoot.py`, so it is the same move as step 6
+through `shoot.py`, so it is the same move as step 6
 and needs the same go-ahead. When it ends, its last lines are the answer:
 say how deep it reached and how many candidates were unexplained, and
 show each `patrol-N.png` before calling anything a find. A candidate is
-only interesting once `candidates.py` shows it seen on more than one
-night (`docs/discovery.md`).
+only interesting once `candidates.py` shows it found by the search on more
+than one night (`docs/discovery.md`); light measured at its place is said
+apart, and two looks in one evening are one night.
+
+## Waiting under cloud: what to have ready
+
+So that the first clear minutes are exposures. From `./history.py`: a guided
+run has taken about 4 minutes from asking to its first exposure (8 at worst),
+nearly all of it starting the guider; an unguided one 15 seconds.
+
+- The camera cold (`keeper.py`), the wheel on the first step's filter, and
+  the schedule filled and running, its first step waiting on `skywatch.py`.
+- Guiding by PHD2: its server and equipment up before the tube leaves home.
+- Focus cannot be proven without a star. If the focuser or the tube's
+  temperature has moved since the last star focus, the first clear look is a
+  focus, and the plan says so; otherwise the first step starts at once.
+- The sky's word is the camera's stars first, then the satellite and airports.
 
 ## After a change in the night: which steps to do again
 

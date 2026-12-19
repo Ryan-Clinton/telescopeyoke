@@ -35,7 +35,6 @@ import argparse
 import json
 import math
 import os
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -126,20 +125,27 @@ def usual_level(levels):
     return usual, max(mad, float(np.std(levels, ddof=1)) if len(levels) > 1 else 0.0)
 
 
-def by_night(looks):
+def evening(look):
+    """The night a look belongs to: JD turns at noon."""
+    return int(look["jd"]) if look.get("jd") is not None else look["session"]
+
+
+def by_night(looks, what="mag"):
     """One level a night, not a look: two looks one evening share its sky and
     calibration."""
     nights = {}
     for n in looks:
-        nights.setdefault(int(n["jd"]), []).append(n["mag"])
+        nights.setdefault(evening(n), []).append(n[what])
     return [float(np.median(m)) for m in nights.values()]
 
 
 def judge_night(nights, latest):
     """How the latest night compares with the usual level of the others
     taken with the same camera and filter."""
-    before = [n["mag"] for n in nights if n["session"] != latest["session"] and series(n) == series(latest)
-              and stands(n)]
+    # One level a night, and never the night being judged, however many looks it had.
+    others = [n for n in nights if n["session"] != latest["session"] and series(n) == series(latest)
+              and stands(n) and evening(n) != evening(latest)]
+    before = by_night(others)
     if len(before) < BASELINE_NIGHTS:
         return {"baseline": None, "dimmer": None, "dipping": False,
                 "why": f"{len(before)} other night(s) measured with this camera and filter; "
@@ -158,8 +164,7 @@ def judge_night(nights, latest):
         doubt = "no check star was measured, so the star's own change cannot be told from the measurement's"
     elif latest["check_scatter"] >= WARN:
         doubt = f"the check stars scattered {latest['check_scatter']:.3f} mag that night"
-    levels = [n["check_level"] for n in nights if n["session"] != latest["session"]
-              and series(n) == series(latest) and stands(n) and n.get("check_level") is not None]
+    levels = by_night([n for n in others if n.get("check_level") is not None], "check_level")
     if doubt is None and latest.get("check_level") is not None and len(levels) >= BASELINE_NIGHTS:
         moved = latest["check_level"] - float(np.median(levels))
         if abs(moved) >= WARN / 2:
@@ -209,8 +214,9 @@ def left_out(night, nights, windows=()):
         return "check stars not measured: its precision unverified"
     if night.get("check_scatter") is not None and night["check_scatter"] >= WARN:
         return f"check stars scattered {night['check_scatter']:.3f} mag"
-    levels = [n["check_level"] for n in nights if n["session"] != night["session"] and series(n) == series(night)
-              and stands(n) and n.get("check_level") is not None and n.get("jd") is not None and not in_window(n["jd"], windows)]
+    levels = by_night([n for n in nights if evening(n) != evening(night) and series(n) == series(night) and stands(n)
+                       and n.get("check_level") is not None and n.get("jd") is not None
+                       and not in_window(n["jd"], windows)], "check_level")
     if night.get("check_level") is not None and len(levels) >= BASELINE_NIGHTS:
         moved = night["check_level"] - float(np.median(levels))
         if abs(moved) >= WARN / 2:
@@ -587,6 +593,8 @@ def look(key, minutes=MINUTES, plan=False, dry_run=False, say=print, patrol_run=
         str(patrol.newest_session(s["name"], began) or "") or None)
     if not session:
         raise interface.Refusal("NO_SESSION", f"No frames of {s['id']} were kept.")
+    if measure_run is None and (later := measure_later(key, [session], say)):
+        return {"star": s["id"], "name": s["name"], "patrol": done, "measuring": later, "kind": "inferred"}
     measure_run = measure_run or (lambda: measure(key, session, BIN, say))
     # The frames are in and measuring moves nothing: the next step need not
     # wait for it (21 November 2026: B and R stood idle behind L's measuring).
@@ -595,7 +603,42 @@ def look(key, minutes=MINUTES, plan=False, dry_run=False, say=print, patrol_run=
     return dict(measure_run(), patrol=done)
 
 
-def colour_look(key, minutes=COLOUR_MINUTES, dry_run=False, say=print, run_command=subprocess.run):
+def measure_later(key, sessions, say=print):
+    """The measuring as a job of its own when the schedule runs this: it
+    needs the frames, not the telescope, and the next step was waiting for
+    it. None (measure here) when a person asked."""
+    import jobs
+    if config.DEMO or not os.environ.get("TY_STEP_ID"):
+        return None
+    job = jobs.launch(f"measure-{key}", [sys.executable, str(config.ROOT / "starwatch.py"), key, "--finish",
+                                         *map(str, sessions)], why="the star measured from the frames just taken",
+                      cwd=config.ROOT)
+    say(f"Measuring goes on as a job ({job}); the telescope is free")
+    return str(job)
+
+
+def finish(key, sessions, say=print):
+    """Sessions already taken, stacked where they are not and each measured;
+    with B and R among them, the colour too."""
+    import restack
+    s, measured = star(key), []
+    for session in map(Path, sessions):
+        if not (session / "final.fits").is_file() and len(sessions) > 1:
+            restack.run(session, say=say)
+        measured.append(measure(key, session, BIN, say))
+        try:
+            import schedule
+            schedule.reconcile(session, say)
+        except Exception as problem:        # noqa: BLE001 - the measurement stands without the schedule's record
+            say(f"  schedule not told: {problem}")
+    out = {"star": s["id"], "name": s["name"], "bands": measured, "kind": "measured"}
+    if len(sessions) > 1:
+        out["colour"] = colour_change(history(s)["nights"], *COLOUR_BANDS)
+        say(f"Colour: {out['colour']['why']}")
+    return out
+
+
+def colour_look(key, minutes=COLOUR_MINUTES, dry_run=False, say=print, run_command=None):
     """The star in B then R, each measured against its own earlier nights.
     Through mount.py and shoot.py, which keep every check; shoot.py moves
     and focuses the filter. The search is left out: this measures one star."""
@@ -607,16 +650,14 @@ def colour_look(key, minutes=COLOUR_MINUTES, dry_run=False, say=print, run_comma
     frames = math.ceil(minutes * 60 / p["exposure"])
 
     def step(script, *words):
-        done = run_command([sys.executable, str(config.ROOT / script), *words, *extra],
-                           env=dict(os.environ, TY_PATROL="1"))
+        done = (run_command or patrol.carry)([sys.executable, str(config.ROOT / script), *words, *extra])
         if done.returncode:
             raise interface.Refusal("INVALID_REQUEST", f"{script} stopped (exit {done.returncode}).")
 
     if not dry_run:
         mount.claim("starwatch.py --colour")
     try:
-        step("mount.py", "goto", s["name"], "--solve")
-        sessions = []
+        sessions = []           # each shoot.py goes there itself, and solves
         for band in COLOUR_BANDS:
             began = time.time()
             # Frames only: stacking and measuring wait until both bands are
@@ -635,15 +676,9 @@ def colour_look(key, minutes=COLOUR_MINUTES, dry_run=False, say=print, run_comma
             mount.release()
     if dry_run:
         return {"star": s["id"], "name": s["name"], "kind": "inferred"}
-    import restack
-    measured = []
-    for session in sessions:
-        if not (session / "final.fits").is_file():
-            restack.run(session, say=say)
-        measured.append(measure(key, session, BIN, say))
-    colour = colour_change(history(s)["nights"], *COLOUR_BANDS)
-    say(f"Colour: {colour['why']}")
-    return {"star": s["id"], "name": s["name"], "bands": measured, "colour": colour, "kind": "measured"}
+    if later := measure_later(key, sessions, say):
+        return {"star": s["id"], "name": s["name"], "measuring": later, "kind": "inferred"}
+    return finish(key, sessions, say)
 
 
 # --- an independent measurement (8 December 2026) ----------------------------
@@ -883,6 +918,8 @@ def run(args, say=print):
         return {"star": s["id"], "name": s["name"], "nights": record["nights"], "kind": "measured"}
     if args.mark:
         return mark(args.star, *args.mark, say)
+    if args.finish:
+        return finish(args.star, args.finish, say)
     if args.measure:
         return measure(args.star, args.measure, args.bin, say)
     if args.compare:
@@ -899,6 +936,8 @@ def main():
     ap.add_argument("--plan", action="store_true", help="what it would do; moves nothing")
     ap.add_argument("--dry-run", action="store_true", help="every step as it would be run")
     ap.add_argument("--measure", metavar="SESSION", help="only measure a night already taken")
+    ap.add_argument("--finish", nargs="+", metavar="SESSION",
+                    help="stack and measure looks already taken (what a scheduled look leaves to a job of its own)")
     ap.add_argument("--history", action="store_true", help="every night measured so far")
     ap.add_argument("--mark", nargs=2, metavar=("SESSION", "WHY"),
                     help="this night's kept measurement does not stand, and why (\"\" lifts it): kept, but in no baseline")

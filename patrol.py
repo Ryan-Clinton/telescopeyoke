@@ -183,7 +183,9 @@ def sky_now(p, when=None):
 
 
 def steps(p, dry_run=False):
-    """The commands the patrol runs to point and image, in order."""
+    """The commands the patrol runs to point and image, in order. shoot.py's
+    own first GoTo and plate solve do the pointing (it refuses to image
+    without them, TY_PATROL): a mount.py goto before it went there twice."""
     # The frames the programme's minutes give at the camera's real pace, and
     # time to make them up when the camera stalls: a visit with no stall ends
     # on its frames, one with stalls runs on to the cap to get them
@@ -206,8 +208,7 @@ def steps(p, dry_run=False):
         # its desired accepted frames, stalls to the time cap and rejections
         # to the frame cap, counted apart: retakes and SHOOT_CAP as one rule.
         count = ["--accepted", str(rule["accepted"]), "--most", str(rule["most_frames"])]
-    return [[sys.executable, str(ROOT / "mount.py"), "goto", p["target"], *extra],
-            [sys.executable, str(ROOT / "shoot.py"), p["target"], *count,
+    return [[sys.executable, str(ROOT / "shoot.py"), p["target"], *count,
              "--minutes", f"{rule['cap_minutes'] if rule else p['minutes'] * SHOOT_CAP:g}",   # the programme's own cap
              "--exposure", str(p["exposure"]), "--gain", str(p["gain"]),
              # Focus again during the visit (refocus.py) when the stars widen or
@@ -216,6 +217,19 @@ def steps(p, dry_run=False):
              *(["--filter", p["filter"]] if p.get("filter") else []),
              *(["--dither", str(p["dither"])] if p.get("dither") else []),
              *(["--guide"] if p.get("guide") else []), *extra]]
+
+
+def carry(cmd):
+    """Run one of the patrol's commands and wait for it to end, a stop
+    included: subprocess.run kills its child a quarter of a second after a
+    Ctrl-C, which cut shoot.py off in the middle of its own ending."""
+    child = subprocess.Popen(cmd, stdout=sys.stdout, env=dict(os.environ, TY_PATROL="1"))
+    try:
+        child.wait()
+    except KeyboardInterrupt:
+        child.wait()            # it had the same stop, and ends its own run
+        raise
+    return subprocess.CompletedProcess(cmd, child.returncode)
 
 
 def newest_session(target, after):
@@ -334,20 +348,20 @@ def seen_again(name, session, result, say=print, send=None):
     measured at its place against the reference, which a flaw in the
     reference shows just the same. 20 October 2026: a panel 4 candidate
     from the 18th was seen again and nobody was told. Returns the IDs."""
+    import candidates
     import notify
     tonight_at = stamp_of(session)
     found = []
     for k in result.get("followed") or []:
         t = k.get("tonight") or {}
         first_at = stamp_of(k.get("first") or "")
-        if not t.get("seen") or k["seen_on"] < 2 or None in (tonight_at, first_at) \
-                or tonight_at - first_at < SAME_NIGHT_HOURS * 3600:
+        if not t.get("seen") or None in (tonight_at, first_at) or tonight_at - first_at < SAME_NIGHT_HOURS * 3600:
             continue
         how = ("measured at its place only, above the reference (tonight's search did not find it; a flaw in "
                "the reference shows the same way)" if t.get("forced") else "found by tonight's search")
         mag = f", G {t['mag']:.2f}" if t.get("mag") is not None else ""
-        found.append(f"{k['id']} (first found {k['first']}): seen again tonight{mag}, {how}. Now seen on "
-                     f"{k['seen_on']} of {k['of']} nights.")
+        found.append(f"{k['id']} (first found {k['first']}): seen again tonight{mag}, {how}. "
+                     f"{candidates.evidence_words(k)}.")
     if found:
         (send or notify.send)(f"{name}: a candidate from an earlier night is back.\n\n" + "\n\n".join(found)
                               + "\n\nNothing is claimed yet. Claude checks it (candidate-vetter) as soon as it sees this message.",
@@ -487,8 +501,8 @@ clock = time.monotonic  # the patrol's budget is kept on this
 
 def second_look(p, name, say=print, dry_run=False, run_command=None, search=None, most_minutes=None):
     """More frames of the same field, at once, searched as the first were:
-    a real object is there again, most false ones are not. No GoTo: the
-    telescope is already there. It dithers before the first frame, so a
+    a real object is there again, most false ones are not. shoot.py goes
+    to it. It dithers before the first frame, so a
     candidate falls on other pixels than the first time: a defect of the
     camera does not move with the sky, a real object does."""
     minutes = live.get("patrol.second_look_minutes", CONFIRM_MINUTES)
@@ -518,8 +532,7 @@ def second_look(p, name, say=print, dry_run=False, run_command=None, search=None
                         "A real new star will be there again on other pixels; a glitch of the camera will not.")
     say("$ " + " ".join(Path(c).name if c.endswith(".py") else c for c in cmd[1:]))
     began = time.time()
-    run_command = run_command or (lambda c: subprocess.run(c, stdout=sys.stdout, env=dict(os.environ, TY_PATROL="1")))
-    done = run_command(cmd)
+    done = (run_command or carry)(cmd)
     if done.returncode != 0 or dry_run:
         return {"stopped": f"shoot.py stopped (exit {done.returncode})"} if done.returncode else {"dry_run": True}
     session = newest_session(name, began)
@@ -622,7 +635,7 @@ def follow(name, night, vetted, measure, both_halves=True):
         return book
     book = candidates.change(name, tonight_too)
     return [{"id": k["id"], "ra": k["ra"], "dec": k["dec"], "seen_on": candidates.nights_seen(k),
-             "of": len(k["nights"]), "first": k.get("first"), "peak": candidates.k_peak(k),
+             "forced_on": candidates.nights_forced(k), "of": candidates.nights_looked(k), "first": k.get("first"), "peak": candidates.k_peak(k),
              "tonight": next((n for n in k["nights"] if n["night"] == night), None)}
             for k in book["candidates"] if k["open"]]
 
@@ -634,6 +647,7 @@ def quiet(say):
 
 def summary(a):
     """The patrol's answer in a few lines."""
+    import candidates
     lines = []
     d = a.get("depth", {})
     if "zeropoint" in d:
@@ -670,8 +684,8 @@ def summary(a):
                 else f"not seen (fainter than G {t['limit']})" if t.get("limit") is not None
                 else "not seen, and no limit there (off the stack's edge, or too little light to measure)" if t
                 else "not measured")
-        lines.append(f"On file: {k['id']}, seen on {k['seen_on']} of {k['of']} nights; tonight {what}"
-                     + ("  <- seen on more than one night: look hard" if k["seen_on"] >= 2 else ""))
+        lines.append(f"On file: {k['id']}, {candidates.evidence_words(k)}; tonight {what}"
+                     + ("  <- found on more than one night: look hard" if k["seen_on"] >= 2 else ""))
     for step in ("depth", "difference", "vet"):
         if isinstance(a.get(step), dict) and "refused" in a[step]:
             lines.append(f"Stopped at {step}: {a[step]['message']}")
@@ -1065,7 +1079,7 @@ def characterise(name, wanted, dry_run=False, say=print, run_command=None, bands
         book = candidates.load(name)
         chosen = [candidates.find(book, one.strip()) for one in wanted.split(",")]   # one set of frames serves them all
     extra = ["--dry-run"] if dry_run else []
-    run_command = run_command or (lambda c: subprocess.run(c, stdout=sys.stdout, env=dict(os.environ, TY_PATROL="1")))
+    run_command = run_command or carry
     # Before anything moves: frames without matched masters could not be measured.
     import stacking
     settings = config.hardware()
@@ -1097,8 +1111,7 @@ def characterise(name, wanted, dry_run=False, say=print, run_command=None, bands
         mount.claim(f"patrol.py --characterise {wanted}")
     sessions = {}
     try:
-        step("mount.py", "goto", name, "--solve", *extra)
-        for band, exposure, minutes in bands:
+        for band, exposure, minutes in bands:      # each shoot.py goes there itself, and solves
             began = time.time()
             step("shoot.py", name, "--filter", band, "--frames", str(math.ceil(minutes * 60 / exposure)),
                  "--minutes", f"{minutes * SHOOT_CAP:g}", "--exposure", str(exposure), "--gain", str(instrument.PATROL_GAIN),
@@ -1229,7 +1242,7 @@ def run(args, say=print):
     # A second look at a panel with something unexplained then comes once the
     # panels are done, with a GoTo back to it.
     behind = len(chosen) > 1 and not args.dry_run
-    finishing, pool = [], None
+    finishing, pool = [], None      # (field, session, its Future)
     if behind:
         from concurrent.futures import ThreadPoolExecutor
         pool = ThreadPoolExecutor(max_workers=1)
@@ -1283,7 +1296,7 @@ def run(args, say=print):
             # Through sys.stdout as it stands: with --json that is stderr, and
             # the commands' own lines must not land in the middle of the answer.
             # TY_PATROL: shoot.py leaves the search to the patrol, which does it next.
-            done = subprocess.run(cmd, stdout=sys.stdout, env=dict(os.environ, TY_PATROL="1"))
+            done = carry(cmd)
             if done.returncode != 0:
                 stopped = f"{Path(cmd[1]).name} stopped (exit {done.returncode})"
                 break
@@ -1301,7 +1314,7 @@ def run(args, say=print):
             continue
         if behind:
             say(f"  {name}: its picture and search go on in the background; on to the next panel")
-            finishing.append(pool.submit(finish_panel, name, session))
+            finishing.append((name, session, pool.submit(finish_panel, name, session)))
             continue
         if getattr(args, "release", False):
             # The telescope is let go as soon as the frames are in: the picture and
@@ -1326,8 +1339,15 @@ def run(args, say=print):
         answer["fields"].append(entry)
     if behind:
         activity.set_("Patrol", "the last panels' pictures and searches", heading=heading(p))
+        # No second look could follow: the panels not yet begun are finished
+        # by a job of their own, and the telescope is not held for them.
+        if second_look_put_off(due_step(), room_for(look), live.get("patrol.second_looks"), budget) and not config.DEMO:
+            for name, session, done in list(finishing):
+                if done.cancel():
+                    finishing.remove((name, session, done))
+                    answer["fields"].append({"field": name, "searching": finish_later(session, say)})
         pool.shutdown(wait=True)
-        for done in finishing:
+        for _, _, done in finishing:
             try:
                 entry = done.result()
             except (Exception, interface.Refusal) as problem:     # one panel's search failing is not the night's
@@ -1342,15 +1362,11 @@ def run(args, say=print):
             if why:
                 second_look_said(entry["field"], entry["analysis"], {"stopped": why}, say)
             else:
-                goto = plans[entry["field"]][0]
                 say(f"== back to {entry['field']} for a second look")
-                if subprocess.run(goto, stdout=sys.stdout, env=dict(os.environ, TY_PATROL="1")).returncode == 0:
-                    began_look = time.time()
-                    left = (deadline - clock()) / 60 if deadline else None
-                    entry["second_look"] = second_look(p, entry["field"], say, most_minutes=left)
-                    spent(weighed, time.time() - began_look)
-                else:
-                    entry["second_look"] = {"stopped": "the GoTo back to it failed"}
+                began_look = time.time()
+                left = (deadline - clock()) / 60 if deadline else None
+                entry["second_look"] = second_look(p, entry["field"], say, most_minutes=left)
+                spent(weighed, time.time() - began_look)
                 second_look_said(entry["field"], entry["analysis"], entry["second_look"], say)
             answer["fields"].append(entry)
     if order is not None and answer["fields"] and not args.dry_run:
@@ -1392,6 +1408,8 @@ def keep_outcome(session, say=print):
         import outcome
         record = outcome.keep(session)
         say("  " + outcome.words(record)[1].strip())
+        import schedule
+        schedule.reconcile(session, say)
     except Exception as problem:      # the outcome is a report; the search stands without it
         say(f"  outcome not kept: {problem.__class__.__name__}: {problem}")
 

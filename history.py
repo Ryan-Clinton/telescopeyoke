@@ -76,7 +76,7 @@ def sessions(since=None, data=None, before=None):
         plan = outcome._json(folder / "session.json") or {}
         out.append({"folder": folder, "field": folder.parent.name, "night": night.isoformat(),
                     "exposure": plan.get("exposure"), "log": log, "first": times[0], "last": times[-1],
-                    "times": times, "stages": plan.get("stages") or {}})
+                    "times": times, "stages": plan.get("stages") or {}, "guider": plan.get("guider")})
     return sorted(out, key=lambda s: s["first"])
 
 
@@ -160,9 +160,56 @@ STAGES = {"filter": "filter set", "on_target": "GoTo and centring", "guiding": "
           "camera": "camera ready", "first_frame": "first frame", "first_kept": "first kept frame"}
 
 
+def first_exposure(s):
+    """When a session's first kept exposure began (a frame's time is when it
+    came in), or None."""
+    kept = next((f for f in s["log"] if f.get("accepted") and f.get("taken")), None)
+    return kept["taken"] - s["exposure"] if kept and s["exposure"] else None
+
+
+def to_first_exposure(rows, backend):
+    """Seconds from asking for a run to its first kept exposure beginning,
+    apart for guided runs and not. Guided: with the guider in use now only
+    (`backend`); a run from before it was recorded had the native one."""
+    out = {"guided": [], "unguided": []}
+    for s in rows:
+        asked, at = s["stages"].get("asked"), first_exposure(s)
+        if not isinstance(asked, (int, float)) or at is None or at < asked:
+            continue
+        if "guiding" not in s["stages"]:
+            out["unguided"].append(at - asked)
+        elif (s.get("guider") or "native") == backend:
+            out["guided"].append(at - asked)
+    return {name: spread(v) for name, v in out.items()}
+
+
+def night_time(rows):
+    """Where each night's time went, in minutes: light kept and lost, the
+    gaps between frames, getting started (asked to the first exposure), and
+    between one session's last frame and the next one's asking."""
+    out = []
+    for night in sorted({s["night"] for s in rows}):
+        mine = [s for s in rows if s["night"] == night and s["exposure"]]
+        if not mine:
+            continue
+        kept = sum(s["exposure"] for s in mine for f in s["log"] if f.get("accepted")) / 60
+        lost = sum(s["exposure"] for s in mine for f in s["log"] if not f.get("accepted")) / 60
+        starts = [min(s["stages"]["asked"], s["first"] - s["exposure"]) if isinstance(s["stages"].get("asked"), (int, float))
+                  else s["first"] - s["exposure"] for s in mine]
+        setup = sum(s["first"] - s["exposure"] - at for s, at in zip(mine, starts)) / 60
+        imaging = sum(s["last"] - s["first"] + s["exposure"] for s in mine) / 60
+        between = sum(max(0.0, at - s["last"]) for s, at in zip(mine, starts[1:])) / 60
+        out.append({"night": night, "sessions": len(mine), "light_kept_min": round(kept, 1),
+                    "light_rejected_min": round(lost, 1), "frame_gaps_min": round(max(0.0, imaging - kept - lost), 1),
+                    "getting_started_min": round(setup, 1), "between_sessions_min": round(between, 1)})
+    return out
+
+
 def acquisition(rows):
     """Seconds each stage took, from shoot.py's own record of when each
-    ended (measured), and from asking to the first kept frame in all."""
+    ended (measured), and from asking to the first kept frame in all. The
+    "first_frame" stage ends when that frame is judged, one exposure or two
+    after the camera was ready; to_first_exposure_s leaves the light out."""
     out = {name: [] for name in STAGES}
     total = []
     for s in rows:
@@ -176,7 +223,9 @@ def acquisition(rows):
                 before = st[name]
         if "first_kept" in st:
             total.append(st["first_kept"] - st["asked"])
-    return {"stages": {name: spread(v) for name, v in out.items()}, "asked_to_first_kept_s": spread(total)}
+    backend = config.hardware().get("guider", {}).get("backend") or "native"
+    return {"stages": {name: spread(v) for name, v in out.items()}, "asked_to_first_kept_s": spread(total),
+            "to_first_exposure_s": to_first_exposure(rows, backend)}
 
 
 def rejections(rows):
@@ -262,6 +311,7 @@ def costs(since=None, data=None, before=None):
         "frame_gap_s_by_exposure": frame_gaps_by_exposure(rows),
         "move_s": spread(moves(rows)),
         "acquisition": acquisition(rows),
+        "night_time": night_time(rows),
         "long_gaps": long_gaps(rows),
         "camera_retries": recorded_retries(rows),
         "rejections": rejections(rows),
@@ -288,6 +338,12 @@ def words(c, say=print):
     for name, label in STAGES.items():
         if a["stages"][name]:
             show(f"  {label}", a["stages"][name], " s")
+    for kind, took in a["to_first_exposure_s"].items():
+        show(f"  asked to the first kept exposure beginning, {kind}", took, " s")
+    for n in c["night_time"][-7:]:
+        say(f"  {n['night']}: {n['light_kept_min']:.0f} min of light kept, {n['light_rejected_min']:.0f} rejected, "
+            f"{n['frame_gaps_min']:.0f} between frames, {n['getting_started_min']:.0f} getting started, "
+            f"{n['between_sessions_min']:.0f} between sessions")
     g = c["long_gaps"]
     show(f"long gaps an hour ({g['kind']}, {g['hours']} h)", g["per_hour"])
     show("  each one lost", g["seconds_each"], " s")

@@ -75,3 +75,62 @@ def test_a_candidate_is_followed_in_its_own_band_or_not_at_all(tmp_path, monkeyp
     monkeypatch.setattr(forced, "above_reference", lambda *a, band=None: asked.append(band))
     assert patrol.tonight(session, {"zeropoint": 25.0})(10.0, 41.0) == (None, None, None)
     assert asked == ["L"]
+
+
+# --- nights, not looks; detections, not light at a known place ----------------
+def test_two_sessions_of_one_night_are_one_night():
+    import candidates
+    def seen(night, **more):
+        return {"night": night, "seen": True, "mag": 18.0, **more}
+    k = {"nights": [seen("20261018-225844"), seen("20261019-012141")]}
+    assert (candidates.nights_seen(k), candidates.nights_looked(k)) == (1, 1)
+    k = {"nights": [seen("20261018-225844"), seen("20261020-012141", forced=True)]}
+    assert (candidates.nights_seen(k), candidates.nights_forced(k)) == (1, 1)
+    assert "light at its place on 1 more" in candidates.evidence_words(k)
+    k = {"nights": [seen("20261018-225844"), seen("20261020-212141")]}
+    assert candidates.nights_seen(k) == 2
+
+
+def test_looks_of_one_evening_make_no_baseline():
+    import starwatch
+    def look(i, jd, mag=10.0):
+        return {"session": f"s{i}", "jd": jd, "mag": mag, "points": 9, "scatter": 0.005, "check_scatter": 0.004,
+                "check_level": 11.0}
+    latest = look(99, 2461400.4, 10.2)
+    crowd = [look(i, 2461390.3 + i / 100) for i in range(starwatch.BASELINE_NIGHTS + 3)]
+    assert starwatch.judge_night([*crowd, latest], latest)["baseline"] is None
+    nights = [look(i, 2461380.3 + i) for i in range(starwatch.BASELINE_NIGHTS)]
+    assert starwatch.judge_night([*nights, latest], latest)["dipping"]
+    same = [look(i, 2461400.3 + i / 100, 10.2) for i in range(5)]         # tonight's other looks set no level
+    assert starwatch.judge_night([*nights, *same, latest], latest)["baseline"] == 10.0
+
+
+def test_two_points_are_no_dimming():
+    import transits
+    said = transits.verdict({"timed": False, "depth": 2.0, "depth_error": 0.1, "in_transit_points": 2,
+                             "out_of_transit_points": 30}, 1.1)
+    assert said.startswith("No transit measured")
+
+
+def test_every_frame_is_judged_on_all_that_chooses_its_masters(monkeypatch):
+    import stacking
+    heads = {"a/1": {"EXPTIME": 4, "GAIN": 800, "TY_BITS": 16, "ZNAXIS1": 100}, "a/2": {"EXPTIME": 4, "GAIN": 800, "TY_BITS": 8, "ZNAXIS1": 100},
+             "a/3": {"EXPTIME": 4, "GAIN": 800, "TY_BITS": 16, "ZNAXIS1": 50}, "a/4": {"EXPTIME": 4, "GAIN": 800, "TY_BITS": 16, "ZNAXIS1": 100}}
+    asked = []
+    monkeypatch.setattr(stacking.fits, "getheader", lambda path, ext=0: heads[path])
+    monkeypatch.setattr(stacking, "Calibration", lambda e, g, head: type("C", (), {"masters": {}, "head": head})())
+    monkeypatch.setattr(stacking, "require", lambda c, purpose: asked.append(c) or c)
+    stacking.require_frames(list(heads), "Photometry")
+    assert len(asked) == 3
+
+
+def test_another_programs_frame_must_say_how_it_was_read(monkeypatch):
+    import interface
+    import pytest
+    import stacking
+    heads = {"a/1": {"GAIN": 800, "TY_VER": 1}, "b/1": {"GAIN": 800}}
+    monkeypatch.setattr(stacking.fits, "getheader", lambda path, ext=0: heads[path])
+    monkeypatch.setattr(stacking, "Calibration", lambda e, g, head: type("C", (), {"unstated": {"TY_BITS"}})())
+    stacking.require_frames(["a/1"], "Photometry")
+    with pytest.raises(interface.Refusal, match="does not say how it was read"):
+        stacking.require_frames(["b/1"], "Photometry")

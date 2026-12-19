@@ -80,16 +80,37 @@ def focus_seconds(at=None, runs=None, last=None):
     return FOCUS_CHECK_S
 
 
-def setup_seconds(c, hard, at=None):
+LEAST = 5        # measured starts of a kind before they are used
+
+
+def guided(step):
+    """Whether a step starts the guider: its own --guide, or its programme's."""
+    command = [str(w) for w in step.get("command") or []]
+    if "--guide" in command:
+        return True
+    at = next((i for i, w in enumerate(command) if w.rsplit("/", 1)[-1] == "patrol.py"), None)
+    if at is None or at + 1 >= len(command) or command[at + 1].startswith("-"):
+        return False
+    try:
+        import patrol
+        return bool(patrol.programme(command[at + 1]).get("guide"))
+    except Exception:       # noqa: BLE001 - not known: the measured gaps alone
+        return False
+
+
+def setup_seconds(c, hard, at=None, guide=False):
     """Seconds a protected start at `at` reserves before it: the move between
     targets (GoTo, plate solves, camera start, from every night's gaps
-    between sessions) and a focus check when one will be due. The 90th
-    percentile before a hard window, the median elsewhere."""
+    between sessions), never less than starts of its own kind (guided or
+    not) have taken from asking to the first exposure, and a focus check
+    when one will be due. The 90th percentile before a hard window, the
+    median elsewhere."""
+    which = "p90" if hard else "median"
     move = (c or {}).get("move_s")
-    if move:
-        seconds = move["p90"] if hard else move["median"]
-    else:
-        seconds = SETUP_FALLBACK_S
+    seconds = move[which] if move else SETUP_FALLBACK_S
+    own = (((c or {}).get("acquisition") or {}).get("to_first_exposure_s") or {}).get("guided" if guide else "unguided")
+    if own and own["n"] >= LEAST:
+        seconds = max(seconds, own[which])
     return float(seconds) + focus_seconds(at)
 
 
@@ -140,10 +161,10 @@ def launch_at(step, now, c, when=None):
     kind = protection(step)
     if kind in ("hard", "person") and step.get("not_before"):
         at = frames_from(step, now, when)
-        return at - setup_seconds(c, kind == "hard", at)
+        return at - setup_seconds(c, kind == "hard", at, guided(step))
     if kind == "deadline":
         at = _clock(step["deadline"], now, when) - 60 * float(step["minutes"])
-        return at - setup_seconds(c, False, at)
+        return at - setup_seconds(c, False, at, guided(step))
     return None
 
 
@@ -160,7 +181,7 @@ def cutoff(steps, now, c, when=None):
         at = launch_at(s, now, c, when)
         if at is None:
             continue
-        length = 60 * float(s["minutes"]) + setup_seconds(c, protection(s) == "hard", at)
+        length = 60 * float(s["minutes"]) + setup_seconds(c, protection(s) == "hard", at, guided(s))
         (movable if protection(s) == "deadline" else blocks).append([at, at + length])
     # Each deadline step at its latest start, moved earlier past any block
     # it would overlap, latest deadline first; once placed it is a block too.
@@ -180,7 +201,9 @@ def choose(steps, now, c=None, when=None, among=None):
     """Which queued step goes now, and until when: (step, until, wait).
 
     - A protected step whose launch time has come goes first (hard, then
-      deadline, then the person's, earliest first).
+      deadline, then the person's, earliest first). A deadline or person's
+      step still ends at the next hard window's launch, or waits until after
+      it when that is under MIN_FLEXIBLE_S away: a hard window can't be had again.
     - Otherwise the first queued flexible step (or the first of `among`, the
       dispatcher's order) that has at least MIN_FLEXIBLE_S before the cutoff
       goes, told to end at the cutoff (`until`, unix seconds).
@@ -196,7 +219,14 @@ def choose(steps, now, c=None, when=None, among=None):
                   if protection(s) != "flexible" and launch_at(s, now, c, when) is not None
                   and launch_at(s, now, c, when) <= now), key=lambda x: (x[1], x[0], x[2]))
     if due:
-        return due[0][3], None, None
+        step = due[0][3]
+        hard = [] if protection(step) == "hard" else \
+            [at for s in queued if protection(s) == "hard" and (at := launch_at(s, now, c, when)) is not None]
+        if not hard:
+            return step, None, None
+        if min(hard) - now < MIN_FLEXIBLE_S:
+            return None, None, max(0.0, min(hard) - now)
+        return step, min(hard), None
     order = among if among is not None else queued
     for s in order:
         kind = protection(s)
@@ -225,6 +255,6 @@ def words(step, now, c=None, when=None):
     started = time.strftime("%H:%M", time.localtime(at)) if at else "?"
     if kind == "deadline":
         return f"deadline {step['deadline']}: starts by {started} at the latest"
-    reserve = setup_seconds(c, kind == "hard", at) / 60
+    reserve = setup_seconds(c, kind == "hard", at, guided(step)) / 60
     return (f"{kind}: frames from {time.strftime('%H:%M', time.localtime(frames_from(step, now, when)))}, "
             f"started {started} with {reserve:.0f} minutes for its setup")

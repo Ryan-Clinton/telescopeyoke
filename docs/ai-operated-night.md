@@ -21,7 +21,7 @@ stay on.
 | Reorder | `./schedule.py move N POS` | queued steps only |
 | Drop | `./schedule.py skip N` | queued steps only |
 | End the running step gracefully | `./schedule.py next` | through `shoot.tell("stop")`; keeps its frames and search |
-| Extend or shorten the running step | `./schedule.py extend MIN "why"`, `shorten MIN "why"` | the run takes it between frames (minutes, and frames in proportion); the step's backstop moves with it |
+| Extend or shorten the running step | `./schedule.py extend MIN "why"`, `shorten MIN "why"` | the run takes it between frames (minutes, and frames in proportion); the step's backstop moves with it; refused where it would run into the next protected start or its setup |
 | Change the running step's goal | `./schedule.py goal K "why"` | the run stops once K frames are accepted |
 | Defer the running step | `./schedule.py defer [--at POS] "why"` | stopped after its frame, its frames and search kept, queued again as "(again)" |
 | Wait on a step started elsewhere | `./schedule.py wait LABEL MIN PID` | held only while it holds the mount |

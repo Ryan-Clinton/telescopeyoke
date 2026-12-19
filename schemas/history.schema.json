@@ -21,8 +21,14 @@
       "properties": {
         "stages": {"type": "object", "propertyNames": {"enum": ["filter", "on_target", "guiding", "camera", "first_frame", "first_kept"]},
                    "additionalProperties": {"$ref": "#/$defs/spread"}},
-        "asked_to_first_kept_s": {"$ref": "#/$defs/spread"}
+        "asked_to_first_kept_s": {"$ref": "#/$defs/spread"},
+        "to_first_exposure_s": {"type": "object", "description": "From asking for a run to its first kept exposure beginning; guided is with the guider in use now only.",
+                                "properties": {"guided": {"$ref": "#/$defs/spread"}, "unguided": {"$ref": "#/$defs/spread"}}}
       }
+    },
+    "night_time": {
+      "type": "array", "description": "Where each night's time went, in minutes.",
+      "items": {"type": "object", "required": ["night", "sessions", "light_kept_min", "light_rejected_min", "frame_gaps_min", "getting_started_min", "between_sessions_min"]}
     },
     "long_gaps": {
       "type": "object", "required": ["per_hour", "seconds_each", "hours", "kind"],

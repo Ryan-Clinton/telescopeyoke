@@ -264,8 +264,9 @@ def keep(session):
     return record
 
 
-def during(started, finished, data=None):
-    """Sessions begun between two moments (unix seconds): a schedule step's."""
+def during(started, finished, data=None, step=None):
+    """Sessions begun between two moments (unix seconds): a schedule step's.
+    With `step`, those that say they are another step's are left out."""
     data = data or config.DATA
     out = []
     for folder in (data / "frames").glob("*/*/"):
@@ -274,6 +275,9 @@ def during(started, finished, data=None):
         except ValueError:
             continue
         if started - 5 <= when <= finished and (folder / "session.json").exists():
+            whose = (_json(folder / "session.json") or {}).get("step") if step else None
+            if whose and whose != step:
+                continue
             out.append((when, folder))
     return [folder for _, folder in sorted(out)]
 
