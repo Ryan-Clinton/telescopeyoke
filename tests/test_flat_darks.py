@@ -106,12 +106,16 @@ def test_light_part_way_is_refused():
         gathered(Cam(({}, 80), ({}, 4000)))
 
 
-def test_a_faintly_lit_dark_is_taken_again():
-    """20 December 2026: one dark 2.9 counts above its run, far below "bright"."""
-    frames, _, kept = gathered(Cam(({}, 80), ({}, 83), ({}, 80)))
-    assert len(frames) == 8 and kept["NREFUSED"] == 1 and kept["LEVMAX"] < 81
-    with pytest.raises(interface.Refusal, match="not fit"):
-        gathered(Cam(*[({}, 80), ({}, 83)] * 20))
+def test_light_is_told_from_the_cameras_own_level_jump():
+    """20 December 2026: 180 s darks at 47.8 and 50.7 counts by turns. The whole
+    level jumping is the camera (21 November); light is uneven, or far more."""
+    even = np.random.default_rng(1).normal(48, 3, (256, 256))
+    lit = even + np.linspace(0, 3, 256)         # as faint, from one side
+    def off(*frames):
+        return calibrate.apart([calibrate.block_means(f) for f in frames])
+    assert off(even, even + 2.9, even, even + 2.9, even + 2.9) == []
+    assert off(even, even + 2.9, lit, even, even) == [2]
+    assert off(even, even, even + 20, even, even) == [2]
 
 
 def test_a_frame_of_another_size_than_the_dark_owed():

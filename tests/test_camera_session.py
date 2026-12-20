@@ -171,8 +171,8 @@ def test_a_dark_that_is_damaged_old_or_of_other_settings_is_not_taken_up(tmp_pat
     assert len(calibrate.taken_before(tmp_path, like)) == 1
 
 
-def test_a_dark_left_out_for_its_level_is_kept_apart_and_never_taken_up(kept, monkeypatch, tmp_path):
-    real, levels = kept.frame, [80, 83, 80, 80, 80]
+def test_a_dark_left_out_is_kept_apart_and_never_taken_up(kept, monkeypatch, tmp_path):
+    real, levels = kept.frame, [80, 83, 80, 100, 80]     # 83: the camera's own jump, kept; 100: not
 
     def frame(seconds):
         if not levels:
@@ -186,7 +186,7 @@ def test_a_dark_left_out_for_its_level_is_kept_apart_and_never_taken_up(kept, mo
 
     def values(folder):
         return sorted(int(calibrate.fits.getdata(p)[0, 0]) for p in (tmp_path / folder).glob("*/*.fits"))
-    assert values(calibrate.REJECTED) == [83] and values(calibrate.PARTIAL) == [80] * 4
+    assert values(calibrate.REJECTED) == [100] and values(calibrate.PARTIAL) == [80, 80, 80, 83]
 
 
 def test_a_set_that_does_not_agree_leaves_nothing_to_take_up(kept, monkeypatch, tmp_path):
@@ -195,7 +195,7 @@ def test_a_set_that_does_not_agree_leaves_nothing_to_take_up(kept, monkeypatch, 
     def frame(seconds):
         n[0] += 1
         data, cards = real(seconds)
-        return np.full_like(data, 80 + 5 * n[0]), cards
+        return np.full_like(data, 80 + 20 * n[0]), cards
     kept.frame = frame
     with pytest.raises(interface.Refusal):
         darks(tmp_path, monkeypatch)

@@ -291,14 +291,20 @@ def unfit(header, shape, like):
     return None
 
 
-LEVEL_APART = 1.0      # counts: a dark this far from its run's median level had light in it, or the black level moved
+SHAPE_APART = 1.0      # counts: a dark whose 4 by 4 blocks differ from its run's by more than this, level apart, had light in it
+LEVEL_JUMP = 12.0      # counts: the 183M's whole level jumps by 3 to 10 between long darks with the cap on (21 November
+                       # 2026, docs/image-processing-spec.md), which changes no stack; further than this is not that
 
 
-def apart(levels):
-    """Which of a run's darks stand off the rest. On 20 December 2026, by day,
-    one 180 s dark read 50.69 among others at 47.78 to 47.85."""
-    usual = float(np.median(levels))
-    return [i for i, level in enumerate(levels) if abs(level - usual) > LEVEL_APART]
+def apart(blocks):
+    """Which of a run's darks do not belong with the rest, by the means of
+    their 4 by 4 blocks (block_means). 20 December 2026: judged by level
+    alone, 4 good 180 s darks of 12 were called lit, and two runs stopped for it."""
+    blocks = np.array(blocks)
+    levels = np.median(blocks, axis=1)
+    shapes = blocks - levels[:, None]
+    off = np.ptp(shapes - np.median(shapes, axis=0), axis=1)
+    return [i for i in range(len(blocks)) if off[i] > SHAPE_APART or abs(levels[i] - np.median(levels)) > LEVEL_JUMP]
 
 
 PARTIAL = "partial"     # each dark as it is taken, until its master is made
@@ -344,7 +350,7 @@ def gather(cam, seconds, args, like=None, dark=True, say=print, keep=None):
     was let in and what was not. A few unfit ones are taken again; more, or a
     dark that is lit, and no master is made. `keep`: where each dark is kept
     as it is taken, and a stopped run's are taken up from (taken_before)."""
-    frames, levels, temps, refused, saved = [], [], [], [], []
+    frames, levels, blocks, temps, refused, saved = [], [], [], [], [], []
     spare, header, reused = max(3, args.frames // 4), None, 0
     while len(frames) < args.frames:
         n = len(frames) + 1
@@ -371,6 +377,7 @@ def gather(cam, seconds, args, like=None, dark=True, say=print, keep=None):
                     frames.append(old)
                     saved.append(path)
                     levels.append(level_of(old))
+                    blocks.append(block_means(old))
                     if its.get("CCD-TEMP") is not None:
                         temps.append(float(its["CCD-TEMP"]))
                 reused = len(frames)
@@ -378,6 +385,7 @@ def gather(cam, seconds, args, like=None, dark=True, say=print, keep=None):
                     say(f"  {reused} {seconds:g} s darks taken up from a run that stopped", flush=True)
         frames.append(mosaic)
         levels.append(level_of(mosaic))
+        blocks.append(block_means(mosaic))
         if keep is not None:
             keep.mkdir(parents=True, exist_ok=True)
             saved.append(keep / f"{time.time_ns()}.fits")
@@ -387,11 +395,11 @@ def gather(cam, seconds, args, like=None, dark=True, say=print, keep=None):
         say(f"  {seconds:g} s frame {len(frames)} of {args.frames}  (level {levels[-1]:.2f}"
             + (f", {temps[-1]:g} °C)" if temps else ")"), flush=True)
         if dark and len(frames) == args.frames:
-            for i in reversed(apart(levels)):
-                why = f"level {levels[i]:.2f}, the run's {np.median(levels):.2f}"
+            for i in reversed(apart(blocks)):
+                why = f"its background is not the run's (level {levels[i]:.2f}, the run's {np.median(levels):.2f})"
                 refused.append(why)
                 say(f"  {seconds:g} s frame left out: {why}; taken again", flush=True)
-                del frames[i], levels[i]
+                del frames[i], levels[i], blocks[i]
                 if keep is not None:
                     reject([saved.pop(i)], keep)
             if len(refused) > spare:
@@ -409,11 +417,16 @@ def gather(cam, seconds, args, like=None, dark=True, say=print, keep=None):
 def evenness(dark):
     """How much a dark's background differs across it: the range of its 4 by 4
     blocks' means, hot pixels held down. Light getting in shows here first."""
+    means = block_means(dark)
+    return round(max(means) - min(means), 3)
+
+
+def block_means(dark):
+    """The means of a dark's 4 by 4 blocks, hot pixels held down."""
     top = float(np.median(dark)) + 30
     rows, cols = dark.shape
-    means = [float(np.mean(np.minimum(dark[i * rows // 4:(i + 1) * rows // 4, k * cols // 4:(k + 1) * cols // 4], top)))
-             for i in range(4) for k in range(4)]
-    return round(max(means) - min(means), 3)
+    return [float(np.mean(np.minimum(dark[i * rows // 4:(i + 1) * rows // 4, k * cols // 4:(k + 1) * cols // 4], top)))
+            for i in range(4) for k in range(4)]
 
 
 def off_air(args):

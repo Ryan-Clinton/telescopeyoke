@@ -100,7 +100,8 @@ The 3 December restarts were cooler faults, and the 14 and 16 December daytime o
 
 Each dark is kept as it is taken, in the library's `partial/` folder, until its master is made. A run begun again within 24 hours
 takes them up, if they are whole (their checksum) and match its own first frame in every setting, size and
-temperature; the level check then judges old and new together. A dark left out for its level is moved to `rejected/`, kept as evidence and read by no run; so is a whole
+temperature; the background check then judges old and new together, by shape and not by level, since this camera's level jumps by 3 to 10
+counts between long darks ([measured](image-processing-spec.md)). A dark left out is moved to `rejected/`, kept as evidence and read by no run; so is a whole
 set that does not agree. Flats are not taken up: the light on them changes.
 
 ## What is shown
