@@ -295,10 +295,24 @@ def run(name, host=None, dry_run=False, say=print):
     answer.update(pictures=pictures, saved=time.time(),
                   finish={k: (work / f"finish-{k}.ssf").read_text(encoding="utf-8") for k in pictures})
     records.write(web / f"{name}-mosaic.json", answer, stamp=True)
+    record_each(answer)
     shutil.rmtree(work)
     say("saved " + " and ".join(pictures.values()))
     tell(answer)
     return answer
+
+
+def record_each(answer):
+    """Each picture's own record beside it, as picture.py keeps: notify.py sends no colour picture without
+    one. Siril failing at any step stops the run before this, so a picture that is here was finished."""
+    for kind, path in answer["pictures"].items():
+        bands = (kind,) if kind in BANDS else BANDS
+        records.write(Path(path).with_suffix(".json"), {
+            "name": answer["name"], "palette": kind, "picture": path, "finish": answer["finish"][kind],
+            "filters": {b: [u for u in answer["used"] if u["band"] == b] for b in bands},
+            "calibration": {b: "each stack fully calibrated" if b == "L" else
+                            "not recorded: the colour camera's stacks are older than that record" for b in bands},
+            "made_by": "stitch.py", "finished": True}, stamp=True)
 
 
 def tell(answer):
