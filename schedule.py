@@ -1095,6 +1095,7 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
                 # step's lines still come here, and it is a job of its own that
                 # ./ty jobs can report on while it runs.
                 tracked = [sys.executable, str(config.ROOT / "jobs.py"), "bg", f"step-{step['id']}", "--wait",
+                           "--new", "the schedule's own start: it counts its tries itself",
                            "--why", step["label"], "--", *adjustable(command, step["id"])]
                 done = start(tracked, env={**os.environ, "TY_SCHEDULED": "1", "TY_STEP_ID": step["id"],
                                            interface.REFUSAL_FILE: str(refused)})
@@ -1132,6 +1133,13 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         if not ok and wait_for_cooler(say, sleep, step):
             # Not the step's doing: it goes again, and has had no try counted.
             mark_id(step["id"], status="queued")
+            continue
+        if not ok and watched_out(step, done.returncode):
+            say(f"{datetime.now():%H:%M} {step['label']}: no clear sky by its time; going on, nobody called")
+            continue
+        if not ok and (cloud := lost_to_cloud(since=step.get("started"))) and after_cloud(step, got):
+            say(f"{datetime.now():%H:%M} {step['label']}: cloud ({cloud}); it goes again when stars show, until "
+                f"{step['until']}")
             continue
         if not ok and step.get("tries", 0) < RETRIES:
             # Tried again by itself before anyone is fetched: on 1 November 2026
@@ -1222,6 +1230,11 @@ def lost_to_cloud(since=None):
     try:
         import clouds
         seen = clouds.evidence().get("satellite")
+        here = _camera_sky()
+        if here in ("cloud", "patchy") and (lost or here == "cloud"):
+            # The sky over the site itself outranks the satellite (20 December
+            # 2026: low cloud it called clear rang the house at 20:09).
+            return why.rstrip(".") if lost else "the security camera sees cloud"
         if lost and seen == "clear":
             # Out of focus or off target loses the star as well (17 December
             # 2026: a clear sky read as cloud for want of focus).
@@ -1231,6 +1244,57 @@ def lost_to_cloud(since=None):
     except Exception:      # noqa: BLE001 - no evidence: not called cloud
         pass
     return why.rstrip(".") if lost else None
+
+
+CAMERA_SKY_S = 15 * 60     # a security camera look older than this is not the sky now
+CLOUD_LEAST_S = 15 * 60    # with less than this left before its end, a target lost to cloud is not waited for
+
+
+def _camera_sky():
+    """The security camera's newest word on the sky (skycam.state), or None."""
+    try:
+        import skycam
+        kept = skycam.looks(CAMERA_SKY_S)
+        return skycam.state(kept[-1]) if kept else None
+    except Exception:      # noqa: BLE001 - extra evidence only
+        return None
+
+
+def watched_out(step, code, now=None):
+    """Whether a star watch ended at its own deadline with no stars (exit 1):
+    cloud, not a fault, and nothing to try again."""
+    command = list(step.get("command") or [])
+    if code != 1 or not command or Path(command[0]).name != "skywatch.py" or "--until" not in command:
+        return False
+    now = now or time.time()
+    return now >= not_before(command[command.index("--until") + 1], step.get("started") or now) - 5
+
+
+@transaction
+def after_cloud(step, got=None, now=None):
+    """Queue an imaging step cloud has ended to go again, behind a watch for
+    stars, for the good frames it still owes; whether it was. The owner, 20
+    December 2026: "keep going until the target is hit or it is no longer a
+    viable target". So only a step with an end of its own (`until`, its
+    skyline or dawn), and a count of good frames to reach."""
+    now = now or time.time()
+    command = list(step.get("command") or [])
+    if not step.get("until") or "--accepted" not in command or Path(command[0]).name != "shoot.py":
+        return False
+    if not_before(step["until"], step.get("started") or now) - now < CLOUD_LEAST_S:
+        return False
+    at = command.index("--accepted") + 1
+    command[at] = str(max(1, int(command[at]) - int((got or {}).get("accepted") or 0)))
+    plan = load()
+    here = next(i for i, s in enumerate(plan["steps"]) if s.get("id") == step["id"])
+    mark = f"{step['id'].split(' @')[0]} @{int(now)}"
+    blank = {"status": "queued", "started": None, "finished": None, "pid": None}
+    again = {k: v for k, v in step.items() if k in ("label", "minutes", "filters", "until", "deadline", "uncertainty")}
+    watch = {"id": f"stars for {mark}", "label": f"wait for stars, then {step['label']}", "minutes": 30, "until": step["until"],
+             "command": ["./skywatch.py", "--until", step["until"][-5:]], "not_before": None, **blank}
+    plan["steps"][here + 1:here + 1] = [watch, {**again, "id": mark, "command": command, "not_before": None, **blank}]
+    save(plan)
+    return True
 
 
 def tonight(now=None, hours=NIGHT_HOURS):

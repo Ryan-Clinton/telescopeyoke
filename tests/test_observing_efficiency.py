@@ -140,6 +140,7 @@ def test_a_sessions_step_is_the_one_it_names(tmp_path):
 
 def test_a_lost_star_under_a_clear_sky_is_not_cloud(monkeypatch):
     import clouds
+    monkeypatch.setattr(schedule, "_camera_sky", lambda: None)       # not tonight's own camera
     monkeypatch.setattr(guider, "read_state", lambda: {"reason": "the guide star was lost"})
     for seen, cloud in (("clear", False), ("cloud", True), (None, True)):
         monkeypatch.setattr(clouds, "evidence", lambda seen=seen: {"satellite": seen})
