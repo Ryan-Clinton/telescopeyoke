@@ -47,6 +47,7 @@ def test_a_deadline_step_started_late_still_ends_by_its_deadline(monkeypatch):
     chosen, until, _ = windows.choose([due], now, {}, when=lambda text, at: clock[text])
     assert chosen is due and until == now + 1200
     monkeypatch.setattr(schedule, "kill_after", lambda cut: schedule.KILL_PROTECTED_S)
+    monkeypatch.setattr(schedule, "not_before", lambda text, at, sunset=None: clock[text])
     command, _ = schedule.prepared(due, now, cut=until)
     kill, stop = int(command[2].split("=")[1]), int(command[3])
     assert float(command[command.index("--minutes") + 1]) * 60 < stop and stop + kill <= 1200
@@ -59,6 +60,34 @@ def test_extending_stops_short_of_the_steps_own_deadline(monkeypatch):
     monkeypatch.setattr(schedule, "not_before", lambda text, at: now + 1500)
     with pytest.raises(interface.Refusal, match="own deadline"):
         schedule.extend(10, tell=lambda words: None)
+
+
+@pytest.mark.parametrize("fields, cut", [({"deadline": "x"}, None), ({"until": "x"}, 1200), ({"until": "soon"}, 1260)])
+def test_an_end_is_kept_however_the_step_was_chosen(monkeypatch, fields, cut):
+    """The windows off, or an `until` at the cutoff: told early, and killed by the end."""
+    now = time.time()
+    monkeypatch.setattr(schedule, "not_before", lambda text, at, sunset=None: now + 1200)
+    monkeypatch.setattr(schedule, "kill_after", lambda cut: schedule.KILL_PROTECTED_S)
+    command, _ = schedule.prepared(step(minutes=30, **fields), now, cut=cut and now + cut)
+    kill, stop = int(command[2].split("=")[1]), int(command[3])
+    end = cut or 1200
+    told = float(command[command.index("--minutes") + 1]) * 60
+    assert told <= end - schedule.BACKSTOP_S + 3 and stop + kill <= end + 1
+
+
+def test_an_extension_never_carries_the_hard_stop_past_its_deadline(monkeypatch):
+    now, plan = time.time(), {}
+    running = step(status="running", started=now, minutes=10, deadline="x")
+    plan["steps"] = [running]
+    monkeypatch.setattr(schedule, "load", lambda: plan)
+    monkeypatch.setattr(schedule, "save", lambda p: None)
+    monkeypatch.setattr(schedule, "not_before", lambda text, at: now + 1200)
+    monkeypatch.setattr(schedule, "kill_after", lambda cut: schedule.KILL_PROTECTED_S)
+    schedule.extend(10, tell=lambda words: None)
+    assert running["stop_by"] == pytest.approx(now + 1200 - schedule.KILL_PROTECTED_S)
+    running.update(stop_by=time.time() - 1, extended_s=600)
+    assert schedule.backstop("a", 3600, [sys.executable, "-c", "import time; time.sleep(30)"],
+                             sleep=lambda s: time.sleep(0.2)) == 124
 
 
 def test_a_cut_shortens_a_step_and_never_lengthens_it():

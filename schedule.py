@@ -43,6 +43,7 @@ motion lock, and only once a night.
 import argparse
 import functools
 import json
+import math
 import os
 import signal
 import subprocess
@@ -512,11 +513,12 @@ def backstop(step_id, seconds, command, sleep=time.sleep, kill_after=None):
     stopped_at = None
     while child.poll() is None:
         try:
-            extra = float(next((x for x in load()["steps"] if x.get("id") == step_id), {}).get("extended_s", 0))
+            step = next((x for x in load()["steps"] if x.get("id") == step_id), {})
+            extra, stop_by = float(step.get("extended_s", 0)), step.get("stop_by")
         except (OSError, ValueError, KeyError):
-            extra = 0.0
+            extra, stop_by = 0.0, None
         now = time.time()
-        if stopped_at is None and now >= began + float(seconds) + extra:
+        if stopped_at is None and now >= min(began + float(seconds) + extra, stop_by or math.inf):
             tell_all(signal.SIGINT)
             stopped_at = now
         elif stopped_at is not None and now >= stopped_at + kill_after:
@@ -533,11 +535,15 @@ def running_step():
 
 
 @transaction
-def _extend_record(step_id, seconds, why):
+def _extend_record(step_id, seconds, why, stop_by=None):
     plan = load()
     for x in plan["steps"]:
         if x.get("id") == step_id:
             x["extended_s"] = float(x.get("extended_s", 0)) + seconds
+            if stop_by is not None:
+                x["stop_by"] = stop_by      # the hard stop goes no later, whatever it is extended to
+            elif seconds > 0:
+                x.pop("stop_by", None)      # checked afresh against the queue as it is now
             x["minutes"] = max(1.0, float(x.get("minutes") or 0) + seconds / 60)
             x.setdefault("decisions", []).append({"at": time.time(), "change": f"{seconds / 60:+g} min",
                                                   "why": why})
@@ -564,6 +570,7 @@ def extend(minutes, why="", tell=None):
     step = running_step()
     if step is None:
         raise interface.Refusal("INVALID_REQUEST", "No step is running.")
+    protected = []      # what its end must not pass: this step's deadline, the next fixed start
     if minutes > 0:
         # A step with a fixed start (a transit, a window) is not overrun by
         # an extension: the agent is told, and shortens or moves it instead
@@ -571,17 +578,25 @@ def extend(minutes, why="", tell=None):
         now = time.time()
         end = float(step.get("started") or now) + 60 * float(step.get("minutes") or 0) + 60 * minutes
         for name in ("deadline", "until"):      # its own end too
-            if step.get(name) and end > (own := not_before(step[name], float(step.get("started") or now))):
+            own = not_before(step[name], float(step.get("started") or now)) if step.get(name) else None
+            if name == "deadline" and own is not None:
+                protected.append(own)
+            if own is not None and end > own:
                 raise interface.Refusal("INVALID_REQUEST", f"{minutes:g} more minutes would run past this step's own "
                                         f"{name}, {datetime.fromtimestamp(own):%H:%M}; extend by less, or change it.")
         for x in load()["steps"]:
             if x.get("status") == "queued" and (x.get("not_before") or x.get("deadline")):
                 fixed = must_start(x, now)
+                if fixed is not None and fixed > now:
+                    protected.append(fixed)
                 if fixed is not None and end > fixed:
                     raise interface.Refusal("INVALID_REQUEST", f"{minutes:g} more minutes would run past "
                                             f"{x['label']}'s start, setup included, at {datetime.fromtimestamp(fixed):%H:%M}; "
                                             "extend by less, or move that step.")
-    _extend_record(step["id"], 60 * minutes, why)
+    cut = min(protected, default=None)
+    kill = kill_after(cut)
+    _extend_record(step["id"], 60 * minutes, why,
+                   None if cut is None else cut - (kill if kill < BACKSTOP_S else 0))
     (tell or shoot.tell)(f"extend {minutes:g}")
     return f"{step['label']}: {minutes:+g} minutes" + (f" ({why})" if why else "")
 
@@ -601,7 +616,8 @@ def set_goal(accepted, why="", tell=None):
 @transaction
 def _requeue(step, position, why):
     plan = load()
-    again = {k: v for k, v in step.items() if k in ("label", "minutes", "command", "filters", "until", "not_before")}
+    again = {k: v for k, v in step.items() if k in ("label", "minutes", "command", "filters", "until", "not_before", "deadline",
+                                            "uncertainty")}
     try:
         import outcome
         earlier = [str(x) for x in outcome.during(step.get("started") or time.time(), time.time())]
@@ -799,6 +815,9 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
     start and its setup (Phase 3, windows.py); it is told so as a step is
     told its end time."""
     command = [c.replace("{last}", last or "") for c in step["command"]]
+    if step.get("deadline"):
+        # Its own deadline ends it however the next step is chosen.
+        cut = min(x for x in (cut, not_before(step["deadline"], now, sunset)) if x is not None)
     if acquisition_problem(step.get("label", ""), command):
         # Checked again as it starts: a step queued before the check
         # existed, or edited by hand, is skipped, not run on a default.
@@ -852,11 +871,12 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
         # Before a protected start the backstop must not run into its setup:
         # the step is told to end BACKSTOP_S early, so the hard stop falls on
         # the cutoff (the replay of 3 November found windows 209 s late by it).
-        early = BACKSTOP_S if cut is not None and (own is None or cut < own) else 0
+        # One whose own end is later than that is told the same.
+        early = max(0, min(ends) - (cut - BACKSTOP_S)) if cut is not None else 0
         # Stopped that much sooner again, so one that has to be killed has let go
         # of the camera and mount by the cutoff (not where the sensor has still
         # to be warmed, KILL_AFTER_S: longer than any run is told early).
-        grace = kill if early and kill < BACKSTOP_S else 0
+        grace = kill if cut is not None and kill < BACKSTOP_S else 0
         # A step that fills with {last} needs a field imaged last; one that
         # names its own target never waits on that.
         fills = any("{last}" in c for c in step["command"])
@@ -869,7 +889,7 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
             # A patrol's --minutes is each field's; its whole time is --budget.
             if patrolling or not timed_itself:
                 command = told(command, "--budget" if patrolling else "--minutes", f"{(left - early) / 60:.1f}")
-            left += BACKSTOP_S - early - grace
+            left = round(min([min(ends) - early + BACKSTOP_S] + ([cut - grace] if cut is not None else [])) - now)
         command = ["timeout", "--signal=INT", f"--kill-after={kill}", str(left)] + command
     return command, left
 
