@@ -173,12 +173,12 @@ def check_imaging(now, newest=None):
 
 def check_streams(imaging_ok, processes=None):
     """Reported, never blocking: the stream is the owner's choice each night,
-    started by the nightly setup (`./stream.py watch --tonight`)."""
+    started only on their word (`./stream.py watch --tonight`)."""
     import host
     for _pid, line in (processes or host.processes)():
         if any(Path(w.strip('"')).name == "stream.py" for w in line) and "watch" in line:
             return _ok("streams", "ok", "the stream's watcher runs (whether viewers see it live: the stream's own page)")
-    return _ok("streams", "unknown", "no stream tonight (the nightly setup starts one if the owner wants it)")
+    return _ok("streams", "unknown", "no stream tonight (it starts only when the owner says so)")
 
 
 def stage(now=None, cooled=None):

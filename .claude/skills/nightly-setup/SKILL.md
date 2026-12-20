@@ -1,6 +1,6 @@
 ---
 name: nightly-setup
-description: The whole observing night, from the first talk about it: use at once when the person asks how tonight is looking, what is worth imaging, what is left to image, says what they want tonight ("some Ha tonight"), is going out, is at the telescope, says the scope is out and ready, reports the sky, or asks to start imaging. Planning first (indoors, nothing moved, no rain watch); then, once they say the kit is outside, its rain watch and the stream (unless the owner says no), the setup, the schedule and a readiness report. discovery-night, imaging-run, focus and polar-align are its steps, not replacements. Not for darks, bias or mount work indoors.
+description: The whole observing night, from the first talk about it: use at once when the person asks how tonight is looking, what is worth imaging, what is left to image, says what they want tonight ("some Ha tonight"), is going out, is at the telescope, says the scope is out and ready, reports the sky, or asks to start imaging. Planning first (indoors, nothing moved, no rain watch); then, once they say the kit is outside, its rain watch, the setup, the schedule and a readiness report. discovery-night, imaging-run, focus and polar-align are its steps, not replacements. Not for darks, bias or mount work indoors.
 compatibility: the telescopeyoke checkout on the computer at the telescope, with the mount's handset lead (or its SynScan Wi-Fi adapter on the router) and the camera plugged in; Ubuntu or Windows
 allowed-tools: Bash(./doctor.py --offline) Bash(./ty mount status) Bash(./ty capabilities *) Bash(lsusb) Bash(./newhardware.py) Bash(./ty onboard *) Bash(./onboard.py *)
 ---
@@ -48,11 +48,7 @@ Record the kit outside, then start
 the rain watch that wakes the person and confirm it runs, before settime:
 `./kitwatch.py --out`, `./stream.py conversation this` (this session's talk is
 the stream's tonight, where the owner has that on; a session that takes the
-night over runs it too, and one doing development never does), and the
-stream unless the owner said no stream tonight:
-`./ty bg stream --kind service -- ./stream.py watch --tonight` (on air from
-setup, off and ended by itself at the night's end; `./ty jobs --stop stream`
-takes it off at any time), then
+night over runs it too, and one doing development never does), then
 `./ty bg rainwatch --kind service -- ./rain.py --watch --every 5 --until in --wake`
 (with `--flash ROOM`, the room in `[alerts] call_room`; never a child's room),
 then `./ty jobs rainwatch --tail 2`. It stays through imaging, LED work,
@@ -149,8 +145,11 @@ project's commands refuse what is unsafe.
    fills one gap, not the night), then `./schedule.py` (no action: the plan) read back to
    check it, then `./schedule.py run` as a job: the `imaging-run` skill for
    one target, `discovery-night` for a patrol.
-8. The stream was started with the kit going out (above), if the owner wanted
-   one; `./readiness.py` says whether it runs. Nothing streams between nights.
+8. The stream goes on air only when the owner says so that night ("fire up the
+   streams"); never start it by yourself, and the kit going out is not their word
+   (20 December 2026: it went live at setup unasked). On their word:
+   `./ty bg stream --kind service -- ./stream.py watch --tonight`. It ends by itself
+   at the night's end; `./ty jobs --stop stream`, then `./stream.py youtube-end`, take it off sooner.
 
 Finished when `./readiness.py` says ready to leave (kit recorded out, rain
 watch, camera kept cold, schedule running, a frame in the last 15 min), or

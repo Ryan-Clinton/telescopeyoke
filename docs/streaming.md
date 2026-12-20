@@ -56,7 +56,7 @@ not known is left out.
 ## The conversation, the telescope's camera and the cloud map
 
 Built 17 December 2026 ([stream-upgrade.md](stream-upgrade.md) has why); tried
-on recordings; in use from 17 December 2026 (first night on air still to come), started each night by the nightly setup.
+on recordings; in use from 17 December 2026 (first on air 20 December), started only when the owner says so that night.
 
     ./stream.py conversation this     from the observing session: its conversation goes on the stream
     ./stream.py conversation hide     off the screen within a few seconds; `show` brings it back
@@ -101,7 +101,7 @@ on recordings; in use from 17 December 2026 (first night on air still to come), 
     ./stream.py key                once: paste the stream key (kept readable only by you)
     ./stream.py twitch-login       once: let it set the channel's title, category and tags,
                                    and answer in the chat (asks for chat:read and chat:edit)
-    ./stream.py watch --tonight    tonight's stream: the nightly setup starts it as a job with the kit
+    ./stream.py watch --tonight    tonight's stream: started as a job on the owner's word, once the kit
                                    going out (`./ty bg stream --kind service -- ...`); it ends itself
                                    at the night's end. The owner's choice each night (17 December 2026:
                                    no service from boot any more)

@@ -1764,7 +1764,7 @@ def main(argv=None):
                     "hide, show or off")
     ap.add_argument("--to", help="with watch: stream into this file instead, to try it")
     ap.add_argument("--tonight", action="store_true",
-                    help="with watch: end at the night's end (schedule.py end); the nightly setup starts it")
+                    help="with watch: end at the night's end (schedule.py end); started only on the owner's word")
     ap.add_argument("--install", action="store_true", help="with watch: run it as a systemd user service")
     ap.add_argument("--director", action="store_true",
                     help="with frame: write the director's answer over the picture (kept here, never sent)")

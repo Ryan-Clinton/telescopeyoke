@@ -264,7 +264,7 @@ From `./tonight.py` and what they said is clear:
     ./shoot.py TARGET --frames 0 --recentre 8
 
 Better: the night's whole plan in the schedule (`./schedule.py add`, then
-`run`). Then, once frames are kept, the streams, last. Tell them they can
+`run`). The streams only if the owner has said to start them tonight. Tell them they can
 go in when `./readiness.py` says ready to leave, with any NOT lines.
 
 ## 6b. Or a discovery patrol, when they ask for one

@@ -247,8 +247,8 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   flats are done.
 - What stays running, always: the status page (`ty-serve`), the live client (`ryanclinton-live`), the
   night-end timer (`ty-night-end.timer`) and the satellite keeper
-  (`ty-satellite.timer`). The stream is not among them: the nightly setup
-  starts it for the night when the owner wants one (17 December 2026).
+  (`ty-satellite.timer`). The stream is not among them: it starts
+  only on the owner's word that night (20 December 2026).
 
 ## Dec guiding: as of 2 December 2026 (the 20 November notes below it)
 
