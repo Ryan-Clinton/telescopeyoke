@@ -231,6 +231,11 @@ or stops being read; with a fault kept nothing connects the camera or sets a tem
 `./keeper.py start --after-fault`. The check ends, warming slowly, if the driver's ramp loses more than 2.5 °C in a minute
 or Ekos leaves the camera disconnected or its cooler off: it never cools by steps of its own.
 
+After a cooler fault the keeper tries once by itself, for a target changed by itself, a reading lost or a cooler drawing nothing:
+ten minutes closed, the camera's USB power cut and given back, then the slow cooling with every check as before. The schedule
+waits for it, and no step loses a try; `./keeper.py stop` calls it off. A second fault within 12 hours, or a runaway (colder than
+it was set), stays shut and the phone is told; `./keeper.py start --after-fault` does the same reset and cooling when asked.
+
 `calibrate.py dark|bias|flat` for the 183C is as it always was. For a camera with matched darks (the cooled 183M) it waits for the cooler, keeps each master as a new version never overwriting one, files darks by exposure, gain, offset, binning, readout speed and set temperature and flats by train and filter (its flat-dark is a dark at the flat's exposure), takes no bias, and `calibrate.py badpixels` makes the camera's bad-pixel map from its longest dark without the camera. Science (difference, depth, photometry, transits) refuses a 183M frame or stack whose masters are missing or do not match with `CALIBRATION_MISSING`; such a stack is labelled uncalibrated (`TY_CALIB`, `TY_MISS`, `restack.json` `calibration`) and is a quick look only (`docs/calibration.md`).
 
 `focus.py --check` takes three frames and says the stars' size against the

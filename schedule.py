@@ -1127,6 +1127,10 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             + (f"; its goal {got['achieved']}: {got['accepted']} accepted of {got['wanted']} wanted"
                if got and status == "done" else ""))
         say_outcomes(step, say)
+        if not ok and wait_for_cooler(say, sleep):
+            # Not the step's doing: it goes again, and has had no try counted.
+            mark_id(step["id"], status="queued")
+            continue
         if not ok and step.get("tries", 0) < RETRIES:
             # Tried again by itself before anyone is fetched: on 1 November 2026
             # the camera jammed on a transit, the person was called, and the
@@ -1166,6 +1170,19 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             (call or fetch)(f"The telescope needs you: {step['label']} stopped with an error"
                             + (f", and again after {RETRIES} more tries. " if RETRIES else ". ") + offer)
             return False
+
+
+def wait_for_cooler(say=print, sleep=time.sleep):
+    """Waits while the camera keeper recovers from a cooler fault by itself
+    (keeper.recover, about 11 minutes); whether it had to."""
+    import keeper
+    waited = False
+    while keeper.recovering():
+        if not waited:
+            say(f"{datetime.now():%H:%M} waiting: the camera is shut after a cooler fault and will be cooled again")
+        waited = True
+        sleep(20)
+    return waited
 
 
 def step_refusal(since=None):
@@ -1433,7 +1450,7 @@ def release_camera(popen=subprocess.Popen):
     """The camera keeper, if it holds the camera, told to warm the sensor
     slowly and let it go (in the background: the warm-up takes minutes)."""
     import keeper
-    if not keeper.running():
+    if not keeper.running() and not keeper.recovering():
         return False
     import jobs
     jobs.launch("keeper-stop", [sys.executable, str(Path(__file__).with_name("keeper.py")), "stop"],
@@ -1779,7 +1796,7 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
     # the mount tracking towards its limit: the camera kept counts as a
     # night too (12 November 2026: nothing kept all night, nothing would
     # have parked it).
-    if not sessions and not keeper.running():
+    if not sessions and not keeper.running() and not keeper.recovering():
         return "nothing imaged tonight and the camera not kept"
     if sessions and now - max(s[2] for s in sessions) < IDLE_MINUTES * 60:
         return "still imaging"

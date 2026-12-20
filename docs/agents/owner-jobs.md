@@ -127,7 +127,7 @@ its job comes off this list.
   the second hour was warm. The driver's own ramp fell 6 °C in the first minute, so the cooling is by our steps.
   Ekos Capture as the only exposer then PASSED on the camera, warm (`./ekoscapture.py bench`). A short cold run
   after the mend was stopped by the guard as it began to cool (02:13, 20 December: 12.5 °C with 19.9 °C asked), and the
-  **cooler fault is kept until the owner says to cool again** (`./keeper.py start --after-fault`); nothing points to the 12 V lead.
+  cooler fault is kept; `./keeper.py start --after-fault` resets the camera and cools it again with our own driver, as the first step of job 49.
   Job 49's darks wait on that. Still owed: KStars's own newer driver on the bench beside ours
   (the roadmap, "A newer driver first", with the order to check it in), which waits for job 49; if it cools gently, the two
   hours cold with Ekos's visit in it, and `replug`, which needs hands on the USB lead.
@@ -146,6 +146,9 @@ its job comes off this list.
    In a dark kitchen, late, its darkness seen on the security camera first (`./gearcam.py still --cam reolink`; by day the
    glass door lights the telescope). The cap is taken as on: 60 s frames in the dark there at midnight on 20 December
    sat at 49.4, the kept darks at 49.3. The new dark's level is checked against them too. Nothing experimental goes before it:
+   first `./keeper.py start --after-fault`, watched: it is also the bench test of the recovery after a runaway (the USB
+   reset alone, the 12 V left in, then cooling that obeys its set point down to -5 °C, held through the darks). Kept in
+   `docs/validation.md`; passed, whether a runaway joins `altair.SELF_RECOVERS` is decided on it. Then
    `./calibrate.py dark --exposure 0.788481 --gain 1500`. The R flat
    (3.68 s) lacks its flat-dark too: add `3.68136` to the same run. Then,
    no hands: `./variables.py Tabby --session 20261121-190458` and the

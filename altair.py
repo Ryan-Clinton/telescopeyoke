@@ -266,9 +266,16 @@ FAULT_REST_S = 600     # closed this long after a cooler fault before it may be 
 NO_POWER, RUNAWAY, CHANGED, OTHER = "no_power", "runaway", "changed", "other"   # a kept fault's kind
 
 
+# The kinds the keeper tries once to recover from by itself (keeper.recover).
+# A runaway is not one until the same procedure has been seen to clear one:
+# 19 November 2026 a USB power cut did, but the 12 V had been out too.
+SELF_RECOVERS = (NO_POWER, CHANGED, OTHER)
+
+
 def latch_fault(reason, clock=time.time, kind=OTHER):
     """Keep that the cooler failed safe, so no command cools the camera
-    again until a person clears it (./keeper.py start --after-fault). The
+    again until it is cleared: by the keeper's one try (keeper.recover), or
+    by ./keeper.py start --after-fault. The
     ten minutes' rest is from one night: 10 November 2026, opened again at
     once after a runaway it ran away again; closed for ten minutes after
     the first, it cooled and held -5 °C all evening. Time alone is not
@@ -288,7 +295,7 @@ def fault_latched():
 
 
 def clear_fault(clock=time.time):
-    """A person's go to cool again after a fault: refused within FAULT_REST_S."""
+    """Cooling allowed again after a fault, watched: refused within FAULT_REST_S."""
     fault = fault_latched()
     if not fault:
         return None

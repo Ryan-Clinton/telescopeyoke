@@ -47,6 +47,8 @@ STATE = filepaths.KEEPER
 POLL_S = 5          # seconds between the cooler's ramp steps and temperature checks
 SAY_EVERY_S = 60
 HANDOVER = config.DATA / "cache" / "camera-handover.json"   # the target a cold hand-over leaves for the taker
+RECOVERY = config.DATA / "cache" / "cooler-recovery.json"   # the last time the keeper tried to recover by itself
+RECOVER_AGAIN_S = 12 * 3600     # one try a night: a second fault within this stays shut
 SEND_WAIT_S = 30    # a video frame a borrower has not taken after this long ends the video
 
 
@@ -450,12 +452,87 @@ def _alive():
     return bool(state.get("pid")) and host.alive(state["pid"])
 
 
+def may_recover(fault, now=None):
+    """Whether the keeper may try by itself to clear this fault: a kind that
+    recovers, and no other try within RECOVER_AGAIN_S."""
+    import altair
+    import records
+    tried = (records.read(RECOVERY, empty=None) or {}).get("at") or 0
+    return bool(fault and not fault.get("cleared_at") and fault.get("kind") in altair.SELF_RECOVERS
+                and (now or time.time()) - tried > RECOVER_AGAIN_S)
+
+
+def recovering():
+    """Whether the keeper has the camera shut after a fault and is about to
+    cool it again by itself: a night's steps wait for it."""
+    import altair
+    import jobs
+    import records
+    if running():
+        return False
+    trying = records.read(RECOVERY, empty=None) or {}
+    if trying.get("pid") and jobs.running(trying["pid"], trying.get("pid_start"), trying.get("boot")):
+        return True
+    return _alive() and may_recover(altair.fault_latched())
+
+
+def reset(say=print):
+    """The camera's USB power cut and given back, which resets its own
+    controller. False where that cannot be done, or it does not come back."""
+    import usbpower
+    try:
+        return bool(usbpower.cycle(say=say).get("back"))
+    except Exception as problem:        # noqa: BLE001 - the fault stands
+        say(f"camera: its USB power could not be cut ({problem})")
+        return False
+
+
+def recover(fault, say=print, sleep=time.sleep, tell=None, again=None):
+    """One try, by itself, after a cooler fault: the camera left closed
+    FAULT_REST_S, its controller reset, then the keeper started afresh (this
+    process becomes it), with every check as before. A fault it may not try,
+    or a second one, stays shut. Either way the phone is told. `stop` calls
+    it off."""
+    import altair
+    import jobs
+    import records
+    if tell is None:
+        import notify
+        tell = notify.send
+    if not may_recover(fault):
+        tell(f"The camera's cooler stays off: {fault.get('reason')}. Not one to try again unattended; "
+             "./keeper.py start --after-fault cools it again.")
+        return False
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)       # serve()'s only told its own loop
+    pid, at = os.getpid(), float(fault.get("at") or time.time())
+    records.write(RECOVERY, {"at": time.time(), "reason": fault.get("reason"), "kind": fault.get("kind"), "pid": pid,
+                             "pid_start": jobs.started_at(pid), "boot": jobs.boot_id()})
+    left = max(0.0, at + altair.FAULT_REST_S + 5 - time.time())
+    tell(f"The camera's cooler was shut off: {fault.get('reason')}. It will be reset and cooled again once, by itself, in "
+         f"{left / 60:.0f} minutes.")
+    while (left := at + altair.FAULT_REST_S + 5 - time.time()) > 0:
+        say(f"camera: closed after the cooler fault, tried again in {left / 60:.0f} min (./keeper.py stop calls it off)")
+        sleep(min(SAY_EVERY_S, left))
+    if not reset(say):
+        tell("The camera could not be reset, so its cooler stays off.")
+        return False
+    altair.clear_fault(clock=time.time)
+    say("camera: reset after the cooler fault; cooling again, watched")
+    (again or (lambda: os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "start"])))()
+    return True
+
+
 def stop(say=print, wait=900, release=False, sleep=time.sleep):
     """Tell the keeper to warm up and close (or, with `release`, to close at
     once with no warm-up for another program to take the camera cold); wait
     until its process has ended, so the camera is really closed. Not the
     ping: 17 December 2026, stop took a ping failing during the warm-up for
     the camera closed."""
+    if not running() and recovering() and not _alive():
+        import records
+        os.kill(records.read(RECOVERY)["pid"], signal.SIGTERM)
+        say("The camera is closed after a cooler fault; cooling it again is called off.")
+        return True
     if not running():
         say("The camera keeper is not running.")
         return False
@@ -498,12 +575,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("action", choices=["start", "status", "stop", "release", "cancel"])
     ap.add_argument("--after-fault", action="store_true",
-                    help="with start: a person's go to cool again after the cooler failed safe "
-                         "(refused within 10 minutes of it)")
+                    help="with start: cool again after the cooler failed safe, the camera's USB power "
+                         "cut and given back first (refused within 10 minutes of the fault)")
     args = ap.parse_args()
     if args.action == "start":
         import altair
         if args.after_fault:
+            fault = altair.fault_latched()
+            rested = fault and time.time() - float(fault.get("at") or 0) >= altair.FAULT_REST_S
+            if rested and not fault.get("cleared_at") and not reset():
+                raise SystemExit("Not started: the camera could not be reset.")
             try:
                 cleared = altair.clear_fault()
             except altair.CameraError as problem:
@@ -515,7 +596,11 @@ def main():
             # its target (altair.ramp); it does not stop the next start.
             raise SystemExit(f"Not started: the cooler failed safe ({altair.fault_latched().get('reason')}). "
                              "./keeper.py start --after-fault cools it again (10 minutes after it).")
+        began = time.time()
         start()
+        fault = altair.fault_latched()
+        if fault and not fault.get("cleared_at") and float(fault.get("at") or 0) >= began:
+            recover(fault)
     elif args.action == "status":
         import host
         import records
