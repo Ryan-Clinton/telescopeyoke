@@ -17,14 +17,16 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 ### Ekos focusing
 
-- One `./focus.py --auto` round trip on KStars 3.8.6 (`./myfp2.py serve` freshly started), the camera
-  warm before the keeper starts: the cooler must read off throughout, its first 20 s on INDI too
-  (`cache/indi-connect.json`). Then, cold again, `./focus.py --check` against Ekos's HFR: does cold move the focus? Then `docs/validation.md`.
+- The first refocus part way through a run, the camera cold (job 36 below): its `focusing again` and `focus:` lines, the star
+  widths before and after, the sensor temperature in the frames either side. On since 20 December 2026; a focus that fails stops the run.
+- Why focus was about 2,090 counts further in on 20 December (12283) than on the 18th (14371): not known. Note the count and the
+  air temperature at each night's first focus; nothing more until it happens again.
 - **What PHD2's settling costs**: each guided frame now says the seconds it waited (`GUIDWAIT`) beside whether it had
   settled (`GUIDESET`). After a whole PHD2 night: the waits, dither to settled, frames begun unsettled, and their
   star width and roundness against the settled ones. The one run so far (M45, 18 December, 30 s frames): 19 of 21
   settled, 10 s between frames in the middle, 139 s at most.
-- Donut Buster from a far defocus (a start like 17 December's 19,947).
+- Donut Buster from a far defocus: with the start scan it did not find focus from 2,090 counts out (20 December 2026). Start near
+  focus (the focus skill says how to find which way it lies).
 - One filter change by a kept offset after an Ekos focus, the HFR checked after it: `filters.change` ends
   its move outward on this rig (its `-slack` through `indi_scale` -3.125) while Ekos ends inward, so the
   change may be out by the slack. Read from the source, not measured.
@@ -274,6 +276,14 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 - A failed Ekos run is said `not confirmed back` though it is: KStars 3.8.6 has already ended and put the focuser back, so our
   abort gets no `aborted` answer in its 30 s (20 December 2026). Safe, as the place is then taken as unknown; read its end properly in daylight.
 - Moves of 5 counts or fewer are refused (INDI 1.9.9's driver never reports them done).
+- `tests/test_camera_session.py` once failed at its start with `AuthenticationError: digest sent was rejected` (20 December 2026) and
+  not again: cause not found. `test_nightplan`, `test_observing_efficiency` and `test_askedfor` fail or pass by the order the tests run in, and one
+  test in `test_motion_held` fails on older code too. The full suite has not been run on the changes of 19 and 20 December: the
+  owner's say, in daylight.
+- The automatic night end warms the camera even with cold work owed (`./ty jobs`); only an agent's own stop is refused. Changing it has
+  been put to the auditor, no answer yet.
+- The cold camera session, not yet seen on the real camera: a change of temperature between jobs, a damaged dark left out, the
+  warm-up after dawn flats (`docs/camera-session.md`).
 - Unrelated, found on 18 December: `tests/test_landmark_map.py::test_blank_and_foreign_looks_placed_nowhere` fails with or without the Ekos work; look at it in daylight.
 
 ### The rest
@@ -559,6 +569,12 @@ nights. Nothing here is done before that is known to fail.
 - The reused-calibration path's engagement test to match the new calibration's (across RA, one way, 3 in a row).
 - Calibrating straight after a pole swing (M31-P3, 19:46 on 16 December): the no-pulse drift read 1.15 px/s (678"/min, normal 0.01-0.06), so every rate was nonsense (west 2.68, north 3.22 px/s, axes 7 degrees apart). Dec was rightly refused, but the RA part (32"/s against 8) was kept and guided for 8 minutes. Wait for the drift to settle before calibrating, and refuse the whole calibration when the no-pulse drift is wild.
   The cause of the 1.15 px/s drift is not established: check from the logs whether the centring move (second solve 19:46:38) had ended, tracking was on after the swing, the right star was followed and the frame times were sound, before any wait is added. Validate the no-pulse drift before both a fresh calibration and a check; keep the last good calibration when a new one is rejected whole; try the pole-swing case (wild drift, tracking off, bad rates) on the pretend mount.
+
+## Waiting on the owner (asked; not to be asked again)
+
+- Delete `polaris.py` (daytime Polaris, 1,052 lines, its screens and docs)? Recommended, as Polaris is behind the house from
+  ralphie-side. Put to the owner on 19 and 20 December 2026, no answer; it stays, unused, until they say.
+- `./indicam.py replug` needs their hands on the camera's USB lead, at a time that suits them.
 
 ## Settled, not to be done
 

@@ -214,7 +214,7 @@ is usually still good: then move on, and focus only if they ask
 (`./focus.py --auto`). Only when it is soft, and with the motor focuser,
 from wherever the focuser is (no move first):
 
-    ./focus.py --auto          Ekos focuses: the camera on INDI with its cooler off, and back (the focuser's server running, step 1)
+    ./focus.py --auto          Ekos focuses: the camera handed to INDI cold, and back (the focuser's server running, step 1)
 
 Their word on how far out it is beats the HFR: HFR 13 can be a
 few tens of microns. Stars that vanish during a run: first whether the
