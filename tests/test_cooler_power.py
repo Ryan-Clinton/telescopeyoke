@@ -75,6 +75,7 @@ def test_no_power_reading_with_the_ramp_held_is_said_as_unread():
     cam, clock = camera(degrees=8.0, level=4.0, share="none"), Clock()
     with pytest.raises(altair.CameraError, match="has not said what it draws"):
         run(cam, clock, 400)
+    assert "12 V" not in cam.failed[0] and not cam.cooler_unpowered(clock)
 
 
 def test_powered_cooler_never_fails():

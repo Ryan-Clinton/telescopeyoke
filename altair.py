@@ -658,7 +658,7 @@ class AltairCamera:
         kept = latch_fault(why, kind=kind)
         reset = self._reset_controller() if kind in (RUNAWAY, CHANGED) else ""
         # The lead is named only where the cooler drew nothing: one that cooled too far had its power.
-        wait = "Secure the 12 V lead, " if kind == NO_POWER else f"Leave the camera closed {FAULT_REST_S / 60:.0f} minutes, "
+        wait = "See whether the 12 V lead is in, " if kind == NO_POWER else f"Leave the camera closed {FAULT_REST_S / 60:.0f} minutes, "
         raise CameraError(f"{why}: {off} and the camera closed{reset}. {wait}"
                           "then ./keeper.py start --after-fault"
                           + ("" if kept else ". THE FAULT COULD NOT BE WRITTEN DOWN: do not start the keeper "
@@ -765,11 +765,13 @@ class AltairCamera:
             if getattr(self, "held_since", None) is None:
                 self.held_since = clock()
             if self.cooler_unpowered(clock):
-                power = self.tec_power()
-                said = ("has not said what it draws" if power is None or power[1] is None else "has drawn nothing")
-                self.fail_safe(f"the cooler {said} for {NO_POWER_S / 60:.0f} min with the sensor at "
+                self.fail_safe(f"the cooler has drawn nothing for {NO_POWER_S / 60:.0f} min with the sensor at "
                                f"{degrees:.1f} °C, {degrees - self.level:.1f} °C above its set point: its 12 V "
-                               "lead may be out, or its readings lost (not measured)", kind=NO_POWER)
+                               "lead may be out (not measured)", kind=NO_POWER)
+            if self.power_unsaid(clock):
+                self.fail_safe(f"the sensor is at {degrees:.1f} °C, {degrees - self.level:.1f} °C above its set point "
+                               f"for {NO_POWER_S / 60:.0f} min, and the cooler has not said what it draws: the cause is "
+                               "not known")
             level = degrees - RAMP_STEP_C
             try:
                 self._set_point(level)
@@ -793,13 +795,20 @@ class AltairCamera:
 
     def cooler_unpowered(self, clock=time.monotonic):
         """True when the ramp has been held NO_POWER_S with the sensor not
-        following and the cooler drawing nothing (or not saying): the 12 V
-        supply is most likely not plugged in."""
-        held = getattr(self, "held_since", None)
-        if held is None or clock() - held < NO_POWER_S:
-            return False
+        following and the cooler saying it draws nothing. Not saying is not
+        drawing nothing (power_unsaid())."""
         power = self.tec_power()
-        return power is None or power[1] is None or power[1] <= 0
+        return self.held_long(clock) and power is not None and power[1] is not None and power[1] <= 0
+
+    def power_unsaid(self, clock=time.monotonic):
+        """True when the ramp has been held that long and the cooler does not
+        say what it draws: nothing is known of its supply."""
+        power = self.tec_power()
+        return self.held_long(clock) and (power is None or power[1] is None)
+
+    def held_long(self, clock=time.monotonic):
+        held = getattr(self, "held_since", None)
+        return held is not None and clock() - held >= NO_POWER_S
 
     def temperature(self):
         """The sensor's temperature in °C as the camera reports it; None on a

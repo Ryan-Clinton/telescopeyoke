@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Ekos's own autofocus on the owner's rig: the 183M and the myFocuserPro2
-focuser through INDI (./ty bg myfp2 --kind service -- ./myfp2.py serve --camera),
+focuser through INDI (./ty bg myfp2 --kind service -- ./myfp2.py serve),
 driven over KStars's D-Bus. TelescopeYoke only starts it, sets it up from our
 own focus history, follows it, and puts the focuser back where it began when
 a run fails (Ekos restarts a failed run by itself and has been seen to stop
 elsewhere: docs/development/focuser-myfp2.md).
 
-    ./ekos.py focus             one autofocus run on whatever is in the field
+    ./ekos.py focus             the camera handed over and one autofocus run on whatever is in the field
     ./ekos.py stop              close KStars (the camera stays INDI's until serve stops)
 
 Each run is kept in cache/ekos/last-focus.json.
@@ -200,7 +200,7 @@ def stop():
 def start():
     """KStars with our settings, Ekos on our profile, the camera and focuser online."""
     if indi_count() is None:
-        sys.exit("No focuser on INDI port 7625: ./ty bg myfp2 --kind service -- ./myfp2.py serve --camera")
+        sys.exit("No focuser on INDI port 7625: ./ty bg myfp2 --kind service -- ./myfp2.py serve")
     kept = here() / "settings.json"
     if (here() / "kstars.pid").exists() and running() and kept.exists() and json.loads(kept.read_text()) == SETTINGS:
         try:
@@ -455,7 +455,10 @@ def main():
     if args.step:
         SETTINGS["focusMaxSingleStep"] = SETTINGS["focusMaxTravel"]
     if args.command == "focus":
-        sys.exit(0 if focus()["verified"] else 1)
+        result = with_camera()       # the one way Ekos is given the camera
+        if result.get("why"):
+            print(result["why"])
+        sys.exit(0 if result["verified"] else 1)
     else:
         stop()
 

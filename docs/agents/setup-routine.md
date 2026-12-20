@@ -154,7 +154,8 @@ warming and re-cooling.
 **Where Ekos focuses, focus before the keeper starts** if focus is in doubt: Ekos has the camera only with
 its cooler off (INDI has not cooled it gently, 20 December 2026), so
 `./focus.py --auto` with the keeper on warms it, focuses and cools it again by itself, about half an hour. So
-early on: point at a rich field, `./focus.py --check`, `--auto` if it is soft, then the keeper.
+early on: point at a rich field, `./focus.py --check`, `--auto` if it is soft, then the keeper,
+and `--check` once more when the sensor is cold.
 `./keeper.py cancel` calls a warm-up off and cools back to the target.
 
 **Then the rest of the kit, each with one owner**, where the rig has it:

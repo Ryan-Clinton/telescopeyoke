@@ -92,7 +92,12 @@ before they go:
 - **A newer driver first, before any more code of ours.** KStars's own package has one already
   (`indi_altaircam_ccd`, INDI 2.2.6, Altair's library 60; ours is 1.9.9 with 53). Its source reads the sensor
   during exposures and sends an alert when a reading fails; it still says nothing while the figure has not
-  changed. Beside it, on the bench: the first minute of cooling from warm, then a steady hour.
+  changed. Beside it, on the bench, in this order, stopping at the first that fails, with no cooling steps
+  of ours in its place: the cooler's state as it connects; the set point asked and the one it holds; the first minute from
+  warm; steady at a temperature part way; steady at -5 °C; readings during exposures; Ekos opened and closed; the USB lead out and in.
+- **If it fails too**: INDIGO's own Altair driver is looked at next. Last, the keeper kept as the camera's one owner and shown to
+  Ekos as a network camera (an Alpaca camera server of ours, read by INDI's `indi_alpaca_ccd`): new code, so not begun
+  while a driver may do. The half-hour hand-over is not meant to stay, and no autofocus of ours comes back.
   The four cases our guard cannot all tell apart today: not read, read and unchanged, read and failed, not heard.
 - **The driver's own settings left alone.** As it connects, Ekos has each driver load its
   saved settings. On 20 December that stopped the cooler at -5 °C (+12.1 °C within a minute,

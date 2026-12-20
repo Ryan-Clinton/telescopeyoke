@@ -227,7 +227,9 @@ Reporting a dip is a person's.
 `indicam.py look | bench [--dry-run] | replug` is the bench check of the cooled camera kept by INDI's driver (cap on,
 about 3 hours, nothing moves), with `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera` running and no keeper. That
 service watches the cooler for as long as a camera is on it, whoever is using it, and shuts it off if the sensor runs away
-or stops being read; a fault kept stops INDI starting the camera until `./keeper.py start --after-fault`.
+or stops being read; with a fault kept nothing connects the camera or sets a temperature through INDI until
+`./keeper.py start --after-fault`. The check ends, warming slowly, if the driver's ramp loses more than 2.5 °C in a minute
+or Ekos leaves the camera disconnected or its cooler off: it never cools by steps of its own.
 
 `calibrate.py dark|bias|flat` for the 183C is as it always was. For a camera with matched darks (the cooled 183M) it waits for the cooler, keeps each master as a new version never overwriting one, files darks by exposure, gain, offset, binning, readout speed and set temperature and flats by train and filter (its flat-dark is a dark at the flat's exposure), takes no bias, and `calibrate.py badpixels` makes the camera's bad-pixel map from its longest dark without the camera. Science (difference, depth, photometry, transits) refuses a 183M frame or stack whose masters are missing or do not match with `CALIBRATION_MISSING`; such a stack is labelled uncalibrated (`TY_CALIB`, `TY_MISS`, `restack.json` `calibration`) and is a quick look only (`docs/calibration.md`).
 
@@ -252,8 +254,9 @@ changes because of them.
 `focus.py --auto`: `./ty bg myfp2 --kind service -- ./myfp2.py serve`. `status`
 opens the Nano's own port, so only with the server stopped. `build`, `flash`
 and `setup` put myFocuserPro2 on a Nano: done once, not troubleshooting.
-`ekos.py focus` is one Ekos run with the camera already on INDI (`serve
---camera`); `focus.py --auto` does the hand-over as well. `ekos.py stop` closes KStars.
+`ekos.py focus` is the same hand-over and Ekos run as `focus.py --auto`, with Ekos's settings to choose
+(`--step`, `--exposure`...), and without keeping the filter's focus. Each hand-over watches the camera's first 20 s on INDI
+and keeps them (`cache/indi-connect.json`); a cooler on, or a sensor falling, and the camera is let go. `ekos.py stop` closes KStars.
 
 `ekoscapture.py sim` runs an Ekos sequence on simulators, stops it and goes on with it (under a minute);
 `bench` does the same on the 183M indoors, cap on, the INDI service running. Neither moves anything.

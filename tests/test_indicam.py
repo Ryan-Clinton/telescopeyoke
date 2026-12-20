@@ -11,6 +11,8 @@ CAM = "Cam"
 def own_records(monkeypatch, tmp_path):
     monkeypatch.setattr(indicam, "AIM_FILE", tmp_path / "aim.json")
     monkeypatch.setattr(indicam, "WATCH_FILE", tmp_path / "watch.json")
+    monkeypatch.setattr(indicam, "CONNECT_FILE", tmp_path / "connect.json")
+    monkeypatch.setattr(indicam, "fault_latched", lambda: None)     # never this rig's own kept fault
 
 
 class Driver:
@@ -39,12 +41,11 @@ def test_the_drivers_ramp_is_used_where_it_holds():
     assert indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t) and d.aims == [-5]
 
 
-def test_a_ramp_that_does_not_hold_is_stepped():
+def test_a_ramp_that_does_not_hold_ends_the_check():
     d = Driver(rate=20.0)
-    assert not indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t)
-    steps = d.aims[1:]
-    assert max(a - b for a, b in zip(steps, steps[1:])) <= indicam.STEP_C and min(d.aims) == -5
-    assert d.t > 10 * 60 and d.ramp == 0       # one of them steers, not both
+    with pytest.raises(interface.Refusal, match="did not hold"):
+        indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t)
+    assert d.aims == [-5] and d.t < 60 and d.ramp == 0      # no steps of ours; off, for the warm-up's
 
 
 def test_never_below_the_floor():
@@ -72,7 +73,8 @@ def test_a_header_is_checked_against_the_sensor_and_the_clock():
 def test_a_fall_straight_to_the_target_is_no_ramp():
     d = Driver(rate=60.0)           # 5 °C in 5 s
     d.now = d.goal = 0.0
-    assert not indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t)
+    with pytest.raises(interface.Refusal, match="did not hold"):
+        indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t)
 
 
 def test_a_sensor_that_stops_short_is_said():
@@ -80,7 +82,7 @@ def test_a_sensor_that_stops_short_is_said():
         def pump(self, seconds):
             super().pump(seconds)
             self.now = max(self.now, -0.9)
-    d = Stuck(rate=20.0)
+    d = Stuck(rate=1.0)
     with pytest.raises(interface.Refusal, match="stayed at -0.9"):
         indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t)
 
@@ -285,7 +287,7 @@ def test_a_lost_link_is_never_a_confirmed_shutdown(latched, known):
 
 def test_a_watched_camera_whose_temperature_goes_stays_watched(latched):
     d, said = Watched(), []
-    indicam.records.write(indicam.AIM_FILE, {"camera": CAM, "target_c": -5.0})
+    indicam.aim(Driver(1.0), CAM, -5.0)
     guards = {CAM: indicam.Guard(d, CAM, clock=lambda: d.t, service=True)}
     d.look(guards[CAM])
     d.props.clear()
@@ -295,3 +297,40 @@ def test_a_watched_camera_whose_temperature_goes_stays_watched(latched):
         d.t += 10
         indicam.service_watch(d, guards, say=said.append, send=lambda text, say: None)
     assert any("no reading of the sensor" in line for line in said) and d.on == "Off"
+
+
+def test_a_kept_fault_stops_every_temperature_and_the_warm_up(monkeypatch):
+    monkeypatch.setattr(indicam, "fault_latched", lambda: {"reason": "x", "cleared_at": None})
+    d = Watched()
+    with pytest.raises(interface.Refusal, match="failed safe"):
+        indicam.aim(d, CAM, 5.0)
+    assert d.sent == [] and not indicam.AIM_FILE.exists()
+    assert indicam.warm(d, CAM, 20.0, lambda s: None) is None
+    assert d.sent == ["CCD_COOLER"]
+
+
+def test_a_target_dies_with_the_command_that_set_it(monkeypatch):
+    d = Driver(1.0)
+    indicam.aim(d, CAM, 5.0)
+    assert indicam.kept_aim(CAM) == 5.0
+    monkeypatch.setattr(indicam.jobs, "running", lambda *a: False)
+    assert indicam.kept_aim(CAM) is None
+
+
+@pytest.mark.parametrize("fall, stays", [(0.0, True), (0.5, False)])
+def test_the_first_seconds_connected_are_watched(monkeypatch, fall, stays):
+    d = Watched()
+    d.cooler = "Off"
+    d.now, d.cooler_at_connect, d.close = 23.0, {"COOLER_ON": "On"}, lambda: None
+    d.pump = lambda seconds: (setattr(d, "t", d.t + seconds), setattr(d, "now", d.now - fall * seconds))
+    d.wait = lambda test, *a, **k: test()
+    monkeypatch.setattr(indicam, "open_camera", lambda: (d, CAM))
+    let_go = []
+    monkeypatch.setattr(indicam, "shut", lambda *a, **k: let_go.append(a) or "let go")
+    if stays:
+        assert indicam.uncooled(clock=lambda: d.t) == CAM
+    else:
+        with pytest.raises(interface.Refusal, match="let go"):
+            indicam.uncooled(clock=lambda: d.t)
+    kept = indicam.records.read(indicam.CONNECT_FILE, empty=None)
+    assert bool(let_go) is not stays and kept["seen"] and kept["cooler_at_connect"] == {"COOLER_ON": "On"}
