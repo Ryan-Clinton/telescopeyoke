@@ -51,8 +51,8 @@ def schedule(steps, c):
     cloud = {datetime.fromisoformat(h["time"]).hour: h["cloud"] for h in c["hours"]}
     rows = [[f"<b>{s['start']}</b>" + (f" to {s['end']}" if s.get("end") else ""), e(s["name"]), length(s["minutes"]) if s.get("minutes") else "",
              f"{cloud[int(s['start'][:2])]:.0f}%" if int(s["start"][:2]) in cloud else "?", words(s["note"])] for s in steps]
-    return ("<section><h2>Proposed schedule, given a clear sky</h2>" + grid(["Time", "What", "Exposure", "Cloud forecast", "Notes"], rows)
-            + '<p class="dim">Each time includes the GoTo and an allowance for lost frames.</p></section>')
+    return ("<section><h2>Proposed schedule, given a clear sky</h2>" + grid(["Time", "What", "Exposure", "Cloud, default forecast", "Notes"], rows)
+            + '<p class="dim">Each time includes the GoTo and an allowance for lost frames. The cloud is one forecast of several; the text above says how far they agree.</p></section>')
 
 
 def table(targets, have, steps):
