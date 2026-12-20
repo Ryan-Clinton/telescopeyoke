@@ -1,0 +1,90 @@
+# The camera's cold session
+
+The cooled camera's temperature belongs to the **equipment session**, not to the job using the camera. The session
+begins when something first needs the camera cold and lasts until it is ended. A job finishing, failing, being stopped
+or started again never warms the camera. (20 December 2026, after a darks run stopped to mend its checks warmed the
+sensor and cooled it all over again.)
+
+## One owner
+
+`keeper.py` is the only thing that turns the cooler on, changes its set point or warms the sensor. A job that needs the
+camera cold asks for it:
+
+    with keeper.session(target=0, offset=50, readout_speed=3):
+        ...     # Camera() in here is the keeper's, at these settings
+
+- No keeper running: one is started, as a job of its own that outlives the one that asked.
+- Another temperature, offset or readout speed: the keeper goes there at its usual pace, up or down, without warming
+  up, and goes back to config.toml's when the job ends or dies. Two jobs cannot ask for different settings at once.
+- A camera opened without a session (a plate solve, a look) borrows the keeper's where there is one. Where there is none
+  it does not start the cooler.
+
+## What ends it
+
+| What | How |
+|---|---|
+| The session is over | `./keeper.py stop`; `schedule.py end` (the night's end, after the dawn flats); the morning guard, for a night's session only |
+| The person asks | `./keeper.py stop` |
+| Safety | the cooler's own checks (`altair.py`: not obeying, no power, sensor unread), which shut it off; the keeper unable to look after the camera five looks running |
+
+Nothing else. An empty queue is not the end. Neither is a job's end, its failure or its being stopped. Weather is not
+either: the night waits cold.
+
+The phone hears "warmed up, safe to switch off" only when the session has ended. A warm-up the session goes on after
+(`./keeper.py stop --session-goes-on`, and Ekos's hand-over) is not sent.
+
+## The exception: INDI and Ekos
+
+INDI's driver is not given the camera cold: twice in 2026 the sensor plunged as a driver that sets its target second
+started the cooler ([measured](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)). So
+`focus.py --auto` warms the sensor, focuses and cools it again. That is a protection, kept until INDI's cold start is
+shown gentle (owner-jobs). Until then the way to lose nothing is to focus before the session begins, which the setup
+does. INDI's own bench trials (`indicam.py`, `ekoscapture.py`) are given the camera with no keeper, and
+`indicam.py bench` warms it at its end. `camera_test.py --cooler` tests the whole cycle, warm-up included. On Windows the
+keeper cannot run yet (it answers on a Unix socket), so each run there cools and warms for itself, as before.
+
+## Every warm-up trigger found, 20 December 2026
+
+Before the change. "Own" is a job that opened the camera itself because no keeper was running.
+
+| Where | When it warmed or cut the cooler | Now |
+|---|---|---|
+| `calibrate.py` darks and flats | own: in `finally`, so on success, failure and a stop alike. `--for-flats` and `--for-frames` refused to run with a keeper, so they always owned it | asks for a session |
+| `shoot.py` `lent_held`, `in_blocks`, `warm_after_block`, the frame loop | own: at the run's end, however it ended, and after a block that failed | asks for a session; these remain for Windows |
+| `darktest.py` | own: in `finally`, when its hold ran out (nobody asked for more) and when another job was queued for the camera. Refused to run with a keeper | asks for a session; the hold is gone |
+| `focus.py` `let_go` | own: after each focus command | the cooler is not started |
+| Plate solves, looks, the Moon, video, live view | own: the cooler started at opening and cut at closing, with no warm-up | the cooler is not started |
+| `keeper.py` | any error in its loop, once, warmed and closed | said and tried again; the fifth running ends it |
+| `keeper.py`, told by SIGTERM or `stop` | always | kept: it is the session's end |
+| `ekos.with_camera` | always, then cooled again | kept, as above; not sent to the phone |
+| `schedule.py` `release_camera`, from `end()` | the night's end | kept |
+| `schedule.py` `guard()` | a morning when nothing had used the telescope for 30 minutes, a daytime session indoors included | a session begun after the kit came in is not the night's, and is left |
+| `altair.py` `fail_safe` | a fault | kept, unchanged |
+| `altair.py` reopening after a lost frame | closed and opened at once, the target kept | kept |
+| `keeper.py release` | closes cold for a program of ours | kept |
+
+Looked for and not found: warming on an empty queue, for weather, or on a change of filter or target while the keeper runs.
+
+## What it cost
+
+From the job records (`cache/jobs`, which begin on 27 November 2026). "Lost" is from the order to stop until the sensor
+was at its target again, or until the camera was free where no cooling followed.
+
+| When (UT) | Why | Lost |
+|---|---|---|
+| 2 Dec, 06:09 | the night ended, then taken up again | 19.8 min |
+| 2 Dec, about 19:48 | sent home, then "try again" | about 14 min |
+| 16 Dec, 16:15 | the keeper stopped only to change its target, -5 to 0 °C | 5.6 min |
+| 17 Dec, 23:27 | the camera freed for Ekos in a clear gap of about 18 minutes ([the night](nights/2026-12-17/gap-lost.md)) | 6.0 min |
+| 20 Dec, 08:48 | the keeper stopped because the darks would not run beside it | SEE_A |
+| 20 Dec, 10:32 | the darks stopped to mend a check | SEE_B, and 5 frames of 180 s |
+
+Before 27 November there are no job records, only notes: on 4 and 5 November each dither or step closed the camera and
+cooled it again (about 4 minutes a dither; 14 of one block's 20 minutes). The keeper was written for that.
+The 3 December restarts were cooler faults, and the 14 and 16 December daytime ones moved the kit: not counted.
+
+## Frames from a run that stopped
+
+Each dark is kept as it is taken, in the library's `partial/` folder, until its master is made. A run begun again within 24 hours
+takes them up, if they are whole (their checksum) and match its own first frame in every setting, size and
+temperature; the level check then judges old and new together. Flats are not taken up: the light on them changes.
