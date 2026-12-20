@@ -126,7 +126,7 @@ its job comes off this list.
   the second hour was warm. The driver's own ramp fell 6 °C in the first minute, so the cooling is by our steps.
   Ekos Capture as the only exposer then PASSED on the camera, warm (`./ekoscapture.py bench`). A short cold run
   after the mend was stopped by the guard as it began to cool (02:13, 20 December: 12.5 °C with 19.9 °C asked), and the
-  **cooler fault is kept until the owner clears it**: 12 V lead seen to be secure, then `./keeper.py start --after-fault`.
+  **cooler fault is kept until the owner says to cool again** (`./keeper.py start --after-fault`); nothing points to the 12 V lead.
   Job 49's darks wait on that. Still owed: KStars's own newer driver on the bench beside ours
   (the roadmap, "A newer driver first"), which waits for job 49; if it cools gently, the two
   hours cold with Ekos's visit in it, and `replug`, which needs hands on the USB lead.

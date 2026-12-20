@@ -300,7 +300,7 @@ def clear_fault(clock=time.time):
         "kind" not in fault and "has drawn nothing" in str(fault.get("reason") or ""))
     if waited < FAULT_REST_S and not drew_nothing:
         raise CameraError(f"the cooler failed safe {waited / 60:.0f} min ago ({fault.get('reason')}); leave the "
-                          f"camera closed {FAULT_REST_S / 60:.0f} minutes in all, with its 12 V lead secure")
+                          f"camera closed {FAULT_REST_S / 60:.0f} minutes in all")
     # Kept, marked cleared: cool() may start again, and the fault goes only
     # once the cooler has held its target (ramp()), so a reopening that
     # fails leaves it in place.
@@ -548,7 +548,7 @@ class AltairCamera:
             # Every command that cools the camera comes through here, so none
             # can start the cooler again after a fault until a person clears it.
             raise CameraError(f"the cooler failed safe ({fault.get('reason')}): not cooled again until "
-                              "./keeper.py start --after-fault, with the 12 V lead secure")
+                              "./keeper.py start --after-fault")
         degrees = float(degrees)
         lowest = getattr(self, "lowest", TEC_LOWEST)    # raised only by darktest.py --colder, on its own camera
         if degrees < lowest:
@@ -657,8 +657,9 @@ class AltairCamera:
             off = f"switching the cooler off failed ({problem}); closing the camera will"
         kept = latch_fault(why, kind=kind)
         reset = self._reset_controller() if kind in (RUNAWAY, CHANGED) else ""
-        wait = "" if kind == NO_POWER else f"leave the camera closed {FAULT_REST_S / 60:.0f} minutes, "
-        raise CameraError(f"{why}: {off} and the camera closed{reset}. Secure the 12 V lead, {wait}"
+        # The lead is named only where the cooler drew nothing: one that cooled too far had its power.
+        wait = "Secure the 12 V lead, " if kind == NO_POWER else f"Leave the camera closed {FAULT_REST_S / 60:.0f} minutes, "
+        raise CameraError(f"{why}: {off} and the camera closed{reset}. {wait}"
                           "then ./keeper.py start --after-fault"
                           + ("" if kept else ". THE FAULT COULD NOT BE WRITTEN DOWN: do not start the keeper "
                              "again tonight"))

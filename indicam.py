@@ -60,7 +60,7 @@ def open_camera(connect=True):
     fault = fault_latched()
     if connect and fault and not fault.get("cleared_at"):
         raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the cooler failed safe ({fault.get('reason')}): not connected "
-                                "until ./keeper.py start --after-fault, with the 12 V lead secure")
+                                "until ./keeper.py start --after-fault")
     try:
         client = indi.Indi("127.0.0.1", PORT)
     except OSError:

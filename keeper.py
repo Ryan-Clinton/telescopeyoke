@@ -514,7 +514,7 @@ def main():
             # A fault a person has cleared is kept only until the sensor holds
             # its target (altair.ramp); it does not stop the next start.
             raise SystemExit(f"Not started: the cooler failed safe ({altair.fault_latched().get('reason')}). "
-                             "Secure the 12 V lead, then ./keeper.py start --after-fault (10 minutes after it).")
+                             "./keeper.py start --after-fault cools it again (10 minutes after it).")
         start()
     elif args.action == "status":
         import host
