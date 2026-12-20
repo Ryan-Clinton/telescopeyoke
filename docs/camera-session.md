@@ -10,7 +10,7 @@ sensor and cooled it all over again.)
 `keeper.py` is the only thing that turns the cooler on, changes its set point or warms the sensor. A job that needs the
 camera cold asks for it:
 
-    with keeper.session(target=0, offset=50, readout_speed=3):
+    with keeper.session(tec_target=0, offset=50, readout_speed=3):
         ...     # Camera() in here is the keeper's, at these settings
 
 - No keeper running: one is started, as a job of its own that outlives the one that asked.
@@ -76,8 +76,8 @@ was at its target again, or until the camera was free where no cooling followed.
 | 2 Dec, about 19:48 | sent home, then "try again" | about 14 min |
 | 16 Dec, 16:15 | the keeper stopped only to change its target, -5 to 0 °C | 5.6 min |
 | 17 Dec, 23:27 | the camera freed for Ekos in a clear gap of about 18 minutes ([the night](nights/2026-12-17/gap-lost.md)) | 6.0 min |
-| 20 Dec, 08:48 | the keeper stopped because the darks would not run beside it | SEE_A |
-| 20 Dec, 10:32 | the darks stopped to mend a check | SEE_B, and 5 frames of 180 s |
+| 20 Dec, 08:48 | the keeper stopped because the darks would not run beside it | its 2-step warm-up, and cooling again from 23 °C |
+| 20 Dec, 10:32 | the darks stopped to mend a check | 8.1 min warming, then cooling again from 23 °C (about 23 min the first time); 5 frames of 180 s |
 
 Before 27 November there are no job records, only notes: on 4 and 5 November each dither or step closed the camera and
 cooled it again (about 4 minutes a dither; 14 of one block's 20 minutes). The keeper was written for that.
@@ -88,3 +88,10 @@ The 3 December restarts were cooler faults, and the 14 and 16 December daytime o
 Each dark is kept as it is taken, in the library's `partial/` folder, until its master is made. A run begun again within 24 hours
 takes them up, if they are whole (their checksum) and match its own first frame in every setting, size and
 temperature; the level check then judges old and new together. Flats are not taken up: the light on them changes.
+
+## What is shown
+
+`tests/test_camera_session.py` runs the real keeper and the real borrower over the real socket, with a pretend camera: darks back to back, an
+imaging run and its blocks, each ending well and badly, a job failed, stopped, refused and killed outright, a stopped darks run taken up, a
+change of temperature, a hand-over, the morning guard. Each leaves the sensor cold, warmed not once, the phone not told; only the
+session's end, or five failed looks running, warms it. Not yet shown on the real camera.

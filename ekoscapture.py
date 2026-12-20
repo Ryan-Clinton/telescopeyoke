@@ -167,7 +167,7 @@ def bench(args):
     import interface
     import keeper
     if keeper.running():
-        raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./keeper.py stop first")
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./keeper.py stop --session-goes-on first")
     client, cam = indicam.open_camera()
     try:
         if not indicam.watched():

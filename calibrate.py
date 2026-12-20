@@ -44,6 +44,7 @@ It takes no bias. Science (difference images, photometry, transits, depth)
 refuses its frames until every master matches (docs/calibration.md).
 """
 import argparse
+import shutil
 import time
 from pathlib import Path
 
@@ -252,10 +253,6 @@ def like_owed(args, settings):
     if not need:
         print("Nothing is owed: every dark they need is kept.", flush=True)
         return False
-    import keeper
-    if keeper.running():
-        raise interface.Refusal("CAMERA_BUSY", "The camera keeper holds the camera at config.toml's settings: "
-                                "./keeper.py stop first.")
     shared = {tuple(c.get(k) for k in ("GAIN", "OFFSET", "READSPD", "SET-TEMP")) for c in need}
     if len(shared) != 1 or None in next(iter(shared)):
         raise interface.Refusal("CALIBRATION_REFUSED", "Those darks do not share one set of settings (gain, offset, "
@@ -263,7 +260,8 @@ def like_owed(args, settings):
     gain, offset, speed, target = next(iter(shared))
     args.need = need
     args.gain, args.exposure = int(gain), [float(c["EXPTIME"]) for c in need]
-    settings.update(offset=int(offset), readout_speed=int(speed), tec_target=float(target))
+    args.asked = {"offset": int(offset), "readout_speed": int(speed), "tec_target": float(target)}
+    settings.update(args.asked)         # where no keeper can hold the camera, this process opens it at them
     print(f"darks owed: {args.exposure} s, gain {gain}, offset {offset}, speed {speed}, {target:g} °C", flush=True)
     return True
 
@@ -303,12 +301,41 @@ def apart(levels):
     return [i for i, level in enumerate(levels) if abs(level - usual) > LEVEL_APART]
 
 
-def gather(cam, seconds, args, like=None, dark=True, say=print):
+PARTIAL = "partial"     # each dark as it is taken, until its master is made
+PARTIAL_S = 24 * 3600   # a run begun again within this takes them up
+
+
+def level_of(mosaic):
+    middle = float(np.median(mosaic[::8, ::8]))
+    return float(np.mean(np.minimum(mosaic[::8, ::8], middle + 30)))
+
+
+def taken_before(folder, like, now=None):
+    """The darks a stopped run left in `folder`, (frame, header) each: whole
+    (their checksum), recent, and fit beside `like`, this run's first frame.
+    20 December 2026: five 180 s darks went with a stopped run."""
+    out = []
+    for path in sorted(folder.glob("*.fits")):
+        try:
+            if (now or time.time()) - path.stat().st_mtime > PARTIAL_S:
+                continue
+            with fits.open(path) as hdul:
+                whole = hdul[0].verify_datasum() == 1 and hdul[0].verify_checksum() == 1
+                data, header = np.array(hdul[0].data), dict(hdul[0].header)
+        except (OSError, TypeError, ValueError):
+            continue
+        if whole and not unfit(header, data.shape, like):
+            out.append((data, header))
+    return out
+
+
+def gather(cam, seconds, args, like=None, dark=True, say=print, keep=None):
     """`args.frames` frames, each fit to go in, the cards they share, and what
     was let in and what was not. A few unfit ones are taken again; more, or a
-    dark that is lit, and no master is made."""
+    dark that is lit, and no master is made. `keep`: where each dark is kept
+    as it is taken, and a stopped run's are taken up from (taken_before)."""
     frames, levels, temps, refused = [], [], [], []
-    spare, header = max(3, args.frames // 4), None
+    spare, header, reused = max(3, args.frames // 4), None, 0
     while len(frames) < args.frames:
         n = len(frames) + 1
         jobs.current().expect(seconds * 1.5 + 60, f"{seconds:g} s frame {n} of {args.frames}")
@@ -328,11 +355,24 @@ def gather(cam, seconds, args, like=None, dark=True, say=print):
         if header is None:
             header = cards
             like = like or {**cards, "NAXIS2": mosaic.shape[0], "NAXIS1": mosaic.shape[1]}
+            if keep is not None:
+                keep = keep / stacking.dark_stem(cards)
+                for old, its in taken_before(keep, {**cards, **like})[:args.frames - 1]:
+                    frames.append(old)
+                    levels.append(level_of(old))
+                    if its.get("CCD-TEMP") is not None:
+                        temps.append(float(its["CCD-TEMP"]))
+                reused = len(frames)
+                if reused:
+                    say(f"  {reused} {seconds:g} s darks taken up from a run that stopped", flush=True)
         frames.append(mosaic)
-        levels.append(float(np.mean(np.minimum(mosaic[::8, ::8], level + 30))))
+        levels.append(level_of(mosaic))
+        if keep is not None:
+            keep.mkdir(parents=True, exist_ok=True)
+            fits.PrimaryHDU(mosaic, fits.Header(cards)).writeto(keep / f"{time.time_ns()}.fits", checksum=True)
         if cards.get("CCD-TEMP") is not None:
             temps.append(float(cards["CCD-TEMP"]))
-        say(f"  {seconds:g} s frame {n} of {args.frames}  (level {levels[-1]:.2f}"
+        say(f"  {seconds:g} s frame {len(frames)} of {args.frames}  (level {levels[-1]:.2f}"
             + (f", {temps[-1]:g} °C)" if temps else ")"), flush=True)
         if dark and len(frames) == args.frames:
             for i in reversed(apart(levels)):
@@ -343,7 +383,7 @@ def gather(cam, seconds, args, like=None, dark=True, say=print):
             if len(refused) > spare:
                 raise interface.Refusal("CALIBRATION_REFUSED", f"{len(refused)} frames were not fit for a master "
                                         f"(the last: {refused[-1]}), so none is made.")
-    kept = {"NFRAMES": len(frames), "NREFUSED": len(refused), "LEVMIN": round(min(levels), 2),
+    kept = {"NFRAMES": len(frames), "NREFUSED": len(refused), "NREUSED": reused, "LEVMIN": round(min(levels), 2),
             "LEVMAX": round(max(levels), 2)}
     if temps:
         kept.update(TEMPMIN=min(temps), TEMPMAX=max(temps))
@@ -546,15 +586,16 @@ def run_matched(args, camera):
     if args.kind == "flat" and getattr(args, "twilight", False):
         jobs.current().expect(12 * 3600, "waiting for the Sun to reach the flats' twilight")
         wait_for_twilight()
-    with Camera(gain=args.gain) as cam:
+    import keeper
+    import shoot
+    with keeper.session(**(getattr(args, "asked", None) or {})), Camera(gain=args.gain) as cam:
         settle = getattr(cam, "settle", None)
         if settle:
             settle(say=print)            # at the cooler's target, as the lights will be
         if args.kind == "dark":
             # 4 November 2026: one exposure a run meant closing the camera
             # between the 4 s and 16 s darks, which turns the cooler off with
-            # no warm-up. Every exposure is taken in the one cold session and
-            # the cooler is stepped up gently at the end (finally, below).
+            # no warm-up. Every exposure is taken in the one cold session.
             try:
                 paths = []
                 job = jobs.current()
@@ -562,22 +603,17 @@ def run_matched(args, camera):
                     job.step(k, f"{seconds:g} s darks")
                     like = next((c for c in getattr(args, "need", None) or []
                                  if abs(float(c["EXPTIME"]) - seconds) <= 1e-6), None)
-                    frames, header, kept = gather(cam, seconds, args, like)
+                    frames, header, kept = gather(cam, seconds, args, like, keep=folder / PARTIAL)
                     cards = matched_cards(header, camera)
                     made = master(frames)
                     kept["EVENNESS"] = evenness(made)
                     path = stacking.keep_master(folder, stacking.dark_stem(cards), made, dict(cards, **kept))
                     print(f"  {kept}", flush=True)
                     print(f"saved {path}", flush=True)
+                    shutil.rmtree(folder / PARTIAL / stacking.dark_stem(cards), ignore_errors=True)     # in the master now
                     paths.append(str(path))
             finally:
-                jobs.current().expect(15 * 60, "the slow warm-up")
-                warm_up = getattr(cam, "warm_up", None)
-                if warm_up:
-                    try:
-                        warm_up(say=lambda line: print(f"  {line}", flush=True))
-                    except Exception as problem:
-                        print(f"  camera: the warm-up failed ({problem}); closing the camera turns the cooler off")
+                shoot.warm(cam)     # only where no keeper can hold it: a session is left cold
             return {"kind": "dark", "frames": args.frames, "gain": args.gain, "exposures": args.exposure,
                     "files": paths}
         else:
@@ -599,13 +635,7 @@ def run_matched(args, camera):
                     exposures.append(found["exposure"])
                     bands.append(band or "the filter in place")
             finally:
-                jobs.current().expect(15 * 60, "the slow warm-up")
-                warm_up = getattr(cam, "warm_up", None)
-                if warm_up:
-                    try:
-                        warm_up(say=lambda line: print(f"  {line}", flush=True))
-                    except Exception as problem:
-                        print(f"  camera: the warm-up failed ({problem}); closing the camera turns the cooler off")
+                shoot.warm(cam)     # only where no keeper can hold it: a session is left cold
             if not kept:
                 raise interface.Refusal("NO_USABLE_FRAMES", "No flat was kept.")
             print("Their flat-darks: with the cap on, ./calibrate.py dark --exposure "

@@ -272,7 +272,7 @@ with activity.job("darktest", steps=["-5", "-7.5", "-10"], expect_s=3 * 1500) as
     job.say("cooling: -6.2 °C, target -7.5")            # log only
     job.step(2, "-7.5 °C")                              # progress
     job.milestone("last temperature done: -9.9 °C")     # wakes the agent
-    job.waiting("holding cold up to 30 min", ask="./darktest.py --more TEMPS | --finish",
+    job.waiting("holding cold up to 30 min", ask="...",
                 holds=["camera"])
     job.resumed("taking -12 °C")
 ```

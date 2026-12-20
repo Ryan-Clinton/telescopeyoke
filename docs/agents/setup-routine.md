@@ -145,7 +145,7 @@ It opens the camera, cools it slowly to its `tec_target` (1 °C a minute,
 about 15 minutes from a warm sensor) while the rest of the setup goes on,
 and holds it open and cold all night: focus, polar alignment, plate solves,
 the runs and the darks all borrow it, so the cooler never stops between
-them. `./keeper.py status` says how cold it is. It warms the sensor slowly
+them. `./keeper.py status` says how cold it is. No run or darks, however it ends, warms it. It warms the sensor slowly
 once, at the night's end (`schedule.py end`, after the dawn flats), or on
 `./keeper.py stop`. 5 November 2026: without it, every command opened and
 closed the camera, the cooler stopped each time, and the night went on

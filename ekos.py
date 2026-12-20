@@ -389,7 +389,7 @@ def with_camera(say=print, run=None):
         result["why"] = (f"the cooler failed safe ({fault.get('reason')}): the camera is not handed to INDI, "
                          "which would start it")
         return result
-    if kept and not keeper.stop(say=say):
+    if kept and not keeper.stop(say=say, over=False):      # the session goes on
         result["why"] = "the camera keeper did not let the camera go"
         return result
     try:

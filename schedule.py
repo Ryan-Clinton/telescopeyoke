@@ -1826,7 +1826,10 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
     if (running or busy)():
         return "something is driving the mount or camera"
     import kitwatch
-    if kitwatch.status().get("state") == "in":
+    kit = kitwatch.status()
+    if kit.get("state") == "in" and (keeper.began() or 0) > float(kit.get("since") or 0):
+        return "the camera's cold session began indoors: not the night's to end"
+    if kit.get("state") == "in":
         # Brought in (18 December 2026: parked 01:26, in at 01:30, and at
         # 03:04 the guard alerted that it could not reach the unplugged mount).
         let_go = release_camera()

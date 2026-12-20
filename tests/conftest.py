@@ -42,3 +42,10 @@ def pretend_time(monkeypatch):
         defaults[place] = clock.time
         monkeypatch.setattr(kind.__init__, "__defaults__", tuple(defaults))
     return clock
+
+
+@pytest.fixture(autouse=True)
+def no_real_keeper(monkeypatch):
+    """No test starts the real camera's keeper (keeper.session does, where one can hold the camera)."""
+    import keeper
+    monkeypatch.setattr(keeper, "supported", lambda: False)

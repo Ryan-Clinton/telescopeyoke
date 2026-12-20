@@ -231,6 +231,13 @@ def stop_on_terminate():
         signal.signal(signal.SIGTERM, _terminated)
 
 
+def owns_cooling():
+    """Whether this process may start the cooler as it opens the camera: the
+    keeper, or any run where the keeper cannot hold this camera."""
+    import keeper
+    return bool(os.environ.get("TY_KEEPER")) or not keeper.supported()
+
+
 def ambient_before(now, clock=time.time):
     """What the warm-up brings the sensor back to, as a camera opens reading
     `now`. 4 November 2026: every re-centre and dither opens the camera
@@ -379,7 +386,8 @@ class AltairCamera:
         except Refusal:
             self.close()
             raise
-        camera = self.profile
+        self.base_profile = self.profile
+        self.profile = camera = {**self.profile, **getattr(self, "asked", {})}     # a reopening keeps what a job asked for
         try:
             handle.put_AutoExpoEnable(0)
             handle.put_Option(lib.ALTAIRCAM_OPTION_RAW, 1)        # only settable before starting
@@ -426,7 +434,10 @@ class AltairCamera:
             # already under way (set from config, or by cool() as a test does):
             # 4 November 2026, a reopen mid-test left no target, so the warm-up
             # had nothing to do and the cooler went off cold.
-            cooling = self.target if getattr(self, "target", None) is not None else camera.get("tec_target")
+            # Only the keeper starts the cooler (docs/camera-session.md): a camera opened for
+            # a look used to start it and cut it at closing, with no warm-up.
+            cooling = self.target if getattr(self, "target", None) is not None else (
+                camera.get("tec_target") if owns_cooling() else None)
             if os.environ.get("TY_COOLER_OFF"):
                 # Opened only to watch (camera_test.py --watch-cooler): the
                 # cooler is held off, whatever the settings say.
@@ -540,6 +551,22 @@ class AltairCamera:
             handle.put_Option(lib.ALTAIRCAM_OPTION_FAN, -1 if fan == "on" else 0)   # -1: its usual speed
         if offset is not None:
             handle.put_Option(lib.ALTAIRCAM_OPTION_BLACKLEVEL, int(offset))
+
+    def take(self, **asked):
+        """The settings a job asked the keeper for (offset, readout_speed,
+        tec_target, and darktest.py's own floor, `lowest`) in place of
+        config.toml's; none asked puts those back. The temperature goes there
+        by ramp(), up or down, the cooler never turned off."""
+        wanted = {**self.base_profile, **asked}
+        lowest, target = asked.get("lowest", TEC_LOWEST), float(wanted["tec_target"])
+        if target < lowest:
+            raise CameraError(f"a cooler target of {target:g} °C is below {lowest:g} °C, the lowest this sensor is set to")
+        if self.target is None:
+            raise CameraError("the camera is not being cooled, so it cannot be taken to another temperature")
+        self.settings(offset=wanted.get("offset"), speed=wanted.get("readout_speed"))
+        self.asked, self.profile, self.lowest = dict(asked), wanted, lowest
+        if target != self.target:
+            self.target, self.held_since = target, None
 
     def cool(self, degrees, clock=time.monotonic):
         """Turn the cooler on and start the slow way down to the sensor's
@@ -827,8 +854,10 @@ class AltairCamera:
                                   f"{_reason(problem)}")
             self.level, self._stepped = level, clock()
             return False
-        if self.level > self.target and clock() - self._stepped >= RAMP_EVERY_S:
-            level = max(self.target, self.level - RAMP_STEP_C)
+        if self.level != self.target and clock() - self._stepped >= RAMP_EVERY_S:
+            # Up as well as down: a job may ask for a warmer sensor (take()).
+            level = (max(self.target, self.level - RAMP_STEP_C) if self.level > self.target
+                     else min(self.target, self.level + RAMP_STEP_C))
             try:
                 self._set_point(level)
             except self.lib.HRESULTException as problem:
@@ -838,7 +867,7 @@ class AltairCamera:
         if (self.level <= self.target and degrees is not None and abs(degrees - self.target) <= TEC_READY
                 and (fault_latched() or {}).get("cleared_at")):
             (config.DATA / FAULT_FILE).unlink(missing_ok=True)    # recovered: held its target after a fault
-        return self.level <= self.target
+        return self.level == self.target
 
     def cooler_unpowered(self, clock=time.monotonic):
         """True when the ramp has been held NO_POWER_S with the sensor not
@@ -892,6 +921,9 @@ class AltairCamera:
         temperature cannot be read, says so with the figures and stops the
         run (CameraError): never frames at a temperature no dark suits."""
         if self.target is None or not self.flags & TEC:
+            if self.flags & TEC and getattr(self, "profile", {}).get("tec_target") is not None:
+                raise CameraError("the camera is not being cooled: no frames are kept at a temperature no dark matches "
+                                  "(a job that needs it cold opens it inside keeper.session)")
             return True
         if wait is None:
             wait = (self.level - self.target) / RAMP_STEP_C * RAMP_EVERY_S + COOL_WAIT_S

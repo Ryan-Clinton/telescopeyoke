@@ -1802,8 +1802,11 @@ def camera_state(held):
     keeper = bool(state) and host.alive(state.get("pid"))
     if keeper:
         sensor, target = state.get("sensor_c"), state.get("target_c")
+        # Said, never acted on: only whoever is running the session ends it.
+        hours = (time.time() - (state.get("used_at") or state.get("began") or time.time())) / 3600
+        idle = f"; unused for {hours:.1f} h (./keeper.py stop ends the session when nothing more needs it)" if hours >= 1 else ""
         return {"by": "the keeper", "sensor_c": sensor, "target_c": target, "ready": state.get("ready"),
-                "words": f"the keeper holds it: sensor {sensor} °C, target {target} °C"}
+                "words": f"the keeper holds it: sensor {sensor} °C, target {target} °C" + idle}
     if "camera" in held:
         return {"by": held["camera"], "words": f"held by {held['camera']}"}
     return {"by": None, "words": "free"}

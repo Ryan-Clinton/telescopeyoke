@@ -123,12 +123,16 @@ class Kept:
         pass
 
     def warm_up(self, say=print, **_):
-        say("camera: kept cold by the camera keeper; it warms the sensor once, at the night's end")
+        say("camera: left cold; the keeper warms it when the session ends (./keeper.py stop)")
         return False
 
     def cool(self, degrees, **_):
         target = self.target
         if target is not None and abs(float(degrees) - target) > 0.05:
+            import keeper
+            if keeper.MINE is not None:         # inside this process's keeper.session: its own to change
+                keeper.want(**{**keeper.MINE, "tec_target": float(degrees)})
+                return True
             raise Refusal("CAMERA_BUSY", f"The camera keeper holds the sensor at {target:g} °C, not "
                                          f"{float(degrees):g} °C: ./keeper.py release hands it over cold.")
         return True

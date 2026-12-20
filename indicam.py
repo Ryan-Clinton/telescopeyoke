@@ -529,7 +529,7 @@ def clocked(line, form="%H:%M"):
 def bench(args):
     import keeper
     if keeper.running():
-        raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./keeper.py stop first")
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./keeper.py stop --session-goes-on first")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))     # so it is still warmed slowly
     path = config.DATA / "cache" / "indicam" / f"{time.strftime('%Y%m%d-%H%M%S')}.json"
     path.parent.mkdir(parents=True, exist_ok=True)

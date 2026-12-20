@@ -414,8 +414,8 @@ not follow the hot pixels. `./calibrate.py` waits for the cooler and keeps:
   off and the flat normalised when it is used. Dawn sky flats need nothing
   over the tube: `./calibrate.py flat --filters B G R L --twilight` waits
   with the camera closed for the Sun at -12°, then takes each filter as
-  the sky brightens (B first, the faintest through its filter), and
-  warms the camera up after. `schedule.py end` starts it by itself once
+  the sky brightens (B first, the faintest through its filter). The
+  camera is left cold (`docs/camera-session.md`). `schedule.py end` starts it by itself once
   the mount is parked after a night with this camera, so the flats match
   the night's light path; the flat-darks wait for the cap (5 November
   2026: the 183M's first night got none, and the camera was packed away

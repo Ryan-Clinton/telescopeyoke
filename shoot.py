@@ -1514,11 +1514,13 @@ def _run(args):
         args.supervisor = guider.supervisor(site=site, say=lambda line: print(line, flush=True),
                                             dec_one_way=getattr(args, "dec_one_way", None))
     try:
-        if getattr(args, "ladder_lengths", None):
-            return run_ladder(args)
-        if getattr(args, "blocks", None):
-            return in_blocks(args)
-        return lent_held(args)
+        import keeper
+        with keeper.session(say=lambda line: print(line, flush=True)):      # cold before, and after
+            if getattr(args, "ladder_lengths", None):
+                return run_ladder(args)
+            if getattr(args, "blocks", None):
+                return in_blocks(args)
+            return lent_held(args)
     finally:
         try:
             if args.supervisor:

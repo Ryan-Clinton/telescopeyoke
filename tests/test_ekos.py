@@ -128,7 +128,7 @@ def handover(monkeypatch, tmp_path, run, released=True):
     done, holding = [], {"keeper": True}
     monkeypatch.setattr(keeper, "running", lambda: holding["keeper"])
 
-    def let_go(say=print, release=False, wait=900):
+    def let_go(say=print, release=False, wait=900, over=True):
         done.append("released cold" if release else "warmed")
         holding["keeper"] = not released
         return released

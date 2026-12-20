@@ -131,7 +131,8 @@ JSON records are written whole or not at all by `records.py`. The shapes of
   passes and in `Mount.may_move`, not in whatever calls it. They judge the
   destination: nothing models the whole path of a slew.
 - **The camera's cooling** (the floor, the slow ramp, the warm-up) is kept by
-  the camera layer and `keeper.py`.
+  the camera layer and `keeper.py`, the one owner of the camera's cold session
+  ([camera-session.md](camera-session.md)): a job asks for a temperature and never warms the camera.
 - **`policy.py`** classes every command as `read_only`, `local_write`,
   `hardware` or `external`; an unknown one counts as `hardware`.
 - **The web server and the MCP server are read-only.** Buttons exist only in
