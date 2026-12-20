@@ -15,7 +15,7 @@ camera cold asks for it:
 
 - No keeper running: one is started, as a job of its own that outlives the one that asked.
 - Another temperature, offset or readout speed: the keeper goes there at its usual pace, up or down, without warming
-  up, and goes back to config.toml's when the job ends or dies. Two jobs cannot ask for different settings at once.
+  up. The offset and speed go back to config.toml's when the job ends or dies. Two jobs cannot ask for different settings at once.
 - A camera opened without a session (a plate solve, a look) borrows the keeper's where there is one. Where there is none
   it does not start the cooler.
 
@@ -65,6 +65,19 @@ Before the change. "Own" is a job that opened the camera itself because no keepe
 
 Looked for and not found: warming on an empty queue, for weather, or on a change of filter or target while the keeper runs.
 
+## When the session ends
+
+- **The temperature stays where the last job had it** until a job wants another; only the offset and speed go back to
+  config.toml's. One below -5 °C (`darktest.py --colder`) is not kept.
+- **The morning guard asks the keeper** who is using the camera, whether a job is queued for it and when it was last used (30 minutes),
+  besides looking for our programs by name.
+- **A stop queued earlier** (after the dawn flats) names the session and the flats it was for. It does nothing if that session is
+  over, a job has the camera or is queued for it, or the flats were stopped by hand (unless the kit is being brought in
+  that night). The job then fails, so the agent is told; if nothing uses the camera for 30 minutes the morning guard ends the session.
+- **The phone is told once, with the camera closed**: not after a cooler's fault, which has its own message, and not "safe" while a job
+  queued for the camera will cool it again.
+- An unused session by day is said in `./ty jobs` after an hour and never ended by itself.
+
 ## What it cost
 
 From the job records (`cache/jobs`, which begin on 27 November 2026). "Lost" is from the order to stop until the sensor
@@ -87,11 +100,12 @@ The 3 December restarts were cooler faults, and the 14 and 16 December daytime o
 
 Each dark is kept as it is taken, in the library's `partial/` folder, until its master is made. A run begun again within 24 hours
 takes them up, if they are whole (their checksum) and match its own first frame in every setting, size and
-temperature; the level check then judges old and new together. Flats are not taken up: the light on them changes.
+temperature; the level check then judges old and new together. A dark left out for its level is moved to `rejected/`, kept as evidence and read by no run; so is a whole
+set that does not agree. Flats are not taken up: the light on them changes.
 
 ## What is shown
 
 `tests/test_camera_session.py` runs the real keeper and the real borrower over the real socket, with a pretend camera: darks back to back, an
 imaging run and its blocks, each ending well and badly, a job failed, stopped, refused and killed outright, a stopped darks run taken up, a
-change of temperature, a hand-over, the morning guard. Each leaves the sensor cold, warmed not once, the phone not told; only the
+change of temperature, a hand-over, the morning guard, a stop queued for another session or behind flats stopped by hand. Each leaves the sensor cold, warmed not once, the phone not told; only the
 session's end, or five failed looks running, warms it. Not yet shown on the real camera.

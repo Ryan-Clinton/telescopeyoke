@@ -303,6 +303,16 @@ def apart(levels):
 
 PARTIAL = "partial"     # each dark as it is taken, until its master is made
 PARTIAL_S = 24 * 3600   # a run begun again within this takes them up
+REJECTED = "rejected"   # the darks left out for their level, kept as evidence; no run reads them
+
+
+def reject(paths, keep):
+    """Saved darks moved out of any later run's reach."""
+    where = keep.parent.parent / REJECTED / keep.name
+    where.mkdir(parents=True, exist_ok=True)
+    for path in paths:
+        if path.exists():
+            path.replace(where / path.name)
 
 
 def level_of(mosaic):
@@ -325,7 +335,7 @@ def taken_before(folder, like, now=None):
         except (OSError, TypeError, ValueError):
             continue
         if whole and not unfit(header, data.shape, like):
-            out.append((data, header))
+            out.append((data, header, path))
     return out
 
 
@@ -334,7 +344,7 @@ def gather(cam, seconds, args, like=None, dark=True, say=print, keep=None):
     was let in and what was not. A few unfit ones are taken again; more, or a
     dark that is lit, and no master is made. `keep`: where each dark is kept
     as it is taken, and a stopped run's are taken up from (taken_before)."""
-    frames, levels, temps, refused = [], [], [], []
+    frames, levels, temps, refused, saved = [], [], [], [], []
     spare, header, reused = max(3, args.frames // 4), None, 0
     while len(frames) < args.frames:
         n = len(frames) + 1
@@ -357,8 +367,9 @@ def gather(cam, seconds, args, like=None, dark=True, say=print, keep=None):
             like = like or {**cards, "NAXIS2": mosaic.shape[0], "NAXIS1": mosaic.shape[1]}
             if keep is not None:
                 keep = keep / stacking.dark_stem(cards)
-                for old, its in taken_before(keep, {**cards, **like})[:args.frames - 1]:
+                for old, its, path in taken_before(keep, {**cards, **like})[:args.frames - 1]:
                     frames.append(old)
+                    saved.append(path)
                     levels.append(level_of(old))
                     if its.get("CCD-TEMP") is not None:
                         temps.append(float(its["CCD-TEMP"]))
@@ -369,7 +380,8 @@ def gather(cam, seconds, args, like=None, dark=True, say=print, keep=None):
         levels.append(level_of(mosaic))
         if keep is not None:
             keep.mkdir(parents=True, exist_ok=True)
-            fits.PrimaryHDU(mosaic, fits.Header(cards)).writeto(keep / f"{time.time_ns()}.fits", checksum=True)
+            saved.append(keep / f"{time.time_ns()}.fits")
+            fits.PrimaryHDU(mosaic, fits.Header(cards)).writeto(saved[-1], checksum=True)
         if cards.get("CCD-TEMP") is not None:
             temps.append(float(cards["CCD-TEMP"]))
         say(f"  {seconds:g} s frame {len(frames)} of {args.frames}  (level {levels[-1]:.2f}"
@@ -380,7 +392,11 @@ def gather(cam, seconds, args, like=None, dark=True, say=print, keep=None):
                 refused.append(why)
                 say(f"  {seconds:g} s frame left out: {why}; taken again", flush=True)
                 del frames[i], levels[i]
+                if keep is not None:
+                    reject([saved.pop(i)], keep)
             if len(refused) > spare:
+                if keep is not None:
+                    reject(saved, keep)     # a set that does not agree is no store of good darks
                 raise interface.Refusal("CALIBRATION_REFUSED", f"{len(refused)} frames were not fit for a master "
                                         f"(the last: {refused[-1]}), so none is made.")
     kept = {"NFRAMES": len(frames), "NREFUSED": len(refused), "NREUSED": reused, "LEVMIN": round(min(levels), 2),

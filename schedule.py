@@ -72,7 +72,7 @@ NIGHT_HOURS = 16           # a night's sessions: those begun within this many ho
 # shoot.py ...) is a process of its own, and is found by its own name.
 IMAGING = ("shoot.py", "patrol.py", "starwatch.py", "focus.py", "focuser.py", "polaralign.py", "camera_setup.py",
            "mount.py", "direct.py", "planet.py", "skywatch.py", "snap.py", "tour.py",
-           "guidecam.py", "mountprobe.py")
+           "guidecam.py", "mountprobe.py", "calibrate.py", "darktest.py")
 TY_MOVING = ("shoot", "mount", "focus", "run", "polar-align", "goto")   # `ty` commands that drive the mount or camera
 LOOKED = config.DATA / "cache" / "night.looked"        # guard: the mount's place at its last look
 STILL = (0.02, 0.2, 15 * 60)   # guard: hours of RA, degrees of Dec, and seconds apart for "not moved between looks"
@@ -1445,7 +1445,7 @@ def dawn_flats(popen=subprocess.Popen):
     import jobs
     FLATS_LOG.parent.mkdir(parents=True, exist_ok=True)
     flats_job = jobs.launch("dawn-flats", flats, why="the night's dawn sky flats", cwd=here, log=FLATS_LOG)
-    jobs.launch("keeper-stop", [sys.executable, str(here / "keeper.py"), "stop"], after=[f"{flats_job}:ended"],
+    jobs.launch("keeper-stop", [*keeper_stop(), "--after-job", flats_job], after=[f"{flats_job}:ended"],
                 why="the night's one slow warm-up, after the flats", cwd=here)
     keep_sky_scores()
     make_pictures(after=[f"{flats_job}:ended"])
@@ -1457,17 +1457,25 @@ def dawn_flats(popen=subprocess.Popen):
             "leave the camera, wheel and focus as they are until then.")
 
 
-def release_camera(popen=subprocess.Popen):
+def keeper_stop():
+    """The command that ends the cold session there is now, and no later one."""
+    import keeper
+    session = keeper.session_id()
+    return [sys.executable, str(Path(__file__).with_name("keeper.py")), "stop", *(["--of", str(session)] if session else [])]
+
+
+def release_camera(popen=subprocess.Popen, night=True):
     """The camera keeper, if it holds the camera, told to warm the sensor
-    slowly and let it go (in the background: the warm-up takes minutes)."""
+    slowly and let it go (in the background: the warm-up takes minutes).
+    `night` False: the night's scores and pictures were already started."""
     import keeper
     if not keeper.running() and not keeper.recovering():
         return False
     import jobs
-    jobs.launch("keeper-stop", [sys.executable, str(Path(__file__).with_name("keeper.py")), "stop"],
-                why="the camera let go: the slow warm-up", cwd=Path(__file__).parent)
-    keep_sky_scores()
-    make_pictures()
+    jobs.launch("keeper-stop", keeper_stop(), why="the camera let go: the slow warm-up", cwd=Path(__file__).parent)
+    if night:
+        keep_sky_scores()
+        make_pictures()
     return True
 
 
@@ -1814,10 +1822,11 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
     if now - last_activity() < IDLE_MINUTES * 60:
         return "the telescope was in use within the last half hour"
     try:
-        if now - float(ENDED.read_text(encoding="utf-8")) < NIGHT_HOURS * 3600:
-            return "already ended"
+        ended = now - float(ENDED.read_text(encoding="utf-8")) < NIGHT_HOURS * 3600
     except (OSError, ValueError):
-        pass
+        ended = False
+    if ended and not keeper.running():
+        return "already ended"
     try:
         if alive(RUNNER.read_text(encoding="utf-8").strip()):
             return "the schedule is running"
@@ -1825,10 +1834,18 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
         pass
     if (running or busy)():
         return "something is driving the mount or camera"
+    # The keeper knows its users; the list of names above only backs it up.
+    used = keeper.in_use(now, within=IDLE_MINUTES * 60)
+    if used:
+        return used
     import kitwatch
     kit = kitwatch.status()
     if kit.get("state") == "in" and (keeper.began() or 0) > float(kit.get("since") or 0):
         return "the camera's cold session began indoors: not the night's to end"
+    if ended:
+        # Its own warm-up was put off (the flats stopped, another job at the camera) and nothing has used it since.
+        release_camera(night=False)
+        return "already ended; the camera is being warmed and let go"
     if kit.get("state") == "in":
         # Brought in (18 December 2026: parked 01:26, in at 01:30, and at
         # 03:04 the guard alerted that it could not reach the unplugged mount).

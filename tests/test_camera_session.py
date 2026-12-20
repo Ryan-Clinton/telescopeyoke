@@ -66,9 +66,18 @@ def kept(monkeypatch, tmp_path):
     monkeypatch.setattr(keeper.signal, "signal", lambda *a: None)
     monkeypatch.setattr(cammod, "kept", lambda: True)
     monkeypatch.setattr(altair, "fault_latched", lambda: None)
+    monkeypatch.setattr(jobs, "wanted", lambda need: False)
+    monkeypatch.delenv("TY_SESSION", raising=False)
     cam, sent = Cooled(), []
     monkeypatch.setattr(notify, "send", lambda words, **k: sent.append(words))
-    thread = threading.Thread(target=keeper.serve, args=(cam,), kwargs={"say": lambda line: None}, daemon=True)
+    cam.closed = threading.Event()
+
+    def start():                    # as keeper.start: the phone is told once the camera is closed
+        ended = keeper.serve(cam, say=lambda line: None)
+        assert not sent
+        cam.closed.set()
+        keeper.told(ended, say=lambda line: None)
+    thread = threading.Thread(target=start, daemon=True)
     thread.start()
     until(keeper.running)
     cam.sent, cam.thread = sent, thread
@@ -86,7 +95,7 @@ def until(true, seconds=5):
 
 def still_cold(cam, at=0.0):
     time.sleep(0.15)                # several of the keeper's looks
-    until(lambda: cam.level == at)
+    assert cam.level == at
     return cam.warmed == 0 and cam.thread.is_alive() and not cam.sent
 
 
@@ -109,7 +118,7 @@ def test_a_job_that_ends_badly_leaves_it_cold(kept, how):
         with keeper.session(tec_target=-5), cammod.Camera() as cam:
             assert cam.target == -5
             raise how
-    assert still_cold(kept)         # and back at config.toml's own temperature
+    assert still_cold(kept, at=-5)  # left where the job had it, not taken back to config.toml's 0
 
 
 def test_a_job_killed_outright_leaves_it_cold_and_its_settings_are_given_back(kept):
@@ -118,8 +127,8 @@ def test_a_job_killed_outright_leaves_it_cold_and_its_settings_are_given_back(ke
     until(lambda: kept.level == -5.0)
     job.send_signal(signal.SIGKILL)
     job.wait()
-    until(lambda: kept.asked == {})
-    assert still_cold(kept)
+    until(lambda: kept.asked == {"tec_target": -5.0})      # the offset given back, the temperature left
+    assert still_cold(kept, at=-5)
 
 
 def test_a_stopped_darks_run_is_taken_up_where_it_was(kept, monkeypatch, tmp_path):
@@ -162,21 +171,59 @@ def test_a_dark_that_is_damaged_old_or_of_other_settings_is_not_taken_up(tmp_pat
     assert len(calibrate.taken_before(tmp_path, like)) == 1
 
 
+def test_a_dark_left_out_for_its_level_is_kept_apart_and_never_taken_up(kept, monkeypatch, tmp_path):
+    real, levels = kept.frame, [80, 83, 80, 80, 80]
+
+    def frame(seconds):
+        if not levels:
+            raise KeyboardInterrupt
+        data, cards = real(seconds)
+        return np.full_like(data, levels.pop(0)), cards
+    kept.frame = frame
+    monkeypatch.setattr(calibrate, "master", lambda frames: (_ for _ in ()).throw(KeyboardInterrupt))
+    with pytest.raises(KeyboardInterrupt):      # stopped after the odd one was left out, before its master
+        darks(tmp_path, monkeypatch)
+
+    def values(folder):
+        return sorted(int(calibrate.fits.getdata(p)[0, 0]) for p in (tmp_path / folder).glob("*/*.fits"))
+    assert values(calibrate.REJECTED) == [83] and values(calibrate.PARTIAL) == [80] * 4
+
+
+def test_a_set_that_does_not_agree_leaves_nothing_to_take_up(kept, monkeypatch, tmp_path):
+    real, n = kept.frame, [0]
+
+    def frame(seconds):
+        n[0] += 1
+        data, cards = real(seconds)
+        return np.full_like(data, 80 + 5 * n[0]), cards
+    kept.frame = frame
+    with pytest.raises(interface.Refusal):
+        darks(tmp_path, monkeypatch)
+    assert not list((tmp_path / calibrate.PARTIAL).glob("*/*.fits"))
+
+
 def test_two_jobs_cannot_hold_it_at_different_settings(kept):
     with keeper.session(tec_target=-5):
         with pytest.raises(interface.Refusal, match="other settings"):
             keeper.ask(("want", 1, jobs.started_at(1), {}))
-    assert still_cold(kept)
+    assert still_cold(kept, at=-5)
 
 
 def test_a_job_may_change_its_own_temperature(kept):
     with keeper.session(), cammod.Camera() as cam:
         cam.cool(-2.5)
         until(lambda: kept.level == -2.5)
-    until(lambda: kept.target == 0.0)
     with cammod.Camera() as cam, pytest.raises(interface.Refusal):
-        cam.cool(-2.5)              # outside a session it is nobody's to change
-    assert still_cold(kept)
+        cam.cool(-4)                # outside a session it is nobody's to change
+    assert still_cold(kept, at=-2.5)
+    with keeper.session():          # until a job wants another: config.toml's own here
+        until(lambda: kept.level == 0.0)
+
+
+def test_a_temperature_below_the_usual_floor_is_not_kept(kept):
+    with keeper.session(tec_target=-10.0, lowest=-10.0):
+        until(lambda: kept.level == -10.0)
+    until(lambda: kept.level == 0.0)
 
 
 @pytest.mark.parametrize("blocks", [None, [("L", 1), ("R", 1)]])
@@ -215,6 +262,43 @@ def test_the_sessions_end_warms_once_and_tells_the_phone(kept):
     keeper.ask(("stop", True))
     kept.thread.join(5)
     assert kept.warmed == 1 and len(kept.sent) == 1 and "safe to switch off" in kept.sent[0]
+
+
+def test_after_a_coolers_fault_the_phone_is_not_told_it_is_safe(kept, monkeypatch):
+    monkeypatch.setattr(altair, "fault_latched", lambda: {"reason": "ran away", "at": time.time()})
+    keeper.ask(("stop", True))
+    kept.thread.join(5)
+    assert kept.closed.is_set() and not kept.sent
+
+
+def test_with_a_job_still_queued_it_is_not_safe_to_switch_off(kept, monkeypatch):
+    monkeypatch.setattr(jobs, "wanted", lambda need: True)
+    keeper.ask(("stop", True))
+    kept.thread.join(5)
+    assert len(kept.sent) == 1 and "do not switch off" in kept.sent[0]
+
+
+def test_a_stop_queued_earlier_stands_only_for_its_own_session_unused(kept, monkeypatch):
+    now = keeper.session_id()
+    monkeypatch.setattr(jobs, "stopped_by_hand", lambda job: job == "stopped")
+    monkeypatch.setattr(schedule, "coming_in_tonight", lambda: None)
+    assert keeper.obsolete(now, "failed") is None
+    assert "is over" in keeper.obsolete(now - 100, "failed")
+    assert "by hand" in keeper.obsolete(now, "stopped")
+    with keeper.session():
+        assert "a job has the camera" in keeper.obsolete(now, "failed")
+    monkeypatch.setattr(jobs, "wanted", lambda need: True)
+    assert "queued" in keeper.obsolete(now, "failed")
+    monkeypatch.setattr(jobs, "wanted", lambda need: False)
+    monkeypatch.setattr(schedule, "coming_in_tonight", lambda: {"when": "03:30"})
+    assert keeper.obsolete(now, "stopped") is None
+
+
+def test_a_job_taken_off_or_interrupted_was_stopped_by_hand(monkeypatch):
+    for j, by_hand in (({"phase": "cancelled"}, True), ({"phase": "failed", "exit_code": -2}, True),
+                       ({"phase": "failed", "exit_code": 1}, False), ({"phase": "done", "exit_code": 0}, False)):
+        monkeypatch.setattr(jobs, "look", lambda job, j=j: {"progress": {}, **j})
+        assert jobs.stopped_by_hand("x") == by_hand
 
 
 def test_a_handover_warms_and_does_not_tell_the_phone(kept):
@@ -281,8 +365,16 @@ def test_the_morning_guard_leaves_a_session_begun_indoors(monkeypatch, tmp_path)
     monkeypatch.setattr(schedule, "release_camera", lambda: ended.append(1) or True)
     monkeypatch.setattr(keeper, "running", lambda: True)
     monkeypatch.setattr(kitwatch, "status", lambda path=None: {"state": "in", "since": 1000.0})
+    monkeypatch.setattr(keeper, "in_use", lambda now=None, within=0: "a job has the camera")
+    assert schedule.guard(now=morning, running=lambda: False) == "a job has the camera" and not ended
+    monkeypatch.setattr(keeper, "in_use", lambda now=None, within=0: None)
     monkeypatch.setattr(keeper, "began", lambda: 2000.0)
     assert "indoors" in schedule.guard(now=morning, running=lambda: False) and not ended
     monkeypatch.setattr(keeper, "began", lambda: 500.0)        # the night's own, the kit since brought in
     schedule.guard(now=morning, running=lambda: False)
-    assert ended
+    assert ended == [1]
+    # The night already ended, its warm-up put off: done once nothing uses the camera, with no second set of pictures.
+    (tmp_path / "ended").write_text(str(morning - 3600))
+    asked = []
+    monkeypatch.setattr(schedule, "release_camera", lambda night=True: asked.append(night))
+    assert "already ended; the camera" in schedule.guard(now=morning, running=lambda: False) and asked == [False]

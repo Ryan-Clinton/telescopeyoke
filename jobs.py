@@ -1295,6 +1295,13 @@ def wanted(need):
     return any(j["phase"] == "queued" and need in (j.get("needs") or []) for j in look_all())
 
 
+def stopped_by_hand(job_id):
+    """Whether a job was stopped or taken off the queue, rather than ending or failing by itself."""
+    j = look(job_id)
+    return j["phase"] == "cancelled" or j.get("exit_code") in (-signal.SIGINT, -signal.SIGTERM, 130, 143) \
+        or "stopped by hand" in str(j["progress"].get("result") or "")
+
+
 def owned(j, force=False):
     """A job this session may stop or queue again: its own or the house's;
     another session's only with --force (the person's say)."""

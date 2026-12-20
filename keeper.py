@@ -62,6 +62,7 @@ RECOVER_AGAIN_S = 12 * 3600     # one try a night: a second fault within this st
 TRIES = 5           # errors running in the keeper's own loop before it warms the sensor and closes
 OPENED_IN_S = 90    # a keeper just started has the camera open within this
 MINE = None         # what this process's session() asked for, while inside one
+SESSION = None          # when the cold session this process keeps began
 SEND_WAIT_S = 30    # a video frame a borrower has not taken after this long ends the video
 
 
@@ -273,7 +274,10 @@ def serve(cam, say=print, job=None):
     quiet_end = threading.Event()   # a stop the session goes on after: the phone is not told
     asking = {}                     # {pid: (its start, the settings it asked for)}: the jobs in a session
     failed = []                     # errors running in hold()
-    status = {"ready": False, "sensor_c": None, "target_c": getattr(cam, "target", None), "began": time.time()}
+    global SESSION
+    ended = {"words": None, "broke": None}      # for told(), once the camera is closed
+    status = {"ready": False, "sensor_c": None, "target_c": getattr(cam, "target", None), "began": float(os.environ.get("TY_SESSION") or time.time()), "users": []}
+    SESSION = status["began"]
 
     def living():
         """The settings the jobs in a session share, {} for none; a job that died without saying so is let go."""
@@ -281,7 +285,15 @@ def serve(cam, say=print, job=None):
         for pid, (start, _) in list(asking.items()):
             if not jobs.running(pid, start, jobs.boot_id()):
                 asking.pop(pid, None)
+        status["users"] = list(asking)
         return next((a for _, a in list(asking.values())), {})
+
+    def unasked():
+        """The settings with no job in a session: config.toml's, but the
+        temperature left where the last job had it, since the next may want
+        the same. One below the usual floor (darktest.py --colder) is not kept."""
+        target = getattr(cam, "asked", {}).get("tec_target")
+        return {} if target is None or target < altair.TEC_LOWEST else {"tec_target": target}
 
     def settle_on(asked):
         """The camera at `asked` (with `calls` held); nothing where it is already."""
@@ -306,6 +318,7 @@ def serve(cam, say=print, job=None):
                                         f"{', '.join(map(str, others))}: {next(iter(others.values())) or 'config.toml'}")
             settle_on(asked)
             asking[pid] = (start, asked)
+            status.update(users=list(asking), used_at=time.time())
 
     def stream(link, gain, seconds, count, roi, timeout):
         """Frames to one borrower. The video holds the camera, so the main
@@ -352,7 +365,8 @@ def serve(cam, say=print, job=None):
                         lend_to(*request[1:])
                         answer = True
                     elif kind == "done":
-                        asking.pop(request[1], None)        # hold() gives config.toml's settings back
+                        asking.pop(request[1], None)        # hold() settles on unasked()
+                        status.update(users=list(asking), used_at=time.time())
                         answer = True
                     elif kind == "release":
                         releasing.set()
@@ -421,7 +435,8 @@ def serve(cam, say=print, job=None):
         while not stopping.is_set():
             with calls:
                 if hasattr(cam, "take"):
-                    settle_on(living())
+                    asked = living()
+                    settle_on(asked if asking else unasked())
                 ramped = cam.ramp()
                 degrees = cam.temperature()
                 # Kept so the cooler's draw in normal running is on record
@@ -484,16 +499,7 @@ def serve(cam, say=print, job=None):
         warmed = warmed_words(off, degrees, ambient, getattr(cam, "warm_finished", False),
                               getattr(cam, "warm_from", None))
         say(f"camera: {warmed}")
-        if quiet_end.is_set():
-            say("camera: the session goes on, so the phone is not told")
-            return off
-        try:
-            # The person asked to be told (18 November 2026): it is the last
-            # step before the power goes off at the night's end.
-            import notify
-            notify.send(warmed)
-        except Exception as problem:   # noqa: BLE001 - a help, never a step anything waits on
-            say(f"camera: the phone could not be told ({problem})")
+        ended["words"] = None if quiet_end.is_set() else warmed
         return off
 
     try:
@@ -511,6 +517,7 @@ def serve(cam, say=print, job=None):
                     if not stopping.is_set():
                         continue
                 say(f"camera: the keeper's loop ended ({problem}): warming and closing")
+                ended["broke"] = str(problem)
                 stopping.set()
             if releasing.is_set():
                 break
@@ -539,6 +546,33 @@ def serve(cam, say=print, job=None):
         # The camera is closed by start()'s `with` after this returns, and
         # the socket and keeper.json go only then: stop() waits for this
         # process to end, so "closed" is said only once it really is.
+    return ended
+
+
+def told(ended, say=print, send=None, despite_fault=False):
+    """The phone told that the session is over, once, with the camera closed.
+    Not after a cooler's fault (recover() says what happens then), nor where
+    the session goes on; with a job still queued for the camera, that it is
+    not yet safe to switch off. The person asked to be told (18 November
+    2026): it is the last step before the power goes off at the night's end."""
+    import altair
+    import jobs
+    fault = altair.fault_latched()
+    if not ended["words"] or (fault and not fault.get("cleared_at") and not despite_fault):
+        say("camera: closed; the phone is not told it is safe to switch off")
+        return
+    words = ended["words"]
+    if ended["broke"]:
+        words = f"The camera keeper stopped by itself ({ended['broke']}). {words}"
+    if jobs.wanted("camera"):
+        words = "The camera has been warmed and closed, but a job is queued that will cool it again: do not switch off yet."
+    try:
+        if send is None:
+            import notify
+            send = notify.send
+        send(words)
+    except Exception as problem:   # noqa: BLE001 - a help, never a step anything waits on
+        say(f"camera: the phone could not be told ({problem})")
 
 
 def start(say=print):
@@ -555,12 +589,13 @@ def start(say=print):
             "./keeper.py stop")
         import activity
         with activity.job("keeper", kind="service") as job:
-            serve(cam, say=lambda line: print(line, flush=True), job=job)
+            ended = serve(cam, say=lambda line: print(line, flush=True), job=job)
     for path in (SOCKET, STATE):        # the camera is closed now
         try:
             path.unlink()
         except OSError:
             pass
+    told(ended, say=say)
     return {"started": True}
 
 
@@ -578,6 +613,45 @@ def began():
     """When the cold session running now began, or None."""
     import records
     return (records.read(STATE, {}) or {}).get("began") if STATE.exists() and _alive() else None
+
+
+def session_id():
+    """The cold session there is, by when it began; one being recovered after a fault is the same session."""
+    import records
+    return began() or ((records.read(RECOVERY, empty=None) or {}).get("session") if recovering() else None)
+
+
+def in_use(now=None, within=0):
+    """Why the camera is not free to be warmed, or None: a job in the session,
+    one queued for the camera, or a use of it in the last `within` seconds."""
+    import jobs
+    status = ask(("status",), quiet=True) if running() else None
+    status = status if isinstance(status, dict) else {}
+    if status.get("users"):
+        return f"a job has the camera (process {', '.join(map(str, status['users']))})"
+    if jobs.wanted("camera"):
+        return "a job is queued for the camera"
+    if within and (now or time.time()) - (status.get("used_at") or 0) < within:
+        return "the camera was used a short while ago"
+    return None
+
+
+def obsolete(session, after=None):
+    """Why a stop queued earlier no longer stands, or None: it was for
+    `session`, and for the end of the job `after`. A job stopped by hand
+    means somebody is at work, unless the kit is being brought in."""
+    import jobs
+    import schedule
+    if session and session_id() != session:
+        return "the cold session it was for is over"
+    used = in_use()
+    if used:
+        return used
+    if after and jobs.stopped_by_hand(after):
+        said = schedule.coming_in_tonight()
+        if not said or said.get("when") == "all-night":
+            return f"{after} was stopped by hand"
+    return None
 
 
 def _alive():
@@ -650,8 +724,11 @@ def recover(fault, say=print, sleep=time.sleep, tell=None, again=None):
              "./keeper.py start --after-fault cools it again.")
         return False
     signal.signal(signal.SIGTERM, signal.SIG_DFL)       # serve()'s only told its own loop
+    if SESSION:
+        os.environ["TY_SESSION"] = str(SESSION)     # the keeper started afresh below goes on with the same session
     pid, at = os.getpid(), float(fault.get("at") or time.time())
     records.write(RECOVERY, {"at": time.time(), "reason": fault.get("reason"), "kind": fault.get("kind"), "state": "resting", "pid": pid,
+                             "session": SESSION,
                              "pid_start": jobs.started_at(pid), "boot": jobs.boot_id()})
     left = max(0.0, at + altair.FAULT_REST_S + 5 - time.time())
     tell(f"The camera's cooler was shut off: {fault.get('reason')}. It will be reset and cooled again once, by itself, in "
@@ -684,6 +761,9 @@ def stop(say=print, wait=900, release=False, sleep=time.sleep, over=True):
         os.kill(kept["pid"], signal.SIGTERM)
         records.write(RECOVERY, {**kept, "state": "cancelled", "changed": time.time()})
         say("The camera is closed after a cooler fault; cooling it again is called off.")
+        if over:
+            told({"broke": None, "words": "The camera is closed and its cooler is off, after a fault; it will not be cooled "
+                  "again. Leave it a few minutes before switching off."}, say=say, despite_fault=True)
         return True
     if not running():
         say("The camera keeper is not running.")
@@ -732,6 +812,9 @@ def main():
                          "cut and given back first (refused within 10 minutes of the fault)")
     ap.add_argument("--session-goes-on", action="store_true",
                     help="with stop: the camera is wanted again soon, so the phone is not told it is safe to switch off")
+    ap.add_argument("--of", type=float, metavar="SESSION",
+                    help="with stop: only if this cold session is still the one running, and unused")
+    ap.add_argument("--after-job", metavar="JOB", help="with stop: not if this job was stopped by hand")
     args = ap.parse_args()
     if args.action == "start":
         import altair
@@ -781,6 +864,9 @@ def main():
         if not reset():
             raise SystemExit("The camera was not reset.")
     else:
+        why = obsolete(args.of, args.after_job) if args.of or args.after_job else None
+        if why:
+            raise SystemExit(f"The camera is left cold: {why}. ./keeper.py stop ends the session.")
         stop(over=not args.session_goes_on)
 
 
