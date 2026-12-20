@@ -140,10 +140,12 @@ its job comes off this list.
   (`docs/nights/2026-12-08/tabby-aperture-check.md`) made the project's own in place of `starwatch.py`'s aperture sums,
   with its errors and provenance kept, before the windows of 14 and 16 January 2027. The flat-dark (job 49) comes first.
 
-49. **Cap on the 183M for one dark (blocks every Tabby measurement).** The
+49. **One dark for the 183M, the first thing done with the kit in the next dark hours (blocks every Tabby measurement).** The
    L flat of 6 December (0.788 s) has no flat-dark, so no L frame gets a
    flat and Tabby's photometry is refused (`docs/nights/2026-12-08/tabby-aperture-check.md`).
-   With the camera on USB and the cap on:
+   In a dark kitchen, late, its darkness seen on the security camera first (`./gearcam.py still --cam reolink`; by day the
+   glass door lights the telescope). The cap is taken as on: 60 s frames in the dark there at midnight on 20 December
+   sat at 49.4, the kept darks at 49.3. The new dark's level is checked against them too. Nothing experimental goes before it:
    `./calibrate.py dark --exposure 0.788481 --gain 1500`. The R flat
    (3.68 s) lacks its flat-dark too: add `3.68136` to the same run. Then,
    no hands: `./variables.py Tabby --session 20261121-190458` and the
