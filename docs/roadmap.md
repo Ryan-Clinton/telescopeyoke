@@ -77,11 +77,17 @@ before they go:
   no news while ten frames running read -4.9 °C: the driver seems to send a reading only when
   the figure changes. The guard shuts the cooler at 900 s, so a very steady sensor could look
   like a dead one. Also to be settled before the switch.
+- **Cooling from warm.** The driver's 1 °C a minute ramp has failed on every run. On 20 December at
+  02:12 the sensor went from 23.8 to 12.5 °C in 22 s with the set point at 19.9 °C; the guard shut
+  the cooler, disconnected the camera and kept the fault. An hour-long run the evening before
+  overshot to 13.9 °C the same way and then held, so this may be the driver's overshoot, not a
+  runaway: 22 s cannot say. Until INDI can be shown to start this cooler gently, `altair.py`
+  does the cooling.
 - **The driver's own settings left alone.** As it connects, Ekos has each driver load its
   saved settings. On 20 December that stopped the cooler at -5 °C (+12.1 °C within a minute,
   22 °C in four) and put gain 100, offset 0 in place of the run's. `ekos.py` now sets KStars's
-  own "never load device configuration" before every start; the warm test after it kept gain,
-  offset and cooler as they were. An Ekos focus with the cold camera handed over
+  own "never load device configuration" before every start, and KStars's log no longer shows the
+  load. Tried warm only, its cooler already off: not yet shown with the sensor cold. An Ekos focus with the cold camera handed over
   (`ekos.with_camera`) went through the same load.
 - **No windows nobody can see.** KStars runs without a screen, and for a Dark frame Ekos asks
   in a window whether the camera has a shutter, and waits for good. Darks stay with

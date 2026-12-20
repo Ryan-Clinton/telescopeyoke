@@ -120,7 +120,10 @@ its job comes off this list.
   stuck at -0.9 °C. Run again the same night: 120 of 120 frames, steady at -5.5 to -4.9 °C for the first hour, then NOT PASSED: Ekos's
   visit stopped the cooler (mended in `ekos.py`; [what it was](../roadmap.md#handing-work-to-established-software)), and
   the second hour was warm. The driver's own ramp fell 6 °C in the first minute, so the cooling is by our steps.
-  Ekos Capture as the only exposer then PASSED on the camera, warm (`./ekoscapture.py bench`). Still owed: the full two
+  Ekos Capture as the only exposer then PASSED on the camera, warm (`./ekoscapture.py bench`). A short cold run
+  after the mend was stopped by the guard as it began to cool (02:13, 20 December: 12.5 °C with 19.9 °C asked), and the
+  **cooler fault is kept until the owner clears it**: 12 V lead seen to be secure, then `./keeper.py start --after-fault`.
+  Job 49's darks wait on that. Still owed: how INDI can start the cooler gently (the roadmap), then the two
   hours cold with Ekos's visit in it, and `replug`, which needs hands on the USB lead.
 - **EQMod's 20° floor on the real mount**: `./indimount.py serve` now sets it and reads it back (19 December 2026, shown
   on its simulator by `./indimount.py sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.
