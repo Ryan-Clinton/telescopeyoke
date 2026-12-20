@@ -108,7 +108,9 @@ class Watch:
         import alert
         now = now or time.time()
         name = f"{self.session.parent.name} {self.session.name}"
-        log = stacking.read_log(self.session)
+        # A frame left for the quality pass (LATER) has no time of its own: the
+        # watch goes by the frames taken (20 December 2026: it ended on one).
+        log = [f for f in stacking.read_log(self.session) if "taken" in f]
         lines = []
         status = stacking.run_status(self.session)
         if status["finished"] or (self.session / "frames.json").exists():   # shoot.py writes it at the end

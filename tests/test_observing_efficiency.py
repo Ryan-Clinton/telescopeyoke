@@ -253,3 +253,11 @@ def test_phd2_sees_a_star_only_when_it_measured_one(monkeypatch, connected, stat
 
 def test_one_targets_trouble_is_named_as_such():
     assert interface.TARGET_ONLY <= set(interface.ERRORS) and "MOUNT_UNREACHABLE" not in interface.TARGET_ONLY
+
+
+def test_a_frame_left_for_the_quality_pass_does_not_end_the_watch(tmp_path):
+    frames = [{"index": 1, "accepted": True, "taken": time.time() - 10, "stars": 150, "fwhm": 4.3,
+               "roundness": 0.86},
+              {"index": 2, "accepted": False, "deferred": True, "fwhm": None, "stars": 0,
+               "reason": "live stack behind; kept for the quality pass"}]
+    assert isinstance(watch(tmp_path, {"exposure": 4.0}, frames).look(), list)
