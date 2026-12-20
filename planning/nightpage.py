@@ -51,7 +51,7 @@ def schedule(steps):
     rows = [[f"<b>{s['start']}</b>" + (f" to {s['end']}" if s.get("end") else ""), e(s["name"]), length(s["minutes"]) if s.get("minutes") else "",
              e(s.get("moon", "")), words(s["note"])] for s in steps]
     return ("<section><h2>Proposed schedule</h2>" + grid(["Time", "What", "Exposure", "Moon", "Notes"], rows)
-            + '<p class="dim">Each time includes the GoTo and an allowance for lost frames. The Moon: how high it is at the start, and how far from the target.</p></section>')
+            + '<p class="dim">Each time includes the GoTo and an allowance for lost frames.</p></section>')
 
 
 def table(targets, have, steps):

@@ -35,7 +35,7 @@ JSON, its shape in `schemas/nightplan.schema.json` under `$defs/briefing`. A par
 | `assessment` | The night and the recommendation, in two or three sentences. |
 | `night` | The reasoning: what the Moon does through the night, and how the order follows from it. |
 | `targets` | Those worth doing, most important first: `candidate` (its id in the facts), `name`, `what` it is, `why` tonight, `previous` work and what came of it, what it still `needs` and `short` (why, done and needs in a sentence or two each, for the table). |
-| `schedule` | The proposed night in order, from dark to dawn: `start`, `name`, `candidate` and `minutes` of light, and a `note`. Fill the dark hours. The Moon's height and distance at each start are worked out. |
+| `schedule` | The proposed night in order, from dark to dawn: `start`, `name`, `candidate` and `minutes` of light, and a `note`. Fill the dark hours. Whether the Moon is in the way at each start is worked out, in plain words. |
 | `changes` | What to keep and what to drop if the night is cut short. |
 | `also` | Candidates set aside, a line each: why not tonight. |
 

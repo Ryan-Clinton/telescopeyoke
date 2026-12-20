@@ -169,7 +169,7 @@ def test_a_briefing_is_checked_then_shown(ctx, tmp_path, monkeypatch):
     page = nightpage.page(r, nightplan.publish(path, r))
     assert "Bright Moon until dawn." in page and "The &lt;Moon&gt; is close." in page and page.index("M31") < page.index("What else there is")
     assert "it is high" in page[page.index("<table>"):page.index("</table>")] and "<img" not in page
-    assert "<b>19:00</b> to 19:" in page and "48° up, 33° away" in page and "Best time" in page
+    assert "<b>19:00</b> to 19:" in page and "Not far from the Moon" in page and "Best time" in page
     assert "not written yet" in nightpage.page(r, None)
 
 

@@ -52,12 +52,17 @@ def clock(at):
 
 
 def moon_at(report, at, c):
-    """The Moon at a step's start, in words: its height, and how far from the target."""
+    """Whether the Moon is in the way at a step's start, in plain words."""
     import sky
     m = min(report["conditions"]["moon"]["hours"], key=lambda h: abs(datetime.fromisoformat(h["time"]) - at), default=None)
     if not m:
         return ""
-    return "down" if m["altitude_deg"] <= 0 else f"{m['altitude_deg']:.0f}° up, {float(sky.separation(c['ra'], c['dec'], m['ra'], m['dec'])):.0f}° away"
+    if m["altitude_deg"] <= 0:
+        return "Moon down"
+    if m["altitude_deg"] < 15:
+        return "Moon low"
+    apart = float(sky.separation(c["ra"], c["dec"], m["ra"], m["dec"]))
+    return "Far from the Moon" if apart >= 60 else "Not far from the Moon" if apart >= 30 else "Close to the Moon"
 
 
 def check(brief, report):
