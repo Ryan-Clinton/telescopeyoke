@@ -1823,9 +1823,10 @@ def held(args):
             raise
 
 
-def guide_cards(went, settled):
+def guide_cards(went, settled, waited=None):
     """A guided frame's header cards, {card: (value, comment)} in their order,
-    from how guiding `went` (Supervisor.during) and whether it had `settled`."""
+    from how guiding `went` (Supervisor.during), whether it had `settled`, and
+    the seconds `waited` for that."""
     cards = {}
     # Guided only if the guider was still healthy and guiding as
     # the frame ended, with guide frames during it.
@@ -1836,6 +1837,8 @@ def guide_cards(went, settled):
     if went.get("mode"):
         cards["GUIDEMOD"] = (str(went["mode"]), "axes the guider corrected: RA, RA+Dec or PHD2")
     cards["GUIDESET"] = (bool(settled), "guiding had settled when the frame began")
+    if waited is not None:
+        cards["GUIDWAIT"] = (round(waited, 1), "seconds waited for that before the frame")
     if went["rms"] is not None:
         cards["GUIDERMS"] = (went["rms"], "guide error RMS during the frame, arcsec")
         cards["GUIDEMAX"] = (went["max"], "largest guide error during it, arcsec")
@@ -2086,6 +2089,7 @@ def image(args, session, exposure, moving, holding, tracker):
                     in_path = in_the_path(getattr(args, "light_path", None)) if wheel_in_train() else None
                     while go_on():
                         supervisor = getattr(args, "supervisor", None)
+                        waiting = time.time()
                         settled = supervisor.settle() if supervisor else None
                         exposed = time.time()
                         try:
@@ -2112,7 +2116,7 @@ def image(args, session, exposure, moving, holding, tracker):
                         sxwheel.cards(header, in_path)
                         if supervisor:
                             went = supervisor.during(exposed, time.time())
-                            for card, value in guide_cards(went, settled).items():
+                            for card, value in guide_cards(went, settled, exposed - waiting).items():
                                 header[card] = value
                         if getattr(args, "focus_fixed", None):
                             header["TY_FOCFIX"] = (str(args.focus_fixed),

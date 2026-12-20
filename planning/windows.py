@@ -204,6 +204,7 @@ def choose(steps, now, c=None, when=None, among=None):
       deadline, then the person's, earliest first). A deadline or person's
       step still ends at the next hard window's launch, or waits until after
       it when that is under MIN_FLEXIBLE_S away: a hard window can't be had again.
+      One with a deadline ends by it, however late it starts.
     - Otherwise the first queued flexible step (or the first of `among`, the
       dispatcher's order) that has at least MIN_FLEXIBLE_S before the cutoff
       goes, told to end at the cutoff (`until`, unix seconds).
@@ -222,11 +223,10 @@ def choose(steps, now, c=None, when=None, among=None):
         step = due[0][3]
         hard = [] if protection(step) == "hard" else \
             [at for s in queued if protection(s) == "hard" and (at := launch_at(s, now, c, when)) is not None]
-        if not hard:
-            return step, None, None
-        if min(hard) - now < MIN_FLEXIBLE_S:
+        if hard and min(hard) - now < MIN_FLEXIBLE_S:
             return None, None, max(0.0, min(hard) - now)
-        return step, min(hard), None
+        ends = hard + ([_clock(step["deadline"], now, when)] if step.get("deadline") else [])
+        return step, min(ends, default=None), None
     order = among if among is not None else queued
     for s in order:
         kind = protection(s)

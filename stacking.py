@@ -479,12 +479,14 @@ def require_frames(paths, purpose):
     seen = set()
     for path in paths:
         head = fits.getheader(path, 1)
-        key = (Path(path).parent, calibration_cards(head))
+        # Whose frame it is too: ours before another program's once let that one in unasked.
+        ours = any(k.startswith("TY_") for k in head)
+        key = (Path(path).parent, calibration_cards(head), ours)
         if key in seen:
             continue
         seen.add(key)
         used = require(Calibration(float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0))), head), purpose)
-        if getattr(used, "unstated", None) and not any(k.startswith("TY_") for k in head):
+        if getattr(used, "unstated", None) and not ours:
             # Another program's frame (INDI's) that does not say how the sensor
             # was read: unknown is not matched. Our own frames from before the
             # cards were written are known by the path that took them.

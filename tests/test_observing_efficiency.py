@@ -30,12 +30,35 @@ def test_a_due_deadline_step_still_ends_at_the_hard_window(monkeypatch):
     due, hard = step(id="due", deadline="x"), step(id="hard", not_before="y")
     monkeypatch.setattr(windows, "protection", lambda s: "hard" if s["id"] == "hard" else "deadline")
     monkeypatch.setattr(windows, "launch_at", lambda s, *a, **k: now + 3600 if s["id"] == "hard" else now - 1)
+    monkeypatch.setattr(windows, "_clock", lambda *a: now + 7200)
     assert windows.choose([due, hard], now)[:2] == (due, now + 3600)
     monkeypatch.setattr(windows, "launch_at", lambda s, *a, **k: now + 300 if s["id"] == "hard" else now - 1)
     chosen, _, wait = windows.choose([due, hard], now)
     assert chosen is None and wait == pytest.approx(300)
     monkeypatch.setattr(windows, "launch_at", lambda s, *a, **k: now - 1)
     assert windows.choose([due, hard], now)[:2] == (hard, None)
+
+
+def test_a_deadline_step_started_late_still_ends_by_its_deadline(monkeypatch):
+    now = time.time()
+    monkeypatch.setattr(windows, "setup_seconds", lambda *a, **k: 0.0)
+    clock = {"soon": now + 1200, "later": now + 600}
+    due = step(deadline="soon", minutes=30, command=["shoot.py", "M31"])
+    chosen, until, _ = windows.choose([due], now, {}, when=lambda text, at: clock[text])
+    assert chosen is due and until == now + 1200
+    monkeypatch.setattr(schedule, "kill_after", lambda cut: schedule.KILL_PROTECTED_S)
+    command, _ = schedule.prepared(due, now, cut=until)
+    kill, stop = int(command[2].split("=")[1]), int(command[3])
+    assert float(command[command.index("--minutes") + 1]) * 60 < stop and stop + kill <= 1200
+
+
+def test_extending_stops_short_of_the_steps_own_deadline(monkeypatch):
+    now = time.time()
+    running = step(status="running", started=now, minutes=20, deadline="x")
+    monkeypatch.setattr(schedule, "load", lambda: {"steps": [running]})
+    monkeypatch.setattr(schedule, "not_before", lambda text, at: now + 1500)
+    with pytest.raises(interface.Refusal, match="own deadline"):
+        schedule.extend(10, tell=lambda words: None)
 
 
 def test_a_cut_shortens_a_step_and_never_lengthens_it():

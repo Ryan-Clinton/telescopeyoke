@@ -570,6 +570,10 @@ def extend(minutes, why="", tell=None):
         # (TY-AUT-32).
         now = time.time()
         end = float(step.get("started") or now) + 60 * float(step.get("minutes") or 0) + 60 * minutes
+        for name in ("deadline", "until"):      # its own end too
+            if step.get(name) and end > (own := not_before(step[name], float(step.get("started") or now))):
+                raise interface.Refusal("INVALID_REQUEST", f"{minutes:g} more minutes would run past this step's own "
+                                        f"{name}, {datetime.fromtimestamp(own):%H:%M}; extend by less, or change it.")
         for x in load()["steps"]:
             if x.get("status") == "queued" and (x.get("not_before") or x.get("deadline")):
                 fixed = must_start(x, now)
@@ -813,7 +817,7 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
             length = max(float(step["minutes"]), float(command[command.index(flag) + 1]) if flag in command[:-1] else 0)
         except ValueError:
             length = float(step["minutes"])
-        if now + 60 * length + BACKSTOP_S <= cut:
+        if now + 60 * length + BACKSTOP_S + kill <= cut:
             cut = None
     ends = [x for x in (own, cut) if x is not None]
     # --blocks and --ladder time themselves and refuse --minutes (shoot.py).
@@ -849,6 +853,10 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
         # the step is told to end BACKSTOP_S early, so the hard stop falls on
         # the cutoff (the replay of 3 November found windows 209 s late by it).
         early = BACKSTOP_S if cut is not None and (own is None or cut < own) else 0
+        # Stopped that much sooner again, so one that has to be killed has let go
+        # of the camera and mount by the cutoff (not where the sensor has still
+        # to be warmed, KILL_AFTER_S: longer than any run is told early).
+        grace = kill if early and kill < BACKSTOP_S else 0
         # A step that fills with {last} needs a field imaged last; one that
         # names its own target never waits on that.
         fills = any("{last}" in c for c in step["command"])
@@ -861,7 +869,7 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
             # A patrol's --minutes is each field's; its whole time is --budget.
             if patrolling or not timed_itself:
                 command = told(command, "--budget" if patrolling else "--minutes", f"{(left - early) / 60:.1f}")
-            left += BACKSTOP_S - early
+            left += BACKSTOP_S - early - grace
         command = ["timeout", "--signal=INT", f"--kill-after={kill}", str(left)] + command
     return command, left
 

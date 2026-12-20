@@ -134,3 +134,7 @@ def test_another_programs_frame_must_say_how_it_was_read(monkeypatch):
     stacking.require_frames(["a/1"], "Photometry")
     with pytest.raises(interface.Refusal, match="does not say how it was read"):
         stacking.require_frames(["b/1"], "Photometry")
+    heads["a/2"] = {"GAIN": 800}         # the same settings beside one of ours, in either order
+    for order in (["a/1", "a/2"], ["a/2", "a/1"]):
+        with pytest.raises(interface.Refusal, match="a/2|2 does not say how it was read"):
+            stacking.require_frames(order, "Photometry")
