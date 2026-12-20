@@ -116,6 +116,18 @@ def test_a_night_inside_a_long_eclipse_is_one_visit(monkeypatch, darks):
     assert row["minutes"] < 35 and "--minutes 30" in row["command"]
 
 
+def test_a_weekly_visit_once_good_is_not_offered_again(monkeypatch, darks):
+    week = {"what": "week", "start": "2026-12-28T17:00Z", "end": "2027-01-04T07:00Z", "least_minutes": 25}
+    asked = dict(ASKED, events=[week])
+    monkeypatch.setattr(askedfor, "folder", lambda cfg=None: "here")
+    monkeypatch.setattr(askedfor, "read", lambda base: ([asked], {}))
+    had = lambda **c: run(started="2026-12-29T20:00:00Z", in_event=True, **c)     # noqa: E731
+    for runs, offered in (([], 1), ([had()], 0), ([had(quality="doubtful")], 1), ([had(quality="bad")], 1),
+                          ([had(minutes=5.0)], 1), ([run()], 1)):                 # run(): the week before
+        monkeypatch.setattr(askedfor, "sessions", lambda r, runs=runs: [dict(s, session="x") for s in runs])
+        assert len(askedfor.rows(Evening(), CFG)) == offered, runs
+
+
 def test_a_result_is_kept_once_a_run_and_matches_its_schema(tmp_path, monkeypatch):
     monkeypatch.setattr(askedfor, "folder", lambda cfg=None: tmp_path)
     m = {"session": "20261225-200000", "start": "2026-12-25T20:00:08Z", "end": "2026-12-25T20:30:00Z", "filter": "L",

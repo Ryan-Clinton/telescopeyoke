@@ -219,6 +219,21 @@ def baseline_nights(r, runs, cfg):
             and comparable(s, book)}
 
 
+def visited(r, e, runs, cfg):
+    """Whether an event that is one visit (no middle: a week's look, a night
+    inside a long eclipse) has had it: a run in it judged good, in the filter
+    wanted, ENOUGH of its minutes, and comparable with the star's series where
+    there is one. A doubtful or bad run leaves it on offer. 20 December 2026:
+    the weekly star in NGC 957 would have been offered every night."""
+    from photometry import comparable
+    if e.get("middle"):
+        return False
+    band, least = band_of(r, cfg)[0], ENOUGH * e.get("least_minutes", LEAST)
+    book = series(r, band)
+    return any(when(e["start"]) <= when(s["started"]) <= when(e["end"]) and s["quality"] == "good"
+               and s["filter"] == band and s["minutes"] >= least and (not book or comparable(s, book)) for s in runs)
+
+
 def keep_result(r, m, stars):
     """A measured run (photometry.measure) in the shared folder's
     results/ID.json, in place of an earlier measurement of it. Returns the file."""
@@ -253,6 +268,10 @@ def rows(night, cfg):
             continue
         events = [e for e in r.get("events", []) if when(e["start"]) < last and when(e["end"]) > first]
         kept = sessions(r)
+        if events:
+            events = [e for e in events if not visited(r, e, kept, cfg)]
+            if not events:
+                continue
         through = bool(events and events[0].get("middle"))     # watched through, not visited once
         if events:
             e = events[0]
