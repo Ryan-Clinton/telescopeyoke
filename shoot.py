@@ -2089,7 +2089,7 @@ def image(args, session, exposure, moving, holding, tracker):
                     in_path = in_the_path(getattr(args, "light_path", None)) if wheel_in_train() else None
                     while go_on():
                         supervisor = getattr(args, "supervisor", None)
-                        waiting = time.time()
+                        asked_at = time.time()
                         settled = supervisor.settle() if supervisor else None
                         exposed = time.time()
                         try:
@@ -2116,7 +2116,7 @@ def image(args, session, exposure, moving, holding, tracker):
                         sxwheel.cards(header, in_path)
                         if supervisor:
                             went = supervisor.during(exposed, time.time())
-                            for card, value in guide_cards(went, settled, exposed - waiting).items():
+                            for card, value in guide_cards(went, settled, exposed - asked_at).items():
                                 header[card] = value
                         if getattr(args, "focus_fixed", None):
                             header["TY_FOCFIX"] = (str(args.focus_fixed),
