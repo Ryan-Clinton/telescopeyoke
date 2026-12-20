@@ -51,7 +51,7 @@ def discovery_tonight(demo=False):
                      "last_run": last_run(programme_fields(path.stem, p)),
                      "watch": watches(p, night.times.jd[0], night.times.jd[-1])})
     if not demo:
-        # Stars other projects ask for, through the shared folder (askedfor.py).
+        # Stars other projects ask for (askedfor.py): candidates, placed by nothing until agreed.
         import askedfor
         plan += askedfor.rows(night, cfg)
     plan.sort(key=lambda r: (r["best_time"] is None, r["best_time"] or 0))

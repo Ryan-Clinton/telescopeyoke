@@ -25,7 +25,10 @@ says to skip.
 **Planning** (indoors, from the first talk of the night): `./ty outlook`,
 `./ty night` (discovery first on the owner's rig, the `discovery-night`
 skill for its targets), the clear hours and any rain due, what is left to
-image; agree the plan and have the schedule's steps ready. Nothing moves,
+image, the stars other projects ask for (`ASKED FOR` in the outlook). Put one
+plan to the person, with why each target and what is left out; what the two
+of you agree, fallbacks included, is the night's objective (`./ty jobs
+--objective`), and the schedule's steps are made from it. Nothing moves,
 nothing is recorded outside, no rain watch. After a summary or a new
 session: `./readiness.py` and `./ty jobs` say which stage the night is at;
 go on from there, never from memory.

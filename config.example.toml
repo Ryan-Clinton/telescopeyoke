@@ -231,7 +231,7 @@ windows = false
 dispatch = false
 follow_up_share = 0.25
 # A folder shared with another project that asks for stars to be watched
-# (askedfor.py): its requests join the night's discovery list.
+# (askedfor.py): its requests are shown with the night's plan, as candidates.
 # requests = "~/common/observing"
 
 [storage]

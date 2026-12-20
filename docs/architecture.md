@@ -273,7 +273,7 @@ a missed one fails only when that line runs.
 | [`schedule.py`](../schedule.py) | Runs the agreed steps |
 | [`dispatch.py`](../dispatch.py) | Chooses the next step |
 | [`planning/programmeplan.py`](../planning/programmeplan.py) | The discovery fields tonight |
-| [`askedfor.py`](../askedfor.py) | Stars another project asks for, read from a shared folder into the discovery fields |
+| [`askedfor.py`](../askedfor.py) | Stars another project asks for, read from a shared folder and shown beside the discovery fields as candidates |
 | [`goals.py`](../goals.py) | What each observation is for |
 | [`obligations.py`](../obligations.py) | What the night owes |
 | [`outcome.py`](../outcome.py) | What each observation got |

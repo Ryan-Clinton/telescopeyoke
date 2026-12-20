@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 """Stars another project would like this telescope to watch, read from a
-folder the two share into the night's plan.
+folder the two share, to be weighed when a night is planned.
 
-    ./askedfor.py          every request, and what the skyline leaves of its dates
+    ./askedfor.py               each request, and what can be seen of its events in the next 30 days
+    ./askedfor.py --days 400
 
 The folder is [plan] requests in config.toml (none: nothing here runs), one
 requests/ID.json a star (schemas/askedfor.schema.json). This only reads it.
 
-A request is data, never a command: the planner makes the imaging command
-here from its checked numbers, and the mount's own limits hold as for any
-target. An event (an eclipse, say) is planned on its night for as long as
-the star is dark and clear of the measured skyline; the nights of usual
-brightness (baseline) are planned on any other night until there are enough.
+A request is a candidate, never a command and never in a plan by itself:
+`ty night` and `ty outlook` show it apart, with why it is wanted, and it is
+observed once the evening's talk agrees it. The imaging command is made here
+from its checked numbers, and the mount's own limits hold as for any target.
+A night of usual brightness (baseline) counts once the star has been
+measured in it, not because frames were taken.
 """
 import argparse
+import functools
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -93,24 +96,14 @@ def command(r, minutes, cfg):
         words += ["--filter", band]
     if cfg.get("guider"):
         words += ["--guide"]
-    return " ".join([*words, "--minutes", f"{minutes:g}"])     # the minutes last: fitted() changes them
+    return " ".join([*words, "--minutes", f"{minutes:g}"]) 
 
 
-def fitted(row, minutes):
-    """An event's row cut to the minutes there are, GoTo included, or None
-    when they are fewer than it is worth."""
-    import patrol
-    imaging = int(minutes - patrol.overhead(None))
-    if imaging < row["least_minutes"]:
-        return None
-    return dict(row, minutes=imaging, command=row["command"].rsplit(" ", 1)[0] + f" {imaging}")
-
-
-def stretches(night, r, start=None, end=None):
-    """When the star is dark, high enough and clear of the skyline between
+def stretches(night, r, start=None, end=None, dark=None):
+    """When the star is dark (or `dark`), high enough and clear of the skyline between
     two times: [(first, last index)], split where something is in the way."""
     alt, az = night.altaz_fixed([r["ra"]], [r["dec"]])
-    good = night.dark & (alt[0] >= night.horizon(az[0], night.min_alt))
+    good = (night.dark if dark is None else dark) & (alt[0] >= night.horizon(az[0], night.min_alt))
     if start:
         step = night.unix[1] - night.unix[0]
         good &= (night.unix > start.timestamp() - step) & (night.unix < end.timestamp() + step)
@@ -128,25 +121,54 @@ def spans(night, runs, start=None, end=None):
     return out
 
 
+def measured(session, r):
+    """How many points of a light curve a session gave of the star
+    (variables.py's measurements), or None when it has not been measured."""
+    from variables import BIN
+    try:
+        record = json.loads((session / f"variables-{BIN}.json").read_text(encoding="utf-8"))
+        at = np.array([s[:2] for s in record["stars"]], dtype=float)
+    except (OSError, ValueError, KeyError, IndexError):
+        return None
+    if not len(at):
+        return 0
+    apart = np.hypot((at[:, 0] - r["ra"]) * np.cos(np.radians(r["dec"])), at[:, 1] - r["dec"]) * 3600
+    i = int(np.argmin(apart))
+    return sum(1 for row in record["flux"] if row[i]) if apart[i] < 3 and record["alone"][i] else 0
+
+
 def sessions(r):
-    """Each run kept of the star: when, how many frames, and whether it fell in an event."""
+    """Each run of the star: frames taken, frames the quality pass kept
+    (None: no pass yet), points measured, and whether it fell in an event."""
     import stacking
     out = []
     for s in sorted((config.DATA / "frames" / stacking.folder_name(r["id"])).glob("*/")):
-        frames = len(list(s.glob("light-*.fits")))
         try:
             began = datetime.strptime(s.name, "%Y%m%d-%H%M%S").astimezone(timezone.utc)
         except ValueError:
             continue
-        if frames:
-            inside = any(when(e["start"]) - timedelta(hours=1) <= began <= when(e["end"]) for e in r.get("events", []))
-            out.append({"session": s.name, "started": f"{began:%Y-%m-%dT%H:%M:%SZ}", "frames": frames,
-                        "in_event": inside})
+        frames = len(list(s.glob("light-*.fits")))
+        try:
+            kept = len(json.loads((s / "restack.json").read_text(encoding="utf-8")).get("kept", []))
+        except (OSError, ValueError):
+            kept = None
+        inside = any(when(e["start"]) - timedelta(hours=1) <= began <= when(e["end"]) for e in r.get("events", []))
+        out.append({"session": s.name, "started": f"{began:%Y-%m-%dT%H:%M:%SZ}", "frames": frames, "kept": kept,
+                    "points": measured(s, r), "in_event": inside})
     return out
 
 
+def baseline_nights(r, runs):
+    """The nights outside its events with enough points of it measured."""
+    from variables import LEAST as POINTS
+    return {(when(s["started"]) - timedelta(hours=12)).date() for s in runs
+            if not s["in_event"] and (s["points"] or 0) >= POINTS}
+
+
 def rows(night, cfg):
-    """Tonight's requests as the discovery list's rows (programmeplan)."""
+    """Tonight's requests as the discovery list's rows (programmeplan), each
+    marked with who asked ("request") so that nothing places it by itself."""
+    import patrol
     from sky import compass
     base = folder(cfg)
     if not base:
@@ -164,7 +186,7 @@ def rows(night, cfg):
             least = e.get("least_minutes", LEAST)
         else:
             want = r.get("baseline")
-            nights = {(when(s["started"]) - timedelta(hours=12)).date() for s in kept if not s["in_event"]}
+            nights = baseline_nights(r, kept)
             if not want or len(nights) >= want["nights"]:
                 continue
             begin = end = None
@@ -177,12 +199,15 @@ def rows(night, cfg):
         if window:
             up = (night.unix >= window[0].timestamp()) & (night.unix <= window[1].timestamp())
             best = int(np.argmax(np.where(up, alt, -99)))
-        length = int((window[1] - window[0]).total_seconds() // 60) if window and events else least
+        if window and (window[1] - window[0]).total_seconds() / 60 < least + patrol.OVERHEAD:
+            window = best = None             # too little of it to be worth the GoTo
+        # The step's length, its GoTo in it; the imaging is what is left.
+        length = int((window[1] - window[0]).total_seconds() // 60) if window and events else least + patrol.OVERHEAD
         later = sorted(when(e["start"]) for e in r.get("events", []) if when(e["start"]) > last)
         span = lambda a, b: [f"{a:%Y-%m-%d}", f"{b:%Y-%m-%d}"]    # noqa: E731
         what = events[0]["what"] if events else f"its usual brightness, night {len(nights) + 1} of {want['nights']}"
         out.append({"programme": r["id"], "field": r["name"], "minutes": length, "mosaic": False, "panels": 1,
-                    "command": command(r, length, cfg), "window": list(window) if window else None,
+                    "command": command(r, int(length - patrol.OVERHEAD), cfg), "window": list(window) if window else None,
                     "best_time": night.local(best) if best is not None else None,
                     "best_altitude_deg": round(float(alt[best]), 1) if best is not None else None,
                     "direction": compass(az[best]) if best is not None else None,
@@ -190,33 +215,49 @@ def rows(night, cfg):
                     "watch": [{"what": what, "source": r["source"], "tonight": bool(events),
                                "window": span(begin, end) if events else None,
                                "next": span(later[0], later[0]) if later else None}],
-                    "request": r["from"], "timed": bool(events), "least_minutes": least, "why": what})
+                    "request": r["from"], "timed": bool(events), "least_minutes": least, "why": what,
+                    "rationale": r["why"], "note": r.get("note"),
+                    "event": events[0] if events else None,
+                    "runs": kept})
     return out
 
 
-def check_event(r, e, cfg):
-    """What is left of an event from here, by the planner's own skyline."""
+@functools.lru_cache(maxsize=64)
+def _night(date, key):
     import sky
+    cfg = json.loads(key)
+    return sky.Night(cfg, date=date, now=datetime.combine(date - timedelta(days=2), datetime.min.time(), timezone.utc))
+
+
+def check_event(r, e, cfg):
+    """What can be seen of an event from here, by the planner's own rules,
+    over every night it touches: the state says which thing is in the way."""
+    from zoneinfo import ZoneInfo
     begin, end = when(e["start"]), when(e["end"])
     middle = when(e["middle"]) if e.get("middle") else None
-    from zoneinfo import ZoneInfo
-    # The night it falls in: noon to noon, here.
-    date = (begin.astimezone(ZoneInfo(cfg["site"]["timezone"])) - timedelta(hours=12)).date()
-    night = sky.Night(cfg, date=date, now=begin - timedelta(days=2))
-    runs, alt, _ = stretches(night, r, begin, end)
-    clear = spans(night, runs, begin, end)
-    minutes = round(sum((b - a).total_seconds() for a, b in clear) / 60)
-    whole = (end - begin).total_seconds() / 60
-    longest = max(((b - a).total_seconds() / 60 for a, b in clear), default=0)
-    mid = int(np.argmin(np.abs(night.unix - (middle or begin + (end - begin) / 2).timestamp())))
+    key = json.dumps({k: cfg[k] for k in ("site", "horizon")} | {"filterwheel": {}}, sort_keys=True, default=str)
+    zone = ZoneInfo(cfg["site"]["timezone"])
+    date, last = ((t.astimezone(zone) - timedelta(hours=12)).date() for t in (begin, end))
+    clear, twilight, moon = [], [], None
+    while date <= last:                      # noon to noon, here
+        night = _night(date, key)
+        found = spans(night, stretches(night, r, begin, end)[0], begin, end)
+        if found and moon is None:
+            i = int(np.argmin(np.abs(night.unix - found[0][0].timestamp())))
+            moon = round(100 * float(night.moon_illum[i])), bool(night.moon_alt[i] > 0)
+        clear += found
+        twilight += spans(night, stretches(night, r, begin, end, dark=night.sun_alt < -12)[0], begin, end)
+        date += timedelta(days=1)
+    minutes = lambda s: (s[1] - s[0]).total_seconds() / 60      # noqa: E731
     utc = lambda t: f"{t.astimezone(timezone.utc):%Y-%m-%dT%H:%MZ}"   # noqa: E731
+    total, longest = sum(map(minutes, clear)), max(map(minutes, clear), default=0)
     return {"start": e["start"], "end": e["end"],
-            "state": "blocked" if not clear else "too short" if longest < e.get("least_minutes", LEAST)
-            else "clear" if minutes >= whole - 15 else "partly clear",
-            "clear": [[utc(a), utc(b)] for a, b in clear], "clear_minutes": minutes,
-            "middle_clear": any(a <= middle <= b for a, b in clear) if middle else None,
-            "middle_altitude_deg": round(float(alt[mid]), 1),
-            "moon_percent": round(100 * float(night.moon_illum[mid])), "moon_up": bool(night.moon_alt[mid] > 0)}
+            "state": ("only in twilight" if twilight else "not up, or behind the skyline") if not clear
+            else "too short" if longest < e.get("least_minutes", LEAST)
+            else "clear" if total >= minutes((begin, end)) - 15 else "partly clear",
+            "clear": [[utc(a), utc(b)] for a, b in clear], "twilight": [[utc(a), utc(b)] for a, b in twilight],
+            "clear_minutes": round(total), "middle_clear": any(a <= middle <= b for a, b in clear) if middle else None,
+            "moon_percent": moon[0] if moon else None, "moon_up": moon[1] if moon else None}
 
 
 def run(args, say=print):
@@ -226,18 +267,22 @@ def run(args, say=print):
         raise interface.Refusal("NO_CONFIG", "No shared folder: set [plan] requests in config.toml.")
     good, bad = read(base)
     now = datetime.now(timezone.utc)
+    until = now + timedelta(days=args.days)
     out = []
     for r in good:
         exposure, gain = settings_for(r["g"])
-        events = [check_event(r, e, cfg) for e in r.get("events", []) if when(e["end"]) > now]
+        events = [check_event(r, e, cfg) for e in r.get("events", []) if now < when(e["end"]) and when(e["start"]) < until]
         runs = sessions(r)
         out.append({"request": r, "exposure_s": exposure, "gain": gain, "events": events, "sessions": runs})
         say(f"{r['id']} ({r['name']}, G {r['g']:g}, from {r['from']}): {r['status']}; "
-            f"{exposure:g} s at gain {gain}; {len(runs)} run(s) kept")
+            f"{exposure:g} s at gain {gain}; {len(runs)} run(s), {len(baseline_nights(r, runs))} of "
+            f"{(r.get('baseline') or {}).get('nights', 0)} baseline nights measured")
+        say(f"  {r['why']}")
         for e in events:
+            times = e["clear"] or e["twilight"]
             say(f"  {e['start']} to {e['end']}: {e['state']}"
-                + (", " + ", ".join(f"{s[11:16]}-{f[11:16]}" for s, f in e["clear"]) if e["clear"] else "")
-                + f"; Moon {e['moon_percent']}%{'' if e['moon_up'] else ', down'}")
+                + (", " + ", ".join(f"{a[11:16]}-{b[11:16]}" for a, b in times) if times else "")
+                + (f"; Moon {e['moon_percent']}%{'' if e['moon_up'] else ', down'}" if e["clear"] else ""))
     for name, why in bad.items():
         say(f"{name}: NOT USED: {why}")
     return {"folder": str(base), "requests": out, "refused": bad}
@@ -245,6 +290,7 @@ def run(args, say=print):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--days", type=float, default=30, help="how far ahead to look at events (default 30)")
     ap.add_argument("--json", action="store_true", help="answer in JSON")
     args = ap.parse_args()
     interface.main("askedfor", lambda: run(args), args.json)

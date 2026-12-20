@@ -5,7 +5,12 @@ indoors, by day and under cloud as much as a night outside, since 20 December). 
 page says the owner agrees each step (`docs/observing-plan-spec.md`), this
 page wins: the agent owns the plan.
 
-**The owner sets the objective; the agent owns everything after it.** The
+**The owner sets the objective; the agent owns everything after it.** For a
+night outside, the objective is what the evening's talk agrees: which
+programmes, targets and pictures the night is for, and the fallbacks. The
+agent brings the evidence and a recommendation to that talk. A target that is
+visible, or that another project asks for (`askedfor.py`), is a candidate for
+it and becomes the night's work only when agreed there. Once agreed, the
 plan, its order, its changes, the experiments, the fallbacks, when to stop.
 The owner is asked only for hands on the kit, for authority that is theirs
 (spending, publishing, a mount nobody has watched move), or for a choice

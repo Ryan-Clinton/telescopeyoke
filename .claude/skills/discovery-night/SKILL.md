@@ -33,9 +33,11 @@ is `docs/agents/setup-routine.md` step 6b.
      `docs/agents/owner-jobs.md`: the filters each nebula still needs go
      into the plan for whatever time the discovery programmes leave.
 
-   The stars other projects ask for (`askedfor.py`; the owner, 20 December
-   2026: to be taken in without a fresh go each) are already in the plan:
-   an event is tonight only, so it keeps its time and the rest goes round it.
+   The stars other projects ask for (`askedfor.py`, the outlook's `ASKED FOR`)
+   are candidates, in no plan until agreed. Weigh each with our own programmes
+   by what it would establish, how soon the same chance comes again
+   (`./askedfor.py --days 400`) and the time it takes; recommend those worth it,
+   and say what each would displace. Being visible, or having a date, is not enough.
 
    Answer from those at once, short and in plain words, at most about
    eight lines:

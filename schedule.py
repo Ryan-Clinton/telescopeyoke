@@ -2090,20 +2090,15 @@ def fill(plan=None, now=None, programmes=None, check=None):
         programmes = programmeplan.discovery_tonight()
     done = " ".join(" ".join(s.get("command") or []) for s in plan["steps"] if s.get("status") == "done")
     cfg = None
-    # An event another project asked for is tonight only: before the rest.
-    for p in sorted(programmes, key=lambda p: not p.get("timed")):
+    for p in programmes:
+        # Asked for by another project: only what the evening agreed is run, and that is in the schedule.
+        if p.get("request") or not p.get("command") or not p.get("minutes") or p["minutes"] > room:
+            continue
         window = p.get("in_clear") or p.get("window")
         if not window:
             continue
         opens, closes = (t.timestamp() if hasattr(t, "timestamp") else datetime.fromisoformat(t).timestamp()
                          for t in window)
-        if p.get("timed"):
-            import askedfor
-            p = askedfor.fitted(p, (min(end or closes, closes) - start) / 60)
-        if not p or not p.get("command") or not p.get("minutes"):
-            continue
-        if p["minutes"] > room and not p.get("timed"):      # an event was cut to the gap above
-            continue
         if not (opens <= start and start + 60 * p["minutes"] <= closes):
             continue
         if p["programme"] in done:
