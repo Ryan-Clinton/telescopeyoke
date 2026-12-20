@@ -123,13 +123,12 @@ frames under `frames/M31-P1/`.
   where it did before, even if the camera has been turned since. Keep the
   camera's turn the same for the panels to tile neatly; `--replace` starts a
   new plan.
-- `./stitch.py M31` joins the panels into one picture from every session of
-  every night (`--with-whole` adds the object taken whole): each session stacked on its
-  own and placed by its own plate solve, so a camera turned between nights
-  changes nothing, then resampled onto one grid, the skies levelled and the
-  overlaps blended, deeper sessions counting more. A mosaic patrol runs it
-  when it ends, so the picture grows night by night; `--on desktop` stacks
-  any session that has no stack yet on the desktop.
+- `./stitch.py M31` joins every night's stacks of the panels, and of the object taken whole,
+  into one picture with Siril's own mosaic workflow, the old colour camera's stacks as the colour
+  under the mono camera's L. `./stitch.py M33` does the same for one field. The nights' own stacks
+  are read, never changed. Every nova patrol runs it when it ends, so the picture grows night by
+  night; `web/NAME-mosaic.json` names each session used and each left out, with why, and
+  `--dry-run` says the same without making anything.
 - Patrolled panel by panel on the real mount since 17 October 2026.
 
 ## Dithering

@@ -86,8 +86,8 @@ its job comes off this list.
 29. **The 183M's L references for M31 and M33.** The patrols' first good
     dark visits make them. Dark, Moon-down evenings with both well up:
     28 November 18:20-20:20, 29 November to 22:00, 30 November to 23:30.
-50. **Search Andromeda's 16 December frames** (no sky, no hands). The L flat's flat-dark they lacked was taken
-    on 20 December: restack M31 (`20261216-211154`) and P3, P4, P6, P7 and P8 of that night calibrated, try the
+50. **Search Andromeda's 16 December frames** (no sky, no hands). Restacked calibrated on 20 December, M31
+    (`20261216-211154`) and P3, P4, P6, P7 and P8 of that night. Still to do: try the
     centre as this camera's first reference (`./reference.py M31 --trial`), then search what has one.
 30. **Nova follow-up in R and Ha**, `./patrol.py M31-P4 --characterise
     M31-P4-20261018-225844-001,M31-P4-20261018-233620-003`, on a dark night
@@ -453,7 +453,8 @@ nothing restacked; sent to the owner's phone:
 | IC 405 SHO (`web/IC405-SHO.jpg`) | Good detail; magenta stars; `subsky -rbf` cuts dark holes in the frame-filling nebula (`subsky 1` left brown corners instead) |
 | NGC 2174 SHO (`web/NGC2174-SHO.jpg`) | Good; even background with RBF; magenta stars |
 | NGC 2403 Ha (`web/NGC2403-Ha.jpg`) | Mono, grainy; colour needs L, R, G, B |
-| M33 | No R, G or B stack: no colour picture |
+| M33 | L with the old colour camera's colour under it, every night (`web/M33-mosaic-LRGB.jpg`, `./stitch.py M33`, 20 December). The 5 December L brightens over its right-hand quarter (30 to 60 ADU a frame, that night only, cause not found) |
+| M31 | Every night: the colour over the whole galaxy (`web/M31-mosaic-OSC.jpg`) and with L where there is any (`-LRGB.jpg`). The colour is banded by the old camera and thin at the P1 and P5 end; P1, P2 and P5 have no L yet, so the L picture cuts the galaxy short; `frames/M31/20261019-235336` is two pointings stacked as one (stars matched to 7.1 px), left out until its frames are restacked by pointing |
 | NGC 281, M81-M82 | No kept stacks |
 
 **How the finish gets better: the Discord thread**

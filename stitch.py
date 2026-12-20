@@ -1,28 +1,32 @@
 #!/usr/bin/env python3
-"""Every night's frames of a mosaic as one picture, growing night by night.
+"""Every night's stacks of one galaxy or mosaic as one deep picture, by Siril.
 
-    ./stitch.py M31                 every session of every panel, placed on the sky, as one picture
-    ./stitch.py M31 --on desktop    a session with no stack yet is stacked on the desktop (remote.py)
-    ./stitch.py M31 --dry-run       say what would be restacked and joined; nothing is done
+    ./stitch.py M31                 its panels and the object taken whole, every night, as one picture
+    ./stitch.py M33                 one field, every night
+    ./stitch.py M31 --dry-run       the sessions that would go in and those left out, with why
+    ./stitch.py M31 --on desktop    where Siril is (the default: config.toml's [pictures] host)
 
-Every session of every panel of the mosaic (M31-P1 to M31-P8; with
---with-whole, the object taken whole too) is used, each stacked on
-its own (restack.py, for a session without a stack yet) and placed on the
-sky by its own plate solve, kept in mosaics/NAME-stitch.json so it is solved
-once. A session only has to line up with itself, so a camera turned between
-nights changes nothing. Each is resampled onto one grid (the panels' own
-scale, turned to the mosaic's angle), its sky level taken off, and all are
-blended: each pixel weighted by how far it is from its session's edge, so no
-seam shows, and by the session's exposure, so every new night adds depth
-where it lands. The whole is then finished as every picture is (process.py).
+A nova patrol's frames are a picture of the galaxy too: the patrol runs this when
+it ends, so each night adds to the picture. The nights' own stacks are read, never
+changed, and nothing is restacked. The colour camera's stacks (OSC) and the mono
+camera's L are each joined by Siril's documented mosaic workflow: a linear gradient
+taken off each (seqsubsky), placed by plate solve (a mosaic) or by its stars (one
+field), and stacked with -overlap_norm and -feather, weighted by the frames in each.
+With both there are two pictures: the colour over all it covers, and L with that
+colour under it (rgbcomp -lum) where both are.
 
-Kept as mosaics/NAME-mosaic.fits (the linear blend, colour planes first) and
-web/NAME-mosaic.jpg. The patrol runs this in the background when it ends,
-so the picture grows with every night's frames by itself. Nothing here moves
-the mount or uses the camera.
-"""
+Left out, and said: a mono stack made without its full calibration, one whose frames
+were not lined up, one that would not plate-solve or solves to somewhere else, one
+under a minute, and a session holding a file named not-for-pictures (its text is the
+reason).
+
+Kept: mosaics/NAME-OSC.fits and NAME-L.fits (linear), web/NAME-mosaic-OSC.jpg and
+-LRGB.jpg, and web/NAME-mosaic.json, which names every session used and left out. Nothing here
+moves the mount or uses the camera."""
 import argparse
 import json
+import os
+import shutil
 import subprocess
 import sys
 import time
@@ -31,284 +35,283 @@ from pathlib import Path
 import numpy as np
 from astropy.io import fits
 from astropy.wcs import WCS
-from scipy import ndimage
 
 import config
 import interface
 import records
 
 ROOT = Path(__file__).parent
-FEATHER = 150           # pixels over which a field fades in from its edge
-SAMPLE = 8              # the sky level of a field is taken from every 8th pixel
-SKY_SHARE = 20          # percentile of a field's pixels taken as its sky level
-SOLID = 0.9             # a row or column of the picture is kept when this share of it is covered
-MATCH_FROM = 20000      # pixels of overlap enough to match a session's level to the picture so far
+SHORTEST = 60           # seconds of exposure under which a session adds nothing but its edges
+PEDESTAL = 1000         # ADU added: the stacks have their sky taken off, and seqsubsky refuses negative pixels
+ASTRAY = 0.75           # degrees from its field's own place beyond which a session is not a picture of it
+MISMATCH = 2            # pixels: stars matched no closer than this were not lined up (the good stacks: under 0.5)
+FEATHER = 200           # pixels over which a session fades in from its edge
+BANDS = ("OSC", "L")
+SIRIL = "dl/siril-1.4.5/siril-cli"      # on the host, under picture.HOST_FOLDER
 
 
-def fields(name, whole=False):
-    """The fields that make up NAME's picture: its mosaic panels, and with
-    `whole` the object itself where it was also taken whole. Left out by
-    default: the whole object fills its frame, so its sky cannot be measured
-    and it sat in the mosaic as a lighter rectangle (18 October 2026); the
-    panels alone join without a seam."""
+def fields(name):
+    """The folders that make up NAME's picture: its mosaic's panels, if it has one, and itself."""
     import mosaic
     plan = mosaic.load(name)
-    if not plan:
-        raise interface.Refusal("NO_SESSION", f"{name} has no mosaic plan (mosaic.py {name}).")
-    found = [p["id"] for p in plan["panels"]]
-    if whole and sessions(name):
-        found.append(name)
-    return found
+    return ([p["id"] for p in plan["panels"]] if plan else []) + [name]
 
 
 def sessions(field):
-    """Every saved session of a field with raw frames, oldest first."""
-    base = config.DATA / "frames" / field
-    if not base.is_dir():
-        return []
-    return sorted(d for d in base.iterdir()
-                  if d.is_dir() and d.name != "combined" and any(d.glob("light-*.fits")))
+    """Every saved session of a field, oldest first."""
+    return sorted(d for d in (config.DATA / "frames" / field).glob("2*") if d.is_dir())
 
 
-def record_path(name):
-    return config.DATA / "mosaics" / f"{name.lower()}-stitch.json"
-
-
-def grid(placed, scale=None, angle=None):
-    """One tangent-plane grid covering every placed field: [(wcs, shape)].
-    Its scale is the fields' own, so nothing is enlarged. Turned by `angle`
-    (degrees, the mosaic's own; either way round, whichever box is smaller)
-    so a tilted mosaic is not a picture of mostly empty corners; north up
-    without one."""
-    corners = []
-    scales = []
-    for wcs, shape in placed:
-        rows, cols = shape
-        corners += [wcs.pixel_to_world_values(x, y) for x, y in
-                    ((0, 0), (cols - 1, 0), (0, rows - 1), (cols - 1, rows - 1))]
-        scales.append(np.sqrt(abs(np.linalg.det(wcs.pixel_scale_matrix))))
-    corners = np.array(corners)
-    ra0 = float(np.degrees(np.arctan2(np.sin(np.radians(corners[:, 0])).mean(),
-                                      np.cos(np.radians(corners[:, 0])).mean()))) % 360
-    dec0 = float(corners[:, 1].mean())
-    step = scale or float(np.median(scales))
-    best = None
-    for turn in ([0.0] if not angle else [float(angle), -float(angle)]):
-        c, s_ = np.cos(np.radians(turn)), np.sin(np.radians(turn))
-        out = WCS(naxis=2)
-        out.wcs.ctype = ["RA---TAN", "DEC--TAN"]
-        out.wcs.crval = [ra0, dec0]
-        out.wcs.crpix = [1, 1]
-        out.wcs.cd = step * np.array([[-c, s_], [s_, c]])
-        x, y = out.world_to_pixel_values(corners[:, 0], corners[:, 1])
-        x0, y0 = np.floor(x.min()), np.floor(y.min())
-        out.wcs.crpix = [1 - x0, 1 - y0]
-        shape = (int(np.ceil(y.max() - y0)) + 1, int(np.ceil(x.max() - x0)) + 1)
-        if best is None or shape[0] * shape[1] < best[1][0] * best[1][1]:
-            best = (out, shape)
-    return best
-
-
-def resample(planes, wcs, out_wcs, out_shape):
-    """A field's colour planes on the grid's pixels, and where it covers."""
-    rows, cols = out_shape
-    yy, xx = np.mgrid[0:rows, 0:cols]
-    ra, dec = out_wcs.pixel_to_world_values(xx.ravel(), yy.ravel())
-    nx, ny = wcs.world_to_pixel_values(ra, dec)
-    h, w = planes.shape[1:]
-    inside = (nx >= 0) & (nx <= w - 1) & (ny >= 0) & (ny <= h - 1)
-    out = np.zeros((planes.shape[0], rows * cols), np.float32)
-    for c, plane in enumerate(planes):
-        finite = np.isfinite(plane)
-        filled = np.where(finite, plane, 0).astype(np.float32)
-        out[c, inside] = ndimage.map_coordinates(filled, [ny[inside], nx[inside]], order=1)
-    return out.reshape(planes.shape[0], rows, cols), inside.reshape(rows, cols)
-
-
-def flatten(planes, step=16):
-    """Each colour plane less a tilted plane fitted to its darker half: the
-    town's glow slopes differently across each session's sky, and left in,
-    every session's edge showed as a seam (18 October 2026)."""
-    out = np.array(planes, dtype=np.float32, copy=True)
-    rows, cols = out.shape[1:]
-    yy, xx = np.mgrid[0:rows:step, 0:cols:step]
-    for c in range(out.shape[0]):
-        sample = out[c, ::step, ::step]
-        good = np.isfinite(sample) & (sample <= np.nanpercentile(sample, 50))
-        if good.sum() < 10:
-            continue
-        a = np.column_stack([np.ones(good.sum()), yy[good], xx[good]])
-        coef, *_ = np.linalg.lstsq(a, sample[good], rcond=None)
-        full_y, full_x = np.mgrid[0:rows, 0:cols]
-        out[c] -= (coef[1] * full_y + coef[2] * full_x).astype(np.float32)
-    return out
-
-
-def blend(fields_in, out_wcs, out_shape, feather=FEATHER):
-    """[(planes, wcs, depth)] blended onto the grid: each field's sky level
-    taken off, then a mean weighted by distance from the field's edge and by
-    its depth (seconds of exposure)."""
-    total = np.zeros((3,) + tuple(out_shape), np.float32)
-    weights = np.zeros(out_shape, np.float32)
-    for planes, wcs, depth in fields_in:
-        laid, covered = resample(flatten(planes), wcs, out_wcs, out_shape)
-        if not covered.any():
-            continue
-        grain = []
-        for c in range(laid.shape[0]):
-            values = laid[c][covered][::SAMPLE]
-            # The sky from the darker part: in a frame full of galaxy the
-            # median is the galaxy, and taking it off left the whole-galaxy
-            # field a dark rectangle in the middle (18 October 2026).
-            sky = np.percentile(values, SKY_SHARE)
-            dark = values[values <= np.percentile(values, 50)]
-            grain.append(1.4826 * float(np.median(np.abs(dark - np.median(dark)))) + 1e-6)
-            laid[c] -= sky
-        # Then matched to the picture so far where they overlap, colour by
-        # colour: a level taken from one session alone left the whole-galaxy
-        # field darker than the panels round it, and some panels purple.
-        shared = covered & (weights > 0)
-        if shared.sum() > MATCH_FROM:
-            so_far = total[:, shared] / weights[shared]
-            for c in range(laid.shape[0]):
-                laid[c] -= np.median((laid[c][shared] - so_far[c])[::SAMPLE])
-        # Deeper and cleaner counts more: exposure over the sky's grain
-        # squared, so a striped or noisy session gives way where a better
-        # one overlaps it.
-        edge = ndimage.distance_transform_edt(covered)
-        w = np.clip(edge / feather, 0, 1).astype(np.float32) * float(depth) / float(np.mean(grain)) ** 2
-        total += laid * w
-        weights += w
-    out = np.where(weights > 0, total / np.maximum(weights, 1e-9), 0).astype(np.float32)
-    return out, weights
-
-
-def unstacked(field):
-    """A field's sessions that have no stack of their own yet."""
-    return [s for s in sessions(field) if not (s / "final.fits").exists()]
-
-
-def restack(session, host=None, run=subprocess.run):
-    """One session's own stack (restack.py)."""
-    cmd = [sys.executable, str(ROOT / "restack.py"), str(session)] + (["--on", host] if host else [])
-    done = run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-    if done.returncode != 0:
-        last = (done.stderr or "").strip().splitlines()[-1:]
-        raise interface.Refusal("INVALID_REQUEST", f"Restacking {session} failed: {last[0] if last else 'no reason given'}")
-
-
-def exposure_of(session):
-    """Seconds of exposure in a session's stack, from its restack record."""
-    try:
-        record = json.loads((Path(session) / "restack.json").read_text(encoding="utf-8"))
-        return float(record["summary"]["total_exposure_s"]) or 1.0
-    except (OSError, ValueError, KeyError, TypeError):
-        return 1.0
-
-
-def run(name, host=None, dry_run=False, say=print, solver=None, restacker=None, whole=False):
-    """Every session of every field of NAME, each stacked on its own and
-    placed on the sky by its own plate solve, blended into one picture.
-    Each session lines up only with itself, so frames from nights with the
-    camera turned differently never have to line up with each other (18
-    October 2026: restacking a panel's nights together, after the camera
-    had been off for cleaning, matched its stars only to 6 px). A new
-    session adds depth where it lands."""
+def placed(session, field, stack, solved):
+    """The stack's plate solve, kept in SOLVED until the stack changes; None when it would not solve."""
     import depth
-    import mosaic
-    path = record_path(name)
+    key, stamp = str(session), stack.stat().st_mtime
+    known = solved.get(key)
+    if not known or known.get("mtime") != stamp:
+        try:
+            wcs = depth.plate(depth.brightness(np.asarray(fits.getdata(stack), dtype=np.float32)), field)
+        except interface.Refusal:
+            wcs = None
+        known = solved[key] = {"mtime": stamp, "header": wcs.to_header().tostring(sep="\n") if wcs is not None else None}
+    return known["header"]
+
+
+def astray(field, header, shape):
+    """How many degrees a stack's middle lies from where its field is."""
+    from planning.targets import find_target
+    target = find_target(field)
+    wcs = WCS(fits.Header.fromstring(header, sep="\n"))
+    ra, dec = wcs.pixel_to_world_values(shape[1] / 2, shape[0] / 2)
+    return float(np.hypot((ra - target["ra"]) * np.cos(np.radians(dec)), dec - target["dec"]))
+
+
+def refused(session, head):
+    """Why a session's stack stays out of the picture, or None."""
+    note = session / "not-for-pictures"
+    if note.exists():
+        return note.read_text(encoding="utf-8").strip() or "marked not-for-pictures"
+    if (head.get("FILTER") or "OSC") not in BANDS:
+        return f"{head['FILTER']}: picture.py's, not joined here"
+    if head.get("TY_CALIB") is False:
+        return "stacked without its full calibration (restack.py it once the masters exist)"
+    if float(head.get("EXPTIME") or 0) < SHORTEST:
+        return f"under {SHORTEST} s"
+    try:
+        apart = json.loads((session / "restack.json").read_text(encoding="utf-8"))["summary"]["median_residual_px"] or 0
+    except (OSError, ValueError, KeyError, TypeError):
+        apart = 0
+    if apart > MISMATCH:        # M31 of 19 October 2026: two pointings on top of each other, the core seen twice
+        return f"its frames were not lined up (stars matched to {apart:.1f} pixels)"
+    return None
+
+
+def choose(name, solve=True, say=print):
+    """([{session, band, minutes, frames, stack, header}], [{session, why}])."""
+    names = fields(name)
+    path = config.DATA / "mosaics" / f"{name.lower()}-stitch.json"
     kept = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     solved = kept.setdefault("solved", {})
-    names = fields(name, whole)
-    todo = [s for f in names for s in unstacked(f)]
-    answer = {"mosaic": name, "fields": names, "restacked": [str(s) for s in todo]}
-    if dry_run:
-        say(f"{name}: {len(names)} fields, {sum(len(sessions(f)) for f in names)} sessions; would stack "
-            f"{len(todo)} on their own, then place and join them all.")
-        return dict(answer, dry_run=True)
-    for session in todo:
-        say(f"stacking {session.parent.name} {session.name}")
-        try:
-            (restacker or restack)(session, host)
-        except interface.Refusal as refused:
-            say(f"  {refused.message}")
-    placed, inputs, left_out = [], [], []
+    used, left = [], []
     for field in names:
         for session in sessions(field):
-            stack = session / "final.fits"
+            label, stack = f"{field}/{session.name}", session / "final.fits"
             if not stack.exists():
+                if any(session.glob("light-*.fits")):
+                    left.append({"session": label, "why": "no stack"})
                 continue
-            planes = np.asarray(fits.getdata(stack), dtype=np.float32)
-            key, stamp = str(session), stack.stat().st_mtime
-            known = solved.get(key)
-            if known and known.get("mtime") == stamp and solver is None:
-                wcs = WCS(fits.Header.fromstring(known["header"], sep="\n")) if known.get("header") else None
-            else:
-                try:
-                    lum = depth.brightness(planes)
-                    wcs = (solver or (lambda image, f: depth.plate(image, f)))(lum, field)
-                except interface.Refusal:
-                    wcs = None
-                solved[key] = {"mtime": stamp,
-                               "header": wcs.to_header().tostring(sep="\n") if wcs is not None else None}
-            if wcs is None:
-                left_out.append(f"{field} {session.name}")
+            head = fits.getheader(stack)
+            why = refused(session, head)
+            header = placed(session, field, stack, solved) if not why and solve and len(names) > 1 else None
+            if not why and solve and len(names) > 1 and not header:
+                why = "would not plate-solve"
+            elif header and (off := astray(field, header, (head["NAXIS2"], head["NAXIS1"]))) > ASTRAY:
+                why = f"its plate solve puts it {off:.1f} degrees from {field}"
+            if why:
+                left.append({"session": label, "why": why})
                 continue
-            placed.append((wcs, planes.shape[1:]))
-            inputs.append((planes, wcs, exposure_of(session)))
-    if solver is None:
+            used.append({"session": label, "band": head.get("FILTER") or "OSC", "stack": str(stack), "header": header,
+                         "minutes": round(float(head["EXPTIME"]) / 60, 1), "frames": int(head.get("NFRAMES") or 1)})
+    if solve and len(names) > 1:
         path.parent.mkdir(parents=True, exist_ok=True)
         records.write(path, kept)
-    if left_out:
-        say(f"  would not plate-solve, left out: {', '.join(left_out)}")
-    if not inputs:
-        raise interface.Refusal("NO_SESSION", f"No session of {name} could be placed.")
-    plan = mosaic.load(name) or {}
-    out_wcs, out_shape = grid(placed, angle=plan.get("angle_deg"))
-    say(f"joining {len(inputs)} sessions onto {out_shape[1]} x {out_shape[0]} pixels")
-    joined, weights = blend(inputs, out_wcs, out_shape)
-    folder = config.DATA / "mosaics"
+    for band in BANDS:      # Siril stacks a sequence: one session alone is not one
+        if len(alone := [u for u in used if u["band"] == band]) == 1:
+            used.remove(alone[0])
+            left.append({"session": alone[0]["session"], "why": f"the only {band} session"})
+    for band in BANDS:
+        own = [u for u in used if u["band"] == band]
+        say(f"{name} {band}: {len(own)} sessions, {sum(u['minutes'] for u in own):.0f} min")
+    for item in left:
+        say(f"  left out: {item['session']}: {item['why']}")
+    return used, left
+
+
+def prepare(name, used, work):
+    """The stacks written as Siril sequences under WORK, with what the join needs to know."""
+    from planning.targets import find_target
+    shutil.rmtree(work, ignore_errors=True)
+    for band in BANDS:
+        for n, item in enumerate((u for u in used if u["band"] == band), 1):
+            data = np.nan_to_num(np.asarray(fits.getdata(item["stack"]), dtype=np.float32))
+            if band != "OSC" and data.ndim == 3:
+                data = data[0]          # restack.py keeps a mono stack as three identical planes
+            head = fits.Header.fromstring(item["header"], sep="\n") if item["header"] else fits.Header()
+            head["STACKCNT"] = item["frames"]       # Siril's -weight=nbstack
+            (work / band).mkdir(parents=True, exist_ok=True)
+            fits.writeto(work / band / f"s_{n:05d}.fits", (data + PEDESTAL) / 65535, head)
+    target, rig = find_target(name), config.hardware()
+    (work / "join.json").write_text(json.dumps({
+        "bands": [b for b in BANDS if any(u["band"] == b for u in used)], "mosaic": bool(used[0]["header"]),
+        "centre": f"{target['ra']:.5f},{target['dec']:.5f}",
+        # restack.py's stacks are 2x2 blocks (config.scale)
+        "optics": f"-focal={config.focal_length(rig):.0f} -pixelsize={rig['camera']['pixel_size_um'] * 2:g}"}),
+        encoding="utf-8")
+
+
+def siril(work, step, lines):
+    script = work / f"{step}.ssf"
+    script.write_text("\n".join(["requires 1.3.0", "setmem 0.4", f"cd {work}", *lines]) + "\n", encoding="utf-8")
+    done = subprocess.run([os.environ.get("TY_SIRIL") or "siril-cli", "-d", str(work), "-s", str(script)],
+                          capture_output=True, text=True, errors="replace")
+    script.with_suffix(".log").write_text(done.stdout + done.stderr, encoding="utf-8")
+    if done.returncode:
+        raise SystemExit(f"Siril failed at {step}:\n" + "\n".join(
+            [ln for ln in done.stdout.splitlines() if ln.startswith("log:")][-12:]))
+
+
+def box(masks, step=8):
+    """(row, column, rows, columns) of the largest rectangle every mask covers: a mosaic's edge is a
+    zigzag, and Siril has only the hand-drawn crop for it."""
+    rows, cols = (n // step for n in masks[0].shape)
+    ok = np.ones((rows, cols), bool)
+    for mask in masks:
+        ok &= mask[:rows * step, :cols * step].reshape(rows, step, cols, step).mean(axis=(1, 3)) > 0.95
+    best, height = (0, 0, 0, 0, 0), np.zeros(cols + 1, int)
+    for r in range(rows):
+        height[:cols] = np.where(ok[r], height[:cols] + 1, 0)
+        stack = []
+        for c in range(cols + 1):
+            start = c
+            while stack and stack[-1][1] >= height[c]:
+                start, h = stack.pop()
+                if h * (c - start) > best[0]:
+                    best = (h * (c - start), r - h + 1, start, h, c - start)
+            stack.append((start, height[c]))
+    if not best[0]:
+        raise SystemExit("the sessions share no area to make a picture of")
+    return tuple(int(v) * step for v in best[1:])
+
+
+def join(work):
+    """Where Siril is: each band's sessions as one stack, then the picture (WORK/picture.jpg)."""
+    work = Path(work).resolve()
+    job = json.loads((work / "join.json").read_text(encoding="utf-8"))
+    need = 4 * sum(f.stat().st_size for f in work.glob("*/s_*.fits")) + 5e9
+    if shutil.disk_usage(work).free < need:
+        raise SystemExit(f"joining needs about {need / 1e9:.0f} GB free in {work}")
+    for band in job["bands"]:
+        if (work / f"{band}.fits").exists():
+            continue                # joined by a run that stopped later on
+        place = (f"seqplatesolve bkg_s_ {job['centre']} {job['optics']} -nocache -catalog=localgaia" if job["mosaic"]
+                 else "register bkg_s_ -2pass")
+        siril(work, f"join-{band}", [
+            f"cd {band}", "seqsubsky s_ 1", place, "seqapplyreg bkg_s_ -framing=max",
+            f"stack r_bkg_s_ rej 3 3 -norm=addscale -maximize -overlap_norm -feather={FEATHER} -weight=nbstack "
+            f"-output_norm -32b -out={work / band}"])
+        shutil.rmtree(work / band)
+    if len(job["bands"]) == 1:
+        return finish(work, job, job["bands"][0], job["bands"])
+    # Two pictures: the colour alone over all it covers (L reaches only some of M31's panels so far), and
+    # L with that colour under it where both are. The colour is laid on L's own frame, as one image: moved
+    # plane by plane on its stars, M31's green would not match and was dropped (20 December 2026).
+    finish(work, job, "OSC", ["OSC"])
+    siril(work, "align", ["load OSC", "save comp_00001", "rgbcomp L L L -out=comp_00002", "setref comp_ 2",
+                          f"seqplatesolve comp_ {job['centre']} {job['optics']} -nocache -catalog=localgaia"
+                          if job["mosaic"] else "register comp_", "seqapplyreg comp_"])
+    finish(work, job, "LRGB", ["r_comp_00001", "r_comp_00002"])
+
+
+def finish(work, job, name, layers):
+    """WORK/picture-NAME.jpg: the layers (the second is L) cut to what all of them cover, then picture.py's
+    finish."""
+    planes = [fits.getdata(work / f"{n}.fits") for n in layers]
+    if len(planes) == 2:
+        planes[1] = planes[1][0]
+    r, c, h, w = box([(p if p.ndim == 2 else p.min(axis=0)) > 0 for p in planes])
+    for n, p in enumerate(planes):
+        head = fits.getheader(work / f"{layers[n]}.fits")
+        if "CRPIX1" in head:        # a mosaic's sky position, kept through the crop
+            head["CRPIX1"], head["CRPIX2"] = head["CRPIX1"] - c, head["CRPIX2"] - r
+        fits.writeto(work / f"cut_{n}.fits", p[..., r:r + h, c:c + w], head, overwrite=True)
+    # -noflip: the solver otherwise turns the colour over and leaves L as it was. A mosaic is already
+    # placed, and solved again whole M31 found no solution.
+    solve = "" if job["mosaic"] else f"platesolve {job['centre']} {job['optics']} -noflip -catalog=localgaia"
+    colour = name != "L"
+    siril(work, f"finish-{name}", [
+        *(["load cut_1", "subsky -rbf", "save lum"] if len(planes) == 2 else []),
+        "load cut_0", "subsky -rbf", solve, "pcc -catalog=localgaia" if colour else "",
+        *(["save colour", "rgbcomp -lum=lum colour -out=lrgb", "load lrgb"] if len(planes) == 2 else []),
+        "denoise", "autostretch" + (" -linked" if colour else ""), f"savejpg picture-{name} 95"])
+
+
+def run(name, host=None, dry_run=False, say=print):
+    host = host or config.load().get("pictures", {}).get("host")
+    used, left = choose(name, solve=not dry_run, say=say)
+    answer = {"name": name, "used": [{k: u[k] for k in ("session", "band", "minutes", "frames")} for u in used],
+              "left_out": left}
+    if dry_run:
+        return dict(answer, dry_run=True)
+    if not used:
+        raise interface.Refusal("NO_SESSION", f"No two sessions of {name} can be joined.")
+    folder, web = config.DATA / "mosaics", config.DATA / "web"
+    work = folder / f"work-{name}"
     folder.mkdir(parents=True, exist_ok=True)
-    out = folder / f"{name}-mosaic.fits"
-    header = out_wcs.to_header()
-    header["OBJECT"] = name
-    header["NSESSION"] = len(inputs)
-    fits.PrimaryHDU(joined, header).writeto(out, overwrite=True)
-    web = config.DATA / "web" / f"{name}-mosaic.jpg"
-    web.parent.mkdir(parents=True, exist_ok=True)
-    picture(joined, weights > 0, name).save(web, quality=92)
-    say(f"saved {out} and {web}")
-    return dict(answer, joined=len(inputs), left_out=left_out, size=[out_shape[1], out_shape[0]], fits=str(out),
-                picture=str(web), saved=time.time())
+    web.mkdir(parents=True, exist_ok=True)
+    prepare(name, used, work)
+    bands = sorted({u["band"] for u in used})
+    if host:
+        import picture
+        import remote
+        base = f"{picture.HOST_FOLDER}/stitch"
+        remote.ssh(host, f"mkdir -p {base}/{work.name}", check=True)
+        remote.rsync([ROOT / f for f in ("stitch.py", "config.py", "interface.py", "records.py", "host.py")], f"{host}:{base}/")
+        remote.rsync([f"{work}/"], f"{host}:{base}/{work.name}/", "--delete")
+        say(f"{name}: joining {len(used)} sessions on {host}")
+        done = remote.ssh(host, f"cd {base} && TY_SIRIL=$PWD/../{SIRIL} nice -n 10 ../../venv/bin/python stitch.py "
+                                f"--join {work.name}", stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        if done.returncode:
+            raise interface.Refusal("REMOTE_FAILED", f"Joining {name} on {host} failed: {(done.stderr or done.stdout)[-1500:]}")
+        remote.rsync([f"{host}:{base}/{work.name}/{f}" for f in [*(f"{b}.fits" for b in bands), "picture-*.jpg", "finish-*.ssf"]],
+                     f"{work}/")
+        remote.ssh(host, f"rm -rf {base}/{work.name}")
+    else:
+        join(work)
+    for band in bands:
+        shutil.move(work / f"{band}.fits", folder / f"{name}-{band}.fits")
+    pictures = {}
+    for made in sorted(work.glob("picture-*.jpg")):
+        kind = made.stem.split("-", 1)[1]
+        pictures[kind] = str(shutil.move(made, web / f"{name}-mosaic-{kind}.jpg"))
+    answer.update(pictures=pictures, saved=time.time(),
+                  finish={k: (work / f"finish-{k}.ssf").read_text(encoding="utf-8") for k in pictures})
+    records.write(web / f"{name}-mosaic.json", answer, stamp=True)
+    shutil.rmtree(work)
+    say("saved " + " and ".join(pictures.values()))
+    tell(answer)
+    return answer
 
 
-def picture(joined, covered, name):
-    """The blend finished as every picture is (process.py), from the part
-    the sessions covered only: the empty corners would otherwise set the
-    stretch, and the whole picture came out black."""
-    import process
-    from PIL import Image
-    # The picture is cropped to the rows and columns that are mostly covered:
-    # the zigzag edges of turned panels, and strips covered only by one
-    # striped session, are left off the picture (the FITS keeps them).
-    rows = np.flatnonzero(covered.mean(axis=1) > SOLID)
-    cols = np.flatnonzero(covered.mean(axis=0) > SOLID)
-    if not len(rows) or not len(cols):
-        rows, cols = np.flatnonzero(covered.any(axis=1)), np.flatnonzero(covered.any(axis=0))
-    box = (slice(rows[0], rows[-1] + 1), slice(cols[0], cols[-1] + 1))
-    rgb = np.moveaxis(joined[:, box[0], box[1]], 0, -1).copy()
-    inside = covered[box]
-    sky = np.median(rgb[inside][::SAMPLE], axis=0)
-    rgb[~inside] = sky                     # the empty corners as plain sky, so they set nothing
-    shown = process.process(rgb, background=0)
-    shown[~inside] = 0
-    return Image.fromarray(shown)
+def tell(answer):
+    """The pictures to the person's phone, as every stack goes."""
+    import notify
+    for kind, path in answer["pictures"].items():
+        minutes = sum(u["minutes"] for u in answer["used"] if u["band"] in (("OSC",) if kind == "OSC" else BANDS))
+        notify.stack_ready(f"{answer['name']}, every night ({kind}), {minutes:.0f} min of light", Path(path))
 
 
 def later(name, start=subprocess.Popen):
-    """Stitch in the background at low priority, its lines in
-    mosaics/NAME-stitch.log: the patrol calls this when it ends."""
-    import os
+    """Join in the background at low priority, its lines in mosaics/NAME-stitch.log: the patrol calls this
+    when it ends."""
     folder = config.DATA / "mosaics"
     folder.mkdir(parents=True, exist_ok=True)
     lowly = {"creationflags": subprocess.BELOW_NORMAL_PRIORITY_CLASS} if os.name == "nt" else \
@@ -321,14 +324,17 @@ def later(name, start=subprocess.Popen):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("name", help="the mosaic, as mosaic.py names it (M31)")
-    ap.add_argument("--on", metavar="HOST", help="restack on another computer, named in ~/.ssh/config")
-    ap.add_argument("--dry-run", action="store_true", help="say what would be done; do nothing")
-    ap.add_argument("--with-whole", action="store_true",
-                    help="also the sessions of the whole object (M31 itself), not only its panels")
+    ap.add_argument("name", nargs="?", help="the object or mosaic (M31, M33)")
+    ap.add_argument("--on", metavar="HOST", help="the computer with Siril, named in ~/.ssh/config")
+    ap.add_argument("--dry-run", action="store_true", help="say what would go in and what would not; do nothing")
+    ap.add_argument("--join", metavar="WORK", help=argparse.SUPPRESS)      # the half that runs where Siril is
     ap.add_argument("--json", action="store_true", help="answer in JSON")
     args = ap.parse_args()
-    return interface.main("stitch", lambda: run(args.name, args.on, args.dry_run, whole=args.with_whole), args.json)
+    if args.join:
+        return join(args.join)
+    if not args.name:
+        ap.error("name an object")
+    return interface.main("stitch", lambda: run(args.name, args.on, args.dry_run), args.json)
 
 
 if __name__ == "__main__":

@@ -308,7 +308,7 @@ a missed one fails only when that line runs.
 | [`desktopqueue.py`](../desktopqueue.py) | The desktop's queue |
 | [`process.py`](../process.py) | A cleaner picture |
 | [`compare.py`](../compare.py) | Stacks side by side |
-| [`stitch.py`](../stitch.py) | A mosaic as one picture |
+| [`stitch.py`](../stitch.py) | Every night of a mosaic or field as one picture, by Siril |
 | **Moon and planets** | |
 | [`moon.py`](../moon.py) | The Moon, end to end |
 | [`moonwork/lunar.py`](../moonwork/lunar.py) | The Moon's disc and geometry |

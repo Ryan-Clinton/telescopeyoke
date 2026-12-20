@@ -13,6 +13,7 @@ This page is the one guide to finished pictures. Other processing has its own pl
 | Taking the frames, and judging each as it comes | `shoot.py`, `stacking.py` |
 | The live stack and the night's previews | `shoot.py`, `restack.py`, `process.py`: not finished pictures; Siril may replace the preview finish |
 | A finished picture | Siril, run by `picture.py` (this page) |
+| Every night of a galaxy or mosaic as one picture | Siril's mosaic workflow, run by `stitch.py` ([below](#every-night-as-one-picture)) |
 | Photometry (transits, variables, Tabby's star) | `transits.py`, `variables.py`, `forced.py`, from calibrated frames, never from a finished picture |
 | New objects | `patrol.py`, `difference.py`, `vet.py` ([Discovery](discovery.md)) |
 
@@ -47,3 +48,24 @@ and for every picture:
     savejpg picture 95
 
 SPCC is not used: Siril 1.4.5's spcc crashes on our images and pcc works.
+
+## Every night as one picture
+
+`stitch.py M31` and `stitch.py M33`, run by every nova patrol as it ends: the science keeps its
+nightly stacks and references untouched, and the same light adds to the picture. Replaced our own
+resampling and blending on 20 December 2026, whose M31 came out as a strip of sky.
+
+Each session's stack (colour camera and L apart), with 1000 ADU added because the stacks have had
+their sky taken off and `seqsubsky` refuses negative pixels:
+
+    seqsubsky s_ 1
+    seqplatesolve bkg_s_ ...          (a mosaic; one field: register bkg_s_ -2pass)
+    seqapplyreg bkg_s_ -framing=max
+    stack r_bkg_s_ rej 3 3 -norm=addscale -maximize -overlap_norm -feather=200 -weight=nbstack
+
+Two pictures come of it: `-OSC`, the colour over all it covers, and `-LRGB`, the colour laid on L's
+frame as one image (`setref`, then `register`, or a mosaic's own sky positions). Each is cut to the
+largest rectangle covered, and has the finish above, with `platesolve -noflip` for one field: without
+it the solver turns the colour over and leaves L as it was. A session whose plate solve puts it more
+than 0.75 degrees from its field, or whose frames were matched no closer than 2 pixels, is left out
+and said (M31 of 19 October 2026 was both: two pointings stacked on top of each other).

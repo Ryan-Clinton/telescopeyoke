@@ -1369,11 +1369,12 @@ def run(args, say=print):
                 spent(weighed, time.time() - began_look)
                 second_look_said(entry["field"], entry["analysis"], entry["second_look"], say)
             answer["fields"].append(entry)
-    if order is not None and answer["fields"] and not args.dry_run:
-        # Every night's frames of the mosaic as one picture, growing with this night's.
+    if answer["fields"] and not args.dry_run:
+        # The patrol's frames are a picture of the galaxy too: every night's as one, growing with this night's
+        # (M33, one field, was left out until 20 December 2026).
         import stitch
-        say(f"Joining every night's {p['mosaic']} panels into one picture, in the background: "
-            f"{stitch.later(p['mosaic'])}")
+        whole = p["mosaic"] if order is not None else p["target"].rsplit("-P", 1)[0]
+        say(f"Joining every night's {whole} into one picture, in the background: {stitch.later(whole)}")
     if len(chosen) == 1 and answer["fields"] and "analysis" in answer["fields"][0]:
         answer["analysis"] = answer["fields"][0]["analysis"]
     return answer

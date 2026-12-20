@@ -23,7 +23,7 @@ compared on the archive).
 | `process.py` | 295 | Its own stretch, sky removal and colour for the live and restacked preview JPEGs (`shoot.py`, `restack.py`) | Siril's `autostretch` or `autoghs`, but Siril is not installed on the laptop at the telescope | **Keep for now, previews only:** they are made in-process during the night. Replace with Siril once it is on the laptop (an apt package). Its use for finished pictures ended with `colour.py` |
 | `picture.py`: orchestration | ~250 | Chooses frames and masters, runs Siril, GraXpert and StarNet, records provenance, resumes | autoSiril is the closest complete equivalent | **Benchmark against autoSiril run whole** (plan step 2). The orchestration and record are TelescopeYoke's own job either way |
 | `picture.py`: `coverage()`, `inner_box()`, `siril_box()` | ~60 | Exposure per pixel from Siril's registration file, and the crop box from it | None found: autoSiril uses `-framing=min`, the Multi-Filter Wizard a drawn box, Siril's guide a hand crop | **Keep:** on IC 405 it removed the cyan band and noisy strips that the empty-pixel crop left. **Benchmark** against `-framing=min` alone (plan step 3) |
-| `stitch.py` | 335 | Mosaic panels resampled, levelled and feathered into one picture, night by night | Siril: `-framing=max`, `stack -maximize -overlap_norm -feather` (the same blend `picture.py` uses for one field) | **Replace:** the panels as one Siril sequence. Test on the NGC 7000 and M31 panels (colour camera, so after OSC support) |
+| `stitch.py` | 335 | Mosaic panels resampled, levelled and feathered into one picture, night by night | Siril: `-framing=max`, `stack -maximize -overlap_norm -feather` (the same blend `picture.py` uses for one field) | **Replaced, 20 December 2026:** `stitch.py` now only chooses the sessions and runs Siril's commands; tried on M31 and M33 |
 | `lucky.py` (picture part) | ~500 of 727 | Lucky imaging: sharpness ranking, alignment points, a multi-point warp stack, sharpening | PlanetarySystemStacker (free, open source, Python, multi-point); AutoStakkert (free, Windows); Siril 1.4 has no multi-point planetary stack | **Benchmark** PlanetarySystemStacker on the kept Moon videos. Capture, SER writing and the night's control stay ours |
 | `planet.py` | 222 | Planet capture with the same keep-the-sharpest stack | As `lucky.py` | With `lucky.py` |
 | `compare.py` | 88 | Stacks side by side | — | **Keep** (a viewing tool; it does no processing) |
@@ -60,7 +60,7 @@ compared on the archive).
      Siril), not `tylib/rawimage.py`'s half-size debayer, which stays for live measurements.
   3. **Automatic after a night:** `shoot.py`'s end of session queues `picture.py` on the desktop
      through `desktopqueue.py` and `remote.py`, so no picture needs starting by hand.
-  4. `stitch.py` replaced by Siril mosaics (or astropy `reproject_and_coadd`).
+  4. `stitch.py` replaced by Siril mosaics: done, 20 December 2026.
   5. Siril on the laptop, so `process.py`'s previews can go.
   6. Masters made by Siril or `ccdproc.combine`. Done 10 December 2026 as astropy's `sigma_clip`
      (already installed at the telescope, so no new dependency); capture and the library stay ours.
