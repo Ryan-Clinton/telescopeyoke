@@ -50,3 +50,78 @@ more = true
 moon = "down"
 [picture.filters.Ha]
 more = true
+
+# M31 and M33: proposed to the owner and agreed, 20 December 2026. The minutes are
+# judgement, not measurements. `since` is the day before, so that night's frames count.
+# Order: M31's L on the panels without any (the patrols can take it), M33's RGB on a
+# dark stretch, M33's Ha under a Moon.
+
+[[picture]]
+target = "M31-P1"
+name = "Andromeda, panel 1"
+aim = "L for the mosaic, which has none here"
+status = "active"
+since = 2026-12-19
+[picture.filters.L]
+add_minutes = 15
+first = true
+moon = "down"
+
+[[picture]]
+target = "M31-P2"
+name = "Andromeda, panel 2"
+aim = "L for the mosaic, which has none here"
+status = "active"
+since = 2026-12-19
+[picture.filters.L]
+add_minutes = 15
+first = true
+moon = "down"
+
+[[picture]]
+target = "M31-P5"
+name = "Andromeda, panel 5"
+aim = "L for the mosaic, which has none here"
+status = "active"
+since = 2026-12-19
+[picture.filters.L]
+add_minutes = 15
+first = true
+moon = "down"
+
+[[picture]]
+target = "M31"
+name = "Andromeda, the centre"
+aim = "RGB from the 183M on the central field, after the L on panels 1, 2 and 5"
+status = "active"
+since = 2026-12-19
+[picture.filters.R]
+add_minutes = 30
+moon = "down"
+[picture.filters.G]
+add_minutes = 30
+moon = "down"
+[picture.filters.B]
+add_minutes = 30
+moon = "down"
+
+[[picture]]
+target = "M33"
+name = "Triangulum"
+aim = "LRGB with Ha"
+status = "active"
+since = 2026-12-19
+[picture.filters.R]
+add_minutes = 60
+first = true
+moon = "down"
+[picture.filters.G]
+add_minutes = 60
+first = true
+moon = "down"
+[picture.filters.B]
+add_minutes = 60
+first = true
+moon = "down"
+[picture.filters.Ha]
+add_minutes = [60, 120]
