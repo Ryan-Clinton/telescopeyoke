@@ -156,11 +156,6 @@ its job comes off this list.
   stars, against 3800. Too bright: the exposure in `askedfor.settings_for` is shortened before the next. Its
   `results/ID.json` in `~/common/observing` is committed there and pushed. None measured yet.
 
-49. **Tabby's nights measured again, now the L flat has its flat-dark** (taken 20 December 2026; no hands, no camera).
-   `./variables.py Tabby --session` for the L nights (21, 22 and 28 November, 5 December; 2 December kept 1 frame of 92; the kept 21 November record
-   predates the 24 November core-cutting fix) and `./starwatch.py tabby --aperture` on the same four, started that morning as
-   the jobs `tabby-*`. Then the figures against `docs/nights/2026-12-08/tabby-aperture-check.md`, and the public page brought up to date.
-
 1. **Tube clearance on the west side near the meridian.** Every failed GoTo
    of 19-20 November 2026 was on the west side within about an hour of the
    meridian with the tube near vertical; the owner thinks the tube catches

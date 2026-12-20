@@ -77,3 +77,20 @@ Remedy: `./calibrate.py dark --exposure 0.788481 --gain 1500`, cap on.
 Four nights, one band. Night-to-night agreement of about 10 mmag, not the
 4 mmag a 1.1% transit needs. The same calibration masters are shared by
 both reductions.
+
+## Measured again, 20 December 2026
+
+With the L flat's own flat-dark, both ways, on the same four nights. Change from 21 November, mmag:
+
+| Night | Our pipeline, as kept | Our pipeline, again | Its check stars, again | Fixed apertures, again | Their check stars |
+|---|---:|---:|---|---:|---:|
+| 22 November | -70 | -2 | -9 to +23 | -10 | -3 |
+| 28 November | -59 | +42 | -24 to +45 | -1 | -5 |
+| 5 December | -76 | +74 | -36 to +70 | -10 | +23 |
+
+- The 70 mmag between 21 and 22 November is gone once both are measured by the same code: the kept 21 November figure was the
+  fault. Which change since then moved it (the core-cutting fix, the flat-dark) was not tried apart.
+- Our pipeline is not cured: on 28 November and 5 December its check stars wander as far as Tabby does. `photometry.py` replaces it
+  ([20 December](../2026-12-20/photometry.md), about 20 mmag from night to night).
+
+Logs: `cache/jobs/20261220-*-tabby-*`.

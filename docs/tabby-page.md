@@ -1,7 +1,7 @@
 +++
 title = "Tabby's star (KIC 8462852): independent photometry and the 2027 transit windows"
 summary = "KIC 8462852 from a 150 mm reflector in Northern Ireland: the proposed companion's transit windows rebuilt from Kepler's own data, what Kepler leaves open that the paper doesn't list, and my own photometry of the star so far, with its problems shown."
-version = "1.4"
+version = "1.5"
 date = 2026-12-20
 commit = "COMMIT"
 status = "interim"
@@ -30,6 +30,11 @@ note = "The four L nights measured again with Photutils: 21, 22 and 28 November 
 version = "1.4"
 date = 2026-12-20
 note = "How well one night compares with another: about 20 mmag, not about 10. Measured again on every frame, the two good nights differ by 19 mmag, and so do the check stars."
+
+[[revisions]]
+version = "1.5"
+date = 2026-12-20
+note = "21 November measured again: the 70 mmag drop was a fault in my kept figure, not the star."
 +++
 ## The star
 
@@ -157,7 +162,7 @@ My own frames now say the same. I measured the four L nights again with Photutil
 | 22 November | −11 | −11 | −10 | −70 |
 | 28 November | −1 | −3 | −5 | −59 |
 
-The most likely cause is mundane. My 21 November figure was measured that evening, three days before I fixed a hot-pixel cleaning step that was cutting the cores off bright stars, costing them 11 to 23% of their light depending on brightness. 22 and 28 November were measured again after the fix; 21 November never was. That isn't proven until 21 November is measured again with today's pipeline, which is waiting on one missing calibration frame (a dark for the newest L flat).
+The most likely cause is mundane. My 21 November figure was measured that evening, three days before I fixed a hot-pixel cleaning step that was cutting the cores off bright stars, costing them 11 to 23% of their light depending on brightness. 22 and 28 November were measured again after the fix; 21 November never was. On 20 December I measured both nights again with the same code and the missing calibration frame: 21 and 22 November now differ by 2 mmag, not 70. So the drop was in my kept figure, not the star. I didn't test which change since then moved it. The table and figure above still show the figures as first kept.
 
 Two more things came out of it. Small apertures aren't safe on this field: under about twice the star width, Tabby moves by up to 53 mmag against the check stars' 13, most likely because the star images change shape across the field, differently each night. And 5 December, a soft night (star widths 10 to 17 pixels), doesn't settle at any aperture I tried, so it can't be used for the star's level. On those figures I put the night-to-night measurement at about 10 mmag. That was too good.
 
@@ -173,7 +178,7 @@ The two October nights, taken on an earlier colour camera without a filter, disa
 
 This is the work to make the measurement good enough to say something about the windows:
 
-- **Confirm the 70 mmag's cause.** Measure 21 November again with today's pipeline once the missing calibration frame is made; if it comes into line with the other nights, the stale figure was the cause.
+- **Find what moves the level by 20 mmag between good nights,** starting with the flat and the comparison stars.
 - **Ten baseline nights or more** in L, at 25 to 45 degrees altitude, where the star will be in January. Their night-to-night noise is given with its uncertainty. If there are fewer by January, I watch the window anyway and say what depth those nights could have seen.
 - **Choose and test the comparison stars on different nights,** so no star is picked by the same data that prove it steady.
 - **Plant fake dips** of 0.25% to 5% in real frames and run them through the whole pipeline, to show what it recovers.

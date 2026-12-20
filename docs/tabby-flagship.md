@@ -225,7 +225,7 @@ hot-pixel cleaning cut the cores of stars, by 11-23% in a tight aperture.
 | Night | Filters | Kept measurement | Standing |
 |---|---|---|---|
 | 17 October, 2 November | colour camera | made the same night | provisional: before the fix |
-| 21 November | L | same night | **wrong by 60-70 mmag** against two later measurements of the same frames |
+| 21 November | L | same night | **wrong by 60-70 mmag**: measured again on 20 December, the difference from 22 November is 2 mmag ([record](nights/2026-12-08/tabby-aperture-check.md)) |
 | 21 November | B, R, G | same night | provisional: before the fix, not measured again |
 | 22 November | L | again on 2 December | stands; agrees with Photutils within about 11 mmag |
 | 22 November | B, R, G | same night | provisional: before the fix, not measured again |
