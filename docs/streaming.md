@@ -101,8 +101,8 @@ on recordings; in use from 17 December 2026 (first on air 20 December), started 
     ./stream.py key                once: paste the stream key (kept readable only by you)
     ./stream.py twitch-login       once: let it set the channel's title, category and tags,
                                    and answer in the chat (asks for chat:read and chat:edit)
-    ./stream.py watch --tonight    tonight's stream: started as a job on the owner's word, once the kit
-                                   going out (`./ty bg stream --kind service -- ...`); it ends itself
+    ./stream.py watch --tonight    tonight's stream: started as a job on the owner's word
+                                   (`./ty bg stream --kind service -- ...`); it ends itself
                                    at the night's end. The owner's choice each night (17 December 2026:
                                    no service from boot any more)
     ./stream.py watch --install    the old way: the watcher as a user service from boot (ty-stream)

@@ -1340,7 +1340,7 @@ def rejoin_due(process, now, rejoins):
 
 def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.Popen, wait=True, tonight=False):
     """Stream while a run is imaging, until stopped (`tonight`: until the
-    night is ended, then it ends itself: the nightly setup starts it). While streaming is off
+    night is ended, then it ends itself: started on the owner's word). While streaming is off
     or there is no key it waits, looking again each minute, so switching it
     on is all it takes (`wait` False: say why and return)."""
     told, began = None, clock()
