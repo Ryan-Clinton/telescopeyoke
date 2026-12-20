@@ -9,7 +9,7 @@ focuses with it, with nobody's hand on the telescope.
     ./ty bg myfp2 --kind service -- ./myfp2.py serve    the focuser's INDI server, port 7625
     ./focus.py --check                                  measures; nothing turns
     ./focus.py --auto --dry-run                         the settings Ekos would be given
-    ./focus.py --auto                                   the 183M handed to INDI cold, Ekos focuses, handed back
+    ./focus.py --auto                                   the 183M on INDI with its cooler off, Ekos focuses, handed back
 
 A focus Ekos does not verify (completed, and an HFR measured where it
 stopped) is FOCUS_UNKNOWN, and frames are refused until one is. Ekos runs

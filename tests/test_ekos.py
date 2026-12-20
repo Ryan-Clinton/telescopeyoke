@@ -121,28 +121,21 @@ def test_the_final_hfr_is_only_one_measured_where_it_ended(monkeypatch, tmp_path
 
 def handover(monkeypatch, tmp_path, run, released=True):
     """with_camera with the keeper, the FIFO and INDI stood in for; what was done, in order."""
+    import altair
+    import indicam
     import keeper
-    import myfp2
+    monkeypatch.setattr(altair, "fault_latched", lambda: None)     # never this rig's own kept fault
     done, holding = [], {"keeper": True}
     monkeypatch.setattr(keeper, "running", lambda: holding["keeper"])
 
-    def let_go(say=print, release=False, wait=0):
-        done.append("release")
+    def let_go(say=print, release=False, wait=900):
+        done.append("released cold" if release else "warmed")
         holding["keeper"] = not released
         return released
     monkeypatch.setattr(keeper, "stop", let_go)
     monkeypatch.setattr(ekos, "camera_driver", lambda action: done.append(f"driver {action}"))
-    monkeypatch.setattr(myfp2, "take_cold", lambda client: done.append("cold"))
+    monkeypatch.setattr(indicam, "uncooled", lambda: done.append("cooler off"))
     monkeypatch.setattr(ekos, "stop", lambda: done.append("kstars stopped"))
-
-    class Client:
-        def __init__(self, port):
-            pass
-
-        def close(self):
-            pass
-    import indi
-    monkeypatch.setattr(indi, "Indi", Client)
     monkeypatch.setattr(ekos.time, "sleep", lambda s: None)
 
     def again(*a, **k):
@@ -154,7 +147,7 @@ def handover(monkeypatch, tmp_path, run, released=True):
 
 def test_the_camera_goes_over_and_comes_back(monkeypatch, tmp_path):
     result, done = handover(monkeypatch, tmp_path, run=lambda say: {"verified": True, "hfr": 2.1, "end": 14371})
-    assert done == ["release", "driver start", "cold", "kstars stopped", "driver stop", "keeper started"]
+    assert done == ["warmed", "driver start", "cooler off", "kstars stopped", "driver stop", "keeper started"]
     assert result["verified"] and result["camera_back"]
 
 
@@ -167,7 +160,7 @@ def test_a_focus_that_breaks_still_gives_the_camera_back_unverified(monkeypatch,
 
 def test_nothing_is_taken_when_the_keeper_keeps_the_camera(monkeypatch, tmp_path):
     result, done = handover(monkeypatch, tmp_path, run=lambda say: {"verified": True}, released=False)
-    assert done == ["release"] and not result["verified"]
+    assert done == ["warmed"] and not result["verified"]
 
 
 @pytest.mark.parametrize("how, kept", [("starts not", "L"), ("returned", "L"), ("lost", None), ("breaks after", None),

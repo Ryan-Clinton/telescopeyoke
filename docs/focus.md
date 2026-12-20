@@ -156,8 +156,13 @@ a run is kept, in `focuser-temps.jsonl` beside the focus log, and each frame
 carries the newest as `FOCTEMP`, also when focusing during the run is off
 (a star watch, `--hold`, `--no-refocus`), wherever the motor focuser is plugged in.
 
+**Off since 20 December 2026** (`refocus.SUSPENDED`): Ekos can have the 183M only with its
+cooler off, about half an hour of warming and cooling each time
+([why](roadmap.md#handing-work-to-established-software)). A run still keeps the stars' width; a focus gone soft is
+`./focus.py --auto` between runs.
+
 It runs `./focus.py --auto --in-run`: since 18 December 2026 that is
-Ekos's autofocus, the 183M handed from the keeper to INDI cold and back. The
+Ekos's autofocus. The
 1-2 December checks above were our own engine's, which left a good focus
 alone; Ekos focuses each time, and nothing compares the two. A
 focus Ekos does not verify stops the run (no frames at an unverified focus).

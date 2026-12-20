@@ -370,15 +370,16 @@ def camera_driver(action):
 
 
 def with_camera(say=print, run=None):
-    """A focus with the main camera handed over and back: the keeper lets it
-    go cold (keeper.py release), INDI's driver takes it with the same cooler
-    target (myfp2.take_cold), Ekos focuses, the driver is stopped and the
-    keeper takes it back cold. The result says whether focus is verified and
-    whether the camera went back; any failure on the way leaves focus
-    unverified (never a reason to image). `run` is focus() (a test's own)."""
+    """A focus with the main camera handed to INDI uncooled, and back. A
+    keeper holding it cold warms it slowly first (about 6 minutes), INDI's
+    driver takes it with the cooler off, Ekos focuses, the driver is stopped
+    and the keeper cools it again (15 to 25 minutes). Never cold: INDI's
+    driver has not once cooled this camera gently (20 December 2026: 23.8 to
+    12.5 °C in 22 s). The result says whether focus is verified and whether
+    the camera went back; any failure on the way leaves focus unverified
+    (never a reason to image). `run` is focus() (a test's own)."""
+    import indicam
     import keeper
-    import myfp2
-    import indi
     run = run or focus
     kept = keeper.running()
     result = {"verified": False, "camera_back": None}
@@ -388,17 +389,13 @@ def with_camera(say=print, run=None):
         result["why"] = (f"the cooler failed safe ({fault.get('reason')}): the camera is not handed to INDI, "
                          "which would start it")
         return result
-    if kept and not keeper.stop(say=say, release=True, wait=60):
+    if kept and not keeper.stop(say=say):
         result["why"] = "the camera keeper did not let the camera go"
         return result
     try:
         camera_driver("start")
         time.sleep(5)
-        client = indi.Indi(port=INDI_PORT)
-        try:
-            myfp2.take_cold(client)
-        finally:
-            client.close()
+        indicam.uncooled()
         result.update(run(say=say))
     except (Exception, SystemExit) as e:        # ekos.start() ends by sys.exit where KStars does not come up
         result["why"] = f"the focus with the camera handed over failed: {e}"

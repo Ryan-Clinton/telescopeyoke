@@ -9,11 +9,10 @@
     ./keeper.py stop       warm the sensor slowly, then close the camera (the
                            night's end); ./keeper.py cancel during the warm-up
                            stops it and cools back to the target
-    ./keeper.py release    hand the camera to another program (INDI, Ekos,
-                           PHD2) cold: closed at once with no warm-up, its
-                           target kept in cache/camera-handover.json for the
-                           taker to set (myfp2.py --camera does); start takes
-                           it back cold
+    ./keeper.py release    close the camera at once with no warm-up, for a
+                           command of ours that needs Altair's library itself;
+                           start takes it back cold. Never for INDI or Ekos,
+                           which may not cool it (stop, or focus.py --auto)
 
 The 183M's cooler runs only while a program has the camera open, and each
 command (focus, polar alignment, a plate solve, a run, the darks) used to

@@ -8,14 +8,12 @@ filter's focus moved about 80 half-steps for each °C the focuser cooled.
 What it does to a night:
 
 - Framing: the mount is not moved, and guiding carries on.
-- The sensor: only with the camera keeper holding it, so it stays cold.
-- Minutes: Ekos's focus on M45 took about 5 minutes with the hand-over (18
-  December 2026), and one comes at most every AT_MOST_S.
+- The sensor and the minutes: off for now (SUSPENDED), as Ekos can only have
+  the camera uncooled: about half an hour of warming and cooling each time.
 - The mount's safety: nothing here sends the mount anything.
 
 `./focus.py --auto --in-run` does the focusing, which is Ekos's since
-18 December 2026: the camera keeper hands the camera to INDI cold, Ekos
-focuses, and the keeper takes it back cold (ekos.with_camera). A focus Ekos
+18 December 2026 (ekos.with_camera). A focus Ekos
 does not verify (its final HFR measured where it ended) stops the run
 (REFOCUS_NEEDED), as a filter change's does, so no frames are kept at a focus
 nobody knows.
@@ -58,6 +56,10 @@ TIMEOUT_S = 1500        # Ekos: KStars up (2-4 min), its run (at most 15), the h
 TERM_WAIT_S = 60        # and killed if it has not ended this long after
 
 
+SUSPENDED = ("Ekos can have the camera only with its cooler off, about half an hour lost each time, until INDI is shown "
+             "to cool it gently; the stars' width is still kept, and ./focus.py --auto between runs focuses again")
+
+
 def blocked(args):
     """Why this run does not refocus itself, or None."""
     import camera
@@ -73,12 +75,7 @@ def blocked(args):
         return "the sub-length ladder compares its frames' stars"
     if not camera.kept():
         return "the camera keeper is not holding the camera, so a focus could let the sensor warm"
-    import focuser
-    try:
-        focuser.find_port()
-    except (Exception, SystemExit):
-        return "no motor focuser found"
-    return None
+    return SUSPENDED
 
 
 def can_read():

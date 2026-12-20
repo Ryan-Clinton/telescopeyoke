@@ -232,13 +232,13 @@ or stops being read; a fault kept stops INDI starting the camera until `./keeper
 `calibrate.py dark|bias|flat` for the 183C is as it always was. For a camera with matched darks (the cooled 183M) it waits for the cooler, keeps each master as a new version never overwriting one, files darks by exposure, gain, offset, binning, readout speed and set temperature and flats by train and filter (its flat-dark is a dark at the flat's exposure), takes no bias, and `calibrate.py badpixels` makes the camera's bad-pixel map from its longest dark without the camera. Science (difference, depth, photometry, transits) refuses a 183M frame or stack whose masters are missing or do not match with `CALIBRATION_MISSING`; such a stack is labelled uncalibrated (`TY_CALIB`, `TY_MISS`, `restack.json` `calibration`) and is a quick look only (`docs/calibration.md`).
 
 `focus.py --check` takes three frames and says the stars' size against the
-usual best; it turns nothing. `focus.py --auto` hands the 183M to INDI cold,
-lets Ekos focus, and hands it back; a focus Ekos does not verify is
+usual best; it turns nothing. `focus.py --auto` hands the 183M to INDI with its cooler off
+(the keeper warms it first, about 6 minutes, and cools it after, 15 to 25), lets Ekos focus, and hands it back; a focus Ekos does not verify is
 FOCUS_UNKNOWN. With `--dry-run` it says the settings Ekos would be given.
 Our own sweeps were removed on 18 December 2026.
 
-`focus.py --auto --in-run` is what an imaging run uses to focus again
-between frames (`refocus.py`, `docs/focus.md`; not yet tried on the sky). It is
+`focus.py --auto --in-run` is what an imaging run used to focus again
+between frames (`refocus.py`, `docs/focus.md`; off since 20 December 2026, as Ekos may not have the camera cold). It is
 the same Ekos run; the option only leaves out the check that the tube points
 at the sky. Nothing compares the new focus with the old one: Ekos verifies it,
 or the imaging run stops. `shoot.py --no-refocus` turns that off for a run.

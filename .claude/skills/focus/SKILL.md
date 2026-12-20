@@ -66,9 +66,8 @@ way (17 October 2026: HFR 1.86 at the start, 3.52 after a stopped run).
 6. **Never stop a focus run part way.** If it must stop, say where the
    focuser is, measure with `--check`, and focus again.
 
-An imaging run may focus itself between frames (`refocus.py`,
-`docs/focus.md`): its log says `focusing again`, then `focus:` with the
-result. Do not start another focus over it.
+An imaging run does not focus itself for now (`refocus.SUSPENDED`): watch its
+stars' width, and focus between runs when it is worth the half hour.
 
 Focus comes before anything that plate-solves.
 
@@ -76,8 +75,9 @@ Focus comes before anything that plate-solves.
 
 `./focus.py --auto` is Ekos's autofocus (`ekos.py`), since 18 December
 2026; our own focusing engines are gone, and no new focusing, star-finding
-or curve code is written. It hands the main camera from the keeper to
-INDI cold, Ekos sweeps from wherever the focuser is (2 s frames, 100-count
+or curve code is written. It hands the main camera to INDI with its
+cooler off (a keeper holding it cold warms it first and cools it after, about half an
+hour in all, so focus before the keeper starts where you can), Ekos sweeps from wherever the focuser is (2 s frames, 100-count
 steps, 4 out: the settings that focused on M45 at 14371, HFR 2.14), and
 the camera goes back to the keeper. The focuser's server must be running first
 (below). A run Ekos does not verify (its final

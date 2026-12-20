@@ -245,8 +245,6 @@ def serve(port=None, camera=False):
             client.connect(DEVICE)
             print(f"INDI on port {where}: {', '.join(drivers)}; {DEVICE} at "
                   f"{client.get(DEVICE, 'ABS_FOCUS_POSITION', 'FOCUS_ABSOLUTE_POSITION')}", flush=True)
-            if camera:
-                take_cold(client)
             # The cooler watched for as long as a camera is on this server,
             # added by ekos.with_camera or here, and whoever is using it.
             guards, failing = {}, 0
@@ -272,45 +270,6 @@ def serve(port=None, camera=False):
     finally:
         server.terminate()
         server.wait(10)
-
-
-def take_cold(client, timeout=20):
-    """Connect INDI's camera and set the target a cold hand-over left
-    (./keeper.py release, cache/camera-handover.json), so the cooler is back
-    on within seconds of the keeper closing it: the camera stops its cooler
-    when closed (4 November 2026). Nothing when there was no hand-over, or one
-    over 10 minutes old (the sensor warm by then: Ekos's own cooling from
-    there). 17 December 2026: a keeper stopped to free the 183M for Ekos
-    warmed it for six minutes first."""
-    import keeper
-    import records
-    import indi
-    handed = records.read(keeper.HANDOVER, {}) if keeper.HANDOVER.exists() else {}
-    # 0 °C is a target (17 December 2026: `not 0.0` dropped it).
-    if handed.get("target_c") is None or time.time() - handed.get("t", 0) > 600:
-        return None
-    from altair import fault_latched
-    latched = fault_latched()
-    if handed.get("fault") or (latched and not latched.get("cleared_at")):
-        print("camera: the keeper's cooler had failed safe: not cooling it through INDI", flush=True)
-        return None
-    try:
-        client.wait(lambda: any(d != DEVICE for d in client.devices()), timeout, "the camera's INDI driver")
-        device = next(d for d in client.devices() if d != DEVICE)
-        client.connect(device)
-        client.wait_for(device, "CCD_TEMPERATURE")
-        client.set(device, "CCD_TEMPERATURE", CCD_TEMPERATURE_VALUE=handed["target_c"])
-        # Taken only when the driver says so: Busy (ramping) or Ok, never Alert.
-        client.wait(lambda: (client.props.get((device, "CCD_TEMPERATURE")) or {}).get("state")
-                    in ("Busy", "Ok"), timeout, "the driver to take the cooling target")
-        keeper.HANDOVER.unlink(missing_ok=True)      # used: a later start must not take it again
-    except (RuntimeError, StopIteration, OSError, indi.IndiError) as problem:
-        print(f"camera: the handed-over target could not be set in INDI ({problem}): set "
-              f"{handed['target_c']:g} °C in Ekos now", flush=True)
-        return None
-    print(f"camera: {device} cooling to {handed['target_c']:g} °C, the keeper's target (a cold hand-over)",
-          flush=True)
-    return handed["target_c"]
 
 
 def live_position(kept):

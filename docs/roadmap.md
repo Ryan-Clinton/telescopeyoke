@@ -11,7 +11,7 @@ as not yet done):
   yet), so the narrowband filters can be used without "focus as is".
 - PHD2 guiding whole nights ([Autoguiding](autoguiding.md)).
 - Ekos's autofocus through the camera handover proven on the sky: one `./focus.py --auto`
-  round trip and one imaging run that refocuses (`docs/agents/owner-jobs.md`).
+  round trip, the cooler off for it (`docs/agents/owner-jobs.md`).
 - A known nova recovered from this rig's own frames; a transit timed
   against its prediction, with `shoot.py --hold` on the real mount.
 - A whole night ended by the runner alone: parked, told, flats taken.
@@ -34,7 +34,7 @@ night over* waits, for the proof named here.
 | Part | Goes to | Can be tried now | Switched over when | Then removed |
 |---|---|---|---|---|
 | Guiding, focus | PHD2, Ekos | under way | whole nights guided; the focus handover proven | the native guider |
-| Camera kept cold, exposures | INDI's driver, Ekos the only one to expose | bench check, then Ekos Capture indoors | the bench check passes and a whole night has run on it | `keeper.py`, the handover in `ekos.py`; `altair.py` last |
+| Camera kept cold, exposures | INDI's driver, Ekos the only one to expose | on hold: INDI has not cooled the 183M gently once (below); Ekos Capture passed warm | a newer driver cools it gently, the bench check passes and a whole night has run on it | `keeper.py`, the handover in `ekos.py`; `altair.py` last |
 | An ordinary filter run | Ekos Capture | indoors, with the camera and wheel | guiding, focus and camera above are switched | the exposure, filter, refocus and dither code in `shoot.py`, `filters.py`, `refocus.py`, `sxwheel.py` |
 | Polar alignment's measuring | Ekos's Polar Alignment Assistant | on INDI's simulators | it has aligned the real mount once, agreeing with a plate-solved check | the three-picture measuring in `polaralign.py` |
 | Centring, meridian flips, limits | Ekos and EQMod, if the gaps below close | on INDI's simulators | every limit below is shown held | to be settled by the trial |
@@ -81,8 +81,19 @@ before they go:
   02:12 the sensor went from 23.8 to 12.5 °C in 22 s with the set point at 19.9 °C; the guard shut
   the cooler, disconnected the camera and kept the fault. An hour-long run the evening before
   overshot to 13.9 °C the same way and then held, so this may be the driver's overshoot, not a
-  runaway: 22 s cannot say. Until INDI can be shown to start this cooler gently, `altair.py`
-  does the cooling.
+  runaway: 22 s cannot say. The driver's log has one set point sent in that run, 22.9 °C: the 19.9
+  never reached the camera, as 1.9.9 drops, saying nothing, a request within 0.25 °C of the reading,
+  and our first step asks for the reading. It also turns the cooler on before it sends the set point
+  (`ToupBase::SetTemperature`), as the newest source still does when cooling.
+- **So the 183M is never handed over cold.** `altair.py` and the keeper do all the cooling. Ekos has
+  the camera for a focus with the cooler off (`ekos.with_camera`: the keeper warms it, and cools it
+  after), an imaging run does not refocus itself, and the service's watch turns off a cooler
+  that no command of ours started. Only `indicam.py bench` cools through INDI, as a test.
+- **A newer driver first, before any more code of ours.** KStars's own package has one already
+  (`indi_altaircam_ccd`, INDI 2.2.6, Altair's library 60; ours is 1.9.9 with 53). Its source reads the sensor
+  during exposures and sends an alert when a reading fails; it still says nothing while the figure has not
+  changed. Beside it, on the bench: the first minute of cooling from warm, then a steady hour.
+  The four cases our guard cannot all tell apart today: not read, read and unchanged, read and failed, not heard.
 - **The driver's own settings left alone.** As it connects, Ekos has each driver load its
   saved settings. On 20 December that stopped the cooler at -5 °C (+12.1 °C within a minute,
   22 °C in four) and put gain 100, offset 0 in place of the run's. `ekos.py` now sets KStars's
@@ -101,7 +112,9 @@ before they go:
   unscaled 12-bit levels (mean 49.42 against 49.28), hot pixels in the same places. INDI writes
   no offset, readout speed or set temperature. Not settled: the whole level sat 3 ADU lower in
   one cold frame of 60 and in two of four warm ones, and whether the native driver does the same
-  has not been looked at.
+  has not been looked at. Until gain, offset, readout speed, level, read noise (from pairs), dark current
+  and hot and row patterns are shown the same at one sensor temperature, science refuses INDI's
+  frames on native masters (`stacking.require_frames`); if they differ, INDI gets its own masters.
 - **Everyone who borrows the camera**: `schedule.py` (release, flats), `readiness.py`,
   `shoot.py`, `skywatch.py`, `solve.py`, `liveview.py`, `calibrate.py`, `mount.py`,
   `landmark.py`, `gearcam.py`. Each is moved to finished frames, to a request, or to time
@@ -148,6 +161,12 @@ the two leaves it out.
 Still to find out, on the sky: whether EQMod on the real mount is as steady between pictures, whether Dec
 creep upsets it, and how the figure compares with `polaralign.py`'s on the same night. A fresh measurement always ends the job.
 
+**Into what the bolts have taught.** `polar_bolts.json` keeps how far the axis's compass bearing
+(east positive) and height moved for each turn, in degrees. Both are turns of the base, so the sizes
+match Ekos's; its units are arcminutes, and its sign, on the simulator, is minus for west and for low, the same way round
+as ours. Ekos's figure goes in as arcminutes / 60 with its sign kept, after one real turn has been measured
+both ways and agreed, and marked as Ekos's.
+
 Turns are learned from the live figure only once that is known. The measuring is
 touchy whoever does it: a Dec shift of 36" in the middle picture reads as 10' of
 polar error at 20° steps, so guiding and Dec creep are off while it measures.
@@ -172,6 +191,20 @@ program asked. Shown on the simulator, not yet on the mount. The measured skylin
 not given to it: the pole, where the tube parks, is behind the house, and EQMod judges
 where the tube is as well as where it is going. Its limits on a slew or GoTo under way
 stay off, as they would stop the way out from below the floor too.
+
+What that floor is worth, case by case. It is one limit, not the mount's safety, which stays
+`mount.py`'s; Ekos is not given the mount to move until the last column is filled.
+
+| Case | With EQMod's floor | Shown |
+|---|---|---|
+| GoTo to below 20° | refused | simulator |
+| Tracking down to 20° | stopped | simulator |
+| Fixed-rate (hand) slew past it | not stopped | simulator |
+| A GoTo whose path dips below it | not stopped (left off on purpose) | not tried |
+| Guide pulses near it | not known | not tried |
+| Past the meridian, towards the tripod | no limit in EQMod | - |
+| Home, behind the house | allowed: 51° up, and the skyline is not given to it | simulator |
+| The link lost and found again | our `serve` sets it as it starts; a reconnect by another program is not known | not tried |
 
 So the limits on where the tube goes may move to EQMod, which holds them
 whichever program asks. Fixed-rate slews, the Sun and the last row would still

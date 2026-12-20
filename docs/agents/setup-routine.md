@@ -151,12 +151,10 @@ once, at the night's end (`schedule.py end`, after the dawn flats), or on
 closed the camera, the cooler stopped each time, and the night went on
 warming and re-cooling.
 
-Another program that needs the camera itself (Ekos or PHD2 through INDI)
-gets it with `./keeper.py release`: closed at once with no warm-up, its
-target left for the taker (`myfp2.py serve --camera` sets it in INDI), and
-`./keeper.py start` takes it back. Never `stop` to free the camera: stop is
-the night's end and warms for six minutes (17 December 2026: a stop to free
-the camera for Ekos warmed it a minute after the gap arrived).
+**Where Ekos focuses, focus before the keeper starts** if focus is in doubt: Ekos has the camera only with
+its cooler off (INDI has not cooled it gently, 20 December 2026), so
+`./focus.py --auto` with the keeper on warms it, focuses and cools it again by itself, about half an hour. So
+early on: point at a rich field, `./focus.py --check`, `--auto` if it is soft, then the keeper.
 `./keeper.py cancel` calls a warm-up off and cools back to the target.
 
 **Then the rest of the kit, each with one owner**, where the rig has it:
@@ -165,7 +163,7 @@ the camera for Ekos warmed it a minute after the gap arrived).
   `./ty bg myfp2 --kind service -- ./myfp2.py serve`, then `./ty jobs myfp2
   --tail 2` says the focuser's count.
 - **The main camera**: the keeper has it all night. `./focus.py --auto` takes
-  it to INDI and gives it back by itself; nothing else opens it.
+  it to INDI, warmed, and gives it back by itself; nothing else opens it.
 - **The guide camera**, if tonight is guided: `./guidecam.py` finds and opens
   it. The native guider opens it itself. With PHD2 it belongs to
   `./indimount.py serve`, so do not run `guidecam.py` as well.
@@ -217,7 +215,7 @@ is usually still good: then move on, and focus only if they ask
 (`./focus.py --auto`). Only when it is soft, and with the motor focuser,
 from wherever the focuser is (no move first):
 
-    ./focus.py --auto          Ekos focuses: the camera handed to INDI cold and back (the focuser's server running, step 1)
+    ./focus.py --auto          Ekos focuses: the camera on INDI with its cooler off, and back (the focuser's server running, step 1)
 
 Their word on how far out it is beats the HFR: HFR 13 can be a
 few tens of microns. Stars that vanish during a run: first whether the

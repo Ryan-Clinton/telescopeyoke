@@ -253,9 +253,9 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
 ## Ekos the focusing engine (18 December 2026)
 
 `./focus.py --auto` (and so `refocus.py` in an imaging run) is Ekos's autofocus:
-`ekos.with_camera` hands the 183M from the keeper to INDI cold (`keeper.py release`,
-the camera's driver started on the focuser's own server through its FIFO,
-`myfp2.take_cold`), Ekos focuses, and the keeper takes it back. Only a verified
+`ekos.with_camera` has the keeper warm the 183M and close it, starts the camera's driver on the
+focuser's own server through its FIFO, turns its cooler off (`indicam.uncooled`; handed over cold until
+20 December 2026), Ekos focuses, and the keeper takes it back and cools it. Only a verified
 run (its final HFR measured where it ended) counts; anything else is FOCUS_UNKNOWN
 and an imaging run stops (REFOCUS_NEEDED). A verified run goes into
 `focus_runs.jsonl` and the focus log with the controller's count as

@@ -151,21 +151,3 @@ def handover(tmp_path, monkeypatch, **record):
     monkeypatch.setattr(keeper, "HANDOVER", path)
     monkeypatch.setattr(myfp2, "DEVICE", "myFP2")
     return myfp2, path
-
-
-def test_handover_sets_a_zero_degree_target(tmp_path, monkeypatch):
-    myfp2, path = handover(tmp_path, monkeypatch, target_c=0.0)
-    client = FakeClient()
-    assert myfp2.take_cold(client) == 0.0
-    assert client.sent == [{"CCD_TEMPERATURE_VALUE": 0.0}] and not path.exists()   # used once
-
-
-def test_handover_not_taken_by_the_driver_is_said(tmp_path, monkeypatch):
-    myfp2, path = handover(tmp_path, monkeypatch, target_c=0.0)
-    assert myfp2.take_cold(FakeClient(state="Alert")) is None and path.exists()
-
-
-def test_handover_after_a_cooler_fault_does_not_cool(tmp_path, monkeypatch):
-    myfp2, _ = handover(tmp_path, monkeypatch, target_c=0.0, fault=True)
-    client = FakeClient()
-    assert myfp2.take_cold(client) is None and client.sent == []

@@ -17,8 +17,12 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 ### Ekos focusing
 
-- One `./focus.py --auto` round trip on KStars 3.8.6 (`./myfp2.py serve` freshly started), and one
-  imaging run that refocuses part way. Then `docs/validation.md`.
+- One `./focus.py --auto` round trip on KStars 3.8.6 (`./myfp2.py serve` freshly started), the camera
+  warm before the keeper starts: the cooler must read off throughout. Then `docs/validation.md`.
+- **What PHD2's settling costs**: each guided frame now says the seconds it waited (`GUIDWAIT`) beside whether it had
+  settled (`GUIDESET`). After a whole PHD2 night: the waits, dither to settled, frames begun unsettled, and their
+  star width and roundness against the settled ones. The one run so far (M45, 18 December, 30 s frames): 19 of 21
+  settled, 10 s between frames in the middle, 139 s at most.
 - Donut Buster from a far defocus (a start like 17 December's 19,947).
 - One filter change by a kept offset after an Ekos focus, the HFR checked after it: `filters.change` ends
   its move outward on this rig (its `-slack` through `indi_scale` -3.125) while Ekos ends inward, so the
@@ -123,7 +127,8 @@ its job comes off this list.
   Ekos Capture as the only exposer then PASSED on the camera, warm (`./ekoscapture.py bench`). A short cold run
   after the mend was stopped by the guard as it began to cool (02:13, 20 December: 12.5 °C with 19.9 °C asked), and the
   **cooler fault is kept until the owner clears it**: 12 V lead seen to be secure, then `./keeper.py start --after-fault`.
-  Job 49's darks wait on that. Still owed: how INDI can start the cooler gently (the roadmap), then the two
+  Job 49's darks wait on that. Still owed: KStars's own newer driver on the bench beside ours
+  (the roadmap, "A newer driver first"), which waits for job 49; if it cools gently, the two
   hours cold with Ekos's visit in it, and `replug`, which needs hands on the USB lead.
 - **EQMod's 20° floor on the real mount**: `./indimount.py serve` now sets it and reads it back (19 December 2026, shown
   on its simulator by `./indimount.py sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.

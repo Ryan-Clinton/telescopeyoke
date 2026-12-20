@@ -1022,8 +1022,8 @@ def keep_filter_focus(result):
 
 
 def run_ekos(args):
-    """--auto: Ekos focuses (ekos.with_camera: the camera handed over cold and
-    back). Our own focusing engines were retired on 18 December 2026, once
+    """--auto: Ekos focuses (ekos.with_camera: the camera handed over with
+    its cooler off, and back). Our own focusing engines were retired on 18 December 2026, once
     Ekos had focused this telescope on M45 (docs/development/focuser-myfp2.md).
     Verified focus, or FOCUS_UNKNOWN: a run that only finished is not focus."""
     import ekos
@@ -1031,7 +1031,7 @@ def run_ekos(args):
         raise interface.Refusal("DEMO_UNSUPPORTED", "--auto hands the real camera and focuser to Ekos; in the demo, "
                                 "Ekos's own Simulators profile is the way to watch it focus.")
     if args.dry_run:
-        return {"would": "hand the camera to INDI cold, focus with Ekos from where the focuser is, hand it back",
+        return {"would": "hand the camera to INDI with its cooler off, focus with Ekos from where the focuser is, hand it back",
                 "settings": ekos.SETTINGS}
     result = ekos.with_camera(say=progress)
     in_filter = keep_filter_focus(result)
@@ -1072,7 +1072,7 @@ def main():
     ap.add_argument("--check", action="store_true",
                     help="how sharp the stars are now against the usual best; takes three frames; turns the focuser only to bring it back from a light's focus to about star focus (back_to_stars)")
     ap.add_argument("--auto", action="store_true",
-                    help="focus with Ekos (ekos.py): the camera handed to INDI cold and back, Ekos's own "
+                    help="focus with Ekos (ekos.py): the camera on INDI with its cooler off and back, Ekos's own "
                          "curve from where the focuser is; refused (FOCUS_UNKNOWN) unless Ekos verifies focus")
     ap.add_argument("--in-run", action="store_true",
                     help="with --auto: an imaging run's own focus part way through (refocus.py), already on "

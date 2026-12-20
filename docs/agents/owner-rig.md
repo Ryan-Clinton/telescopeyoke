@@ -186,8 +186,8 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   hand-turned aid, whatever was said earlier about taking it off.
 - The motor is a NEMA 17 on a BTT TMC2209 (since 18 November 2026). Since
   17-18 December 2026 the Nano runs myFocuserPro2 and Ekos focuses through
-  INDI: `./focus.py --auto` hands the 183M to INDI cold, Ekos focuses, the
-  keeper takes it back. First focus: M45, 00:41 on 18 December, 14371, HFR
+  INDI: `./focus.py --auto` hands the 183M to INDI with its cooler off (since 20
+  December), Ekos focuses, the keeper takes it back and cools it. First focus: M45, 00:41 on 18 December, 14371, HFR
   2.14. Its count: increasing goes out (seen 17 December), 12,800 a turn,
   3.125 to an old half-step with the sign flipped. Our own sweeps, far
   search and backlash measurements are removed

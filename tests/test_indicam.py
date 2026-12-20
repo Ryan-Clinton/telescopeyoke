@@ -7,6 +7,12 @@ import interface
 CAM = "Cam"
 
 
+@pytest.fixture(autouse=True)
+def own_records(monkeypatch, tmp_path):
+    monkeypatch.setattr(indicam, "AIM_FILE", tmp_path / "aim.json")
+    monkeypatch.setattr(indicam, "WATCH_FILE", tmp_path / "watch.json")
+
+
 class Driver:
     """A camera whose sensor falls at `rate` °C a minute, whatever ramp is set."""
 
@@ -89,6 +95,9 @@ class Watched(Driver):
 
     def get(self, device, name, element=None):
         return {"CONNECTION": self.on, "CCD_COOLER": self.cooler}.get(name, str(self.now))
+
+    def devices(self):
+        return [CAM] if self.on else []
 
     def set(self, device, name, **items):
         self.sent.append(name)
@@ -230,3 +239,59 @@ def test_a_device_taken_away_takes_its_properties():
     client.props, client.messages = {(CAM, "CONNECTION"): {}, (CAM, "X"): {}, ("Other", "X"): {}}, []
     client._handle(Element("delProperty", device=CAM))
     assert list(client.props) == [("Other", "X")]
+
+
+def test_the_services_watch_knows_the_target_our_command_set(latched):
+    """Its client is not the one that asked: 20 December 2026's fall, 19.9 asked, 12.5 read."""
+    asker, d = Watched(), Watched()
+    asker.goal = 0
+    indicam.aim(asker, CAM, 19.9)
+    guard = indicam.Guard(d, CAM, clock=lambda: d.t, service=True)
+    d.now = d.goal = 12.5
+    d.look(guard)
+    with pytest.raises(interface.Refusal, match="set to 19.9"):
+        d.look(guard)
+    assert not indicam.AIM_FILE.exists()
+
+
+def test_a_cooler_nobody_of_ours_started_is_turned_off(latched):
+    d = Watched()
+    guard = indicam.Guard(d, CAM, clock=lambda: d.t, service=True)
+    d.look(guard)
+    assert d.sent == ["CCD_COOLER"] and d.on == "On"
+    d.look(guard)
+    with pytest.raises(interface.Refusal, match="no target of ours"):
+        d.look(guard)
+    off = Watched()
+    off.cooler = {"COOLER_ON": "Off"}
+    off.get = lambda device, name, element=None: "Off" if name == "CCD_COOLER" else Watched.get(off, device, name)
+    guard = indicam.Guard(off, CAM, clock=lambda: off.t, service=True)
+    off.look(guard)
+    assert off.sent == []
+
+
+@pytest.mark.parametrize("known", ["On", None])
+def test_a_lost_link_is_never_a_confirmed_shutdown(latched, known):
+    import indi
+    d = Watched()
+    d.on = known
+
+    def lost(*a, **k):
+        raise indi.IndiError("INDI server closed the connection")
+    d.set = d.pump = lost
+    said = indicam.shut(d, CAM, "why", stop_driver=lambda: None)
+    assert "NOT CONFIRMED OFF" in said and latched
+
+
+def test_a_watched_camera_whose_temperature_goes_stays_watched(latched):
+    d, said = Watched(), []
+    indicam.records.write(indicam.AIM_FILE, {"camera": CAM, "target_c": -5.0})
+    guards = {CAM: indicam.Guard(d, CAM, clock=lambda: d.t, service=True)}
+    d.look(guards[CAM])
+    d.props.clear()
+    real = Watched.get
+    d.get = lambda device, name, element=None: None if name == "CCD_TEMPERATURE" else real(d, device, name)
+    for _ in range(10):
+        d.t += 10
+        indicam.service_watch(d, guards, say=said.append, send=lambda text, say: None)
+    assert any("no reading of the sensor" in line for line in said) and d.on == "Off"
