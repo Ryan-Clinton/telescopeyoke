@@ -1194,16 +1194,7 @@ def outlook(demo=False, tonight=None, open_candidates=None):
             out.append(f"  FIRST {s['step']}{'' if s['needs_sky'] else ' (no sky needed)'}: {s['command']}")
     elif inst.get("error"):
         out.append(f"KIT: not read ({inst['error']})")
-    import nightplan
-    force = nightplan.agreed() if tonight is None else None
-    if force:                      # what was agreed comes before anything worked out here
-        out.append(f"AGREED {datetime.fromisoformat(force['agreed']['at']).astimezone():%H:%M}, revision {force['revision']}: "
-                   f"{force['objective']} (./ty plan)")
-        for s in force["steps"]:
-            out.append(f"  {hm(datetime.fromisoformat(s['start']))} {s['candidate']}, {s['minutes']:g} min ({s['why']})")
-        for f in force["fallbacks"]:
-            out.append(f"  IF {f['when']}: {f['do']}")
-    elif rec.get("steps"):
+    if rec.get("steps"):
         planned = sum(s["minutes"] for s in rec["steps"])
         setup = "" if rec.get("ready", True) else f", after {SETUP_MINUTES} min to set up (nothing set up now)"
         out.append(f"PLAN from {hm(rec['from'])}{setup}; {clear}, {planned:g} min of it planned:")
@@ -1212,7 +1203,7 @@ def outlook(demo=False, tonight=None, open_candidates=None):
     else:
         out.append(f"PLAN: {rec.get('note') or 'nothing fits'}")
     for p in t.get("discovery") or []:
-        if p.get("request") and p.get("window") and not force:
+        if p.get("request") and p.get("window"):
             out.append(f"ASKED FOR, not in the plan until agreed: {p['programme']} (from {p['request']}): {p['why']}, "
                        f"up {hm(p['window'][0])}-{hm(p['window'][1])}, {p['minutes']:g} min; {p['rationale']} {p['command'] or 'No command'}"
                        + "".join(f"; OWED: {o}" for o in p.get("owed") or []))

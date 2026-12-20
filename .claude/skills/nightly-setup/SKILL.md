@@ -22,15 +22,15 @@ says to skip.
 
 ## Two stages: planning, then outside
 
-**Planning** (indoors, from the first talk of the night): `./ty plan`
-(its page `planning.html`; discovery first on the owner's rig, the `discovery-night`
-skill for its targets), the clear hours and any rain due, what is left to
-image, the stars other projects ask for. Put one
-plan to the person, with why each target and what is left out; what the two
-of you agree, fallbacks included, is the night's objective: write it as a plan (`schemas/nightplan.schema.json`, `$defs/plan`),
-`./ty plan --recommend FILE`, and on their yes `./ty plan --agree "THEIR WORDS"`, which opens the
-objective; the schedule's steps are made from it (`./schedule.py replan` with the `steps.json` it names).
-A newer proposal changes nothing until they agree it. Nothing moves,
+**Planning** (indoors, from the first talk of the night). Asked how tonight
+looks: gather the facts (`./ty plan --json`), weigh them (discovery first on
+the owner's rig, the `discovery-night` skill for its targets), write the
+evening's briefing and publish it (`./ty plan --brief FILE`) **before
+replying**: `docs/night-planner.md` says what goes in it. The reply is the
+recommendation in a few lines and the page's address. Then talk it over; a
+change of mind is a new briefing. What the two of you agree, fallbacks
+included, is the night's objective (`./ty jobs --objective`), and the
+schedule is made from it. Nothing moves,
 nothing is recorded outside, no rain watch. After a summary or a new
 session: `./readiness.py` and `./ty jobs` say which stage the night is at;
 go on from there, never from memory.
@@ -141,8 +141,8 @@ project's commands refuse what is unsafe.
    darks exist at tonight's gain; none, and the night's end or the next
    cloudy spell takes them (`./calibrate.py dark`), said now, not found at
    stacking.
-7. The night's whole plan into the schedule, from the plan agreed before
-   they went out (`./ty plan`'s plan in force and its `steps.json`): every block added (`./schedule.py add`; `fill`
+7. The night's whole plan into the schedule, as agreed before
+   they went out: every block added (`./schedule.py add`; `fill`
    fills one gap, not the night), then `./schedule.py` (no action: the plan) read back to
    check it, then `./schedule.py run` as a job: the `imaging-run` skill for
    one target, `discovery-night` for a patrol.

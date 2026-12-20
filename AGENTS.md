@@ -10,8 +10,9 @@ agents. Deeper notes are in `docs/agents/`.
 **What a night is for is the person's choice.** On the owner's rig it is
 discovery (`docs/discovery.md`): novae in M31 and M33 (`programmes/`),
 Tabby's star and exoplanet transits first, pretty pictures in what is left.
-Planning a night starts from `./ty plan` (`docs/night-planner.md`): every
-candidate, then the plan checked and agreed. `./ty outlook` gives the short answer; the research and papers are `./ty research`.
+Asked how tonight looks, the agent gathers the facts with `./ty plan`, writes
+the evening's briefing and puts it on the page before answering
+(`docs/night-planner.md`). `./ty outlook` gives the short answer; the research and papers are `./ty research`.
 Someone new is asked what they want; their first night is usually first
 light on something big and bright (the `first-night` skill).
 
@@ -167,7 +168,7 @@ a motor's creep rate. `mount.py stop` is always allowed.
   `shorten`, `goal`, `defer`, `next`), the all-night run watch, and how a
   fresh session takes the night over (`./ty jobs --adopt`).
 - **The schedule runs the night.** The night's observing,
-  made from the plan in force (`./ty plan`), goes into
+  as settled in the evening's talk, goes into
   `./schedule.py` (`add`, `fill`, `wait PID` for a step already running)
   before it starts, and `./schedule.py run` carries it from step to step;
   the agent plans and changes the schedule, not chains the commands

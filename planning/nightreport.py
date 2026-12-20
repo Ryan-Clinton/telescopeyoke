@@ -20,7 +20,6 @@ from planning import blockcost
 BASELINE = timedelta(minutes=30)   # steady light wanted either side of a dated event, as transits.BASELINE
 LEAST_PICTURE = 30                 # minutes of a picture's light worth the GoTo. A default: nobody has said one
 NO_AMOUNT = 60                     # minutes offered for a picture whose aim has no amount. A default
-NEW_PICTURES = 20
 MOON_NEAR = 30                     # degrees: the Moon this close is named as a limit
 LATER_NIGHTS = (1, 7, 30)          # how soon the same chance comes again is read from these nights
 OTHER_EVENTS = 20                  # how many later events are tried for the next one seen from here
@@ -279,7 +278,7 @@ def candidate(ctx, *, id, name, kind, source, question, ra=None, dec=None, minut
             best["if_clear"] = best_time(ctx, in_clear, alt, cost["minutes"], watched, moon_down)
     tonight_min = sum(map(minutes_of, windows))
     return {
-        "id": id, "name": name, "kind": kind, "from": asked_by, "question": question, "source": source,
+        "id": id, "name": name, "field": done[0].get("field") if done else None, "kind": kind, "from": asked_by, "question": question, "source": source,
         "state": state, "ra": ra, "dec": dec, "done": list(done), "missing": missing, "windows": windows,
         "in_clear": in_clear, "highest": highest, "meridian": meridian, "best": best,
         "event": {"start": event[0], "end": event[1], "middle": event[2], **event[3]} if event else None,
@@ -299,17 +298,6 @@ def block_of(c, light, costs=None):
     per = light / fields
     return blockcost.block(per, k["guided"], k["band"], per * 60 // k["dither"] if k["dither"] else 0, fields, costs,
                            k["lost"])
-
-
-def light_in(c, room, most, costs=None):
-    """The most minutes of light, up to `most`, whose whole block fits in
-    `room` minutes; None when less than its least does."""
-    if c["cost"]["fields"] > 1:            # whole panels only
-        each = max(c["field_minutes"], 1)
-        tries = [each * n for n in range(round(most / each), 0, -1)]
-    else:
-        tries = [most, *range(int(most) - 1, 0, -1)]
-    return next((m for m in tries if m >= c["least_minutes"] and block_of(c, m, costs)["minutes"] <= room + 1e-6), None)
 
 
 # --- what was done before ----------------------------------------------------
@@ -528,7 +516,7 @@ def asked(ctx):
             command=lambda m, r=r, settings=settings: askedfor.command(r, math.floor(m), ctx.cfg, settings), state=state, missing=missing, limits=settings[2],
             done=[{"session": s["session"], "taken": s["frames"], "accepted": s["kept"], "calibrated": None,
                    "measured": s["points"],
-                   "result": "; ".join(filter(None, ("in an event" if s["in_event"] else "outside its events", s["quality"],
+                   "field": r["id"], "result": "; ".join(filter(None, ("in an event" if s["in_event"] else "outside its events", s["quality"],
                                                      s["why"], s["found"])))}
                   for s in reversed(done)],
             records=[link("the request", base / "requests" / f"{r['id']}.json")],
@@ -654,33 +642,7 @@ def pictures_wanted(ctx):
                 limits=limits, state="not ready" if limits and not state else state, command=command,
                 settings={"exposure_s": last.get("exposure"), "gain": last.get("gain")},
                 records=records_for(p["target"], done), history="this filter before the others" if r["first"] else None))
-            out[-1]["picture"] = {"target": p["target"], "rows": rows}
-    return out
-
-
-def new_pictures(ctx, rep, taken):
-    """The planner's best deep-sky targets not already being built up."""
-    import stacking
-    out = []
-    solar = ("moon", "planet", "comet")
-    for t in rep["targets"]:
-        if len(out) == NEW_PICTURES:
-            break
-        if stacking.folder_name(t["id"]) in taken:
-            continue
-        words = (t["name"] + ", " if t["name"] else "") + t["kind"] + (f", {t['size']:g}' across" if t.get("size") else "")
-        row = dict(id=slug("new", t["id"]), name=t["id"], kind="new picture", source="the planner's catalogue",
-                   question=words + (f". {t['note']}" if t.get("note") else ""), minutes=NO_AMOUNT, least=LEAST_PICTURE)
-        if t["kind"] in solar:
-            out.append(candidate(ctx, spans=[(t["start"], t["end"])], **row))
-            out[-1]["limits"].append("its own command: ./ty moon" if t["kind"] == "moon" else "no imaging command in the plan")
-            continue
-        advice = t.get("moon_filter") or {}
-        band = (advice.get("filters") or [None])[0]
-        done = runs([t["id"]])
-        out.append(candidate(ctx, ra=t["ra"], dec=t["dec"], band=band, done=done, records=records_for(t["id"], done),
-                             command=shoot(ctx, t["id"], band, NO_AMOUNT),
-                             limits=[advice["why"]] if advice.get("why") else [], **row))
+            out[-1]["picture"] = {"target": p["target"], "rows": rows, "stacked": pictures.stacked(p["target"])}
     return out
 
 
@@ -791,11 +753,7 @@ def gather(cfg, date=None, demo=False, now=None):
         rows += ask("Planet transits", lambda: transit_rows(ctx), [])
         rows += ask("Research leads", lambda: leads(ctx), [])
     rows += ask("Supernovae and AAVSO campaigns", lambda: transients(ctx, rep, {c["id"] for c in rows}), [])
-    building = ask("Pictures in progress", lambda: pictures_wanted(ctx), [])
-    import stacking
-    taken = {stacking.folder_name(c["picture"]["target"]) for c in building}
-    rows += building
-    rows += ask("New pictures", lambda: new_pictures(ctx, rep, taken), [])
+    rows += ask("Pictures in progress", lambda: pictures_wanted(ctx), [])
     rows += ask("Kit tests owed", lambda: kit_tests(ctx, inst), [])
     rows.sort(key=lambda c: (c["best"]["start"].timestamp() if c["best"] else math.inf, c["id"]))
     report = {"evening": ctx.night.date.isoformat(), "made": now.isoformat(timespec="seconds"), "site": {"name": rep["site"], "timezone": cfg["site"]["timezone"]},

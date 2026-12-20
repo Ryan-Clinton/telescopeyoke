@@ -29,7 +29,7 @@ says what each script does.
 
 | Script | What it does |
 |---|---|
-| `nightplan.py` (`./ty plan`) | The evening's plan: everything the night could hold with its best time and past runs, a plan checked against it, and what was agreed; shown on `planning.html` ([docs/night-planner.md](night-planner.md)). Schedules and moves nothing. |
+| `nightplan.py` (`./ty plan`) | Gathers the evening's facts, and puts the briefing the agent writes from them on `planning.html` ([docs/night-planner.md](night-planner.md)). Schedules and moves nothing. |
 | `tonight.py` | Report for the night: darkness, Moon, weather verdict, ranked targets. `--html` writes the web page. |
 | `serve.py` | Serves the status page on port 8080: the night's report rebuilt every 10 minutes, and the imaging run, pictures and system panel refreshed every two seconds. `--install` runs it as a systemd user service (`ty-serve`) that starts at boot and restarts if it stops. |
 | `clouds.py` | Fetches the latest infrared satellite image with the site marked on it, and the nearby airports' cloud reports, and what they say together (`--airports` for those alone, `--history` for the looks kept beside the camera's figures). |

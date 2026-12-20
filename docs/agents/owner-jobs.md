@@ -86,6 +86,9 @@ its job comes off this list.
 29. **The 183M's L references for M31 and M33.** The patrols' first good
     dark visits make them. Dark, Moon-down evenings with both well up:
     28 November 18:20-20:20, 29 November to 22:00, 30 November to 23:30.
+50. **Search Andromeda's 16 December frames** (no sky, no hands). The L flat's flat-dark they lacked was taken
+    on 20 December: restack M31 (`20261216-211154`) and P3, P4, P6, P7 and P8 of that night calibrated, try the
+    centre as this camera's first reference (`./reference.py M31 --trial`), then search what has one.
 30. **Nova follow-up in R and Ha**, `./patrol.py M31-P4 --characterise
     M31-P4-20261018-225844-001,M31-P4-20261018-233620-003`, on a dark night
     after job 29. Not yet run on the sky. Those candidates were last seen at

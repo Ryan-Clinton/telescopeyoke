@@ -5,8 +5,8 @@
     ./ty status              mount, camera, imaging and solver states
     ./ty context             a short briefing in plain words
     ./ty doctor              the full system check
-    ./ty plan                the evening's plan: all the night could hold, checked and shown on
-                             planning.html (--recommend FILE, --agree "WORDS"; nightplan.py)
+    ./ty plan                the evening's facts, for the briefing the agent writes
+                             (--brief FILE puts it on planning.html; nightplan.py)
     ./ty night               tonight in brief, the discovery fields first
     ./ty outlook             tonight's outlook as short text, the recommendation first
                              (--json gives ty night's answer)

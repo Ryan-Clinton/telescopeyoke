@@ -2,7 +2,7 @@
 name: discovery-night
 description: Within nightly-setup (load that first for any night's plan): choosing a discovery night's targets: novae in M31 and M33, transients, Tabby's star and its companion's transit windows, AAVSO campaigns, exoplanet transits, and the research or papers behind them. Use for those once nightly-setup is loaded, or when asked about the research alone.
 compatibility: telescopeyoke at the telescope, set up and focused (nightly-setup), with a reference for each field or a first night to make one
-allowed-tools: Bash(./askedfor.py) Bash(./instrument.py) Bash(./instrument.py --json) Bash(./ty plan) Bash(./ty plan --date *) Bash(./ty outlook) Bash(./ty night) Bash(./ty night --json) Bash(./ty research) Bash(./ty research *) Bash(./ty context) Bash(./patrol.py * --plan) Bash(./starwatch.py * --plan) Bash(./ty candidates) Bash(./ty candidates *) Bash(./ty watch-run --once) Bash(./transits.py) Bash(./transits.py *) Bash(./brokers.py) Bash(./literature.py *) Bash(./archive.py screen *) Bash(./investigate.py) Bash(./investigate.py *)
+allowed-tools: Bash(./askedfor.py) Bash(./instrument.py) Bash(./instrument.py --json) Bash(./ty plan) Bash(./ty plan --json) Bash(./ty plan --brief *) Bash(./ty plan --date *) Bash(./ty outlook) Bash(./ty night) Bash(./ty night --json) Bash(./ty research) Bash(./ty research *) Bash(./ty context) Bash(./patrol.py * --plan) Bash(./starwatch.py * --plan) Bash(./ty candidates) Bash(./ty candidates *) Bash(./ty watch-run --once) Bash(./transits.py) Bash(./transits.py *) Bash(./brokers.py) Bash(./literature.py *) Bash(./archive.py screen *) Bash(./investigate.py) Bash(./investigate.py *)
 ---
 
 # Discovery night
@@ -22,9 +22,8 @@ is `docs/agents/setup-routine.md` step 6b.
      `./ty bg brokers -- ./brokers.py; ./ty bg archive -- ./archive.py screen --batch 200;
      ./ty bg investigate --after archive:ended -- ./investigate.py`
      (the research goes on; it is not the answer);
-   - `./ty plan` (about 30 seconds; `planning.html`): every candidate, transits,
-     leads, stars asked for and pictures in progress among them, with its best
-     time, past runs and what missing tonight costs;
+   - `./ty plan --json` (about 30 seconds): the facts for the briefing, every
+     candidate with its best time, past runs and what missing tonight costs;
    - `./ty outlook` (the kit, the sky, the candidates worth a second look);
    - asked to compare the forecasts or models: `./tonight.py --forecast`
      (the forecast centres side by side, hour by hour), its table in the answer;
@@ -37,8 +36,9 @@ is `docs/agents/setup-routine.md` step 6b.
    (`./askedfor.py --days 400`) and the time it takes; recommend those worth it,
    and say what each would displace. Being visible, or having a date, is not enough.
 
-   Answer from those at once, short and in plain words, at most about
-   eight lines:
+   Write the evening's briefing from those and publish it
+   (`docs/night-planner.md`), then answer, short and in plain words, at most
+   about eight lines and the page's address:
    - The kit first, from the outlook's `KIT` lines (`./instrument.py`
      says the same at length): which camera and light path, and what its
      science is ready for. A programme that is `blocked` (calibration

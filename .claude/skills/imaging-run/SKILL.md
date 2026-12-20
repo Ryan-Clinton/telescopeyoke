@@ -12,8 +12,8 @@ takes the target in one go; a mono camera with a filter wheel takes it
 filter by filter (below). On the owner's rig, `docs/agents/owner-rig.md`
 ("Imaging") has its figures.
 
-1. The target: what they asked for there and then, or the plan in force
-   (`./ty outlook` says it first), a fallback where the sky has changed.
+1. The target: what they asked for there and then, or what the evening's
+   talk settled (the objective, `./ty jobs`), a fallback where the sky has changed.
 2. `./ty mount goto TARGET --solve --dry-run`, then the GoTo itself, which
    with no approval asked.
 3. The run, dry-run first (`--dry-run`: it fails if any later GoTo or

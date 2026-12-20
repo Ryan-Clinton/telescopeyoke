@@ -2071,30 +2071,13 @@ def gap(plan=None, now=None):
     return free, None, len(steps) + 1
 
 
-def offers(cfg, costs=None):
-    """What fill() may offer tonight, in order: [{"id", "name", "command",
-    "windows", "least", "block"}]. `block(room)` is (the whole block's
-    minutes, the command) for the most of it that fits in `room` minutes, or
-    None. With a plan in force (nightplan.agreed) only its steps and then
-    its fallbacks; with none, our own programmes as they come best, never a
-    star another project asked for."""
-    import nightplan
-    from planning import blockcost, nightreport
-    force = nightplan.agreed()
+def offers(costs=None):
+    """What fill() may offer, as our programmes come best tonight, never a
+    star another project asked for: [{"id", "name", "windows", "block"}].
+    `block(room)` is (the whole block's minutes, GoTo and lost frames in it,
+    the command) for what fits in `room` minutes, or None."""
+    from planning import blockcost, programmeplan
     out = []
-    if force:
-        steps = {s["candidate"]: s["minutes"] for s in force["steps"]}
-        for i in nightplan.named(force):
-            c = force["candidates"][i]
-            if not nightplan.observes(c["command"]):
-                continue
-
-            def block(room, c=c, most=steps.get(i, c["wanted_minutes"])):
-                light = nightreport.light_in(c, room, most, costs)
-                return light and (nightreport.block_of(c, light, costs)["minutes"], nightplan.command_for(c, light))
-            out.append({"id": i, "name": c["name"], "windows": nightplan.spans(c["windows"]), "block": block})
-        return out
-    from planning import programmeplan
     for p in programmeplan.discovery_tonight():
         window = p.get("in_clear") or p.get("window")
         if p.get("request") or not p.get("command") or not p.get("minutes") or not window:
@@ -2125,10 +2108,10 @@ def fill(plan=None, now=None, programmes=None, check=None):
         return None
     start, end, place = found
     room = (end - start) / 60 if end else FILL_OPEN_S / 60
-    cfg = settings() if check is None or programmes is None else None
+    cfg = settings() if check is None else None
     if programmes is None:
         from planning import blockcost
-        programmes = offers(cfg, blockcost.kept_costs())
+        programmes = offers(blockcost.kept_costs())
     had = [" ".join([s.get("label") or "", *(s.get("command") or [])]) for s in plan["steps"]
            if s.get("status") in ("done", "running", "queued")]
     for p in programmes:
@@ -2154,7 +2137,7 @@ def fill(plan=None, now=None, programmes=None, check=None):
 def fill_words(offer):
     """The offer said to a person, or that nothing fits."""
     if not offer:
-        return "Nothing from tonight's plan or programmes fits the time left."
+        return "Nothing from tonight's programmes fits the time left."
     return (f"To fill the time from {datetime.fromtimestamp(offer['start']):%H:%M}: {offer['label']} "
             f"({offer['minutes']:g} min): {offer['words']}")
 
