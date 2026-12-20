@@ -126,7 +126,7 @@ frames under `frames/M31-P1/`.
 - `./stitch.py M31` joins every night's stacks of the panels, and of the object taken whole,
   into one picture with Siril's own mosaic workflow, the old colour camera's stacks as the colour
   under the mono camera's L. `./stitch.py M33` does the same for one field. The nights' own stacks
-  are read, never changed. Every nova patrol runs it when it ends, so the picture grows night by
+  are read, never changed. Every nova patrol queues it behind its own stacks, so the picture grows night by
   night; `web/NAME-mosaic.json` names each session used and each left out, with why, and
   `--dry-run` says the same without making anything.
 - Patrolled panel by panel on the real mount since 17 October 2026.

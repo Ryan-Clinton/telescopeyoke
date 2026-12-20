@@ -1243,6 +1243,7 @@ def run(args, say=print):
     # panels are done, with a GoTo back to it.
     behind = len(chosen) > 1 and not args.dry_run
     finishing, pool = [], None      # (field, session, its Future)
+    begun = []                      # the jobs making pictures after the patrol has let the telescope go
     if behind:
         from concurrent.futures import ThreadPoolExecutor
         pool = ThreadPoolExecutor(max_workers=1)
@@ -1321,7 +1322,7 @@ def run(args, say=print):
             # the search are made in the background and anything unexplained is
             # said there, as ever; its second look is a step of its own (1 November
             # 2026: the search held the telescope while the next target waited).
-            answer["fields"].append({"field": name, "searching": finish_later(session, say)})
+            answer["fields"].append({"field": name, "searching": finish_later(session, say, begun)})
             continue
         entry = finish_panel(name, session)
         if unexplained(entry["analysis"]):
@@ -1345,7 +1346,7 @@ def run(args, say=print):
             for name, session, done in list(finishing):
                 if done.cancel():
                     finishing.remove((name, session, done))
-                    answer["fields"].append({"field": name, "searching": finish_later(session, say)})
+                    answer["fields"].append({"field": name, "searching": finish_later(session, say, begun)})
         pool.shutdown(wait=True)
         for _, _, done in finishing:
             try:
@@ -1369,12 +1370,13 @@ def run(args, say=print):
                 spent(weighed, time.time() - began_look)
                 second_look_said(entry["field"], entry["analysis"], entry["second_look"], say)
             answer["fields"].append(entry)
-    if answer["fields"] and not args.dry_run:
+    if answer["fields"] and not args.dry_run and not config.DEMO:
         # The patrol's frames are a picture of the galaxy too: every night's as one, growing with this night's
         # (M33, one field, was left out until 20 December 2026).
         import stitch
         whole = p["mosaic"] if order is not None else p["target"].rsplit("-P", 1)[0]
-        say(f"Joining every night's {whole} into one picture, in the background: {stitch.later(whole)}")
+        # After the pictures left to the background, or this night's would be missing from it.
+        say(f"Joining every night's {whole} into one picture, in the background: job {stitch.later(whole, begun)}")
     if len(chosen) == 1 and answer["fields"] and "analysis" in answer["fields"][0]:
         answer["analysis"] = answer["fields"][0]["analysis"]
     return answer
@@ -1483,22 +1485,25 @@ def is_panel(field):
 
 def background(name, session, niceness):
     """patrol.py --analyse SESSION as a job of its own (./ty jobs), at low
-    priority, its lines in the session's patrol.log as before."""
+    priority, its lines in the session's patrol.log as before. Returns the job's ID."""
     command = [sys.executable, str(ROOT / "patrol.py"), "--analyse", str(session)]
     if os.name != "nt":
         command = ["nice", "-n", str(niceness), *command]
-    jobs.launch(name, command, why="the search of a session just taken", cwd=ROOT, log=session / "patrol.log")
+    return jobs.launch(name, command, why="the search of a session just taken", cwd=ROOT, log=session / "patrol.log")
 
 
-def finish_later(session, say=print, start=None):
+def finish_later(session, say=print, begun=None):
     """The final picture and the search of a session just taken, in the
     background at low priority (patrol.py --analyse, which makes the picture
     first): the patrol returns and the telescope goes on to its next target.
-    Its lines in the session's patrol.log."""
+    Its lines in the session's patrol.log; its job's ID added to `begun`, for
+    what must wait for the picture."""
     session = Path(session)
     if config.DEMO:
         return None
-    background(f"finish-{session.parent.name}", session, 10)
+    job_id = background(f"finish-{session.parent.name}", session, 10)
+    if begun is not None:
+        begun.append(job_id)
     say(f"{session.parent.name}: the picture and the search go on in the background, the telescope is free: "
         f"{session / 'patrol.log'}")
     return str(session / "patrol.log")

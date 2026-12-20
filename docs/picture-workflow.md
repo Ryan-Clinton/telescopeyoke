@@ -51,7 +51,8 @@ SPCC is not used: Siril 1.4.5's spcc crashes on our images and pcc works.
 
 ## Every night as one picture
 
-`stitch.py M31` and `stitch.py M33`, run by every nova patrol as it ends: the science keeps its
+`stitch.py M31` and `stitch.py M33`, queued by every nova patrol as it ends (a job behind that patrol's
+own stacks, and behind any join of the same object already going, so the newest night is in it): the science keeps its
 nightly stacks and references untouched, and the same light adds to the picture. Replaced our own
 resampling and blending on 20 December 2026, whose M31 came out as a strip of sky.
 
@@ -63,9 +64,21 @@ their sky taken off and `seqsubsky` refuses negative pixels:
     seqapplyreg bkg_s_ -framing=max
     stack r_bkg_s_ rej 3 3 -norm=addscale -maximize -overlap_norm -feather=200 -weight=nbstack
 
+The weight is each session's seconds (written as `STACKCNT`): `-weight=noise` is ignored beside
+`-overlap_norm`. `seqfixbanding s_ 1 1` (the manual's settings, 20 December 2026) halved the colour
+camera's row stripes within a session, but left them as plain in M31's thin parts, and took some of
+the galaxy's light from its rows: not used. Light from the mono camera is what removes them.
+
 Two pictures come of it: `-OSC`, the colour over all it covers, and `-LRGB`, the colour laid on L's
 frame as one image (`setref`, then `register`, or a mosaic's own sky positions). Each is cut to the
-largest rectangle covered, and has the finish above, with `platesolve -noflip` for one field: without
+rectangle that holds the most panels, and of those the largest (an enclosed gap under 0.1% of the
+picture is spanned when that brings in a panel, and counted in its record), and has the finish above, with `platesolve -noflip` for one field: without
 it the solver turns the colour over and leaves L as it was. A session whose plate solve puts it more
 than 0.75 degrees from its field, or whose frames were matched no closer than 2 pixels, is left out
 and said (M31 of 19 October 2026 was both: two pointings stacked on top of each other).
+
+A stack must be marked fully calibrated. The old colour camera's have no record either way; they are
+taken for pictures only, and the picture's record counts them as "not recorded". One session alone in
+its band goes in as it is. The record names as used only what Siril placed, by the files it wrote
+(its logs: `mosaics/NAME-siril/`), and which panels' middles the picture covers. A picture without the
+galaxy's middle, or without a panel the last one had, does not replace it.
