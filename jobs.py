@@ -1780,6 +1780,20 @@ def underused(c, b, now=None):
     return out
 
 
+def calibration_owed():
+    """Flats that cannot be used for want of their dark, from the index
+    calibrate.py writes after every run: work owed, whoever remembers it."""
+    index = Path(config.DATA) / "calibration" / "INDEX.md"
+    rig, owed = "", {}
+    for line in index.read_text(encoding="utf-8").splitlines() if index.exists() else []:
+        if line.startswith("## "):
+            rig = line[3:]
+        elif line.rstrip().endswith("| MISSING |"):
+            owed.setdefault(rig, []).append(line.split("|")[1].strip())
+    return [f"{rig}'s {', '.join(names)} flats have no dark, so frames through them cannot be measured. "
+            f"`./calibrate.py dark --for-flats {' '.join(names)}`, in the dark" for rig, names in owed.items()]
+
+
 def camera_state(held):
     # From the keeper's own state file, never by asking it: a keeper warming
     # up answers nothing, and the report must not wait on it.
@@ -1832,6 +1846,7 @@ def report(now=None, sid=None):
                                                     "words": f"held by {held['mount']}" if "mount" in held
                                                     else "free"},
             "busy_until": busy(sid), "underused": underused(computer(), busy(sid), now),
+            "calibration_owed": calibration_owed(),
             "unarmed": (len(active_own(everything, sid)) if sid and active_own(everything, sid)
                         and not armed(sid, now) else 0)}
 
@@ -1846,6 +1861,8 @@ def text(r, now=None):
             lines.append(f"  ! {_clock(e.get('at'))} {e['name']} {e['kind']}: {e['words']}{ask}  [{e['id']}]")
     for e in r.get("acked_unresolved") or []:
         lines.append(f"  acked, not resolved: {e['name']} {e['kind']}: {e['words'][:100]} (acked: {e['acked']})")
+    for word in r.get("calibration_owed") or []:
+        lines.append(f"Owed before any trial with the camera: {word}")
     groups = (("running", ("running", "stalled")), ("waiting", ("waiting", "blocked")), ("queued", ("queued",)))
     for title, phases in groups:
         rows = [j for j in r["jobs"] if j["phase"] in phases]

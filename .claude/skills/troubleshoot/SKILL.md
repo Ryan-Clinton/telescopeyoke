@@ -14,7 +14,8 @@ rig's; what this rig has is in `./ty onboard --no-check` and
 First, every time: `./ty diagnose WORDS` (WORDS: the symptom, e.g. `led
 dew lost`), about 6 s: USB, the mount, the focuser, the jobs and both
 cameras together (a camera a job holds gives its newest saved frame), its
-leads, and the past trips out that share the words. Then
+leads, the security camera's picture (open the file: it is a look at the kit
+without a trip), the cooler's last figures, and the past trips out that share the words. Then
 `./doctor.py --offline` and `./ty status` for more.
 
 **Sending the person out to the telescope** is the last step, never the
@@ -71,6 +72,16 @@ reason (`./ty capabilities`), and that only a person removes it.
 
 The lead or the port first (`./newhardware.py`, or `lsusb`), then whether INDI's driver is
 running (`./doctor.py --offline` says).
+
+**The cooler shut itself off**
+
+The figures before the words: the sensor, its set point and the power, reading
+by reading (the keeper's or job's log). A sensor that went colder than asked
+had power, so no lead is the cause; one that never cooled, with no power
+drawn, is the only kind that points to the 12 V. Which driver had it, and what
+changed since it last cooled well? The keeper tries once by itself for the
+kinds in `altair.SELF_RECOVERS`; for another, `./keeper.py start
+--after-fault` resets the camera without hands.
 
 **The camera sends no frames (a jam)**
 

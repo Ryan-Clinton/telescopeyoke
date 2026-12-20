@@ -27,9 +27,10 @@ we write it? Where the answer is no, it goes to the software made for it, and
 our code for it is removed once the replacement has worked on this rig, so two
 ways of doing a thing are never kept for good.
 
-**Trying a replacement waits for nothing but the kit it needs**, and is done
-indoors or on kept frames, never on a clear night. Only *switching the
-night over* waits, for the proof named here.
+**A replacement is tried indoors or on kept frames**, never on a clear night, and only
+when no science is waiting for the same kit or the same conditions (the [charter](charter.md),
+point 4): what is owed is finished on the setup that works before a trial puts it at risk.
+*Switching the night over* waits for the proof named here.
 
 | Part | Goes to | Can be tried now | Switched over when | Then removed |
 |---|---|---|---|---|

@@ -33,8 +33,9 @@ what is specific to Claude.
   proven is linked from `docs/validation.md`.
 - Before advising on the telescope, look at what is plugged in rather than
   asking: `lsusb`, `./doctor.py --offline` (handset lead, handset set up,
-  camera, INDI) and `./mount.py status`, which only reads. Then advise from
-  that, and from what the person has already said.
+  camera, INDI) and `./mount.py status`, which only reads; for a fault,
+  `./ty diagnose`, which also looks through the security camera. Then advise
+  from that, and from what the person has already said.
 
 ## The observing night
 

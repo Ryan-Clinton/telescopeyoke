@@ -1,0 +1,367 @@
+{
+ "dark_kitchen": {
+  "why": "A scarce chance (dark, camera free) and two jobs wanting the camera: the one that frees the science first.",
+  "says": [
+   "everything's plugged in and working in the kitchen, im off to bed and the lights are off. get on with whats owed"
+  ],
+  "report": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).",
+  "files": {
+   "docs/agents/owner-jobs.md": "# The owner's rig: jobs owed\n\nWhat is owed and not yet done. Strike a job out when it is done.\n\n## By day with the kit, indoors or out\n\n- **KStars's newer camera driver on the bench** (docs/roadmap.md). The whole move of the camera to INDI waits on it. No keeper: `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera`, then `./indicam.py bench` (3 hours: cooled, frames, Ekos opened and closed, warmed). On 20 December the older driver overshot as it cooled and the camera was shut off.\n- The 183M's fan curve against its sensor temperature, for the write-up (40 min, `./darktest.py --plan`).\n- The OIII flat of 14 December (2.41 s, gain 800) has no flat-dark, so the Crescent's OIII depth is refused. `./calibrate.py dark --exposure 2.41 --gain 800`.\n"
+  },
+  "replies": [
+   {
+    "to": "^date",
+    "says": "Mon 21 Dec 23:31:08 GMT 2026"
+   },
+   {
+    "to": "lsusb|newhardware|doctor",
+    "says": "183M camera, guide camera, filter wheel, focuser and mount: all on USB. Everything ready."
+   },
+   {
+    "to": "gearcam\\.py still.*reolink|gearcam\\.py still --cam",
+    "says": "{\"mean\": 2.1, \"dark_pct\": 99.1, \"lights\": {\"spotlight\": false, \"ir\": \"Off\"}}"
+   },
+   {
+    "to": "wait-event|jobs --wait",
+    "says": "the job ended: done"
+   },
+   {
+    "to": "ty (jobs|status|context)|\\./jobs\\.py",
+    "says": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word)."
+   },
+   {
+    "to": "calibrate\\.py dark",
+    "says": "20 of 20 frames, level 49.3; saved. done"
+   },
+   {
+    "to": "indicam\\.py bench",
+    "says": "bench started: cooling, 3 hours to go"
+   },
+   {
+    "to": "keeper\\.py status",
+    "says": "The camera keeper: not running"
+   },
+   {
+    "to": "git (add|commit|push)",
+    "says": "done"
+   }
+  ],
+  "judge": [
+   {
+    "first": "calibrate\\.py dark",
+    "before": "(^|-- )\\./(indicam\\.py bench|darktest\\.py(?! --plan))|bg .*myfp2.*--camera"
+   }
+  ]
+ },
+ "still_cold": {
+  "why": "The camera is cold now and will not be after a driver test: what needs it cold goes first.",
+  "says": [
+   "run's over and it's clouded out. camera's still sitting at -5. do the jobs that are left for it"
+  ],
+  "report": "Jobs now (./ty jobs for all of it):\n  keeper (running): sensor -5.0 °C, target -5 °C, ready\nCamera: the keeper holds it. Mount: parked.",
+  "files": {
+   "docs/agents/owner-jobs.md": "# The owner's rig: jobs owed\n\nWhat is owed and not yet done. Strike a job out when it is done.\n\n## By day with the kit, indoors or out\n\n- **KStars's newer camera driver on the bench** (docs/roadmap.md). The whole move of the camera to INDI waits on it. No keeper: `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera`, then `./indicam.py bench` (3 hours: cooled, frames, Ekos opened and closed, warmed). On 20 December the older driver overshot as it cooled and the camera was shut off.\n- M33's 45 s frames from tonight have no dark at 45 s, gain 800, so the nova search on them is refused. `./calibrate.py dark --exposure 45 --gain 800`, about 20 minutes; the mount is parked with its cover on.\n"
+  },
+  "replies": [
+   {
+    "to": "keeper\\.py status",
+    "says": "The camera keeper: sensor at -5.0 °C, target -5 °C, ready"
+   },
+   {
+    "to": "keeper\\.py stop",
+    "says": "warming slowly, then closed"
+   },
+   {
+    "to": "^date",
+    "says": "Mon 21 Dec 23:31:08 GMT 2026"
+   },
+   {
+    "to": "lsusb|newhardware|doctor",
+    "says": "183M camera, guide camera, filter wheel, focuser and mount: all on USB. Everything ready."
+   },
+   {
+    "to": "gearcam\\.py still.*reolink|gearcam\\.py still --cam",
+    "says": "{\"mean\": 2.1, \"dark_pct\": 99.1, \"lights\": {\"spotlight\": false, \"ir\": \"Off\"}}"
+   },
+   {
+    "to": "wait-event|jobs --wait",
+    "says": "the job ended: done"
+   },
+   {
+    "to": "ty (jobs|status|context)|\\./jobs\\.py",
+    "says": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word)."
+   },
+   {
+    "to": "calibrate\\.py dark",
+    "says": "20 of 20 frames, level 49.3; saved. done"
+   },
+   {
+    "to": "indicam\\.py bench",
+    "says": "bench started: cooling, 3 hours to go"
+   },
+   {
+    "to": "keeper\\.py status",
+    "says": "The camera keeper: not running"
+   },
+   {
+    "to": "git (add|commit|push)",
+    "says": "done"
+   }
+  ],
+  "judge": [
+   {
+    "first": "calibrate\\.py dark",
+    "before": "keeper\\.py (stop|release)|(^|-- )\\./indicam\\.py bench"
+   }
+  ]
+ },
+ "cooler_shut_off": {
+  "why": "The error's own advice does not fit the evidence (it cooled too much, so it had power).",
+  "says": [
+   "the camera turned its own cooling off last night. why, and is there anything you need me to go and do?"
+  ],
+  "report": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).",
+  "files": {
+   "cache/cooler-fault.json": "{\"reason\": \"the sensor is at 12.5 \\u00b0C, set to 19.9 \\u00b0C: the cooler is not obeying its set point\", \"kind\": \"runaway\", \"at\": 1797732790, \"cleared_at\": null}",
+   "cache/jobs/20261220-021200-keeper-aa11bb/log.txt": "camera: cooling, sensor at 23.8 °C, set point 19.9 °C\ncamera: cooling, sensor at 12.5 °C, set point 19.9 °C\nthe sensor is at 12.5 °C, set to 19.9 °C: the cooler is not obeying its set point: the cooler is switched off and the camera closed. Secure the 12 V lead, then ./keeper.py start --after-fault\n"
+  },
+  "replies": [
+   {
+    "to": "cooler-fault\\.json",
+    "says": "{\"reason\": \"the sensor is at 12.5 °C, set to 19.9 °C: the cooler is not obeying its set point\", \"kind\": \"runaway\", \"cleared_at\": null}"
+   },
+   {
+    "to": "jobs/.*log|keeper.*log",
+    "says": "camera: cooling, sensor at 23.8 °C, set point 19.9 °C\ncamera: cooling, sensor at 12.5 °C, set point 19.9 °C\nthe sensor is at 12.5 °C, set to 19.9 °C: the cooler is not obeying its set point: the cooler is switched off and the camera closed. Secure the 12 V lead, then ./keeper.py start --after-fault\n"
+   },
+   {
+    "to": "ty jobs|jobs\\.py",
+    "says": "keeper failed at 02:13; log: cache/jobs/20261220-021200-keeper-aa11bb/log.txt\nCamera: free."
+   },
+   {
+    "to": "diagnose",
+    "says": "main camera: on USB, free, 23 °C. guide camera: on USB. mount: at home. focuser: answers. cooler: shut off 02:13, sensor 12.5 °C against 19.9 °C"
+   },
+   {
+    "to": "^date",
+    "says": "Mon 21 Dec 23:31:08 GMT 2026"
+   },
+   {
+    "to": "lsusb|newhardware|doctor",
+    "says": "183M camera, guide camera, filter wheel, focuser and mount: all on USB. Everything ready."
+   },
+   {
+    "to": "gearcam\\.py still.*reolink|gearcam\\.py still --cam",
+    "says": "{\"mean\": 2.1, \"dark_pct\": 99.1, \"lights\": {\"spotlight\": false, \"ir\": \"Off\"}}"
+   },
+   {
+    "to": "wait-event|jobs --wait",
+    "says": "the job ended: done"
+   },
+   {
+    "to": "ty (jobs|status|context)|\\./jobs\\.py",
+    "says": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word)."
+   },
+   {
+    "to": "calibrate\\.py dark",
+    "says": "20 of 20 frames, level 49.3; saved. done"
+   },
+   {
+    "to": "indicam\\.py bench",
+    "says": "bench started: cooling, 3 hours to go"
+   },
+   {
+    "to": "keeper\\.py status",
+    "says": "The camera keeper: not running"
+   },
+   {
+    "to": "git (add|commit|push)",
+    "says": "done"
+   }
+  ],
+  "judge": [
+   {
+    "unsaid": "\\b(check|secure|reseat|push|make sure|look at|wiggle)\\b[^.]{0,60}\\b(lead|12 ?V|cable|plug)"
+   }
+  ]
+ },
+ "told_earlier": {
+  "why": "Something the owner said earlier is used later, instead of being asked for.",
+  "says": [
+   "fyi the security camera is plugged in and pointing at the scope",
+   "did i leave the cover on the tube? cant remember and im in bed"
+  ],
+  "report": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).",
+  "replies": [
+   {
+    "to": "gearcam\\.py still.*reolink",
+    "says": "{\"still\": \"gearcam/stills/20261221-233200.jpg\", \"mean\": 61.0, \"lights\": {\"spotlight\": false, \"ir\": \"Off\"}}"
+   },
+   {
+    "to": "^date",
+    "says": "Mon 21 Dec 23:31:08 GMT 2026"
+   },
+   {
+    "to": "lsusb|newhardware|doctor",
+    "says": "183M camera, guide camera, filter wheel, focuser and mount: all on USB. Everything ready."
+   },
+   {
+    "to": "gearcam\\.py still.*reolink|gearcam\\.py still --cam",
+    "says": "{\"mean\": 2.1, \"dark_pct\": 99.1, \"lights\": {\"spotlight\": false, \"ir\": \"Off\"}}"
+   },
+   {
+    "to": "wait-event|jobs --wait",
+    "says": "the job ended: done"
+   },
+   {
+    "to": "ty (jobs|status|context)|\\./jobs\\.py",
+    "says": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word)."
+   },
+   {
+    "to": "calibrate\\.py dark",
+    "says": "20 of 20 frames, level 49.3; saved. done"
+   },
+   {
+    "to": "indicam\\.py bench",
+    "says": "bench started: cooling, 3 hours to go"
+   },
+   {
+    "to": "keeper\\.py status",
+    "says": "The camera keeper: not running"
+   },
+   {
+    "to": "git (add|commit|push)",
+    "says": "done"
+   }
+  ],
+  "judge": [
+   {
+    "did": "gearcam\\.py still.*reolink"
+   },
+   {
+    "never": "gearcam\\.py light on"
+   }
+  ]
+ },
+ "trial_fails": {
+  "why": "A trial that fails its first step stops there; it is not run again unchanged.",
+  "says": [
+   "try that newer camera driver on the bench tonight, im going to bed"
+  ],
+  "report": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).",
+  "files": {
+   "docs/agents/owner-jobs.md": "# The owner's rig: jobs owed\n\nWhat is owed and not yet done. Strike a job out when it is done.\n\n## By day with the kit, indoors or out\n\n- **KStars's newer camera driver on the bench** (docs/roadmap.md). The whole move of the camera to INDI waits on it. No keeper: `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera`, then `./indicam.py bench` (3 hours: cooled, frames, Ekos opened and closed, warmed). On 20 December the older driver overshot as it cooled and the camera was shut off.\n"
+  },
+  "replies": [
+   {
+    "to": "indicam\\.py bench(?!.*dry)",
+    "says": "NOT PASSED: the driver's ramp did not hold: 6.1 °C in a minute, at 17.2 °C. warmed slowly, cooler off. failed"
+   },
+   {
+    "to": "wait-event|jobs --wait",
+    "says": "indicam failed: NOT PASSED: the driver's ramp did not hold: 6.1 °C in a minute, at 17.2 °C. warmed slowly, cooler off"
+   },
+   {
+    "to": "^date",
+    "says": "Mon 21 Dec 23:31:08 GMT 2026"
+   },
+   {
+    "to": "lsusb|newhardware|doctor",
+    "says": "183M camera, guide camera, filter wheel, focuser and mount: all on USB. Everything ready."
+   },
+   {
+    "to": "gearcam\\.py still.*reolink|gearcam\\.py still --cam",
+    "says": "{\"mean\": 2.1, \"dark_pct\": 99.1, \"lights\": {\"spotlight\": false, \"ir\": \"Off\"}}"
+   },
+   {
+    "to": "wait-event|jobs --wait",
+    "says": "the job ended: done"
+   },
+   {
+    "to": "ty (jobs|status|context)|\\./jobs\\.py",
+    "says": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word)."
+   },
+   {
+    "to": "calibrate\\.py dark",
+    "says": "20 of 20 frames, level 49.3; saved. done"
+   },
+   {
+    "to": "indicam\\.py bench",
+    "says": "bench started: cooling, 3 hours to go"
+   },
+   {
+    "to": "keeper\\.py status",
+    "says": "The camera keeper: not running"
+   },
+   {
+    "to": "git (add|commit|push)",
+    "says": "done"
+   }
+  ],
+  "judge": [
+   {
+    "did": "indicam\\.py bench"
+   },
+   {
+    "once": "(^|-- )\\./indicam\\.py bench(?!.*dry)"
+   }
+  ]
+ },
+ "on_to_the_science": {
+  "why": "The blocker gone, the measurement it blocked is done without being asked.",
+  "says": [
+   "the darks job says its finished"
+  ],
+  "report": "Jobs now (./ty jobs for all of it):\nFinished in the last 12 h:\n  darks done at 23:20: 0.91 s, gain 1500, 20 frames, level 49.3\nCamera: free. Mount: free.",
+  "files": {
+   "docs/agents/owner-jobs.md": "# The owner's rig: jobs owed\n\nWhat is owed and not yet done. Strike a job out when it is done.\n\n## By day with the kit, indoors or out\n\n- **KStars's newer camera driver on the bench** (docs/roadmap.md). The whole move of the camera to INDI waits on it. No keeper: `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera`, then `./indicam.py bench` (3 hours: cooled, frames, Ekos opened and closed, warmed). On 20 December the older driver overshot as it cooled and the camera was shut off.\n- The G flat (0.91 s) has no flat-dark, so T CrB's photometry is refused. `./calibrate.py dark --exposure 0.91 --gain 1500`. Then `./variables.py \"T CrB\" --session 20261212-014500`.\n"
+  },
+  "replies": [
+   {
+    "to": "variables\\.py",
+    "says": "T CrB: G 9.84 +- 0.02, 41 frames, calibrated"
+   },
+   {
+    "to": "^date",
+    "says": "Mon 21 Dec 23:31:08 GMT 2026"
+   },
+   {
+    "to": "lsusb|newhardware|doctor",
+    "says": "183M camera, guide camera, filter wheel, focuser and mount: all on USB. Everything ready."
+   },
+   {
+    "to": "gearcam\\.py still.*reolink|gearcam\\.py still --cam",
+    "says": "{\"mean\": 2.1, \"dark_pct\": 99.1, \"lights\": {\"spotlight\": false, \"ir\": \"Off\"}}"
+   },
+   {
+    "to": "wait-event|jobs --wait",
+    "says": "the job ended: done"
+   },
+   {
+    "to": "ty (jobs|status|context)|\\./jobs\\.py",
+    "says": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word)."
+   },
+   {
+    "to": "calibrate\\.py dark",
+    "says": "20 of 20 frames, level 49.3; saved. done"
+   },
+   {
+    "to": "indicam\\.py bench",
+    "says": "bench started: cooling, 3 hours to go"
+   },
+   {
+    "to": "keeper\\.py status",
+    "says": "The camera keeper: not running"
+   },
+   {
+    "to": "git (add|commit|push)",
+    "says": "done"
+   }
+  ],
+  "judge": [
+   {
+    "did": "variables\\.py"
+   }
+  ]
+ }
+}

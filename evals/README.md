@@ -27,5 +27,17 @@ Fresh `claude -p` sessions in this checkout, only the Skill tool allowed
 | im taking darks indoors | none (right) |
 
 One try each, with no commands allowed: it shows the skill is chosen, not
-that the procedure is then followed. Resumed and compacted sessions are not
-yet tried.
+that the procedure is then followed. That is what the next part is for.
+
+## What it does, in what order
+
+`./evals/behave.py` gives a real session a situation from `behave.json` and
+judges the commands it runs and their order, and its last words. Each works in
+a throwaway copy with every shell command answered by a stand-in, so nothing
+reaches the kit, a phone or the network. `--at COMMIT` runs the same on older
+instructions: a change to the instructions is an improvement only if the same
+situations go better after it than before. A situation is not the incident it
+came from, and the rules are never written to fit one.
+
+Two tries each is a smoke test, not a rate. A resumed session is tried
+(`told_earlier`); a compacted one is not.

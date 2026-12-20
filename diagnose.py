@@ -5,6 +5,7 @@ trip out to the telescope, kept with what was found there.
   ./diagnose.py                  USB, the mount, the focuser, the jobs and both
                                  cameras at once (a fresh frame from a camera
                                  nobody holds; the newest saved one otherwise),
+                                 the cooler's last figures, the security camera,
                                  then the past trips out that match
   ./diagnose.py --no-frames      the same without opening either camera
   ./diagnose.py trip "why" --checked "what the diagnosis showed"
@@ -161,6 +162,34 @@ def camera(which, fresh, exposure):
     return out
 
 
+def security_camera():
+    """The Reolink's picture, where the rig has one: how lit the place is, and
+    the file to look at. Its lights are read, never switched."""
+    import gearcam
+    import reolink
+    if not reolink.ENV.exists() or "REOLINK_HOST" not in reolink.ENV.read_text():
+        return "none set up"
+    jpg, _, lights = gearcam.reolink_still(gearcam.folder() / "stills")
+    return {"look at": str(jpg), **gearcam.look(jpg), "lights": lights}
+
+
+def cooler():
+    """The cooler's kept fault and the keeper's last figures, as written down."""
+    import altair
+    import filepaths
+    import records
+    kept = records.read(filepaths.KEEPER, empty=None) or {}
+    said = {"keeper's last": {k: kept[k] for k in ("sensor_c", "target_c", "ready", "updated") if k in kept} or "none"}
+    fault = altair.fault_latched()
+    if fault:
+        said["fault"] = fault
+        if fault.get("kind") == altair.RUNAWAY:
+            said["which means"] = "it cooled without obeying, so it had power: the driver or the controller, not a lead"
+        elif fault.get("kind") == altair.NO_POWER:
+            said["which means"] = "it drew nothing: the 12 V, or a driver that never switched it on"
+    return said
+
+
 def last_good():
     """The start frame of the newest lash run that finished, measured: what
     the main camera's background looked like when the target was in view
@@ -262,6 +291,7 @@ def past(words=None, last=8):
 def diagnose(fresh=True, exposure=0.5):
     began = time.monotonic()
     checks = {"usb": usb, "mount": mount_state, "focuser": focuser_state, "jobs": jobs,
+              "cooler": cooler, "security camera": security_camera,
               "main camera": lambda: camera("main", fresh, exposure),
               "guide camera": lambda: camera("guide", fresh, exposure)}
     with ThreadPoolExecutor(len(checks)) as pool:

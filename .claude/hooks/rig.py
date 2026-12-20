@@ -30,7 +30,9 @@ HARDWARE = re.compile(r"\b(mount|dec|ra axis|motor\w*|gears?|worm|bearing|power\
                       r"wheel|guide ?cam\w*|guide ?scope|dovetail|tripod|clutch|home)\b", re.I)
 CHANGED = re.compile(r"\b(i(?:'?ve| have)?|we(?:'?ve)?)\s+(?:\w+\s+){0,3}?(fitted|removed|took|taken|put|"
                      r"plugged|unplugged|moved|swapped|replaced|changed|wired|rewired|added|attached|"
-                     r"mounted|ran|run|tightened|loosened|eased|adjusted|bought)\b", re.I)
+                     r"mounted|ran|run|tightened|loosened|eased|adjusted|bought)\b|"
+                     r"(?:\b(?:is|are|all|back)|'s)\s+(?:\w+\s+)?(?:plugged in|unplugged|connected|disconnected|"
+                     r"set up|fitted|wired|fixed|broken|dead)\b", re.I)
 
 
 def block():
@@ -78,7 +80,8 @@ def main():
         if changed:
             text.append("The owner's message may say something on the rig changed: if so, update "
                         "'As it is now' in docs/agents/owner-rig.md this turn (dated, their words), "
-                        "commit and push it.")
+                        "commit and push it. Something said to be there or working is taken as so "
+                        "from now on, and used.")
         print(json.dumps({"hookSpecificOutput": {"hookEventName": event or "UserPromptSubmit",
                                                  "additionalContext": "\n".join(text)}}))
     except Exception:

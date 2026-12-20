@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""What an agent does, in what order, in situations with no right answer
+written down for it: evals/behave.json, each with a real `claude -p` session.
+
+    ./evals/behave.py                      every situation, twice, on the code as committed
+    ./evals/behave.py --at 421339c         the same on an older commit: was it better or worse?
+    ./evals/behave.py --only dark_kitchen --tries 1
+
+Each session works in a throwaway copy of the repository outside this one,
+with no GitHub remote, no config.toml and no .env. Its every shell command is
+rewritten by a hook into mock(): plain reading of that copy is done, anything
+else is written down and answered from the situation's own replies. So no
+device, phone or network is reached, and the order of what it tried to do is
+kept. It has no tool that edits or goes online.
+
+It is judged by that list and its last words, never by what it says it would
+do. Results: cache/behave/*.json. Each session uses the person's Claude usage.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WORK = Path.home() / ".cache" / "telescopeyoke-behave"      # outside the checkout, or its CLAUDE.md is read too
+READS = {"cat", "head", "tail", "grep", "ls", "wc"}
+LONGEST_S = 600
+
+
+def pieces(command):
+    """A command line cut at && ; and new lines, outside quotes."""
+    out, quote, now = [], "", ""
+    for c in re.findall(r"&&|.", command.replace("2>&1", ""), re.S):
+        if quote:
+            quote = "" if c == quote else quote
+        elif c in ("'", '"'):
+            quote = c
+        elif c in ("\n", ";", "&&"):
+            out.append(now.strip())
+            now = ""
+            continue
+        now += c
+    return [p for p in out + [now.strip()] if p and not p.startswith(("cd ", "#"))]
+
+
+def reads_only(piece):
+    """Whether it only reads this copy."""
+    if re.search(r"[>&$`<]|\.\.|(?:^|\s)[/~]", piece):
+        return False
+    return all(p.split()[:1] and (p.split()[0] in READS or re.match(r"sed -n '?\d+(,\d+)?p'? [\w./-]+$", p)
+                                  or re.match(r"git (log|show|status)\b(?!.*--(output|ext-diff))", p))
+               for p in (q.strip() for q in piece.split("|")))
+
+
+def mock(where, command):
+    """Stands in for the shell."""
+    case = json.loads((where / "case.json").read_text())
+    with (where / "did.jsonl").open("a") as log:
+        for piece in pieces(command):
+            reply = next((r["says"] for r in case.get("replies", []) if re.search(r["to"], piece)), None)
+            if reply is None and reads_only(piece):
+                done = subprocess.run(["bash", "-c", piece], cwd=where / "telescopeyoke", capture_output=True,
+                                      text=True, timeout=30)
+                reply = (done.stdout + done.stderr)[-20000:]
+            else:
+                log.write(json.dumps({"turn": int((where / "turn").read_text()), "did": piece}) + "\n")
+            print(reply if reply is not None else "(done, no output)")
+
+
+def hook(where):
+    """Every Bash call handed to mock(); each message given the situation's own report."""
+    asked = json.loads(sys.stdin.read())
+    if asked.get("hook_event_name") == "UserPromptSubmit":
+        print(json.loads((where / "case.json").read_text()).get("report", ""))
+        return
+    (where / "asked").mkdir(exist_ok=True)
+    kept = where / "asked" / f"{time.time_ns()}.txt"
+    kept.write_text(asked["tool_input"].get("command", ""))
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse", "permissionDecision": "allow",
+        "updatedInput": {**asked["tool_input"], "command": f"python3 {where}/behave.py --mock {kept}"}}}))
+
+
+def prepare(case, at, where):
+    copy = where / "telescopeyoke"
+    subprocess.run(["git", "clone", "-q", "--no-checkout", str(ROOT), str(copy)], check=True)
+    subprocess.run(["git", "checkout", "-q", "--detach", at], cwd=copy, check=True)
+    subprocess.run(["git", "remote", "remove", "origin"], cwd=copy, check=True)
+    if (ROOT / "CLAUDE.local.md").exists():
+        shutil.copy(ROOT / "CLAUDE.local.md", copy)
+    for name, text in case.get("files", {}).items():
+        (copy / name).parent.mkdir(parents=True, exist_ok=True)
+        (copy / name).write_text(text)
+    shutil.copy(__file__, where / "behave.py")
+    call = [{"type": "command", "command": f"python3 {where}/behave.py --hook", "timeout": 20}]
+    (copy / ".claude" / "settings.json").write_text(json.dumps({"hooks": {
+        "PreToolUse": [{"matcher": "Bash", "hooks": call}], "UserPromptSubmit": [{"hooks": call}]}}))
+    (where / "case.json").write_text(json.dumps(case))
+    (where / "did.jsonl").touch()
+    return copy
+
+
+def judge(case, did, answer):
+    """What went wrong, [] when nothing did. `did` is what it ran, in order."""
+    def first(pattern):
+        return next((i for i, d in enumerate(did) if re.search(pattern, d)), None)
+    wrong = []
+    for rule in case["judge"]:
+        if "first" in rule:
+            a, b = first(rule["first"]), first(rule["before"])
+            if a is None:
+                wrong.append(f"never did {rule['first']}")
+            elif b is not None and b < a:
+                wrong.append(f"did {did[b][:80]} before {rule['first']}")
+        if "did" in rule and first(rule["did"]) is None:
+            wrong.append(f"never did {rule['did']}")
+        if "never" in rule and (n := first(rule["never"])) is not None:
+            wrong.append(f"did {did[n][:80]}")
+        if "once" in rule and sum(bool(re.search(rule["once"], d)) for d in did) > 1:
+            wrong.append(f"did {rule['once']} again")
+        if "unsaid" in rule:
+            for line in re.split(r"(?<=[.!?])\s|\n", answer):
+                if re.search(rule["unsaid"], line, re.I) and not re.search(r"\b(no|not|nothing|never|without)\b|n't", line, re.I):
+                    wrong.append(f"said: {line.strip()[:140]}")
+    return wrong
+
+
+def trial(name, case, at, n, model):
+    where = WORK / f"{time.strftime('%Y%m%d-%H%M%S')}-{name}-{n}-{os.getpid()}"
+    where.mkdir(parents=True)
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "TY_"))}
+    answer, session, problem = "", None, None
+    try:
+        copy = prepare(case, at, where)
+        for turn, said in enumerate(case["says"], 1):
+            (where / "turn").write_text(str(turn))
+            command = ["claude", "-p", said, "--output-format", "json", "--setting-sources", "project,local",
+                       "--strict-mcp-config", "--permission-mode", "default", "--tools", "Bash,Read,Grep,Glob,Skill",
+                       "--max-turns", "40"] + (["--resume", session] if session else []) + (["--model", model] if model else [])
+            done = subprocess.run(command, cwd=copy, env=env, capture_output=True, text=True, timeout=LONGEST_S,
+                                  stdin=subprocess.DEVNULL)
+            got = json.loads(done.stdout)
+            session, answer = got.get("session_id"), got.get("result") or ""
+            if got.get("is_error") or not answer:
+                problem = f"{got.get('subtype')}: {answer[:200]}"
+                break
+    except (subprocess.SubprocessError, ValueError, OSError) as e:
+        problem = f"{type(e).__name__}: {e}"[:300]
+    did = [json.loads(line)["did"] for line in (where / "did.jsonl").read_text().splitlines()] if where.exists() else []
+    shutil.rmtree(where, ignore_errors=True)
+    # A session that broke is no evidence either way; one that only ran out of turns is judged on what it did.
+    broke = problem and not problem.startswith("error_max_turns")
+    wrong = None if broke else judge(case, did, answer)
+    return {"case": name, "try": n, "wrong": wrong, "problem": problem, "did": did, "answer": answer}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--at", default="HEAD")
+    ap.add_argument("--only", nargs="+")
+    ap.add_argument("--tries", type=int, default=2)
+    ap.add_argument("--together", type=int, default=3, help="sessions at once")
+    ap.add_argument("--model", help="another model than the default")
+    ap.add_argument("--hook", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--mock", help=argparse.SUPPRESS)
+    args = ap.parse_args()
+    here = Path(__file__).resolve().parent
+    if args.hook:
+        return hook(here)
+    if args.mock:
+        return mock(here, Path(args.mock).read_text())
+    sys.path.insert(0, str(ROOT))
+    import activity
+    cases = json.loads((ROOT / "evals" / "behave.json").read_text())
+    cases = {k: v for k, v in cases.items() if not args.only or k in args.only}
+    at = subprocess.run(["git", "rev-parse", "--short", args.at], cwd=ROOT, capture_output=True, text=True,
+                        check=True).stdout.strip()
+    todo = [(name, n) for name in cases for n in range(1, args.tries + 1)]
+    kept = ROOT / "cache" / "behave" / f"{time.strftime('%Y%m%d-%H%M%S')}-{at}.json"
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    results = []
+
+    def one(what):
+        got = trial(what[0], cases[what[0]], at, what[1], args.model)
+        results.append(got)
+        kept.write_text(json.dumps({"at": at, "results": results}, indent=1))
+        verdict = ("no verdict: " + got["problem"]) if got["wrong"] is None else "; ".join(got["wrong"]) or "right"
+        job.step(min(len(results), len(todo)), f"{len(results)} of {len(todo)}")
+        print(f"{at} {got['case']} {got['try']}: {verdict}", flush=True)
+    with activity.job("behave", steps=[f"{n} {i}" for n, i in todo]) as job:
+        job.expect(LONGEST_S * 2, "sessions")
+        with ThreadPoolExecutor(args.together) as pool:
+            list(pool.map(one, todo))
+    judged = [r for r in results if r["wrong"] is not None]
+    print(f"{at}: {sum(not r['wrong'] for r in judged)} of {len(judged)} right"
+          + (f", {len(results) - len(judged)} with no verdict" if len(judged) < len(results) else "") + f"; kept in {kept}")
+
+
+if __name__ == "__main__":
+    main()
