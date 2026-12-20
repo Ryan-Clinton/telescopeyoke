@@ -97,7 +97,15 @@ def others(report, brief):
     return "".join(f"<h3>{e(k.capitalize())}</h3><ul>{''.join(v)}</ul>" for k, v in kinds.items())
 
 
-def page(report, brief):
+def warning(why):
+    """What has changed since the briefing was written, above everything else."""
+    if not why:
+        return ""
+    return ('<section class="old"><b>This briefing is out of date</b>, and is to be weighed again before it is used.'
+            f"<ul>{''.join(f'<li>{e(w[:1].upper() + w[1:])}</li>' for w in why)}</ul></section>")
+
+
+def page(report, brief, outdated=()):
     zone = ZoneInfo(report["site"]["timezone"])
     made = datetime.fromisoformat(report["made"]).astimezone(zone)
     day = datetime.fromisoformat(report["evening"])
@@ -118,9 +126,10 @@ def page(report, brief):
     missing = [s["name"] for s in report["sources"] if s["state"] == "missing"]
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="briefing" content="{e((brief or {}).get('written', ''))}">
 <title>Tonight at the observatory, {day.day} {day:%B}</title><style>{STYLE}</style></head><body><main>
 <header><h1>Tonight at the observatory</h1><p class="dim">{day:%A} {day.day} {day:%B %Y}. {sky_line(c)}</p></header>
-{body}
+{warning(outdated)}{body}
 <section class="others"><h2>What else there is</h2>{others(report, brief)}</section>
 <footer class="dim"><p>{written}; figures from {made:%H:%M on %d %B}.{' Could not be read: ' + e(', '.join(missing)) + '.' if missing else ''}
  <a href="./">The telescope now</a></p></footer></main></body></html>
@@ -137,6 +146,7 @@ h1 { font-size:34px; line-height:1.2; margin:0 0 6px } h2 { font-size:27px; line
 .lead { font-size:23px; line-height:1.45; margin:24px 0 18px } article, section { margin-top:48px; padding-top:30px; border-top:1px solid var(--line) } .what { color:var(--dim); margin-bottom:16px }
 table { width:100%; border-collapse:collapse; font-size:15px; line-height:1.4; margin:24px 0 } th, td { text-align:left; vertical-align:top; padding:10px 14px 10px 0; border-bottom:1px solid var(--line) }
 th { color:var(--dim); font-weight:400; font-size:13px } td:nth-child(-n+5) { min-width:82px } p, .others li { max-width:720px }
+.old { margin-top:24px; padding:14px 18px; border:2px solid #c0392b } .old ul { margin:6px 0 0 }
 .others { font-size:16px } .others ul { padding-left:18px; margin:6px 0 } .others li { margin:8px 0 } footer { margin-top:48px }
 @media (max-width:760px) { body { font-size:17px } h1 { font-size:28px } .lead { font-size:20px } thead { display:none } table, tbody, tr, td { display:block }
   tr { padding:14px 0; border-bottom:1px solid var(--line) } td { border:0; padding:2px 0 } td:nth-child(n+2)::before { content:attr(data-head) ": "; color:var(--dim) } }

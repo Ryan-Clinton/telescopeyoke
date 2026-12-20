@@ -95,6 +95,24 @@
     },
     "additionalProperties": false
    }
+  },
+  "inputs": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   },
+   "description": "A digest of each thing asked of the telescope when the facts were gathered."
+  },
+  "facts": {
+   "type": "string",
+   "description": "Which facts these are: the same until something asked of the telescope changes. A briefing repeats it."
+  },
+  "briefing": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "When the briefing on the page was written, or null. A new one repeats it in `replaces`."
   }
  },
  "additionalProperties": true,
@@ -276,7 +294,9 @@
     "targets",
     "changes",
     "also",
-    "schedule"
+    "schedule",
+    "facts",
+    "replaces"
    ],
    "additionalProperties": false,
    "properties": {
@@ -469,6 +489,22 @@
        }
       }
      }
+    },
+    "facts": {
+     "type": "string",
+     "minLength": 1,
+     "description": "`facts` from the facts it was written from."
+    },
+    "replaces": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "`written` of the briefing it takes the place of, null for the evening's first."
+    },
+    "inputs": {
+     "type": "object",
+     "description": "Filled in when published."
     }
    }
   }

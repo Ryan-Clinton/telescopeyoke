@@ -22,7 +22,8 @@ run the night, and it is not for finding things to look at in general: Meanwhile
    pictures themselves.
 3. It writes the briefing (below) and publishes it: `./ty plan --brief FILE`.
 4. **Only then does it reply**: the recommendation in a few lines, and the page's address.
-5. They talk. A change of mind is a new briefing in place of the old one. What is settled becomes
+5. They talk. A change of mind is a new briefing in place of the old one, published before the reply that gives it: in
+   any session, at any hour, whenever the targets, their order or their times would now be different. What is settled becomes
    the night's objective (`./ty jobs --objective`) and the schedule (`./schedule.py`), as for any other work.
 
 ## Writing it
@@ -53,6 +54,20 @@ JSON, its shape in `schemas/nightplan.schema.json` under `$defs/briefing`. A par
 - Setting up is not counted. Cooling and carrying out are done before dark; what is left is a quick polar check and
   focus check, 10 to 15 minutes (the owner, the same day).
 - A doubtful measurement is called doubtful, with the reason.
+
+## Knowing when it is out of date
+
+The page is the one place the plan is, whichever session wrote it. The facts carry a digest of each thing asked of the
+telescope (programmes, picture aims, stars asked for, follow-ups owed) and a short name for the whole set, `facts`.
+A briefing repeats two values from them: `facts`, and `replaces`, which is the facts' `briefing` (when the one now on the page was
+written; null for the first).
+
+- `--brief` refuses one written from other facts, or that does not name the briefing it replaces, so an older session
+  cannot overwrite a newer one. After publishing it asks the status page's server for the page, and says whether the new briefing is there.
+- When something asked for is added, changed or removed, the page says the briefing is out of date and lists what
+  changed (`serve.py` checks each time it is opened), and `.claude/hooks/briefing.py` tells every session.
+- It says only that the briefing must be weighed again: the agent does the weighing. Runs taken, new measurements and
+  supernova lists do not mark it; a change of mind in the talk is the agent's to publish.
 
 `--brief` refuses a target that is not in the facts, a time it cannot be seen, and two targets at once with the GoTo
 and lost frames counted (`planning/blockcost.py`). The page adds only when each target can be seen.

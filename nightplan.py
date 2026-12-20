@@ -13,8 +13,15 @@ Add --json for the facts in full, which is what the briefing is written from.
 It schedules, moves and sends nothing: what the talk settles goes into
 ./schedule.py as always. Kept in cache/nightplan/DATE/ (the evening's date):
 report.json and briefing.json.
+
+A briefing belongs to what was asked of the telescope when it was written
+(inputs(): the programmes, the picture aims, the stars asked for, the
+follow-ups owed). Once any of those changes the page says it is out of date,
+until it is written again (20 December 2026: new aims and requests were
+talked over while the page kept the morning's plan, under fresh figures).
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -94,18 +101,70 @@ def check(brief, report):
                     for a, b in zip(timed, timed[1:]) if a[1] > b[0] + SLACK]
 
 
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()[:12]
+
+
+def inputs():
+    """{what: digest} of everything asked of the telescope, as it is now:
+    what a briefing is weighed from and nothing else tells it has changed.
+    Read from this computer's files in a moment, with no network."""
+    import askedfor
+    import goals
+    import obligations
+    from planning import pictures
+    out = {f"the programme {name}": digest(path.read_text(encoding="utf-8")) for name, path in goals.files()}
+    out |= {f"the picture aim for {p['target']}": digest(p) for p in pictures.aims()}
+    base = askedfor.folder()
+    if base:
+        out |= {f"the request for {p.stem}": digest(p.read_text(encoding="utf-8")) for p in sorted((base / "requests").glob("*.json"))}
+    if not config.DEMO:
+        out |= {f"the follow-up: {o['what']}": digest([o["why"], o["until"]]) for o in obligations.open_ones()}
+    return out
+
+
+def outdated(report, brief, now=None, current=None):
+    """Why a kept briefing no longer stands, in words; [] when it does, or
+    when there is none."""
+    if not brief:
+        return []
+    sunrise = report["conditions"].get("sunrise")
+    if sunrise and (now or datetime.now(ZoneInfo("UTC"))) > datetime.fromisoformat(sunrise):
+        return ["that night is over"]
+    had, have = brief.get("inputs"), inputs() if current is None else current
+    if had is None:
+        return ["it does not say what it was written from"]
+    return ([f"{k} is new" for k in have if k not in had] + [f"{k} has changed" for k in have if k in had and had[k] != have[k]]
+            + [f"{k} is gone" for k in had if k not in have])
+
+
 def publish(path, report):
-    """Check a written briefing, and keep it."""
+    """Check a written briefing, and keep it: only one written from the
+    facts as they stand, by someone who has seen the one it replaces."""
+    current = inputs()
+    if report.get("inputs") != current:
+        raise interface.Refusal("INVALID_REQUEST", "Not published: what is asked of the telescope has changed since the facts were gathered. "
+                                "Run ./ty plan --json again and weigh the briefing afresh.")
     try:
         brief = {"schedule": [], "changes": [], "also": [], **json.loads(Path(path).read_text(encoding="utf-8"))}
         records.check(brief, "nightplan#/$defs/briefing")
     except (OSError, ValueError) as problem:
         raise interface.Refusal("INVALID_REQUEST", f"{path} is not a briefing: {problem}") from None
+    if brief["facts"] != report["facts"]:
+        raise interface.Refusal("INVALID_REQUEST", f"Not published: it was written from facts {brief['facts']}, and they are now {report['facts']}. "
+                                "Read them (./ty plan --json) and weigh the briefing afresh.")
     wrong = check(brief, report)
     if wrong:
         raise interface.Refusal("INVALID_REQUEST", "Not published. " + "; ".join(wrong))
-    brief["written"] = datetime.now(ZoneInfo(report["site"]["timezone"])).isoformat(timespec="minutes")
-    records.write(folder(report["evening"]) / "briefing.json", brief)
+    kept = folder(report["evening"]) / "briefing.json"
+    with records.locked(kept):
+        there = (records.read(kept) or {}).get("written")
+        if brief["replaces"] != there:
+            raise interface.Refusal("INVALID_REQUEST", f"Not published: the briefing on the page was written {there or 'never'}, and this one replaces "
+                                    f"{brief['replaces'] or 'none'}. Read {kept}, then say it in `replaces`.")
+        brief["inputs"] = current
+        brief["written"] = datetime.now(ZoneInfo(report["site"]["timezone"])).isoformat(timespec="milliseconds")
+        records.write(kept, brief)
     return brief
 
 
@@ -126,12 +185,29 @@ def say(report):
             print(f"  MISSING {s['name']}: {s['why']}")
 
 
-def write_page(report):
+def render(report):
+    """The page as it stands now, saying so if its briefing is out of date."""
     from planning import nightpage
+    brief = records.read(folder(report["evening"]) / "briefing.json")
+    return nightpage.page(report, brief, outdated(report, brief))
+
+
+def served(written, port=8080):
+    """Whether the status page's server gives out this briefing: True, False,
+    or None when no server answers."""
+    import urllib.request
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{port}/planning.html", timeout=10) as r:
+            return f'content="{written}"' in r.read().decode("utf-8")
+    except OSError:
+        return None
+
+
+def write_page(report):
     out = config.DATA / "web" / "planning.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     part = out.with_suffix(".part")
-    part.write_text(nightpage.page(report, records.read(folder(report["evening"]) / "briefing.json", None)), encoding="utf-8")
+    part.write_text(render(report), encoding="utf-8")
     part.replace(out)
     return out
 
@@ -148,15 +224,27 @@ def work(args):
     from planning import nightreport
     if args.brief:
         report = newest()
-        publish(args.brief, report)
+        brief = publish(args.brief, report)
     else:
+        asked = None if args.date else inputs()      # before the gathering: a change during it is then seen
         report = nightreport.gather(config.load(), args.date, demo=bool(config.DEMO))
         if not args.date:
+            before = records.read(folder(report["evening"]) / "briefing.json") or {}
+            report |= {"inputs": asked, "facts": digest(asked), "briefing": before.get("written")}
             records.write(folder(report["evening"]) / "report.json", report, schema="nightplan", stamp=True)
         say(report)
-    if not args.date:
-        print(f"The page: {write_page(report)}" + ("" if (folder(report["evening"]) / "briefing.json").exists()
-                                                  else ", waiting for the briefing (--brief FILE)"))
+    if args.date:
+        return report
+    print(f"The page: {write_page(report)}")
+    if args.brief:
+        on = None if config.DEMO else served(brief["written"])
+        print(f"Published, written {brief['written']}. " + {True: "The served page shows it.", None: "No server was asked or answered, so the served page is not checked."}.get(
+            on, "NOT on the served page: look at ./ty jobs serve."))
+        return report | {"briefing": brief["written"], "served": on}
+    kept = records.read(folder(report["evening"]) / "briefing.json")
+    why = outdated(report, kept)
+    print(f"Facts {report['facts']}. " + ("No briefing yet: write it (--brief FILE)." if not kept else
+          f"The briefing written {kept['written']} " + (f"is OUT OF DATE: {'; '.join(why)}. Write it again." if why else "stands.")))
     return report
 
 

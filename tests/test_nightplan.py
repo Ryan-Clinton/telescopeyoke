@@ -51,12 +51,12 @@ def report(ctx, rows, made=NOON):
                      "hours": [{"time": t(19), "altitude_deg": 47.6, "ra": 40.0, "dec": 20.0}]}}
     r = {"evening": "2026-12-20", "made": made, "site": {"name": "Test", "timezone": "Europe/London"}, "later_night": False,
          "conditions": cond, "candidates": rows, "sources": [{"name": "a feed", "state": "missing", "from": None, "why": "down"}],
-         "costs": None}
+         "costs": None, "inputs": {}, "facts": nightplan.digest({})}
     return json.loads(json.dumps(r, default=nightreport.plain))
 
 
 def brief(*targets, also=()):
-    return {"assessment": "Bright Moon until dawn.", "night": ["The Moon is up."], "changes": [{"when": "An hour only", "do": "M31."}], "also": list(also),
+    return {"facts": nightplan.digest({}), "replaces": None, "assessment": "Bright Moon until dawn.", "night": ["The Moon is up."], "changes": [{"when": "An hour only", "do": "M31."}], "also": list(also),
             "targets": [dict(candidate=c, name=c.upper(), what="a galaxy", why=["because"], previous=["nothing yet"], needs=["an hour"],
                              short={"why": "it is high", "done": "nothing", "needs": "an hour"}) for c, _, _ in targets],
             "schedule": [dict(candidate=c, name=c.upper(), start=s, minutes=m, note="first") for c, s, m in targets]}
@@ -157,6 +157,7 @@ def test_targets_that_fit_only_without_their_overheads_are_refused(ctx):
 
 def test_a_briefing_is_checked_then_shown(ctx, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA", tmp_path)
+    monkeypatch.setattr(nightplan, "inputs", dict)
     r = report(ctx, [star(ctx), star(ctx, "m33", ra=23.46, dec=30.66)])
     path = tmp_path / "brief.json"
     path.write_text(json.dumps(brief(("m99", "19:00", 30))))
@@ -171,6 +172,99 @@ def test_a_briefing_is_checked_then_shown(ctx, tmp_path, monkeypatch):
     assert "it is high" in page[page.index("<table>"):page.index("</table>")] and "<img" not in page
     assert "<b>19:00</b> to 19:" in page and "Not far from the Moon" in page and "Best time" in page
     assert "not written yet" in nightpage.page(r, None)
+
+
+@pytest.fixture
+def asked_for(tmp_path, monkeypatch):
+    """What is asked of the telescope, to be changed under a briefing."""
+    now = {"the picture aim for M33": "a", "the request for ssy-1": "b"}
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    monkeypatch.setattr(nightplan, "inputs", lambda: dict(now))
+    return now
+
+
+def put(tmp_path, r, **more):
+    path = tmp_path / "brief.json"
+    path.write_text(json.dumps({**brief(("m31", "19:00", 30)), "facts": r["facts"], **more}))
+    return nightplan.publish(path, r)
+
+
+def facts(ctx, now):
+    return report(ctx, [star(ctx)]) | {"inputs": dict(now), "facts": nightplan.digest(now)}
+
+
+def test_a_changed_aim_or_request_marks_the_page(ctx, tmp_path, asked_for):
+    r = facts(ctx, asked_for)
+    b = put(tmp_path, r)
+    assert nightplan.outdated(r, b, NOON) == [] and "out of date" not in nightpage.page(r, b)
+    asked_for.update({"the picture aim for M33": "c", "the request for ssy-2": "d"})
+    del asked_for["the request for ssy-1"]
+    why = nightplan.outdated(r, b, NOON)
+    assert why == ["the request for ssy-2 is new", "the picture aim for M33 has changed", "the request for ssy-1 is gone"]
+    assert "out of date" in nightpage.page(r, b, why) and "The request for ssy-2 is new" in nightpage.page(r, b, why)
+    # Fresh facts under the old words do not clear it, which is how it was missed.
+    assert nightplan.outdated(facts(ctx, asked_for), b, NOON) == why
+    assert nightplan.outdated(r, b, t(12, day=21)) == ["that night is over"]
+
+
+def test_a_briefing_from_before_this_is_out_of_date(ctx, asked_for):
+    assert nightplan.outdated(facts(ctx, asked_for), {"written": "2026-12-20T11:32+00:00"}, NOON)
+    assert nightplan.outdated(facts(ctx, asked_for), None, NOON) == []
+
+
+def test_an_older_session_cannot_overwrite_a_newer_briefing(ctx, tmp_path, asked_for):
+    old = facts(ctx, asked_for)
+    first = put(tmp_path, old)
+    second = put(tmp_path, old, replaces=first["written"])
+    for stale in (None, first["written"]):
+        with pytest.raises(interface.Refusal, match="replaces"):
+            put(tmp_path, old, replaces=stale)
+    asked_for["the request for ssy-2"] = "d"
+    with pytest.raises(interface.Refusal, match="has changed since the facts"):
+        put(tmp_path, old, replaces=second["written"])
+    new = facts(ctx, asked_for)
+    with pytest.raises(interface.Refusal, match="written from facts"):
+        put(tmp_path, new, facts=old["facts"], replaces=second["written"])
+    assert records.read(nightplan.folder("2026-12-20") / "briefing.json") == second
+
+
+def test_the_real_aims_and_requests_are_watched(tmp_path, monkeypatch):
+    import askedfor
+    import obligations
+    (tmp_path / "requests").mkdir()
+    one = tmp_path / "requests" / "ssy-1.json"
+    one.write_text("{}")
+    monkeypatch.setattr(askedfor, "folder", lambda cfg=None: tmp_path)
+    monkeypatch.setattr(obligations, "open_ones", lambda: [{"what": "M31 again", "why": "short", "until": "2026-12-22"}])
+    was = nightplan.inputs()
+    assert {"the request for ssy-1", "the picture aim for M33", "the programme m31-novae", "the follow-up: M31 again"} <= set(was)
+    one.write_text('{"g": 12}')
+    assert [k for k, v in nightplan.inputs().items() if was[k] != v] == ["the request for ssy-1"]
+
+
+def test_the_server_marks_it_as_it_is_opened(ctx, tmp_path, asked_for, monkeypatch):
+    import functools
+    import threading
+    from http.server import ThreadingHTTPServer
+    import serve
+    monkeypatch.setattr(nightplan, "datetime", type("Clock", (datetime,), {"now": classmethod(lambda c, tz=None: NOON.astimezone(tz))}))
+    r = facts(ctx, asked_for)
+    records.write(nightplan.folder(r["evening"]) / "report.json", r)
+    b = put(tmp_path, r)
+    (tmp_path / "web").mkdir()
+    monkeypatch.setattr(serve.Handler, "log_message", lambda *a: None)
+    web = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(serve.Handler, directory=str(tmp_path / "web")))
+    threading.Thread(target=web.serve_forever, daemon=True).start()
+    try:
+        assert nightplan.served(b["written"], web.server_port) is True
+        assert nightplan.served("another", web.server_port) is False
+        asked_for["the request for ssy-2"] = "d"
+        import urllib.request
+        with urllib.request.urlopen(f"http://127.0.0.1:{web.server_port}/planning.html") as got:
+            assert "The request for ssy-2 is new" in got.read().decode()
+    finally:
+        web.shutdown()
+        web.server_close()
 
 
 def test_fill_never_offers_a_star_asked_for(monkeypatch):

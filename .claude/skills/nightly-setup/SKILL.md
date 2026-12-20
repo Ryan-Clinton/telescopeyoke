@@ -29,7 +29,9 @@ evening's briefing and publish it (`./ty plan --brief FILE`) **before
 replying**: `docs/night-planner.md` says what goes in it. It plans by the
 Moon and the targets; the weather is a separate conversation, had when they ask. The reply is the
 recommendation in a few lines and the page's address. Then talk it over; a
-change of mind is a new briefing. What the two of you agree, fallbacks
+change of mind is a new briefing, published before the reply that gives it.
+The same in any later session that talks over targets, priorities or times:
+the page is the plan, never the conversation alone. What the two of you agree, fallbacks
 included, is the night's objective (`./ty jobs --objective`), and the
 schedule is made from it. Nothing moves,
 nothing is recorded outside, no rain watch. After a summary or a new

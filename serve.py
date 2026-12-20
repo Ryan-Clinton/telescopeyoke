@@ -283,6 +283,22 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path.endswith("/scope.jpg") and not host.webcam_on("show_picture"):
             self.send_error(404)              # the webcam's picture is switched off
             return
+        if url.path == "/planning.html" and not self.demo:
+            # Laid out as it is asked for, so a briefing overtaken by a new aim
+            # or request says so even when no agent is there to notice.
+            import nightplan
+            try:
+                body = nightplan.render(nightplan.newest()).encode()
+            except Exception:  # noqa: BLE001 - the page as last written is better than none
+                traceback.print_exc()
+                return super().do_GET()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if not url.path.startswith("/api/v1/"):
             return super().do_GET()
         import agent

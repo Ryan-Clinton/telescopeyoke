@@ -158,7 +158,8 @@ def main():
         "additionalContext": ("The user's message is about the sky. The satellite, every nearby airport, the "
                               "telescope's own looks and the radar, as last saved (./clouds.py --approach, "
                               "skywatch, ./rain.py). Use all of it: where they disagree, say so and go by "
-                              "the camera and the airports:\n" + "\n".join(lines))}}))
+                              "the camera and the airports. What to observe is planned without the weather "
+                              "(docs/night-planner.md): leave it out of a plan unless they ask about it.\n" + "\n".join(lines))}}))
 
 
 def _kit():
