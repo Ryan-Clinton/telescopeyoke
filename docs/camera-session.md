@@ -118,4 +118,8 @@ On the real 183M, indoors, 20 December 2026 (logs `cache/jobs/20261220-*`: sessi
 - Begun again 8 seconds after that was seen: no cooling, its 8 frames taken up, one frame left out (the sensor 0.6 °C off target), 20 in
   the master, the sensor at -0.1 °C after it. The next run started at once at that temperature.
 
-Not yet shown there: the session's end and its one message, a change of temperature between jobs, a kill, a damaged frame, a night outside.
+- The next run, 20 darks of 180 s and 20 of 300 s over 2 h 41 min, was held at 0 °C throughout, none left out: the level jumps were even
+  across the frame to 0.1 counts.
+- Ended by `./keeper.py stop`: warmed to 23.3 °C in about 8 minutes, the camera closed, and one message on the phone, "safe to switch off".
+
+Not yet shown there: a change of temperature between jobs, a kill, a damaged frame, a night outside.
