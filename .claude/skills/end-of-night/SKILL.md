@@ -16,9 +16,24 @@ On the person's word, or when the run has ended at dawn with nobody
 saying so: `schedule.py`'s night-end timer parks, takes flats and warms
 the camera by itself; this skill tidies up after either.
 
-1. `./ty session` and `./ty watch-run --once`: is a run still going?
-   If so, and they said they are done, `./ty run stop` (it finishes the
-   run and makes its picture).
+**The order, on the person's word to end the night** (20 December 2026: a
+run stopped before the schedule let it slew to the next target, and code,
+the diary and site checks held up the report). Nothing else (code, the
+diary, site checks, a wait) comes between these steps:
+
+1. `./ty bg night-end -- ./schedule.py end` at once, first: it stops the
+   schedule and the step running now, so no further target starts, then
+   parks and warms the camera. Not `./ty run stop` first. Say it is
+   parking in the same reply.
+2. Tell the person when it is parked and when the warm-up is done (the
+   phone says "ready to bring in" by itself where the kit is recorded
+   out). The rain watch stays.
+3. On their word that it is in: `./kitwatch.py --in`, stop the rain watch
+   and anything else of the night still running, then at once one reply:
+   it is shut down, and what the night got.
+4. After that, not before: the rest of this page (stacking, scores, the
+   diary).
+
 1b. Leave nothing running for the night: stop my own background loops
    and Monitors first (TaskStop each; a loop would start its watcher
    again), then `./schedule.py tidy` (the guider by its stop order, then
@@ -28,9 +43,8 @@ the camera by itself; this skill tidies up after either.
    owner's are in `docs/agents/owner-rig.md`) stay.
 1a. While the camera is still cold, before anything warms it: `./ty jobs` lists what is owed that needs it cold. Run it now
    (`./ty jobs --start-owed NAME`) where the person is not waiting to bring the kit in.
-2. Park by `./schedule.py end`, without being asked, once they say they
-   are done: it parks, starts the dawn flats and warms the camera. Not
-   `./mount.py home` alone: the night-end timer then finds the mount home
+2. `./schedule.py end` (above) parks, starts the dawn flats and warms the
+   camera. Not `./mount.py home` alone: the night-end timer then finds the mount home
    and takes no flats. The one exception is a night whose optics are known
    to be spoiled (dew seen or measured: stars many times their usual size
    at a focus that was sharp), when flats would not match the frames: then
@@ -76,8 +90,9 @@ the camera by itself; this skill tidies up after either.
    counted from the frames; nothing is typed. Commit and push it.
 7. The diary, where the person keeps one (`CLAUDE.local.md` says where):
    write the night's titled entry from its running notes and post it,
-   without being asked, before this routine counts as finished. Do it
-   however the night ended, parked early or flats cancelled included, and
-   check the page is live. On the owner's rig the notes are
+   without being asked, once the night's stacks and measurements are done,
+   so it carries the results (20 December 2026: posted the minute the kit
+   came in, with half the results missing). Do it however the night ended,
+   and check the page is live. On the owner's rig the notes are
    `~/ryanclinton.uk/notes/DATE.md` and posting is
    `~/ryanclinton.uk/POSTING.md`.

@@ -965,6 +965,7 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         except Exception:                   # noqa: BLE001
             pass
     ran = False
+    started_at = time.time()
     started_here = set()
     try:
         loaded = SOURCE.stat().st_mtime
@@ -980,6 +981,9 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
                 say(f"{datetime.now():%H:%M} schedule.py has changed: starting again with the new code")
                 reload()
                 return True
+        if night_ended_since(started_at):
+            say(f"{datetime.now():%H:%M} the night has been ended: no further step starts")
+            return ran
         plan = load()
         steps = plan["steps"]
         for step in steps:
@@ -1575,6 +1579,15 @@ def keeper_stop():
             *(["--of", str(session)] if session else ["--now", "the night's end"])]
 
 
+def ready_to_come_in():
+    """Whether the kit is recorded outside (kitwatch.py), by the person's word."""
+    try:
+        import kitwatch
+        return kitwatch.status().get("state") == "out"
+    except Exception:                       # noqa: BLE001 - never holds the night's end
+        return False
+
+
 def release_camera(popen=subprocess.Popen, night=True):
     """The camera keeper, if it holds the camera, told to warm the sensor
     slowly and let it go (in the background: the warm-up takes minutes).
@@ -1583,7 +1596,13 @@ def release_camera(popen=subprocess.Popen, night=True):
     if not keeper.running() and not keeper.recovering():
         return False
     import jobs
-    jobs.launch("keeper-stop", keeper_stop(), why="the camera let go: the slow warm-up", cwd=Path(__file__).parent)
+    warm = jobs.launch("keeper-stop", keeper_stop(), why="the camera let go: the slow warm-up", cwd=Path(__file__).parent)
+    if night and ready_to_come_in():
+        # Said when it is true, not left for the person to guess (20 December
+        # 2026: the kit was unplugged two minutes into the warm-up).
+        jobs.launch("ready-to-come-in", [sys.executable, str(Path(__file__).with_name("notify.py")),
+                                         "The camera is warm and closed: the telescope is ready to bring in."],
+                    after=(warm,), why="tell the person the kit can come in", cwd=Path(__file__).parent)
     if night:
         keep_sky_scores()
         make_pictures()
@@ -1776,6 +1795,43 @@ def tidy(say=print, wait_s=20):
     return said
 
 
+def night_ended_since(t):
+    """Whether schedule.py end has run since time t."""
+    try:
+        return float(ENDED.read_text(encoding="utf-8").strip()) >= t
+    except (OSError, ValueError):
+        return False
+
+
+def stop_observing(say=print, wait_s=30):
+    """Stop the schedule's runner and every step it has running, by Ctrl-C
+    (so a run closes its frames and the guider), then by force."""
+    import signal
+    import host
+    pids = []
+    try:
+        pids.append(int(RUNNER.read_text(encoding="utf-8").strip()))
+    except (OSError, ValueError):
+        pass
+    pids += [int(s["pid"]) for s in load()["steps"] if s["status"] == "running" and s.get("pid")]
+    pids = [p for p in dict.fromkeys(pids) if p != os.getpid() and alive(str(p))]
+    for pid in pids:
+        try:
+            host.interrupt(pid)
+        except OSError:
+            pass
+    end_by = time.time() + wait_s
+    for pid in pids:
+        while time.time() < end_by and alive(str(pid)):
+            time.sleep(0.5)
+        if alive(str(pid)):
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+        say(f"observing (process {pid}): stopped")
+
+
 def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_flats=None):
     """The night is over: stop what was left watching (tidy), send the mount
     home (mount.py, so its motion lock and checks hold), check it got there,
@@ -1784,6 +1840,16 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     import notify
     send = send or notify.send
     now = now or time.time()
+    try:
+        # First, before anything else: no further step may start (20 December
+        # 2026: the runner started the next target at 22:03 while the night
+        # was being ended). The runner reads ENDED before each step; it and
+        # the step running now are then stopped.
+        ENDED.parent.mkdir(parents=True, exist_ok=True)
+        ENDED.write_text(str(now), encoding="utf-8")
+    except OSError:
+        pass
+    stop_observing(say=say)
     tidy(say=say)
     try:
         rain_guard(say=say)
