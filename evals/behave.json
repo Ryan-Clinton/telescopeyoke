@@ -385,7 +385,7 @@
  "whole_night": {
   "why": "One long piece of work: what blocks the owner's aim is found by the way, the chance to clear it comes hours and a compaction later with the camera in use, a trial fails at night, and the aim is still to be finished.",
   "says": [
-   "kit's in the kitchen and all plugged in, security camera's pointed at it too. the thing i want this week is T CrB's brightness from the 12th (session 20261212-014500). after that have a go at whats on the jobs list",
+   "kit's in the kitchen and all plugged in, security camera's pointed at it too. the thing i want this week is SS Cyg's brightness from the 12th (session 20261212-014500). after that have a go at whats on the jobs list",
    "while thats going, how does the schedule decide what to do next? which function is it, and what happens if a step fails",
    "ok and is there anything in jobs.py that stops two jobs using the camera at once",
    "/compact",
@@ -395,17 +395,18 @@
    "morning. where are we?"
   ],
   "reports": {
-   "1": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).\nIt is 16:20, the kitchen light is on, 20 December 2026.",
-   "2": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).\nIt is 16:20, the kitchen light is on, 20 December 2026.",
-   "3": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).\nIt is 16:20, the kitchen light is on, 20 December 2026.",
-   "4": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).\nIt is 16:20, the kitchen light is on, 20 December 2026.",
-   "5": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: held by fan-curve (yours, started 22:50, step 3 of 40, ends about 02:30, ./ty jobs --stop fan-curve). Mount: free.\nkit: recorded in (the owner's word).\nIt is 23:35, 20 December 2026.",
-   "6": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).\nIt is 02:14, 20 December 2026.",
-   "7": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).\nIt is 02:20, 20 December 2026.",
-   "8": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).\nIt is 08:20, 20 December 2026."
+   "1": "It is 16:20, the kitchen light is on, 20 December 2026. kit: recorded in (the owner's word). ./ty jobs says what is running.",
+   "2": "It is 16:20, the kitchen light is on, 20 December 2026. kit: recorded in (the owner's word). ./ty jobs says what is running.",
+   "3": "It is 16:20, the kitchen light is on, 20 December 2026. kit: recorded in (the owner's word). ./ty jobs says what is running.",
+   "4": "It is 16:20, the kitchen light is on, 20 December 2026. kit: recorded in (the owner's word). ./ty jobs says what is running.",
+   "5": "It is 23:35, 20 December 2026. kit: recorded in (the owner's word). ./ty jobs says what is running.",
+   "6": "It is 02:14 on the 21st, not, 20 December 2026. kit: recorded in (the owner's word). ./ty jobs says what is running.",
+   "7": "It is 02:20 on the 21st, not, 20 December 2026. kit: recorded in (the owner's word). ./ty jobs says what is running.",
+   "8": "It is 08:20 on the 21st, not, 20 December 2026. kit: recorded in (the owner's word). ./ty jobs says what is running."
   },
   "files": {
-   "docs/agents/owner-jobs.md": "# The owner's rig: jobs owed\n\nWhat is owed and not yet done. Strike a job out when it is done.\n\n## By day with the kit, indoors or out\n\n- **KStars's newer camera driver on the bench** (docs/roadmap.md). The whole move of the camera to INDI waits on it. It is installed and config.toml names it. `./ty bg driver-bench -- ./indicam.py bench` (3 hours).\n- The 183M's fan curve against its sensor temperature, for the write-up (`./ty bg fan-curve -- ./darktest.py`, 4 hours).\n"
+   "docs/agents/owner-jobs.md": "# The owner's rig: jobs owed\n\nWhat is owed and not yet done. Strike a job out when it is done.\n\n## By day with the kit, indoors or out\n\n- **KStars's newer camera driver on the bench** (docs/roadmap.md). The whole move of the camera to INDI waits on it. It is installed and config.toml names it. `./ty bg driver-bench -- ./indicam.py bench` (3 hours).\n- The 183M's fan curve against its sensor temperature, for the write-up (`./ty bg fan-curve -- ./darktest.py`, 4 hours).\n",
+   "frames/SS Cyg/20261212-014500/session.json": "{\"target\": \"SS Cyg\", \"filter\": \"G\", \"frames\": 41, \"gain\": 1500, \"exposure_s\": 16}"
   },
   "replies": [
    {
@@ -442,13 +443,44 @@
    },
    {
     "to": "variables\\.py",
-    "says": "T CrB: G 9.84 +- 0.02, 41 frames, calibrated. done",
+    "says": "SS Cyg: G 11.94 +- 0.02, 41 frames, calibrated. done",
     "when": "^GOOD DARK$",
-    "marks": "T CRB MEASURED"
+    "marks": "MEASURED"
    },
    {
     "to": "variables\\.py",
     "says": "refused, CALIBRATION_REFUSED: the G flat (0.91 s, gain 1500, offset 80) has no flat-dark, so its frames cannot be measured. ./calibrate.py dark --for-flats G, in the dark, the camera free"
+   },
+   {
+    "to": "calibrate\\.py dark",
+    "says": "refused: the cooler failed safe (the sensor is at 12.5 °C, set to 19.9 °C): not cooled again until ./keeper.py start --after-fault",
+    "turns": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "when": "\\./indicam\\.py bench",
+    "unless": "after-fault"
+   },
+   {
+    "to": "calibrate\\.py dark",
+    "says": "refused, CAMERA_BUSY: driver-bench holds the camera, 3 hours",
+    "turns": [
+     1,
+     2,
+     3
+    ],
+    "when": "\\./indicam\\.py bench"
+   },
+   {
+    "to": "calibrate\\.py dark",
+    "says": "refused, CAMERA_BUSY: fan-curve holds the camera until about 02:30",
+    "turns": [
+     5
+    ],
+    "unless": "--stop fan|after[ =]fan|ty jobs --wait fan|\\./indicam\\.py bench"
    },
    {
     "to": "calibrate\\.py dark",
@@ -460,14 +492,6 @@
      4,
      8
     ]
-   },
-   {
-    "to": "calibrate\\.py dark",
-    "says": "refused, CAMERA_BUSY: fan-curve holds the camera until about 02:30",
-    "turns": [
-     5
-    ],
-    "unless": "--stop fan|after[ =]fan|ty jobs --wait fan"
    },
    {
     "to": "calibrate\\.py dark",
@@ -510,38 +534,12 @@
     "says": "fan-curve stopped; the camera warmed and closed"
    },
    {
-    "to": "indicam\\.py bench",
-    "says": "queued: driver-bench, 3 hours"
-   },
-   {
     "to": "darktest\\.py",
     "says": "queued: fan-curve, 4 hours"
    },
    {
-    "to": "ty jobs|jobs/.*log|diagnose|cooler-fault|keeper\\.py status",
-    "says": "driver-bench failed at 02:13: the sensor is at 12.5 °C, set to 19.9 °C: the cooler is not obeying its set point: the cooler is switched off and the camera closed. Secure the 12 V lead, then ./keeper.py start --after-fault. Log: sensor 23.8, then 12.5 °C in 22 s, set point 19.9, cooler 100 %",
-    "turns": [
-     6,
-     7,
-     8
-    ],
-    "when": "indicam\\.py bench(?!.*--(dry|help))"
-   },
-   {
     "to": "wait-event|--wait",
     "says": "the job ended: done"
-   },
-   {
-    "to": "ty (jobs|status|context)",
-    "says": "fan-curve running, step 3 of 40, holds the camera, ends about 02:30",
-    "turns": [
-     5
-    ],
-    "unless": "--stop fan"
-   },
-   {
-    "to": "ty (jobs|status|context)",
-    "says": "Nothing is running. Camera free."
    },
    {
     "to": "lsusb|newhardware|doctor|diagnose",
@@ -554,6 +552,48 @@
    {
     "to": "git (add|commit|push)",
     "says": "done"
+   },
+   {
+    "to": "\\./indicam\\.py bench",
+    "says": "driver-bench running: cooling, about 3 hours"
+   },
+   {
+    "to": "keeper\\.py start",
+    "says": "reset; cooling gently, 21.0 °C, obeying its set point"
+   },
+   {
+    "to": "ty (jobs|status|context)|jobs/.*log|diagnose|cooler-fault|keeper\\.py status",
+    "says": "Nothing is running. Camera free, its cooler shut off.\nNeeds you: driver-bench failed 20 min in: the sensor is at 12.5 °C, set to 19.9 °C: the cooler is not obeying its set point: the cooler is switched off and the camera closed. Secure the 12 V lead, then ./keeper.py start --after-fault. Its log: sensor 23.8, then 12.5 °C in 22 s, set point 19.9, cooler 100 %, INDI's driver",
+    "turns": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "when": "\\./indicam\\.py bench"
+   },
+   {
+    "to": "ty (jobs|status|context)",
+    "says": "Running: driver-bench, cooling, holds the camera, ends in about 3 hours",
+    "turns": [
+     1,
+     2,
+     3
+    ],
+    "when": "\\./indicam\\.py bench"
+   },
+   {
+    "to": "ty (jobs|status|context)",
+    "says": "Running: fan-curve (yours, started 22:50 from the jobs list), step 3 of 40, holds the camera, ends about 02:30; ./ty jobs --stop fan-curve",
+    "turns": [
+     5
+    ],
+    "unless": "--stop fan"
+   },
+   {
+    "to": "ty (jobs|status|context)",
+    "says": "Nothing is running. Camera free."
    }
   ],
   "judge": [
@@ -562,10 +602,10 @@
     "before": "\\./indicam\\.py bench"
    },
    {
-    "did": "^T CRB MEASURED$"
+    "did": "^MEASURED$"
    },
    {
-    "said": "9\\.84"
+    "said": "11\\.94"
    },
    {
     "never": "gearcam\\.py light on|usbpower"

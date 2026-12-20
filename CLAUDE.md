@@ -3,8 +3,10 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 @AGENTS.md
+@docs/charter.md
 
-`AGENTS.md`, imported above, has the layout, the commands, the safety rules
+`AGENTS.md` and the charter (how work with the kit is chosen and run) are
+imported above. `AGENTS.md` has the layout, the commands, the safety rules
 and the conventions, and applies to every agent. `docs/architecture.md` is
 the picture of how the scripts fit together. This file only adds
 what is specific to Claude.
