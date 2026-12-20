@@ -81,4 +81,6 @@ A stack must be marked fully calibrated. The old colour camera's have no record 
 taken for pictures only, and the picture's record counts them as "not recorded". One session alone in
 its band goes in as it is. The record names as used only what Siril placed, by the files it wrote
 (its logs: `mosaics/NAME-siril/`), and which panels' middles the picture covers. A picture without the
-galaxy's middle, or without a panel the last one had, does not replace it.
+galaxy's middle, or without a panel the last one had, does not replace it. Each picture is
+judged alone and goes with the linear stack of its own band; `join` in its record and `TY_JOIN` in the
+stack's header say which join they came from, and `published` in `NAME-mosaic.json` what is in place.

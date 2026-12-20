@@ -89,14 +89,26 @@ def astray(field, header, shape):
     return float(np.hypot((ra - target["ra"]) * np.cos(np.radians(dec)), dec - target["dec"]))
 
 
-def calibration(head):
-    """"full", or "not recorded" for a stack of the old colour camera, whose stacks name no camera, filter or
-    calibration: pictures only, as picture.py takes them (stacking.py keeps them out of science). Anything
-    else not marked calibrated: None."""
+def old_colour(session, head):
+    """Whether a stack is the old colour camera's: it names no camera, filter or calibration, and its raw
+    frames are a colour sensor's (BAYERPAT) that name no camera either. With the raw frames gone, its three
+    planes must differ: restack.py keeps a mono stack as three identical ones."""
+    if any(card in head for card in ("TY_CALIB", "INSTRUME", "FILTER")) or head.get("NAXIS") != 3:
+        return False
+    raw = next(iter(sorted(session.glob("light-*.fits*"))), None)
+    if raw:
+        with fits.open(raw) as f:
+            return bool(f[-1].header.get("BAYERPAT")) and not f[-1].header.get("INSTRUME")
+    planes = fits.getdata(session / "final.fits")
+    return not np.array_equal(planes[0], planes[1], equal_nan=True)
+
+
+def calibration(session, head):
+    """"full", or "not recorded" for a stack of the old colour camera: pictures only, as picture.py takes them
+    (stacking.py keeps them out of science). Anything else not marked calibrated: None."""
     if head.get("TY_CALIB") is True:
         return "full"
-    old = not any(card in head for card in ("TY_CALIB", "INSTRUME", "FILTER"))
-    return "not recorded" if old and head.get("NAXIS") == 3 else None
+    return "not recorded" if old_colour(session, head) else None
 
 
 def refused(session, head):
@@ -106,7 +118,7 @@ def refused(session, head):
         return note.read_text(encoding="utf-8").strip() or "marked not-for-pictures"
     if (head.get("FILTER") or "OSC") not in BANDS:
         return f"{head['FILTER']}: picture.py's, not joined here"
-    if not calibration(head):
+    if not calibration(session, head):
         return "stacked without its full calibration (restack.py it once the masters exist)"
     if float(head.get("EXPTIME") or 0) < SHORTEST:
         return f"under {SHORTEST} s"
@@ -144,7 +156,7 @@ def choose(name, solve=True, say=print):
                 left.append({"session": label, "why": why})
                 continue
             used.append({"session": label, "band": head.get("FILTER") or "OSC", "stack": str(stack), "header": header,
-                         "made": stack.stat().st_mtime, "calibration": calibration(head),
+                         "made": stack.stat().st_mtime, "calibration": calibration(session, head),
                          "minutes": round(float(head["EXPTIME"]) / 60, 1), "frames": int(head.get("NFRAMES") or 1)})
     if solve and len(names) > 1:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -296,7 +308,7 @@ def finish(work, job, name, layers):
     wider = box([spanned(m) for m in masks], points=points) if points else None
     if wider and held(wider, points) > held((r, c, h, w), points):      # a gap is spanned only for a panel
         r, c, h, w = wider
-    gap = int((~np.logical_and.reduce(masks)[r:r + h, c:c + w]).sum())
+    seen = np.logical_and.reduce(masks)[r:r + h, c:c + w]
     for n, p in enumerate(planes):
         head = fits.getheader(work / f"{layers[n]}.fits")
         if "CRPIX1" in head:        # a mosaic's sky position, kept through the crop
@@ -313,16 +325,17 @@ def finish(work, job, name, layers):
         "denoise", "autostretch" + (" -linked" if colour else ""), f"savejpg picture-{name} 95"])
     sky = fits.getheader(work / ("cut_0.fits" if job["mosaic"] else "solved.fits"))
     (work / f"covers-{name}.json").write_text(json.dumps(
-        {"covers": covered(sky, (h, w), job["places"]), "uncovered_px": gap}), encoding="utf-8")
+        {"covers": covered(sky, seen, job["places"]), "uncovered_px": int((~seen).sum())}), encoding="utf-8")
 
 
-def covered(header, shape, places):
-    """Which fields' middles ({field: [ra, dec]}) lie inside a picture with this header: the crop is the largest
-    rectangle the sessions share, which knows nothing of where the galaxy is."""
+def covered(header, seen, places):
+    """Which fields' middles ({field: [ra, dec]}) a picture with this header has light on: `seen` is its mask
+    of pixels some session reached."""
     wcs, inside = WCS(header, naxis=2), []
     for field, (ra, dec) in places.items():
         x, y = wcs.world_to_pixel_values(ra, dec)
-        if 0 <= x < shape[1] and 0 <= y < shape[0]:
+        x, y = round(float(x)), round(float(y))
+        if 0 <= x < seen.shape[1] and 0 <= y < seen.shape[0] and seen[y, x]:
             inside.append(field)
     return inside
 
@@ -342,8 +355,10 @@ def _run(name, host, again, say):
         raise interface.Refusal("NO_SESSION", f"No two sessions of {name} can be joined.")
     folder, web = config.DATA / "mosaics", config.DATA / "web"
     last = records.read(web / f"{name}-mosaic.json", {})
-    if not again and {(u["session"], u["made"]) for u in used} == {(u["session"], u.get("made")) for u in last.get("used", [])}:
-        say(f"{name}: no session is new since the last picture")
+    given = sorted([u["session"], u["made"]] for u in used)
+    if not again and given == last.get("given"):
+        say(f"{name}: no session is new since the last join" + "".join(
+            f"; its {kind} was kept back ({why})" for kind, why in last["kept_back"].items()))
         return dict(last, unchanged=True)
     work = folder / f"work-{config.RIG + '-' if config.RIG else ''}{name}"
     web.mkdir(parents=True, exist_ok=True)
@@ -384,9 +399,23 @@ def _run(name, host, again, say):
                 used.remove(item)
                 left.append({"session": item["session"], "why": "given to Siril, which could not place it", "given": True})
                 say(f"  left out by Siril: {item['session']}")
-    answer = {"name": name, "used": [{k: u[k] for k in ("session", "band", "minutes", "frames", "calibration", "made")}
-                                     for u in used], "left_out": left, "pictures": {}, "kept_back": {}, "covers": {},
-              "missing": {}, "uncovered_px": {}, "finish": {}, "saved": time.time()}
+    answer = publish(name, work, used, left, given, say)
+    shutil.rmtree(work)
+    say("saved " + (" and ".join(answer["pictures"].values()) or "nothing"))
+    tell(answer)
+    return answer
+
+
+def publish(name, work, used, left, given, say=print):
+    """Put a join's pictures in place, each on its own merits, with the linear stack of its own band (OSC's with
+    the OSC picture, L's with the LRGB). Each picture's record and each stack's header carry the join they came
+    from (TY_JOIN), so files of two joins can be told apart when one picture was kept back. web/NAME-mosaic.json
+    is this join, whatever came of it; "published" in it is what is in place now."""
+    folder, web, now = config.DATA / "mosaics", config.DATA / "web", round(time.time())
+    answer = {"name": name, "join": now, "given": given,
+              "used": [{k: u[k] for k in ("session", "band", "minutes", "frames", "calibration", "made")} for u in used],
+              "left_out": left, "pictures": {}, "kept_back": {}, "covers": {}, "missing": {}, "uncovered_px": {},
+              "finish": {}, "linear": {}, "saved": time.time()}
     for made in sorted(work.glob("picture-*.jpg")):
         kind = made.stem.split("-", 1)[1]
         place = web / f"{name}-mosaic-{kind}.jpg"
@@ -399,18 +428,21 @@ def _run(name, host, again, say):
                                          f"it lost {', '.join(sorted(set(before) - set(covers)))}, which the last one has")
             say(f"{name} {kind}: the last picture stays, as of this one {answer['kept_back'][kind]}")
             continue
+        band = "OSC" if kind == "OSC" else "L"
+        own = [u for u in used if u["band"] == band]
+        with fits.open(work / f"{band}.fits", mode="update") as f:      # Siril's count was the weights: seconds
+            f[0].header["STACKCNT"] = (sum(u["frames"] for u in own), "frames")
+            f[0].header["LIVETIME"] = (round(sum(u["minutes"] for u in own) * 60), "seconds")
+            f[0].header["TY_JOIN"] = (now, f"join in {name}-mosaic-{kind}.json")
+        answer["linear"][kind] = str(shutil.move(work / f"{band}.fits", folder / f"{name}-{band}.fits"))
         answer["pictures"][kind] = str(shutil.move(made, place))
         answer["covers"][kind], answer["missing"][kind] = covers, [f for f in fields(name) if f not in covers]
         answer["uncovered_px"][kind] = cut["uncovered_px"]
         answer["finish"][kind] = (work / f"finish-{kind}.ssf").read_text(encoding="utf-8")
-    if not answer["kept_back"]:
-        for band in bands:
-            shutil.move(work / f"{band}.fits", folder / f"{name}-{band}.fits")
-    records.write(web / f"{name}-mosaic.json", answer, stamp=True)
     record_each(answer)
-    shutil.rmtree(work)
-    say("saved " + (" and ".join(answer["pictures"].values()) or "nothing"))
-    tell(answer)
+    answer["published"] = {kind: records.read(web / f"{name}-mosaic-{kind}.json", {}).get("join")
+                           for kind in (*BANDS, "LRGB") if (web / f"{name}-mosaic-{kind}.jpg").exists()}
+    records.write(web / f"{name}-mosaic.json", answer, stamp=True)
     return answer
 
 
@@ -421,7 +453,8 @@ def record_each(answer):
         bands = (kind,) if kind in BANDS else BANDS
         own = {b: [u for u in answer["used"] if u["band"] == b] for b in bands}
         records.write(Path(path).with_suffix(".json"), {
-            "name": answer["name"], "palette": kind, "picture": path, "finish": answer["finish"][kind], "filters": own,
+            "name": answer["name"], "palette": kind, "picture": path, "join": answer["join"],
+            "linear": answer["linear"][kind], "finish": answer["finish"][kind], "filters": own,
             "calibration": {b: {c: sum(u["calibration"] == c for u in us) for c in ("full", "not recorded")}
                             for b, us in own.items()},
             "covers": answer["covers"][kind], "missing": answer["missing"][kind],
