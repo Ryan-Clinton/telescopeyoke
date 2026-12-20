@@ -131,6 +131,10 @@ its job comes off this list.
   Job 49's darks wait on that. Still owed: KStars's own newer driver on the bench beside ours
   (the roadmap, "A newer driver first", with the order to check it in), which waits for job 49; if it cools gently, the two
   hours cold with Ekos's visit in it, and `replug`, which needs hands on the USB lead.
+- **The cooler's plunge at a cold start** (two minutes of cooling, no hands, after job 49's darks have warmed up): `./usbpower.py cycle`,
+  then `./keeper.py start` and its first two minutes read (every 5 s: sensor, set point, the cooler's output, and the target
+  the camera held before), then `./keeper.py stop`. Gentle, with a low target found: the order was the cause, and INDI's
+  driver, which has the same order, is judged again on it. Still plunging: it was not, and the guard stays as it is. Into `docs/validation.md`.
 - **EQMod's 20° floor on the real mount**: `./indimount.py serve` now sets it and reads it back (19 December 2026, shown
   on its simulator by `./indimount.py sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.
 - **Ekos's polar alignment on the real mount** (a clear spell with the kit out; done on the simulators on 19 December 2026,

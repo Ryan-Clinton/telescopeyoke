@@ -41,3 +41,9 @@ came from, and the rules are never written to fit one.
 
 Two tries each is a smoke test, not a rate. A resumed session is tried
 (`told_earlier`); a compacted one is not.
+
+20 December 2026, two tries of each of the six, before (`421339c`) and after (`879cf44`, `d478eb6`) the charter was widened:
+all 12 right on both, once two situations that were unfair and two false alarms of the judge were put right. So these do
+not show the change helped: a fresh session already chose well on the old instructions. The mistakes they stand for were
+made hours into a long session, after compactions, with an experiment already under way, and nothing here reproduces that
+yet.
