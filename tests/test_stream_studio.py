@@ -401,3 +401,11 @@ def test_watch_tonight_ends_at_the_nights_end(monkeypatch):
     slept = []
     assert stream.watch(say=lambda *_: None, sleep=slept.append, tonight=True) is None
     assert slept == []
+
+
+def test_frames_of_those_planned_with_the_dropped_on_their_own_line():
+    run = {"kept": 22, "captured": 22, "planned": 34}
+    assert streamlook.figures_for(run)[0] == ("22 / 34", "FRAMES", "DROPPED FRAMES 0")
+    assert streamlook.figures_for(dict(run, kept=19))[0] == ("22 / 34", "FRAMES", "DROPPED FRAMES 3")
+    assert streamlook.figures_for(dict(run, planned=None))[0][0] == "22"
+    assert streamlook.figures_for({"kept": None, "captured": 0}) == []

@@ -681,10 +681,20 @@ def guide_graph(c, g, x, y, w, h):
             c.draw.line((px, y + h - 6, px, y + h), fill=COLOURS["secondary"], width=1)
 
 
+def frame_figures(s):
+    """How far the run is, with the frames dropped on a line under it (the
+    owner, 20 December 2026: 22 / 22 kept read as progress). Frames taken and
+    judged, of those planned where the run has a number; a run by the clock
+    has none."""
+    if s.get("kept") is None or not s.get("captured"):
+        return []
+    planned = s.get("planned")
+    return [(f"{s['captured']} / {planned}" if planned else str(s["captured"]), "FRAMES",
+             f"DROPPED FRAMES {max(0, s['captured'] - s['kept'])}")]
+
+
 def deep_sky_figures(s):
-    rows = []
-    if s.get("kept") is not None and s.get("captured"):
-        rows.append((f"{s['kept']} / {s['captured']}", "FRAMES KEPT"))
+    rows = frame_figures(s)
     if s.get("integration_s"):
         minutes = s["integration_s"] / 60
         rows.append((f"{minutes:.0f} MIN" if minutes < 120 else f"{minutes / 60:.1f} H", "LIGHT COLLECTED"))
@@ -707,10 +717,7 @@ def moon_figures(s):
         rows.append((f"{m['size_deg']:.2f}°", "APPARENT SIZE"))
     if m.get("altitude") is not None:
         rows.append((f"{m['altitude']}°", "ALTITUDE"))
-    if s.get("kept") is not None and s.get("captured"):
-        rows.append((f"{s['kept']} / {s['captured']}", "FRAMES KEPT"))
-        rows.append((f"{round(100 * s['kept'] / s['captured'])}%", "KEEP RATE"))
-    return rows
+    return rows + frame_figures(s)
 
 
 def figures_for(s):
@@ -721,9 +728,12 @@ def figures_for(s):
 
 def figures(c, s, x, y, bottom):
     rows = figures_for(s)
-    for number, label in rows[:max(0, min(3, int((bottom - y) // FIGURE_ROW)))]:
+    for number, label, *under in rows[:max(0, min(3, int((bottom - y) // FIGURE_ROW)))]:
         c.text((x, y), number, "bold", 46, "text", on="panel")
         c.text((x, y + 54), label, "sans", 18, "secondary", on="panel")
+        for line in under:
+            y += 22
+            c.text((x, y + 54), line, "sans", 18, "secondary", on="panel")
         y += FIGURE_ROW
     return y
 
@@ -934,7 +944,7 @@ def side_panel(c, s):
         if s.get("mission"):
             top = mission_block(c, s["mission"], inner, top, width, y + h - len(figures_for(s)) * FIGURE_ROW - 40)
     # The programme comes first; the figures take what room is left (PRIORITY).
-    figures(c, s, inner, max(top + 10, y + h - 3 * FIGURE_ROW - 10), y + h - 10)
+    figures(c, s, inner, max(top + 10, y + h - 3 * FIGURE_ROW - 32), y + h - 10)
 
 
 def decision_card(c, d, x, y, width):
@@ -2079,7 +2089,8 @@ def picture_state(st, now=None, session=None):
     upcoming = next((s for s in steps if s.get("status") == "queued"), None)
     s = {"kind": "picture", "target": name.partition("-P")[0] if "-P" in name else name, "now": now,
          "exposure": st.get("exposure"), "last_age": st.get("age"), "combined": st.get("accepted"),
-         "kept": st.get("accepted"), "captured": (st.get("captured") or 0) - (st.get("waiting") or 0), "integration_s": st.get("integration"),
+         "kept": st.get("accepted"), "captured": (st.get("captured") or 0) - (st.get("waiting") or 0),
+         "planned": st.get("planned"), "integration_s": st.get("integration"),
          "fwhm_arcsec": held_star_size(fwhm, scale, now),
          "next": (f"{upcoming['label'].split(',')[0]}" + (f" at {utc(upcoming['start'])}" if upcoming.get("start") else ""))
          if upcoming else None,
@@ -2097,7 +2108,7 @@ def picture_state(st, now=None, session=None):
         except OSError:
             s["last_age"] = None
         s["exposure"], s["stage"], s["next"] = None, None, None
-        s["combined"] = s["kept"] = s["captured"] = s["integration_s"] = s["fwhm_arcsec"] = None
+        s["combined"] = s["kept"] = s["captured"] = s["planned"] = s["integration_s"] = s["fwhm_arcsec"] = None
         s["live"] = live
     try:
         s["instruments"] = instruments(now, session, current=not (lucky or live or (d and not d["run_current"])))
