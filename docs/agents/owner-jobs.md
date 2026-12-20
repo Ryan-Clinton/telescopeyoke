@@ -31,6 +31,12 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   its move outward on this rig (its `-slack` through `indi_scale` -3.125) while Ekos ends inward, so the
   change may be out by the slack. Read from the source, not measured.
 
+### The security camera's cloud map
+
+- `skycam.py` against the telescope's own frames: after a night with both going through patchy cloud, compare `cache/skycam.jsonl`
+  with the frames' star counts when the target was inside the camera's view (bearing 170-270°, `toward`). Until then it is evidence
+  only: it starts, stops and scores nothing. Not yet seen: full overcast, moonlight, dew on its window.
+
 ### PHD2 guiding
 
 - PHD2 guiding, next clear night (from 17 December's log, `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-17_233024.txt`): RA was 6.4" RMS over 193 settled frames (4.2" without six early outliers), against 1.22" RMS from the native guider on 1-2 December, at the same 4.77"/px. Dec was 3.6" RMS, with 99 south and 18 north pulses under Dec mode Auto. Before any mechanical change, in this order: (1) PHD2's Guide Assistant, which measures RA periodic error and drift unguided, plus Dec backlash; (2) RA guided with Dec off; (3) Dec one way only (south or north, by the drift the Guide Assistant measures). Separate mechanics from settings, calibration and cloud first.

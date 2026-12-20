@@ -609,7 +609,17 @@ def evidence_words(found=None):
         sat = f"no verdict ({found.get('satellite_why') or 'no picture'})"
     near = "; ".join(f"{a['name'].split('/')[0]} {a['km']} km {a['from']} {a['says']}"
                      + (f", wind {a['wind']}" if a["wind"] else "") for a in found["airports"] or [])
-    return f"satellite: {sat}" + (f"; airports: {near}" if near else "") + f". {found['together']}"
+    return (f"satellite: {sat}" + (f"; airports: {near}" if near else "") + f". {found['together']}"
+            + "".join(f". {line}" for line in _security_camera()))
+
+
+def _security_camera():
+    """The security camera's newest cloud map in words (skycam.py), [] without one."""
+    try:
+        import skycam
+        return skycam.newest_lines()
+    except Exception:     # noqa: BLE001 - extra evidence: the rest is said without it
+        return []
 
 
 def _rows(path, last=None):

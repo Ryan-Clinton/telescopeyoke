@@ -212,7 +212,7 @@ Reporting a dip is a person's.
 ## Uses the camera, not the mount
 
 `snap.py`, `liveview.py`, `focus.py` (without `--field`), `solve.py`, `skywatch.py`,
-`calibrate.py`, `camera_test.py`, `corners.py`, `shoot.py --no-recentre`.
+`skycam.py` (the security camera: it turns that camera, then puts it back), `calibrate.py`, `camera_test.py`, `corners.py`, `shoot.py --no-recentre`.
 
 `corners.py` (or `--file FRAME`, which uses no camera): star width, roundness and stretch direction in the four corners against the middle, at full resolution on the 183M, and which fault the pattern points to: the corrector's 55 mm spacing (all corners alike), tilt (corners unlike) or collimation (the middle too).
 

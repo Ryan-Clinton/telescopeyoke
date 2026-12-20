@@ -3,5 +3,8 @@ targets.csv in this folder is derived from OpenNGC
 licensed under Creative Commons Attribution-ShareAlike 4.0 International
 (CC-BY-SA-4.0): https://creativecommons.org/licenses/by-sa/4.0/legalcode
 
+bright-stars.csv is from the Yale Bright Star Catalogue, 5th edition
+(Hoffleit & Warren 1991, CDS V/50), which is freely available.
+
 Everything else in the project is under the MIT licence in the LICENSE file
 at the top of the repository.

@@ -268,7 +268,8 @@ a missed one fails only when that line runs.
 | [`feeds.py`](../feeds.py) | Network data |
 | [`clouds.py`](../clouds.py) | Satellite cloud |
 | [`rain.py`](../rain.py) | Rain at the site and the rain watch's one decision: the Met Office radar composite, the pySTEPS nowcast and the IMPROVER blend, read through `metoffice.py` |
-| [`skywatch.py`](../skywatch.py) | Watches for stars; the security camera, when it is on, looks at the sky meanwhile |
+| [`skywatch.py`](../skywatch.py) | Watches for stars; the security camera maps the cloud meanwhile (`skycam.py`) |
+| [`skycam.py`](../skycam.py) | Cloud map of the security camera's view, star by star, from its stacked stills |
 | [`compendium.py`](../compendium.py) | Gary Imm's ratings |
 | [`build_catalogue.py`](../build_catalogue.py) | Builds the target catalogue |
 | [`schedule.py`](../schedule.py) | Runs the agreed steps |

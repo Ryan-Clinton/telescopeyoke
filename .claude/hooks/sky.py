@@ -116,6 +116,15 @@ def _camera(path):
             f"(newest {time.strftime('%H:%M', time.localtime(looks[-1]['t']))})"]
 
 
+def _security_camera():
+    """The security camera's cloud map, when its last look is under 20 minutes old."""
+    try:
+        import skycam
+        return skycam.newest_lines()
+    except Exception:      # noqa: BLE001 - never blocks
+        return []
+
+
 def _disagree(approach, seen):
     """A plain warning when the satellite says clear but the telescope sees
     no stars (17 November 2026: half an hour of the satellite's gap given as
@@ -150,14 +159,15 @@ def main():
     lines += _airports(cache / "cloud_approach.json")
     camera = _camera(cache / "sky_seen.jsonl")
     lines += camera
+    lines += _security_camera()
     lines += _disagree(cache / "cloud_approach.json", cache / "sky_seen.jsonl")
     lines += _kept(cache / "rain.json", "radar", "rain.py", [], root, "picture_at")
     lines += _kit()
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "UserPromptSubmit",
         "additionalContext": ("The user's message is about the sky. The satellite, every nearby airport, the "
-                              "telescope's own looks and the radar, as last saved (./clouds.py --approach, "
-                              "skywatch, ./rain.py). Use all of it: where they disagree, say so and go by "
+                              "telescope's own looks, the security camera's (its own view only) and the radar, "
+                              "as last saved (./clouds.py --approach, skywatch, ./skycam.py --show, ./rain.py). Use all of it: where they disagree, say so and go by "
                               "the camera and the airports. What to observe is planned without the weather "
                               "(docs/night-planner.md): leave it out of a plan unless they ask about it.\n" + "\n".join(lines))}}))
 

@@ -155,6 +155,7 @@ COMMANDS = {
     "testmode.py": ("local_write", {"status": "read_only"}, {}),   # keeps the stream off air during tests
     "movesound.py": ("local_write", {"status": "read_only", "report": "read_only", "analyse": "read_only"}, {}),   # records mount moves while on
     "skywatch.py": ("hardware", {}, {}),
+    "skycam.py": ("hardware", {"at": "read_only"}, {"--show": "read_only"}),   # turns the security camera and takes its pictures; never the mount
     "snap.py": ("hardware", {}, {}),
     "solve.py": ("local_write", {}, {}),
     "starwatch.py": ("hardware", {"--measure": "local_write", "--history": "read_only", "--transit-reach": "read_only",

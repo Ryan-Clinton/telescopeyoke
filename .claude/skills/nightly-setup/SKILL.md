@@ -51,7 +51,9 @@ the stream's tonight, where the owner has that on; a session that takes the
 night over runs it too, and one doing development never does), then
 `./ty bg rainwatch --kind service -- ./rain.py --watch --every 5 --until in --wake`
 (with `--flash ROOM`, the room in `[alerts] call_room`; never a child's room),
-then `./ty jobs rainwatch --tail 2`. It stays through imaging, LED work,
+then `./ty jobs rainwatch --tail 2`. Where the security camera is calibrated
+(`calibration/skycam.json`), its cloud map too, through the night:
+`./ty bg skycam --kind service -- ./skycam.py watch`. The rain watch stays through imaging, LED work,
 waiting, parking and the night's end, until the kit is recorded in
 (`./kitwatch.py --in` on the person's word, and only that). `schedule.py`'s guard (every 10 minutes) starts one if it
 is missing while the kit is recorded out, and tells the phone: the backstop,

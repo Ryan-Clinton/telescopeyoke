@@ -1612,7 +1612,7 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None, 
     return job
 
 
-WATCHERS = ("skywatch.py", "rain.py", "mountprobe.py", "runwatch.py", "liveview.py")
+WATCHERS = ("skywatch.py", "skycam.py", "rain.py", "mountprobe.py", "runwatch.py", "liveview.py")
 
 
 def tidy(say=print, wait_s=20):
