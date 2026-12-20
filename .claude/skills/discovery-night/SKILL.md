@@ -2,7 +2,7 @@
 name: discovery-night
 description: Within nightly-setup (load that first for any night's plan): choosing a discovery night's targets: novae in M31 and M33, transients, Tabby's star and its companion's transit windows, AAVSO campaigns, exoplanet transits, and the research or papers behind them. Use for those once nightly-setup is loaded, or when asked about the research alone.
 compatibility: telescopeyoke at the telescope, set up and focused (nightly-setup), with a reference for each field or a first night to make one
-allowed-tools: Bash(./askedfor.py) Bash(./instrument.py) Bash(./instrument.py --json) Bash(./ty outlook) Bash(./ty night) Bash(./ty night --json) Bash(./ty research) Bash(./ty research *) Bash(./ty context) Bash(./patrol.py * --plan) Bash(./starwatch.py * --plan) Bash(./ty candidates) Bash(./ty candidates *) Bash(./ty watch-run --once) Bash(./transits.py) Bash(./transits.py *) Bash(./brokers.py) Bash(./literature.py *) Bash(./archive.py screen *) Bash(./investigate.py) Bash(./investigate.py *)
+allowed-tools: Bash(./askedfor.py) Bash(./instrument.py) Bash(./instrument.py --json) Bash(./ty plan) Bash(./ty plan --date *) Bash(./ty outlook) Bash(./ty night) Bash(./ty night --json) Bash(./ty research) Bash(./ty research *) Bash(./ty context) Bash(./patrol.py * --plan) Bash(./starwatch.py * --plan) Bash(./ty candidates) Bash(./ty candidates *) Bash(./ty watch-run --once) Bash(./transits.py) Bash(./transits.py *) Bash(./brokers.py) Bash(./literature.py *) Bash(./archive.py screen *) Bash(./investigate.py) Bash(./investigate.py *)
 ---
 
 # Discovery night
@@ -22,18 +22,16 @@ is `docs/agents/setup-routine.md` step 6b.
      `./ty bg brokers -- ./brokers.py; ./ty bg archive -- ./archive.py screen --batch 200;
      ./ty bg investigate --after archive:ended -- ./investigate.py`
      (the research goes on; it is not the answer);
-   - `./ty outlook` (3 seconds: the plan from now, the other choice, the
-     sky, the candidates worth a second look, and only what is up tonight);
-   - `./transits.py`;
+   - `./ty plan` (about 30 seconds; `planning.html`): every candidate, transits,
+     leads, stars asked for and pictures in progress among them, with its best
+     time, past runs and what missing tonight costs;
+   - `./ty outlook` (the kit, the sky, the candidates worth a second look);
    - asked to compare the forecasts or models: `./tonight.py --forecast`
      (the forecast centres side by side, hour by hour), its table in the answer;
    - the last night's notes, where `CLAUDE.local.md` keeps them: what was
      patrolled and how the sky really was (fog the forecast missed);
-   - on the owner's rig, "Pictures in progress" in
-     `docs/agents/owner-jobs.md`: the filters each nebula still needs go
-     into the plan for whatever time the discovery programmes leave.
 
-   The stars other projects ask for (`askedfor.py`, the outlook's `ASKED FOR`)
+   The stars other projects ask for (kind `asked for` in the plan)
    are candidates, in no plan until agreed. Weigh each with our own programmes
    by what it would establish, how soon the same chance comes again
    (`./askedfor.py --days 400`) and the time it takes; recommend those worth it,
@@ -114,7 +112,7 @@ is `docs/agents/setup-routine.md` step 6b.
    --plan`, then `./starwatch.py tabby` (a 10-minute look); `./transits.py`
    lists whole transits tonight; on a rig whose nights are for discovery
    (the owner's: transits come first, AGENTS.md), a whole one goes into
-   the night's plan at its time without being asked. The night's plan is
+   the recommendation at its time without being asked. The night's plan is
    the schedule: each patrol, look and transit goes in with `./schedule.py
    add` (`--not-before` for a window) and `./schedule.py run` starts them.
 4. Each panel's answer: how deep it reached and how many candidates are

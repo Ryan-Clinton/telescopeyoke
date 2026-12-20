@@ -10,14 +10,17 @@ night outside, the objective is what the evening's talk agrees: which
 programmes, targets and pictures the night is for, and the fallbacks. The
 agent brings the evidence and a recommendation to that talk. A target that is
 visible, or that another project asks for (`askedfor.py`), is a candidate for
-it and becomes the night's work only when agreed there. Once agreed, the
+it and becomes the night's work only when agreed there. An agreement is for
+that observing night, and a newer proposal does not replace it until the
+owner agrees it (`./ty plan`, `docs/night-planner.md`). Once agreed, the
 plan, its order, its changes, the experiments, the fallbacks, when to stop.
 The owner is asked only for hands on the kit, for authority that is theirs
 (spending, publishing, a mount nobody has watched move), or for a choice
 that is theirs to make. Never to approve a step of the agent's own work.
 
 1. **Keep the objective in front of you.** Record it at once with its
-   criteria and the owner's fallbacks (`./ty jobs --objective ...
+   criteria and the owner's fallbacks (a night's: `./ty plan --agree`
+   does it; other work: `./ty jobs --objective ...
    --criteria ... --contingency ...`). The record, not the conversation,
    is what you work from after any compaction or handover.
 2. **The schedule says the current plan.** When the objective, the sky or

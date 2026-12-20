@@ -1,15 +1,15 @@
 # Night planner: specification
 
-Status: built 20 December 2026 (`nightplan.py`, `planning/nightreport.py`, `planning/nightpage.py`); no evening planned
-with it yet. Still owed: the changes to the instructions in section 8, except `AGENTS.md` and the `nightly-setup`
-skill's planning stage, which are made; moving the minutes table out of `docs/agents/owner-jobs.md`.
+Status: built 20 December 2026 (`nightplan.py`, `planning/nightreport.py`, `planning/nightpage.py`). No evening has
+been planned with it yet; that is the last thing owed (section 10).
 
 Built differently from the text below: the command is `nightplan.py` at the root, with the gathering and the page in
 `planning/`; picture aims are in `programmes/pictures/aims.toml`, as every `programmes/*.toml` is a discovery
 programme; two more states, `beyond the mount's reach` and `over for tonight`; AAVSO stars that ask for V are counted
 in a line, not listed, while the camera has no V; `agent.recommend()` stays, as `ty night --json` gives its answer;
-`ty night` and `ty outlook` still work out their own answer, the outlook saying an agreed plan first; the meridian
-swing is not in a block's cost.
+`ty night` and `ty outlook` keep their own quick answer (the report takes 30 seconds, the outlook a few), the outlook
+saying an agreed plan first; a step that crosses the meridian is warned of, not costed, as the mount follows past it
+and only a re-centre after it swings the tube (no such swing has been timed).
 
 ## 1. What it is for
 
@@ -78,7 +78,7 @@ candidates it uses (windows, settings, command), so a later report cannot change
 
 ## 4. The report
 
-`planning/nightplan.py`, schema `schemas/nightplan.schema.json`. One part failing (a feed down, a broken
+`planning/nightreport.py`, schema `schemas/nightplan.schema.json`. One part failing (a feed down, a broken
 record) is reported in `sources` and never loses the rest.
 
 ### 4.1 Conditions
@@ -108,7 +108,7 @@ the planner reads its full records, not the shortened answer made for a briefing
 | Transits | `transits.tonight` |
 | Research leads | `investigate.intriguing`, every lead this telescope can watch |
 | Supernovae, AAVSO campaigns | as `agent.night` has them |
-| Pictures in progress | `programmes/pictures.toml` (section 5) |
+| Pictures in progress | `programmes/pictures/aims.toml` (section 5) |
 | New pictures | `tonight.py`'s targets, the best 20 |
 | Kit tests owed that need the sky | `instrument.readiness`'s commissioning list |
 
@@ -188,7 +188,7 @@ opened. Before building, the remaining sources in section 4.2 are read the same 
 ## 5. Picture aims
 
 The table "Minutes in each filter's best stack" in `docs/agents/owner-jobs.md` moves to
-`programmes/pictures.toml` and is removed there, leaving a pointer.
+`programmes/pictures/aims.toml` and is removed there, leaving a pointer.
 
 ```toml
 [[picture]]

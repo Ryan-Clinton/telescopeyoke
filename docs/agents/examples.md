@@ -10,6 +10,13 @@
    each, with its `best_in_clear` time.
 5. Then the time left for a big target, in one line.
 
+**"Let's plan tonight."**
+1. `ty plan`: every candidate and the sky, on `planning.html`.
+2. Write the recommendation (`schemas/nightplan.schema.json`, `$defs/plan`)
+   and `ty plan --recommend FILE`; mend what it refuses, weigh its warnings.
+3. On their yes, `ty plan --agree "THEIR WORDS"`, then the
+   `./schedule.py replan` line it prints.
+
 **"What should I image tonight?"**
 1. `ty night --json` for the verdict and clear window.
 2. `ty targets --now --limit 5 --json`.

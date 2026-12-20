@@ -200,6 +200,16 @@ def test_a_night_with_no_clear_sky_can_have_no_steps(house):
     assert propose(house)["steps"] == []
 
 
+def test_a_step_across_the_meridian_is_said(ctx):
+    c = star(ctx)
+    at = c["meridian"]
+    assert abs((at - c["highest"]["at"]).total_seconds()) <= 1200          # it is highest on the meridian
+    start = at - timedelta(minutes=15)
+    r = report(ctx, [c])
+    assert any("crosses the meridian" in w for w in nightplan.check(plan([("m31", f"{start:%H:%M}", 30)]), r, NOON)[2])
+    assert not any("meridian" in w for w in nightplan.check(plan([("m31", "23:10", 20)]), r, NOON)[2])
+
+
 def test_an_old_report_is_said(ctx):
     r = report(ctx, [star(ctx)])
     assert any("4.0 h old" in w for w in nightplan.check(plan(), r, NOON + timedelta(hours=4))[2])

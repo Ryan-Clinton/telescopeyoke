@@ -52,5 +52,5 @@ id): from then on the old session's running jobs, their events and its
 busy-until are the new session's, and the old one is no longer sent back
 to work. Nothing running is restarted. The old session writes a dated
 handover (`docs/nights/DATE/handover.md`) first; the new one reads it,
-adopts, arms its wait, and tells the old one by `claude-link send`. It also
+adopts, reads the plan in force (`./ty outlook` says it first; `./ty plan` in full), arms its wait, and tells the old one by `claude-link send`. It also
 runs `./stream.py conversation this`, so the stream follows it.

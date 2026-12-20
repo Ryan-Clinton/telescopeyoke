@@ -1,6 +1,6 @@
 # Spec: planning a night by what it gets, not by its clock
 
-> Superseded where it has the owner agreeing each step: the evening's talk agrees what the night is for, and within that the agent owns and revises the plan (`docs/charter.md`).
+> Superseded where it has the owner agreeing each step: the evening's talk agrees what the night is for, and within that the agent owns and revises the plan (`docs/charter.md`). The evening's plan itself is now `./ty plan` (`docs/night-planner.md`), not `agent.recommend`.
 
 Status: decisions approved 4 November 2026. Phase 1 built (`outcome.py`)
 and audited. Phase 5 built (`history.py`, `nightreplay.py`), checked against

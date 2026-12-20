@@ -166,7 +166,8 @@ a motor's creep rate. `mount.py stop` is always allowed.
   `docs/ai-operated-night.md` has the controls (`schedule.py extend`,
   `shorten`, `goal`, `defer`, `next`), the all-night run watch, and how a
   fresh session takes the night over (`./ty jobs --adopt`).
-- **The schedule runs the night.** The night's observing goes into
+- **The schedule runs the night.** The night's observing,
+  made from the plan in force (`./ty plan`), goes into
   `./schedule.py` (`add`, `fill`, `wait PID` for a step already running)
   before it starts, and `./schedule.py run` carries it from step to step;
   the agent plans and changes the schedule, not chains the commands

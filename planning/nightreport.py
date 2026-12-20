@@ -251,7 +251,11 @@ def candidate(ctx, *, id, name, kind, source, question, ra=None, dec=None, minut
             state = "not ready"
         else:
             state = "possible"
-    highest = None
+    highest = meridian = None
+    if ra is not None:
+        hours = night.hour_angle(ra)
+        crossing = np.flatnonzero((hours[:-1] < 0) & (hours[1:] >= 0) & (np.diff(hours) < 12))
+        meridian = night.local(crossing[0]) if len(crossing) else None
     if alt is not None and windows:
         up = np.zeros(len(alt), bool)
         for s, e in windows:
@@ -277,7 +281,7 @@ def candidate(ctx, *, id, name, kind, source, question, ra=None, dec=None, minut
     return {
         "id": id, "name": name, "kind": kind, "from": asked_by, "question": question, "source": source,
         "state": state, "ra": ra, "dec": dec, "done": list(done), "missing": missing, "windows": windows,
-        "in_clear": in_clear, "highest": highest, "best": best,
+        "in_clear": in_clear, "highest": highest, "meridian": meridian, "best": best,
         "event": {"start": event[0], "end": event[1], "middle": event[2], **event[3]} if event else None,
         "least_minutes": round(least), "wanted_minutes": round(minutes * fields), "field_minutes": round(minutes),
         "block_minutes": cost["minutes"], "overhead_minutes": cost["overhead"], "overhead": cost["parts"],

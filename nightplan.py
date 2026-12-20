@@ -157,6 +157,9 @@ def check(plan, report, now=None):
             warn.append(f"{label}: there is no forecast to set it against")
         elif not holds(c["in_clear"], start, end):
             warn.append(f"{label}: {clock(start)}-{clock(end)} is not all in a clear spell of the forecast")
+        if c.get("meridian") and start < datetime.fromisoformat(c["meridian"]) < end:
+            warn.append(f"{label}: crosses the meridian about {clock(datetime.fromisoformat(c['meridian']))}; a re-centre after "
+                        "that swings the tube over the pole, time not counted here")
         steps.append({"candidate": c["id"], "start": start.isoformat(), "end": end.isoformat(),
                       "minutes": s["minutes"], "block_minutes": block["minutes"], "overhead_minutes": block["overhead"],
                       "why": s["why"], "command": command_for(c, s["minutes"]) if c["command"] else None})

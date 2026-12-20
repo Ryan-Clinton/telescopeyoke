@@ -470,14 +470,8 @@ What the reply said about the data, checked against the records:
 - Banding: the 183M at gain 1500, 120 s subs. The owner asks in the thread what gain and sub length 183M
   owners use for narrowband.
 
-Minutes in each filter's best stack on the 183M, as of 2 December 2026. Brought up to date at each
-night's end; the plan for a night reads it.
-
-| Target | Ha | OIII | SII | Next |
-|---|---|---|---|---|
-| IC 405, Flaming Star | 178 | 79 (39 of 56 frames, 28 Nov and 1 Dec) | 100 (50 of 75, 22 and 28 Nov) | OIII first, moonless: 3-4 h. Then about 1 h of RGB (or B) for the blue reflection nebula round AE Aur. No more Ha |
-| NGC 2174, Monkey Head | 39 | 74 | 130 (65 of 85, 21 and 29 Nov) | Ha, its shortest stack |
-| NGC 2403 (LRGB + Ha, the owner, 1 December 2026) | 144 (48 of 83 frames, 1-2 Dec; 10 good ones left out, job 46) | - | - | L, R, G, B moonless; more Ha |
+What each picture still wants is `programmes/pictures/aims.toml`, as the owner said it; the minutes are
+counted from the frames (`./ty plan`).
 
 OIII suffers most from moonlight. A narrowband filter's first use in a queue still needs the wheel moved
 and `./focus.py --auto` run in it (job 33).
