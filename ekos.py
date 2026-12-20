@@ -360,10 +360,9 @@ DRIVER = None
 
 
 def driver_name():
-    """The camera's INDI driver: the distro's, unless config.toml's `[camera] indi_driver` or this
-    process (DRIVER) says another. NEWER, with its cold hand-over, is used by `indicam.py handover`
-    only, until that has passed on the camera."""
-    return DRIVER or config.hardware()["camera"].get("indi_driver", "indi_altair_ccd")
+    """The camera's INDI driver: config.toml's `[camera] indi_driver`, else NEWER where KStars is
+    the Flatpak it comes in, which takes the camera over cold, else the distro's."""
+    return DRIVER or config.hardware()["camera"].get("indi_driver") or (str(NEWER) if FLATPAK else "indi_altair_ccd")
 
 
 def camera_driver(action):
