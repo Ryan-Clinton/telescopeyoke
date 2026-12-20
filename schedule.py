@@ -1279,6 +1279,12 @@ def after_cloud(step, got=None, now=None):
     skyline or dawn), and a count of good frames to reach."""
     now = now or time.time()
     command = list(step.get("command") or [])
+    try:      # the night ended (schedule.py end) or a stop ordered: never cloud to wait out
+        ended = float((config.DATA / "cache" / "night.ended").read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        ended = 0.0
+    if step.get("stop_asked") or ended >= float(step.get("started") or now) - 60:
+        return False
     if not step.get("until") or "--accepted" not in command or Path(command[0]).name != "shoot.py":
         return False
     if not_before(step["until"], step.get("started") or now) - now < CLOUD_LEAST_S:

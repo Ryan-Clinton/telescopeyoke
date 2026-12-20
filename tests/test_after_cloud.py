@@ -14,6 +14,8 @@ def step(until, **more):
 
 
 def test_it_waits_for_stars_then_takes_what_it_owes(monkeypatch, tmp_path):
+    import config
+    monkeypatch.setattr(config, "DATA", tmp_path)
     monkeypatch.setattr(schedule, "FILE", tmp_path / "schedule.json")
     later = f"{datetime.now() + timedelta(hours=3):%H:%M}"
     first = step(later)
@@ -46,3 +48,14 @@ def test_a_star_watch_that_reaches_its_time_is_not_a_fault():
     assert not schedule.watched_out(watch, 2)
     assert not schedule.watched_out({**watch, "command": ["./skywatch.py", "--until",
                                                           f"{datetime.now() + timedelta(hours=1):%H:%M}"]}, 1)
+
+
+def test_a_night_ended_or_a_stop_is_never_waited_out(monkeypatch, tmp_path):
+    import config
+    monkeypatch.setattr(schedule, "FILE", tmp_path / "schedule.json")
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    later = f"{datetime.now() + timedelta(hours=3):%H:%M}"
+    assert not schedule.after_cloud(step(later, stop_asked=time.time()))
+    (tmp_path / "cache").mkdir()
+    (tmp_path / "cache" / "night.ended").write_text(str(time.time()))
+    assert not schedule.after_cloud(step(later))
