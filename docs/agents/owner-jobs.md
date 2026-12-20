@@ -457,6 +457,10 @@ nothing restacked; sent to the owner's phone:
 | M31 | Every night: the colour over the whole galaxy (`web/M31-mosaic-OSC.jpg`) and with L where there is any (`-LRGB.jpg`). The colour is banded by the old camera and thin at the P1 and P5 end (14 min each), with a gap 78 pixels square between P7 and P8 that no session reached; P1, P2 and P5 have no L yet, so the L picture cuts the galaxy short; `frames/M31/20261019-235336` is two pointings stacked as one (stars matched to 7.1 px), left out until its frames are restacked by pointing |
 | NGC 281, M81-M82 | No kept stacks |
 
+After the next M31 or M33 patrol (no night of its own): the patrol's session should be under `used` in
+`web/NAME-mosaic.json`, with nothing run by hand. The job is `stitch-NAME`, queued behind `finish-*`. Not
+yet seen on a real patrol (20 December 2026); delete this once it has been.
+
 **How the finish gets better: the Discord thread**
 (https://discord.com/channels/794642864218439681/1580949297468276746, IC 405's linear stacks shared on
 the owner's Drive). The first reply processed them in Siril alone: background extraction,
