@@ -263,6 +263,27 @@ class Night:
         altaz = coords.transform_to(frame)
         return altaz.alt.deg, altaz.az.deg
 
+    def hour_angle(self, ra):
+        """Hours from the meridian at each sample, west positive, -12 to 12."""
+        lst = self.times.sidereal_time("mean", longitude=self.location.lon).deg
+        return ((lst - ra + 180) % 360 - 180) / 15
+
+    def stretches(self, ra, dec, start=None, end=None, dark=None):
+        """When a fixed place is dark (or `dark`), high enough, clear of the
+        skyline and within the mount's reach, between two times if given:
+        ([(first, last sample)], altitude, azimuth). Split where something
+        is in the way, which assess()'s one span is not."""
+        from mount import MAX_HOUR_ANGLE
+        alt, az = self.altaz_fixed([ra], [dec])
+        alt, az = alt[0], az[0]
+        good = ((self.dark if dark is None else dark) & (alt >= self.horizon(az, self.min_alt))
+                & (np.abs(self.hour_angle(ra)) <= MAX_HOUR_ANGLE))
+        if start:
+            step = self.unix[1] - self.unix[0]
+            good &= (self.unix > start.timestamp() - step) & (self.unix < end.timestamp() + step)
+        edges = np.flatnonzero(np.diff(np.concatenate([[0], good.astype(int), [0]])))
+        return [(int(a), int(b) - 1) for a, b in zip(edges[::2], edges[1::2])], alt, az
+
     def altaz_moving(self, ra, dec):
         """Altitude and azimuth for a position given at every sample time."""
         altaz = SkyCoord(ra=ra * u.deg, dec=dec * u.deg).transform_to(self.frame)
