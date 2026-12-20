@@ -124,7 +124,6 @@ def main():
     sys.exit(0 if clear else 1)
 
 
-@activity.during("Watching for stars", "a {exposure:g} s frame every {every:g} s until {until}")
 def guide_sees_star(seconds=2.0, gain=400):
     """Whether the guide camera finds a guide star now (guider.find_star),
     and why not. While PHD2 runs with its equipment connected the camera is
@@ -185,6 +184,7 @@ def restore_filter(was, say=print):
         flush=True)
 
 
+@activity.during("Watching for stars", "a {exposure:g} s frame every {every:g} s until {until}")
 def watch(until, every, exposure, guide_check=False):
     """Frames until stars show or `until` comes, with "Watching for stars"
     on the status page meanwhile."""
