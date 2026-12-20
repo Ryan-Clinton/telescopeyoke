@@ -50,7 +50,8 @@ PART = 0.35, 0.2        # and as a part of what a clear sky gives: a bright star
 SHOULD = 12.0           # a star is judged only when a clear sky would give it this much over the noise
 LEAST = 8               # judged stars before the view as a whole is given a word
 CLEAR, CLOUD = 0.8, 0.2     # share of the sky clear, by its stars: clear, cloud, between patchy
-TREND_S = (8 * 60, 30 * 60)   # the trend is against a look this long ago
+TREND_S = (8 * 60, 30 * 60)   # the trend is against the newest look at least this old (20 December
+                              # 2026: against the oldest, a gap closing again was called clearing)
 MIN_ALT = 10
 STALE_S = 20 * 60       # an older look is not the sky now
 
@@ -435,9 +436,9 @@ def look(cal, site, say=print, camera=None):
     pointing = placed[-1]["pointing"] if placed and t - placed[-1]["t"] < 3 * 3600 else None
     found = judge(bumps(stack.mean), t, cal, site, pointing)
     earlier = [k for k in kept if TREND_S[0] <= t - k["t"] <= TREND_S[1]]
-    change = trend(found, earlier[0]) if earlier else None
+    change = trend(found, earlier[-1]) if earlier else None
     if change:
-        found["trend"] = (f"{change[0]} since {datetime.fromtimestamp(earlier[0]['t']):%H:%M} "
+        found["trend"] = (f"{change[0]} since {datetime.fromtimestamp(earlier[-1]['t']):%H:%M} "
                           f"({change[1]} stars opened, {change[2]} covered)")
     found["state"] = state(found)
     with RECORD.open("a", encoding="utf-8") as log:
