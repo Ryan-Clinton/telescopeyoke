@@ -8,8 +8,11 @@ filter's focus moved about 80 half-steps for each °C the focuser cooled.
 What it does to a night:
 
 - Framing: the mount is not moved, and guiding carries on.
-- The sensor and the minutes: off for now (SUSPENDED), until Ekos has focused
-  on the sky with the camera handed over cold, as it is since 20 December 2026.
+- The sensor stays cold: the camera goes to Ekos and back at the keeper's own
+  temperature, with KStars's newer driver. With any other driver the keeper
+  would have to warm it first, so a run does not refocus itself then (blocked).
+- The minutes: about 2 for a focus from near focus (20 December 2026), at most
+  every 20; about 5 for one that fails, which stops the run.
 - The mount's safety: nothing here sends the mount anything.
 
 `./focus.py --auto --in-run` does the focusing, which is Ekos's since
@@ -56,13 +59,10 @@ TIMEOUT_S = 1500        # Ekos: KStars up (2-4 min), its run (at most 15), the h
 TERM_WAIT_S = 60        # and killed if it has not ended this long after
 
 
-SUSPENDED = ("Ekos has not yet focused on the sky with the camera handed over cold (shown without a focus run, 20 December "
-             "2026); ./focus.py --auto between runs focuses again")
-
-
 def blocked(args):
     """Why this run does not refocus itself, or None."""
     import camera
+    import ekos
     if getattr(args, "no_refocus", False):
         return "--no-refocus"
     if config.DEMO:
@@ -75,7 +75,9 @@ def blocked(args):
         return "the sub-length ladder compares its frames' stars"
     if not camera.kept():
         return "the camera keeper is not holding the camera, so a focus could let the sensor warm"
-    return SUSPENDED
+    if ekos.driver_name() != str(ekos.NEWER):
+        return "this camera driver cannot take the camera over cold, so a focus would warm the sensor"
+    return None
 
 
 def can_read():

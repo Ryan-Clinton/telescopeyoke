@@ -38,8 +38,8 @@ The phone hears "warmed up, safe to switch off" only when the session has ended.
 For a focus, `ekos.with_camera` hands the camera over cold. KStars's newer driver (2.2.6, `drivers/indi_altaircam_ccd`) is started
 beside the keeper, the keeper closes without warming, and INDI connects and holds the target the camera still has
 (`indicam.take_cold`). Shown on the real 183M on 20 December 2026 at 16:29 UT (`indicam.py handover`): at most 1.1 °C from its
-0 °C target, the cooler drawing throughout, one frame taken, the keeper at its target again at once. Not shown yet: a focus run on the
-sky with it. INDI is still not asked to cool from warm: twice in 2026 the sensor plunged as a driver that sets its target second
+0 °C target, the cooler drawing throughout, one frame taken, the keeper at its target again at once. Ekos focused on the
+sky that way an hour later ([validation](validation.md#20-december-2026-the-183m-handed-to-indi-and-ekos-cold-and-taken-back)). INDI is still not asked to cool from warm: twice in 2026 the sensor plunged as a driver that sets its target second
 started the cooler ([measured](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)). With any other driver (config.toml's
 `indi_driver`, or no Flatpak KStars) the keeper warms the sensor first and cools it after, as before. INDI's own bench trials (`indicam.py`, `ekoscapture.py`) are given the camera with no keeper, and
 `indicam.py bench` warms it at its end. `camera_test.py --cooler` tests the whole cycle, warm-up included. On Windows the

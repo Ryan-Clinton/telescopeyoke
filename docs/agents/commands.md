@@ -256,8 +256,8 @@ usual best; it turns nothing. `focus.py --auto` hands the 183M to INDI cold, at 
 FOCUS_UNKNOWN. With `--dry-run` it says the settings Ekos would be given.
 Our own sweeps were removed on 18 December 2026.
 
-`focus.py --auto --in-run` is what an imaging run used to focus again
-between frames (`refocus.py`, `docs/focus.md`; off since 20 December 2026; the camera can now go over cold, and a focus on the sky that way comes before it is turned on). It is
+`focus.py --auto --in-run` is what an imaging run uses to focus again
+between frames (`refocus.py`, `docs/focus.md`; only where the camera goes over cold). It is
 the same Ekos run; the option only leaves out the check that the tube points
 at the sky. Nothing compares the new focus with the old one: Ekos verifies it,
 or the imaging run stops. `shoot.py --no-refocus` turns that off for a run.

@@ -337,7 +337,7 @@ def focus(timeout=900, say=print):
         elif wheel:
             filters.focus_back(before)
         result["returned"] = back
-        say(f"Ekos did not finish (state {state}); the focuser {'back at' if back else 'NOT back at'} {began}")
+        say(f"Ekos did not finish (state {state}); the focuser {'back at' if back else 'not confirmed back at'} {began}")
     result["end"] = indi_count()
     # The HFR is the final one only when Ekos measured it where it left the
     # focuser; otherwise the run finished but its end was not measured.

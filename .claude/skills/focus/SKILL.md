@@ -66,8 +66,8 @@ way (17 October 2026: HFR 1.86 at the start, 3.52 after a stopped run).
 6. **Never stop a focus run part way.** If it must stop, say where the
    focuser is, measure with `--check`, and focus again.
 
-An imaging run does not focus itself for now (`refocus.SUSPENDED`). It says
-`focus may be going` with the figures, as an event: judge whether stopping for a
+An imaging run focuses itself again when its stars widen, the camera kept cold (`refocus.py`). Where it can't (a star watch, `--hold`,
+`--no-refocus`, another camera driver) it says `focus may be going` with the figures, as an event: judge whether stopping for a
 focus run is worth it (rarely in a transit, usually with hours still to image).
 
 Ekos focuses with the camera as cold as the keeper has it. A focus made warm: once the keeper has it cold, `./focus.py --check`;
@@ -90,7 +90,9 @@ are taken at that focus. The focuser is myFocuserPro2 on INDI (port 7625,
 `./ty bg myfp2 --kind service -- ./myfp2.py serve`).
 
 - Ekos runs from KDE's KStars 3.8.6 Flatpak: Donut Buster, and Scan for
-  Start Position after a failed run (not yet tried on the sky). 3.6.2
+  Start Position after a failed run. Neither found focus from about 2,090 counts out (20 December 2026), so start near it. HFR -1, or
+  figures that jump about with no curve: measure the width of a star's ring at two places some hundreds of counts apart; the smaller
+  is the nearer, and the width falls evenly to focus. That night 135 px at 14371 and 171 px at 14971 pointed to about 12120; focus was 12283. 3.6.2
   (`[focuser] ekos = "system"`) needs focus near to begin with: far out it
   sees doughnuts it cannot measure, or noise it takes for stars. The person's word on how
   far out it is beats the HFR: on 18 December "about 5 mm too far out, go

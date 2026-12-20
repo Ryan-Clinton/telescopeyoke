@@ -459,8 +459,17 @@ not a detection says so, and why.
   frames at gain 1500, steps of 100 counts, four out).
 - **Limits:** one run; it started near focus only after the owner's word
   ("about 5 mm too far out", moved in): from 19,947 Ekos 3.6.2 could not
-  find it. Since then (not yet on the sky): KStars 3.8.6's Donut Buster
-  and start scan, and the camera handover that `focus.py --auto` and the
-  in-run refocus use; our own focusing engines were removed.
+  find it. Our own focusing engines were removed after it.
 - **Record:** `docs/development/focuser-myfp2.md`.
+
+## Ekos focuses with the cooled camera kept cold: 20 December 2026
+
+- **Evidence:** real-sky operation.
+- **Question:** can Ekos focus without the 183M being warmed first, which cost about half an hour?
+- **How:** `./focus.py --auto` on NGC 869, the camera handed at 0 °C to KStars's newer Altair driver (INDI 2.2.6) and back; KStars 3.8.6.
+- **Result:** verified at 12283 counts, HFR 2.29, a V curve from 12700, the camera away from its keeper for 2 minutes; -0.1 °C when
+  it came back. The hand-over without a focus, earlier that day, stayed within 1.1 °C of its target.
+- **Limits:** one success. The sensor was not recorded during the focus. A run from about 2,090 counts too far out failed, Donut Buster and the
+  start scan included: Ekos still has to start near focus. No refocus part way through an imaging run has been made this way.
+- **Record:** [validation](validation.md#20-december-2026-the-183m-handed-to-indi-and-ekos-cold-and-taken-back).
 

@@ -108,9 +108,9 @@ its job comes off this list.
 36. **Focus during a run** (`refocus.py`, `docs/focus.md`): built 21 November.
     First triggered on 22 November at 20:40 (the focuser 1 °C cooler), when
     cloud took the stars part way and it went back where it started, so it
-    has not yet been seen to improve focus. The next clear run will: read its `focusing again` and `focus:` lines, check the stars
+    has not yet been seen to improve focus. Through Ekos with the camera cold since 20 December, not yet triggered. The next clear run will: read its `focusing again` and `focus:` lines, check the stars
     after it, and record the result in `docs/validation.md`. Its 1.25 width
-    and 1 °C triggers are first estimates.
+    trigger is a first estimate.
 37. **The Moon's filter advice** (`filters.for_moon`): it changes where the
     Moon doubles the sky, from one moonlit L run. Measure it by band as
     moonlit runs come in.
@@ -271,6 +271,8 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 - The LED and landmark routines refuse until they work in the controller's own counts: the
   LED's focus is about 25,600 counts out from star focus, past the 40,000 bench limit from
   14371; the travel limit is set once a safe range is measured.
+- A failed Ekos run is said `not confirmed back` though it is: KStars 3.8.6 has already ended and put the focuser back, so our
+  abort gets no `aborted` answer in its 30 s (20 December 2026). Safe, as the place is then taken as unknown; read its end properly in daylight.
 - Moves of 5 counts or fewer are refused (INDI 1.9.9's driver never reports them done).
 - Unrelated, found on 18 December: `tests/test_landmark_map.py::test_blank_and_foreign_looks_placed_nowhere` fails with or without the Ekos work; look at it in daylight.
 

@@ -904,6 +904,13 @@ driver (INDI 2.2.6) connected and was asked for the same target. The sensor went
 7.5 s after connecting, and stayed between -0.2 and 0.1 °C for three minutes with Ekos open. One 2 s frame (median 275). The keeper was at its target
 again at once. One run, no focus run in it. Record: `cache/indicam/handover-20261220-160656.json` on the laptop.
 
+**Focused on the sky that way, 17:28 to 17:30 UT**, NGC 869, `./focus.py --auto`: verified at 12283, final HFR 2.29 (our own check after it: 1.73),
+from 12700. HFR 7.39 at 13000, down to 2.17 at 12400, 2.78 at 12200; 2 s frames at gain 1500, steps of 100. From the camera let go to the keeper
+starting again took 2 minutes. The keeper read 0.0 to -0.1 °C before and -0.1 °C after; the sensor was not recorded during the focus.
+A first run, 17:20 to 17:26 from 14371 (18 December's focus), failed: out of focus by about 2,090 counts, no curve to fit, and Ekos's scan for a start
+position did not find one. Why focus lay so far in from 18 December's is not known. Records: `cache/ekos/last-focus.json`, and the jobs
+`20261220-172050-focus-21b575` and `20261220-172830-focus-8c17c9`, on the laptop.
+
 ### 20 December 2026: the 183M's cooler at a cold start, and after a fault
 
 Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/jobs/20261220-*` (keeper, darks, coldstart).
