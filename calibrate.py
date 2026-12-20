@@ -45,6 +45,7 @@ refuses its frames until every master matches (docs/calibration.md).
 """
 import argparse
 import time
+from pathlib import Path
 
 import numpy as np
 from astropy.io import fits
@@ -192,50 +193,98 @@ def main():
                     help="send the outcome to the person's phone when done, kept or failed (the dawn flats)")
     ap.add_argument("--json", action="store_true", help="answer in JSON at the end")
     ap.add_argument("--for-flats", nargs="+", metavar="F",
-                    help="darks: the flat-darks of the newest kept flats in these filters, at each flat's own exposure, "
-                         "gain, offset, speed and temperature, whatever config.toml says now")
+                    help="darks: the flat-darks still missing for the flats the science would use in these filters, at each "
+                         "flat's own settings, whatever config.toml says now")
+    ap.add_argument("--for-frames", nargs="+", metavar="PATH",
+                    help="darks: every dark these frames (files or folders) still need, their flats' darks too")
     args = ap.parse_args()
-    if args.for_flats and args.kind != "dark":
-        ap.error("--for-flats goes with dark")
+    if (args.for_flats or args.for_frames) and args.kind != "dark":
+        ap.error("--for-flats and --for-frames go with dark")
     if args.kind == "index":
         return interface.main("calibrate", lambda: write_index(show=not args.json), args.json)
     return interface.main("calibrate", lambda: off_air(args), args.json)
 
 
-def like_flats(args, settings):
-    """The exposures and gain of the kept flats, and `settings` (the camera's,
-    in this process only) made theirs. 20 December 2026: the flats of 6
-    December were at offset 80 and -5 °C, config.toml since at 50 and 0 °C, so
-    darks taken by it would have matched none."""
+def wanted(args):
+    """The frames' headers whose darks are asked for, and which kinds: the
+    frames themselves (--for-frames), or a frame through each filter with the
+    light path in use (--for-flats)."""
+    if args.for_frames:
+        files = [f for p in map(Path, args.for_frames) for f in (sorted(p.rglob("*.fit*")) if p.is_dir() else [p])]
+        heads = {}
+        for f in files:
+            with fits.open(f) as hdul:
+                head = next((h.header for h in hdul if h.header.get("NAXIS")), {})
+            if head.get("SET-TEMP") is not None:
+                heads.setdefault(stacking.calibration_cards(head), head)
+        if not heads:
+            raise interface.Refusal("CALIBRATION_REFUSED", "No frame there says what temperature it was cooled to.")
+        return list(heads.values()), ("dark", "flat-dark")
+    train = config.hardware()["train"]["name"]
+    return [{"INSTRUME": stacking.camera_from(), "TELESCOP": train, "FILTER": f} for f in args.for_flats], ("flat-dark",)
+
+
+def owed(args):
+    """The settings of each dark stacking.MatchedCalibration misses for them:
+    what the science will look for is what is taken."""
+    heads, kinds = wanted(args)
+    out = {}
+    for head in heads:
+        found = stacking.MatchedCalibration(head.get("EXPTIME", 0), head.get("GAIN"), header=head)
+        if "flat" not in found.masters:
+            no_flat = f"No flat in {head.get('FILTER')} is kept for the {head.get('INSTRUME')} on {head.get('TELESCOP')}."
+            if "dark" not in kinds:
+                raise interface.Refusal("CALIBRATION_REFUSED", no_flat)
+            print(no_flat, flush=True)
+        for kind in kinds:
+            if kind in found.needs:
+                cards = found.needs[kind]
+                out[tuple(sorted(cards.items()))] = cards
+    return list(out.values())
+
+
+def like_owed(args, settings):
+    """The exposures and gain of the darks owed, and `settings` (the camera's,
+    in this process only) made theirs; False when none is. 20 December 2026:
+    the flats of 6 December were at offset 80 and -5 °C, config.toml since at
+    50 and 0 °C, so darks taken by it would have matched none."""
+    need = owed(args)
+    if not need:
+        print("Nothing is owed: every dark they need is kept.", flush=True)
+        return False
     import keeper
     if keeper.running():
         raise interface.Refusal("CAMERA_BUSY", "The camera keeper holds the camera at config.toml's settings: "
                                 "./keeper.py stop first.")
-    camera = stacking.camera_from()
-    flats = [(p.stat().st_mtime, fits.getheader(p)) for p in stacking.library(camera).glob("flat-*-v*.fits")]
-    heads = []
-    for band in args.for_flats:
-        kept = [f for f in flats if f[1].get("FILTER") == band]
-        if not kept:
-            raise interface.Refusal("CALIBRATION_REFUSED", f"No flat in {band} is kept for the {camera}.")
-        heads.append(max(kept, key=lambda f: f[0])[1])
-    shared = {tuple(h.get(k) for k in ("GAIN", "OFFSET", "READSPD", "SET-TEMP")) for h in heads}
+    shared = {tuple(c.get(k) for k in ("GAIN", "OFFSET", "READSPD", "SET-TEMP")) for c in need}
     if len(shared) != 1 or None in next(iter(shared)):
-        raise interface.Refusal("CALIBRATION_REFUSED", f"Those flats do not share one set of settings ({shared}): "
-                                "one filter at a time.")
+        raise interface.Refusal("CALIBRATION_REFUSED", "Those darks do not share one set of settings (gain, offset, "
+                                f"speed, temperature: {sorted(shared, key=str)}): ask for one set at a time.")
     gain, offset, speed, target = next(iter(shared))
-    args.gain, args.exposure = int(gain), [float(h["EXPTIME"]) for h in heads]
+    args.need = need
+    args.gain, args.exposure = int(gain), [float(c["EXPTIME"]) for c in need]
     settings.update(offset=int(offset), readout_speed=int(speed), tec_target=float(target))
-    print(f"as the flats in {', '.join(args.for_flats)}: {args.exposure} s, gain {gain}, offset {offset}, "
-          f"speed {speed}, {target:g} °C", flush=True)
+    print(f"darks owed: {args.exposure} s, gain {gain}, offset {offset}, speed {speed}, {target:g} °C", flush=True)
+    return True
+
+
+def as_owed(args, header):
+    """Refuses at the first frame when it is not what was asked for, whatever
+    differs (binning, bit depth and low noise are not set here)."""
+    need = getattr(args, "need", None)
+    if need and not any(stacking.matches(header, c, stacking.DARK_CARDS) and stacking.read_alike(header, c) for c in need):
+        raise interface.Refusal("CALIBRATION_REFUSED", "The camera's frames are not read out as the darks owed: "
+                                + ", ".join(f"{k} {header.get(k)}" for k in stacking.DARK_CARDS + stacking.READ_CARDS))
 
 
 def off_air(args):
     """Calibration frames are never streamed (testmode.py)."""
     import activity
-    if getattr(args, "for_flats", None):
+    asked = getattr(args, "for_flats", None) or getattr(args, "for_frames", None)
+    if asked:
         import altair
-        like_flats(args, altair.SETTINGS["camera"])
+        if not like_owed(args, altair.SETTINGS["camera"]):
+            return {"kind": "dark", "files": []}
     steps = ([f"{e:g} s darks" for e in args.exposure] if args.kind == "dark"
              else list(args.filters or []) if args.kind == "flat" else None)
     if args.kind == "flat":
@@ -245,7 +294,14 @@ def off_air(args):
         import focus
         focus.ready_for_stars()
     with testmode.during(f"{args.kind} frames"), activity.job(f"calibrate-{args.kind}", steps=steps):
-        return indexed(args)
+        result = indexed(args)
+    if asked:
+        # The proof is the matcher finding them, not the files being there.
+        left = owed(args)
+        if left:
+            raise interface.Refusal("CALIBRATION_REFUSED", f"The darks were taken and these are still not matched: {left}")
+        print("Every dark they need is now kept and matched.", flush=True)
+    return result
 
 
 def indexed(args):
@@ -351,7 +407,7 @@ MATCHED_HOT = 8.0      # a pixel this many robust spreads above a dark's median 
 
 def matched_cards(header, camera):
     """What a matched master is filed and chosen by, from a frame it was made of."""
-    cards = {k: header[k] for k in stacking.DARK_CARDS if k in header}
+    cards = {k: header[k] for k in stacking.DARK_CARDS + stacking.READ_CARDS if k in header}
     cards.update(INSTRUME=camera, **{k: header[k] for k in ("TELESCOP", "FILTER", "FILTPOS", "CCD-TEMP")
                                       if k in header})
     return {k: (v[0] if isinstance(v, tuple) else v) for k, v in cards.items()}
@@ -410,6 +466,8 @@ def run_matched(args, camera):
                     for i in range(args.frames):
                         job.expect(seconds * 1.5 + 60, f"{seconds:g} s dark {i + 1} of {args.frames}")
                         mosaic, header = cam.frame(seconds)
+                        if i == 0:
+                            as_owed(args, {c: (v[0] if isinstance(v, tuple) else v) for c, v in header.items()})
                         frames.append(mosaic)
                         print(f"  {seconds:g} s dark {i + 1} of {args.frames}  "
                               f"(median {np.median(mosaic[::8, ::8]):.0f})", flush=True)

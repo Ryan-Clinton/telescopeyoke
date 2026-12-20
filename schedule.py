@@ -1174,7 +1174,8 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
 
 def wait_for_cooler(say=print, sleep=time.sleep):
     """Waits while the camera keeper recovers from a cooler fault by itself
-    (keeper.recover, about 11 minutes); whether it had to."""
+    (keeper.recover, about 11 minutes, then the cooling); whether it had to
+    and the camera is at its target again."""
     import keeper
     waited = False
     while keeper.recovering():
@@ -1182,7 +1183,7 @@ def wait_for_cooler(say=print, sleep=time.sleep):
             say(f"{datetime.now():%H:%M} waiting: the camera is shut after a cooler fault and will be cooled again")
         waited = True
         sleep(20)
-    return waited
+    return waited and bool((keeper.ask(("status",), quiet=True) or {}).get("ready"))
 
 
 def step_refusal(since=None):

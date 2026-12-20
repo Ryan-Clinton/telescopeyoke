@@ -152,7 +152,7 @@ def test_a_reading_that_stops_is_unknown_not_healthy(latched):
     with pytest.raises(interface.Refusal, match="no reading of the sensor"):
         for _ in range(10):
             d.look(guard, fresh=False)
-    assert latched == [indicam.OTHER]
+    assert latched == [indicam.UNREAD]
 
 
 def test_an_exposure_goes_unread_and_is_counted(latched):

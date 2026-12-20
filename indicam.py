@@ -34,7 +34,7 @@ import indi
 import interface
 import jobs
 import records
-from altair import COOL_POLL_S, OTHER, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, fault_latched, latch_fault
+from altair import COOL_POLL_S, OTHER, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, UNREAD, fault_latched, latch_fault
 from camera import WHITE
 
 PORT = 7625             # myfp2.py's server
@@ -262,7 +262,7 @@ class Guard:
             quiet = at - max(self.read_at, self.exposed_at)
             if (self.client.get(self.cam, "CCD_COOLER", "COOLER_ON") != "Off"       # not said is not off
                     and (quiet > STALE_S or silent > LONGEST_BLIND_S)):
-                self.refuse(f"no reading of the sensor for {silent:.0f} s with the cooler on", OTHER)
+                self.refuse(f"no reading of the sensor for {silent:.0f} s with the cooler on", UNREAD)
             return
         self.sends, self.read_at = prop.get("updates"), at
         now = float(self.client.get(self.cam, "CCD_TEMPERATURE", "CCD_TEMPERATURE_VALUE"))

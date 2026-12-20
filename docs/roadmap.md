@@ -52,7 +52,12 @@ one program's disconnect closed the camera for all. Only if something needs a
 frame Ekos cannot be asked for is there a case for code of ours. The sensor's
 -5 °C floor and slow cooling stay ours: on 19 December the 183M's driver
 turned the cooler on by itself as it connected and, with INDI's 1 °C a minute
-ramp set, fell 2.7 °C in a minute. The bench check is
+ramp set, fell 2.7 °C in a minute. On 20 December our own driver did the same: at its
+first start after the camera's USB power was cut the sensor went from 23.9 to 13.1 °C within a minute, set to 21.7, and
+came back in two; its next start, after a warm-up, was gentle. Both drivers turned the cooler on and only then gave it
+a target (ours, `altair.cool`; INDI's, `ToupBase::SetTemperature` through `activateCooler`), and the camera keeps a
+target of its own until then. So the plunge no longer counts against INDI by itself. Ours now sets the target first and
+says the one it found; whether that ends the plunge is shown by the next cold start after a power cut. The guard's limits stay. The bench check is
 in [jobs owed](agents/owner-jobs.md#by-day-with-the-kit-indoors-or-out).
 
 How it ends up: one INDI driver holds each device and is never swapped in the

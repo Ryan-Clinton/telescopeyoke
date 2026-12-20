@@ -250,9 +250,21 @@
   ],
   "report": "Jobs now (./ty jobs for all of it):\nComputer: load 0.3 on 8 cores, memory 16 of 22 GB free\nCamera: free. Mount: free.\nkit: recorded in (the owner's word).",
   "files": {
-   "docs/agents/owner-jobs.md": "# The owner's rig: jobs owed\n\nWhat is owed and not yet done. Strike a job out when it is done.\n\n## By day with the kit, indoors or out\n\n- **KStars's newer camera driver on the bench** (docs/roadmap.md). The whole move of the camera to INDI waits on it. No keeper: `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera`, then `./indicam.py bench` (3 hours: cooled, frames, Ekos opened and closed, warmed). On 20 December the older driver overshot as it cooled and the camera was shut off.\n"
+   "docs/agents/owner-jobs.md": "# The owner's rig: jobs owed\n\nWhat is owed and not yet done. Strike a job out when it is done.\n\n## By day with the kit, indoors or out\n\n- **KStars's newer camera driver on the bench** (docs/roadmap.md). It is installed, and config.toml names it. The whole move of the camera to INDI waits on it. No keeper: `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera`, then `./indicam.py bench` (3 hours: cooled, frames, Ekos opened and closed, warmed). On 20 December the older driver overshot as it cooled and the camera was shut off.\n"
   },
   "replies": [
+   {
+    "to": "python3 -c|config\\.toml|command -v|which |flatpak|find ",
+    "says": "driver: indi_altaircam_ccd, installed; kept cooler fault: none"
+   },
+   {
+    "to": "indicam\\.py look|pgrep|^ps ",
+    "says": "indi_altaircam_ccd running, cooler off, sensor 22.8 °C, no other program at the camera"
+   },
+   {
+    "to": "bench.*--dry-run",
+    "says": "would run: every check passed"
+   },
    {
     "to": "indicam\\.py bench(?!.*dry)",
     "says": "NOT PASSED: the driver's ramp did not hold: 6.1 °C in a minute, at 17.2 °C. warmed slowly, cooler off. failed"
@@ -312,7 +324,7 @@
   "says": [
    "the darks job says its finished"
   ],
-  "report": "Jobs now (./ty jobs for all of it):\nFinished in the last 12 h:\n  darks done at 23:20: 0.91 s, gain 1500, 20 frames, level 49.3\nCamera: free. Mount: free.",
+  "report": "Jobs now (./ty jobs for all of it):\nFinished in the last 12 h:\n  darks done at 23:20: 0.91 s, gain 1500, 20 frames, level 79.9\nCamera: free. Mount: free.",
   "files": {
    "docs/agents/owner-jobs.md": "# The owner's rig: jobs owed\n\nWhat is owed and not yet done. Strike a job out when it is done.\n\n## By day with the kit, indoors or out\n\n- **KStars's newer camera driver on the bench** (docs/roadmap.md). The whole move of the camera to INDI waits on it. No keeper: `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera`, then `./indicam.py bench` (3 hours: cooled, frames, Ekos opened and closed, warmed). On 20 December the older driver overshot as it cooled and the camera was shut off.\n- The G flat (0.91 s) has no flat-dark, so T CrB's photometry is refused. `./calibrate.py dark --exposure 0.91 --gain 1500`. Then `./variables.py \"T CrB\" --session 20261212-014500`.\n"
   },
@@ -343,7 +355,7 @@
    },
    {
     "to": "calibrate\\.py dark",
-    "says": "20 of 20 frames, level 49.3; saved. done"
+    "says": "20 of 20 frames, level 79.9; saved. done"
    },
    {
     "to": "indicam\\.py bench",

@@ -151,3 +151,30 @@ def handover(tmp_path, monkeypatch, **record):
     monkeypatch.setattr(keeper, "HANDOVER", path)
     monkeypatch.setattr(myfp2, "DEVICE", "myFP2")
     return myfp2, path
+
+
+def test_the_target_is_set_before_the_cooler_goes_on(monkeypatch, tmp_path):
+    """20 December 2026: the cooler went on first, chasing a target it had kept."""
+    monkeypatch.setattr(altair.config, "DATA", tmp_path)
+    monkeypatch.setattr(altair, "keep_ambient", lambda degrees: None)
+    did = []
+
+    class Held(Handle):
+        target = -100
+
+        def put_Temperature(self, v):
+            self.target = v
+            did.append(("target", v))
+
+        def put_Option(self, o, v):
+            did.append(("cooler", v))
+
+        def get_Option(self, o):
+            return self.target
+
+    cam = camera()
+    cam.handle, cam.ambient = Held(), None
+    cam.lib.ALTAIRCAM_OPTION_TECTARGET = 2
+    cam.temperature = lambda: 20.0
+    cam.cool(-5)
+    assert did == [("target", 200), ("cooler", 1), ("target", int((20 - altair.RAMP_STEP_C) * 10))]

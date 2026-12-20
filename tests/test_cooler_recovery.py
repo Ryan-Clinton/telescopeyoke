@@ -43,14 +43,15 @@ def test_a_second_fault_stays_shut(rig):
     assert not go(rig) and [d[0] for d in rig] == ["told"] and not altair.fault_latched()["cleared_at"]
 
 
-def test_a_runaway_stays_shut(rig):
-    altair.latch_fault("x", kind=altair.RUNAWAY)
+@pytest.mark.parametrize("kind", [altair.RUNAWAY, altair.OTHER])
+def test_a_runaway_or_an_unnamed_fault_stays_shut(rig, kind):
+    altair.latch_fault("x", kind=kind)
     assert not go(rig) and [d[0] for d in rig] == ["told"] and not altair.fault_latched()["cleared_at"]
 
 
 def test_no_reset_no_cooling(rig, monkeypatch):
     monkeypatch.setattr(keeper, "reset", lambda say=print: False)
-    altair.latch_fault("x", kind=altair.OTHER)
+    altair.latch_fault("x", kind=altair.UNREAD)
     assert not go(rig) and not altair.fault_latched()["cleared_at"] and "cooling" not in [d[0] for d in rig]
 
 
@@ -68,6 +69,19 @@ def test_the_night_waits_for_it(monkeypatch):
     import schedule
     answers = iter([True, True, False, False])
     monkeypatch.setattr(keeper, "recovering", lambda: next(answers))
+    monkeypatch.setattr(keeper, "ask", lambda *a, **k: {"ready": True})
     slept = []
     assert schedule.wait_for_cooler(lambda s: None, slept.append) and len(slept) == 2
     assert not schedule.wait_for_cooler(lambda s: None, slept.append)
+
+
+def test_answering_is_not_ready(rig, monkeypatch):
+    """A keeper cooling after a recovery is waited for until it is cold."""
+    state = {"ready": False}
+    monkeypatch.setattr(keeper, "running", lambda: True)
+    monkeypatch.setattr(keeper, "ask", lambda *a, **k: state)
+    assert not keeper.recovering()                      # an ordinary start: no step is held for it
+    records.write(keeper.RECOVERY, {"at": time.time()})
+    assert keeper.recovering()
+    state["ready"] = True
+    assert not keeper.recovering()

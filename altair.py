@@ -263,13 +263,14 @@ FAULT_FILE = "cache/cooler-fault.json"
 FAULT_REST_S = 600     # closed this long after a cooler fault before it may be opened again
 
 
-NO_POWER, RUNAWAY, CHANGED, OTHER = "no_power", "runaway", "changed", "other"   # a kept fault's kind
+NO_POWER, RUNAWAY, CHANGED, UNREAD, OTHER = "no_power", "runaway", "changed", "unread", "other"   # a fault's kind
 
 
-# The kinds the keeper tries once to recover from by itself (keeper.recover).
+# The kinds the keeper tries once to recover from by itself (keeper.recover):
+# named ones only, never OTHER, which may be a cooler that will not go off.
 # A runaway is not one until the same procedure has been seen to clear one:
 # 19 November 2026 a USB power cut did, but the 12 V had been out too.
-SELF_RECOVERS = (NO_POWER, CHANGED, OTHER)
+SELF_RECOVERS = (NO_POWER, CHANGED, UNREAD)
 
 
 def latch_fault(reason, clock=time.time, kind=OTHER):
@@ -563,6 +564,12 @@ class AltairCamera:
                               "sensor is ever set to (no gain below it): set tec_target to -5 or warmer")
         lib, handle = self.lib, self.handle
         option = getattr(lib, "ALTAIRCAM_OPTION_TEC", None)
+        # The target is the sensor's own temperature before the cooler goes on:
+        # the camera holds one of its own (the last it was given, or perhaps
+        # the model's default once its power has been cut) and may chase that
+        # first. 20 December 2026: the first start after a power cut fell
+        # 11 °C in a minute; the next, after a warm-up, did not.
+        self._preset(self.temperature())
         if option is not None:
             handle.put_Option(option, 1)
         self.cooler_on_at = clock()
@@ -586,6 +593,22 @@ class AltairCamera:
         self.target, self.level, self._stepped = degrees, level, clock()
         self.held_since = None
         return True
+
+    def _preset(self, degrees):
+        """Give the camera `degrees` as its target with the cooler still off,
+        saying the one it held, which is evidence. Not taken, the cooler goes
+        on as it always did, watched by obeying()."""
+        say = lambda line: print(f"camera: {line}", file=sys.stderr, flush=True)
+        readback = getattr(self.lib, "ALTAIRCAM_OPTION_TECTARGET", None)
+        if readback is None or degrees is None:
+            return
+        held = "unknown"
+        try:
+            held = f"{self.handle.get_Option(readback) / 10:g} °C"
+            self._set_point(degrees)
+            say(f"the cooler, still off, held a target of {held}; now {degrees:g} °C, the sensor's own")
+        except (CameraError, self.lib.HRESULTException) as problem:
+            say(f"the cooler's target ({held}) could not be set before it goes on: {problem}")
 
     def _set_point(self, degrees):
         """The cooler's set point now, read back where the library can say it
@@ -710,7 +733,8 @@ class AltairCamera:
         if degrees is None:
             self.unread_since = getattr(self, "unread_since", None) or clock()
             if clock() - self.unread_since >= UNREAD_S:
-                self.fail_safe(f"the sensor's temperature has not been read for {UNREAD_S:.0f} s with the cooler on")
+                self.fail_safe(f"the sensor's temperature has not been read for {UNREAD_S:.0f} s with the cooler on",
+                               kind=UNREAD)
         else:
             self.unread_since = None
         # The 12 V gone, told by the cooler itself rather than by the sensor

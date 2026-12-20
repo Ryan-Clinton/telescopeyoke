@@ -46,6 +46,8 @@ KEY = config.DATA / "cache" / "camera.key"
 STATE = filepaths.KEEPER
 POLL_S = 5          # seconds between the cooler's ramp steps and temperature checks
 SAY_EVERY_S = 60
+COLD_START_S = 120   # every look is said for this long after the cooler goes on: a plunge takes seconds
+RECOVERED_IN_S = 3600   # the longest a step waits for the camera to be cold again after a recovery
 HANDOVER = config.DATA / "cache" / "camera-handover.json"   # the target a cold hand-over leaves for the taker
 RECOVERY = config.DATA / "cache" / "cooler-recovery.json"   # the last time the keeper tried to recover by itself
 RECOVER_AGAIN_S = 12 * 3600     # one try a night: a second fault within this stays shut
@@ -297,7 +299,7 @@ def serve(cam, say=print, job=None):
 
     threading.Thread(target=accept, daemon=True).start()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
-    said = 0.0
+    said, began = 0.0, time.monotonic()
 
     def hold():
         """Ramp, watch and report the cooler until told to stop."""
@@ -322,11 +324,11 @@ def serve(cam, say=print, job=None):
                 status["was_ready"] = True
             if job is not None and degrees is not None:
                 job.reading(f"sensor {degrees:.1f} °C, target {target} °C" + ("" if ready else ", cooling"))
-            if time.monotonic() - said >= SAY_EVERY_S and not ready:
+            if not ready and (time.monotonic() - said >= SAY_EVERY_S or time.monotonic() - began < COLD_START_S):
                 note = ("; NOT FOLLOWING: the cooler draws nothing, set point held near the sensor: "
                         "is the camera's 12 V lead plugged in?") if unpowered else ""
                 say(f"camera: cooling, sensor at {degrees} °C, set point {getattr(cam, 'level', None)} °C, "
-                    f"target {target} °C{note}")
+                    f"target {target} °C, cooler (volts, share) {status['tec_power']}{note}")
                 said = time.monotonic()
             status["unpowered"] = unpowered
             status.update(ready=ready, sensor_c=degrees, target_c=target, level_c=getattr(cam, "level", None))
@@ -464,13 +466,16 @@ def may_recover(fault, now=None):
 
 def recovering():
     """Whether the keeper has the camera shut after a fault and is about to
-    cool it again by itself: a night's steps wait for it."""
+    cool it again by itself, or is cooling it and it is not yet at its
+    target: a night's steps wait for it. Answering is not being ready."""
     import altair
     import jobs
     import records
-    if running():
-        return False
     trying = records.read(RECOVERY, empty=None) or {}
+    if running():
+        state = ask(("status",), quiet=True) or {}
+        return (time.time() - (trying.get("at") or 0) < RECOVERED_IN_S
+                and not (state.get("ready") or state.get("was_ready")))
     if trying.get("pid") and jobs.running(trying["pid"], trying.get("pid_start"), trying.get("boot")):
         return True
     return _alive() and may_recover(altair.fault_latched())
@@ -597,10 +602,12 @@ def main():
             raise SystemExit(f"Not started: the cooler failed safe ({altair.fault_latched().get('reason')}). "
                              "./keeper.py start --after-fault cools it again (10 minutes after it).")
         began = time.time()
-        start()
-        fault = altair.fault_latched()
-        if fault and not fault.get("cleared_at") and float(fault.get("at") or 0) >= began:
-            recover(fault)
+        try:
+            start()
+        finally:        # a fault while the camera was still opening raises
+            fault = altair.fault_latched()
+            if fault and not fault.get("cleared_at") and float(fault.get("at") or 0) >= began:
+                recover(fault)
     elif args.action == "status":
         import host
         import records

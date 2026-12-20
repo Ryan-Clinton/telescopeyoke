@@ -362,6 +362,7 @@ class MatchedCalibration(Calibration):
         self.shape = tuple(int(n) for n in size) if all(size) else None
         folder = library(self.camera)
         self.missing, self.masters = [], {}
+        self.needs = {}                 # the settings of each dark that is missing, for calibrate.py to take it at
         self.unstated = set()           # how it was read out, said by a master used and not by the frame
         self.dark = self._newest(folder, dark_stem(cards), cards, DARK_CARDS, "dark")
         self.flat = None
@@ -399,10 +400,12 @@ class MatchedCalibration(Calibration):
                         self.unstated |= {k for k in READ_CARDS if head.get(k) is not None and cards.get(k) is None}
                     if kind == "flat":
                         # Its flat-dark is the flat's own settings', not the light's.
-                        self._flat_cards = {k: head[k] for k in DARK_CARDS if k in head}
+                        self._flat_cards = {k: head[k] for k in DARK_CARDS + READ_CARDS if k in head}
                     return hdul[0].data.astype(np.float32)
         if quiet:
             return None
+        if kind in ("dark", "flat-dark"):
+            self.needs[kind] = {k: cards[k] for k in DARK_CARDS + READ_CARDS if cards.get(k) is not None}
         what = {"dark": "a dark at " + ", ".join(f"{k} {cards.get(k)}" for k in DARK_CARDS),
                 "flat": f"a flat for {cards.get('TELESCOP')} in {cards.get('FILTER') or 'no filter'}",
                 "flat-dark": f"a flat-dark at the flat's {cards.get('EXPTIME')} s",
