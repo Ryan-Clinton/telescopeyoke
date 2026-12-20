@@ -122,9 +122,9 @@ its job comes off this list.
   short sequence loaded and run over D-Bus, stopped part way and gone on with, and its files read.
 - **EQMod's 20° floor on the real mount**: `./indimount.py serve` now sets it and reads it back (19 December 2026, shown
   on its simulator by `./indimount.py sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.
-- **Ekos's polar alignment on INDI's simulators** (no kit; KStars not in use by another job): a local server for
-  KStars's EkosLive link, `polar_start`, our two RA moves, `polar_slew_done`, and the errors read back against the
-  simulator's own misalignment. Then written as a project command, before the mount.
+- **Ekos's polar alignment on the real mount** (a clear spell with the kit out; done on the simulators on 19 December 2026,
+  `./ekospolar.py sim`, findings in the roadmap): `measure` given our own GoTo for its moves and the 183M on INDI, its figure set beside
+  `polaralign.py`'s the same night, before either bolt is turned by it.
 - **Star brightness for Tabby by Photutils** (no kit needed): the reduction of 8 December
   (`docs/nights/2026-12-08/tabby-aperture-check.md`) made the project's own in place of `starwatch.py`'s aperture sums,
   with its errors and provenance kept, before the windows of 14 and 16 January 2027. The flat-dark (job 49) comes first.

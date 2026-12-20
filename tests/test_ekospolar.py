@@ -1,0 +1,70 @@
+"""ekospolar.py's link to KStars, with a pretend KStars at the other end (no KStars, no kit)."""
+import json
+import socket
+import threading
+
+import pytest
+
+import ekospolar
+
+
+class KStars:
+    """What KStars 3.8.6 does on the link: signs in, then waits to be told each move is done."""
+
+    def __init__(self, port):
+        self.sock = socket.create_connection(("127.0.0.1", port))
+        self.sock.sendall(b"GET /message/ekos?token=x HTTP/1.1\r\nUpgrade: websocket\r\nSec-WebSocket-Key: abc\r\n\r\n")
+        self.stream = self.sock.makefile("rb")
+        while self.stream.readline().strip():
+            pass
+        self.told = []
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def say(self, kind, **payload):
+        data = json.dumps({"type": kind, "payload": payload}).encode()
+        mask = b"\x01\x02\x03\x04"
+        assert len(data) < 126
+        self.sock.sendall(bytes([129, 128 | len(data)]) + mask + bytes(b ^ mask[i & 3] for i, b in enumerate(data)))
+
+    def run(self):
+        solved = 0
+        while (got := ekospolar.read_frame(self.stream)):
+            told = json.loads(got[2])
+            self.told.append(told["type"])
+            if told["type"] in ("polar_start", "polar_slew_done"):
+                solved += 1
+                if solved < 3:
+                    self.say("new_polar_state", message="Please rotate your mount about 30 deg in RA")
+                else:
+                    self.say("new_polar_state", vector={"azError": -0.5, "altError": 0.25, "error": 0.56})
+
+
+@pytest.fixture
+def live():
+    made = ekospolar.Live(port=0)
+    yield made
+    made.server.shutdown()
+    made.server.server_close()
+
+
+def test_ekos_is_told_each_move_is_done_only_after_it(live):
+    kstars = KStars(live.server.server_address[1])
+    live.linked()
+    moves = []
+    _, error = ekospolar.measure(live, lambda n: moves.append((n, kstars.told.count("polar_slew_done"))), {},
+                                 say=lambda text: None, timeout=10)
+    assert moves == [(1, 0), (2, 1)]
+    assert error == {"az": -30, "alt": 15, "total": pytest.approx(33.6)}
+
+
+def test_silence_is_an_error_not_an_answer(live):
+    KStars(live.server.server_address[1])
+    live.linked()
+    with pytest.raises(TimeoutError):
+        live.wait(ekospolar.polar("azError"), 0.2)
+
+
+def test_the_simulator_is_refused_outside_its_own_network(monkeypatch):
+    monkeypatch.delenv("TY_POLAR_SEALED", raising=False)
+    with pytest.raises(SystemExit):
+        ekospolar.Simulated()

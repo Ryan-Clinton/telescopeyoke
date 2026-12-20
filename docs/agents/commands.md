@@ -255,6 +255,9 @@ and `setup` put myFocuserPro2 on a Nano: done once, not troubleshooting.
 `ekos.py focus` is one Ekos run with the camera already on INDI (`serve
 --camera`); `focus.py --auto` does the hand-over as well. `ekos.py stop` closes KStars.
 
+`ekospolar.py sim [--west 24 --low 15]` tries Ekos's polar alignment on simulators (about 2 minutes;
+it fetches 85 MB of star indexes the first time). It moves nothing and can reach no real device.
+
 `focuser.py test` and `move` turn the focuser's motor, never the mount.
 **`focuser.py flash` replaces myFocuserPro2 with TelescopeYoke's retired
 firmware**, after which Ekos cannot focus: never to mend a fault, only on the

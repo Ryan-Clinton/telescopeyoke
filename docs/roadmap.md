@@ -102,16 +102,24 @@ own instructions and the history. KStars 3.8's source has what this needs:
   `updatedAZError`, `updatedALTError` as the bolts turn. KStars can be pointed
   at a server on the same computer for it.
 
-To find out, in this order, before any of it is built on:
-- whether a small local server is enough for KStars to sign in to. If it grows past
-  an adapter, a few D-Bus methods offered to KStars itself is the better way;
-- which stage lets us move, and whether our moves through EQMod and Ekos's view of the
-  mount agree;
-- the signs, units and meaning of the errors, first and live: azimuth as a turn
-  of the base or as an angle on the sky, and whether altitude and azimuth are the right
-  way round (KDE bug 523510 reports them swapped while adjusting, in 3.8.2);
-- what it says when cancelled, failed, or no longer updating;
-- how near the live figure is to a fresh measurement. A fresh one always ends the job.
+Found on the simulators on 19 December 2026 (`./ekospolar.py sim`, KStars 3.8.6; the mount
+given an error, then its bolts "turned"):
+- a small server on this computer is enough (about 120 lines, no new package): KStars signs in to it with any name;
+- Ekos stops after each picture and waits for `polar_slew_done`; our moves and its view of the mount agreed;
+- it was given 24' west and 15' low on the sky, and said azimuth -38.5', altitude -14.3', in 31 seconds.
+  Its **azimuth is a turn of the base**, not an angle on the sky (24' on the sky is 38.5' of turn at 51.5° north);
+  minus is an axis west of the pole, and a minus altitude is one too low. The two are not swapped in 3.8.6
+  (KDE bug 523510, 3.8.2);
+- the live figure followed three turns to within 1', each seen in 2 to 6 seconds, and a
+  fresh measurement at the end agreed with it (+9.4' against +9.3');
+- with no stars it sends an error of -1 and goes on trying; stopped, it says it is idle. One that stops sending
+  has to be caught by us, by the time since its last figure.
+
+Altitude came out 0.6 to 0.8' high throughout, about what the air's bending of the pole's light comes to: not settled which of
+the two leaves it out.
+
+Still to find out, on the sky: whether EQMod on the real mount is as steady between pictures, whether Dec
+creep upsets it, and how the figure compares with `polaralign.py`'s on the same night. A fresh measurement always ends the job.
 
 Turns are learned from the live figure only once that is known. The measuring is
 touchy whoever does it: a Dec shift of 36" in the middle picture reads as 10' of
