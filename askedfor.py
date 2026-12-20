@@ -4,7 +4,7 @@ about each: the two sides share a folder instead of sending messages.
 
     ./askedfor.py                     every request, and what the skyline leaves of it
     ./askedfor.py --answer            write the answers that are out of date
-    ./askedfor.py --answer --push     and commit and push them (what cron runs)
+    ./askedfor.py --answer --push     and commit and push them (when a night is planned)
     ./askedfor.py --note ID "words"   words of ours on one request, kept in its answer
 
 The folder is [plan] requests in config.toml (none: nothing here runs). In
