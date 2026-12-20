@@ -1388,6 +1388,37 @@ def dawn_filters(now=None):
     return list(DAWN_FILTERS) + [f for f in night_filters(now) if f not in DAWN_FILTERS]
 
 
+def flats_at_other_gains(now=None, hours=NIGHT_HOURS):
+    """{gain: [filters]} tonight's frames were taken at with no flat of that
+    gain kept. The dawn flats run at the pictures' gain only, so on 20 December
+    2026 Tabby's star and the red giants (gain 400) stood as unvalidated."""
+    from astropy.io import fits
+
+    import starwatch
+    now = now or time.time()
+    usual = int(config.hardware().get("imaging", {}).get("gain") or 1500)
+    owed = {}
+    for d in sorted((config.DATA / "frames").glob("*/2*")):
+        try:
+            begun = datetime.strptime(d.name[:15], "%Y%m%d-%H%M%S").timestamp()
+        except ValueError:
+            continue
+        first = next(iter(sorted(d.glob("light-*.fits"))), None)
+        if now - begun > hours * 3600 or first is None:
+            continue
+        try:
+            with fits.open(first) as f:
+                head = next((h.header for h in f if h.header.get("FILTER")), None)
+            if head is None or int(float(head.get("GAIN", usual))) == usual or not starwatch.flat_at_another_gain(d):
+                continue
+        except (OSError, ValueError):
+            continue
+        bands = owed.setdefault(int(float(head["GAIN"])), [])
+        if head["FILTER"] not in bands:
+            bands.append(head["FILTER"])
+    return owed
+
+
 COMING_IN = config.DATA / "cache" / "coming-in.json"   # what the person said about bringing the scope in tonight
 
 
@@ -1445,10 +1476,19 @@ def dawn_flats(popen=subprocess.Popen):
     import jobs
     FLATS_LOG.parent.mkdir(parents=True, exist_ok=True)
     flats_job = jobs.launch("dawn-flats", flats, why="the night's dawn sky flats", cwd=here, log=FLATS_LOG)
-    jobs.launch("keeper-stop", [*keeper_stop(), "--after-job", flats_job], after=[f"{flats_job}:ended"],
+    last = flats_job
+    try:
+        others = flats_at_other_gains()
+    except Exception as problem:      # noqa: BLE001 - extra flats never hold up the night's end
+        print(f"Flats at the photometry's gain were not worked out: {problem}", file=sys.stderr)
+        others = {}
+    for gain, bands in sorted(others.items()):
+        last = jobs.launch(f"dawn-flats-gain{gain}", [*flats[:-len(wanted)], *bands, "--gain", str(gain)],
+                           after=[f"{last}:ended"], why=f"flats at gain {gain}, as tonight's frames were taken", cwd=here)
+    jobs.launch("keeper-stop", [*keeper_stop(), "--after-job", last], after=[f"{last}:ended"],
                 why="the night's one slow warm-up, after the flats", cwd=here)
     keep_sky_scores()
-    make_pictures(after=[f"{flats_job}:ended"])
+    make_pictures(after=[f"{last}:ended"])
     supervisor = (jobs.look(flats_job).get("supervisor"))
     if supervisor:
         FLATS_PID.write_text(str(supervisor), encoding="utf-8")
