@@ -462,8 +462,9 @@ def supernova_results(night, source=feeds):
     return out
 
 
-def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS):
-    """The night's report; `most` is how many AAVSO stars to list (None: all)."""
+def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS, weather=True):
+    """The night's report; `most` is how many AAVSO stars to list (None: all).
+    Without `weather` no forecast is fetched (the night planner)."""
     # In demo mode the weather and sky brightness come from demo.py.
     source = feeds
     feeds.used.clear()
@@ -534,7 +535,7 @@ def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS):
             "up_in_darkness": bool((night.dark & (night.moon_alt > 0)).any()),
         },
         "light_pollution": pollution,
-        "weather": None if offline else weather_report(night, lat, lon, source),
+        "weather": None if offline or not weather else weather_report(night, lat, lon, source),
         "targets": results,
         "supernovae": supernovae,
         "campaigns": campaigns,

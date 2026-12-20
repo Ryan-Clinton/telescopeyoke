@@ -119,6 +119,24 @@ def test_one_source_failing_never_loses_the_rest(cfg, monkeypatch):
     assert any(s["state"] == "missing" and "no route" in s["why"] for s in r["sources"])
 
 
+def test_no_forecast_is_fetched(monkeypatch):
+    from planning import demo
+
+    def asked(*_a, **_k):
+        raise AssertionError("the planner asked for the weather")
+    monkeypatch.setattr(demo, "weather", asked)
+    assert tonight.build(config.example(), demo=True, weather=False)["weather"] is None
+    seen = {}
+
+    def build(*_a, **k):
+        seen.update(k)
+        raise OSError("stop here")
+    monkeypatch.setattr(tonight, "build", build)
+    with pytest.raises(OSError):
+        nightreport.gather(config.example(), demo=True, now=NOON)
+    assert seen["weather"] is False
+
+
 # --- pictures ---
 
 def test_a_filter_never_shot_shows_nothing_and_what_is_wanted(tmp_path):
@@ -145,11 +163,13 @@ def test_a_briefing_is_checked_then_shown(ctx, tmp_path, monkeypatch):
     with pytest.raises(interface.Refusal, match="m99 is not in tonight's facts"):
         nightplan.publish(path, r)
     assert not (tmp_path / "cache").exists()
+    b = brief(("m31", "19:00", 30))
+    assert any("not among the targets" in w for w in nightplan.check({**b, "targets": []}, r))
     path.write_text(json.dumps(brief(("m31", "19:00", 30), also=[{"candidate": "m33", "why": "The <Moon> is close."}])))
     page = nightpage.page(r, nightplan.publish(path, r))
     assert "Bright Moon until dawn." in page and "The &lt;Moon&gt; is close." in page and page.index("M31") < page.index("What else there is")
     assert "it is high" in page[page.index("<table>"):page.index("</table>")] and "<img" not in page
-    assert "<b>19:00</b> to 19:" in page and "48° up, 33° away" in page
+    assert "<b>19:00</b> to 19:" in page and "48° up, 33° away" in page and "Best time" in page
     assert "not written yet" in nightpage.page(r, None)
 
 

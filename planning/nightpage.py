@@ -56,13 +56,14 @@ def schedule(steps):
 
 def table(targets, have, steps):
     """The night at a glance: the targets, most important first."""
-    planned = {s["candidate"]: s for s in reversed(steps) if s.get("candidate")}
-    heads = ["Target", "Can be seen", "Planned", "Exposure", "Why tonight", "Done so far", "Still needed"]
+    heads = ["Target", "Can be seen", "Best time", "Proposed", "Exposure", "Why tonight", "Done so far", "Still needed"]
     rows = []
     for t in targets:
-        c, s = have.get(t["candidate"]), planned.get(t["candidate"])
+        c, mine = have.get(t["candidate"]), [s for s in steps if s.get("candidate") == t["candidate"]]
+        best = c and c["best"]
         rows.append([f"<b>{e(t['name'])}</b>", spans(c["windows"]) if c else "?",
-                 f"{s['start']} to {s['end']}" if s else "not planned", length(s["minutes"]) if s else "",
+                 f"{hm(best['start'])} to {hm(best['end'])}" if best else "?",
+                     " and ".join(f"{s['start']} to {s['end']}" for s in mine) or "not tonight", length(sum(s["minutes"] for s in mine)) if mine else "",
                  *(words(t["short"][k]) for k in ("why", "done", "needs"))])
     return grid(heads, rows)
 
@@ -135,7 +136,7 @@ h1 { font-size:34px; line-height:1.2; margin:0 0 6px } h2 { font-size:27px; line
 .dim { color:var(--dim) } .dim, table { font-family:system-ui,sans-serif } .dim { font-size:15px }
 .lead { font-size:23px; line-height:1.45; margin:24px 0 18px } article, section { margin-top:48px; padding-top:30px; border-top:1px solid var(--line) } .what { color:var(--dim); margin-bottom:16px }
 table { width:100%; border-collapse:collapse; font-size:15px; line-height:1.4; margin:24px 0 } th, td { text-align:left; vertical-align:top; padding:10px 14px 10px 0; border-bottom:1px solid var(--line) }
-th { color:var(--dim); font-weight:400; font-size:13px } td:nth-child(-n+4) { min-width:82px } p, .others li { max-width:720px }
+th { color:var(--dim); font-weight:400; font-size:13px } td:nth-child(-n+5) { min-width:82px } p, .others li { max-width:720px }
 .others { font-size:16px } .others ul { padding-left:18px; margin:6px 0 } .others li { margin:8px 0 } footer { margin-top:48px }
 @media (max-width:760px) { body { font-size:17px } h1 { font-size:28px } .lead { font-size:20px } thead { display:none } table, tbody, tr, td { display:block }
   tr { padding:14px 0; border-bottom:1px solid var(--line) } td { border:0; padding:2px 0 } td:nth-child(n+2)::before { content:attr(data-head) ": "; color:var(--dim) } }

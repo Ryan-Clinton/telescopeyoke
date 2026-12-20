@@ -34,13 +34,18 @@ JSON, its shape in `schemas/nightplan.schema.json` under `$defs/briefing`. A par
 |---|---|
 | `assessment` | The night and the recommendation, in two or three sentences. |
 | `night` | The reasoning: what the Moon does through the night, and how the order follows from it. |
-| `targets` | The few worth doing, most important first: `candidate` (its id in the facts), `name`, `what` it is, `why` tonight, `previous` work and what came of it, what it still `needs` and `short` (why, done and needs in a sentence or two each, for the table). |
+| `targets` | Those worth doing, most important first: `candidate` (its id in the facts), `name`, `what` it is, `why` tonight, `previous` work and what came of it, what it still `needs` and `short` (why, done and needs in a sentence or two each, for the table). |
 | `schedule` | The proposed night in order, from dark to dawn: `start`, `name`, `candidate` and `minutes` of light, and a `note`. Fill the dark hours. The Moon's height and distance at each start are worked out. |
 | `changes` | What to keep and what to drop if the night is cut short. |
 | `also` | Candidates set aside, a line each: why not tonight. |
 
 - Say why in terms of the science and of our own record, with the figures that matter. Never "it is visible".
-- Four or five targets at most. The rest go in `also`, or are left for the page to list.
+- Every target in the schedule is in the target table, however many that is; `--brief` refuses one that is not. The rest go
+  in `also`, or are left for the page to list.
+- The most important target goes early unless the sky gives a reason, and the reason is written down. The table shows
+  each target's best time beside its proposed one.
+- The Moon decides whether a target is worth doing, not only for how long. Use what our own runs reached under it
+  (`frames/*/*/depth.json`) before giving a faint search moonlit time.
 - **No weather.** This plans the night by the Moon and the targets; the forecast is a separate conversation, and never
   shortens, stops or reorders the plan (the owner, 20 December 2026). Bringing the kit in for rain is the rain watch's
   job on the night.

@@ -67,6 +67,8 @@ def check(brief, report):
     from planning import nightreport
     have = {c["id"]: c for c in report["candidates"]}
     wrong = [f"{x['candidate']} is not in tonight's facts" for x in brief["targets"] + brief["also"] if x["candidate"] not in have]
+    told = {t["candidate"] for t in brief["targets"]}
+    wrong += [f"{s['name']} is in the schedule but not among the targets" for s in brief["schedule"] if s.get("candidate") and s["candidate"] not in told]
     timed = []
     for s in brief["schedule"]:
         start = end = moment(s["start"], report)

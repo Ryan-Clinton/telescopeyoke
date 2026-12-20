@@ -690,7 +690,7 @@ def gather(cfg, date=None, demo=False, now=None):
             sources.append({"name": name, "state": "missing", "from": None, "why": f"{problem.__class__.__name__}: {problem}"})
             return empty
 
-    rep = tonight.build(cfg, date, offline=date is not None, demo=demo, most=None)
+    rep = tonight.build(cfg, date, offline=date is not None, demo=demo, most=None, weather=False)
     for s in rep.get("sources") or []:
         sources.append({"name": s["source"], "state": STATES.get(s["state"], s["state"]), "from": s.get("fetched"), "why": None})
     costs = None if demo else ask("What our nights cost (history.py)", blockcost.kept_costs, None)
