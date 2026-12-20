@@ -85,6 +85,7 @@ COMMANDS = {
     "stats.py": ("read_only", {}, {}),
     "situation.py": ("read_only", {}, {}),
     "bench.py": ("local_write", {"list": "read_only", "results": "read_only"}, {}),   # a Claude session on the demo only (TY_DEMO, its own TY_DATA)         # the observatory in one view, for reviews            # the observatory's record in figures
+    "nightplan.py": ("local_write", {}, {"--date": "read_only"}),   # the evening's report and plan; moves nothing
     "nightreplay.py": ("read_only", {}, {}),      # a kept night replayed under a policy; moves nothing
     "outcome.py": ("read_only", {}, {}),          # what each session got, from its records
     "horizon.py": ("hardware", {"--show": "read_only", "--forget": "local_write", "--use-aside": "local_write"}, DRY),
@@ -186,7 +187,7 @@ TY_PASSES = {"mount": "mount.py", "tonight": "tonight.py", "shoot": "shoot.py", 
              "agent-report": "agentlog.py", "streak": "streak.py",
              "lucky": "lucky.py", "moon": "moon.py", "collimation": "collimation.py", "onboard": "onboard.py",
              "jobs": "jobs.py", "bg": "jobs.py", "stats": "stats.py", "situation": "situation.py",
-             "diagnose": "diagnose.py"}
+             "diagnose": "diagnose.py", "plan": "nightplan.py"}
 
 
 def script_of(word):

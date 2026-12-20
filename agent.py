@@ -686,41 +686,24 @@ def _span(group):
                                              for i, a in enumerate(group) for b in group[i + 1:]])
 
 
-IN_PROGRESS_DAYS = 60   # a picture last added to within this is still in progress
-
-
 def in_progress(rep, data=None, now=None, limit=5):
-    """The pictures being built up that are up tonight: a target with a
-    combined stack in some filter (frames/NAME/combined-BAND, restack.py's)
-    added to within IN_PROGRESS_DAYS, the most recently added to first.
-    The minutes stacked in each filter are from each combined stack's
-    restack.json, and the thinnest filter is given with the minutes it
-    needs to match the deepest. 2 December 2026: IC 405 had 178 min of Ha
-    and 79 of OIII, and the plan never named it."""
-    base = (data or config.DATA) / "frames"
+    """The pictures being built up that are up tonight, with the minutes
+    stacked in each filter and what each still wants, as the owner said it
+    (programmes/pictures/aims.toml): never the thinnest filter topped up
+    because it is thin."""
+    from planning import pictures
+    up = {stacking.folder_name(t["id"]): t for t in rep["targets"]}
     out = []
-    for t in rep["targets"]:
-        folder = base / stacking.folder_name(t["id"])
-        if not folder.is_dir():
+    for p in pictures.aims():
+        t = up.get(stacking.folder_name(p["target"]))
+        if not t:
             continue
-        nights, days = history(t["id"], data, now)
-        if days is None or days > IN_PROGRESS_DAYS:
-            continue
-        minutes = {}
-        for c in folder.glob("combined-*/restack.json"):
-            try:
-                seconds = json.loads(c.read_text(encoding="utf-8"))["summary"]["total_exposure_s"]
-            except (OSError, ValueError, KeyError, TypeError):
-                continue
-            minutes[c.parent.name.removeprefix("combined-")] = round(seconds / 60)
-        if not minutes:
-            continue
-        minutes = dict(sorted(minutes.items(), key=lambda kv: -kv[1]))
-        thin = min(minutes, key=minutes.get) if len(minutes) > 1 else None
-        out.append(dict(_target(t), what=describe(t), minutes=minutes, nights_imaged=nights,
-                        days_since_imaged=round(days, 1), thinnest=thin,
-                        needs_minutes=max(minutes.values()) - minutes[thin] if thin else 0))
-    out.sort(key=lambda p: p["days_since_imaged"])
+        rows = pictures.progress(p, data)
+        nights, days = history(p["target"], data, now)
+        out.append(dict(_target(t), what=describe(t), aim=p["aim"], minutes={r["filter"]: r["stacked"] for r in rows},
+                        wants=[f"{r['filter']}: {r['wanted']}" + (f", {r['added']} min added" if r["added"] else "")
+                               for r in rows if r["state"] == "wanted"],
+                        nights_imaged=nights, days_since_imaged=None if days is None else round(days, 1)))
     return out[:limit]
 
 
@@ -856,7 +839,6 @@ def photometry(command):
 SETUP_MINUTES = 20    # out of the house to the first field when nothing is set up: power, settime, the
                       # motor focus and the first GoTo with its plate solve (an estimate from the nights
                       # of October and November 2026 with the feet on their stickers; a moved tripod is longer)
-READY_WITHIN = 3600   # a plate solve this recent (seconds) means the telescope is out, aimed and working
 SLACK = 0.2           # the share of a marginal clear spell left unplanned: setup over-runs, cloud, fog
 SLACK_MIN = 10        # and never less than this many minutes
 FOLLOW_MINUTES = 10   # a second look at one mosaic panel holding a candidate: twice a panel's visit,
@@ -864,12 +846,14 @@ FOLLOW_MINUTES = 10   # a second look at one mosaic panel holding a candidate: t
 
 
 def ready(now=None):
-    """Whether the telescope is set up now: a plate solve in the last
-    READY_WITHIN seconds (mount.LAST_SOLVE). Asked at 23:00 with the kit
-    indoors, a plan starting at 23:00 is no plan (3 November 2026)."""
+    """Whether observing can begin now: outside, the clock set, the camera
+    cold and the focus checked (readiness.stage). Until 20 December 2026 a
+    plate solve in the last hour stood for it, which nothing has before the
+    night's first target."""
+    import readiness
     try:
-        return (now or time.time()) - mount.LAST_SOLVE.stat().st_mtime < READY_WITHIN
-    except OSError:
+        return readiness.stage(now)["ready"]
+    except Exception:     # noqa: BLE001 - a check that cannot be made is not a telescope set up
         return False
 
 
@@ -1210,7 +1194,16 @@ def outlook(demo=False, tonight=None, open_candidates=None):
             out.append(f"  FIRST {s['step']}{'' if s['needs_sky'] else ' (no sky needed)'}: {s['command']}")
     elif inst.get("error"):
         out.append(f"KIT: not read ({inst['error']})")
-    if rec.get("steps"):
+    import nightplan
+    force = nightplan.agreed() if tonight is None else None
+    if force:                      # what was agreed comes before anything worked out here
+        out.append(f"AGREED {datetime.fromisoformat(force['agreed']['at']).astimezone():%H:%M}, revision {force['revision']}: "
+                   f"{force['objective']} (./ty plan)")
+        for s in force["steps"]:
+            out.append(f"  {hm(datetime.fromisoformat(s['start']))} {s['candidate']}, {s['minutes']:g} min ({s['why']})")
+        for f in force["fallbacks"]:
+            out.append(f"  IF {f['when']}: {f['do']}")
+    elif rec.get("steps"):
         planned = sum(s["minutes"] for s in rec["steps"])
         setup = "" if rec.get("ready", True) else f", after {SETUP_MINUTES} min to set up (nothing set up now)"
         out.append(f"PLAN from {hm(rec['from'])}{setup}; {clear}, {planned:g} min of it planned:")
@@ -1219,7 +1212,7 @@ def outlook(demo=False, tonight=None, open_candidates=None):
     else:
         out.append(f"PLAN: {rec.get('note') or 'nothing fits'}")
     for p in t.get("discovery") or []:
-        if p.get("request") and p.get("window"):
+        if p.get("request") and p.get("window") and not force:
             out.append(f"ASKED FOR, not in the plan until agreed: {p['programme']} (from {p['request']}): {p['why']}, "
                        f"up {hm(p['window'][0])}-{hm(p['window'][1])}, {p['minutes']:g} min; {p['rationale']} {p['command'] or 'No command'}"
                        + "".join(f"; OWED: {o}" for o in p.get("owed") or []))
@@ -1228,8 +1221,7 @@ def outlook(demo=False, tonight=None, open_candidates=None):
                    + ("; new" if a["new"] else "; adds to its stack"))
     for p in rec.get("in_progress") or []:
         made = ", ".join(f"{m} min {b}" for b, m in p["minutes"].items())
-        more = (f"; {p['thinnest']} thinnest, {p['needs_minutes']} min more to match" if p["thinnest"]
-                and p["needs_minutes"] else "")
+        more = f"; wants {'; '.join(p['wants'])}" if p["wants"] else ""
         out.append(f"  IN PROGRESS {p['id']}" + (f" ({p['name']})" if p['name'] else "") + f": {made}{more}; best {hm(p['best_time'])}")
     if rec.get("left_out"):
         out.append("  not tonight: " + "; ".join(f"{s['what']} ({s['why']})" for s in rec["left_out"]))

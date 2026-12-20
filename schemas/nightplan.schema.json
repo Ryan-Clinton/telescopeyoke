@@ -1,0 +1,616 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/nightplan.schema.json",
+ "title": "The evening's plan",
+ "description": "cache/nightplan/DATE/report.json, and data.report of: ty plan --json. Under $defs: plan (a recommendation) and plans (plans.json, every revision).",
+ "type": "object",
+ "required": [
+  "evening",
+  "made",
+  "site",
+  "later_night",
+  "conditions",
+  "candidates",
+  "sources"
+ ],
+ "properties": {
+  "evening": {
+   "type": "string"
+  },
+  "made": {
+   "type": "string"
+  },
+  "later_night": {
+   "type": "boolean"
+  },
+  "site": {
+   "type": "object",
+   "required": [
+    "name",
+    "timezone"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "timezone": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "conditions": {
+   "type": "object",
+   "description": "Darkness, every clear spell (null: no forecast), the hours, the Moon, the sky now, the kit and the skyline."
+  },
+  "candidates": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/candidate"
+   }
+  },
+  "not_listed": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "costs": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "name",
+     "state"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "fresh",
+       "old",
+       "missing"
+      ]
+     },
+     "from": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "why": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": false
+   }
+  }
+ },
+ "additionalProperties": true,
+ "$defs": {
+  "candidate": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "kind",
+    "from",
+    "question",
+    "source",
+    "state",
+    "done",
+    "missing",
+    "windows",
+    "in_clear",
+    "highest",
+    "best",
+    "event",
+    "least_minutes",
+    "wanted_minutes",
+    "overhead_minutes",
+    "block_minutes",
+    "settings",
+    "limits",
+    "next_chance",
+    "command",
+    "records",
+    "cost"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9_.-]+$",
+     "description": "A slug: an objective's tag, and the first word of its schedule step's label."
+    },
+    "name": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "from": {
+     "type": "string",
+     "description": "us, or the project or organisation that asked."
+    },
+    "question": {
+     "type": "string",
+     "description": "What observing it would establish, in the source's words."
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "state": {
+     "enum": [
+      "possible",
+      "not up",
+      "behind the skyline",
+      "beyond the mount's reach",
+      "only in twilight",
+      "too short",
+      "over for tonight",
+      "not while clear",
+      "not ready",
+      "done"
+     ]
+    },
+    "done": {
+     "type": "array",
+     "description": "Past runs, newest first. null in a stage: not known, never no."
+    },
+    "missing": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "windows": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+       "type": "string"
+      }
+     },
+     "description": "Geometry alone: dark, high enough, clear of the skyline, within the mount's reach."
+    },
+    "in_clear": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+       "type": "string"
+      }
+     },
+     "description": "The windows cut to the forecast's clear spells."
+    },
+    "highest": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "best": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "required": [
+      "start",
+      "end",
+      "why"
+     ],
+     "properties": {
+      "start": {
+       "type": "string"
+      },
+      "end": {
+       "type": "string"
+      },
+      "why": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": true,
+     "description": "One candidate's best time by the sky alone; if_clear is the same within the clear spells."
+    },
+    "event": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "least_minutes": {
+     "type": "number"
+    },
+    "wanted_minutes": {
+     "type": "number"
+    },
+    "field_minutes": {
+     "type": "number"
+    },
+    "block_minutes": {
+     "type": "number"
+    },
+    "overhead_minutes": {
+     "type": "number"
+    },
+    "settings": {
+     "type": "object"
+    },
+    "limits": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "next_chance": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "command": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "records": {
+     "type": "array"
+    },
+    "cost": {
+     "type": "object"
+    }
+   },
+   "additionalProperties": true
+  },
+  "plan": {
+   "type": "object",
+   "required": [
+    "objective",
+    "criteria",
+    "summary",
+    "steps",
+    "fallbacks",
+    "left_out"
+   ],
+   "properties": {
+    "objective": {
+     "type": "string",
+     "minLength": 1
+    },
+    "criteria": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "minItems": 1
+    },
+    "summary": {
+     "type": "string"
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "candidate",
+       "start",
+       "minutes",
+       "why"
+      ],
+      "properties": {
+       "candidate": {
+        "type": "string"
+       },
+       "start": {
+        "type": "string",
+        "description": "HH:MM in the night, or a full ISO time."
+       },
+       "minutes": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "Of light, in all; the overheads are added by the check."
+       },
+       "why": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "fallbacks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "when",
+       "candidates",
+       "do"
+      ],
+      "properties": {
+       "when": {
+        "type": "string"
+       },
+       "condition": {
+        "enum": [
+         "cloud",
+         "clear",
+         "failure",
+         null
+        ]
+       },
+       "candidates": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "least_minutes": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "needs": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "do": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "left_out": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "candidate",
+       "why"
+      ],
+      "properties": {
+       "candidate": {
+        "type": "string"
+       },
+       "why": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     }
+    }
+   },
+   "additionalProperties": false,
+   "description": "A recommendation as the agent writes it (./ty plan --recommend FILE)."
+  },
+  "revision": {
+   "type": "object",
+   "required": [
+    "revision",
+    "made",
+    "report_made",
+    "warnings",
+    "agreed",
+    "candidates",
+    "objective",
+    "criteria",
+    "summary",
+    "steps",
+    "fallbacks",
+    "left_out"
+   ],
+   "properties": {
+    "revision": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "made": {
+     "type": "string"
+    },
+    "report_made": {
+     "type": "string"
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "objective": {
+     "type": "string",
+     "minLength": 1
+    },
+    "criteria": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "minItems": 1
+    },
+    "summary": {
+     "type": "string"
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "candidate",
+       "start",
+       "end",
+       "minutes",
+       "block_minutes",
+       "overhead_minutes",
+       "why",
+       "command"
+      ],
+      "properties": {
+       "candidate": {
+        "type": "string"
+       },
+       "start": {
+        "type": "string"
+       },
+       "end": {
+        "type": "string"
+       },
+       "minutes": {
+        "type": "number"
+       },
+       "block_minutes": {
+        "type": "number"
+       },
+       "overhead_minutes": {
+        "type": "number"
+       },
+       "why": {
+        "type": "string"
+       },
+       "command": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "fallbacks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "when",
+       "candidates",
+       "do"
+      ],
+      "properties": {
+       "when": {
+        "type": "string"
+       },
+       "condition": {
+        "enum": [
+         "cloud",
+         "clear",
+         "failure",
+         null
+        ]
+       },
+       "candidates": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "least_minutes": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "needs": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "do": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "left_out": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "candidate",
+       "why"
+      ],
+      "properties": {
+       "candidate": {
+        "type": "string"
+       },
+       "why": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "candidates": {
+     "type": "object",
+     "description": "Its own copy of what it uses, so a later report cannot change what was agreed."
+    },
+    "agreed": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "required": [
+      "at",
+      "words"
+     ],
+     "properties": {
+      "at": {
+       "type": "string"
+      },
+      "words": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  },
+  "plans": {
+   "type": "object",
+   "required": [
+    "evening",
+    "revisions"
+   ],
+   "properties": {
+    "evening": {
+     "type": "string"
+    },
+    "revisions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/revision"
+     }
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}

@@ -307,7 +307,7 @@ PAGE = Template(r"""<!doctype html>
 </style></head><body><main>
 <header>
   <h1>telescopeyoke</h1>
-  <div class="dim">night of $date · report made $generated · <span id="clock"></span></div>
+  <div class="dim">night of $date · report made $generated · <a href="planning.html">the evening's plan</a> · <span id="clock"></span></div>
 </header>
 <div class="cards">$cards</div>
 <div class="conditions">$conditions</div>

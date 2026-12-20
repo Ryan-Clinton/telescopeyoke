@@ -1,6 +1,15 @@
 # Night planner: specification
 
-Status: specified 20 December 2026, not built. Today's tools are `./ty outlook` and `./ty night`.
+Status: built 20 December 2026 (`nightplan.py`, `planning/nightreport.py`, `planning/nightpage.py`); no evening planned
+with it yet. Still owed: the changes to the instructions in section 8, except `AGENTS.md` and the `nightly-setup`
+skill's planning stage, which are made; moving the minutes table out of `docs/agents/owner-jobs.md`.
+
+Built differently from the text below: the command is `nightplan.py` at the root, with the gathering and the page in
+`planning/`; picture aims are in `programmes/pictures/aims.toml`, as every `programmes/*.toml` is a discovery
+programme; two more states, `beyond the mount's reach` and `over for tonight`; AAVSO stars that ask for V are counted
+in a line, not listed, while the camera has no V; `agent.recommend()` stays, as `ty night --json` gives its answer;
+`ty night` and `ty outlook` still work out their own answer, the outlook saying an agreed plan first; the meridian
+swing is not in a block's cost.
 
 ## 1. What it is for
 

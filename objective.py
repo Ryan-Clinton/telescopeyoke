@@ -126,7 +126,8 @@ def key(sid):
     return (sid or "owner")[:8]
 
 
-def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, contingencies=()):
+def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, contingencies=(), plan=None):
+    """`plan` is {"evening", "revision"} when it is a night's agreed plan (nightplan.py)."""
     if mode not in REVIEW_S:
         raise SystemExit(f"--mode is one of {', '.join(REVIEW_S)}")
     now = now or time.time()
@@ -134,6 +135,8 @@ def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, 
          "tags": [t.lower() for t in tags], "opened": now, "last_review": now, "reviews": [], "evidence": [],
          "contingencies": [{"when": w, "do": d} for w, d in contingencies], "key": key(sid),
          "operator": sid}
+    if plan:
+        o["plan"] = dict(plan)
     for c in o["contingencies"]:
         if c["when"] not in CONDITIONS:
             raise SystemExit(f"a contingency's condition is one of {', '.join(CONDITIONS)}")
@@ -150,6 +153,39 @@ def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, 
     except ValueError:
         _write(home, sid, o)
         return o
+
+
+def revise(home, sid, words, criteria, tags=(), contingencies=(), plan=None):
+    """The open objective brought up to date with a newly agreed plan. Its
+    evidence, reviews, actions and start stay. Reviews name criteria by
+    number, so each keeps its own: a new one goes on the end, and one no
+    longer wanted is marked dropped, its number never used again."""
+    if any(w not in CONDITIONS for w, _ in contingencies):
+        raise SystemExit(f"a contingency's condition is one of {', '.join(CONDITIONS)}")
+
+    def how(o):
+        o["criteria"] += [c for c in criteria if c not in o["criteria"]]
+        o["dropped"] = [f"C{i}" for i, c in enumerate(o["criteria"], 1) if c not in criteria]
+        o.update(words=words, tags=[t.lower() for t in tags],
+                 contingencies=[{"when": w, "do": d} for w, d in contingencies])
+        if plan:
+            o["plan"] = dict(plan)
+    return _update(home, sid, how)
+
+
+def for_evening(home, evening):
+    """{session: objective} of the open objectives made from that evening's
+    agreed plan, whichever session holds them."""
+    out = {}
+    for p in sorted(Path(home).glob("objective-*.json")):
+        sid = p.stem.removeprefix("objective-")
+        try:
+            o = load(home, sid)
+        except (OSError, ValueError):
+            continue
+        if o and (o.get("plan") or {}).get("evening") == evening:
+            out[sid] = o
+    return out
 
 
 def evidence(home, sid, words, now=None, action=None):
@@ -203,7 +239,8 @@ def close(home, sid, how, why, now=None):
 def brief(o):
     """The objective as the agent must read it on every wake-up."""
     lines = [f"OBJECTIVE ({o['mode']}): {o['words']}"]
-    lines += [f"  C{i}: {c}" for i, c in enumerate(o["criteria"], 1)]
+    lines += [f"  C{i}: {c}" + (" (dropped)" if f"C{i}" in o.get("dropped", []) else "")
+              for i, c in enumerate(o["criteria"], 1)]
     lines += [f"  if {c['when']}: {c['do']}" for c in o.get("contingencies", [])]
     for e in o["evidence"][-3:]:
         lines.append(f"  evidence {time.strftime('%H:%M', time.gmtime(e['at']))}: {e['words']}")

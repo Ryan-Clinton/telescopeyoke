@@ -203,6 +203,7 @@ class Night:
         self.unix = self.times.unix
         self.frame = AltAz(obstime=self.times, location=self.location)
         self.future = self.unix >= now.timestamp()
+        self._places, self._lst = {}, None
 
         sun = get_body("sun", self.times, self.location)
         moon = get_body("moon", self.times, self.location)
@@ -265,8 +266,9 @@ class Night:
 
     def hour_angle(self, ra):
         """Hours from the meridian at each sample, west positive, -12 to 12."""
-        lst = self.times.sidereal_time("mean", longitude=self.location.lon).deg
-        return ((lst - ra + 180) % 360 - 180) / 15
+        if self._lst is None:
+            self._lst = self.times.sidereal_time("mean", longitude=self.location.lon).deg
+        return ((self._lst - ra + 180) % 360 - 180) / 15
 
     def stretches(self, ra, dec, start=None, end=None, dark=None):
         """When a fixed place is dark (or `dark`), high enough, clear of the
@@ -274,8 +276,10 @@ class Night:
         ([(first, last sample)], altitude, azimuth). Split where something
         is in the way, which assess()'s one span is not."""
         from mount import MAX_HOUR_ANGLE
-        alt, az = self.altaz_fixed([ra], [dec])
-        alt, az = alt[0], az[0]
+        if (ra, dec) not in self._places:          # the planner asks several things of each place
+            alt, az = self.altaz_fixed([ra], [dec])
+            self._places[ra, dec] = alt[0], az[0]
+        alt, az = self._places[ra, dec]
         good = ((self.dark if dark is None else dark) & (alt >= self.horizon(az, self.min_alt))
                 & (np.abs(self.hour_angle(ra)) <= MAX_HOUR_ANGLE))
         if start:

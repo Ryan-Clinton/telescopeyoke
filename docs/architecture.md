@@ -273,6 +273,11 @@ a missed one fails only when that line runs.
 | [`schedule.py`](../schedule.py) | Runs the agreed steps |
 | [`dispatch.py`](../dispatch.py) | Chooses the next step |
 | [`planning/programmeplan.py`](../planning/programmeplan.py) | The discovery fields tonight |
+| [`nightplan.py`](../nightplan.py) | `ty plan`: the evening's report, the plan checked against it, and what was agreed |
+| [`planning/nightreport.py`](../planning/nightreport.py) | Gathers the report: the conditions and every candidate |
+| [`planning/nightpage.py`](../planning/nightpage.py) | Lays it out as `web/planning.html` |
+| [`planning/blockcost.py`](../planning/blockcost.py) | What a block of observing costs beyond its light |
+| [`planning/pictures.py`](../planning/pictures.py) | The pictures being built up and what each filter still wants |
 | [`askedfor.py`](../askedfor.py) | Stars another project asks for, read from a shared folder and shown beside the discovery fields as candidates |
 | [`photometry.py`](../photometry.py) | One star's brightness in a session, frame by frame, by Photutils against fixed comparison stars |
 | [`goals.py`](../goals.py) | What each observation is for |

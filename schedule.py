@@ -45,6 +45,8 @@ import functools
 import json
 import math
 import os
+import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -2069,15 +2071,53 @@ def gap(plan=None, now=None):
     return free, None, len(steps) + 1
 
 
+def offers(cfg, costs=None):
+    """What fill() may offer tonight, in order: [{"id", "name", "command",
+    "windows", "least", "block"}]. `block(room)` is (the whole block's
+    minutes, the command) for the most of it that fits in `room` minutes, or
+    None. With a plan in force (nightplan.agreed) only its steps and then
+    its fallbacks; with none, our own programmes as they come best, never a
+    star another project asked for."""
+    import nightplan
+    from planning import blockcost, nightreport
+    force = nightplan.agreed()
+    out = []
+    if force:
+        steps = {s["candidate"]: s["minutes"] for s in force["steps"]}
+        for i in nightplan.named(force):
+            c = force["candidates"][i]
+            if not nightplan.observes(c["command"]):
+                continue
+
+            def block(room, c=c, most=steps.get(i, c["wanted_minutes"])):
+                light = nightreport.light_in(c, room, most, costs)
+                return light and (nightreport.block_of(c, light, costs)["minutes"], nightplan.command_for(c, light))
+            out.append({"id": i, "name": c["name"], "windows": nightplan.spans(c["windows"]), "block": block})
+        return out
+    from planning import programmeplan
+    for p in programmeplan.discovery_tonight():
+        window = p.get("in_clear") or p.get("window")
+        if p.get("request") or not p.get("command") or not p.get("minutes") or not window:
+            continue
+
+        def block(room, p=p):
+            each = blockcost.block(p["minutes"], "--guide" in p["command"], costs=costs)["minutes"]
+            fields = min(p.get("panels") or 1, int(room // each))     # a mosaic by the panels that fit
+            return (each * fields, p["command"].split()) if fields else None
+        out.append({"id": p["programme"], "name": p["field"], "windows": [tuple(
+            datetime.fromisoformat(t) if isinstance(t, str) else t for t in window)], "block": block})
+    return out
+
+
 def fill(plan=None, now=None, programmes=None, check=None):
     """What to put in the time a lost step leaves: the first of tonight's
-    discovery programmes (in the order they come best) that is up at the
-    start of the gap, fits it, has not been done tonight, and whose path is
-    clear of everything known to be in the way. Returns {"label", "minutes",
-    "command", "at", "words": the one command that takes it} or None.
-    `programmes` and `check` stand in for programmeplan.discovery_tonight() and
-    path(). 1 November 2026: when TOI-2046 b went behind the
-    house, the telescope waited for a person to choose what next."""
+    offers (offers()) that is up at the start of the gap, fits it with its
+    GoTo and lost frames counted, is not done, running or queued already, and
+    whose path is clear of everything known to be in the way. Returns
+    {"label", "minutes", "command", "at", "words": the one command that takes
+    it} or None: an offer in words, adding nothing. `programmes` and `check`
+    stand in for offers() and path(). 1 November 2026: when TOI-2046 b went
+    behind the house, the telescope waited for a person to choose what next."""
     plan = load() if plan is None else plan
     now = time.time() if now is None else now
     found = gap(plan, now)
@@ -2085,41 +2125,36 @@ def fill(plan=None, now=None, programmes=None, check=None):
         return None
     start, end, place = found
     room = (end - start) / 60 if end else FILL_OPEN_S / 60
+    cfg = settings() if check is None or programmes is None else None
     if programmes is None:
-        from planning import programmeplan
-        programmes = programmeplan.discovery_tonight()
-    done = " ".join(" ".join(s.get("command") or []) for s in plan["steps"] if s.get("status") == "done")
-    cfg = None
+        from planning import blockcost
+        programmes = offers(cfg, blockcost.kept_costs())
+    had = [" ".join([s.get("label") or "", *(s.get("command") or [])]) for s in plan["steps"]
+           if s.get("status") in ("done", "running", "queued")]
     for p in programmes:
-        # Asked for by another project: only what the evening agreed is run, and that is in the schedule.
-        if p.get("request") or not p.get("command") or not p.get("minutes") or p["minutes"] > room:
+        if any(re.search(rf"(?<![\w.-]){re.escape(p['id'])}(?![\w.-])", words) for words in had):
             continue
-        window = p.get("in_clear") or p.get("window")
+        window = next((w for w in p["windows"] if w[0].timestamp() <= start < w[1].timestamp()), None)
         if not window:
             continue
-        opens, closes = (t.timestamp() if hasattr(t, "timestamp") else datetime.fromisoformat(t).timestamp()
-                         for t in window)
-        if not (opens <= start and start + 60 * p["minutes"] <= closes):
+        block = p["block"](min(room, (window[1].timestamp() - start) / 60))
+        if not block:
             continue
-        if p["programme"] in done:
-            continue
-        step = {"command": p["command"].split(), "start": start, "end": start + 60 * p["minutes"]}
-        if check is None:
-            cfg = cfg or settings()
+        minutes, command = block
+        step = {"command": command, "start": start, "end": start + 60 * minutes}
         checked = (check or (lambda s: path(s, cfg)))(step)
         if checked and checked["behind"]:
             continue
-        label = f"{p['field']}: {p['programme']}, filling a lost step"
-        words = (f"./schedule.py add \"{label}\" {p['minutes']:g} --at {place} -- {p['command']}")
-        return {"label": label, "minutes": p["minutes"], "command": p["command"].split(), "at": place,
-                "start": start, "words": words}
+        label = f"{p['id']}: {p['name']}, filling a lost step"
+        words = f"./schedule.py add \"{label}\" {minutes:.0f} --at {place} -- {shlex.join(command)}"
+        return {"label": label, "minutes": round(minutes), "command": command, "at": place, "start": start, "words": words}
     return None
 
 
 def fill_words(offer):
     """The offer said to a person, or that nothing fits."""
     if not offer:
-        return "Nothing from tonight's discovery list fits the time left."
+        return "Nothing from tonight's plan or programmes fits the time left."
     return (f"To fill the time from {datetime.fromtimestamp(offer['start']):%H:%M}: {offer['label']} "
             f"({offer['minutes']:g} min): {offer['words']}")
 

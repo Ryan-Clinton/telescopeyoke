@@ -131,7 +131,7 @@ Each is a record of a real fault on the author's equipment: the symptom, what wa
 |---|---|---|
 | [The application](gui.md) | specification | The window and its companion page. |
 | [Running on Windows](windows-port.md) | specification | The Windows port. |
-| [Night planner](night-planner.md) | specification, not built | One command and a page for the evening's planning talk. |
+| [Night planner](night-planner.md) | built 20 December 2026, not yet used for an evening | One command and a page for the evening's planning talk. |
 | [Planning a night by what it gets](observing-plan-spec.md) | specification | The outcome-led planner, phase by phase. |
 | [Flexible plans](flexible-plans.md) | specification | Changing a night's plan when it goes wrong. |
 | [Finished pictures](picture-workflow.md) | guide | How a finished picture is made now: Siril's own workflow. |

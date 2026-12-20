@@ -10,9 +10,8 @@ agents. Deeper notes are in `docs/agents/`.
 **What a night is for is the person's choice.** On the owner's rig it is
 discovery (`docs/discovery.md`): novae in M31 and M33 (`programmes/`),
 Tabby's star and exoplanet transits first, pretty pictures in what is left.
-Planning a discovery night starts from `./ty night`'s `discovery` list, not
-the imaging planner's top targets. `./ty outlook` gives the short answer,
-its `recommendation` first; the research and papers are `./ty research`.
+Planning a night starts from `./ty plan` (`docs/night-planner.md`): every
+candidate, then the plan checked and agreed. `./ty outlook` gives the short answer; the research and papers are `./ty research`.
 Someone new is asked what they want; their first night is usually first
 light on something big and bright (the `first-night` skill).
 

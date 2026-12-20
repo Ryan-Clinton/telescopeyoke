@@ -181,6 +181,26 @@ def check_streams(imaging_ok, processes=None):
     return _ok("streams", "unknown", "no stream tonight (the nightly setup starts one if the owner wants it)")
 
 
+def stage(now=None, cooled=None):
+    """How far the kit is from observing: "indoors", "setting up" (outside,
+    with what is left in `left`), "ready" (to begin) or "observing". Apart
+    from ready_to_leave, which needs the schedule running and frames coming
+    and so is never true before the first target. Polar alignment, missing
+    darks, the rain watch and the schedule do not hold up a start."""
+    now = now or time.time()
+    outside = check_outside(now)
+    if outside["state"] != "ok":
+        return {"stage": "indoors", "ready": False, "left": [outside]}
+    checks = [check_clock(now), check_focus(now)]
+    if config.hardware()["camera"].get("cooled") if cooled is None else cooled:
+        checks.insert(1, check_camera())
+    left = [c for c in checks if c["state"] != "ok"]
+    if left:
+        return {"stage": "setting up", "ready": False, "left": left}
+    observing = check_imaging(now)["state"] == "ok"
+    return {"stage": "observing" if observing else "ready", "ready": True, "left": []}
+
+
 def report(now=None):
     now = now or time.time()
     out = [check_outside(now), check_rain(), check_clock(now), check_camera(), check_focus(now), check_polar(now),

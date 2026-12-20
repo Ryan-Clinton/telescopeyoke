@@ -1,0 +1,52 @@
+# The pictures being built up, and what each still needs: only what the owner
+# has said, as it was said. Read by ./ty plan and ./ty night
+# (planning/pictures.py). Minutes collected are counted from the frames kept
+# after `since`, never typed here.
+#
+# In [picture.filters.NAME]: add_minutes = 60, or a range [180, 240]; or
+# more = true when no amount has been said; or enough = true.
+# first = true: this filter before the others. moon = "down": moonless only.
+
+[[picture]]
+target = "IC 405"
+name = "Flaming Star"
+aim = "SHO, with the blue reflection nebula round AE Aur"
+status = "active"          # active, paused or finished
+since = 2026-12-02
+[picture.filters.OIII]
+add_minutes = [180, 240]   # "3-4 h"
+first = true
+moon = "down"
+[picture.filters.RGB]
+add_minutes = 60           # "about 1 h of RGB (or B)"
+[picture.filters.Ha]
+enough = true
+
+[[picture]]
+target = "NGC 2174"
+name = "Monkey Head"
+aim = "SHO"
+status = "active"
+since = 2026-12-02
+[picture.filters.Ha]
+more = true                # its shortest stack
+
+[[picture]]
+target = "NGC 2403"
+aim = "LRGB with Ha (the owner, 1 December 2026)"
+status = "active"
+since = 2026-12-02
+[picture.filters.L]
+more = true
+moon = "down"
+[picture.filters.R]
+more = true
+moon = "down"
+[picture.filters.G]
+more = true
+moon = "down"
+[picture.filters.B]
+more = true
+moon = "down"
+[picture.filters.Ha]
+more = true

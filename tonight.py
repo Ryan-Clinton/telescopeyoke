@@ -182,6 +182,7 @@ def weather_report(night, lat, lon, source=feeds):
         "clear_from": best[0]["time"] if best else None,
         "clear_to": best[-1]["time"] if best else None,
         "clear_hours": len(best), "notes": notes, "hours": hours,
+        "spells": spells(hours, agreed if centres else lambda h: h["clear"]),
         "fog_hours": [h["time"] for h in fog],
         "single_clear_hours": len(single), "centres": bool(centres),
     }
@@ -192,6 +193,27 @@ def clear_hour(h):
     ryanclinton.uk's Meanwhile page judges each centre's hours by this too."""
     return (h["cloud"] <= 30 and (h.get("rain_chance") or 0) < 30
             and (h.get("rain_mm") or 0) == 0 and not h["fog"])
+
+
+def spells(hours, ok):
+    """Every run of consecutive hours for which ok(hour) holds, in order:
+    {"from", "to" (the end of its last hour), "hours", and how many of the
+    forecast centres call its least sure hour clear}."""
+    out, run = [], []
+    for h in [*hours, None]:
+        good = h is not None and ok(h)
+        if good and (not run or h["time"].timestamp() - run[-1]["time"].timestamp() <= 3600):
+            run.append(h)
+            continue
+        if run:
+            weakest = min((x["centres"] for x in run if x.get("centres") and x["centres"]["of"]),
+                          key=lambda c: c["clear"] / c["of"], default=None)
+            last = run[-1]["time"]
+            out.append({"from": run[0]["time"], "to": datetime.fromtimestamp(last.timestamp() + 3600, last.tzinfo),
+                        "hours": len(run), "centres_clear": weakest and weakest["clear"],
+                        "centres": weakest and weakest["of"]})
+        run = [h] if good else []
+    return out
 
 
 def _longest(hours, ok):
@@ -373,7 +395,7 @@ def _when(value):
     return (when if when.tzinfo else when.replace(tzinfo=timezone.utc)).timestamp()
 
 
-def campaign_results(night, lat, lon, source=feeds, now=None):
+def campaign_results(night, lat, lon, source=feeds, now=None, most=MOST_CAMPAIGNS):
     """The AAVSO Target Tool's stars this camera can measure tonight: asked
     for by photometry in V or any filter (the 183C's green is close to V,
     untransformed; a filtered camera's bands are not V without a measured
@@ -416,7 +438,7 @@ def campaign_results(night, lat, lon, source=feeds, now=None):
                           requests.utils.quote(t["star_name"])})
         out.append(r)
     out.sort(key=lambda r: (not r["priority"], -(r["overdue"] if r["overdue"] is not None else 99)))
-    return out[:MOST_CAMPAIGNS]
+    return out[:most]
 
 
 def literature_results():
@@ -440,7 +462,8 @@ def supernova_results(night, source=feeds):
     return out
 
 
-def build(cfg, date=None, offline=False, demo=False):
+def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS):
+    """The night's report; `most` is how many AAVSO stars to list (None: all)."""
     # In demo mode the weather and sky brightness come from demo.py.
     source = feeds
     feeds.used.clear()
@@ -478,7 +501,7 @@ def build(cfg, date=None, offline=False, demo=False):
         results += comet_results(night, lat, lon, site.get("elevation_m", 0), source)
     results.sort(key=lambda r: -r["score"])
     supernovae = [] if offline else supernova_results(night, source)
-    campaigns = [] if offline else campaign_results(night, lat, lon, source)
+    campaigns = [] if offline else campaign_results(night, lat, lon, source, most=most)
     papers = [] if offline or demo else literature_results()
 
     now = datetime.now(night.tz)

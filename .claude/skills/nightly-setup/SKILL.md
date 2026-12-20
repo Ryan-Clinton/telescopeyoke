@@ -22,13 +22,15 @@ says to skip.
 
 ## Two stages: planning, then outside
 
-**Planning** (indoors, from the first talk of the night): `./ty outlook`,
-`./ty night` (discovery first on the owner's rig, the `discovery-night`
+**Planning** (indoors, from the first talk of the night): `./ty plan`
+(its page `planning.html`; discovery first on the owner's rig, the `discovery-night`
 skill for its targets), the clear hours and any rain due, what is left to
-image, the stars other projects ask for (`ASKED FOR` in the outlook). Put one
+image, the stars other projects ask for. Put one
 plan to the person, with why each target and what is left out; what the two
-of you agree, fallbacks included, is the night's objective (`./ty jobs
---objective`), and the schedule's steps are made from it. Nothing moves,
+of you agree, fallbacks included, is the night's objective: write it as a plan (`schemas/nightplan.schema.json`, `$defs/plan`),
+`./ty plan --recommend FILE`, and on their yes `./ty plan --agree "THEIR WORDS"`, which opens the
+objective; the schedule's steps are made from it (`./schedule.py replan` with the `steps.json` it names).
+A newer proposal changes nothing until they agree it. Nothing moves,
 nothing is recorded outside, no rain watch. After a summary or a new
 session: `./readiness.py` and `./ty jobs` say which stage the night is at;
 go on from there, never from memory.
@@ -140,8 +142,7 @@ project's commands refuse what is unsafe.
    cloudy spell takes them (`./calibrate.py dark`), said now, not found at
    stacking.
 7. The night's whole plan into the schedule, from the plan agreed before
-   they went out (`./ty outlook`, `./ty night`'s `discovery` list, the clear
-   hours and any rain due): every block added (`./schedule.py add`; `fill`
+   they went out (`./ty plan`'s plan in force and its `steps.json`): every block added (`./schedule.py add`; `fill`
    fills one gap, not the night), then `./schedule.py` (no action: the plan) read back to
    check it, then `./schedule.py run` as a job: the `imaging-run` skill for
    one target, `discovery-night` for a patrol.
