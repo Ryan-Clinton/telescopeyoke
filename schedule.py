@@ -1127,7 +1127,7 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             + (f"; its goal {got['achieved']}: {got['accepted']} accepted of {got['wanted']} wanted"
                if got and status == "done" else ""))
         say_outcomes(step, say)
-        if not ok and wait_for_cooler(say, sleep):
+        if not ok and wait_for_cooler(say, sleep, step):
             # Not the step's doing: it goes again, and has had no try counted.
             mark_id(step["id"], status="queued")
             continue
@@ -1172,13 +1172,21 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             return False
 
 
-def wait_for_cooler(say=print, sleep=time.sleep):
+def wait_for_cooler(say=print, sleep=time.sleep, step=None):
     """Waits while the camera keeper recovers from a cooler fault by itself
     (keeper.recover, about 11 minutes, then the cooling); whether it had to
-    and the camera is at its target again."""
+    and the camera is at its target again. Never past `step`'s own deadline or
+    end, nor once another step's fixed start has come."""
     import keeper
-    waited = False
+    waited, began = False, time.time()
+    ends = [not_before(step[k], began) for k in ("deadline", "until") if (step or {}).get(k)]
     while keeper.recovering():
+        due = [s["label"] for s in (load() if step else []) if s.get("status") == "queued" and s.get("not_before")
+               and s.get("id") != step.get("id") and not_before(s["not_before"], began) <= time.time()]
+        if due or any(time.time() >= e for e in ends):
+            say(f"{datetime.now():%H:%M} not waited for any longer: "
+                + (f"{due[0]} is due" if due else f"{step['label']} has reached its end"))
+            return False
         if not waited:
             say(f"{datetime.now():%H:%M} waiting: the camera is shut after a cooler fault and will be cooled again")
         waited = True

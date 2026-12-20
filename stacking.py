@@ -400,12 +400,14 @@ class MatchedCalibration(Calibration):
                         self.unstated |= {k for k in READ_CARDS if head.get(k) is not None and cards.get(k) is None}
                     if kind == "flat":
                         # Its flat-dark is the flat's own settings', not the light's.
-                        self._flat_cards = {k: head[k] for k in DARK_CARDS + READ_CARDS if k in head}
+                        self._flat_cards = {k: head[k] for k in (*DARK_CARDS, *READ_CARDS, "NAXIS1", "NAXIS2") if k in head}
                     return hdul[0].data.astype(np.float32)
         if quiet:
             return None
         if kind in ("dark", "flat-dark"):
-            self.needs[kind] = {k: cards[k] for k in DARK_CARDS + READ_CARDS if cards.get(k) is not None}
+            size = dict(zip(("NAXIS2", "NAXIS1"), self.shape)) if self.shape else {}
+            self.needs[kind] = {k: v for k in (*DARK_CARDS, *READ_CARDS, "INSTRUME", "NAXIS1", "NAXIS2")
+                                if (v := size.get(k, cards.get(k))) is not None}
         what = {"dark": "a dark at " + ", ".join(f"{k} {cards.get(k)}" for k in DARK_CARDS),
                 "flat": f"a flat for {cards.get('TELESCOP')} in {cards.get('FILTER') or 'no filter'}",
                 "flat-dark": f"a flat-dark at the flat's {cards.get('EXPTIME')} s",

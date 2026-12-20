@@ -58,11 +58,12 @@ def test_no_reset_no_cooling(rig, monkeypatch):
 def test_stop_calls_it_off(rig, monkeypatch):
     import jobs
     pid = os.getpid()
-    records.write(keeper.RECOVERY, {"at": time.time(), "pid": pid, "pid_start": jobs.started_at(pid),
+    records.write(keeper.RECOVERY, {"at": time.time(), "state": "resting", "pid": pid, "pid_start": jobs.started_at(pid),
                                     "boot": jobs.boot_id()})
     sent = []
     monkeypatch.setattr(keeper.os, "kill", lambda p, s: s and sent.append((p, s)))
     assert keeper.recovering() and keeper.stop(say=lambda s: None) and sent == [(pid, keeper.signal.SIGTERM)]
+    assert records.read(keeper.RECOVERY)["state"] == "cancelled"
 
 
 def test_the_night_waits_for_it(monkeypatch):
@@ -75,13 +76,33 @@ def test_the_night_waits_for_it(monkeypatch):
     assert not schedule.wait_for_cooler(lambda s: None, slept.append)
 
 
-def test_answering_is_not_ready(rig, monkeypatch):
-    """A keeper cooling after a recovery is waited for until it is cold."""
-    state = {"ready": False}
-    monkeypatch.setattr(keeper, "running", lambda: True)
-    monkeypatch.setattr(keeper, "ask", lambda *a, **k: state)
-    assert not keeper.recovering()                      # an ordinary start: no step is held for it
-    records.write(keeper.RECOVERY, {"at": time.time()})
-    assert keeper.recovering()
-    state["ready"] = True
+def test_a_recovery_is_followed_to_its_end(rig, monkeypatch):
+    """Waited for while it rests, resets and cools; over when cold, or when its time is up."""
+    altair.latch_fault("x", kind=altair.CHANGED)
+    go(rig)
+    kept = records.read(keeper.RECOVERY)
+    assert kept["state"] == "cooling" and keeper.recovering()
+    keeper.recovery_is("ready")
     assert not keeper.recovering()
+    keeper.recovery_is("failed")
+    assert records.read(keeper.RECOVERY)["state"] == "ready"        # an ended one is not reopened
+    records.write(keeper.RECOVERY, {**kept, "at": time.time() - keeper.RECOVERED_IN_S - 1})
+    assert not keeper.recovering()
+
+
+def test_a_second_fault_ends_it_failed(rig):
+    altair.latch_fault("x", kind=altair.CHANGED)
+    go(rig)
+    altair.latch_fault("y", kind=altair.CHANGED)
+    go(rig)
+    assert records.read(keeper.RECOVERY)["state"] == "failed" and not keeper.recovering()
+
+
+def test_the_wait_ends_for_what_is_due(monkeypatch):
+    import schedule
+    monkeypatch.setattr(keeper, "recovering", lambda: True)
+    monkeypatch.setattr(schedule, "not_before", lambda when, now: 0 if when == "past" else 9e9)
+    monkeypatch.setattr(schedule, "load", lambda: [])
+    assert not schedule.wait_for_cooler(lambda s: None, None, {"id": 1, "label": "a", "deadline": "past"})
+    monkeypatch.setattr(schedule, "load", lambda: [{"id": 2, "label": "b", "status": "queued", "not_before": "past"}])
+    assert not schedule.wait_for_cooler(lambda s: None, None, {"id": 1, "label": "a"})

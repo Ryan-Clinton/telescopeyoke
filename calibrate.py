@@ -268,13 +268,77 @@ def like_owed(args, settings):
     return True
 
 
-def as_owed(args, header):
-    """Refuses at the first frame when it is not what was asked for, whatever
-    differs (binning, bit depth and low noise are not set here)."""
-    need = getattr(args, "need", None)
-    if need and not any(stacking.matches(header, c, stacking.DARK_CARDS) and stacking.read_alike(header, c) for c in need):
-        raise interface.Refusal("CALIBRATION_REFUSED", "The camera's frames are not read out as the darks owed: "
-                                + ", ".join(f"{k} {header.get(k)}" for k in stacking.DARK_CARDS + stacking.READ_CARDS))
+def plain(header):
+    return {k: (v[0] if isinstance(v, tuple) else v) for k, v in header.items()}
+
+
+def unfit(header, shape, like):
+    """Why a frame may not go into a master, or None: every one is read out
+    as `like` (the dark owed, else the run's first frame), and a cooled
+    camera's is at its target."""
+    import altair
+    for key in stacking.DARK_CARDS + stacking.READ_CARDS:
+        if like.get(key) is not None and not stacking.matches(header, like, (key,)):
+            return f"{key} {header.get(key)}, not {like[key]}"
+    size = (like.get("NAXIS2"), like.get("NAXIS1"))
+    if None not in size and tuple(shape) != size:
+        return f"{shape[1]}x{shape[0]} pixels, not {size[1]}x{size[0]}"
+    target = header.get("SET-TEMP")
+    if target is not None:
+        at = header.get("CCD-TEMP")
+        if at is None:
+            return "the sensor's temperature was not read"
+        if abs(float(at) - float(target)) > altair.TEC_READY:
+            return f"the sensor at {at:g} °C, not {target:g}"
+    return None
+
+
+def gather(cam, seconds, args, like=None, dark=True, say=print):
+    """`args.frames` frames, each fit to go in, the cards they share, and what
+    was let in and what was not. A few unfit ones are taken again; more, or a
+    dark that is lit, and no master is made."""
+    frames, levels, temps, refused = [], [], [], []
+    spare, header = max(3, args.frames // 4), None
+    while len(frames) < args.frames:
+        n = len(frames) + 1
+        jobs.current().expect(seconds * 1.5 + 60, f"{seconds:g} s frame {n} of {args.frames}")
+        mosaic, cards = cam.frame(seconds)
+        cards = plain(cards)
+        level = float(np.median(mosaic[::8, ::8]))
+        if dark and level > 0.2 * WHITE:
+            raise interface.Refusal("CALIBRATION_REFUSED", "Those frames are bright. Darks need the cap on.")
+        why = unfit(cards, mosaic.shape, like or {})
+        if why:
+            refused.append(why)
+            say(f"  {seconds:g} s frame left out: {why}", flush=True)
+            if len(refused) > spare:
+                raise interface.Refusal("CALIBRATION_REFUSED", f"{len(refused)} frames were not fit for a master "
+                                        f"(the last: {why}), so none is made.")
+            continue
+        if header is None:
+            header = cards
+            like = like or {**cards, "NAXIS2": mosaic.shape[0], "NAXIS1": mosaic.shape[1]}
+        frames.append(mosaic)
+        levels.append(float(np.mean(np.minimum(mosaic[::8, ::8], level + 30))))
+        if cards.get("CCD-TEMP") is not None:
+            temps.append(float(cards["CCD-TEMP"]))
+        say(f"  {seconds:g} s frame {n} of {args.frames}  (level {levels[-1]:.2f}"
+            + (f", {temps[-1]:g} °C)" if temps else ")"), flush=True)
+    kept = {"NFRAMES": len(frames), "NREFUSED": len(refused), "LEVMIN": round(min(levels), 2),
+            "LEVMAX": round(max(levels), 2)}
+    if temps:
+        kept.update(TEMPMIN=min(temps), TEMPMAX=max(temps))
+    return frames, header, kept
+
+
+def evenness(dark):
+    """How much a dark's background differs across it: the range of its 4 by 4
+    blocks' means, hot pixels held down. Light getting in shows here first."""
+    top = float(np.median(dark)) + 30
+    rows, cols = dark.shape
+    means = [float(np.mean(np.minimum(dark[i * rows // 4:(i + 1) * rows // 4, k * cols // 4:(k + 1) * cols // 4], top)))
+             for i in range(4) for k in range(4)]
+    return round(max(means) - min(means), 3)
 
 
 def off_air(args):
@@ -330,7 +394,17 @@ def _day(path):
     return time.strftime("%d %b %Y", time.gmtime(path.stat().st_mtime))
 
 
-def _index_section(name, folder):
+OWED = "calibration/owed.json"
+
+
+def unmatched(header):
+    """The settings of the dark a kept flat still needs, or None: asked of the
+    matcher the science uses, the flat taken as the frame."""
+    found = stacking.MatchedCalibration(header.get("EXPTIME", 0), header.get("GAIN"), header=header)
+    return found.needs.get("dark")
+
+
+def _index_section(name, folder, owing=None):
     kept = _kept(folder)
     darks = sorted((k for k in kept if k[0].name.startswith("dark")), key=lambda k: float(k[1].get("EXPTIME", 0)))
     flats = sorted((k for k in kept if k[0].name.startswith("flat")),
@@ -344,10 +418,12 @@ def _index_section(name, folder):
     lines += ["", "### Flats", "", "| Filter | Light path | Exposure | Frames | Made | Versions | Its flat-dark |",
               "|---|---|---:|---:|---|---:|---|"]
     for path, h, count in flats:
-        matched = "SET-TEMP" in h and any(stacking.matches(d[1], h, stacking.DARK_CARDS) for d in darks)
+        need = unmatched(h) if "SET-TEMP" in h else None
+        if need and owing is not None:
+            owing.append({"camera": name, "train": h.get("TELESCOP"), "filter": h.get("FILTER"), "dark": need})
         lines.append(f"| {h.get('FILTER', 'any')} | {h.get('TELESCOP', '?')} | {float(h.get('EXPTIME', 0)):g} s | "
                      f"{h.get('NFRAMES', '?')} | {_day(path)} | {count} | "
-                     f"{('yes' if matched else 'MISSING') if 'SET-TEMP' in h else 'not used'} |")
+                     f"{('MISSING' if need else 'yes') if 'SET-TEMP' in h else 'not used'} |")
     bad = [k for k in kept if k[0].name.startswith("badpixels")]
     if bad:
         lines += ["", f"Bad-pixel map: {bad[0][1].get('NBAD', '?')} pixels, made {_day(bad[0][0])}."]
@@ -356,7 +432,7 @@ def _index_section(name, folder):
 
 def write_index(show=False):
     """calibration/INDEX.md: every camera's newest masters, to read before
-    asking for more. Reads headers only, and uses no camera."""
+    asking for more. Uses no camera."""
     root = config.DATA / "calibration"
     root.mkdir(parents=True, exist_ok=True)
     folders = sorted(p for p in config.DATA.glob("*/calibration") if p.is_dir() and p != root)
@@ -364,8 +440,9 @@ def write_index(show=False):
              "`./calibrate.py index`, and after every calibration run. The newest version of each is the one used.",
              "Individual frames are not kept. Each dark's level is in the run's log (`cache/schedule-darks-*.log`).", ""]
     darks = flats = 0
+    began, owing = time.time(), []
     for folder in folders:
-        lines += _index_section(folder.parent.name, folder)
+        lines += _index_section(folder.parent.name, folder, owing)
     if any(root.glob("*.fits")):
         lines += _index_section("183C (the original calibration folder)", root)
     for folder in [*folders, root]:
@@ -374,6 +451,8 @@ def write_index(show=False):
             flats += path.name.startswith("flat")
     path = root / "INDEX.md"
     path.write_text("\n".join(lines))
+    import records
+    records.write(config.DATA / OWED, {"at": began, "owed": owing})      # what jobs.calibration_owed says
     if show:
         print("\n".join(lines))
     return {"kind": "index", "file": str(path), "darks": darks, "flats": flats}
@@ -462,20 +541,14 @@ def run_matched(args, camera):
                 job = jobs.current()
                 for k, seconds in enumerate(args.exposure, 1):
                     job.step(k, f"{seconds:g} s darks")
-                    frames, header = [], None
-                    for i in range(args.frames):
-                        job.expect(seconds * 1.5 + 60, f"{seconds:g} s dark {i + 1} of {args.frames}")
-                        mosaic, header = cam.frame(seconds)
-                        if i == 0:
-                            as_owed(args, {c: (v[0] if isinstance(v, tuple) else v) for c, v in header.items()})
-                        frames.append(mosaic)
-                        print(f"  {seconds:g} s dark {i + 1} of {args.frames}  "
-                              f"(median {np.median(mosaic[::8, ::8]):.0f})", flush=True)
-                    if np.median(frames[0][::8, ::8]) > 0.2 * WHITE:
-                        raise interface.Refusal("CALIBRATION_REFUSED", "Those frames are bright. Darks need the cap on.")
+                    like = next((c for c in getattr(args, "need", None) or []
+                                 if abs(float(c["EXPTIME"]) - seconds) <= 1e-6), None)
+                    frames, header, kept = gather(cam, seconds, args, like)
                     cards = matched_cards(header, camera)
-                    path = stacking.keep_master(folder, stacking.dark_stem(cards), master(frames),
-                                                dict(cards, NFRAMES=args.frames))
+                    made = master(frames)
+                    kept["EVENNESS"] = evenness(made)
+                    path = stacking.keep_master(folder, stacking.dark_stem(cards), made, dict(cards, **kept))
+                    print(f"  {kept}", flush=True)
                     print(f"saved {path}", flush=True)
                     paths.append(str(path))
             finally:
@@ -532,10 +605,7 @@ def flat_in(cam, camera, folder, args, band=None):
         # As the lights were taken: LRGB are parfocal and the focus is left as it is.
         filters.change(band, say=lambda line: print(f"  {line}", flush=True), as_is=True)
     seconds = flat_exposure(cam, twilight=getattr(args, "twilight", False))
-    frames, header = [], None
-    for i in range(args.frames):
-        mosaic, header = cam.frame(seconds)
-        frames.append(mosaic)
+    frames, header, kept = gather(cam, seconds, args, dark=False)
     if config.hardware()["train"].get("filterwheel"):
         found = sxwheel.confirmed()
         if found is None:
@@ -546,8 +616,7 @@ def flat_in(cam, camera, folder, args, band=None):
     cards = matched_cards(header, camera)
     cards.setdefault("TELESCOP", config.hardware()["train"]["name"])
     cards["EXPTIME"] = seconds
-    path = stacking.keep_master(folder, stacking.flat_stem(cards), master(frames),
-                                dict(cards, NFRAMES=args.frames))
+    path = stacking.keep_master(folder, stacking.flat_stem(cards), master(frames), dict(cards, **kept))
     print(f"saved {path} ({band or 'the filter in place'}, {seconds:g} s)", flush=True)
     return {"file": str(path), "exposure": seconds}
 

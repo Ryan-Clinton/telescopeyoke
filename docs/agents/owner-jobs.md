@@ -133,8 +133,11 @@ its job comes off this list.
   hours cold with Ekos's visit in it, and `replug`, which needs hands on the USB lead.
 - **The cooler's plunge at a cold start** (two minutes of cooling, no hands, after job 49's darks have warmed up): `./usbpower.py cycle`,
   then `./keeper.py start` and its first two minutes read (every 5 s: sensor, set point, the cooler's output, and the target
-  the camera held before), then `./keeper.py stop`. Gentle, with a low target found: the order was the cause, and INDI's
-  driver, which has the same order, is judged again on it. Still plunging: it was not, and the guard stays as it is. Into `docs/validation.md`.
+  the camera held before), then `./keeper.py stop`. One start is a first measurement, not the cause: the second start under the old order was gentle too.
+  What each explanation needs: a target the camera keeps, the one it held read before cooling, after a power cut and after a warm-up;
+  the driver's start-up, the same start through INDI; the camera's controller, three power cuts alike; the control loop's own
+  overshoot, the cooler's output beside the temperature. If it stays gentle over three power cuts, INDI's driver is tried with the
+  target set first (a few lines in `ToupBase::SetTemperature`, offered to its authors if it holds). Into `docs/validation.md`.
 - **EQMod's 20° floor on the real mount**: `./indimount.py serve` now sets it and reads it back (19 December 2026, shown
   on its simulator by `./indimount.py sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.
 - **Ekos's polar alignment on the real mount** (a clear spell with the kit out; done on the simulators on 19 December 2026,

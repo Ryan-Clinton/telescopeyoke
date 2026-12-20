@@ -47,7 +47,8 @@ STATE = filepaths.KEEPER
 POLL_S = 5          # seconds between the cooler's ramp steps and temperature checks
 SAY_EVERY_S = 60
 COLD_START_S = 120   # every look is said for this long after the cooler goes on: a plunge takes seconds
-RECOVERED_IN_S = 3600   # the longest a step waits for the camera to be cold again after a recovery
+RECOVERED_IN_S = 3600   # a recovery is over this long after it began, cold or not: nothing waits on it longer
+RECOVERING = ("resting", "resetting", "cooling")    # then "ready", "failed" or "cancelled"
 HANDOVER = config.DATA / "cache" / "camera-handover.json"   # the target a cold hand-over leaves for the taker
 RECOVERY = config.DATA / "cache" / "cooler-recovery.json"   # the last time the keeper tried to recover by itself
 RECOVER_AGAIN_S = 12 * 3600     # one try a night: a second fault within this stays shut
@@ -322,6 +323,7 @@ def serve(cam, say=print, job=None):
                     # Once: the reading wobbling round the line is not news.
                     job.milestone(f"camera ready: sensor at {degrees:.1f} °C, target {target:g} °C", name="ready")
                 status["was_ready"] = True
+                recovery_is("ready")
             if job is not None and degrees is not None:
                 job.reading(f"sensor {degrees:.1f} °C, target {target} °C" + ("" if ready else ", cooling"))
             if not ready and (time.monotonic() - said >= SAY_EVERY_S or time.monotonic() - began < COLD_START_S):
@@ -464,21 +466,27 @@ def may_recover(fault, now=None):
                 and (now or time.time()) - tried > RECOVER_AGAIN_S)
 
 
+def recovery_is(state):
+    """This process's recovery under way has come to `state`; nothing when it has none."""
+    import records
+    kept = records.read(RECOVERY, empty=None) or {}
+    if kept.get("state") in RECOVERING and kept.get("pid") == os.getpid():
+        records.write(RECOVERY, {**kept, "state": state, "changed": time.time()})
+
+
 def recovering():
-    """Whether the keeper has the camera shut after a fault and is about to
-    cool it again by itself, or is cooling it and it is not yet at its
-    target: a night's steps wait for it. Answering is not being ready."""
+    """Whether the keeper is recovering from a cooler fault by itself: from the
+    fault until the sensor is at its target again, its record says so, its
+    process lives and its time is not up. A night's steps wait for it."""
     import altair
     import jobs
     import records
     trying = records.read(RECOVERY, empty=None) or {}
-    if running():
-        state = ask(("status",), quiet=True) or {}
-        return (time.time() - (trying.get("at") or 0) < RECOVERED_IN_S
-                and not (state.get("ready") or state.get("was_ready")))
-    if trying.get("pid") and jobs.running(trying["pid"], trying.get("pid_start"), trying.get("boot")):
-        return True
-    return _alive() and may_recover(altair.fault_latched())
+    if trying.get("state") in RECOVERING:
+        return (time.time() - trying["at"] < RECOVERED_IN_S
+                and jobs.running(trying.get("pid"), trying.get("pid_start"), trying.get("boot")))
+    # The moments between the fault and its record.
+    return not running() and _alive() and may_recover(altair.fault_latched())
 
 
 def reset(say=print):
@@ -505,12 +513,13 @@ def recover(fault, say=print, sleep=time.sleep, tell=None, again=None):
         import notify
         tell = notify.send
     if not may_recover(fault):
+        recovery_is("failed")
         tell(f"The camera's cooler stays off: {fault.get('reason')}. Not one to try again unattended; "
              "./keeper.py start --after-fault cools it again.")
         return False
     signal.signal(signal.SIGTERM, signal.SIG_DFL)       # serve()'s only told its own loop
     pid, at = os.getpid(), float(fault.get("at") or time.time())
-    records.write(RECOVERY, {"at": time.time(), "reason": fault.get("reason"), "kind": fault.get("kind"), "pid": pid,
+    records.write(RECOVERY, {"at": time.time(), "reason": fault.get("reason"), "kind": fault.get("kind"), "state": "resting", "pid": pid,
                              "pid_start": jobs.started_at(pid), "boot": jobs.boot_id()})
     left = max(0.0, at + altair.FAULT_REST_S + 5 - time.time())
     tell(f"The camera's cooler was shut off: {fault.get('reason')}. It will be reset and cooled again once, by itself, in "
@@ -518,10 +527,13 @@ def recover(fault, say=print, sleep=time.sleep, tell=None, again=None):
     while (left := at + altair.FAULT_REST_S + 5 - time.time()) > 0:
         say(f"camera: closed after the cooler fault, tried again in {left / 60:.0f} min (./keeper.py stop calls it off)")
         sleep(min(SAY_EVERY_S, left))
+    recovery_is("resetting")
     if not reset(say):
+        recovery_is("failed")
         tell("The camera could not be reset, so its cooler stays off.")
         return False
     altair.clear_fault(clock=time.time)
+    recovery_is("cooling")
     say("camera: reset after the cooler fault; cooling again, watched")
     (again or (lambda: os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "start"])))()
     return True
@@ -535,7 +547,9 @@ def stop(say=print, wait=900, release=False, sleep=time.sleep):
     the camera closed."""
     if not running() and recovering() and not _alive():
         import records
-        os.kill(records.read(RECOVERY)["pid"], signal.SIGTERM)
+        kept = records.read(RECOVERY)
+        os.kill(kept["pid"], signal.SIGTERM)
+        records.write(RECOVERY, {**kept, "state": "cancelled", "changed": time.time()})
         say("The camera is closed after a cooler fault; cooling it again is called off.")
         return True
     if not running():
@@ -608,6 +622,8 @@ def main():
             fault = altair.fault_latched()
             if fault and not fault.get("cleared_at") and float(fault.get("at") or 0) >= began:
                 recover(fault)
+            else:
+                recovery_is("cancelled")        # stopped, or never opened, before it was cold again
     elif args.action == "status":
         import host
         import records

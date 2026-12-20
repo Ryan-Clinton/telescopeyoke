@@ -1781,17 +1781,18 @@ def underused(c, b, now=None):
 
 
 def calibration_owed():
-    """Flats that cannot be used for want of their dark, from the index
-    calibrate.py writes after every run: work owed, whoever remembers it."""
-    index = Path(config.DATA) / "calibration" / "INDEX.md"
-    rig, owed = "", {}
-    for line in index.read_text(encoding="utf-8").splitlines() if index.exists() else []:
-        if line.startswith("## "):
-            rig = line[3:]
-        elif line.rstrip().endswith("| MISSING |"):
-            owed.setdefault(rig, []).append(line.split("|")[1].strip())
-    return [f"{rig}'s {', '.join(names)} flats have no dark, so frames through them cannot be measured. "
-            f"`./calibrate.py dark --for-flats {' '.join(names)}`, in the dark" for rig, names in owed.items()]
+    """Flats that cannot be used for want of their dark: calibrate.py's own
+    assessment, by the matcher the science uses, or that it is out of date."""
+    import records
+    kept = records.read(Path(config.DATA) / "calibration" / "owed.json", empty=None)
+    newest = max((p.stat().st_mtime for p in Path(config.DATA).glob("*/calibration/*.fits")), default=0)
+    if newest > ((kept or {}).get("at") or 0):
+        return ["not known: masters have been made since it was last looked at (./calibrate.py index, no camera)"]
+    by = {}
+    for o in (kept or {}).get("owed") or []:
+        by.setdefault((o["camera"], o["train"]), []).append(str(o["filter"]))
+    return [f"{camera}'s {', '.join(names)} flats ({train}) have no dark, so frames through them cannot be measured. "
+            f"`./calibrate.py dark --for-flats {' '.join(names)}`, in the dark" for (camera, train), names in by.items()]
 
 
 def camera_state(held):

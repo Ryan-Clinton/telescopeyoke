@@ -178,3 +178,18 @@ def test_the_target_is_set_before_the_cooler_goes_on(monkeypatch, tmp_path):
     cam.temperature = lambda: 20.0
     cam.cool(-5)
     assert did == [("target", 200), ("cooler", 1), ("target", int((20 - altair.RAMP_STEP_C) * 10))]
+
+
+def test_the_cooler_stays_off_when_the_target_is_not_taken(monkeypatch, tmp_path):
+    import pytest
+    monkeypatch.setattr(altair.config, "DATA", tmp_path)
+    cam = camera()
+    cam.lib.ALTAIRCAM_OPTION_TECTARGET = 2
+    cam.handle.get_Option = lambda o: -100          # whatever it is given
+    cam.temperature = lambda: 20.0
+    with pytest.raises(altair.CameraError, match="not turned on"):
+        cam.cool(-5)
+    cam.temperature = lambda: None
+    with pytest.raises(altair.CameraError, match="not turned on"):
+        cam.cool(-5)
+    assert cam.handle.options == []

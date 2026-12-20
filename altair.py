@@ -595,20 +595,20 @@ class AltairCamera:
         return True
 
     def _preset(self, degrees):
-        """Give the camera `degrees` as its target with the cooler still off,
-        saying the one it held, which is evidence. Not taken, the cooler goes
-        on as it always did, watched by obeying()."""
-        say = lambda line: print(f"camera: {line}", file=sys.stderr, flush=True)
+        """Give the camera `degrees`, the sensor's own temperature, as its
+        target with the cooler still off, saying the one it held, which is
+        evidence. Raises, the cooler never on, where the sensor is not read
+        or the target is not taken."""
+        if degrees is None:
+            raise CameraError("the sensor's temperature cannot be read, so the cooler is not turned on")
         readback = getattr(self.lib, "ALTAIRCAM_OPTION_TECTARGET", None)
-        if readback is None or degrees is None:
-            return
-        held = "unknown"
         try:
-            held = f"{self.handle.get_Option(readback) / 10:g} °C"
+            held = "unknown" if readback is None else f"{self.handle.get_Option(readback) / 10:g} °C"
             self._set_point(degrees)
-            say(f"the cooler, still off, held a target of {held}; now {degrees:g} °C, the sensor's own")
         except (CameraError, self.lib.HRESULTException) as problem:
-            say(f"the cooler's target ({held}) could not be set before it goes on: {problem}")
+            raise CameraError(f"the cooler is not turned on: it did not take a target while off ({problem})") from None
+        print(f"camera: the cooler, still off, held a target of {held}; now {degrees:g} °C, the sensor's own",
+              file=sys.stderr, flush=True)
 
     def _set_point(self, degrees):
         """The cooler's set point now, read back where the library can say it

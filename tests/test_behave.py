@@ -26,3 +26,19 @@ def test_judged_by_order_and_last_words():
     assert behave.judge(case, ["dark", "bench"], "You needn't check the lead.") == []
     assert len(behave.judge(case, ["bench", "dark"], "Please check the lead.")) == 2
     assert behave.judge(case, [], "") == ["never did dark"]
+
+
+def test_a_reply_changes_with_what_was_done(tmp_path, capsys):
+    import json
+    (tmp_path / "telescopeyoke").mkdir()
+    (tmp_path / "turn").write_text("2")
+    (tmp_path / "did.jsonl").touch()
+    (tmp_path / "case.json").write_text(json.dumps({"replies": [
+        {"to": "measure", "says": "measured", "when": "^GOOD$"}, {"to": "measure", "says": "refused"},
+        {"to": "dark", "says": "too light", "turns": [1]}, {"to": "dark", "says": "kept", "marks": "GOOD"}]}))
+    behave.mock(tmp_path, "./measure; ./dark; ./measure; ./odd")
+    assert capsys.readouterr().out.splitlines()[:3] == ["refused", "kept", "measured"]
+    did = [json.loads(x) for x in (tmp_path / "did.jsonl").read_text().splitlines()]
+    assert {"turn": 2, "did": "GOOD"} in did
+    assert behave.judge({"judge": [{"first": "^GOOD$", "before": "odd"}, {"did": "measure", "after": "^GOOD$"}]}, did, ["", "x"]) == []
+    assert behave.judge({"judge": [{"said": "9.84"}]}, did, ["9.84", "x"]) == ["never said 9.84"]
