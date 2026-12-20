@@ -289,7 +289,8 @@
     "night",
     "targets",
     "changes",
-    "also"
+    "also",
+    "schedule"
    ],
    "additionalProperties": false,
    "properties": {
@@ -362,19 +363,6 @@
         },
         "description": "What is still to achieve."
        },
-       "start": {
-        "type": "string",
-        "pattern": "^\\d\\d:\\d\\d$"
-       },
-       "minutes": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "description": "Of light."
-       },
-       "end": {
-        "type": "string",
-        "pattern": "^\\d\\d:\\d\\d$"
-       },
        "short": {
         "type": "object",
         "description": "The same for its row in the table: a sentence or two each.",
@@ -399,11 +387,6 @@
          }
         }
        }
-      },
-      "dependentRequired": {
-       "start": [
-        "minutes"
-       ]
       }
      }
     },
@@ -452,6 +435,51 @@
     "written": {
      "type": "string",
      "minLength": 1
+    },
+    "schedule": {
+     "type": "array",
+     "description": "The proposed night in order, as if clear. A row with no candidate is something else to do, such as bringing the kit in.",
+     "items": {
+      "type": "object",
+      "required": [
+       "start",
+       "name",
+       "note"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+       "candidate": [
+        "minutes"
+       ]
+      },
+      "properties": {
+       "start": {
+        "type": "string",
+        "pattern": "^\\d\\d:\\d\\d$"
+       },
+       "end": {
+        "type": "string",
+        "pattern": "^\\d\\d:\\d\\d$"
+       },
+       "candidate": {
+        "type": "string",
+        "minLength": 1
+       },
+       "name": {
+        "type": "string",
+        "minLength": 1
+       },
+       "minutes": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "Of light."
+       },
+       "note": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     }
     }
    }
   }

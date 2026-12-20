@@ -7,7 +7,7 @@ candidates and kept revisions and agreements: a catalogue to read through, not a
 
 Asked how tonight is looking, the agent sits down with the evidence and writes what an astronomer who had prepared for
 the night would say: whether it is worth going out, what to do and why, what has been done on each target before and
-what is still needed. It goes on one page, `planning.html`, a table of the targets first and the reasoning under it.
+what is still needed. It goes on one page, `planning.html`, a table of the targets and a proposed schedule first, the reasoning under them.
 
 **The script makes sure nothing is forgotten. The agent interprets.** It is not a catalogue, a timeline or a way to
 run the night, and it is not for finding things to look at in general: MeanwhileInSpace does that.
@@ -34,7 +34,8 @@ JSON, its shape in `schemas/nightplan.schema.json` under `$defs/briefing`. A par
 |---|---|
 | `assessment` | The night and the recommendation, in two or three sentences. "Stay in" is a recommendation. |
 | `night` | The reasoning: what the forecasts say and how far they agree, the Moon, when to look again. |
-| `targets` | The few worth doing, most important first: `candidate` (its id in the facts), `name`, `what` it is, `why` tonight, `previous` work and what came of it, what it still `needs`, `short` (why, done and needs in a sentence or two each, for the table), and `start` and `minutes` of light where it has a time. |
+| `targets` | The few worth doing, most important first: `candidate` (its id in the facts), `name`, `what` it is, `why` tonight, `previous` work and what came of it, what it still `needs` and `short` (why, done and needs in a sentence or two each, for the table). |
+| `schedule` | The proposed night in order, as if the sky were clear: `start`, `name`, `candidate` and `minutes` of light, and a `note`. Fill the dark hours. A row with no candidate is something else, such as bringing the kit in before rain. |
 | `changes` | What to do instead: a short gap, a long clear spell, poor transparency, no clear sky. |
 | `also` | Candidates set aside, a line each: why not tonight. |
 

@@ -39,17 +39,33 @@ def length(minutes):
 
 # --- a target ------------------------------------------------------------------------
 
-def table(targets, have):
+def grid(heads, rows):
+    body = "".join("<tr>" + "".join(f'<td data-head="{h}">{x}</td>' for h, x in zip(heads, r)) + "</tr>" for r in rows)
+    return f"<table><thead><tr>{''.join(f'<th>{h}</th>' for h in heads)}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def schedule(steps, c):
+    """The proposed order of the night, with the cloud forecast for each start."""
+    if not steps:
+        return ""
+    cloud = {datetime.fromisoformat(h["time"]).hour: h["cloud"] for h in c["hours"]}
+    rows = [[f"<b>{s['start']}</b>" + (f" to {s['end']}" if s.get("end") else ""), e(s["name"]), length(s["minutes"]) if s.get("minutes") else "",
+             f"{cloud[int(s['start'][:2])]:.0f}%" if int(s["start"][:2]) in cloud else "?", words(s["note"])] for s in steps]
+    return ("<section><h2>Proposed schedule, given a clear sky</h2>" + grid(["Time", "What", "Exposure", "Cloud forecast", "Notes"], rows)
+            + '<p class="dim">Each time includes the GoTo and an allowance for lost frames.</p></section>')
+
+
+def table(targets, have, steps):
     """The night at a glance: the targets, most important first."""
-    heads = ["Target", "Can be seen", "Best time", "Exposure", "Why tonight", "Done so far", "Still needed"]
-    rows = ""
+    planned = {s["candidate"]: s for s in reversed(steps) if s.get("candidate")}
+    heads = ["Target", "Can be seen", "Planned", "Exposure", "Why tonight", "Done so far", "Still needed"]
+    rows = []
     for t in targets:
-        c = have.get(t["candidate"])
-        cells = [f"<b>{e(t['name'])}</b>", spans(c["windows"]) if c else "?",
-                 f"{t['start']} to {t['end']}" if t.get("start") else "any", length(t["minutes"]) if t.get("minutes") else "",
-                 *(words(t["short"][k]) for k in ("why", "done", "needs"))]
-        rows += "<tr>" + "".join(f'<td data-head="{h}">{x}</td>' for h, x in zip(heads, cells)) + "</tr>"
-    return f"<table><thead><tr>{''.join(f'<th>{h}</th>' for h in heads)}</tr></thead><tbody>{rows}</tbody></table>"
+        c, s = have.get(t["candidate"]), planned.get(t["candidate"])
+        rows.append([f"<b>{e(t['name'])}</b>", spans(c["windows"]) if c else "?",
+                 f"{s['start']} to {s['end']}" if s else "not planned", length(s["minutes"]) if s else "",
+                 *(words(t["short"][k]) for k in ("why", "done", "needs"))])
+    return grid(heads, rows)
 
 
 def target(t):
@@ -92,7 +108,7 @@ def page(report, brief):
     if not c.get("sunset"):
         return "<!doctype html><meta charset=utf-8><title>Tonight</title><p>Tonight's conditions could not be gathered.</p>"
     if brief:
-        body = (f'<p class="lead">{words(brief["assessment"])}</p>{table(brief["targets"], have)}'
+        body = (f'<p class="lead">{words(brief["assessment"])}</p>{table(brief["targets"], have, brief["schedule"])}{schedule(brief["schedule"], c)}'
                 f'<section><h2>The night</h2>{paragraphs(brief["night"])}</section>'
                 + "".join(target(t) for t in brief["targets"]))
         if brief["changes"]:

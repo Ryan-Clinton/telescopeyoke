@@ -51,36 +51,35 @@ def clock(at):
 
 
 def check(brief, report):
-    """What is wrong with the times a briefing gives: a target that is not in
+    """What is wrong with a briefing's schedule: a candidate that is not in
     the facts, a time it cannot be seen, or two at once with the GoTo and
-    lost frames counted. Fills in each target's end."""
+    lost frames counted. Fills in when each step ends."""
     from planning import nightreport
     have = {c["id"]: c for c in report["candidates"]}
-    wrong, timed = [], []
-    for t in brief["targets"]:
-        c = have.get(t["candidate"])
-        if not c:
-            wrong.append(f"{t['candidate']} is not in tonight's facts")
-            continue
-        if not t.get("start"):
-            continue
-        start = moment(t["start"], report)
-        end = start + timedelta(minutes=nightreport.block_of(c, t["minutes"], report.get("costs"))["minutes"])
-        t["end"] = clock(end)
-        if not any(a - SLACK <= start and end <= b + SLACK for a, b in spans(c["windows"])):
-            wrong.append(f"{t['name']}: {clock(start)}-{clock(end)} with its GoTo is outside "
-                         + (", ".join(f"{clock(a)}-{clock(b)}" for a, b in spans(c["windows"])) or "any time it can be seen"))
-        timed.append((start, end, t["name"]))
+    wrong = [f"{x['candidate']} is not in tonight's facts" for x in brief["targets"] + brief["also"] if x["candidate"] not in have]
+    timed = []
+    for s in brief["schedule"]:
+        start = end = moment(s["start"], report)
+        if s.get("candidate"):
+            c = have.get(s["candidate"])
+            if not c:
+                wrong.append(f"{s['candidate']} is not in tonight's facts")
+                continue
+            end = start + timedelta(minutes=nightreport.block_of(c, s["minutes"], report.get("costs"))["minutes"])
+            s["end"] = clock(end)
+            if not any(a - SLACK <= start and end <= b + SLACK for a, b in spans(c["windows"])):
+                wrong.append(f"{s['name']}: {clock(start)}-{clock(end)} with its GoTo is outside "
+                             + (", ".join(f"{clock(a)}-{clock(b)}" for a, b in spans(c["windows"])) or "any time it can be seen"))
+        timed.append((start, end, s["name"]))
     timed.sort()
-    wrong += [f"{a[2]} runs to {clock(a[1])}, over {b[2]} at {clock(b[0])}" for a, b in zip(timed, timed[1:]) if a[1] > b[0] + SLACK]
-    wrong += [f"also: {x['candidate']} is not in tonight's facts" for x in brief["also"] if x["candidate"] not in have]
-    return wrong
+    return wrong + [f"{a[2]} runs to {clock(a[1])}, over {b[2]} at {clock(b[0])}"
+                    for a, b in zip(timed, timed[1:]) if a[1] > b[0] + SLACK]
 
 
 def publish(path, report):
     """Check a written briefing, and keep it."""
     try:
-        brief = {"changes": [], "also": [], **json.loads(Path(path).read_text(encoding="utf-8"))}
+        brief = {"schedule": [], "changes": [], "also": [], **json.loads(Path(path).read_text(encoding="utf-8"))}
         records.check(brief, "nightplan#/$defs/briefing")
     except (OSError, ValueError) as problem:
         raise interface.Refusal("INVALID_REQUEST", f"{path} is not a briefing: {problem}") from None
