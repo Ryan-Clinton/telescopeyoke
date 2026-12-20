@@ -89,11 +89,22 @@ def folder(job_id):
 REPEAT_WINDOW_S = 40 * 60
 
 
+def _same_command(command):
+    """What makes two jobs the same command: the script and its first word. A
+    schedule step runs inside `schedule.py backstop ... -- COMMAND`, so it is
+    the command inside that counts (20 December 2026: two different stars'
+    failures refused the second one's last retry, and the schedule stopped)."""
+    command = list(command)
+    if "backstop" in command[:3] and "--" in command:
+        command = command[command.index("--") + 1:]
+    return command[:2]
+
+
 def recent_failures(command, now=None):
     """This machine's jobs of the same command (script and its first word)
     that failed or were stopped within REPEAT_WINDOW_S, newest first."""
     now = now or time.time()
-    key = list(command[:2])
+    key = _same_command(command)
     out = []
     if not home().exists():
         return out
@@ -105,7 +116,7 @@ def recent_failures(command, now=None):
         if now - started > REPEAT_WINDOW_S:
             break
         argv = (_read(d / "argv.json", {}) or {}).get("argv") or []
-        if argv[:2] != key:
+        if _same_command(argv) != key:
             continue
         try:
             j = look(d.name)

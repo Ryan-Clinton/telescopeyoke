@@ -274,10 +274,6 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
   they are read from there, a filter with no usable offset is focused in its own right. No measuring of our own.
 - `[focuser] travel` is read by nothing since Ekos focuses: take the setting out of the application.
 
-- The repeat guard in `ty bg` counts every step of `schedule.py` as one command (it looks at the first two words), so two
-  failures of any steps in 40 minutes refuse the next step too: on 20 December 2026 Tabby's Star's failure and the red giant's
-  used up the red giant's last retry and the runner stopped at 18:25. Count the step's own command instead.
-
 - `tests/test_steer.py::test_steering_holds_the_mount_against_other_movers` passes alone and fails after the other
   hardware tests (19 December 2026, on fb3d34b too): something earlier leaves the mount held or its owner set.
 - The LED and landmark routines refuse until they work in the controller's own counts: the
