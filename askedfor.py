@@ -252,6 +252,7 @@ def check_event(r, e, cfg):
     utc = lambda t: f"{t.astimezone(timezone.utc):%Y-%m-%dT%H:%MZ}"   # noqa: E731
     total, longest = sum(map(minutes, clear)), max(map(minutes, clear), default=0)
     return {"start": e["start"], "end": e["end"],
+            "error_minutes": e.get("error_minutes"), "depth": e.get("depth"),
             "state": ("only in twilight" if twilight else "not up, or behind the skyline") if not clear
             else "too short" if longest < e.get("least_minutes", LEAST)
             else "clear" if total >= minutes((begin, end)) - 15 else "partly clear",
@@ -280,7 +281,9 @@ def run(args, say=print):
         say(f"  {r['why']}")
         for e in events:
             times = e["clear"] or e["twilight"]
-            say(f"  {e['start']} to {e['end']}: {e['state']}"
+            say(f"  {e['start']} to {e['end']}"
+                + (f" (middle +-{e['error_minutes']:g} min)" if e["error_minutes"] is not None else "")
+                + (f", {e['depth']:g} mag" if e["depth"] is not None else "") + f": {e['state']}"
                 + (", " + ", ".join(f"{a[11:16]}-{b[11:16]}" for a, b in times) if times else "")
                 + (f"; Moon {e['moon_percent']}%{'' if e['moon_up'] else ', down'}" if e["clear"] else ""))
     for name, why in bad.items():
