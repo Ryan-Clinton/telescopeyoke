@@ -186,7 +186,9 @@ def bench(args):
         folder = config.DATA / "cache" / "ekoscapture" / time.strftime("%Y%m%d-%H%M%S")
         ekos.start()
         try:
-            wrong = trial(folder, {"exposure": args.exposure, "count": 4, "type": "Dark", "gain": args.gain,
+            # Light, though the cap is on: for a Dark, Ekos first asks in a window nobody can see
+            # whether the camera has a shutter, and waits there (20 December 2026).
+            wrong = trial(folder, {"exposure": args.exposure, "count": 4, "type": "Light", "gain": args.gain,
                                    "offset": args.offset}, watch=watch)
         finally:
             ekos.stop()

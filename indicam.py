@@ -383,6 +383,8 @@ def ekos_visit(client, cam, say, guard=None):
            "cooler_after": dict(client.get(cam, "CCD_COOLER") or {}), "service_watch": watched()}
     if out["service_watch"] is None:
         out["problem"] = f"{problem or ''} the service's cooler watch had stopped".strip()
+    if out["connected_after"] and out["cooler_after"].get("COOLER_ON") != "On":
+        out["problem"] = f"{out['problem'] or ''} the cooler was off afterwards".strip()
     say(f"Ekos opened and closed: {out}")
     return out
 
@@ -489,8 +491,9 @@ def bench(args):
                     job.expect(400, "Ekos opened and closed on the camera")
                     kept["ekos"] = ekos_visit(client, cam, say, guard)
                     keep()
-                    if not kept["ekos"]["connected_after"]:
-                        say("closing Ekos disconnected the camera: connected and cooled again from here")
+                    if (not kept["ekos"]["connected_after"]
+                            or kept["ekos"]["cooler_after"].get("COOLER_ON") != "On"):
+                        say("Ekos left the camera disconnected or its cooler off: connected and cooled again from here")
                         client.connect(cam)
                         controls(client, cam, args.gain, args.offset)
                         cool(job, "cooling again after Ekos")

@@ -73,11 +73,29 @@ before they go:
   is 3 minutes unwatched, where the native driver reads every 10 s. A newer driver that
   reads through exposures, or frames short enough, is settled before the switch. INDI
   gives no figure for the cooler's power, so a lost 12 V lead can only be seen as warming.
+  On 20 December, with a steady sensor and frames back to back, the guard counted 608 s with
+  no news while ten frames running read -4.9 °C: the driver seems to send a reading only when
+  the figure changes. The guard shuts the cooler at 900 s, so a very steady sensor could look
+  like a dead one. Also to be settled before the switch.
+- **The driver's own settings left alone.** As it connects, Ekos has each driver load its
+  saved settings. On 20 December that stopped the cooler at -5 °C (+12.1 °C within a minute,
+  22 °C in four) and put gain 100, offset 0 in place of the run's. `ekos.py` now sets KStars's
+  own "never load device configuration" before every start; the warm test after it kept gain,
+  offset and cooler as they were. An Ekos focus with the cold camera handed over
+  (`ekos.with_camera`) went through the same load.
+- **No windows nobody can see.** KStars runs without a screen, and for a Dark frame Ekos asks
+  in a window whether the camera has a shutter, and waits for good. Darks stay with
+  `calibrate.py`. `ekos.stop` stops Ekos, asks KStars to quit, then ends the one it started.
 - **What the frames say.** Darks are matched by exposure, gain, offset, binning,
   readout speed and set temperature; timing rests on when the exposure began. The bench
   keeps three of INDI's own files. They are compared with the native driver's at
   the same settings (level, noise, scaling of the 12 bits) before any science uses one, and
-  a card INDI does not write is never filled in with a guess.
+  a card INDI does not write is never filled in with a guess. Compared on 20 December 2026, one
+  60 s frame at gain 800, offset 50 beside the -5 °C master dark: the same shape, way up and
+  unscaled 12-bit levels (mean 49.42 against 49.28), hot pixels in the same places. INDI writes
+  no offset, readout speed or set temperature. Not settled: the whole level sat 3 ADU lower in
+  one cold frame of 60 and in two of four warm ones, and whether the native driver does the same
+  has not been looked at.
 - **Everyone who borrows the camera**: `schedule.py` (release, flats), `readiness.py`,
   `shoot.py`, `skywatch.py`, `solve.py`, `liveview.py`, `calibrate.py`, `mount.py`,
   `landmark.py`, `gearcam.py`. Each is moved to finished frames, to a request, or to time

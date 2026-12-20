@@ -117,9 +117,11 @@ its job comes off this list.
   USB in, cap on, no keeper: `./myfp2.py serve --camera` as a job, then `./indicam.py bench` (3 hours: the cooling ramp,
   two hours of cold 60 s frames, their headers, Ekos opened and closed half way, the warm-up) and `./indicam.py replug`.
   First run 19 December 2026, stopped: the driver's ramp and our own steps were both steering the cooler, and the sensor
-  stuck at -0.9 °C. Run again the same night with the cooler watched by the service throughout (Ekos's visit too). Its own verdict (PASSED, or what stands against it) is the last line. Then darks from its three kept
-  frames' settings on the native driver, compared. Then, still indoors, Ekos Capture as the only exposer: one
-  short sequence loaded and run over D-Bus, stopped part way and gone on with, and its files read.
+  stuck at -0.9 °C. Run again the same night: 120 of 120 frames, steady at -5.5 to -4.9 °C for the first hour, then NOT PASSED: Ekos's
+  visit stopped the cooler (mended in `ekos.py`; [what it was](../roadmap.md#handing-work-to-established-software)), and
+  the second hour was warm. The driver's own ramp fell 6 °C in the first minute, so the cooling is by our steps.
+  Ekos Capture as the only exposer then PASSED on the camera, warm (`./ekoscapture.py bench`). Still owed: the full two
+  hours cold with Ekos's visit in it, and `replug`, which needs hands on the USB lead.
 - **EQMod's 20° floor on the real mount**: `./indimount.py serve` now sets it and reads it back (19 December 2026, shown
   on its simulator by `./indimount.py sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.
 - **Ekos's polar alignment on the real mount** (a clear spell with the kit out; done on the simulators on 19 December 2026,

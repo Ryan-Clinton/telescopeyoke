@@ -35,6 +35,11 @@ FLATPAK = (config.hardware().get("focuser", {}).get("ekos", "flatpak") == "flatp
            and (Path.home() / ".local/share/flatpak/app/org.kde.kstars").exists())
 USERDB = Path.home() / (".var/app/org.kde.kstars/data" if FLATPAK else ".local/share") / "kstars/userdb.sqlite"
 TRAIN = ("Primary",) if FLATPAK else ()
+KSTARSRC = Path.home() / (".var/app/org.kde.kstars/config" if FLATPAK else ".config") / "kstarsrc"
+# As it connects, Ekos has each driver load its saved settings unless told not to: on
+# 20 December 2026 that stopped the cooler of a sensor at -5 °C (+12 °C within a minute)
+# and put gain 100, offset 0 in place of a run's own.
+KEEP_DRIVERS = {"neverLoadConfig": "true", "loadConfigOnConnection": "false", "loadDefaultConfig": "false"}
 # Let into our folder for this run: the Flatpak otherwise sees only Documents, Pictures and
 # Videos, and Ekos writes its frames where ekoscapture.py says.
 KSTARS = (["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", f"--filesystem={config.DATA}", "org.kde.kstars"]
@@ -118,8 +123,23 @@ def indi_go(place, timeout=120):
     return False
 
 
+def keep_drivers(path=None):
+    """KStars told never to load a driver's saved settings (KStars closed: it writes this file itself)."""
+    path = path or KSTARSRC
+    lines = path.read_text().splitlines() if path.exists() else []
+    if "[Ekos]" not in lines:
+        lines += ["", "[Ekos]"]
+    at = lines.index("[Ekos]") + 1
+    end = next((n for n in range(at, len(lines)) if lines[n].startswith("[")), len(lines))
+    ours = [line for line in lines[at:end] if line.split("=")[0] not in KEEP_DRIVERS]
+    lines[at:end] = [f"{k}={v}" for k, v in KEEP_DRIVERS.items()] + ours
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n")
+
+
 def write_settings():
     """Our settings into the profile's optical train (KStars closed: it keeps its own copy)."""
+    keep_drivers()
     db = sqlite3.connect(USERDB)
     try:
         (profile,) = db.execute("select id from profile where name=?", (PROFILE,)).fetchone()
@@ -145,15 +165,34 @@ def stop():
         # The Flatpak's KStars outlives a signal to `flatpak run`: ask it to quit.
         if FLATPAK:
             try:
+                # Ekos first: asked to quit with Ekos connected, KStars stayed up for an hour
+                # (20 December 2026); with Ekos stopped it is gone in a second.
+                call("/KStars/Ekos", "org.kde.kstars.Ekos.stop")
+                for _ in range(20):
+                    if "<0>" in call("/KStars/Ekos", "org.freedesktop.DBus.Properties.Get",
+                                     "org.kde.kstars.Ekos", "indiStatus"):
+                        break
+                    time.sleep(0.5)
+            except (RuntimeError, subprocess.TimeoutExpired):
+                pass
+            try:
                 call("/KStars", "org.kde.KMainWindow.activateAction", "quit")
             except (RuntimeError, subprocess.TimeoutExpired):
                 pass
-        subprocess.run(["kill", pid_file.read_text().strip()])
+        ours = int(pid_file.read_text())
         pid_file.unlink()
-        for _ in range(30):
-            if not running():
-                return
-            time.sleep(1)
+        # Asked first, then ended: a window nobody can see offscreen (Ekos's "Does it have a
+        # shutter?") holds KStars open for good. Only the group start() made, never another KStars.
+        for ask in (None, signal.SIGTERM, signal.SIGKILL):
+            if ask:
+                try:
+                    os.killpg(ours, ask)
+                except ProcessLookupError:
+                    pass
+            for _ in range(20):
+                if not running():
+                    return
+                time.sleep(0.5)
     if running():
         sys.exit("KStars is open and was not started by this command: close it first")
 
@@ -176,8 +215,9 @@ def start():
     here().mkdir(parents=True, exist_ok=True)
     log = open(here() / "kstars.log", "w")
     # No windows on the desktop: Qt draws offscreen, D-Bus works the same.
-    env = dict(__import__("os").environ, QT_QPA_PLATFORM="offscreen")
-    kstars = subprocess.Popen(KSTARS, stdout=log, stderr=log, start_new_session=True, env=env)
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    kstars = subprocess.Popen(KSTARS, stdout=log, stderr=log, start_new_session=True, env=env,
+                              cwd=here())       # its crash reporter keeps a folder where it starts
     (here() / "kstars.pid").write_text(str(kstars.pid))
     for _ in range(60):
         time.sleep(2)

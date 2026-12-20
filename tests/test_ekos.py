@@ -206,3 +206,31 @@ def test_the_filter_reference_survives_only_a_focuser_put_back(monkeypatch, tmp_
         assert how == "killed"
     now = filters.load()["focused_for"]
     assert now["filter"] == kept and bool(now.get("unknown")) == (kept is None)
+
+
+def test_kstars_is_told_never_to_load_a_drivers_saved_settings(tmp_path):
+    """20 December 2026: the saved settings it loaded stopped the cooler at -5 °C."""
+    rc = tmp_path / "kstarsrc"
+    rc.write_text("[Align]\na=1\n\n[Ekos]\nprofile=TY focus\nloadConfigOnConnection=true\n\n[indi]\nb=2\n")
+    ekos.keep_drivers(rc)
+    ekos.keep_drivers(rc)
+    said = rc.read_text()
+    inside = said.split("[Ekos]")[1].split("[indi]")[0].split("\n")
+    assert inside.count("neverLoadConfig=true") == 1 and "loadConfigOnConnection=true" not in inside
+    assert "profile=TY focus" in inside and "[Align]\na=1" in said and "[indi]\nb=2" in said
+    ekos.keep_drivers(tmp_path / "new" / "kstarsrc")
+    assert "[Ekos]\nneverLoadConfig=true" in (tmp_path / "new" / "kstarsrc").read_text()
+
+
+def test_ekos_is_stopped_then_kstars_asked_to_quit_then_ended(monkeypatch, tmp_path):
+    asked = []
+    (tmp_path / "kstars.pid").write_text("1")
+    monkeypatch.setattr(ekos, "FLATPAK", True)
+    monkeypatch.setattr(ekos, "here", lambda: tmp_path)
+    monkeypatch.setattr(ekos, "running", lambda: not any(m[0] == "killed" for m in asked))
+    monkeypatch.setattr(ekos, "call", lambda path, method, *a: asked.append((method, *a)) or "(<0>,)")
+    monkeypatch.setattr(ekos.os, "killpg", lambda group, how: asked.append(("killed", group)))
+    monkeypatch.setattr(ekos.time, "sleep", lambda s: None)
+    ekos.stop()
+    assert [m[0].split(".")[-1] for m in asked] == ["stop", "Get", "activateAction", "killed"]
+    assert asked[-1] == ("killed", 1)
