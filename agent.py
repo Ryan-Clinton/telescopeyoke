@@ -1221,7 +1221,8 @@ def outlook(demo=False, tonight=None, open_candidates=None):
     for p in t.get("discovery") or []:
         if p.get("request") and p.get("window"):
             out.append(f"ASKED FOR, not in the plan until agreed: {p['programme']} (from {p['request']}): {p['why']}, "
-                       f"up {hm(p['window'][0])}-{hm(p['window'][1])}, {p['minutes']:g} min; {p['rationale']} {p['command']}")
+                       f"up {hm(p['window'][0])}-{hm(p['window'][1])}, {p['minutes']:g} min; {p['rationale']} {p['command'] or 'No command'}"
+                       + "".join(f"; OWED: {o}" for o in p.get("owed") or []))
     for a in rec.get("alternatives") or []:
         out.append(f"  OR {a['what']}: {a['about']}; {a['size']}, best {hm(a['best'])}"
                    + ("; new" if a["new"] else "; adds to its stack"))

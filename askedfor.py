@@ -4,16 +4,23 @@ folder the two share, to be weighed when a night is planned.
 
     ./askedfor.py               each request, and what can be seen of its events in the next 30 days
     ./askedfor.py --days 400
+    ./photometry.py SESSION     measures a run of one and keeps the answer in the folder's results/
 
 The folder is [plan] requests in config.toml (none: nothing here runs), one
-requests/ID.json a star (schemas/askedfor.schema.json). This only reads it.
+requests/ID.json a star (schemas/askedfor.schema.json). Run alone this only
+reads; results/ID.json is written by photometry.py, which a run's end starts.
 
 A request is a candidate, never a command and never in a plan by itself:
 `ty night` and `ty outlook` show it apart, with why it is wanted, and it is
 observed once the evening's talk agrees it. The imaging command is made here
 from its checked numbers, and the mount's own limits hold as for any target.
-A night of usual brightness (baseline) counts once the star has been
-measured in it, not because frames were taken.
+A night of usual brightness (baseline) counts once a run of it was measured
+and judged good, outside the events, in the filter wanted and near the length
+asked for (baseline_nights), not because frames were taken.
+
+An event with a middle is watched for as long as it can be seen, SHOULDER
+minutes either side included. One with no middle is a night inside something
+longer (an eclipse of 15 days): one visit of its least_minutes.
 """
 import argparse
 import functools
@@ -30,6 +37,8 @@ import records
 SCHEMA = "askedfor#/$defs/request"
 EXPOSURES = (16, 8, 4, 2)    # seconds, longest first: 16 is what Tabby's star and its darks use
 LEAST = 30                   # minutes of an event worth going for, when the request does not say
+SHOULDER = 30                # minutes of steady light wanted either side of an event (as transits.BASELINE)
+ENOUGH = 0.6                 # share of a baseline visit's minutes that must be good exposure: some goes on read-out
 
 
 def folder(cfg=None):
@@ -69,30 +78,58 @@ def when(text):
 
 def find(name):
     """A requested star as planning/targets.py's find_target gives a target, or None."""
+    r = request(name)
+    return r and {"id": r["id"], "alt_id": "", "name": r["name"], "kind": "star", "ra": r["ra"], "dec": r["dec"]}
+
+
+def request(name):
+    """The whole request that a target's name, or its frames' folder's, is of, or None."""
     base = folder()
-    if not base:
-        return None
     wanted = name.replace(" ", "").lower()
-    for r in read(base)[0]:
-        if r["id"] == wanted:
-            return {"id": r["id"], "alt_id": "", "name": r["name"], "kind": "star", "ra": r["ra"], "dec": r["dec"]}
-    return None
+    return next((r for r in read(base)[0] if r["id"] == wanted), None) if base else None
 
 
-def settings_for(g):
-    """(exposure, gain): the longest exposure at photometry's gain that a
-    star this bright does not fill the camera's range in."""
-    from instrument import PHOTOMETRY_GAIN
-    from variables import trusted
-    return next((e for e in EXPOSURES if trusted(e, PHOTOMETRY_GAIN) <= g), EXPOSURES[-1]), PHOTOMETRY_GAIN
-
-
-def command(r, minutes, cfg):
-    exposure, gain = settings_for(r["g"])
+def band_of(r, cfg):
+    """(the filter a run is to use, whether this light path has it)."""
     wheel = [f.strip() for f in str((cfg.get("filterwheel") or {}).get("filters") or "").split(",") if f.strip()]
     band = r.get("filter") or ("L" if "L" in wheel else None)
+    return band, band is None or band in wheel
+
+
+def settings_for(r, cfg):
+    """(exposure, gain, what is owed): the longest exposure at photometry's
+    gain that a star this bright does not fill the camera's range in, one
+    whose dark is kept first: without it the frames could not be measured
+    (20 December 2026: 8 s was picked for a star of G 11.5, with no 8 s dark)."""
+    import instrument
+    import stacking
+    from variables import trusted
+    gain, (band, have) = instrument.PHOTOMETRY_GAIN, band_of(r, cfg)
+    fit = [e for e in EXPOSURES if trusted(e, gain) <= r["g"]] or [EXPOSURES[-1]]
+    if not have:
+        return fit[0], gain, [f"its filter, {band}, is not on this telescope"]
+    lacks = {e: instrument.missing_calibration(cfg, e, gain, band) for e in fit}
+    exposure = min(fit, key=lambda e: (len(lacks[e]), -e))
+    owed = [f"missing {m}: it could not be measured" for m in lacks[exposure]]
+    camera = cfg["camera"]
+    if not owed and stacking.dark_method(camera.get("name", config.LEGACY_CAMERA)) == "matched":
+        cards = {"INSTRUME": camera["name"], "EXPTIME": exposure, "GAIN": gain, "SET-TEMP": camera.get("tec_target"),
+                 "READSPD": camera.get("readout_speed"), "OFFSET": camera.get("offset"),
+                 "TELESCOP": cfg["train"]["name"], "XBINNING": 1, **({"FILTER": band} if band else {})}
+        if stacking.MatchedCalibration(exposure, gain, header=cards).flat_other_gain:
+            owed.append(f"no {band or 'plain'} flat at gain {gain}: measured with another gain's, and marked doubtful")
+    return exposure, gain, owed
+
+
+def command(r, minutes, cfg, settings=None):
+    """The run's command; None when the filter asked for is not on this
+    telescope, never the same run through something else."""
+    exposure, gain, _ = settings or settings_for(r, cfg)
+    band, have = band_of(r, cfg)
+    if not have:
+        return None
     words = ["./shoot.py", r["id"], "--exposure", str(exposure), "--gain", str(gain)]
-    if band in wheel:
+    if band:
         words += ["--filter", band]
     if cfg.get("guider"):
         words += ["--guide"]
@@ -102,13 +139,7 @@ def command(r, minutes, cfg):
 def stretches(night, r, start=None, end=None, dark=None):
     """When the star is dark (or `dark`), high enough and clear of the skyline between
     two times: [(first, last index)], split where something is in the way."""
-    alt, az = night.altaz_fixed([r["ra"]], [r["dec"]])
-    good = (night.dark if dark is None else dark) & (alt[0] >= night.horizon(az[0], night.min_alt))
-    if start:
-        step = night.unix[1] - night.unix[0]
-        good &= (night.unix > start.timestamp() - step) & (night.unix < end.timestamp() + step)
-    edges = np.flatnonzero(np.diff(np.concatenate([[0], good.astype(int), [0]])))
-    return [(int(a), int(b) - 1) for a, b in zip(edges[::2], edges[1::2])], alt[0], az[0]
+    return night.stretches(r["ra"], r["dec"], start, end, dark)
 
 
 def spans(night, runs, start=None, end=None):
@@ -121,25 +152,20 @@ def spans(night, runs, start=None, end=None):
     return out
 
 
-def measured(session, r):
-    """How many points of a light curve a session gave of the star
-    (variables.py's measurements), or None when it has not been measured."""
-    from variables import BIN
-    try:
-        record = json.loads((session / f"variables-{BIN}.json").read_text(encoding="utf-8"))
-        at = np.array([s[:2] for s in record["stars"]], dtype=float)
-    except (OSError, ValueError, KeyError, IndexError):
-        return None
-    if not len(at):
-        return 0
-    apart = np.hypot((at[:, 0] - r["ra"]) * np.cos(np.radians(r["dec"])), at[:, 1] - r["dec"]) * 3600
-    i = int(np.argmin(apart))
-    return sum(1 for row in record["flux"] if row[i]) if apart[i] < 3 and record["alone"][i] else 0
+def in_event(r, start, end):
+    """Whether any of a run fell in one of the events, its middle's error
+    allowed for (a night inside a longer event has no middle of its own)."""
+    for e in r.get("events", []):
+        spare = timedelta(minutes=e.get("error_minutes", 0) if e.get("middle") else 0)
+        if start <= when(e["end"]) + spare and end >= when(e["start"]) - spare:
+            return True
+    return False
 
 
 def sessions(r):
     """Each run of the star: frames taken, frames the quality pass kept
-    (None: no pass yet), points measured, and whether it fell in an event."""
+    (None: no pass yet), what photometry.py made of it (None: not measured),
+    and whether any of it fell in an event."""
     import stacking
     out = []
     for s in sorted((config.DATA / "frames" / stacking.folder_name(r["id"])).glob("*/")):
@@ -152,17 +178,39 @@ def sessions(r):
             kept = len(json.loads((s / "restack.json").read_text(encoding="utf-8")).get("kept", []))
         except (OSError, ValueError):
             kept = None
-        inside = any(when(e["start"]) - timedelta(hours=1) <= began <= when(e["end"]) for e in r.get("events", []))
+        m = records.read(s / "photometry.json", {})
         out.append({"session": s.name, "started": f"{began:%Y-%m-%dT%H:%M:%SZ}", "frames": frames, "kept": kept,
-                    "points": measured(s, r), "in_event": inside})
+                    "points": m.get("good"), "minutes": round(m["good"] * m["exposure_s"] / 60, 1) if m else None,
+                    "filter": m.get("filter"), "quality": m.get("quality"), "why": m.get("why"), "found": m.get("found"),
+                    "in_event": in_event(r, when(m["start"]) if m else began, when(m["end"]) if m else began)})
     return out
 
 
-def baseline_nights(r, runs):
-    """The nights outside its events with enough points of it measured."""
-    from variables import LEAST as POINTS
+def baseline_nights(r, runs, cfg):
+    """The nights of its usual brightness had: a run outside its events,
+    judged good, in the filter wanted, ENOUGH of the minutes asked for."""
+    band, least = band_of(r, cfg)[0], ENOUGH * (r.get("baseline") or {}).get("minutes", 0)
     return {(when(s["started"]) - timedelta(hours=12)).date() for s in runs
-            if not s["in_event"] and (s["points"] or 0) >= POINTS}
+            if not s["in_event"] and s["quality"] == "good" and s["filter"] == band and s["minutes"] >= least}
+
+
+def keep_result(r, m, stars):
+    """A measured run (photometry.measure) in the shared folder's
+    results/ID.json, in place of an earlier measurement of it. Returns the file."""
+    path = folder() / "results" / f"{r['id']}.json"
+    path.parent.mkdir(exist_ok=True)
+    run = {k: m[k] for k in ("session", "start", "end", "filter", "exposure_s", "gain", "frames", "quality", "why",
+                             "found", "points", "in_event", "level", "masters")}
+    run |= {"comparisons": [stars["ids"][i] for i in m["comparison_used"]],
+            "checks": [stars["ids"][i] for i in stars["checks"]], "zero_point_scatter": m["check_scatter"],
+            "check_moved": m.get("check_moved"), "code": (records.provenance().get("git_commit") or "unknown")[:12],
+            "magnitude": "on Gaia G's scale by the comparison stars, in the filter used; not a standard magnitude"}
+
+    def put(record):
+        record["runs"] = sorted([x for x in record["runs"] if x["session"] != run["session"]] + [run],
+                                key=lambda x: x["start"])
+    records.change(path, put, empty={"version": 1, "id": r["id"], "runs": []}, schema="askedfor#/$defs/result")
+    return path
 
 
 def rows(night, cfg):
@@ -180,13 +228,16 @@ def rows(night, cfg):
             continue
         events = [e for e in r.get("events", []) if when(e["start"]) < last and when(e["end"]) > first]
         kept = sessions(r)
+        through = bool(events and events[0].get("middle"))     # watched through, not visited once
         if events:
             e = events[0]
             begin, end = when(e["start"]), when(e["end"])
             least = e.get("least_minutes", LEAST)
+            if through:
+                begin, end = begin - timedelta(minutes=SHOULDER), end + timedelta(minutes=SHOULDER)
         else:
             want = r.get("baseline")
-            nights = baseline_nights(r, kept)
+            nights = baseline_nights(r, kept, cfg)
             if not want or len(nights) >= want["nights"]:
                 continue
             begin = end = None
@@ -202,18 +253,20 @@ def rows(night, cfg):
         if window and (window[1] - window[0]).total_seconds() / 60 < least + patrol.OVERHEAD:
             window = best = None             # too little of it to be worth the GoTo
         # The step's length, its GoTo in it; the imaging is what is left.
-        length = int((window[1] - window[0]).total_seconds() // 60) if window and events else least + patrol.OVERHEAD
+        length = int((window[1] - window[0]).total_seconds() // 60) if window and through else least + patrol.OVERHEAD
+        settings = settings_for(r, cfg)
         later = sorted(when(e["start"]) for e in r.get("events", []) if when(e["start"]) > last)
         span = lambda a, b: [f"{a:%Y-%m-%d}", f"{b:%Y-%m-%d}"]    # noqa: E731
         what = events[0]["what"] if events else f"its usual brightness, night {len(nights) + 1} of {want['nights']}"
         out.append({"programme": r["id"], "field": r["name"], "minutes": length, "mosaic": False, "panels": 1,
-                    "command": command(r, int(length - patrol.OVERHEAD), cfg), "window": list(window) if window else None,
+                    "command": command(r, int(length - patrol.OVERHEAD), cfg, settings), "owed": settings[2],
+                    "window": list(window) if window else None,
                     "best_time": night.local(best) if best is not None else None,
                     "best_altitude_deg": round(float(alt[best]), 1) if best is not None else None,
                     "direction": compass(az[best]) if best is not None else None,
                     "last_run": when(kept[-1]["started"]) if kept else None,
                     "watch": [{"what": what, "source": r["source"], "tonight": bool(events),
-                               "window": span(begin, end) if events else None,
+                               "window": span(when(events[0]["start"]), when(events[0]["end"])) if events else None,
                                "next": span(later[0], later[0]) if later else None}],
                     "request": r["from"], "timed": bool(events), "least_minutes": least, "why": what,
                     "rationale": r["why"], "note": r.get("note"),
@@ -271,14 +324,21 @@ def run(args, say=print):
     until = now + timedelta(days=args.days)
     out = []
     for r in good:
-        exposure, gain = settings_for(r["g"])
+        exposure, gain, owed = settings_for(r, cfg)
         events = [check_event(r, e, cfg) for e in r.get("events", []) if now < when(e["end"]) and when(e["start"]) < until]
         runs = sessions(r)
-        out.append({"request": r, "exposure_s": exposure, "gain": gain, "events": events, "sessions": runs})
+        out.append({"request": r, "exposure_s": exposure, "gain": gain, "owed": owed, "events": events,
+                    "sessions": runs})
         say(f"{r['id']} ({r['name']}, G {r['g']:g}, from {r['from']}): {r['status']}; "
-            f"{exposure:g} s at gain {gain}; {len(runs)} run(s), {len(baseline_nights(r, runs))} of "
-            f"{(r.get('baseline') or {}).get('nights', 0)} baseline nights measured")
+            f"{exposure:g} s at gain {gain}; {len(runs)} run(s), {len(baseline_nights(r, runs, cfg))} of "
+            f"{(r.get('baseline') or {}).get('nights', 0)} baseline nights good")
         say(f"  {r['why']}")
+        for o in owed:
+            say(f"  OWED: {o}")
+        for s in runs:
+            say(f"  run {s['session']}, {s['frames']} frames: " + (
+                f"{s['quality']}{' (' + s['why'] + ')' if s['why'] else ''}; {s['found']}" if s["quality"]
+                else "not measured yet (./photometry.py)"))
         for e in events:
             times = e["clear"] or e["twilight"]
             say(f"  {e['start']} to {e['end']}"

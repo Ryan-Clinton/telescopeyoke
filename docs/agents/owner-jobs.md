@@ -139,9 +139,15 @@ its job comes off this list.
 - **Ekos's polar alignment on the real mount** (a clear spell with the kit out; done on the simulators on 19 December 2026,
   `./ekospolar.py sim`, findings in the roadmap): `measure` given our own GoTo for its moves and the 183M on INDI, its figure set beside
   `polaralign.py`'s the same night, before either bolt is turned by it.
-- **Star brightness for Tabby by Photutils** (no kit needed): the reduction of 8 December
-  (`docs/nights/2026-12-08/tabby-aperture-check.md`) made the project's own in place of `starwatch.py`'s aperture sums,
-  with its errors and provenance kept, before the windows of 14 and 16 January 2027. Its flat-dark is kept since 20 December.
+- **Tabby's watch moved onto `photometry.py`** (no kit needed): the Photutils measurement is written and tried on the five
+  kept L nights (`docs/nights/2026-12-20/photometry.md`); `starwatch.py` still records, judges and gates on its own sums.
+  Before the windows of 14 and 16 January 2027.
+- **An L flat at gain 400, with its flat-dark**, at the next flats and before the first run of a star asked for (the first
+  eclipse is 23 December, the better one 31 December): `./calibrate.py flat --gain 400`. Until then every run at
+  photometry's gain is marked doubtful and counts towards no baseline (`./askedfor.py` says so under each star).
+- **The first run of each star asked for**: the highest counts `photometry.py` prints, for the star and its comparison
+  stars, against 3800. Too bright: the exposure in `askedfor.settings_for` is shortened before the next. Its
+  `results/ID.json` in `~/common/observing` is committed there and pushed. None measured yet.
 
 49. **Tabby's nights measured again, now the L flat has its flat-dark** (taken 20 December 2026; no hands, no camera).
    `./variables.py Tabby --session` for the five L nights (21, 22 and 28 November, 2 and 5 December; the kept 21 November record

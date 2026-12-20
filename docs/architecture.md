@@ -274,6 +274,7 @@ a missed one fails only when that line runs.
 | [`dispatch.py`](../dispatch.py) | Chooses the next step |
 | [`planning/programmeplan.py`](../planning/programmeplan.py) | The discovery fields tonight |
 | [`askedfor.py`](../askedfor.py) | Stars another project asks for, read from a shared folder and shown beside the discovery fields as candidates |
+| [`photometry.py`](../photometry.py) | One star's brightness in a session, frame by frame, by Photutils against fixed comparison stars |
 | [`goals.py`](../goals.py) | What each observation is for |
 | [`obligations.py`](../obligations.py) | What the night owes |
 | [`outcome.py`](../outcome.py) | What each observation got |

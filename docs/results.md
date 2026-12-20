@@ -119,6 +119,20 @@ yet found anything new.
 
 ![WASP-12's light through the night, scattered points slightly lower after the first forty minutes, with the fitted box](results/wasp12b-2026-10-20.jpg)
 
+## One star's brightness from night to night, December 2026
+
+- **Evidence:** real-sky observation, kept frames measured again.
+- **Question:** does measuring each frame by itself against one fixed set of
+  comparison stars give a steady star the same brightness on different nights?
+- **With:** the 150P and 183M in L, five nights of Tabby's star, 21 November to
+  16 December 2026.
+- **How:** `./photometry.py` (Photutils), check stars kept out of the comparison.
+- **Result:** the three good nights agree within 2.5 mmag, where the older
+  measurement differed by 70; the two others were marked doubtful, with why.
+- **Limits:** three nights, one field; the check stars wandered 10 to 18 mmag
+  within a night. No fade or eclipse has been measured with it.
+- **Record:** [20 December 2026](nights/2026-12-20/photometry.md).
+
 ## Novae in M31 and M33: the patrol, October and November 2026
 
 - **Evidence:** real-sky observation, with controlled software validation (planted fakes) and an archive re-detection (ZTF).

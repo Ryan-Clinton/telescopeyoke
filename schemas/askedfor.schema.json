@@ -100,6 +100,7 @@
        "start",
        "end"
       ],
+      "description": "With a middle: watched for as long as it can be seen, with steady light either side. With none: a night inside something longer, one visit of least_minutes.",
       "properties": {
        "what": {
         "type": "string",
@@ -194,7 +195,7 @@
     "id",
     "runs"
    ],
-   "description": "results/ID.json, written by the telescope's side. Times are UTC here on Earth, not barycentric.",
+   "description": "results/ID.json, written by the telescope's side. Times are UTC here on Earth, the middle of each exposure, not barycentric: convert before refining an ephemeris in BJD_TDB (the light-travel time is up to 8.3 minutes, and TDB is 69 s ahead of UTC).",
    "properties": {
     "version": {
      "const": 1
@@ -256,7 +257,40 @@
         "items": {
          "type": "string"
         },
-        "description": "Gaia DR4 source ids."
+        "description": "Gaia DR3 source ids; a star's 'ra dec' in degrees where the catalogue did not answer."
+       },
+       "checks": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "The check stars, named the same way: never part of the comparison."
+       },
+       "check_moved": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "How far the check stars' level stands from the star's other good nights, magnitudes; null for the first."
+       },
+       "level": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The median of the good points."
+       },
+       "in_event": {
+        "type": "boolean",
+        "description": "Whether any of the run fell in an event of the request as it stood then."
+       },
+       "masters": {
+        "type": "object",
+        "description": "The calibration masters used, by kind."
+       },
+       "code": {
+        "type": "string",
+        "description": "The commit of telescopeyoke that measured it."
        },
        "magnitude": {
         "type": "string",

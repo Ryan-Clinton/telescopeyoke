@@ -40,7 +40,7 @@ point 4): what is owed is finished on the setup that works before a trial puts i
 | Polar alignment's measuring | Ekos's Polar Alignment Assistant | on INDI's simulators | it has aligned the real mount once, agreeing with a plate-solved check | the three-picture measuring in `polaralign.py` |
 | Centring, meridian flips, limits | Ekos and EQMod, if the gaps below close | on INDI's simulators | every limit below is shown held | to be settled by the trial |
 | Live stack, previews | Siril on the laptop | on kept frames | it keeps up with a night's frames | the live stack, `process.py` |
-| Star brightness | Photutils | now, on kept frames | before Tabby's January windows | our aperture sums, `starwatch.py` first |
+| Star brightness | Photutils | `photometry.py`, tried on Tabby's kept nights ([20 December](nights/2026-12-20/photometry.md)); `starwatch.py` still to move onto it | before Tabby's January windows | our aperture sums, `starwatch.py` first |
 | Stacks for the science | CCDProc (calibrate, combine), reproject (line up) | on one kept field | the search runs on them, planted stars found as before | `restack.py`, the stacking in `stacking.py` |
 | Image subtraction | STDPipe | with the stacks | the same trial | the subtraction in `difference.py` |
 

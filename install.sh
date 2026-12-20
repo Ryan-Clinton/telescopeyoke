@@ -55,7 +55,7 @@ case "${1:-}" in
     --demo) planner_only=true; open_demo=true ;;
 esac
 
-packages=(python3-astropy python3-scipy python3-numpy python3-pil python3-requests python3-serial python3-jsonschema python3-sgp4 python3-opencv)
+packages=(python3-astropy python3-scipy python3-numpy python3-pil python3-requests python3-serial python3-jsonschema python3-sgp4 python3-opencv python3-photutils)
 # archive.py tess: TESS's light curves from MAST.
 packages+=(python3-astroquery)
 # The application's own window: GTK with a WebKit view.

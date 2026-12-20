@@ -165,6 +165,7 @@ COMMANDS = {
     "tonight.py": ("read_only", {}, {}),
     "tour.py": ("local_write", {}, {}),
     "transits.py": ("local_write", {}, {}),
+    "photometry.py": ("local_write", {}, {}),
     "variables.py": ("local_write", {}, {}),
     "vet.py": ("local_write", {}, {}),
     "watch.py": ("hardware", {}, {}),

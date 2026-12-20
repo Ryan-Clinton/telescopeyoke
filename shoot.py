@@ -886,6 +886,17 @@ def restack_later(folder, say=lambda line: print(line, flush=True)):
             "the telescope is free.")
     except (OSError, SystemExit) as problem:
         say(f"  (the quality pass would not start in the background: {problem}; restack.py {folder} later)")
+        return
+    # A star another project asked for is measured once its frames are judged.
+    try:
+        import askedfor
+        if askedfor.request(folder.parent.name):
+            jobs.launch(f"photometry-{folder.parent.name}", ["nice", "-n", "19"][:0 if os.name == "nt" else 3]
+                        + [sys.executable, str(ROOT / "photometry.py"), str(folder)], after=(f"{job_id}:ended",),
+                        why="the star asked for, measured from the frames just taken", cwd=ROOT)
+            say("Its brightness is measured after that.")
+    except (Exception, SystemExit) as problem:      # noqa: BLE001 - the frames are kept; only the measuring waits
+        say(f"  (its brightness is not measured yet: {problem}; photometry.py {folder} later)")
 
 
 LIVE_MINUTES = 120  # how long the live view carries on after cloud has stopped a run
