@@ -35,7 +35,10 @@ FLATPAK = (config.hardware().get("focuser", {}).get("ekos", "flatpak") == "flatp
            and (Path.home() / ".local/share/flatpak/app/org.kde.kstars").exists())
 USERDB = Path.home() / (".var/app/org.kde.kstars/data" if FLATPAK else ".local/share") / "kstars/userdb.sqlite"
 TRAIN = ("Primary",) if FLATPAK else ()
-KSTARS = (["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", "org.kde.kstars"] if FLATPAK else ["kstars"])
+# Let into our folder for this run: the Flatpak otherwise sees only Documents, Pictures and
+# Videos, and Ekos writes its frames where ekoscapture.py says.
+KSTARS = (["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", f"--filesystem={config.DATA}", "org.kde.kstars"]
+          if FLATPAK else ["kstars"])
 BUS = ["gdbus", "call", "--session", "-d", "org.kde.kstars"]
 FOCUS = "/KStars/Ekos/Focus"
 INDI_PORT = 7625

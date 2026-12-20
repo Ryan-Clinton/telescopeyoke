@@ -229,13 +229,13 @@ def prepare(site):
         f"EkosLiveOnlineServer={here}\n")
 
 
-def sealed(argv):
-    """This command again, with a network of its own (loopback only), its own D-Bus and home."""
+def sealed(argv, script=Path(__file__).resolve()):
+    """This command (or `script`) again, with a network of its own (loopback only), its own D-Bus and home."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_") or k == "XDG_RUNTIME_DIR"}
     env.update(FLATPAK_USER_DIR=str(Path.home() / ".local/share/flatpak"), HOME=str(HOME), TY_POLAR_SEALED="1")
     inside = 'ip link set lo up && exec dbus-run-session -- "$@"'
     return subprocess.run(["unshare", "-rn", "--kill-child", "sh", "-c", inside, "sh", sys.executable,
-                           str(Path(__file__).resolve()), *argv], env=env).returncode
+                           str(script), *argv], env=env).returncode
 
 
 class Simulated:
@@ -247,7 +247,7 @@ class Simulated:
             sys.exit("only inside its own network: ./ekospolar.py sim")
         self.live = Live()
         with open(HOME / "kstars.log", "w") as log:
-            self.kstars = subprocess.Popen(["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", APP], stdout=log,
+            self.kstars = subprocess.Popen(["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", f"--filesystem={HOME}", APP], stdout=log,
                                            stderr=log)
         try:
             self._until(lambda: call("/KStars", "org.kde.KMainWindow.activateAction", "show_ekos"), 60, "KStars")

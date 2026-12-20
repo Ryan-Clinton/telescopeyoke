@@ -255,6 +255,9 @@ and `setup` put myFocuserPro2 on a Nano: done once, not troubleshooting.
 `ekos.py focus` is one Ekos run with the camera already on INDI (`serve
 --camera`); `focus.py --auto` does the hand-over as well. `ekos.py stop` closes KStars.
 
+`ekoscapture.py sim` runs an Ekos sequence on simulators, stops it and goes on with it (under a minute);
+`bench` does the same on the 183M indoors, cap on, the INDI service running. Neither moves anything.
+
 `ekospolar.py sim [--west 24 --low 15]` tries Ekos's polar alignment on simulators (about 2 minutes;
 it fetches 85 MB of star indexes the first time). It moves nothing and can reach no real device.
 

@@ -83,7 +83,10 @@ before they go:
   `landmark.py`, `gearcam.py`. Each is moved to finished frames, to a request, or to time
   of its own.
 - **A stop that stays stopped**: an Ekos sequence suspended for rain must not go on by
-  itself; safety stops abort it.
+  itself; safety stops abort it. On the simulators (`./ekoscapture.py sim`, 20 December
+  2026) an aborted sequence stayed stopped, kept no broken frame, and started again took only the
+  frames still owed, 0.2 s apart. A sequence of ours never holds a temperature: Ekos would
+  set the cooler itself.
 
 `indi.py` grows no further: if something needs more of INDI than it does, PyIndi is
 looked at first.

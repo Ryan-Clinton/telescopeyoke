@@ -246,6 +246,7 @@ a missed one fails only when that line runs.
 | [`filters.py`](../filters.py) | Changing filter safely |
 | [`focuser.py`](../focuser.py) | The focuser's motor |
 | [`ekos.py`](../ekos.py) | Ekos's autofocus through INDI, started and followed over D-Bus: the focusing engine since 18 December 2026 |
+| [`ekoscapture.py`](../ekoscapture.py) | Ekos Capture run by us over D-Bus as the only program that exposes; being tried, not in a night's run |
 | [`ekospolar.py`](../ekospolar.py) | Ekos's polar alignment with the moves made by us, over the link of Ekos's own remote app; on simulators only so far |
 | [`eumetsat_login.py`](../eumetsat_login.py) | Signs EUMDAC in to EUMETSAT's Data Store by the browser's sign-in (OAuth2 code with PKCE), no password typed; EUMDAC keeps and renews the tokens (being tried) |
 | [`metoffice.py`](../metoffice.py) | Finished national weather products, in the weather environment: the Met Office radar composite and a pySTEPS nowcast, the IMPROVER blend at its spot site 0.6 km off, KNMI's and EUMETSAT's cloud masks on `clouds.py`'s own grids (`--grid`), and replays against the archive |

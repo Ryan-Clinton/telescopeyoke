@@ -108,6 +108,7 @@ COMMANDS = {
     "alpaca.py": ("read_only", {}, {}),
     "phd2.py": ("read_only", {"gpcam": "hardware", "guide": "hardware", "sim": "local_write"}, {}),   # gpcam uses the guide camera; guide moves the mount by PHD2's pulses; sim its own PHD2
     "indimount.py": ("local_write", {"serve": "hardware"}, {}),   # serve: EQMod on the real mount; sim: EQMod's simulator
+    "ekoscapture.py": ("local_write", {"bench": "hardware"}, {}),   # bench: the 183M through Ekos; sim: simulators
     "ekospolar.py": ("local_write", {}, {}),     # Ekos's polar alignment on simulators, in a network of its own
     "companion.py": ("read_only", {"watch": "local_write"}, {}),   # reads another program's frames; touches no device
     "newhardware.py": ("read_only", {"--probe": "hardware", "--known": "local_write", "--watch": "local_write"}, {}),
