@@ -31,6 +31,23 @@ def darks(monkeypatch):
     monkeypatch.setattr(stacking, "MatchedCalibration", lambda *a, **k: type("C", (), {"flat_other_gain": True})())
 
 
+BOOK = {"levels": [None, 13.0, 13.1], "comparison": [1], "checks": [2],
+        "taken_with": {"camera": "183m", "train": "183m", "exposure_s": 4.0, "gain": 400}}
+
+
+@pytest.fixture(autouse=True)
+def no_series(monkeypatch):
+    """No star has a measured night, whatever this computer's own frames hold."""
+    monkeypatch.setattr(askedfor, "series", lambda r, band: None)
+
+
+def test_a_star_once_measured_keeps_its_exposure(darks, monkeypatch):
+    assert askedfor.settings_for(dict(ASKED, g=13.4), CFG)[0] == 16
+    monkeypatch.setattr(askedfor, "series", lambda r, band: BOOK)
+    assert askedfor.settings_for(dict(ASKED, g=13.4), CFG)[:2] == (4, 400)
+    assert "--exposure 4 " in askedfor.command(dict(ASKED, g=13.4), 30, CFG)
+
+
 def test_an_exposure_with_no_dark_is_not_picked(darks):
     assert askedfor.settings_for(dict(ASKED, g=13.4), CFG)[0] == 16
     exposure, _, owed = askedfor.settings_for(dict(ASKED, g=11.5), CFG)      # 8 s would do, but has no dark
@@ -44,21 +61,25 @@ def test_a_filter_not_on_the_telescope_makes_no_command(darks):
 
 
 def run(**changes):
-    return {"started": "2026-12-25T20:00:00Z", "in_event": False, "quality": "good", "filter": "L", "minutes": 26.0, **changes}
+    return {"started": "2026-12-25T20:00:00Z", "in_event": False, "quality": "good", "filter": "L", "minutes": 26.0,
+            "stars_used": photometry.stars_used(BOOK), "taken_with": BOOK["taken_with"], **changes}
 
 
-def test_only_a_good_run_counts_towards_the_baseline():
+def test_only_a_good_run_counts_towards_the_baseline(monkeypatch):
+    assert not askedfor.baseline_nights(ASKED, [run()], CFG)         # no series kept to belong to
+    monkeypatch.setattr(askedfor, "series", lambda r, band: BOOK)
     assert len(askedfor.baseline_nights(ASKED, [run(), run(started="2026-12-26T01:00:00Z")], CFG)) == 1     # one night
     for bad in (run(quality="doubtful"), run(quality="bad"), run(quality=None, filter=None, minutes=None),
-                run(in_event=True), run(filter="R"), run(minutes=10.0)):
+                run(in_event=True), run(filter="R"), run(minutes=10.0),
+                run(taken_with={**BOOK["taken_with"], "exposure_s": 8.0}), run(stars_used="others")):
         assert not askedfor.baseline_nights(ASKED, [bad], CFG)
 
 
 def test_a_run_is_in_an_event_when_any_of_it_is():
     at = lambda h, m=0, d=31: datetime(2026, 12, d, h, m, tzinfo=timezone.utc)       # noqa: E731
-    assert askedfor.in_event(ASKED, at(21, 0), at(22, 30))          # began before it, ran into it
-    assert askedfor.in_event(ASKED, at(21, 0), at(21, 55))          # within the middle's error
-    assert not askedfor.in_event(ASKED, at(20, 0), at(21, 45))
+    assert askedfor.events_in(ASKED, at(21, 0), at(22, 30))          # began before it, ran into it
+    assert askedfor.events_in(ASKED, at(21, 0), at(21, 55))          # within the middle's error
+    assert not askedfor.events_in(ASKED, at(20, 0), at(21, 45))
 
 
 class Evening:
@@ -99,6 +120,7 @@ def test_a_result_is_kept_once_a_run_and_matches_its_schema(tmp_path, monkeypatc
     monkeypatch.setattr(askedfor, "folder", lambda cfg=None: tmp_path)
     m = {"session": "20261225-200000", "start": "2026-12-25T20:00:08Z", "end": "2026-12-25T20:30:00Z", "filter": "L",
          "exposure_s": 16.0, "gain": 400, "frames": 100, "quality": "good", "why": None, "found": "no fade seen",
+         "shows": "no fade", "shallowest_fade": 0.03, "coverage": [], "request": "a" * 40, "check_spread": 0.004,
          "points": [{"utc": "2026-12-25T20:00:08Z", "mag": 13.4, "error": 0.01, "quality": "good"}], "in_event": False,
          "level": 13.4, "masters": {"dark": "d"}, "check_scatter": 0.004, "comparison_used": [1]}
     stars = {"ids": ["1", "2", "3"], "comparison": [1], "checks": [2]}
@@ -163,14 +185,156 @@ def test_what_a_run_is_worth_and_what_it_shows():
     assert photometry.judge(flat, np.arange(60) < 5, steady, [], [])[0] == "bad"
     moved = photometry.judge(flat, good, steady + 0.04, [], [{"check_level": [13.4] * 4}])
     assert moved[0] == "doubtful" and "other nights" in moved[1]
-    usual = [13.398, 13.402, 13.400]
-    assert photometry.told(flat + 0.1, good, 0.004, usual, "good").startswith("fade seen: 0.1")
-    assert photometry.told(flat, good, 0.004, usual, "good").startswith("no fade seen")
-    assert "cannot be ruled out" in photometry.told(flat, good, 0.004, [], "good")
-    assert photometry.told(flat, good, 0.004, usual, "bad") == "could not be judged"
+
+
+def test_too_short_a_run_is_not_called_steady():
+    checks = np.full((15, 4), 13.4) + np.linspace(0, 1, 15)[:, None]
+    quality, why, figures = photometry.judge(checks[:, 0], np.ones(15, bool), checks, [], [])
+    assert quality == "doubtful" and "too few" in why and figures["check_scatter"] is None
+    late = np.full((29, 4), 13.4)
+    late[20:] += 0.3                                     # the last frames count too
+    assert photometry.judge(late[:, 0], np.ones(29, bool), late, [], [])[0] == "doubtful"
+
+
+def test_a_shallow_eclipse_needs_its_nights_to_agree_as_closely():
+    good, checks, before = np.ones(60, bool), np.random.default_rng(4).normal(13.4, 0.004, (60, 4)), [{"check_level": [13.4] * 4}]
+    judge = lambda moved, limit: photometry.judge(checks[:, 0], good, checks + moved, [], before, limit)     # noqa: E731
+    assert judge(0.014, 0.02)[0] == "good" and judge(0.014, 0.010)[0] == "doubtful"
+    quality, why, figures = judge(np.array([0.02, -0.02, 0.02, -0.02]), 0.02)     # no common shift, and no agreement
+    assert quality == "doubtful" and "against each other" in why and abs(figures["check_moved"]) < 0.003
+
+
+def test_no_fade_is_said_only_when_one_would_have_shown():
+    good, flat, usual = np.ones(60, bool), np.random.default_rng(4).normal(13.4, 0.004, 60), [13.398, 13.402, 13.400]
+
+    def told(mag=flat, noise=0.01, usual=usual, quality="good", depth=0.10, **figures):
+        return photometry.told(mag, np.full(60, noise), good, {"check_scatter": 0.004, **figures}, usual, quality, depth)
+    assert told(flat + 0.1)[0] == "fade"
+    assert told()[0] == "no fade" and told()[2] == 0.03
+    for unsure in (told(noise=0.10), told(check_scatter=0.10), told(check_spread=0.04), told(usual=[]),
+                   told(usual=[13.3, 13.5]), told(quality="doubtful"), told(quality="bad"), told(depth=0.02)):
+        assert unsure[0] == "inconclusive" and "no fade seen" not in unsure[1]
+
+
+def test_what_was_watched_of_an_event_leaves_out_the_gaps():
+    e = ASKED["events"][0]                                # 22:00 to 04:00, middle 01:00
+    at = askedfor.when(e["start"]).timestamp()
+    times = [datetime.fromtimestamp(at + 60 * m, timezone.utc) for m in [*range(-30, 121), *range(240, 301)]]
+    seen, = photometry.coverage([e], times)
+    assert seen["minutes"] == 180 and seen["share"] == 0.5 and seen["longest_gap_minutes"] == 120
+    assert not seen["middle_watched"]
+    assert "share" not in photometry.coverage([{k: v for k, v in e.items() if k != "middle"}], times)[0]
+
+
+def test_an_unknown_clock_is_not_a_known_one(tmp_path):
+    for value, known in ((True, True), (False, False), ("unknown", False)):
+        (tmp_path / "session.json").write_text(json.dumps({"clock": {"synchronized": value}}))
+        assert photometry.clock_known(tmp_path) is known
 
 
 def test_a_wandering_comparison_star_is_left_out():
     mags = np.random.default_rng(5).normal(0, 0.005, (50, 10))
     mags[:, 3] += np.linspace(0, 0.1, 50)
     assert 3 not in photometry.steady(mags) and len(photometry.steady(mags)) >= 8
+
+
+# --- the whole chain: a run's end to the shared results file -----------------
+
+class Sky:
+    """Frames of a made-up field written as a run leaves them, and what the solver and catalogue would say of it."""
+    size = 800
+
+    def __init__(self):
+        from astropy.wcs import WCS
+        rng = np.random.default_rng(7)
+        grid = np.array([(x, y) for y in (190, 330, 470, 610) for x in (190, 330, 470, 610)], float)
+        self.places = np.vstack([[[400.0, 400.0]], grid + rng.uniform(-12, 12, grid.shape)])
+        self.mags = np.concatenate([[13.4], rng.uniform(13.0, 13.8, len(grid))])
+        self.wcs = WCS(naxis=2)
+        self.wcs.wcs.crpix, self.wcs.wcs.crval = [self.size / 4, self.size / 4], [50.0, 40.0]
+        self.wcs.wcs.cd, self.wcs.wcs.ctype = np.diag([-1.46, 1.46]) / 3600, ["RA---TAN", "DEC--TAN"]
+        ra, dec = self.wcs.pixel_to_world_values(*((self.places.T - 0.5) / 2))
+        self.gaia = np.column_stack([ra, dec, self.mags, np.full(len(ra), 0.8)])
+
+    def frame(self, dim, cloud, fwhm, rng):
+        img, s = rng.normal(100, 3, (self.size, self.size)), fwhm / 2.3548
+        light = 10 ** (-0.4 * (self.mags - 13.4)) * 60000 * cloud
+        light[0] *= 10 ** (-0.4 * dim)
+        for (x, y), l in zip(self.places, light):
+            x0, y0 = int(x) - 25, int(y) - 25
+            yy, xx = np.mgrid[y0:y0 + 51, x0:x0 + 51]
+            img[y0:y0 + 51, x0:x0 + 51] += l * np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2 * s * s)) / (2 * np.pi * s * s)
+        return img.astype(np.float32)
+
+    def session(self, folder, start, dims, cloud={}, soft={}, warm=()):
+        from datetime import timedelta
+        from astropy.io import fits
+        folder.mkdir(parents=True)
+        rng = np.random.default_rng(int(start.timestamp()) % 1000)
+        for i, dim in enumerate(dims):
+            head = fits.Header({"INSTRUME": "183m", "TELESCOP": "183m", "FILTER": "L", "EXPTIME": 16.0, "GAIN": 400,
+                                "TY_ONTGT": i not in warm, "DATE-OBS": f"{start + timedelta(seconds=90 * i):%Y-%m-%dT%H:%M:%S}"})
+            fits.HDUList([fits.PrimaryHDU(), fits.ImageHDU(self.frame(dim, cloud.get(i, 1), soft.get(i, 6.0), rng), head)]
+                         ).writeto(folder / f"light-{i:04d}.fits")
+        (folder / "session.json").write_text(json.dumps({"clock": {"synchronized": True}}))
+
+
+def test_from_a_runs_end_to_the_shared_results(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    import config
+    import depth
+    import jobs
+    import shoot
+    import stacking
+    import vet
+    sky, shared, launched = Sky(), tmp_path / "shared", []
+    (shared / "requests").mkdir(parents=True)
+    asked = dict(ASKED, ra=float(sky.gaia[0, 0]), dec=float(sky.gaia[0, 1]))
+    (shared / "requests" / "ssy-1.json").write_text(json.dumps(asked))
+    monkeypatch.undo()                                    # the field's own series, kept by the runs below
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    monkeypatch.setattr(askedfor, "folder", lambda cfg=None: shared)
+    monkeypatch.setattr(stacking, "_calibration", lambda *a: type("C", (), {
+        "apply": staticmethod(lambda raw: raw), "flat_other_gain": False, "masters": {"dark": "made up"}})())
+    monkeypatch.setattr(stacking, "require_frames", lambda *a: None)
+    monkeypatch.setattr(depth, "gaia", lambda *a: sky.gaia)
+    monkeypatch.setattr(vet, "variables", lambda *a: [])
+    monkeypatch.setattr(photometry, "source_ids", lambda stars: [str(i) for i in range(len(stars))])
+    monkeypatch.setattr(photometry, "sky_places", lambda image, stars, hint: (
+        np.column_stack([2 * v + 0.5 for v in sky.wcs.world_to_pixel_values(*np.array(stars)[:, :2].T)]), sky.wcs,
+        (sky.size // 2, sky.size // 2)))
+    monkeypatch.setattr(photometry, "ProcessPoolExecutor", ThreadPoolExecutor)
+    monkeypatch.setattr(jobs, "launch", lambda name, command, **k: launched.append((name, command, k)) or f"job-{len(launched)}")
+
+    def night(day, hour, dims, **k):
+        at = datetime(2026, 12, day, hour, tzinfo=timezone.utc)
+        folder = tmp_path / "frames" / stacking.folder_name("ssy-1") / f"{at.astimezone():%Y%m%d-%H%M%S}"
+        sky.session(folder, at, dims, **k)
+        # The quality pass kept three frames of it on one night, and never finished on the others: all are measured.
+        if day == 28:
+            (folder / "restack.json").write_text(json.dumps({"kept": [f"light-{i:04d}.fits" for i in range(3)]}))
+        launched.clear()
+        shoot.restack_later(folder, say=lambda line: None)
+        (_, _, _), (name, command, how) = launched
+        assert name == "photometry-ssy-1" and how["after"] == ("job-1:ended",)
+        photometry.measure(command[-1], say=lambda line: None)
+        return json.loads((shared / "results" / "ssy-1.json").read_text())["runs"][-1]
+
+    usual = night(27, 20, [0.0] * 22)
+    assert usual["quality"] == "good" and usual["shows"] == "inconclusive" and not usual["in_event"]
+    night(28, 20, [0.0] * 22)
+    runs = askedfor.sessions(asked)
+    assert len(askedfor.baseline_nights(dict(asked, baseline={"nights": 3, "minutes": 5}), runs, CFG)) == 2
+    eclipse = night(31, 22, [0.0] * 4 + [0.3] * 26, cloud={10: 0.5}, soft={12: 11.0}, warm=(14,))
+    records.check(json.loads((shared / "results" / "ssy-1.json").read_text()), "askedfor#/$defs/result")
+    assert eclipse["shows"] == "fade" and eclipse["quality"] == "good" and eclipse["in_event"]
+    assert eclipse["frames"] == len(eclipse["points"]) == 30
+    assert [i for i, p in enumerate(eclipse["points"]) if p["quality"] != "good"] == [10, 12, 14]
+    assert "cloud" in eclipse["points"][10]["why"] and "soft" in eclipse["points"][12]["why"]
+    assert abs(np.median([p["mag"] for p in eclipse["points"][15:]]) - usual["level"] - 0.3) < 0.02
+    assert eclipse["coverage"][0]["minutes"] > 40 and not eclipse["coverage"][0]["middle_watched"]
+    assert eclipse["request"] == askedfor.revision(asked)
+    # The eclipse moved to other days: the same night now counts as outside it, for the planner and the measurement alike.
+    moved = dict(asked, events=[dict(asked["events"][0], start="2027-01-05T22:00Z", middle="2027-01-06T01:00Z", end="2027-01-06T04:00Z")])
+    assert not any(s["in_event"] for s in askedfor.sessions(moved))

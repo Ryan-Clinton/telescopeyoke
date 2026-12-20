@@ -280,9 +280,75 @@
         ],
         "description": "The median of the good points."
        },
+       "check_spread": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "How far the check stars moved against each other since the star's other good nights, magnitudes (robust standard deviation): what one star's level is worth from night to night. Null for the first."
+       },
        "in_event": {
         "type": "boolean",
-        "description": "Whether any of the run fell in an event of the request as it stood then."
+        "description": "Whether any of the run fell in an event of the request as it stood when measured (request). Work it out again from start and end if the events have changed since."
+       },
+       "request": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{40}$",
+        "description": "The version of requests/ID.json it was measured against: git's name for that file (git cat-file -p NAME)."
+       },
+       "shows": {
+        "enum": [
+         "fade",
+         "no fade",
+         "change",
+         "inconclusive"
+        ],
+        "description": "For the minutes watched only (coverage), never for the whole event. 'no fade': a good run that could have shown a fade of the event's depth, and did not. 'change': it changed, with no usual level yet to set it against."
+       },
+       "shallowest_fade": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The shallowest fade this run could have shown, magnitudes: 3 times its whole error. Null before two good nights of usual brightness."
+       },
+       "coverage": {
+        "type": "array",
+        "description": "Each event the run fell in and how much of it the good points watched: no minutes counted across a gap of more than 5. share and middle_watched only for an event with a middle.",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "what",
+          "start",
+          "end",
+          "minutes",
+          "longest_gap_minutes"
+         ],
+         "properties": {
+          "what": {
+           "type": "string"
+          },
+          "start": {
+           "type": "string"
+          },
+          "end": {
+           "type": "string"
+          },
+          "minutes": {
+           "type": "number"
+          },
+          "longest_gap_minutes": {
+           "type": "number"
+          },
+          "share": {
+           "type": "number"
+          },
+          "middle_watched": {
+           "type": "boolean"
+          }
+         }
+        }
        },
        "masters": {
         "type": "object",
@@ -319,7 +385,7 @@
        },
        "found": {
         "type": "string",
-        "description": "What it shows, 'no fade seen' included: that can rule a period out."
+        "description": "shows, coverage and the figures, in words."
        },
        "points": {
         "type": "array",

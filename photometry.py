@@ -6,8 +6,11 @@ against a fixed set of comparison stars: a point a frame, each with its error.
     ./photometry.py frames/Tabby/20261128-195313 --star Tabby
     ./photometry.py SESSION --new-stars     choose the comparison stars again
 
-Each frame the quality pass kept is calibrated with its own masters (refused
-without them) and measured by itself: never stacked, resampled or cleaned.
+Every frame taken is calibrated with its own masters (refused without them)
+and measured by itself: never stacked, resampled or cleaned. The quality
+pass's pick for pictures is not used: a soft or cloudy frame is a point marked
+so. A field's first usable night also fixes the camera, exposure and gain its
+later nights are taken with.
 The comparison and check stars are chosen once for a field and filter
 (frames/FIELD/comparison-FILTER.json) and kept, so one night compares with
 another; the check stars are never in the comparison, and say how far the
@@ -53,6 +56,7 @@ GROUP = 10                   # frames averaged when a run is judged
 LEAST = 15                   # good points a run needs
 STEADY = 0.02                # magnitudes: check stars wandering more than this, averaged by GROUP, make a run doubtful
 MOVED = 0.015                # magnitudes the check stars' level may differ from the other nights'
+GAP = 5                      # minutes between good points that count as not watched
 FADE = 0.03                  # the shallowest fade called one, when it is also 3 times its error
 GAIA_NEAR = 3.0              # arcseconds: the Gaia star at the target's place
 WORKERS = 3
@@ -240,8 +244,9 @@ def scintillation(exposure, airmass, aperture_mm=150):
 
 
 def groups(values, size=GROUP):
+    """The medians of successive `size` frames or a few more, every frame in one of them."""
     n = len(values) // size
-    return np.median(np.asarray(values[:n * size], float).reshape(n, size), axis=1) if n else np.array([])
+    return np.array([np.median(v) for v in np.array_split(np.asarray(values, float), n)]) if n else np.array([])
 
 
 def points(rows, pick, comparison, checks, levels):
@@ -263,7 +268,7 @@ def points(rows, pick, comparison, checks, levels):
 def judge(mag, good, checks, exposure_flaws, others, limit=STEADY):
     """(quality, why, figures) of a run, from its good points and its check
     stars, which may wander by `limit`."""
-    flaws, figures = list(exposure_flaws), {"check_scatter": None, "check_level": None}
+    flaws, figures = list(exposure_flaws), {"check_scatter": None, "check_level": None, "check_moved": None, "check_spread": None}
     if good.sum() < LEAST:
         return "bad", f"{int(good.sum())} good points, {LEAST} needed", figures
     here = np.isfinite(checks[good]).all(axis=0)          # the check stars on every good frame
@@ -271,7 +276,9 @@ def judge(mag, good, checks, exposure_flaws, others, limit=STEADY):
         return "bad", f"{int(here.sum())} check stars on the frames, 3 needed", figures
     own = checks[good][:, here] - np.median(checks[good][:, here], axis=0)
     wander = np.array([groups(own[:, i]) for i in range(own.shape[1])])
-    if wander.shape[1] > 1:
+    if wander.shape[1] < 2:
+        flaws.append(f"{int(good.sum())} good points are too few to show that it held steady, {2 * GROUP} needed")
+    else:
         figures["check_scatter"] = round(float(np.median(np.std(wander, axis=1, ddof=1))), 4)
         if figures["check_scatter"] > limit:
             flaws.append(f"the check stars wandered {figures['check_scatter']:.3f} mag, {limit:.3f} allowed")
@@ -280,33 +287,90 @@ def judge(mag, good, checks, exposure_flaws, others, limit=STEADY):
     before = np.array([[np.nan if v is None else v for v in o["check_level"]] for o in others if o.get("check_level")], float)
     shared = here & np.isfinite(before).any(axis=0) if len(before) else np.zeros(len(here), bool)
     if shared.sum() >= 3:
-        moved = float(np.median(levels[shared] - np.nanmedian(before[:, shared], axis=0)))
-        figures["check_moved"] = round(moved, 4)
-        if abs(moved) > MOVED:
-            flaws.append(f"the check stars stand {moved:+.3f} mag from the other nights")
+        # Together (the comparison changed) and against each other (what one star's level is
+        # worth from night to night: the target is one star too), a lone variable star aside.
+        shift = levels[shared] - np.nanmedian(before[:, shared], axis=0)
+        moved = float(np.median(shift))
+        apart = float(1.4826 * np.median(np.abs(shift - moved)))
+        figures |= {"check_moved": round(moved, 4), "check_spread": round(apart, 4)}
+        if abs(moved) > min(MOVED, limit):
+            flaws.append(f"the check stars stand {moved:+.3f} mag from the other nights, {min(MOVED, limit):.3f} allowed")
+        if apart > limit:
+            flaws.append(f"the check stars moved {apart:.3f} mag against each other since the other nights, {limit:.3f} allowed")
+    elif len(before):
+        flaws.append("too few check stars shared with the other nights to compare them")
     return ("doubtful" if flaws else "good"), "; ".join(flaws) or None, figures
 
 
-def told(mag, good, spread, usual, quality):
-    """What a run shows, in words, against the star's `usual` levels (one a
-    good night outside its events)."""
-    if quality == "bad":
-        return "could not be judged"
+def told(mag, noise, good, figures, usual, quality, depth=None):
+    """(what a run shows, in words, the shallowest fade it could have shown),
+    against the star's `usual` levels (one a good night outside its events).
+    It speaks only for the minutes it watched (coverage). "no fade" needs a
+    good run that could have shown one of `depth`; short of that it is
+    "inconclusive", never "no fade" (20 December 2026)."""
     steps = groups(mag[good])
-    if not len(steps):
-        return "could not be judged"
+    if quality == "bad" or not len(steps):
+        return "inconclusive", "could not be judged", None
     doubt = "" if quality == "good" else " (a doubtful run)"
-    within = max(spread or 0.0, 0.003)
-    if len(usual) >= 2:
-        level, error = float(np.median(usual)), math.hypot(within, float(np.std(usual, ddof=1)))
-        deepest = float(steps.max() - level)
-        if deepest >= max(3 * error, FADE):
-            return f"fade seen: {deepest:.3f} mag below its usual {level:.3f} at the deepest{doubt}"
-        return f"no fade seen: never more than {max(deepest, 0):.3f} mag below its usual {level:.3f}, error {error:.3f}{doubt}"
-    change = float(steps.max() - steps.min())
-    if change >= max(4.5 * within, FADE):     # between two extremes of many, so more than three
-        return f"its brightness changed by {change:.3f} mag during the run; no usual level measured yet{doubt}"
-    return f"steady to {change:.3f} mag during the run; no usual level measured yet, so a fade cannot be ruled out{doubt}"
+    # A step's error: its own frames', and how far the check stars wandered.
+    within = math.hypot(max(figures.get("check_scatter") or 0.0, 0.003), 1.25 * float(np.median(noise[good])) / math.sqrt(GROUP))
+    if len(usual) < 2:
+        change = float(steps.max() - steps.min())
+        if change >= max(4.5 * within, FADE):     # between two extremes of many, so more than three
+            return "change", f"its brightness changed by {change:.3f} mag during the run; no usual level measured yet{doubt}", None
+        return ("inconclusive", f"steady to {change:.3f} mag during the run; no usual level measured yet, "
+                f"so a fade cannot be ruled out{doubt}", None)
+    level = float(np.median(usual))
+    error = math.hypot(within, float(np.std(usual, ddof=1)), figures.get("check_moved") or 0.0, figures.get("check_spread") or 0.0)
+    deepest, least = float(steps.max() - level), max(3 * error, FADE)
+    if deepest >= least:
+        return "fade", f"fade seen: {deepest:.3f} mag below its usual {level:.3f} at the deepest, error {error:.3f}{doubt}", round(least, 3)
+    seen = f"never more than {max(deepest, 0):.3f} mag below its usual {level:.3f}, and a fade under {least:.3f} mag would not have shown"
+    if quality != "good":
+        return "inconclusive", f"inconclusive (a doubtful run): {seen}", round(least, 3)
+    if depth and depth < least:
+        return "inconclusive", f"inconclusive: {seen}; {depth:g} is expected", round(least, 3)
+    return "no fade", f"no fade seen while it was watched: {seen}", round(least, 3)
+
+
+def coverage(events, times):
+    """How much of each event the good points (`times`) watched: nothing is
+    counted across a gap of more than GAP minutes."""
+    import askedfor
+    out = []
+    for e in events:
+        start, end = askedfor.when(e["start"]), askedfor.when(e["end"])
+        inside = [t for t in times if start <= t <= end]
+        steps = [(b - a).total_seconds() / 60 for a, b in zip(inside, inside[1:])]
+        row = {"what": e["what"], "start": e["start"], "end": e["end"],
+               "minutes": round(sum(s for s in steps if s <= GAP), 1), "longest_gap_minutes": round(max(steps, default=0), 1)}
+        if e.get("middle"):              # with none it is a visit inside something longer
+            middle = askedfor.when(e["middle"])
+            row |= {"share": round(row["minutes"] / ((end - start).total_seconds() / 60), 2),
+                    "middle_watched": any(a <= middle <= b and (b - a).total_seconds() / 60 <= GAP
+                                          for a, b in zip(inside, inside[1:]))}
+        out.append(row)
+    return out
+
+
+def stars_used(book):
+    """What makes two nights' levels one scale: the comparison and check stars, and what each stands for."""
+    return json.dumps([book["levels"], book["comparison"], book["checks"]])
+
+
+def comparable(run, book):
+    """Whether a measured run belongs to the field's series: the same stars, camera, telescope, exposure and gain."""
+    return bool(book and book.get("taken_with") and run.get("stars_used") == stars_used(book)
+                and run.get("taken_with") == book["taken_with"])
+
+
+def clock_known(session):
+    """Whether the computer's clock was right when the run began: "unknown" is not."""
+    try:
+        return ((json.loads((session / "session.json").read_text(encoding="utf-8")).get("clock") or {})
+                .get("synchronized")) is True
+    except (OSError, ValueError):
+        return False
 
 
 def target_of(session, name=None):
@@ -327,22 +391,29 @@ def measure(session, name=None, new_stars=False, say=print):
     from astropy.io import fits
     session = Path(session).resolve()
     target, asked = target_of(session, name)
-    frames = vet.restack_frames(session)
+    # Every frame with a good sensor temperature, not the quality pass's pick: that leaves
+    # the softest out for a sharp picture, and here each frame is judged for its light.
+    everything = sorted(session.glob("light-*.fits"))
+    frames = stacking.on_target(everything, say)
     if not frames:
-        raise interface.Refusal("NO_SESSION", f"No frames kept in {session}.")
+        raise interface.Refusal("NO_SESSION", f"No frames to measure in {session}.")
     stacking.require_frames(frames, "Photometry")
     heads = [fits.getheader(f, 1) for f in frames]
-    made = {tuple(h.get(k) for k in ("INSTRUME", "FILTER", "EXPTIME", "GAIN")) for h in heads}
+    made = {tuple(h.get(k) for k in ("INSTRUME", "TELESCOP", "FILTER", "EXPTIME", "GAIN")) for h in heads}
     if len(made) > 1:
         raise interface.Refusal("INVALID_REQUEST", f"{session.name} mixes cameras, filters or exposures: {sorted(made, key=str)}")
     head = heads[0]
     band, exposure, gain = head.get("FILTER"), float(head["EXPTIME"]), int(float(head["GAIN"]))
     hint = target["ra"], target["dec"]
-    raw, _ = stacking.load_light(frames[0])
+    taken_with = {"camera": head.get("INSTRUME"), "train": head.get("TELESCOP"), "exposure_s": exposure, "gain": gain}
     calibration = stacking._calibration(exposure, gain, stacking.worker_cards(head))
-    places, wcs, small = sky_places(calibration.apply(raw), [hint], hint)
-    if places is None:
-        raise interface.Refusal("PLATE_SOLVE_FAILED", f"The first frame of {session.name} would not plate-solve.")
+    for first in frames[::max(1, len(frames) // 6)]:         # the first may be cloud
+        raw, _ = stacking.load_light(first)
+        places, wcs, small = sky_places(calibration.apply(raw), [hint], hint)
+        if places is not None:
+            break
+    else:
+        raise interface.Refusal("PLATE_SOLVE_FAILED", f"No frame tried of {session.name} would plate-solve.")
     scale = 1800 * math.sqrt(abs(np.linalg.det(wcs.wcs.cd)))       # arcsec a raw pixel: the solve is of 2x2 blocks
 
     def place(stars):
@@ -370,7 +441,10 @@ def measure(session, name=None, new_stars=False, say=print):
         stars, comparison, checks = np.vstack([me, others]), None, None
     say(f"{target['name']}, {session.name}: {len(frames)} frames of {exposure:g} s in {band or 'no filter'}, "
         f"{len(stars) - 1} stars to compare with")
-    rows = []
+    rows = [{"frame": f.name, "utc": (datetime.fromisoformat(h["DATE-OBS"]).replace(tzinfo=timezone.utc)
+                                      + timedelta(seconds=float(h["EXPTIME"]) / 2)).isoformat(),
+             "why": "the sensor was not at its temperature"}
+            for f in everything if f not in set(frames) for h in [fits.getheader(f, 1)]]
     with ProcessPoolExecutor(min(WORKERS, os.cpu_count() or 1)) as pool:
         work = functools.partial(one, stars=stars[:, :2].tolist(), places=place(stars), hint=hint)
         for i, row in enumerate(pool.map(work, map(str, frames)), 1):
@@ -381,10 +455,14 @@ def measure(session, name=None, new_stars=False, say=print):
     if len(seen) < 2:
         raise interface.Refusal("NO_USABLE_FRAMES", f"{target['name']} was found in {len(seen)} of {len(rows)} frames.")
     widths = np.array([r["fwhm"] for r in seen])
-    pick = int(np.argmin(np.abs(np.array(RADII) - WIDE * np.percentile(widths, 90))))
+    sharp = widths <= SOFT * np.median(widths)
+    pick = int(np.argmin(np.abs(np.array(RADII) - WIDE * np.percentile(widths[sharp], 90))))
+    # Cloud and soft frames are kept as points, but choose nothing.
+    bright = np.array([np.nansum(np.array(r["flux"])[1:, pick]) for r in seen])
+    clear = [r for r, ok in zip(seen, sharp & (bright >= 10 ** (-0.4 * LOST) * np.percentile(bright, 90))) if ok]
     if comparison is None:
-        every = np.array([np.array(r["flux"])[1:, pick] for r in seen])
-        full = np.array([r["peak"][1:] for r in seen]).max(axis=0) >= FULL
+        every = np.array([np.array(r["flux"])[1:, pick] for r in clear])
+        full = np.array([r["peak"][1:] for r in clear]).max(axis=0) >= FULL
         with np.errstate(invalid="ignore", divide="ignore"):
             usable = np.flatnonzero(~full & (np.nan_to_num(every) > 0).all(axis=0))
             if len(usable) < 6:
@@ -397,11 +475,11 @@ def measure(session, name=None, new_stars=False, say=print):
     else:
         # The comparison's light stands for its Gaia magnitudes on this first
         # night; each star's own level on that scale is then kept.
-        _, _, first, _ = points(seen, pick, comparison, everyone, stars[:, 2])
+        _, _, first, _ = points(clear, pick, comparison, everyone, stars[:, 2])
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)          # a star never on the frame
             levels = np.concatenate([[np.nan], np.nanmedian(first, axis=0)])
-    there = np.isfinite(np.array([np.array(r["flux"])[:, pick] for r in seen])).mean(axis=0) >= 0.9
+    there = np.isfinite(np.array([np.array(r["flux"])[:, pick] for r in clear])).mean(axis=0) >= 0.9
     used = [k for k in comparison if there[k]]
     if len(used) < 4:
         raise interface.Refusal("NO_USABLE_FRAMES", f"Only {len(used)} of the field's comparison stars are on these frames; 4 "
@@ -434,27 +512,29 @@ def measure(session, name=None, new_stars=False, say=print):
     flaws = []
     if getattr(calibration, "flat_other_gain", False):
         flaws.append("its flat was taken at another gain")
-    try:
-        clock = (json.loads((session / "session.json").read_text(encoding="utf-8")).get("clock") or {}).get("synchronized")
-    except (OSError, ValueError):
-        clock = None
-    if not clock:
+    if not clock_known(session):
         flaws.append("the computer's clock was not known to be right")
     shared = sharing(stars[0], gaia, RADII[pick] * scale)
     if shared > 0.02:
         flaws.append(f"other stars give {100 * shared:.0f}% as much light in its aperture, so a fade looks shallower")
-    if kept is None:
-        kept = records.write(book, {"stars": [[None if not np.isfinite(v) else float(v) for v in s] for s in stars],
-                                    "levels": [None if not np.isfinite(v) else round(float(v), 4) for v in levels],
-                                    "ids": source_ids(stars), "comparison": comparison, "checks": checks, "chosen_from": session.name}, stamp=True)
-    names = json.dumps([kept["levels"], comparison, checks])
+    fresh = kept is None
+    if fresh:
+        kept = {"stars": [[None if not np.isfinite(v) else float(v) for v in s] for s in stars],
+                "levels": [None if not np.isfinite(v) else round(float(v), 4) for v in levels],
+                "ids": source_ids(stars), "comparison": comparison, "checks": checks, "chosen_from": session.name}
+    series = kept.get("taken_with")
+    if series and series != taken_with:
+        flaws.append(f"taken with {exposure:g} s at gain {gain} on {taken_with['train']}, its other nights with "
+                     f"{series['exposure_s']:g} s at gain {series['gain']} on {series['train']}: not one series")
+    mine = {**kept, "taken_with": taken_with}
     others = [o for p in session.parent.glob("*/photometry.json") if p.parent != session
-              for o in [records.read(p, {})] if o.get("stars_used") == names and o.get("exposure_s") == exposure
-              and o.get("gain") == gain]
+              for o in [records.read(p, {})] if comparable(o, mine) and o.get("quality") == "good"]
     # A shallow eclipse needs a steadier night: a tenth of its depth.
     depths = [e["depth"] for e in (asked or {}).get("events", []) if e.get("depth")]
     limit = min([STEADY, *(d / 10 for d in depths)])
-    verdict, reason, figures = judge(mag, good, check, flaws, [o for o in others if o.get("quality") == "good"], limit)
+    verdict, reason, figures = judge(mag, good, check, flaws, others, limit)
+    if verdict != "bad" and not series:      # the field's series: every later night is taken and measured this way
+        records.write(book, mine, stamp=True)
     peak = [int(max(r["peak"][0] for r in seen)), int(max(r["peak"][k] for r in seen for k in used))]
     utc = lambda t: datetime.fromisoformat(t).strftime("%Y-%m-%dT%H:%M:%SZ")      # noqa: E731
     out = [{"utc": utc(r["utc"]), "mag": None, "error": None, "quality": "bad", "why": r["why"]} for r in rows if "flux" not in r]
@@ -463,18 +543,25 @@ def measure(session, name=None, new_stars=False, say=print):
         out.append({"utc": utc(r["utc"]), "mag": round(float(m), 4) if fine else None,
                     "error": round(float(e), 4) if fine else None, "quality": q, **({"why": w} if w else {})})
     out.sort(key=lambda p: p["utc"])
-    in_event = bool(asked) and askedfor.in_event(asked, askedfor.when(out[0]["utc"]), askedfor.when(out[-1]["utc"]))
-    usual = [o["level"] for o in others if o.get("quality") == "good" and not o.get("in_event") and o.get("level") is not None]
+    # Which nights were in an event is worked out from the request as it is now, for every night, as the planner does.
+    during = lambda run: askedfor.events_in(asked, askedfor.when(run["start"]), askedfor.when(run["end"])) if asked else []  # noqa: E731
+    events = during({"start": out[0]["utc"], "end": out[-1]["utc"]})
+    usual = [o["level"] for o in others if not during(o) and o.get("level") is not None]
+    shows, found, least = told(mag, noise, good, figures, usual, verdict, max((e.get("depth") or 0 for e in events), default=0))
+    watched = coverage(events, [askedfor.when(p["utc"]) for p in out if p["quality"] == "good"])
+    for w in watched:
+        found += f"; {w['minutes']:g} min of the {w['what']} watched" + (f", {100 * w['share']:.0f}% of it" if "share" in w else "")
     answer = {"star": target["name"], "session": session.name, "start": out[0]["utc"], "end": out[-1]["utc"],
-              "filter": band, "exposure_s": exposure, "gain": gain, "frames": len(frames), "good": int(good.sum()),
-              "level": round(float(np.median(mag[good])), 4) if good.any() else None, "in_event": in_event,
+              "filter": band, "exposure_s": exposure, "gain": gain, "taken_with": taken_with, "frames": len(everything), "good": int(good.sum()),
+              "level": round(float(np.median(mag[good])), 4) if good.any() else None, "in_event": bool(events),
               "fwhm_px": round(float(np.median(widths)), 2), "aperture_px": RADII[pick], "altitude": round(up, 1),
               "other_light": round(shared, 4), "comparison_used": used, "peak_counts": peak, "quality": verdict, "why": reason,
-              "found": told(mag, good, figures["check_scatter"], usual, verdict),
-              **figures, "masters": calibration.masters, "stars_used": names, "points": out, "kind": "measured"}
+              "found": found, "shows": shows, "shallowest_fade": least, "coverage": watched,
+              "request": askedfor.revision(asked) if asked else None,
+              **figures, "masters": calibration.masters, "stars_used": stars_used(kept), "points": out, "kind": "measured"}
     records.write(session / "photometry.json", answer, stamp=True)
     typical = float(np.median(noise[good])) if good.any() else float("nan")
-    say(f"{target['name']}: {answer['level']} in {band or 'no filter'}, {answer['good']} good points of {len(frames)}, "
+    say(f"{target['name']}: {answer['level']} in {band or 'no filter'}, {answer['good']} good points of {len(everything)}, "
         f"{typical:.3f} mag a point; aperture {RADII[pick]} px, stars {answer['fwhm_px']} px; check stars wandered "
         f"{figures['check_scatter']} mag; highest count {peak[0]}, comparison stars {peak[1]} ({FULL} is too bright)")
     say(f"{verdict}{': ' + reason if reason else ''}; {answer['found']}")

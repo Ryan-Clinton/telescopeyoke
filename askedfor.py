@@ -96,6 +96,13 @@ def band_of(r, cfg):
     return band, band is None or band in wheel
 
 
+def series(r, band):
+    """How the star's nights are measured (photometry.py's comparison-BAND.json:
+    the stars, and the camera, exposure and gain), or None before the first."""
+    import stacking
+    return records.read(config.DATA / "frames" / stacking.folder_name(r["id"]) / f"comparison-{band or 'none'}.json", None)
+
+
 def settings_for(r, cfg):
     """(exposure, gain, what is owed): the longest exposure at photometry's
     gain that a star this bright does not fill the camera's range in, one
@@ -106,6 +113,10 @@ def settings_for(r, cfg):
     from variables import trusted
     gain, (band, have) = instrument.PHOTOMETRY_GAIN, band_of(r, cfg)
     fit = [e for e in EXPOSURES if trusted(e, gain) <= r["g"]] or [EXPOSURES[-1]]
+    # Once a night of it is measured, its settings stay: nights taken another way do not compare.
+    taken = (series(r, band) or {}).get("taken_with")
+    if taken and (taken["camera"], taken["train"]) == (cfg["camera"].get("name"), cfg["train"]["name"]):
+        fit, gain = [int(e) if (e := taken["exposure_s"]) == int(e) else e], taken["gain"]
     if not have:
         return fit[0], gain, [f"its filter, {band}, is not on this telescope"]
     lacks = {e: instrument.missing_calibration(cfg, e, gain, band) for e in fit}
@@ -152,14 +163,23 @@ def spans(night, runs, start=None, end=None):
     return out
 
 
-def in_event(r, start, end):
-    """Whether any of a run fell in one of the events, its middle's error
-    allowed for (a night inside a longer event has no middle of its own)."""
+def events_in(r, start, end):
+    """The events any of a run fell in, as the request stands now, the middle's
+    error allowed for (a night inside a longer event has no middle of its own)."""
+    out = []
     for e in r.get("events", []):
         spare = timedelta(minutes=e.get("error_minutes", 0) if e.get("middle") else 0)
         if start <= when(e["end"]) + spare and end >= when(e["start"]) - spare:
-            return True
-    return False
+            out.append(e)
+    return out
+
+
+def revision(r):
+    """Which version of the request: git's own name for the file as it is
+    (`git cat-file -p NAME` in the shared repository shows it)."""
+    import hashlib
+    text = (folder() / "requests" / f"{r['id']}.json").read_bytes()
+    return hashlib.sha1(b"blob %d\0" % len(text) + text, usedforsecurity=False).hexdigest()
 
 
 def sessions(r):
@@ -182,16 +202,21 @@ def sessions(r):
         out.append({"session": s.name, "started": f"{began:%Y-%m-%dT%H:%M:%SZ}", "frames": frames, "kept": kept,
                     "points": m.get("good"), "minutes": round(m["good"] * m["exposure_s"] / 60, 1) if m else None,
                     "filter": m.get("filter"), "quality": m.get("quality"), "why": m.get("why"), "found": m.get("found"),
-                    "in_event": in_event(r, when(m["start"]) if m else began, when(m["end"]) if m else began)})
+                    "stars_used": m.get("stars_used"), "taken_with": m.get("taken_with"),
+                    "in_event": bool(events_in(r, when(m["start"]) if m else began, when(m["end"]) if m else began))})
     return out
 
 
 def baseline_nights(r, runs, cfg):
     """The nights of its usual brightness had: a run outside its events,
-    judged good, in the filter wanted, ENOUGH of the minutes asked for."""
+    judged good, in the filter wanted, ENOUGH of the minutes asked for, and
+    taken and measured as the star's series is, so that photometry.py uses it too."""
+    from photometry import comparable
     band, least = band_of(r, cfg)[0], ENOUGH * (r.get("baseline") or {}).get("minutes", 0)
+    book = series(r, band)
     return {(when(s["started"]) - timedelta(hours=12)).date() for s in runs
-            if not s["in_event"] and s["quality"] == "good" and s["filter"] == band and s["minutes"] >= least}
+            if not s["in_event"] and s["quality"] == "good" and s["filter"] == band and s["minutes"] >= least
+            and comparable(s, book)}
 
 
 def keep_result(r, m, stars):
@@ -200,10 +225,10 @@ def keep_result(r, m, stars):
     path = folder() / "results" / f"{r['id']}.json"
     path.parent.mkdir(exist_ok=True)
     run = {k: m[k] for k in ("session", "start", "end", "filter", "exposure_s", "gain", "frames", "quality", "why",
-                             "found", "points", "in_event", "level", "masters")}
+                             "found", "shows", "shallowest_fade", "coverage", "request", "points", "in_event", "level", "masters")}
     run |= {"comparisons": [stars["ids"][i] for i in m["comparison_used"]],
             "checks": [stars["ids"][i] for i in stars["checks"]], "zero_point_scatter": m["check_scatter"],
-            "check_moved": m.get("check_moved"), "code": (records.provenance().get("git_commit") or "unknown")[:12],
+            "check_moved": m.get("check_moved"), "check_spread": m.get("check_spread"), "code": (records.provenance().get("git_commit") or "unknown")[:12],
             "magnitude": "on Gaia G's scale by the comparison stars, in the filter used; not a standard magnitude"}
 
     def put(record):

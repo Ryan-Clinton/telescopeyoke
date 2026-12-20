@@ -887,7 +887,8 @@ def restack_later(folder, say=lambda line: print(line, flush=True)):
     except (OSError, SystemExit) as problem:
         say(f"  (the quality pass would not start in the background: {problem}; restack.py {folder} later)")
         return
-    # A star another project asked for is measured once its frames are judged.
+    # A star another project asked for is measured after the quality pass, whether
+    # that finished or not: every frame is measured, and nothing of the pass is used.
     try:
         import askedfor
         if askedfor.request(folder.parent.name):

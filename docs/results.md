@@ -127,10 +127,12 @@ yet found anything new.
 - **With:** the 150P and 183M in L, five nights of Tabby's star, 21 November to
   16 December 2026.
 - **How:** `./photometry.py` (Photutils), check stars kept out of the comparison.
-- **Result:** the three good nights agree within 2.5 mmag, where the older
-  measurement differed by 70; the two others were marked doubtful, with why.
-- **Limits:** three nights, one field; the check stars wandered 10 to 18 mmag
-  within a night. No fade or eclipse has been measured with it.
+- **Result:** to about 0.02 mag. The two nights judged good differ by 19 mmag,
+  as much as the check stars moved against each other between them; the older
+  measurement differed by 70. Three others were marked doubtful, with why. A
+  first pass that day gave 2.5 mmag over three nights: chance, and withdrawn.
+- **Limits:** two good nights, one field; the cause of the 19 mmag is not
+  known. No fade or eclipse has been measured with it.
 - **Record:** [20 December 2026](nights/2026-12-20/photometry.md).
 
 ## Novae in M31 and M33: the patrol, October and November 2026

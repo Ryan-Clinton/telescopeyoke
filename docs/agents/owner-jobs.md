@@ -145,9 +145,13 @@ its job comes off this list.
 - **Tabby's watch moved onto `photometry.py`** (no kit needed): the Photutils measurement is written and tried on the five
   kept L nights (`docs/nights/2026-12-20/photometry.md`); `starwatch.py` still records, judges and gates on its own sums.
   Before the windows of 14 and 16 January 2027.
+- **Why one star's level moves by about 19 mmag from night to night** (no kit needed at first, the `investigate` skill):
+  `docs/nights/2026-12-20/photometry.md`. It matters most for the 0.10 mag eclipse of March 2027, whose nights must agree
+  to 0.010. The flat at photometry's gain and the same pointing every night come first.
 - **An L flat at gain 400, with its flat-dark**, at the next flats and before the first run of a star asked for (the first
   eclipse is 23 December, the better one 31 December): `./calibrate.py flat --gain 400`. Until then every run at
-  photometry's gain is marked doubtful and counts towards no baseline (`./askedfor.py` says so under each star).
+  photometry's gain is marked doubtful and counts towards no baseline (`./askedfor.py` says so under each star). Once it
+  is kept, the runs already taken are measured again (`./photometry.py SESSION`), oldest first.
 - **The first run of each star asked for**: the highest counts `photometry.py` prints, for the star and its comparison
   stars, against 3800. Too bright: the exposure in `askedfor.settings_for` is shortened before the next. Its
   `results/ID.json` in `~/common/observing` is committed there and pushed. None measured yet.
