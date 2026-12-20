@@ -887,21 +887,43 @@ class _Plan:
     def leave(self, what, why):
         self.left.append({"what": what, "why": why})
 
+    def free(self, window):
+        """The times inside a window that no step has, in order: [(start, minutes)].
+        A step waiting for its own time (an eclipse at 22:00) leaves the hours
+        before it to the others."""
+        at, close, out = max(self.cursor, window[0]), min(window[1], self.finish), []
+        for s in self.steps:
+            out.append((at, (min(s["start"], close) - at).total_seconds() / 60))
+            at = max(at, s["start"] + timedelta(minutes=s["minutes"]))
+        out.append((at, (close - at).total_seconds() / 60))
+        return [(start, room) for start, room in out if room > 0]
+
     def take(self, what, window, minutes, command, why, panel=None):
-        start = max(self.cursor, window[0])
-        fits = (min(window[1], self.finish) - start).total_seconds() / 60
+        gaps = self.free(window)
+        start, fits = next((g for g in gaps if g[1] >= minutes), max(gaps, key=lambda g: g[1], default=(None, 0)))
         if panel and fits < minutes:
             minutes = panel * int(fits // panel)
         if not minutes or fits < minutes:
             return False
         self.steps.append({"what": what, "start": start, "minutes": minutes, "command": command, "why": why})
-        self.cursor = start + timedelta(minutes=minutes)
+        self.steps.sort(key=lambda s: s["start"])
         self.taken.add(what)
         return True
 
+    def event(self, p, why):
+        """A dated event another project asked for (askedfor.py): all of it
+        that the longest free time holds, or nothing if that is too little."""
+        import askedfor
+        start, room = max(self.free(p["in_clear"]), key=lambda g: g[1], default=(None, 0))
+        cut = askedfor.fitted(p, room)
+        if not cut:
+            self.leave(p["programme"], f"less than {p['least_minutes']:g} min of its event is left clear")
+            return
+        self.take(p["programme"], [start, start + timedelta(minutes=room)], int(room), cut["command"], why)
+
     def programme(self, p, why):
         import patrol
-        if self.fog and photometry(p["command"]):
+        if self.fog and (p.get("request") or photometry(p["command"])):
             self.leave(p["programme"], HAZY)
             return
         each = patrol.visit_minutes(p["minutes"] or 0)
@@ -915,6 +937,9 @@ class _Plan:
         import patrol
         for p in discovery:
             if _watched(p) and p.get("in_clear"):
+                if p.get("timed"):
+                    self.event(p, f"{p['why']}, asked for by {p['request']}, tonight only")
+                    continue
                 why = "inside a watch window tonight" + (f"; {HAZY}" if self.fog and photometry(p["command"]) else "")
                 if not self.take(p["programme"], p["in_clear"], patrol.visit_minutes(p["minutes"] or 10), p["command"], why):
                     self.leave(p["programme"], "no clear time left")
@@ -958,7 +983,8 @@ class _Plan:
             if not p.get("in_clear"):
                 self.leave(p["programme"], "not up while clear" if p.get("window") else "not up tonight")
                 continue
-            self.programme(p, f"last run {p['last_run']:%d %b}" if p.get("last_run") else "never run")
+            self.programme(p, (f"{p['why']}, asked for by {p['request']}; " if p.get("request") else "") + (f"last run {p['last_run']:%d %b}" if p.get("last_run")
+                                                                                           else "never run"))
 
 
 def _watched(p):

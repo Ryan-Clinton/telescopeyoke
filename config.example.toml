@@ -230,6 +230,9 @@ goals = false
 windows = false
 dispatch = false
 follow_up_share = 0.25
+# A folder shared with another project that asks for stars to be watched
+# (askedfor.py): its requests join the night's discovery list.
+# requests = "~/common/observing"
 
 [storage]
 # A folder on a bigger disk where finished Moon videos are moved, leaving a

@@ -50,6 +50,10 @@ def discovery_tonight(demo=False):
                      "direction": seen["direction"] if seen else None,
                      "last_run": last_run(programme_fields(path.stem, p)),
                      "watch": watches(p, night.times.jd[0], night.times.jd[-1])})
+    if not demo:
+        # Stars other projects ask for, through the shared folder (askedfor.py).
+        import askedfor
+        plan += askedfor.rows(night, cfg)
     plan.sort(key=lambda r: (r["best_time"] is None, r["best_time"] or 0))
     return plan
 

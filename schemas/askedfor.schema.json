@@ -1,0 +1,279 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/askedfor.schema.json",
+ "title": "Stars asked for",
+ "description": "data of: askedfor.py --json; and under $defs the two files of the shared folder: requests/ID.json (written by the project that asks) and answers/ID.json (written by askedfor.py).",
+ "type": "object",
+ "required": [
+  "folder",
+  "requests",
+  "refused",
+  "answered"
+ ],
+ "properties": {
+  "folder": {
+   "type": "string"
+  },
+  "requests": {
+   "type": "array"
+  },
+  "refused": {
+   "type": "object"
+  },
+  "answered": {
+   "type": "array"
+  }
+ },
+ "$defs": {
+  "request": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "id",
+    "from",
+    "status",
+    "name",
+    "ra",
+    "dec",
+    "g",
+    "why",
+    "source"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z]{3,}-[a-z0-9-]{1,60}$",
+     "description": "The file's name, and the target's name at the telescope."
+    },
+    "from": {
+     "type": "string",
+     "maxLength": 40,
+     "pattern": "^[\\w .-]+$"
+    },
+    "status": {
+     "enum": [
+      "open",
+      "withdrawn"
+     ]
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 80
+    },
+    "ra": {
+     "type": "number",
+     "minimum": 0,
+     "exclusiveMaximum": 360,
+     "description": "Degrees, ICRS."
+    },
+    "dec": {
+     "type": "number",
+     "minimum": -90,
+     "maximum": 90
+    },
+    "g": {
+     "type": "number",
+     "minimum": 5,
+     "maximum": 18,
+     "description": "Gaia G at its usual brightness: sets the exposure."
+    },
+    "why": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "source": {
+     "type": "string",
+     "maxLength": 300
+    },
+    "filter": {
+     "type": "string",
+     "maxLength": 8
+    },
+    "events": {
+     "type": "array",
+     "maxItems": 60,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "what",
+       "start",
+       "end"
+      ],
+      "properties": {
+       "what": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "start": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?Z$"
+       },
+       "middle": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?Z$"
+       },
+       "end": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?Z$"
+       },
+       "least_minutes": {
+        "type": "number",
+        "minimum": 5,
+        "maximum": 600,
+        "description": "Fewer minutes of it in one piece are not worth going for; 30 when not said."
+       }
+      }
+     }
+    },
+    "baseline": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "nights",
+      "minutes"
+     ],
+     "description": "Nights of usual brightness wanted, outside the events.",
+     "properties": {
+      "nights": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 60
+      },
+      "minutes": {
+       "type": "number",
+       "minimum": 5,
+       "maximum": 120
+      }
+     }
+    },
+    "note": {
+     "type": "string",
+     "maxLength": 2000
+    }
+   }
+  },
+  "answer": {
+   "type": "object",
+   "required": [
+    "version",
+    "id",
+    "basis",
+    "checked",
+    "state",
+    "problem",
+    "events",
+    "sessions",
+    "note"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "id": {
+     "type": "string"
+    },
+    "basis": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Of the request, skyline and runs it rests on: answered again when it changes."
+    },
+    "checked": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?Z$"
+    },
+    "state": {
+     "enum": [
+      "planned",
+      "withdrawn",
+      "refused"
+     ]
+    },
+    "problem": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Why a request is refused; it is planned once its file is put right."
+    },
+    "exposure_s": {
+     "type": "number"
+    },
+    "gain": {
+     "type": "number"
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "start",
+       "end",
+       "state",
+       "clear",
+       "clear_minutes",
+       "past"
+      ],
+      "properties": {
+       "state": {
+        "enum": [
+         "clear",
+         "partly clear",
+         "too short",
+         "blocked"
+        ]
+       },
+       "clear": {
+        "type": "array",
+        "description": "UTC spans dark, high enough and over the skyline, to 10 min. Weather is not in it."
+       },
+       "clear_minutes": {
+        "type": "number"
+       },
+       "middle_clear": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "moon_percent": {
+        "type": "number"
+       },
+       "moon_up": {
+        "type": "boolean"
+       },
+       "past": {
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "sessions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "session",
+       "started",
+       "frames",
+       "in_event"
+      ]
+     }
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "The telescope session's own words."
+    }
+   }
+  }
+ }
+}

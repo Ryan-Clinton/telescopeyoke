@@ -109,4 +109,9 @@ def find_target(name):
                 # "kind": "field" marks a place kept by name that is not one star, as M81-M82.
                 return {"id": key, "alt_id": t.get("alt_id", ""), "name": "transient", "kind": t.get("kind"),
                         "ra": t["ra"], "dec": t["dec"]}
+    # A star another project asked for, by its request's name (askedfor.py).
+    import askedfor
+    asked = askedfor.find(name)
+    if asked:
+        return asked
     raise Refusal("TARGET_UNKNOWN", f"'{name}' is not in the catalogue.")
