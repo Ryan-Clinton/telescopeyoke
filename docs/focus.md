@@ -158,8 +158,10 @@ carries the newest as `FOCTEMP`, also when focusing during the run is off
 
 **Off since 20 December 2026** (`refocus.SUSPENDED`): Ekos can have the 183M only with its
 cooler off, about half an hour of warming and cooling each time
-([why](roadmap.md#handing-work-to-established-software)). A run still keeps the stars' width; a focus gone soft is
-`./focus.py --auto` between runs.
+([why](roadmap.md#handing-work-to-established-software)). The run still watches for what used to start one (below): it says
+`focus may be going` with the figures, as an event that wakes the agent, at most every 20 minutes, and goes on. Whether to stop
+for `./focus.py --auto` is the agent's to judge: a transit's unbroken time may be worth more than sharper stars, hours of
+plain imaging are not.
 
 It runs `./focus.py --auto --in-run`: since 18 December 2026 that is
 Ekos's autofocus. The

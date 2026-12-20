@@ -66,8 +66,12 @@ way (17 October 2026: HFR 1.86 at the start, 3.52 after a stopped run).
 6. **Never stop a focus run part way.** If it must stop, say where the
    focuser is, measure with `--check`, and focus again.
 
-An imaging run does not focus itself for now (`refocus.SUSPENDED`): watch its
-stars' width, and focus between runs when it is worth the half hour.
+An imaging run does not focus itself for now (`refocus.SUSPENDED`). It says
+`focus may be going` with the figures, as an event: judge whether stopping for the
+half hour is worth it (rarely in a transit, usually with hours still to image).
+
+Ekos focuses with the sensor warm. Once the keeper has it cold, `./focus.py --check`:
+whether cold moves the best focus has not been measured, so keep the two figures.
 
 Focus comes before anything that plate-solves.
 

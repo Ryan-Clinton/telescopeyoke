@@ -57,7 +57,7 @@ TERM_WAIT_S = 60        # and killed if it has not ended this long after
 
 
 SUSPENDED = ("Ekos can have the camera only with its cooler off, about half an hour lost each time, until INDI is shown "
-             "to cool it gently; the stars' width is still kept, and ./focus.py --auto between runs focuses again")
+             "to cool it gently; ./focus.py --auto between runs focuses again")
 
 
 def blocked(args):
@@ -93,15 +93,30 @@ def can_read():
 
 def start(args, say=print):
     """A Watch for this run, said either way. With focusing off it still
-    reads the thermistor, so every frame carries FOCTEMP (Tabby's light
-    curve, 2 December 2026); None only where it cannot be read."""
+    reads the thermistor where there is one, so every frame carries FOCTEMP
+    (Tabby's light curve, 2 December 2026), and still tells the agent when
+    focus is going: whether to stop for it is the agent's to judge."""
     why = blocked(args)
     if why:
         say(f"  focus during the run: off ({why})", flush=True)
-        return Watch(focusing=False) if can_read() else None
+        if config.DEMO:
+            return None
+        # A ladder's frames differ in length, so their widths say nothing.
+        tell = None if getattr(args, "block_frames", None) else going
+        return Watch(read=temperature if can_read() else lambda: None, focusing=False, tell=tell)
     say(f"  focus during the run: on (stars {WIDER:g} times wider, or the focuser {COOLER_C:g} °C from its last "
         f"focus; at most every {AT_MOST_S / 60:.0f} min)", flush=True)
     return Watch()
+
+
+def going(words):
+    """Focus going in a run that does not refocus itself: in its log, and an
+    event that wakes the agent."""
+    import jobs
+    words = f"focus may be going: {words}; the run goes on, as it does not refocus itself"
+    print(f"  {words}", flush=True)
+    if jobs.CURRENT is not None:
+        jobs.CURRENT.milestone(words, name="focus-going")
 
 
 def temperature():
@@ -194,8 +209,8 @@ def widened(log, wider=WIDER):
 class Watch:
     """Whether this run should focus again, asked after each frame."""
 
-    def __init__(self, read=temperature, clock=time.time, focusing=True):
-        self.read, self.clock, self.focusing = read, clock, focusing
+    def __init__(self, read=temperature, clock=time.time, focusing=True, tell=None):
+        self.read, self.clock, self.focusing, self.tell = read, clock, focusing, tell
         self.focused, self.focused_c = last_focus(clock())
         self.since = 0              # the log's length at the last focus
         self.read_at = 0.0
@@ -218,12 +233,20 @@ class Watch:
                 keep_reading(degrees, clock=self.clock)
                 if self.focused_c is None:
                     self.focused_c = degrees
-        if not self.focusing or now - self.focused < AT_MOST_S:
+        if not (self.focusing or self.tell) or now - self.focused < AT_MOST_S:
             return False
-        self.why = widened(log[self.since:])
-        if not self.why and degrees is not None and abs(degrees - self.focused_c) >= COOLER_C:
-            self.why = f"the focuser has gone from {self.focused_c:.1f} to {degrees:.1f} °C"
-        return bool(self.why)
+        why = widened(log[self.since:])
+        if not why and degrees is not None and abs(degrees - self.focused_c) >= COOLER_C:
+            why = f"the focuser has gone from {self.focused_c:.1f} to {degrees:.1f} °C"
+        if why and not self.focusing:
+            # Told, and again no sooner than AT_MOST_S while it stays so.
+            self.tell(why)
+            self.focused = now
+            if degrees is not None:
+                self.focused_c = degrees
+            return False
+        self.why = why
+        return bool(why)
 
     def done(self, log):
         """After a focus: judged afresh from the next frames and from the
