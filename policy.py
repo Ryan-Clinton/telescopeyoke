@@ -73,7 +73,8 @@ COMMANDS = {
     "desktopqueue.py": ("local_write", {"status": "read_only", "report": "read_only"}, {}),   # runs only the jobs added to it, on the desktop
     "depth.py": ("local_write", {}, {}),
     # The jobs' records and the report; bg is classed by the command it starts (classify).
-    "jobs.py": ("read_only", {"--ack": "local_write", "--busy-until": "local_write", "--stop": "hardware"}, {}),
+    "jobs.py": ("read_only", {"--ack": "local_write", "--busy-until": "local_write", "--stop": "hardware",
+                             "--start-owed": "hardware", "--drop-owed": "local_write"}, {}),
     "difference.py": ("local_write", {}, {}),
     "doctor.py": ("read_only", {}, {}),
     "focus.py": ("hardware", {}, DRY),

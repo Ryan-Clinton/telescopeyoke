@@ -26,9 +26,8 @@ the camera by itself; this skill tidies up after either.
    of a cooled camera is let go by the warm-up (`./keeper.py stop`, or
    `schedule.py end`). Services the person installed to run always (the
    owner's are in `docs/agents/owner-rig.md`) stay.
-1a. While the camera is still cold, before anything warms it: look in `docs/agents/owner-jobs.md` for jobs that need it cold, and
-   run them now where the person is not waiting to bring the kit in. Owed since 20 December 2026: `./indicam.py handover`
-   (5 minutes; its commands are there). Delete this sentence when it is done.
+1a. While the camera is still cold, before anything warms it: `./ty jobs` lists what is owed that needs it cold. Run it now
+   (`./ty jobs --start-owed NAME`) where the person is not waiting to bring the kit in.
 2. Park by `./schedule.py end`, without being asked, once they say they
    are done: it parks, starts the dawn flats and warms the camera. Not
    `./mount.py home` alone: the night-end timer then finds the mount home

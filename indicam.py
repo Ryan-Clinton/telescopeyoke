@@ -154,6 +154,15 @@ def uncooled(clock=time.monotonic):
     return cam
 
 
+def serving():
+    """Whether our INDI server answers."""
+    try:
+        indi.Indi("127.0.0.1", PORT).close()
+        return True
+    except (OSError, indi.IndiError):
+        return False
+
+
 def listed(wait=30.0):
     """The camera's driver on the server, connected to nothing; its device name."""
     client = None
@@ -700,6 +709,26 @@ def bench(args):
     say(f"kept in {path}")
 
 
+HELD_C = 3.0            # a hand-over passes with the sensor within this of its target throughout
+
+
+def unpassed(kept):
+    """What a hand-over's record does not show: [] is a pass, and only that."""
+    result, row = kept.get("result") or {}, kept.get("frame") or {}
+    visited = [who for _, who, degrees, _ in kept["track"] if degrees is not None]
+    out = [str(result["why"])] if result.get("why") else []
+    if not result.get("camera_back"):
+        out.append("the keeper did not take the camera back")
+    if row.get("error") or not row.get("level"):
+        out.append(f"no frame through INDI with Ekos open ({row.get('error') or 'none taken'})")
+    out += [f"the sensor was never read with {who}" for who in ("Ekos open", "Ekos closed") if who not in visited]
+    if not kept.get("ready_again"):
+        out.append("the keeper was not at its target again in 30 minutes")
+    if kept.get("furthest_c") is None or kept["furthest_c"] > HELD_C:
+        out.append(f"the sensor went {kept.get('furthest_c')} °C from its target (at most {HELD_C:g})")
+    return out
+
+
 def handover(args):
     """The keeper's cold camera given to INDI and Ekos and taken back, as a
     focus does it but with no focus run: the focuser is never moved."""
@@ -712,6 +741,19 @@ def handover(args):
     path = config.DATA / "cache" / "indicam" / f"handover-{time.strftime('%Y%m%d-%H%M%S')}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     kept, began = {"target_c": keeper.settled(), "track": []}, time.monotonic()
+    if kept["target_c"] is None:
+        raise SystemExit("NOT PASSED: the camera never settled at its temperature")
+    ours = None
+    if not serving():
+        ours = jobs.launch("myfp2", [str(config.ROOT / "myfp2.py"), "serve"], kind="service", cwd=config.ROOT,
+                           why="the focuser's INDI server, which the hand-over needs")
+        for _ in range(60):
+            if serving():
+                break
+            time.sleep(1)
+        else:
+            jobs.stop(ours)
+            raise SystemExit("NOT PASSED: the INDI server did not come up; the camera was left with the keeper")
 
     def note(who, degrees, cooler=None):
         kept["track"].append((round(time.monotonic() - began, 1), who, degrees, cooler))
@@ -748,15 +790,23 @@ def handover(args):
         status = keeper.ask(("status",), quiet=True) or {}
         if status.get("sensor_c") is not None:
             note("keeper again", status["sensor_c"])
-        if status.get("ready"):
+        kept["ready_again"] = bool(status.get("ready"))
+        if status.get("ready") or not kept["result"].get("camera_back"):
             break
         time.sleep(5)
+    if ours:
+        jobs.stop(ours)
     kept["back_cold_s"] = round(time.monotonic() - back)
     seen = [c for _, c, *_ in (kept["taken"] or {}).get("seen", [])] + [c for _, _, c, _ in kept["track"] if c is not None]
     kept["furthest_c"] = round(max(abs(c - kept["target_c"]) for c in seen), 1)
+    kept["wrong"] = unpassed(kept)
+    kept["passed"] = not kept["wrong"]
     records.write(path, kept, stamp=True)
     clocked(f"furthest from {kept['target_c']:g} °C: {kept['furthest_c']} °C; the keeper at its target again after "
-            f"{kept['back_cold_s']} s; kept in {path}" + (f"; {kept['result']['why']}" if kept["result"].get("why") else ""))
+            f"{kept['back_cold_s']} s; kept in {path}")
+    if not kept["passed"]:
+        raise SystemExit("NOT PASSED: " + "; ".join(kept["wrong"]))
+    clocked("PASSED")
 
 
 def replug(args):

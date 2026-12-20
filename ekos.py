@@ -394,7 +394,7 @@ def with_camera(say=print, run=None):
     import interface
     import keeper
     run = run or focus
-    kept = keeper.running()
+    kept, session = keeper.running(), keeper.session_id()
     result = {"verified": False, "camera_back": None}
     from altair import fault_latched
     fault = fault_latched()
@@ -442,8 +442,9 @@ def with_camera(say=print, run=None):
         except (Exception, SystemExit) as e:    # whatever happens, the keeper takes the camera back below
             say(f"stopping the camera's INDI driver failed: {e}")
         if kept:
-            started = subprocess.run([str(ROOT / "ty"), "bg", "keeper", "--", "./keeper.py", "start"],
-                                     cwd=ROOT, capture_output=True, text=True)
+            started = subprocess.run([str(ROOT / "ty"), "bg", "keeper", "--kind", "service", "--", "./keeper.py", "start"],
+                                     cwd=ROOT, capture_output=True, text=True,
+                                     env={**os.environ, **({"TY_SESSION": str(session)} if session else {})})    # the same session
             for _ in range(60):
                 if keeper.running():
                     break

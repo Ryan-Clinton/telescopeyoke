@@ -287,9 +287,9 @@ def test_a_stop_queued_earlier_stands_only_for_its_own_session_unused(kept, monk
     assert "by hand" in keeper.obsolete(now, "stopped")
     with keeper.session():
         assert "a job has the camera" in keeper.obsolete(now, "failed")
-    monkeypatch.setattr(jobs, "wanted", lambda need: True)
-    assert "queued" in keeper.obsolete(now, "failed")
-    monkeypatch.setattr(jobs, "wanted", lambda need: False)
+    monkeypatch.setattr(jobs, "claimed", lambda need: "darks")
+    assert "darks needs the camera" in keeper.obsolete(now, "failed")
+    monkeypatch.setattr(jobs, "claimed", lambda need: None)
     monkeypatch.setattr(schedule, "coming_in_tonight", lambda: {"when": "03:30"})
     assert keeper.obsolete(now, "stopped") is None
 

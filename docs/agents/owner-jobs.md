@@ -136,8 +136,8 @@ its job comes off this list.
 - **INDI's cold start, with the target set first** ([why](../validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)).
   Before that, and perhaps instead of it: **the camera handed over cold** (written 20 December 2026, not yet run on the camera).
   The camera keeps the target the keeper gave it, and KStars's newer driver does not touch the cooler as it connects, so INDI need never
-  cool from warm. The next time the camera is already cold, before its session is ended (about 5 minutes; nothing moves): `./ty bg myfp2
-  --kind service -- ./myfp2.py serve`, then `./ty bg cold-handover -- ./indicam.py handover --wait 3`. Passed: make `ekos.NEWER` the driver
+  cool from warm. It is in the owed list (`./ty jobs`): while the camera is
+  cold, `./ty jobs --start-owed cold-handover` (about 5 minutes; nothing moves; it ends PASSED or fails). Passed: make `ekos.NEWER` the driver
   `ekos.driver_name` gives, and focusing no longer warms the camera.
   Then KStars's newer driver as it comes, after `./keeper.py reset`: does it set the target before the cooler goes on (its source), and
   is the start gentle? If not, the same with `put_Temperature` before `activateCooler` in `ToupBase::SetTemperature`, three starts after

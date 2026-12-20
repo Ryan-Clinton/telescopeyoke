@@ -549,7 +549,10 @@ def serve(cam, say=print, job=None):
     return ended
 
 
-def told(ended, say=print, send=None, despite_fault=False):
+TELL_AGAIN_S = (20, 60, 180, 300)
+
+
+def told(ended, say=print, send=None, despite_fault=False, sleep=time.sleep):
     """The phone told that the session is over, once, with the camera closed.
     Not after a cooler's fault (recover() says what happens then), nor where
     the session goes on; with a job still queued for the camera, that it is
@@ -570,7 +573,15 @@ def told(ended, say=print, send=None, despite_fault=False):
         if send is None:
             import notify
             send = notify.send
-        send(words)
+            if not notify.settings()[0] or notify.quiet():
+                sleep = None                # nowhere to send it: once is enough
+        for wait in (*TELL_AGAIN_S, None):
+            if send(words) != 0 or sleep is None:
+                return
+            if wait is None:
+                say("camera: the phone was NOT told; its network did not answer")
+                return
+            sleep(wait)                     # 20 December 2026: one lost connection, and the person was never told
     except Exception as problem:   # noqa: BLE001 - a help, never a step anything waits on
         say(f"camera: the phone could not be told ({problem})")
 
@@ -629,11 +640,23 @@ def in_use(now=None, within=0):
     status = status if isinstance(status, dict) else {}
     if status.get("users"):
         return f"a job has the camera (process {', '.join(map(str, status['users']))})"
-    if jobs.wanted("camera"):
-        return "a job is queued for the camera"
+    claimed = jobs.claimed("camera")
+    if claimed:
+        return f"the job {claimed} needs the camera"
     if within and (now or time.time()) - (status.get("used_at") or 0) < within:
         return "the camera was used a short while ago"
     return None
+
+
+def cold_owed():
+    """The work owed that needs the camera cold, while it is cold: what a warm-up now would cost another cool-down."""
+    import jobs
+    status = ask(("status",), quiet=True) if running() else None
+    if not isinstance(status, dict) or not status.get("ready"):
+        return None
+    names = [o["name"] for o in jobs.owed() if o["cold"]]
+    return (f"{', '.join(names)} is owed and needs the camera cold, as it is now (./ty jobs --start-owed {names[0]})"
+            if names else None)
 
 
 def obsolete(session, after=None):
@@ -826,6 +849,7 @@ def main():
                     help="with stop: the camera is wanted again soon, so the phone is not told it is safe to switch off")
     ap.add_argument("--of", type=float, metavar="SESSION",
                     help="with stop: only if this cold session is still the one running, and unused")
+    ap.add_argument("--now", metavar="WHY", help="with stop: though a job needs the camera, or work is owed that needs it cold")
     ap.add_argument("--after-job", metavar="JOB", help="with stop: not if this job was stopped by hand")
     args = ap.parse_args()
     if args.action == "start":
@@ -876,9 +900,13 @@ def main():
         if not reset():
             raise SystemExit("The camera was not reset.")
     else:
-        why = obsolete(args.of, args.after_job) if args.of or args.after_job else None
+        why = (obsolete(args.of, args.after_job) if args.of or args.after_job else None if args.now
+               else in_use() or (None if args.session_goes_on else cold_owed()))
         if why:
-            raise SystemExit(f"The camera is left cold: {why}. ./keeper.py stop ends the session.")
+            raise SystemExit(f"The camera is left cold: {why}. ./keeper.py stop --now \"WHY\" ends the session all the same: "
+                             "the person asked for it, or the kit must come in.")
+        if args.now:
+            print(f"Ended now: {args.now}")
         stop(over=not args.session_goes_on)
 
 

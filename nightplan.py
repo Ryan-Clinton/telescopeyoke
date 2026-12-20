@@ -105,6 +105,13 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
 
+def weighed(asked, report):
+    """The digest a briefing names as what it was written from: what was asked
+    (inputs), and how far each candidate had got when the facts were gathered
+    (its state, the frames taken and whether they are calibrated)."""
+    return digest([asked, {c["id"]: [c["state"], c["done"]] for c in report["candidates"]}])
+
+
 def inputs():
     """{what: digest} of everything asked of the telescope, as it is now:
     what a briefing is weighed from and nothing else tells it has changed.
@@ -230,7 +237,7 @@ def work(args):
         report = nightreport.gather(config.load(), args.date, demo=bool(config.DEMO))
         if not args.date:
             before = records.read(folder(report["evening"]) / "briefing.json") or {}
-            report |= {"inputs": asked, "facts": digest(asked), "briefing": before.get("written")}
+            report |= {"inputs": asked, "facts": weighed(asked, report), "briefing": before.get("written")}
             records.write(folder(report["evening"]) / "report.json", report, schema="nightplan", stamp=True)
         say(report)
     if args.date:

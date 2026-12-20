@@ -1461,7 +1461,8 @@ def keeper_stop():
     """The command that ends the cold session there is now, and no later one."""
     import keeper
     session = keeper.session_id()
-    return [sys.executable, str(Path(__file__).with_name("keeper.py")), "stop", *(["--of", str(session)] if session else [])]
+    return [sys.executable, str(Path(__file__).with_name("keeper.py")), "stop",
+            *(["--of", str(session)] if session else ["--now", "the night's end"])]
 
 
 def release_camera(popen=subprocess.Popen, night=True):

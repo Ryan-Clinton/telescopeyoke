@@ -152,9 +152,24 @@ def open_one(home, sid, words, criteria, mode="engineering", tags=(), now=None, 
         return o
 
 
-def evidence(home, sid, words, now=None, action=None):
+def evidence(home, sid, words, now=None, action=None, real=False):
+    """A result, for the criteria it names (C1, C2...); `real`: seen on the real equipment."""
     return _update(home, sid, lambda o: o["evidence"].append({"at": now or time.time(), "words": words,
-                                                               "action": action}))
+                                                               "action": action, "real": real}))
+
+
+def unproven(o):
+    """The criteria no evidence names, or that ask for the real thing ("real" in
+    their words) and have only evidence not marked as seen on it."""
+    import re
+    out = []
+    for i, words in enumerate(o["criteria"], 1):
+        rows = [e for e in o["evidence"] if f"C{i}" in re.findall(r"\bC\d+\b", e["words"])]
+        if re.search(r"\breal\b", words, re.I):
+            rows = [e for e in rows if e.get("real")]
+        if not rows:
+            out.append(f"C{i}")
+    return out
 
 
 def review(home, sid, assessment, next_step, mode=None, now=None, allow=()):
@@ -196,6 +211,9 @@ def close(home, sid, how, why, now=None):
     def shut(o):
         if how == "met" and not o["evidence"]:
             raise SystemExit("met with no evidence recorded: ./ty jobs --evidence WHAT first")
+        if how == "met" and unproven(o):
+            raise SystemExit(f"not met: no evidence for {', '.join(unproven(o))}. ./ty jobs --evidence \"C1: what was shown\" "
+                             "(--real when seen on the real equipment, which a criterion that says real needs)")
         o.update(status=how, closed=now or time.time(), closed_why=why)
     return _update(home, sid, shut)
 

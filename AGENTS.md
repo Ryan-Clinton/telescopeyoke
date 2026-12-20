@@ -229,7 +229,10 @@ a motor's creep rate. `mount.py stop` is always allowed.
   the Stop hook then sends the agent back whenever nothing runs or is
   queued. A question for the person is asked the moment it arises, while
   the work that does not need the answer goes on; never saved for the end
-  (24 November 2026). A new long-running script reports through
+  (24 November 2026). Work promised for later that cannot be queued yet is
+  kept with `./ty bg NAME --later [--cold] [--by HH:MM] --why WHY -- COMMAND`:
+  owed, in front of every session until it is done, and not called queued.
+  A new long-running script reports through
   `activity.job` from its first commit, and every progress line it is
   given goes through: never pass a long step a `say` that drops them.
   A live hardware test or measurement says each measurement as it is

@@ -215,18 +215,20 @@ def adopt(old, sid):
     old = matches[0]
     if handed(old) == sid:
         return old
+    import objective                           # the owner's objective goes with the jobs (SUP-03), or nothing does
+    theirs = objective.load(home(), old)
+    if theirs and objective.load(home(), sid):
+        raise SystemExit("ty jobs --adopt: both sessions have an objective open, and one session answers for one: close this "
+                         "session's first (./ty jobs --objective-close HOW WHY). Nothing was taken over.")
     records.change(home() / "handover.json",
                    lambda m: m.__setitem__(old, {"to": sid, "when": time.time()}), empty={})
     b = busy(old)
     if b and not busy(sid):
         records.write(busy_file(sid), dict(b, session=sid, adopted_from=old), indent=None)
     busy_file(old).unlink(missing_ok=True)     # the old session is no longer sent back to work
-    import objective                           # and the owner's objective goes with the jobs (SUP-03)
-    theirs, ours = objective.path(home(), old), objective.path(home(), sid)
-    if theirs.exists() and not ours.exists():
-        o = json.loads(theirs.read_text(encoding="utf-8"))
-        records.write(ours, dict(o, key=objective.key(sid), adopted_from=old, operator=sid))
-        theirs.unlink()
+    if theirs:
+        records.write(objective.path(home(), sid), dict(theirs, key=objective.key(sid), adopted_from=old, operator=sid))
+        objective.path(home(), old).unlink()
     return old
 
 
@@ -900,6 +902,26 @@ def outside_script(command):
         return str(p)
 
 
+class NotQueued(OSError):
+    """A job that could not be made: nothing will run."""
+
+
+REGISTERED_S = 30       # the longest a launcher may take to write its record
+
+
+def settled_after(after):
+    """Conditions naming jobs by their IDs: a name means the newest job that has it now,
+    never one given the same name later."""
+    out = []
+    for condition in after:
+        word, colon, what = condition.partition(":")
+        other = find(word)
+        if other is None:
+            raise NotQueued(f"there is no job {word} to wait for")
+        out.append(other + colon + what)
+    return out
+
+
 def launch(name, command, after=(), needs=(), kind="finite", why=None, wait=False, cwd=None, log=None, replaces=None,
            quiet_s=None):
     """Start COMMAND as a job; returns its ID (or its exit code with wait).
@@ -913,6 +935,7 @@ def launch(name, command, after=(), needs=(), kind="finite", why=None, wait=Fals
         print("ty bg: this agent's session is not known (no CLAUDE_CODE_SESSION_ID): the job is kept "
               "as the house's, shown to every session", file=sys.stderr)
     prune()
+    after = settled_after(after)
     job_id = new_id(name)
     folder(job_id).mkdir(parents=True, exist_ok=True)
     if quiet_s:
@@ -930,10 +953,15 @@ def launch(name, command, after=(), needs=(), kind="finite", why=None, wait=Fals
         options["creationflags"] = 0x00000008 | 0x00000200      # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     else:
         options["start_new_session"] = True
-    subprocess.Popen(argv, **options)
-    for _ in range(50):
-        if (folder(job_id) / "process.json").exists():
-            break
+    launcher = subprocess.Popen(argv, **options)
+    end = time.monotonic() + REGISTERED_S
+    while not (folder(job_id) / "process.json").exists():
+        ended = launcher.poll()
+        if ended is not None or time.monotonic() > end:
+            if ended is None:
+                launcher.kill()         # never a job that starts after it was called not queued
+            raise NotQueued(f"{name} was NOT queued: its launcher " + (f"ended at once (exit {ended})" if ended is not None
+                                                                       else f"kept no record in {REGISTERED_S} s"))
         time.sleep(0.1)
     return job_id
 
@@ -1024,7 +1052,7 @@ def supervise(job_id, name, kind, after, needs, why, wait, command, log_path=Non
                       private=True)
     except Exception:
         pass
-    put()
+    records.write(d / "process.json", record, indent=None)      # no record, no job: launch() says so
 
     def taken_off(_number, _frame):
         # ./ty jobs --stop on a job still queued: cancelled, not vanished.
@@ -1293,6 +1321,91 @@ def ready(job_id, after, needs, queued_at):
 def wanted(need):
     """Whether any queued job waits for `need` (a hold can end early for it)."""
     return any(j["phase"] == "queued" and need in (j.get("needs") or []) for j in look_all())
+
+
+def claimed(need):
+    """The queued or running job that needs `need`, by name, or None; never the job asking."""
+    asking = os.environ.get("TY_JOB")
+    return next((j["name"] for j in look_all() if j["phase"] in ("queued", "running", "waiting", "stalled") and j["id"] != asking
+                 and need in (j.get("needs") or []) and need not in (j["progress"].get("released") or [])), None)
+
+
+# ---------------------------------------------------------------- work owed
+# A piece of work promised but not queued (`./ty bg NAME --later [--cold] [--by HH:MM] -- COMMAND`): its command kept for
+# every session, whichever one wrote it, until a job of it has ended well or it is dropped with a reason. Nothing
+# starts it by itself, and it is never called queued. 20 December 2026: a test said to be queued behind the darks
+# was in no queue, and the camera it needed cold was warmed.
+
+OWED_SOON_S = 3600      # an event this long before the time it is needed by
+
+
+def owed_file():
+    return home() / "owed.json"
+
+
+def owe(name, argv, why, needs=(), cold=False, by=None):
+    def put(all_):
+        if all_.get(name, {}).get("closed") is None and name in all_:
+            raise SystemExit(f"{name} is owed already: ./ty jobs --start-owed {name}, or --drop-owed {name} WHY")
+        all_[name] = {"argv": list(argv), "cwd": os.getcwd(), "why": why, "needs": list(needs), "cold": cold, "by": by,
+                      "noted": time.time(), "session": session(), "job": None, "closed": None}
+    home().mkdir(parents=True, exist_ok=True)
+    records.change(owed_file(), put, empty={})
+
+
+def owed():
+    """[{name, state, ...}] still owed. The state is its job's own (queued, running...), or
+    "not queued"; one whose job ended well is closed here, and only that closes it by itself."""
+    out = []
+    for name, o in (_read(owed_file(), {}) or {}).items():
+        if o.get("closed"):
+            continue
+        phase = look(replacement(o["job"]))["phase"] if o.get("job") else None
+        if phase == "done":
+            records.change(owed_file(), lambda a, n=name: a[n].update(closed=time.time(), how="done"), empty={})
+            continue
+        going = phase in ("queued", "running", "waiting", "stalled")
+        out.append(dict(o, name=name, going=going, state=phase if going else "not queued" + (f"; its last try {phase}" if phase else "")))
+    return out
+
+
+def start_owed(name):
+    o = next((o for o in owed() if o["name"] == name), None)
+    if not o:
+        raise SystemExit(f"nothing owed is called {name}")
+    if o["going"]:
+        raise SystemExit(f"{name} is {o['state']} already")
+    job_id = launch(name, o["argv"], needs=o["needs"], why=o["why"], cwd=o["cwd"])
+    records.change(owed_file(), lambda a: a[name].update(job=job_id), empty={})
+    return job_id
+
+
+def drop_owed(name, why):
+    def shut(all_):
+        if name not in all_ or all_[name].get("closed"):
+            raise SystemExit(f"nothing owed is called {name}")
+        all_[name].update(closed=time.time(), how=f"dropped: {why}")
+    records.change(owed_file(), shut, empty={})
+
+
+def owed_events(listing, now):
+    """For every session: the camera is cold and something owed needs it so; a time it is needed by is near, or gone."""
+    out = []
+    cold = next((j for j in listing if j["name"] == "keeper" and j["phase"] == "running"
+                 and any(e["kind"] == "milestone" and e.get("name") == "ready" for e in j["events"])), None)
+    for o in owed():
+        if o["going"]:
+            continue
+        start = f"./ty jobs --start-owed {o['name']} (or --drop-owed {o['name']} WHY)"
+        event = {"job": None, "name": o["name"], "wake": True, "at": now}
+        if o["cold"] and cold:
+            out.append(dict(event, id=f"owed:{o['name']}:cold:{cold['id']}", kind="owed",
+                            words=f"the camera is cold, which this needs; run it before the cold session ends: {start}"))
+        if o["by"] and now > o["by"] - OWED_SOON_S:
+            late = now > o["by"]
+            out.append(dict(event, id=f"owed:{o['name']}:{'missed' if late else 'soon'}:{int(o['by'])}", kind="deadline",
+                            words=f"{'was' if late else 'is'} needed by {_clock(o['by'])} and is {o['state']}: {start}"))
+    return out
 
 
 def stopped_by_hand(job_id):
@@ -1593,6 +1706,8 @@ def open_events(listing=None, now=None, sid=None, strict=False, acked_too=False)
             newest[e["name"]] = e
     out = [e for e in out if e.get("job") not in routine or newest.get(e["name"]) is e]
     out += [e for e in objective_events(listing, now, sid) if e["id"] not in acked]
+    if not strict:      # shown to every session and wakes them all; holds no session's turn
+        out += [e for e in owed_events(listing, now) if e["id"] not in acked]
     return sorted(out, key=lambda e: e.get("at") or 0)
 
 
@@ -1858,6 +1973,7 @@ def report(now=None, sid=None):
                                                     else "free"},
             "busy_until": busy(sid), "underused": underused(computer(), busy(sid), now),
             "calibration_owed": calibration_owed(),
+            "owed": [{k: o[k] for k in ("name", "state", "why", "cold", "by")} for o in owed()],
             "unarmed": (len(active_own(everything, sid)) if sid and active_own(everything, sid)
                         and not armed(sid, now) else 0)}
 
@@ -1874,6 +1990,9 @@ def text(r, now=None):
         lines.append(f"  acked, not resolved: {e['name']} {e['kind']}: {e['words'][:100]} (acked: {e['acked']})")
     for word in r.get("calibration_owed") or []:
         lines.append(f"Owed before any trial with the camera: {word}")
+    for o in r.get("owed") or []:
+        lines.append(f"Owed: {o['name']}, {o['state'].upper() if 'not' in o['state'] else o['state']}: {o['why']}"
+                     + ("; needs the camera already cold" if o["cold"] else "") + (f"; by {_clock(o['by'])}" if o["by"] else ""))
     groups = (("running", ("running", "stalled")), ("waiting", ("waiting", "blocked")), ("queued", ("queued",)))
     for title, phases in groups:
         rows = [j for j in r["jobs"] if j["phase"] in phases]
@@ -2125,7 +2244,16 @@ def main():
         ap.add_argument("--action", metavar="A3", help="the open objective's action this job carries out")
         ap.add_argument("--new", metavar="WORDS", help="what is different from the same command's recent "
                         "failures, from the evidence: needed after two in the last 40 minutes")
+        ap.add_argument("--later", action="store_true", help="not queued: kept as owed, in front of every session, until "
+                        "./ty jobs --start-owed NAME; needs --why")
+        ap.add_argument("--cold", action="store_true", help="with --later: it needs the camera already cold, which is then not "
+                        "warmed without saying why")
+        ap.add_argument("--by", metavar="HH:MM", help="with --later: when its result is needed (UT); an event an hour before")
         args = ap.parse_args(argv[1:cut])
+        if (args.cold or args.by) and not args.later:
+            ap.error("--cold and --by go with --later")
+        if args.later and (not args.why or args.after or args.wait or not argv[cut + 1:]):
+            ap.error("--later needs --why and a command, and takes neither --after nor --wait")
         if args.action:
             os.environ["TY_ACTION"] = args.action
         needs = [n for n in args.needs.split(",") if n]
@@ -2140,6 +2268,10 @@ def main():
             # kept in the checkout, which reports through activity.job.
             raise SystemExit(f"ty bg: {loose} is outside the checkout. Write it as a project command that "
                              "reports its progress through activity.job (AGENTS.md, Conventions), then run that.")
+        if args.later:
+            owe(args.name, argv[cut + 1:], args.why, needs, args.cold, until_time(args.by) if args.by else None)
+            print(f"{args.name} is owed, NOT queued: nothing starts it. ./ty jobs --start-owed {args.name}")
+            return
         failed = recent_failures(argv[cut + 1:])
         if len(failed) >= 2 and os.environ.get("CLAUDECODE") and not args.new:
             # 9 December 2026: the same LED search and centring were started
@@ -2153,8 +2285,11 @@ def main():
                 "last picture (web/landmark.jpg, web/latest.jpg), the log's last lines, what the person said. "
                 "Then either do the step another way (by hand: snap.py, one move, snap.py) or say with --new "
                 "what is different this time and why it will work.")
-        result = launch(args.name, argv[cut + 1:], args.after, needs, args.kind, args.why, args.wait,
-                        quiet_s=args.quiet * 60 if args.quiet else None)
+        try:
+            result = launch(args.name, argv[cut + 1:], args.after, needs, args.kind, args.why, args.wait,
+                            quiet_s=args.quiet * 60 if args.quiet else None)
+        except NotQueued as problem:
+            raise SystemExit(f"ty bg: {problem}") from None
         if args.wait:
             sys.exit(result)
         j = look(result)
@@ -2174,6 +2309,8 @@ def main():
     ap.add_argument("--stop", metavar="JOB")
     ap.add_argument("--state", metavar="JOB", help="one job's phase and last line, as JSON (remote.py asks it)")
     ap.add_argument("--requeue", metavar="JOB", help="queue a job lost with a restart again, as it was asked")
+    ap.add_argument("--start-owed", metavar="NAME", help="queue a piece of owed work now (./ty bg NAME --later)")
+    ap.add_argument("--drop-owed", nargs=2, metavar=("NAME", "WHY"), help="owed work no longer wanted, and why")
     ap.add_argument("--adopt", metavar="SESSION", help="take over another session's jobs, events and "
                     "busy-until (the start of its id, as --all shows): a handover to this session")
     ap.add_argument("--all", action="store_true", help="every session's jobs and events, not only this one's")
@@ -2189,6 +2326,7 @@ def main():
                     help="with --objective: the owner's fallback, WHEN cloud, clear or failure")
     ap.add_argument("--evidence", metavar="WORDS", help="a result towards the open objective (with --action A3)")
     ap.add_argument("--action", metavar="A3", help="with --evidence: the action it is the result of")
+    ap.add_argument("--real", action="store_true", help="with --evidence: seen on the real equipment, not a simulator")
     ap.add_argument("--review", metavar="ASSESSMENT", help="the reassessment that clears a review due; with --next")
     ap.add_argument("--next", metavar="STEP", help="with --review: the next step towards the objective")
     ap.add_argument("--allow", nargs="+", default=[], metavar="ID",
@@ -2206,7 +2344,7 @@ def main():
             o = objective.open_one(home(), me, args.objective, args.criteria, args.mode or "engineering", args.tag,
                                    contingencies=args.contingency)
         elif args.evidence:
-            o = objective.evidence(home(), me, args.evidence, action=args.action)
+            o = objective.evidence(home(), me, args.evidence, action=args.action, real=args.real)
         elif args.review:
             if not args.next:
                 raise SystemExit("--review needs --next: the next step towards the objective")
@@ -2221,6 +2359,14 @@ def main():
         return watch(sid=sid)
     if args.requeue:
         print(f"queued again as {requeue(args.requeue, args.force)}")
+        return
+    if args.start_owed:
+        job_id = start_owed(args.start_owed)
+        print(f"{job_id} {look(job_id)['phase']}")
+        return
+    if args.drop_owed:
+        drop_owed(*args.drop_owed)
+        print(f"{args.drop_owed[0]} is no longer owed")
         return
     if args.adopt:
         took = adopt(args.adopt, session())
