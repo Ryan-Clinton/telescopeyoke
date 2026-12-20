@@ -216,6 +216,7 @@ def serve(port=None, camera=False):
     (the camera is then INDI's until this stops: nothing else may open it)."""
     import signal
 
+    import ekos
     import indi
     import indicam
     from altair import fault_latched
@@ -225,8 +226,7 @@ def serve(port=None, camera=False):
         camera = False
     where = config.hardware().get("focuser", {}).get("indi_port", INDI_PORT)
     serial_port = focuser.find_port(port)
-    drivers = ["indi_myfocuserpro2_focus"] + ([config.hardware()["camera"].get("indi_driver", "indi_altair_ccd")]
-                                              if camera else [])
+    drivers = ["indi_myfocuserpro2_focus"] + ([ekos.driver_name()] if camera else [])
     # Its FIFO lets ekos.with_camera add the camera's driver and take it away
     # again (indiserver's own way), without restarting the focuser's server.
     fifo = here() / "indi.fifo"

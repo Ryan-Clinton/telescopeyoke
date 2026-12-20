@@ -81,6 +81,11 @@ class Indi:
                 if described:
                     prop["meta"][one.get("name")] = described
 
+    def ask_again(self, device):
+        """The device's properties sent again as they are now: a driver says
+        nothing of itself while a figure has not changed."""
+        self._send(f'<getProperties version="1.7" device={quoteattr(device)}/>')
+
     # --- reading ------------------------------------------------------------
 
     def devices(self):

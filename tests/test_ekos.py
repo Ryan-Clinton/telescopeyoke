@@ -119,7 +119,7 @@ def test_the_final_hfr_is_only_one_measured_where_it_ended(monkeypatch, tmp_path
     assert ekos.focus(say=lambda s: None)["hfr"] is None
 
 
-def handover(monkeypatch, tmp_path, run, released=True):
+def handover(monkeypatch, tmp_path, run, released=True, driver="indi_altair_ccd", settled=0.0, listed=None):
     """with_camera with the keeper, the FIFO and INDI stood in for; what was done, in order."""
     import altair
     import indicam
@@ -133,6 +133,10 @@ def handover(monkeypatch, tmp_path, run, released=True):
         holding["keeper"] = not released
         return released
     monkeypatch.setattr(keeper, "stop", let_go)
+    monkeypatch.setattr(keeper, "settled", lambda: settled)
+    monkeypatch.setattr(ekos, "driver_name", lambda: driver)
+    monkeypatch.setattr(indicam, "listed", listed or (lambda: done.append("driver seen")))
+    monkeypatch.setattr(indicam, "take_cold", lambda target: done.append(f"taken at {target:g}"))
     monkeypatch.setattr(ekos, "camera_driver", lambda action: done.append(f"driver {action}"))
     monkeypatch.setattr(indicam, "uncooled", lambda: done.append("cooler off"))
     monkeypatch.setattr(ekos, "stop", lambda: done.append("kstars stopped"))
@@ -149,6 +153,24 @@ def test_the_camera_goes_over_and_comes_back(monkeypatch, tmp_path):
     result, done = handover(monkeypatch, tmp_path, run=lambda say: {"verified": True, "hfr": 2.1, "end": 14371})
     assert done == ["warmed", "driver start", "cooler off", "kstars stopped", "driver stop", "keeper started"]
     assert result["verified"] and result["camera_back"]
+
+
+def test_with_the_newer_driver_it_goes_over_cold_and_is_never_warmed(monkeypatch, tmp_path):
+    result, done = handover(monkeypatch, tmp_path, run=lambda say: {"verified": True}, driver=str(ekos.NEWER))
+    assert done == ["driver start", "driver seen", "released cold", "taken at 0", "kstars stopped", "driver stop",
+                    "keeper started"]
+    assert result["verified"] and result["camera_back"]
+
+
+def test_a_newer_driver_that_does_not_come_up_leaves_the_camera_with_the_keeper(monkeypatch, tmp_path):
+    import interface
+
+    def absent():
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", "INDI's camera driver did not come up")
+    result, done = handover(monkeypatch, tmp_path, run=lambda say: {"verified": True}, driver=str(ekos.NEWER), listed=absent)
+    assert done == ["driver start", "driver stop"] and "did not come up" in result["why"] and not result["verified"]
+    result, done = handover(monkeypatch, tmp_path, run=lambda say: {"verified": True}, driver=str(ekos.NEWER), settled=None)
+    assert done == [] and "never settled" in result["why"]
 
 
 def test_a_focus_that_breaks_still_gives_the_camera_back_unverified(monkeypatch, tmp_path):

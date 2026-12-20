@@ -788,6 +788,18 @@ def stop(say=print, wait=900, release=False, sleep=time.sleep, over=True):
     return True
 
 
+def settled(wait=2700, sleep=time.sleep):
+    """The target the keeper holds, once the sensor is at it; None if it never is."""
+    for _ in range(wait // 5):
+        status = ask(("status",), quiet=True)
+        if not isinstance(status, dict) or status.get("warming"):
+            return None
+        if status.get("ready"):
+            return status.get("target_c")
+        sleep(5)
+    return None
+
+
 def cancel(say=print):
     """Stop a warm-up under way: the keeper cools back to its target and holds the camera."""
     answer = ask(("cancel",), quiet=True)

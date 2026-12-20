@@ -355,12 +355,23 @@ def focus(timeout=900, say=print):
     return result
 
 
+NEWER = ROOT / "drivers" / "indi_altaircam_ccd"     # in KStars's own Flatpak (2.2.6): leaves the cooler alone as it connects
+DRIVER = None
+
+
+def driver_name():
+    """The camera's INDI driver: the distro's, unless config.toml's `[camera] indi_driver` or this
+    process (DRIVER) says another. NEWER, with its cold hand-over, is used by `indicam.py handover`
+    only, until that has passed on the camera."""
+    return DRIVER or config.hardware()["camera"].get("indi_driver", "indi_altair_ccd")
+
+
 def camera_driver(action):
     """Start or stop the camera's INDI driver on the focuser's own server,
     through indiserver's FIFO (its own way to add and remove drivers), so the
     focuser's server never restarts."""
     import myfp2
-    driver = config.hardware()["camera"].get("indi_driver", "indi_altair_ccd")
+    driver = driver_name()
     fifo = myfp2.here() / "indi.fifo"
     if not fifo.exists():
         raise RuntimeError("the focuser's INDI server has no FIFO: restart it "
@@ -370,15 +381,17 @@ def camera_driver(action):
 
 
 def with_camera(say=print, run=None):
-    """A focus with the main camera handed to INDI uncooled, and back. A
-    keeper holding it cold warms it slowly first (about 6 minutes), INDI's
-    driver takes it with the cooler off, Ekos focuses, the driver is stopped
-    and the keeper cools it again (15 to 25 minutes). Never cold: INDI's
-    driver has not once cooled this camera gently (20 December 2026: 23.8 to
-    12.5 °C in 22 s). The result says whether focus is verified and whether
-    the camera went back; any failure on the way leaves focus unverified
-    (never a reason to image). `run` is focus() (a test's own)."""
+    """A focus with the main camera handed to INDI, and back. With the newer
+    driver (NEWER) a camera the keeper holds cold goes over cold: the driver
+    waits beside it, the keeper lets go at its target, and INDI holds that
+    same target, never another (indicam.take_cold). INDI is not asked to cool
+    from warm: the 1.9.9 driver took the sensor from 23.8 to 12.5 °C in 22 s
+    (20 December 2026), so with that one the keeper warms it slowly first and
+    cools it again after. The result says whether focus is verified and
+    whether the camera went back; any failure on the way leaves focus
+    unverified (never a reason to image). `run` is focus() (a test's own)."""
     import indicam
+    import interface
     import keeper
     run = run or focus
     kept = keeper.running()
@@ -389,13 +402,34 @@ def with_camera(say=print, run=None):
         result["why"] = (f"the cooler failed safe ({fault.get('reason')}): the camera is not handed to INDI, "
                          "which would start it")
         return result
-    if kept and not keeper.stop(say=say, over=False):      # the session goes on
+    cold = kept and driver_name() == str(NEWER)
+    if cold:
+        target, why = keeper.settled(), None
+        if target is None:
+            why = "the camera never settled at its temperature"
+        else:
+            camera_driver("start")          # beside the keeper, connected to nothing, so the gap is a second or two
+            try:
+                indicam.listed()
+                if not keeper.stop(say=say, release=True, wait=60):
+                    why = "the camera keeper did not let the camera go"
+            except interface.Refusal as problem:
+                why = str(problem)
+            if why:
+                camera_driver("stop")
+        if why:
+            result["why"] = why
+            return result
+    elif kept and not keeper.stop(say=say, over=False):      # the session goes on
         result["why"] = "the camera keeper did not let the camera go"
         return result
     try:
-        camera_driver("start")
-        time.sleep(5)
-        indicam.uncooled()
+        if cold:
+            indicam.take_cold(target)
+        else:
+            camera_driver("start")
+            time.sleep(5)
+            indicam.uncooled()
         result.update(run(say=say))
     except (Exception, SystemExit) as e:        # ekos.start() ends by sys.exit where KStars does not come up
         result["why"] = f"the focus with the camera handed over failed: {e}"
@@ -404,7 +438,7 @@ def with_camera(say=print, run=None):
         try:
             stop()                          # KStars lets go of the camera first
             camera_driver("stop")
-            time.sleep(3)
+            time.sleep(1)
         except (Exception, SystemExit) as e:    # whatever happens, the keeper takes the camera back below
             say(f"stopping the camera's INDI driver failed: {e}")
         if kept:

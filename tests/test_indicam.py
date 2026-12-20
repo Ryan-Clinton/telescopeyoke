@@ -15,6 +15,78 @@ def own_records(monkeypatch, tmp_path):
     monkeypatch.setattr(indicam, "fault_latched", lambda: None)     # never this rig's own kept fault
 
 
+class Cold:
+    """The newer driver as its source has it: the cooler's switch says ON as it
+    connects whatever the cooler does, an ON asked of one already ON does
+    nothing, and a target above the sensor does not start it. The camera has
+    its own held target and goes straight there."""
+
+    def __init__(self, held, now, cooler=False):
+        self.held, self.now, self.cooler, self.switch, self.t = held, now, cooler, True, 0.0
+        self.connected, self.messages, self.props, self.did = False, [], {}, []
+
+    def devices(self):
+        return [CAM, "MyFocuserPro2"]
+
+    def ask_again(self, device):
+        self.props = {(CAM, "CCD_TEMPERATURE"): {"updates": self.t, "state": "Ok"}}
+
+    def pump(self, seconds):
+        self.t += seconds
+        goal = self.held if self.cooler else 20.0
+        step = min(abs(goal - self.now), 0.3 * seconds)
+        self.now += step if goal > self.now else -step
+
+    def wait(self, test, timeout, what):
+        assert test(), what
+
+    def get(self, device, name, element=None):
+        on = {True: "On", False: "Off"}
+        return {"CONNECTION": on[self.connected], "CCD_TEMPERATURE": str(self.now),
+                "CCD_COOLER_POWER": "30" if self.cooler else "0",
+                "CCD_COOLER": on[self.switch] if element == "COOLER_ON" else {"COOLER_ON": on[self.switch]}}.get(name)
+
+    def set(self, device, name, **items):
+        self.did.append((name, *items))
+        if name == "CONNECTION":
+            self.connected = "CONNECT" in items
+        elif name == "CCD_COOLER":
+            wanted = "COOLER_ON" in items
+            if wanted != self.switch:
+                self.switch = self.cooler = wanted
+        elif name == "CCD_TEMPERATURE":
+            if items["CCD_TEMPERATURE_VALUE"] < self.now:
+                self.cooler = self.switch = True
+            self.held = items["CCD_TEMPERATURE_VALUE"]
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize("cooler, now", [(False, 0.8), (False, -0.3), (True, 0.0)])
+def test_a_cold_camera_taken_over_stays_at_its_target(monkeypatch, tmp_path, cooler, now):
+    d = Cold(held=0.0, now=now, cooler=cooler)
+    monkeypatch.setattr(indicam.indi, "Indi", lambda *a: d)
+    monkeypatch.setattr(indicam, "COLD_FILE", tmp_path / "cold.json")
+    indicam.take_cold(0.0, clock=lambda: d.t)
+    assert d.cooler and d.held == 0.0 and abs(d.now) < 0.5
+    assert indicam.kept_aim(CAM) == 0.0         # so the service's watch leaves its cooler on
+    seen = indicam.records.read(tmp_path / "cold.json")["seen"]
+    assert max(abs(c) for _, c, _, _ in seen) < 3
+
+
+def test_a_sensor_that_leaves_its_target_is_let_go(monkeypatch, tmp_path):
+    d = Cold(held=0.0, now=0.5)
+    d.set = lambda device, name, **items: setattr(d, "connected", "CONNECT" in items) if name == "CONNECTION" else None
+    monkeypatch.setattr(indicam.indi, "Indi", lambda *a: d)
+    monkeypatch.setattr(indicam, "COLD_FILE", tmp_path / "cold.json")
+    said = []
+    monkeypatch.setattr(indicam, "shut", lambda c, cam, why, kind: said.append(why) or why)
+    with pytest.raises(interface.Refusal, match="not taken over cold"):
+        indicam.take_cold(0.0, clock=lambda: d.t)
+    assert said
+
+
 class Driver:
     """A camera whose sensor falls at `rate` °C a minute, whatever ramp is set."""
 

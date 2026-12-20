@@ -6,6 +6,8 @@ keeper.py (docs/roadmap.md, "Handing work to established software")?
     ./indicam.py bench --dry-run  what the bench check would do, and how long
     ./indicam.py bench            cap on: cool by the driver's own ramp, hold it cold for hours of
                                   frames, open and close Ekos part way, warm up slowly
+    ./indicam.py handover         the keeper cold: the camera given to INDI and Ekos at the same
+                                  temperature and taken back, no focus run (docs/camera-session.md)
     ./indicam.py replug           afterwards, warm: the USB lead out and in, and what comes back
 
 Needs the camera on INDI first, and no keeper:
@@ -152,19 +154,105 @@ def uncooled(clock=time.monotonic):
     return cam
 
 
+def listed(wait=30.0):
+    """The camera's driver on the server, connected to nothing; its device name."""
+    client = None
+    try:
+        client = indi.Indi("127.0.0.1", PORT)
+        return client.wait(lambda: next((d for d in client.devices()
+                                         if d != "MyFocuserPro2" and client.get(d, "CONNECTION")), None),
+                           wait, "the camera's driver")
+    except (OSError, indi.IndiError) as problem:
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", f"INDI's camera driver did not come up ({problem}): the keeper "
+                                "keeps the camera") from None
+    finally:
+        if client:
+            client.close()
+
+
+COLD_FILE = config.DATA / "cache" / "indi-cold.json"    # the last camera taken over cold: what its sensor did
+COLD_WATCH_S = 45.0
+COLD_OFF_C = 6.0        # further than this from its target in that time: not a camera handed over cold
+
+
+def power(client, cam):
+    """The cooler's power in per cent (the newer driver says it), or None."""
+    said = client.get(cam, "CCD_COOLER_POWER", "COOLER_POWER")
+    return None if said is None else float(said)
+
+
+def take_cold(target, clock=time.monotonic):
+    """A camera the keeper has just let go at `target`, connected through INDI
+    and held there. The camera keeps the target the keeper gave it, so the
+    cooler never has another to go for; the same one is asked of INDI before
+    its cooler goes on. Watched for COLD_WATCH_S and kept in COLD_FILE; a
+    sensor that leaves its target lets the camera go, the fault kept."""
+    no_fault("not connected")
+    if target < TEC_LOWEST:
+        raise interface.Refusal("INVALID_REQUEST", f"{target:g} °C is below {TEC_LOWEST:g} °C")
+    client = indi.Indi("127.0.0.1", PORT)
+    cam = next(d for d in client.devices() if d != "MyFocuserPro2" and client.get(d, "CONNECTION"))
+    began, seen = clock(), []
+
+    def look(words=None):
+        client.ask_again(cam)
+        client.pump(1)
+        seen.append((round(clock() - began, 1), temperature(client, cam), power(client, cam), words))
+        return seen[-1]
+    try:
+        aimed(client, cam, target)      # the service's watch knows it before there is a cooler to see
+        client.set(cam, "CONNECTION", CONNECT="On")
+        client.wait(lambda: client.get(cam, "CONNECTION", "CONNECT") == "On" and client.get(cam, "CCD_COOLER"),
+                    15, "the camera to connect")
+        look("connected")
+        client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)
+        if not power(client, cam):
+            # Its switch says ON as it connects, whatever the cooler does, and an ON asked of one
+            # already ON does nothing (its source): off first, the target, then on.
+            client.set(cam, "CCD_COOLER", COOLER_OFF="On")
+            aim(client, cam, target)
+            if client.get(cam, "CCD_COOLER", "COOLER_ON") != "On":
+                client.set(cam, "CCD_COOLER", COOLER_ON="On")
+        else:
+            aim(client, cam, target)
+        look("target given")
+        guard = Guard(client, cam)
+        while clock() - began < COLD_WATCH_S:
+            _, now, _, _ = look()
+            guard()
+            if abs(now - target) > COLD_OFF_C:
+                raise indi.IndiError(f"the sensor is at {now:.1f} °C, handed over at {target:g}")
+        if not power(client, cam):
+            raise indi.IndiError("the cooler draws nothing")
+    except (OSError, indi.IndiError) as problem:
+        raise interface.Refusal("CAMERA_NOT_CONNECTED",
+                                shut(client, cam, f"the camera was not taken over cold ({problem})", OTHER)) from None
+    finally:
+        records.write(COLD_FILE, {"at": time.time(), "camera": cam, "target_c": target, "seen": seen,
+                                  "driver_said": client.messages[-20:]})
+        client.close()
+    return cam
+
+
+def aimed(client, cam, degrees):
+    """Kept for the service's watch: what this process has the cooler at."""
+    pid = os.getpid()
+    records.write(AIM_FILE, {"camera": cam, "target_c": degrees, "at": time.time(), "pid": pid,
+                             "pid_start": jobs.started_at(pid), "boot": jobs.boot_id()})
+    client.aimed = degrees
+
+
 def aim(client, cam, degrees):
     if degrees < TEC_LOWEST:
         raise interface.Refusal("INVALID_REQUEST", f"{degrees:g} °C is below {TEC_LOWEST:g} °C, the coldest this "
                                 "sensor is set to")
     no_fault("no temperature is set")
-    pid = os.getpid()           # kept before it is asked for, so the service's watch knows it
-    records.write(AIM_FILE, {"camera": cam, "target_c": degrees, "at": time.time(), "pid": pid,
-                             "pid_start": jobs.started_at(pid), "boot": jobs.boot_id()})
+    aimed(client, cam, degrees)         # before it is asked for, so the service's watch knows it
     client.set(cam, "CCD_TEMPERATURE", CCD_TEMPERATURE_VALUE=degrees)
-    client.aimed = degrees
 
 
 STALE_S = 60.0          # the cooler on, no exposure under way, and no fresh reading for this long: unknown
+ASK_AGAIN_S = 20.0      # no reading for this long: asked for
 LONGEST_BLIND_S = 900.0 # and never longer than this, exposure or not
 
 
@@ -259,6 +347,8 @@ class Guard:
         silent = at - self.read_at
         self.blind = max(self.blind, silent)
         if not prop or prop.get("updates") == self.sends or prop.get("state") == "Alert":
+            if silent >= ASK_AGAIN_S and hasattr(self.client, "ask_again"):
+                self.client.ask_again(self.cam)         # a steady sensor is not news: heard at the next look
             quiet = at - max(self.read_at, self.exposed_at)
             if (self.client.get(self.cam, "CCD_COOLER", "COOLER_ON") != "Off"       # not said is not off
                     and (quiet > STALE_S or silent > LONGEST_BLIND_S)):
@@ -610,6 +700,65 @@ def bench(args):
     say(f"kept in {path}")
 
 
+def handover(args):
+    """The keeper's cold camera given to INDI and Ekos and taken back, as a
+    focus does it but with no focus run: the focuser is never moved."""
+    import ekos
+    import keeper
+    if not keeper.running():
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", "this needs the camera cold: ./ty bg keeper --kind service -- "
+                                "./keeper.py start")
+    ekos.DRIVER = str(ekos.NEWER)
+    path = config.DATA / "cache" / "indicam" / f"handover-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    kept, began = {"target_c": keeper.settled(), "track": []}, time.monotonic()
+
+    def note(who, degrees, cooler=None):
+        kept["track"].append((round(time.monotonic() - began, 1), who, degrees, cooler))
+        records.write(path, kept, stamp=True)
+        clocked(f"{who}: sensor {degrees} °C" + (f", cooler {cooler:.0f}%" if cooler is not None else ""), "%H:%M:%S")
+
+    def visit(say):
+        client = indi.Indi("127.0.0.1", PORT)
+        try:
+            cam = find(client)
+
+            def watch(who, seconds):
+                end = time.monotonic() + seconds
+                while time.monotonic() < end:
+                    client.ask_again(cam)
+                    note(who, temperature(client, cam), power(client, cam))
+                    client.pump(4)
+            watch("INDI", 20)
+            ekos.start()
+            watch("Ekos open", args.wait * 60)
+            row = frame(client, cam, 2.0)
+            kept["frame"] = row
+            say(f"a 2 s frame: {row.get('error') or row['level']}")
+            ekos.stop()
+            watch("Ekos closed", 15)
+        finally:
+            client.close()
+        return {"verified": False}
+    note("keeper", kept["target_c"])
+    kept["result"] = ekos.with_camera(say=clocked, run=visit)
+    kept["taken"] = records.read(COLD_FILE, empty=None)
+    back = time.monotonic()
+    while time.monotonic() - back < 1800:
+        status = keeper.ask(("status",), quiet=True) or {}
+        if status.get("sensor_c") is not None:
+            note("keeper again", status["sensor_c"])
+        if status.get("ready"):
+            break
+        time.sleep(5)
+    kept["back_cold_s"] = round(time.monotonic() - back)
+    seen = [c for _, c, *_ in (kept["taken"] or {}).get("seen", [])] + [c for _, _, c, _ in kept["track"] if c is not None]
+    kept["furthest_c"] = round(max(abs(c - kept["target_c"]) for c in seen), 1)
+    records.write(path, kept, stamp=True)
+    clocked(f"furthest from {kept['target_c']:g} °C: {kept['furthest_c']} °C; the keeper at its target again after "
+            f"{kept['back_cold_s']} s; kept in {path}" + (f"; {kept['result']['why']}" if kept["result"].get("why") else ""))
+
+
 def replug(args):
     client, cam = open_camera()
     client.set(cam, "CCD_COOLER", COOLER_OFF="On")      # connecting turned it on; this check is warm
@@ -652,13 +801,13 @@ def look():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("look", "bench", "replug"))
+    ap.add_argument("command", choices=("look", "bench", "handover", "replug"))
     ap.add_argument("--hold", type=float, default=120, help="minutes of frames, cold (default 120)")
     ap.add_argument("--exposure", type=float, default=60)
     ap.add_argument("--gain", type=int, default=800)
     ap.add_argument("--offset", type=int, default=50)
     ap.add_argument("--target", type=float, default=TEC_LOWEST)
-    ap.add_argument("--wait", type=float, default=5, help="replug: minutes to wait for the lead")
+    ap.add_argument("--wait", type=float, default=5, help="replug: minutes to wait for the lead; handover: with Ekos open")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     if args.target < TEC_LOWEST:
@@ -671,6 +820,8 @@ def main():
         look()
     elif args.command == "bench":
         bench(args)
+    elif args.command == "handover":
+        handover(args)
     else:
         replug(args)
 

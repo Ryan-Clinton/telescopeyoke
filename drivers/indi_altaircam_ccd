@@ -1,0 +1,4 @@
+#!/bin/sh
+# INDI's newer Altair driver (2.2.6), from inside KStars's own Flatpak, as a driver our indiserver can start.
+# Unlike the distro's 1.9.9 it leaves the cooler alone as it connects (docs/camera-session.md).
+exec flatpak run --die-with-parent --command=indi_altaircam_ccd org.kde.kstars "$@"
