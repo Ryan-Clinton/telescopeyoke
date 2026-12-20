@@ -149,8 +149,8 @@ its job comes off this list.
    first `./keeper.py start --after-fault`, watched: it is also the bench test of the recovery after a runaway (the USB
    reset alone, the 12 V left in, then cooling that obeys its set point down to -5 °C, held through the darks). Kept in
    `docs/validation.md`; passed, whether a runaway joins `altair.SELF_RECOVERS` is decided on it. Then
-   `./calibrate.py dark --exposure 0.788481 --gain 1500`. The R flat
-   (3.68 s) lacks its flat-dark too: add `3.68136` to the same run. Then,
+   `./calibrate.py dark --for-flats L R` (no keeper: it holds the camera at today's offset 50 and 0 °C, the flats are at
+   80 and -5 °C). The R flat (3.68 s) lacks its flat-dark too. Then,
    no hands: `./variables.py Tabby --session 20261121-190458` and the
    other L nights again (the kept 21 November record predates the 24
    November core-cutting fix), `./starwatch.py tabby --aperture` on the

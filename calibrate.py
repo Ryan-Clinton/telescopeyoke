@@ -191,15 +191,51 @@ def main():
     ap.add_argument("--tell", action="store_true",
                     help="send the outcome to the person's phone when done, kept or failed (the dawn flats)")
     ap.add_argument("--json", action="store_true", help="answer in JSON at the end")
+    ap.add_argument("--for-flats", nargs="+", metavar="F",
+                    help="darks: the flat-darks of the newest kept flats in these filters, at each flat's own exposure, "
+                         "gain, offset, speed and temperature, whatever config.toml says now")
     args = ap.parse_args()
+    if args.for_flats and args.kind != "dark":
+        ap.error("--for-flats goes with dark")
     if args.kind == "index":
         return interface.main("calibrate", lambda: write_index(show=not args.json), args.json)
     return interface.main("calibrate", lambda: off_air(args), args.json)
 
 
+def like_flats(args, settings):
+    """The exposures and gain of the kept flats, and `settings` (the camera's,
+    in this process only) made theirs. 20 December 2026: the flats of 6
+    December were at offset 80 and -5 °C, config.toml since at 50 and 0 °C, so
+    darks taken by it would have matched none."""
+    import keeper
+    if keeper.running():
+        raise interface.Refusal("CAMERA_BUSY", "The camera keeper holds the camera at config.toml's settings: "
+                                "./keeper.py stop first.")
+    camera = stacking.camera_from()
+    flats = [(p.stat().st_mtime, fits.getheader(p)) for p in stacking.library(camera).glob("flat-*-v*.fits")]
+    heads = []
+    for band in args.for_flats:
+        kept = [f for f in flats if f[1].get("FILTER") == band]
+        if not kept:
+            raise interface.Refusal("CALIBRATION_REFUSED", f"No flat in {band} is kept for the {camera}.")
+        heads.append(max(kept, key=lambda f: f[0])[1])
+    shared = {tuple(h.get(k) for k in ("GAIN", "OFFSET", "READSPD", "SET-TEMP")) for h in heads}
+    if len(shared) != 1 or None in next(iter(shared)):
+        raise interface.Refusal("CALIBRATION_REFUSED", f"Those flats do not share one set of settings ({shared}): "
+                                "one filter at a time.")
+    gain, offset, speed, target = next(iter(shared))
+    args.gain, args.exposure = int(gain), [float(h["EXPTIME"]) for h in heads]
+    settings.update(offset=int(offset), readout_speed=int(speed), tec_target=float(target))
+    print(f"as the flats in {', '.join(args.for_flats)}: {args.exposure} s, gain {gain}, offset {offset}, "
+          f"speed {speed}, {target:g} °C", flush=True)
+
+
 def off_air(args):
     """Calibration frames are never streamed (testmode.py)."""
     import activity
+    if getattr(args, "for_flats", None):
+        import altair
+        like_flats(args, altair.SETTINGS["camera"])
     steps = ([f"{e:g} s darks" for e in args.exposure] if args.kind == "dark"
              else list(args.filters or []) if args.kind == "flat" else None)
     if args.kind == "flat":

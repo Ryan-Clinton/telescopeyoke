@@ -231,6 +231,9 @@ or stops being read; with a fault kept nothing connects the camera or sets a tem
 `./keeper.py start --after-fault`. The check ends, warming slowly, if the driver's ramp loses more than 2.5 °C in a minute
 or Ekos leaves the camera disconnected or its cooler off: it never cools by steps of its own.
 
+`calibrate.py dark --for-flats L R` makes the flat-darks of the newest kept flats, at each flat's own exposure, gain, offset, speed
+and temperature, read from it, whatever `config.toml` says now. Not with the keeper running.
+
 After a cooler fault the keeper tries once by itself, for a target changed by itself, a reading lost or a cooler drawing nothing:
 ten minutes closed, the camera's USB power cut and given back, then the slow cooling with every check as before. The schedule
 waits for it, and no step loses a try; `./keeper.py stop` calls it off. A second fault within 12 hours, or a runaway (colder than
