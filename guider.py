@@ -57,6 +57,7 @@ SNR_LOST = 6         # below this while guiding, the star counts as lost
 HFD_LEAST = 0.4      # px: narrower is a hot pixel, not a star (binned, a star is only a pixel or two across)
 BOX = 6              # half-width of the box a star is measured in
 AMBIGUOUS = 1.0      # px: two stars this close in distance from where the star should be: neither taken
+OFF_PEAK = 2.0       # px: a position measured further than this from its own peak is a brighter star's light, not its own
 WINDOW = 10          # half-width of the search window round where the star should be
 RELOCK_RADIUS = 5    # px from the lock a lost star must come back within
 JUMP = 4             # px in one frame: a satellite, a bird or a cosmic ray
@@ -247,11 +248,15 @@ def follow(frame, where, window=WINDOW, least_snr=SNR_LOST):
     peaks = _peaks(frame, med + 3 * noise, within=(where, window))
     if not peaks:
         return None, "no star in the window"
-    stars = []
+    stars, pulled = [], []
     for x, y, _ in peaks[:20]:
         star = measure(frame, x, y)
         if star is not None and star.hfd >= HFD_LEAST and star.snr >= least_snr:
-            stars.append((math.hypot(star.x - where[0], star.y - where[1]), star))
+            # A faint neighbour's box takes in the guide star's light, so it measures beside
+            # the guide star and looked like a second one (20 December 2026: two calibrations lost).
+            (pulled if math.hypot(star.x - x, star.y - y) > OFF_PEAK else stars).append(
+                (math.hypot(star.x - where[0], star.y - where[1]), star))
+    stars = stars or pulled
     if not stars:
         return None, f"no star in the window passes (SNR {least_snr}, not a hot pixel, inside the frame)"
     stars.sort(key=lambda pair: pair[0])

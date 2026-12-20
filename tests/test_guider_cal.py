@@ -497,3 +497,31 @@ def test_fast_mover_pulses_dec_on_the_held_mount(monkeypatch):
     assert axis == mount.DEC and seconds == 0.5
     assert rate == guider.north_motor(True) * 120.0        # west of the pier (Dec past 90)
     assert abs(counted - 60.0) < 0.01
+
+
+def _field(*stars):
+    import numpy as np
+    yy, xx = np.mgrid[0:80, 0:80]
+    frame = 10 + np.random.default_rng(1).normal(0, 1.2, (80, 80))
+    for x, y, peak in stars:
+        frame = frame + peak * np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2 * 1.1 ** 2))
+    return np.clip(frame, 0, 255).astype("uint8")
+
+
+def test_a_faint_neighbour_is_not_taken_for_a_second_guide_star():
+    import math
+
+    import guider
+    for k in range(60):
+        a = k * math.pi / 30
+        for apart in (6, 7, 8, 9):
+            frame = _field((40, 40, 150), (40 + apart * math.cos(a), 40 + apart * math.sin(a), 15))
+            star, why = guider.follow(frame, (41, 40.5))
+            assert star is not None, (apart, k, why)
+            assert math.hypot(star.x - 40, star.y - 40) < 1
+
+
+def test_two_real_stars_about_as_near_are_still_refused():
+    import guider
+    star, why = guider.follow(_field((35, 40, 120), (45, 40, 120)), (40, 40))
+    assert star is None and "not guessing" in why
