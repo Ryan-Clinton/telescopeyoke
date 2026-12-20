@@ -14,7 +14,7 @@ run the night, and it is not for finding things to look at in general: Meanwhile
 
 ## How an evening goes
 
-1. `./ty plan --json` gathers the facts (about 30 seconds): the forecasts and the sky now, the Moon, the kit, and every
+1. `./ty plan --json` gathers the facts (about 30 seconds): the dark hours, the Moon, the kit, and every
    candidate with when it can be seen, its best time, its past runs, what is missing and when the chance comes again.
    They come from the discovery programmes, Tabby's star, the stars other projects ask for, dated transits, leads,
    pictures in progress and tests the kit is owed.
@@ -22,7 +22,7 @@ run the night, and it is not for finding things to look at in general: Meanwhile
    pictures themselves.
 3. It writes the briefing (below) and publishes it: `./ty plan --brief FILE`.
 4. **Only then does it reply**: the recommendation in a few lines, and the page's address.
-5. They talk. A change of mind, or of the forecast, is a new briefing in place of the old one. What is settled becomes
+5. They talk. A change of mind is a new briefing in place of the old one. What is settled becomes
    the night's objective (`./ty jobs --objective`) and the schedule (`./schedule.py`), as for any other work.
 
 ## Writing it
@@ -32,27 +32,29 @@ JSON, its shape in `schemas/nightplan.schema.json` under `$defs/briefing`. A par
 
 | Field | What goes in it |
 |---|---|
-| `assessment` | The night and the recommendation, in two or three sentences. "Stay in" is a recommendation. |
-| `night` | The reasoning: what the forecasts say and how far they agree, the Moon, when to look again. |
+| `assessment` | The night and the recommendation, in two or three sentences. |
+| `night` | The reasoning: what the Moon does through the night, and how the order follows from it. |
 | `targets` | The few worth doing, most important first: `candidate` (its id in the facts), `name`, `what` it is, `why` tonight, `previous` work and what came of it, what it still `needs` and `short` (why, done and needs in a sentence or two each, for the table). |
-| `schedule` | The proposed night in order, as if the sky were clear: `start`, `name`, `candidate` and `minutes` of light, and a `note`. Fill the dark hours. A row with no candidate is something else, such as bringing the kit in before rain. |
-| `changes` | What to do instead: a short gap, a long clear spell, poor transparency, no clear sky. |
+| `schedule` | The proposed night in order, from dark to dawn: `start`, `name`, `candidate` and `minutes` of light, and a `note`. Fill the dark hours. The Moon's height and distance at each start are worked out. |
+| `changes` | What to keep and what to drop if the night is cut short. |
 | `also` | Candidates set aside, a line each: why not tonight. |
 
 - Say why in terms of the science and of our own record, with the figures that matter. Never "it is visible".
 - Four or five targets at most. The rest go in `also`, or are left for the page to list.
+- **No weather.** This plans the night by the Moon and the targets; the forecast is a separate conversation, and never
+  shortens, stops or reorders the plan (the owner, 20 December 2026). Bringing the kit in for rain is the rain watch's
+  job on the night.
 - No pictures (the owner, 20 December 2026).
 - Setting up is not counted. Cooling and carrying out are done before dark; what is left is a quick polar check and
   focus check, 10 to 15 minutes (the owner, the same day).
 - A doubtful measurement is called doubtful, with the reason.
 
 `--brief` refuses a target that is not in the facts, a time it cannot be seen, and two targets at once with the GoTo
-and lost frames counted (`planning/blockcost.py`). A time under forecast cloud is allowed, since the briefing says what
-to do if the sky opens. The page adds only when each target can be seen.
+and lost frames counted (`planning/blockcost.py`). The page adds only when each target can be seen.
 
 ## Kept
 
 `cache/nightplan/DATE/report.json` and `briefing.json`, DATE being the evening the night began. `--date` gathers a later
-night's places and events, with no weather, and writes nothing. `--demo` does it all for the example site, under `demo/`.
+night's places and events, and writes nothing. `--demo` does it all for the example site, under `demo/`.
 
 It schedules, moves, captures and sends nothing.

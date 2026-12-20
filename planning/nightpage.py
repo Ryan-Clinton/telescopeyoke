@@ -44,15 +44,14 @@ def grid(heads, rows):
     return f"<table><thead><tr>{''.join(f'<th>{h}</th>' for h in heads)}</tr></thead><tbody>{body}</tbody></table>"
 
 
-def schedule(steps, c):
-    """The proposed order of the night, with the cloud forecast for each start."""
+def schedule(steps):
+    """The proposed order of the night, and the Moon at each start."""
     if not steps:
         return ""
-    cloud = {datetime.fromisoformat(h["time"]).hour: h["cloud"] for h in c["hours"]}
     rows = [[f"<b>{s['start']}</b>" + (f" to {s['end']}" if s.get("end") else ""), e(s["name"]), length(s["minutes"]) if s.get("minutes") else "",
-             f"{cloud[int(s['start'][:2])]:.0f}%" if int(s["start"][:2]) in cloud else "?", words(s["note"])] for s in steps]
-    return ("<section><h2>Proposed schedule, given a clear sky</h2>" + grid(["Time", "What", "Exposure", "Cloud, default forecast", "Notes"], rows)
-            + '<p class="dim">Each time includes the GoTo and an allowance for lost frames. The cloud is one forecast of several; the text above says how far they agree.</p></section>')
+             e(s.get("moon", "")), words(s["note"])] for s in steps]
+    return ("<section><h2>Proposed schedule</h2>" + grid(["Time", "What", "Exposure", "Moon", "Notes"], rows)
+            + '<p class="dim">Each time includes the GoTo and an allowance for lost frames. The Moon: how high it is at the start, and how far from the target.</p></section>')
 
 
 def table(targets, have, steps):
@@ -80,8 +79,6 @@ def sky_line(c):
     moon, d = c["moon"], c["darkness"]
     out = [f"Dark {hm(d['start'])} to {hm(d['end'])}" if d.get("start") else "No full darkness",
            f"Moon {moon['illumination']}% lit" + (f", sets {hm(moon['set'])}" if moon.get("set") else "")]
-    if c["spells"] is not None:
-        out.append("clear " + " and ".join(f"{hm(s['from'])} to {hm(s['to'])}" for s in c["spells"]) if c["spells"] else "no clear spell forecast")
     return "; ".join(out) + "."
 
 
@@ -93,7 +90,7 @@ def others(report, brief):
     for c in report["candidates"]:
         if c["id"] in told or c["state"] == "done":
             continue
-        line = words(why[c["id"]]) if c["id"] in why else e(c["state"] if c["state"] not in ("possible", "not while clear") else c["question"])
+        line = words(why[c["id"]]) if c["id"] in why else e(c["state"] if c["state"] != "possible" else c["question"])
         seen = f' <span class="dim">{spans(c["windows"])}</span>' if c["windows"] else ""
         kinds.setdefault(c["kind"], []).append(f'<li><b>{e(c["name"])}</b>{seen}<br>{line}</li>')
     return "".join(f"<h3>{e(k.capitalize())}</h3><ul>{''.join(v)}</ul>" for k, v in kinds.items())
@@ -108,11 +105,11 @@ def page(report, brief):
     if not c.get("sunset"):
         return "<!doctype html><meta charset=utf-8><title>Tonight</title><p>Tonight's conditions could not be gathered.</p>"
     if brief:
-        body = (f'<p class="lead">{words(brief["assessment"])}</p>{table(brief["targets"], have, brief["schedule"])}{schedule(brief["schedule"], c)}'
+        body = (f'<p class="lead">{words(brief["assessment"])}</p>{table(brief["targets"], have, brief["schedule"])}{schedule(brief["schedule"])}'
                 f'<section><h2>The night</h2>{paragraphs(brief["night"])}</section>'
                 + "".join(target(t) for t in brief["targets"]))
         if brief["changes"]:
-            body += "<section><h2>If the night changes</h2>" + "".join(
+            body += "<section><h2>If the night is cut short</h2>" + "".join(
                 f'<h3>{e(x["when"])}</h3><p>{words(x["do"])}</p>' for x in brief["changes"]) + "</section>"
         written = f"Written {datetime.fromisoformat(brief['written']):%H:%M on %d %B}"
     else:

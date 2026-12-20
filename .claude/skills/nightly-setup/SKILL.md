@@ -26,7 +26,8 @@ says to skip.
 looks: gather the facts (`./ty plan --json`), weigh them (discovery first on
 the owner's rig, the `discovery-night` skill for its targets), write the
 evening's briefing and publish it (`./ty plan --brief FILE`) **before
-replying**: `docs/night-planner.md` says what goes in it. The reply is the
+replying**: `docs/night-planner.md` says what goes in it. It plans by the
+Moon and the targets; the weather is a separate conversation, had when they ask. The reply is the
 recommendation in a few lines and the page's address. Then talk it over; a
 change of mind is a new briefing. What the two of you agree, fallbacks
 included, is the night's objective (`./ty jobs --objective`), and the

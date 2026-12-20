@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """The evening's briefing (docs/night-planner.md). The script gathers the
-facts, so nothing is forgotten; the agent weighs them and writes the
+facts, so nothing is forgotten (the dark hours, the Moon and the targets;
+never the weather, which is a separate question); the agent weighs them and writes the
 briefing; the page shows it, web/planning.html.
 
-    ./ty plan                      gather tonight's facts: the sky, every candidate, what was done on each
+    ./ty plan                      gather tonight's facts: the Moon, every candidate, what was done on each
     ./ty plan --brief FILE         put the agent's written briefing (JSON) on the page
-    ./ty plan --date 2027-01-09    a later night's facts: places and events, no weather; nothing is written
-    ./ty plan --demo               the example site and made-up weather, kept under demo/
+    ./ty plan --date 2027-01-09    a later night's facts; nothing is written
+    ./ty plan --demo               the example site, kept under demo/
 
 Add --json for the facts in full, which is what the briefing is written from.
 It schedules, moves and sends nothing: what the talk settles goes into
@@ -50,10 +51,19 @@ def clock(at):
     return f"{at:%H:%M}"
 
 
+def moon_at(report, at, c):
+    """The Moon at a step's start, in words: its height, and how far from the target."""
+    import sky
+    m = min(report["conditions"]["moon"]["hours"], key=lambda h: abs(datetime.fromisoformat(h["time"]) - at), default=None)
+    if not m:
+        return ""
+    return "down" if m["altitude_deg"] <= 0 else f"{m['altitude_deg']:.0f}° up, {float(sky.separation(c['ra'], c['dec'], m['ra'], m['dec'])):.0f}° away"
+
+
 def check(brief, report):
     """What is wrong with a briefing's schedule: a candidate that is not in
     the facts, a time it cannot be seen, or two at once with the GoTo and
-    lost frames counted. Fills in when each step ends."""
+    lost frames counted. Fills in when each step ends, and the Moon."""
     from planning import nightreport
     have = {c["id"]: c for c in report["candidates"]}
     wrong = [f"{x['candidate']} is not in tonight's facts" for x in brief["targets"] + brief["also"] if x["candidate"] not in have]
@@ -67,6 +77,7 @@ def check(brief, report):
                 continue
             end = start + timedelta(minutes=nightreport.block_of(c, s["minutes"], report.get("costs"))["minutes"])
             s["end"] = clock(end)
+            s["moon"] = moon_at(report, start, c)
             if not any(a - SLACK <= start and end <= b + SLACK for a, b in spans(c["windows"])):
                 wrong.append(f"{s['name']}: {clock(start)}-{clock(end)} with its GoTo is outside "
                              + (", ".join(f"{clock(a)}-{clock(b)}" for a, b in spans(c["windows"])) or "any time it can be seen"))
@@ -94,13 +105,13 @@ def publish(path, report):
 def say(report):
     """The facts in short: the sky, what is dated, and the rest by name."""
     c = report["conditions"]
-    print(f"Evening of {report['evening']}. " + ("No forecast." if c.get("spells") is None else
-          "Clear: " + (", ".join(f"{clock(a)}-{clock(b)}" for a, b in spans((s["from"], s["to"]) for s in c["spells"])) or "no spell forecast")
-          + f". {c['verdict']}, mean cloud {c['mean_cloud']}%."))
+    d, m = c["darkness"], c["moon"]
+    print(f"Evening of {report['evening']}. " + (f"Dark {d['start'][11:16]}-{d['end'][11:16]}" if d.get("start") else "No full darkness")
+          + f"; Moon {m['illumination']}% lit" + (f", rises {m['rise'][11:16]}" if m.get("rise") else "") + (f", sets {m['set'][11:16]}" if m.get("set") else "") + ".")
     kinds = {}
     for x in report["candidates"]:
         kinds.setdefault(x["kind"], []).append(x["id"] + (f" ({x['event']['what']})" if x["event"] else "")
-                                               + ("" if x["state"] in ("possible", "not while clear") else f" [{x['state']}]"))
+                                               + ("" if x["state"] == "possible" else f" [{x['state']}]"))
     for kind, names in kinds.items():
         print(f"  {kind}: {', '.join(names)}")
     for s in report["sources"]:
@@ -144,10 +155,10 @@ def work(args):
 
 def main():
     parser = argparse.ArgumentParser(description="The evening's facts, and the briefing written from them.")
-    parser.add_argument("--date", type=date_type.fromisoformat, help="a later night, with no weather; writes nothing")
+    parser.add_argument("--date", type=date_type.fromisoformat, help="a later night; writes nothing")
     parser.add_argument("--brief", metavar="FILE", help="put the written briefing (JSON) on the page")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--demo", action="store_true", help="the example site and made-up weather")
+    parser.add_argument("--demo", action="store_true", help="the example site")
     args = parser.parse_args()
     if args.demo and not config.DEMO:        # config reads it once, as it is imported
         os.environ["TY_DEMO"] = "1"

@@ -59,8 +59,8 @@ Polar alignment does not need Polaris (`polaralign.py` measures from three
 plate solves anywhere), so a spot without a view of the pole is fine.
 
 The plan for the night is made here too, before they go out: `./ty plan`
-(`docs/night-planner.md`; discovery first on the owner's rig), the clear hours
-and any rain due, agreed with them, so the schedule is filled at once outside.
+(`docs/night-planner.md`; discovery first on the owner's rig), by the Moon
+and the targets and not the forecast, agreed with them, so the schedule is filled at once outside.
 
 Check too, indoors, what tonight will run on (it only reads):
 

@@ -41,7 +41,7 @@
   },
   "conditions": {
    "type": "object",
-   "description": "Darkness, every clear spell (null: no forecast), the hours, the Moon, the sky now, the kit and the skyline."
+   "description": "Darkness, the Moon every ten minutes, the kit and the skyline. No weather: that is a separate question."
   },
   "candidates": {
    "type": "array",
@@ -112,7 +112,6 @@
     "done",
     "missing",
     "windows",
-    "in_clear",
     "highest",
     "best",
     "event",
@@ -162,7 +161,6 @@
       "only in twilight",
       "too short",
       "over for tonight",
-      "not while clear",
       "not ready",
       "done"
      ]
@@ -188,18 +186,6 @@
       }
      },
      "description": "Geometry alone: dark, high enough, clear of the skyline, within the mount's reach."
-    },
-    "in_clear": {
-     "type": "array",
-     "items": {
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 2,
-      "items": {
-       "type": "string"
-      }
-     },
-     "description": "The windows cut to the forecast's clear spells."
     },
     "highest": {
      "type": [
@@ -229,7 +215,7 @@
       }
      },
      "additionalProperties": true,
-     "description": "One candidate's best time by the sky alone; if_clear is the same within the clear spells."
+     "description": "Its best time, by the Moon and its height."
     },
     "event": {
      "type": [
@@ -438,7 +424,7 @@
     },
     "schedule": {
      "type": "array",
-     "description": "The proposed night in order, as if clear. A row with no candidate is something else to do, such as bringing the kit in.",
+     "description": "The proposed night in order, from dark to dawn. A row with no candidate is something else to do.",
      "items": {
       "type": "object",
       "required": [
@@ -477,6 +463,9 @@
        "note": {
         "type": "string",
         "minLength": 1
+       },
+       "moon": {
+        "type": "string"
        }
       }
      }

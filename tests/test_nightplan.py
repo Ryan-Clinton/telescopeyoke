@@ -1,5 +1,5 @@
 """The night planner (docs/night-planner.md), on pretend dates
-and forecasts: no telescope, no network, nothing written outside tmp_path."""
+: no telescope, no network, nothing written outside tmp_path."""
 import copy
 import json
 from datetime import date, datetime, timedelta, timezone
@@ -34,7 +34,7 @@ def cfg():
 
 @pytest.fixture(scope="module")
 def ctx(cfg):
-    return nightreport.Context(cfg, DAY, NOON, spells=[(t(19), t(21)), (t(23), t(2, day=21))])
+    return nightreport.Context(cfg, DAY, NOON)
 
 
 def star(ctx, id="m31", **more):
@@ -46,9 +46,9 @@ def star(ctx, id="m31", **more):
 
 def report(ctx, rows, made=NOON):
     cond = {"sunset": t(16), "sunrise": t(8, 50, 21), "darkness": {"level": "astronomical", "start": t(18, 20), "end": t(6, 30, 21)},
-            "verdict": "GO", "notes": [], "mean_cloud": 20, "hours": [], "now": None, "skyline": {"doubts": []},
-            "moon": {"illumination": 86, "rise": None, "set": None, "hours": []},
-            "spells": [{"from": a, "to": b} for a, b in ctx.spells or []]}
+            "skyline": {"doubts": []},
+            "moon": {"illumination": 86, "rise": None, "set": None,
+                     "hours": [{"time": t(19), "altitude_deg": 47.6, "ra": 40.0, "dec": 20.0}]}}
     r = {"evening": "2026-12-20", "made": made, "site": {"name": "Test", "timezone": "Europe/London"}, "later_night": False,
          "conditions": cond, "candidates": rows, "sources": [{"name": "a feed", "state": "missing", "from": None, "why": "down"}],
          "costs": None}
@@ -56,7 +56,7 @@ def report(ctx, rows, made=NOON):
 
 
 def brief(*targets, also=()):
-    return {"assessment": "Cloudy, with one gap.", "night": ["Stay in."], "changes": [{"when": "It clears", "do": "M31 first."}], "also": list(also),
+    return {"assessment": "Bright Moon until dawn.", "night": ["The Moon is up."], "changes": [{"when": "An hour only", "do": "M31."}], "also": list(also),
             "targets": [dict(candidate=c, name=c.upper(), what="a galaxy", why=["because"], previous=["nothing yet"], needs=["an hour"],
                              short={"why": "it is high", "done": "nothing", "needs": "an hour"}) for c, _, _ in targets],
             "schedule": [dict(candidate=c, name=c.upper(), start=s, minutes=m, note="first") for c, s, m in targets]}
@@ -71,14 +71,6 @@ def test_every_clear_spell_is_given():
     assert [(s["from"], s["to"]) for s in found] == [(t(18), t(20)), (t(22), t(1, day=21))]
 
 
-def test_a_candidate_is_cut_to_each_clear_spell(ctx):
-    c = star(ctx)
-    assert c["state"] == "possible" and len(c["in_clear"]) == 2
-    r = report(ctx, [c])
-    for start in ("19:05", "23:10"):
-        assert not nightplan.check(brief(("m31", start, 20)), r)
-
-
 def test_a_skyline_in_the_way_makes_two_windows(cfg):
     cut = copy.deepcopy(cfg)
     night = nightreport.Context(cut, DAY, NOON, later=False).night
@@ -87,7 +79,7 @@ def test_a_skyline_in_the_way_makes_two_windows(cfg):
     middle = float(az[i])
     cut["horizon"]["skyline"] = [{"az": 0, "alt": 20}, {"az": middle - 12, "alt": 20}, {"az": middle - 11, "alt": 89},
                                  {"az": middle + 11, "alt": 89}, {"az": middle + 12, "alt": 20}, {"az": 359, "alt": 20}]
-    c = nightreport.Context(cut, DAY, NOON, spells=[(t(18), t(6, day=21))])
+    c = nightreport.Context(cut, DAY, NOON)
     row = star(c, "ic405", ra=79.12, dec=34.36)
     assert len(row["windows"]) == 2
     gap = row["windows"][0][1] - timedelta(minutes=20)
@@ -95,11 +87,11 @@ def test_a_skyline_in_the_way_makes_two_windows(cfg):
     assert wrong and "is outside" in wrong[0]
 
 
-def test_behind_the_skyline_is_not_the_same_as_cloud(cfg):
+def test_behind_the_skyline_is_said(cfg):
     shut = copy.deepcopy(cfg)
     shut["horizon"]["skyline"] = [{"az": 0, "alt": 89}, {"az": 180, "alt": 89}, {"az": 359, "alt": 89}]
-    assert star(nightreport.Context(shut, DAY, NOON, spells=[(t(18), t(6, day=21))]))["state"] == "behind the skyline"
-    assert star(nightreport.Context(cfg, DAY, NOON, spells=[]))["state"] == "not while clear"
+    assert star(nightreport.Context(shut, DAY, NOON))["state"] == "behind the skyline"
+    assert star(nightreport.Context(cfg, DAY, NOON))["state"] == "possible"
 
 
 def test_midnight_and_the_clocks_changing():
@@ -155,9 +147,9 @@ def test_a_briefing_is_checked_then_shown(ctx, tmp_path, monkeypatch):
     assert not (tmp_path / "cache").exists()
     path.write_text(json.dumps(brief(("m31", "19:00", 30), also=[{"candidate": "m33", "why": "The <Moon> is close."}])))
     page = nightpage.page(r, nightplan.publish(path, r))
-    assert "Cloudy, with one gap." in page and "The &lt;Moon&gt; is close." in page and page.index("M31") < page.index("What else there is")
+    assert "Bright Moon until dawn." in page and "The &lt;Moon&gt; is close." in page and page.index("M31") < page.index("What else there is")
     assert "it is high" in page[page.index("<table>"):page.index("</table>")] and "<img" not in page
-    assert "<b>19:00</b> to 19:" in page
+    assert "<b>19:00</b> to 19:" in page and "48° up, 33° away" in page
     assert "not written yet" in nightpage.page(r, None)
 
 

@@ -43,15 +43,13 @@ def overlap(a, b):
 
 
 class Context:
-    """The night, its clear spells (None: no forecast) and what is shared."""
+    """The night and what is shared."""
 
-    def __init__(self, cfg, date=None, now=None, spells=None, costs=None, later=True):
+    def __init__(self, cfg, date=None, now=None, costs=None, later=True):
         import sky
         self.cfg, self.now = cfg, now or datetime.now(timezone.utc)
         self.night = sky.Night(cfg, date, now=self.now)
-        self.spells = spells
         self.costs = costs
-        self.fog = []
         self.later = [(d, sky.Night(cfg, self.night.date + timedelta(days=d), now=self.now))
                       for d in LATER_NIGHTS] if later else []
         wheel = str((cfg.get("filterwheel") or {}).get("filters") or "")
@@ -70,12 +68,6 @@ class Context:
             if s < e:
                 out.append((s, e))
         return out
-
-    def clear(self, windows):
-        """Those windows cut to each clear spell."""
-        if self.spells is None:
-            return []
-        return [x for w in windows for s in self.spells if (x := overlap(w, s))]
 
     def sample(self, values, t):
         return float(np.interp(t.timestamp(), self.night.unix, values))
@@ -105,7 +97,7 @@ def blocked_by(ctx, ra, dec, event=None):
 def best_time(ctx, spans, alt, length, event=None, moon_down=False):
     """The stretch to observe in, and why: {"start", "end", "why"} or None.
     An event's own time, then the conditions the work has, then the stretch
-    that stays highest. `spans` are windows, or windows cut to clear spells."""
+    that stays highest."""
     if not spans:
         return None
     if event:
@@ -209,7 +201,7 @@ def next_event(ctx, ra, dec, events, least):
 
 
 def candidate(ctx, *, id, name, kind, source, question, ra=None, dec=None, minutes, least, command=None, asked_by="us",
-              event=None, band=None, guided=None, fields=1, dither=0, moon_down=False, photometry=False, spans=None,
+              event=None, band=None, guided=None, fields=1, dither=0, moon_down=False, spans=None,
               done=(), missing=None, records=(), limits=(), settings=None, following=None, history=None, state=None):
     """One candidate's row. `minutes` is the light wanted in each of
     `fields`, `command` its words or a function of those minutes. `event` is
@@ -228,8 +220,6 @@ def candidate(ctx, *, id, name, kind, source, question, ra=None, dec=None, minut
     else:
         windows = ctx.windows(ra, dec)
     inside = [x for w in windows if (x := overlap(w, event[:2]))] if event else windows
-    in_clear = ctx.clear(windows)
-    clear_inside = ctx.clear(inside)
     guided = ctx.guided if guided is None else guided
     through = bool(event and event[2])          # watched for as long as it can be seen
     if through and windows:
@@ -244,8 +234,6 @@ def candidate(ctx, *, id, name, kind, source, question, ra=None, dec=None, minut
             state = blocked_by(ctx, ra, dec, event) if ra is not None else "not up"
         elif max(map(minutes_of, inside)) < least or max(map(minutes_of, windows)) < one:
             state = "too short"
-        elif ctx.spells is not None and max(map(minutes_of, clear_inside), default=0) < least:
-            state = "not while clear"
         elif band and ctx.wheel and band not in ctx.wheel:
             state = "not ready"
         else:
@@ -268,19 +256,15 @@ def candidate(ctx, *, id, name, kind, source, question, ra=None, dec=None, minut
             if moon_up and (moon_down or apart < MOON_NEAR):
                 limits.append(f"the Moon is {100 * float(night.moon_illum[i]):.0f}% lit, {apart:.0f}° away, up for part of it"
                               + ("; this wants it down" if moon_down else ""))
-    if photometry and any(w[0] <= f < w[1] for f in ctx.fog for w in windows):
-        limits.append("fog forecast: brightness needs a steady sky")
     best = None
     if alt is not None:
         watched = event if through else None
         best = best_time(ctx, windows, alt, cost["minutes"], watched, moon_down)
-        if best:
-            best["if_clear"] = best_time(ctx, in_clear, alt, cost["minutes"], watched, moon_down)
     tonight_min = sum(map(minutes_of, windows))
     return {
         "id": id, "name": name, "field": done[0].get("field") if done else None, "kind": kind, "from": asked_by, "question": question, "source": source,
         "state": state, "ra": ra, "dec": dec, "done": list(done), "missing": missing, "windows": windows,
-        "in_clear": in_clear, "highest": highest, "meridian": meridian, "best": best,
+        "highest": highest, "meridian": meridian, "best": best,
         "event": {"start": event[0], "end": event[1], "middle": event[2], **event[3]} if event else None,
         "least_minutes": round(least), "wanted_minutes": round(minutes * fields), "field_minutes": round(minutes),
         "block_minutes": cost["minutes"], "overhead_minutes": cost["overhead"], "overhead": cost["parts"],
@@ -422,7 +406,7 @@ def programmes(ctx, inst):
             source=f"programmes/{name}.toml", question=question, ra=found["ra"], dec=found["dec"],
             minutes=light, least=least, command=command, band=band, guided=bool(p.get("guide")) and ctx.guided,
             fields=columns[0] * columns[1], dither=(p.get("dither") or 0) * exposure,
-            photometry=purpose in ("lead", "known-transient"), done=done,
+            done=done,
             missing="a look every clear night" if purpose == "lead" else "a visit this often finds what is new"
             if purpose == "nova-patrol" else f"{frames} frames kept",
             records=[link("the programme, with its reasons", f"programmes/{name}.toml")] + records_for(fields[0], done),
@@ -512,7 +496,7 @@ def asked(ctx):
             facts.append(f"period {p['period_days']:g} d" + (f" ± {p['period_error']:g}" if p.get("period_error") else ""))
         out.append(candidate(
             ctx, id=r["id"], name=r["name"], kind="asked for", asked_by=r["from"], source=r["source"], question=r["why"],
-            ra=r["ra"], dec=r["dec"], minutes=light, least=least, event=event, band=band, photometry=True,
+            ra=r["ra"], dec=r["dec"], minutes=light, least=least, event=event, band=band,
             command=lambda m, r=r, settings=settings: askedfor.command(r, math.floor(m), ctx.cfg, settings), state=state, missing=missing, limits=settings[2],
             done=[{"session": s["session"], "taken": s["frames"], "accepted": s["kept"], "calibrated": None,
                    "measured": s["points"],
@@ -546,7 +530,7 @@ def transit_rows(ctx):
             ra=t["ra"], dec=t["dec"], minutes=light, least=t["hours"] * 60, band="L" if "L" in ctx.wheel else None,
             event=(middle - half, middle + half, middle, {"what": f"transit, {t['depth']:.1f}% deep",
                                                           "error_minutes": t.get("timing_error_min"), "depth": t["depth"] / 100}),
-            photometry=True, done=done, missing="the whole transit with light either side",
+            done=done, missing="the whole transit with light either side",
             command=lambda m, star=star, t=t: shoot(ctx, star, "L", m, t["exposure"]), settings={"exposure_s": t["exposure"]}, records=records_for(star, done),
             following={"words": "its next whole transit is not worked out: ./ty plan --date", "soon": None}))
     return out
@@ -563,7 +547,7 @@ def leads(ctx):
             continue
         out.append(candidate(
             ctx, id=slug("lead", row["lead"]), name=row["star"] or row["lead"], kind="research lead", source=row["report"],
-            question="; ".join(row["why_interesting"]), ra=rec["ra"], dec=rec["dec"], minutes=10, least=10, photometry=True,
+            question="; ".join(row["why_interesting"]), ra=rec["ra"], dec=rec["dec"], minutes=10, least=10,
             missing=", ".join(row["open"]) or None, limits=["only a pointing command so far: nothing observes it yet"],
             history=f"{row['verdict']}. Could be: {'; '.join(row['explanations']) or 'nothing found yet'}. "
                     + " ".join(row["notes"]), records=[link("the research report", row["report"])]))
@@ -580,7 +564,7 @@ def transients(ctx, rep, planned=()):
         out.append(candidate(
             ctx, id=slug(s["id"]), name=f"{s['id']} in {s['name']}", kind="supernova", source="Rochester supernova list",
             question=f"its brightness now: type {s['type']}, mag {s['mag']:g} on {s['last_seen']}, peak {s['peak_mag']}",
-            ra=s["ra"], dec=s["dec"], minutes=10, least=10, photometry=True, band="L" if "L" in ctx.wheel else None,
+            ra=s["ra"], dec=s["dec"], minutes=10, least=10, band="L" if "L" in ctx.wheel else None,
             command=shoot(ctx, s["name"], "L", 10), done=runs([s["name"], s["id"]])))
     import instrument
     band = instrument.photometry_band(ctx.cfg["camera"], ctx.wheel)
@@ -588,7 +572,7 @@ def transients(ctx, rep, planned=()):
         out.append(candidate(
             ctx, id=slug("aavso", c["id"]), name=c["id"], kind="AAVSO campaign", source=c["link"], asked_by="AAVSO",
             question=f"{c['var_type']}, {c['range'][0]} to {c['range'][1]} mag; " + c["note"].replace("[", "").replace("]", ""),
-            ra=c["ra"], dec=c["dec"], minutes=10, least=10, photometry=True,
+            ra=c["ra"], dec=c["dec"], minutes=10, least=10,
             missing=f"a measurement every {c['cadence_days'] or '?'} days; the last was {c['days_since_measured'] or '?'} days ago"))
     return out
 
@@ -665,43 +649,18 @@ def skyline_doubts(skyline, near=2.0, apart=10.0):
             for a, b in zip(points, points[1:]) if b["az"] - a["az"] <= near and abs(a["alt"] - b["alt"]) > apart]
 
 
-def sky_now():
-    """The satellite, airports, radar and camera as last saved, each with its time."""
-    import records
-    cache = config.DATA / "cache"
-    sat, rain = records.read(cache / "cloud_approach.json", {}), records.read(cache / "rain.json", {})
-    out = {"satellite": {"at": sat.get("picture"), "says": sat.get("here")} if sat else None,
-           "airports": [{"name": a["name"], "km": a["km"], "from": a["from"], "says": a["says"], "age_min": a["age_min"]}
-                        for a in sat.get("airports_near") or []],
-           "radar": {"at": rain.get("picture_at"), "says": (rain.get("lines") or [None])[0]} if rain else None,
-           "camera": None, "disagree": None}
-    looks = [r for r in records.lines(cache / "sky_seen.jsonl", last=40) if r.get("source") == "camera"]
-    if looks:
-        out["camera"] = {"at": datetime.fromtimestamp(looks[-1]["t"], timezone.utc).isoformat(timespec="minutes"),
-                         "says": f"{looks[-1].get('stars')} stars"}
-    cloudy = [a["name"] for a in out["airports"] if re.search(r"broken|overcast", a["says"])]
-    if cloudy and "clear" in str(sat.get("here")):
-        out["disagree"] = f"the satellite says {sat['here']}; {', '.join(cloudy)} report cloud over half the sky or more"
-    return out
-
-
 def conditions(ctx, rep, inst, real=True):
-    night, w = ctx.night, rep.get("weather")
-    hours = [{"time": h["time"], "cloud": h["cloud"], "rain_chance": h.get("rain_chance"), "fog": h["fog"],
-              "dew_gap": None if h.get("temp") is None or h.get("dew_point") is None else round(h["temp"] - h["dew_point"], 1),
-              "gust": h.get("gust"), "wind": h.get("wind"), "seeing": h.get("seeing"), "clear": h["clear"],
-              "centres_clear": (h.get("centres") or {}).get("clear"), "centres": (h.get("centres") or {}).get("of")}
-             for h in (w or {}).get("hours", [])]
+    night = ctx.night
     at, stop, moon = rep["sunset"], rep["sunrise"], []
     while at and stop and at <= stop:
-        moon.append({"time": at, "altitude_deg": round(ctx.sample(night.moon_alt, at), 1)})
-        at += timedelta(hours=1)
+        i = int(np.abs(night.unix - at.timestamp()).argmin())
+        moon.append({"time": at, "altitude_deg": round(ctx.sample(night.moon_alt, at), 1),
+                     "ra": round(float(night.moon_ra[i]), 3), "dec": round(float(night.moon_dec[i]), 3)})
+        at += timedelta(minutes=10)
     horizon = ctx.cfg["horizon"]
     out = {"sunset": rep["sunset"], "sunrise": rep["sunrise"],
            "darkness": {"level": rep["dark_level"], "start": rep["dark_start"], "end": rep["dark_end"]},
-           "verdict": w and w["verdict"], "notes": w["notes"] if w else ["no forecast"], "mean_cloud": w and w["mean_cloud"],
-           "spells": w["spells"] if w else None, "hours": hours, "moon": dict(rep["moon"], hours=moon),
-           "now": sky_now() if real else None, "spot": config.SPOT if real else None,
+           "moon": dict(rep["moon"], hours=moon), "spot": config.SPOT if real else None,
            "skyline": {"measured": bool(horizon.get("skyline")), "doubts": skyline_doubts(horizon.get("skyline") or [])}}
     if real:
         import readiness
@@ -734,13 +693,8 @@ def gather(cfg, date=None, demo=False, now=None):
     rep = tonight.build(cfg, date, offline=date is not None, demo=demo, most=None)
     for s in rep.get("sources") or []:
         sources.append({"name": s["source"], "state": STATES.get(s["state"], s["state"]), "from": s.get("fetched"), "why": None})
-    w = rep["weather"]
-    if not w and date is None:
-        sources.append({"name": "Weather forecast", "state": "missing", "from": None, "why": "no forecast could be had"})
-    spells = [(s["from"], s["to"]) for s in w["spells"]] if w else None
     costs = None if demo else ask("What our nights cost (history.py)", blockcost.kept_costs, None)
-    ctx = Context(cfg, date, now, spells, costs)
-    ctx.fog = [h["time"] for h in (w or {}).get("hours", []) if h["fog"]]
+    ctx = Context(cfg, date, now, costs)
     import instrument
     inst = ask("The kit (instrument.py)", lambda: instrument.readiness(config.example() if demo else None), {})
     rows = ask("Discovery programmes and planned targets", lambda: programmes(ctx, inst), [])
