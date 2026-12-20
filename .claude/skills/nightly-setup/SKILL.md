@@ -113,9 +113,8 @@ project's commands refuse what is unsafe.
    the kit says `keeper` (a cooled camera keeper.py can hold),
    `./ty bg keeper --kind service -- ./keeper.py start` at the same time: the camera
    cools slowly while the rest of the setup goes on, and stays open and
-   cold for every step until the night's end. Where Ekos focuses and focus is in
-   doubt (left long, the train touched), focus first and start the keeper after: Ekos has
-   the camera only with its cooler off. Then the focuser's INDI server
+   cold for every step until the night's end. Ekos's focus takes it cold and
+   gives it back. Then the focuser's INDI server
    (`./ty bg myfp2 --kind service -- ./myfp2.py serve`) where Ekos focuses, and
    the guide camera and wheel seen, as the routine's step 1 lists, each with
    its one owner. Say it is cooling only once

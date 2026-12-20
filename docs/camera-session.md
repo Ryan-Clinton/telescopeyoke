@@ -35,11 +35,13 @@ The phone hears "warmed up, safe to switch off" only when the session has ended.
 
 ## The exception: INDI and Ekos
 
-INDI's driver is not given the camera cold: twice in 2026 the sensor plunged as a driver that sets its target second
-started the cooler ([measured](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)). So
-`focus.py --auto` warms the sensor, focuses and cools it again. That is a protection, kept until INDI's cold start is
-shown gentle (owner-jobs). Until then the way to lose nothing is to focus before the session begins, which the setup
-does. INDI's own bench trials (`indicam.py`, `ekoscapture.py`) are given the camera with no keeper, and
+For a focus, `ekos.with_camera` hands the camera over cold. KStars's newer driver (2.2.6, `drivers/indi_altaircam_ccd`) is started
+beside the keeper, the keeper closes without warming, and INDI connects and holds the target the camera still has
+(`indicam.take_cold`). Shown on the real 183M on 20 December 2026 at 16:29 UT (`indicam.py handover`): at most 1.1 °C from its
+0 °C target, the cooler drawing throughout, one frame taken, the keeper at its target again at once. Not shown yet: a focus run on the
+sky with it. INDI is still not asked to cool from warm: twice in 2026 the sensor plunged as a driver that sets its target second
+started the cooler ([measured](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)). With any other driver (config.toml's
+`indi_driver`, or no Flatpak KStars) the keeper warms the sensor first and cools it after, as before. INDI's own bench trials (`indicam.py`, `ekoscapture.py`) are given the camera with no keeper, and
 `indicam.py bench` warms it at its end. `camera_test.py --cooler` tests the whole cycle, warm-up included. On Windows the
 keeper cannot run yet (it answers on a Unix socket), so each run there cools and warms for itself, as before.
 
@@ -56,7 +58,7 @@ Before the change. "Own" is a job that opened the camera itself because no keepe
 | Plate solves, looks, the Moon, video, live view | own: the cooler started at opening and cut at closing, with no warm-up | the cooler is not started |
 | `keeper.py` | any error in its loop, once, warmed and closed | said and tried again; the fifth running ends it |
 | `keeper.py`, told by SIGTERM or `stop` | always | kept: it is the session's end |
-| `ekos.with_camera` | always, then cooled again | kept, as above; not sent to the phone |
+| `ekos.with_camera` | always, then cooled again | handed over cold, as above |
 | `schedule.py` `release_camera`, from `end()` | the night's end | kept |
 | `schedule.py` `guard()` | a morning when nothing had used the telescope for 30 minutes, a daytime session indoors included | a session begun after the kit came in is not the night's, and is left |
 | `altair.py` `fail_safe` | a fault | kept, unchanged |

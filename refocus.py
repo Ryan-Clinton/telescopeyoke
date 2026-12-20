@@ -8,8 +8,8 @@ filter's focus moved about 80 half-steps for each °C the focuser cooled.
 What it does to a night:
 
 - Framing: the mount is not moved, and guiding carries on.
-- The sensor and the minutes: off for now (SUSPENDED), as Ekos can only have
-  the camera uncooled: about half an hour of warming and cooling each time.
+- The sensor and the minutes: off for now (SUSPENDED), until Ekos has focused
+  on the sky with the camera handed over cold, as it is since 20 December 2026.
 - The mount's safety: nothing here sends the mount anything.
 
 `./focus.py --auto --in-run` does the focusing, which is Ekos's since
@@ -56,8 +56,8 @@ TIMEOUT_S = 1500        # Ekos: KStars up (2-4 min), its run (at most 15), the h
 TERM_WAIT_S = 60        # and killed if it has not ended this long after
 
 
-SUSPENDED = ("Ekos can have the camera only with its cooler off, about half an hour lost each time, until INDI is shown "
-             "to cool it gently; ./focus.py --auto between runs focuses again")
+SUSPENDED = ("Ekos has not yet focused on the sky with the camera handed over cold (shown without a focus run, 20 December "
+             "2026); ./focus.py --auto between runs focuses again")
 
 
 def blocked(args):

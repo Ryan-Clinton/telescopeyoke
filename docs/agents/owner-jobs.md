@@ -134,11 +134,8 @@ its job comes off this list.
   (the roadmap, "A newer driver first", with the order to check it in); if it cools gently, the two
   hours cold with Ekos's visit in it, and `replug`, which needs hands on the USB lead.
 - **INDI's cold start, with the target set first** ([why](../validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)).
-  Before that, and perhaps instead of it: **the camera handed over cold** (written 20 December 2026, not yet run on the camera).
-  The camera keeps the target the keeper gave it, and KStars's newer driver does not touch the cooler as it connects, so INDI need never
-  cool from warm. It is in the owed list (`./ty jobs`): while the camera is
-  cold, `./ty jobs --start-owed cold-handover` (about 5 minutes; nothing moves; it ends PASSED or fails). Passed: make `ekos.NEWER` the driver
-  `ekos.driver_name` gives, and focusing no longer warms the camera.
+  Not needed for a focus since 20 December 2026: the camera is handed over cold (docs/camera-session.md). Wanted only if INDI is to
+  cool the camera itself.
   Then KStars's newer driver as it comes, after `./keeper.py reset`: does it set the target before the cooler goes on (its source), and
   is the start gentle? If not, the same with `put_Temperature` before `activateCooler` in `ToupBase::SetTemperature`, three starts after
   a power cut; if it holds, offered to its authors (their tracker: the owner's go).

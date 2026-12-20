@@ -11,7 +11,7 @@ as not yet done):
   yet), so the narrowband filters can be used without "focus as is".
 - PHD2 guiding whole nights ([Autoguiding](autoguiding.md)).
 - Ekos's autofocus through the camera handover proven on the sky: one `./focus.py --auto`
-  round trip, the cooler off for it (`docs/agents/owner-jobs.md`).
+  round trip with the camera handed over cold (shown without a focus run, 20 December 2026).
 - A known nova recovered from this rig's own frames; a transit timed
   against its prediction, with `shoot.py --hold` on the real mount.
 - A whole night ended by the runner alone: parked, told, flats taken.
@@ -92,9 +92,9 @@ before they go:
   never reached the camera, as 1.9.9 drops, saying nothing, a request within 0.25 °C of the reading,
   and our first step asks for the reading. It also turns the cooler on before it sends the set point
   (`ToupBase::SetTemperature`), as the newest source still does when cooling.
-- **So the 183M is never handed over cold.** `altair.py` and the keeper do all the cooling. Ekos has
-  the camera for a focus with the cooler off (`ekos.with_camera`: the keeper warms it, and cools it
-  after), an imaging run does not refocus itself, and the service's watch turns off a cooler
+- **So INDI is never asked to cool the 183M from warm.** `altair.py` and the keeper do that. For a focus Ekos has the
+  camera cold, at the target the keeper gave it (`ekos.with_camera`, [shown on the camera](camera-session.md#the-exception-indi-and-ekos)
+  on 20 December 2026); an imaging run does not refocus itself yet, and the service's watch turns off a cooler
   that no command of ours started. Only `indicam.py bench` cools through INDI, as a test.
 - **A newer driver first, before any more code of ours.** KStars's own package has one already
   (`indi_altaircam_ccd`, INDI 2.2.6, Altair's library 60; ours is 1.9.9 with 53). Its source reads the sensor
@@ -104,7 +104,7 @@ before they go:
   warm; steady at a temperature part way; steady at -5 °C; readings during exposures; Ekos opened and closed; the USB lead out and in.
 - **If it fails too**: INDIGO's own Altair driver is looked at next. Last, the keeper kept as the camera's one owner and shown to
   Ekos as a network camera (an Alpaca camera server of ours, read by INDI's `indi_alpaca_ccd`): new code, so not begun
-  while a driver may do. The half-hour hand-over is not meant to stay, and no autofocus of ours comes back.
+  while a driver may do. No autofocus of ours comes back.
   The four cases our guard cannot all tell apart today: not read, read and unchanged, read and failed, not heard.
 - **The driver's own settings left alone.** As it connects, Ekos has each driver load its
   saved settings. On 20 December that stopped the cooler at -5 °C (+12.1 °C within a minute,

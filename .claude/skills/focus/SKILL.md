@@ -67,10 +67,10 @@ way (17 October 2026: HFR 1.86 at the start, 3.52 after a stopped run).
    focuser is, measure with `--check`, and focus again.
 
 An imaging run does not focus itself for now (`refocus.SUSPENDED`). It says
-`focus may be going` with the figures, as an event: judge whether stopping for the
-half hour is worth it (rarely in a transit, usually with hours still to image).
+`focus may be going` with the figures, as an event: judge whether stopping for a
+focus run is worth it (rarely in a transit, usually with hours still to image).
 
-Ekos focuses with the sensor warm. Once the keeper has it cold, `./focus.py --check`:
+Ekos focuses with the camera as cold as the keeper has it. A focus made warm: once the keeper has it cold, `./focus.py --check`;
 whether cold moves the best focus has not been measured, so keep the two figures.
 
 Focus comes before anything that plate-solves.
@@ -79,10 +79,10 @@ Focus comes before anything that plate-solves.
 
 `./focus.py --auto` is Ekos's autofocus (`ekos.py`), since 18 December
 2026; our own focusing engines are gone, and no new focusing, star-finding
-or curve code is written. It hands the main camera to INDI with its
-cooler off (a keeper holding it cold warms it first and cools it after, about half an
-hour in all, so focus before the keeper starts where you can), Ekos sweeps from wherever the focuser is (2 s frames, 100-count
-steps, 4 out: the settings that focused on M45 at 14371, HFR 2.14), and
+or curve code is written. It hands the main camera to INDI cold, at the
+keeper's own target (no warm-up; with a driver other than KStars's newer one
+the keeper warms it first, about half an hour in all), Ekos sweeps from
+wherever the focuser is (2 s frames, 100-count steps, 4 out: the settings that focused on M45 at 14371, HFR 2.14), and
 the camera goes back to the keeper. The focuser's server must be running first
 (below). A run Ekos does not verify (its final
 HFR measured where it ended) is refused as FOCUS_UNKNOWN, and no frames

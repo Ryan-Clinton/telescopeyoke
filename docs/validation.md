@@ -897,6 +897,13 @@ nothing checks.
 
 [The account](validation/2026-10.md#night-of-17-october-2026)
 
+### 20 December 2026: the 183M handed to INDI and Ekos cold, and taken back
+
+On the rig, outdoors before dark, 0 °C. `./indicam.py handover`, 16:24 to 16:29 UT: PASSED. The keeper closed with no warm-up, KStars's newer
+driver (INDI 2.2.6) connected and was asked for the same target. The sensor went 1.1 °C above it at most in the gap, was within 0.5 °C
+7.5 s after connecting, and stayed between -0.2 and 0.1 °C for three minutes with Ekos open. One 2 s frame (median 275). The keeper was at its target
+again at once. One run, no focus run in it. Record: `cache/indicam/handover-20261220-160656.json` on the laptop.
+
 ### 20 December 2026: the 183M's cooler at a cold start, and after a fault
 
 Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/jobs/20261220-*` (keeper, darks, coldstart).

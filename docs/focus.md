@@ -156,9 +156,8 @@ a run is kept, in `focuser-temps.jsonl` beside the focus log, and each frame
 carries the newest as `FOCTEMP`, also when focusing during the run is off
 (a star watch, `--hold`, `--no-refocus`), wherever the motor focuser is plugged in.
 
-**Off since 20 December 2026** (`refocus.SUSPENDED`): Ekos can have the 183M only with its
-cooler off, about half an hour of warming and cooling each time
-([why](roadmap.md#handing-work-to-established-software)). The run still watches for what used to start one (below): it says
+**Off since 20 December 2026** (`refocus.SUSPENDED`): the camera now goes to Ekos cold
+([how](camera-session.md#the-exception-indi-and-ekos)), but no focus on the sky has been made that way yet. The run still watches for what used to start one (below): it says
 `focus may be going` with the figures, as an event that wakes the agent, at most every 20 minutes, and goes on. Whether to stop
 for `./focus.py --auto` is the agent's to judge: a transit's unbroken time may be worth more than sharper stars, hours of
 plain imaging are not.

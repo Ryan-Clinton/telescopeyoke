@@ -135,13 +135,10 @@ Dec direction is checked once, with the person watching
 (`./mount.py directions`), and kept until the motor is refitted; GoTo is
 refused until it has been. Never answer the direction for them.
 
-**Where Ekos focuses and focus is in doubt** (left long, the train touched), focus comes before the
-keeper: Ekos has the camera only with its cooler off (INDI has not cooled it gently, 20 December 2026).
-Point at a rich field, `./focus.py --check`, `--auto` if it is soft; then the keeper, and `--check` once
-more when the sensor is cold. With the keeper already on, `./focus.py --auto` warms the camera, focuses
-and cools it again by itself, about half an hour.
+**Where Ekos focuses**, the keeper starts first: `./focus.py --auto` hands the camera over cold and back
+(shown on the camera, 20 December 2026), so focus waits for nothing but stars.
 
-Otherwise, at the same time, start the camera keeper in the background (only where `./ty onboard`'s kit
+At the same time, start the camera keeper in the background (only where `./ty onboard`'s kit
 says `keeper`: a cooled camera on Altair's own library):
 
     ./ty bg keeper --kind service -- ./keeper.py start
