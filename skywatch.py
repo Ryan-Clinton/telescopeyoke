@@ -10,10 +10,15 @@ star too (9 November 2026: thin cloud gave the main camera 10-28 stars
 while the guide camera saw none). With --flash ROOM, a clearing pulses
 that Hue room's lights only (alert.py flash).
 
+With the Reolink security camera on and a framing saved in it as "sky", the
+camera looks at the sky while the watch runs (SkyCamera) and goes back to its
+"telescope" framing after.
+
 Each frame goes to the web page. Exits with a message saying whether the sky
 cleared, so whatever started it knows when to carry on.
 """
 import argparse
+import signal
 import sys
 import time
 from pathlib import Path
@@ -56,7 +61,76 @@ def blurred_stars(lum, bin_by=16):
     return int(peaks.sum())
 
 
+class SkyCamera:
+    """The Reolink turned to its saved "sky" framing while the watch runs, a
+    picture every PICTURE_S in DATA/gearcam/sky, and back to "telescope" at
+    the end (the owner, 20 December 2026). Off, without the two framings, or
+    with the stream on air (which shows the telescope through it): left as it
+    is, said once. The pictures are for whoever judges the sky. They decide
+    nothing here: what cloud and stars look like in it after dark has not
+    been measured yet."""
+    PICTURE_S = 300
+
+    def __init__(self, say=print):
+        self.say, self.back, self.at = say, None, None
+
+    def __enter__(self):
+        try:
+            import reolink
+            import readiness
+            if readiness.check_streams(False)["state"] == "ok":
+                self.say("security camera: the stream is using it, left on the telescope", flush=True)
+                return self
+            with reolink.Camera() as cam:
+                views = {p["name"]: p["id"] for p in cam.presets()}
+                if not {"sky", "telescope"} <= set(views):
+                    self.say("security camera: no \"sky\" and \"telescope\" framings saved in it "
+                             "(./gearcam.py preset save), not used", flush=True)
+                    return self
+                self.back = views["telescope"]     # before the move: an unsure one is put back too
+                cam.preset_goto(views["sky"])
+            time.sleep(4)                          # let it arrive and refocus
+        except (Exception, SystemExit) as problem:     # noqa: BLE001 - the watch goes on without it
+            self.say(f"security camera: not used ({problem})", flush=True)
+        return self
+
+    def look(self):
+        """A picture when one is due."""
+        if self.back is None or (self.at is not None and time.monotonic() - self.at < self.PICTURE_S):
+            return
+        self.at = time.monotonic()
+        try:
+            import config
+            import reolink
+            jpg = config.DATA / "gearcam" / "sky" / f"{datetime.now():%Y%m%d-%H%M%S}.jpg"
+            jpg.parent.mkdir(parents=True, exist_ok=True)
+            with reolink.Camera() as cam:
+                cam.snap(jpg)
+            self.say(f"{datetime.now():%H:%M:%S}  security camera's sky: {jpg}", flush=True)
+        except (Exception, SystemExit) as problem:     # noqa: BLE001
+            self.say(f"{datetime.now():%H:%M:%S}  security camera: no picture ({problem})", flush=True)
+
+    def __exit__(self, *_):
+        if self.back is None:
+            return
+        try:
+            import reolink
+            with reolink.Camera() as cam:
+                cam.preset_goto(self.back)
+            self.say("security camera: back on the telescope", flush=True)
+        except (Exception, SystemExit) as problem:     # noqa: BLE001
+            self.say(f"security camera: NOT put back on the telescope ({problem}): "
+                     f"./gearcam.py preset goto {self.back}", flush=True)
+
+
+def _stopped(number, frame):
+    raise SystemExit(143)
+
+
 def main():
+    # Stopped from outside (./ty jobs --stop): end by the way that puts the
+    # filter and the security camera back.
+    signal.signal(signal.SIGTERM, _stopped)
     # Each line out as it is printed, so a log being tailed (a run left in
     # the background) shows progress, not nothing until the end
     # (18 November 2026: a guiding calibration's log stayed empty for 5 min).
@@ -156,14 +230,15 @@ def watch(until, every, exposure, guide_check=False):
         return False
     was = clear_filter()
     try:
-        return _watch(end, every, exposure, guide_check)
+        with SkyCamera() as sky:
+            return _watch(end, every, exposure, guide_check, sky)
     finally:
         # The observing filter back in however the watch ends (stars, the
         # deadline, an error): restore_filter says if the wheel will not.
         restore_filter(was)
 
 
-def _watch(end, every, exposure, guide_check):
+def _watch(end, every, exposure, guide_check, sky):
     streak, looked, stars = 0, None, None    # looked: when the cloud data was last printed
     with Camera() as cam:
         while datetime.now() < end:
@@ -178,6 +253,7 @@ def _watch(end, every, exposure, guide_check):
                                                 if blurred >= BLURRED_ENOUGH else ""), flush=True)
             if blurred >= BLURRED_ENOUGH:
                 stars = max(stars, ENOUGH_STARS)    # a clear sky, whatever the focus
+            sky.look()
             import clouds
             clouds.note_seen("camera", "clear", clouds.clear_from_stars(stars, FILTER_SURE[0]),   # for --scores
                              f"{stars} stars", stars=stars, exposure_s=exposure, filter_sure=FILTER_SURE[0])
