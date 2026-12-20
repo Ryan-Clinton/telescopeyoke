@@ -507,6 +507,19 @@ def on_the_stream():
     return scopecam.settings() is not None and readiness.check_streams(False)["state"] == "ok"
 
 
+def settled(look, was, margin=0.1):
+    """The word said on a change: a share near a boundary keeps the word it
+    had until it is `margin` past it (20 December 2026: thin cloud turned
+    clear and patchy over every ten minutes, each a message)."""
+    now = state(look)
+    part, _ = share(look["stars"])
+    if {now, was} == {"clear", "patchy"} and abs(part - CLEAR) < margin:
+        return was
+    if {now, was} == {"cloud", "patchy"} and abs(part - CLOUD) < margin:
+        return was
+    return now
+
+
 def watch(cal, site, every, until=None, say=print):
     import activity
     with activity.job("skycam", kind="service") as job, OnTheSky():
@@ -524,9 +537,10 @@ def watch(cal, site, every, until=None, say=print):
                 if failed >= 6:
                     raise SystemExit("the security camera has given no look six times running") from None
             else:
-                if found["state"] != was:
+                now = settled(found, was)
+                if now != was:
                     job.milestone(lines(found)[0])
-                    was = found["state"]
+                    was = now
             time.sleep(max(5, every * 60 - (time.time() - began)))
 
 

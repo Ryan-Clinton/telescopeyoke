@@ -132,3 +132,9 @@ def test_the_star_watch_starts_it_and_stops_it(monkeypatch):
 
 def test_everything_is_kept_in_the_data_folder():
     assert all(config.DATA in p.parents for p in (skycam.RECORD, skycam.LAST, skycam.CALIBRATION, skycam.NEWEST))
+
+
+def test_a_share_near_a_boundary_keeps_its_word():
+    look = {"stars": [{"seen": True}] * 76 + [{"seen": False}] * 24, "placed_by": "stars"}
+    assert skycam.state(look) == "patchy"
+    assert skycam.settled(look, "clear") == "clear" and skycam.settled(look, "cloud") == "patchy"
