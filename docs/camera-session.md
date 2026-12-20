@@ -109,4 +109,13 @@ set that does not agree. Flats are not taken up: the light on them changes.
 `tests/test_camera_session.py` runs the real keeper and the real borrower over the real socket, with a pretend camera: darks back to back, an
 imaging run and its blocks, each ending well and badly, a job failed, stopped, refused and killed outright, a stopped darks run taken up, a
 change of temperature, a hand-over, the morning guard, a stop queued for another session or behind flats stopped by hand. Each leaves the sensor cold, warmed not once, the phone not told; only the
-session's end, or five failed looks running, warms it. Not yet shown on the real camera.
+session's end, or five failed looks running, warms it. 
+
+On the real 183M, indoors, 20 December 2026 (logs `cache/jobs/20261220-*`: session-proof, session-proof-again, keeper, darks-0c-long):
+
+- A darks run with no keeper running started one, which cooled the sensor from 23.4 to 0.2 °C in 23 minutes.
+- Stopped by hand after 8 of 20 frames of 5 s: the keeper went on, the sensor at -0.3 °C.
+- Begun again 8 seconds after that was seen: no cooling, its 8 frames taken up, one frame left out (the sensor 0.6 °C off target), 20 in
+  the master, the sensor at -0.1 °C after it. The next run started at once at that temperature.
+
+Not yet shown there: the session's end and its one message, a change of temperature between jobs, a kill, a damaged frame, a night outside.
