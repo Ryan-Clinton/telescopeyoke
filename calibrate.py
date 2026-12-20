@@ -293,6 +293,16 @@ def unfit(header, shape, like):
     return None
 
 
+LEVEL_APART = 1.0      # counts: a dark this far from its run's median level had light in it, or the black level moved
+
+
+def apart(levels):
+    """Which of a run's darks stand off the rest. On 20 December 2026, by day,
+    one 180 s dark read 50.69 among others at 47.78 to 47.85."""
+    usual = float(np.median(levels))
+    return [i for i, level in enumerate(levels) if abs(level - usual) > LEVEL_APART]
+
+
 def gather(cam, seconds, args, like=None, dark=True, say=print):
     """`args.frames` frames, each fit to go in, the cards they share, and what
     was let in and what was not. A few unfit ones are taken again; more, or a
@@ -324,6 +334,15 @@ def gather(cam, seconds, args, like=None, dark=True, say=print):
             temps.append(float(cards["CCD-TEMP"]))
         say(f"  {seconds:g} s frame {n} of {args.frames}  (level {levels[-1]:.2f}"
             + (f", {temps[-1]:g} °C)" if temps else ")"), flush=True)
+        if dark and len(frames) == args.frames:
+            for i in reversed(apart(levels)):
+                why = f"level {levels[i]:.2f}, the run's {np.median(levels):.2f}"
+                refused.append(why)
+                say(f"  {seconds:g} s frame left out: {why}; taken again", flush=True)
+                del frames[i], levels[i]
+            if len(refused) > spare:
+                raise interface.Refusal("CALIBRATION_REFUSED", f"{len(refused)} frames were not fit for a master "
+                                        f"(the last: {refused[-1]}), so none is made.")
     kept = {"NFRAMES": len(frames), "NREFUSED": len(refused), "LEVMIN": round(min(levels), 2),
             "LEVMAX": round(max(levels), 2)}
     if temps:

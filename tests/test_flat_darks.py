@@ -106,6 +106,14 @@ def test_light_part_way_is_refused():
         gathered(Cam(({}, 80), ({}, 4000)))
 
 
+def test_a_faintly_lit_dark_is_taken_again():
+    """20 December 2026: one dark 2.9 counts above its run, far below "bright"."""
+    frames, _, kept = gathered(Cam(({}, 80), ({}, 83), ({}, 80)))
+    assert len(frames) == 8 and kept["NREFUSED"] == 1 and kept["LEVMAX"] < 81
+    with pytest.raises(interface.Refusal, match="not fit"):
+        gathered(Cam(*[({}, 80), ({}, 83)] * 20))
+
+
 def test_a_frame_of_another_size_than_the_dark_owed():
     with pytest.raises(interface.Refusal, match="64x64 pixels, not 128x64"):
         gathered(Cam(), like={"NAXIS1": 128, "NAXIS2": 64})
