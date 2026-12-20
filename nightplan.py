@@ -17,7 +17,6 @@ import argparse
 import json
 import os
 import re
-import shutil
 import sys
 from datetime import date as date_type
 from datetime import datetime, time, timedelta
@@ -79,7 +78,7 @@ def check(brief, report):
 
 
 def publish(path, report):
-    """Check a written briefing, keep it and bring its pictures into web/."""
+    """Check a written briefing, and keep it."""
     try:
         brief = {"changes": [], "also": [], **json.loads(Path(path).read_text(encoding="utf-8"))}
         records.check(brief, "nightplan#/$defs/briefing")
@@ -88,17 +87,6 @@ def publish(path, report):
     wrong = check(brief, report)
     if wrong:
         raise interface.Refusal("INVALID_REQUEST", "Not published. " + "; ".join(wrong))
-    web = config.DATA / "web"
-    for t in brief["targets"]:
-        for p in t.get("pictures", []):
-            kept = web / p["file"]
-            if not kept.is_file():             # a figure from elsewhere comes in under its own name
-                source = Path(p["file"]).expanduser()
-                if not source.is_file():
-                    raise interface.Refusal("INVALID_REQUEST", f"Not published. There is no picture {p['file']}.")
-                (web / "planning").mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(source, web / "planning" / source.name)
-                p["file"] = f"planning/{source.name}"
     brief["written"] = datetime.now(ZoneInfo(report["site"]["timezone"])).isoformat(timespec="minutes")
     records.write(folder(report["evening"]) / "briefing.json", brief)
     return brief

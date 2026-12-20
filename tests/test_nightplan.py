@@ -58,6 +58,7 @@ def report(ctx, rows, made=NOON):
 def brief(*targets, also=()):
     return {"assessment": "Cloudy, with one gap.", "night": ["Stay in."], "changes": [{"when": "It clears", "do": "M31 first."}], "also": list(also),
             "targets": [dict(candidate=c, name=c.upper(), what="a galaxy", why=["because"], previous=["nothing yet"], needs=["an hour"],
+                             short={"why": "it is high", "done": "nothing", "needs": "an hour"},
                              start=s, minutes=m) for c, s, m in targets]}
 
 
@@ -155,6 +156,7 @@ def test_a_briefing_is_checked_then_shown(ctx, tmp_path, monkeypatch):
     path.write_text(json.dumps(brief(("m31", "19:00", 30), also=[{"candidate": "m33", "why": "The <Moon> is close."}])))
     page = nightpage.page(r, nightplan.publish(path, r))
     assert "Cloudy, with one gap." in page and "The &lt;Moon&gt; is close." in page and page.index("M31") < page.index("What else there is")
+    assert "it is high" in page[page.index("<table>"):page.index("</table>")] and "<img" not in page
     assert "not written yet" in nightpage.page(r, None)
 
 

@@ -836,10 +836,7 @@ def photometry(command):
     return bool(command) and command.startswith(("./starwatch.py", "./mount.py goto"))
 
 
-SETUP_MINUTES = 20    # out of the house to the first field when nothing is set up: power, settime, the
-                      # motor focus and the first GoTo with its plate solve (an estimate from the nights
-                      # of October and November 2026 with the feet on their stickers; a moved tripod is longer)
-SLACK = 0.2           # the share of a marginal clear spell left unplanned: setup over-runs, cloud, fog
+SLACK = 0.2           # the share of a marginal clear spell left unplanned: cloud, fog
 SLACK_MIN = 10        # and never less than this many minutes
 FOLLOW_MINUTES = 10   # a second look at one mosaic panel holding a candidate: twice a panel's visit,
                       # about 0.3 mag deeper (patrol.py --plan for M31-P4: G 16.9 in 5 min, 17.5 in 30)
@@ -953,8 +950,9 @@ def recommend(discovery, clear, research=None, fog=False, now=None, is_ready=Tru
               followups=()):
     """What to do with tonight's clear spell, in order, said before the
     detail. The plan starts from now, not from the forecast: the later of
-    the clear spell's start and `now`, plus SETUP_MINUTES when the
-    telescope is not ready (ready()). On a marginal night SLACK of the
+    the clear spell's start and `now`. Setting up is not counted: cooling and
+    carrying out are done before dark, and the checks take 10 to 15 minutes
+    (the owner, 20 December 2026). On a marginal night SLACK of the
     spell is left unplanned. Then: a programme inside a watch window
     tonight first; then a programme whose field holds a candidate seen on
     more than one night (`followups`: {"candidate", "nights",
@@ -978,7 +976,7 @@ def recommend(discovery, clear, research=None, fog=False, now=None, is_ready=Tru
                         "programme's best time"}
     begin = clear[0]
     if now is not None:
-        begin = max(begin, now + timedelta(minutes=0 if is_ready else SETUP_MINUTES))
+        begin = max(begin, now)
     usable = (clear[1] - begin).total_seconds() / 60
     finish = clear[1] - timedelta(minutes=max(SLACK_MIN, SLACK * usable) if marginal else 0)
     out = {"clear_minutes": round((clear[1] - clear[0]).total_seconds() / 60), "from": begin, "ready": is_ready,
@@ -986,7 +984,7 @@ def recommend(discovery, clear, research=None, fog=False, now=None, is_ready=Tru
     if finish <= begin:
         out["note"] = (f"the clear spell ({clear[0]:%H:%M}-{clear[1]:%H:%M}) is "
                        + ("over" if now is not None and now >= clear[1] else "too short from now")
-                       + (" to set up and finish anything" if not is_ready else " to finish anything")
+                       + " to finish anything"
                        + ": if the sky is clear where the telescope is, go by the sky itself")
         return out
     # What other projects ask for is weighed in the evening's talk, never placed here.
@@ -1196,7 +1194,7 @@ def outlook(demo=False, tonight=None, open_candidates=None):
         out.append(f"KIT: not read ({inst['error']})")
     if rec.get("steps"):
         planned = sum(s["minutes"] for s in rec["steps"])
-        setup = "" if rec.get("ready", True) else f", after {SETUP_MINUTES} min to set up (nothing set up now)"
+        setup = "" if rec.get("ready", True) else " (nothing set up now)"
         out.append(f"PLAN from {hm(rec['from'])}{setup}; {clear}, {planned:g} min of it planned:")
         for s in rec["steps"]:
             out.append(f"  {hm(s['start'])} {s['what']}, {s['minutes']:g} min ({s['why']}): {s['command']}")

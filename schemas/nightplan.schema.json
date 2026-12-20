@@ -316,7 +316,8 @@
        "what",
        "why",
        "previous",
-       "needs"
+       "needs",
+       "short"
       ],
       "additionalProperties": false,
       "properties": {
@@ -374,25 +375,27 @@
         "type": "string",
         "pattern": "^\\d\\d:\\d\\d$"
        },
-       "pictures": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "required": [
-          "file",
-          "caption"
-         ],
-         "additionalProperties": false,
-         "properties": {
-          "file": {
-           "type": "string",
-           "minLength": 1,
-           "description": "In web/, or a path to copy in."
-          },
-          "caption": {
-           "type": "string",
-           "minLength": 1
-          }
+       "short": {
+        "type": "object",
+        "description": "The same for its row in the table: a sentence or two each.",
+        "required": [
+         "why",
+         "done",
+         "needs"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "why": {
+          "type": "string",
+          "minLength": 1
+         },
+         "done": {
+          "type": "string",
+          "minLength": 1
+         },
+         "needs": {
+          "type": "string",
+          "minLength": 1
          }
         }
        }

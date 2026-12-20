@@ -229,13 +229,9 @@ What a person does; everything else is automatic.
    `./ty outlook` for the same as short text, with `./transits.py` and
    `./brokers.py` beside it, the discovery-night skill). It leads with
    `recommendation`: what to do with the clear spell from now. It starts
-   at the later of the clear spell's start and the time asked, plus
-   `agent.SETUP_MINUTES` (20, an estimate with the feet on their stickers)
-   when the telescope is not set up (no plate solve in the last hour), and
-   on a marginal night leaves `agent.SLACK` (a fifth, at least 10 minutes)
-   unplanned for setup over-runs, cloud and fog (3 November 2026: asked at
-   23:00 with nothing set up, it had said start at 23:00 and filled the
-   whole hour). In order: a watch
+   at the later of the clear spell's start and the time asked (setting up is
+   not counted: the owner, 20 December 2026), and on a marginal night leaves
+   `agent.SLACK` (a fifth, at least 10 minutes) unplanned for cloud and fog. In order: a watch
    window tonight, then a second look at a candidate seen on more than one
    night (a mosaic's panel alone for `agent.FOLLOW_MINUTES`, since the
    panels that fit go by their own priority and may miss it), then a

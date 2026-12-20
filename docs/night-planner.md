@@ -7,7 +7,7 @@ candidates and kept revisions and agreements: a catalogue to read through, not a
 
 Asked how tonight is looking, the agent sits down with the evidence and writes what an astronomer who had prepared for
 the night would say: whether it is worth going out, what to do and why, what has been done on each target before and
-what is still needed. It goes on one page, `planning.html`, beside our own pictures and measurements.
+what is still needed. It goes on one page, `planning.html`, a table of the targets first and the reasoning under it.
 
 **The script makes sure nothing is forgotten. The agent interprets.** It is not a catalogue, a timeline or a way to
 run the night, and it is not for finding things to look at in general: MeanwhileInSpace does that.
@@ -34,19 +34,20 @@ JSON, its shape in `schemas/nightplan.schema.json` under `$defs/briefing`. A par
 |---|---|
 | `assessment` | The night and the recommendation, in two or three sentences. "Stay in" is a recommendation. |
 | `night` | The reasoning: what the forecasts say and how far they agree, the Moon, when to look again. |
-| `targets` | The few worth doing, most important first: `candidate` (its id in the facts), `name`, `what` it is, `why` tonight, `previous` work and what came of it, what it still `needs`, `pictures` of ours, and `start` and `minutes` of light where it has a time. |
+| `targets` | The few worth doing, most important first: `candidate` (its id in the facts), `name`, `what` it is, `why` tonight, `previous` work and what came of it, what it still `needs`, `short` (why, done and needs in a sentence or two each, for the table), and `start` and `minutes` of light where it has a time. |
 | `changes` | What to do instead: a short gap, a long clear spell, poor transparency, no clear sky. |
 | `also` | Candidates set aside, a line each: why not tonight. |
 
 - Say why in terms of the science and of our own record, with the figures that matter. Never "it is visible".
 - Four or five targets at most. The rest go in `also`, or are left for the page to list.
-- Look at a picture before using it, and say what it shows. Only our own pictures.
+- No pictures (the owner, 20 December 2026).
+- Setting up is not counted. Cooling and carrying out are done before dark; what is left is a quick polar check and
+  focus check, 10 to 15 minutes (the owner, the same day).
 - A doubtful measurement is called doubtful, with the reason.
 
 `--brief` refuses a target that is not in the facts, a time it cannot be seen, and two targets at once with the GoTo
 and lost frames counted (`planning/blockcost.py`). A time under forecast cloud is allowed, since the briefing says what
-to do if the sky opens. The page adds only what can be worked out: each target's times, the brightness measured on each
-night (`photometry.json`), the minutes stacked in each filter, a patrol's latest visits.
+to do if the sky opens. The page adds only when each target can be seen.
 
 ## Kept
 

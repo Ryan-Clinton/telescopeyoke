@@ -55,8 +55,7 @@ is `docs/agents/setup-routine.md` step 6b.
      both bands' depth is measured on this camera; say so rather than
      guess. Variable-star campaigns asking for V are not for a camera
      whose band is not V (`photometry_band`).
-   - The plan (`PLAN`): when it can start (with the setup time when
-     nothing is set up), the steps in order and why each, in a line or two.
+   - The plan (`PLAN`): when it can start (setting up is not counted), the steps in order and why each, in a line or two.
      Adjust it from the notes and say so: a field the fog spoilt last night
      is worth repeating. With no steps, say why (no clear spell, or not
      enough left) and what to try if the sky clears where they are; their
