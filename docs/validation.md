@@ -907,7 +907,7 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
 | the same, 08:49, after a warm-up | no | not read | none |
 | ours, target first, 09:31 | yes | held 10 °C, given 0 °C (a false first reading) | none |
 | ours, target first, a real reading waited for | yes | held 10 °C, given 22.6 °C | 1.2 °C |
-| the same again | yes | held 10 °C, given 21.6 °C | 0.9 °C |
+| the same again | yes | held 10 °C, given 21.6 °C | 0.8 °C |
 
 - **Shown:** after its USB power is cut this camera holds a target of 10 °C of its own; three starts in a row with the target
   set before the cooler went on did not plunge.
