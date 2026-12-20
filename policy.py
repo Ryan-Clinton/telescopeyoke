@@ -53,7 +53,7 @@ COMMANDS = {
     # it fetches the alerts first, plan or not
     "brokers.py": ("local_write", {"--follow": "hardware"},
                    {"--plan": "local_write", "--dry-run": "local_write"}),
-    "askedfor.py": ("read_only", {"--answer": "local_write", "--note": "local_write", "--push": "external"}, {}),
+    "askedfor.py": ("read_only", {}, {}),
     "build_catalogue.py": ("local_write", {}, {}),
     "compendium.py": ("local_write", {"status": "read_only"}, {}),   # fetches Gary Imm's workbook into cache/
     "calibrate.py": ("hardware", {"index": "local_write"}, {}),   # index reads the masters' headers only

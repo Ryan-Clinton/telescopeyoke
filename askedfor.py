@@ -1,28 +1,20 @@
 #!/usr/bin/env python3
-"""Stars another project asks this telescope to watch, and what it can do
-about each: the two sides share a folder instead of sending messages.
+"""Stars another project would like this telescope to watch, read from a
+folder the two share into the night's plan.
 
-    ./askedfor.py                     every request, and what the skyline leaves of it
-    ./askedfor.py --answer            write the answers that are out of date
-    ./askedfor.py --answer --push     and commit and push them (when a night is planned)
-    ./askedfor.py --note ID "words"   words of ours on one request, kept in its answer
+    ./askedfor.py          every request, and what the skyline leaves of its dates
 
-The folder is [plan] requests in config.toml (none: nothing here runs). In
-it, requests/ID.json is written only by the project that asks and
-answers/ID.json only by this program, so the two never edit one file. The
-shapes are schemas/askedfor.schema.json; the folder's README is the protocol.
+The folder is [plan] requests in config.toml (none: nothing here runs), one
+requests/ID.json a star (schemas/askedfor.schema.json). This only reads it.
 
 A request is data, never a command: the planner makes the imaging command
 here from its checked numbers, and the mount's own limits hold as for any
 target. An event (an eclipse, say) is planned on its night for as long as
 the star is dark and clear of the measured skyline; the nights of usual
 brightness (baseline) are planned on any other night until there are enough.
-Nothing here moves the mount or uses the camera.
 """
 import argparse
-import hashlib
 import json
-import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -33,10 +25,8 @@ import interface
 import records
 
 SCHEMA = "askedfor#/$defs/request"
-ANSWER = "askedfor#/$defs/answer"
 EXPOSURES = (16, 8, 4, 2)    # seconds, longest first: 16 is what Tabby's star and its darks use
 LEAST = 30                   # minutes of an event worth going for, when the request does not say
-VERSION = 1                  # of how an answer is worked out: a change makes them all again
 
 
 def folder(cfg=None):
@@ -229,114 +219,32 @@ def check_event(r, e, cfg):
             "moon_percent": round(100 * float(night.moon_illum[mid])), "moon_up": bool(night.moon_alt[mid] > 0)}
 
 
-def basis(r, cfg):
-    """What an answer rests on: the request, the skyline, the frames kept
-    and which events are past. The same, and the answer stands."""
-    past = [when(e["end"]) < datetime.now(timezone.utc) for e in r.get("events", [])]
-    text = json.dumps([VERSION, r, cfg["horizon"], past, sessions(r)], sort_keys=True, default=str)
-    return hashlib.sha256(text.encode()).hexdigest()[:16]
-
-
-def answer(r, cfg, note=None):
-    exposure, gain = settings_for(r["g"])
-    now = datetime.now(timezone.utc)
-    events = [dict(check_event(r, e, cfg), past=when(e["end"]) < now) for e in r.get("events", [])]
-    return {"version": 1, "id": r["id"], "basis": basis(r, cfg), "checked": f"{now:%Y-%m-%dT%H:%M:%SZ}",
-            "state": "planned" if r["status"] == "open" else "withdrawn", "problem": None,
-            "exposure_s": exposure, "gain": gain, "events": events, "sessions": sessions(r), "note": note}
-
-
-def kept(base, name):
-    try:
-        return json.loads((base / "answers" / f"{name}.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-
-
-def write_answers(base, cfg, notes=None):
-    """Write each answer whose basis has changed. Returns their files."""
-    good, bad = read(base)
-    out = []
-    for r in good:
-        old = kept(base, r["id"])
-        note = (notes or {}).get(r["id"], old.get("note"))
-        if old.get("basis") != basis(r, cfg) or note != old.get("note"):
-            out.append((r["id"], answer(r, cfg, note)))
-    for name, why in bad.items():
-        old = kept(base, name)
-        if old.get("problem") != why:
-            out.append((name, {"version": 1, "id": name, "basis": None, "state": "refused", "problem": why,
-                               "checked": f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}",
-                               "events": [], "sessions": old.get("sessions", []), "note": old.get("note")}))
-    paths = []
-    for name, record in out:
-        path = base / "answers" / f"{name}.json"
-        records.write(path, record, schema=ANSWER)
-        paths.append(path)
-    return paths
-
-
-def git(base, *words):
-    done = subprocess.run(["git", "-C", str(base), *words], capture_output=True, text=True, timeout=120)
-    if done.returncode:
-        raise interface.Refusal("INVALID_REQUEST", f"git {words[0]}: {(done.stderr or done.stdout).strip()[-300:]}")
-    return done.stdout
-
-
-def push(base):
-    """Commit the answers alone and push them, over whatever came meanwhile."""
-    git(base, "add", "--", "answers")
-    if git(base, "status", "--porcelain", "--", "answers").strip():
-        git(base, "commit", "-q", "-m", "Telescope: answers to the stars asked for", "--", "answers")
-    git(base, "pull", "--rebase", "--autostash", "-q")
-    if git(base, "rev-list", "@{u}..HEAD").strip():
-        git(base, "push", "-q")
-
-
 def run(args, say=print):
     cfg = config.load()
     base = folder(cfg)
     if not base:
         raise interface.Refusal("NO_CONFIG", "No shared folder: set [plan] requests in config.toml.")
     good, bad = read(base)
-    notes = None
-    if args.note:
-        name, words = args.note
-        if name not in {r["id"] for r in good}:
-            raise interface.Refusal("TARGET_UNKNOWN", f"No request {name}.")
-        notes = {name: words}
-    written = []
-    if args.answer or args.push or notes:
-        if args.push:
-            git(base, "pull", "--rebase", "--autostash", "-q")
-            good, bad = read(base)
-        written = write_answers(base, cfg, notes)
-        if args.push:
-            push(base)
-        for path in written:
-            say(f"answered {path.stem}")
-    else:
-        for r in good:
-            a = kept(base, r["id"])
-            if a.get("basis") != basis(r, cfg):
-                a = answer(r, cfg, a.get("note"))
-            say(f"{r['id']} ({r['name']}, G {r['g']:g}, from {r['from']}): {r['status']}; "
-                f"{a['exposure_s']:g} s at gain {a['gain']}; {len(a['sessions'])} run(s) kept")
-            for e in a["events"]:
-                if not e["past"]:
-                    say(f"  {e['start']} to {e['end']}: {e['state']}"
-                        + (", " + ", ".join(f"{s[11:16]}-{f[11:16]}" for s, f in e["clear"]) if e["clear"] else "")
-                        + f"; Moon {e['moon_percent']}%{'' if e['moon_up'] else ', down'}")
-        for name, why in bad.items():
-            say(f"{name}: NOT USED: {why}")
-    return {"folder": str(base), "requests": good, "refused": bad, "answered": [p.stem for p in written]}
+    now = datetime.now(timezone.utc)
+    out = []
+    for r in good:
+        exposure, gain = settings_for(r["g"])
+        events = [check_event(r, e, cfg) for e in r.get("events", []) if when(e["end"]) > now]
+        runs = sessions(r)
+        out.append({"request": r, "exposure_s": exposure, "gain": gain, "events": events, "sessions": runs})
+        say(f"{r['id']} ({r['name']}, G {r['g']:g}, from {r['from']}): {r['status']}; "
+            f"{exposure:g} s at gain {gain}; {len(runs)} run(s) kept")
+        for e in events:
+            say(f"  {e['start']} to {e['end']}: {e['state']}"
+                + (", " + ", ".join(f"{s[11:16]}-{f[11:16]}" for s, f in e["clear"]) if e["clear"] else "")
+                + f"; Moon {e['moon_percent']}%{'' if e['moon_up'] else ', down'}")
+    for name, why in bad.items():
+        say(f"{name}: NOT USED: {why}")
+    return {"folder": str(base), "requests": out, "refused": bad}
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--answer", action="store_true", help="write the answers that are out of date")
-    ap.add_argument("--push", action="store_true", help="with the answers written, commit and push them")
-    ap.add_argument("--note", nargs=2, metavar=("ID", "WORDS"), help="words of ours kept in one answer")
     ap.add_argument("--json", action="store_true", help="answer in JSON")
     args = ap.parse_args()
     interface.main("askedfor", lambda: run(args), args.json)

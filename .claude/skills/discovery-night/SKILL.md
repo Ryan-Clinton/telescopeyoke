@@ -2,7 +2,7 @@
 name: discovery-night
 description: Within nightly-setup (load that first for any night's plan): choosing a discovery night's targets: novae in M31 and M33, transients, Tabby's star and its companion's transit windows, AAVSO campaigns, exoplanet transits, and the research or papers behind them. Use for those once nightly-setup is loaded, or when asked about the research alone.
 compatibility: telescopeyoke at the telescope, set up and focused (nightly-setup), with a reference for each field or a first night to make one
-allowed-tools: Bash(./askedfor.py) Bash(./askedfor.py --answer --push) Bash(./instrument.py) Bash(./instrument.py --json) Bash(./ty outlook) Bash(./ty night) Bash(./ty night --json) Bash(./ty research) Bash(./ty research *) Bash(./ty context) Bash(./patrol.py * --plan) Bash(./starwatch.py * --plan) Bash(./ty candidates) Bash(./ty candidates *) Bash(./ty watch-run --once) Bash(./transits.py) Bash(./transits.py *) Bash(./brokers.py) Bash(./literature.py *) Bash(./archive.py screen *) Bash(./investigate.py) Bash(./investigate.py *)
+allowed-tools: Bash(./askedfor.py) Bash(./instrument.py) Bash(./instrument.py --json) Bash(./ty outlook) Bash(./ty night) Bash(./ty night --json) Bash(./ty research) Bash(./ty research *) Bash(./ty context) Bash(./patrol.py * --plan) Bash(./starwatch.py * --plan) Bash(./ty candidates) Bash(./ty candidates *) Bash(./ty watch-run --once) Bash(./transits.py) Bash(./transits.py *) Bash(./brokers.py) Bash(./literature.py *) Bash(./archive.py screen *) Bash(./investigate.py) Bash(./investigate.py *)
 ---
 
 # Discovery night
@@ -36,8 +36,6 @@ is `docs/agents/setup-routine.md` step 6b.
    The stars other projects ask for (`askedfor.py`; the owner, 20 December
    2026: to be taken in without a fresh go each) are already in the plan:
    an event is tonight only, so it keeps its time and the rest goes round it.
-   Run `./askedfor.py --answer --push` once with the plan: it fetches new
-   requests and writes back what the skyline leaves of each and the runs kept.
 
    Answer from those at once, short and in plain words, at most about
    eight lines:
