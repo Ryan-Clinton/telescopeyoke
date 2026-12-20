@@ -1,8 +1,8 @@
 +++
 title = "Tabby's star (KIC 8462852): independent photometry and the 2027 transit windows"
 summary = "KIC 8462852 from a 150 mm reflector in Northern Ireland: the proposed companion's transit windows rebuilt from Kepler's own data, what Kepler leaves open that the paper doesn't list, and my own photometry of the star so far, with its problems shown."
-version = "1.3"
-date = 2026-12-08
+version = "1.4"
+date = 2026-12-20
 commit = "COMMIT"
 status = "interim"
 
@@ -25,6 +25,11 @@ note = "My nights set against the AAVSO's: the star steady in V either side of 2
 version = "1.3"
 date = 2026-12-08
 note = "The four L nights measured again with Photutils: 21, 22 and 28 November agree within about 11 mmag, so the 70 mmag is in my measurement, most likely a stale 21 November figure made before a fix; 5 December can't be judged."
+
+[[revisions]]
+version = "1.4"
+date = 2026-12-20
+note = "How well one night compares with another: about 20 mmag, not about 10. Measured again on every frame, the two good nights differ by 19 mmag, and so do the check stars."
 +++
 ## The star
 
@@ -154,7 +159,9 @@ My own frames now say the same. I measured the four L nights again with Photutil
 
 The most likely cause is mundane. My 21 November figure was measured that evening, three days before I fixed a hot-pixel cleaning step that was cutting the cores off bright stars, costing them 11 to 23% of their light depending on brightness. 22 and 28 November were measured again after the fix; 21 November never was. That isn't proven until 21 November is measured again with today's pipeline, which is waiting on one missing calibration frame (a dark for the newest L flat).
 
-Two more things came out of it. Small apertures aren't safe on this field: under about twice the star width, Tabby moves by up to 53 mmag against the check stars' 13, most likely because the star images change shape across the field, differently each night. And 5 December, a soft night (star widths 10 to 17 pixels), doesn't settle at any aperture I tried, so it can't be used for the star's level. About 10 mmag from night to night is where the measurement stands, not yet the 4 mmag the transit needs. The full numbers are in the [night's notes](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/nights/2026-12-08/tabby-aperture-check.md).
+Two more things came out of it. Small apertures aren't safe on this field: under about twice the star width, Tabby moves by up to 53 mmag against the check stars' 13, most likely because the star images change shape across the field, differently each night. And 5 December, a soft night (star widths 10 to 17 pixels), doesn't settle at any aperture I tried, so it can't be used for the star's level. On those figures I put the night-to-night measurement at about 10 mmag. That was too good.
+
+On 20 December I measured the nights once more, on every frame taken, with the comparison stars chosen again. Only 22 and 28 November passed the checks. They differ by 19 mmag, and the check stars moved against each other by 19 mmag between the same two nights, so that difference says nothing about the star. About 20 mmag from night to night is where the measurement stands, five times the 4 mmag the transit needs. I don't know the cause yet: the flat and the comparison stars themselves are both still possible. The figures are in the [20 December notes](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/nights/2026-12-20/photometry.md). The full numbers of the 8 December check are in the [night's notes](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/nights/2026-12-08/tabby-aperture-check.md).
 
 ![Tabby's star in L, B, G and R on 21 and 22 November, each with its batch scatter: L, B and G brighter on the 22nd, R fainter](colours.svg)
 
