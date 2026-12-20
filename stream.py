@@ -253,6 +253,26 @@ def decide(streaming, st, quiet_since, now, between=False, ending=False, active=
     return ("stop" if now - quiet_since >= STOP_S else "carry on"), quiet_since
 
 
+def resumed(action, streaming, live):
+    """decide()'s action for a stream that was on air and has dropped
+    (`live`, no ffmpeg): what would carry on starts again, whatever the rules
+    for a first start say. 20 December 2026: YouTube dropped it while the
+    star watch waited for cloud, and it stayed off as if never set up."""
+    return "start" if live and not streaming and action == "carry on" else action
+
+
+RESUME_S = 30 * 60     # a watcher started again this soon after the last picture sent goes on with that stream
+
+
+def was_live(now):
+    """Whether the stream was on air until just now: ffmpeg's progress file,
+    which a stop by the rules takes away."""
+    try:
+        return 0 <= now - PROGRESS.stat().st_mtime < RESUME_S
+    except OSError:
+        return False
+
+
 def session_of(st):
     """The newest session folder of the run status.json describes."""
     try:
@@ -1369,6 +1389,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
     say(f"Video encoding on {device or 'the processors (no working video hardware)'}")
     size = (WIDTH, HEIGHT)
     process, quiet_since, shown, retry_at = None, None, None, 0.0
+    live = to is None and tonight and was_live(clock())      # on air, through a drop or a restart, until a stop by the rules
     reports, drops, frames, breaks, measuring, measured_at, announced = [], [], [], [], None, 0.0, None
     rejoins = []          # when the stream was started again to bring a lost destination back
     tested = False
@@ -1431,12 +1452,13 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             active = directed["on_air"] or (carded and (waiting or worth_showing(sources)))
             between = not surveying and not imaging(st) and runner_alive() and due_soon(st, now)
             ending = surveying or (directed["scene"] == "end" and not carded and night_ending(st, between, active))
-            action, quiet_since = decide(process is not None, st, quiet_since, now, between, ending, active)
+            action, quiet_since = decide(process is not None or live, st, quiet_since, now, between, ending, active)
             if action == "start" and not (outside and (carded or segment) and not waiting and worth_showing(sources)) \
                     and not set_up(st, directed, needed_done(now)):
                 action = "carry on"      # nothing observed yet, and nothing of the setup to show
             if testing:          # darks, flats and tests never go on air (testmode.py)
-                action, quiet_since = ("stop" if process is not None else "carry on"), None
+                action, quiet_since = ("stop" if process is not None or live else "carry on"), None
+            action = resumed(action, process is not None, live)
             # What the telescope sees, in the usual layout: no card ever takes
             # its place (no night-opens plan, no between-targets steps; 30
             # October 2026).
@@ -1490,6 +1512,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                     if s["narration"]:
                         from broadcast import narrator
                         voice = narrator.Narrator(tones.add)
+                live = True
                 passed_on(process, stream_keys, say)
                 if on_youtube is not None:
                     on_youtube.started(now)
@@ -1503,10 +1526,12 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                 say(f"{time.strftime('%H:%M')} " + (f"test mode ({testing})" if testing else
                                                      "the night is over" if ending else
                                                      f"nothing new for {STOP_S // 60} minutes") + ": stream stopped")
-                process.stdin.close()
                 tones = quiet(tones)
-                process.wait(timeout=30)
-                process, quiet_since, shown = None, None, None
+                if process is not None:
+                    process.stdin.close()
+                    process.wait(timeout=30)
+                process, quiet_since, shown, live = None, None, None, False
+                PROGRESS.unlink(missing_ok=True)
                 if phones is not None:
                     phones, _ = None, phones.stop()
                 if on_youtube is not None:
