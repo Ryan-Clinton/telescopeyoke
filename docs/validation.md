@@ -895,3 +895,27 @@ nothing checks.
 ### Night of 17 October 2026
 
 [The account](validation/2026-10.md#night-of-17-october-2026)
+
+### 20 December 2026: the 183M's cooler at a cold start, and after a fault
+
+Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/jobs/20261220-*` (keeper, darks, coldstart).
+
+| Start | The camera's USB power cut just before | Target before the cooler went on | Furthest below its set point |
+|---|---|---|---|
+| INDI's driver, 02:13 | no | not read | 7.4 °C (23.8 to 12.5), shut off by the guard |
+| ours, cooler on and then a target, 08:43 | yes | not read | 8.6 °C (23.9 to 13.1), back in two minutes |
+| the same, 08:49, after a warm-up | no | not read | none |
+| ours, target first, 09:31 | yes | held 10 °C, given 0 °C (a false first reading) | none |
+| ours, target first, a real reading waited for | yes | held 10 °C, given 22.6 °C | 1.2 °C |
+| the same again | yes | held 10 °C, given 21.6 °C | 0.9 °C |
+
+- **Shown:** after its USB power is cut this camera holds a target of 10 °C of its own; three starts in a row with the target
+  set before the cooler went on did not plunge.
+- **Likely, not shown:** that both plunges were the cooler chasing that 10 °C. The old order was run once after a power cut, not
+  three times, and the INDI start was not after one. The 09:31 start was given 0 °C for an instant and was gentle, so a wrong
+  target for an instant is not enough by itself: the first target given after the cooler goes on may not be taken.
+- **Recovery after a runaway:** the kept fault of 02:13 was cleared with no hands (`./keeper.py start --after-fault`: the USB power
+  cut for 8 s), and the sensor then cooled 1 °C a minute and held -5 °C through 40 darks. Once.
+- **The two flat-darks** (0.788 s and 3.68 s, 20 frames each, offset 80, -5 °C), taken by day with the telescope in its bag:
+  level 80.05 and 80.15, unevenness 0.232 and 0.305 ADU, against 79.5 to 80.1, and 0.234 to 0.239 and 0.305 to 0.311, in
+  the kept darks nearest in exposure. No light seen.

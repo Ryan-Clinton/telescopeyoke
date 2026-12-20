@@ -592,7 +592,8 @@ def main():
     except (AttributeError, ValueError):
         pass
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("action", choices=["start", "status", "stop", "release", "cancel"])
+    ap.add_argument("action", choices=["start", "status", "stop", "release", "cancel", "reset"],
+                    help="reset: the closed camera's USB power cut and given back, its controller started afresh")
     ap.add_argument("--after-fault", action="store_true",
                     help="with start: cool again after the cooler failed safe, the camera's USB power "
                          "cut and given back first (refused within 10 minutes of the fault)")
@@ -638,6 +639,12 @@ def main():
         stop(release=True, wait=60)
     elif args.action == "cancel":
         cancel()
+    elif args.action == "reset":
+        import cameralock
+        if running() or recovering() or cameralock.holder():
+            raise SystemExit("Not reset: a program has the camera.")
+        if not reset():
+            raise SystemExit("The camera was not reset.")
     else:
         stop()
 

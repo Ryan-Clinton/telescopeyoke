@@ -54,6 +54,18 @@ yet found anything new.
   it at a few hundredths of an ADU a second at most. One camera, one gain,
   indoors in a warm room.
 
+## Why did the 183M's cooler plunge as it started? 20 December 2026
+
+- **Evidence:** instrument characterisation.
+- **Question:** why did the sensor fall about 11 °C within a minute of the cooler going on, with INDI's driver and with ours?
+- **Done with:** the camera indoors, its USB power cut and given back before each of three starts, the target it held read
+  before the cooler went on, then every 5 s the sensor, the set point and the cooler's output.
+- **Result:** after a power cut the camera holds a target of 10 °C of its own. Both drivers turned the cooler on before
+  giving it ours. With ours given first, three starts of three were gentle (at most 1.2 °C below the set point, against 7.4 and 8.6 °C).
+- **Does not show:** the cause for certain. The old order was seen to plunge once after a power cut and was not repeated, and INDI's
+  plunge was not after one. One camera, two library versions.
+- **Record:** [Validation](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault).
+
 ## A GoTo that finds its own way: M27, 3 October 2026
 
 - **Evidence:** real-sky observation.

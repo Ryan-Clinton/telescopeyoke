@@ -240,6 +240,7 @@ After a cooler fault the keeper tries once by itself, for a target changed by it
 ten minutes closed, the camera's USB power cut and given back, then the slow cooling with every check as before. The schedule
 waits for it, and no step loses a try; `./keeper.py stop` calls it off. A second fault within 12 hours, or a runaway (colder than
 it was set), stays shut and the phone is told; `./keeper.py start --after-fault` does the same reset and cooling when asked.
+`./keeper.py reset` only cuts the closed camera's USB power and gives it back.
 
 `calibrate.py dark|bias|flat` for the 183C is as it always was. For a camera with matched darks (the cooled 183M) it waits for the cooler, keeps each master as a new version never overwriting one, files darks by exposure, gain, offset, binning, readout speed and set temperature and flats by train and filter (its flat-dark is a dark at the flat's exposure), takes no bias, and `calibrate.py badpixels` makes the camera's bad-pixel map from its longest dark without the camera. Science (difference, depth, photometry, transits) refuses a 183M frame or stack whose masters are missing or do not match with `CALIBRATION_MISSING`; such a stack is labelled uncalibrated (`TY_CALIB`, `TY_MISS`, `restack.json` `calibration`) and is a quick look only (`docs/calibration.md`).
 

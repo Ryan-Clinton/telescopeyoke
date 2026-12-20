@@ -266,6 +266,8 @@ FAULT_REST_S = 600     # closed this long after a cooler fault before it may be 
 NO_POWER, RUNAWAY, CHANGED, UNREAD, OTHER = "no_power", "runaway", "changed", "unread", "other"   # a fault's kind
 
 
+OPENING_S, OPENING_EVERY_S = 10.0, 0.5     # how long a camera just opened is given to say its real temperature
+
 # The kinds the keeper tries once to recover from by itself (keeper.recover):
 # named ones only, never OTHER, which may be a cooler that will not go off.
 # A runaway is not one until the same procedure has been seen to clear one:
@@ -569,7 +571,7 @@ class AltairCamera:
         # the model's default once its power has been cut) and may chase that
         # first. 20 December 2026: the first start after a power cut fell
         # 11 °C in a minute; the next, after a warm-up, did not.
-        self._preset(self.temperature())
+        self._preset(self._true_temperature())
         if option is not None:
             handle.put_Option(option, 1)
         self.cooler_on_at = clock()
@@ -593,6 +595,20 @@ class AltairCamera:
         self.target, self.level, self._stepped = degrees, level, clock()
         self.held_since = None
         return True
+
+    def _true_temperature(self, sleep=time.sleep):
+        """The sensor's temperature once the camera says a real one: as it opens
+        it may say none, or a false 0.0 °C (4 November, and 20 December 2026,
+        when 0 °C was given as the sensor's own target at 22.8). Two readings
+        alike and not 0.0; a 0.0 that lasts OPENING_S is taken as true."""
+        last = None
+        for _ in range(int(OPENING_S / OPENING_EVERY_S)):
+            now = self.temperature()
+            if now and last is not None and abs(now - last) <= RAMP_STEP_C:
+                return now
+            last = now
+            sleep(OPENING_EVERY_S)
+        return last
 
     def _preset(self, degrees):
         """Give the camera `degrees`, the sensor's own temperature, as its

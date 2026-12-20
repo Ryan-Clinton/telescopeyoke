@@ -127,17 +127,13 @@ its job comes off this list.
   the second hour was warm. The driver's own ramp fell 6 °C in the first minute, so the cooling is by our steps.
   Ekos Capture as the only exposer then PASSED on the camera, warm (`./ekoscapture.py bench`). A short cold run
   after the mend was stopped by the guard as it began to cool (02:13, 20 December: 12.5 °C with 19.9 °C asked), and the
-  cooler fault is kept; `./keeper.py start --after-fault` resets the camera and cools it again with our own driver, as the first step of job 49.
-  Job 49's darks wait on that. Still owed: KStars's own newer driver on the bench beside ours
-  (the roadmap, "A newer driver first", with the order to check it in), which waits for job 49; if it cools gently, the two
+  fault was cleared that morning with no hands. Still owed: KStars's own newer driver on the bench beside ours
+  (the roadmap, "A newer driver first", with the order to check it in); if it cools gently, the two
   hours cold with Ekos's visit in it, and `replug`, which needs hands on the USB lead.
-- **The cooler's plunge at a cold start** (two minutes of cooling, no hands, after job 49's darks have warmed up): `./usbpower.py cycle`,
-  then `./keeper.py start` and its first two minutes read (every 5 s: sensor, set point, the cooler's output, and the target
-  the camera held before), then `./keeper.py stop`. One start is a first measurement, not the cause: the second start under the old order was gentle too.
-  What each explanation needs: a target the camera keeps, the one it held read before cooling, after a power cut and after a warm-up;
-  the driver's start-up, the same start through INDI; the camera's controller, three power cuts alike; the control loop's own
-  overshoot, the cooler's output beside the temperature. If it stays gentle over three power cuts, INDI's driver is tried with the
-  target set first (a few lines in `ToupBase::SetTemperature`, offered to its authors if it holds). Into `docs/validation.md`.
+- **INDI's cold start, with the target set first** ([why](../validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)).
+  First KStars's newer driver as it comes, after `./keeper.py reset`: does it set the target before the cooler goes on (its source), and
+  is the start gentle? If not, the same with `put_Temperature` before `activateCooler` in `ToupBase::SetTemperature`, three starts after
+  a power cut; if it holds, offered to its authors (their tracker: the owner's go).
 - **EQMod's 20° floor on the real mount**: `./indimount.py serve` now sets it and reads it back (19 December 2026, shown
   on its simulator by `./indimount.py sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.
 - **Ekos's polar alignment on the real mount** (a clear spell with the kit out; done on the simulators on 19 December 2026,
@@ -145,23 +141,12 @@ its job comes off this list.
   `polaralign.py`'s the same night, before either bolt is turned by it.
 - **Star brightness for Tabby by Photutils** (no kit needed): the reduction of 8 December
   (`docs/nights/2026-12-08/tabby-aperture-check.md`) made the project's own in place of `starwatch.py`'s aperture sums,
-  with its errors and provenance kept, before the windows of 14 and 16 January 2027. The flat-dark (job 49) comes first.
+  with its errors and provenance kept, before the windows of 14 and 16 January 2027. Its flat-dark is kept since 20 December.
 
-49. **One dark for the 183M, the first thing done with the kit in the next dark hours (blocks every Tabby measurement).** The
-   L flat of 6 December (0.788 s) has no flat-dark, so no L frame gets a
-   flat and Tabby's photometry is refused (`docs/nights/2026-12-08/tabby-aperture-check.md`).
-   In a dark kitchen, late, its darkness seen on the security camera first (`./gearcam.py still --cam reolink`; by day the
-   glass door lights the telescope). The cap is taken as on: 60 s frames in the dark there at midnight on 20 December
-   sat at 49.4, the kept darks at 49.3. The new dark's level is checked against them too. Nothing experimental goes before it:
-   first `./keeper.py start --after-fault`, watched: it is also the bench test of the recovery after a runaway (the USB
-   reset alone, the 12 V left in, then cooling that obeys its set point down to -5 °C, held through the darks). Kept in
-   `docs/validation.md`; passed, whether a runaway joins `altair.SELF_RECOVERS` is decided on it. Then
-   `./calibrate.py dark --for-flats L R` (no keeper: it holds the camera at today's offset 50 and 0 °C, the flats are at
-   80 and -5 °C). The R flat (3.68 s) lacks its flat-dark too. Then,
-   no hands: `./variables.py Tabby --session 20261121-190458` and the
-   other L nights again (the kept 21 November record predates the 24
-   November core-cutting fix), `./starwatch.py tabby --aperture` on the
-   four nights, and the public page brought up to date.
+49. **Tabby's nights measured again, now the L flat has its flat-dark** (taken 20 December 2026; no hands, no camera).
+   `./variables.py Tabby --session` for the five L nights (21, 22 and 28 November, 2 and 5 December; the kept 21 November record
+   predates the 24 November core-cutting fix) and `./starwatch.py tabby --aperture` on the first four, started that morning as
+   the jobs `tabby-*`. Then the figures against `docs/nights/2026-12-08/tabby-aperture-check.md`, and the public page brought up to date.
 
 1. **Tube clearance on the west side near the meridian.** Every failed GoTo
    of 19-20 November 2026 was on the west side within about an hour of the

@@ -181,6 +181,7 @@ def test_the_target_is_set_before_the_cooler_goes_on(monkeypatch, tmp_path):
 
 
 def test_the_cooler_stays_off_when_the_target_is_not_taken(monkeypatch, tmp_path):
+    monkeypatch.setattr(altair, "OPENING_S", 1.0)
     import pytest
     monkeypatch.setattr(altair.config, "DATA", tmp_path)
     cam = camera()
@@ -193,3 +194,12 @@ def test_the_cooler_stays_off_when_the_target_is_not_taken(monkeypatch, tmp_path
     with pytest.raises(altair.CameraError, match="not turned on"):
         cam.cool(-5)
     assert cam.handle.options == []
+
+
+def test_the_false_zero_as_it_opens_is_not_the_sensors_temperature():
+    """20 December 2026: 0.0 °C read at 22.8, and given to the cooler as its target."""
+    cam = camera()
+    for says, want in (([0.0, 0.0, 22.8, 22.7], 22.7), ([None, 22.8, 22.8], 22.8), ([0.0] * 20, 0.0), ([None] * 20, None)):
+        readings = iter(says)
+        cam.temperature = lambda: next(readings)
+        assert cam._true_temperature(sleep=lambda s: None) == want
