@@ -101,7 +101,9 @@ OVERLAY_TOP, OVERLAY_BOTTOM = 0.10, 0.06
 
 def snap(cam, path, flip):
     """A full-size picture without the words it burns in, turned the right
-    way up when the camera's own setting sends it upside down."""
+    way up when the camera stands upside down on its base (the E1 is made to
+    hang from it), which is how its tilt reaches high (about 60° up on
+    21 December 2026, 40° down)."""
     from PIL import Image
     cam.snap(path)
     with Image.open(path) as im:
@@ -559,14 +561,16 @@ def main():
     p.add_argument("--secs", type=float, default=0.4)
     p.add_argument("--speed", type=int, default=32)
     p.add_argument("--upright", dest="flip", action="store_false",
-                   help="the camera's picture comes the right way up (on 21 December 2026 its own setting turned it over)")
+                   help="the camera hangs from its base as made; by default it stands on its base on a tripod, upside "
+                        "down, so its tilt reaches up and its picture comes upside down")
     r = sub.add_parser("run")
     r.add_argument("--in-place", action="store_true", help="the camera was not moved off its stand")
     r.add_argument("--pan-step", type=float, help="seconds of pan between pictures (default from probe)")
     r.add_argument("--tilt-step", type=float, help="seconds of tilt between rows (default from probe)")
     r.add_argument("--speed", type=int, default=32)
     r.add_argument("--upright", dest="flip", action="store_false",
-                   help="the camera's picture comes the right way up (on 21 December 2026 its own setting turned it over)")
+                   help="the camera hangs from its base as made; by default it stands on its base on a tripod, upside "
+                        "down, so its tilt reaches up and its picture comes upside down")
     r.add_argument("--settle", type=float, default=3.0)
     r.add_argument("--max-rows", type=int, default=6)
     r.add_argument("--max-cols", type=int, default=16)
