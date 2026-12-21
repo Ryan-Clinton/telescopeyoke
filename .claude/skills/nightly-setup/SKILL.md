@@ -132,7 +132,17 @@ project's commands refuse what is unsafe.
    its one owner. Say it is cooling only once
    `./keeper.py status` says so. A cooled camera without `keeper`: its own
    software cools it, if at all; say so. Not cooled: no keeper.
-2. Where the sky is clear: check the satellite, airports and radar first
+2. Both cameras first, fresh pictures, before anything that needs the sky
+   (21 December 2026: the security camera looked at the ground all evening
+   while polar failed to cloud nobody looked at). The security camera:
+   `./skycam.py look` (a plain picture when it is not calibrated: judge the
+   cloud and gaps by eye; never "unusable" for want of calibration), and
+   say whether it shows sky. The main camera: `./mount.py status` for where
+   the tube points (open sky, not home or the house) and `./snap.py
+   --exposure 2` for its stars. Any disagreement between them is settled
+   before a measurement. When a measurement fails, look with both before
+   trying it again.
+   Where the sky is clear: check the satellite, airports and radar too
    (`./clouds.py --approach`, `./rain.py`), say what they show, and ask
    the person only what they leave open; choose every star from that.
 3. Only if the settime dry run says the motor check is on (`[mount]

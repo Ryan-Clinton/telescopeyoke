@@ -194,6 +194,20 @@ def sweep(args, folder):
         say(f"stopped at {args.max_rows} rows (--max-rows)")
 
 
+def put_back():
+    """The camera on its "telescope" framing again. The calibration stays
+    stale: a preset is not proof of the framing (the stand may have moved),
+    so ./skycam.py look gives a plain picture until it is calibrated again."""
+    import reolink
+    try:
+        with reolink.Camera() as cam:
+            views = {p["name"]: p["id"] for p in cam.presets()}
+            cam.preset_goto(views["telescope"])
+        say("security camera: back on its telescope framing; check it with ./skycam.py look")
+    except (Exception, SystemExit) as problem:     # noqa: BLE001 - said, never hidden
+        say(f"security camera: NOT put back ({problem}): ./gearcam.py preset goto 4")
+
+
 def run(args):
     import skycam
     # --add FOLDER: a second sweep (the camera leant back to see higher) into
@@ -208,7 +222,12 @@ def run(args):
     if not args.in_place:
         skycam.MOVED.parent.mkdir(parents=True, exist_ok=True)
         skycam.MOVED.write_text(f"taken off its stand for a skyline sweep, {time.strftime('%Y-%m-%d %H:%M')}\n")
-    sweep(args, folder)
+    try:
+        sweep(args, folder)
+    finally:
+        # Back to where the night uses it, whether the sweep ended, failed or
+        # was stopped (21 December 2026: left looking at the ground all evening).
+        put_back()
     say(f"{len(pictures_of(folder))} pictures in {folder}")
     stitch(folder)
     return skyline(folder, args.turn)

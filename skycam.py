@@ -742,6 +742,15 @@ def main(argv=None):
         calibrate([[int(p) for p in pair.split(",")] for pair in args.sky.split()], site)
         return 0
     cal = calibration()
+    if cal is None and args.cmd == "look":
+        # Calibration places cloud by bearing; a plain picture still shows
+        # cloud, gaps and whether it points at the ground (21 December 2026).
+        with OnTheSky(), __import__("reolink").Camera() as cam:
+            PICTURES.mkdir(parents=True, exist_ok=True)
+            cam.snap(NEWEST)
+        print(f"not calibrated{' (' + MOVED.read_text().strip() + ')' if MOVED.exists() else ''}: "
+              f"a plain picture only, to judge by eye: {NEWEST}")
+        return 0
     if cal is None:
         why = f" (moved: {MOVED.read_text().strip()})" if MOVED.exists() else ""
         raise SystemExit(f"where the camera points is not known{why}: ./skycam.py calibrate --sky, under a clear sky")

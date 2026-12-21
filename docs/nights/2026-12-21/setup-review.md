@@ -32,3 +32,17 @@ polar or home, and `schedule.py run` started science regardless.
 Before 17:00 the sky was too bright to plate-solve, so the twilight minutes cost little science
 (darkness from 18:20). The 20 minutes on the house, 3 on the focuser hang and the out-of-order
 starts are the avoidable loss: about 30 minutes.
+
+## The security camera (added 17:45)
+
+The skyline sweep took it off its stand at 12:25 and never put it back; its cloud map refused to
+start at 16:30 ("where the camera points is not known"), and that refusal was acknowledged without
+a single picture being taken. From 16:30 to 17:35 it looked at the ground while four polar
+attempts (17:09, 17:14, 17:25, 17:31) failed to passing cloud that a plain picture would have
+shown, with its gaps. Put back on its sky framing at 17:35: broken cloud with clear patches.
+The cost is not in the minutes above but in every retry timed blind.
+
+Fixed since: the sweep puts it back on its telescope framing whether it ends, fails or is stopped;
+`./skycam.py look` gives a plain picture when not calibrated (the calibration stays stale until
+`calibrate --sky`: a preset is not proof of the framing); `nightly-setup` starts with fresh
+pictures from both cameras, and looks with both after a failed measurement.

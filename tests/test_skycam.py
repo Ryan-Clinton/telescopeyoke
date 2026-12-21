@@ -138,3 +138,20 @@ def test_a_share_near_a_boundary_keeps_its_word():
     look = {"stars": [{"seen": True}] * 76 + [{"seen": False}] * 24, "placed_by": "stars"}
     assert skycam.state(look) == "patchy"
     assert skycam.settled(look, "clear") == "clear" and skycam.settled(look, "cloud") == "patchy"
+
+
+def test_a_failed_sweep_still_puts_the_camera_back(monkeypatch, tmp_path):
+    # 21 December 2026: the camera was left on the ground after the skyline sweep.
+    import types
+    import pytest
+    import skysweep
+    import skycam
+    monkeypatch.setattr(skycam, "MOVED", tmp_path / "skycam-moved")
+    monkeypatch.setattr(skysweep, "SWEEPS", tmp_path)
+    back = []
+    monkeypatch.setattr(skysweep, "put_back", lambda: back.append(1))
+    monkeypatch.setattr(skysweep, "sweep", lambda *a: (_ for _ in ()).throw(RuntimeError("stopped")))
+    args = types.SimpleNamespace(add=None, dry_run=False, in_place=False)
+    with pytest.raises(RuntimeError):
+        skysweep.run(args)
+    assert back == [1] and skycam.MOVED.exists()
