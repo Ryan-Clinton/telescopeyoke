@@ -135,3 +135,22 @@ def test_science_waits_for_setup_but_setup_steps_do_not():
     assert schedule.setup_hold({"command": ["./skywatch.py"]}, not_ready) is None
     assert schedule.setup_hold({"command": ["./mount.py", "findhome"]}, not_ready) is None
     assert schedule.setup_hold({"command": ["./shoot.py", "M31"]}, {"ready": True, "left": []}) is None
+
+
+def test_findhome_keeps_its_places_only_for_the_same_home_and_deployment(monkeypatch, tmp_path):
+    # 21 December 2026: cloud cut findhome short three times; a rerun now
+    # visits only the places it lacks, while home and the deployment stand.
+    import time
+
+    import mount
+    import readiness
+    monkeypatch.setattr(mount, "HOME_PARTIAL", tmp_path / "partial.json")
+    monkeypatch.setattr(readiness, "deployed", lambda now, kit=None: 1000.0)
+    import records
+    rows = [{"hour_angle_h": -2, "side": "east"}]
+    records.write(mount.HOME_PARTIAL, {"reference": ["direct", 5], "dec_deg": 40, "saved": time.time(), "rows": rows})
+    assert mount.kept_home_rows(["direct", 5], 40) == rows
+    assert mount.kept_home_rows(["direct", 6], 40) == []
+    assert mount.kept_home_rows(["direct", 5], 30) == []
+    records.write(mount.HOME_PARTIAL, {"reference": ["direct", 5], "dec_deg": 40, "saved": 999.0, "rows": rows})
+    assert mount.kept_home_rows(["direct", 5], 40) == []

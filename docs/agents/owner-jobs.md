@@ -661,3 +661,5 @@ nights. Nothing here is done before that is known to fail.
 - A service job's stop must take its children: the 16:05 indiserver outlived its supervisor and held port 7625 against every restart.
 - `readiness.check_focus`: counts a focus since noon, not since deployment (polar and home use `deployed()`), and never reads a later `--check` that measured soft: it said "ok, 1.45" all night over HFR 25.
 - Night preflight: each service (myfp2, eqmod, keeper, skycam) checked for its owner alive and for answering a move/read, not only for its process.
+- askedfor (SignalSearchYoke's request, 21 Dec 23:05): write baseline_nights()'s own verdict into each result (`"baseline": {"counts", "why"}`, schema askedfor#/$defs/result), and plan a baseline visit's minutes from the star's good-frame rate at its exposure (20 Dec: 13.3 and 5.9 good minutes of 18 from 30-40 min).
+- findhome's resume (kept places, 21 Dec) was tried on the helper and on the real run; a full run on the pretend mount is still owed (the guard refused a demo findhome after two failures).

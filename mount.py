@@ -220,6 +220,11 @@ HOME_FRESH = 2 * 3600     # seconds a home measurement may be acted on
 # Each findhome keeps its frames, messages and fit here, one folder a run,
 # accepted or not, so a bad measurement can be looked at afterwards.
 HOME_RUNS = config.DATA / "cache" / "findhome"
+# The places a findhome has solved so far, kept as each is solved, so that a
+# run cut short by cloud is finished by visiting only the places it lacks
+# (as polar alignment keeps its looks; the owner, 21 December 2026). Used
+# again only while home, the declination and the deployment are unchanged.
+HOME_PARTIAL = HOME_RUNS / "partial.json"
 # From the last accepted findhome, the parts a new home leaves alone (the
 # tube's squareness, the polar axis), for `findhome --check`. Set aside by a
 # polar alignment run, which may follow a turn of the bolts.
@@ -882,7 +887,7 @@ class Mount:
         return residual, sigma
 
     def pointing_survey(self, site, hours=SURVEY_HOURS, dec=SURVEY_DEC, skyline=None, keep=True, for_home=False,
-                        check=False):
+                        check=False, kept=None, on_row=None):
         """Go to each hour angle at one declination, as the handset believes
         them (no correction applied), plate-solve, and record how far out
         the aim really is. Returns pointing_summary()'s account, and keeps
@@ -893,11 +898,17 @@ class Mount:
         if not CLOCK_FILE.exists():
             self.save_clock(site)
         offset = json.loads(CLOCK_FILE.read_text(encoding="utf-8"))["offset_deg"]
-        rows, last = [], None
+        rows, last = list(kept or []), None
+        done = {r["hour_angle_h"] for r in rows}
+        if done:
+            self.say("Kept from the last run: hour angles "
+                     + ", ".join(f"{h:+g} h" for h in sorted(done)) + "; only the others are visited.")
         led = set()
         # East to west whichever side the tube starts on: an extra swing over
         # the pole (25-30 s) buys every place reached the same way round.
         for hours_out in spots:
+            if hours_out in done:
+                continue
             # Aimed so that the tube really lands on the place planned, which
             # the limits and the skyline were checked for: once a place has
             # solved, its error is taken off the GoTo (the other side's with
@@ -973,6 +984,8 @@ class Mount:
                                         f"the aim's error jumped by {jump:.1f}°, where the geometry allows a few "
                                         "tenths: a clutch may have slipped, or something held the tube.")
             rows.append(row)
+            if on_row:
+                on_row(rows)
             self.say(f"hour angle {hours_out:+g} h ({rows[-1]['side']}): out by "
                      f"{rows[-1]['ha_error_deg']:+.2f}° in hour angle, {rows[-1]['dec_error_deg']:+.2f}° in Dec")
         if rows:
@@ -1007,13 +1020,21 @@ class Mount:
         run = HOME_RUNS / time.strftime("%Y%m%d-%H%M%S")
         if not self.recording:
             self.record(run)
-        survey = self.pointing_survey(site, hours, dec, skyline, keep=False, for_home=True)
+        reference = list(home_reference())
+        kept = kept_home_rows(reference, dec)
+
+        def keep_partial(rows):
+            records.write(HOME_PARTIAL, {"reference": reference, "dec_deg": dec, "saved": time.time(), "rows": rows})
+
+        survey = self.pointing_survey(site, hours, dec, skyline, keep=False, for_home=True,
+                                      kept=kept, on_row=keep_partial)
         found = home_fit(survey["rows"], dec)
         link, counts = home_reference()
         found.update(saved=time.time(), dec_deg=dec, rows=survey["rows"], goes_to=home_target(found),
                      link=link, home_counts=counts)
         records.write(run / "fit.json", found)
         if found["fits"]:
+            HOME_PARTIAL.unlink(missing_ok=True)
             keep_pointing(survey)
             records.write(HOME_FILE, found)
             # The parts of the account that a new home leaves as they were,
@@ -2551,6 +2572,20 @@ def home_target(found):
     """The axis readings where a home measurement puts home."""
     return {"ra_axis_deg": round(wrap(HOME_RA_AXIS - found["ra_home_error_deg"]), 3),
             "dec_axis_deg": round(HOME_DEC_AXIS - found["dec_home_error_deg"], 3)}
+
+
+def kept_home_rows(reference, dec):
+    """The places an unfinished findhome solved, if home, the declination
+    and the deployment are as they were: else none."""
+    try:
+        kept = json.loads(HOME_PARTIAL.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    import readiness
+    if kept.get("reference") != reference or kept.get("dec_deg") != dec \
+            or float(kept.get("saved") or 0) < readiness.deployed(time.time()):
+        return []
+    return kept.get("rows") or []
 
 
 def home_reference():
