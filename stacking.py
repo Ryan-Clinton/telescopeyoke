@@ -379,9 +379,11 @@ class MatchedCalibration(Calibration):
             self.flat_other_gain = raw is not None
         if raw is not None:
             flat_cards = dict(cards, **self._flat_cards)
-            flat_dark = self._newest(folder, dark_stem(flat_cards), flat_cards, DARK_CARDS, "flat-dark")
-            if flat_dark is None and float(flat_cards.get("EXPTIME") or 99) < SHORT_FLAT_S:
-                flat_dark = self._offset_dark(folder, flat_cards)
+            flat_dark = None
+            if float(flat_cards.get("EXPTIME") or 99) < SHORT_FLAT_S:     # before _newest says it is missing
+                flat_dark = self._offset_dark(folder, flat_cards, exact=dark_stem(flat_cards))
+            if flat_dark is None:
+                flat_dark = self._newest(folder, dark_stem(flat_cards), flat_cards, DARK_CARDS, "flat-dark")
             if flat_dark is not None:
                 light = raw - flat_dark
                 self.flat = np.clip(light / np.median(light), 0.2, None)
@@ -391,11 +393,13 @@ class MatchedCalibration(Calibration):
         self.scale = 1.0
         self.hot = None
 
-    def _offset_dark(self, folder, cards):
+    def _offset_dark(self, folder, cards, exact=None):
         """For a flat under SHORT_FLAT_S (narrowband flats take seconds): the shortest kept dark (up to OFFSET_DARK_S) at its gain, offset,
         read-out and temperature, as its bias. Measured 21 December 2026 on the 183M at 0 °C: the darks of
         16, 120 and 180 s all read 48.5-49.3, so the sensor's own signal is nil and a dark is its offset,
         as Siril's guide has a bias stand in for the flat-darks of short flats."""
+        if exact and versions(folder, exact):
+            return None                # a flat-dark of its own exposure is kept: _newest takes that
         keys = tuple(k for k in DARK_CARDS if k != "EXPTIME")
         stem = dark_stem(dict(cards, EXPTIME=None)).replace("dark-xs-", "dark-*s-")
         for path in sorted(Path(folder).glob(f"{stem}-v*.fits"),
