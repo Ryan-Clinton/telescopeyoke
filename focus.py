@@ -845,6 +845,11 @@ def last_star_focus(path=None):
 
 
 GOOD_ENOUGH = 1.1    # within this of the usual best, focus is left as it is
+# Past this many times the usual best, or no star measured at all, focus is
+# not there whatever reported it: Ekos's "focused" at 16:55 on 21 December
+# 2026 (HFR 1.45 on noise) was doughnuts 25 times the usual to our check.
+# Seeing alone has made it 2.8 times (22:42 that night) with focus right.
+FAR_OUT = 3.0
 
 
 def verdict(hfr, usual, doughnut=None):
@@ -949,7 +954,7 @@ def run_check(args):
         live.done("passed" if good else "soft", None, end_hfr=round(hfr, 2))
     if good:
         seen_good(hfr, scale)
-    else:
+    elif hfr is None or hfr > FAR_OUT * usual:
         seen_soft(hfr, doughnut)
     return {"hfr": hfr and round(hfr, 2), "hfr_arcsec": hfr and round(hfr * scale, 2),
             "usual_hfr": round(usual, 2), "good": good, "doughnut_px": doughnut}
@@ -1057,6 +1062,18 @@ def run_ekos(args):
     if result.get("camera_back") is False:
         raise interface.Refusal("CAMERA_NOT_CONNECTED", f"Ekos focused at {result['end']} (HFR {result['hfr']:.2f}), "
                                 "but the camera keeper did not take the camera back: ./keeper.py start")
+    # A run Ekos calls verified is measured once more with our own check, on
+    # the keeper's camera: on 21 December 2026 Ekos "focused" at 16:55 on
+    # noise (HFR 1.45-1.49 at every place over 1,000 counts) and nothing
+    # looked at a frame for five hours. A check that sees no star, or stars
+    # FAR_OUT times the usual, notes it soft (readiness then says so).
+    check = run_check(args)
+    if check["hfr"] is None or check["hfr"] > FAR_OUT * check["usual_hfr"]:
+        seen = (f"doughnuts {check['doughnut_px']} px" if check.get("doughnut_px") else
+                "no stars" if check["hfr"] is None else f"HFR {check['hfr']}")
+        raise interface.Refusal("FOCUS_UNKNOWN", f"Ekos reported focus at {result['end']} (HFR {result['hfr']:.2f}), "
+                                f"but the check frame after it measured {seen} against {check['usual_hfr']} "
+                                "usually: not focus. Look at the frame (web/latest.jpg) before running Ekos again.")
     return {"kept": True, "engine": "ekos", "position": result["end"], "start_position": result.get("start"),
             "ended_hfr": round(result["hfr"], 2), "filter": in_filter}
 
