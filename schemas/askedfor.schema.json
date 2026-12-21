@@ -432,6 +432,26 @@
           },
           "why": {
            "type": "string"
+          },
+          "checks": {
+           "type": "array",
+           "items": {
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "description": "Each check star's magnitude on this frame (fadestudy.py)."
+          },
+          "check_errors": {
+           "type": "array",
+           "items": {
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "description": "Each check star's error on this frame."
           }
          }
         }

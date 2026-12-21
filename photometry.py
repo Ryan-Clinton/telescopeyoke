@@ -578,10 +578,14 @@ def measure(session, name=None, new_stars=False, say=print):
     peak = [int(max(r["peak"][0] for r in seen)), int(max(r["peak"][k] for r in seen for k in used))]
     utc = lambda t: datetime.fromisoformat(t).strftime("%Y-%m-%dT%H:%M:%SZ")      # noqa: E731
     out = [{"utc": utc(r["utc"]), "mag": None, "error": None, "quality": "bad", "why": r["why"]} for r in rows if "flux" not in r]
-    for r, m, e, q, w in zip(seen, mag, noise, quality, why):
+    for r, m, e, q, w, cm, ce in zip(seen, mag, noise, quality, why, check, check_noise):
         fine = np.isfinite(m) and np.isfinite(e)
+        # The check stars' own magnitudes and errors each frame, kept so what their wander is worth
+        # (BEYOND_NOISE) can be measured by planting drifts in them (fadestudy.py, 21 December 2026).
+        keep = lambda v: [round(float(x), 4) if np.isfinite(x) else None for x in v]      # noqa: E731
         out.append({"utc": utc(r["utc"]), "mag": round(float(m), 4) if fine else None,
-                    "error": round(float(e), 4) if fine else None, "quality": q, **({"why": w} if w else {})})
+                    "error": round(float(e), 4) if fine else None, "quality": q, **({"why": w} if w else {}),
+                    "checks": keep(cm), "check_errors": keep(ce)})
     out.sort(key=lambda p: p["utc"])
     # Which nights were in an event is worked out from the request as it is now, for every night, as the planner does.
     during = lambda run: askedfor.events_in(asked, askedfor.when(run["start"]), askedfor.when(run["end"])) if asked else []  # noqa: E731
