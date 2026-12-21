@@ -581,7 +581,14 @@ nights. Nothing here is done before that is known to fail.
   RA from `reuse()` and measure Dec alone (its north engagement by the three-step rule); (2) a check whose star is
   lost to cloud (no star above the background) waits and checks again rather than calibrating from scratch;
   (3) `_verify` and `south_alone` to use the three-step engagement rule `_calibrate` uses; (4) the verify pulse
-  lengths from the target's Dec, not the saved one. Not wanted: new guiding algorithms (PHD2 is the long-term route).
+  lengths from the target's Dec, not the saved one. Not wanted: new guiding algorithms (PHD2 is the long-term route). (5) A04: a drift
+  reading that is implausible (706"/min under cloud at 21:11) not used to choose Dec's way or as a correction; an
+  asked-for way kept. (6) A09: a calibration rate far from the guide rate refused, not kept with a note.
+  Where the Dec slack time goes (`cache/dec-crossings.jsonl`, 20 December): the crossing stops at the star's
+  first movement after only 62-124" (8-17 s at the guide rate, 7.1"/s: the 120"/s fast rate is recorded but the
+  crossing ends before it matters), then `_calibrate`'s engagement loop takes 21-30 steps of 1.5 s at the guide
+  rate (88-116 s, 220-320") before three clean moves: the slack is taken there, slowly. Wanted: the crossing
+  to carry on at the fast rate until engagement is confirmed by the three-step rule, not stop at first movement.
 - Photometry's sensitivity, measured (asked 21 December 2026): fades of 0.01, 0.03, 0.10, 0.30 and 0.60 mag planted in
   real recorded runs (clear, thin and patchy cloud, changing seeing, faint checks) and in the same runs with none,
   several noise draws each: the share found, the false fades, the depth and error recovered. Then set from it
