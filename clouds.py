@@ -1682,6 +1682,9 @@ def _hm(t):
     return f"{dt.datetime.fromtimestamp(t):%H:%M}"
 
 
+NO_RANGE_S = 30 * 60
+
+
 def _judged(p, seen, st):
     """One prediction's line, and its place in its kind's tally `st`."""
     import datetime as dt
@@ -1712,7 +1715,11 @@ def _judged(p, seen, st):
         else:
             tally["not enough looks"] += 1
             return head + f"; not enough looks ({len(looks)}, an hour or more unseen)"
-    lo, hi = (dt.datetime.fromisoformat(v).timestamp() for v in p["range"])
+    if p.get("range"):
+        lo, hi = (dt.datetime.fromisoformat(v).timestamp() for v in p["range"])
+    else:     # a forecast that gave a time but no range (the rain nowcast): its time give or take NO_RANGE_S
+        at = dt.datetime.fromisoformat(p["arrives"]).timestamp()
+        lo, hi = at - NO_RANGE_S, at + NO_RANGE_S
     w_end = hi + 60 * (p.get("lasts_min") or 60)
     during = [s for s in looks if lo <= s["t"] <= w_end]
     promised = dt.datetime.fromisoformat(p["arrives"]).timestamp()
