@@ -289,3 +289,12 @@ def test_the_kit_outside_and_set_up_is_ready_to_begin(monkeypatch):
     assert got["stage"] == "setting up" and [c["check"] for c in got["left"]] == ["focus"]
     state["outside"] = "NOT"
     assert readiness.stage(cooled=True)["stage"] == "indoors"
+
+
+def test_a_picture_in_progress_left_out_is_refused(ctx):
+    """Every picture in progress that can be seen is a target or under also
+    (21 December 2026)."""
+    r = report(ctx, [star(ctx), star(ctx, "picture-m33-l", kind="picture in progress", ra=23.46, dec=30.66)])
+    assert any("picture-m33-l" in w for w in nightplan.check(brief(("m31", "19:00", 30)), r))
+    named = brief(("m31", "19:00", 30), also=[{"candidate": "picture-m33-l", "why": "M31 first tonight."}])
+    assert not any("picture-m33-l" in w for w in nightplan.check(named, r))

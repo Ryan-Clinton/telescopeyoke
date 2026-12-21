@@ -80,6 +80,13 @@ def check(brief, report):
     have = {c["id"]: c for c in report["candidates"]}
     wrong = [f"{x['candidate']} is not in tonight's facts" for x in brief["targets"] + brief["also"] if x["candidate"] not in have]
     told = {t["candidate"] for t in brief["targets"]}
+    # Every picture in progress that can be seen tonight is weighed in the
+    # briefing, as a target or under "also", never left out (the owner,
+    # 20 December 2026: pictures asked for were missing from the page).
+    named = told | {x["candidate"] for x in brief["also"]}
+    wrong += [f"{c['id']} (a picture in progress, visible tonight) is not in the briefing: a target or under also"
+              for c in report["candidates"] if c.get("kind") == "picture in progress" and c.get("windows")
+              and c["id"] not in named]
     wrong += [f"{s['name']} is in the schedule but not among the targets" for s in brief["schedule"] if s.get("candidate") and s["candidate"] not in told]
     timed = []
     for s in brief["schedule"]:
