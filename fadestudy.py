@@ -23,6 +23,7 @@ import photometry
 import records
 
 DEPTHS = (0.0, 0.01, 0.03, 0.10, 0.30, 0.60)
+DRIFTS = (0.0, 0.01, 0.02, 0.05, 0.10)     # mag, a slow drift planted in one check star across the run
 PLACES = 5          # where in the run the fade is put: the "draws"
 SHARE = 1 / 3       # of the run's good points the fade covers
 
@@ -73,13 +74,51 @@ def study(say=print):
     return rows
 
 
+def checked():
+    """The kept runs whose points carry their check stars (photometry.py since 21 December 2026)."""
+    for f in sorted(Path(config.DATA, "frames").glob("*/*/photometry.json")):
+        d = json.loads(f.read_text())
+        good = [p for p in d.get("points", []) if p.get("quality") == "good" and p.get("checks")]
+        if len(good) >= 2 * photometry.GROUP:
+            as_array = lambda key: np.array([[np.nan if v is None else v for v in p[key]] for p in good], float)  # noqa: E731
+            yield f.parent, d, as_array("checks"), as_array("check_errors")
+
+
+def drift_study(say=print):
+    """BEYOND_NOISE: a drift of each size planted in each check star in turn,
+    the run judged as photometry.py judges it: how often the checks are said
+    to wander beyond their noise, with nothing planted and with each drift."""
+    rows = []
+    for folder, d, checks, errors in checked():
+        n, good = len(checks), np.ones(len(checks), bool)
+        mag = np.zeros(n)
+        for size in DRIFTS:
+            flags = []
+            for k in range(checks.shape[1]):
+                c = checks.copy()
+                c[:, k] += np.linspace(0, size, n)
+                _, why, figures = photometry.judge(mag, good, c, [], [], check_noise=errors)
+                flags.append(bool(why and "more than their noise" in why))
+            c = checks + np.linspace(0, size, n)[:, None]        # every check star at once: the comparison moved
+            _, why_all, _ = photometry.judge(mag, good, c, [], [], check_noise=errors)
+            row = {"run": f"{folder.parent.name}/{folder.name}", "checks": int(checks.shape[1]), "drift": size,
+                   "flagged_one": round(sum(flags) / len(flags), 2),
+                   "flagged_all": bool(why_all and "more than their noise" in why_all),
+                   "check_scatter": figures.get("check_scatter"), "check_expected": figures.get("check_expected")}
+            rows.append(row)
+            say(f"{row['run'][:34]:34} drift {size:4.2f}: one check star flagged {row['flagged_one']:.0%}, "
+                f"all of them {'flagged' if row['flagged_all'] else 'not flagged'}")
+    return rows
+
+
 def main(argv=None):
     argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args(argv)
     rows = study()
+    drifts = drift_study()
     out = Path(config.DATA, "cache", "fadestudy.json")
     records.write(out, {"made_with": {"FADE": photometry.FADE, "BEYOND_NOISE": photometry.BEYOND_NOISE,
                                              "GROUP": photometry.GROUP, "places": PLACES, "share": SHARE},
-                        "rows": rows})
+                        "rows": rows, "drifts": drifts})
     print(f"kept in {out}")
     return 0
 
