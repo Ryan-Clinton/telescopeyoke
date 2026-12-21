@@ -33,7 +33,7 @@ def test_a_running_watch_must_be_looking():
 
 def test_any_not_stops_ready(monkeypatch):
     ok = {"state": "ok"}
-    for name in ("outside", "rain", "clock", "camera", "focus", "polar", "calibration", "schedule"):
+    for name in ("outside", "rain", "clock", "camera", "focus", "polar", "home", "calibration", "schedule"):
         monkeypatch.setattr(readiness, f"check_{name}", lambda *a, n=name, **k: {**ok, "check": n})
     monkeypatch.setattr(readiness, "check_imaging", lambda *a, **k: {**ok, "check": "imaging"})
     monkeypatch.setattr(readiness, "check_streams", lambda *a, **k: {"state": "NOT", "check": "streams"})
@@ -75,3 +75,63 @@ def test_queued_steps_need_a_runner():
     plan = {"steps": [{"label": "M31"}]}
     assert readiness.check_schedule(plan, runner=False)["state"] == "NOT"
     assert readiness.check_schedule(plan, runner=True)["state"] == "ok"
+
+
+def _setup_files(tmp_path, monkeypatch, files):
+    import json
+
+    import config
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    monkeypatch.setattr(config, "load", lambda *a, **k: {"site": {"latitude": 55.0}})
+    (tmp_path / "cache").mkdir(parents=True)
+    for name, body in files.items():
+        (tmp_path / "cache" / name).write_text(json.dumps(body))
+
+
+OUT = {"state": "out", "since": NOW - 3600}
+
+
+def test_polar_and_home_from_before_the_kit_went_out_do_not_count(tmp_path, monkeypatch):
+    # 21 December 2026: the kit came in and went out again; last night's polar and home are not tonight's.
+    _setup_files(tmp_path, monkeypatch, {
+        "polar.json": {"azimuth_deg": 0.01, "altitude_deg": 0.01, "measured": NOW - 7200},
+        "home_fit.json": {"fits": True, "saved": NOW - 7200, "ra_home_error_deg": 0.0, "dec_home_error_deg": 0.0}})
+    assert readiness.check_polar(NOW, OUT)["state"] == "NOT"
+    assert readiness.check_home(NOW, OUT)["state"] == "NOT"
+
+
+def test_polar_is_judged_on_each_axis(tmp_path, monkeypatch):
+    # 13' of azimuth alone passed the old combined test (under 14.1').
+    _setup_files(tmp_path, monkeypatch, {"polar.json": {"azimuth_deg": 0.38, "altitude_deg": 0.0, "measured": NOW - 60}})
+    assert readiness.check_polar(NOW, OUT)["state"] == "NOT"
+    _setup_files(tmp_path / "b", monkeypatch, {"polar.json": {"azimuth_deg": 0.2, "altitude_deg": 0.1, "measured": NOW - 60}})
+    assert readiness.check_polar(NOW, OUT)["state"] == "ok"
+
+
+def test_home_needs_findhome_after_polar_then_truehome_when_far(tmp_path, monkeypatch):
+    fit = {"fits": True, "saved": NOW - 300, "ra_home_error_deg": 2.0, "dec_home_error_deg": 6.1}
+    _setup_files(tmp_path, monkeypatch, {"polar.json": {"measured": NOW - 600}, "home_fit.json": fit})
+    assert readiness.check_home(NOW, OUT)["state"] == "NOT"                  # far out, not yet recorded
+    _setup_files(tmp_path / "b", monkeypatch, {"polar.json": {"measured": NOW - 600}, "home_fit.json": fit,
+                                                "direct_mount.json": {"home_saved": NOW - 100}})
+    assert readiness.check_home(NOW, OUT)["state"] == "ok"                   # truehome recorded it
+    _setup_files(tmp_path / "c", monkeypatch, {"polar.json": {"measured": NOW - 60}, "home_fit.json": fit,
+                                                "direct_mount.json": {"home_saved": NOW - 100}})
+    assert readiness.check_home(NOW, OUT)["state"] == "NOT"                  # polar changed after it
+
+
+def test_a_waiver_is_the_owners_words_for_this_deployment_only(tmp_path, monkeypatch):
+    _setup_files(tmp_path, monkeypatch, {})
+    readiness.waive("home", "skip home tonight", NOW, OUT)
+    assert "home" in readiness.waivers(NOW, OUT)
+    assert readiness.waivers(NOW, {"state": "out", "since": NOW - 60}) == {}  # carried in and out again
+
+
+def test_science_waits_for_setup_but_setup_steps_do_not():
+    import schedule
+    not_ready = {"ready": False, "left": [{"check": "polar", "detail": "not measured"}]}
+    assert schedule.setup_hold({"command": ["./shoot.py", "M31"]}, not_ready)
+    assert schedule.setup_hold({"command": ["./patrol.py", "m31-novae"]}, not_ready)
+    assert schedule.setup_hold({"command": ["./skywatch.py"]}, not_ready) is None
+    assert schedule.setup_hold({"command": ["./mount.py", "findhome"]}, not_ready) is None
+    assert schedule.setup_hold({"command": ["./shoot.py", "M31"]}, {"ready": True, "left": []}) is None

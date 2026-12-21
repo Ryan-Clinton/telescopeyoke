@@ -13,7 +13,6 @@ are checked last and only once frames are coming: they follow observing,
 never lead it. It reads only: nothing here moves or starts anything.
 """
 import argparse
-import math
 import re
 import sys
 import time
@@ -21,8 +20,16 @@ from pathlib import Path
 
 import config
 
-ORDER = ("outside", "rain watch", "clock", "camera", "focus", "polar", "calibration", "schedule", "imaging",
-         "streams")
+ORDER = ("outside", "rain watch", "clock", "camera", "focus", "polar", "home", "calibration", "schedule",
+         "imaging", "streams")
+
+# What must be done since the kit last went out before science imaging may
+# start (21 December 2026: the night began with the polar axis and home taken
+# on trust after a day of skyline work, and the schedule started regardless).
+# Each is waived only on the owner's word, for this deployment (--waive).
+SETUP = ("clock", "camera", "focus", "polar", "home")
+WAIVERS = "setup-waivers.json"
+HOME_GOOD_DEG = 0.3     # a measured home this close needs no truehome
 
 
 def _ok(name, state, detail):
@@ -99,19 +106,77 @@ def check_focus(now):
     return _ok("focus", "ok", f"checked tonight{f', star size {hfr:.2f}' if hfr else ''}")
 
 
-def check_polar(now):
+def deployed(now, kit=None):
+    """When this deployment began: the later of the night's start and the
+    owner's word that the kit is out. Setup done before it does not count:
+    the tripod has been carried since."""
+    import kitwatch
+    rec = kit if kit is not None else kitwatch.status()
+    since = float(rec.get("since") or 0) if rec.get("state") == "out" else 0.0
+    return max(_since_noon(now), since)
+
+
+def waivers(now, kit=None):
+    """{step: {"words", "at"}} the owner waived for this deployment."""
+    import records
+    kept = records.read(config.DATA / "cache" / WAIVERS, empty=None) or {}
+    if float(kept.get("deployed") or 0) != deployed(now, kit):
+        return {}
+    return kept.get("waived") or {}
+
+
+def waive(step, words, now=None, kit=None):
+    """Record the owner's own words waiving one setup step for this deployment."""
+    import records
+    if step not in SETUP:
+        raise SystemExit(f"--waive: one of {', '.join(SETUP)}")
+    if not words.strip():
+        raise SystemExit("--waive needs the owner's own words")
+    now = now or time.time()
+    path = config.DATA / "cache" / WAIVERS
+    kept = records.read(path, empty=None) or {}
+    began = deployed(now, kit)
+    if float(kept.get("deployed") or 0) != began:
+        kept = {"deployed": began, "waived": {}}
+    kept["waived"][step] = {"words": words.strip(), "at": now}
+    records.write(path, kept)
+    return kept["waived"][step]
+
+
+def check_polar(now, kit=None):
+    began = deployed(now, kit)
     t, p = _record("polar.json", "measured")
     tried, _ = _record("polar_tried.json", "measured")
-    if tried and tried >= _since_noon(now) and tried > (t or 0):
-        return _ok("polar", "unknown", "tonight's last measurement was only rough: ./polaralign.py --step 20 again")
-    if t and t >= _since_noon(now):
-        out = p.get("total_deg", float("nan"))
+    if tried and tried >= began and tried > (t or 0):
+        return _ok("polar", "NOT", "this deployment's last measurement was only rough: ./polaralign.py --step 20 again")
+    if t and t >= began:
         import polaralign
-        if out * 60 <= polaralign.TARGET_ARCMIN * math.sqrt(2):     # the target is for each axis
-            return _ok("polar", "ok", f"{out:.2f}° from the pole, measured tonight")
-        return _ok("polar", "unknown", f"{out:.2f}° from the pole, measured tonight: over the "
-                   f"{polaralign.TARGET_ARCMIN:g}' an axis that guided frames need; imaging can go on")
-    return _ok("polar", "unknown", "not measured tonight: needed only if the tripod moved (the setup's rule)")
+        sizes = polaralign.out_by(p.get("azimuth_deg", float("nan")), p.get("altitude_deg", float("nan")),
+                                  config.load()["site"]["latitude"])
+        (az, az_over), (alt, alt_over) = sizes["azimuth"], sizes["altitude"]
+        if not (az_over or alt_over) and az == az and alt == alt:    # each axis on its own (nan is never ok)
+            return _ok("polar", "ok", f"azimuth {az:.0f}', altitude {alt:.0f}', measured since the kit went out")
+        return _ok("polar", "NOT", f"azimuth {az:.0f}', altitude {alt:.0f}' measured since the kit went out: over "
+                   f"{polaralign.TARGET_ARCMIN:g}' on an axis: the bolts, then ./polaralign.py --turned")
+    return _ok("polar", "NOT", "not measured since the kit went out: ./polaralign.py --step 20")
+
+
+def check_home(now, kit=None):
+    """Home measured against the sky since the kit went out (findhome), after
+    the polar measurement, and either close or recorded (truehome)."""
+    began = deployed(now, kit)
+    t, f = _record("home_fit.json", "saved")
+    if not (t and t >= began and f.get("fits")):
+        return _ok("home", "NOT", "not measured since the kit went out: ./mount.py findhome (after polar alignment)")
+    polar, _ = _record("polar.json", "measured")
+    if polar and polar > t:
+        return _ok("home", "NOT", "measured before tonight's polar alignment: ./mount.py findhome again")
+    ra, dec = abs(f.get("ra_home_error_deg") or 0), abs(f.get("dec_home_error_deg") or 0)
+    trued, _ = _record("direct_mount.json", "home_saved")
+    if max(ra, dec) <= HOME_GOOD_DEG or (trued and trued > t):
+        return _ok("home", "ok", f"measured since the kit went out (RA {ra:.2f}°, Dec {dec:.2f}°"
+                   + (", then recorded by truehome)" if trued and trued > t else ")"))
+    return _ok("home", "NOT", f"out by RA {ra:.2f}°, Dec {dec:.2f}°: ./mount.py truehome")
 
 
 def check_calibration(index=None, gain=None, temp=None):
@@ -185,16 +250,18 @@ def stage(now=None, cooled=None):
     """How far the kit is from observing: "indoors", "setting up" (outside,
     with what is left in `left`), "ready" (to begin) or "observing". Apart
     from ready_to_leave, which needs the schedule running and frames coming
-    and so is never true before the first target. Polar alignment, missing
-    darks, the rain watch and the schedule do not hold up a start."""
+    and so is never true before the first target. Every SETUP step since the
+    kit went out holds up a start unless the owner waived it; missing darks,
+    the rain watch and the schedule do not."""
     now = now or time.time()
     outside = check_outside(now)
     if outside["state"] != "ok":
         return {"stage": "indoors", "ready": False, "left": [outside]}
-    checks = [check_clock(now), check_focus(now)]
+    checks = [check_clock(now), check_focus(now), check_polar(now), check_home(now)]
     if config.hardware()["camera"].get("cooled") if cooled is None else cooled:
         checks.insert(1, check_camera())
-    left = [c for c in checks if c["state"] != "ok"]
+    waived = waivers(now)
+    left = [c for c in checks if c["state"] != "ok" and c["check"] not in waived]
     if left:
         return {"stage": "setting up", "ready": False, "left": left}
     observing = check_imaging(now)["state"] == "ok"
@@ -204,13 +271,17 @@ def stage(now=None, cooled=None):
 def report(now=None):
     now = now or time.time()
     out = [check_outside(now), check_rain(), check_clock(now), check_camera(), check_focus(now), check_polar(now),
-           check_calibration(), check_schedule()]
+           check_home(now), check_calibration(), check_schedule()]
+    for c in out:
+        w = waivers(now).get(c["check"])
+        if w and c["state"] != "ok":
+            c.update(state="ok", detail=f"waived by the owner: \"{w['words']}\" ({c['detail']})")
     img = check_imaging(now)
     out += [img, check_streams(img["state"] == "ok")]
     # Every check but the streams counts: a NOT anywhere else stops "ready";
-    # polar and calibration may be unknown (polar only after the tripod moved;
-    # darks can follow). The streams are reported, never block imaging.
-    ready = all(c["state"] == "ok" or (c["state"] == "unknown" and c["check"] in ("polar", "calibration"))
+    # calibration may be unknown (darks can follow). The streams are reported,
+    # never block imaging.
+    ready = all(c["state"] == "ok" or (c["state"] == "unknown" and c["check"] == "calibration")
                 for c in out if c["check"] != "streams")
     return {"ready_to_leave": ready, "checks": out}
 
@@ -218,7 +289,13 @@ def report(now=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--waive", nargs=2, metavar=("STEP", "WORDS"),
+                    help="the owner's own words waiving one setup step for this deployment only")
     args = ap.parse_args(argv)
+    if args.waive:
+        w = waive(*args.waive)
+        print(f"{args.waive[0]}: waived for this deployment: \"{w['words']}\"")
+        return 0
     r = report()
     if args.json:
         import interface

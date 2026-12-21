@@ -280,9 +280,10 @@ def test_fill_never_offers_a_star_asked_for(monkeypatch):
 
 def test_the_kit_outside_and_set_up_is_ready_to_begin(monkeypatch):
     import readiness
-    state = {"outside": "ok", "clock": "ok", "camera": "ok", "focus": "ok", "imaging": "NOT"}
+    state = {"outside": "ok", "clock": "ok", "camera": "ok", "focus": "ok", "polar": "ok", "home": "ok", "imaging": "NOT"}
     for k in state:
         monkeypatch.setattr(readiness, f"check_{k}", lambda *a, k=k, **kw: {"check": k, "state": state[k], "detail": k})
+    monkeypatch.setattr(readiness, "waivers", lambda *a, **k: {})
     assert readiness.stage(cooled=True)["stage"] == "ready"
     state["focus"] = "NOT"
     got = readiness.stage(cooled=True)

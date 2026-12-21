@@ -922,6 +922,25 @@ def hold_runner_lock():
 WAIT_SAY_S = 300   # seconds between lines while waiting for a step's start: under the jobs stall limit
 
 
+SCIENCE = ("shoot.py", "patrol.py", "starwatch.py", "lucky.py", "mosaic.py")
+
+
+def setup_hold(step, stage=None):
+    """Why this step may not start yet, or None: a science step (an imaging
+    run, a patrol, a star watch) waits until readiness.stage says the setup is
+    done since the kit went out, or the owner waived what is missing. Setup
+    and other steps (a sky watch, focus, polar, findhome) are never held."""
+    if not any(Path(w).name in SCIENCE for w in (step.get("command") or [])[:2]):
+        return None
+    if config.DEMO:
+        return None
+    import readiness
+    st = stage if stage is not None else readiness.stage()
+    if st.get("ready"):
+        return None
+    return "; ".join(f"{c['check']}: {c['detail']}" for c in st.get("left", [])) or st.get("stage", "not ready")
+
+
 def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=None):
     """The queued steps in order. A step given by process id is waited for;
     the rest are started here, each when the one before has ended and not
@@ -1061,6 +1080,16 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
                     run.said_wait = time.time()
                 sleep(min(60, until - time.time()))
                 continue
+        held = setup_hold(step)
+        if held:
+            # Science waits for the night's setup (readiness.SETUP), whoever
+            # started the runner (21 December 2026: a run began with the
+            # polar axis and home never measured). Setup steps still run.
+            if time.time() - getattr(run, "said_setup", 0) >= WAIT_SAY_S:
+                say(f"{datetime.now():%H:%M} {step['label']}: held, the setup is not done: {held}")
+                run.said_setup = time.time()
+            sleep(60)
+            continue
         from planning import windows
         late = windows.missed(step, time.time())
         if late:

@@ -237,8 +237,9 @@ no answer. A failed plate solve before this step says nothing about cloud.
 
 ## 5. Polar alignment
 
-Only needed when the tripod has been moved or its foot marks are lost;
-otherwise the last alignment stands. First a GoTo with plate solving to a
+Needed whenever the tripod has been moved, which on a rig carried in and out
+is every deployment (`./readiness.py` counts only a measurement since the kit
+was recorded out). First a GoTo with plate solving to a
 bright star in a part of the sky they said is clear (Vega in autumn
 evenings), which also measures the pointing:
 
@@ -252,6 +253,23 @@ once they have turned it, run it again with `--turned`. It asks for a turn
 only where an axis is more than 10' out (`docs/calibration.md`, "Good enough").
 The altitude bolts are hard to turn: under half a degree on altitude, give the
 figure and the turn, and do not ask for it. Imaging never waits for either. A house or tree in the way of the third picture: a smaller `--step`.
+
+## 5b. True home (every deployment, after step 5)
+
+The polar axis first, then home: `findhome` models the mount's geometry,
+polar error included, so a home measured before the polar check is measured
+again after it. Every time the kit has been carried out, and after any day of
+work that moved the mount (21 December 2026: a skyline survey all afternoon,
+then home taken on trust):
+
+    ./mount.py findhome        eight plate solves, about 3 minutes (161 s on 19 November)
+    ./mount.py truehome        only when it is out by more than 0.3° on an axis
+
+`./readiness.py` holds science until polar and home are measured since the
+kit went out (`schedule.py run` waits on it); only the owner's own words
+waive one, for that deployment: `./readiness.py --waive home "their words"`.
+In twilight (under about 20 stars a frame) the solves fail: start it once the
+sky watch sees stars, not before.
 
 ## 6. GoTo and image
 
@@ -311,7 +329,6 @@ and which were kept, in the night's notes.
 
 ## Not tonight unless asked
 
-Finding the true home (`findhome`, `truehome`, then marking the joints with
-paint, nail varnish or a scratch, never crayon or chalk) and `pointing`:
-each is a calibration for a spare clear night, not part of
-getting a picture.
+`./mount.py pointing` and marking the joints (paint, nail varnish or a
+scratch, never crayon or chalk): calibrations for a spare clear night.
+Finding the true home is not among them: it is step 5b, every deployment.

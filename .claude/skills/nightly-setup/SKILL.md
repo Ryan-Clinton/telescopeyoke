@@ -72,6 +72,16 @@ this skill nor setup-routine.md said to start one.
   run without it.
 - No warnings about cables, standing clear or the tube swinging.
 
+## Taking over from daytime work
+
+Another session's work by day (a skyline survey, landmark sweeps, the LED)
+leaves the kit outside, cold and watched, but not set up: where the tube
+points, the focuser, polar and home are all unknown. Start from step 1 with
+`./readiness.py`, never from the records that the kit is out. The schedule
+holds every science step until `./readiness.py`'s setup lines are ok
+(21 December 2026: a sky watch sat 20 minutes on the house, then a run began
+with no polar check or home).
+
 ## Before each step
 
 1. Look first: `./newhardware.py` (or `lsusb` on Ubuntu), `./doctor.py
@@ -136,7 +146,10 @@ project's commands refuse what is unsafe.
    move by hand, nor again after a restart. Then say the level; focus if it is
    soft or the person asks. No stars: the skill's "No stars", before any
    question to the person.
-5. Polar alignment only if the tripod moved: the `polar-align` skill.
+5. Polar alignment, every deployment (the tripod was carried out): the
+   `polar-align` skill. Then true home: `./mount.py findhome`, and
+   `./mount.py truehome` when it is out by more than 0.3°
+   (`docs/agents/setup-routine.md` 5b). Polar first, home second.
 6. Darks for tonight: `./readiness.py`'s calibration line says whether
    darks exist at tonight's gain; none, and the night's end or the next
    cloudy spell takes them (`./calibrate.py dark`), said now, not found at

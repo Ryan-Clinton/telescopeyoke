@@ -521,6 +521,7 @@ class DirectHandset:
     def set_home(self):
         """Record that the mount is at its home position now. Moves nothing."""
         self.state["home"] = [self.board.position(RA), self.board.position(DEC)]
+        self.state["home_saved"] = time.time()      # readiness: a truehome after tonight's findhome
         self.state.pop("home_forgotten", None)
         self._save()
         return self.state["home"]

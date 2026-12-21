@@ -79,13 +79,18 @@ def test_the_target_is_phd2s_ten_arcminutes():
     assert polaralign.out_by(0.2, 0.2, 55) == {"azimuth": (6.9, False), "altitude": (12.0, True)}
 
 
-@pytest.mark.parametrize("out, rough_since, state", [(0.1, False, "ok"), (4.0, False, "unknown"), (0.1, True, "unknown")])
+@pytest.mark.parametrize("out, rough_since, state", [(0.1, False, "ok"), (4.0, False, "NOT"), (0.1, True, "NOT")])
 def test_readiness_reads_the_size_and_the_trust(monkeypatch, out, rough_since, state):
+    # Since 21 December 2026 each axis is judged on its own, and anything short of a trusted
+    # measurement within 10' an axis since the kit went out holds up science (NOT, not unknown).
+    import config
     now = time.time()
     monkeypatch.setattr(readiness, "_since_noon", lambda now: now - 3600)
+    monkeypatch.setattr(config, "load", lambda *a, **k: {"site": {"latitude": 55.0}})
     monkeypatch.setattr(readiness, "_record", lambda name, key: (
-        (now - 60, {"total_deg": out}) if name == "polar.json" else (now - (10 if rough_since else 60), {})))
-    assert readiness.check_polar(now)["state"] == state
+        (now - 60, {"azimuth_deg": out, "altitude_deg": out / 2}) if name == "polar.json"
+        else (now - (10 if rough_since else 60), {})))
+    assert readiness.check_polar(now, {"state": "out", "since": now - 1800})["state"] == state
 
 
 def test_old_drifts_go_when_the_axis_has_moved(tmp_path):

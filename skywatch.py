@@ -197,6 +197,13 @@ def watch(until, every, exposure, guide_check=False):
         # deadline is over, never tomorrow's 02:00.
         print(f"The deadline {until} has passed: not watching.", flush=True)
         return False
+    import mount
+    why = mount.not_on_sky()
+    if why:
+        # A house or tree is not cloud (21 December 2026: 20 minutes of frames
+        # of the house, read as a sky without stars).
+        print(f"Not watching: {why}", flush=True)
+        return False
     was = clear_filter()
     try:
         with SkyCamera():

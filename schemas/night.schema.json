@@ -189,7 +189,7 @@
       "required": ["clear_minutes", "from", "ready", "steps", "left_out", "note", "alternatives"],
       "properties": {"clear_minutes": {"type": ["integer", "null"]},
                      "from": {"type": ["string", "null"], "description": "When the plan can start (local time, ISO 8601)."},
-                     "ready": {"type": "boolean", "description": "Whether observing can begin now (readiness.stage): outside, clock set, camera cold, focus checked."},
+                     "ready": {"type": "boolean", "description": "Whether observing can begin now (readiness.stage): outside, clock set, camera cold, focus checked, polar alignment and home measured since the kit went out (or waived by the owner)."},
                      "alternatives": {"type": "array", "description": "Big targets up in the plan's time, the other choice to the patrols: what, about, size, best, new.",
                                       "items": {"type": "object", "required": ["what", "about", "size", "best", "new"]}},
                      "in_progress": {"type": "array", "description": "Pictures being built up (programmes/pictures/aims.toml) that are up tonight: minutes stacked per filter, and what each filter still wants as the owner said it.",
