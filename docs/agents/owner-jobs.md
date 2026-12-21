@@ -611,8 +611,6 @@ nights. Nothing here is done before that is known to fail.
 - Comparison and check stars: prefer brighter, unsaturated, steady ones of a colour like the target's
   (SignalSearchYoke asked for brighter checks, 21 December 2026), for new fields only: a field's kept stars stay,
   so its nights still compare (`--new-stars` chooses again, and breaks that).
-- `tests/test_declash.py::test_measured_slack_kept_and_used` fails on main (None against 168.0), seen 21 December
-  2026, not looked into.
 - The calibration check's RA rate (0.91 against 0.62 px/s on P4): investigate from the logs (the check's east follows west: RA reversal slack?); do not widen the tolerance.
 - Measure settle() time against frames accepted before changing it.
 - North-only: tell the owner's asked direction apart from one chosen by drift; no restarts when the asked direction cannot correct the error.
