@@ -386,6 +386,13 @@ class Calibrator:
             self.where = (star.x, star.y)
             track.append((times["mid"], star.x, star.y))
         self.drift = guidemath.drift_rate(track, last=len(track))
+        if float(np.hypot(*self.drift)) * SCALE > DRIFT_MOST:
+            # Not a drift this mount makes (A04: 706"/min under cloud, 20
+            # December 2026, 21:11): a cloud-dimmed centroid, not tracking.
+            # Not taken off the legs, and not used to choose Dec's way.
+            self.say(f"  drift {float(np.hypot(*self.drift)) * SCALE * 60:.0f}\"/min is not a drift this mount "
+                     f"makes (over {DRIFT_MOST * 60:.0f}\"/min): taken as none")
+            self.drift = np.zeros(2)
         self.since = track[-1][0]
         self.last = self.where
         return self.drift
@@ -758,6 +765,20 @@ def dec_test(cam, seconds, dec, west, gain=None, steps=DEC_TEST_STEPS, rate=GUID
     return looks
 
 
+RATE_FAR = 2.0     # a measured guide rate over twice, or under half, the one sent is refused (A09).
+                   # Kept calibrations: 6.8-13.2"/s at 7.1 sent; 32-41"/s on 16-17 December (the
+                   # mount's own link, RA only) was not the guide rate at all.
+
+
+def rate_plausible(label, measured, rate):
+    """Refuse a calibration whose measured rate is far from the guide rate
+    sent (A09): the star mistaken, cloud, or the pulses not as sent; not a
+    rate to guide on, however it is noted."""
+    if rate and not rate / RATE_FAR <= measured <= rate * RATE_FAR:
+        raise Fault(f"{label} moved the star at {measured:.1f}\"/s for a guide rate of {rate:.1f}\"/s, more than "
+                    f"{RATE_FAR:g} times off: not a rate to guide on. Calibration failed; the last good one is kept.")
+
+
 def ra_only(columns, steps, ra_step, dec_step, dec, west, rate, why, say=print, keep=True):
     """A calibration that guides RA alone: RA's measured columns, and for Dec
     a direction at right angles to RA at the nominal rate, only so the star's
@@ -768,6 +789,7 @@ def ra_only(columns, steps, ra_step, dec_step, dec, west, rate, why, say=print, 
     north = np.array([-unit[1], unit[0]]) * rate / SCALE
     columns = dict(columns, north=north, south=-north)
     ra_rate = float(np.hypot(*west_col)) * SCALE / max(math.cos(math.radians(dec)), 0.05)
+    rate_plausible("RA", ra_rate, rate)
     cal = {
         "made": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         **light_path(), "pulses": PATH, "scale": SCALE, "dec": dec, "west": west,
@@ -1110,6 +1132,7 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
     # (docs/autoguiding.md, proof step 1) is said apart: a usable calibration
     # is not a passed commissioning.
     for label, measured in (("RA", ra_rate), ("Dec", dec_rate)):
+        rate_plausible(label, measured, rate)
         if abs(measured / rate - 1) > 0.2:
             notes.append(f"{label} guide rate {measured:.1f}\"/s, not within 20 % of {rate:.1f}")
     for leg in ("west", "north"):
@@ -1483,10 +1506,14 @@ DRIFT_SURE = 0.025    # "/s: a drift this big is taken as real for choosing Dec'
                       # December 2026 measured 0.03 needing south, called negligible; it ran 10" to 40".
 
 
+DRIFT_MOST = 1.0      # "/s (60"/min): past this a measured drift is not believed (A04)
+
+
 def drift_sure(cal):
-    """The calibration's Dec drift is big enough to tell its way from zero:
-    the way is then chosen by it, however small its effect on one frame."""
-    return (cal.get("dec_drift_arcsec_s") or 0) >= DRIFT_SURE
+    """The calibration's Dec drift is big enough to tell its way from zero,
+    and not so big it cannot be real (A04): the way is then chosen by it,
+    however small its effect on one frame."""
+    return DRIFT_SURE <= (cal.get("dec_drift_arcsec_s") or 0) <= DRIFT_MOST
 
 
 def dec_viability(west_col, north_col, drift_px_s, one_way, say=print):
@@ -1535,11 +1562,11 @@ def mount_lash(side):
         return None
 
 
-def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_way=None):
+def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_way=None, dec=None):
     """_verify, said on the status page while it runs."""
     import activity
     with activity.doing("Checking the guider's calibration", "a minute or two before imaging starts"):
-        return _verify(cam, seconds, cal, cols, west, gain, say, tick, one_way)
+        return _verify(cam, seconds, cal, cols, west, gain, say, tick, one_way, dec)
 
 
 def _check_engaged(c, way, dec_step, cols, cal, west):
@@ -1560,7 +1587,7 @@ def _check_engaged(c, way, dec_step, cols, cal, west):
     return engaged(c, way, dec_step, unit, strength)
 
 
-def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_way=None):
+def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_way=None, dec=None):
     """The check on a reused calibration: VERIFY_STEPS steps west and back,
     north and back. Each must go the way the columns say, within
     VERIFY_ANGLE degrees and VERIFY_SIZE of the strength. Across the pier
@@ -1571,6 +1598,11 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
     its west and east rates, for Dec the measured slack. Returns
     (True, "") or (False, why)."""
     ra_step, dec_step = (cal["step_ms"]["ra"] / 1000, cal["step_ms"]["dec"] / 1000)
+    if dec is not None:
+        # The target's Dec, not the calibration's: RA's step lengthens by
+        # 1/cos(Dec), so the check moves the star as far as calibration did
+        # (A06). The columns (reuse) are already scaled to this Dec.
+        ra_step, dec_step = step_seconds(dec, cal.get("rate") or GUIDE_RATE)
     star = first_star(cam, seconds, gain, say, tick=tick)
     c = Calibrator(cam, seconds, gain, say, tick)
     c.where = (star.x, star.y)

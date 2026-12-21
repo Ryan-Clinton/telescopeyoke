@@ -606,3 +606,17 @@ def test_a_check_still_clouded_gives_up_after_its_tries():
         raise guider.Fault("The star was lost during calibration: no star in the window.")
     ok, _ = guider.check_through_cloud(cloud, lambda: None, lambda *_: None, sleep=lambda s: None)
     assert not ok and len(tries) == guider.CHECK_CLOUD_TRIES + 1
+
+
+def test_a_rate_far_from_the_guide_rate_is_refused():
+    """A09: 32-41"/s at a guide rate of 7.1 (16-17 December) is refused;
+    10.8 (20 December) is kept."""
+    guider.rate_plausible("RA", 10.8, 7.1)
+    with pytest.raises(guider.Fault):
+        guider.rate_plausible("RA", 32.5, 7.1)
+
+
+def test_an_impossible_drift_does_not_choose_decs_way():
+    """A04: 706"/min under cloud is not a drift."""
+    assert guider.drift_sure({"dec_drift_arcsec_s": 0.05})
+    assert not guider.drift_sure({"dec_drift_arcsec_s": 706 / 60})

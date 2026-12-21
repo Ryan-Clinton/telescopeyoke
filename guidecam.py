@@ -813,7 +813,7 @@ def run_guider(args):
                     print(f"checking the calibration of {cal['made']}")
                     ok, why = guider.check_through_cloud(
                         lambda: guider.verify(cam, args.exposure, cal, cols, west, args.gain, tick=tick,
-                                              one_way=args.dec_one_way, say=stamped), tick, stamped)
+                                              one_way=args.dec_one_way, say=stamped, dec=dec), tick, stamped)
                     cols = guider.reuse(cal, dec, west)[0] if ok else None
                 if cols is None:
                     if args.action == "guide":

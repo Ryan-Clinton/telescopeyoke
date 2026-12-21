@@ -588,10 +588,11 @@ nights. Nothing here is done before that is known to fail.
   to be seen on the sky at the next pier change. (2) Done the same day: a check whose star vanished (no star in the window)
   waits 60 s and checks again, up to 3 times, before calibrating from scratch (`check_through_cloud`).
   (3) Done the same day: `_verify` (both checks) and `south_alone` confirm engagement by `engaged()`, three steps
-  running at the rate, as `engage` does. Wanted still, in order, each on the pretend mount first: (4) the verify pulse
-  lengths from the target's Dec, not the saved one. Not wanted: new guiding algorithms (PHD2 is the long-term route). (5) A04: a drift
-  reading that is implausible (706"/min under cloud at 21:11) not used to choose Dec's way or as a correction; an
-  asked-for way kept. (6) A09: a calibration rate far from the guide rate refused, not kept with a note.
+  running at the rate, as `engage` does. (4) A06, (5) A04 and (6) A09 done the same day: the check's pulse lengths from the target's
+  Dec; a drift over 60"/min taken as none and never choosing Dec's way (`DRIFT_MOST`); a rate over twice or under
+  half the guide rate refused (`rate_plausible`; kept calibrations 6.8-13.2"/s, 32-41"/s on 16-17 December).
+  All six on the pretend mount only, first seen on the sky the night of 21 December. Not wanted: new guiding
+  algorithms (PHD2 is the long-term route). Still wanted, in daylight:
   Where the Dec slack time goes (`cache/dec-crossings.jsonl`, 20 December): the crossing stops at the star's
   first movement after only 62-124" (8-17 s at the guide rate, 7.1"/s: the 120"/s fast rate is recorded but the
   crossing ends before it matters), then `_calibrate`'s engagement loop takes 21-30 steps of 1.5 s at the guide
