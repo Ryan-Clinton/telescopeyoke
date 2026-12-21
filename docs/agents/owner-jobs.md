@@ -645,3 +645,11 @@ nights. Nothing here is done before that is known to fail.
 - Restacking kept data for a change of finish, or comparing processing tools.
 - A pretend focuser for `--auto` in the demo (job 16): it refuses there instead (`DEMO_UNSUPPORTED`).
 - The ST4 cable (the owner, 17 December 2026: `owner-rig.md`).
+
+## From 21 December 2026, the focuser night (code, daylight)
+
+- `jobs.owned()`: a job whose session has ended (no live Claude process for it) is adoptable without `--force`; ask only when the owner is alive. `--adopt` already does this for a whole session, but nothing points a session at it when a stop is refused.
+- `jobs.find()` by name returns the newest job, so `--stop myfp2` hit the failed duplicate ("done: nothing to stop") while the 16:05 server ran on; a service's stop should find the one running.
+- A service job's stop must take its children: the 16:05 indiserver outlived its supervisor and held port 7625 against every restart.
+- `readiness.check_focus`: counts a focus since noon, not since deployment (polar and home use `deployed()`), and never reads a later `--check` that measured soft: it said "ok, 1.45" all night over HFR 25.
+- Night preflight: each service (myfp2, eqmod, keeper, skycam) checked for its owner alive and for answering a move/read, not only for its process.
