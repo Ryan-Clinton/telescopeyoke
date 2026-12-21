@@ -5,20 +5,24 @@ deleted under this plan yet: the deletions it proposes need the owner's go.
 
 ## Findings
 
-### The laptop (acquisition), 233 GB disk, 36 GB free
+### The laptop (acquisition): two disks
 
-| What | Size | Notes |
+| Disk | Size | Holds |
 |---|---|---|
-| `frames/` | 45 GB | every night's raw lights since October, with each session's stack and record; nothing removes them |
-| `cache/` | 12 GB | |
-| `web/` | 4 GB | finished pictures |
-| `calibration/` | 0.4 GB | the master darks and flats |
+| internal (`/`), 233 GB, 36 GB free | `frames/` 45 GB of its own, `cache/` 12 GB, `web/` 4 GB, `calibration/` 0.4 GB | tonight's and recent sessions, and every session's records and stacks |
+| storage disk (`/mnt/storage`), 508 GB free | `telescopeyoke/frames/`, 218 GB | the raw frames of every stacked session |
 
-**The laptop's `frames/` is the only original of every observation.** No verified copy
-exists anywhere else. The desktop holds copies of the frames it was sent for pictures, but
-they are not checked against the originals and not every session is there. Imaging
-already stops when the laptop's disk is full (`shoot.disk_full`), but nothing warns before
-that.
+`storage.py --processed` runs every hour (the `ty-archive` systemd timer) and **moves** a
+stacked session's raw frames to the storage disk once nothing has been written in it for
+12 hours: copied, synced to disk, checked by SHA-256, and a link left at the old path, so
+everything that reads `frames/` still finds them (11,723 frames moved so far). So `frames/`
+holds 223 GB counting what its links point to.
+
+**Every observation has one copy only.** A moved session's frames are only on the storage
+disk; a recent one only on the internal disk. Both disks are in the one laptop. The desktop
+holds unchecked copies of the frames it was sent for pictures, and not of every session.
+Imaging stops when the internal disk is full (`shoot.disk_full`), and `schedule.py show`
+warns when it is low.
 
 ### The desktop's own disk (C:, WSL `/`), 1007 GB, 32 GB free (97% full)
 
@@ -57,85 +61,88 @@ as an archive: nothing records what is there, checks it, or decides what stays.
 one from 20 December 22:35 (checked by its checksum and the absence of `tidy_work`): the
 cleanup fix (4faed32) reaches it with the next picture run, not before.
 
-## Proposed design
+## The design
 
 Three places, each with one job:
 
-1. **The laptop: acquisition.** Tonight's and recent nights' frames, the calibration
-   library, and what the night needs. Nothing on it is the only copy for long.
-2. **D:\telescopyokearchive: the archive.** The master copy of every observation, kept
-   for good, and what is made from it that is worth keeping.
-3. **The desktop's own disk: working space.** Temporary, and cleaned automatically,
-   whether the job succeeds or fails.
+1. **The laptop: acquisition and the originals.** Its internal disk for the night and
+   recent sessions; its storage disk for older raw frames (`storage.py`, as now). Nothing is
+   removed from the laptop by this design: the originals stay there until an independent
+   backup of them exists (below).
+2. **D:\telescopyokearchive on the desktop: a second, checked copy** of every session and
+   of the calibration library, on another computer: `backup.py`.
+3. **The desktop's own disk: working space.** Temporary, cleaned automatically by the job
+   that made it, whether it succeeds or fails.
 
-### The archive's layout
+### backup.py (built, 21 December 2026)
 
-| Folder | Holds | Kept |
-|---|---|---|
-| `observations/TARGET/SESSION/` | the raw lights of every session, exactly as taken, with the session's own records (`frames.jsonl`, `frames.json`) | **for good**: never deleted by any script |
-| `calibration/` | the master darks, flats and bias, and the raw frames they were made from | for good |
-| `products/` | the stacks (`combined-*`, `final.fits`), mosaics and finished pictures | for good; small |
-| `science/` | photometry, light curves and results (SignalSearch, Tabby's Star, the nova patrols) | for good |
-| `catalogues/` | Siril's Gaia catalogues | while Siril uses them |
-| `inventory.jsonl` | one line per archived session: target, session, frame count, bytes, a SHA-256 of every file, when it was archived and verified | the index |
+For each closed session (nothing written in it for two hours), and the calibration library:
 
-SignalSearch's `ssy-*` targets, Tabby's Star and the nova fields (M31, M33) are
-tagged in the inventory as programme data, so a listing of what is irreplaceable is one
-query.
+1. A SHA-256 manifest of every file is made here, following `storage.py`'s links, so it is
+   of the frames themselves.
+2. rsync copies the session into `.staging/` on the archive. An interrupted copy stays
+   there and is finished by the next run.
+3. The manifest is checked here again (a file changed during the copy stops it), then on
+   the desktop with `sha256sum -c`, and the file count compared.
+4. Only then is the staging folder renamed into `observations/TARGET/SESSION/`, with its
+   `MANIFEST.sha256`, and a line added to `inventory.jsonl`. A folder already there with a
+   different manifest is refused and said, never replaced. A crash between the rename and
+   the inventory line is found by the next run (the manifest is there and matches).
 
-### How data moves
+The calibration library is kept as `calibration/DATE-DIGEST/` snapshots, a new one only when
+any file in it has changed, so the masters every session was measured with stay.
 
-- **Archiving: a new command, `./archive.py`**, run by the night's end after the pictures,
-  and by hand. For each session not yet archived, it:
-  1. copies it to `observations/` (rsync over SSH);
-  2. checks every file's SHA-256 on the desktop against the laptop's;
-  3. writes the inventory line, only once all of them match.
+Each run also re-checks the ten folders verified longest ago (`backup.py verify N`); a
+failure goes to the phone. The inventory is an index: `backup.py rebuild` remakes it from
+the manifests. Session records (`session.json`, `frames.jsonl`, `frames.json`) are copied
+with the frames. SignalSearch's `ssy-*`, Tabby's Star and M31/M33 are marked as programme data.
 
-  A copy that fails the check is said on the phone and tried again; it is never recorded
-  as archived.
-- **Leaving the laptop.** A session's raw lights are removed from the laptop only when
-  it is in the inventory as verified, is more than 30 days old, and the laptop is below
-  its free-space floor (below). The session's stack and records stay on the laptop.
-  Before removing anything, the command checks the archive's copy against the inventory
-  again.
-- **Retrieval.** `picture.py` and `restack.py --on desktop` read frames from
-  `observations/` on the desktop instead of rsyncing a second copy into
-  `site-siril/frames`. The laptop sends only what the archive does not have yet.
-  `stacking.py` on the laptop reads a session no longer held locally from the archive over
-  SSH, with the same SHA-256 check.
-- **Desktop working space.** `work/` is cleaned by `picture.py` (4faed32: on failure too,
-  and leftovers over six hours old at the start of each run). The same applies to any
-  other job that makes working copies.
+The night's end starts it as its own job, beside the pictures and not after them, once the
+camera is warming: a failed picture never stops the backup, and the backup never holds the
+park, the warm-up or the indoors report. It deletes nothing anywhere.
 
-### Capacity
+The first run copies all 223 GB (226 sessions), which takes D: from 708 GB to about 485 GB
+free. Once it is verified, D:'s `site-siril/frames` (132 GB) duplicates it, and the picture
+pipeline can read the archive instead (below).
 
-One check, run by the night's end and by `./doctor.py`: free space on the laptop, the
-desktop's disk and D:. It tells the phone when any is below its floor, before a job fails:
+### Desktop working space (built)
 
-| Disk | Floor | Why |
-|---|---|---|
-| laptop | 20 GB | two nights' frames |
-| desktop's disk | 60 GB | the largest picture's working space so far (51 GB) |
-| D: | 200 GB | months of nights |
+`picture.py` removes each filter's frame copies when its stack ends, in success or failure.
+Each run marks its folder with its process (`OWNER`); a run's first step removes frame copies
+only from folders whose owner has gone and that nothing has touched for six hours, and counts
+only what was really removed. `--plan` removes nothing. The desktop receives the code with
+every picture run (`git archive HEAD`); checked by checksum on 21 December after 5388856.
 
-`picture.py` already refuses a picture without the room it needs. The check makes that a
-warning in the evening rather than a failure at 22:30.
+### Deferred
 
-### Duplicates
+- **Removing originals from the laptop.** Not until an independent backup exists: D: and the
+  laptop are two computers in one house. Until then `storage.py` keeps moving frames between
+  the laptop's two disks only, and nothing deletes them.
+- **Processing from the archive.** While the originals stay on the laptop, every session is
+  where `picture.py`, `photometry.py`, `restack.py`, `remote.py` and `patrol.py` look for it
+  (the links included). A shared way to find a session in the archive is needed only when
+  something leaves the laptop, and comes with that step. The picture pipeline reading the
+  archive in place of its own copies in `site-siril/frames` comes once the first backup
+  is verified.
+- **Capacity.** `schedule.py show` warns when the laptop's disk is low, and `picture.py`
+  refuses a picture without room. A warning to the phone for the desktop's disk and D:,
+  each with what is using it, comes next.
+- **The duplicate report**, by checksum against the inventory, classing each file: verified
+  copy, in use by a running job, operational (Siril's catalogues), unique, reproducible
+  intermediate, or unknown. Nothing is deleted on it without the owner's go.
 
-A read-only report, using SHA-256 checksums against the inventory: every file on D: and in
-the desktop's `~/telescopeyoke-laptop` that is a byte-for-byte copy of an archived one.
-Nothing is deleted on a name, a date or a belief that another copy exists. A file is a
-duplicate only if its checksum matches an archived, verified file.
+### Where each kind of data lives
 
-### Clearing what is there now
+| Data | Made by | Lives | Lifecycle |
+|---|---|---|---|
+| raw frames, session records | `shoot.py` | laptop, then its storage disk (`storage.py`) | kept; copied to D: by `backup.py` |
+| calibration masters | `calibrate.py` | laptop `calibration/` | kept; snapshots on D: |
+| stacks, finished pictures | `restack.py`, `picture.py` | laptop `frames/*/combined-*`, `web/` | kept; copied with the sessions |
+| results (photometry, SignalSearch) | `photometry.py` | `~/common/observing/results`, git | kept in git |
+| picture working folders | `picture.py` | desktop `~/telescopeyoke-laptop/work` | removed by the run that made them |
+| the picture pipeline's frame copies | `picture.py --on` | D: `site-siril/frames` | to be replaced by reading the archive |
+| restack copies | `restack.py --on desktop` | desktop `remote/data` (36 GB) | to be the same as the picture copies |
+| Moon and lucky videos | `lucky.py`, `moon.py` | laptop, then its storage disk | kept |
+| caches, research leftovers | various | laptop `cache/`, desktop `freetools/`, `training/`, `dec-lash/`, `igaps/` | the duplicate report, then the owner's go |
 
-These need the owner's go, folder by folder, once the duplicate report has run:
-
-- The desktop's disk: `site-siril.moved` (256 GB), the research folders (~240 GB), and
-  `work/M81-M82-OSC-20261211-060719/OSC` (79 GB, frame copies; cleared by the next picture
-  run under 4faed32).
-- D:'s `site-siril/frames` (132 GB): becomes `observations/` once each session in it is
-  verified against the laptop's originals. Sessions found only there are archived, never
-  deleted.
-- D:'s `desktop-2026-11-21` (70 GB) and `cache/` (35 GB): each file checked by the report.
+D: also holds about 1.8 TB that is not TelescopeYoke's; forecasts of D:'s space count it.
