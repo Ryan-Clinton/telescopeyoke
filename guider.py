@@ -441,7 +441,7 @@ def _slack_of(points, step, strength, unit):
 CAL_STEPS_FILE = filepaths.GUIDE_CAL_STEPS
 
 
-def calibrate(cam, seconds, dec, west, gain=None, say=print, rate=GUIDE_RATE, tick=None, one_way=None):
+def calibrate(cam, seconds, dec, west, gain=None, say=print, rate=GUIDE_RATE, tick=None, one_way=None, ra=None):
     """Stage 2 (_calibrate), with every look's star position kept in
     CAL_STEPS_FILE, a failed calibration's too, for its graph
     (guidegraph.py --calibration). 19 November 2026: a calibration failed on
@@ -454,7 +454,7 @@ def calibrate(cam, seconds, dec, west, gain=None, say=print, rate=GUIDE_RATE, ti
         with activity.doing("Calibrating the guider",
                             f"measuring how guide pulses move the star at Dec {dec:+.0f}; imaging starts "
                             "when it is done, usually 5-10 minutes"):
-            cal = _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way)
+            cal = _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way, ra)
         outcome = "kept" if cal.get("dec_guided", True) else f"kept for RA only: {cal.get('dec_fault')}"
         return cal
     except Fault as problem:
@@ -786,10 +786,54 @@ def ra_only(columns, steps, ra_step, dec_step, dec, west, rate, why, say=print, 
     return cal
 
 
-def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=None):
+RA_CHECK_STEPS = 3      # west steps, then back east, that check RA kept across the pier
+
+
+def ra_across_pier(cal, dec, west):
+    """RA's columns from `cal` for this side of the pier, when the one reason
+    not to reuse it is that Dec answered one way on the other side: RA is
+    turned round by reuse() and checked by a few steps (A01, 20 December 2026:
+    four full calibrations of 5-6 min forced by the pier side alone, RA
+    measured again each time). None otherwise."""
+    if not cal or cal.get("dec_guided", True) or west is None or west == cal.get("west"):
+        return None
+    if dec_limited_stale(cal, west) != PIER_STALE:
+        return None
+    cols, _ = reuse(cal, dec, west)
+    if cols is None:
+        return None
+    return {"west": cols["west"], "east": cols["east"], "steps": (cal.get("steps") or {}).get("west")}
+
+
+def _ra_kept(c, ra, ra_step, say):
+    """The kept RA columns, if a few west steps move the star within
+    VERIFY_ANGLE of the kept west column (and as many east bring it back),
+    or None: then RA is measured as usual."""
+    start = c.look()
+    here = start
+    for _ in range(RA_CHECK_STEPS):
+        here = c.step("west", ra_step)
+    moved = np.subtract(here, start)
+    c.back("east", ra_step, RA_CHECK_STEPS)
+    want = np.asarray(ra["west"], float) * ra_step * RA_CHECK_STEPS
+    size, due = float(np.hypot(*moved)), float(np.hypot(*want))
+    if size < 0.5 * due or due <= 0:
+        say(f"  RA kept from the other side? {RA_CHECK_STEPS} west steps moved {size:.1f} px of {due:.1f}: measured again")
+        return None
+    angle = math.degrees(math.acos(np.clip(np.dot(moved, want) / (size * due), -1, 1)))
+    if angle > VERIFY_ANGLE:
+        say(f"  RA kept from the other side? west moved {angle:.0f} degrees off the kept way: measured again")
+        return None
+    say(f"  RA kept from the other side of the pier, turned round: {RA_CHECK_STEPS} west steps "
+        f"{size:.1f} px of {due:.1f}, {angle:.0f} degrees off")
+    return ra
+
+
+def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=None, ra=None):
     """West and back east, then north and back south (the Dec
     slack taken up first), then two short Dec reversals to measure the
-    slack again. Returns the calibration (also kept in CAL_FILE)."""
+    slack again. Returns the calibration (also kept in CAL_FILE). With `ra`
+    (ra_across_pier) RA is checked by a few steps and kept, not measured."""
     motion_check()
     ra_step, dec_step = step_seconds(dec, rate)
     say(f"calibrating at Dec {dec:+.1f}, {'west' if west else 'east'} of the pier: steps of "
@@ -802,15 +846,22 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
     say(f"  drift with no pulses: {drift[0]:+.3f}, {drift[1]:+.3f} px/s ({np.hypot(*drift) * SCALE * 60:.0f}\"/min), "
         "taken off every leg")
 
-    west_points = c.leg("west", ra_step)
-    steps["west"] = len(west_points) - 1
-    _enough("west", west_points, steps["west"])
-    columns["west"] = _rate(west_points, ra_step)
-    say(f"  west: {steps['west']} steps, {np.hypot(*columns['west']):.2f} px/s")
-    east_points = c.back("east", ra_step, steps["west"])
-    _enough("east", east_points, steps["west"])
-    columns["east"] = _rate(east_points, ra_step)
-    say(f"  east: {steps['west']} steps back, {np.hypot(*columns['east']):.2f} px/s")
+    kept = _ra_kept(c, ra, ra_step, say) if ra else None
+    if kept:
+        columns["west"] = np.asarray(kept["west"], float)
+        columns["east"] = np.asarray(kept["east"], float)
+        steps["west"] = kept.get("steps") or RA_CHECK_STEPS
+        notes.append("RA kept from the other side of the pier, turned round and checked; Dec measured")
+    else:
+        west_points = c.leg("west", ra_step)
+        steps["west"] = len(west_points) - 1
+        _enough("west", west_points, steps["west"])
+        columns["west"] = _rate(west_points, ra_step)
+        say(f"  west: {steps['west']} steps, {np.hypot(*columns['west']):.2f} px/s")
+        east_points = c.back("east", ra_step, steps["west"])
+        _enough("east", east_points, steps["west"])
+        columns["east"] = _rate(east_points, ra_step)
+        say(f"  east: {steps['west']} steps back, {np.hypot(*columns['east']):.2f} px/s")
 
     # The Dec slack: north until the star starts to move.
     try:
@@ -908,6 +959,7 @@ def _calibrate(cam, seconds, dec, west, gain, say, rate, tick, looks, one_way=No
                       "guided north only" if lash else
                       f"{len(south_points) - 1} south steps moved the star in {moved_any}, never three "
                       "running: Dec answered north only", say, keep=False)
+        cal["notes"].extend(notes)
         # North was measured, so north can be guided one way only, against a
         # drift that carries the star south (Gary, 20 November 2026: guide
         # Dec one way, against the drift, so the motor never turns back into
@@ -1071,6 +1123,9 @@ def load_calibration(path=None):
         return None
 
 
+PIER_STALE = "Dec answered one way only on the other side of the pier: measured again on this side"
+
+
 def dec_limited_stale(cal, west, now=None):
     """Why a calibration that found Dec answering one way or not at all must
     be measured again, or None. guide() picks its Dec mode from the
@@ -1082,7 +1137,7 @@ def dec_limited_stale(cal, west, now=None):
     if not cal or cal.get("dec_guided", True):
         return None
     if west != cal.get("west"):
-        return "Dec answered one way only on the other side of the pier: measured again on this side"
+        return PIER_STALE
     try:
         made = datetime.fromisoformat(cal["made"]).timestamp()
     except (KeyError, TypeError, ValueError):

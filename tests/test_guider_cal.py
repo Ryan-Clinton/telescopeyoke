@@ -525,3 +525,46 @@ def test_two_real_stars_about_as_near_are_still_refused():
     import guider
     star, why = guider.follow(_field((35, 40, 120), (45, 40, 120)), (40, 40))
     assert star is None and "not guessing" in why
+
+
+class FlippedMount(SlackyMount):
+    """The same mount with the tube over to the other side of the pier: the
+    guide camera turned half round, so a west pulse moves the star the other
+    way on the frame."""
+
+    def pulse(self, direction, seconds):
+        swap = {"west": "east", "east": "west"}
+        super().pulse(swap.get(direction, direction), seconds)
+
+
+def test_across_the_pier_ra_is_kept_and_only_dec_measured(monkeypatch, kept):
+    """A01: a one-way calibration east of the pier, then the tube west of it:
+    RA comes from the old calibration turned round and checked with a few
+    steps, not measured again; Dec is measured."""
+    first = calibrate(SlackyMount(), one_way="north")
+    assert not first["dec_guided"]
+    assert guider.dec_limited_stale(first, True) == guider.PIER_STALE
+    ra = guider.ra_across_pier(first, 40.0, True)
+    assert ra is not None
+    cam = FlippedMount()
+    second = guider.calibrate(cam, 1.0, 40.0, True, say=lambda *_: None, one_way="north", ra=ra)
+    assert cam.pulses.count("west") == guider.RA_CHECK_STEPS
+    assert any("RA kept" in n for n in second["notes"])
+    assert second["columns"]["north"] is not None
+
+
+def test_across_the_pier_ra_that_does_not_check_is_measured(monkeypatch, kept):
+    """The kept RA is only a guess until checked: a camera that did not turn
+    (the side read wrong) has RA measured again in full."""
+    first = calibrate(SlackyMount(), one_way="north")
+    ra = guider.ra_across_pier(first, 40.0, True)
+    cam = SlackyMount()                       # not turned: west goes the old way
+    second = guider.calibrate(cam, 1.0, 40.0, True, say=lambda *_: None, one_way="north", ra=ra)
+    assert cam.pulses.count("west") > guider.RA_CHECK_STEPS
+    assert not any("RA kept" in n for n in second["notes"])
+
+
+def test_same_side_or_two_way_calibration_keeps_no_ra(kept):
+    first = calibrate(SlackyMount(), one_way="north")
+    assert guider.ra_across_pier(first, 40.0, False) is None
+    assert guider.ra_across_pier({**first, "dec_guided": True}, 40.0, True) is None

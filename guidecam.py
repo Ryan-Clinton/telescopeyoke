@@ -805,6 +805,8 @@ def run_guider(args):
                 cols, why = guider.reuse(cal, dec, west) if cal else (
                     None, "a new calibration asked for" if args.recalibrate else "no calibration kept")
                 stale = guider.dec_limited_stale(cal, west) if cols is not None else None
+                # Across the pier only Dec is measured; RA is kept, checked (A01).
+                ra_kept = guider.ra_across_pier(cal, dec, west) if stale == guider.PIER_STALE else None
                 if stale:
                     cols, why = None, stale
                 if cols is not None:
@@ -824,7 +826,7 @@ def run_guider(args):
                     if args.action == "guide":
                         print(f"calibrating: {why}")
                     cal = guider.calibrate(cam, args.exposure, dec, west, args.gain, tick=tick,
-                                          one_way=args.dec_one_way, say=stamped)
+                                          one_way=args.dec_one_way, say=stamped, ra=ra_kept)
                     cols, _ = guider.reuse(cal, dec, west)
             except guider.StopRequested as stop:
                 beat.stop()
