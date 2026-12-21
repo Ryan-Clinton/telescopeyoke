@@ -4353,7 +4353,7 @@ def run(args):
             site = config.example()["site"]
         scope = mount.Mount()
         ra0, dec0 = scope.axes()
-        if args.name:
+        if args.name and args.name != "landmark":     # "landmark" is the default: no name given
             # scan NAME: centred on that landmark's own readings, not on where
             # the last scan happened to end (8 December 2026: a second scan
             # began 4° off the LED, at the first one's last look).
