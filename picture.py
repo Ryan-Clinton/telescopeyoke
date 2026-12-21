@@ -127,12 +127,38 @@ def siril(script, folder, say):
     return done.stdout
 
 
+BANDS = ("L", "R", "G", "B", "Ha", "OIII", "SII", "OSC")
+
+
+def tidy_work(root, say, older_s=6 * 3600):
+    """Frame copies a run left behind (a run that died before stack_band's own tidying), in working folders
+    untouched for six hours: the stacks and finished files beside them are kept."""
+    freed = 0
+    for sub in (p for b in BANDS for p in root.glob(f"*/{b}") if p.is_dir()):
+        if time.time() - max((f.stat().st_mtime for f in sub.rglob("*")), default=sub.stat().st_mtime) < older_s:
+            continue
+        freed += sum(f.stat().st_size for f in sub.rglob("*") if f.is_file() and not f.is_symlink())
+        shutil.rmtree(sub, ignore_errors=True)
+    if freed:
+        say(f"removed {freed / 1e9:.0f} GB of frame copies left by earlier runs")
+    return freed
+
+
 def stack_band(band, groups, work, say):
     """Siril's preprocessing script for one filter: each group of frames calibrated with its own masters,
     the groups put in one sequence, registered and stacked."""
     out = work / f"{band}_stack.fits"
     if out.exists():
         return out
+    try:
+        return _stack_band(band, groups, work, out, say)
+    finally:
+        # The frame copies go however the stack ends (21 December 2026: failed runs left them behind, 79 GB
+        # for one, until the desktop's disk refused six pictures). The stack and the finished files stay.
+        shutil.rmtree(work / band, ignore_errors=True)
+
+
+def _stack_band(band, groups, work, out, say):
     folder = work / band
     folder.mkdir(parents=True, exist_ok=True)
     cfa = CFA if band == "OSC" else ""
@@ -178,8 +204,7 @@ def stack_band(band, groups, work, say):
         f.unlink()
     rgb = " -rgb_equal" if band == "OSC" else ""   # as Siril's OSC_Preprocessing script stacks
     siril(f"cd {every}\nstack r_all_ rej 3 3 -norm=addscale -output_norm{rgb} -32b -out={out}\n", every, say)
-    shutil.rmtree(folder)   # the calibrated and registered frames: tens of GB, spent once stacked
-    return out
+    return out   # the calibrated and registered frames (tens of GB) are removed by stack_band
 
 
 def finish(palette, stacks, work, say):
@@ -361,6 +386,7 @@ def main(argv=None):
                       "made_by": "picture.py", "finished": True}, stamp=True)
         print(f"saved {out}")
         return 0
+    tidy_work(Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures"), print)
     chosen = plan(args.name, bands)
     if args.plan:
         return 0
