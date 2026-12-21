@@ -621,9 +621,6 @@ nights. Nothing here is done before that is known to fail.
   does, and stays. The March giant's 0.10 eclipse is within reach; the two fainter stars' would not be at 16 s.
   Still to do: `BEYOND_NOISE` (1.5) needs the check stars' per-frame magnitudes, which photometry.json does not
   keep; keep them (with `points`) and plant drifts in them, the same way.
-- Comparison and check stars: prefer brighter, unsaturated, steady ones of a colour like the target's
-  (SignalSearchYoke asked for brighter checks, 21 December 2026), for new fields only: a field's kept stars stay,
-  so its nights still compare (`--new-stars` chooses again, and breaks that).
 - The calibration check's RA rate (0.91 against 0.62 px/s on P4): investigate from the logs (the check's east follows west: RA reversal slack?); do not widen the tolerance.
 - Measure settle() time against frames accepted before changing it.
 - North-only: tell the owner's asked direction apart from one chosen by drift; no restarts when the asked direction cannot correct the error.
