@@ -413,7 +413,13 @@ def _measure(scope, site, step=STEP, skyline=None):
                 # Passing cloud: wait where it is and take this one picture again,
                 # rather than throwing the others away (the owner, 16 December
                 # 2026). Tracking keeps the axis still, so the point stays on the circle.
-                scope.say(f"position {i + 1}: {getattr(scope, 'unsolved', None) or 'no stars'}; "
+                why = getattr(scope, 'unsolved', None) or 'no stars'
+                if "out of focus" in why:
+                    # Waiting does not mend focus: on 21 December 2026 four
+                    # tries were retried as "cloud passing?" over HFR 25 stars.
+                    scope.say(f"position {i + 1}: {why}; not retried: waiting will not mend it")
+                    break
+                scope.say(f"position {i + 1}: {why}; "
                           f"trying this picture again in {wait} s (cloud passing?)")
                 time.sleep(wait)
                 found = scope.where_really(hint_ra, hint_dec, radius=40, wider=90)
