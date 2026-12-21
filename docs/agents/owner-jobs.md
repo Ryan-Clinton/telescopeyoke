@@ -198,6 +198,12 @@ its job comes off this list.
    survey. Owed after: the Reolink back on its stand and
    `./skycam.py calibrate --sky` under a clear sky (the sky watch says
    "not known" until then).
+   In use since 21 December 2026 (the owner: the first, level sweep "a
+   better guess"; a second sweep with the camera tilted towards the house
+   did not line up, the house being about 2 m away). The house stretch,
+   about 290° round through north to 35°, is kept blocked to 90° until the
+   telescope measures it: `./horizon.py --trace` on those bearings, after
+   the mount work.
 
 - Dec calibration unreliable (PHD2's guide and debug logs, 17-18 December): the same configured guide speed (7.5"/s on both axes, unchanged) gave Dec 8.5"/s at 00:21, 8.2"/s at 00:48 and 15.4"/s at 00:55. The last one, used for the whole M45 run, had 27 backlash-clearing steps before North, and PHD2 itself warned "RA and Dec rates vary by an unexpected amount (often caused by large Dec backlash)". RA varied 6.0-8.5"/s against 7.5 expected. Cloudy-day test on the LED, before the star tests above: identical guide-sized pulses (N, S, E, W, repeated, both after a take-up and after a reversal) sent through the native link and through PHD2/EQMod, the movement measured on the light; this says whether the rates and Dec's response are the mount or the software. RA tracking and periodic error still need stars (the Guide Assistant).
 
