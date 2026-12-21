@@ -162,7 +162,7 @@ def magnitude(image):
     where, widths = photometry.find(image, PLACES)
     flux, error, _ = photometry.light(image, image, where, 0.915)
     row = {"flux": flux.tolist(), "error": error.tolist()}
-    mag, noise, check, _ = photometry.points([row], photometry.RADII.index(16), [1, 2], [3, 4], np.zeros(5))
+    mag, noise, check, _, _ = photometry.points([row], photometry.RADII.index(16), [1, 2], [3, 4], np.zeros(5))
     return mag[0], noise[0], widths, check[0]
 
 
@@ -179,7 +179,7 @@ def test_a_comparison_star_off_the_frame_does_not_move_the_scale():
     where, _ = photometry.find(frame(), PLACES)
     flux, error, _ = photometry.light(frame(), frame(), where, 0.915)
     row, pick = {"flux": flux.tolist(), "error": error.tolist()}, photometry.RADII.index(16)
-    _, _, every, _ = photometry.points([row], pick, [1, 2, 3], [0, 1, 2, 3, 4], np.full(5, 13.0))
+    _, _, every, _, _ = photometry.points([row], pick, [1, 2, 3], [0, 1, 2, 3, 4], np.full(5, 13.0))
     whole = photometry.points([row], pick, [1, 2, 3], [4], every[0])[0][0]
     assert abs(photometry.points([row], pick, [1, 3], [4], every[0])[0][0] - whole) < 1e-6
 
@@ -342,8 +342,9 @@ def test_from_a_runs_end_to_the_shared_results(tmp_path, monkeypatch):
     records.check(json.loads((shared / "results" / "ssy-1.json").read_text()), "askedfor#/$defs/result")
     assert eclipse["shows"] == "fade" and eclipse["quality"] == "good" and eclipse["in_event"]
     assert eclipse["frames"] == len(eclipse["points"]) == 30
-    assert [i for i, p in enumerate(eclipse["points"]) if p["quality"] != "good"] == [10, 12, 14]
-    assert "cloud" in eclipse["points"][10]["why"] and "soft" in eclipse["points"][12]["why"]
+    # Half a magnitude of thin cloud leaves its error well under twice the usual: kept (21 December 2026).
+    assert [i for i, p in enumerate(eclipse["points"]) if p["quality"] != "good"] == [12, 14]
+    assert "soft" in eclipse["points"][12]["why"]
     assert abs(np.median([p["mag"] for p in eclipse["points"][15:]]) - usual["level"] - 0.3) < 0.02
     assert eclipse["coverage"][0]["minutes"] > 40 and not eclipse["coverage"][0]["middle_watched"]
     assert eclipse["request"] == askedfor.revision(asked)

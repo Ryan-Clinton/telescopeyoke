@@ -51,7 +51,9 @@ WIDE = 2.5                   # aperture radius in star widths (FWHM), of the ses
 SKY = (46, 62)               # pixels: the sky's ring
 FULL = 3800                  # raw counts of 4095: at or above, the star may have filled the camera's range
 SOFT = 1.5                   # a frame this many times the session's usual star width is doubtful
-LOST = 0.3                   # magnitudes of light lost (cloud) that make a frame doubtful
+LOST = 0.3                   # magnitudes of light lost: frames dimmer than this choose no comparison stars
+NOISIER = 2.0                # a frame whose error is this many times the run's usual is doubtful (cloud, soft stars)
+BEYOND_NOISE = 1.5           # check stars wandering this many times what their own noise predicts: something else moved
 GROUP = 10                   # frames averaged when a run is judged
 LEAST = 15                   # good points a run needs
 STEADY = 0.02                # magnitudes: check stars wandering more than this, averaged by GROUP, make a run doubtful
@@ -262,13 +264,14 @@ def points(rows, pick, comparison, checks, levels):
         mags = zero - 2.5 * np.log10(flux / total[:, None])
         noise = 1.0857 * np.sqrt((error / flux) ** 2
                                  + ((error[:, comparison] ** 2).sum(axis=1) / total ** 2)[:, None])
-    return mags[:, 0], noise[:, 0], mags[:, checks], total
+    return mags[:, 0], noise[:, 0], mags[:, checks], total, noise[:, checks]
 
 
-def judge(mag, good, checks, exposure_flaws, others, limit=STEADY):
+def judge(mag, good, checks, exposure_flaws, others, limit=STEADY, check_noise=None):
     """(quality, why, figures) of a run, from its good points and its check
     stars, which may wander by `limit`."""
-    flaws, figures = list(exposure_flaws), {"check_scatter": None, "check_level": None, "check_moved": None, "check_spread": None}
+    flaws, figures = list(exposure_flaws), {"check_scatter": None, "check_expected": None, "check_level": None, "check_moved": None,
+                              "check_spread": None}
     if good.sum() < LEAST:
         return "bad", f"{int(good.sum())} good points, {LEAST} needed", figures
     here = np.isfinite(checks[good]).all(axis=0)          # the check stars on every good frame
@@ -280,8 +283,18 @@ def judge(mag, good, checks, exposure_flaws, others, limit=STEADY):
         flaws.append(f"{int(good.sum())} good points are too few to show that it held steady, {2 * GROUP} needed")
     else:
         figures["check_scatter"] = round(float(np.median(np.std(wander, axis=1, ddof=1))), 4)
-        if figures["check_scatter"] > limit:
+        # What their own light predicts for a group's median (1.25 x the mean's error), apart from the
+        # science's limit: beyond their noise something moved (flat, pointing); within it they are only faint.
+        expected = None if check_noise is None else \
+            1.25 * float(np.nanmedian(check_noise[good][:, here])) / math.sqrt(GROUP)
+        if expected and figures["check_scatter"] > BEYOND_NOISE * expected:
+            flaws.append(f"the check stars wandered {figures['check_scatter']:.3f} mag, more than their noise "
+                         f"predicts ({expected:.3f})")
+        elif expected is None and figures["check_scatter"] > limit:
             flaws.append(f"the check stars wandered {figures['check_scatter']:.3f} mag, {limit:.3f} allowed")
+        # Within their noise the run is sound, only faint: SignalSearchYoke asked (21 December 2026) for the
+        # run to be flagged only beyond the noise, with the two figures side by side.
+        figures["check_expected"] = None if expected is None else round(expected, 4)
     levels = np.where(here, np.median(checks[good], axis=0), np.nan)
     figures["check_level"] = [None if not np.isfinite(v) else round(float(v), 4) for v in levels]
     before = np.array([[np.nan if v is None else v for v in o["check_level"]] for o in others if o.get("check_level")], float)
@@ -475,7 +488,7 @@ def measure(session, name=None, new_stars=False, say=print):
     else:
         # The comparison's light stands for its Gaia magnitudes on this first
         # night; each star's own level on that scale is then kept.
-        _, _, first, _ = points(clear, pick, comparison, everyone, stars[:, 2])
+        _, _, first, _, _ = points(clear, pick, comparison, everyone, stars[:, 2])
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)          # a star never on the frame
             levels = np.concatenate([[np.nan], np.nanmedian(first, axis=0)])
@@ -484,7 +497,7 @@ def measure(session, name=None, new_stars=False, say=print):
     if len(used) < 4:
         raise interface.Refusal("NO_USABLE_FRAMES", f"Only {len(used)} of the field's comparison stars are on these frames; 4 "
                                 "are needed. The pointing differs too much from the first night's.")
-    mag, noise, check, total = points(seen, pick, used, checks, levels)
+    mag, noise, check, total, check_noise = points(seen, pick, used, checks, levels)
     lost = -2.5 * np.log10(np.clip(np.nan_to_num(total), 1, None) / np.nanpercentile(total, 90))
     quality, why = [], []
     for i, r in enumerate(seen):
@@ -494,8 +507,10 @@ def measure(session, name=None, new_stars=False, say=print):
             q, w = "bad", "the star or a comparison star filled the camera's range"
         elif r["fwhm"] > SOFT * np.median(widths):
             q, w = "doubtful", f"soft stars ({r['fwhm']:.1f} px)"
-        elif lost[i] > LOST:
-            q, w = "doubtful", f"{lost[i]:.1f} mag of light lost (cloud)"
+        elif noise[i] > NOISIER * np.nanmedian(noise):
+            # Judged by the frame's own error, not by how much light cloud took: thin cloud dims every star
+            # together and differential photometry cancels it (AAVSO); it is the lost signal that hurts.
+            q, w = "doubtful", f"{NOISIER:g} times the run's usual error ({lost[i]:.1f} mag of light lost)"
         else:
             q, w = "good", None
         quality.append(q)
@@ -532,7 +547,7 @@ def measure(session, name=None, new_stars=False, say=print):
     # A shallow eclipse needs a steadier night: a tenth of its depth.
     depths = [e["depth"] for e in (asked or {}).get("events", []) if e.get("depth")]
     limit = min([STEADY, *(d / 10 for d in depths)])
-    verdict, reason, figures = judge(mag, good, check, flaws, others, limit)
+    verdict, reason, figures = judge(mag, good, check, flaws, others, limit, check_noise)
     if figures.get("check_scatter") is not None:
         # Where the check stars wandered, beside what could cause it: the light lost (cloud), the stars'
         # width (focus, seeing) and the sky's level, each a group of GROUP good frames.

@@ -244,7 +244,7 @@ def keep_result(r, m, stars):
     run = {k: m[k] for k in ("session", "start", "end", "filter", "exposure_s", "gain", "frames", "quality", "why",
                              "found", "shows", "shallowest_fade", "coverage", "request", "points", "in_event", "level", "masters")}
     run |= {"comparisons": [stars["ids"][i] for i in m["comparison_used"]],
-            "checks": [stars["ids"][i] for i in stars["checks"]], "zero_point_scatter": m["check_scatter"],
+            "checks": [stars["ids"][i] for i in stars["checks"]], "zero_point_scatter": m["check_scatter"], "check_expected": m.get("check_expected"),
             "check_moved": m.get("check_moved"), "check_spread": m.get("check_spread"), "code": (records.provenance().get("git_commit") or "unknown")[:12],
             "magnitude": "on Gaia G's scale by the comparison stars, in the filter used; not a standard magnitude"}
 

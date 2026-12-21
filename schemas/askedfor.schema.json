@@ -362,6 +362,13 @@
         "type": "string",
         "description": "What the points' magnitudes are: on Gaia G's scale, or a difference from the comparisons."
        },
+       "check_expected": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "What the check stars' own photon noise predicts for zero_point_scatter, magnitudes; the run is doubtful for wander only beyond 1.5 times it. Null when not known."
+       },
        "zero_point_scatter": {
         "type": [
          "number",
