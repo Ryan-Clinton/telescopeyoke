@@ -306,10 +306,16 @@ def judge(mag, good, checks, exposure_flaws, others, limit=STEADY, check_noise=N
         moved = float(np.median(shift))
         apart = float(1.4826 * np.median(np.abs(shift - moved)))
         figures |= {"check_moved": round(moved, 4), "check_spread": round(apart, 4)}
-        if abs(moved) > min(MOVED, limit):
-            flaws.append(f"the check stars stand {moved:+.3f} mag from the other nights, {min(MOVED, limit):.3f} allowed")
-        if apart > limit:
-            flaws.append(f"the check stars moved {apart:.3f} mag against each other since the other nights, {limit:.3f} allowed")
+        # A night's level carries its own noise (its checks' error over its good frames, twice for a
+        # difference): the fixed limits are raised to 1.5 times that where the checks are faint.
+        level_noise = 0.0 if check_noise is None else BEYOND_NOISE * math.sqrt(2) * 1.25 * float(
+            np.nanmedian(check_noise[good][:, shared])) / math.sqrt(max(int(good.sum()), 1))
+        allowed_moved, allowed_apart = max(min(MOVED, limit), level_noise), max(limit, level_noise)
+        if abs(moved) > allowed_moved:
+            flaws.append(f"the check stars stand {moved:+.3f} mag from the other nights, {allowed_moved:.3f} allowed")
+        if apart > allowed_apart:
+            flaws.append(f"the check stars moved {apart:.3f} mag against each other since the other nights, "
+                         f"{allowed_apart:.3f} allowed")
     elif len(before):
         flaws.append("too few check stars shared with the other nights to compare them")
     return ("doubtful" if flaws else "good"), "; ".join(flaws) or None, figures
@@ -522,8 +528,12 @@ def measure(session, name=None, new_stars=False, say=print):
     noise = np.hypot(noise, scintillation(exposure, 1 / max(math.sin(math.radians(up)), 0.2)))
     # What the check stars really scatter, when that is more than the sum says.
     if good.sum() >= LEAST:
-        real = np.median(np.std(check[good], axis=0, ddof=1))
-        noise = noise * max(1.0, float(real / np.median(noise[good])))
+        # Each check star's scatter against its own predicted noise, not the target's: fainter checks
+        # would otherwise swell the target's error by their brightness alone (21 December 2026).
+        with np.errstate(invalid="ignore", divide="ignore"):
+            ratio = np.std(check[good], axis=0, ddof=1) / np.nanmedian(check_noise[good], axis=0)
+        if np.isfinite(ratio).any():
+            noise = noise * max(1.0, float(np.nanmedian(ratio)))
     flaws = []
     if getattr(calibration, "flat_other_gain", False):
         flaws.append("its flat was taken at another gain")
