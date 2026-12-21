@@ -50,6 +50,7 @@ def test_the_person_is_told_when_the_warm_up_is_done(monkeypatch):
     monkeypatch.setattr(jobs, "launch", lambda name, cmd, after=(), **k: launched.append((name, after)) or name + "-id")
     monkeypatch.setattr(schedule, "keep_sky_scores", lambda: None)
     monkeypatch.setattr(schedule, "make_pictures", lambda: None)
+    monkeypatch.setattr(schedule, "start_backup", lambda: None)
     monkeypatch.setattr(schedule, "keeper_stop", lambda: ["true"])
     monkeypatch.setattr(kitwatch, "status", lambda: {"state": "out"})
     schedule.release_camera()

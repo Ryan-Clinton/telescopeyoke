@@ -131,14 +131,26 @@ BANDS = ("L", "R", "G", "B", "Ha", "OIII", "SII", "OSC")
 
 
 def tidy_work(root, say, older_s=6 * 3600):
-    """Frame copies a run left behind (a run that died before stack_band's own tidying), in working folders
-    untouched for six hours: the stacks and finished files beside them are kept."""
+    """Frame copies a run left behind, in working folders whose run is over: its owner (the OWNER file,
+    the process that made the folder) gone, and nothing touched for six hours. The stacks and finished
+    files beside them are kept. Returns the bytes really freed."""
+    import host
     freed = 0
     for sub in (p for b in BANDS for p in root.glob(f"*/{b}") if p.is_dir()):
+        try:
+            owner = int((sub.parent / "OWNER").read_text().split()[0])
+        except (OSError, ValueError, IndexError):
+            owner = None
+        if owner and host.alive(owner):
+            continue
         if time.time() - max((f.stat().st_mtime for f in sub.rglob("*")), default=sub.stat().st_mtime) < older_s:
             continue
-        freed += sum(f.stat().st_size for f in sub.rglob("*") if f.is_file() and not f.is_symlink())
+        size = sum(f.stat().st_size for f in sub.rglob("*") if f.is_file() and not f.is_symlink())
         shutil.rmtree(sub, ignore_errors=True)
+        if sub.exists():
+            say(f"could not remove {sub}: left for a look")
+        else:
+            freed += size
     if freed:
         say(f"removed {freed / 1e9:.0f} GB of frame copies left by earlier runs")
     return freed
@@ -386,14 +398,15 @@ def main(argv=None):
                       "made_by": "picture.py", "finished": True}, stamp=True)
         print(f"saved {out}")
         return 0
-    tidy_work(Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures"), print)
     chosen = plan(args.name, bands)
     if args.plan:
         return 0
+    tidy_work(Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures"), print)
     work = Path(args.resume) if args.resume else (
         Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures")
         / f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
     work.mkdir(parents=True, exist_ok=True)
+    (work / "OWNER").write_text(f"{os.getpid()}\n")   # this run's folder: tidy_work leaves it while it lives
     stacks = {band: stack_band(band, chosen[band], work, print) for band in bands}
     picture, script = finish(args.palette, stacks, work, print)
     out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"

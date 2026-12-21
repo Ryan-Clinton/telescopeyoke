@@ -1605,8 +1605,23 @@ def release_camera(popen=subprocess.Popen, night=True):
                     after=(warm,), why="tell the person the kit can come in", cwd=Path(__file__).parent)
     if night:
         keep_sky_scores()
+        start_backup()
         make_pictures()
     return True
+
+
+def start_backup():
+    """backup.py as its own job: the night's frames copied to the other computer whatever becomes of the
+    pictures (20 December 2026: six pictures failed; the frames must not wait on them). Never holds the
+    night's end."""
+    if not config.load().get("backup", {}).get("host"):
+        return None
+    try:
+        import jobs
+        return jobs.launch("backup", [sys.executable, str(Path(__file__).with_name("backup.py"))],
+                           why="the night's frames to the backup disk", cwd=Path(__file__).parent)
+    except Exception:                       # noqa: BLE001
+        return None
 
 
 def make_pictures(after=()):

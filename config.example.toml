@@ -234,6 +234,11 @@ follow_up_share = 0.25
 # (askedfor.py): its requests are shown with the night's plan, as candidates.
 # requests = "~/common/observing"
 
+[backup]
+# A second copy of every session on another computer (backup.py, docs/storage.md).
+# host = "desktop"
+# path = "/mnt/d/telescopyokearchive"
+
 [storage]
 # A folder on a bigger disk where finished Moon videos are moved, leaving a
 # link behind, when the data disk runs low (./storage.py). Empty: never moved.

@@ -30,3 +30,14 @@ def test_old_leftovers_go_and_stacks_and_live_runs_stay(tmp_path):
         os.utime(f, (then, then))
     assert picture.tidy_work(tmp_path, lambda s: None) == 100
     assert not (old / "OSC").exists() and (old / "OSC_stack.fits").exists() and (live / "L").exists()
+
+
+def test_a_running_jobs_folder_is_left_alone(tmp_path):
+    run = tmp_path / "M33-L-1"
+    (run / "L").mkdir(parents=True)
+    (run / "L" / "pp.fits").write_bytes(b"x")
+    (run / "OWNER").write_text(f"{os.getpid()}\n")   # this test's own process: alive
+    then = time.time() - 7 * 3600
+    for f in (run / "L" / "pp.fits", run / "L"):
+        os.utime(f, (then, then))
+    assert picture.tidy_work(tmp_path, lambda s: None) == 0 and (run / "L").exists()

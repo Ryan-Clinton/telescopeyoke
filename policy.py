@@ -132,6 +132,7 @@ COMMANDS = {
     "restack.py": ("local_write", {}, {}),
     "focusdial.py": ("local_write", {}, {}),                   # draws a printable dial for the focus knob
     "guidecam.py": ("hardware", {"install": "local_write"}, {}),  # the guide camera, on its legacy library
+    "backup.py": ("local_write", {"status": "read_only"}, DRY),     # copies sessions to the backup disk; deletes nothing
     "storage.py": ("read_only", {"--tidy": "local_write", "--processed": "local_write"}, DRY),    # moves finished raw files to the storage disk
     "runwatch.py": ("read_only", {}, {}),
     "diagnose.py": ("hardware", {"trip": "local_write", "found": "local_write", "trips": "read_only"},
