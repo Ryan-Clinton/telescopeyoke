@@ -582,6 +582,10 @@ nights. Nothing here is done before that is known to fail.
   lost to cloud (no star above the background) waits and checks again rather than calibrating from scratch;
   (3) `_verify` and `south_alone` to use the three-step engagement rule `_calibrate` uses; (4) the verify pulse
   lengths from the target's Dec, not the saved one. Not wanted: new guiding algorithms (PHD2 is the long-term route).
+- Photometry's sensitivity, measured (asked 21 December 2026): fades of 0.01, 0.03, 0.10, 0.30 and 0.60 mag planted in
+  real recorded runs (clear, thin and patchy cloud, changing seeing, faint checks) and in the same runs with none,
+  several noise draws each: the share found, the false fades, the depth and error recovered. Then set from it
+  `FADE` (0.03, a floor on any fade called) and `BEYOND_NOISE` (1.5), both provisional until then.
 - `tests/test_declash.py::test_measured_slack_kept_and_used` fails on main (None against 168.0), seen 21 December
   2026, not looked into.
 - The calibration check's RA rate (0.91 against 0.62 px/s on P4): investigate from the logs (the check's east follows west: RA reversal slack?); do not widen the tolerance.
