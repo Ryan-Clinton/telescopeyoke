@@ -46,3 +46,13 @@ Fixed since: the sweep puts it back on its telescope framing whether it ends, fa
 `./skycam.py look` gives a plain picture when not calibrated (the calibration stays stale until
 `calibrate --sky`: a preset is not proof of the framing); `nightly-setup` starts with fresh
 pictures from both cameras, and looks with both after a failed measurement.
+
+## Focus (written 22:50, after the stars were found to be doughnuts)
+
+- 16:55 Ekos "focused" at 14151, HFR 1.45: its curve read 1.45-1.49 from 13759 to 14559 with outliers (6.27, 4.54, 9.11): flat, so not stars in focus. Accepted by focus.py and by readiness ("checked tonight").
+- Real focus: 12100 by ring widths (48 px at 14110, 60 px at 14710), HFR 2.57 by focus.py --check; Ekos at 22:44 ended at 11843, HFR 3.69. Last night 12283. The two HFRs are from different measures (focus.py's 1 s check, Ekos's own frames) and are not yet compared like for like.
+- 17:06-17:47: every polar attempt said "out of focus (HFR 25 against 0.9): focus first". I put each down to cloud.
+- Pictures looked at, 16:55-17:47: no telescope frame; two security-camera pictures (17:35, 17:42), both after the owner asked why it pointed at the ground. Cloud was inferred from 0-3 stars a frame and the polar program's own "(cloud passing?)" retry wording; nothing seen.
+- Instructions in force then that called for it: AGENTS.md "The sky" (look at the satellite, radar and the camera's figures before putting lost stars down to anything); charter 6 ("look with everything that can see it"; "change the approach, not the attempt count"); the focus skill ("No stars": the cause is not known until measured). None was followed. From 17:11 I was writing code while the polar retries ran.
+- Time: 73 minutes of operating time on failed or needless steps (2 + 41 + 30); clear sky within it unknown for 17:06-17:47, nearly all of 22:14-22:44.
+- Owed (daylight): the Ekos settings that let a flat curve pass, and a check frame after any Ekos result (an existing Ekos option first); readiness to tell a reported focus from a verified one; a repeated identical failure across all ty bg steps (the guard counts failures, not their message).
