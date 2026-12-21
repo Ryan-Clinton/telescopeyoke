@@ -392,3 +392,20 @@ def test_a_new_field_reaches_further_for_brighter_stars(monkeypatch):
     got = list(chosen[:, 2])
     assert 12.0 - 2.2 in got                       # 2.2 brighter is inside the reach (2.4)
     assert got.index(12.0 - 1.0) < got.index(12.0 + 1.0)    # 1 brighter counts as 0.5 away
+
+
+def test_a_run_inside_a_long_event_is_judged_by_its_mean():
+    """A 0.15 mag fade over a whole noisy run (0.12 a frame, as 192461... at 16 s) is found when the run lies
+    wholly inside the event and is judged as one level; by its deepest group it is not sure."""
+    import numpy as np
+    import photometry
+    rng = np.random.default_rng(3)
+    mag = 13.78 + 0.15 + rng.normal(0, 0.12, 70)
+    noise = np.full(70, 0.12)
+    good = np.ones(70, bool)
+    usual = [13.78, 13.785]
+    shows, _, _ = photometry.told(mag, noise, good, {"check_scatter": 0.033}, usual, "good", whole=True)
+    assert shows == "fade"
+    shows, _, _ = photometry.told(13.78 + rng.normal(0, 0.12, 70), noise, good, {"check_scatter": 0.033}, usual,
+                                  "good", whole=True)
+    assert shows != "fade"

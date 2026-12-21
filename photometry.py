@@ -328,7 +328,7 @@ def judge(mag, good, checks, exposure_flaws, others, limit=STEADY, check_noise=N
     return ("doubtful" if flaws else "good"), "; ".join(flaws) or None, figures
 
 
-def told(mag, noise, good, figures, usual, quality, depth=None):
+def told(mag, noise, good, figures, usual, quality, depth=None, whole=False):
     """(what a run shows, in words, the shallowest fade it could have shown),
     against the star's `usual` levels (one a good night outside its events).
     It speaks only for the minutes it watched (coverage). "no fade" needs a
@@ -346,6 +346,11 @@ def told(mag, noise, good, figures, usual, quality, depth=None):
             return "change", f"its brightness changed by {change:.3f} mag during the run; no usual level measured yet{doubt}", None
         return ("inconclusive", f"steady to {change:.3f} mag during the run; no usual level measured yet, "
                 f"so a fade cannot be ruled out{doubt}", None)
+    if whole and len(steps) >= 2:
+        # The run lies wholly inside an event longer than it (a 4.8 h eclipse, SignalSearchYoke, 21 December
+        # 2026): the whole run is one level, its error its groups' scatter, and the checks', over their number.
+        within = math.hypot(float(np.std(steps, ddof=1)), max(figures.get("check_scatter") or 0.0, 0.003)) / math.sqrt(len(steps))
+        steps = np.array([float(np.mean(steps))])
     level = float(np.median(usual))
     error = math.hypot(within, float(np.std(usual, ddof=1)), figures.get("check_moved") or 0.0, figures.get("check_spread") or 0.0)
     deepest, least = float(steps.max() - level), max(3 * error, FADE)
@@ -598,7 +603,11 @@ def measure(session, name=None, new_stars=False, say=print):
     during = lambda run: askedfor.events_in(asked, askedfor.when(run["start"]), askedfor.when(run["end"])) if asked else []  # noqa: E731
     events = during({"start": out[0]["utc"], "end": out[-1]["utc"]})
     usual = [o["level"] for o in others if not during(o) and o.get("level") is not None]
-    shows, found, least = told(mag, noise, good, figures, usual, verdict, max((e.get("depth") or 0 for e in events), default=0))
+    # A run wholly inside one event is judged as one level (its mean), not by its deepest few minutes.
+    inside = bool(events) and any(askedfor.when(e["start"]) <= askedfor.when(out[0]["utc"])
+                                  and askedfor.when(out[-1]["utc"]) <= askedfor.when(e["end"]) for e in events)
+    shows, found, least = told(mag, noise, good, figures, usual, verdict, max((e.get("depth") or 0 for e in events), default=0),
+                               whole=inside)
     watched = coverage(events, [askedfor.when(p["utc"]) for p in out if p["quality"] == "good"])
     for w in watched:
         found += f"; {w['minutes']:g} min of the {w['what']} watched" + (f", {100 * w['share']:.0f}% of it" if "share" in w else "")
