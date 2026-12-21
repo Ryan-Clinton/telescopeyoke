@@ -611,13 +611,16 @@ nights. Nothing here is done before that is known to fail.
   The Dec slack crossing (20 December: stopped at first movement after 62-124", then 88-116 s of guide-rate
   steps): done 21 December 2026 on the pretend mount, fast until a step moves the star at the fast rate
   (`engaged_fast` in `cache/dec-crossings.jsonl`), then the three-step rule; first on the sky that night.
-- Photometry's sensitivity, measured (asked 21 December 2026): fades of 0.01, 0.03, 0.10, 0.30 and 0.60 mag planted in
-  real recorded runs (clear, thin and patchy cloud, changing seeing, faint checks) and in the same runs with none,
-  several noise draws each: the share found, the false fades, the depth and error recovered. Then set from it
-  `FADE` (0.03, a floor on any fade called) and `BEYOND_NOISE` (1.5), both provisional until then. The floor matters now:
-  the March giant's eclipse is 0.10 mag, and Tabby's star may move to this routine. Carry into it: `told()` adds
-  the checks' whole scatter to a fade's error, photon noise included; between nights each night's own error,
-  not the current night's, should weigh it.
+- Photometry's sensitivity: the target side measured 21 December 2026 (`./fadestudy.py`, `cache/fadestudy.json`):
+  fades of 0.01-0.60 mag planted over a third of each of the 8 kept runs (Tabby 5 nights, the three 20 December
+  SignalSearch stars), at 5 places each. No false calls in any run with nothing planted. 0.01: never found. 0.03:
+  found 0-20% (only the clearest runs, check scatter 0.008-0.013). 0.10: 100% in clear bright runs (Tabby 22 and
+  28 November, the March giant 198380...), 80% and 20% in Tabby's two doubtful runs, 20% for the red giant 469659...
+  and 0% for 192461... (16 s frames, faint, check scatter 0.027-0.033). 0.30 and 0.60: 100% everywhere; depths
+  recovered within about 0.01-0.04 mag. So `FADE` (0.03) never decides a call: the error rule (3 or 4.5 times it)
+  does, and stays. The March giant's 0.10 eclipse is within reach; the two fainter stars' would not be at 16 s.
+  Still to do: `BEYOND_NOISE` (1.5) needs the check stars' per-frame magnitudes, which photometry.json does not
+  keep; keep them (with `points`) and plant drifts in them, the same way.
 - Comparison and check stars: prefer brighter, unsaturated, steady ones of a colour like the target's
   (SignalSearchYoke asked for brighter checks, 21 December 2026), for new fields only: a field's kept stars stay,
   so its nights still compare (`--new-stars` chooses again, and breaks that).
