@@ -22,6 +22,12 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 ### Ekos focusing
 
+- From the 21 December false focus ([review](../nights/2026-12-21/setup-review.md#focus-written-2250-after-the-stars-were-found-to-be-doughnuts)),
+  daylight, code: (1) the Ekos settings that let a flat curve (HFR 1.45-1.49 over 800 counts) pass as focused, and a check
+  frame after every Ekos result, through an existing Ekos option first; (2) readiness to tell a focus Ekos reported from one
+  a check frame verified; (3) the `ty bg` guard to notice the same failure message repeated across steps (it counts
+  failures only: four polar runs said "out of focus (HFR 25)" and were read as cloud).
+
 - The first refocus part way through a run, the camera cold (job 36 below): its `focusing again` and `focus:` lines, the star
   widths before and after, the sensor temperature in the frames either side. On since 20 December 2026; a focus that fails stops the run.
 - Why focus was about 2,090 counts further in on 20 December (12283) than on the 18th (14371): not known. Note the count and the
