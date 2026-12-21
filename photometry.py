@@ -533,6 +533,18 @@ def measure(session, name=None, new_stars=False, say=print):
     depths = [e["depth"] for e in (asked or {}).get("events", []) if e.get("depth")]
     limit = min([STEADY, *(d / 10 for d in depths)])
     verdict, reason, figures = judge(mag, good, check, flaws, others, limit)
+    if figures.get("check_scatter") is not None:
+        # Where the check stars wandered, beside what could cause it: the light lost (cloud), the stars'
+        # width (focus, seeing) and the sky's level, each a group of GROUP good frames.
+        here = np.isfinite(check[good]).all(axis=0)
+        own = check[good][:, here] - np.median(check[good][:, here], axis=0)
+        kept_rows = [r for r, g in zip(seen, good) if g]
+        say("check stars by group: start, their spread (mag), light lost (mag), FWHM (px), sky level")
+        for k in range(0, len(kept_rows) - GROUP + 1, GROUP):
+            part = slice(k, k + GROUP)
+            say(f"  {kept_rows[k]['utc'][11:19]}  {float(np.median(np.abs(own[part].mean(axis=0)))):.4f}  "
+                f"{float(np.mean(lost[good][part])):.3f}  {float(np.mean([r['fwhm'] for r in kept_rows[part]])):.2f}  "
+                f"{float(np.mean([r.get('background', np.nan) for r in kept_rows[part]])):.0f}")
     if verdict != "bad" and not series:      # the field's series: every later night is taken and measured this way
         records.write(book, mine, stamp=True)
     peak = [int(max(r["peak"][0] for r in seen)), int(max(r["peak"][k] for r in seen for k in used))]
@@ -567,7 +579,7 @@ def measure(session, name=None, new_stars=False, say=print):
     say(f"{verdict}{': ' + reason if reason else ''}; {answer['found']}")
     if asked:
         path = askedfor.keep_result(asked, answer, kept)
-        say(f"Kept for {asked['from']} in {path}: commit that file there and push it")
+        say(f"Kept for {asked['from']} in {path}, committed and pushed there")
     return answer
 
 
