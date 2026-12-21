@@ -3,6 +3,7 @@
 
     ./skysweep.py probe                  how far a second of pan and of tilt turns the view
     ./skysweep.py run [--in-place]       the sweep, the stitch and the skyline, set aside
+    ./skysweep.py run --add FOLDER       another sweep (the camera leant back) stitched in with it
     ./skysweep.py stitch FOLDER          Hugin again on a sweep's pictures
     ./skysweep.py skyline FOLDER [--turn DEG]    the skyline from a stitched sweep, set aside
     ./skysweep.py use FILE --checked "what you saw"   put a set-aside sweep in use
@@ -54,7 +55,7 @@ SWEEPS = config.DATA / "horizon" / "sweeps"
 PROBE = config.DATA / "cache" / "skysweep-probe.json"
 HFOV = 90.0             # the E1 Outdoor's field across at its widest (Reolink's figure); Hugin refines it
 PER_DEG = 1 / 0.15      # panorama pixels to a degree: a pole 0.15° wide is a pixel
-TOP = 75.0              # degrees up the panorama runs to (a cylinder cannot reach the zenith)
+TOP = 80.0              # degrees up the panorama runs to (a cylinder cannot reach the zenith)
 BOTTOM = -15.0
 STIFF = 0.5             # panorama.line_under's cost of a step: low, so a pole a pixel wide stays
 SAME = 2.0              # mean grey difference (of 255) under which two pictures are one view
@@ -138,7 +139,7 @@ def probe(args):
 
 
 def pictures_of(folder):
-    return sorted(folder.glob("r*c*.jpg"))
+    return sorted(folder.glob("*r*c*.jpg"))
 
 
 def sweep(args, folder):
@@ -163,7 +164,7 @@ def sweep(args, folder):
             right = row % 2 == 0
             col, last = 0, None
             while col < args.max_cols:
-                path = folder / f"r{row}c{col:02d}.jpg"
+                path = folder / f"{args.prefix}r{row}c{col:02d}.jpg"
                 time.sleep(args.settle)           # it refocuses after each move
                 snap(cam, path, args.flip)
                 if last is not None and np.abs(grey(path) - grey(last)).mean() < SAME:
@@ -187,7 +188,10 @@ def sweep(args, folder):
 
 def run(args):
     import skycam
-    folder = SWEEPS / time.strftime("%Y%m%d-%H%M%S")
+    # --add FOLDER: a second sweep (the camera leant back to see higher) into
+    # an earlier one's folder; Hugin stitches both together by their overlap.
+    folder = Path(args.add) if args.add else SWEEPS / time.strftime("%Y%m%d-%H%M%S")
+    args.prefix = time.strftime("%H%M%S-") if args.add else ""
     if args.dry_run:
         say(f"would sweep into {folder}, stitch with Hugin, and set the skyline aside"
             + ("" if args.in_place else "; the sky watch's calibration marked stale"))
@@ -588,6 +592,7 @@ def main():
     r.add_argument("--max-rows", type=int, default=6)
     r.add_argument("--max-cols", type=int, default=16)
     r.add_argument("--turn", type=float, help="the bearing of the panorama's centre, if known")
+    r.add_argument("--add", metavar="FOLDER", help="sweep into an earlier sweep's folder and stitch them together")
     r.add_argument("--dry-run", action="store_true")
     s = sub.add_parser("stitch")
     s.add_argument("folder")
