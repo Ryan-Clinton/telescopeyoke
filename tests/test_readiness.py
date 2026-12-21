@@ -85,6 +85,9 @@ def _setup_files(tmp_path, monkeypatch, files):
     monkeypatch.setattr(config, "load", lambda *a, **k: {"site": {"latitude": 55.0}})
     (tmp_path / "cache").mkdir(parents=True)
     for name, body in files.items():
+        if name == "home_fit.json":      # each findhome keeps its fit in its own run folder
+            (tmp_path / "cache" / "findhome" / "run").mkdir(parents=True)
+            (tmp_path / "cache" / "findhome" / "run" / "fit.json").write_text(json.dumps(body))
         (tmp_path / "cache" / name).write_text(json.dumps(body))
 
 
@@ -154,3 +157,23 @@ def test_findhome_keeps_its_places_only_for_the_same_home_and_deployment(monkeyp
     assert mount.kept_home_rows(["direct", 5], 30) == []
     records.write(mount.HOME_PARTIAL, {"reference": ["direct", 5], "dec_deg": 40, "saved": 999.0, "rows": rows})
     assert mount.kept_home_rows(["direct", 5], 40) == []
+
+
+def test_a_later_soft_check_undoes_a_focus_and_old_focus_does_not_count(tmp_path, monkeypatch):
+    # 21 December 2026: Ekos "focused" at 16:55 and readiness said ok all evening over doughnut stars.
+    import config
+    monkeypatch.setattr(config, "camera_folder", lambda *a, **k: tmp_path)
+    _setup_files(tmp_path, monkeypatch, {"focus_runs.jsonl": {"saved": NOW - 600, "hfr": 1.45}})
+    assert readiness.check_focus(NOW, OUT)["state"] == "ok"
+    assert readiness.check_focus(NOW, {"state": "out", "since": NOW - 60})["state"] == "NOT"   # before the kit went out
+    (tmp_path / "cache" / "focus_soft.json").write_text('{"saved": %f, "hfr": null, "doughnut_px": 48}' % (NOW - 60))
+    found = readiness.check_focus(NOW, OUT)
+    assert found["state"] == "NOT" and "doughnuts 48" in found["detail"]
+
+
+def test_home_stays_measured_after_truehome_sets_its_file_aside(tmp_path, monkeypatch):
+    fit = {"fits": True, "saved": NOW - 300, "ra_home_error_deg": 1.29, "dec_home_error_deg": 0.08}
+    _setup_files(tmp_path, monkeypatch, {"polar.json": {"measured": NOW - 600}, "home_fit.json": fit,
+                                         "direct_mount.json": {"home_saved": NOW - 100}})
+    (tmp_path / "cache" / "home_fit.json").unlink()                       # truehome's sethome forgets it
+    assert readiness.check_home(NOW, OUT)["state"] == "ok"

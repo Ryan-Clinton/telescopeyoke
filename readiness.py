@@ -98,10 +98,18 @@ def check_camera(status=None):
                else f"kept: {s}")
 
 
-def check_focus(now):
+def check_focus(now, kit=None):
+    """Focus set or measured good since the kit went out, and no later
+    check that found it soft (21 December 2026: a focus from before the
+    kit was carried, and one that was never right, both read "ok")."""
     t, f = _record("focus_runs.jsonl", "saved", config.camera_folder())
-    if not (t and t >= _since_noon(now)):
-        return _ok("focus", "NOT", "no focus check tonight: ./focus.py --check")
+    if not (t and t >= deployed(now, kit)):
+        return _ok("focus", "NOT", "not checked since the kit went out: ./focus.py --check")
+    soft, s = _record("focus_soft.json", "saved", config.camera_folder())
+    if soft and soft > t:
+        seen = f"HFR {s['hfr']}" if s.get("hfr") else (f"doughnuts {s['doughnut_px']} px" if s.get("doughnut_px")
+                                                      else "no stars measured")
+        return _ok("focus", "NOT", f"the last check found it soft ({seen}): ./focus.py --auto")
     hfr = f.get("checked_hfr") or f.get("hfr") or f.get("best_hfr")
     return _ok("focus", "ok", f"checked tonight{f', star size {hfr:.2f}' if hfr else ''}")
 
@@ -161,11 +169,26 @@ def check_polar(now, kit=None):
     return _ok("polar", "NOT", "not measured since the kit went out: ./polaralign.py --step 20")
 
 
+def last_home_fit():
+    """(when, fit) of the newest accepted findhome, from its own run folder:
+    cache/home_fit.json is set aside by truehome's sethome, so after
+    truehome it no longer said a home was measured (21 December 2026)."""
+    import json
+    for fit in sorted((config.DATA / "cache" / "findhome").glob("*/fit.json"), reverse=True):
+        try:
+            f = json.loads(fit.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if f.get("fits"):
+            return float(f.get("saved") or 0), f
+    return None, {}
+
+
 def check_home(now, kit=None):
     """Home measured against the sky since the kit went out (findhome), after
     the polar measurement, and either close or recorded (truehome)."""
     began = deployed(now, kit)
-    t, f = _record("home_fit.json", "saved")
+    t, f = last_home_fit()
     if not (t and t >= began and f.get("fits")):
         return _ok("home", "NOT", "not measured since the kit went out: ./mount.py findhome (after polar alignment)")
     polar, _ = _record("polar.json", "measured")

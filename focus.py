@@ -871,6 +871,19 @@ def seen_good(hfr, scale):
         pass
 
 
+SOFT_FILE = config.camera_folder() / "cache" / "focus_soft.json"
+
+
+def seen_soft(hfr, doughnut):
+    """Note that a check found focus soft or no stars measured, so that
+    readiness stops counting an earlier focus as good (21 December 2026: a
+    focus recorded at 16:55 read "ok" all evening over doughnut stars)."""
+    try:
+        records.write(SOFT_FILE, {"saved": time.time(), "hfr": hfr and round(hfr, 2), "doughnut_px": doughnut})
+    except OSError:
+        pass
+
+
 def show(lum, line):
     """The frame a focus reading was measured on as web/latest.jpg, the
     status page's NOW picture, and the reading as the caption above it: a
@@ -936,6 +949,8 @@ def run_check(args):
         live.done("passed" if good else "soft", None, end_hfr=round(hfr, 2))
     if good:
         seen_good(hfr, scale)
+    else:
+        seen_soft(hfr, doughnut)
     return {"hfr": hfr and round(hfr, 2), "hfr_arcsec": hfr and round(hfr * scale, 2),
             "usual_hfr": round(usual, 2), "good": good, "doughnut_px": doughnut}
 
