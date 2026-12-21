@@ -51,14 +51,16 @@ def main(argv=None):
     ap.add_argument("--status", action="store_true", help="what is recorded, and nothing else")
     ap.add_argument("--out", action="store_true", help="record the kit taken outside: the rain watch is kept "
                     "running (schedule.py's guard) until it is recorded in")
+    ap.add_argument("--bagged", action="store_true", help="record the kit outside but covered, on the person's "
+                    "word: rain gives one plain notice, no wake or light, until --out or --in")
     ap.add_argument("--in", dest="brought_in", action="store_true", help="record the kit brought in, on the person's word")
     args = ap.parse_args(argv)
-    if args.out or args.brought_in:
+    if args.out or args.brought_in or args.bagged:
         # Where the kit is comes from the setup and the person, not from USB
         # or the mount (17 December 2026): darks and mount work indoors have
         # the kit plugged in, and a record left from days before said "in"
         # all night with the scope out.
-        rec = {"state": "out" if args.out else "in", "since": time.time(), "by": "said",
+        rec = {"state": "out" if args.out else "bagged" if args.bagged else "in", "since": time.time(), "by": "said",
                "devices": sorted(present())}
         records.write(KIT, rec)
         print(f"kit recorded {rec['state']}")

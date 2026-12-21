@@ -251,3 +251,15 @@ def test_three_looks_that_cannot_tell_wake_the_person_once(monkeypatch, tmp_path
     assert rang([down, down, cannot, cannot, down, down]) == 1        # the two kinds mixed: still one call
     assert rang([cannot, cannot, dry, cannot, cannot]) == 0
     assert rang([cannot] * 3 + [dry] + [cannot] * 3) == 2
+
+
+def test_the_guard_starts_no_wake_for_a_bagged_kit(monkeypatch, tmp_path):
+    # 21 December 2026: the wake rang on for two hours, the scope in its bag.
+    import kitwatch
+    import notify
+    import schedule
+    sent = []
+    monkeypatch.setattr(notify, "send", lambda text, **k: sent.append(text))
+    monkeypatch.setattr(kitwatch, "status", lambda *a: {"state": "bagged"})
+    assert schedule.rain_guard(say=lambda *a: None, launch=lambda *a, **k: sent.append("launched"),
+                               processes=lambda: []) is None and "launched" not in sent

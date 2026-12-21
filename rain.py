@@ -293,7 +293,10 @@ def watch(every, until, room=None, say=print, wake=False):
                       indent=None)
     except (OSError, TypeError, ValueError):
         pass
-    while (kitwatch.status().get("state") != "in") if till_in else datetime.now() < end:
+    while True:
+        kit = kitwatch.status().get("state")    # once a look: "in" ends a watch till in; "bagged" quiets it
+        if (kit == "in") if till_in else datetime.now() >= end:
+            break
         if till_in:
             end = datetime.now() + timedelta(hours=1)
         try:
@@ -339,13 +342,23 @@ def watch(every, until, room=None, say=print, wake=False):
                 if alarm or last is not None:
                     say(f"{datetime.now():%H:%M} " + (f"RAIN WARNING ({why}): " if alarm else "rain warning over: ")
                         + "; ".join(a.get("lines") or [why or "radar clear"]))
-                if alarm and wake:
+                # Bagged (kitwatch.py --bagged, the owner's word): covered, so one
+                # plain notice, never the wake nor the light (21 December 2026:
+                # the wake rang on for two hours while the owner drove and shopped).
+                bagged = kit == "bagged"
+                if alarm and bagged:
+                    try:
+                        import notify
+                        notify.send(f"Rain {'here' if state == 'here' else 'due'}; the telescope is recorded bagged.")
+                    except Exception:       # noqa: BLE001 - said in the log either way
+                        pass
+                if alarm and wake and not bagged:
                     # The phone first and in the background, so neither the lights nor the next look wait on it.
                     import threading
                     words = "Rain is here. Cover the telescope." if state == "here" else \
                         "Rain is on the way. Cover the telescope."
                     threading.Thread(target=alert.wake, args=(words,), kwargs={"say_it": say}, daemon=True).start()
-                if alarm and room:
+                if alarm and room and not bagged:
                     try:
                         alert.flash(room, "Blue")
                     except Exception as problem:        # a light that fails never stops the watch
