@@ -434,6 +434,15 @@ def page(folder, result, earlier, turn, fit, warnings):
     for r in runs:
         if len(r) > 1:
             draw.line(r, fill=(255, 40, 40), width=3)
+    # Where it was blocked to the top of the pictures: shaded up to the top
+    # of the map, since `use` keeps those bearings as blocked all the way.
+    shade = Image.new("RGBA", pano.size, (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shade)
+    for p in result:
+        if p.get("least"):
+            x0, y = xy(p["az"] - 0.5, p["alt"])
+            sd.rectangle([x0, 0, xy(p["az"] + 0.5, 0)[0], y], fill=(255, 40, 40, 90))
+    pano = Image.alpha_composite(pano.convert("RGBA"), shade).convert("RGB")
     picture = WEB_PAGE.with_name("skyline-sweep.jpg")
     picture.parent.mkdir(parents=True, exist_ok=True)
     pano.save(picture, quality=88)
@@ -445,7 +454,8 @@ def page(folder, result, earlier, turn, fit, warnings):
 <style>body{{background:#111;color:#ddd;font-family:sans-serif;margin:12px}}
 .scroll{{overflow-x:auto}} img{{height:80vh}} pre{{font-size:13px}}</style></head><body>
 <h2>Skyline from the security camera, {time.strftime('%d %b %Y %H:%M', time.localtime())}</h2>
-<p><b style="color:#f33">Red</b>: this sweep. <b style="color:#fd0">Yellow</b>: the skyline in use (measured
+<p><b style="color:#f33">Red</b>: this sweep; shaded red where something (the house) runs above the top
+of the camera's reach, about 60° up: kept as blocked all the way up. <b style="color:#fd0">Yellow</b>: the skyline in use (measured
 by the telescope, before the legs were lowered). White line: 20°, the mount's lowest. North at the left;
 scroll sideways. Not in use by the planner: set aside until checked.</p>
 <div class="scroll"><img src="skyline-sweep.jpg?{int(time.time())}" alt="panorama"></div>
@@ -480,7 +490,10 @@ def use(args):
     if not args.checked:
         raise interface.Refusal("INVALID_REQUEST", 'Say what was checked, with --checked "...".')
     current = horizon.measured() or {}
-    skyline_now = horizon.fill_unseen(saved["skyline"], current.get("skyline"))
+    # Blocked to the top of the pictures (the house close by, above the
+    # camera's ~60° reach): kept as blocked all the way up, not open above.
+    tops = [dict(p, alt=90.0, seen_to=p["alt"]) if p.get("least") else p for p in saved["skyline"]]
+    skyline_now = horizon.fill_unseen(tops, current.get("skyline"))
     kept = horizon.keep(skyline_now, "skysweep", warnings=saved.get("warnings", []), checked_by_eye=args.checked,
                         was_set_aside=path.name, folder=saved.get("folder"), turn=saved.get("turn"))
     print(f"Kept from {path.name} on the word: {args.checked}. Unseen bearings keep the skyline that was in use.")
