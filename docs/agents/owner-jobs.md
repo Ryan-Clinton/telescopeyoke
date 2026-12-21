@@ -585,7 +585,13 @@ nights. Nothing here is done before that is known to fail.
 - Photometry's sensitivity, measured (asked 21 December 2026): fades of 0.01, 0.03, 0.10, 0.30 and 0.60 mag planted in
   real recorded runs (clear, thin and patchy cloud, changing seeing, faint checks) and in the same runs with none,
   several noise draws each: the share found, the false fades, the depth and error recovered. Then set from it
-  `FADE` (0.03, a floor on any fade called) and `BEYOND_NOISE` (1.5), both provisional until then.
+  `FADE` (0.03, a floor on any fade called) and `BEYOND_NOISE` (1.5), both provisional until then. The floor matters now:
+  the March giant's eclipse is 0.10 mag, and Tabby's star may move to this routine. Carry into it: `told()` adds
+  the checks' whole scatter to a fade's error, photon noise included; between nights each night's own error,
+  not the current night's, should weigh it.
+- Comparison and check stars: prefer brighter, unsaturated, steady ones of a colour like the target's
+  (SignalSearchYoke asked for brighter checks, 21 December 2026), for new fields only: a field's kept stars stay,
+  so its nights still compare (`--new-stars` chooses again, and breaks that).
 - `tests/test_declash.py::test_measured_slack_kept_and_used` fails on main (None against 168.0), seen 21 December
   2026, not looked into.
 - The calibration check's RA rate (0.91 against 0.62 px/s on P4): investigate from the logs (the check's east follows west: RA reversal slack?); do not widen the tolerance.
