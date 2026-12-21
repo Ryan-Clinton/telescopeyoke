@@ -59,7 +59,8 @@ BOX = 6              # half-width of the box a star is measured in
 AMBIGUOUS = 1.0      # px: two stars this close in distance from where the star should be: neither taken
 OFF_PEAK = 2.0       # px: a position measured further than this from its own peak is a brighter star's light, not its own
 WINDOW = 10          # half-width of the search window round where the star should be
-RELOCK_RADIUS = 5    # px from the lock a lost star must come back within
+RELOCK_RADIUS = 5    # px from the lock a lost star is looked for within
+RELOCK_JUMP = 2.0    # px from where it was last seen a star taken back must be (about 19"; a neighbour is further)
 JUMP = 4             # px in one frame: a satellite, a bird or a cosmic ray
 LOST_FRAMES = 3      # frames running without the star: lost
 RETRY_S = 10         # seconds between looks for a star when there is none
@@ -2198,7 +2199,11 @@ def not_used(found, where, lost):
     if found.peak >= 250:
         return "saturated"
     jump = math.hypot(found.x - where[0], found.y - where[1])
-    return f"jumped {jump:.1f} px" if not lost and jump > JUMP else None
+    if lost:
+        # Back after cloud: only where it was last seen. 20 December 2026: the red giant's guider took a
+        # neighbour 4.2 px off after cloud and sat 40" out in Dec for the rest of the run.
+        return f"came back {jump:.1f} px from where it was last seen" if jump > RELOCK_JUMP else None
+    return f"jumped {jump:.1f} px" if jump > JUMP else None
 
 
 def rms_of(errors):

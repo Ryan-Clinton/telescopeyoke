@@ -576,6 +576,16 @@ nights. Nothing here is done before that is known to fail.
 - After a short same-side GoTo: take up Dec slack in the guiding direction (confirmed engagement, not first movement) and reuse the calibration, instead of the full check.
 - Relock: reset all controller history (ra_last, dec_dir, dec_waiting, dec_from, unanswered, reversal state), not only the limits.
 - `after_move()` relocks when the pier side is unknown: treat unknown as changed.
+- Guider start-up, measured on 20 December 2026 (`cache/guide-run.log`): five full calibrations of 5.2-6.0 min each,
+  about 2 min of each the Dec slack (21-30 north steps); four were forced by the pier side changing
+  (`dec_limited_stale`: a one-way calibration is thrown away whole across the pier, RA included), one by cloud during
+  the check (19:44-19:52, March giant). Wanted, in order, each on the pretend mount first: (1) across the pier keep
+  RA from `reuse()` and measure Dec alone (its north engagement by the three-step rule); (2) a check whose star is
+  lost to cloud (no star above the background) waits and checks again rather than calibrating from scratch;
+  (3) `_verify` and `south_alone` to use the three-step engagement rule `_calibrate` uses; (4) the verify pulse
+  lengths from the target's Dec, not the saved one. Not wanted: new guiding algorithms (PHD2 is the long-term route).
+- `tests/test_declash.py::test_measured_slack_kept_and_used` fails on main (None against 168.0), seen 21 December
+  2026, not looked into.
 - The calibration check's RA rate (0.91 against 0.62 px/s on P4): investigate from the logs (the check's east follows west: RA reversal slack?); do not widen the tolerance.
 - Measure settle() time against frames accepted before changing it.
 - North-only: tell the owner's asked direction apart from one chosen by drift; no restarts when the asked direction cannot correct the error.
