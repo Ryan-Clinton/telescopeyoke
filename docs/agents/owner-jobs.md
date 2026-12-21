@@ -282,6 +282,10 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 ### Faults in what is in use now
 
+- Nightly setup as one resumable command (21 December 2026, `docs/nights/2026-12-21/setup-review.md`): readiness now holds science until polar and home are measured since the kit went out, but the steps are still sequenced by the agent. Build `setup.py` (run by the `nightly-setup` skill): each step's state, times and figures kept per deployment, what invalidates it (tripod moved, home reset), resuming after any session change; tried on the pretend mount with the daytime-skyline handover first. Then a measured row in `setup-times.md` each night, aiming at about 10 minutes.
+- The GoTo's focus.back_to_stars hung for 3 minutes on 21 December at 16:48: it took 37877 (cache/light-focus.json, the skyline session's light focus) as current and moved by the old half-step LANDMARK_TO_STARS while the INDI server held the focuser. On myFocuserPro2 it should read the controller's count and leave the bringing-in to Ekos (the focus skill says so).
+- The procedure hook guards only `settime` (guard.py): with the runtime hold in schedule.py it matters less; decide whether to remove the skill-read check or extend it.
+
 - The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.
 - Guiding performance from PHD2's own guide log and its tools (Guide Assistant, calibration review: Dec calibration varied 1.7 to 3.2 px/s), not our own measurements.
 - GPCAM stalls at full size through INDI (`docs/guide-camera-fault.md`): INDI and PHD2 settings first (USB speed, subframes).
