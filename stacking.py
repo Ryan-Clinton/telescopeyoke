@@ -231,6 +231,8 @@ class Calibration:
 # is used, and its file name goes into every stack made with it.
 
 DARK_CARDS = ("EXPTIME", "GAIN", "OFFSET", "XBINNING", "READSPD", "SET-TEMP")
+SHORT_FLAT_S = 30.0    # a flat shorter than this may take a short dark at its settings as its bias (_offset_dark)
+OFFSET_DARK_S = 30.0   # the longest dark used so
 
 
 def camera_from(header=None):
@@ -378,6 +380,8 @@ class MatchedCalibration(Calibration):
         if raw is not None:
             flat_cards = dict(cards, **self._flat_cards)
             flat_dark = self._newest(folder, dark_stem(flat_cards), flat_cards, DARK_CARDS, "flat-dark")
+            if flat_dark is None and float(flat_cards.get("EXPTIME") or 99) < SHORT_FLAT_S:
+                flat_dark = self._offset_dark(folder, flat_cards)
             if flat_dark is not None:
                 light = raw - flat_dark
                 self.flat = np.clip(light / np.median(light), 0.2, None)
@@ -386,6 +390,24 @@ class MatchedCalibration(Calibration):
         self.bias = None
         self.scale = 1.0
         self.hot = None
+
+    def _offset_dark(self, folder, cards):
+        """For a flat under SHORT_FLAT_S (narrowband flats take seconds): the shortest kept dark (up to OFFSET_DARK_S) at its gain, offset,
+        read-out and temperature, as its bias. Measured 21 December 2026 on the 183M at 0 °C: the darks of
+        16, 120 and 180 s all read 48.5-49.3, so the sensor's own signal is nil and a dark is its offset,
+        as Siril's guide has a bias stand in for the flat-darks of short flats."""
+        keys = tuple(k for k in DARK_CARDS if k != "EXPTIME")
+        stem = dark_stem(dict(cards, EXPTIME=None)).replace("dark-xs-", "dark-*s-")
+        for path in sorted(Path(folder).glob(f"{stem}-v*.fits"),
+                           key=lambda p: (float(p.name.split("s-g")[0][5:]), p.name)):
+            with fits.open(path) as hdul:
+                head = hdul[0].header
+                if (float(head.get("EXPTIME") or 1e9) <= OFFSET_DARK_S and matches(head, cards, keys)
+                        and read_alike(head, cards)
+                        and (not self.shape or hdul[0].data is None or hdul[0].data.shape == self.shape)):
+                    self.masters["flat-dark"] = path.name
+                    return hdul[0].data.astype(np.float32)
+        return None
 
     def _newest(self, folder, stem, cards, keys, kind, quiet=False):
         found = versions(folder, stem)

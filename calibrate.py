@@ -489,7 +489,12 @@ def unmatched(header):
     """The settings of the dark a kept flat still needs, or None: asked of the
     matcher the science uses, the flat taken as the frame."""
     found = stacking.MatchedCalibration(header.get("EXPTIME", 0), header.get("GAIN"), header=header)
-    return found.needs.get("dark")
+    need = found.needs.get("dark")
+    if need and float(header.get("EXPTIME") or 99) < stacking.SHORT_FLAT_S:
+        folder = next((stacking.config.DATA / c / "calibration" for c in (header.get("INSTRUME"),) if c), None)
+        if folder and folder.is_dir() and found._offset_dark(folder, dict(header)) is not None:
+            return None            # a short dark at its settings stands in as its bias (stacking._offset_dark)
+    return need
 
 
 def _index_section(name, folder, owing=None):
