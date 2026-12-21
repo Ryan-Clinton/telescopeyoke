@@ -1338,8 +1338,10 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reve
     moved, problem = False, None
     fast = fast_mover(getattr(getattr(c, "cam", None), "scope", None))
     counted, blind, blind_moved = 0.0, None, None
+    last, engaged_fast = None, False
     try:
         start = c.look()
+        last = start
         if fast and reversal:
             # A confirmed full reversal: the predicted slack sent at speed in
             # one move, then looked at in FAST_SLACK_STEP steps (G11/G12).
@@ -1360,9 +1362,10 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reve
                 # part of it may already turn the tube (G31).
                 after = c.look()
                 blind_moved = round(math.hypot(after[0] - start[0], after[1] - start[1]) * SCALE, 1)
+                last = after
                 if blind and blind_moved >= SLACK_MOVED * SCALE:
                     moved = True
-        while not moved and sent < most_s:
+        while (not moved or fast and not engaged_fast) and sent < most_s:
             if fast:
                 # Through the mount's own link at FAST_SLACK_RATE, FAST_SLACK_STEP
                 # between looks (6 December 2026); counted in guide-rate
@@ -1385,6 +1388,21 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reve
                 pulse = min(SLACK_PULSE, most_s - sent)
                 here = c.step(way, pulse)
             sent, n = sent + pulse, n + 1
+            if fast:
+                # Fast, the first movement is only the creep before the gears
+                # catch (20 December 2026: stopped at 62-124", then 88-116 s of
+                # guide-rate steps took the rest). Carried on fast until one
+                # step moves the star at the fast rate's share due: the gears
+                # engaged, the overshoot at most one FAST_SLACK_STEP. The
+                # guide-rate three-step rule (engaged) confirms it after (A03/A07).
+                step_px = math.hypot(here[0] - last[0], here[1] - last[1]) if last is not None else 0.0
+                last = here
+                if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
+                    moved = True
+                    if step_px >= SLACK_RATE_SHARE * FAST_SLACK_STEP / SCALE:
+                        engaged_fast = True
+                        break
+                continue
             if math.hypot(here[0] - start[0], here[1] - start[1]) >= SLACK_MOVED:
                 moved = True
                 break
@@ -1396,7 +1414,9 @@ def cross(c, way, why, most_s=SLACK_MOST_S, rate=None, dec=None, west=None, reve
            "rate_arcsec_s": round(rate, 2), "steps": n, "frames": n + 1,
            "took_s": round(time.monotonic() - begun, 1), "dec": dec, "west": west,
            "failed": str(problem) if problem else None,
-           "note": "pulses until the star first moved; engagement confirmed after",
+           "note": ("fast until a step moved the star at the fast rate; confirmed after" if fast else
+                    "pulses until the star first moved; engagement confirmed after"),
+           "engaged_fast": engaged_fast if fast else None,
            "fast_rate": FAST_SLACK_RATE if fast else None,
            "counted_arcsec": round(counted, 1) if fast else None, "blind_arcsec": blind,
            "blind_moved_arcsec": blind_moved}

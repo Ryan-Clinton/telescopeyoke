@@ -620,3 +620,16 @@ def test_an_impossible_drift_does_not_choose_decs_way():
     """A04: 706"/min under cloud is not a drift."""
     assert guider.drift_sure({"dec_drift_arcsec_s": 0.05})
     assert not guider.drift_sure({"dec_drift_arcsec_s": 706 / 60})
+
+
+def test_fast_crossing_carries_on_past_the_first_creep(monkeypatch, kept):
+    """A03/A07: fast, the crossing goes on past the star's first movement
+    until a step moves it at the fast rate, then the three-step rule confirms."""
+    import json
+    monkeypatch.setattr(guider, "mount_lash", lambda side: {"lost_arcsec": 569.0, "when": "x", "side": side})
+    cam = SlackyMount(drift=0.2)
+    _fast(monkeypatch, cam)
+    calibrate(cam)
+    rows = [json.loads(x) for x in (kept.parent / "dec-crossings.jsonl").read_text().splitlines()]
+    fast = [r for r in rows if r.get("fast_rate") and r["moved"]]
+    assert fast and all(r["engaged_fast"] for r in fast)

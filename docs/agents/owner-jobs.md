@@ -593,11 +593,9 @@ nights. Nothing here is done before that is known to fail.
   half the guide rate refused (`rate_plausible`; kept calibrations 6.8-13.2"/s, 32-41"/s on 16-17 December).
   All six on the pretend mount only, first seen on the sky the night of 21 December. Not wanted: new guiding
   algorithms (PHD2 is the long-term route). Still wanted, in daylight:
-  Where the Dec slack time goes (`cache/dec-crossings.jsonl`, 20 December): the crossing stops at the star's
-  first movement after only 62-124" (8-17 s at the guide rate, 7.1"/s: the 120"/s fast rate is recorded but the
-  crossing ends before it matters), then `_calibrate`'s engagement loop takes 21-30 steps of 1.5 s at the guide
-  rate (88-116 s, 220-320") before three clean moves: the slack is taken there, slowly. Wanted: the crossing
-  to carry on at the fast rate until engagement is confirmed by the three-step rule, not stop at first movement.
+  The Dec slack crossing (20 December: stopped at first movement after 62-124", then 88-116 s of guide-rate
+  steps): done 21 December 2026 on the pretend mount, fast until a step moves the star at the fast rate
+  (`engaged_fast` in `cache/dec-crossings.jsonl`), then the three-step rule; first on the sky that night.
 - Photometry's sensitivity, measured (asked 21 December 2026): fades of 0.01, 0.03, 0.10, 0.30 and 0.60 mag planted in
   real recorded runs (clear, thin and patchy cloud, changing seeing, faint checks) and in the same runs with none,
   several noise draws each: the share found, the false fades, the depth and error recovered. Then set from it
