@@ -3059,7 +3059,8 @@ class Supervisor:
         return {"rms": round(float(np.sqrt(np.mean(np.square(errors)))), 2) if errors else None,
                 "max": round(max(errors), 2) if errors else None,
                 "lost_s": round(lost, 1), "rejected": rejected, "coverage": coverage,
-                "frames": len(rows), "guided": ok, "why": why, "by": "the GPCAM's ST4 lead (guider.py)",
+                "frames": len(rows), "guided": ok, "why": why, "by": ("the GPCAM's ST4 lead" if pulse_path() == "st4" else "the mount's own link")
+                + " (guider.py)",
                 "mode": self.mode()}
 
     def mode(self):
@@ -3067,10 +3068,10 @@ class Supervisor:
         "RA" when Dec was dropped (ra_only), "RA+Dec north" or "RA+Dec south" when Dec is guided one
         way (dec_guided False with dec_works set), "RA+Dec" otherwise."""
         cal = load_calibration() or {}
-        if cal.get("dec_guided", True) is not False:
-            return "RA+Dec"
-        way = cal.get("dec_works")
-        return f"RA+Dec {way}" if way in ("north", "south") else "RA"
+        way, works = dec_mode(cal, getattr(self, "dec_one_way", None))      # as the controller enables it
+        if way is None:
+            return "RA" if cal.get("dec_guided", True) is False else "RA+Dec"
+        return f"RA+Dec {way}" if works or cal.get("dec_guided", True) else "RA"
 
     def stop(self):
         """The guider stopped if this run started it, and the creep put back.
