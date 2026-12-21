@@ -292,7 +292,6 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 - The security camera's calibration after the 21 December sweep: `./skycam.py calibrate --sky` under a clear sky (a plain picture works meanwhile).
 - Nightly setup as one resumable command (21 December 2026, `docs/nights/2026-12-21/setup-review.md`): readiness now holds science until polar and home are measured since the kit went out, but the steps are still sequenced by the agent. Build `setup.py` (run by the `nightly-setup` skill): each step's state, times and figures kept per deployment, what invalidates it (tripod moved, home reset), resuming after any session change; tried on the pretend mount with the daytime-skyline handover first. Then a measured row in `setup-times.md` each night, aiming at about 10 minutes.
-- The GoTo's focus.back_to_stars hung for 3 minutes on 21 December at 16:48: it took 37877 (cache/light-focus.json, the skyline session's light focus) as current and moved by the old half-step LANDMARK_TO_STARS while the INDI server held the focuser. On myFocuserPro2 it should read the controller's count and leave the bringing-in to Ekos (the focus skill says so).
 - The procedure hook guards only `settime` (guard.py): with the runtime hold in schedule.py it matters less; decide whether to remove the skill-read check or extend it.
 
 - The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.
@@ -656,10 +655,9 @@ nights. Nothing here is done before that is known to fail.
 
 ## From 21 December 2026, the focuser night (code, daylight)
 
-- `jobs.owned()`: a job whose session has ended (no live Claude process for it) is adoptable without `--force`; ask only when the owner is alive. `--adopt` already does this for a whole session, but nothing points a session at it when a stop is refused.
-- `jobs.find()` by name returns the newest job, so `--stop myfp2` hit the failed duplicate ("done: nothing to stop") while the 16:05 server ran on; a service's stop should find the one running.
-- A service job's stop must take its children: the 16:05 indiserver outlived its supervisor and held port 7625 against every restart.
 - `readiness.check_focus`: counts a focus since noon, not since deployment (polar and home use `deployed()`), and never reads a later `--check` that measured soft: it said "ok, 1.45" all night over HFR 25.
 - Night preflight: each service (myfp2, eqmod, keeper, skycam) checked for its owner alive and for answering a move/read, not only for its process.
 - askedfor (SignalSearchYoke's request, 21 Dec 23:05): write baseline_nights()'s own verdict into each result (`"baseline": {"counts", "why"}`, schema askedfor#/$defs/result), and plan a baseline visit's minutes from the star's good-frame rate at its exposure (20 Dec: 13.3 and 5.9 good minutes of 18 from 30-40 min).
 - findhome's resume (kept places, 21 Dec) was tried on the helper and on the real run; a full run on the pretend mount is still owed (the guard refused a demo findhome after two failures).
+- readiness: after truehome only a fresh findhome clears home; a passing --check is not read (owed)
+- guider calibration RA rate 2.08 px/s on 3 steps (usual ~0.65) at 23:20, star lost in cloud: check in clear sky

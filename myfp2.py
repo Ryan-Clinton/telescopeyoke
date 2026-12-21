@@ -294,6 +294,13 @@ def live_position(kept):
         f.close()
 
 
+def move_seconds(steps):
+    """How long a move of `steps` half-steps takes at the controller's step
+    delay ([focuser] indi_scale counts to a half-step)."""
+    scale = abs(float(config.hardware().get("focuser", {}).get("indi_scale") or 1))
+    return abs(steps) * scale * STEP_DELAY_US / 1e6
+
+
 class IndiFocuser:
     """myFocuserPro2 through INDI, answering as focuser.Focuser does: move(n)
     in our half-steps (plus is in on the owner's rig), each `scale` of its

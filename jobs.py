@@ -1239,7 +1239,27 @@ def find(word):
         named = sorted((p.name for p in home().iterdir() if p.is_dir() and p.name[16:-7] == word), reverse=True)
     except OSError:
         return None
+    # The newest that is still going comes first: on 21 December 2026 "--stop
+    # myfp2" found a failed duplicate ("nothing to stop") while the server
+    # started at 16:05 ran on and held the focuser's port.
+    for job_id in named:
+        if look(job_id)["phase"] in ("queued", "running", "waiting", "stalled"):
+            return job_id
     return named[0] if named else None
+
+
+def session_ended(sid):
+    """Whether Claude Code says the session `sid` has ended: True only when
+    its register (~/.claude/sessions/PID.json) is there and no live process
+    of it is. Unknown (another agent, no register) is not ended."""
+    folder = Path.home() / ".claude" / "sessions"
+    if not sid or not folder.is_dir():
+        return False
+    for f in folder.glob("*.json"):
+        d = _read(f, {}) or {}
+        if d.get("sessionId") == sid and host.alive(d.get("pid")):
+            return False
+    return True
 
 
 def holds_now(listing=None):
@@ -1432,6 +1452,8 @@ def owned(j, force=False):
     sid = session()
     if force or handed(j.get("session")) in (None, sid):
         return
+    if session_ended(handed(j.get("session"))):
+        return                  # its session has gone: nobody else answers for it (21 December 2026)
     if sid is None and not os.environ.get("CLAUDECODE"):
         return                  # the person at a terminal
     # An agent whose session is not known gets no more than any other session.

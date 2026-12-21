@@ -1223,8 +1223,11 @@ def ekos_ready(star):
                                 "./ty bg myfp2 --kind service -- ./myfp2.py serve")
     if at_light_by_count(star, here):
         import myfp2
+        # A long move with nothing said looked like a hang and was killed 30 s
+        # short on 21 December 2026, which left focus 1,776 counts out.
         progress(f"the focuser is still at a light's focus ({here}), set after the last star focus: moving "
-                 f"{LANDMARK_TO_STARS:+} half-steps to about star focus first")
+                 f"{LANDMARK_TO_STARS:+} half-steps to about star focus first, about "
+                 f"{myfp2.move_seconds(LANDMARK_TO_STARS):.0f} s: let it finish")
         motor = myfp2.IndiFocuser.open()
         try:
             motor.move(LANDMARK_TO_STARS)
@@ -1328,7 +1331,7 @@ def light_focus_by_count(star):
                                 f"a light's focus nor Ekos's star focus ({star['indi_position']}), so the way to "
                                 "the light's focus is not known. ./focus.py --auto first.")
     progress(f"the focuser is at star focus ({here}): moving {-LANDMARK_TO_STARS:+} half-steps out to about "
-             "a nearby light's focus first")
+             f"a nearby light's focus first, about {myfp2.move_seconds(LANDMARK_TO_STARS):.0f} s: let it finish")
     motor = myfp2.IndiFocuser.open()
     try:
         motor.move(-LANDMARK_TO_STARS)

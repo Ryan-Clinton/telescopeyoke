@@ -7,8 +7,10 @@ Sources: the observing session's transcript (c684b60c), the skyline session's (b
 logs (`cache/jobs/20261221-*`), the night notes (`~/ryanclinton.uk/notes/2026-12-21.md`). Sunset
 16:00; nautical twilight ended about 17:20, astronomical 18:20. All times UT.
 
-**Root cause, in one line:** focus was never right this evening. The 16:55 Ekos run reported
-14151, HFR 1.45, from a flat curve; real focus was about 12100. Every setup step after it ran on
+**Root cause, in one line:** focus was never right this evening. At 16:51 I killed a correct
+focuser move about 30 s before it finished, leaving the focuser at 14059, about 1,800 counts out;
+the 16:55 Ekos run started there and reported 14151, HFR 1.45, from a flat curve; real focus was
+about 12100. Every setup step after it ran on
 stars about 2,000 counts out of focus, and the one message that said so was read as cloud. The
 earlier version of this page put the failures down to twilight and cloud; those explanations are
 withdrawn below where the evidence does not hold them up.
@@ -27,7 +29,7 @@ were not needed.
 | 16:21-16:30 | The skyline session takes the mount (point 330 72); this session stops its sky watch and waits | | |
 | 16:30 | Skyline work seen to have stopped (by its processes; no handover). The schedule runner starts; 2.5 min rain check first | | |
 | 16:33-16:48 | The schedule's sky watch at bearing 335°, 69° up, where the skyline is blocked to 80°: 0 stars every look | 15 | A, B |
-| 16:48-16:52 | GoTo NGC 869 hangs in `focus.back_to_stars` (the skyline session's light focus, 37877, taken as current; the focuser was at 14059); killed, GoTo again without a solve | 4 | A |
+| 16:48-16:52 | GoTo NGC 869 starts by bringing the focuser in from the light's focus where the skyline session had really left it at 16:12 (12277 out to 37877): 25,600 counts, about 164 s, with nothing printed while it ran. I took it for a hang and killed it at 16:51, at 14059, about 30 s short; then GoTo again without a solve. (Corrected at 23:59: the earlier version said the 37877 was a stale cache read as current. The skyline session's own transcript shows the move out at 16:12, and the count fell steadily during the move in.) | 4 | A, D |
 | 16:53-16:55 | Ekos "focuses": 14151, HFR 1.45, from a curve flat at 1.45-1.49 over 800 counts. Accepted with no check frame | 2 | A, B, D |
 | 16:56-16:59 | Red giant run started before polar or home; stopped on the owner's challenge | 3 | C |
 | 16:59-17:03 | findhome: no solves at 8 places, "no stars" and "one star" | 4 | D, E |
@@ -64,6 +66,10 @@ technical question.
   "checked tonight" and never read a later measurement that was soft.
 - B: the focus skill checks focus *before* focusing (`--check`, step 2) but not after `--auto`:
   step 5 reports the figure Ekos gives. No procedure called for a check frame after Ekos.
+- D: at 16:51 I killed a move as a hang without looking at whether the count was changing; that
+  left the focuser about 1,800 counts out, where Ekos began.
+- A: the move printed one line and then nothing for 164 s, and did not say how long it would take.
+  **Fixed in this revision**: the line now says how long, and to let it finish.
 - D: I treated "Ekos says HFR 1.45" as measured focus, and at 17:32 used it to explain away the
   blurred blobs in front of me. A reported result was taken as a verified one.
 
@@ -121,8 +127,10 @@ it left out:
 - **The INDI focuser's ownership (A).** `myfp2` was the skyline session's job. That session
   ended at 16:34; the service ran on, unowned. Its server process outlived its job record, so
   `--stop myfp2` at 22:34 found the newest record, a failed duplicate, and said "nothing to
-  stop" while the 16:05 server held the port (the stop selected the wrong job). Owed as
-  `jobs.owned()`, `jobs.find()` and the service-stop items in `owner-jobs.md`.
+  stop" while the 16:05 server held the port (the stop selected the wrong job). Fixed in this
+  revision: `jobs.find()` takes the running job first, and `jobs.owned()` lets a job whose session
+  Claude Code records as ended be stopped without `--force`. The server had not outlived its job:
+  its record ran on until 22:35, so no change to how a service is stopped was needed.
 - **Job adoption (C).** `./ty jobs --adopt` takes over an ended session's jobs and was not used.
   Nothing in the setup points to it when a service's owner has gone.
 - **The orphaned server (A).** As above: killed by PID at 22:35, after which the focuser moved.
@@ -163,9 +171,9 @@ eye, a picture and a call, at once.
 | 4 | Polar alignment does not retry an out-of-focus failure as cloud | 2 | done in this revision; to verify on the sky |
 | 5 | A repeated identical failure across steps stops the retries and asks for a look (frame and security camera), in the job board's ack, not a new rule | 2 | owed |
 | 6 | Ekos settings that let a flat curve pass; a check frame after every Ekos result; readiness to tell a reported focus from a verified one | 1 | owed |
-| 7 | `jobs.owned()`, `jobs.find()` choosing the running service, a service stop taking its children; adoption offered when an owner has ended | 5 | owed |
-| 8 | `back_to_stars` reading the focuser's own position, not a cached light focus | timeline 16:48 | owed |
+| 7 | `jobs.find()` choosing the running job before a newer ended one; a job whose session has ended stopped without `--force` | 5 | done in this revision (tests/test_jobs_stop.py) |
+| 8 | The long focuser move says how long it takes (the 16:48 "hang" was a correct move, killed) | 1 | done in this revision |
 | 9 | A session handing over the kit says what it leaves (pointing, focuser, cameras, services) | 5 | owed |
 | 10 | The schedule's step left "running" after its job was stopped | 5 | owed |
 
-Items 5-10 are in `docs/agents/owner-jobs.md`.
+Items still owed are in `docs/agents/owner-jobs.md`.

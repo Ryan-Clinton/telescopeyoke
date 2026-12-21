@@ -173,10 +173,13 @@ class Called(Exception):
     pass
 
 
-def test_sky_frames_go_back_to_star_focus_first(monkeypatch):
+def test_sky_frames_go_back_to_star_focus_first(tmp_path, monkeypatch):
     """shoot (and so patrol and the schedule) after the LED: star focus first."""
     import argparse
     import shoot
+    # The rig's own focus log is not read: an Ekos focus there sent this down
+    # the Ekos path (21 December 2026).
+    monkeypatch.setattr(focus, "FOCUS_LOG", tmp_path / "none.jsonl")
 
     def stop():
         raise Called
@@ -247,7 +250,7 @@ def ekos_setup(tmp_path, monkeypatch, here):
 
     monkeypatch.setitem(sys.modules, "ekos", types.SimpleNamespace(indi_count=lambda: state["count"],
                                                                    here=lambda: tmp_path))
-    monkeypatch.setitem(sys.modules, "myfp2", types.SimpleNamespace(IndiFocuser=types.SimpleNamespace(
+    monkeypatch.setitem(sys.modules, "myfp2", types.SimpleNamespace(move_seconds=lambda steps: 164, IndiFocuser=types.SimpleNamespace(
         open=lambda: Motor())))
     return state
 
