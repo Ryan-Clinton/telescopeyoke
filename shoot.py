@@ -1849,7 +1849,7 @@ def guide_cards(went, settled, waited=None):
     if went.get("by"):
         cards["GUIDER"] = (str(went["by"])[:68], "what guided")
     if went.get("mode"):
-        cards["GUIDEMOD"] = (str(went["mode"]), "axes the guider corrected: RA, RA+Dec or PHD2")
+        cards["GUIDEMOD"] = (str(went["mode"]), "axes guided: RA, RA+Dec, RA+Dec north|south, PHD2")
     cards["GUIDESET"] = (bool(settled), "guiding had settled when the frame began")
     if waited is not None:
         cards["GUIDWAIT"] = (round(waited, 1), "seconds waited for that before the frame")

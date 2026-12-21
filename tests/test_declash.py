@@ -9,8 +9,8 @@ import mount
 def run(monkeypatch, tmp_path, plus, minus):
     monkeypatch.setattr(mount, "DEC_TESTS", tmp_path / "dec-tests.jsonl")
     each = 11.2
-    readings = [{"way": "plus", "pulse": i + 1, "moved_arcsec": v} for i, v in enumerate(plus)]
-    readings += [{"way": "minus", "pulse": i + 1, "moved_arcsec": v} for i, v in enumerate(minus)]
+    readings = [{"way": "plus", "pulse": i + 1, "moved_arcsec": v, "covers": 1} for i, v in enumerate(plus)]
+    readings += [{"way": "minus", "pulse": i + 1, "moved_arcsec": v, "covers": 1} for i, v in enumerate(minus)]
     mount.keep_dec_test({"drift_arcsec_s": 0.0, "pulse_arcsec": each, "readings": readings}, 7.5, 1.5, "east")
 
 

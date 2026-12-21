@@ -2385,7 +2385,9 @@ def guide(cam, cols, cal, seconds=2.0, gain=None, minutes=None, one_way=None, sa
             row = {"time": times, "state": state}
             looking = (lock, RELOCK_RADIUS) if state == "lost" else (where, WINDOW)
             found, why = follow(frame, looking[0], looking[1])
-            if found and (refused := not_used(found, where, state == "lost")
+            # After any frame without the star, not only once it is called lost: a neighbour could otherwise
+            # be taken in the two frames before (the 2 px rule, 20 December 2026).
+            if found and (refused := not_used(found, where, state == "lost" or lost > 0)
                           or (state != "lost" and mass_changed(found.snr, snrs))):
                 found, why = None, refused
             sent = (0.0, 0.0)
@@ -3062,9 +3064,13 @@ class Supervisor:
 
     def mode(self):
         """Which axes the guider corrects, from the calibration it guides by:
-        "RA" when Dec was dropped (ra_only), "RA+Dec" otherwise."""
+        "RA" when Dec was dropped (ra_only), "RA+Dec north" or "RA+Dec south" when Dec is guided one
+        way (dec_guided False with dec_works set), "RA+Dec" otherwise."""
         cal = load_calibration() or {}
-        return "RA" if cal.get("dec_guided", True) is False else "RA+Dec"
+        if cal.get("dec_guided", True) is not False:
+            return "RA+Dec"
+        way = cal.get("dec_works")
+        return f"RA+Dec {way}" if way in ("north", "south") else "RA"
 
     def stop(self):
         """The guider stopped if this run started it, and the creep put back.
