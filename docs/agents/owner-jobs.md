@@ -206,9 +206,14 @@ its job comes off this list.
    In use since 21 December 2026 (the owner: the first, level sweep "a
    better guess"; a second sweep with the camera tilted towards the house
    did not line up, the house being about 2 m away). The house stretch,
-   about 290° round through north to 35°, is kept blocked to 90° until the
-   telescope measures it: `./horizon.py --trace` on those bearings, after
-   the mount work.
+   about 290° round through north to 35°, uses the tilted sweep's estimate
+   (the owner, 21 December: "go with the estimates"): 74° at north, 67° at
+   15°, 57° at 30°, 78° on the wall and dish at 315-330°, 90° near 340-350°
+   where a cable hid the roof. The telescope cannot settle it by day (the
+   roof is 4-5 m off, 10-15 cm of focus beyond the drawtube; 21 December's
+   looks were blurs). Owed, on a clear night with time to spare after the
+   science: `./horizon.py --trace --only 290,300,...,30` by stars, about
+   30-50 min of dark sky.
 
 - Dec calibration unreliable (PHD2's guide and debug logs, 17-18 December): the same configured guide speed (7.5"/s on both axes, unchanged) gave Dec 8.5"/s at 00:21, 8.2"/s at 00:48 and 15.4"/s at 00:55. The last one, used for the whole M45 run, had 27 backlash-clearing steps before North, and PHD2 itself warned "RA and Dec rates vary by an unexpected amount (often caused by large Dec backlash)". RA varied 6.0-8.5"/s against 7.5 expected. Cloudy-day test on the LED, before the star tests above: identical guide-sized pulses (N, S, E, W, repeated, both after a take-up and after a reversal) sent through the native link and through PHD2/EQMod, the movement measured on the light; this says whether the rates and Dec's response are the mount or the software. RA tracking and periodic error still need stars (the Guide Assistant).
 
