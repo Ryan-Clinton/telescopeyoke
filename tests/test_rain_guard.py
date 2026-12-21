@@ -263,3 +263,10 @@ def test_the_guard_starts_no_wake_for_a_bagged_kit(monkeypatch, tmp_path):
     monkeypatch.setattr(kitwatch, "status", lambda *a: {"state": "bagged"})
     assert schedule.rain_guard(say=lambda *a: None, launch=lambda *a, **k: sent.append("launched"),
                                processes=lambda: []) is None and "launched" not in sent
+
+
+def test_a_sky_step_through_ty_needs_the_kit_out_too():
+    for command in (["./ty", "shoot", "M31"], ["./ty", "--rig", "x", "shoot", "M31"],
+                    ["python3", "/a/b/ty", "focus", "--auto"]):
+        assert schedule.outdoor_unready({"steps": [{"command": command}]}, {"state": "in"}, lambda: [])
+    assert schedule.outdoor_unready({"steps": [{"command": ["./ty", "jobs"]}]}, {"state": "in"}, lambda: []) is None

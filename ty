@@ -87,8 +87,10 @@ def main():
         import importlib
         module = importlib.import_module(PASS_THROUGH[sys.argv[1]])
         sys.argv = [f"ty {sys.argv[1]}"] + sys.argv[2:]
-        module.main()
-        return 0
+        # A script's main() that returns its exit code (situation.py) gives
+        # it here too; one that returns data (restack's summary) means 0.
+        code = module.main()
+        return code if isinstance(code, int) and not isinstance(code, bool) else 0
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["capabilities", "status", "context", "doctor", "night",

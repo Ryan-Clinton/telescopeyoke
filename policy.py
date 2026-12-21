@@ -239,6 +239,21 @@ def unwrapped(words):
     return words
 
 
+def script_run(argv):
+    """The script a command runs, however it is called: ./shoot.py M31,
+    python3 /path/shoot.py, ./ty shoot M31 and ./ty --rig x shoot are all
+    shoot.py. None when it runs no script of ours (or ty's own words)."""
+    words = unwrapped([str(w) for w in argv])
+    if not words:
+        return None
+    script, rest = script_of(words[0]), words[1:]
+    if script != "ty":
+        return script
+    while len(rest) > 1 and rest[0] in ("--rig", "--camera"):
+        rest = rest[2:]
+    return TY_PASSES.get(rest[0]) if rest else None
+
+
 def classify(argv):
     """The class of one command, as its words: ["./mount.py", "goto", "M27"]."""
     words = unwrapped(argv)

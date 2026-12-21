@@ -1710,7 +1710,9 @@ def outdoor_unready(plan=None, kit=None, processes=None, beat=None):
     import host
     import kitwatch
     steps = [s for s in (plan or load()).get("steps", []) if s.get("status") in (None, "queued", "waiting")]
-    if not any(Path(str(w)).name in SKY_STEPS for s in steps for w in s.get("command") or []):
+    import policy     # ./ty shoot is shoot.py too: by name alone it slipped past this gate
+    if not any(Path(str(w)).name in SKY_STEPS for s in steps for w in s.get("command") or []) and \
+            not any(policy.script_run(s.get("command") or []) in SKY_STEPS for s in steps):
         return None
     if (kit if kit is not None else kitwatch.status()).get("state") != "out":
         return "the night's steps are under the sky but the kit is not recorded outside: ./kitwatch.py --out"
