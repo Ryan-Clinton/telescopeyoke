@@ -1398,6 +1398,17 @@ def south_alone(c, columns, steps, ra_step, dec_step, dec, west, rate, why, say)
     try:
         if not cross(c, "south", "north failed; trying south", rate=rate, dec=dec, west=west):
             return None
+        # South's column is not known yet: engaged along RA's perpendicular,
+        # either sense, at SOUTH_SLOWEST of the guide rate at least (A03/A07).
+        west_col = np.asarray(columns["west"], float)
+        across = np.array([-west_col[1], west_col[0]]) / max(float(np.hypot(*west_col)), 1e-9)
+        here0 = c.look()
+        probe = c.step("south", dec_step)
+        if float(np.dot(np.subtract(probe, here0), across)) < 0:
+            across = -across
+        if not engaged(c, "south", dec_step, across, SOUTH_SLOWEST * rate / SCALE):
+            say("  south crossed but never engaged: three steps running at the rate were not seen")
+            return None
         points = c.leg("south", dec_step)
         steps["south"] = len(points) - 1
         _enough("south", points, steps["south"])
@@ -1432,25 +1443,34 @@ def south_alone(c, columns, steps, ra_step, dec_step, dec, west, rate, why, say)
     return cal
 
 
+def engaged(c, way, dec_step, along_unit, strength_px_s, most=None):
+    """After a crossing, which stops at the star's first movement: Dec steps
+    `way` until ENGAGED_STEPS running move the star along `along_unit` at
+    SLACK_RATE_SHARE or more of `strength_px_s` (px/s). True when they did,
+    within CONFIRM_MOST_S more of pulses, so the crossing's own limit is not
+    reset here (G20). One rule for calibration, its check and the turn
+    round (A03/A07)."""
+    due_px = strength_px_s * dec_step
+    limit = max(ENGAGED_STEPS, int(CONFIRM_MOST_S / dec_step))
+    last, running = c.look(), 0
+    for _ in range(min(most, limit) if most else limit):
+        here = c.step(way, dec_step)
+        along = float(np.dot(np.subtract(here, last), along_unit))
+        last = here
+        running = running + 1 if along >= SLACK_RATE_SHARE * due_px else 0
+        if running >= ENGAGED_STEPS:
+            return True
+    return False
+
+
 def engage(c, way, dec_step, along_unit, strength_px_s, most, west=None, reversal=True):
     """Step Dec `way` until three steps running move the star along
     `along_unit` at near `strength_px_s` (the slack crossed), then measure
     that way's rate over a leg. The rate (px/s, as a column), or None if the
     slack was not crossed in `most` steps."""
-    due_px = strength_px_s * dec_step
     if not cross(c, way, "turning Dec round", rate=strength_px_s * SCALE, west=west, reversal=reversal):
         return None
-    last, running = c.look(), 0
-    # Engagement confirmed within CONFIRM_MOST_S more of pulses, so the
-    # crossing's own limit is not reset here (G20).
-    for _ in range(min(most, max(3, int(CONFIRM_MOST_S / dec_step)))):
-        here = c.step(way, dec_step)
-        along = float(np.dot(np.subtract(here, last), along_unit))
-        last = here
-        running = running + 1 if along >= SLACK_RATE_SHARE * due_px else 0
-        if running >= 3:
-            break
-    else:
+    if not engaged(c, way, dec_step, along_unit, strength_px_s, most):
         return None
     points = c.leg(way, dec_step)
     if len(points) < 3:
@@ -1522,6 +1542,24 @@ def verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_w
         return _verify(cam, seconds, cal, cols, west, gain, say, tick, one_way)
 
 
+def _check_engaged(c, way, dec_step, cols, cal, west):
+    """engaged() for the check, along the way's kept column. Across the pier
+    with Dec's turn not yet known, along either sense of it (the check then
+    finds which)."""
+    col = np.asarray(cols[way], float)
+    strength = float(np.hypot(*col))
+    if strength <= 0:
+        return False
+    unit = col / strength
+    if west != cal.get("west") and cal.get("dec_after_flip") is None:
+        # Which sense is not known yet: the first step's way is taken as it.
+        here0 = c.look()
+        probe = c.step(way, dec_step)
+        if float(np.dot(np.subtract(probe, here0), unit)) < 0:
+            unit = -unit
+    return engaged(c, way, dec_step, unit, strength)
+
+
 def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_way=None):
     """The check on a reused calibration: VERIFY_STEPS steps west and back,
     north and back. Each must go the way the columns say, within
@@ -1550,6 +1588,8 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         if direction == "north":                    # the slack first, as in calibration
             if not cross(c, "north", "checking a calibration", rate=cal.get("dec_rate"), west=west):
                 return False, "north did not take up the Dec slack"
+            if not _check_engaged(c, "north", dec_step, cols, cal, west):
+                return False, "north did not engage: no three steps running at the calibrated rate"
             start = c.look()
         end = c.back(direction, step, VERIFY_STEPS)[-1]
         home = c.back(OPPOSITE[direction], step, VERIFY_STEPS)[-1]
@@ -1586,6 +1626,8 @@ def _verify(cam, seconds, cal, cols, west, gain=None, say=print, tick=None, one_
         start = c.look()
         if not cross(c, one_way, "checking a one-way calibration", rate=cal.get("dec_rate"), west=west):
             return False, f"{one_way} did not take up the Dec slack"
+        if not _check_engaged(c, one_way, dec_step, cols, cal, west):
+            return False, f"{one_way} did not engage: no three steps running at the calibrated rate"
         start = c.look()
         end = c.back(one_way, dec_step, VERIFY_STEPS)[-1]
         results[one_way] = np.subtract(end, start) / (VERIFY_STEPS * dec_step)
