@@ -619,8 +619,12 @@ nights. Nothing here is done before that is known to fail.
   and 0% for 192461... (16 s frames, faint, check scatter 0.027-0.033). 0.30 and 0.60: 100% everywhere; depths
   recovered within about 0.01-0.04 mag. So `FADE` (0.03) never decides a call: the error rule (3 or 4.5 times it)
   does, and stays. The March giant's 0.10 eclipse is within reach; the two fainter stars' would not be at 16 s.
-  Still to do: `BEYOND_NOISE` (1.5) needs the check stars' per-frame magnitudes, which photometry.json does not
-  keep; keep them (with `points`) and plant drifts in them, the same way.
+  `BEYOND_NOISE` (1.5), measured the same evening on the 8 runs re-measured with their check stars kept per
+  frame: no run flagged with nothing planted. A drift across the run in every check star at once (the comparison
+  moving) is flagged from 0.05 mag in the clear 4 s runs (0.02 in Tabby's 16 December), not even at 0.10 in the
+  faint 16 s ones (192461..., 469659...), whose own noise is 0.03. One check star drifting alone is almost never
+  flagged (the median over the stars), which is harmless: checks are not in the comparison, so one varying does
+  not move the target. Kept at 1.5. Done: the study is `./fadestudy.py`, its figures `cache/fadestudy.json`.
 - The calibration check's RA rate (0.91 against 0.62 px/s on P4): investigate from the logs (the check's east follows west: RA reversal slack?); do not widen the tolerance.
 - Measure settle() time against frames accepted before changing it.
 - North-only: tell the owner's asked direction apart from one chosen by drift; no restarts when the asked direction cannot correct the error.
