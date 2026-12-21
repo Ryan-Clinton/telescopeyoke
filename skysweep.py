@@ -76,20 +76,28 @@ def grey(path, size=160):
 
 def shift(a, b):
     """How far picture b's view has moved from a's, in shares of the picture
-    (across, down): the median of matched features' movement (ORB), which a
-    move of half the picture does not defeat."""
+    (across, down): where a's centre lands in b, by SIFT features, Lowe's
+    ratio test and a RANSAC homography. None when they share too little
+    (two looks at bare sky).
+    Plain ORB matches were fooled by the rendered wall and moving cloud
+    (21 December 2026: neighbours along one row came out moving both ways)."""
     import cv2
     ga, gb = (grey(x, 960).astype(np.uint8) for x in (a, b))
-    orb = cv2.ORB_create(3000)
-    ka, da = orb.detectAndCompute(ga, None)
-    kb, db = orb.detectAndCompute(gb, None)
-    if da is None or db is None:
-        return 0.0, 0.0
-    pairs = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True).match(da, db)
-    if len(pairs) < 10:
-        return 0.0, 0.0
-    d = np.array([np.subtract(kb[m.trainIdx].pt, ka[m.queryIdx].pt) for m in pairs])
-    return float(np.median(d[:, 0])) / 960, float(np.median(d[:, 1])) / 720
+    sift = cv2.SIFT_create(3000)
+    ka, da = sift.detectAndCompute(ga, None)
+    kb, db = sift.detectAndCompute(gb, None)
+    if da is None or db is None or len(ka) < 10 or len(kb) < 10:
+        return None
+    good = [m for m, n in cv2.BFMatcher().knnMatch(da, db, k=2) if m.distance < 0.7 * n.distance]
+    if len(good) < 12:
+        return None
+    src = np.float32([ka[m.queryIdx].pt for m in good])
+    dst = np.float32([kb[m.trainIdx].pt for m in good])
+    hom, mask = cv2.findHomography(src, dst, cv2.RANSAC, 6)
+    if hom is None or mask.sum() < 12:
+        return None
+    cx, cy = cv2.perspectiveTransform(np.float32([[[480, 360]]]), hom)[0, 0]
+    return float(cx - 480) / 960, float(cy - 360) / 720
 
 
 # The camera's own words burnt into every picture (its name, the clock, the
@@ -128,7 +136,7 @@ def probe(args):
             cam.move(way, args.secs, args.speed)
             time.sleep(3)
             after = snap(cam, folder / f"{way}-1.jpg", args.flip)
-            moved = abs(shift(before, after)[axis])
+            moved = abs((shift(before, after) or (0.0, 0.0))[axis])
             field = HFOV if axis == 0 else HFOV * 0.75
             got[way] = round(moved * field / args.secs, 2)
             say(f"{way}: the view moved {moved:.2f} of the picture in {args.secs:g} s: about "
@@ -215,28 +223,107 @@ def hugin(*cmd, cwd):
     return done.stdout
 
 
-def stitch(folder, hfov=HFOV):
-    """Hugin's own command-line steps, as its assistant runs them, to a
-    levelled cylindrical panorama of known scale (pano.tif, pano.pto)."""
-    for tool in ("pto_gen", "cpfind", "cpclean", "linefind", "autooptimiser", "pano_modify", "nona", "enblend"):
-        if not shutil.which(tool):
-            raise interface.Refusal("NOT_INSTALLED", f"Hugin's {tool} is not installed: sudo apt install hugin-tools enblend")
-    names = [p.name for p in sorted(folder.glob("*.jpg")) if not p.name.startswith("check")]
-    if len(names) < 2:
-        raise interface.Refusal("INVALID_REQUEST", f"{folder} has {len(names)} picture(s): nothing to stitch.")
-    say(f"stitching {len(names)} pictures with Hugin")
-    hugin("pto_gen", "-o", "pano.pto", "-f", str(hfov), *names, cwd=folder)
-    hugin("cpfind", "--multirow", "--celeste", "-o", "pano.pto", "pano.pto", cwd=folder)
-    hugin("cpclean", "-o", "pano.pto", "pano.pto", cwd=folder)
-    hugin("linefind", "-o", "pano.pto", "pano.pto", cwd=folder)
-    hugin("autooptimiser", "-a", "-l", "-s", "-o", "pano.pto", "pano.pto", cwd=folder)
-    # Then the lens: its field and barrel distortion, from the same points.
-    hugin("pto_var", "--opt", "y,p,r,v,b", "-o", "pano.pto", "pano.pto", cwd=folder)
-    hugin("autooptimiser", "-n", "-l", "-m", "-o", "pano.pto", "pano.pto", cwd=folder)
+TOP_TILT = 37.0        # the picture's centre at the top of the tilt, camera on its base (measured 21 Dec 2026)
+
+
+def order(names):
+    """A sweep's pictures in the order they were taken (row by row, snaking)."""
+    def key(n):
+        stem = n.split("-")[-1].removesuffix(".jpg")
+        row, col = stem[1:].split("c")
+        return int(row), int(col)
+    return sorted(names, key=key)
+
+
+def chain(folder, names, start):
+    """Rough directions (yaw, pitch) for pictures taken one after another,
+    from how far the view moved between each and the last (shift()), starting
+    from `start`. Hugin only refines them, so its result does not depend on
+    finding every picture's place from nothing (21 December 2026: its own
+    alignment put the same 21 pictures right one time and on their side the
+    next). A step across bare sky, where nothing matches, is taken as the
+    usual step of that row's direction."""
+    def row(n):
+        return int(n.split("-")[-1][1:].split("c")[0])
+    steps = [(a, b, shift(folder / a, folder / b)) for a, b in zip(names, names[1:])]
+    along = [abs(d[0]) for a, b, d in steps if d and row(a) == row(b) and abs(d[0]) > 0.05]
+    down = [d[1] for a, b, d in steps if d and row(a) != row(b)]
+    usual_x = float(np.median(along)) if along else 1 - OVERLAP
+    usual_y = float(np.median(down)) if down else -(1 - OVERLAP)
+    signs = {}
+    for a, b, d in steps:
+        if d and row(a) == row(b) and abs(d[0]) > 0.05:
+            signs.setdefault(row(a), []).append(np.sign(d[0]))
+    out = {names[0]: start}
+    yaw, pitch = start
+    for a, b, d in steps:
+        if d is None:
+            if row(a) == row(b):
+                sign = np.sign(np.sum(signs.get(row(a), []))) or (1 if row(a) % 2 == 0 else -1)
+                d = (sign * usual_x, 0.0)
+            else:
+                d = (0.0, usual_y)
+        # Along a row the camera only pans, and between rows only tilts:
+        # the other share of a step is the lens's perspective, not a turn.
+        if row(a) == row(b):
+            yaw -= d[0] * hfov_of(folder / a)
+        else:
+            pitch += d[1] * hfov_of(folder / a) * 0.75
+        out[b] = (yaw, pitch)
+    return out
+
+
+def hfov_of(path):
+    """The field across one picture (the overlays cut off do not change it)."""
+    return HFOV
+
+
+def place(folder, pto, names, guesses):
+    """Write rough directions into a project, by each picture's number in it."""
+    lines = [line for line in (folder / pto).read_text().splitlines() if line.startswith("i ")]
+    index = {Path(line.split(' n"')[-1].rstrip('"')).name: i for i, line in enumerate(lines)}
+    sets = ",".join(f"y{index[n]}={((y + 180) % 360) - 180:.2f},p{index[n]}={max(-89, min(89, p)):.2f},r{index[n]}=0"
+                    for n, (y, p) in guesses.items() if n in index)
+    hugin("pto_var", "--set", sets, "-o", pto, pto, cwd=folder)
+
+
+def placed_on(reference, picture):
+    """Where a picture sits on a cylindrical reference panorama (360° across,
+    horizon across its middle): (yaw, pitch, roll) of its centre, by SIFT
+    and a RANSAC homography, or None if it shares too little with it."""
+    import cv2
+    from PIL import Image
+    ref = np.asarray(Image.open(reference).convert("L"))
+    h, w = ref.shape
+    radius = w / (2 * math.pi)
+    with Image.open(picture) as im:
+        pic = np.asarray(im.convert("L").resize((960, round(960 * im.height / im.width))))
+    sift = cv2.SIFT_create(4000)
+    kr, dr = sift.detectAndCompute(ref, None)
+    kp, dp = sift.detectAndCompute(pic, None)
+    if dp is None or len(kp) < 12:
+        return None
+    good = [m for m, n in cv2.BFMatcher().knnMatch(dp, dr, k=2) if m.distance < 0.7 * n.distance]
+    if len(good) < 15:
+        return None
+    hom, mask = cv2.findHomography(np.float32([kp[m.queryIdx].pt for m in good]),
+                                   np.float32([kr[m.trainIdx].pt for m in good]), cv2.RANSAC, 4)
+    if hom is None or mask.sum() < 15:
+        return None
+    cy = pic.shape[0] / 2
+    (x, y), (ux, uy) = cv2.perspectiveTransform(np.float32([[[480, cy]], [[480, cy - 100]]]), hom)[:, 0]
+    yaw = x / w * 360 - 180
+    pitch = math.degrees(math.atan((h / 2 - y) / radius))
+    roll = math.degrees(math.atan2(ux - x, y - uy))
+    return yaw, pitch, roll
+
+
+def render(folder):
+    """The project as a cylindrical panorama, 360° across, TOP up and as far
+    down, the horizon across its middle (pano.tif)."""
     width = round(360 * PER_DEG)
     radius = width / (2 * math.pi)
     height = round(2 * radius * math.tan(math.radians(TOP)))
-    # Cylindrical, 360° across, TOP up and as far down, the horizon across its middle.
     hugin("pano_modify", "--projection=1", "--fov=360x%.3f" % (2 * TOP), f"--canvas={width}x{height}",
           "-o", "pano.pto", "pano.pto", cwd=folder)
     hugin("nona", "-m", "TIFF_m", "-o", "part", "pano.pto", cwd=folder)
@@ -244,6 +331,78 @@ def stitch(folder, hfov=HFOV):
     hugin("enblend", f"-f{width}x{height}", "-o", "pano.tif", *parts, cwd=folder)
     for p in parts:
         (folder / p).unlink()
+
+
+CPFIND = ["--fullscale", "--sieve2width", "10", "--sieve2height", "10", "--sieve2size", "3"]
+
+
+def stitch(folder, hfov=HFOV, top=TOP_TILT):
+    """A levelled cylindrical panorama of known scale (pano.tif, pano.pto).
+
+    Hugin's own alignment from nothing (autooptimiser -a) gave three
+    different answers on three runs of the same 21 pictures on 21 December
+    2026, some pictures flipped over: too few points tie bare sky and
+    rendered walls together. So each picture starts from where the sweep
+    put it (chain()), with many more points (CPFIND), and the optimiser only
+    refines: 1.4 px rms, every roll under 1.2°, rows level. The first picture
+    is held, at the measured top of the tilt with no roll.
+
+    A sweep added with the camera tilted (--add) did not turn round one
+    upright axis, so its pictures start from where each lands on the first
+    sweep's panorama (placed_on()), and only they are refined: the first
+    sweep holds the level and the bearings."""
+    for tool in ("pto_gen", "cpfind", "cpclean", "autooptimiser", "pano_modify", "nona", "enblend", "pto_merge"):
+        if not shutil.which(tool):
+            raise interface.Refusal("NOT_INSTALLED", f"Hugin's {tool} is not installed: sudo apt install hugin-tools enblend")
+    names = [p.name for p in sorted(folder.glob("*r*c*.jpg")) if not p.name.startswith("check")]
+    if len(names) < 2:
+        raise interface.Refusal("INVALID_REQUEST", f"{folder} has {len(names)} picture(s): nothing to stitch.")
+    base = order([n for n in names if "-" not in n])
+    added = order([n for n in names if "-" in n])
+    say(f"stitching {len(base)} pictures with Hugin" + (f", then {len(added)} added" if added else ""))
+    hugin("pto_gen", "-o", "base.pto", "-f", str(hfov), *base, cwd=folder)
+    place(folder, "base.pto", base, chain(folder, base, (0.0, top)))
+    hugin("cpfind", "--prealigned", *CPFIND, "-o", "base.pto", "base.pto", cwd=folder)
+    hugin("cpclean", "-o", "base.pto", "base.pto", cwd=folder)
+    hugin("pto_var", "--opt", "y,p,r,!y0,!p0,!r0", "-o", "base.pto", "base.pto", cwd=folder)
+    hugin("autooptimiser", "-n", "-o", "base.pto", "base.pto", cwd=folder)
+    hugin("pto_var", "--opt", "y,p,r,v,b,!y0,!p0,!r0", "-o", "base.pto", "base.pto", cwd=folder)
+    hugin("autooptimiser", "-n", "-o", "base.pto", "base.pto", cwd=folder)
+    shutil.copy(folder / "base.pto", folder / "pano.pto")
+    if added:
+        render(folder)
+        shutil.copy(folder / "pano.tif", folder / "base.tif")    # the first sweep alone, for skyline()
+        reference = folder / "check-base-panorama.jpg"
+        from PIL import Image
+        Image.MAX_IMAGE_PIXELS = None
+        with Image.open(folder / "pano.tif") as im:
+            small = im.convert("RGB")
+            small.thumbnail((1800, 4000))
+            small.save(reference, quality=92)
+        guesses = {n: placed_on(reference, folder / n) for n in added}
+        found = [n for n in added if guesses[n]]
+        say(f"{len(found)} of {len(added)} added pictures placed on the first sweep; the rest from their neighbours")
+        if not found:
+            raise interface.Refusal("INVALID_REQUEST", "None of the added pictures matches the first sweep.")
+        for i, n in enumerate(added):
+            if not guesses[n]:
+                guesses[n] = guesses[min(found, key=lambda m: abs(added.index(m) - i))]
+        lens = next(line for line in (folder / "base.pto").read_text().splitlines() if line.startswith("i "))
+        v = float(next(w[1:] for w in lens.split() if w.startswith("v") and w[1:2] != "="))
+        b = float(next(w[1:] for w in lens.split() if w.startswith("b") and w[1:2] != "="))
+        hugin("pto_gen", "-o", "added.pto", "-f", f"{v:.4f}", *added, cwd=folder)
+        hugin("pto_merge", "-o", "pano.pto", "base.pto", "added.pto", cwd=folder)
+        lines = [x for x in (folder / "pano.pto").read_text().splitlines() if x.startswith("i ")]
+        index = {Path(x.split(' n"')[-1].rstrip('"')).name: i for i, x in enumerate(lines)}
+        sets = ",".join(f"y{index[n]}={y:.2f},p{index[n]}={p:.2f},r{index[n]}={r:.2f},b{index[n]}={b:.5f}"
+                        for n, (y, p, r) in guesses.items())
+        hugin("pto_var", "--set", sets, "-o", "pano.pto", "pano.pto", cwd=folder)
+        hugin("cpfind", "--prealigned", *CPFIND, "-o", "pano.pto", "pano.pto", cwd=folder)
+        hugin("cpclean", "-o", "pano.pto", "pano.pto", cwd=folder)
+        opt = ",".join(f"y{index[n]},p{index[n]},r{index[n]}" for n in added)
+        hugin("pto_var", "--opt", opt, "-o", "pano.pto", "pano.pto", cwd=folder)
+        hugin("autooptimiser", "-n", "-o", "pano.pto", "pano.pto", cwd=folder)
+    render(folder)
     return quality(folder)
 
 
@@ -263,6 +422,16 @@ def quality(folder):
     return got
 
 
+def image_angles(pto):
+    """{picture: (yaw, pitch)} from a project's i lines."""
+    out = {}
+    for line in pto.read_text().splitlines():
+        if line.startswith("i "):
+            words = {w[0]: w[1:] for w in line.split() if w[:1] in "yp" and w[1:2] not in ("=",)}
+            out[Path(line.split(' n"')[-1].rstrip('"')).name] = (float(words["y"]), float(words["p"]))
+    return out
+
+
 def geometry(folder):
     """The panorama's scale and horizon row, from its own p line."""
     text = (folder / "pano.pto").read_text()
@@ -276,7 +445,30 @@ def geometry(folder):
 
 # --- the skyline -----------------------------------------------------------------
 
-def profile(folder):
+def sky_from_top(rgba, k=3, edge=3.0):
+    """Sky: the smooth part of the panorama that runs down unbroken from the
+    top of the pictures, stopping at the first edge (a roof, a tree). Not
+    colour or brightness: under grey cloud on 21 December 2026 those took
+    the wet patio for sky and the sky for wall. Worked at a third of the
+    size, where cloud is smooth and a roof's edge is still sharp."""
+    from PIL import Image
+    from scipy import ndimage
+    h, w = rgba.shape[:2]
+    small = np.asarray(Image.fromarray(rgba).resize((w // k, h // k), Image.BOX)).astype(np.float32)
+    valid = small[..., 3] > 250
+    soft = np.dstack([ndimage.gaussian_filter(small[..., i], 1.0) for i in range(3)])
+    slope = np.sqrt(sum(ndimage.sobel(soft[..., i], a) ** 2 for i in range(3) for a in (0, 1))) / 8
+    calm = (slope < edge) & valid
+    first = np.where(valid.any(axis=0), valid.argmax(axis=0), valid.shape[0])
+    seed = calm & (np.arange(valid.shape[0])[:, None] < first[None, :] + 4)
+    pieces, count = ndimage.label(calm)
+    keep = np.zeros(count + 1, bool)
+    keep[np.unique(pieces[seed])] = True
+    keep[0] = False
+    return np.asarray(Image.fromarray(keep[pieces]).resize((w, h), Image.NEAREST))
+
+
+def profile(folder, name="pano.tif"):
     """The skyline at each column of the panorama: [(bearing from its centre,
     height, how)], how "seen", "least" (blocked to the top of what was seen)
     or "unseen" (no picture there)."""
@@ -284,17 +476,19 @@ def profile(folder):
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
     g = geometry(folder)
-    with Image.open(folder / "pano.tif") as im:
+    with Image.open(folder / name) as im:
         rgba = np.asarray(im.convert("RGBA"))
     # Nothing below BOTTOM matters, and the line is found faster without it.
     rgba = rgba[:int(g["row0"] + g["radius"] * math.tan(math.radians(-BOTTOM)))]
     covered = rgba[..., 3] > 0
-    sky = panorama.sky_in(rgba[..., :3], close=0) & covered
+    sky = sky_from_top(rgba) & covered
     # Above the highest picture nothing is known: counted as sky for finding
     # the line, so the line is not pushed to the top of the canvas, and a
     # top that reaches it is marked "least" below.
-    first = np.where(covered.any(axis=0), covered.argmax(axis=0), covered.shape[0])
-    sky |= np.arange(covered.shape[0])[:, None] < first[None, :]
+    # Where no picture reached, above the horizon, nothing is known: counted
+    # as sky for finding the line, so a gap in the pictures is not drawn as
+    # a wall, and a top that reaches the gap is marked "least" below.
+    sky |= ~covered & (np.arange(covered.shape[0])[:, None] < g["row0"])
     line = panorama.line_under(sky, STIFF)
     out = []
     for x in range(g["width"]):
@@ -306,7 +500,8 @@ def profile(folder):
             continue
         top, bottom = rows.min(), rows.max()
         r = int(np.clip(line[x], top, bottom))
-        how = "least" if r <= top + 1 else ("unseen" if r >= bottom - 1 else "seen")
+        above = r - 2 >= 0 and not covered[r - 2, x]
+        how = "least" if (r <= top + 1 or above) else ("unseen" if r >= bottom - 1 else "seen")
         out.append((rel, math.degrees(math.atan((g["row0"] - r) / g["radius"])), how))
     return out
 
@@ -354,7 +549,7 @@ def compass(points, reference):
                   "next_best_deg": round(float(scores[away].min()), 2)}
 
 
-def skyline(folder, turn=None):
+def skyline(folder, turn=None, keep=None):
     folder = Path(folder)
     points = profile(folder)
     earlier = (horizon.measured() or {}).get("skyline")
@@ -367,6 +562,15 @@ def skyline(folder, turn=None):
         if turn is None:
             raise interface.Refusal("INVALID_REQUEST", "Under 90° of skyline was seen: too little to find north by.")
     result = by_degree(points, turn)
+    if keep:
+        # An earlier sweep's skyline (set aside) stands wherever it saw the
+        # top; this one fills only where that ran out (the camera tilted
+        # towards the house, 21 December 2026). Their skies, hours apart,
+        # meet at a seam in the panorama that is not a skyline.
+        earlier_sweep = {int(p["az"]): p for p in (records.read(Path(keep)) or {}).get("skyline", [])}
+        result = [earlier_sweep[int(p["az"])] if int(p["az"]) in earlier_sweep
+                  and not earlier_sweep[int(p["az"])].get("least") and not earlier_sweep[int(p["az"])].get("unseen")
+                  else p for p in result]
     seen = [p for p in result if not p.get("unseen")]
     warnings = []
     if fit and fit["next_best_deg"] < 1.25 * fit["mean_diff_deg"]:
@@ -547,7 +751,7 @@ def selftest(args):
         p.unlink()
     (work / "world.tif").rename(work / "check-world.tif")
     (work / "view.pto").unlink()
-    got = stitch(work)
+    got = stitch(work, top=5.0)          # its first view looks 5° up
     points = profile(work)
     rel = np.array([p[0] for p in points])
     alts = np.array([p[1] for p in points])
@@ -599,6 +803,7 @@ def main():
     k = sub.add_parser("skyline")
     k.add_argument("folder")
     k.add_argument("--turn", type=float)
+    k.add_argument("--keep", metavar="FILE", help="an earlier sweep's set-aside skyline, kept wherever it saw the top")
     u = sub.add_parser("use")
     u.add_argument("file")
     u.add_argument("--checked")
@@ -612,7 +817,7 @@ def main():
         elif args.cmd == "stitch":
             out = stitch(Path(args.folder))
         elif args.cmd == "skyline":
-            out = skyline(args.folder, args.turn)
+            out = skyline(args.folder, args.turn, args.keep)
         elif args.cmd == "use":
             out = use(args)
         else:

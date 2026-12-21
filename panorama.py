@@ -71,7 +71,7 @@ DOUBT = 10.0            # degrees: the most doubt another height's picture may a
 
 # --- finding the skyline in a picture --------------------------------------------
 
-def sky_in(rgb, close=2):
+def sky_in(rgb, close=2, valid=None):
     """Which pixels are sky, True or False. Sky is smooth, so the picture is
     cut up along its edges; a smooth piece is sky if most of it is blue or
     among the brightest tenth of the picture. A wall is smooth too, but the
@@ -81,7 +81,12 @@ def sky_in(rgb, close=2):
     lum = soft.mean(axis=2)
     slope = np.sqrt(sum(ndimage.sobel(soft[..., i], axis) ** 2 for i in range(3) for axis in (0, 1))) / 8
     calm = slope < EDGE
-    sure = calm & ((soft[..., 2] / np.maximum(soft[..., 0], 1) > BLUE) | (lum > np.percentile(lum, 92)))
+    if valid is not None:
+        # Outside the pictures (a stitched panorama's empty canvas): never sky,
+        # and not joined to it, or one smooth piece swallows the real sky.
+        calm &= valid
+    bright = np.percentile(lum[valid] if valid is not None else lum, 92)
+    sure = calm & ((soft[..., 2] / np.maximum(soft[..., 0], 1) > BLUE) | (lum > bright))
     pieces, count = ndimage.label(calm)
     if not count:
         return np.zeros(lum.shape, bool)
