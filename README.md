@@ -89,6 +89,20 @@ by eye.
 
 ![The Dumbbell Nebula, stacked by shoot.py](docs/m27-result.jpg)
 
+**Planned.** The evening's briefing, written by the agent from `./ty plan`
+before the talk about the night (21 December 2026): each target with its
+time, exposure and distance from the Moon.
+
+![The proposed schedule from the evening's planning page](docs/nights/2026-12-21/screenshots/proposed-schedule.png)
+
+**Asked about the sky.** The same evening, during a shower: the radar, its
+nowcast, the Met Office's blend, the satellite and the airports' cloud
+reports, set side by side and weighed, where they agree and where not.
+
+![Asked whether the rain would have passed by 21:15](docs/nights/2026-12-21/screenshots/rain-question.png)
+
+![Asked what the airports' cloud sensors were saying](docs/nights/2026-12-21/screenshots/airports-question.png)
+
 ## Quick start
 
 **Try the demo: no telescope, nothing to set up, nothing that can move.**
