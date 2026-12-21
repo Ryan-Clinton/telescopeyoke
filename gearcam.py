@@ -135,8 +135,11 @@ def cmd_markers(args):
 
 
 def cmd_preset(args):
+    import contextlib
     import reolink
-    with reolink.Camera() as cam:
+    held = reolink.Steering(f"gearcam.py preset {args.action}") if args.action in ("save", "goto") \
+        else contextlib.nullcontext()
+    with held, reolink.Camera() as cam:
         if args.action == "save":
             cam.preset_save(args.number, args.name)
         elif args.action == "goto":
@@ -158,7 +161,7 @@ def cmd_aim(args):
     """Timed pans, tilts and zooms of the Reolink in order ("right 0.3 in 0.5"), then a still."""
     import reolink
     steps = list(zip(args.steps[::2], args.steps[1::2]))
-    with reolink.Camera() as cam:
+    with reolink.Steering("gearcam.py aim"), reolink.Camera() as cam:
         for way, secs in steps:
             cam.move(AIM[way], min(float(secs), 5.0), args.speed)
         time.sleep(4)             # let it refocus before the picture

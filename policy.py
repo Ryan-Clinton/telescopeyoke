@@ -100,6 +100,8 @@ COMMANDS = {
     "mount.py": ("hardware", {"status": "read_only", "link": "local_write"}, DRY),
     "notify.py": ("external", {}, {}),
     "panorama.py": ("local_write", {"show": "read_only"}, DRY),
+    "skysweep.py": ("hardware", {"stitch": "local_write", "skyline": "local_write", "use": "local_write",
+                                 "selftest": "local_write"}, DRY),   # probe and run steer the security camera
     "patrol.py": ("hardware", {"--analyse": "local_write", "--sweep": "local_write"},
                   {"--plan": "read_only", "--dry-run": "read_only"}),
     "planet.py": ("hardware", {"--restack": "local_write"}, DRY),

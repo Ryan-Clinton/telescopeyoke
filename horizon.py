@@ -137,6 +137,21 @@ def set_aside(skyline, reason, **more):
     return path
 
 
+def fill_unseen(skyline, earlier, step=2.0):
+    """A new skyline with the bearings it did not see taken from the skyline
+    in use, never as open sky: a missing picture or a failed stitch must not
+    tell the planner an obstruction has gone. Points taken over are marked
+    "from_earlier". With no earlier skyline, the unseen edges stay as they
+    were (nothing is known there either way)."""
+    seen = [p for p in skyline if not p.get("unseen")]
+    if not earlier or not seen:
+        return sorted(skyline, key=lambda p: p["az"])
+    covered = {int(p["az"] // step) for p in seen}
+    taken = [dict(p, from_earlier=True) for p in earlier
+             if not p.get("unseen") and int(p["az"] // step) not in covered]
+    return sorted(seen + taken, key=lambda p: p["az"])
+
+
 MOVED_DOUBT = 3.0     # degrees added to a skyline worked out from another spot, not measured
 
 

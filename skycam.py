@@ -41,7 +41,7 @@ RECORD = config.DATA / "cache" / "skycam.jsonl"
 LAST = config.DATA / "cache" / "skycam-last.npz"
 PICTURES = config.DATA / "gearcam" / "sky"
 NEWEST = PICTURES / "skycam.jpg"
-LOCK = config.DATA / "cache" / "skycam.lock"
+LOCK = config.DATA / "cache" / "skycam.lock"      # reolink.PTZ_LOCK: the one hold on its steering
 
 FRAMES = 24             # about 35 s of the camera's stills
 APART_S = 60            # two looks this far apart: the stars have left the pixels they were on
@@ -349,8 +349,15 @@ def lines(look):
 
 # ------------------------------------------------------------ the camera
 
+MOVED = config.DATA / "cache" / "skycam-moved"   # the camera was taken off its stand (skysweep.py); its text says when
+
+
 def calibration():
+    """Where the camera points, or None: never calibrated, or moved since
+    (a skyline sweep), when its cloud map would be about the wrong sky."""
     try:
+        if MOVED.exists() and (not CALIBRATION.exists() or MOVED.stat().st_mtime > CALIBRATION.stat().st_mtime):
+            return None
         return records.read(CALIBRATION) or None
     except (OSError, ValueError):
         return None
@@ -467,11 +474,16 @@ class OnTheSky:
         import fcntl
         import reolink
         LOCK.parent.mkdir(parents=True, exist_ok=True)
-        self.lock = LOCK.open("w")
+        self.lock = LOCK.open("a+")
         try:
             fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
-            raise SystemExit("the security camera is already watching the sky (another skycam.py)") from None
+            self.lock.seek(0)
+            raise SystemExit("the security camera is already being steered "
+                             f"({self.lock.read().strip() or 'another skycam.py'})") from None
+        self.lock.truncate(0)
+        self.lock.write(f"skycam.py, pid {os.getpid()}\n")
+        self.lock.flush()
         if on_the_stream():
             raise SystemExit("the stream is showing the telescope through the security camera: left as it is")
         with reolink.Camera() as cam:
@@ -731,7 +743,8 @@ def main(argv=None):
         return 0
     cal = calibration()
     if cal is None:
-        raise SystemExit("where the camera points is not known: ./skycam.py calibrate, under a clear sky")
+        why = f" (moved: {MOVED.read_text().strip()})" if MOVED.exists() else ""
+        raise SystemExit(f"where the camera points is not known{why}: ./skycam.py calibrate --sky, under a clear sky")
     if args.cmd == "watch":
         watch(cal, site, args.every, _until(args.until))
         return 0

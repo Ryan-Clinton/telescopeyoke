@@ -71,7 +71,7 @@ DOUBT = 10.0            # degrees: the most doubt another height's picture may a
 
 # --- finding the skyline in a picture --------------------------------------------
 
-def sky_in(rgb):
+def sky_in(rgb, close=2):
     """Which pixels are sky, True or False. Sky is smooth, so the picture is
     cut up along its edges; a smooth piece is sky if most of it is blue or
     among the brightest tenth of the picture. A wall is smooth too, but the
@@ -89,7 +89,9 @@ def sky_in(rgb):
     hits = ndimage.sum(sure, pieces, range(1, count + 1))
     keep = np.zeros(count + 1, bool)
     keep[1:] = (hits > 0.5 * size) & (size > 50)
-    return ndimage.binary_closing(keep[pieces], iterations=2)
+    # Closing joins sky across small gaps; a sweep fine enough to show a pole
+    # a few pixels wide turns it off (close=0), or the pole is closed over.
+    return ndimage.binary_closing(keep[pieces], iterations=close) if close else keep[pieces]
 
 
 def line_under(sky, stiff=STIFF):
@@ -461,7 +463,7 @@ def save(args):
                         "place, or the panorama is bent; the skyline is no truer than that.")
     if wide < 350:
         warnings.append(f"{360 - wide:.0f}° of the compass is not in the picture. Nothing is known there, "
-                        "so nothing is counted as blocked there.")
+                        "so the skyline in use is kept there (or, with none, nothing is counted as blocked).")
     above = [p["az"] for p in seen if p.get("least")]
     if above:
         warnings.append(f"Around bearing {above[len(above) // 2]:.0f}° the top is above the picture in "
@@ -473,6 +475,8 @@ def save(args):
               else "From the other heights the skyline sits the same to within a degree.")
     cfg = config.load() if config.FILE.exists() else config.example()
     low, margin = cfg["horizon"]["min_altitude"], cfg["horizon"]["margin"]
+    if wide < 350:
+        skyline = horizon.fill_unseen(skyline, (horizon.measured() or {}).get("skyline"))
     kept = horizon.keep(skyline, "panorama", warnings=warnings,
                         fit={"degrees_wide": round(wide, 1), "worst_deg": how["worst"]})
     print("\n" + horizon.picture_of(skyline, low, margin))

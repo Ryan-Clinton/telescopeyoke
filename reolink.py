@@ -22,6 +22,9 @@ ENV = Path(__file__).resolve().parent / ".env"
 # text is the reason. Turning them off is always allowed.
 import config  # noqa: E402
 LOCK = config.DATA / "LIGHTS_LOCKED"
+# One command steers the camera's pan, tilt and zoom at a time: the sky watch
+# (skycam.py), a skyline sweep (skysweep.py) and gearcam's moves all hold it.
+PTZ_LOCK = config.DATA / "cache" / "skycam.lock"
 _CTX = ssl._create_unverified_context()   # the camera's own self-signed certificate
 
 
@@ -163,3 +166,30 @@ class Camera:
         for secret in (self._password, urllib.parse.quote(self._password, safe="")):
             text = str(text).replace(secret, "***")
         return text
+
+
+class Steering:
+    """Hold the camera's pan, tilt and zoom for this process, or refuse at
+    once (SystemExit) when another command holds them."""
+
+    def __init__(self, who):
+        self.who = who
+
+    def __enter__(self):
+        import fcntl
+        PTZ_LOCK.parent.mkdir(parents=True, exist_ok=True)
+        self.lock = PTZ_LOCK.open("a+")
+        try:
+            fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            self.lock.seek(0)
+            raise SystemExit(f"the security camera is being steered by another command "
+                             f"({self.lock.read().strip() or 'unknown'}): {self.who} left it alone") from None
+        self.lock.truncate(0)
+        self.lock.write(f"{self.who}, pid {__import__('os').getpid()}\n")
+        self.lock.flush()
+        return self
+
+    def __exit__(self, *_):
+        self.lock.close()
+

@@ -101,6 +101,9 @@ carries on from there and does not look at those bearings again; `--fresh` start
 | `panorama.py move ACROSS,DOWN ...` | puts points of that line right |
 | `panorama.py mark ACROSS DOWN BEARING HEIGHT` | ties a place in the picture to the compass; `--landmark NAME` takes a remembered landmark's, `--telescope` asks the mount where it points (opens the serial port) |
 | `panorama.py also PICTURE`, `unmark N`, `show`, `clear` | a panorama from another height; housekeeping |
+| `skysweep.py probe` | a short pan and tilt of the security camera, measured on its pictures (moves the camera, not the mount) |
+| `skysweep.py run [--in-place]` | sweeps the security camera, stitches with Hugin, sets the skyline aside |
+| `skysweep.py use FILE --checked "..."` | puts a set-aside sweep in use; unseen bearings keep the skyline in use |
 | `panorama.py save` | the skyline, kept for the planner; warnings for what the picture did not show |
 
 Places in a picture are shares of it, 0 to 1 across and down, or pixels of

@@ -189,17 +189,15 @@ its job comes off this list.
    were lowered "by quite a lot" on 20 November (the owner, 4 December
    2026); ralphie-side's skyline was measured on 2-3 November, higher up. After the polar alignment and the dents (job 48): the survey
    reads directions from the mount, so it waits for those.
-   A way round the wait (suggested 21 December 2026): the Reolink on a tripod
-   where the tube's aperture sits, on a cloudy day, as the panorama's camera.
-   `panorama.py` already turns a panorama into the skyline from marks; what is
-   new is the camera's sweep (`gearcam.py aim` and presets: pan 355°, tilt
-   range to be measured as mounted, fixed zoom, about 40% overlap) and Hugin
-   stitching the frames, not code of our own. Its pointing comes from stars
-   (`skycam.py calibrate`'s method) or the remembered landmarks, and the
-   ralphie-side skyline of 2-3 November is the check, given the lowered legs.
-   Only the sky above 20° matters (the mount's limit), so the zenith is not
-   needed. Needs hands: moving the camera off its skycam stand, after which
-   `skycam.py calibrate --sky` is owed again.
+   The security camera's sweep (`./skysweep.py`, 21 December 2026): the
+   Reolink on a tripod between the three washers, about the height of the
+   tube's middle; Hugin stitches; the result is set aside, on
+   http://laptop:8080/skyline.html, until the owner has looked
+   (`./skysweep.py use FILE --checked ...`). Then the telescope checks the
+   bearings where the sweep and the November skyline differ, not a whole
+   survey. Owed after: the Reolink back on its stand and
+   `./skycam.py calibrate --sky` under a clear sky (the sky watch says
+   "not known" until then).
 
 - Dec calibration unreliable (PHD2's guide and debug logs, 17-18 December): the same configured guide speed (7.5"/s on both axes, unchanged) gave Dec 8.5"/s at 00:21, 8.2"/s at 00:48 and 15.4"/s at 00:55. The last one, used for the whole M45 run, had 27 backlash-clearing steps before North, and PHD2 itself warned "RA and Dec rates vary by an unexpected amount (often caused by large Dec backlash)". RA varied 6.0-8.5"/s against 7.5 expected. Cloudy-day test on the LED, before the star tests above: identical guide-sized pulses (N, S, E, W, repeated, both after a take-up and after a reversal) sent through the native link and through PHD2/EQMod, the movement measured on the light; this says whether the rates and Dec's response are the mount or the software. RA tracking and periodic error still need stars (the Guide Assistant).
 

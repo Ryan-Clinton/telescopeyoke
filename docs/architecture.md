@@ -216,6 +216,7 @@ a missed one fails only when that line runs.
 | [`reolink.py`](../reolink.py) | The Reolink security camera: its API (presets, lights, stills) and RTSP feed |
 | [`horizon.py`](../horizon.py) | The skyline, measured |
 | [`tylib/skyline.py`](../tylib/skyline.py) | Reads the measured skyline |
+| [`skysweep.py`](../skysweep.py) | The skyline from the security camera: a pan-and-tilt sweep stitched by Hugin, set aside until checked |
 | [`panorama.py`](../panorama.py) | The skyline from a phone |
 | [`skylinecheck.py`](../skylinecheck.py) | The skyline against a night's frames |
 | [`mountprobe.py`](../mountprobe.py) | Drift and flex, both cameras |
