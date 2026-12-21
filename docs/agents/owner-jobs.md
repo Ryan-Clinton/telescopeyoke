@@ -585,9 +585,9 @@ nights. Nothing here is done before that is known to fail.
   (`dec_limited_stale`: a one-way calibration is thrown away whole across the pier, RA included), one by cloud during
   the check (19:44-19:52, March giant). (1) Done 21 December 2026, on the pretend mount only: across the pier RA
   is kept from `reuse()`, checked by 3 west steps and back (`ra_across_pier`, `_ra_kept`), and Dec alone measured;
-  to be seen on the sky at the next pier change. Wanted still, in order, each on the pretend mount first: (2) a check whose star is
-  lost to cloud (no star above the background) waits and checks again rather than calibrating from scratch;
-  (3) `_verify` and `south_alone` to use the three-step engagement rule `_calibrate` uses; (4) the verify pulse
+  to be seen on the sky at the next pier change. (2) Done the same day: a check whose star vanished (no star in the window)
+  waits 60 s and checks again, up to 3 times, before calibrating from scratch (`check_through_cloud`).
+  Wanted still, in order, each on the pretend mount first: (3) `_verify` and `south_alone` to use the three-step engagement rule `_calibrate` uses; (4) the verify pulse
   lengths from the target's Dec, not the saved one. Not wanted: new guiding algorithms (PHD2 is the long-term route). (5) A04: a drift
   reading that is implausible (706"/min under cloud at 21:11) not used to choose Dec's way or as a correction; an
   asked-for way kept. (6) A09: a calibration rate far from the guide rate refused, not kept with a note.

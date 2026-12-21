@@ -786,6 +786,34 @@ def ra_only(columns, steps, ra_step, dec_step, dec, west, rate, why, say=print, 
     return cal
 
 
+CHECK_CLOUD_TRIES = 3     # a check whose star vanished (cloud) is tried again this many times
+CHECK_CLOUD_WAIT_S = 60   # seconds between, before a calibration from scratch
+def check_through_cloud(check, tick, say, sleep=time.sleep):
+    """verify() run as `check`, tried again after CHECK_CLOUD_WAIT_S when its
+    star vanished outright (nothing in the window: cloud), up to
+    CHECK_CLOUD_TRIES times, before a calibration from scratch (A02; 20
+    December 2026, 19:44: a check lost to cloud cost a full calibration).
+    A star lost any other way fails the check at once, as before; a motion,
+    link or hardware fault is raised."""
+    for attempt in range(CHECK_CLOUD_TRIES + 1):
+        try:
+            return check()
+        except Fault as lost:
+            if "star was lost" not in str(lost):
+                raise
+            # A star lost in the check is not a panel lost: the calibration
+            # finds a star of its own (16 December 2026: M31-P8).
+            failed = (False, f"the check failed ({lost}); a new star and calibration")
+            if "no star in the window" not in str(lost) or attempt == CHECK_CLOUD_TRIES:
+                return failed
+            say(f"  the check's star is gone (cloud?): waiting {CHECK_CLOUD_WAIT_S} s to check again "
+                f"({attempt + 1} of {CHECK_CLOUD_TRIES})")
+            for _ in range(CHECK_CLOUD_WAIT_S):
+                tick()
+                sleep(1)
+    return failed
+
+
 RA_CHECK_STEPS = 3      # west steps, then back east, that check RA kept across the pier
 
 

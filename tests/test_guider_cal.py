@@ -568,3 +568,41 @@ def test_same_side_or_two_way_calibration_keeps_no_ra(kept):
     first = calibrate(SlackyMount(), one_way="north")
     assert guider.ra_across_pier(first, 40.0, False) is None
     assert guider.ra_across_pier({**first, "dec_guided": True}, 40.0, True) is None
+
+
+def test_a_check_lost_to_cloud_waits_and_checks_again():
+    """A02: a check whose star vanished is tried again, not given up."""
+    tries = []
+
+    def check():
+        tries.append(1)
+        if len(tries) < 3:
+            raise guider.Fault("The star was lost during calibration: no star in the window.")
+        return True, "checked"
+    assert guider.check_through_cloud(check, lambda: None, lambda *_: None, sleep=lambda s: None) == (True, "checked")
+    assert len(tries) == 3
+
+
+def test_a_check_lost_another_way_fails_at_once_and_faults_still_raise():
+    tries = []
+
+    def wandered():
+        tries.append(1)
+        raise guider.Fault("The star was lost during calibration: two stars about as near (1.0 and 1.2 px).")
+    ok, why = guider.check_through_cloud(wandered, lambda: None, lambda *_: None, sleep=lambda s: None)
+    assert not ok and len(tries) == 1
+
+    def link():
+        raise guider.Fault("the mount did not answer")
+    with pytest.raises(guider.Fault):
+        guider.check_through_cloud(link, lambda: None, lambda *_: None, sleep=lambda s: None)
+
+
+def test_a_check_still_clouded_gives_up_after_its_tries():
+    tries = []
+
+    def cloud():
+        tries.append(1)
+        raise guider.Fault("The star was lost during calibration: no star in the window.")
+    ok, _ = guider.check_through_cloud(cloud, lambda: None, lambda *_: None, sleep=lambda s: None)
+    assert not ok and len(tries) == guider.CHECK_CLOUD_TRIES + 1
