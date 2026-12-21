@@ -6,7 +6,12 @@ It sends the agent back, with the reason, when:
 - the owner asked for work until a time (`./ty jobs --busy-until`) and
   none of this session's work is getting done; or
 - an event that needs the agent (a job done, failed, waiting, stalled,
-  vanished, blocked) has not been dealt with and acked.
+  vanished, blocked) has not been dealt with and acked; or
+- the Sun is up and code jobs are owed (docs/agents/owner-jobs.md, "Code,
+  no hands needed"): daylight work is done in daylight, so the night can
+  test it on the sky (the owner, 21 December 2026, after the guider's
+  changes sat from 11:09 to 16:08 as "daytime work", 78 minutes of it
+  with nothing done).
 
 At most three times in one stretch of work, so it can never hold a
 session in a loop; what is still undone then stays open, in front of the
@@ -29,6 +34,60 @@ PROJECT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().
 
 MOST_SENDS = 3          # sends back in one stretch of work before the turn may end
 STRETCH_S = 900         # a send back this long after the last one starts the count again
+
+
+OWED = PROJECT / "docs" / "agents" / "owner-jobs.md"
+CODE_HEADING = "## Code, no hands needed"
+
+
+def code_owed(path=OWED):
+    """The owed code jobs: the bullets under CODE_HEADING, first lines only."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    if CODE_HEADING not in text:
+        return []
+    part = text.split(CODE_HEADING, 1)[1].split("\n## ", 1)[0]
+    return [line[2:].strip() for line in part.splitlines() if line.startswith("- ")]
+
+
+def daylight_left(now=None, sun=None):
+    """Minutes until the Sun sets, or None when it is down (or the site unknown)."""
+    if sun is None:
+        sys.path.insert(0, str(PROJECT))
+        import config
+        import sky
+        site = config.load()["site"]
+
+        def sun(t):
+            return sky.sun_now(site, t)[0]
+    from datetime import datetime, timedelta, timezone
+    t = datetime.fromtimestamp(now or time.time(), timezone.utc)
+    if sun(t) <= 0:
+        return None
+    for minutes in range(5, 13 * 60, 5):
+        if sun(t + timedelta(minutes=minutes)) <= 0:
+            return minutes
+    return 13 * 60
+
+
+def daylight_work(now=None, sun=None, path=OWED):
+    """The send-back for owed code jobs while the Sun is up, or ""."""
+    owed = code_owed(path)
+    if not owed:
+        return ""
+    try:
+        left = daylight_left(now, sun)
+    except Exception:
+        return ""
+    if left is None:
+        return ""
+    listed = "; ".join(o[:90] for o in owed[:3])
+    return (f"The Sun is up for about {left} min more and {len(owed)} code job(s) are owed "
+            f"(docs/agents/owner-jobs.md, \"Code, no hands needed\"): {listed}. Daylight work is done in daylight "
+            "so the night can test it on the sky: start the next one now (pretend mount first where it moves the "
+            "mount; that takes seconds at any hour). Saying \"next\" is not starting it.")
 
 
 def reason(sid, now=None):
@@ -76,6 +135,9 @@ def reason(sid, now=None):
         said.append(f"{len(others)} job event{'s' if len(others) != 1 else ''} not dealt with: {listed}. Act on "
                     "each (start what follows, report it, or say why nothing is needed) and ack it: "
                     "./ty jobs --ack EVENT \"what was done\".")
+    day = daylight_work(now)
+    if day:
+        said.append(day)
     return " ".join(said)
 
 
