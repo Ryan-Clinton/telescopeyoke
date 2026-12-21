@@ -342,9 +342,8 @@ def test_from_a_runs_end_to_the_shared_results(tmp_path, monkeypatch):
     records.check(json.loads((shared / "results" / "ssy-1.json").read_text()), "askedfor#/$defs/result")
     assert eclipse["shows"] == "fade" and eclipse["quality"] == "good" and eclipse["in_event"]
     assert eclipse["frames"] == len(eclipse["points"]) == 30
-    # Half a magnitude of thin cloud leaves its error well under twice the usual: kept (21 December 2026).
-    assert [i for i, p in enumerate(eclipse["points"]) if p["quality"] != "good"] == [12, 14]
-    assert "soft" in eclipse["points"][12]["why"]
+    assert [i for i, p in enumerate(eclipse["points"]) if p["quality"] != "good"] == [10, 12, 14]
+    assert "cloud" in eclipse["points"][10]["why"] and "soft" in eclipse["points"][12]["why"]
     assert abs(np.median([p["mag"] for p in eclipse["points"][15:]]) - usual["level"] - 0.3) < 0.02
     assert eclipse["coverage"][0]["minutes"] > 40 and not eclipse["coverage"][0]["middle_watched"]
     assert eclipse["request"] == askedfor.revision(asked)

@@ -51,7 +51,7 @@ WIDE = 2.5                   # aperture radius in star widths (FWHM), of the ses
 SKY = (46, 62)               # pixels: the sky's ring
 FULL = 3800                  # raw counts of 4095: at or above, the star may have filled the camera's range
 SOFT = 1.5                   # a frame this many times the session's usual star width is doubtful
-LOST = 0.3                   # magnitudes of light lost: frames dimmer than this choose no comparison stars
+LOST = 0.3                   # magnitudes of light lost (cloud) that make a frame doubtful and choose no comparison stars
 NOISIER = 2.0                # a frame whose error is this many times the run's usual is doubtful (cloud, soft stars)
 BEYOND_NOISE = 1.5           # check stars wandering this many times what their own noise predicts: something else moved
 GROUP = 10                   # frames averaged when a run is judged
@@ -513,10 +513,13 @@ def measure(session, name=None, new_stars=False, say=print):
             q, w = "bad", "the star or a comparison star filled the camera's range"
         elif r["fwhm"] > SOFT * np.median(widths):
             q, w = "doubtful", f"soft stars ({r['fwhm']:.1f} px)"
+        elif lost[i] > LOST:
+            # Measured, 20 December 2026 (the March giant, 364 frames): its check stars wandered 0.003-0.008
+            # mag in groups losing under 0.1 mag of light, 0.015-0.02 at 0.2-0.35, and 0.03-0.055 at 0.6-1.0:
+            # cloud that thick is patchy across the field and differential photometry does not cancel it.
+            q, w = "doubtful", f"{lost[i]:.1f} mag of light lost (cloud)"
         elif noise[i] > NOISIER * np.nanmedian(noise):
-            # Judged by the frame's own error, not by how much light cloud took: thin cloud dims every star
-            # together and differential photometry cancels it (AAVSO); it is the lost signal that hurts.
-            q, w = "doubtful", f"{NOISIER:g} times the run's usual error ({lost[i]:.1f} mag of light lost)"
+            q, w = "doubtful", f"{NOISIER:g} times the run's usual error"
         else:
             q, w = "good", None
         quality.append(q)
