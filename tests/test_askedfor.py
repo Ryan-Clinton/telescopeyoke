@@ -370,3 +370,25 @@ def test_a_kept_result_is_committed_and_pushed(tmp_path):
     assert askedfor.publish(work / "results" / "ssy-1.json", "Observing: ssy-1 measured")
     log = sp.run(["git", "--git-dir", str(remote), "log", "--oneline", "-1"], capture_output=True, text=True).stdout
     assert "ssy-1 measured" in log
+
+
+def test_a_new_field_reaches_further_for_brighter_stars(monkeypatch):
+    """Comparison and check stars for a new field: up to twice as far on the
+    bright side as the faint, nearest by that stretched distance first
+    (SignalSearchYoke, 21 December 2026)."""
+    import numpy as np
+    import photometry
+    import variables
+    target = {"name": "T", "ra": 100.0, "dec": 40.0}
+    mags = [12.0] + [12.0 - 2.2, 12.0 + 1.0, 12.0 - 1.0, 12.0 + 1.1] + [12.0 + 1.15] * 4
+    stars = np.array([[100.0 + 0.05 * i if i else 100.0, 40.0, m, 0.8] for i, m in enumerate(mags)])
+
+    def placed(rows, wcs, shape, brightest, faintest):
+        keep = (rows[:, 2] >= brightest) & (rows[:, 2] <= faintest)
+        r = rows[keep]
+        return r, np.full((len(r), 2), 500.0), np.ones(len(r), bool)
+    monkeypatch.setattr(variables, "placed", placed)
+    me, chosen = photometry.choose(stars, np.zeros((len(stars), 2)), (1000, 1000), target)
+    got = list(chosen[:, 2])
+    assert 12.0 - 2.2 in got                       # 2.2 brighter is inside the reach (2.4)
+    assert got.index(12.0 - 1.0) < got.index(12.0 + 1.0)    # 1 brighter counts as 0.5 away

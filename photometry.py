@@ -42,6 +42,7 @@ import jobs
 import records
 
 COMPARISONS = 8              # stars in the comparison; as many again are checks
+BRIGHTER_REACH = 2.0         # comparison and check stars may be this many times NEAR_MAG brighter than the star
 NEAR_MAG = 1.2               # comparison stars within this many magnitudes of the star...
 NEAR_COLOUR = 0.6            # ...and this much Gaia BP-RP
 EDGE = 150                   # pixels: comparison stars keep this far from the frame's edge
@@ -181,14 +182,20 @@ def choose(stars, xy, shape, target, known=()):
 
     class Flat:                          # placed() asks a WCS; these places are known already
         world_to_pixel_values = staticmethod(lambda *_: (xy[:, 0], xy[:, 1]))
-    rows, where, alone = placed(stars, Flat, shape, brightest=me[2] - NEAR_MAG, faintest=me[2] + NEAR_MAG)
+    # Brighter stars reach further than fainter ones (SignalSearchYoke, 21 December 2026: brighter checks,
+    # so their noise says less and a smaller wander can be told): BRIGHTER_REACH times as far on the bright
+    # side, nearest by that stretched distance first. Saturated ones are dropped later (FULL). A field's
+    # stars, once kept, stay: this chooses only for a new field (or --new-stars).
+    rows, where, alone = placed(stars, Flat, shape, brightest=me[2] - BRIGHTER_REACH * NEAR_MAG, faintest=me[2] + NEAR_MAG)
     ok = alone & (separation(me[0], me[1], rows[:, 0], rows[:, 1]) > 60)
     ok &= ((where > EDGE) & (where < np.array(shape[::-1]) - EDGE)).all(axis=1)
     if np.isfinite(me[3]):
         ok &= np.abs(rows[:, 3] - me[3]) <= NEAR_COLOUR
     for v in known:
         ok &= separation(v["ra"], v["dec"], rows[:, 0], rows[:, 1]) > 6
-    order = [i for i in np.argsort(np.abs(rows[:, 2] - me[2])) if ok[i]][:2 * COMPARISONS + 4]
+    away = rows[:, 2] - me[2]
+    stretched = np.where(away < 0, -away / BRIGHTER_REACH, away)
+    order = [i for i in np.argsort(stretched) if ok[i]][:2 * COMPARISONS + 4]
     if len(order) < 6:
         raise interface.Refusal("NO_SESSION", f"Only {len(order)} stars to compare {target['name']} with; 6 are needed.")
     return me, rows[order]
