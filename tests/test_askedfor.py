@@ -350,3 +350,23 @@ def test_from_a_runs_end_to_the_shared_results(tmp_path, monkeypatch):
     # The eclipse moved to other days: the same night now counts as outside it, for the planner and the measurement alike.
     moved = dict(asked, events=[dict(asked["events"][0], start="2027-01-05T22:00Z", middle="2027-01-06T01:00Z", end="2027-01-06T04:00Z")])
     assert not any(s["in_event"] for s in askedfor.sessions(moved))
+
+
+def test_a_kept_result_is_committed_and_pushed(tmp_path):
+    import subprocess as sp
+
+    import askedfor
+    remote, work = tmp_path / "remote.git", tmp_path / "work"
+    sp.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    sp.run(["git", "clone", "-q", str(remote), str(work)], check=True)
+    for k, v in (("user.email", "t@t"), ("user.name", "t")):
+        sp.run(["git", "-C", str(work), "config", k, v], check=True)
+    (work / "seed").write_text("x")
+    sp.run(["git", "-C", str(work), "add", "seed"], check=True)
+    sp.run(["git", "-C", str(work), "commit", "-qm", "seed"], check=True)
+    sp.run(["git", "-C", str(work), "push", "-q", "origin", "HEAD"], check=True)
+    (work / "results").mkdir()
+    (work / "results" / "ssy-1.json").write_text("{}")
+    assert askedfor.publish(work / "results" / "ssy-1.json", "Observing: ssy-1 measured")
+    log = sp.run(["git", "--git-dir", str(remote), "log", "--oneline", "-1"], capture_output=True, text=True).stdout
+    assert "ssy-1 measured" in log

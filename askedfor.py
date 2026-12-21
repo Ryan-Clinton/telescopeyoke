@@ -25,6 +25,8 @@ longer (an eclipse of 15 days): one visit of its least_minutes.
 import argparse
 import functools
 import json
+import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -250,7 +252,28 @@ def keep_result(r, m, stars):
         record["runs"] = sorted([x for x in record["runs"] if x["session"] != run["session"]] + [run],
                                 key=lambda x: x["start"])
     records.change(path, put, empty={"version": 1, "id": r["id"], "runs": []}, schema="askedfor#/$defs/result")
+    publish(path, f"Observing: {r['id']} measured, {run['start'][:10]}, {run['quality']}")
     return path
+
+
+def publish(path, message, run=subprocess.run):
+    """The result committed and pushed in the shared folder's repository, so the project that asked sees it
+    (20 December 2026: two nights' results sat uncommitted until the owner asked). A failure is said and left
+    for the next result or a person; the result itself is kept either way."""
+    git = ["git", "-C", str(Path(path).parent)]
+    try:
+        if run([*git, "rev-parse", "--is-inside-work-tree"], capture_output=True).returncode:
+            return False
+        run([*git, "add", Path(path).name], check=True, capture_output=True)
+        if not run([*git, "diff", "--cached", "--quiet"], capture_output=True).returncode:
+            return True                     # nothing new
+        run([*git, "commit", "-q", "-m", message], check=True, capture_output=True)
+        run([*git, "pull", "-q", "--rebase"], check=True, capture_output=True, timeout=120)
+        run([*git, "push", "-q"], check=True, capture_output=True, timeout=120)
+        return True
+    except (subprocess.SubprocessError, OSError) as problem:
+        print(f"the result is kept but not pushed ({problem}): git -C {Path(path).parent} push", file=sys.stderr)
+        return False
 
 
 def rows(night, cfg):
