@@ -221,3 +221,52 @@ def test_repeated_transitions_end_where_they_began(tmp_path, monkeypatch):
         focus.ready_for_stars()         # a second sky command
     assert where["at"] == -16932
     assert moves == [-focus.LANDMARK_TO_STARS, focus.LANDMARK_TO_STARS] * 3
+
+
+def ekos_setup(tmp_path, monkeypatch, here):
+    """The myFocuserPro2 era: star focus from Ekos in the controller's counts."""
+    log = tmp_path / "focus-log.jsonl"
+    log.write_text(json.dumps({"time": 100, "ended_hfr": 2.3, "position": None, "engine": "ekos",
+                               "indi_position": 12283}) + "\n")
+    (tmp_path / "cache").mkdir()
+    monkeypatch.setattr(focus.config, "DATA", tmp_path)
+    monkeypatch.setattr(focus, "FOCUS_LOG", log)
+    monkeypatch.setattr(focus, "progress", lambda line: None)
+    state = {"count": here, "moves": []}
+
+    class Motor:
+        def move(self, steps):
+            state["moves"].append(steps)
+            state["count"] += round(steps * -3.125)
+
+        def count(self):
+            return state["count"]
+
+        def close(self):
+            pass
+
+    monkeypatch.setitem(sys.modules, "ekos", types.SimpleNamespace(indi_count=lambda: state["count"],
+                                                                   here=lambda: tmp_path))
+    monkeypatch.setitem(sys.modules, "myfp2", types.SimpleNamespace(IndiFocuser=types.SimpleNamespace(
+        open=lambda: Motor())))
+    return state
+
+
+def test_light_focus_by_the_controllers_count_and_back(tmp_path, monkeypatch):
+    state = ekos_setup(tmp_path, monkeypatch, here=12277)
+    focus.to_light_focus()
+    assert state["moves"] == [-focus.LANDMARK_TO_STARS] and state["count"] == 12277 + 25600
+    assert focus.to_light_focus()["moved"] == 0          # already there: nothing more
+    focus.ready_for_stars()                               # sky frames: back in first
+    assert state["moves"][-1] == focus.LANDMARK_TO_STARS and state["count"] == 12277
+
+
+def test_light_focus_refused_away_from_star_focus(tmp_path, monkeypatch):
+    state = ekos_setup(tmp_path, monkeypatch, here=20000)
+    try:
+        focus.to_light_focus()
+    except focus.interface.Refusal:
+        pass
+    else:
+        raise AssertionError("moved from an unknown place")
+    assert state["moves"] == []

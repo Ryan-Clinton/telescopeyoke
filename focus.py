@@ -1206,6 +1206,16 @@ def ekos_ready(star):
         raise interface.Refusal("FOCUS_UNKNOWN", "No sky frames: the focuser cannot be read on INDI, so where it "
                                 "is against star focus is not known. Start its server: "
                                 "./ty bg myfp2 --kind service -- ./myfp2.py serve")
+    if at_light_by_count(star, here):
+        import myfp2
+        progress(f"the focuser is still at a light's focus ({here}), set after the last star focus: moving "
+                 f"{LANDMARK_TO_STARS:+} half-steps to about star focus first")
+        motor = myfp2.IndiFocuser.open()
+        try:
+            motor.move(LANDMARK_TO_STARS)
+            here = motor.count()
+        finally:
+            motor.close()
     if abs(here - star["indi_position"]) > EKOS_SPREAD:
         raise interface.Refusal("FOCUS_UNKNOWN", f"No sky frames: the focuser ({here}) is "
                                 f"{abs(here - star['indi_position'])} counts from Ekos's star focus "
@@ -1245,6 +1255,9 @@ def to_light_focus():
     landmark's focus: nothing. At the last star focus (within 1000): out by
     the measured offset. Anywhere else, or unknown: refused, since a move from
     an unknown place could land anywhere."""
+    last = last_star_focus() or {}
+    if last.get("engine") == "ekos":
+        return light_focus_by_count(last)
     if landmark_focus_left():
         return {"moved": 0, "why": "already at a landmark's focus"}
     import focuser
@@ -1266,6 +1279,48 @@ def to_light_focus():
         raise interface.Refusal("FOCUS_UNKNOWN", f"The focuser was told {-LANDMARK_TO_STARS:+} from {here} but "
                                 f"reads {after}: stopped before any picture.")
     records.write(light_focus_file(), {"position": after, "when": time.time()})
+    return {"moved": -LANDMARK_TO_STARS, "from": here, "to": after}
+
+
+def at_light_by_count(star, here):
+    """to_light_focus's move out in the controller's counts, kept since the
+    last star focus and still where the focuser is; else None."""
+    try:
+        moved = json.loads(light_focus_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    at = moved.get("indi_position")
+    if at is not None and moved.get("when", 0) > star["time"] and abs(here - at) <= EKOS_SPREAD:
+        return moved
+    return None
+
+
+def light_focus_by_count(star):
+    """to_light_focus on the myFocuserPro2 (star focus set by Ekos, in its own
+    counts): out by the same measured offset, LANDMARK_TO_STARS half-steps,
+    which IndiFocuser turns into counts (21 December 2026: the half-step
+    version refused, since 17 December no half-step position being kept)."""
+    import ekos
+    import myfp2
+    here = ekos.indi_count()
+    if here is None:
+        raise interface.Refusal("FOCUS_UNKNOWN", "Not looking for a light: the focuser cannot be read on INDI. "
+                                "Start its server: ./ty bg myfp2 --kind service -- ./myfp2.py serve")
+    if at_light_by_count(star, here):
+        return {"moved": 0, "why": "already at a light's focus"}
+    if abs(here - star["indi_position"]) > EKOS_SPREAD:
+        raise interface.Refusal("FOCUS_UNKNOWN", f"Not looking for a light: the focuser ({here}) is at neither "
+                                f"a light's focus nor Ekos's star focus ({star['indi_position']}), so the way to "
+                                "the light's focus is not known. ./focus.py --auto first.")
+    progress(f"the focuser is at star focus ({here}): moving {-LANDMARK_TO_STARS:+} half-steps out to about "
+             "a nearby light's focus first")
+    motor = myfp2.IndiFocuser.open()
+    try:
+        motor.move(-LANDMARK_TO_STARS)
+        after = motor.count()
+    finally:
+        motor.close()
+    records.write(light_focus_file(), {"indi_position": after, "when": time.time()})
     return {"moved": -LANDMARK_TO_STARS, "from": here, "to": after}
 
 
