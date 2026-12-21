@@ -316,11 +316,31 @@ def skip(ref):
     stopping the runner and editing its file by hand)."""
     plan = load()
     i = find(ref, plan)
-    if plan["steps"][i]["status"] != "queued":
-        raise interface.Refusal("INVALID_REQUEST", f"Step {i + 1} is {plan['steps'][i]['status']}, not queued.")
-    plan["steps"][i].update(status="skipped", finished=time.time())
+    step = plan["steps"][i]
+    if step["status"] == "running" and not _still_running(step):
+        # Its job was stopped and no runner is left to mark it: it is left out,
+        # not refused (21 December 2026, 17:45: the red giant stopped at 16:59
+        # stayed "running" and skip refused it).
+        step.update(status="skipped", finished=time.time(), interrupted=True)
+        save(plan)
+        return step["label"]
+    if step["status"] != "queued":
+        raise interface.Refusal("INVALID_REQUEST", f"Step {i + 1} is {step['status']}, not queued.")
+    step.update(status="skipped", finished=time.time())
     save(plan)
-    return plan["steps"][i]["label"]
+    return step["label"]
+
+
+def _still_running(step):
+    """A step marked running whose own process, or else the runner, is alive."""
+    if step.get("pid"):
+        return alive(int(step["pid"]))
+    if step.get("session"):
+        return alive(step["session"])
+    try:
+        return alive(int(RUNNER.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return False
 
 
 @transaction

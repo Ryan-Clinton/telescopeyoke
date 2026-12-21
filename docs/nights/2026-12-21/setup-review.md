@@ -174,6 +174,6 @@ eye, a picture and a call, at once.
 | 7 | `jobs.find()` choosing the running job before a newer ended one; a job whose session has ended stopped without `--force` | 5 | done in this revision (tests/test_jobs_stop.py) |
 | 8 | The long focuser move says how long it takes (the 16:48 "hang" was a correct move, killed) | 1 | done in this revision |
 | 9 | A session handing over the kit says what it leaves (pointing, focuser, cameras, services) | 5 | owed |
-| 10 | The schedule's step left "running" after its job was stopped | 5 | owed |
+| 10 | The schedule's step left "running" after its job was stopped: `skip` now leaves it out | 5 | done in this revision (tests/test_schedule_skip_stranded.py) |
 
 Items still owed are in `docs/agents/owner-jobs.md`.

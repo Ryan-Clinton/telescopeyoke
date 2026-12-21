@@ -29,7 +29,7 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   the frame and the security camera (five polar tries acked as "cloud again"; HFR 25 at 17:06 and 17:31 unread).
 - From the same review (code): a session that gives the kit to another writes what it leaves (the mount's pointing, the focuser's
   real position against any cached light focus, both cameras' framing, the services it owns and whether to adopt them); 21 December
-  left all four wrong. And `schedule.py`: a step whose job was stopped stays "running" and `skip` refuses it (17:45).
+  left all four wrong.
 - The first refocus part way through a run, the camera cold (job 36 below): its `focusing again` and `focus:` lines, the star
   widths before and after, the sensor temperature in the frames either side. On since 20 December 2026; a focus that fails stops the run.
 - Why focus was about 2,090 counts further in on 20 December (12283) than on the 18th (14371): not known. Note the count and the
