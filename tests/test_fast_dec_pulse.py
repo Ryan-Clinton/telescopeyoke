@@ -10,6 +10,14 @@ os.environ["TY_DEMO"] = "1"
 import config  # noqa: E402
 import mount  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def _the_demo(monkeypatch):
+    """The demo, set when the test runs: TY_DEMO above counts only if no test
+    file before this one imported config (22 December 2026: after
+    test_landmark_sweep, these tests read the owner's config.toml)."""
+    monkeypatch.setattr(config, "DEMO", True)
+
 SITE = config.example()["site"]
 pytestmark = pytest.mark.usefixtures("pretend_time")
 
@@ -19,7 +27,7 @@ def scope(request, monkeypatch):
     if request.param == "board":
         monkeypatch.setenv("TY_DEMO_BOARD", "0,90")
     m = mount.Mount(None, watch=False, demo=True)
-    m.goto_target("M81", SITE, behind_ok=True)       # the skyline is the site's, not the pretend sky's
+    m.goto_target("M31", SITE)       # up in the tests' sky (conftest.SKY_START)
     return m
 
 

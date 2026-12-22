@@ -217,6 +217,29 @@ def ty_script(rest):
 _SRC = Path(__file__).resolve().parent
 
 
+def canonical(command):
+    """A stored or scheduled command in the one form the scheduler and jobs
+    check by script name: ./ty NAME ..., ./NAME.py ... (before the scripts
+    moved into scripts/, 22 December 2026) and ./scripts/NAME.py ... all
+    become ["./scripts/NAME.py", ...]. Only where ty runs that same script
+    with the same words: `ty bg`, `ty plan`, ty's own views and anything
+    else are left as they are."""
+    if not command:
+        return command
+    command = [str(w) for w in command]
+    first = command[0].replace("\\", "/")
+    if first in ("./ty", "ty") or first.endswith("/ty"):
+        word = command[1] if len(command) > 1 else ""
+        if ty_script(command[1:]) == f"{word}.py":
+            return [f"./scripts/{word}.py", *command[2:]]
+        return command
+    if first.endswith(".py") and first.removeprefix("./").count("/") == 0:
+        name = first.removeprefix("./")
+        if (_SRC / name).is_file():
+            return [f"./scripts/{name}", *command[1:]]
+    return command
+
+
 def script_of(word):
     """The script a command's first word names, or None: ./ty mount,
     mount.py, python3 mount.py and a full path are all mount.py."""

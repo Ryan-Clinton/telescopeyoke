@@ -634,6 +634,8 @@ class Mount:
         pulse, GoTo, the handset's clock and place): whichever command asks,
         none moves the real mount on the example site or none, or past the
         lock file. Stopping (a zero rate, tracking off, stop) never comes here."""
+        if config.ROOT_PROBLEM:
+            raise Refusal("MOTION_LOCKED", f"Not moving: {config.ROOT_PROBLEM}.")
         if LOCK_FILE.exists():
             raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
         import moved

@@ -50,6 +50,28 @@ def pretend_time(monkeypatch):
     return clock
 
 
+# The sky of the tests (22 December 2026): one night, not the hour the suite
+# runs, so a test that aims at M31 or M27 passes at 08:00 as at 01:00. At
+# 2026-10-03 20:45 UT both are 56° up from the example site and the Sun is
+# below -18°. Astropy's Time.now() starts there and runs on with time.time()
+# (the pretend clock where a test has it), so the mount's sidereal time and a
+# target's altitude agree.
+SKY_START = 1791060300.0          # 2026-10-03 20:45:00 UT
+_REAL_START = time.time()
+
+
+@pytest.fixture(autouse=True)
+def fixed_sky(monkeypatch):
+    from astropy.time import Time
+
+    import mount
+    monkeypatch.setattr(Time, "now", classmethod(
+        lambda cls: Time(SKY_START + (time.time() - _REAL_START), format="unix")))
+    # No skyline but the one a test gives: the install's own [horizon] notes
+    # (the owner's house and tree) are not the tests'.
+    monkeypatch.setattr(mount, "behind", lambda *args, **kwargs: None)
+
+
 @pytest.fixture(autouse=True)
 def no_real_keeper(monkeypatch):
     """No test starts the real camera's keeper (keeper.session does, where one can hold the camera)."""

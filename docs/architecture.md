@@ -2,12 +2,16 @@
 
 [README](../README.md) · [All docs](README.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Commands](commands.md) · [Safety](agents/safety.md) · [Agents](agents/README.md)
 
-For anyone reading the code. TelescopeYoke is a set of Python scripts in the
-repository root that import one another, over a few small libraries in
-`tylib/` (no state, no command, no import of the rest), the stream's
-own files in `broadcast/`, the planner's and the runner's in `planning/` and
-the Moon's in `moonwork/`. There is no build step and no
-framework. Most files can be run as a command and imported as a module.
+For anyone reading the code. TelescopeYoke is a set of Python scripts in
+`scripts/` that import one another, over a few small libraries in
+`scripts/tylib/` (no state, no command, no import of the rest), the stream's
+own files in `scripts/broadcast/`, the planner's and the runner's in
+`scripts/planning/` and the Moon's in `scripts/moonwork/`. There is no build
+step and no framework. Most files can be run as a command and imported as a
+module; each runs as `./ty NAME` from the root, which keeps `ty`, the
+installers, the project files and each install's data (`config.ROOT`; the
+scripts' folder is `config.SRC`). A command kept in the schedule or a job is
+stored as `./scripts/NAME.py`, the form its checks read (`policy.canonical`).
 **The list of modules [at the end](#every-module) is the one full inventory.**
 
 ## The shape of it

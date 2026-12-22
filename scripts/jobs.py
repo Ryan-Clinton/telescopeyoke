@@ -1407,7 +1407,7 @@ def start_owed(name):
         raise SystemExit(f"nothing owed is called {name}")
     if o["going"]:
         raise SystemExit(f"{name} is {o['state']} already")
-    job_id = launch(name, o["argv"], needs=o["needs"], why=o["why"], cwd=o["cwd"])
+    job_id = launch(name, moved(o["argv"]), needs=o["needs"], why=o["why"], cwd=o["cwd"])
     records.change(owed_file(), lambda a: a[name].update(job=job_id), empty={})
     return job_id
 
@@ -1877,6 +1877,16 @@ def ack(event, words, sid=None):
     return len(targets)
 
 
+def moved(argv):
+    """A kept command as it runs now: one kept before the scripts moved into
+    scripts/ (22 December 2026) names ./NAME.py, which is ./scripts/NAME.py
+    now. Any other command, ./ty NAME among them, runs as it was kept."""
+    import policy
+    if argv and str(argv[0]).endswith(".py") and "/" not in str(argv[0]).removeprefix("./"):
+        return policy.canonical(argv)
+    return argv
+
+
 def requeue(word, force=False):
     """A job lost with a restart (or ended), queued again as it was asked:
     the same command, conditions and needs. A person's or the agent's
@@ -1890,7 +1900,7 @@ def requeue(word, force=False):
     argv = (_read(folder(job_id) / "argv.json", {}) or {}).get("argv")
     if not argv:
         raise SystemExit(f"{word}: its command was not kept, so it cannot be queued again")
-    return launch(p.get("name") or word, argv, p.get("after") or [], p.get("needs") or [], p.get("kind", "finite"),
+    return launch(p.get("name") or word, moved(argv), p.get("after") or [], p.get("needs") or [], p.get("kind", "finite"),
                   p.get("why"), cwd=p.get("cwd"), log=p.get("log") if p.get("log", "").endswith("patrol.log") else None,
                   replaces=job_id, quiet_s=(_read(folder(job_id) / "quiet.json", {}) or {}).get("seconds"))
 

@@ -82,6 +82,36 @@ def equipment():
     return "\n".join(lines) + "\n"
 
 
+KEEP_CODE = 4     # code folders kept on HOST besides the one in use
+
+
+def send_code(host, sha, changed):
+    """The checkout's tracked files in a folder of their own on HOST, returned
+    as its path under the home folder: code-COMMIT, or code-COMMIT-changed-X
+    (a new one each time) when tracked files differ from the commit. Filled
+    under a temporary name and renamed only when whole, so a folder by that
+    name is complete and never changed after: a job there runs the code its
+    record names, whatever is sent later, and an interrupted send leaves
+    only a .partial folder, cleared next time. Older folders past KEEP_CODE
+    are removed, oldest first."""
+    name = f"code-{(sha or 'unknown')[:12]}" + (f"-changed-{secrets.token_hex(3)}" if changed or not sha else "")
+    final, partial = f"{PLACE}/{name}", f"{PLACE}/{name}.partial"
+    if ssh(host, f"test -f {final}/.complete", timeout=30).returncode == 0:
+        return final
+    ssh(host, f"rm -rf {partial} && mkdir -p {partial}", check=True)
+    tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
+    sent = subprocess.run(["rsync", "-a", "--from0", "--files-from=-", "./", f"{host}:{partial}/"],
+                          cwd=ROOT, input=tracked)
+    if sent.returncode:
+        raise interface.Refusal("REMOTE_FAILED", f"Sending the code to {host} failed.")
+    ssh(host, f"touch {partial}/.complete && mv -T {partial} {final}", check=True)
+    # Old folders: the newest KEEP_CODE stay (a job may still run in one), the
+    # rest go, with any .partial left by an interrupted send.
+    ssh(host, f"cd {PLACE} && find . -maxdepth 1 -name 'code-*.partial' -mmin +1440 -exec rm -rf {{}} +; ls -1dt code-*/ 2>/dev/null | grep -v '[.]partial/$' "
+              f"| tail -n +{KEEP_CODE + 2} | grep -v '^{name}/$' | xargs -r rm -rf", check=False)
+    return final
+
+
 def restack(host, sessions, options, say=print):
     """Stack `sessions` (folders under config.DATA) on HOST with restack.py
     `options`, and bring the result back. Returns the folder it is in here."""
@@ -97,16 +127,14 @@ def restack(host, sessions, options, say=print):
         raise interface.Refusal("REMOTE_FAILED", f"Cannot reach {host} by SSH: {reach.stderr.strip()}")
     python = python_on(host)
     say(f"sending the code and {len(sessions)} session(s) to {host}")
-    ssh(host, f"find {PLACE}/code -maxdepth 1 -name '*.py' -delete 2>/dev/null; mkdir -p {PLACE}/code " + " ".join(shlex.quote(there(s)) for s in sessions), check=True)
-    tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
-    sent = subprocess.run(["rsync", "-a", "--from0", "--files-from=-", "./", f"{host}:{PLACE}/code/"],
-                          cwd=ROOT, input=tracked)
-    if sent.returncode:
-        raise interface.Refusal("REMOTE_FAILED", f"Sending the code to {host} failed.")
+    ssh(host, "mkdir -p " + " ".join(shlex.quote(there(s)) for s in sessions), check=True)
+    sha, changed = records.commit()
+    code_dir = send_code(host, sha, changed)
     for s in sessions:
         rsync([f"{s}/"], f"{host}:{there(s)}/", "--copy-links", "--include=light-*.fits", "--include=*.json",
               "--include=*.jsonl", "--exclude=*")
-    ssh(host, f"cat > {PLACE}/code/config.toml", input=equipment(), text=True, check=True)
+    ssh(host, f"cat > {code_dir}/config.toml.new && mv {code_dir}/config.toml.new {code_dir}/config.toml",
+        input=equipment(), text=True, check=True)
     camera = config.camera_name()
     if stacking.CALIBRATION.is_dir():
         masters = "calibration" if stacking.CALIBRATION.parent == config.DATA else f"{camera}/calibration"
@@ -114,8 +142,8 @@ def restack(host, sessions, options, say=print):
         rsync([f"{stacking.CALIBRATION}/"], f"{host}:{PLACE}/data/{masters}/", "--copy-links")
     runner = python if python == "python3" else f"~/{python}"
     # The copy there has no git history: say which commit it is, so its
-    # records' provenance names the code that really ran.
-    sha, changed = records.commit()
+    # records' provenance names the code that really ran (its own folder,
+    # code-COMMIT, holds that commit and nothing else: send_code).
     code = f"TY_CODE_COMMIT={sha}{'+changed' if changed else ''} " if sha else ""
     # A job of its own there (jobs.py, in the foreground under nohup): its
     # lines come back as they are printed, and if the connection drops it
@@ -123,7 +151,7 @@ def restack(host, sessions, options, say=print):
     name = f"restack-remote-{secrets.token_hex(3)}"
     data = f"TY_DATA=~/{PLACE}/data"
     owner = f"CLAUDE_CODE_SESSION_ID={jobs.session()} " if jobs.session() else ""     # the same session's job there
-    command = (f"cd ~/{PLACE}/code && {data} TY_CAMERA={shlex.quote(camera)} TY_NO_WATCH=1 PYTHONUNBUFFERED=1 {owner}"
+    command = (f"cd ~/{code_dir} && {data} TY_CAMERA={shlex.quote(camera)} TY_NO_WATCH=1 PYTHONUNBUFFERED=1 {owner}"
                f"{code}nohup {runner} scripts/jobs.py bg {name} --wait -- {runner} scripts/restack.py "
                + " ".join(shlex.quote(f"../{there(s)[len(PLACE) + 1:]}") for s in sessions)
                + "".join(f" {shlex.quote(o)}" for o in options))
@@ -131,7 +159,7 @@ def restack(host, sessions, options, say=print):
     jobs.current().expect(6 * 3600, f"stacking on {host}")
     ran = ssh(host, command)
     if ran.returncode == 255:          # the connection, not the stack: follow the job there
-        ran = follow(host, f"cd ~/{PLACE}/code && {data} {runner} scripts/jobs.py --state {name}", say)
+        ran = follow(host, f"cd ~/{code_dir} && {data} {runner} scripts/jobs.py --state {name}", say)
     if ran.returncode:
         raise interface.Refusal("REMOTE_FAILED", f"restack.py failed on {host} (exit {ran.returncode}).")
     folder = sessions[0]

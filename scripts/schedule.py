@@ -79,10 +79,19 @@ STILL = (0.02, 0.2, 15 * 60)   # guard: hours of RA, degrees of Dec, and seconds
 
 
 def load():
+    """Tonight's plan, every step's command in the one form its checks read
+    (policy.canonical): ./ty NAME and a step kept before the scripts moved
+    into scripts/ (./NAME.py) are ./scripts/NAME.py here, so a check by
+    script name, and the launch, see the same command whichever was typed."""
     try:
-        return json.loads(FILE.read_text(encoding="utf-8"))
+        plan = json.loads(FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {"steps": []}
+    import policy
+    for step in plan.get("steps", []):
+        if step.get("command"):
+            step["command"] = policy.canonical(step["command"])
+    return plan
 
 
 def transaction(change):
@@ -244,6 +253,8 @@ def _add(label, minutes, command, not_before_=None, pid=None, until=None, protec
     occultation, a transit or an urgent transient), `deadline` and
     `uncertainty` (minutes before the start the event may come) are Phase
     3's (windows.py), used with [plan] windows on."""
+    import policy
+    command = policy.canonical(command)
     problem = acquisition_problem(label, command)
     if problem:
         import interface
@@ -279,6 +290,8 @@ def add_blocks(label, minutes, command, blocks_text, protect=None, **step):
     if protect == "hard":
         raise interface.Refusal("INVALID_REQUEST", "A hard window (a transit, an occultation) is taken in one "
                                 "filter for its whole time: give it one --filter in its command, not blocks.")
+    import policy
+    command = policy.canonical(command)
     if not any(Path(c).name == "shoot.py" for c in command[:2]):
         raise interface.Refusal("INVALID_REQUEST", "--filters splits an imaging run (./ty shoot TARGET ...) "
                                 "into blocks; this command is not one.")
@@ -359,7 +372,8 @@ def move(ref, position):
 def _new_step(want, taken):
     """A step for replan from {"label", "minutes", "command", optional "action",
     "not_before", "protect"}, checked as add checks it."""
-    label, command = want["label"], list(want["command"])
+    import policy
+    label, command = want["label"], policy.canonical(want["command"])
     problem = acquisition_problem(label, command)
     if problem:
         raise interface.Refusal("INVALID_REQUEST", problem)
@@ -836,7 +850,8 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
     seconds): a flexible step must end by then, before the next protected
     start and its setup (Phase 3, windows.py); it is told so as a step is
     told its end time."""
-    command = [c.replace("{last}", last or "") for c in step["command"]]
+    import policy
+    command = [c.replace("{last}", last or "") for c in policy.canonical(step["command"])]
     if step.get("deadline"):
         # Its own deadline ends it however the next step is chosen.
         cut = min(x for x in (cut, not_before(step["deadline"], now, sunset)) if x is not None)
@@ -950,7 +965,9 @@ def setup_hold(step, stage=None):
     run, a patrol, a star watch) waits until readiness.stage says the setup is
     done since the kit went out, or the owner waived what is missing. Setup
     and other steps (a sky watch, focus, polar, findhome) are never held."""
-    if not any(Path(w).name in SCIENCE for w in (step.get("command") or [])[:2]):
+    import policy
+    command = policy.canonical(step.get("command") or [])
+    if not any(Path(w).name in SCIENCE for w in command[:2]) and policy.script_run(command) not in SCIENCE:
         return None
     if config.DEMO:
         return None

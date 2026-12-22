@@ -9,11 +9,18 @@ from pathlib import Path
 
 import host  # every script passes through here: makes output UTF-8
 
-# SRC is the folder the scripts are in; ROOT is the checkout, where the data,
-# the motion lock, config.toml and ty are. They are one folder until the
-# scripts move to scripts/ (docs/development/layout-migration-plan.md).
+# SRC is the folder the scripts are in (scripts/ since 22 December 2026);
+# ROOT is the checkout, where the data, the motion lock, config.toml and ty
+# are. ROOT is known by what is in it, not only by where SRC is: the motion
+# lock is found there, so a ROOT that is not the checkout must not let the
+# mount move (Mount.may_move refuses while ROOT_PROBLEM says why; stopping
+# never asks).
 SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent if SRC.name == "scripts" else SRC
+ROOT_MARKERS = ("ty", "config.example.toml")
+ROOT_PROBLEM = (None if all((ROOT / marker).is_file() for marker in ROOT_MARKERS) else
+                f"{ROOT} is not a TelescopeYoke checkout (no {' or '.join(ROOT_MARKERS)} there), "
+                "so its motion lock cannot be checked")
 EXAMPLE = ROOT / "config.example.toml"
 
 # The demo: a simulated mount and camera at the example site, with nothing

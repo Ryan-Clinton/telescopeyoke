@@ -10,9 +10,19 @@ audited by gpt and get this done"). What was done differs from the stages below 
   2888f461 (`ty` and `policy`), 14980f15 (the hooks; the first move had left the guard unable to
   import `policy` and it blocked every tool until the files were put back), abd3d527 (the move,
   the code and the laptop's systemd units), 56e63e3a (docs, skills), 2f433e6f (the desktop).
-- Checks: the full suite (768 passed; the 3 failures it had before the move), the guard and policy
-  tests, the demo through `./ty`, every service restarted and each timer's job run once, the status
-  page, the desktop's copy run, and the release zip unpacked and its demo run.
+- Checks at the move: the full suite (768 passed, 3 failed: failures from before the move), the guard
+  and policy tests, the demo through `./ty`, every service restarted and each timer's job run once, the
+  status page, the desktop's copy run, and the release zip unpacked and its demo run. A later run at
+  08:00 gave 740 passed, 2 failed, 29 errors: the same tests, aiming by the real clock.
+- After the outside audit of the move (22 December 2026): the schedule and kept jobs read every command
+  form as one (`policy.canonical`, at the schedule's load, every step's entry and launch, and a job's
+  requeue or owed start), so the setup gate, `--filters`, a guided run's exposure check, the budgets and
+  the targets see `./ty NAME` and a pre-move `./NAME.py` as `./scripts/NAME.py`; the root is known by
+  its files (`config.ROOT_PROBLEM` refuses motion, stop still goes); the desktop runs each send from a
+  folder of its own commit, made whole before it is used (`remote.send_code`, `picture.send_code`);
+  the tests have a fixed sky (2026-10-03 20:45 UT, no install skyline) and set the demo when they run;
+  every script is tested in every form, with ty's exit codes. Final full suite, 08:44 to 08:48 UT on
+  22 December 2026: 952 passed, 0 failed, 5 skipped.
 
 The plan as written before the move follows.
 
