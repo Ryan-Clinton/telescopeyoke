@@ -5,7 +5,6 @@ stops or changes the guiding, and with no PHD2 there is no graph.
 import threading
 import time
 
-import config
 
 TRY_S = 30                 # PHD2 not answering is asked again this often
 WINDOW_S = 600             # as streamlook.GUIDE_WINDOW_S
@@ -20,8 +19,6 @@ class Guiding:
     def _phd2(self):
         """PHD2 at `address`, or the one that guides this rig, if one does."""
         import phd2
-        if not self.address and config.hardware().get("guider", {}).get("backend") != "phd2":
-            return None
         return phd2.Phd2(self.address or phd2.address(), timeout=2.0)
 
     def start(self):

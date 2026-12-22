@@ -7,7 +7,7 @@ its first instance). Over it this asks PHD2 to guide, dither, pause around a
 GoTo and stop, and listens to PHD2's own record of every guide frame, so a
 guided run's frames carry the same GUIDED, GUIDERMS and GUIDEMAX as with the
 project's own guider. Supervisor answers shoot.py --guide exactly as
-guider.Supervisor does; [guider] backend = "phd2" picks it, with
+guider.Supervisor did; it is the only guider since 22 December 2026, with
 phd2_address = "HOST:PORT" (127.0.0.1:4400 unless set).
 
     ./phd2.py status        what PHD2 says it is doing; changes nothing

@@ -291,10 +291,20 @@ def stage(now=None, cooled=None):
     return {"stage": "observing" if observing else "ready", "ready": True, "left": []}
 
 
+def check_guider():
+    """Which guider guided runs use, from the settings, not a document
+    (22 December 2026: the docs said PHD2 for days while runs used the
+    project's own). PHD2 needs EQMod's link to send its pulses."""
+    link = config.hardware().get("mount", {}).get("link")
+    if link != "indi":
+        return _ok("guider", "NOT", f"PHD2 guides through EQMod, but [mount] link is {link!r}: set link = \"indi\"")
+    return _ok("guider", "ok", "PHD2 through EQMod")
+
+
 def report(now=None):
     now = now or time.time()
     out = [check_outside(now), check_rain(), check_clock(now), check_camera(), check_focus(now), check_polar(now),
-           check_home(now), check_calibration(), check_schedule()]
+           check_home(now), check_calibration(), check_schedule(), check_guider()]
     for c in out:
         w = waivers(now).get(c["check"])
         if w and c["state"] != "ok":

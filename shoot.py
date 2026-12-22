@@ -1342,15 +1342,9 @@ def plan(args):
            "guided": bool(getattr(args, "guide", False))}
     if out["guided"] and out["dither_every"]:
         out["dither"] = f"the guider's lock, {args.dither_size:g}\" (half to all of it, a random way), no GoTo"
-    if out["guided"] and config.hardware().get("guider", {}).get("backend") == "phd2":
+    if out["guided"]:
         import phd2
         out["guider"] = f"PHD2 at {phd2.address()}: asked to guide after the first GoTo, or used if already guiding"
-    elif out["guided"]:
-        import guider
-        state = guider.read_state()
-        ok, _ = guider.health(state)
-        out["guider"] = (f"uses the guider already {state.get('state')} (run {state.get('run')})" if ok
-                         else "starts a guider after the first GoTo (calibrating, or checking the kept calibration)")
     site = (config.load() if config.FILE.exists() else config.example())["site"]
     if not args.no_recentre:
         try:

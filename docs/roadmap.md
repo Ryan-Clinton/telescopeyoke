@@ -9,7 +9,7 @@ as not yet done):
   drift fix in, and a measured depth against the 183C.
 - Filter focus offsets measured by Ekos and made readable here (nothing reads them
   yet), so the narrowband filters can be used without "focus as is".
-- PHD2 guiding whole nights ([Autoguiding](autoguiding.md)).
+- PHD2 guiding in normal use, tuned with its own tools ([Autoguiding](autoguiding.md)).
 - An imaging run refocusing itself through Ekos, the camera cold throughout (a focus between runs did it on 20 December 2026).
 - A known nova recovered from this rig's own frames; a transit timed
   against its prediction, with `shoot.py --hold` on the real mount.
@@ -33,7 +33,7 @@ point 4): what is owed is finished on the setup that works before a trial puts i
 
 | Part | Goes to | Can be tried now | Switched over when | Then removed |
 |---|---|---|---|---|
-| Guiding, focus | PHD2, Ekos | under way | whole nights guided (the focus handover: proven 20 December 2026) | the native guider |
+| Guiding, focus | PHD2, Ekos | PHD2 in use since 22 Dec 2026; the native guider retired | whole nights guided (the focus handover: proven 20 December 2026) | the native guider (retired) |
 | Camera kept cold, exposures | INDI's driver, Ekos the only one to expose | on hold: INDI has not cooled the 183M gently once (below); Ekos Capture passed warm | a newer driver cools it gently, the bench check passes and a whole night has run on it | `keeper.py`, the handover in `ekos.py`; `altair.py` last |
 | An ordinary filter run | Ekos Capture | indoors, with the camera and wheel | guiding, focus and camera above are switched | the exposure, filter, refocus and dither code in `shoot.py`, `filters.py`, `refocus.py`, `sxwheel.py` |
 | Polar alignment's measuring | Ekos's Polar Alignment Assistant | on INDI's simulators | it has aligned the real mount once, agreeing with a plate-solved check | the three-picture measuring in `polaralign.py` |

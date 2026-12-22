@@ -10,10 +10,11 @@ already solves. AGENTS.md ("Established solutions first") says to use the
 established tool and automate it; this is that, for guiding.
 
 The rule taken from it (the auditor, agreed): **integrate before extending,
-extend before reinventing.** The native guider stays until PHD2 has guided
-whole nights on this rig; the daylight fixes to the native guider
-(`docs/agents/owner-jobs.md`, "The native guider: only if PHD2 cannot be used") wait unless PHD2
-cannot be made to work.
+extend before reinventing.** Superseded on 22 December 2026: the owner had asked
+on 17 December for guiding to *move* to PHD2, and the condition written here
+("the native guider stays until PHD2 has guided whole nights") was never theirs.
+It kept the old guider as the default for four nights. PHD2 is the guider; the
+native one is retired.
 
 ## What is already here
 

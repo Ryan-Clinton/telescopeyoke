@@ -112,7 +112,7 @@ project's commands refuse what is unsafe.
 
 ## The steps, in short
 
-1. With `[mount] link = "indi"` (PHD2 guides tonight), first of all, the mount
+1. With `[mount] link = "indi"` (PHD2 guides through it; the owner's rig every night), first of all, the mount
    switched on at home: `./ty bg eqmod --kind service -- ./indimount.py serve`,
    then `./ty jobs eqmod --tail 5` until it says set up from home. EQMod has the
    EQDIR lead from then on; no `sethome` or `directions` on this link. Then

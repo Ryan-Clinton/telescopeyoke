@@ -12,9 +12,10 @@ what it did.
 | INDI's EQMod driver | the mount and its pulse guiding (`indimount.py`) |
 | EQDIR lead | the one wire to the mount; no ST4 lead |
 
-**Status:** one guided, dithered run on the sky; not yet a whole night. The
-native guider is the configured default and the fallback until PHD2 has guided
-whole nights. What is proven is kept in one place,
+**Status:** PHD2 is the guider (22 December 2026; the owner asked for the move
+on 17 December). The project's own guider is retired: `guider.supervisor()`
+gives PHD2 only, and `guidecam.py guide` and `calibrate` refuse. One guided,
+dithered run on the sky so far; guiding is tuned with PHD2's own tools. What is proven is kept in one place,
 [Validation](validation.md) ("Guiding by PHD2"); what is owed,
 [owner-jobs](agents/owner-jobs.md) ("PHD2 guiding", and "Faults in what is in use now"). The route was
 settled by the owner on 17 December 2026. The native guider gets no further
@@ -698,7 +699,7 @@ spare. Results go in `docs/nights/DATE/` like the rest.
    INDI's Altair driver through a shim over the legacy library
    (`indi/altair-legacy/`), and PHD2 guided the owner's rig through EQMod on
    17 to 18 December 2026 (below, "Through PHD2"). The owner's route is PHD2
-   through EQMod; this guider stays only until PHD2 has guided whole nights.
+   through EQMod; this guider was retired on 22 December 2026.
 2. **Calibration reuse:** is cos(Dec) scaling plus a Dec reversal after a
    swing over the pole enough on this mount, or should we recalibrate
    every target?

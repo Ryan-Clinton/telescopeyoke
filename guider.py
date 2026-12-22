@@ -2734,12 +2734,12 @@ MARGIN_S = 10.0            # guide frames this long before an imaging frame bega
 
 
 def supervisor(**kwargs):
-    """The guiding shoot.py --guide uses: the project's own guider, or PHD2
-    with [guider] backend = "phd2" (phd2.py), which answers the same."""
-    if config.hardware().get("guider", {}).get("backend") == "phd2":
-        import phd2
-        return phd2.Supervisor(**kwargs)
-    return Supervisor(**kwargs)
+    """The guiding shoot.py --guide uses: PHD2 (phd2.py), the guider since
+    22 December 2026 (the owner, 17 December: "your job was to move guiding
+    to phd2"). The project's own guider is retired and cannot be chosen; its
+    history is in git."""
+    import phd2
+    return phd2.Supervisor(**kwargs)
 
 
 class Supervisor:

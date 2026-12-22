@@ -65,10 +65,9 @@ and the targets and not the forecast, agreed with them, so the schedule is fille
 Check too, indoors, what tonight will run on (it only reads):
 
 - **The mount's link**: `[mount] link` in config.toml, and that its lead shows
-  in `./doctor.py --offline`. Guiding: `[guider] backend` (none set is the
-  native guider). For a night PHD2 guides, set `link = "indi"` and `backend =
-  "phd2"` now, before the mount is switched on: the doctor then leaves the
-  motor board alone and asks only EQMod.
+  in `./doctor.py --offline`. Guiding is PHD2, the only guider since 22
+  December 2026, which needs `link = "indi"` (`./readiness.py` says so on its
+  guider line): the doctor then leaves the motor board alone and asks only EQMod.
 - **Weather**: `./doctor.py`'s weather line, and `./rain.py` answering with a
   radar time and a nowcast. "Not known" means no rain warning tonight: mend it
   before the kit goes out (`docs/setup.md`, "Rain and cloud").
@@ -102,7 +101,7 @@ laptop reaches it:
   `./mount.py status` reads the motor board on the lead `serial_match` names.
   What is said below of the adapter (the clock, home, the Dec direction) holds
   for the lead too.
-- **INDI's EQMod** (`link = "indi"`), only for a night PHD2 guides: start
+- **INDI's EQMod** (`link = "indi"`, the owner's rig every night since 22 December 2026: PHD2 guides through it): start
   `./indimount.py serve` first, before any other command talks to the mount
   ([the order](../autoguiding.md#running-it)). Until it is up, look with `lsusb`
   and `./doctor.py --offline` only; after it, `./mount.py status` and the rest
@@ -163,9 +162,8 @@ warming and re-cooling.
   --tail 2` says the focuser's count.
 - **The main camera**: the keeper has it all night. `./focus.py --auto` takes
   it to INDI, warmed, and gives it back by itself; nothing else opens it.
-- **The guide camera**, if tonight is guided: `./guidecam.py` finds and opens
-  it. The native guider opens it itself. With PHD2 it belongs to
-  `./indimount.py serve`, so do not run `guidecam.py` as well.
+- **The guide camera**, if tonight is guided: it belongs to `./indimount.py serve`
+  (PHD2 guides), so do not run `guidecam.py` as well.
 - **The filter wheel**: `./sxwheel.py status` names the filter in the path.
 
 ## 2. Where the sky is clear: check, then ask only what is left open

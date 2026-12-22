@@ -60,7 +60,8 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 - Where a guided run's start goes: `./history.py` has the guider taking about 4 minutes to start (native guider, 59 runs),
   most of its start. Read PHD2's own start the same way after its first whole night.
 
-- Then whole nights guided by PHD2, which is what retires the native guider (below).
+- Guiding is tuned with PHD2's own Guide Assistant, calibration review and logs, in normal operation.
+- The stop, the motion lock and the park through EQMod, on the real mount: indoors with the mount powered at home (no sky needed), first chance.
 
 ### Setup and calibration
 
@@ -293,9 +294,8 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 - The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.
 - Guiding performance from PHD2's own guide log and its tools (Guide Assistant, calibration review: Dec calibration varied 1.7 to 3.2 px/s), not our own measurements.
 - GPCAM stalls at full size through INDI (`docs/guide-camera-fault.md`): INDI and PHD2 settings first (USB speed, subframes).
-- Recovery after a camera fault (`Supervisor.recover` reconnects since 7ba969e): unproven until a stall happens during a run.
+- Recovery after a guide-camera fault under PHD2: unproven until a stall happens during a run.
 - `./phd2.py sim` did not pass cleanly on 18 December (a settle timeout on the older code, "guided False" on a 20 s frame on the newer): find why in daylight.
-- Making PHD2 through EQMod the normal guiding (`[guider] backend = "phd2"` and `[mount] link = "indi"` are test settings now, put back after the night), then retiring the native guider: after PHD2 has guided whole nights here.
 
 - schedule.py add: a patrol step given fewer minutes than the patrol's own estimate (45 for 47, 85 for 87) is silently skipped at its start (16 December, twice): warn at add time with the minutes it needs.
 
@@ -561,79 +561,11 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
     guides). Output for sale: linear, calibrated, un-denoised masters
     with the acquisition record. A small trial first; nothing bought for it.
 
-### The native guider: only if PHD2 cannot be used
+### The native guider: retired
 
-PHD2 is the guider (`owner-rig.md`, default since 22 December 2026); the native guider is the fallback. Before 22 December it was "until PHD2 has guided whole
-nights. Nothing here is done before that is known to fail.
-
-47. **Guide pulses by the mount's link, no ST4 lead** (owner's ask, 3
-    December 2026; built and tried on the demo mount the same day). The ST4
-    lead's latch snapped on 2 December and it is one more lead across the
-    Dec axis. `./guidecam.py calibrate --pulses mount` then `guide --pulses
-    mount` (or `[guider] pulses = "mount"`), against the same with `st4`,
-    same target and exposure, one after the other: the calibration's rates
-    each way, then 20 minutes each, RMS and the frames' roundness. Before
-    it, the Wi-Fi link's delay (2 December: 19 ms typical, 33 ms for 9 in
-    10, with the power plug seated; far worse after it worked loose). Watch
-    for: pulses made long by a slow link, a Dec creep (`shoot --assist`)
-    that each Dec pulse sets to 0, and on the EQDIR lead, the serial port
-    opened by the guider beside shoot. The ST4 lead has been removed from the rig (found by the owner, 16 December 2026): guiding is by the mount's link only
-    until mount pulses have done a night of round stars.
-    14 December 2026, on the mount: RA is guided well over the EQDIR lead (1.8" RMS for 20 minutes), the
-    port shared with imaging. Dec is not: both ways too slow in four calibrations. Owed in code before
-    the next imaging over it: `--dec-one-way` obeyed by calibration; no Dec re-measure every 10
-    minutes when the kept result is "RA only" (it cost M33 most of its half hour); then why Dec answers
-    so slowly (`docs/dec-investigation.md`, 14 December). `[guider] pulses` is left at `mount`, the owner's preference.
-
-14. **The guide camera window on a star**: `./guidecam.py star --count 30
-    --compare-window`, binned against the full-resolution window, then the
-    ST4-pulse comparison before any guider change.
-
-- The slack crossed faster than the guide rate (the mount's own slow-motion
-  rates through the handset link): measure on the fixed light first.
-- Each slack crossing kept (way, steps, seconds, pointing) so the slack's
-  size can be predicted and the crossing timed against it.
-
-- The M31 panels patrol starts one shoot.py per panel, each starting and stopping its own guider, each re-checking (often fully recalibrating, ~6 min) the calibration. Use shoot.py's existing multi-target blocks (`run_blocks`, FILTER@TARGET) and the guider's `before_move`/`after_move`/relock instead of a new mechanism; measure the overhead per panel before and after.
-- After a short same-side GoTo: take up Dec slack in the guiding direction (confirmed engagement, not first movement) and reuse the calibration, instead of the full check.
-- Relock: reset all controller history (ra_last, dec_dir, dec_waiting, dec_from, unanswered, reversal state), not only the limits.
-- `after_move()` relocks when the pier side is unknown: treat unknown as changed.
-- Guider start-up, measured on 20 December 2026 (`cache/guide-run.log`): five full calibrations of 5.2-6.0 min each,
-  about 2 min of each the Dec slack (21-30 north steps); four were forced by the pier side changing
-  (`dec_limited_stale`: a one-way calibration is thrown away whole across the pier, RA included), one by cloud during
-  the check (19:44-19:52, March giant). (1) Done 21 December 2026, on the pretend mount only: across the pier RA
-  is kept from `reuse()`, checked by 3 west steps and back (`ra_across_pier`, `_ra_kept`), and Dec alone measured;
-  to be seen on the sky at the next pier change. (2) Done the same day: a check whose star vanished (no star in the window)
-  waits 60 s and checks again, up to 3 times, before calibrating from scratch (`check_through_cloud`).
-  (3) Done the same day: `_verify` (both checks) and `south_alone` confirm engagement by `engaged()`, three steps
-  running at the rate, as `engage` does. (4) A06, (5) A04 and (6) A09 done the same day: the check's pulse lengths from the target's
-  Dec; a drift over 60"/min taken as none and never choosing Dec's way (`DRIFT_MOST`); a rate over twice or under
-  half the guide rate refused (`rate_plausible`; kept calibrations 6.8-13.2"/s, 32-41"/s on 16-17 December).
-  All six on the pretend mount only, first seen on the sky the night of 21 December. Not wanted: new guiding
-  algorithms (PHD2 is the long-term route). Still wanted, in daylight:
-  The Dec slack crossing (20 December: stopped at first movement after 62-124", then 88-116 s of guide-rate
-  steps): done 21 December 2026 on the pretend mount, fast until a step moves the star at the fast rate
-  (`engaged_fast` in `cache/dec-crossings.jsonl`), then the three-step rule; first on the sky that night.
-- Photometry's sensitivity: the target side measured 21 December 2026 (`./fadestudy.py`, `cache/fadestudy.json`):
-  fades of 0.01-0.60 mag planted over a third of each of the 8 kept runs (Tabby 5 nights, the three 20 December
-  SignalSearch stars), at 5 places each. No false calls in any run with nothing planted. 0.01: never found. 0.03:
-  found 0-20% (only the clearest runs, check scatter 0.008-0.013). 0.10: 100% in clear bright runs (Tabby 22 and
-  28 November, the March giant 198380...), 80% and 20% in Tabby's two doubtful runs, 20% for the red giant 469659...
-  and 0% for 192461... (16 s frames, faint, check scatter 0.027-0.033). 0.30 and 0.60: 100% everywhere; depths
-  recovered within about 0.01-0.04 mag. So `FADE` (0.03) never decides a call: the error rule (3 or 4.5 times it)
-  does, and stays. The March giant's 0.10 eclipse is within reach; the two fainter stars' would not be at 16 s.
-  `BEYOND_NOISE` (1.5), measured the same evening on the 8 runs re-measured with their check stars kept per
-  frame: no run flagged with nothing planted. A drift across the run in every check star at once (the comparison
-  moving) is flagged from 0.05 mag in the clear 4 s runs (0.02 in Tabby's 16 December), not even at 0.10 in the
-  faint 16 s ones (192461..., 469659...), whose own noise is 0.03. One check star drifting alone is almost never
-  flagged (the median over the stars), which is harmless: checks are not in the comparison, so one varying does
-  not move the target. Kept at 1.5. Done: the study is `./fadestudy.py`, its figures `cache/fadestudy.json`.
-- The calibration check's RA rate (0.91 against 0.62 px/s on P4): investigate from the logs (the check's east follows west: RA reversal slack?); do not widen the tolerance.
-- Measure settle() time against frames accepted before changing it.
-- North-only: tell the owner's asked direction apart from one chosen by drift; no restarts when the asked direction cannot correct the error.
-- The reused-calibration path's engagement test to match the new calibration's (across RA, one way, 3 in a row).
-- Calibrating straight after a pole swing (M31-P3, 19:46 on 16 December): the no-pulse drift read 1.15 px/s (678"/min, normal 0.01-0.06), so every rate was nonsense (west 2.68, north 3.22 px/s, axes 7 degrees apart). Dec was rightly refused, but the RA part (32"/s against 8) was kept and guided for 8 minutes. Wait for the drift to settle before calibrating, and refuse the whole calibration when the no-pulse drift is wild.
-  The cause of the 1.15 px/s drift is not established: check from the logs whether the centring move (second solve 19:46:38) had ended, tracking was on after the swing, the right star was followed and the frame times were sound, before any wait is added. Validate the no-pulse drift before both a fresh calibration and a check; keep the last good calibration when a new one is rejected whole; try the pole-swing case (wild drift, tracking off, bad rates) on the pretend mount.
+Retired on 22 December 2026: PHD2 is the guider (the owner, 17 December: "your job was to move guiding to phd2").
+Its jobs here (47 onward) are closed, not owed; their text is in git before b50a0ad0. A fault in guiding is
+investigated and fixed in PHD2 (its Guide Assistant, calibration review and logs), never by going back to it.
 
 ## Waiting on the owner (asked; not to be asked again)
 

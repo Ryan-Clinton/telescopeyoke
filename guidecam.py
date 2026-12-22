@@ -1022,6 +1022,11 @@ def main(argv=None):
         # --guide starts this) can have it too, once a person has chosen it.
         import config
         args.dec_stuck = config.hardware().get("guider", {}).get("dec_stuck_s")
+    if args.action in ("calibrate", "guide", "dectest"):
+        # Retired 22 December 2026: PHD2 is the guider (guider.supervisor).
+        # star, snap, align, focus and pulse stay, for the camera and the mount.
+        sys.exit("The project's own guiding is retired: PHD2 guides (./phd2.py, shoot.py --guide). "
+                 "Its calibration and guiding history are in git.")
     if args.action == "calibrate":
         args.recalibrate, args.minutes, args.dec_one_way, args.dec_stuck = True, None, None, None
     try:
