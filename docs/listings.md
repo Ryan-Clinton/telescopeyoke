@@ -16,7 +16,7 @@ it, and how far it is proven:
 |---|---|---|
 | [Home page](https://ryanclinton.uk/projects/telescopeyoke/) | anyone | links to the three below near the top |
 | [NINA and PHD2 night analysis](https://ryanclinton.uk/projects/telescopeyoke/nina-phd2-night-analysis/) | someone whose nights NINA (or SGP, APT, Ekos) and PHD2 already run | the companion's full report on another observatory's published NINA 3.2 and PHD2 night (read offline); never yet live beside anyone else's observatory |
-| [SynScan automation](https://ryanclinton.uk/projects/telescopeyoke/synscan-automation/) | someone with a Sky-Watcher SynScan mount | one EQ3 Pro, through its handset, the Wi-Fi adapter and an EQDIR lead (the page still says "EQDIR untried": to be brought up to date) |
+| [SynScan automation](https://ryanclinton.uk/projects/telescopeyoke/synscan-automation/) | someone with a Sky-Watcher SynScan mount | one EQ3 Pro, through its handset, the Wi-Fi adapter and an EQDIR lead |
 | [ASCOM Alpaca](https://ryanclinton.uk/projects/telescopeyoke/ascom-alpaca/) | someone with ASCOM drivers | ASCOM's own simulator only; no real device |
 
 **All four are published and live** on ryanclinton.uk, TelescopeYoke's
@@ -41,7 +41,8 @@ left out: GitHub shows the language, and the README the systems.
 | Where | What was sent | Date | State |
 |---|---|---|---|
 | [Awesome Astrophotography](https://github.com/lunohodov/awesome-astrophotography), a curated list of astrophotography software | The companion, under Software, Other ([pull request 34](https://github.com/lunohodov/awesome-astrophotography/pull/34)) | 20 November 2026 | waiting for the maintainer |
-| [INDI's list of clients](https://indilib.org/about/clients.html) | TelescopeYoke as a client of INDI camera drivers (one row; it said the mount goes through its handset, not INDI, which was so then: since 22 December the author's goes through INDI's EQMod) ([pull request 14](https://github.com/indilib/indi-website/pull/14) to indilib/indi-website) | 20 November 2026 | waiting for the maintainers |
+| [INDI's list of clients](https://indilib.org/about/clients.html) | TelescopeYoke as a client of INDI camera drivers ([pull request 14](https://github.com/indilib/indi-website/pull/14) to indilib/indi-website) | 20 November 2026 | **listed** since 22 November. Its main link goes to the old GitHub Pages address, which has answered 404 since Pages was switched off on 7 December; the row's link to this repository works |
+| The same INDI row, brought up to date | The link to ryanclinton.uk, and what has been added since ([pull request 15](https://github.com/indilib/indi-website/pull/15)). Its text is itself behind: it says the mount goes through the handset or Wi-Fi adapter, and since 22 December the author's goes through INDI's EQMod | 7 December 2026 | waiting for the maintainers |
 | [Astrophysics Source Code Library](https://ascl.net) | Nothing: it lists code used in research that has appeared in, or been submitted to, a peer-reviewed journal, and none from TelescopeYoke has yet | | Possible once a result (a nova, a transit timing, a variable star) is written up and submitted; the code behind that paper could then be listed |
 
 Each entry says the author wrote it, and how far it has been tried.
