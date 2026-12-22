@@ -51,7 +51,8 @@ are the evidence.
 | Azimuth recovered from a landmark after the tripod moves | 🧪 Simulated | |
 | Polaris by day | ❌ Not working | searched three times, not found |
 | Drift model and Dec correction | ⚠️ Partly | an earlier, cruder version only |
-| Dec drive | ⚠️ Partly | backlash measured many ways, 229-600″ by setting; it goes to an engineer in January 2027 ([investigation](dec-investigation.md)) |
+| Mount tested on a fixed light or wall, no stars (`landmark.py lash`) | ✅ Hardware | lost motion, wrong-way and sideways motion for each reversal: 56 runs, 4,068 moves, 4 to 13 December, through the handset, Wi-Fi and EQDIR links; agrees with a star test ([guide](mount-diagnostics.md)). One mount; Dec only; not through EQMod |
+| Dec drive | ⚠️ Partly | backlash measured many ways, 237-600″ by setting; it goes to an engineer in January 2027 ([investigation](dec-investigation.md)) |
 | Through ASCOM Alpaca | 🧪 Simulated | ASCOM's own simulator only |
 
 **Focus and guiding**
@@ -275,8 +276,11 @@ The experiments listed when most of the code had met only a simulated sky.
   house, 15 moves of 60" each way): 299" mean (287-313") over a full
   240-move run on 10-11 December; on 12-13 December, with shims under the
   worm wheel and the worm block's middle screw set from the loose side
-  (turned until play could be felt, then back until it just went),
-  229-248" over five reversals (00:36-00:55), mean 240", wrong way 1-8".
+  (turned until play could be felt, then back until it just went), 240"
+  mean over the three reversals of a full run (237-244"; 00:43-00:55), and
+  248" on one reversal just before it, wrong way 4-8". (Corrected 22
+  December: "five reversals, 229-248"" had counted the run's first leg,
+  229", which is not a reversal.)
   Not kept: the screws were moved after it, and the setting left on the
   mount at 02:05 (all three screws reset by feel) gave 327" on one
   reversal. The smallest turn either side of the 240" setting cost

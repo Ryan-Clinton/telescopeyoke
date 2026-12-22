@@ -1297,6 +1297,12 @@ def to_light_focus():
     import focuser
     here = (focuser.position() or {}).get("position")
     star = (last_star_focus() or {}).get("position")
+    if here is None and star is None:
+        # No motor focuser has ever been used on this rig: nothing to move, and
+        # the person focuses on the light by hand (22 December 2026: every
+        # landmark measurement was refused on a rig without one, the demo too).
+        progress("no motor focuser is known here: focus on the light by hand first")
+        return {"moved": 0, "why": "no motor focuser known: focused by hand"}
     if here is None or star is None or abs(here - star) > 1000:
         raise interface.Refusal("FOCUS_UNKNOWN", f"Not looking for a light: the focuser ({here}) is at neither a "
                                 f"landmark's focus nor the last star focus ({star}), so the way to the light's "

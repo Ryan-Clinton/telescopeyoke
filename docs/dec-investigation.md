@@ -1,9 +1,13 @@
 # The Dec drive's lost motion: where the investigation stands
 
+To run these tests on your own mount: [Testing a mount without clear skies](mount-diagnostics.md).
+
 The one current account. Read it before proposing any Dec work; the dated
 night files keep the history, and where they disagree with this page, this
-page wins. Keep it up to date as results come in. Last revised 8 December
-2026 (section 9); before that 7 December
+page wins. Keep it up to date as results come in. Where it stands now is "Current
+state (13 December 2026)" and the 17 December section; the sections before them
+are the drive as it was then. Sections 1 to 9 were last revised 8 December
+2026; before that 7 December
 2026, from ChatGPT's consolidated reassessment of the same day, checked
 against the repository point by point (where it differed, the record is
 followed and the difference noted).
@@ -470,6 +474,24 @@ The north-only runs, since the jump before (or the run's start):
    flexure and the guide scope.
 3. The same count at the 240" setting, once it has been found again.
 
+## 17 December 2026: small pulses one way, on the LED
+
+Item 0 of "Next" above, run in part (03:33 to 03:54, over the EQDIR cable, `landmark.py oneway`; the owner had
+loosened Dec a little on 16 December, so not the 13 December setting). With nothing moving, the light held
+to 1.8" RMS over 50 pictures. Then 30 pulses of 0.37 s, one every 10 s, 78.8" asked for each way:
+
+| Way | 60" moves until it followed | Moved of 78.8" | Biggest step | 60" moves after |
+|---|---|---|---|---|
+| plus | 4 | 70.6" (90%) | 8.0" | 60.4" mean |
+| minus | 13 | 53.6" (68%) | 7.1" | 56.6" mean |
+
+- No jump like the 12 to 38" ones seen while guiding. One run each way: too few to say they have gone.
+- Minus had not finished taking up when its pulses began (its last run-up moves gave about 32, 37 and 42" of 60"),
+  so its 68% is a take-up still going on as much as a poor answer. `--follow 50` was added to wait for full moves.
+- A third run, the 10 November pattern, was stopped at picture 52 in its third cycle: 39.8" moved of 59.6" asked. No result file.
+- Still owed: minus again with `--follow 50`, the 10 November pattern both ways, and the gears filmed.
+- Records: `cache/dec-lash/20261217-033346-still.json`, `-033355-oneway`, `-034113-oneway`, `-034920-oneway.jsonl`.
+
 ## Current state (13 December 2026)
 
 Supersedes the 11 December section below where they differ. The rows for
@@ -479,8 +501,9 @@ each run are in the shims table further down.
   1.2 mm each.
 - Best setting so far: the worm block's middle screw turned clockwise
   (looser) until play could be felt, then anticlockwise until it just went:
-  229-248" over five reversals, mean 240", wrong way 1-8", engaged at move
-  6-7 (00:36-00:55). Against 299" without shims and 351" earlier that
+  237-244" over the full run's three reversals, mean 240", and 248" on one
+  reversal just before it, wrong way 4-8", engaged at move
+  6-7 (00:36-00:55; corrected 22 December, a first leg had been counted). Against 299" without shims and 351" earlier that
   night.
 - Coming in from the tight side ("just before the wiggle") gave 366". From
   the loose side gave 240". The way the setting is reached matters.

@@ -240,8 +240,9 @@ a plot), tried on the pretend mount, then on the LED. It comes before more mesh 
 
 15 December: the code is in, `landmark.py oneway led --way-dec 1` (and `-1`), `--pattern nov10` (about 18 min) or
 `steady --cycles 30` (about 12 min), tried on a pretend drive (`tests/test_landmark_oneway.py`: a smooth drive gives
-what is asked, a sticking one a staircase). Not yet run on the LED. Its pulses go by the mount's own link (as guiding
-does now); the ST4 wire's pulses are not covered. Owed on the LED: `still` first, then both ways, both patterns, with
+what is asked, a sticking one a staircase). Run on the LED on 17 December: `steady` once each
+way, 90% and 68% of what was asked (`docs/dec-investigation.md`, 17 December); minus again with `--follow 50` and `nov10` both ways are owed. Its pulses go by the mount's own link (as guiding
+does now); the ST4 wire's pulses are not covered. Owed with those: `still` first, and
 the gear camera filming (`gearcam.py record`).
 
 ### Dark patch in the middle of the 183M's frames (14 December 2026)

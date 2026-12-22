@@ -114,6 +114,16 @@ is not moving" instead of carrying on. *Written because it happened; tried
 on made-up frames, and by day it only records what it sees, after its first
 real frames nearly fooled it.*
 
+**Mount guiding badly, and no clear night to find out why?** Point the
+telescope at a small light on a building, or a wall by day, with tracking off.
+It turns Dec in small counted moves, photographs the light after each, and
+measures how much motion a reversal loses, whether the tube first goes the
+wrong way, and when it catches; then you adjust one screw and run it again
+([Testing a mount without clear skies](mount-diagnostics.md)). *Hardware: 56
+runs on one EQ3 Pro, whose Dec backlash went from 539″ to 240″ at best and
+327″ as left. It says what an adjustment changes, not which part is worn, and
+guiding has not been shown to improve.*
+
 **Tracking not good enough for long exposures?** It works out the longest
 exposure the mount can hold, takes many short ones, checks each as it
 arrives, re-centres when the target wanders, and stacks the good ones. The
@@ -154,6 +164,7 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 - 🧮 **Makes the best of a rough polar alignment**: predicts the drift it causes anywhere in the sky and creeps a motor against it
 - 🔊 **Focuses**: with a motor focuser through Ekos, or by ear with your hand on the knob: a click and a tone for every frame, and a few words at the turning points
 - 📏 **Measures itself**: the true home, the pointing on each side, the camera's real shutter time and stripes, how deep each picture reaches (planted fake stars) and how precise its photometry is
+- 🔧 **Tests a mount's drive with no stars** ([guide](mount-diagnostics.md)): lost motion, wrong-way and sideways movement at each reversal, before and after an adjustment
 - 🎯 **Ranks targets for your actual sky**: altitude, moonlight, light pollution, and your own [skyline](skyline.md), measured by a security camera, a phone panorama or the telescope
 
 **Discover** ([the discovery station](discovery.md))

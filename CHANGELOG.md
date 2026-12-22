@@ -36,6 +36,15 @@ for. How far each is proven is in
   stars kept apart; `fadestudy.py` says how small a fade would have shown.
   `starwatch.py` still uses the project's own measuring.
 
+### Testing the mount without stars
+
+- **Dec backlash on a fixed light or wall** (from 3 December): `./ty landmark
+  lash` measures lost motion, wrong-way and sideways movement at each
+  reversal, for before and after an adjustment; `still`, `hold`, `methods`
+  and `oneway` beside it ([the guide](docs/mount-diagnostics.md)). Since 22
+  December it also runs on a rig with no motor focuser, which it had refused
+  from 17 December.
+
 ### Planning and running the night
 
 - **The evening's briefing** (20 December): `./ty plan` gathers the facts, the

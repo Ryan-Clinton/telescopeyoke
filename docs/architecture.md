@@ -226,7 +226,7 @@ a missed one fails only when that line runs.
 | [`solve.py`](../scripts/solve.py) | Plate solving |
 | [`polaralign.py`](../scripts/polaralign.py) | Polar alignment by the stars |
 | [`polaris.py`](../scripts/polaris.py) | Polar alignment before dark (experimental) |
-| [`landmark.py`](../scripts/landmark.py) | Azimuth by a landmark |
+| [`landmark.py`](../scripts/landmark.py) | Azimuth by a landmark; the Dec drive tested on a fixed light |
 | [`gearcam.py`](../scripts/gearcam.py) | The phone on USB (scrcpy) or the Reolink filming the mount's gears, frame times kept; finds the printed markers |
 | [`reolink.py`](../scripts/reolink.py) | The Reolink security camera: its API (presets, lights, stills) and RTSP feed |
 | [`horizon.py`](../scripts/horizon.py) | The skyline, measured |

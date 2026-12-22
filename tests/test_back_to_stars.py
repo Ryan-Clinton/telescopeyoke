@@ -139,6 +139,14 @@ def test_already_at_the_lights_focus_is_left_alone(tmp_path, monkeypatch):
     assert moves == []
 
 
+def test_a_rig_with_no_motor_focuser_is_left_to_the_hand(tmp_path, monkeypatch):
+    moves = setup(tmp_path, monkeypatch, None, None, None, 100)
+    focus.FOCUS_LOG.write_text(json.dumps({"time": 100, "ended_hfr": 2.4}) + "\n")     # focused by hand: no position
+    monkeypatch.setitem(sys.modules, "focuser", types.SimpleNamespace(position=lambda: None))
+    assert focus.to_light_focus()["moved"] == 0
+    assert moves == []
+
+
 def test_focus_unknown_is_refused_before_any_move(tmp_path, monkeypatch):
     import interface
     moves, _ = tracked(tmp_path, monkeypatch, here=-5000, star_at=-16932)

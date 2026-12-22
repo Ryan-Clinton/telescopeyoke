@@ -17,6 +17,10 @@ yet says where all of it is:
   owner, 6 December 2026; whether it does so powered is not yet known):
   about 200-450" at the tube, the size of the dead zone
   (`docs/agents/owner-jobs.md`).
+  Superseded: on 7 and 12 December the gears were filmed against the motor's
+  counts, and the motor and first gear followed them. Most of the loss is after
+  the second brass gear, which a belt would not replace
+  (`docs/dec-investigation.md`).
 
 A belt drive replaces the motor, its gearbox and the spur gears together,
 so if the shaft play holds when powered, the belt takes out both of those.

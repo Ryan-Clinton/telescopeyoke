@@ -22,6 +22,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | See what it is like to use, before installing anything | [Conversations at the telescope](conversations.md): real questions and replies |
 | Make my Sky-Watcher SynScan mount's GoTos land on target | [SynScan automation](https://ryanclinton.uk/projects/telescopeyoke/synscan-automation/), then [From box to first galaxy](first-night.md) |
 | Fix a home position or polar alignment set by eye | [Calibrating a mount](calibration.md): home found from 10.66° out to 0.19° on a real EQ3 |
+| Find out how much backlash my mount has, or whether an adjustment helped, on a cloudy night | [Testing a mount without clear skies](mount-diagnostics.md): tried on one EQ3 Pro |
 | Measure the houses and trees in the way, for this planner or as a horizon file for N.I.N.A., KStars, Stellarium or Cartes du Ciel | [Custom horizon files for N.I.N.A., KStars, Stellarium and Cartes du Ciel, measured automatically](skyline.md) |
 | Know when rain or cloud is coming, and how far to trust it | [Astronomical weather monitoring and rain nowcasting](weather.md) |
 | Have my own project's targets observed | [Automated astronomical follow-up observations](research-requests.md) |
@@ -55,6 +56,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | [Astronomical weather monitoring and rain nowcasting](weather.md) | guide | Radar, nowcast, satellite and a security camera: what each gives, and its score. |
 | [Imaging the Moon](lucky-imaging.md) | guide | Short frames, no stars to solve on. |
 | [The mount is wonky; measure how wonky](tracking.md) | guide | Drift from a rough polar alignment, and how it is cancelled. |
+| [Testing a mount without clear skies](mount-diagnostics.md) | guide | Backlash, wrong-way and sideways motion measured on a fixed light or wall, before and after an adjustment. |
 | [Collimation](collimation.md) | guide | Lining the 150P's mirrors up. |
 | [Commands](commands.md) | reference | Every script, what it does, how they fit together, and a night by hand. |
 | [What makes it different](features.md) | reference | Each way it measures and works round modest equipment, with how far each is proven. |

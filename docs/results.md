@@ -408,20 +408,22 @@ yet found anything new.
 - **How:** `landmark.py lash` on a fixed light 18.6 m away, and
   `mount.py dectest` on a star, a plate solve after each pulse.
 - **Result:** about 540" on every leg after the rebuild (460-570" before);
-  on 5 December, 569" of 672" lost on reversal. The guider reads these and
-  guides Dec one way.
+  on 5 December, 569" of 672" lost on reversal. Dec is guided one way.
 - **Limits:** the drive is going to an engineer in January 2027; it is to
-  be measured again the same way after. Where the slack is: the two brass
-  gears hold about 65-110"; the Dec motor's shaft turns 30-60° by hand,
-  about 200-450" (6 December), in its gearbox or first mesh, not yet told
-  apart.
+  be measured again the same way after. Where the slack is: filmed during a
+  run on 12 December, about 63" of 351" went between the two brass gears and
+  about 295" after the second (the worm, its bearings, the wheel or beyond,
+  not told apart). The motor and its first gear followed the counts, so the
+  6 December reading that put 200-450" at the motor is withdrawn. Less lost
+  motion has not been shown to guide better.
 - **Since then (10-13 December, the owner's adjustments):** 299" mean over
   a full run at the end plug firm and the worm block set by feel; 240"
-  mean (229-248", five reversals, wrong way 1-8") with shims under the
+  mean (237-244", three reversals, wrong way 4-8") with shims under the
   worm wheel and the block's middle screw set from the loose side, on
   13 December. That setting was not kept: a touch either side cost
   60-650", and the setting left on the mount gave 327" on one reversal.
-- **Record:** [the Dec drive](nights/2026-12-03/dec-drive.md). Since 10 December: [dec-investigation.md](dec-investigation.md).
+- **Record:** [the Dec drive](nights/2026-12-03/dec-drive.md). Since 10 December: [dec-investigation.md](dec-investigation.md). To run the test on your own
+  mount: [Testing a mount without clear skies](mount-diagnostics.md).
 
 ## A landmark found and centred unaided: 6 December 2026
 

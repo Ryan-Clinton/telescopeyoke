@@ -9,7 +9,7 @@ centring, hand-focusing and stacking code runs against a pretend mount,
 camera and sky. This recording is older than the
 [guided demo](#try-it), and is not a real night.*
 
-**[Try the demo](#quick-start) · [First night](docs/first-night.md) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
+**[Try the demo](#quick-start) · [First night](docs/first-night.md) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Test a mount under cloud](#test-your-mount-without-clear-skies) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
 
 TelescopeYoke takes a GoTo mount many amateur astronomers already own and
 adds what much bigger systems do. A home position set by eye, a rough polar
@@ -162,6 +162,7 @@ ones ran on code later than release 0.4.2:
 | **3.3° → 0.1°** | polar alignment, measured and corrected | 13 October |
 | **10.7° → 0.19°** | the true home position, found and marked | 17 October |
 | **3 of 3** | a landmark found again and centred by itself, by day, from up to 2.2° away | 6 December |
+| **539″ → 327″** | Dec lost motion at a reversal, by adjusting and measuring with no stars (mean of 11, then one reversal as left); 240″ at best, not kept. Guiding not shown to improve | 8-13 December |
 | **HFR 2.29** | autofocus by Ekos with the cooled camera kept cold, in 2 minutes | 20 December |
 | **5 of 5** | a published paper's orbital-period windows for Tabby's star rebuilt from Kepler's data (a reproduction, not a discovery) | 2 December |
 
@@ -277,6 +278,22 @@ it needs no AI agent and, with a phone, no telescope.
 *On `main`, not in 0.4.2. Files written from one real garden; not yet loaded
 in the other programs.*
 
+### Test your mount without clear skies
+
+**Bad backlash, or a mount you are adjusting?** Point the telescope at a
+small light on a building, or a wall by day. TelescopeYoke turns the Dec
+motor in counted steps and measures, with your own camera, how much motion
+each reversal loses, whether the tube goes the wrong way first, and when it
+catches. Adjust one screw, run it again (about 12 minutes), and see whether it
+helped. Afterwards go back to NINA, Ekos or PHD2; no AI agent is needed.
+
+[The guide](docs/mount-diagnostics.md) ·
+[two weeks of it on one EQ3 Pro](docs/dec-investigation.md)
+
+*On `main`, not in 0.4.2. Hardware: one EQ3 Pro, 56 runs; EQ5, HEQ5 and EQ6
+untried, and reports wanted. It measures the drive, not tracking or periodic
+error.*
+
 ### Explore the research
 
 [Results so far](docs/results.md) ·
@@ -297,7 +314,7 @@ in the other programs.*
 | Autofocus | the project's own | Ekos, with an INDI focuser |
 | Star brightness | the project's own | Photutils in `photometry.py`; `starwatch.py` still the project's own |
 | Rain and cloud | RainViewer radar and our own satellite reading | Met Office radar, pySTEPS, IMPROVER, EUMETSAT's cloud mask |
-| Only on `main` | | the evening's briefing, requests from other projects, the security-camera skyline and cloud map, the skyline as files for other programs (`skylineexport`), the job board, a checked second copy of the data, the guided demo |
+| Only on `main` | | the evening's briefing, requests from other projects, the security-camera skyline and cloud map, the skyline as files for other programs (`skylineexport`), the mount tested on a fixed light, the job board, a checked second copy of the data, the guided demo |
 
 [Everything that changed since 0.4.2](CHANGELOG.md#not-yet-released).
 **0.4.1 does not refuse a GoTo to a named target within 40° of the Sun**:

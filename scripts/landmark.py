@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Set the mount's azimuth by day, from a landmark it has seen before.
+Also the mount's Dec drive measured on a fixed light or wall, with no stars
+(lash, still, hold, methods, oneway): docs/mount-diagnostics.md.
 
     ./ty landmark remember chimney     the telescope is on the landmark now: keep it
     ./ty landmark check chimney        turn back to it and show where it sits now
@@ -4150,7 +4152,8 @@ def listed():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0] + " Also tests the Dec drive on a fixed light or "
+                                 "wall, with no stars (lash, still, hold, methods, oneway): docs/mount-diagnostics.md.")
     ap.add_argument("command", choices=["remember", "check", "list", "lash", "oneway", "find", "acquire", "still", "reversal", "sharpen",
                                         "step", "drive", "scan", "hold", "methods", "map"])
     ap.add_argument("--sizes", default="0,60,120,240,360,480,720",
