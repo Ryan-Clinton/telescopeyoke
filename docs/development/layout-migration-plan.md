@@ -1,5 +1,21 @@
 # Moving the scripts out of the repository root: audit and plan
 
+**Done, 22 December 2026, on the owner's go** ("tidy this up and test stuff and check stuff and get
+audited by gpt and get this done"). What was done differs from the stages below in three ways:
+- The commands the code builds name `./scripts/NAME.py`, not `./ty NAME`, so every check that reads
+  a script name from a stored command (schedule, dispatch, policy) is unchanged and old stored
+  commands still read; `./ty NAME` is what people and the docs type.
+- `ty` runs any script by its name (`policy.ty_script`), not only a table of them.
+- It was done in one night, each step checked: cb30f014 (config.SRC; no root from `__file__`),
+  2888f461 (`ty` and `policy`), 14980f15 (the hooks; the first move had left the guard unable to
+  import `policy` and it blocked every tool until the files were put back), abd3d527 (the move,
+  the code and the laptop's systemd units), 56e63e3a (docs, skills), 2f433e6f (the desktop).
+- Checks: the full suite (768 passed; the 3 failures it had before the move), the guard and policy
+  tests, the demo through `./ty`, every service restarted and each timer's job run once, the status
+  page, the desktop's copy run, and the release zip unpacked and its demo run.
+
+The plan as written before the move follows.
+
 For review (21 December 2026). Nothing here is done yet. It answers the
 proposal to move the root's Python files into a source folder, with the
 public `./ty` command kept as it is.

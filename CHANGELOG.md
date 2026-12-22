@@ -6,6 +6,12 @@ proven is `docs/validation.md` ("Current conclusions").
 
 ## Not yet released
 
+- **The scripts are in `scripts/`, and every command is `./ty NAME`** (22
+  December 2026): the root keeps `ty`, the installers, the project files and the
+  install's data; `./ty mount status` is `scripts/mount.py status`, and `ty` runs
+  any script by its name, classed by the safety checks as that script.
+  Commands stored in the old form still read. How it was done and checked:
+  [the layout plan](docs/development/layout-migration-plan.md).
 - **The stream shows the conversation, the telescope and the cloud** (17
   December 2026; started each night by the nightly setup at the owner's choice, no longer by a service from boot; the camera waiting on its final place): the owner's talk with Claude, the security
   camera's view of the telescope and the satellite map with the radar's rain, one
