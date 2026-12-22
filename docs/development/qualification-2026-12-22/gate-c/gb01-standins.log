@@ -1,0 +1,12 @@
+GB-01 stand-in test, 12:02:00 UT, clone at 8051281c; scripts/rain.py there replaced by a sleeper
+before:
+  1300138 TY_DATA=/tmp/claude-1000/s/107954146632/scratchpad/instA
+  1300140 TY_DATA=/tmp/claude-1000/s/107954146632/scratchpad/instB
+=== install A says it's in: TY_DATA=/tmp/claude-1000/s/107954146632/scratchpad/instA ./ty kitwatch --in
+kit recorded in
+rain.py (process 1300138): stopped
+after:
+  1300140 TY_DATA=/tmp/claude-1000/s/107954146632/scratchpad/instB
+=== the real install's readiness (main checkout), which looks for rain watches:
+    NOT  rain watch: no rain watch running: ./ty kitwatch --out, then the setup's rain watch (schedule.py's guard starts one within 10 minutes once the kit is recorded out)
+cleanup 12:02:34 UT: install B's stand-in 1300140 stopped by its PID; the clone's rain.py restored
