@@ -1,0 +1,39 @@
+commit 56a7fca9805b40181ee08a713c92b156ff6e8755
+started 2026-12-22T09:49:46Z
+command: python3 -m pytest -q -p no:cacheprovider -rs tests
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 22%]
+........................................................................ [ 29%]
+..................................................sssss................. [ 37%]
+........................................................................ [ 44%]
+........................................................................ [ 52%]
+........................................................................ [ 59%]
+........................................................................ [ 67%]
+........................................................................ [ 74%]
+........................................................................ [ 82%]
+........................................................................ [ 89%]
+........................................................................ [ 96%]
+.............................                                            [100%]
+=============================== warnings summary ===============================
+tests/test_flat_darks.py::test_the_report_and_the_science_ask_the_same_matcher
+  /home/facepipe/telescopeyoke/scripts/stacking.py:389: RuntimeWarning: invalid value encountered in divide
+    self.flat = np.clip(light / np.median(light), 0.2, None)
+tests/test_landmark_lash.py::test_slack_found
+  /home/facepipe/telescopeyoke/scripts/landmark.py:239: RuntimeWarning: invalid value encountered in divide
+    tpl = (tpl - tpl.mean()) / (tpl.std() * tpl.size)
+tests/test_landmark_map.py::test_blank_and_foreign_looks_placed_nowhere
+  /home/facepipe/telescopeyoke/scripts/landmark.py:432: RuntimeWarning: invalid value encountered in divide
+    t = (t - t.mean()) / (t.std() * t.size)
+tests/test_nightplan.py::test_a_skyline_in_the_way_makes_two_windows
+tests/test_nightplan.py::test_behind_the_skyline_is_said
+tests/test_nightplan.py::test_an_event_too_short_cannot_be_a_step
+tests/test_nightplan.py::test_one_source_failing_never_loses_the_rest
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [3] tests/test_landmark_focus.py:248: no sharp real look kept
+SKIPPED [1] tests/test_landmark_focus.py:256: no sharp real look kept
+SKIPPED [1] tests/test_landmark_focus.py:263: no sharp real look kept
+960 passed, 5 skipped, 7 warnings in 235.26s (0:03:55)
+exit 0
+ended 2026-12-22T09:53:45Z
