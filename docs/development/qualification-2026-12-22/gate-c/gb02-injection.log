@@ -1,0 +1,56 @@
+GB-02 injection, demo install (TY_DATA=/tmp/claude-1000/s/107954146632/scratchpad/gb-data), code 40c07d9a; simulation only
+=== 12:12:24 UT: TY_DEMO=1 ./ty kitwatch --out
+kit recorded out
+=== 12:12:24 UT: queue
+12:12-12:26  queued     0%  rain-inject
+             ! no skyline measured at this spot: M31 is checked against the blocked list only (lowest 28° up at bearing 57°)
+=== 12:12:26 UT: runner
+20261222-121226-gb-rain-run-e4dc02 running  log: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/cache/jobs/20261222-121226-gb-rain-run-e4dc02/log.txt
+=== 12:13:52 UT: step rain-inject imaging (step-rain-inject running); the demo's rain watch 20261222-121226-rainwatch-bf4883, process 1303727, killed with SIGKILL (no ending of its own: as the tests did)
+TY_DEMO=1
+TY_DATA=/tmp/claude-1000/s/107954146632/scratchpad/gb-data
+process 1303727 gone at 12:13:54 UT
+=== 12:18:05 UT: what followed (no restart of the schedule: the runner gb-rain-run-e4dc02 and step-rain-inject kept running)
+  drifted 38% of the frame; back with a plain GoTo, the camera kept open
+M31 Andromeda Galaxy: altitude 57°, hour angle -3.07 h (east)
+rain watch started (it wakes the person): the kit is recorded out
+2373 LATER   live stack behind; kept for the quality pass
+2374 LATER   live stack behind; kept for the quality pass
+2375 LATER   live stack behind; kept for the quality pass
+2376 LATER   live stack behind; kept for the quality pass
+2377 LATER   live stack behind; kept for the quality pass
+2378 LATER   live stack behind; kept for the quality pass
+-- the new watch:
+20261222-121737-rainwatch-796321 running parent 20261222-121237-step-rain-inject-d98ce4 started 12:17:37
+12:17 rain watch on: radar 12:00 (Met Office composite, observed, any echo counts): no rain over the site; observed, Met Office station, Greater London at 11:00 UT: unknown (weather code None); neares
+12:17 rain watch: looking every 5 min (forecast cloud up to 63%, rain chance up to 0%)
+-- the demo's phone (notify in the demo prints what it would send):
+-- jobs:
+Running:
+  gb-rain-run (running) · last line 0 s ago: 2682 LATER   live stack behind; kept for the quality pass
+  shoot-M31 (running) · Imaging M31: 2682 frames of 4 s
+  step-rain-inject (running) · last line 0 s ago: 2682 LATER   live stack behind; kept for the quality pass
+  rainwatch (running) · last line 20 s ago: 12:17 rain watch: looking every 5 min (forecast cloud up to 63%, rain chance up to 0%)
+Finished in the last 12 h:
+
+=== 12:18:34 UT: second injection, to record the phone notice (notify.py now says in the demo what it would send): rain watch 20261222-121737-rainwatch-796321, process 1305737, SIGKILL
+process 1305737 gone
+=== 12:22:37 UT: the step's backstop found no watch and started 20261222-122237-rainwatch-164246 (4 min after the kill); the schedule not restarted
+=== 12:23:17 UT: TY_DEMO=1 ./ty schedule add rain-inject-2 10 ./ty shoot M31 --exposure 4 --minutes 8 (a fresh backstop, with notify's demo line)
+12:12-12:26  running   77%  rain-inject
+12:26-12:36  queued     0%  rain-inject-2
+
+=== 12:31:09 UT: third injection, step rain-inject-2 running under a backstop started with notify's demo line: rain watch 20261222-122237-rainwatch-164246, process 1307038, SIGKILL
+process 1307038 gone
+
+=== 12:30-12:31: rain-inject-2 stopped after 1 frame (the tmpfs under the imaging's 3 GB floor when it began: my demo frames), so the 12:31:09 kill was never checked by it; the runner ended at the empty queue. Repeated:
+=== 12:43:12 UT: TY_DEMO=1 ./ty schedule add rain-inject-3 10 ./ty shoot M31 --exposure 30 --minutes 8; runner
+12:43-12:53  queued     0%  rain-inject-3
+20261222-124314-gb-rain-run-af0e39 running  log: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/cache/jobs/20261222-124314-gb-rain-run-af0e39/log.txt
+=== 12:43:49 UT: step rain-inject-3 running (backstop from 12:43:14); rain watch 20261222-124314-rainwatch-ae2109, process 1312140, SIGKILL
+process 1312140 gone
+=== 12:48:15 UT: step rain-inject-3's backstop (its check every 5 min) found no watch: lines from the step's log:
+rain watch started (it wakes the person): the kit is recorded out
+(demo: not sent to the phone) The rain watch had stopped (or stopped looking) with the telescope outside: a new one has been started.
+new watch: 20261222-124815-rainwatch-0dd931 (4 min 26 s after the kill); the runner gb-rain-run-af0e39 was not restarted
+The 'cannot be restored' notice (NOT protected) is shown by test_a_watch_that_cannot_be_restored_is_said_as_not_protected.
