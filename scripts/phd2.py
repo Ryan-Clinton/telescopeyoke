@@ -168,7 +168,9 @@ class Supervisor:
 
     def __init__(self, exposure=2.0, say=print, site=None, dec_one_way=None, link=None, settle=None, profile=None):
         self.say, self.site = say, site
-        self.profile = profile      # the profile expected, for the tests' own PHD2 (sim)
+        # The profile expected: the simulator's for `phd2 sim` and in the demo
+        # (which guides only through PHD2's simulator), the rig's otherwise.
+        self.profile = profile or ("Simulator" if config.DEMO else None)
         self.settle_rule = dict(SETTLE, **(settle or {}))
         self.link = link
         self.launched = self.active = False

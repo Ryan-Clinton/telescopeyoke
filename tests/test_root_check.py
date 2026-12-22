@@ -107,5 +107,6 @@ def test_the_demo_never_guides_through_the_persons_phd2(monkeypatch):
     sup.say = lambda s: None
     assert sup._launch() is True
     assert started == [(phd2.SIM_INSTANCE, phd2.SIM_PROFILE, "phd2-sim-home")]
+    assert phd2.Supervisor(say=lambda s: None).profile == "Simulator"
     monkeypatch.setattr(config, "DEMO", False)
     assert phd2.address().endswith(":4400") or "phd2_address" in str(config.hardware().get("guider", {}))
