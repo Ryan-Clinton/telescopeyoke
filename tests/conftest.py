@@ -161,6 +161,31 @@ def no_real_equipment(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_real_processes(monkeypatch):
+    """A test sees no running process and signals none it did not start: the
+    night's end, the kit-in and the rain guard find processes by name, and a
+    test running them stopped the rehearsal's rain watches twice (22 December
+    2026; on a night, the owner's own). A test that needs some gives its own
+    list (monkeypatch host.processes or host.ours after this)."""
+    import os
+    import host
+    monkeypatch.setattr(host, "processes", lambda: [])
+    monkeypatch.setattr(host, "ours", lambda: [])
+    mine = os.getpid()
+    real_kill = os.kill
+
+    def kill(pid, sig):
+        try:
+            parent = int(open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            parent = None
+        if pid != mine and parent != mine and sig != 0:
+            raise PermissionError(f"tests do not signal process {pid}, which they did not start")
+        return real_kill(pid, sig)
+    monkeypatch.setattr(os, "kill", kill)
+
+
+@pytest.fixture(autouse=True)
 def own_pretend_mount(monkeypatch, tmp_path):
     """The demo keeps its pretend mount's axes between commands (simulator.
     handset_state): each test starts with its own, at home."""

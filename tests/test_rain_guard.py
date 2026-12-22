@@ -270,3 +270,64 @@ def test_a_sky_step_through_ty_needs_the_kit_out_too():
                     ["python3", "/a/b/ty", "focus", "--auto"]):
         assert schedule.outdoor_unready({"steps": [{"command": command}]}, {"state": "in"}, lambda: [])
     assert schedule.outdoor_unready({"steps": [{"command": ["./ty", "jobs"]}]}, {"state": "in"}, lambda: []) is None
+
+
+def test_a_watch_gone_with_the_kit_out_is_restarted_and_the_phone_told(monkeypatch):
+    """GB-02: the watch's absence noticed without restarting the schedule."""
+    monkeypatch.setattr(kitwatch, "status", lambda: {"state": "out"})
+    started, sent = [], []
+    monkeypatch.setattr(schedule, "rain_guard", lambda **k: started.append(1) or "rainwatch-job")
+    assert schedule.keep_rain_watch(say=lambda *a: None, send=sent.append) is None
+    assert started and "a new one has been started" in sent[0]
+
+
+def test_a_watch_that_cannot_be_restored_is_said_as_not_protected(monkeypatch):
+    monkeypatch.setattr(kitwatch, "status", lambda: {"state": "out"})
+    sent = []
+
+    def broken(**k):
+        raise OSError("the job launcher failed")
+    monkeypatch.setattr(schedule, "rain_guard", broken)
+    why = schedule.keep_rain_watch(say=lambda *a: None, send=sent.append)
+    assert "could not be checked or restarted" in why
+    assert sent[0].startswith("The telescope is NOT protected from rain")
+
+
+def test_a_running_watch_is_left_and_nothing_is_sent(monkeypatch):
+    monkeypatch.setattr(kitwatch, "status", lambda: {"state": "out"})
+    sent = []
+    monkeypatch.setattr(schedule, "rain_guard", lambda **k: None)
+    assert schedule.keep_rain_watch(say=lambda *a: None, send=sent.append) is None and not sent
+    monkeypatch.setattr(kitwatch, "status", lambda: {"state": "in"})
+    assert schedule.keep_rain_watch(say=lambda *a: None, send=sent.append) is None
+
+
+def test_the_runner_never_goes_on_unguarded_when_its_first_check_fails(monkeypatch, tmp_path):
+    import notify
+    monkeypatch.setattr(schedule, "RUNNER", tmp_path / "runner.pid")
+
+    def broken(**k):
+        raise OSError("no launcher")
+    monkeypatch.setattr(schedule, "rain_guard", broken)
+    monkeypatch.setattr(notify, "send", lambda *a, **k: None)
+    said = []
+    assert schedule.run(say=said.append, sleep=lambda s: None, start=lambda *a, **k: None) is False
+    assert "Not starting: the rain watch could not be checked or started" in said
+
+
+def test_a_running_step_checks_the_rain_watch_during_its_block(monkeypatch):
+    """The backstop of a step (every timed step runs under it) looks at the
+    watch every RAIN_CHECK_S while the step runs."""
+    import sys
+    monkeypatch.setattr(schedule, "RAIN_CHECK_S", 0)
+    monkeypatch.setattr(schedule, "load", lambda: {"steps": []})
+    checks = []
+    monkeypatch.setattr(schedule, "keep_rain_watch", lambda **k: checks.append(1))
+    code = schedule.backstop("s", 60, [sys.executable, "-c", "import time; time.sleep(1.2)"],
+                             sleep=lambda s: time.sleep(0.3))
+    assert code == 0 and len(checks) >= 2
+
+
+def test_tabby_is_a_step_under_the_sky():
+    assert schedule.is_sky_step({"command": ["./ty", "starwatch", "tabby"]})
+    assert not schedule.is_sky_step({"command": ["./ty", "calibrate", "darks"]})

@@ -560,7 +560,14 @@ def backstop(step_id, seconds, command, sleep=time.sleep, kill_after=None):
         except (OSError, ValueError):       # not the main thread (a test)
             pass
     stopped_at = None
+    rain_checked = time.time()
     while child.poll() is None:
+        if time.time() - rain_checked >= RAIN_CHECK_S:
+            # During the block, not only between steps: a watch gone or hung is
+            # restarted here and the phone told; one that cannot be is said
+            # to the phone plainly (keep_rain_watch).
+            rain_checked = time.time()
+            keep_rain_watch(say=lambda line: print(line, file=sys.stderr, flush=True))
         try:
             step = next((x for x in load()["steps"] if x.get("id") == step_id), {})
             extra, stop_by = float(step.get("extended_s", 0)), step.get("stop_by")
@@ -1041,9 +1048,14 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         try:
             import notify
             notify.send(f"The rain watch could not be started ({problem}): the telescope is not "
-                        "protected from rain. The guard tries again every 10 minutes.")
+                        "protected from rain, so the night's steps are not started. The guard tries "
+                        "again every 10 minutes.")
         except Exception:                   # noqa: BLE001
             pass
+        # Never on into the night unguarded (22 December 2026: this path said
+        # the problem and then observed anyway).
+        say("Not starting: the rain watch could not be checked or started")
+        return False
     ran = False
     started_at = time.time()
     started_here = set()
@@ -1130,6 +1142,17 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
                 mark_id(step["id"], status="done", finished=time.time())
             ran = True     # a night that imaged, though another process ran it: it is ended in the morning too
             continue
+        if is_sky_step(step):
+            # The rain watch, checked before each step under the sky and not only
+            # at the runner's start (22 December 2026: two watches went in a
+            # night and nothing between steps saw it).
+            why = keep_rain_watch(say=say) or outdoor_unready(plan)
+            if why:
+                if time.time() - getattr(run, "said_rain", 0) >= WAIT_SAY_S:
+                    say(f"{datetime.now():%H:%M} holding {step['label']}: {why}")
+                    run.said_rain = time.time()
+                sleep(60)
+                continue
         if step.get("not_before") and not chooser:
             until = not_before(step["not_before"], time.time())
             if time.time() < until:
@@ -1781,7 +1804,7 @@ def rain_due(look=None):
 
 
 STALE_WATCH_S = 30 * 60
-SKY_STEPS = ("shoot.py", "patrol.py", "focus.py", "polaralign.py", "mosaic.py", "lucky.py", "moon.py")
+SKY_STEPS = ("shoot.py", "patrol.py", "focus.py", "polaralign.py", "mosaic.py", "lucky.py", "moon.py", "starwatch.py")
 
 
 def outdoor_unready(plan=None, kit=None, processes=None, beat=None):
@@ -1867,6 +1890,42 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None, 
     job = launch("rainwatch", cmd, why="rain on the kit while it is plugged in", cwd=config.ROOT, kind="service")
     say(f"rain watch started (it wakes the person{' and flashes ' + room if room else ''}): the kit is recorded out")
     return job
+
+
+RAIN_CHECK_S = 300       # how often a running step's backstop checks the rain watch
+
+
+def is_sky_step(step):
+    import policy
+    command = step.get("command") or []
+    return any(Path(str(w)).name in SKY_STEPS for w in command) or policy.script_run(command) in SKY_STEPS
+
+
+def keep_rain_watch(say=print, send=None, processes=None, beat=None):
+    """With the kit recorded out: a rain watch running and looking, a new one
+    started when it has gone or hung (rain_guard), and the phone told either
+    way. None when the kit is guarded (or in); otherwise why, said to the phone
+    as not protected. Never raises."""
+    def tell(words):
+        try:
+            import notify
+            (send or notify.send)(words)
+        except Exception:                   # noqa: BLE001 - said here at least
+            say(f"(not sent to the phone) {words}")
+    try:
+        import kitwatch
+        if kitwatch.status().get("state") != "out":
+            return None
+        job = rain_guard(say=say, processes=processes, beat=beat)
+    except Exception as problem:            # noqa: BLE001
+        why = f"the rain watch could not be checked or restarted ({problem.__class__.__name__}: {problem})"
+        say(why)
+        tell(f"The telescope is NOT protected from rain: {why}. Please check it.")
+        return why
+    if job:
+        tell("The rain watch had stopped (or stopped looking) with the telescope outside: a new one has "
+             "been started.")
+    return None
 
 
 WATCHERS = ("skywatch.py", "skycam.py", "rain.py", "mountprobe.py", "runwatch.py", "liveview.py")
