@@ -194,6 +194,14 @@ def main(command, work, as_json=False):
         except Refusal as refusal:
             note_refusal(refusal)
             raise
+        except Exception as error:
+            # A camera that stopped answering (its lead out, its driver gone)
+            # is kept as CAMERA_NOT_CONNECTED for the schedule's runner, which
+            # otherwise asks the satellite and on a cloudy night called it
+            # cloud, fetching nobody (22 December 2026, the pretend night).
+            if type(error).__name__ == "IndiError" and "camera" in str(error).lower():
+                note_refusal(Refusal("CAMERA_NOT_CONNECTED", str(error)))
+            raise
     with contextlib.redirect_stdout(sys.stderr):
         result = run(command, work)
     raise SystemExit(emit(result))

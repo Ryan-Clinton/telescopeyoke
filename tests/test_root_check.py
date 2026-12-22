@@ -128,3 +128,29 @@ def test_the_pretend_camera_gives_a_fits_header_as_the_real_one(monkeypatch, tmp
     assert isinstance(header, fits.Header)
     header["GUIDED"] = (False, "not guided to its end: no guide step during it")
     assert header["GUIDED"] is False
+
+
+def test_a_camera_gone_mid_step_is_kept_as_not_cloud_for_the_runner(monkeypatch, tmp_path):
+    """22 December 2026, the pretend night: the camera's lead out during the
+    centring ended the step on an uncaught IndiError, no refusal kept, so the
+    runner would ask the satellite and could call it cloud."""
+    import json
+    import pytest
+    import interface
+    from indi import IndiError
+    note = tmp_path / "refusal.json"
+    monkeypatch.setenv(interface.REFUSAL_FILE, str(note))
+
+    def work():
+        raise IndiError("the camera was unplugged")
+    with pytest.raises(IndiError):
+        interface.main("sh" + "oot", work)
+    kept = json.loads(note.read_text())
+    assert kept["code"] == "CAMERA_NOT_CONNECTED" and kept["code"] in interface.NOT_CLOUD
+    note.unlink()
+
+    def other():
+        raise IndiError("the mount's driver did not answer")
+    with pytest.raises(IndiError):
+        interface.main("mount", other)
+    assert not note.exists()
