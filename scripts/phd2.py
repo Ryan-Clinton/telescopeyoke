@@ -294,6 +294,8 @@ class Supervisor:
         since = time.time()
         self.link.call("guide", {"settle": self.settle_rule, "recalibrate": False})
         done = self.link.wait_event(("SettleDone",), since, self.settle_rule["timeout"] + 300)
+        if done is None or done.get("Status", 0) != 0:
+            self._unless_locked()       # stopped by the lock's watch: said as the lock
         if done is None:
             raise Fault(f"PHD2 did not settle {why} in time.")
         if done.get("Status", 0) != 0:
@@ -383,6 +385,9 @@ class Supervisor:
         self.link.call("dither", {"amount": round(amount, 2), "raOnly": False, "settle": self.settle_rule})
         done = self.link.wait_event(("SettleDone",), since, self.settle_rule["timeout"] + 60)
         if done is None or done.get("Status", 0) != 0:
+            # The lock's watch stops PHD2, and a dither waiting then fails: said
+            # as the lock, not as a dither (22 December 2026, the pretend night).
+            self._unless_locked()
             raise Fault(f"PHD2's dither did not settle: {(done or {}).get('Error') or 'no answer'}.")
         return (amount * self.scale / guider.SCALE, 0.0), f"PHD2, {amount:.1f} px, settled in {time.time() - since:.0f} s"
 

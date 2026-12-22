@@ -154,3 +154,31 @@ def test_a_camera_gone_mid_step_is_kept_as_not_cloud_for_the_runner(monkeypatch,
     with pytest.raises(IndiError):
         interface.main("mount", other)
     assert not note.exists()
+
+
+def test_a_dither_failed_by_the_lock_is_said_as_the_lock(monkeypatch):
+    """22 December 2026, the pretend night: the lock's watch stopped PHD2
+    and the run said 'PHD2's dither did not settle: Guiding stopped.'"""
+    import random
+    import pytest
+    import mount
+    import phd2
+
+    class Link:
+        address = "127.0.0.1:4401"
+
+        def call(self, method, params=None, timeout=None):
+            return "Stopped" if method == "get_app_state" else None
+
+        def wait_event(self, names, since, timeout):
+            return {"Status": 1, "Error": "Guiding stopped"}
+    sup = phd2.Supervisor(say=lambda s: None, link=Link())
+    sup.scale = 1.0
+    monkeypatch.setattr(mount, "motion_locked", lambda: "Gate B rehearsal")
+    monkeypatch.setattr(sup, "_stop_confirmed", lambda: True)
+    with pytest.raises(phd2.Fault, match="Motion is locked.*PHD2 stopped"):
+        sup.dither(5, random.Random(1))
+    monkeypatch.setattr(mount, "motion_locked", lambda: None)
+    sup.locked = None
+    with pytest.raises(phd2.Fault, match="dither did not settle"):
+        sup.dither(5, random.Random(1))
