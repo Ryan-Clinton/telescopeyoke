@@ -385,7 +385,11 @@ def programmes(ctx, inst):
         star = {"ra": found["ra"], "dec": found["dec"]} if purpose == "lead" else None
         done = runs(fields, star)
         band = (p.get("filter") or g.get("filter") or goals.FILTER) if ctx.wheel else None
-        command = re.search(r"then (\./\S+ \S+)", text)
+        # The header's own command, whole: "then ./ty starwatch tabby" (22
+        # December 2026: two words were taken, right for "./starwatch.py
+        # tabby" but "./ty starwatch" once commands went through ./ty, a step
+        # with no star that failed at its start).
+        command = re.search(r"then (\./ty \S+ \S+|\./\S+ \S+)", text)
         command = command.group(1) if command else (
             f'./ty shoot "{field}" --exposure {exposure:g} --gain {p.get("gain")} --minutes {light:g}'
             + (f" --filter {band}" if band else "") + (" --guide" if ctx.guided else ""))
