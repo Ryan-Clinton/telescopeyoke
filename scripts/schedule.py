@@ -1799,7 +1799,7 @@ def outdoor_unready(plan=None, kit=None, processes=None, beat=None):
     if (kit if kit is not None else kitwatch.status()).get("state") != "out":
         return "the night's steps are under the sky but the kit is not recorded outside: ./ty kitwatch --out"
     if not any(any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line
-               for _pid, line in (processes or host.processes)()):
+               for _pid, line in (processes or host.ours)()):
         return "no rain watch running with the kit outside"
     # Running is not working: readiness's own check of its heartbeat. A watch
     # with no look in 30 min is hung and holds the sky steps; one whose radar
@@ -1833,7 +1833,7 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None, 
     import jobs
     import kitwatch
     launch = launch or jobs.launch
-    processes = processes or host.processes
+    processes = processes or host.ours
     # Out by the record the setup makes (kitwatch.py --out), not by USB:
     # darks and mount work indoors are plugged in too. `present` stays for
     # tests and is no longer the trigger.
@@ -1894,7 +1894,7 @@ def tidy(say=print, wait_s=20, indoors=False):
         tell(f"PHD2: guiding NOT confirmed stopped: {guiding}")
     import host
     found = []
-    for pid, line in host.processes():       # Linux and Windows alike
+    for pid, line in host.ours():       # Linux and Windows alike
         names = [Path(w.strip('"')).name for w in line]
         # A rain watch that wakes the person (rain.py --wake) guards the kit
         # until it is indoors, not the night: it stays (21 November 2026,

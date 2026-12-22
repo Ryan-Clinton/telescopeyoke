@@ -52,7 +52,7 @@ def check_outside(now, kit=None):
 
 def check_rain(processes=None, beat=None, now=None):
     import host
-    for _pid, line in (processes or host.processes)():
+    for _pid, line in (processes or host.ours)():
         if any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line:
             # Running is not working: its last look must be recent and read the radar.
             import records
@@ -263,7 +263,7 @@ def check_streams(imaging_ok, processes=None):
     """Reported, never blocking: the stream is the owner's choice each night,
     started only on their word (`./ty stream watch --tonight`)."""
     import host
-    for _pid, line in (processes or host.processes)():
+    for _pid, line in (processes or host.ours)():
         if any(Path(w.strip('"')).name == "stream.py" for w in line) and "watch" in line:
             return _ok("streams", "ok", "the stream's watcher runs (whether viewers see it live: the stream's own page)")
     return _ok("streams", "unknown", "no stream tonight (it starts only when the owner says so)")

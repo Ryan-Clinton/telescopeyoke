@@ -113,6 +113,53 @@ def processes():
     return found
 
 
+# What makes a process one install's rather than another's: its checkout and
+# the settings that choose its data (config.py). Two installs on one machine
+# (the owner's and the demo, or a test clone) run the same script names, and a
+# night's end or a rain guard found by name alone could stop the other's
+# (22 December 2026, the qualification review).
+INSTALL_KEYS = ("TY_DATA", "TY_DEMO", "TY_RIG", "TY_HOME")
+
+
+def install_of(pid, words, environ=None, cwd=None):
+    """(checkout, TY_DATA, TY_DEMO, TY_RIG, TY_HOME) of a process, or None when
+    it cannot be read (another user's): Linux only."""
+    try:
+        if environ is None:
+            with open(f"/proc/{pid}/environ", "rb") as f:
+                environ = dict(w.decode(errors="replace").split("=", 1)
+                               for w in f.read().split(b"\0") if b"=" in w)
+        cwd = cwd if cwd is not None else os.readlink(f"/proc/{pid}/cwd")
+    except OSError:
+        return None
+    script = next((w for w in words if w.endswith(".py") or Path(w).name == "ty"), None)
+    if not script:
+        return None
+    path = Path(cwd, script).resolve()
+    root = path.parent.parent if path.parent.name == "scripts" else path.parent
+    data = environ.get("TY_DATA", "")
+    if data:
+        data = str(Path(cwd, data).resolve())
+    return (str(root),) + (data,) + tuple(environ.get(k, "") for k in INSTALL_KEYS[1:])
+
+
+def this_install():
+    import config
+    data = os.environ.get("TY_DATA", "")
+    return (str(config.ROOT.resolve()), str(Path(data).resolve()) if data else "") + tuple(
+        os.environ.get(k, "") for k in INSTALL_KEYS[1:])
+
+
+def ours():
+    """processes() of this install only. On Windows, where another process's
+    settings cannot be read, every process, as before."""
+    found = processes()
+    if WINDOWS:
+        return found
+    me = this_install()
+    return [(pid, words) for pid, words in found if install_of(pid, words) == me]
+
+
 def interrupt(pid):
     """Ask a process to stop as Ctrl-C would, so it closes what it holds.
     Windows cannot send another console's process a Ctrl-C: it is ended."""

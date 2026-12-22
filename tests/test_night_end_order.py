@@ -167,7 +167,7 @@ def test_the_outdoor_watchers_stay_until_the_kit_is_in(monkeypatch):
              103: ["python3", "scripts/rain.py", "--wake"], 104: ["python3", "scripts/runwatch.py"]}
     stopped = []
     monkeypatch.setattr(schedule, "stop_guiding", lambda say=None: "not running")
-    monkeypatch.setattr(host, "processes", lambda: list(lines.items()))
+    monkeypatch.setattr(host, "ours", lambda: list(lines.items()))
     monkeypatch.setattr(host, "interrupt", lambda pid: stopped.append(pid) or lines.pop(pid, None))
     monkeypatch.setattr(schedule, "alive", lambda pid: int(pid) in lines)
     said = schedule.tidy(say=lambda s: None, wait_s=1)
@@ -280,3 +280,20 @@ def test_a_goal_is_pending_while_the_quality_pass_has_frames_to_judge(monkeypatc
     assert schedule.achieved(step, command)["achieved"] == "met"
     record.update(stacked=12)
     assert schedule.achieved(step, command) == {"achieved": "short", "accepted": 12, "wanted": 28}
+
+
+def test_one_install_never_counts_another_installs_processes(tmp_path):
+    """GB-01: the same script names, two installs: a process is ours only with
+    our checkout and our data settings."""
+    import host
+    root = tmp_path / "checkout"
+    (root / "scripts").mkdir(parents=True)
+    words = ["python3", "scripts/rain.py", "--watch", "--wake"]
+    a = host.install_of(1, words, environ={"TY_DATA": "/data/a"}, cwd=str(root))
+    b = host.install_of(2, words, environ={"TY_DATA": "/data/b"}, cwd=str(root))
+    real = host.install_of(3, words, environ={}, cwd=str(root))
+    demo = host.install_of(4, words, environ={"TY_DEMO": "1"}, cwd=str(root))
+    other = host.install_of(5, words, environ={}, cwd=str(tmp_path / "clone"))
+    assert len({a, b, real, demo, other}) == 5
+    assert a[0] == str(root.resolve()) and a[1] == "/data/a"
+    assert host.install_of(6, ["sleep", "60"], environ={}, cwd=str(root)) is None
