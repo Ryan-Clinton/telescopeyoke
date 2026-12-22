@@ -51,6 +51,8 @@ filter by filter (below). On the owner's rig, `docs/agents/owner-rig.md`
    first (the watch's line gives both and whether they agree; `./ty clouds`
    for the full reports; the airport upwind, by its wind, says what is
    coming), then ask what the sky looks like before saying haze or dew.
+   Beside it, once a night: `./ty bg transients --kind service -- ./ty brokers --watch`, which says a bright
+   new transient as it becomes public and is up; weigh it as the discovery-night skill says.
 5. Whether they are inside, asleep or at the telescope makes no
    difference: the night's plan, its target changes and its recovery go on
    within the limits in the code.

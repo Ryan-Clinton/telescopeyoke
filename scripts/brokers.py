@@ -8,6 +8,7 @@ have seen, bright enough for this rig, and up in the dark.
     ./ty brokers --unreported         the last 30 days' bright ones nobody has reported, up here or not
     ./ty brokers --follow ZTF26acaznbf --plan     what following one would do; moves nothing
     ./ty brokers --follow ZTF26acaznbf            point at it, image it, and measure it
+    ./ty brokers --watch                          through a night: each bright new transient as it becomes public
     ./ty brokers --follow "AT 2026alft"           the same for one of the evening's bright new transients (TNS name)
 
 The Zwicky Transient Facility photographs the northern sky every few
@@ -100,6 +101,8 @@ MONTH = 30.0             # days looked back with --unreported
 MOST_MONTH = 1000        # objects asked for with --unreported
 REPORTED_WITHIN = 5.0    # arcseconds from a reported nova or supernova
 PAUSE = 0.2              # seconds between questions to the broker
+WATCH_S = 1800           # the Server's changes come out on the hour
+PICTURE_DAYS = 14        # a picture of ours older than this says little about when a transient began
 REAL = 0.5               # ZTF's deep real-or-bogus score at least this on some detection
 BANDS = {1: "g", 2: "r", 3: "i"}
 
@@ -175,6 +178,12 @@ def tns_settings():
     return (key, bot["bot_id"], bot["bot_name"]) if key else None
 
 
+# Patrol frames (16 s, gain 1500) fill the wells on a star of about 11.8 (Tabby's, a sharp night); at
+# gain 400 the same star has 1.4 mag of room (programmes/tabby.toml), here less 0.7 kept in hand.
+PATROL_FULL = 12.5
+ROOM_AT_16S = 11.1
+
+
 def tns_marker(bot_id, bot_name):
     """How the Server wants a bot to name itself."""
     return "tns_marker" + json.dumps({"tns_id": bot_id, "type": "bot", "name": bot_name}, separators=(",", ":"))
@@ -240,8 +249,16 @@ def follow(oid, minutes, plan=False, dry_run=False, say=print, get=requests.get,
     import argparse as _argparse
     import forced
     import patrol
-    if re.match(r"(AT|SN)\s*\d{4}", oid, re.I):
+    if re.match(r"(AT|SN)\s*\d{4}|T\s*CrB$", oid, re.I):
         found = reported_as(oid)
+        if found["mag"] < PATROL_FULL:
+            # Kept, so that shoot.py knows its name; the patrol's own frames would fill the wells.
+            keep_target(found["id"], found["ra"], found["dec"], {"kept_by": "brokers.py --follow", "mag": found["mag"]})
+            seconds = 16 * 10 ** ((found["mag"] - ROOM_AT_16S) / 2.5)
+            raise interface.Refusal("INVALID_REQUEST", f"{found['id']} was {found['mag']:g}: the patrol's frames would "
+                                    f"saturate on it. ./ty shoot \"{found['id']}\" --gain 400 --exposure "
+                                    f"{float(f'{seconds:.2g}'):g} --minutes {minutes:g} (docs/discovery/design.md, "
+                                    f"\"What is worth dropping everything for\").")
         oid, o, mag = found["id"], {"meanra": found["ra"], "meandec": found["dec"]}, found["mag"]
         ztf = {"mag": mag, "band": "TNS report", "brightening": None, "last_seen": found["discovered"]}
     else:
@@ -394,12 +411,73 @@ def search(cfg, days, brighter, say=print, get=requests.get, reported=None, now=
     return answer
 
 
+def in_our_pictures(rows, stacks=None):
+    """New transients (feeds rows) lying in a stack of ours taken up to PICTURE_DAYS
+    before they were found, with how faint that stack reaches: a limit on when it
+    began, worth measuring (forced.py) where it is as deep as the discovery."""
+    from tylib import skyframe
+    if stacks is None:
+        stacks = []
+        for path in sorted((config.DATA / "frames").glob("*/*/*depth.json")):
+            r = json.loads(path.read_text(encoding="utf-8"))
+            if r.get("footprint"):
+                stacks.append((path.parent.parent.name, path.parent.name, skyframe.from_solve(r["footprint"]),
+                               (r.get("limit_5sigma") or {}).get("sky")))
+    out = []
+    for t in rows:
+        found = datetime.date.fromisoformat(t["discovered"])
+        for field, session, frame, limit in stacks:
+            try:
+                taken = datetime.datetime.strptime(session[:8], "%Y%m%d").date()
+            except ValueError:
+                continue                 # a combined stack: of no one night
+            if (0 <= (found - taken).days <= PICTURE_DAYS and limit and limit >= t["mag"]
+                    and skyframe.contains(frame, t["ra"], t["dec"])):
+                out.append({"id": t["id"], "mag": t["mag"], "discovered": t["discovered"], "field": field,
+                            "session": session, "days_before": (found - taken).days, "limit": limit,
+                            "command": f"./ty forced {field} {t['ra']} {t['dec']}"})
+    return out
+
+
+def watch(cfg, say=print, sleep=time.sleep, rounds=None):
+    """Ask again every WATCH_S, and say only what is new since the start and up
+    here tonight. It decides nothing: the agent does. Ends when the night's dark does."""
+    import feeds
+    import sky
+    seen = None
+    while rounds is None or rounds > 0:
+        now = datetime.datetime.now(datetime.timezone.utc)
+        night = sky.Night(cfg, now=now)
+        if seen is not None and not (night.dark & night.future).any():
+            return {"watch": "ended: the dark is over"}
+        rows = feeds.transients(now)
+        for t in rows if seen is not None else []:
+            when = up_tonight(night, np.array([t["ra"]]), np.array([t["dec"]]))[0] if t["id"] not in seen else None
+            if when:
+                say(f"NEW TRANSIENT: {t['id']} ({t['type']}{', in ' + t['host'] if t['host'] else ''}), mag {t['mag']:g} "
+                    f"when found on {t['discovered']}, {when[0]:.0f}° high at {when[1]:%H:%M}, up {when[2]} min more")
+        seen = (seen or set()) | {t["id"] for t in rows}
+        if rounds is not None:
+            rounds -= 1
+        sleep(WATCH_S)
+    return {"watch": "ended"}
+
+
 def run(args, say=print):
+    if args.watch:
+        return watch(config.load(), say)
     if args.follow:
         return follow(args.follow, args.minutes, args.plan, args.dry_run, say)
     cfg = config.example() if args.demo else config.load()
     days = args.days if args.days is not None else (MONTH if args.unreported else 5.0)
-    return search(cfg, days, args.brighter, say, unreported=args.unreported)
+    answer = search(cfg, days, args.brighter, say, unreported=args.unreported)
+    if not args.demo and tns_settings():
+        import feeds
+        answer["in_our_pictures"] = in_our_pictures(feeds._tns_rows(datetime.datetime.now(datetime.timezone.utc)))
+        for p in answer["in_our_pictures"]:
+            say(f"  {p['id']} ({p['mag']:g} on {p['discovered']}) lies in our {p['field']} of {p['session']}, "
+                f"{p['days_before']} days before, reaching {p['limit']}: {p['command']}")
+    return answer
 
 
 def main():
@@ -409,6 +487,8 @@ def main():
     ap.add_argument("--unreported", action="store_true",
                     help="the bright ones on neither Rochester list, up here tonight or not")
     ap.add_argument("--follow", metavar="OID", help="point at this object (ALeRCE's ID, or a TNS name from the evening's list), image it through the patrol, and measure it")
+    ap.add_argument("--watch", action="store_true",
+                    help="through a night: say each bright new transient as it becomes public, if it is up here")
     ap.add_argument("--minutes", type=float, default=20.0, help="with --follow: how long to image (default 20)")
     ap.add_argument("--plan", action="store_true", help="with --follow: what it would do; moves nothing")
     ap.add_argument("--dry-run", action="store_true", help="with --follow: every step as it would be run")

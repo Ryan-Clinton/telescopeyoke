@@ -13,6 +13,7 @@ import os
 import re
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -40,7 +41,9 @@ SOURCES = {
     "lightpollution": ("Lorenz light-pollution atlas", "https://djlorenz.github.io/astronomy/lp/"),
     "news": ("in-the-sky.org and headlines", "https://in-the-sky.org"),
     "supernovae": ("Rochester active supernovae", "https://www.rochesterastronomy.org/snimages/snactive.html"),
-    "tnsbright": ("Transient Name Server, bright reports", "https://www.wis-tns.org"),
+    "tnslist": ("Transient Name Server, the day's list", "https://www.wis-tns.org"),
+    "tnshours": ("Transient Name Server, the hours since", "https://www.wis-tns.org"),
+    "tcrb": ("AAVSO, T CrB", "https://www.aavso.org"),
     "comets": ("COBS and JPL Horizons", "https://cobs.si"),
     "aavso": ("AAVSO Target Tool", "https://targettool.aavso.org"),
     "arxiv": ("arXiv", "https://arxiv.org"),
@@ -436,22 +439,29 @@ def bright_now(rows, now, limit=SUPERNOVA_MAG_LIMIT, days=SUPERNOVA_DAYS):
     return sorted((s for s in rows if s["mag"] <= limit and recent(s)), key=lambda s: s["mag"])
 
 
-# --- Bright new transients of any kind: the Transient Name Server's own list ----
+# --- New transients of any kind: the Transient Name Server's own lists -----------
 # Rochester's page is supernovae. A Galactic nova or a dwarf nova's outburst is
 # not on it: of the 11 reports at 15.5 or brighter that could be seen from here
 # between 1 October and 22 December 2026, it had 3, and not the nova of magnitude
-# 10.3 on 18 October. The Server's whole list comes out once a day, just after
-# 00:00 UT, so a report shows here the day after it was made.
+# 10.3 on 18 October. The Server gives its whole list once a day, just after 00:00
+# UT, each day's changes beside it, and each hour's on the hour (its newsfeed, 5
+# November 2026), so a report shows here within about an hour of being public.
 
-TNS_LIST = "https://www.wis-tns.org/system/files/tns_public_objects/tns_public_objects.csv.zip"
+TNS_LISTS = "https://www.wis-tns.org/sites/default/files/tns_public_objects/tns_public_objects"
 TRANSIENT_DAYS = 14          # found within this many days: novae and outbursts fade fast
+# A supernova is faint when it is announced: SN 2026aaiv in NGC 7331 was 17.3, and 11.5 at its
+# best. One lying on a galaxy of the catalogue is listed down to what a night's stack reaches.
+ON_GALAXY_LIMIT = 17.5
+LEAST_GALAXY = 2.0           # arcminutes across: smaller ones are too many and too far
+T_CRB = {"id": "T CrB", "ra": 239.87567, "dec": 25.92017}
+T_CRB_ERUPTING = 8.0         # it stands near 10 and erupted to about 2.5 in 1866 and 1946
 
 
-def read_tns(lines, since, limit=SUPERNOVA_MAG_LIMIT):
+def read_tns(lines, since, limit=ON_GALAXY_LIMIT):
     """The Server's list (its lines; the first is only its date) as rows for the
     objects found since a day (YYYY-MM-DD) at `limit` or brighter."""
     rows = iter(lines)
-    next(rows)
+    next(rows, None)
     out = []
     for r in csv.DictReader(rows):
         if r["discoverydate"][:10] < since:
@@ -468,29 +478,92 @@ def read_tns(lines, since, limit=SUPERNOVA_MAG_LIMIT):
     return out
 
 
-def transients(now, known=()):
-    """New transients of any kind at SUPERNOVA_MAG_LIMIT or brighter when found, in
-    the last TRANSIENT_DAYS, less those in `known` (supernovae() rows); brightest
-    first. Empty without a Server key (brokers.TNS_KEY_FILE)."""
+def _tns_rows(now):
+    """The last 30 days' rows: the whole list (kept 12 h), then yesterday's changes
+    and today's hours so far (kept half an hour), the newest word on each object
+    winning. Hours not out yet, or left from yesterday, change nothing."""
     import brokers
-    settings = brokers.tns_settings()
-    if not settings:
-        return []
-    key, bot_id, bot_name = settings
+    key, bot_id, bot_name = brokers.tns_settings()
+    since = f"{now - timedelta(days=30):%Y-%m-%d}"
 
-    def fetch():
-        r = requests.post(TNS_LIST, headers={"User-Agent": brokers.tns_marker(bot_id, bot_name)},
-                          data={"api_key": key}, timeout=120)
+    def read(part, timeout=20):
+        r = requests.get(f"{TNS_LISTS}{part}.csv.zip", headers={"User-Agent": brokers.tns_marker(bot_id, bot_name)},
+                         timeout=timeout)
         r.raise_for_status()
         try:
             with zipfile.ZipFile(io.BytesIO(r.content)) as z, z.open(z.namelist()[0]) as f:
-                return read_tns(io.TextIOWrapper(f, encoding="utf-8"), f"{now - timedelta(days=30):%Y-%m-%d}")
+                return read_tns(io.TextIOWrapper(f, encoding="utf-8"), since)
         except zipfile.BadZipFile as problem:
             raise ValueError("the Server's list is not a zip file") from problem
+
+    def changes():
+        # Yesterday's file may not be out in the first minutes of a day; its hours still are.
+        parts = [f"_{now - timedelta(days=1):%Y%m%d}"] + [f"_{h:02d}" for h in range(1, now.hour + 1)]
+        got, failed = [], 0
+        with ThreadPoolExecutor(4) as pool:
+            for asked in [pool.submit(read, p) for p in parts]:
+                try:
+                    got += asked.result()
+                except (requests.RequestException, ValueError):
+                    failed += 1
+        if failed == len(parts):
+            raise ValueError("none of the Server's hourly lists could be read")
+        return got
+    rows = (_cached("tnslist", 12, lambda: read("", 120)) or []) + (_cached("tnshours", 0.5, changes) or [])
+    return list({r["id"].split()[-1]: r for r in rows}.values())
+
+
+def on_galaxy(ra, dec):
+    """The catalogue's galaxy a place lies on (within half its length), or None:
+    the one whose middle is nearest for its size."""
+    import sky
+    best = None
+    for g in sky.load_targets():
+        if "galax" not in g["kind"] or (g["size"] or 0) < LEAST_GALAXY or abs(g["dec"] - dec) > g["size"] / 120:
+            continue
+        share = float(sky.separation(ra, dec, g["ra"], g["dec"])) / (g["size"] / 120)
+        if share <= 1 and (best is None or share < best[0]):
+            best = share, g["id"]
+    return best and best[1]
+
+
+def t_crb():
+    """T Coronae Borealis as a transient's row if the AAVSO's observers have it
+    erupting, else None. A known star, so the Server would not announce it: this
+    asks for the last 3 days' visual and V measurements (kept an hour)."""
+    def fetch():
+        jd = time.time() / 86400 + 2440587.5
+        r = _get("https://www.aavso.org/vsx/index.php", view="api.delim", ident="T CrB",
+                 fromjd=f"{jd - 3:.2f}", delimiter="@@@")
+        return [[float(x["JD"]), float(x["mag"])] for x in csv.DictReader(
+            [line.replace("@@@", "\t") for line in r.text.splitlines()], delimiter="\t")
+                if x["band"] in ("V", "Vis.") and x["fainterThan"] == "0"]
+    newest = sorted(_cached("tcrb", 1, fetch) or [])[-3:]
+    # Two of the last three: one bright report alone may be a slip.
+    bright = [m for _, m in newest if m <= T_CRB_ERUPTING]
+    if len(bright) < 2:
+        return None
+    day = datetime.fromtimestamp((newest[-1][0] - 2440587.5) * 86400, timezone.utc)
+    return {**T_CRB, "mag": newest[-1][1], "type": "recurrent nova, ERUPTING", "discovered": f"{day:%Y-%m-%d}",
+            "by": "AAVSO observers", "host": None}
+
+
+def transients(now, known=()):
+    """New transients of any kind found in the last TRANSIENT_DAYS, at
+    SUPERNOVA_MAG_LIMIT or brighter when found, or at ON_GALAXY_LIMIT and on a
+    galaxy of the catalogue (`host`), less those in `known` (supernovae() rows);
+    brightest first, and T CrB when it erupts. The Server is not asked without
+    its key (brokers.TNS_KEY_FILE)."""
+    import brokers
     names = {k["id"].split()[-1] for k in known}
     since = f"{now - timedelta(days=TRANSIENT_DAYS):%Y-%m-%d}"
-    return sorted((r for r in _cached("tnsbright", 12, fetch) or []
-                   if r["discovered"] >= since and r["id"].split()[-1] not in names), key=lambda r: r["mag"])
+    out = [t_crb()]
+    for r in _tns_rows(now) if brokers.tns_settings() else []:
+        if r["discovered"] >= since and r["id"].split()[-1] not in names:
+            host = on_galaxy(r["ra"], r["dec"])
+            if host or r["mag"] <= SUPERNOVA_MAG_LIMIT:
+                out.append(dict(r, host=host))
+    return sorted((r for r in out if r), key=lambda r: r["mag"])
 
 
 # --- Comets: COBS for what is bright, JPL Horizons for where it is ----------

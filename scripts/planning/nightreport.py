@@ -572,7 +572,7 @@ def transients(ctx, rep, planned=()):
             command=shoot(ctx, s["name"], "L", 10), done=runs([s["name"], s["id"]])))
     for s in rep.get("transients", []):
         out.append(candidate(
-            ctx, id=slug(s["id"]), name=f"{s['id']} ({s['type']})", kind="new transient", source="Transient Name Server",
+            ctx, id=slug(s["id"]), name=f"{s['id']} ({s['type']}{', in ' + s['host'] if s['host'] else ''})", kind="new transient", source="Transient Name Server",
             question=f"its brightness now: mag {s['mag']:g} when found on {s['discovered']} by {s['by']}",
             ra=s["ra"], dec=s["dec"], minutes=10, least=10,
             command=lambda m, name=s["id"]: f'./ty brokers --follow "{name}" --minutes {m:g}'))

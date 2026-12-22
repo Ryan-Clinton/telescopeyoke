@@ -6,9 +6,13 @@
   "type": "object",
   "anyOf": [
     {"required": ["broker", "days", "brighter", "asked", "not_up", "too_faint", "bogus", "already_reported", "worth_a_look", "night", "kind"]},
+    {"required": ["watch"]},
     {"required": ["follow", "ra", "dec", "ztf", "patrol", "measured", "kind"]}
   ],
   "properties": {
+    "watch": {"type": "string", "description": "--watch: why it ended."},
+    "in_our_pictures": {"type": "array", "description": "New transients on the Transient Name Server lying in a stack of ours from the 14 days before, as deep as they were bright: each with the stack's 5 sigma limit and the command that measures it.",
+                        "items": {"type": "object", "required": ["id", "mag", "discovered", "field", "session", "days_before", "limit", "command"]}},
     "follow": {"type": "string", "description": "--follow: the object pointed at and imaged through the patrol."},
     "ra": {"type": "number"},
     "dec": {"type": "number"},

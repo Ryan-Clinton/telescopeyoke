@@ -144,17 +144,18 @@
       }
     },
     "transients": {
-      "description": "Bright new transients of any kind (novae, outbursts, not yet classified) on the Transient Name Server, magnitude 15.5 or brighter when found in the last 14 days, up here in the dark tonight and not among the supernovae; brightest first. The Server's list is a day's; empty without its key, offline and in the demo.",
+      "description": "Bright new transients of any kind (novae, outbursts, not yet classified) on the Transient Name Server, magnitude 15.5 or brighter when found in the last 14 days (17.5 on a galaxy of the catalogue), and T CrB when it erupts, up here in the dark tonight and not among the supernovae; brightest first. Within about an hour of being public; empty without its key, offline and in the demo.",
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "mag", "type", "discovered", "by", "best_time", "best_altitude_deg", "direction", "window", "observable_now"],
+        "required": ["id", "mag", "type", "discovered", "by", "host", "best_time", "best_altitude_deg", "direction", "window", "observable_now"],
         "properties": {
           "id": {"type": "string", "description": "Its Transient Name Server name, e.g. AT 2026alft."},
           "mag": {"type": "number", "description": "When found, not now."},
           "type": {"type": "string"},
           "discovered": {"type": "string"},
-          "by": {"type": "string"}
+          "by": {"type": "string"},
+          "host": {"type": ["string", "null"], "description": "The catalogue's galaxy it lies on."}
         }
       }
     },

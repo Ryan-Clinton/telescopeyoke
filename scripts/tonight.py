@@ -472,7 +472,7 @@ def transient_results(night, known, source=feeds):
         target = {"id": s["id"], "name": s["id"], "kind": "transient", "mag": s["mag"]}
         r = night.assess(target, np.full(n, s["ra"]), np.full(n, s["dec"]), alt[0], az[0])
         if r:
-            out.append(dict(r, type=s["type"], discovered=s["discovered"], by=s["by"]))
+            out.append(dict(r, type=s["type"], discovered=s["discovered"], by=s["by"], host=s["host"]))
     return out
 
 
@@ -773,7 +773,7 @@ def render_text(rep, top):
                 f"best {hm(s['best'])} at {s['best_alt']:.0f}° {s['direction']}" for s in rep["supernovae"]]
     if rep.get("transients"):
         out += ["", "Other bright new transients up tonight (Transient Name Server):"]
-        out += [f"  {s['id']} ({s['type']}), mag {s['mag']:g} when found on {s['discovered']}: "
+        out += [f"  {s['id']} ({s['type']}{', in ' + s['host'] if s['host'] else ''}), mag {s['mag']:g} when found on {s['discovered']}: "
                 f"best {hm(s['best'])} at {s['best_alt']:.0f}° {s['direction']}" for s in rep["transients"]]
     if rep.get("news"):
         out += ["", "In the sky soon (in-the-sky.org), and the news:"]

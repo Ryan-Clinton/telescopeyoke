@@ -409,17 +409,68 @@ It also showed what the evening's list was missing. Of the 11 at 15.5 or brighte
 be followed since 1 October, Rochester's page of supernovae had 3. Not on it: the nova
 AT 2026afvp (10.3, 18 October) and the outburst AT 2026alft (11.5, 30 November). Since
 22 December `./ty night`, `./ty tonight`, `./ty outlook` and the evening's planner list those too,
-from the Server's daily list (`feeds.transients`; a report shows the day after it is made), and
+from the Server's own lists (`feeds.transients`: the day's, and each hour's changes, so a report shows within about
+an hour of being public), and
 `./ty brokers --follow "AT 2026alft"` images and measures one. Not yet used on the sky.
 
 **Our own frames against the same list.** Of the objects found since June 2026 at 18.5 or
 brighter, 12 lie in fields we have imaged. SN 2026aaiv and SN 2026sqf were known when imaged. AT 2026wpf
-(15.0, 30 July) lies 41" from SN 2026sqf in NGC 3310 and is not yet measured. The rest are in M31 (eight) and
+(15.0, 30 July) lies about 13" from the centre of NGC 3310: the light at its place on 4 November is 13.83 ± 0.04, the
+galaxy's own bright middle, and with no picture from before it nothing can be said of the transient. The rest are in M31 (eight) and
 NGC 7331 (one), found at 17.1 to 18.3, near or below what our stacks reach. The best chance, AT 2026adgl (17.4 on 29
 September, 2.7' from M31's centre), was measured in the unfiltered stacks from 4 October on and not recovered: one stack of 13
 October gives 17.42 ± 0.26, but the other of the same session shows nothing to 17.96. Only
 one was found after we had imaged its place, AT 2026anfz in M31 (18.27, 13 December), fainter than those stacks reach. `./ty forced FIELD RA DEC` is how a place is
-looked up; a standing cross-match waits until there is more in the archive to match.
+looked up. `./ty brokers` now names any new transient lying in a stack of ours from the 14 days before it was
+found, where that stack is as deep as the discovery was bright: a limit on when it began.
+
+### What is worth dropping everything for
+
+The year's 50 at 16 or brighter flatter this rig, as they are counted by the brightest each ever got. Of the 23 that had
+a clear sky within a night of discovery, 12 were both public before that night ended and 17 or brighter as announced. Of
+those 12, five (novae and outbursts) had 260 to 11,000 AAVSO measurements in their first fortnight and two more had
+survey points on 9 and 12 nights; two look like flares, one of them gone within hours. That leaves three with one or two nights of
+public data (SN 2026abxl, AT 2026lmp, AT 2026juw), and ATLAS's and ASAS-SN's own unpublished
+measurements were not looked up, so three is the most it can be.
+
+The better question is which were rare and changing by the hour. Supernovae on a near galaxy (one of the catalogue's, or
+redshift under 0.006), 17.5 or brighter as announced, with a clear sky here (the model's) within two nights: four in the year.
+
+| Supernova | Announced | What was public in its first days | The clear night here |
+|---|---|---|---|
+| SN 2025aico, IIb, GLADE 90979 | 16.86, 24 December, public in 6 h | then 17.41 on the 26th: it was fading from its first peak | 24 December, in the gap |
+| SN 2026dix, IIb, NGC 3913 | 16.2, 16 February, public in 6 h | then 17.9 fifteen hours later | 16 February, in the gap |
+| SN 2026kid, II, NGC 5907 | 16.6, 22 April, public in half an hour | a point every 6 to 11 h | 23 April, little to add |
+| SN 2026aaiv, Ia, NGC 7331 | 17.3, 1 September, public in 32 h | nothing until 14.14 on the 5th | 2 September, in the gap |
+
+"Public" is what the Transient Name Server holds, and ZTF's alerts. SN 2025aico and SN 2026aaiv, as announced, were at the edge of what
+a night's stack reaches here (half of planted stars found at 16.7 to 17.6). The evening's list would have
+missed all four as announced, at its limit of 15.5, so since 22 December a transient on one of the
+catalogue's galaxies is listed down to 17.5. SN 2025aico's galaxy is not in the catalogue and would still be missed.
+
+What follows, in the terms the Liverpool Telescope and Las Cumbres use (how much is lost by waiting):
+
+| | Which | About how often |
+|---|---|---|
+| **At once**, the running step deferred | T CrB erupting; a supernova on a near galaxy within two days of discovery, 17.5 or brighter | 4 a year |
+| **Tonight**, before the pictures | a Galactic nova or a rare outburst in its first two days; the "at once" ones on their next nights | under one a month (9 at 14 or brighter in the year) |
+| **When there is room** | everything else on the list: outbursts the AAVSO already covers, supernovae past their peak | weekly |
+
+T CrB is asked of the AAVSO (`feeds.t_crb`), as a known star is not announced as a new one: two of the last three measurements at
+8 or brighter put it on the list. It stands near 10.5. At its peak (about 2.5) `--follow` would give 6 ms at gain 400,
+too short to show comparison stars beside it, so it wants the tube stopped down with a mask of about 20 mm (4 magnitudes, some 0.3 s).
+Worked out from Tabby's star, not tried.
+
+**Other people's software, looked at the same day.** The question was which of our code it would let us remove.
+
+| | What it is | Verdict |
+|---|---|---|
+| [AAS2RTO](https://github.com/aidansedgewick/aas2rto) | 17,000 lines ranking ZTF's supernovae for a 1.5 m spectrograph | No: no licence, so its code can't be used; no skyline; the scoring would still be ours to write |
+| [Astro-COLIBRI](https://astro-colibri.science/apidoc) | A service: alerts, and light curves gathered from ATLAS, Fink, ASAS-SN and AAVSO | The one worth having, for "who has already measured it?", which we have no code for. Needs a free account |
+| [FirstLight](https://github.com/marc-balboa-corominas/FirstLight) | One observer's pipeline for hostless transients | No: no licence, and the opposite targets to ours |
+| [N.I.N.A. plugin](https://github.com/chrisastrophoto/Nina.AstroColibri) | Astro-COLIBRI inside N.I.N.A. (C#, Windows) | No: shows the service suits an amateur's night |
+| [TOM Toolkit](https://github.com/TOMToolkit/tom_base), SNEx 2 | A Django website and database for running a follow-up programme | No: it replaces none of our code and is a server to keep. Worth another look if somebody outside asks for observations |
+| Rubin's alerts through Lasair | Needs a separate account and new filters | No: none of the year's 106 followable transients was found by Rubin, and those it finds and reports reach the Server anyway |
 
 **The month's search, 17 October 2026.** `./ty brokers --unreported`
 looks back 30 days, keeps what is bright enough whether it is up here or
