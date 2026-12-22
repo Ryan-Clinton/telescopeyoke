@@ -563,7 +563,7 @@ a dated line under Revisions, copy to `docs/nights/2026-12-10/`.
 
 ### The native guider: only if PHD2 cannot be used
 
-PHD2 is the settled route (`owner-rig.md`); the native guider is the fallback until PHD2 has guided whole
+PHD2 is the guider (`owner-rig.md`, default since 22 December 2026); the native guider is the fallback. Before 22 December it was "until PHD2 has guided whole
 nights. Nothing here is done before that is known to fail.
 
 47. **Guide pulses by the mount's link, no ST4 lead** (owner's ask, 3
