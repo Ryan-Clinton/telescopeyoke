@@ -34,7 +34,8 @@ _GUARDED = ("config.toml", "rigs", "cache", "frames", "web", "calibration", "hor
 # status page's server, the session's hooks), not by a test: the tests' own
 # web/ and cache/ are under their own data folder.
 _SKIP_CHANGES = ("cache/jobs/", "cache/sent.jsonl", "cache/agent-log.jsonl", "cache/satellite/",
-                 "cache/meteosource_", "cache/weathercentres_", "cache/weather8w_", "cache/cloud_", "cache/rain", "cache/news.seen",
+                 "cache/meteosource_", "cache/weathercentres_", "cache/weather8w_", "cache/improver_", "cache/metobs_",
+                 "cache/sky_predictions", "cache/sky_seen", "cache/rig-hook/", "cache/qa/", "cache/cloud_", "cache/rain", "cache/news.seen",
                  "cache/activity", "cache/usb_seen.json", "web/status.json", "web/index.html",
                  "web/pictures.html", "web/clouds.jpg")
 
