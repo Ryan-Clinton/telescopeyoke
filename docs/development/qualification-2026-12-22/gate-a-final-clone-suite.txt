@@ -1,0 +1,43 @@
+commit fd1610faac7063ee73fcc67032e32cbdf07c6fe9
+where: a fresh clone of the repository at that commit; data under the tests' own TY_HOME; the real services' ports and serial ports refused
+started 2026-12-22T10:11:12Z
+command: cd CLONE && python3 -m pytest -q -p no:cacheprovider -rs tests
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 22%]
+........................................................................ [ 29%]
+..............................................sssssssss................. [ 36%]
+........................ss.............................................. [ 44%]
+........................................................................ [ 51%]
+........................................................................ [ 59%]
+........................................................................ [ 66%]
+........................................................................ [ 73%]
+........................................................................ [ 81%]
+........................................................................ [ 88%]
+........................................................................ [ 96%]
+.....................................                                    [100%]
+=============================== warnings summary ===============================
+tests/test_flat_darks.py::test_the_report_and_the_science_ask_the_same_matcher
+  /tmp/claude-1000/s/107954146632/scratchpad/clone/scripts/stacking.py:389: RuntimeWarning: invalid value encountered in divide
+    self.flat = np.clip(light / np.median(light), 0.2, None)
+tests/test_landmark_lash.py::test_slack_found
+  /tmp/claude-1000/s/107954146632/scratchpad/clone/scripts/landmark.py:239: RuntimeWarning: invalid value encountered in divide
+    tpl = (tpl - tpl.mean()) / (tpl.std() * tpl.size)
+tests/test_landmark_map.py::test_blank_and_foreign_looks_placed_nowhere
+  /tmp/claude-1000/s/107954146632/scratchpad/clone/scripts/landmark.py:432: RuntimeWarning: invalid value encountered in divide
+    t = (t - t.mean()) / (t.std() * t.size)
+tests/test_nightplan.py::test_a_skyline_in_the_way_makes_two_windows
+tests/test_nightplan.py::test_behind_the_skyline_is_said
+tests/test_nightplan.py::test_an_event_too_short_cannot_be_a_step
+tests/test_nightplan.py::test_one_source_failing_never_loses_the_rest
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [4] tests/test_landmark_focus.py:204: no sharpen run with its pictures kept yet
+SKIPPED [3] tests/test_landmark_focus.py:248: no sharp real look kept
+SKIPPED [1] tests/test_landmark_focus.py:256: no sharp real look kept
+SKIPPED [1] tests/test_landmark_focus.py:263: no sharp real look kept
+SKIPPED [2] tests/test_map_place.py:30: this rig's kept looks are not here
+962 passed, 11 skipped, 7 warnings in 176.90s (0:02:56)
+exit 0
+ended 2026-12-22T10:14:10Z
+0 files changed

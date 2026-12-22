@@ -4,6 +4,30 @@ The record for the plan in `qualification-plan-2026-12-22.md`, as approved with 
 QP-01 to QP-07. Each gate says what was done, the evidence, and what it does not show. Evidence files
 are in `qualification-2026-12-22/`.
 
+## Gate A review: corrections (GA-01 to GA-04)
+
+Gate A passed with conditions. GA-05 (two desktop sends at once while a job runs) is Gate C's.
+
+| ID | Commit | What changed | Shown by |
+|---|---|---|---|
+| GA-01 | 94a51566 | When no dawn flats will be taken (always, on the person's word), the camera's warm-up starts before the park. A park that fails or takes its 10 minutes never holds it, and a failed warm-up never holds the park. At dawn by itself: park, then flats, as before | `test_night_end_order.py`: the order with timed marks, a failed park, a failed warm-up |
+| GA-02 | 94a51566, fd1610fa | `night.ended` is read back, and a failure to write it is said and sent. Each observing process is confirmed gone after Ctrl-C, then SIGTERM; one that is not means no park (it may still command the mount), said and sent. PHD2's stop is confirmed by its state: "stopped", "not running", or why not, and every problem goes into the phone message | tests for an unwritable marker, a process that will not stop, PHD2 unconfirmed, and no PHD2 at all |
+| GA-03 | 94a51566 | The night's end leaves the rain watch, the security camera's watch and the live view running. `kitwatch --in`, on the person's word, stops them | `test_the_outdoor_watchers_stay_until_the_kit_is_in` |
+| GA-04 | e6305159, 324f4875 | Tests may not connect to the real services' ports (EQMod's and Ekos's INDI, PHD2, the page, the console) or open a real serial port, and have their own job reservations (`JOBS_MACHINE`). The final run is in a fresh clone, with the real install noted before and checked after from outside it (`./ty realsnapshot`); conftest's own guard stays | `qualification-2026-12-22/gate-a-final-clone-suite.txt` |
+
+**A fault found by the stricter isolation (fd1610fa).** `phd2.Phd2` says a refused connection as
+`interface.Refusal`, which is a `SystemExit`. `except Exception` does not catch that, so the night's
+tidy stopped there whenever PHD2 was not running. Until 94a51566 the tidy came before the park, so a
+night ended with PHD2 closed would have stopped before parking. `stop_guiding` now catches it and
+says "not running"; a test covers it. The earlier full runs missed this because the tests reached
+the real port 4400, where nothing was listening and the refusal came by another route.
+
+**Final run (fd1610fa, fresh clone):** 962 passed, 11 skipped, exit 0, in 2 min 56 s; real
+install afterwards: 0 files changed (`./ty realsnapshot check`). The clone has none of this
+install's kept looks, so six tests skip there that run in the checkout: four "no sharpen run with
+its pictures kept yet" and two in `test_map_place`. In the checkout (56a7fca9) they ran and passed
+(`gate-a-full-suite.txt`).
+
 ## Gate A: corrections and test integrity (steps 1 and 2)
 
 **Ready for review.** Commits: 8e2c2205 (the work) and 56a7fca9 (the services' files in the
