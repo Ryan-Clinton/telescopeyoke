@@ -359,3 +359,13 @@ EUMETSAT's operational cloud mask" (thin or broken cloud over the site). The fir
 lasted about 4 days 7 hours, not the 30 days assumed (`scripts/eumetsat_login.py`'s note): why
 EUMETSAT refused its refresh token is still open; if it is the sign-in session's age, the next
 refusal comes about 26 December.
+
+### What the laptop runs after the tag
+
+The laptop's checkout is the development checkout: nothing pulls it automatically (no cron or
+service does), so it changes only by commits made in it. At f6cadcf6 its code differs from the
+qualified 59f3fc8d by one new command, `skylineexport.py` (horizon files for other programs, run
+by hand, imported by nothing on the night's path), its line in `policy.py`, and a comment in
+`eumetsat_login.py`. Any change before the first clear night to a module the night runs
+(schedule, shoot, keeper, mount, indimount, phd2, patrol, kitwatch, rain) is to be re-qualified
+or left until after it; otherwise the rollback is `git checkout qualified-2026-12-22`.
