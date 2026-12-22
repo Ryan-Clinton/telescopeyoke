@@ -584,5 +584,4 @@ investigated and fixed in PHD2 (its Guide Assistant, calibration review and logs
 
 ## From 21 December 2026, the focuser night (code, daylight)
 
-- Night preflight: each service (myfp2, eqmod, keeper, skycam) checked for its owner alive and for answering a move/read, not only for its process.
 - findhome's resume (kept places, 21 Dec): proven on the sky that night (findhome18 resumed its 3 kept places and fitted). findhome has no demo (it needs the real camera), so no pretend-mount run is owed.

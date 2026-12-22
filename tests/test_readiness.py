@@ -33,7 +33,7 @@ def test_a_running_watch_must_be_looking():
 
 def test_any_not_stops_ready(monkeypatch):
     ok = {"state": "ok"}
-    for name in ("outside", "rain", "clock", "camera", "focus", "polar", "home", "calibration", "schedule"):
+    for name in ("outside", "rain", "clock", "camera", "focus", "polar", "home", "calibration", "schedule", "guider", "services"):
         monkeypatch.setattr(readiness, f"check_{name}", lambda *a, n=name, **k: {**ok, "check": n})
     monkeypatch.setattr(readiness, "check_imaging", lambda *a, **k: {**ok, "check": "imaging"})
     monkeypatch.setattr(readiness, "check_streams", lambda *a, **k: {"state": "NOT", "check": "streams"})
@@ -177,3 +177,16 @@ def test_home_stays_measured_after_truehome_sets_its_file_aside(tmp_path, monkey
                                          "direct_mount.json": {"home_saved": NOW - 100}})
     (tmp_path / "cache" / "home_fit.json").unlink()                       # truehome's sethome forgets it
     assert readiness.check_home(NOW, OUT)["state"] == "ok"
+
+
+def test_services_need_a_live_owner_and_a_device_that_answers(monkeypatch):
+    # 21 December 2026: a closed session's focuser server held the port while every move failed.
+    import config
+    monkeypatch.setattr(config, "hardware", lambda *a, **k: {"mount": {"link": "indi"}})
+    left = lambda name: {"phase": "running", "session": "b9232b11dead"} if name == "myfp2" else None  # noqa: E731
+    found = readiness.check_services(look=left, ended=lambda sid: True, focuser=(14151, "Alert"), mount_link=True)
+    assert found["state"] == "NOT" and "--adopt b9232b11" in found["detail"] and "Alert" in found["detail"]
+    good = readiness.check_services(look=lambda n: None, ended=lambda s: False, focuser=(12100, "Ok"), mount_link=True)
+    assert good["state"] == "ok"
+    assert "EQMod" in readiness.check_services(look=lambda n: None, ended=lambda s: False, focuser=(12100, "Ok"),
+                                               mount_link=False)["detail"]

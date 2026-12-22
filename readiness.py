@@ -301,10 +301,53 @@ def check_guider():
     return _ok("guider", "ok", "PHD2 through EQMod")
 
 
+SERVICES = ("myfp2", "eqmod", "keeper")
+
+
+def check_services(look=None, ended=None, focuser=None, mount_link=None):
+    """Each night service running for a session that is still there, and its
+    device answering a read, not only a process up (21 December 2026: a
+    focuser server left by a closed session held the port while every move
+    failed with "Focuser error"). `look`, `ended`, `focuser` and
+    `mount_link` are for tests."""
+    import jobs
+    look = look or (lambda name: (lambda j: jobs.look(j) if j else None)(jobs.find(name)))
+    ended = ended or (lambda sid: jobs.session_ended(jobs.handed(sid)))
+    problems = []
+    for name in SERVICES:
+        j = look(name)
+        if j and j.get("phase") == "running" and j.get("session") and ended(j["session"]):
+            problems.append(f"{name} belongs to a session that has ended: ./ty jobs --adopt {j['session'][:8]}")
+    if focuser is None:
+        try:
+            import ekos
+            focuser = (ekos.indi_count(), ekos.indi_state())
+        except Exception:       # noqa: BLE001 - no server: not answering
+            focuser = (None, "")
+    count, state = focuser
+    if count is None:
+        problems.append("the focuser does not answer on INDI: ./ty bg myfp2 --kind service -- ./myfp2.py serve")
+    elif state == "Alert":
+        problems.append(f"the focuser answers ({count}) but its last move failed (Alert): restart its server")
+    if config.hardware().get("mount", {}).get("link") == "indi":
+        if mount_link is None:
+            import subprocess
+            try:
+                mount_link = subprocess.run(["indi_getprop", "-p", "7624", "-1", "EQMod Mount.CONNECTION.CONNECT"],
+                                            capture_output=True, text=True, timeout=10).stdout.strip() == "On"
+            except (OSError, subprocess.SubprocessError):
+                mount_link = False
+        if not mount_link:
+            problems.append("EQMod is not connected to the mount: ./ty bg eqmod --kind service -- ./indimount.py serve")
+    if problems:
+        return _ok("services", "NOT", "; ".join(problems))
+    return _ok("services", "ok", f"focuser answers at {count}" + (", EQMod connected" if mount_link else ""))
+
+
 def report(now=None):
     now = now or time.time()
     out = [check_outside(now), check_rain(), check_clock(now), check_camera(), check_focus(now), check_polar(now),
-           check_home(now), check_calibration(), check_schedule(), check_guider()]
+           check_home(now), check_calibration(), check_schedule(), check_guider(), check_services()]
     for c in out:
         w = waivers(now).get(c["check"])
         if w and c["state"] != "ok":

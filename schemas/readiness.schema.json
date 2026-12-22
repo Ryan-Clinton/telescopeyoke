@@ -8,7 +8,7 @@
   "properties": {
     "ready_to_leave": {"type": "boolean", "description": "outside, rain watch, camera, schedule and imaging all ok."},
     "checks": {"type": "array", "items": {"type": "object", "required": ["check", "state", "detail"],
-      "properties": {"check": {"enum": ["outside", "rain watch", "clock", "camera", "focus", "polar", "home", "calibration", "schedule", "imaging", "streams"]},
+      "properties": {"check": {"enum": ["outside", "rain watch", "clock", "camera", "focus", "polar", "home", "calibration", "schedule", "imaging", "streams", "guider", "services"]},
                      "state": {"enum": ["ok", "NOT", "unknown"]}, "detail": {"type": "string"}}}}
   }
 }
