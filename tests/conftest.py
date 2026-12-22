@@ -21,6 +21,7 @@ _os.environ["TY_DATA"] = str(_HOME / "data")
 # may move) and its equipment, never the owner's.
 (_HOME / "config.toml").write_text((_Path(__file__).resolve().parents[1] / "config.example.toml")
                                    .read_text(encoding="utf-8"), encoding="utf-8")
+_os.environ["JOBS_MACHINE"] = str(_HOME / "machine")     # not the machine's own job reservations
 _os.environ.pop("TY_RIG", None)
 _os.environ.pop("TY_CAMERA", None)
 
@@ -124,6 +125,38 @@ def fixed_sky(monkeypatch):
     # No skyline but the one a test gives: the install's own [horizon] notes
     # (the owner's house and tree) are not the tests'.
     monkeypatch.setattr(mount, "behind", lambda *args, **kwargs: None)
+
+
+# The real install's services: EQMod's INDI server, Ekos's (the focuser and
+# the camera), PHD2, the status page and the console. No test talks to one
+# (22 December 2026): a connection to these ports on this machine is refused,
+# as is opening a real serial port. A test's own server uses another port.
+REAL_PORTS = {7624, 7625, 4400, 8080, 8081}
+
+
+@pytest.fixture(autouse=True)
+def no_real_equipment(monkeypatch):
+    import socket
+    real_connect = socket.socket.connect
+
+    def connect(self, address):
+        if isinstance(address, tuple) and len(address) >= 2 and address[1] in REAL_PORTS \
+                and str(address[0]) in ("127.0.0.1", "localhost", "::1", "0.0.0.0"):
+            raise ConnectionRefusedError(111, f"tests do not talk to the real service on port {address[1]}")
+        return real_connect(self, address)
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    try:
+        import serial
+    except ImportError:
+        return
+
+    def no_port(*args, **kwargs):
+        port = kwargs.get("port", args[0] if args else None)
+        if port and str(port).startswith(("/dev/tty", "COM")):
+            raise serial.SerialException(f"tests do not open the real port {port}")
+        return real_serial(*args, **kwargs)
+    real_serial = serial.Serial
+    monkeypatch.setattr(serial, "Serial", no_port)
 
 
 @pytest.fixture(autouse=True)
