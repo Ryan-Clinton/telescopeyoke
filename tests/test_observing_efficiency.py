@@ -9,7 +9,6 @@ import types
 
 import pytest
 
-import guider
 import history
 import interface
 import outcome
@@ -136,24 +135,6 @@ def test_a_sessions_step_is_the_one_it_names(tmp_path):
         (folder / "session.json").write_text(json.dumps({"step": whose} if whose else {}))
     start = time.mktime(time.strptime("20261219-195900", "%Y%m%d-%H%M%S"))
     assert [f.name for f in outcome.during(start, start + 600, tmp_path, "mine")] == ["20261219-200000", "20261219-200200"]
-
-
-def test_a_lost_star_under_a_clear_sky_is_not_cloud(monkeypatch):
-    import clouds
-    monkeypatch.setattr(schedule, "_camera_sky", lambda: None)       # not tonight's own camera
-    monkeypatch.setattr(guider, "read_state", lambda: {"reason": "the guide star was lost"})
-    for seen, cloud in (("clear", False), ("cloud", True), (None, True)):
-        monkeypatch.setattr(clouds, "evidence", lambda seen=seen: {"satellite": seen})
-        assert bool(schedule.lost_to_cloud()) is cloud
-
-
-# --- the guider's wait --------------------------------------------------------
-def test_the_settling_wait_is_not_paid_in_full_before_every_frame():
-    import inspect
-    body = inspect.getsource(guider.Supervisor.settle)
-    assert "SETTLE_AGAIN_S if self.unsettled else SETTLE_S" in body
-    for moved in (guider.Supervisor.dither, guider.Supervisor.after_move, guider.Supervisor.recover):
-        assert "self.unsettled = False" in inspect.getsource(moved) or "start(" in inspect.getsource(moved)
 
 
 # --- what the watch says -------------------------------------------------------

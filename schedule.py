@@ -1273,13 +1273,7 @@ def lost_to_cloud(since=None):
     is a missing or lost star (one written since the step started, `since`,
     never an earlier step's) and the satellite does not call it clear, or the satellite and airports put cloud over
     the site (clouds.evidence)."""
-    try:
-        import guider
-        fresh = since is None or guider.STATE_FILE.stat().st_mtime >= since
-        why = str((guider.read_state() or {}).get("reason") or "") if fresh else ""
-        lost = any(w in why.lower() for w in ("guide star", "star was lost", "no star"))
-    except Exception:      # noqa: BLE001 - no guider state: the sky is asked
-        lost = False
+    lost, why = False, ""  # PHD2 keeps its own log; the sky is asked
     try:
         import clouds
         seen = clouds.evidence().get("satellite")
@@ -1823,14 +1817,16 @@ def tidy(say=print, wait_s=20):
         said.append(line)
         say(line)
     try:
-        import guider
-        state = guider.read_state() or {}
-        if state.get("pid") and alive(str(state["pid"])) and state.get("state") not in ("stopped", "fault"):
-            subprocess.run([sys.executable, str(Path(__file__).with_name("guidecam.py")), "tell", "stop"],
-                           cwd=str(Path(__file__).parent), capture_output=True, timeout=60)
-            tell("the guider: stopped")
-    except Exception as problem:            # the night's end goes on without it
-        tell(f"the guider could not be told to stop: {problem}")
+        import phd2
+        link = phd2.Phd2(phd2.address(), timeout=2.0)
+        try:
+            if link.call("get_app_state") not in ("Stopped", None):
+                link.call("stop_capture")
+                tell("PHD2: guiding stopped")
+        finally:
+            link.close()
+    except Exception:                       # no PHD2 running: nothing to stop
+        pass
     import host
     found = []
     for pid, line in host.processes():       # Linux and Windows alike

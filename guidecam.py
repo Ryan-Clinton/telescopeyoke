@@ -4,18 +4,13 @@
     ./guidecam.py                       find it and say what it is
     ./guidecam.py snap --exposure 0.5   one frame, kept in frames/guide/
     ./guidecam.py install               fetch the library it needs
-    ./guidecam.py pulse [--seconds 5]   test the ST4 lead to the mount: a
-                                        pulse each way, the handset read
-                                        around each (--dry-run first)
     ./guidecam.py star [--count 30]     find a guide star and follow it,
                                         no pulses: how much it wanders
-    ./guidecam.py calibrate             pulse each way in steps and learn
-                                        what each does (--dry-run first)
-    ./guidecam.py guide [--minutes M]   guide: the kept calibration checked
-                                        and reused, or a new one, then the
-                                        loop (--dry-run first)
+    ./guidecam.py focus                 hand focus of the guide scope
+    ./guidecam.py align                 where the guide scope points
 
-Guiding is guider.py's; docs/autoguiding.md is its specification.
+PHD2 guides (phd2.py, docs/autoguiding.md); the project's own calibration
+and guiding were retired on 22 December 2026 (their history is in git).
 
 This early GPCAM (USB 16d0:0b2a) is no longer opened by Altair's current
 library, on Linux or Windows, nor by ToupTek's: on 2 November 2026 versions
@@ -28,7 +23,6 @@ status page. Linux only: the Windows library does not open it either.
 """
 import argparse
 import ctypes
-import os
 import subprocess
 import sys
 import tempfile
@@ -542,49 +536,6 @@ def wheel_test(cam, wheel, minutes=10.0, seconds=2.0, every=15.0, say=print):
 MOVED = 4.0        # arcseconds an axis must turn beyond the still reading to count as moved
 
 
-def cable_test(cam, scope, seconds=5.0, say=print, sleep=time.sleep):
-    """Whether the ST4 lead from the guide camera to the mount works: the
-    handset's axis readings across a still wait, then across a pulse each
-    way. North and south should turn the Dec axis opposite ways, east and
-    west the RA axis (against the tracking seen in the still wait). The
-    mount tracks for the test, and is left as it was found."""
-    import mount
-    if mount.LOCK_FILE.exists():
-        raise interface.Refusal("MOTION_LOCKED", "Motion is locked: "
-                                + mount.LOCK_FILE.read_text(encoding="utf-8").strip())
-    was = scope.state()
-    if was == "slewing":
-        refuse("The mount is slewing: test the ST4 lead once it has stopped.")
-    if was == "stopped":
-        scope.tracking(True)
-
-    def turn(during):
-        ra0, dec0 = scope.axes()
-        during()
-        ra1, dec1 = scope.axes()
-        return mount.wrap(ra1 - ra0) * 3600, mount.wrap(dec1 - dec0) * 3600
-
-    results = {}
-    try:
-        still = turn(lambda: sleep(seconds))
-        say(f"still {seconds:g} s: RA axis {still[0]:+.1f}\", Dec axis {still[1]:+.1f}\"")
-        for name in DIRECTIONS:
-            ra, dec = turn(lambda: cam.pulse(name, seconds))
-            axis = 1 if name in ("north", "south") else 0
-            moved = (ra, dec)[axis] - still[axis]
-            results[name] = moved
-            say(f"{name:5} {seconds:g} s: RA axis {ra:+.1f}\", Dec axis {dec:+.1f}\"  -> "
-                f"{'Dec' if axis else 'RA'} {moved:+.1f}\" beyond still: "
-                f"{'moved' if abs(moved) >= MOVED else 'NO MOVE'}")
-    finally:
-        cam.stop_pulse()
-        if was == "stopped":
-            scope.tracking(False)
-    pairs = {"Dec (north/south)": ("north", "south"), "RA (east/west)": ("east", "west")}
-    for label, (a, b) in pairs.items():
-        ok = abs(results[a]) >= MOVED and abs(results[b]) >= MOVED and results[a] * results[b] < 0
-        say(f"{label}: {'works' if ok else 'NOT WORKING'}")
-    return results
 
 
 def install(say=print, fetch=None, run=subprocess.run):
@@ -607,57 +558,8 @@ def install(say=print, fetch=None, run=subprocess.run):
     return LIBRARY
 
 
-def pointing(args):
-    """(Dec, west of the pier), read once from the handset, which must say
-    the mount is tracking: always asked, whatever is given. --dec and --side
-    override only the coordinates, never that check."""
-    import mount
-    try:
-        scope = mount.Mount(watch=False)
-        try:
-            state = scope.state()
-            dec, west = scope.radec()[1], scope.west()
-        finally:
-            # An EQDIR lead opens for one command at a time: let it go, or the
-            # guider's own pulses (--pulses mount) are refused by this read
-            # (14 December 2026).
-            scope.let_go()
-    except (OSError, SystemExit) as why:
-        raise interface.Refusal("INVALID_REQUEST", f"The handset could not be read ({why}): not guiding a "
-                                "mount whose state is not known.")
-    if state != "tracking":
-        raise interface.Refusal("INVALID_REQUEST", f"The mount is {state}, not tracking: guide only while it tracks.")
-    return (args.dec if args.dec is not None else dec), (args.side == "west" if args.side else west)
 
 
-def guide_dry_run(args):
-    import guider
-    guider.motion_check()
-    if args.recalibrate:
-        dec = args.dec if args.dec is not None else 0.0
-        ra_step, dec_step = guider.step_seconds(dec)
-        print(f"would: find a guide star in {args.exposure:g} s frames; at Dec {dec:+.1f} pulse west in steps of "
-              f"{ra_step * 1000:.0f} ms until it has moved {guider.CAL_DISTANCE} px or "
-              f"{guider.CAL_MOST_STEPS} steps, east back the same; north until the Dec slack is taken up, "
-              f"then north in {dec_step * 1000:.0f} ms steps the same way, south back, and "
-              f"{guider.CAL_REVERSAL_STEPS} steps north and south to measure the slack again; keep it in "
-              f"{guider.CAL_FILE}")
-    if args.action == "guide":
-        if not args.recalibrate:
-            cal = guider.load_calibration()
-            if not cal:
-                cols, why = None, "no calibration kept"
-            elif args.dec is None or not args.side:
-                print("would: read the target's Dec and side of the pier from the handset")
-                cols, why = cal["columns"], ""
-            else:
-                cols, why = guider.reuse(cal, args.dec, args.side == "west")
-            print(f"would: reuse the calibration of {cal['made']} after a check of {guider.VERIFY_STEPS} steps "
-                  "each way, recalibrating if it fails" if cols is not None else f"would: calibrate first ({why})")
-        print(f"would: lock on the star and guide every {args.exposure:g} s"
-              + (f" for {args.minutes:g} minutes" if args.minutes else " until Ctrl-C")
-              + f"; pulses at most {guider.LONGEST_PULSE} s an axis, RA then Dec; the motion lock checked "
-              "before each; stop on a fault")
 
 
 FOCUS_RADIUS = 30    # px (binned) round a star its light is summed within: a disc far out of focus fits
@@ -745,136 +647,28 @@ def focus_aid(cam, seconds, minutes, gain=None, say=print, speak=None):
     say(f"best HFD {best:.1f} px" if best is not None else "no star measured")
 
 
-def run_guider(args):
+def watch_star(args):
+    """./guidecam.py star: a guide star found and followed, no pulses (the
+    project's own guiding is retired: PHD2 guides)."""
     import guider
-    if args.action == "star":
-        with GuideCamera(role="star", size=GUIDE_SIZE, speed=GUIDE_SPEED) as cam:
-            shortest, longest = cam.driver.exposure_range(cam.handle)
-            print(f"guide camera exposures {shortest * 1000:g} ms to {longest:g} s")
-            rows = guider.watch(cam, args.exposure, args.count, args.gain)
-        if args.compare_window and rows:
-            # The same star at full resolution, in the widest window that
-            # streams (19 November 2026: 512 x 960 at USB speed 0 set before
-            # the stream starts), straight after the binned frames: the two
-            # wanders, in arcseconds, side by side. No pulses either way.
-            w, h = COMPARE_WINDOW
-            x, y = rows[-1][1] * 2, rows[-1][2] * 2           # binned pixels to the full sensor's
-            at = (int(min(max(x - w / 2, 0), 1280 - w)), int(min(max(y - h / 2, 0), 960 - h)))
-            print(f"the same star at full resolution: a {w} x {h} window at {at[0]}, {at[1]}")
-            with GuideCamera(role="star", size=0, roi=(w, h), roi_at=at, speed=0, speed_first=True) as cam:
-                guider.watch(cam, args.exposure, args.count, args.gain,
-                             scale=guider.SCALE / guider.BIN, window=guider.WINDOW * guider.BIN)
-        return
-    import uuid
-    run = uuid.uuid4().hex[:8]
-    desk = guider.OrderDesk(run)
-    stop_order, beat = None, None
-    try:
-        # The camera, and its lock, held for the whole of calibrate or guide.
-        with GuideCamera(role="guider", run=run, size=GUIDE_SIZE, speed=GUIDE_SPEED) as cam:
-            dec, west = pointing(args)
-            if guider.pulse_path(getattr(args, "pulses", None)) == "mount" and args.action != "dectest":
-                import mount
-                guider.PATH = "mount"
-                cam = guider.MountPulses(cam, mount.Mount(watch=False), guider.GUIDE_RATE, west)
-                print("guide pulses: by the mount's own link, both axes (no ST4 lead)", flush=True)
-            # Calibration and its check have a heartbeat too, as `calibrating`,
-            # and take a stop before every pulse.
-            beat = guider.Heartbeat({"pid": os.getpid(), "pid_start": guider.process_start(os.getpid()),
-                                     "run": run, "exposure": args.exposure,
-                                     "state": "calibrating", "camera_held": True},
-                                    3 * args.exposure + 5 + 2 * guider.CAL_LONGEST_MS / 1000 + guider.RETRY_S).start()
-
-            def tick():
-                beat.progress()
-                desk.between_pulses()
-            if args.action == "dectest":
-                try:
-                    if args.engage:
-                        guider.dec_engage_test(cam, args.exposure, dec, west, args.gain, cycles=args.cycles,
-                                               tick=tick, native=args.native)
-                    else:
-                        guider.dec_test(cam, args.exposure, dec, west, args.gain, steps=args.steps, tick=tick)
-                finally:
-                    beat.stop()
-                    cam.stop_pulse()
-                    beat.update(state="stopped", reason="Dec test done")
-                return
-            try:
-                cal = None if args.recalibrate else guider.load_calibration()
-                cols, why = guider.reuse(cal, dec, west) if cal else (
-                    None, "a new calibration asked for" if args.recalibrate else "no calibration kept")
-                stale = guider.dec_limited_stale(cal, west) if cols is not None else None
-                # Across the pier only Dec is measured; RA is kept, checked (A01).
-                ra_kept = guider.ra_across_pier(cal, dec, west) if stale == guider.PIER_STALE else None
-                if stale:
-                    cols, why = None, stale
-                if cols is not None:
-                    print(f"checking the calibration of {cal['made']}")
-                    ok, why = guider.check_through_cloud(
-                        lambda: guider.verify(cam, args.exposure, cal, cols, west, args.gain, tick=tick,
-                                              one_way=args.dec_one_way, say=stamped, dec=dec), tick, stamped)
-                    cols = guider.reuse(cal, dec, west)[0] if ok else None
-                if cols is None:
-                    if args.action == "guide":
-                        print(f"calibrating: {why}")
-                    cal = guider.calibrate(cam, args.exposure, dec, west, args.gain, tick=tick,
-                                          one_way=args.dec_one_way, say=stamped, ra=ra_kept)
-                    cols, _ = guider.reuse(cal, dec, west)
-            except guider.StopRequested as stop:
-                beat.stop()
-                cam.stop_pulse()
-                stop_order = stop.order
-                beat.update(state="stopped", reason="a stop order during calibration")
-            except BaseException as failure:
-                beat.stop()
-                cam.stop_pulse()
-                reason = getattr(failure, "message", str(failure)) or type(failure).__name__
-                # Said before the state changes: the run ends the guider as soon as it reads the fault.
-                print(f"FAULT: {reason}", flush=True)
-                beat.update(state="fault" if not isinstance(failure, KeyboardInterrupt) else "stopped",
-                            reason=reason)
-                raise
-            else:
-                beat.stop()
-                if args.action == "guide":
-                    _, stop_order = guider.guide(cam, cols, cal, args.exposure, args.gain, args.minutes,
-                                                 args.dec_one_way, run_id=run, desk=desk,
-                                                 stuck_s=args.dec_stuck)
-                else:
-                    beat.update(state="stopped", reason="calibrated")
-    finally:
-        # The camera is closed and its lock let go by here: only now is a
-        # stop done, and the state says the camera is no longer held.
-        state = guider.read_state()
-        if state and state.get("run") == run:
-            state["camera_held"] = False
-            guider.write_state(state)
-        if stop_order:
-            desk.answer(stop_order, True, "pulses stopped and the guide camera let go")
-        desk.close()            # anything still waiting is answered: the guider has stopped
+    with GuideCamera(role="star", size=GUIDE_SIZE, speed=GUIDE_SPEED) as cam:
+        shortest, longest = cam.driver.exposure_range(cam.handle)
+        print(f"guide camera exposures {shortest * 1000:g} ms to {longest:g} s")
+        rows = guider.watch(cam, args.exposure, args.count, args.gain)
+    if args.compare_window and rows:
+        # The same star at full resolution, in the widest window that
+        # streams (19 November 2026: 512 x 960 at USB speed 0 set before
+        # the stream starts), straight after the binned frames: the two
+        # wanders, in arcseconds, side by side. No pulses either way.
+        w, h = COMPARE_WINDOW
+        x, y = rows[-1][1] * 2, rows[-1][2] * 2           # binned pixels to the full sensor's
+        at = (int(min(max(x - w / 2, 0), 1280 - w)), int(min(max(y - h / 2, 0), 960 - h)))
+        print(f"the same star at full resolution: a {w} x {h} window at {at[0]}, {at[1]}")
+        with GuideCamera(role="star", size=0, roi=(w, h), roi_at=at, speed=0, speed_first=True) as cam:
+            guider.watch(cam, args.exposure, args.count, args.gain,
+                         scale=guider.SCALE / guider.BIN, window=guider.WINDOW * guider.BIN)
 
 
-def show_status():
-    import guider
-    state = guider.read_state()
-    if not state:
-        held = guider.owner()
-        print("no guider has run; guide camera: " + (f"held by {held.get('role')} (process {held.get('pid')})"
-                                                     if held else "free"))
-        return
-    ok, why = guider.health(state)
-    age = time.time() - (state.get("heartbeat") or 0)
-    print(f"guider run {state.get('run')} (process {state.get('pid')}): {state.get('state')}"
-          + (f" ({state.get('reason')})" if state.get("reason") else "")
-          + f"; heartbeat {age:.0f} s ago; " + ("healthy" if ok else f"not healthy: {why}"))
-    if state.get("rms"):
-        print(f"RMS RA {state['rms']['ra']:.2f}\" Dec {state['rms']['dec']:.2f}\" total {state['rms']['total']:.2f}\"")
-    held = guider.owner()
-    print("guide camera: " + (f"held by {held.get('role')} (process {held.get('pid')}, run {held.get('run')})"
-                              if held else "free"))
-    if state.get("camera_held") and not held:
-        print("  (the state says held, but no process holds the camera's lock: that guider has ended)")
 
 
 ALIGN_FILE = config.DATA / "cache" / "guide-align.json"
@@ -944,12 +738,6 @@ def main(argv=None):
     a = sub.add_parser("align", help="where the guide scope points against the main camera (moves nothing)")
     a.add_argument("--exposure", type=float, default=2.0, help="seconds")
     a.add_argument("--gain", type=int, default=400, help="the camera's gain, per cent")
-    p = sub.add_parser("pulse", help="test the ST4 lead (or with --pulses mount, the mount's own link): a pulse "
-                                     "each way, the axes read around each")
-    p.add_argument("--seconds", type=float, default=5.0, help="length of each pulse")
-    p.add_argument("--pulses", choices=("st4", "mount"), default="st4",
-                   help="the path tested: st4 (the lead) or mount (the mount's own link)")
-    p.add_argument("--dry-run", action="store_true", help="say what it would do, open nothing")
     q = sub.add_parser("probe", help="when frames arrive at each exposure, video or triggered")
     q.add_argument("--exposures", default="0.1,0.5,1,2", help="seconds, comma-separated")
     q.add_argument("--trigger", action="store_true", help="software trigger mode instead of video")
@@ -964,108 +752,34 @@ def main(argv=None):
     k = sub.add_parser("wheeltest", help="the guide camera and the filter wheel together: frames while the wheel turns")
     k.add_argument("--minutes", type=float, default=10.0, help="how long (default 10)")
     k.add_argument("--every", type=float, default=15.0, help="seconds between turns of the wheel")
-    sub.add_parser("status", help="the guider's state, and whether it can be trusted")
-    t = sub.add_parser("tell", help="an order for the running guider, waited for until done")
-    t.add_argument("order", choices=("pause", "resume", "relock", "stop"))
-    t.add_argument("--no-wait", action="store_true", help="send it and return")
     w = sub.add_parser("star", help="find a guide star and follow it, no pulses")
     w.add_argument("--count", type=int, default=30, help="frames to follow it through")
     w.add_argument("--compare-window", action="store_true",
                    help="then the same star at full resolution in a 512 x 960 window, the same count")
     f = sub.add_parser("focus", help="hand focus of the guide scope: the guide star's size said aloud each frame")
     f.add_argument("--minutes", type=float, default=10.0, help="how long (default 10)")
-    for name, helptext in (("calibrate", "pulse each way in steps and learn what each does"),
-                           ("guide", "guide, reusing the kept calibration once checked"),
-                           ("dectest", "north in calibration's steps for 2 minutes, then south, the star measured "
-                                       "after each: does the Dec slack ever end (./guidegraph.py --calibration "
-                                       "draws it)")):
-        g = sub.add_parser(name, help=helptext)
-        g.add_argument("--dec", type=float, help="the target's Dec, in place of the handset's (the handset is still asked that the mount tracks)")
-        g.add_argument("--side", choices=("east", "west"), help="side of the pier, in place of the handset's")
-        g.add_argument("--dry-run", action="store_true", help="say what it would do, open nothing")
-        if name != "dectest":
-            g.add_argument("--pulses", choices=("st4", "mount"),
-                           help="how pulses reach the mount: st4 (the guide camera's lead) or mount (the "
-                                "mount's own link, both axes); default [guider] pulses, else st4")
-        if name == "dectest":
-            g.add_argument("--steps", type=int, default=80, help="steps each way (default 80: 2 minutes at 1.5 s)")
-            g.add_argument("--engage", action="store_true",
-                           help="the controlled test: the creep off, each way until engaged (5 steps in a row at "
-                                "80%% of the rate), a 2-minute rest and 10 steps the same way, then reverse; stops "
-                                "at 80 steps without engaging or 15' from the start")
-            g.add_argument("--cycles", type=int, default=1, help="with --engage: south-then-north cycles (default 1)")
-            g.add_argument("--native", action="store_true",
-                           help="with --engage: move Dec by the mount's own slow move (the handset's variable "
-                                "rate) in place of the ST4 lead, same rate and steps")
-        if name == "guide":
-            g.add_argument("--minutes", type=float, help="stop after this long (default: until Ctrl-C)")
-            g.add_argument("--recalibrate", action="store_true", help="calibrate again first")
-            g.add_argument("--dec-one-way", choices=("north", "south"),
-                           help="correct Dec only this way, the way the polar drift pushes")
-            g.add_argument("--dec-stuck", type=float, metavar="SECONDS",
-                           help="a sticking Dec axis: hold Dec pulses once this many seconds have gone out "
-                                "the same way with the star not moving, until it moves (try 3)")
-    for name in ("star", "calibrate", "guide", "focus", "dectest"):
+    for name in ("star", "focus"):
         sub.choices[name].add_argument("--exposure", type=float, default=2.0, help="guide exposure, seconds (0.5 to 4)")
         sub.choices[name].add_argument("--gain", type=int, help="the camera's gain, per cent (100 = none)")
     args = ap.parse_args(argv)
-    if args.action in ("star", "calibrate", "guide", "focus", "dectest") and args.gain is None:
+    if args.action in ("star", "focus") and args.gain is None:
         # [guider] gain, 400 unless set: with none the camera ran at its own
         # default and found no star (20 November 2026, the run's guider and
         # then the Dec test, where gain 400 found it at SNR 47).
         import config
         args.gain = int(config.hardware().get("guider", {}).get("gain", 400))
-    if args.action in ("star", "calibrate", "guide", "focus", "dectest") and not 0.5 <= args.exposure <= 4:
+    if args.action in ("star", "focus") and not 0.5 <= args.exposure <= 4:
         sys.exit("The guide exposure is 0.5 to 4 s.")
-    if args.action == "guide" and args.dec_stuck is None:
-        # [guider] dec_stuck_s, off unless set: so a run's guider (shoot.py
-        # --guide starts this) can have it too, once a person has chosen it.
-        import config
-        args.dec_stuck = config.hardware().get("guider", {}).get("dec_stuck_s")
-    if args.action in ("calibrate", "guide", "dectest"):
-        # Retired 22 December 2026: PHD2 is the guider (guider.supervisor).
-        # star, snap, align, focus and pulse stay, for the camera and the mount.
-        sys.exit("The project's own guiding is retired: PHD2 guides (./phd2.py, shoot.py --guide). "
-                 "Its calibration and guiding history are in git.")
-    if args.action == "calibrate":
-        args.recalibrate, args.minutes, args.dec_one_way, args.dec_stuck = True, None, None, None
     try:
         if args.action == "install":
             install()
-            return
-        if args.action in ("calibrate", "guide") and args.dry_run:
-            guide_dry_run(args)
-            return
-        if args.action == "status":
-            show_status()
-            return
-        if args.action == "tell":
-            import guider
-            ident, run = guider.tell(args.order)
-            print(f"order {args.order} {ident[:8]} sent to run {run}")
-            if not args.no_wait:
-                done = guider.wait_for(ident, run, order=args.order)
-                print(f"{args.order}: {done['outcome']}" + (f" ({done['reason']})" if done.get("reason") else ""))
             return
         if args.action == "focus":
             with GuideCamera(role="focus", size=GUIDE_SIZE, speed=GUIDE_SPEED) as cam:
                 focus_aid(cam, args.exposure, args.minutes, args.gain)
             return
-        if args.action == "dectest" and args.dry_run and args.engage:
-            import guider
-            print(f"would: set the Dec creep to 0, find a guide star, engage north "
-                  f"({'by the mount at its own slow rate' if args.native else 'through the ST4 lead'}), "
-                  f"rest {guider.ENGAGE_IDLE_S} s "
-                  f"and step north {guider.ENGAGE_CONTROL} times, then reverse south and north the same, "
-                  f"{args.cycles} cycle(s); stop at {guider.ENGAGE_MOST} steps without engaging or "
-                  f"{guider.ENGAGE_FARTHEST}\" from the start")
-            return
-        if args.action == "dectest" and args.dry_run:
-            print(f"would: find a guide star; {args.steps} north pulses of calibration's Dec step, the star "
-                  "measured after each, then as many south; nothing kept but the track")
-            return
-        if args.action in ("star", "calibrate", "guide", "dectest"):
-            run_guider(args)
+        if args.action == "star":
+            watch_star(args)
             return
         if args.action == "wheeltest":
             import sxwheel
@@ -1087,26 +801,8 @@ def main(argv=None):
                 probe(cam, [float(e) for e in args.exposures.split(",")], args.trigger,
                       None if args.speed_first else args.speed, args.window, args.realtime)
             return
-        if args.action == "pulse" and args.dry_run:
-            print(f"would: read the handset, wait {args.seconds:g} s still, then pulse north, south, east, "
-                  f"west for {args.seconds:g} s each through the guide camera's ST4 port, reading the handset "
-                  "around each; tracking on for the test if it was off, and off again after")
-            return
         if args.action == "align":
             align(args.exposure, args.gain)
-            return
-        if args.action == "pulse":
-            import mount
-            scope = mount.Mount(watch=False)
-            with GuideCamera(role="ST4 test") as cam:
-                if getattr(args, "pulses", None) == "mount":
-                    # The same test through the mount's own link (16 December 2026:
-                    # Dec answered slowly over it, link or mechanics not known).
-                    import guider
-                    cam = guider.MountPulses(cam, scope, guider.GUIDE_RATE, scope.west())
-                    print(f"through the mount's link at {guider.GUIDE_RATE:g}\"/s: "
-                          f"{guider.GUIDE_RATE * args.seconds:.1f}\" asked a pulse")
-                cable_test(cam, scope, args.seconds)
             return
         with GuideCamera(role=args.action or "find") as cam:
             width, height = cam.size

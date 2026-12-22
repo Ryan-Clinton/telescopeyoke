@@ -61,16 +61,11 @@ def pointing_now():
 
 
 def directions(dec, west):
-    """Unit vectors (guide px) of a north and a west move of the scope, from
-    the kept guider calibration, or None without one usable here."""
-    import guider
-    cal = guider.load_calibration()
-    if not cal:
-        return None
-    cols, why = guider.reuse(cal, dec, west)
-    if cols is None:
-        return None
-    return {k: np.asarray(cols[k], float) / max(float(np.hypot(*cols[k])), 1e-9) for k in ("north", "west")}
+    """Unit vectors (guide px) of a north and a west move of the scope: None
+    since 22 December 2026, when the project's own guider and its kept
+    calibration were retired (PHD2 keeps its own), so the guide track is
+    given in guide pixels."""
+    return None
 
 
 def fit(track):
@@ -133,8 +128,9 @@ def probe(minutes, say=print):
     ra0, dec0, west, scope = pointing_now()
     units = directions(dec0, west)
     if units is None:
-        raise interface.Refusal("INVALID_REQUEST", "No guider calibration usable here: run the guider once "
-                                "(./guidecam.py calibrate) so the guide star's moves can be read as north and west.")
+        raise interface.Refusal("INVALID_REQUEST", "The mount probe read its guide track through the project's own "
+                                "guider calibration, retired on 22 December 2026 (PHD2 guides): PHD2's own guide log "
+                                "and Guide Assistant measure the drift now.")
     import subprocess
     turned = subprocess.run([sys.executable, str(config.ROOT / "sxwheel.py"), "move", "L"],
                             capture_output=True, text=True)

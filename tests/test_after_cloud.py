@@ -3,8 +3,6 @@
 import time
 from datetime import datetime, timedelta
 
-import clouds
-import guider
 import schedule
 
 
@@ -30,15 +28,6 @@ def test_no_end_of_its_own_or_too_little_time_left_is_not_waited_for(monkeypatch
     monkeypatch.setattr(schedule, "FILE", tmp_path / "schedule.json")
     assert not schedule.after_cloud(step(None))
     assert not schedule.after_cloud(step(f"{datetime.now() + timedelta(minutes=5):%H:%M}"))
-
-
-def test_the_camera_over_the_site_outranks_the_satellite(monkeypatch):
-    monkeypatch.setattr(clouds, "evidence", lambda: {"satellite": "clear"})
-    for reason, camera, cloud in (("no star in the window", "cloud", True), ("no star in the window", "clear", False),
-                                  ("no star in the window", None, False), ("", "cloud", True), ("", "patchy", False)):
-        monkeypatch.setattr(guider, "read_state", lambda reason=reason: {"reason": reason})
-        monkeypatch.setattr(schedule, "_camera_sky", lambda camera=camera: camera)
-        assert bool(schedule.lost_to_cloud()) is cloud, (reason, camera)
 
 
 def test_a_star_watch_that_reaches_its_time_is_not_a_fault():

@@ -7,7 +7,6 @@ import tty
 import pytest
 
 import direct
-import guider
 import interface
 
 
@@ -65,20 +64,3 @@ class Scope:
 
     fail = False
 
-
-def test_the_lead_is_let_go_after_every_pulse_a_failed_one_too():
-    scope = Scope()
-    pulses = guider.MountPulses(None, scope, 7.5, west=True)
-    pulses.pulse("west", 0)
-    assert scope.did == ["tracking", "let go", "pulse", "let go"]
-    scope.did, scope.fail = [], True
-    with pytest.raises(OSError):
-        pulses.pulse("north", 0)
-    assert scope.did == ["pulse", "pulse", "let go"]      # the axis stopped, then let go
-
-
-def test_a_calibration_by_the_other_path_is_not_used(monkeypatch):
-    monkeypatch.setattr(guider, "PATH", "mount")
-    cols, why = guider.reuse({"made": "2099-01-01T00:00:00+00:00"}, 41.0, True)
-    assert cols is None and "now by mount" in why
-    assert guider.north_motor(True) == -1 and guider.north_motor(False) == 1

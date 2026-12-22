@@ -14,7 +14,7 @@ what it did.
 
 **Status:** PHD2 is the guider (22 December 2026; the owner asked for the move
 on 17 December). The project's own guider is retired: `guider.supervisor()`
-gives PHD2 only, and `guidecam.py guide` and `calibrate` refuse. One guided,
+gives PHD2 only; `guidecam.py`'s guide, calibrate, dectest, pulse, status and tell are gone. One guided,
 dithered run on the sky so far; guiding is tuned with PHD2's own tools. What is proven is kept in one place,
 [Validation](validation.md) ("Guiding by PHD2"); what is owed,
 [owner-jobs](agents/owner-jobs.md) ("PHD2 guiding", and "Faults in what is in use now"). The route was
@@ -54,9 +54,11 @@ lost or stopped PHD2 is asked to guide again once; after that, or after
 five minutes not guiding, guided imaging stops. PHD2 is stopped at the end
 only if the run started it. `./phd2.py status` reads its state.
 
-## The native guider (the fallback): its specification
+## The native guider (retired 22 December 2026): its history
 
-Kept as a reference for the code that is there, not as a plan of work.
+Retired: its code was removed on 22 December 2026 (in git before then). What
+follows is the record of what it was and what it found, not instructions:
+none of its commands exist now, and nothing here is owed.
 
 **Specification, 6 November 2026.** **Status:** the ST4 lead works; stages 1 to 7 (star, calibration, loop; the guider's ownership, heartbeat, orders and watch on a hung loop; `shoot.py --guide`; dithering by the guider's lock; the sub-length ladder and `--exposure ladder`) are built; on 10 November 2026 the guider held Vega 10 minutes at RMS 3.45" and the first guided run kept round stars in 120 s Ha frames ([record](nights/2026-11-10/guiding.md)), longer subs not yet tried; the guide camera streams 2 s frames read 2 x 2 binned at USB speed 0, and does so beside the filter wheel (299 of 300 frames and 37 of 37 wheel turns in 10 minutes, 6 November; [the fault](guide-camera-fault.md)), which is how it guided; the sub lengths themselves wait for the ladder on the sky. This says what autoguiding
 should do on this rig, what has to change around it, and how the first clear

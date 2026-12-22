@@ -15,9 +15,9 @@ def test_the_supervisor_is_phd2_whatever_the_settings(monkeypatch):
 
 @pytest.mark.parametrize("action", ["guide", "calibrate", "dectest"])
 def test_the_old_guider_commands_refuse(action):
-    with pytest.raises(SystemExit) as stop:
+    with pytest.raises(SystemExit) as stop:      # no longer a command at all
         guidecam.main([action])
-    assert "retired" in str(stop.value)
+    assert stop.value.code == 2
 
 
 def test_readiness_names_the_guider_and_wants_eqmod(monkeypatch):

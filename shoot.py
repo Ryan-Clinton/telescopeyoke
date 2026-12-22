@@ -63,7 +63,7 @@ from tylib import guidemath
 from camera import Camera, is_mono, stretch
 from indi import IndiError as CameraError
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 WEB = config.DATA / "web"
 # Send the mount back to the target once it has drifted this far off centre,
 # as a fraction of the frame's height. The drift up to then is welcome: it
@@ -1532,11 +1532,7 @@ def _run(args):
 def run_ladder(args):
     """--ladder: the lengths as blocks of one filter, each block's frames
     then judged on their stars, and the result kept (ladder.py)."""
-    import guider
     import ladder
-    # The 10-minute guiding check comes before the ladder (docs/autoguiding.md,
-    # proof step 2): said here, so a ladder started without it is a choice.
-    print(guider.check_note(), flush=True)
     done, failure = [], None
     try:
         done = in_blocks(args).get("blocks", [])
