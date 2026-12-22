@@ -118,6 +118,7 @@ COMMANDS = {
     "companion.py": ("read_only", {"watch": "local_write"}, {}),   # reads another program's frames; touches no device
     "newhardware.py": ("read_only", {"--probe": "hardware", "--known": "local_write", "--watch": "local_write"}, {}),
     "kitwatch.py": ("local_write", {"--status": "read_only"}, {}),
+    "realsnapshot.py": ("local_write", {"check": "read_only"}, {}),
     "readiness.py": ("read_only", {}, {}),
     "precision.py": ("local_write", {}, {}),     # a night's frames measured every way; keeps its answer in the session
     "plant.py": ("local_write", {}, {}),

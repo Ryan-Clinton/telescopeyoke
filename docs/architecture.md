@@ -201,7 +201,8 @@ a missed one fails only when that line runs.
 | [`doctor.py`](../scripts/doctor.py) | What is installed and connected |
 | [`onboard.py`](../scripts/onboard.py) | How far a first setup has got |
 | [`newhardware.py`](../scripts/newhardware.py) | Notices and identifies new devices |
-| [`kitwatch.py`](../scripts/kitwatch.py) | Where the kit is: `--out` at the setup's first step, `--in` on the person's word, and nothing else |
+| [`kitwatch.py`](../scripts/kitwatch.py) | Where the kit is: `--out` at the setup's first step, `--in` on the person's word (and then stops the outdoor watchers), and nothing else |
+| [`realsnapshot.py`](../scripts/realsnapshot.py) | The real install's files noted before a test run and checked after, from outside it |
 | [`readiness.py`](../scripts/readiness.py) | Is it ready to be left: each check read from what runs and what tonight's steps kept (outside, rain watch, clock, camera, focus, polar, darks, schedule, frames, then the streams) |
 | [`companion.py`](../scripts/companion.py) | Reads another observatory's night |
 | **Mount and pointing** | |

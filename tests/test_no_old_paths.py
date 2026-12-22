@@ -19,6 +19,7 @@ ROOT_JOINS_ALLOWED = {
     ("variables.py", "f"),           # root is config.SRC there
     ("sky.py", "script"),            # root / "scripts" / script, the old root only when it has the script
     ("camera_probe.py", "port"),     # /sys/bus/usb/devices / port
+    ("realsnapshot.py", "name"),     # the install's own data folders
 }
 # The one place that names the old form on purpose: recognising a command
 # kept before the move.

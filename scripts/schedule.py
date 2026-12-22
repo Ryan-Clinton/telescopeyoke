@@ -2062,14 +2062,19 @@ def stop_guiding(say=print, wait_s=10):
     guiding and its state now says Stopped), "not running" (nothing listens
     on its port, or it was not guiding), or why it is not confirmed (it
     answered but did not stop, or answered with an error)."""
-    import socket
+    import interface
     try:
         import phd2
         link = phd2.Phd2(phd2.address(), timeout=2.0)
-    except (ConnectionRefusedError, socket.timeout, OSError) as problem:
-        if isinstance(problem, ConnectionRefusedError) or getattr(problem, "errno", None) in (111, 61, 10061):
+    except interface.Refusal as problem:
+        # Phd2 says a failed connection as a Refusal, which is a SystemExit:
+        # `except Exception` never caught it, and the night's end stopped
+        # here, before the park, whenever PHD2 was not running (found 22
+        # December 2026).
+        words = str(problem)
+        if "Errno 111" in words or "Connection refused" in words or "Errno 61" in words or "10061" in words:
             return "not running"
-        return f"PHD2 could not be reached ({problem})"
+        return f"PHD2 could not be reached ({words})"
     except Exception as problem:            # noqa: BLE001
         return f"PHD2 could not be reached ({problem})"
     try:
@@ -2085,7 +2090,7 @@ def stop_guiding(say=print, wait_s=10):
                 return "stopped"
             time.sleep(0.5)
         return f"asked to stop, still {state} after {wait_s} s"
-    except Exception as problem:            # noqa: BLE001
+    except (Exception, interface.Refusal) as problem:      # noqa: BLE001 - a Refusal is a SystemExit
         return f"PHD2 answered with an error ({problem})"
     finally:
         try:

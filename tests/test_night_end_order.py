@@ -175,3 +175,11 @@ def test_the_outdoor_watchers_stay_until_the_kit_is_in(monkeypatch):
     assert sum("left running, until the telescope is in" in s for s in said) == 3
     said = schedule.tidy(say=lambda s: None, wait_s=1, indoors=True)
     assert sorted(stopped) == [101, 102, 103, 104]
+
+
+def test_no_phd2_running_is_not_running_and_never_ends_the_night_end():
+    """phd2.Phd2 says a refused connection as a Refusal, a SystemExit: it
+    passed `except Exception` and stopped the night's end before the park
+    whenever PHD2 was not running (found 22 December 2026). Nothing listens
+    on PHD2's port in the tests (conftest refuses it)."""
+    assert schedule.stop_guiding(say=lambda s: None) == "not running"
