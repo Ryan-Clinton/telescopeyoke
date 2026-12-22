@@ -464,12 +464,19 @@ def achieved(step, command):
         if not sessions:
             return {"achieved": "nothing", "accepted": 0, "wanted": None}
         records_ = [outcome.of_session(x) for x in sessions]
-        accepted = sum(r.get("accepted") or 0 for r in records_)
+        # Reconciled with the quality pass (22 December 2026: Tabby read
+        # "short: 9 of 28" with 19 frames still to be judged): once it has run,
+        # its stacked count stands; before it, frames set aside for it leave the
+        # goal pending, never short.
+        accepted = sum(max(r.get("accepted") or 0, r.get("stacked") or 0) for r in records_)
+        waiting = sum(r.get("deferred") or 0 for r in records_ if r.get("stacked") is None)
         wanted = sum((r.get("goals") or {}).get("desired_frames") or r.get("requested") or 0 for r in records_) or None
         verdicts = [r.get("worth_it") if r.get("worth_it") not in (None, "not judged") else r.get("searchable")
                     for r in records_]
         verdicts = [v for v in verdicts if v and v != "not judged"]
-        if not verdicts:
+        if wanted and accepted < wanted and waiting:
+            verdict = "pending"           # the quality pass has frames still to judge
+        elif not verdicts:
             verdict = "met" if wanted and accepted >= wanted else "short" if wanted else "pending"
         elif "short" in verdicts:
             verdict = "short"

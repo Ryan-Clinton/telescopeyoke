@@ -1,0 +1,7 @@
+=== 11:58:13 UT: TY_DEMO=1 ./ty plan --brief docs/development/qualification-2026-12-22/gate-c/briefing.json
+Not published. Tabby's star runs to 18:21, over M31 nova patrol at 18:15; M31 nova patrol runs to 19:38, over M33 nova patrol at 19:15
+--- exit 1
+=== 11:58:20 UT: TY_DEMO=1 ./ty plan --brief docs/development/qualification-2026-12-22/gate-c/briefing.json (starts spaced after the overlap refusal)
+The page: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/web/planning.html
+Published, written 2026-12-22T11:58:20.959+00:00. No server was asked or answered, so the served page is not checked.
+--- exit 0

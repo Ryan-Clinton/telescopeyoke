@@ -1,0 +1,44 @@
+{
+  "facts": "fa8fec682f45",
+  "replaces": null,
+  "assessment": "A qualification rehearsal of the evening's briefing on the demo install (no real kit): Tabby's star first while it is highest, then M31's nova patrol and M33's, with SN 2026sqf in NGC 3310 before dawn when it is high.",
+  "night": [
+    "Dark from 18:00 to 05:50 with the Moon 98% lit; Tabby, M31 and M33 are highest early in the evening, NGC 3310 near 04:30.",
+    "So the monitoring and the two patrols go first, and the supernova waits for its own window before dawn."
+  ],
+  "targets": [
+    {"candidate": "tabby", "name": "Tabby's star", "what": "KIC 8462852, the irregular dimming star, watched every clear night.",
+     "why": ["Its regular monitoring: a look every clear night keeps the light curve unbroken."],
+     "previous": ["The rehearsal's demo frames gave G 11.297 ± 0.106 over two batches (simulated, not a measurement)."],
+     "needs": ["Three nights measured with this camera and filter before a usual level is known."],
+     "short": {"why": "Regular monitoring, highest at dark.", "done": "Demo frames only.", "needs": "Three nights for a usual level."}},
+    {"candidate": "m31-novae", "name": "M31 nova patrol", "what": "A search of M31 for new novae.",
+     "why": ["M31 is 80° up early in the evening."],
+     "previous": ["Demo frames only in this install."],
+     "needs": ["A reference to difference against."],
+     "short": {"why": "Highest early.", "done": "Demo frames only.", "needs": "A reference."}},
+    {"candidate": "m33-novae", "name": "M33 nova patrol", "what": "A search of M33 for new novae.",
+     "why": ["M33 is highest from 18:40, after M31."],
+     "previous": ["In the rehearsal it was left out: the step had too few minutes for a panel."],
+     "needs": ["Its own reference, and a step long enough for a panel."],
+     "short": {"why": "Highest after M31.", "done": "Left out in the rehearsal.", "needs": "A long enough step."}},
+    {"candidate": "sn2026sqf", "name": "SN 2026sqf in NGC 3310", "what": "A supernova followed while it fades.",
+     "why": ["NGC 3310 is highest near 04:30, before dawn."],
+     "previous": ["Refused in the rehearsal: the demo's fixed sky had it 16° up."],
+     "needs": ["A visit in its own window."],
+     "short": {"why": "Its window is before dawn.", "done": "Refused at 16° in the rehearsal.", "needs": "A visit near 04:30."}}
+  ],
+  "schedule": [
+    {"start": "18:00", "name": "Tabby's star", "candidate": "tabby", "minutes": 15, "note": "First, at its highest; the Moon is up but monitoring is not depth-limited."},
+    {"start": "18:30", "name": "M31 nova patrol", "candidate": "m31-novae", "minutes": 60, "note": "Highest now."},
+    {"start": "20:00", "name": "M33 nova patrol", "candidate": "m33-novae", "minutes": 60, "note": "After M31, as it climbs to its best."},
+    {"start": "04:25", "name": "SN 2026sqf", "candidate": "sn2026sqf", "minutes": 15, "note": "In its window before dawn."}
+  ],
+  "changes": [
+    {"when": "the night is cut short", "do": "Keep Tabby and M31; drop M33 first."}
+  ],
+  "also": [
+    {"candidate": "m31-panels", "why": "The mosaic's plan is not in this install (its panel M31-P1 is unknown here)."},
+    {"candidate": "kit-references-in-the-patrol-band", "why": "A kit test, not for a rehearsal."}
+  ]
+}

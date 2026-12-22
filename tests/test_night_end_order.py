@@ -262,3 +262,21 @@ def test_ready_to_bring_in_only_when_parked_and_the_camera_let_go():
     assert "not confirmed" in schedule.come_in_words(None, False)
     assert "NOT been let go" in schedule.come_in_words({"at_home": True}, True)
     assert schedule.come_in_words({"at_home": False}, True).startswith("NOT ready")
+
+
+def test_a_goal_is_pending_while_the_quality_pass_has_frames_to_judge(monkeypatch):
+    """GB-07: Tabby read 'short: 9 of 28' with 19 frames set aside for the
+    quality pass; after it, its stacked count stands."""
+    import outcome
+    step = {"id": "t", "label": "t", "started": 1, "finished": 2}
+    monkeypatch.setattr(schedule, "load", lambda: {"steps": [step]})
+    monkeypatch.setattr(outcome, "during", lambda *a, **k: ["s"])
+    record = {"accepted": 9, "deferred": 19, "stacked": None, "requested": 28, "goals": {},
+              "worth_it": "not judged", "searchable": "not judged"}
+    monkeypatch.setattr(outcome, "of_session", lambda s: record)
+    command = ["./scripts/starwatch.py", "tabby"]
+    assert schedule.achieved(step, command) == {"achieved": "pending", "accepted": 9, "wanted": 28}
+    record.update(stacked=28)
+    assert schedule.achieved(step, command)["achieved"] == "met"
+    record.update(stacked=12)
+    assert schedule.achieved(step, command) == {"achieved": "short", "accepted": 12, "wanted": 28}
