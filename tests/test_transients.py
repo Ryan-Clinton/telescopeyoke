@@ -131,3 +131,11 @@ def test_coverage_counts_real_detections_and_finds_the_wait():
     seen = brokers.judge_coverage(lines)
     assert seen["detections"] == 2 and set(seen["surveys"]) == {"atlas"}
     assert seen["gaps"][0]["days"] == 4.0 and seen["gaps"][0]["mag"] == [17.3, 14.1]
+
+
+def test_a_follow_without_a_figure_says_so(monkeypatch):
+    monkeypatch.setattr(brokers, "reported_as", lambda oid: {"id": oid, "ra": 10.0, "dec": 41.0, "mag": 14.7, "discovered": "2026-12-22"})
+    monkeypatch.setattr(brokers, "keep_target", lambda *a: None)
+    said = []
+    answer = brokers.follow("AT 2026y", 3, say=said.append, patrol_run=lambda a: {}, measure=lambda: [])
+    assert answer["measured"] is None and said[-1].startswith("NOT MEASURED")

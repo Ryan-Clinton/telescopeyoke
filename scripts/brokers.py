@@ -301,6 +301,10 @@ def follow(oid, minutes, plan=False, dry_run=False, say=print, get=requests.get,
             f"approximately Gaia G) beside {ztf['band']} {mag}")
     elif answer["measured"]:
         say(f"Not seen here: fainter than G {answer['measured'].get('limit')}")
+    else:
+        # A run cut short (under 8 frames kept) is stacked but its depth never measured.
+        say(f"NOT MEASURED: no stack of {oid} has a measured depth and the place in it. With a stack there: "
+            f"./ty depth on its final.fits, then ./ty forced \"{oid}\" {o['meanra']:.5f} {o['meandec']:.5f}")
     return answer
 
 
