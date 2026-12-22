@@ -73,3 +73,20 @@ def test_the_pretend_mount_stays_where_one_command_left_it(tmp_path):
     assert abs(second.dec_axis - 40) < 0.01 and second.tracking
     fresh = simulator.SimulatedHandset(slew_seconds=0.0)
     assert (fresh.ra_axis, fresh.dec_axis) == (0.0, 90.0)
+
+
+def test_the_pretend_sky_command_is_refused_outside_the_demo(monkeypatch, capsys):
+    import config
+    import simulator
+    monkeypatch.setattr(config, "DEMO", False)
+    assert simulator.main(["sky", "--cloud", "on"]) == 2
+    assert "Only in the demo" in capsys.readouterr().out
+
+
+def test_the_pretend_sky_command_changes_the_demo_sky(monkeypatch, tmp_path, capsys):
+    import config
+    import simulator
+    monkeypatch.setattr(config, "DEMO", True)
+    monkeypatch.setattr(simulator, "_sky_file", lambda: tmp_path / "sky.json")
+    assert simulator.main(["sky", "--cloud", "on", "--focus", "0"]) == 0
+    assert simulator.sky()["cloud"] is True and simulator.sky()["focus"] == 0

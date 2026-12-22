@@ -5,6 +5,14 @@ axis angles, so mount.py can be run and tested with nothing plugged in:
 
     ./ty mount --demo zenith
     ./ty mount --demo goto M27
+
+The demo's pretend sky and camera, as the application's demo panel sets them
+(only with TY_DEMO=1; nothing real):
+
+    TY_DEMO=1 ./ty simulator sky                       what it is doing
+    TY_DEMO=1 ./ty simulator sky --cloud on            cloud over (no stars)
+    TY_DEMO=1 ./ty simulator sky --unplugged on        the camera's lead pulled out
+    TY_DEMO=1 ./ty simulator sky --focus 0             the focuser turned to best focus
 """
 import json
 import os
@@ -590,3 +598,28 @@ class PretendPhd2:
                 continue
             self._event("GuideStep", Frame=self.frame, Time=self.frame * self.cycle, Mount="pretend",
                         RADistanceRaw=random.gauss(0, 0.3), DECDistanceRaw=random.gauss(0, 0.3))
+
+
+def main(argv=None):
+    import argparse
+    import config
+    ap = argparse.ArgumentParser(description="The demo's pretend sky and camera (TY_DEMO=1 only).")
+    sub = ap.add_subparsers(dest="what", required=True)
+    sk = sub.add_parser("sky", help="say or change what the pretend sky and camera are doing")
+    for key in ("cloud", "unplugged", "drift"):
+        sk.add_argument(f"--{key}", choices=("on", "off"))
+    sk.add_argument("--focus", type=int, help="turns from best focus, -12 to 12 (0: in focus)")
+    args = ap.parse_args(argv)
+    if not config.DEMO:
+        print("Only in the demo (TY_DEMO=1): this changes the pretend sky, never a real one.")
+        return 2
+    changes = {k: getattr(args, k) == "on" for k in ("cloud", "unplugged", "drift") if getattr(args, k)}
+    if args.focus is not None:
+        changes["focus"] = args.focus
+    print(json.dumps(set_sky(**changes) if changes else sky()))
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())
