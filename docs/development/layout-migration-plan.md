@@ -69,9 +69,12 @@ Each point was checked against the code at 8b7421bb.
 
 Each stage is done by day, with the kit indoors and no imaging run.
 
-**Stage 0: tidy the root's non-code files (no risk).**
-Move `telescopeyokeaudits.md` and `WINDOWS-RESULTS.md` to `docs/`, and fix
-the links to them.
+**Stage 0: tidy the root's non-code files (no risk). Done 22 December 2026.**
+`telescopeyokeaudits.md` and `WINDOWS-RESULTS.md` had been in `docs/audits/`
+and `docs/records/` since 1 December, leaving four-line pointers at the root;
+nothing linked to the pointers, and they are gone. The tracked files left at
+the root besides the scripts are the ones a Python project keeps there
+(README, LICENSE, pyproject, installers, `ty`, config example).
 
 **Stage 1A: one resolver for "which script is this".**
 `policy.script_run()` exists now, and the outdoor gate uses it. Move the
