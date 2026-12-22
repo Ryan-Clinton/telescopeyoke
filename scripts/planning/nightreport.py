@@ -386,8 +386,8 @@ def programmes(ctx, inst):
         done = runs(fields, star)
         band = (p.get("filter") or g.get("filter") or goals.FILTER) if ctx.wheel else None
         # The header's own command, whole: "then ./ty starwatch tabby" (22
-        # December 2026: two words were taken, right for "./starwatch.py
-        # tabby" but "./ty starwatch" once commands went through ./ty, a step
+        # December 2026: two words were taken, right for the old form (the
+        # script and the star) but "./ty starwatch" through ./ty, a step
         # with no star that failed at its start).
         command = re.search(r"then (\./ty \S+ \S+|\./\S+ \S+)", text)
         command = command.group(1) if command else (

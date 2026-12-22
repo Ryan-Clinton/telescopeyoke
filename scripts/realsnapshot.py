@@ -17,7 +17,7 @@ import config
 GUARDED = ("config.toml", "rigs", "cache", "frames", "web", "calibration", "horizon", "spots", "MOTION_LOCKED")
 # The services that run beside a test run write these (the satellite timer,
 # the status page, the session's hooks).
-SERVICES = ("cache/jobs/", "cache/sent.jsonl", "cache/agent-log.jsonl", "cache/satellite/", "cache/meteosource_",
+SERVICES = ("cache/jobs/", "cache/sent.jsonl", "cache/agent-log.jsonl", "cache/satellite/", "cache/meteosource_", "cache/weather8w_",
             "cache/weathercentres_", "cache/cloud_", "cache/rain", "cache/news.seen", "cache/activity",
             "cache/usb_seen.json", "web/status.json", "web/index.html", "web/pictures.html", "web/clouds.jpg",
             "cache/migration/")
