@@ -19,3 +19,43 @@ Stopped at difference: No reference kept for M31 in L: ./ty reference M31 --make
   guide: asking PHD2 at 127.0.0.1:4401 to guide (its own calibration and star)
 PHD2 could not guide at the start: timed-out waiting for guider to settle.
 shoot.py stopped (exit 1); the patrol stops with it.
+
+=== 15:28-16:10 UT: a reference kept in the TEST FOLDER only (./ty reference M31 --make: v2 from 20261216-211154), the 14 December 183M L session (44 x 60 s, links to its frames only) searched against it (job qual-analyse2)
+    planted stars on sky: 90% found to 17.01, 50% to 17.38 (653 planted; 1% lost on real stars)
+    planted stars on faint glow: 90% found to 17.0, 50% to 17.44 (1926 planted; 3% lost on real stars)
+    planted stars on bright glow: 90% found to 16.83, 50% to 17.41 (970 planted; 6% lost on real stars)
+    planted stars on core: 90% found to 15.65, 50% to 16.92 (51 planted; 9% lost on real stars)
+    kept as /home/facepipe/telescopeyoke/cache/qual-desktop/frames/M31/20261214-201220/depth.json
+difference...
+    new /home/facepipe/telescopeyoke/cache/qual-desktop/frames/M31/20261214-201220/final.fits, reference /home/facepipe/telescopeyoke/cache/qual-desktop/reference/M31/L/v2.fits
+    lined up on 1308 stars to 0.39 px; new is 0.668 x the reference's brightness
+    54 candidates above 5 sigma on 70% of the picture
+         9.8 sigma  RA 10.79105 Dec +41.34368  G~15.9
+         7.5 sigma  RA 10.78155 Dec +41.33327  G~16.1
+         7.1 sigma  RA 10.57862 Dec +41.20808  G~16.0
+         7.1 sigma  RA 10.58177 Dec +41.21333  G~16.0
+         7.0 sigma  RA 10.58094 Dec +41.21083  G~16.1
+         7.0 sigma  RA 10.57427 Dec +41.20294  G~16.1
+         6.9 sigma  RA 10.53952 Dec +41.16174  G~16.2
+         6.6 sigma  RA 10.66782 Dec +41.23100  G~16.1
+         6.6 sigma  RA 10.78297 Dec +41.33645  G~16.3
+         6.5 sigma  RA 11.02402 Dec +41.56123  G~16.2
+         6.4 sigma  RA 10.56893 Dec +41.19585  G~16.1
+         6.4 sigma  RA 10.56297 Dec +41.18955  G~16.1
+         6.3 sigma  RA 10.54514 Dec +41.16916  G~16.3
+         6.3 sigma  RA 10.54717 Dec +41.17157  G~16.3
+         6.3 sigma  RA 10.53650 Dec +41.15740  G~16.4
+         6.2 sigma  RA 10.81802 Dec +41.37611  G~16.5
+         6.2 sigma  RA 10.80113 Dec +41.32004  G~16.4
+         6.1 sigma  RA 10.55312 Dec +41.17787  G~16.2
+         6.1 sigma  RA 10.51637 Dec +41.13426  G~16.4
+         6.1 sigma  RA 10.77594 Dec +41.28966  G~16.2
+    kept as /home/facepipe/telescopeyoke/cache/qual-desktop/frames/M31/20261214-201220/candidates.json and difference.fits
+vet...
+    54 candidates in /home/facepipe/telescopeyoke/cache/qual-desktop/frames/M31/20261214-201220
+      asteroids: 1 in the field
+On file: M31-20261214-201220-054, found by the search on 1 of 1 night; tonight found tonight
+  alert sent: 13 unexplained
+  ran met; searchable met; worth it short; desired short
+the real session's final.fits after: 069e67b2363d5b3a (before: 069e67b2363d5b3a)
+Its alert went to the owner's phone (the test folder uses the real notify settings): test data, not new candidates.

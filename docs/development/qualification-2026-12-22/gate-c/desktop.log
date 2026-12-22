@@ -8,3 +8,10 @@ GA-05 and step 5, code 6814cfd0: three sends to the desktop at once, on a test d
 === 12:53:55 UT, while qual-restack-e6eb36 runs on the desktop
 20261222-125355-qual-picture-a28248 running  log: /home/facepipe/telescopeyoke/cache/qual-desktop/cache/jobs/20261222-125355-qual-picture-a28248/log.txt
 20261222-125356-qual-stitch-ae224d running  log: /home/facepipe/telescopeyoke/cache/qual-desktop/cache/jobs/20261222-125356-qual-stitch-ae224d/log.txt
+
+=== Completion, read 15:30 UT from the jobs' own records (TY_DATA=cache/qual-desktop ./ty jobs --all) and the files they left
+qual-restack-e6eb36   done 12:57 UT (exit 0): Tabby 20261216-181730, 34 captured, 28 stacked, aligned to 0.07 px; final.fits (58,723,200 bytes, 12:57) brought back to the test folder
+qual-picture-a28248   done 12:54 UT (exit 0): IC405 SHO made on the desktop, web/IC405-SHO.jpg (1,403,655 bytes, 12:54) brought back, while the restack ran
+qual-stitch-ae224d    done 12:54 UT (exit 0): M31 OSC 2 sessions joined on the desktop; the result lacked M31's middle, so by its own rule the last picture stays ("saved nothing")
+first sends (12:51):  qual-picture-46f960 done "no frames a picture can be made from"; qual-stitch-b93746 failed exit 1 "No two sessions of M31 can be joined" (the test folder's missing raw frames and plan, above)
+All three overlapping sends of the second batch ended 0, each in its own remote folder; no published picture or record touched.

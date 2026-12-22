@@ -28,3 +28,16 @@ lining the stacks up with the star catalogue
 test copy: nights 13 ; entries for 20261220-180826: 1
 real: nights 13 ; entries for 20261220-180826: 1
 --- the real record after: d3ba879cb08dd4bb
+
+=== 15:27-15:50 UT: Tabby's catalogue entry (cache/transients.json) copied into the test folder; the 20 December session measured twice (jobs qual-photo1, qual-photo2)
+lining the stacks up with the star catalogue
+measuring 3189 stars in 3 stacks
+KIC 8462852 on 20261220-180826: L, 183M, on Gaia's G scale, 11.823 ± 0.004 over 3 batches
+  2 other night(s) measured with this camera and filter; a usual level needs 3
+--- second:
+20261220-180826: 3 batches of 10 frames, as measured before
+KIC 8462852 on 20261220-180826: L, 183M, on Gaia's G scale, 11.823 ± 0.004 over 3 batches
+  2 other night(s) measured with this camera and filter; a usual level needs 3
+test copy: nights 13; entries for 20261220-180826: 1
+real: nights 13; entries for 20261220-180826: 1
+--- the real record after: d3ba879cb08dd4bb

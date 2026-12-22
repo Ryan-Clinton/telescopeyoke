@@ -267,10 +267,86 @@ real install, its real data or the real desktop. Nothing moved; the kit stayed i
 
 ### Needs stars
 
-Autofocus on stars, guide-star calibration on the real guide camera, the Dec response, and the
-183M's cold handover to INDI and back.
+Autofocus on stars, guide-star calibration on the real guide camera and the Dec response (the
+183M's cold handover, listed here before, passed indoors later the same day: below).
 
 ### Recommended frozen commit
 
 6814cfd0 for the code (later commits are records only), on the laptop, and the desktop's
 `code-6814cfd0bcd2`. Tag after the review.
+
+## Final corrections and the frozen release, 22 December 2026
+
+### Corrections
+
+| ID | Commit | Result | Evidence |
+|---|---|---|---|
+| GC-01 | 59f3fc8d | "Ready to bring in" now needs positive evidence. The keeper keeps how its cold session ended (`cache/keeper-ended.json`): warmed only when its own warm-up words say it is safe to switch off and its loop did not break. The check is given the time the warm-up was asked and says ready only with the mount reading parked, the keeper gone, **and** a finished warm-up kept since then. A keeper that went quiet (crashed, USB lost, timed out, sensor unread) now says "NOT ready ... the warm-up has no recorded end" or "did not finish (its words)" | `tests/test_night_end_order.py::test_ready_to_bring_in_needs_a_finished_warm_up_kept` |
+| GC-02 | 59f3fc8d | An exception from the park is caught: "park FAILED" in the night's log, a problem in the report, the mount re-read and not called parked; the rain watch is still kept and the phone still told ("could NOT be parked ... PROBLEMS: the park failed (...)"). `end()` returns False instead of raising | `test_a_failed_park_never_holds_the_warm_up_even_when_parking_raises`, which no longer accepts the exception |
+| GC-03 | 59f3fc8d | Full suite in a fresh clone of 59f3fc8d: **993 passed, 11 skipped, 0 failed, exit 0**, 3 min 14 s (15:23:44 to 15:26:57 UT). Outside check: 3 real files changed, the research feed's arXiv caches written by the running status page, none by a test | `gate-c-final-clone-suite.txt` |
+
+### Evidence gaps closed
+
+- **Desktop, three sends at once (GA-05):** all three of the second batch ended 0: the Tabby
+  restack (28 of 34 stacked, aligned to 0.07 px, final.fits brought back), the IC405 SHO picture
+  made on the desktop and brought back, and the M31 stitch, which joined 2 sessions and by its own
+  rule kept the last picture ("saved nothing": the new one lacked M31's middle). Read from the jobs'
+  own records and the files they left (`gate-c/desktop.log`, end).
+- **Tabby photometry replay:** with Tabby's catalogue entry in the test folder, the 20 December session measured KIC 8462852 at G 11.823 ± 0.004 (3 batches). Measured again, it was "as measured before": still one entry for that session, 13 nights; the real record unchanged (`gate-c/photometry.log`).
+- **M31 difference imaging:** with a reference kept in the test folder (from 20261216-211154), the
+  14 December 183M L session ran through the difference to the end: lined up on 1308 stars to
+  0.39 px, 54 candidates above 5 sigma, 13 left unexplained by the vetting. The real install keeps
+  no M31 reference for the 183M yet; none was made by hand: the first real `patrol --analyse` of a
+  183M L session keeps its own stack as v1, as the test folder's did. Its alert reached the phone:
+  test data (`gate-c/patrol.log`).
+- **183M cold handover, real camera indoors, cap on (the owner's yes, 15:37):** cooled to 0 °C
+  (settled 15:56), released cold, INDI's driver took it at 2.6 °C and held 0.0 °C through 5 min
+  of Ekos open, a 2 s frame through INDI, Ekos closed at -0.4 °C, the keeper back at its target
+  10 s later. Furthest from the target 2.6 °C: **PASSED** (`gate-c/cold-handover.json`, `.log`).
+  Then the slow warm-up to 16.3 °C, and its ending kept as `warmed: true`
+  (`gate-c/keeper-ended.json`): GC-01 on the real keeper. The come-in check read it and still
+  said **NOT ready**, rightly: the mount did not answer (EQMod not running indoors).
+
+### Rain protection
+
+**Unattended observing needs a working rain watch.** With the kit recorded outside, a sky step does
+not start while the watch cannot be kept (the step holds and tries again each minute), and a timed
+step checks it every 5 minutes. One limit stays: if a replacement cannot be started *during* a
+block, the block goes on and the phone is told "The telescope is NOT protected from rain". Until
+rain protection is restored after such an alert, the night is to be treated as attended: someone
+watches the radar or brings the kit in. This is a rule for the owner and the agent, not new code.
+
+### The frozen release
+
+- **Tag:** `qualified-2026-12-22` on **59f3fc8d** (the corrected and tested code; later commits
+  are this record only).
+- **Rollback point:** `6814cfd0`, Gate C's candidate, and before it `fd1610fa`, Gate A's.
+  Rolling back is `git checkout` of the commit and a restart of the two services.
+- **Deployed, 22 December 2026 15:29 UT:**
+  - laptop checkout at 59f3fc8d; `ty-serve` and `ty-newhardware` restarted on it (page answers
+    200); the timers (`ty-night-end`, `ty-archive`, `ty-satellite`, `ty-presence`, `ty-watchdog`)
+    start the checkout's code each time;
+  - desktop: `~/telescopeyoke-laptop/freetools/code-6814cfd0bcd2`. 6814cfd0 to 59f3fc8d changes
+    only `keeper.py` and `schedule.py`, which run on the laptop, so the desktop's code is the
+    frozen code for what it runs; the next send copies 59f3fc8d.
+  - PHD2 2.6.14; INDI EQMod and Ekos as installed (`gate-c/ekos-driver.log`).
+
+### Known limitations
+
+- EUMETSAT's cloud mask has been missing since 07:56 UT: the saved sign-in was refused. Needs the
+  owner to sign in again (`cache/weather-venv/bin/python scripts/eumetsat_login.py`, then again with
+  the code); then a fresh cloud-mask reading is checked, not only the sign-in. Why the renewal
+  failed (a refresh token from 21 December 23:56 refused within a day) stays an open question.
+  Radar, airports, rain warnings and the forecasts are unaffected.
+- Not proven on the real kit: autofocus on stars, PHD2's calibration and guiding on the real guide camera and EQ3, Dec
+  response, dithering on the real mount. PHD2 and EQMod figures above are the simulators'.
+- Demo guided runs do not settle against PHD2's simulator (`./ty phd2 sim` itself passes).
+
+### Remaining star-dependent tests (first clear night)
+
+| Test | Needs |
+|---|---|
+| Both cameras and live frames, the focuser, the security camera's sky view | kit outside, before observing |
+| Polar alignment, true home | initial setup |
+| PHD2 calibration on real stars, then guiding and dither | first clear spell |
+| Stellar autofocus | first clear spell |
