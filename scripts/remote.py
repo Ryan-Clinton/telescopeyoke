@@ -97,7 +97,7 @@ def restack(host, sessions, options, say=print):
         raise interface.Refusal("REMOTE_FAILED", f"Cannot reach {host} by SSH: {reach.stderr.strip()}")
     python = python_on(host)
     say(f"sending the code and {len(sessions)} session(s) to {host}")
-    ssh(host, f"mkdir -p {PLACE}/code " + " ".join(shlex.quote(there(s)) for s in sessions), check=True)
+    ssh(host, f"find {PLACE}/code -maxdepth 1 -name '*.py' -delete 2>/dev/null; mkdir -p {PLACE}/code " + " ".join(shlex.quote(there(s)) for s in sessions), check=True)
     tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
     sent = subprocess.run(["rsync", "-a", "--from0", "--files-from=-", "./", f"{host}:{PLACE}/code/"],
                           cwd=ROOT, input=tracked)
@@ -124,14 +124,14 @@ def restack(host, sessions, options, say=print):
     data = f"TY_DATA=~/{PLACE}/data"
     owner = f"CLAUDE_CODE_SESSION_ID={jobs.session()} " if jobs.session() else ""     # the same session's job there
     command = (f"cd ~/{PLACE}/code && {data} TY_CAMERA={shlex.quote(camera)} TY_NO_WATCH=1 PYTHONUNBUFFERED=1 {owner}"
-               f"{code}nohup {runner} jobs.py bg {name} --wait -- {runner} restack.py "
+               f"{code}nohup {runner} scripts/jobs.py bg {name} --wait -- {runner} scripts/restack.py "
                + " ".join(shlex.quote(f"../{there(s)[len(PLACE) + 1:]}") for s in sessions)
                + "".join(f" {shlex.quote(o)}" for o in options))
     say(f"stacking on {host} (its job there: {name})")
     jobs.current().expect(6 * 3600, f"stacking on {host}")
     ran = ssh(host, command)
     if ran.returncode == 255:          # the connection, not the stack: follow the job there
-        ran = follow(host, f"cd ~/{PLACE}/code && {data} {runner} jobs.py --state {name}", say)
+        ran = follow(host, f"cd ~/{PLACE}/code && {data} {runner} scripts/jobs.py --state {name}", say)
     if ran.returncode:
         raise interface.Refusal("REMOTE_FAILED", f"restack.py failed on {host} (exit {ran.returncode}).")
     folder = sessions[0]

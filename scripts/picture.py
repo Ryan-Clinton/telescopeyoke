@@ -302,8 +302,8 @@ def on_host(host, name, palette, say=print):
     """picture.py run on HOST: the code, the object's frames and the masters sent, the picture made there,
     and the picture and its record brought back to web/."""
     import remote
-    code = subprocess.run(["git", "archive", "HEAD"], cwd=Path(__file__).parent, capture_output=True, check=True).stdout
-    sent = subprocess.run(["ssh", "-o", "BatchMode=yes", host, f"tar -x -C {HOST_FOLDER}/pipe-siril"], input=code)
+    code = subprocess.run(["git", "archive", "HEAD"], cwd=config.ROOT, capture_output=True, check=True).stdout
+    sent = subprocess.run(["ssh", "-o", "BatchMode=yes", host, f"find {HOST_FOLDER}/pipe-siril -maxdepth 1 -name '*.py' -delete; tar -x -C {HOST_FOLDER}/pipe-siril"], input=code)
     if sent.returncode:
         raise SystemExit(f"the code could not be sent to {host}")
     data = f"{host}:{HOST_FOLDER}/site-siril/"
