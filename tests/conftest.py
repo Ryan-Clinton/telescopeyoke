@@ -2,6 +2,12 @@
 a clock that a wait moves forward at once, so a 10° jog or an 8 s stall
 deadline costs no real seconds. Only the tests' clock changes: the mount's
 code and its timings are the real ones."""
+import sys as _sys
+from pathlib import Path as _Path
+
+# The scripts are in scripts/ (22 December 2026): tests import them by name.
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "scripts"))
+
 import time
 
 import pytest

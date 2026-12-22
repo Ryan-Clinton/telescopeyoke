@@ -98,7 +98,7 @@ def test_messages_point_at_the_cold_handover():
 
     import camera as cammod
     text = inspect.getsource(cammod.Kept)
-    assert "keeper.py stop first" not in text and "keeper.py release" in text
+    assert "ty keeper stop first" not in text and "ty keeper release" in text
 
 
 def test_cancel_keeps_a_zero_degree_set_point():

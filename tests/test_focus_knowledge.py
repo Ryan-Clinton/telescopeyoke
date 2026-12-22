@@ -34,7 +34,7 @@ def test_sharp_stars_are_not_blamed_on_focus(usual):
 
 def test_bloated_stars_say_focus_first(usual):
     words = mount.unsolved_why(field(12.0))
-    assert "out of focus" in words and "./focus.py --auto" in words
+    assert "out of focus" in words and "./ty focus --auto" in words
 
 
 def test_no_stars_says_cloud(usual):

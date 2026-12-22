@@ -1,0 +1,873 @@
+#!/usr/bin/env python3
+"""Guiding by PHD2: the guiding program almost everyone uses, on Windows or
+Linux, with whatever guide camera and mount connection it already has.
+
+PHD2 has a server for other programs (Tools > Enable Server; port 4400 for
+its first instance). Over it this asks PHD2 to guide, dither, pause around a
+GoTo and stop, and listens to PHD2's own record of every guide frame, so a
+guided run's frames carry the same GUIDED, GUIDERMS and GUIDEMAX as with the
+project's own guider. Supervisor answers shoot.py --guide exactly as
+guider.Supervisor did; it is the only guider since 22 December 2026, with
+phd2_address = "HOST:PORT" (127.0.0.1:4400 unless set).
+
+    ./ty phd2 status        what PHD2 says it is doing; changes nothing
+    ./ty phd2 guide         guides where the mount points, with no imaging
+    ./ty phd2 sim           PHD2 on its own simulator; no camera or mount
+    ./ty phd2 gpcam         PHD2 looping on the real guide camera; no mount
+
+PHD2 keeps its own calibration, guide star, exposure and Dec guide mode:
+this never changes them. It needs its camera and mount connected in PHD2
+first. Built to PHD2's published protocol (EventMonitoring). What is proven:
+docs/validation.md, "Guiding by PHD2".
+"""
+import config
+import argparse
+import collections
+import itertools
+import json
+import math
+import socket
+import sys
+import threading
+import time
+
+from interface import Refusal
+
+PORT = 4400
+SETTLE = {"pixels": 1.5, "time": 10, "timeout": 300}    # PHD2's own settle test, as NINA's, but 300 s: after its calibration PHD2 starts the star ~30 px off and took over 90 s to pull it in (18 Dec 2026)
+LOST_WAIT_S = 300          # lost or stopped this long while a frame waits: guided imaging stops
+CALL_S = 15.0
+READOUT_S = 2.0            # a guide frame's download and pulses on top of its exposure
+GAP_FACTOR = 2.0           # a gap between guide steps longer than this many cycles is time unguided
+
+
+def unguided(times, start, end, cycle):
+    """Seconds of start..end with no guide step near enough: every stretch
+    between steps (and from the start to the first, and the last to the
+    end) longer than GAP_FACTOR cycles counts, less the one cycle a step
+    would cover. `cycle` is what the guider is set to, never read from the
+    gaps themselves, which a stalled stream would make long."""
+    marks = [start] + sorted(t for t in times if start <= t <= end) + [end]
+    return sum((b - a) - cycle for a, b in zip(marks, marks[1:]) if b - a > GAP_FACTOR * cycle)
+
+
+class Fault(Refusal):
+    """PHD2 cannot guide as asked: guided imaging stops (a Refusal, as
+    guider.Fault is, so shoot.py ends the guided run the same way)."""
+
+    def __init__(self, message):
+        super().__init__("INVALID_REQUEST", message)
+
+
+class Phd2:
+    """One connection to PHD2's server: calls and their answers, and every
+    event PHD2 sends, kept with the time it came."""
+
+    def __init__(self, address="127.0.0.1:4400", timeout=5.0):
+        host, _, port = address.rpartition(":")
+        self.address = address
+        try:
+            self.sock = socket.create_connection((host or "127.0.0.1", int(port or PORT)), timeout=timeout)
+        except OSError as error:
+            raise Refusal("INVALID_REQUEST", f"PHD2 is not answering at {address} ({error}). Start PHD2 and turn "
+                          "on its server (Tools > Enable Server).") from None
+        self.sock.settimeout(None)
+        self.ids = itertools.count(1)
+        self.answers, self.events = {}, collections.deque(maxlen=20000)
+        self.changed = threading.Condition()
+        self.closed = False
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        pending = b""
+        try:
+            while True:
+                data = self.sock.recv(65536)
+                if not data:
+                    break
+                pending += data
+                while b"\n" in pending:
+                    line, pending = pending.split(b"\n", 1)
+                    try:
+                        message = json.loads(line)
+                    except ValueError:
+                        continue
+                    with self.changed:
+                        if "jsonrpc" in message and "id" in message:
+                            self.answers[message["id"]] = message
+                        elif "Event" in message:
+                            message["_seen"] = time.time()
+                            self.events.append(message)
+                        self.changed.notify_all()
+        except OSError:
+            pass
+        with self.changed:
+            self.closed = True
+            self.changed.notify_all()
+
+    def call(self, method, params=None, timeout=CALL_S):
+        ident = next(self.ids)
+        request = {"method": method, "id": ident}
+        if params is not None:
+            request["params"] = params
+        self.sock.sendall((json.dumps(request) + "\r\n").encode())
+        end = time.monotonic() + timeout
+        with self.changed:
+            while ident not in self.answers:
+                left = end - time.monotonic()
+                if left <= 0 or self.closed:
+                    raise Fault(f"PHD2 did not answer {method}" + (" (the connection closed)" if self.closed else ""))
+                self.changed.wait(left)
+            answer = self.answers.pop(ident)
+        if "error" in answer:
+            raise Fault(f"PHD2 refused {method}: {answer['error'].get('message', answer['error'])}")
+        return answer.get("result")
+
+    def wait_event(self, names, since, timeout):
+        """The first event named in `names` that came after `since`, or None."""
+        end = time.monotonic() + timeout
+        with self.changed:
+            while True:
+                for event in self.events:
+                    if event["_seen"] >= since and event["Event"] in names:
+                        return event
+                left = end - time.monotonic()
+                if left <= 0 or self.closed:
+                    return None
+                self.changed.wait(min(left, 1.0))
+
+    def steps(self, start, end):
+        """GuideStep and StarLost events seen between two times."""
+        with self.changed:
+            return [e for e in self.events
+                    if e["Event"] in ("GuideStep", "StarLost") and start <= e.get("Timestamp", e["_seen"]) <= end]
+
+    def close(self):
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+
+def address():
+    return str(config.hardware().get("guider", {}).get("phd2_address") or f"127.0.0.1:{PORT}")
+
+
+class Supervisor:
+    """guider.Supervisor's part, done by PHD2: started (or one already
+    guiding used), paused around every GoTo and guiding again after, the
+    Dec creep off while it guides, settled before each frame, each frame's
+    guiding measured from PHD2's guide steps, dithers by PHD2. Every way it
+    gives up is a Fault: a guided run never carries on unguided."""
+
+    def __init__(self, exposure=2.0, say=print, site=None, dec_one_way=None, link=None, settle=None, profile=None):
+        self.say, self.site = say, site
+        self.profile = profile      # the profile expected, for the tests' own PHD2 (sim)
+        self.settle_rule = dict(SETTLE, **(settle or {}))
+        self.link = link
+        self.launched = self.active = False
+        self.locked = None          # the watch's reason, once MOTION_LOCKED appeared
+        self.watching = None
+        self.restarts = 0
+        self.scale = None
+        self.cycle = 2.0 + READOUT_S
+        # One-way Dec asked for is set in PHD2 (set_dec_guide_mode, its own
+        # North/South modes), never only logged: _connect sets it or refuses.
+        self.dec_one_way = dec_one_way
+        self.app = None             # a PHD2 this run started itself (_launch), ended by stop()
+        self.move_failed = None     # why the last move failed: guiding is not started again
+
+    # -- the mount's Dec creep: off while PHD2 owns Dec (as guider.Supervisor)
+
+    def creep_off(self):
+        import mount
+        try:
+            mount.Mount(watch=False).dec_creep(0)
+        except (OSError, SystemExit) as problem:
+            raise Fault(f"The Dec creep could not be turned off for guiding ({problem}).") from None
+
+    def creep_back(self):
+        import mount
+        try:
+            scope = mount.Mount(watch=False)
+            if self.site:
+                scope.apply_drift_correction(self.site)
+        except (OSError, SystemExit, KeyError, ValueError) as problem:
+            self.say(f"  guide: the Dec creep could not be put back ({problem})")
+
+    # -- PHD2
+
+    def _connect(self):
+        if self.link is None:
+            try:
+                self.link = Phd2(address())
+            except Refusal as refusal:
+                if not self._launch():
+                    raise Fault(refusal.message) from None
+        # Which PHD2 equipment profile, camera and mount, before anything is
+        # connected or set: phd2_profile under [guider], or this rig's own
+        # (rig_profile, "TelescopeYoke", with its camera and mount checked).
+        # Any other is refused: a PHD2 guiding another telescope would give
+        # this rig's frames its guiding.
+        profile = (self._quiet_call("get_profile") or {}).get("name")
+        wanted = self.profile or config.hardware().get("guider", {}).get("phd2_profile") or RIG_PROFILE
+        if profile != wanted:
+            raise Fault(f"PHD2's equipment profile is {profile!r}, not {wanted!r} (phd2_profile under [guider]): "
+                        "not this rig's guiding.")
+        kit = self._quiet_call("get_current_equipment") or {}
+        if wanted == RIG_PROFILE:
+            import indimount
+            expected = {"camera": f"INDI Camera [{GPCAM_DEVICE}]", "mount": f"INDI Mount [{indimount.DEVICE}]"}
+            for part, name in expected.items():
+                if (kit.get(part) or {}).get("name") != name:
+                    raise Fault(f"PHD2's {part} is {(kit.get(part) or {}).get('name')!r}, not {name!r}: "
+                                "not this rig's guiding.")
+        if not self.link.call("get_connected"):
+            # Its own equipment profile's camera and mount, connected through
+            # its server: no one at its window.
+            try:
+                self.link.call("set_connected", [True])
+            except Fault:
+                pass
+            if not self.link.call("get_connected"):
+                raise Fault("PHD2's camera and mount would not connect (its equipment profile).")
+        self.scale = float(self.link.call("get_pixel_scale") or 0) or None
+        names = ", ".join(f"{part} {(kit.get(part) or {}).get('name')}" for part in ("camera", "mount")
+                          if (kit.get(part) or {}).get("name"))
+        self.identity = f"PHD2 (profile {profile or 'unnamed'}{'; ' + names if names else ''})"
+        if self.dec_one_way:
+            mode = {"north": "North", "south": "South"}.get(str(self.dec_one_way).lower())
+            if not mode:
+                raise Fault(f"--dec-one-way {self.dec_one_way!r}: PHD2 takes north or south.")
+            self.link.call("set_dec_guide_mode", {"mode": mode})
+            if self.link.call("get_dec_guide_mode") != mode:
+                raise Fault(f"PHD2 did not take Dec guide mode {mode}: not guiding the other way.")
+            self.say(f"  guide: PHD2's Dec guide mode set to {mode}")
+        # The guide cycle PHD2 is set to, not one read from the gaps it leaves.
+        exposure = self._quiet_call("get_exposure")
+        self.cycle = (float(exposure) / 1000 if exposure else 2.0) + READOUT_S
+
+    def _launch(self):
+        """No PHD2 answering at a local address: this run starts one itself
+        (hidden, its own folder cache/phd2-home), with this rig's equipment
+        profile, and ends it at the run's end. False when the address is
+        another computer's (nothing is started there)."""
+        host, _, port_text = address().rpartition(":")
+        if host not in ("", "127.0.0.1", "localhost"):
+            return False
+        instance = int(port_text or PORT) - PORT + 1
+        self.say(f"  guide: no PHD2 answering at {address()}; starting one (instance {instance})")
+        self.app, port = _hidden_phd2(instance, rig_profile(), "phd2-home")
+        for _ in range(120):
+            try:
+                self.link = Phd2(f"127.0.0.1:{port}")
+                return True
+            except Refusal:
+                time.sleep(0.5)
+        _end(self.app)
+        self.app = None
+        raise Fault("PHD2 was started but its server did not answer (cache/phd2-home/phd2.log).")
+
+    def _quiet_call(self, method):
+        try:
+            return self.link.call(method)
+        except Fault:
+            return None
+
+    def _guide(self, why):
+        """PHD2 guiding and settled, with its own calibration (made if it has
+        none) and a star it chooses itself."""
+        self._unless_locked()
+        since = time.time()
+        self.link.call("guide", {"settle": self.settle_rule, "recalibrate": False})
+        done = self.link.wait_event(("SettleDone",), since, self.settle_rule["timeout"] + 300)
+        if done is None:
+            raise Fault(f"PHD2 did not settle {why} in time.")
+        if done.get("Status", 0) != 0:
+            raise Fault(f"PHD2 could not guide {why}: {done.get('Error') or 'it did not settle'}.")
+        self.active = True
+
+    def moved_badly(self, why):
+        """The GoTo failed or was cut short: where the mount is is not known,
+        so guiding is not started again (after_move and recover refuse)."""
+        self.move_failed = str(why) or "unknown"
+        self.resume = False
+
+    def _unless_locked(self):
+        """The motion lock holds PHD2's pulses too: through INDI they reach
+        the mount without Mount.may_move, so PHD2 is stopped and the guided
+        run ends while MOTION_LOCKED is there."""
+        import mount
+        if self.locked or mount.LOCK_FILE.exists():
+            stopped = bool(self.link) and self._stop_confirmed()
+            self.active = False
+            raise Fault("Motion is locked (MOTION_LOCKED): "
+                        + ("PHD2 stopped" if stopped else "PHD2 asked to stop, NOT confirmed stopped")
+                        + ", guided imaging stops.")
+
+    def _watch_lock(self):
+        """MOTION_LOCKED looked for every second while the run lasts, not only
+        between frames: a lock made during a long exposure stops PHD2 within a
+        second or two, through a link of the watch's own (the run's link is
+        not shared between threads). The frame then ends unguided and the run
+        stops at its next settle."""
+        if self.watching:
+            return
+        import mount
+        self.watching = threading.Event()
+
+        def watch(done=self.watching):
+            while not done.wait(1.0):
+                if not mount.LOCK_FILE.exists():
+                    continue
+                self.locked = "MOTION_LOCKED appeared"
+                for _ in range(10):         # tried until PHD2 says it has stopped
+                    try:
+                        own = Phd2(self.link.address, timeout=2.0)
+                        try:
+                            own.call("stop_capture", timeout=3)
+                            if own.call("get_app_state", timeout=3) in ("Stopped", "Looping"):
+                                return
+                        finally:
+                            own.close()
+                    except (Fault, Refusal, OSError):
+                        pass
+                    if done.wait(1.0):
+                        return
+                self.say("  guide: MOTION_LOCKED: PHD2 did not confirm it had stopped guiding")
+                return
+        threading.Thread(target=watch, daemon=True, name="phd2-lock").start()
+
+    def start(self):
+        self._connect()
+        state = self.link.call("get_app_state")
+        self.creep_off()
+        if state == "Guiding":
+            # Adopted guiding is pulses too: the lock is checked as for a start.
+            self._unless_locked()
+            self.say(f"  guide: PHD2 already guiding at {self.link.address}; using it")
+            self.active = True
+            self._watch_lock()
+            return
+        self.say(f"  guide: asking PHD2 at {self.link.address} to guide (its own calibration and star)")
+        # Ours from the moment it is asked (a calibration that fails still
+        # leaves it ours to stop), and the lock watched from before its
+        # calibration, which moves the mount.
+        self.launched = True
+        self._watch_lock()
+        self._guide("at the start")
+        self.say(f"  guide: PHD2 guiding{f', {self.scale:.2f} arcsec a guide pixel' if self.scale else ''}")
+
+    def dither(self, size_arcsec, rng):
+        """A dither by PHD2 (its own random direction), settled. Returns the
+        size in the project's guide pixels (shoot.py says it in arcseconds
+        through guider.SCALE) and PHD2's word."""
+        import guider
+        if not self.scale:
+            raise Fault("PHD2 did not say its pixel scale, so a dither cannot be sized.")
+        amount = size_arcsec * (0.5 + 0.5 * rng.random()) / self.scale
+        since = time.time()
+        self.link.call("dither", {"amount": round(amount, 2), "raOnly": False, "settle": self.settle_rule})
+        done = self.link.wait_event(("SettleDone",), since, self.settle_rule["timeout"] + 60)
+        if done is None or done.get("Status", 0) != 0:
+            raise Fault(f"PHD2's dither did not settle: {(done or {}).get('Error') or 'no answer'}.")
+        return (amount * self.scale / guider.SCALE, 0.0), f"PHD2, {amount:.1f} px, settled in {time.time() - since:.0f} s"
+
+    def before_move(self):
+        """PHD2 stopped, so no pulse goes while the mount slews. Before the
+        guiding has started (the run's first GoTo), a PHD2 found guiding
+        (left from an earlier run) is stopped all the same."""
+        self.resume = self.active
+        if not self.active:
+            # Only a known-safe PHD2 lets the mount slew: none there (the
+            # connection refused: nothing listens), or Stopped or Looping
+            # (no pulses). Calibrating, LostLock or Guiding is stopped and
+            # waited for; one that cannot be reached otherwise is unknown.
+            if self.link is None:
+                host, _, port_text = address().rpartition(":")
+                try:
+                    socket.create_connection((host or "127.0.0.1", int(port_text or PORT)), timeout=1.0).close()
+                except ConnectionRefusedError:
+                    return                  # no PHD2 there: nothing to stop
+                except OSError as problem:
+                    raise Fault(f"PHD2 at {address()} could not be reached before the move ({problem}): "
+                                "not slewing.") from None
+                try:
+                    self.link = Phd2(address(), timeout=1.0)
+                except Refusal as refusal:
+                    raise Fault(f"PHD2's state could not be read before the move ({refusal.message}): "
+                                "not slewing.") from None
+            self.active = self.link.call("get_app_state") not in ("Stopped", "Looping")
+        if self.active:
+            self.active = False
+            if not self._stop_confirmed():
+                raise Fault("PHD2 did not stop guiding for the move in 15 s: not slewing under it.")
+
+    def _stop_confirmed(self, wait=15):
+        """stop_capture, then True only once PHD2 says Stopped or Looping:
+        stop_capture returns before PHD2 has stopped (seen against PHD2
+        2.6.14, 16 December 2026: still "Guiding" just after). False when it
+        did not say so in `wait` seconds or could not be asked."""
+        try:
+            self.link.call("stop_capture")
+            end = time.monotonic() + wait
+            while self.link.call("get_app_state") not in ("Stopped", "Looping"):
+                if time.monotonic() > end:
+                    return False
+                time.sleep(0.2)
+            return True
+        except Fault:
+            return False
+
+    def after_move(self):
+        """The creep the GoTo set off again, and PHD2 guiding on a star where
+        it now is, if it was guiding before the move."""
+        if self.move_failed:
+            raise Fault(f"The move failed ({self.move_failed}): PHD2 is not started again.")
+        if getattr(self, "resume", False):
+            self.resume = False
+            self.creep_off()
+            self._guide("after the GoTo")
+
+    def settle(self, sleep=time.sleep):
+        """True when PHD2 is guiding, its guide steps are coming and it says
+        it is not settling (get_settling); False if still settling after its
+        settle time; a Fault when it has been lost or stopped LOST_WAIT_S."""
+        begun, troubled = time.monotonic(), None
+        while True:
+            self._unless_locked()
+            state = self.link.call("get_app_state")
+            now = time.monotonic()
+            if state != "Guiding":
+                troubled = troubled or now
+                if now - troubled > LOST_WAIT_S:
+                    raise Fault(f"PHD2 has been {state} for {LOST_WAIT_S / 60:.0f} minutes: guided imaging stops.")
+                if state in ("Stopped", "Looping") and self.restarts < 1:
+                    self.recover(f"PHD2 {state.lower()}")
+                    begun, troubled = time.monotonic(), None
+                    continue
+            else:
+                recent = [e for e in self.link.steps(time.time() - 3 * 60, time.time()) if e["Event"] == "GuideStep"][-3:]
+                # The newest step fresh too: a stream that has stopped cannot
+                # pass on steps from before it stopped.
+                fresh = recent and time.time() - recent[-1].get("Timestamp", recent[-1]["_seen"]) <= GAP_FACTOR * self.cycle
+                troubled = None
+                # Kept across frames (settle gives up on each frame sooner):
+                # "Guiding" with no guide step coming is a fault of its own, as
+                # a stopped PHD2 is, never frame after frame taken unguided.
+                self.silent_since = None if fresh else (getattr(self, "silent_since", None) or now)
+                if self.silent_since is not None:
+                    if now - self.silent_since > LOST_WAIT_S:
+                        raise Fault(f"PHD2 says it is guiding but has sent no guide step for "
+                                    f"{LOST_WAIT_S / 60:.0f} minutes: guided imaging stops.")
+                # Settled is PHD2's own word (get_settling, after its start or
+                # a dither), not a test of our own on its guide steps.
+                if fresh and self._quiet_call("get_settling") is False:   # unknown is not settled
+                    return True
+                if now - begun > self.settle_rule["time"] * 3:
+                    return False
+            sleep(0.5)
+
+    def recover(self, why):
+        if self.move_failed:
+            raise Fault(f"PHD2 {why} after a failed move ({self.move_failed}): guided imaging stops.")
+        if self.restarts >= 1:
+            raise Fault(f"PHD2 failed again ({why}): guided imaging stops.")
+        self.restarts += 1
+        self.say(f"  guide: {why}; asking PHD2 to guide again, once")
+        self.creep_off()
+        # Its camera may have been disconnected by PHD2 itself (a GPCAM frame
+        # stalled past 16 s, 18 December 2026): reconnected first, as at the start.
+        self._connect()
+        self._guide("after a fault")
+
+    def during(self, start, end):
+        """How guiding went from `start` to `end` (UTC seconds), in the keys
+        guider.Supervisor.during gives: RMS and largest error in arcseconds
+        from PHD2's raw distances, seconds without the star, coverage."""
+        rows = self.link.steps(start - 1, end)
+        steps = sorted((e.get("Timestamp", e["_seen"]), math.hypot(e.get("RADistanceRaw", 0), e.get("DECDistanceRaw", 0)))
+                       for e in rows if e["Event"] == "GuideStep")
+        rejected = sum(1 for e in rows if e["Event"] == "StarLost")
+        # Arcseconds only from a pixel scale PHD2 gave: never an assumed 1"/px.
+        moved = [d for t, d in steps if t >= start]
+        errors = [d * self.scale for d in moved] if self.scale else []
+        # Time unguided, from the steps' own times against the cycle PHD2 is
+        # set to: every stretch between steps (and from the frame's start to
+        # the first, and the last to its end) longer than GAP_FACTOR cycles
+        # counts, less the one cycle a step would cover. Never judged from
+        # the gaps themselves, which a stalled PHD2 would make long.
+        cycle = self.cycle
+        lost = unguided([t for t, _ in steps], start, end, cycle)
+        covered = max(0.0, (end - start) - lost)
+        state = self.link.call("get_app_state")
+        ok, why = True, ""
+        if self.locked:
+            ok, why = False, "motion locked during it: PHD2 stopped"
+        elif state != "Guiding":
+            ok, why = False, f"PHD2 was {state} at the frame's end"
+        elif not moved:
+            ok, why = False, "no guide step during it"
+        elif rejected:
+            ok, why = False, f"PHD2 lost the star {rejected} time(s) during it"
+        elif lost > 0.5 * cycle:
+            ok, why = False, f"{lost:.0f} s of it with no guide step"
+        return {"rms": round(math.sqrt(sum(e * e for e in errors) / len(errors)), 2) if errors else None,
+                "max": round(max(errors), 2) if errors else None,
+                "lost_s": round(lost, 1), "rejected": rejected,
+                "coverage": round(covered / (end - start), 3) if end - start >= 2 * cycle else None,
+                "frames": len(steps), "guided": ok, "why": why, "by": getattr(self, "identity", "PHD2"),
+                "mode": "PHD2"}
+
+    def stop(self):
+        """PHD2 stopped if this run started it, and the creep put back only
+        once the guiding is known to have ended; one found guiding is left
+        guiding. True when nothing of this run's guiding can still be
+        pulsing the mount."""
+        stopped = True
+        try:
+            if self.launched and self.link and not self._stop_confirmed():
+                stopped = False
+                self.say("  guide: PHD2 asked to stop, NOT confirmed stopped")
+        finally:
+            self.active = False
+            if self.watching:
+                self.watching.set()
+                self.watching = None
+            if self.link:
+                self.link.close()
+            if self.app:
+                _end(self.app)      # the PHD2 this run started: its pulses end with it
+                self.app = None
+                stopped = True
+            if self.launched:
+                if stopped:
+                    self.creep_back()
+                else:
+                    self.say("  guide: own Dec creep NOT put back, PHD2 may still be guiding")
+        return stopped
+
+def status(link=None):
+    """What PHD2 says: its state, whether its equipment is connected, its
+    pixel scale. Reads only."""
+    link = link or Phd2(address())
+    try:
+        return {"address": link.address, "state": link.call("get_app_state"),
+                "equipment_connected": link.call("get_connected"),
+                "pixel_scale": link.call("get_pixel_scale")}
+    finally:
+        link.close()
+
+
+STAR_WAIT_S = 20.0          # for a guide step while PHD2 guides
+
+
+def star_now(wait=STAR_WAIT_S):
+    """(whether PHD2 has the guide camera, whether it sees a star now or None
+    when it cannot say, the words). Looping, paused, selected or stopped say
+    nothing of a star: only a guide step does, or PHD2 finding one on a frame
+    it is looping now. Nothing of PHD2's is started or stopped for it."""
+    import errno
+    host, _, port = address().rpartition(":")
+    try:
+        socket.create_connection((host or "127.0.0.1", int(port or PORT)), timeout=3).close()
+    except OSError as error:
+        if getattr(error, "errno", None) == errno.ECONNREFUSED:
+            return False, None, "PHD2 is not running"       # the camera is ours to open
+        return True, None, f"PHD2 cannot be asked ({error}): its camera is left alone"
+    link = None
+    try:
+        link = Phd2(address())
+        if not link.call("get_connected"):
+            return False, None, "PHD2 is running with nothing connected"
+        state, since = link.call("get_app_state"), time.time()
+        if state == "Guiding":
+            step = link.wait_event(("GuideStep", "StarLost"), since, wait)
+            if step is None:
+                return True, None, f"PHD2 says it is guiding, but sent no guide step in {wait:g} s"
+            if step["Event"] == "StarLost":
+                return True, False, "PHD2 has lost its guide star"
+            return True, True, f"PHD2 is guiding on a star, SNR {step.get('SNR', '?')}"
+        if state == "Looping":
+            if link.wait_event(("LoopingExposures",), since, wait) is None:
+                return True, None, f"PHD2 says it is looping, but took no frame in {wait:g} s"
+            try:
+                found = link.call("find_star")
+            except Fault as refused:
+                return True, False, f"PHD2 finds no star in the frames it is looping ({refused})"
+            return True, bool(found), "PHD2 finds a star in the frames it is looping"
+        return True, False if state == "LostLock" else None, (
+            "PHD2 has lost its guide star" if state == "LostLock"
+            else f"PHD2 has the guide camera and is {state}: no star measured")
+    except (Fault, Refusal, OSError) as problem:
+        return True, None, f"PHD2 did not answer ({problem}): its camera is left alone"
+    finally:
+        if link is not None:
+            link.close()
+
+
+SIM_INSTANCE = 2            # PHD2's instance 2 answers on 4401, never the real one's 4400
+SIM_PROFILE = {             # PHD2's own simulated camera and mount (wx config types: 1 text, 3 whole number, 4 decimal)
+    "/ConfigVersion": (3, 2001), "/currentProfile": (3, 1), "/ServerMode": (3, 1),
+    "/profile/1/name": (1, "Simulator"), "/profile/1/camera/LastMenuChoice": (1, "Simulator"),
+    "/profile/1/scope/LastMenuChoice": (1, "On-camera"), "/profile/1/frame/focalLength": (3, 750),
+    "/profile/1/SimCam/nr_hot_pixels": (3, 0),  # 16 Dec 2026: it chose a hot pixel as its star and lost it
+    "/profile/1/SimCam/seeing_scale": (4, 2.5),  # FWHM 2.5": its default star sat at the 1.5 px HFD floor (lost again and again), 4" too rough to settle
+    "/profile/1/camera/pixelsize": (4, 3.75),   # with the focal length, PHD2's pixel scale (1.03"/px)
+}
+
+
+def sim(say=print):
+    """The real PHD2 (2.6.14) with its own simulated camera and mount, driven
+    through Supervisor as shoot.py drives it: start (its own calibration and
+    star), settle, dither, pause and resume round a move, the guiding
+    figures, stop. In a hidden display, as instance 2 (port 4401), with its
+    own home folder: never the person's PHD2 settings, never the mount (the
+    Dec creep, which Supervisor turns off on the real mount, is left alone)."""
+    import random
+    app, port = _hidden_phd2(SIM_INSTANCE, SIM_PROFILE, "phd2-sim-home")
+    steps = []
+
+    def step(what, ok, detail=""):
+        steps.append(ok)
+        say(f"  {'ok  ' if ok else 'FAIL'} {what}{': ' + detail if detail else ''}")
+
+    link = None
+    try:
+        for _ in range(120):
+            try:
+                link = Phd2(f"127.0.0.1:{port}")
+                break
+            except Refusal:
+                time.sleep(0.5)
+        if link is None:
+            raise Fault("PHD2 did not start its server (cache/phd2-sim-home/phd2.log)")
+        say(f"PHD2 {link.call('get_app_state')} at 127.0.0.1:{port}, profile "
+            f"{(link.call('get_profile') or {}).get('name')}")
+        link.call("set_connected", [True])
+        step("camera and mount connected", bool(link.call("get_connected")))
+        link.call("set_exposure", [1000])
+        guide = Supervisor(say=say, link=link, settle={"timeout": 300}, profile="Simulator")
+        guide.creep_off = guide.creep_back = lambda: None      # the real mount is not this test's
+        t = time.time()
+        guide.start()
+        step("started guiding (its own calibration and star)", guide.active, f"{time.time() - t:.0f} s")
+        t = time.time()
+        step("settled for a frame", guide.settle() is True, f"{time.time() - t:.0f} s")
+        start = time.time()
+        time.sleep(20)
+        seen = guide.during(start, time.time())
+        step("guiding figures for a 20 s frame", seen.get("frames", 0) >= 5 and seen.get("guided"),
+             ", ".join(f"{k} {seen.get(k)}" for k in ("frames", "rms", "max", "coverage", "guided") if k in seen))
+        offset, word = guide.dither(3.0, random.Random(1))
+        step("dither, settled", True, word)
+        guide.before_move()
+        step("stopped for a move", link.call("get_app_state") in ("Stopped", "Looping"), link.call("get_app_state"))
+        guide.after_move()
+        step("guiding again after the move", link.call("get_app_state") == "Guiding")
+        guide.stop()                # closes its link
+        time.sleep(2)
+        link = Phd2(f"127.0.0.1:{port}")
+        state = link.call("get_app_state")
+        step("stopped at the end", state != "Guiding", state)
+    finally:
+        if link:
+            link.close()
+        _end(app)
+    return all(steps)
+
+
+def _hidden_phd2(instance, settings, home_name):
+    """A PHD2 of our own in a hidden display: instance N (port 4400+N-1, never
+    the person's 4400), its own home folder under cache/ with its profile
+    loaded from `settings`. Returns the process and its port."""
+    import os
+    import subprocess
+    import config as settings_of
+    home = settings_of.ROOT / "cache" / home_name
+    home.mkdir(parents=True, exist_ok=True)
+    profile = home / "profile.txt"
+    text = "PHD Config 1\n" + "".join(f"{k}\t{t}\t{v}\n" for k, (t, v) in settings.items())
+    # Loaded only when it has changed: loading replaces PHD2's whole
+    # profile, its last calibration with it (18 December 2026: a restart
+    # cost a 7-minute calibration in a short gap).
+    load = not profile.exists() or profile.read_text() != text
+    profile.write_text(text)
+    # Its own X display, started here: on 17 December 2026 xvfb-run's
+    # PHD2 showed its windows on the person's screen, and closing them
+    # ended PHD2 mid-calibration.
+    display = f":{90 + instance}"
+    xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "1280x1024x24", "-nolisten", "tcp"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    time.sleep(1)
+    env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "XAUTHORITY")}
+    env.update(HOME=str(home), DISPLAY=display, QT_QPA_PLATFORM="xcb", GDK_BACKEND="x11")
+    port = PORT + instance - 1
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=1).close()
+        raise Fault(f"Something already answers on port {port}: not using it.")
+    except OSError:
+        pass
+    if load:
+        subprocess.run(["phd2", "-i", str(instance), "-l", str(profile)],
+                       env=env, timeout=60, capture_output=True)
+    # PHD2's own "auto restore calibration" (a global setting, outside any
+    # profile): a fresh PHD2 uses the calibration it kept, as when a person
+    # restarts it (18 December 2026: the calibration was kept, not loaded,
+    # and PHD2 calibrated again for 7 minutes of a short gap).
+    config = home / ".PHDGuidingV2"
+    if config.exists() and "\nAutoLoadCalibration=1\n" not in config.read_text():
+        head, sep, rest = config.read_text().partition("\n[")
+        head = "\n".join(line for line in head.splitlines() if not line.startswith("AutoLoadCalibration="))
+        config.write_text(head + "\nAutoLoadCalibration=1" + sep + rest)
+    log = open(home / "phd2.log", "w")
+    app = subprocess.Popen(["phd2", "-i", str(instance)], env=env,
+                           stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    app.xvfb = xvfb
+    return app, port
+
+
+def _end(app):
+    import os
+    import signal
+    try:
+        os.killpg(app.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    app.wait(15)
+    xvfb = getattr(app, "xvfb", None)
+    if xvfb:
+        xvfb.terminate()
+        xvfb.wait(5)
+
+
+def rig_profile(indi_address=None):
+    """This rig's PHD2 equipment profile: the GPCAM and EQMod, both through
+    one INDI server (PHD2's camera and mount read the same INDIhost and
+    INDIport), the guide scope's focal length and the camera's pixel from
+    guider.py's settings ([guider] focal_mm; 162 mm, 3.75 um, 4.77"/px)."""
+    import guider
+    import indimount
+    host, _, port_text = (indi_address or indimount.INDI_ADDRESS).rpartition(":")
+    return {
+        "/ConfigVersion": (3, 2001), "/currentProfile": (3, 1), "/ServerMode": (3, 1),
+        "/profile/1/name": (1, RIG_PROFILE),
+        "/profile/1/camera/LastMenuChoice": (1, f"INDI Camera [{GPCAM_DEVICE}]"),
+        "/profile/1/scope/LastMenuChoice": (1, f"INDI Mount [{indimount.DEVICE}]"),
+        "/profile/1/indi/INDIhost": (1, host or "127.0.0.1"), "/profile/1/indi/INDIport": (3, int(port_text)),
+        "/profile/1/indi/INDIcam": (1, GPCAM_DEVICE), "/profile/1/indi/INDImount": (1, indimount.DEVICE),
+        "/profile/1/frame/focalLength": (3, round(guider.FOCAL_MM)),
+        "/profile/1/camera/pixelsize": (4, guider.PIXEL_UM),
+        # Binned as guider.py reads it (2 x 2): full-size frames at guiding
+        # exposures stall on this camera (docs/guide-camera-fault.md), 2 x 2
+        # streams. PHD2's pixel scale is then 9.55"/px.
+        "/profile/1/camera/binning": (3, 1),   # 17 Dec 2026 23:39: 2 x 2 through INDI gave PHD2 no frame (exposure error, streaming, then nothing); full size looped on 17 Dec,
+    }
+
+
+RIG_PROFILE = "TelescopeYoke"   # rig_profile's name, the one phd2.py accepts unless phd2_profile says another
+GPCAM_INSTANCE = 3          # port 4402
+GPCAM_DEVICE = "Altair GPCAMMT9M034M"
+
+
+def gpcam(indi_address="127.0.0.1:7625", say=print):
+    """The real PHD2 looping on the GPCAM through INDI (indi_altair_ccd with
+    the legacy-library shim, indi/altair-legacy/, already running under an
+    indiserver at `indi_address`): connected, frames looped, one kept. No
+    mount in PHD2 ("None"): this never guides or moves anything."""
+    import guider
+    host, _, port_text = indi_address.rpartition(":")
+    settings = {
+        "/ConfigVersion": (3, 2001), "/currentProfile": (3, 1), "/ServerMode": (3, 1),
+        "/profile/1/name": (1, "GPCAM test"),
+        "/profile/1/camera/LastMenuChoice": (1, f"INDI Camera [{GPCAM_DEVICE}]"),
+        "/profile/1/indi/INDIhost": (1, host or "127.0.0.1"), "/profile/1/indi/INDIport": (3, int(port_text)),
+        "/profile/1/indi/INDIcam": (1, GPCAM_DEVICE),
+        "/profile/1/scope/LastMenuChoice": (1, "None"),
+        "/profile/1/frame/focalLength": (3, round(guider.FOCAL_MM)), "/profile/1/camera/pixelsize": (4, guider.PIXEL_UM),
+    }
+    app, port = _hidden_phd2(GPCAM_INSTANCE, settings, "phd2-gpcam-home")
+    steps, link = [], None
+
+    def step(what, ok, detail=""):
+        steps.append(ok)
+        say(f"  {'ok  ' if ok else 'FAIL'} {what}{': ' + detail if detail else ''}")
+
+    try:
+        for _ in range(120):
+            try:
+                link = Phd2(f"127.0.0.1:{port}")
+                break
+            except Refusal:
+                time.sleep(0.5)
+        if link is None:
+            raise Fault("PHD2 did not start its server (cache/phd2-gpcam-home/phd2.log)")
+        kit = link.call("get_current_equipment") or {}
+        say(f"PHD2 at 127.0.0.1:{port}, camera {(kit.get('camera') or {}).get('name')}")
+        link.call("set_connected", [True])
+        step("camera connected through INDI", bool(link.call("get_connected")))
+        link.call("set_exposure", [1000])
+        since = time.time()
+        link.call("loop")
+        time.sleep(8)
+        with link.changed:
+            events = list(link.events)
+        frames = sum(1 for e in events if e.get("Event") == "LoopingExposures" and e["_seen"] >= since)
+        step("frames looping", frames >= 3, f"{frames} frames in 8 s, state {link.call('get_app_state')}")
+        kept = link.call("save_image")
+        step("a frame kept", bool(kept and kept.get("filename")), (kept or {}).get("filename", ""))
+        link.call("stop_capture")
+    finally:
+        if link:
+            link.close()
+        _end(app)
+    return all(steps)
+
+
+def guide(minutes, say=print):
+    """PHD2 guiding where the mount points now, with no imaging and no GoTo,
+    for `minutes`, through the same Supervisor (start, recovery, stop) a
+    guided shoot.py run uses, reporting each minute (17 December 2026: the
+    main camera was focusing while the guiding was tried)."""
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
+    import mount
+    # PHD2's pulses move the mount: this command holds it as any mover does,
+    # so no other command slews under the guiding (MOUNT_IN_USE).
+    mount.claim("phd2.py guide")
+    sup = Supervisor(say=say)
+    try:
+        sup.start()
+        end = time.time() + minutes * 60
+        while time.time() < end:
+            begun = time.time()
+            time.sleep(60)
+            seen = sup.during(begun, time.time())
+            say(f"  guided minute: RMS {seen['rms']}\", largest {seen['max']}\", {seen['frames']} steps, "
+                f"lost {seen['lost_s']} s, {'guided' if seen['guided'] else 'NOT guided: ' + seen['why']}")
+    finally:
+        stopped = sup.stop()
+    return stopped
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("command", choices=["status", "sim", "gpcam", "guide"])
+    ap.add_argument("--minutes", type=float, default=30, help="with guide: how long to guide")
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args(argv)
+    if args.command == "guide":
+        sys.exit(0 if guide(args.minutes) else 1)
+    if args.command == "sim":
+        sys.exit(0 if sim() else 1)
+    if args.command == "gpcam":
+        sys.exit(0 if gpcam() else 1)
+    seen = status()
+    print(json.dumps(seen) if args.json else "\n".join(f"{k}: {v}" for k, v in seen.items()))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Refusal as refusal:
+        sys.exit(refusal.message)

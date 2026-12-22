@@ -72,7 +72,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # TelescopeYoke and its demo in the Start Menu.
-python app.py --install-launcher
+.\ty.cmd app --install-launcher
 
 # Where Altair's SDK files go; they are not part of this project.
 New-Item -ItemType Directory -Force vendor\altair | Out-Null
@@ -82,7 +82,7 @@ if ($Demo) {
     Write-Host "Opening TelescopeYoke (demo): a pretend mount, camera and sky."
     Write-Host "Nothing real is connected or moved. Close its window to finish."
     Write-Host "It is in the Start Menu from now on, as TelescopeYoke (demo)."
-    python app.py --demo
+    .\ty.cmd app --demo
     exit $LASTEXITCODE
 }
 
@@ -94,16 +94,16 @@ Done. Still to do by hand:
       such as "C:/Program Files/astap".
   [ ] Camera: download "Altair Camera SDK" from altairastro.help (you have
       to register there) and leave the zip in Downloads. Then plug the
-      camera in and run:  python camera_setup.py
+      camera in and run:  .\ty.cmd camera_setup
   [ ] Plate solver: ASTAP's command-line program (astap_cli.exe) and the D20
       star database, both in C:\Program Files\astap.
   [ ] ffmpeg on PATH: for the webcam.
       Name the webcam under [webcam] in config.toml.
 
 Then try, with nothing plugged in:
-    python tonight.py --demo
-    python mount.py --demo goto M27
+    .\ty.cmd tonight --demo
+    .\ty.cmd mount --demo goto M27
 
 and check what is ready with:
-    python doctor.py
+    .\ty.cmd doctor
 "@

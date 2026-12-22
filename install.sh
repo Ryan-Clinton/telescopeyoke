@@ -19,7 +19,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ "${1:-}" = "--check" ]; then
-    exec ./doctor.py
+    exec ./ty doctor
 fi
 
 # Python 3.11 or newer (tomllib): Ubuntu 22.04's 3.10 and Debian 11's 3.9
@@ -42,9 +42,9 @@ if [ "${1:-}" = "--weather" ]; then
     fi
     "$venv/bin/pip" install --no-input -r requirements-weather.txt
     echo
-    echo "Done. Rain (UK, no account):  ./rain.py"
-    echo "Cloud mask, once, with a free EUMETSAT account:  $venv/bin/python eumetsat_login.py"
-    echo "then:  ./clouds.py --approach"
+    echo "Done. Rain (UK, no account):  ./ty rain"
+    echo "Cloud mask, once, with a free EUMETSAT account:  $venv/bin/python scripts/eumetsat_login.py"
+    echo "then:  ./ty clouds --approach"
     exit 0
 fi
 
@@ -61,7 +61,7 @@ packages+=(python3-astroquery)
 # The application's own window: GTK with a WebKit view.
 packages+=(python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1)
 if ! $planner_only; then
-    # uhubctl: ./camera_test.py --power-cycle cuts the camera's power at the hub's port
+    # uhubctl: ./ty camera_test --power-cycle cuts the camera's power at the hub's port
     packages+=(indi-bin astap-cli ffmpeg speech-dispatcher uhubctl)
     # sxwheel.py: the Starlight Xpress filter wheel, a USB HID device
     packages+=(python3-hid)
@@ -87,17 +87,17 @@ else
 fi
 
 # TelescopeYoke and its demo in the applications menu.
-./app.py --install-launcher
+./ty app --install-launcher
 
 if $planner_only; then
     echo
-    echo "Done. Start TelescopeYoke (demo) from the applications menu, or try:  ./tonight.py --demo"
-    echo "Then, with your location set:  ./tonight.py"
-    echo "Check the setup at any time with:  ./doctor.py"
+    echo "Done. Start TelescopeYoke (demo) from the applications menu, or try:  ./ty tonight --demo"
+    echo "Then, with your location set:  ./ty tonight"
+    echo "Check the setup at any time with:  ./ty doctor"
     if $open_demo; then
         echo
         echo "Opening TelescopeYoke (demo): a pretend mount, camera and sky. Nothing real is connected or moved."
-        exec ./app.py --demo
+        exec ./ty app --demo
     fi
     exit 0
 fi
@@ -132,9 +132,9 @@ Done. Still to do by hand:
      system, build it; the README has the steps used for the Altair driver.
 
 Then try, with nothing plugged in:
-    ./tonight.py --demo
-    ./mount.py --demo goto M27
+    ./ty tonight --demo
+    ./ty mount --demo goto M27
 
 and check what is ready with:
-    ./doctor.py
+    ./ty doctor
 NEXT

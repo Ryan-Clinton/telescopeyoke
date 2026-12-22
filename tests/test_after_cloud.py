@@ -1,5 +1,6 @@
 """A target lost to cloud goes again when stars show, for the frames it owes
 (20 December 2026). No telescope, no network."""
+from pathlib import Path
 import time
 from datetime import datetime, timedelta
 
@@ -20,7 +21,7 @@ def test_it_waits_for_stars_then_takes_what_it_owes(monkeypatch, tmp_path):
     schedule.save({"steps": [first, step(later, id="B", label="B", status="queued")]})
     assert schedule.after_cloud(first, {"accepted": 3})
     _, watch, again, other = schedule.load()["steps"]
-    assert watch["command"][0] == "./skywatch.py" and watch["status"] == again["status"] == "queued"
+    assert Path(watch["command"][0]).name == "skywatch.py" and watch["status"] == again["status"] == "queued"
     assert again["command"][3] == "34" and again["until"] == later and other["id"] == "B"
 
 

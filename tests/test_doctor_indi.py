@@ -19,7 +19,7 @@ def test_before_eqmod_starts(monkeypatch):
     monkeypatch.setattr(doctor, "mount_link", lambda: "indi")
     monkeypatch.setattr(indi, "Indi", lambda *a: (_ for _ in ()).throw(ConnectionRefusedError()))
     status, said = doctor.check_handset()
-    assert status == doctor.FAIL and "indimount.py serve" in said
+    assert status == doctor.FAIL and "ty indimount serve" in said
     assert doctor.goto_blocked() == "EQMOD_NOT_RUNNING"
 
 
