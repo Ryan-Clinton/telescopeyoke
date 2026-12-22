@@ -12,6 +12,23 @@ to test one, with a
 [Mount support request](https://github.com/Ryan-Clinton/telescopeyoke/issues/new?template=mount-support.yml):
 the first step only reads, and nothing moves until you choose it.
 
+## The reference rig now
+
+What the author's nights run on, as of 22 December 2026. The table under it
+is the history of what has been tried.
+
+| Part | Hardware | Software |
+|---|---|---|
+| Mount | Sky-Watcher EQ3 Pro, on an EQDIR lead (CP2102) since 9 December; the handset's serial lead is broken, the SynScan Wi-Fi adapter is the spare | INDI's EQMod (`[mount] link = "indi"`), so that PHD2 can share it; the project's own link (`eqdir`) for maintenance |
+| Guiding | Altair GPCAM MT9M034M on an Orion 50 mm guide scope | PHD2, through EQMod. The only guider |
+| Focus | a home-built NEMA 17 and TMC2209 on an Arduino Nano | myFocuserPro2's firmware (its DRV8825 build), INDI, and Ekos's autofocus. The project's own firmware and focusing engines are retired |
+| Camera and filters | Altair Hypercam 183M PRO TEC, cooled; Starlight Xpress 7-position wheel | the project's own camera keeper; handed to Ekos cold for each focus |
+| Optics | Explorer 150P with a 0.9x coma corrector, 675 mm f/4.5 | ASTAP for plate solving |
+| Computer | a laptop on Ubuntu 26.04, Python 3.14 | |
+
+How far each is proven: [Validation](validation.md#current-conclusions). PHD2
+has guided one short run on this stack, and Ekos has focused on two nights.
+
 ## Tried so far
 
 One row for each set of equipment someone has run it on. So far all of them
@@ -22,7 +39,7 @@ evidence behind each tick.
 |---|---|---|---|---|---|
 | Sky-Watcher EQ3 Pro | SynScan, firmware 3.35, FTDI serial lead | Explorer 150P (750 mm f/5); Altair Hypercam 183C, colour (on USB 2 on 3 and 4 October 2026, on a 3 m USB 3 lead since 6 October) | Ubuntu 26.04, Python 3.14 | ✅ Planner, mount moves, camera, focusing (by hand and by motor), plate solving, GoTo with centring, polar alignment, imaging and stacking, under real stars | the author |
 | the same EQ3 Pro | the same | the same Hypercam 183C | Windows 11 | ⚠️ The demo, and camera frames indoors. No mount driven, no star seen | the author |
-| the same EQ3 Pro | the same | The 150P with a 0.9x coma corrector (675 mm f/4.5); Altair Hypercam 183M PRO TEC, mono and cooled (Altair's library, `[cameras.183m]`, `./ty cameras`); Starlight Xpress 7-position USB filter wheel (`./ty sxwheel`): L, R, G, B, Ha, SII, OIII | Ubuntu 26.04 | ✅ First night 4-5 November 2026: recognised by its profile, every frame at every readout speed, the cooler holding -5 °C with the camera kept open all session, master darks at -5 °C, all seven filter slots, focus by hand (HFR 2.0), plate solving at 1.46"/px in 0.2-0.3 s, polar alignment, and M33 in L (34 minutes of 16 s frames). ✅ 18 November 2026: the motor focuser, now a NEMA 17 on a TMC2209, focuses this train to HFR 1.67 ([the night](nights/2026-11-18/focuser.md)). ❌ No flats yet; the first colour picture failed (each filter's stack drifted further off; fixed, not yet rerun). [The record](nights/2026-11-04/183m-first-night.md) | the author |
+| the same EQ3 Pro | the same | The 150P with a 0.9x coma corrector (675 mm f/4.5); Altair Hypercam 183M PRO TEC, mono and cooled (Altair's library, `[cameras.183m]`, `./ty cameras`); Starlight Xpress 7-position USB filter wheel (`./ty sxwheel`): L, R, G, B, Ha, SII, OIII | Ubuntu 26.04 | (Its first nights; the mount and focuser have changed since: the table above.) ✅ First night 4-5 November 2026: recognised by its profile, every frame at every readout speed, the cooler holding -5 °C with the camera kept open all session, master darks at -5 °C, all seven filter slots, focus by hand (HFR 2.0), plate solving at 1.46"/px in 0.2-0.3 s, polar alignment, and M33 in L (34 minutes of 16 s frames). ✅ 18 November 2026: the motor focuser, now a NEMA 17 on a TMC2209, focuses this train to HFR 1.67 ([the night](nights/2026-11-18/focuser.md)). ✅ Flats in all seven filters since 21 November. ❌ The first colour picture failed (each filter's stack drifted further off; fixed, not yet rerun). [The record](nights/2026-11-04/183m-first-night.md) | the author |
 | EQ5 | SynScan | any | Linux or Windows | ❔ wanted | could be you |
 | HEQ5 | SynScan | any | Linux or Windows | ❔ wanted | could be you |
 | EQ6, EQ6-R | SynScan | any | Linux or Windows | ❔ wanted | could be you |
@@ -33,7 +50,7 @@ evidence behind each tick.
 
 Working or not:
 
-1. Run `./ty doctor --report` (on Windows `python doctor.py --report`), or
+1. Run `./ty doctor --report` (on Windows `.\ty doctor --report`; in release 0.4.2, `python doctor.py --report`), or
    press "Write a hardware report" on the application's Doctor screen. It
    writes out what the computer is, what the handset says the mount is and
    its firmware version, and every check. It only looks: nothing is moved,
@@ -111,12 +128,13 @@ found. Something showing on USB is only "seen".
 | Altair Hypercam 183M PRO TEC (mono, cooled) and a Starlight Xpress USB filter wheel | ✅ Used by the author from 4 November 2026; see the row above for what is still to prove |
 | Python 3.11 to 3.14 | ✅ Runs on Ubuntu |
 | Windows 10 and 11 | ⚠️ The demo runs with no hardware. The camera has taken frames on Windows 11, indoors. No mount has been driven from Windows, and camera and mount have not been used together there. |
-| SynScan Wi-Fi adapter, or an EQDIR lead (no handset) | ⚠️ The adapter, on the home router, has driven a real EQ3: the Dec direction check, one GoTo and home (16 November 2026, no tube on). Pointing on the sky not yet plate-solved; the EQDIR lead is untried. |
+| SynScan Wi-Fi adapter (no handset) | ✅ on the author's EQ3 Pro, on the home router: plate-solved GoTos, home found, whole nights (19 November to early December 2026). Other mounts untried |
+| EQDIR lead (no handset) | ✅ on the author's EQ3 Pro since 9 December 2026, through the project's own link: polar alignment, home, GoTos and patrols on 14 and 16 December. ⚠️ Through INDI's EQMod: one guided run with PHD2, 17-18 December. Other mounts and leads untried |
 | EQ5, HEQ5, EQ6 with a SynScan handset | ⚠️ Untested. Likely: same serial protocol. |
 | Other INDI cameras | ⚠️ Untested. Likely for mono or RGGB colour sensors: set the driver and sensor size in `config.toml`. |
 | Other telescopes | Set the focal length in `config.toml`. |
-| ASCOM, Alpaca | ⚠️ A mount through its Alpaca driver (`alpaca.py`): built, tried only against ASCOM's own simulator ([Mounts](mounts.md)). Focusers and filter wheels through Alpaca (`[focuser]` or `[filterwheel]` `backend = "alpaca"`): built, tried on the same simulator (a wheel turned by name and number, a focuser out and back to the step, its temperature); another focuser's step size against the NEMA 17's is still to be found on the sky. Guiding by PHD2 (`[guider] backend = "phd2"`, [Autoguiding](autoguiding.md)): built, tried against a pretend PHD2 only. A camera through Alpaca (`[camera] backend = "alpaca"`): built, tried on the same simulator (frames full and 2x2 binned, mono, by ASCOM's ImageBytes or JSON, a short imaging run end to end); its cooling is left to the driver's own program. An ASCOM or EQMOD installation is noticed and left alone; see above. |
+| ASCOM, Alpaca | ⚠️ A mount through its Alpaca driver (`alpaca.py`): built, tried only against ASCOM's own simulator ([Mounts](mounts.md)). Focusers and filter wheels through Alpaca (`[focuser]` or `[filterwheel]` `backend = "alpaca"`): built, tried on the same simulator (a wheel turned by name and number, a focuser out and back to the step, its temperature); another focuser's step size against the NEMA 17's is still to be found on the sky. Guiding by PHD2 is not through Alpaca: PHD2 has its own connection to the mount ([Autoguiding](autoguiding.md)); it has guided the author's rig through EQMod, and nobody's through ASCOM. A camera through Alpaca (`[camera] backend = "alpaca"`): built, tried on the same simulator (frames full and 2x2 binned, mono, by ASCOM's ImageBytes or JSON, a short imaging run end to end); its cooling is left to the driver's own program. An ASCOM or EQMOD installation is noticed and left alone; see above. |
 | Other cameras on Windows (ZWO, QHY, Player One, ...) | 🧪 Through their ASCOM driver and Alpaca (`[camera] backend = "alpaca"`), in 0.4.1 and later: tried on ASCOM's simulator only. Otherwise Altair's own library only. On Linux, through INDI (the row above) |
 | Other filter wheels | 🧪 Through their ASCOM driver and Alpaca (`[filterwheel] backend = "alpaca"`), 0.4.1 and later, ASCOM's simulator only. Natively, `sxwheel.py` drives Starlight Xpress USB wheels only. Without a wheel, colour cameras need none |
-| Other motor focusers | 🧪 Through their ASCOM driver and Alpaca (`[focuser] backend = "alpaca"`), 0.4.1 and later, ASCOM's simulator only; its step size against the NEMA 17's is still to be found on the sky. Natively, `focuser.py` drives the home-built Arduino focuser (`firmware/focuser/`) only. Focusing by hand with `./ty focus` (spoken and tone guidance) works with any focuser |
+| Other motor focusers | 🧪 Through their ASCOM driver and Alpaca (`[focuser] backend = "alpaca"`), 0.4.1 and later, ASCOM's simulator only; its step size against the NEMA 17's is still to be found on the sky. ✅ On Linux, a focuser INDI drives, focused by Ekos: the author's, on myFocuserPro2. The first home-made firmware (`firmware/focuser/`) is retired. Focusing by hand with `./ty focus` (spoken and tone guidance) works with any focuser |
 | Celestron, ZWO, iOptron and others | 🗓️ Planned, in order, in [Mounts](mounts.md); testers wanted. |

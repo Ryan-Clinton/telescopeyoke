@@ -60,9 +60,11 @@ Everything runs without a telescope: `./ty tonight --demo`, `./ty serve --demo`,
 `./ty mount --demo goto M27`. `./ty app --demo` (or `TY_DEMO=1` before any
 command) is the full demo: a pretend mount, camera and sky from
 `simulator.py`, with the real imaging and centring code and the hand-focus aid
-running on them and every file kept under `demo/`. Not in it: `focus.py --auto`
+running on them and every file kept under `demo/`. A guided run in it goes
+through PHD2's own simulator, where PHD2 is installed; `./ty simulator sky
+--cloud on`, `--unplugged on` and `--focus N` make the faults. Not in it: `focus.py --auto`
 (refused there, as it would hand over the real camera and focuser; Ekos has its
-own Simulators profile), PHD2 (`./ty phd2 sim`, PHD2's own simulator) and EQMod
+own Simulators profile) and EQMod
 (`./ty indimount sim`).
 
 ## Public home

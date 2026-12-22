@@ -1,6 +1,6 @@
 # Running on Windows: specification
 
-**Status: partly proven.** The demo runs and the camera has taken frames indoors; no mount has been driven from Windows. Its tests and CI were removed on 4 November 2026: the parts about them are history.
+**Status: partly proven.** The demo runs and the camera has taken frames indoors; no mount has been driven from Windows. Its tests and CI were removed on 4 November 2026: the parts about them are history. So are its command lines: `python mount.py` and the like are from before 22 December 2026, when the scripts moved to `scripts/`; what to type now is in [Setup](setup.md#windows).
 
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 

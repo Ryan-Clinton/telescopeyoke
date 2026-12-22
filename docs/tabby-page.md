@@ -1,4 +1,5 @@
 +++
+# Source of a page on ryanclinton.uk, kept here for review. Its picture and data links work there, not here.
 title = "Tabby's star (KIC 8462852): independent photometry and the 2027 transit windows"
 summary = "KIC 8462852 from a 150 mm reflector in Northern Ireland: the proposed companion's transit windows rebuilt from Kepler's own data, what Kepler leaves open that the paper doesn't list, and my own photometry of the star so far, with its problems shown."
 version = "1.5"

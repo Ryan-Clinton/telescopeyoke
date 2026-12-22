@@ -2,7 +2,7 @@
 name: first-night
 description: Take someone new from a fresh telescopeyoke checkout to their first picture. Use when they ask to install it, set it up, get started, get it working with their equipment, or type /first-night. Finds what is plugged in and says what is supported before anything is installed or moved.
 compatibility: a fresh telescopeyoke checkout, Python 3.11 or later, Ubuntu or Windows, the internet
-allowed-tools: Bash(./ty onboard) Bash(./ty onboard --json*) Bash(./ty onboard --no-check*) Bash(./ty onboard) Bash(./ty onboard --json*) Bash(./ty onboard --no-check*) Bash(python onboard.py*) Bash(py -3 onboard.py*) Bash(.\ty.cmd onboard*) Bash(./ty doctor --offline*) Bash(./ty doctor --json*) Bash(./ty newhardware) Bash(./ty capabilities *) Bash(lsusb) Bash(python doctor.py --offline*) Bash(python doctor.py --json*) Bash(python newhardware.py) Bash(py -3 doctor.py --offline*) Bash(py -3 doctor.py --json*) Bash(py -3 newhardware.py)
+allowed-tools: Bash(./ty onboard) Bash(./ty onboard --json*) Bash(./ty onboard --no-check*) Bash(.\ty.cmd onboard*) Bash(.\ty onboard*) Bash(./ty doctor --offline*) Bash(./ty doctor --json*) Bash(./ty newhardware) Bash(./ty capabilities *) Bash(lsusb) Bash(.\ty doctor --offline*) Bash(.\ty doctor --json*) Bash(.\ty newhardware)
 ---
 
 # First night
@@ -13,9 +13,9 @@ The person's guide is `docs/first-night.md`, the install `docs/setup.md`
 nothing about telescopes yet: say what each step is for, once, in a line,
 the first time it comes up.
 
-On Windows the scripts are run through Python: `python doctor.py ...` (or
-`py -3 doctor.py ...`) wherever this says `./ty doctor ...`, and `ty` is
-`ty.cmd` (`.\ty.cmd onboard`, or `python onboard.py`).
+On Windows `./ty` is `.\ty` (`ty.cmd`): `.\ty doctor ...` wherever this says
+`./ty doctor ...`. In release 0.4.2 and earlier the scripts are beside it, and
+it is `python doctor.py ...`.
 
 This is not the owner's rig: `docs/agents/owner-rig.md` is not about it.
 

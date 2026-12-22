@@ -3,7 +3,7 @@
 [README](../README.md) · [Hardware](hardware.md) · [Validation](validation.md) · [Research notes](research/mount-protocols-2026-10-20.md)
 
 telescopeyoke has driven one mount so far: the author's Sky-Watcher EQ3
-Pro, through its SynScan handset. Nothing in it is meant to stay
+Pro, first through its SynScan handset and since then without one. Nothing in it is meant to stay
 Sky-Watcher-only. This page says which mounts can be reached and how, in
 the order they are planned, and what a tester would be asked to do. The
 facts behind it, with their sources and what is still unconfirmed, are in
@@ -37,9 +37,9 @@ move, then a GoTo, then a night.
 | Family | How it is reached | Status |
 |---|---|---|
 | Sky-Watcher with a SynScan handset (EQ3/EQ5/HEQ5/EQ6/EQ6-R/AZ-EQ) | the handset's serial protocol, 9600 baud | ✅ EQ3 Pro, firmware 3.35. Same protocol on the rest: wanted, testers |
-| Sky-Watcher with no handset: EQDIR lead, the Wi-Fi adapter, the USB socket on the mount (EQ6-R, newer HEQ5), AZ-GTi, Star Adventurer GTi, Wave | the motor board's own protocol (the one EQMOD speaks): serial at 9600, the mount's USB at 115200, Wi-Fi on UDP 11880 | ⚠️ built (`direct.py`); through the Wi-Fi adapter on the EQ3 Pro, Dec direction checked, one GoTo and home, no tube on (16 November 2026). Testers wanted |
+| Sky-Watcher with no handset: EQDIR lead, the Wi-Fi adapter, the USB socket on the mount (EQ6-R, newer HEQ5), AZ-GTi, Star Adventurer GTi, Wave | the motor board's own protocol (the one EQMOD speaks): serial at 9600, the mount's USB at 115200, Wi-Fi on UDP 11880 | ✅ on the EQ3 Pro: the Wi-Fi adapter (`direct.py`, nights from 19 November 2026) and an EQDIR lead (from 9 December). The rest of the family: testers wanted |
 | Celestron with a NexStar hand controller (NexStar SE, Evolution through its controller, Advanced VX, CGEM, CGX, CPC, StarSense) | the same hand-controller protocol family as SynScan: 9600 baud, the same commands for position, GoTo, stop and slow moves | 🗓️ planned first: a small variant of the SynScan class |
-| Any mount INDI drives (about 100 drivers: iOptron, Celestron Wi-Fi, Losmandy, 10Micron, OnStep, ZWO and more) | an INDI client for mounts, beside the one already used for cameras | 🗓️ planned: the general route on Linux |
+| Any mount INDI drives (about 100 drivers: iOptron, Celestron Wi-Fi, Losmandy, 10Micron, OnStep, ZWO and more) | an INDI client for mounts, beside the one already used for cameras | ⚠️ EQMod only: `indimount.py` drives the author's EQ3 Pro through it so that PHD2 can guide (one guided run, 17-18 December 2026). Other INDI mounts: 🗓️ planned |
 | Any mount with an ASCOM or Alpaca driver | ASCOM Alpaca, HTTP and JSON on the network: ASCOM Remote on Windows, INDIGO's Alpaca agent on Linux | ⚠️ built (`alpaca.py`, `link = "alpaca"`); tried against ASCOM's own Alpaca simulator (OmniSim 0.4.0, 19 November 2026): GoTo on both sides of the pier, a stop in mid-slew, home, the RA and Dec rates; no real mount yet. Testers wanted |
 | ZWO AM3, AM5, AM7 | ZWO's published LX200-based protocol, serial at 9600 or Wi-Fi on TCP 4030 | 🗓️ planned: the first native driver of the LX200 family (OnStep would follow) |
 | iOptron, Losmandy Gemini, 10Micron, Avalon, Rainbow, Celestron Wi-Fi (AUX) | their own languages | through INDI or Alpaca, not native drivers |

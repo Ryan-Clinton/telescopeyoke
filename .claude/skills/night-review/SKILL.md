@@ -2,7 +2,7 @@
 name: night-review
 description: Say what went wrong in a night run by someone else's observatory software (NINA, PHD2, SGP, APT, Ekos) and why, from what it saved, without touching any of it. Use when the person runs their own capture program and asks why last night went badly, where the time went, how much usable data they got, or whether guiding, focus or cloud spoiled it.
 compatibility: telescopeyoke installed (Windows or Linux); the night's frames folder, and NINA's and PHD2's logs if they have them
-allowed-tools: Bash(./ty companion *) Bash(python companion.py *) Bash(py -3 companion.py *)
+allowed-tools: Bash(./ty companion *) Bash(.\ty companion *) Bash(python companion.py *) Bash(py -3 companion.py *)
 ---
 
 # A night reviewed
@@ -10,7 +10,9 @@ allowed-tools: Bash(./ty companion *) Bash(python companion.py *) Bash(py -3 com
 `companion.py` reads what their observatory already wrote and sends nothing
 to any device: their mount, camera, focuser, wheel and capture program are
 never touched, so NINA and PHD2 can keep running while it reads. Read
-`docs/companion.md` first: how to read its report is there.
+`docs/companion.md` first: how to read its report is there. `companion.py`
+below is typed `./ty companion` (Windows: `.\ty companion`), or
+`python companion.py` in the 0.4.2 release zip.
 
 1. **Where things are.** Ask only for what is not found. On Windows:
    NINA's frames are where its Options > Imaging > Image file path says;

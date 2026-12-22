@@ -1,7 +1,14 @@
 cff-version: 1.2.0
 message: "If you use TelescopeYoke or its results, please cite it as below."
 title: "TelescopeYoke"
-abstract: "Automation for an ordinary Sky-Watcher SynScan telescope: planning, mount control, plate solving, focusing, guiding, stacking and discovery patrols."
+abstract: "An AI-operated observatory for an ordinary Sky-Watcher SynScan telescope. It measures the imperfections of modest equipment and works round them, plans and runs the night, and carries out nova patrols and differential photometry, with established software (PHD2, Ekos, ASTAP, Siril, Photutils) for guiding, focusing, plate solving, pictures and measurement. Proven on one rig; no discovery of its own."
+keywords:
+  - astrophotography
+  - observatory automation
+  - SynScan
+  - plate solving
+  - differential photometry
+  - AI agents
 type: software
 authors:
   - given-names: Ryan

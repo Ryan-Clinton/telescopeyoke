@@ -44,7 +44,7 @@ never "dry", and no rain warning can come.
    chances by the hour.
 3. The cloud mask needs a free EUMETSAT account
    (<https://user.eumetsat.int>). Run
-   `cache/weather-venv/bin/python eumetsat_login.py`, sign in on the page it
+   `cache/weather-venv/bin/python scripts/eumetsat_login.py`, sign in on the page it
    opens, press Copy there, and run it again with the code after it within a
    minute. EUMDAC renews the sign-in itself; it is needed again only after 30
    days unused. Check with `./ty clouds --approach`: "clear and cloud by
@@ -78,10 +78,11 @@ Clone the repository (or unpack the release zip), run `claude` in the folder and
 
 The tested way to reach the mount is a serial lead to the SynScan handset.
 It can also be reached with the handset unplugged, through the SynScan Wi-Fi
-adapter or an EQDIR lead. Proven so far: on 16 November 2026 the Wi-Fi
-adapter on the EQ3 Pro, with no tube on, had its Dec direction checked and
-made one GoTo and home; since 9 December 2026 an EQDIR lead has been the
-author's mount link ([validation](validation.md)).
+adapter or an EQDIR lead. Both are proven on the author's EQ3 Pro
+under real stars: the Wi-Fi adapter from 19 November 2026, an EQDIR lead from
+9 December ([validation](validation.md#current-conclusions)). To guide with
+PHD2 the EQDIR lead goes through INDI's EQMod instead, `link = "indi"`
+([Autoguiding](autoguiding.md#running-it)).
 
 1. In `config.toml` under `[mount]`, set `link = "wifi"` (or `"eqdir"`).
    The Wi-Fi adapter is found by asking the network. It makes its own
@@ -172,7 +173,7 @@ nothing in contrast and lose most of the light.
 `./install.sh` puts **TelescopeYoke** in the applications menu, with
 **TelescopeYoke (demo)** beside it for trying everything with nothing plugged
 in. On Windows, `install.ps1` puts the same two in the Start Menu. From a
-terminal it is `./ty app` (or `python app.py` on Windows).
+terminal it is `./ty app` (`.\ty app` on Windows).
 
 To go straight to the demo on a computer with nothing set up:
 `./install.sh --demo` installs only what the planner and the demo need and
@@ -233,9 +234,18 @@ you choose to reach your ASCOM drivers through Alpaca ([Hardware](hardware.md#al
 has and has not been proven there is in [the table](validation.md#what-has-been-proven-feature-by-feature) and, in full, in
 [validation.md](validation.md#what-has-and-has-not-been-proven-in-full).
 
-Commands in these documents are written for Linux. On Windows `./ty mount
-goto M27` is typed `python mount.py goto M27`, and `./ty status` is
-`.\ty status`.
+**Typing the commands.** These documents write them for Linux, as `./ty NAME`.
+On Windows, in the project folder:
+
+| Written here | From a clone of the repository | In release 0.4.2 and earlier |
+|---|---|---|
+| `./ty mount goto M27` | `.\ty mount goto M27` | `python mount.py goto M27` |
+| `./ty doctor` | `.\ty doctor` | `python doctor.py` |
+
+`.\ty` is `ty.cmd`, which runs `python ty`. Since 22 December 2026 the scripts
+are in `scripts/`, so `python mount.py` works only in the older releases, whose
+scripts are beside `ty`. **Not yet tried on a Windows machine since that
+move.** The rest of this section writes the clone's form.
 
 1. Install 64-bit Python 3.11 or newer from python.org, ticking "Add
    python.exe to PATH". Then, in PowerShell in the project folder:
@@ -245,7 +255,7 @@ goto M27` is typed `python mount.py goto M27`, and `./ty status` is
    If Windows answers that running scripts is disabled, run it this once as
    `powershell -ExecutionPolicy Bypass -File .\install.ps1`. It installs the
    Python libraries and creates `config.toml`; it needs no administrator
-   rights and changes no system setting. `python doctor.py` then says what
+   rights and changes no system setting. `.\ty doctor` then says what
    is still missing, and how to fix each thing.
    To try the demo and nothing else, double-click `try-demo.cmd` instead:
    it runs the same installer and then opens TelescopeYoke (demo). Windows
@@ -254,7 +264,7 @@ goto M27` is typed `python mount.py goto M27`, and `./ty status` is
    Nothing is wrong and nothing of theirs is touched; telescopeyoke opens
    the mount's COM port itself, so close EQMOD (or NINA, or the SynScan app)
    while it has that mount, and the other way round. For a controller that
-   is not a SynScan handset, `python doctor.py --report --probe COM7` asks
+   is not a SynScan handset, `.\ty doctor --report --probe COM7` asks
    that port what it is without moving anything.
 2. **Paths in `config.toml`** are written with forward slashes:
    `"C:/Program Files/astap"`. Inside double quotes a backslash starts an
@@ -266,7 +276,7 @@ goto M27` is typed `python mount.py goto M27`, and `./ty status` is
      (Software downloads). Their site gives it only to a logged-in visitor,
      so register there first; this is the one step nothing can do for you.
      Leave the zip in your Downloads folder.
-   - Plug the camera in and run `python camera_setup.py`, or press "Set up
+   - Plug the camera in and run `.\ty camera_setup`, or press "Set up
      the camera" under Tools in the console. It checks the camera is there
      and has a driver, takes `altaircam.py` and the 64-bit `altaircam.dll`
      out of the zip into `vendor\altair\`, loads the library and takes a
@@ -295,7 +305,7 @@ goto M27` is typed `python mount.py goto M27`, and `./ty status` is
    `config.toml`. The focusing aid's sounds need nothing installed: Windows plays them itself.
 7. **Sending `--json` to a file.** The output is UTF-8. Windows PowerShell
    5.1 re-encodes what a program prints before `>` writes it; to keep it
-   exact use `cmd /c "python doctor.py --json > result.json"`, or PowerShell
+   exact use `cmd /c "ty doctor --json > result.json"`, or PowerShell
    7.
 
 ## The demo and the application, in brief
@@ -319,9 +329,8 @@ The same from a terminal, a piece at a time:
 ./ty mount --demo goto M27    # drive a simulated mount
 ```
 
-On Windows these are written `python doctor.py`, `python tonight.py --demo`
-and so on, and `.\ty.cmd` (or `python ty`) for `./ty`. See
-[Setup](setup.md#windows).
+On Windows these are written `.\ty doctor`, `.\ty tonight --demo` and so on
+([Typing the commands](#windows)).
 
 **The application.** `./install.sh` puts **TelescopeYoke** and **TelescopeYoke
 (demo)** in the applications menu (on Windows, `install.ps1` puts them in the

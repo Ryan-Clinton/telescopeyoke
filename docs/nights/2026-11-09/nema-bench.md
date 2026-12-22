@@ -218,7 +218,7 @@ An A4988 working on the same Nano and motor wouldn't prove the TMC2209 at
 fault: it bypasses the carrier's switch holes.
 
 **The switch holes, checked 10 November 2026** (the full table is in
-[focuser.md](../../focuser.md#the-nema-17-drive-not-yet-commissioned)):
+[focuser.md](../../focuser.md#the-nema-17-drive-commissioned-18-november-2026)):
 - EN, STEP and DIR reached their holes as the Nano set them.
 - MS1 was held low.
 - MS2, MS3, RESET and SLEEP were not low.
@@ -318,7 +318,7 @@ Inconclusive: it adds nothing about the spare.
 
 **My seating rule in this file was wrong as a rule.** The pins are matched by
 continuity, VM to the VIN hole, before power. The commissioning steps are in
-[focuser.md](../../focuser.md#the-nema-17-drive-not-yet-commissioned); they
+[focuser.md](../../focuser.md#the-nema-17-drive-commissioned-18-november-2026); they
 replace the list that stood here.
 
 ## Found, 16 November 2026: the carrier's 5 V was never connected

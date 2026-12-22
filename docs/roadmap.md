@@ -5,15 +5,18 @@
 Next, on the sky (each is in [Validation](validation.md#current-conclusions)
 as not yet done):
 
-- Flats for the 183M in each filter, then a colour picture with the
-  drift fix in, and a measured depth against the 183C.
+- A colour picture with the 183M with the drift fix in (its flats were taken
+  on 21 November and 21 December 2026), and a measured depth against the 183C.
+- A 183M reference in L for M31's and M33's main fields.
+- The security camera's skyline checked against stars, and the stretch by the
+  house measured by the telescope ([Skyline](skyline.md)).
 - Filter focus offsets measured by Ekos and made readable here (nothing reads them
   yet), so the narrowband filters can be used without "focus as is".
-- PHD2 guiding in normal use, tuned with its own tools ([Autoguiding](autoguiding.md)).
+- PHD2's guiding understood and improved (RA 6.4" RMS on its first night), then a whole night of it, then in normal use, tuned with its own tools ([Autoguiding](autoguiding.md)).
 - An imaging run refocusing itself through Ekos, the camera cold throughout (a focus between runs did it on 20 December 2026).
 - A known nova recovered from this rig's own frames; a transit timed
   against its prediction, with `shoot.py --hold` on the real mount.
-- A whole night ended by the runner alone: parked, told, flats taken.
+- The night's end in its new order (22 December 2026) on a real night.
 - The click-and-tone focusing under real stars.
 - A phone panorama tied to the compass and checked by the telescope.
 - A night with mount and camera together on Windows.

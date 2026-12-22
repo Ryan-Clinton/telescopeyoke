@@ -133,7 +133,72 @@ yet found anything new.
   first pass that day gave 2.5 mmag over three nights: chance, and withdrawn.
 - **Limits:** two good nights, one field; the cause of the 19 mmag is not
   known. No fade or eclipse has been measured with it.
+- **Since:** on 21 December the rules for judging a night were revised, and the
+  same frames judged again: 21 and 22 November and 5 December good, 28 November
+  and 16 December doubtful. The brightnesses still agree to about 0.02 mag.
 - **Record:** [20 December 2026](nights/2026-12-20/photometry.md).
+
+## How small a fade would be seen? 21 December 2026
+
+- **Evidence:** controlled software validation, on real recorded frames.
+- **Question:** when a star shows no fade, how deep a fade would have shown?
+- **With:** eight recorded runs in L: Tabby's star on five nights, and three
+  stars another project asked for, on 20 December.
+- **How:** `./ty fadestudy`: fades of 0.01 to 0.6 mag planted in the star's
+  measured light, and the run judged as `./ty photometry` judges any other.
+  Tabby's star was judged from night to night, the other three within the run.
+- **Result:** on Tabby's star a fade of 0.10 mag was found every time, on all
+  five nights; one of 0.03 mag on one night of the five. On the other three,
+  0.30 mag was found every time; 0.10 mag always on one, one time in five on
+  another and never on the third. With nothing planted, nothing was found.
+- **Limits:** planted, not a real fade; eight runs. The steps are coarse, so
+  the true limit lies somewhere between 0.03 and 0.10 mag for Tabby's star.
+- **Record:** `./ty fadestudy` remakes it from the kept runs;
+  `cache/fadestudy.json` on the author's computer.
+
+## Three stars asked for by another project: 20 December 2026
+
+- **Evidence:** real-sky observation.
+- **Question:** can a star another project asks for be planned, observed,
+  measured and answered without a person carrying the data across?
+- **With:** the 150P and 183M; requests from the author's
+  [SignalSearch](https://ryanclinton.uk/astro/signalsearch/).
+- **How:** [the requests folder](research-requests.md), then `./ty photometry`
+  on each run.
+- **Result:** three stars, one run each, 50, 89 and 73 good frames; each run
+  judged good, and an answer written back for each.
+- **Limits:** nights outside the expected events, so each answer is
+  "inconclusive": one night gives no usual level to compare with. No event has
+  been observed, and nothing is claimed about the stars.
+- **Record:** the answers are in the shared folder, not in this repository.
+
+## The garden's skyline from a security camera: 21 December 2026
+
+- **Evidence:** instrument characterisation, by day.
+- **Question:** can the skyline be measured with no mount and no clear sky?
+- **How:** `./ty skysweep run`: a Reolink on a tripod on the telescope's spot,
+  its pictures stitched by Hugin.
+- **Result:** a skyline round the garden, in use since that day after the
+  owner's check.
+- **Limits:** one garden. The compass bearing was matched to the older
+  skyline, not measured; a second sweep, the camera leant back, did not line
+  up by the house, 2 m away, so 290° through north to 35° is an estimate. Not
+  yet checked against stars.
+- **Record:** [The garden's skyline](skyline.md). The pictures show the
+  garden and are not published.
+
+## Warning of rain: a seven-day replay, December 2026
+
+- **Evidence:** archive analysis: recorded radar replayed.
+- **Question:** how many showers would the rain watch have warned of, and how
+  early?
+- **How:** `./ty metoffice --replay 7` and the rule tried on the result.
+- **Result:** of 26 showers, the pySTEPS nowcast alone warned of 23 (median 40
+  minutes ahead, 14% of warnings false); with the Met Office blend at 60% as
+  well, all 26 (55 minutes, 16%).
+- **Limits:** the rule was chosen on the same showers, and rain was judged by
+  the radar the nowcast is made from. No real night has been scored.
+- **Record:** [Weather evaluation](development/weather-evaluation.md).
 
 ## Novae in M31 and M33: the patrol, October and November 2026
 
@@ -227,6 +292,7 @@ yet found anything new.
 
 - **Evidence:** real-sky observation, found afterwards in the frames' own
   records by `ty stats`.
+- **Which guider:** the project's own, removed on 22 December 2026. Not evidence about PHD2.
 - **Question:** how long a guided frame could this mount hold?
 - **With:** the 183M at 675 mm, our own guider, RA and Dec guided (before
   the 16 November service, after which Dec stopped following guide pulses).
@@ -242,6 +308,7 @@ yet found anything new.
 ## Three-minute guided frames on an EQ3 Pro: 1-2 December 2026
 
 - **Evidence:** real-sky observation, unattended from 00:10 to 06:00.
+- **Which guider:** the project's own, removed on 22 December 2026. Not evidence about PHD2.
 - **Question:** can our own guider hold 180 s frames on this mount?
 - **With:** the 183M at 675 mm, the guide camera, `shoot.py --guide`; RA
   guided only, because Dec did not follow guide pulses.
@@ -256,6 +323,7 @@ yet found anything new.
 
 - **Evidence:** a live test on the sky (M33), faults made on purpose and one
   real.
+- **Which guider:** the project's own, removed on 22 December 2026. Not evidence about PHD2.
 - **Question:** when the guider stops, does the run restart it and go on
   without a hand on it?
 - **Result:** in one run, two guider processes ended by hand were
@@ -360,7 +428,8 @@ yet found anything new.
 - **Result:** the same slack at every speed (529-542" into minus, 436-473"
   into plus); about 4.5 s of motor at 120"/s against 72 s at 7.5"/s.
 - **Limits:** one night, one side of the pier, one part of the sky; the
-  guider's own fast reversal not yet seen working on the sky.
+  guider's own fast reversal not yet seen working on the sky (that guider
+  was removed on 22 December 2026).
 - **Record:** [fast Dec reversal](nights/2026-12-05/fast-dec-reversal.md).
 
 ## The milestones so far
@@ -394,6 +463,16 @@ Each of these is recorded in [the validation record](validation.md).
   rebuilt from Kepler's data.
 - **5 December:** the guider restarted by the run after two interruptions
   and a real camera fault, once through a full calibration.
+- **6 December:** a landmark found again and centred by itself, three times
+  of three.
+- **17-18 December:** PHD2 guided a run through EQMod, and Ekos focused the
+  telescope, both for the first time under real stars.
+- **20 December:** Ekos focused with the cooled camera kept cold; three stars
+  observed at another project's request.
+- **21 December:** the garden's skyline measured by a security camera.
+- **22 December:** PHD2 became the only guider; the project's own was removed.
+
+(In this list "guided" up to 5 December means by the project's own guider.)
 
 | Science | New camera |
 |---|---|
@@ -421,8 +500,12 @@ not a detection says so, and why.
   guided M45 run 00:59 to 01:20, 21 frames of 30 s, 11 kept (10 lost to
   cloud), six dithers of 6 to 11" each settled by PHD2, the first kept
   frame FWHM 5.8 px, roundness 0.93.
-- **Limits:** one short run; RMS only as our estimates from PHD2's steps
-  (the frames' GUIDE* cards), not PHD2's log; the guide camera stalled and
+- **How good:** by PHD2's own log of that night, RA 6.4" RMS (4.2" without six
+  early outliers) and Dec 3.6" over 193 settled frames. That is rougher than
+  the 1.22" in RA the project's own guider reached on 1-2 December; whether the
+  settings, the calibration, cloud or the mount is the cause is not yet known.
+- **Limits:** one short run, nothing tuned; the figures on the frames'
+  GUIDE* cards are our estimates from PHD2's steps; the guide camera stalled and
   its driver was restarted; at 00:40 the star drifted at the sidereal rate
   while EQMod reported tracking (unexplained); Dec calibration varied by 2x.
 - **Record:** `docs/development/phd2-plan.md`, "First guiding on the sky"

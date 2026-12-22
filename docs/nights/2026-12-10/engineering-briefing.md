@@ -1,5 +1,6 @@
 <!-- A copy of what is posted at https://ryanclinton.uk/astro/2026-12-10-dec-drive-engineering-briefing/ (revision 4, 11 December 2026), kept here for review; the site is the published copy, and git history has the earlier revisions. -->
 +++
+# Source of https://ryanclinton.uk/astro/2026-12-10-dec-drive-engineering-briefing/, kept here for review. Its links work there, not here.
 title = "EQ3 Pro Dec Worm Drive: Engineering Briefing"
 kind = "mod"
 night = 2026-12-09

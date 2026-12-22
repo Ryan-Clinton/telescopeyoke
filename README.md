@@ -1,30 +1,25 @@
 # telescopeyoke 🔭
 
-**Free, open-source astrophotography and telescope control software for Sky-Watcher SynScan GoTo mounts: a self-measuring robotic observatory and discovery station, run by a person and an AI coding agent together.** Ubuntu; on Windows the demo and the camera run, no mount driven yet. Proven on one EQ3 Pro so far.
+**An AI-operated observatory for amateur telescopes: it measures imperfect equipment, plans and runs the night, and turns what it sees into pictures and science.** Free and open source, for Sky-Watcher SynScan GoTo mounts, on Ubuntu. Proven on one EQ3 Pro so far.
 
 ![A minute and a half of the demo: tonight's report, a target picked, a GoTo shown as a plan and then centred by plate solving, focusing, and an imaging run with cloud coming over](docs/tour.gif)
 
-*The demo, recorded by `./ty tour`. These are not mocked-up screens: a
-complete pretend rig is built in (mount, camera, sky, focuser, cloud, drift),
-and the real centring, hand-focusing and stacking code runs on it. Motor
-autofocus is Ekos's and guiding PHD2's; neither is part of the demo.*
+*The built-in demo, recorded by `./ty tour`. Not mocked-up screens: the real
+centring, hand-focusing and stacking code runs against a pretend mount,
+camera and sky. This recording is older than the
+[guided demo](#try-it), and is not a real night.*
 
-**[Try the demo](#quick-start) · [First night](docs/first-night.md) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
+**[Try the demo](#quick-start) · [First night](docs/first-night.md) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
 
-TelescopeYoke takes a GoTo mount many amateur astronomers already own,
-starting with Sky-Watcher's SynScan family, and adds what much bigger
-systems do: it plans and runs the night, and corrects what it measures.
-Start from [what brought you here](docs/README.md#what-brought-you-here).
+TelescopeYoke takes a GoTo mount many amateur astronomers already own and
+adds what much bigger systems do. A home position set by eye, a rough polar
+alignment, a garden with a house in the way: each is **measured instead of
+assumed**, then corrected or planned around. An AI coding agent can run the
+night with it, while ordinary code, not the AI, decides what may move.
 
-It is built around one idea: **measure the imperfections of modest
-equipment instead of pretending they are not there.** A home position set
-by eye, a manual focuser, a rough polar alignment, a garden with a house in
-the way: each is measured, and then corrected or planned around.
-
-It runs on the author's EQ3 Pro today; other mounts are welcome, and
-[Mounts](docs/mounts.md) says which are planned. It is an Ubuntu
-application. It also runs natively on Windows, where the demo runs and the
-camera has taken frames, but no mount has been driven yet.
+> **What you are reading about.** This page describes the `main` branch. The
+> release to download, **0.4.2** (20 November 2026), is a month older and
+> lacks much of it: [what is in which](#release-or-development-version).
 
 > **New to motorised telescopes?** Start with
 > **[From box to first galaxy](docs/first-night.md)**: a first night, step by
@@ -38,37 +33,9 @@ camera has taken frames, but no mount has been driven yet.
 > looks at what is connected. See [Hardware](docs/hardware.md#to-add-a-row).
 
 <a id="the-observatory-at-a-glance"></a>
-<a id="what-it-has-done"></a>
+<a id="see-it-working"></a>
 
-## What it does
-
-- **Observes:** plans the night, centres GoTos by plate solving, focuses, images and stacks.
-- **Measures itself:** pointing, polar error, home, drift, focus and how deep each picture reaches.
-- **Looks for what is new:** novae in M31 and M33, transits, variable stars, and strange dips in Kepler and TESS. No discovery of its own yet.
-- **Reads another observatory's night** ([the companion](docs/companion.md)): what went wrong in one run by NINA and PHD2, touching nothing.
-- **Tells and shows:** alerts by phone, lights and speaker, a status page, and a live broadcast.
-
-[Everything it does](docs/features.md#everything-it-does); how far each part is proven is [below](#what-has-been-proven).
-
-## Measured on the telescope
-
-Each with its method and limits in [Results](docs/results.md). The December
-ones ran on the repository's code after release 0.4.2:
-
-| | What | When |
-|---|---|---|
-| **~1′** | GoTos centred by plate solving, from a home set 10° out by eye | 3 October 2026 |
-| **3.3° → 0.1°** | polar alignment, measured and corrected | 13 October |
-| **180 s** | guided frames on an EQ3 Pro: 68 of NGC 2403 in Ha, 204 min, RA guided only | 1-2 December |
-| **1.22″** | RA guiding RMS over five unattended hours (RA alone, not the total) | 1-2 December |
-| **3 of 3** | guider stops recovered by the run itself, one evening: two made by hand, one real | 5 December |
-| **5 of 5** | a published paper's orbital-period windows for Tabby's star rebuilt from Kepler's data (a reproduction, not a discovery) | 2 December |
-
-Also: a night run start to finish by another AI agent (28 November), and a
-[report with a DOI](https://doi.org/10.5281/zenodo.24587435) on free
-image-processing tools (27 November). No discovery of its own yet.
-
-## See it working
+## See it operating
 
 **Found.** A real run from the first night. The mount's home position had
 been set by eye and was about ten degrees out; the telescope photographed the
@@ -89,9 +56,9 @@ by eye.
 
 ![The Dumbbell Nebula, stacked by shoot.py](docs/m27-result.jpg)
 
-**Planned.** The evening's briefing, written by the agent from `./ty plan`
-before the talk about the night (21 December 2026): each target with its
-time, exposure and distance from the Moon.
+**Planned.** The evening's briefing, written by the agent from the facts
+`./ty plan` gathers, before the talk about the night (21 December 2026): each
+target with its time, exposure and distance from the Moon.
 
 ![The proposed schedule from the evening's planning page](docs/nights/2026-12-21/screenshots/proposed-schedule.png)
 
@@ -103,9 +70,102 @@ reports, set side by side and weighed, where they agree and where not.
 
 ![Asked what the airports' cloud sensors were saying](docs/nights/2026-12-21/screenshots/airports-question.png)
 
-## Quick start
+<a id="what-it-has-done"></a>
 
-**Try the demo: no telescope, nothing to set up, nothing that can move.**
+## What makes it different
+
+Each is marked with how far it has been proven: **sky** (under real stars),
+**hardware** (on the real equipment, by day), **partly**, or **simulated**.
+
+- **An AI agent runs the night, not just the chat.** You agree the objective;
+  the agent writes the briefing, builds the schedule, watches the frames,
+  replans when cloud comes and hands over to a fresh session.
+  [How](docs/ai-operated-night.md). *Sky: Claude Code on most nights, ChatGPT
+  through Codex on one.*
+- **It measures its own faults.** Pointing, polar error, true home, drift, the
+  camera's real shutter time, how faint a picture reaches; and it can find a
+  daytime landmark again and centre it by itself.
+  [What it measures](docs/features.md). *Sky; the landmark, hardware: three of
+  three, one landmark.*
+- **It knows your garden.** A security camera on the telescope's spot sweeps
+  the view, Hugin stitches it, and targets behind the house are neither
+  planned nor pointed at. [The skyline](docs/skyline.md). *Partly: one
+  garden.*
+- **It reads the sky from several sides.** Met Office radar with a pySTEPS
+  nowcast, EUMETSAT's cloud mask, and a security camera that maps cloud star
+  by star; and it scores its own forecasts.
+  [The weather](docs/weather.md). *Partly: UK rain only, and arrival times
+  are often wrong.*
+- **It plans for results, not for time.** A night is planned from what each
+  programme still needs, and frames that were kept count, not hours.
+  [The briefing](docs/night-planner.md). *Sky.*
+- **Other projects can ask it to look.** A search through archive light
+  curves, such as [SignalSearch](https://ryanclinton.uk/astro/signalsearch/),
+  can request a star, and gets a measured answer back.
+  [How requests work](docs/research-requests.md). *Partly: three stars'
+  first nights; no event observed.*
+- **It says what it could not have seen.** Brightness by Photutils against
+  check stars, with faint fades planted in the real frames to find which would
+  have shown. [The figures](docs/results.md#how-small-a-fade-would-be-seen-21-december-2026).
+  *Partly: 0.10 mag on Tabby's star.*
+- **One night, two products.** The nova patrol's frames are searched for
+  anything new, and the same light is added to Siril mosaics of M31 and M33.
+  [How](docs/picture-workflow.md#every-night-as-one-picture). *Partly: joined
+  from kept nights; the automatic handover not yet seen on a real one.*
+- **It explains someone else's night.** [The companion](#analyse-a-night-you-already-have)
+  reads what NINA and PHD2 saved. *Partly: published logs of three
+  observatories.*
+
+[Everything it does](docs/features.md#everything-it-does).
+
+## Measured on the telescope
+
+Each with its method and limits in [Results](docs/results.md). The December
+ones ran on code later than release 0.4.2:
+
+| | What | When |
+|---|---|---|
+| **~1′** | GoTos centred by plate solving, from a home set 10° out by eye | 3 October 2026 |
+| **3.3° → 0.1°** | polar alignment, measured and corrected | 13 October |
+| **10.7° → 0.19°** | the true home position, found and marked | 17 October |
+| **3 of 3** | a landmark found again and centred by itself, by day, from up to 2.2° away | 6 December |
+| **HFR 2.29** | autofocus by Ekos with the cooled camera kept cold, in 2 minutes | 20 December |
+| **5 of 5** | a published paper's orbital-period windows for Tabby's star rebuilt from Kepler's data (a reproduction, not a discovery) | 2 December |
+
+Guiding needs a word. The longest guided nights (180 s frames, 1.22″ RMS in
+RA over five hours, 1-2 December) were by **the project's own guider, since
+removed**. PHD2 is the only guider now, and under real stars it has guided one short
+run so far (17-18 December), more roughly: RA 6.4″ RMS by its own log, not
+yet tuned.
+
+Also: a night run start to finish by another AI agent (28 November), and a
+[report with a DOI](https://doi.org/10.5281/zenodo.24587435) on free
+image-processing tools (27 November). No discovery of its own yet.
+
+## Built on established software
+
+TelescopeYoke automates astronomy; it does not try to replace the programs
+that already do a job well.
+
+| Job | Done by | Here since |
+|---|---|---|
+| Guiding | [PHD2](https://openphdguiding.org), through INDI's EQMod | the only guider since 22 December |
+| Autofocus | Ekos, with myFocuserPro2 | 18 December |
+| Plate solving | ASTAP | October |
+| Finished pictures and mosaics | [Siril](https://siril.org) | 11 December |
+| Star brightness | [Photutils](https://photutils.readthedocs.io) | 20 December |
+| Rain nowcast | pySTEPS on Met Office radar | 18 December |
+| Skyline panorama | Hugin | 21 December |
+
+What is its own: deciding what to observe, the safety limits, the records,
+the measuring of the rig, and the search for new objects.
+[What goes to whom, and why](docs/roadmap.md#handing-work-to-established-software).
+
+<a id="quick-start"></a>
+
+## Try it
+
+### The demo: no telescope, nothing that can move
 
 On Ubuntu or Debian:
 
@@ -123,37 +183,89 @@ unpack it, and double-click **`try-demo.cmd`**. Not yet run on a real Windows
 machine: on Windows the camera has taken frames indoors, but `try-demo.cmd`,
 `install.ps1`, the Start Menu entries and the application's window are untried.
 
-That zip is release 0.4.2, an experimental hardware preview. It is from 20 November 2026 and guides (`shoot.py --guide`, proven on 10
-November). Since then, only in the repository (`git clone`) until the next
-release: the guider choosing one-way Dec by itself (2 December), restarting
-more than once with a fresh calibration (5 December), the night's cloud
-scores kept at its end, and `ty stats`. **0.4.1 does not
-refuse a GoTo to a named target within 40° of the Sun**: move to 0.4.2, or
-use 0.4.1's GoTo by night only.
+The `main` branch's demo goes further. With PHD2 installed, a guided run
+goes through PHD2's own simulator, and faults can be made on purpose:
 
-**Use the planner for real** (no telescope needed): put your location in
-`config.toml`, then `./ty tonight`. **Run a telescope:** `./install.sh`, then
-follow [Setup](docs/setup.md). Upgrading:
+```bash
+git clone https://github.com/Ryan-Clinton/telescopeyoke && cd telescopeyoke
+./install.sh --demo
+TY_DEMO=1 ./ty simulator sky --cloud on       # or --unplugged on, or --focus 6
+```
+
+A whole pretend night, from briefing to park, has been rehearsed this way,
+faults and handover included
+([the record](docs/development/qualification-2026-12-22.md), under review). It is
+evidence about the software, not about a telescope. Ekos's autofocus is not
+in the demo.
+
+### Operate a telescope
+
+`./install.sh`, then [Setup](docs/setup.md) and
+[your first night](docs/first-night.md). The planner needs no telescope: put
+your location in `config.toml`, then `./ty tonight`. Upgrading:
 [Moving to a newer release](docs/setup.md#moving-to-a-newer-release).
 
+<a id="with-an-ai-agent"></a>
 <a id="a-person-and-an-ai-together"></a>
 
-### With an AI agent
+**With an AI agent:** run `claude` (or `codex`) in a clone of this
+repository and ask it to set up your telescope. You set the objective, the
+agent plans and runs the night, and code decides what is safe to move. An
+agent uses the same commands, with the same limits, as a person; none is
+needed to use or change TelescopeYoke. [For programs and AI agents](docs/agents/README.md).
 
-**AI proposes; deterministic code decides what is safe; a person decides
-what the telescope does.** Run `claude` (or `codex`) in a clone of this
-repository and ask it to set up your telescope. An agent uses the same
-commands, with the same limits, as a person; none is needed to use or change
-TelescopeYoke. [For programs and AI agents](docs/agents/README.md).
+### Analyse a night you already have
+
+**Your observatory runs NINA and PHD2, and last night went badly. Why?**
+The companion reads the frames and logs they saved and says how much was
+usable, what was lost to focus, cloud, guiding or gaps, and what it cannot
+tell. It connects to nothing and changes nothing on your rig, and needs no
+AI agent.
+
+```
+.\ty companion report "D:\Astro\2026-11-18" --phd2-log "PHD2_GuideLog_2026-11-18.txt"
+```
+
+(In the 0.4.2 zip, `python companion.py report ...`; on Linux, `./ty companion report ...`.)
+[The companion's guide](docs/companion.md) ·
+[a worked example](https://ryanclinton.uk/projects/telescopeyoke/nina-phd2-night-analysis/)
+
+### Explore the research
+
+[Results so far](docs/results.md) ·
+[Tabby's star](docs/tabby-flagship.md) ·
+[searching Kepler and TESS](docs/archive.md) ·
+[looking for something new](docs/discovery.md) ·
+[why an EQ3's Dec drive loses motion](docs/dec-investigation.md) ·
+[every investigation](docs/research/INDEX.md)
+
+## Release or development version?
+
+| | Release 0.4.2 | The `main` branch |
+|---|---|---|
+| Get it | [the zip](https://github.com/Ryan-Clinton/telescopeyoke/releases/tag/v0.4.2), 20 November 2026 | `git clone` |
+| Kind | an experimental hardware preview | what the author's telescope runs, changing daily |
+| Commands | `./mount.py`, `python mount.py`, and `./ty` for some | `./ty NAME` for everything; the scripts are in `scripts/` |
+| Guiding | the project's own guider, or PHD2 | PHD2 only |
+| Autofocus | the project's own | Ekos, with an INDI focuser |
+| Star brightness | the project's own | Photutils |
+| Rain and cloud | RainViewer radar and our own satellite reading | Met Office radar, pySTEPS, IMPROVER, EUMETSAT's cloud mask |
+| Only on `main` | | the evening's briefing, requests from other projects, the security-camera skyline and cloud map, the job board, a checked second copy of the data, the guided demo |
+
+[Everything that changed since 0.4.2](CHANGELOG.md#not-yet-released).
+**0.4.1 does not refuse a GoTo to a named target within 40° of the Sun**:
+move to 0.4.2, or use 0.4.1's GoTo by night only.
 
 ## Hardware
 
-It has driven one mount, the author's: a Sky-Watcher EQ3 Pro with a SynScan
-handset and an Explorer 150P, with an Altair 183C (colour) and a cooled 183M
-(mono) with a Starlight Xpress filter wheel, on Ubuntu 26.04. On Windows 11
-the demo and camera frames have worked; no mount has been driven. EQ5, HEQ5,
-EQ6 and others: [send a report](docs/hardware.md#to-add-a-row). The full
-table is [Hardware](docs/hardware.md); planned mounts are in [Mounts](docs/mounts.md).
+It has driven one mount, the author's: a Sky-Watcher EQ3 Pro with an
+Explorer 150P, first through its SynScan handset, then the SynScan Wi-Fi
+adapter, and now an EQDIR lead with INDI's EQMod; with an Altair 183C
+(colour) and a cooled 183M (mono) with a Starlight Xpress filter wheel, on
+Ubuntu 26.04. On Windows 11 the demo and camera frames have worked; no mount
+has been driven. EQ5, HEQ5, EQ6 and others:
+[send a report](docs/hardware.md#to-add-a-row). The full table is
+[Hardware](docs/hardware.md); planned mounts are in [Mounts](docs/mounts.md).
 
 ## Safety
 
@@ -196,14 +308,16 @@ The laptop cannot see what the telescope is about to hit.
 
 ## What has been proven
 
-On the author's rig under real stars: plate-solved centring to about an
-arcminute from 10° out, polar alignment from 3.3° to 0.1°, the true home
-found to 0.19°, motor focusing, imaging, the cooled camera. Partly: long
-stacks, discovery (planted fakes; no find), transits (one attempt, not a
-detection). Simulator only: photometric hold, azimuth from a landmark, several rigs.
-A plain GoTo with no plate solve still takes the handset's word that it
-moved. Automated tests (`tests/`) cover pieces of the code since December
-2026, not the whole; what is proven is proven on the telescope.
+On one rig, under real stars: plate-solved centring, polar alignment, the
+true home, motor focusing, the cooled camera, a night ended unattended with
+the mount parked. Partly: PHD2 guiding, discovery (planted fakes; no find),
+transits (one attempt, not a detection). Simulator only: photometric hold,
+recovering azimuth from a landmark, several rigs at once. Tried, and not
+working: finding Polaris by day.
+
+A plain GoTo with no plate solve still takes the mount's word that it moved.
+Automated tests (`tests/`) cover pieces of the code, not the whole; what is
+proven is proven on the telescope.
 
 [Feature by feature](docs/validation.md#what-has-been-proven-feature-by-feature),
 with the known limits; [Validation](docs/validation.md#current-conclusions) is
@@ -228,12 +342,13 @@ How the code fits together and where to start: [Architecture](docs/architecture.
 
 ## Data sources
 
-Weather: [Open-Meteo](https://open-meteo.com) (its default forecast, checked against the Met Office, ECMWF, DWD ICON and NOAA GFS, and [Meteosource](https://www.meteosource.com) with a free key of your own in `[meteosource] key`). Seeing: [7Timer](https://www.7timer.info).
+Rain: Met Office radar composite and IMPROVER blend (open data), with [pySTEPS](https://pysteps.github.io).
+Cloud: [EUMETSAT](https://view.eumetsat.int)'s cloud mask and imagery.
+Forecast: [Open-Meteo](https://open-meteo.com) (its default forecast, checked against the Met Office, ECMWF, DWD ICON and NOAA GFS, and [Meteosource](https://www.meteosource.com) with a free key of your own in `[meteosource] key`). Seeing: [7Timer](https://www.7timer.info).
 Light pollution: [D. Lorenz's atlas](https://djlorenz.github.io/astronomy/lp/).
 Comets: [COBS](https://cobs.si) and [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
 Bright supernovae: [the Rochester list of active ones](https://www.rochesterastronomy.org/snimages/snactive.html), in `./ty night` and `./ty tonight` when one brighter than magnitude 15.5 is up.
 The sky's events and the news: [in-the-sky.org](https://in-the-sky.org), [Universe Today](https://www.universetoday.com) and the [BAA](https://britastro.org), in `./ty night` and `./ty tonight`.
-Cloud imagery: [EUMETSAT](https://view.eumetsat.int).
 Light curves: Kepler and TESS, from [MAST](https://archive.stsci.edu).
 
 ## Licence

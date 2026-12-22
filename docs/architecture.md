@@ -56,7 +56,7 @@ A picture of the main routes, not of every import.
 | How an image is stacked | `stacking.py`; afterwards, `restack.py` |
 | What light each target has, and what reached its stacks | `inventory.py` |
 | How focusing works | `focus.py --auto`, then `ekos.py` (Ekos) and `myfp2.py` (the motor, through INDI); by hand, `focus.py` |
-| How guiding works | PHD2: `phd2.py`, the mount through `indimount.py`; the native fallback, `guider.py`, `tylib/guidemath.py` |
+| How guiding works | PHD2: `phd2.py`, the mount through `indimount.py`; there is no other guider |
 | How nova candidates are found and vetted | `patrol.py`, `difference.py`, `vet.py` |
 | How Kepler and TESS are searched | `archive.py`, `investigate.py` |
 | How a command's permission is decided | `policy.py` |
@@ -227,7 +227,7 @@ a missed one fails only when that line runs.
 | [`mountprobe.py`](../scripts/mountprobe.py) | Drift and flex, both cameras |
 | [`replay.py`](../scripts/replay.py) | A recorded GoTo as a GIF |
 | **Guiding** | |
-| [`guider.py`](../scripts/guider.py) | The native guider, by ST4 or the mount's link: the fallback |
+| [`guider.py`](../scripts/guider.py) | What is left of the project's own guider, retired 22 December 2026: following a guide star, and the Dec slack crossing other commands share. It does not guide |
 | [`guidecam.py`](../scripts/guidecam.py) | The guide camera |
 | [`tylib/guidemath.py`](../scripts/tylib/guidemath.py) | A guider's arithmetic |
 | [`guidelog.py`](../scripts/guidelog.py) | How well guiding went |

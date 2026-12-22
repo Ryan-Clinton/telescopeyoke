@@ -3,14 +3,18 @@
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
 > **Tests, then and now.** The project's tests and CI were removed on 4
-> November 2026 at the owner's request. Where this page says something is
-> "tested" or "a test checks", that records how it was checked when it was
-> built; nothing is checked by tests now. Before a commit: `ruff check` on
-> the changed files. The hooks themselves still run in every session.
+> November 2026 at the owner's request, and tests came back in December.
+> `tests/` now covers pieces of the code: the full suite's last recorded run
+> (22 December 2026, a fresh clone at `fd1610fa`) was 962 passed, 11 skipped
+> ([record](development/qualification-2026-12-22.md)), in a qualification
+> that is still going on. When they run is the owner's policy (AGENTS.md,
+> "Testing"). Where this page says something is "tested" or "a test checks",
+> that records how it was checked when it was built, and that test may be
+> gone. The hooks run in every session.
 
 Built 17 October 2026: the command classes
 (`policy.py`), the safety hooks and the decision record (`.claude/hooks/`,
-`agentlog.py`, `./ty agent-report`), the run watch (`./ty watch-run`), fourteen skills in `.claude/skills/` and six
+`agentlog.py`, `./ty agent-report`), the run watch (`./ty watch-run`), fifteen skills in `.claude/skills/` and six
 agents in `.claude/agents/`. Used at the telescope since (below, and
 docs/validation.md). Written 17 October 2026,
 revised the same day. This specifies Claude Code skills,
@@ -161,7 +165,7 @@ cannot be forgotten by a blacklist.
 10. **Both systems.** Hooks are Python, run in exec form (`"command":
     "python"`, the script in `args`), so they behave the same on Ubuntu and
     Windows; skills name commands as the project's docs do, with the
-    Windows form beside it where it differs (`python mount.py`, `.\ty.cmd`).
+    Windows form beside it where it differs (`.\ty mount`).
 
 ## The skills
 

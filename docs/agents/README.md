@@ -31,9 +31,8 @@ The web API and the MCP server are read-only: they can report, plan and
 simulate, and cannot move the mount or start the camera. Moving the telescope
 from an agent means running `mount.py`, with the same limits as a person and
 for what a person has asked for or a night plan they agreed.
-[`evals/`](../../evals/) holds the situations an agent should handle well. The test suite that
-checked the interface against them was removed with all the tests on
-4 November 2026, and they have not been run with a model in the loop.
+[`evals/`](../../evals/) holds the situations an agent should handle well. Automated tests cover pieces
+of the interface ([what the last full run showed](../validation.md#current-conclusions)).
 
 ## Also
 
@@ -56,10 +55,11 @@ checked the interface against them was removed with all the tests on
 
 ## A person and an AI, together
 
-**AI proposes; deterministic code decides what is safe; a person decides
-what the telescope does.** An AI agent can read
-everything the observatory knows, plan a night, investigate a candidate and
-propose the next step: fourteen skills hold the routines (setup at the
+**A person sets the objective; the agent plans the night and runs it; code
+decides what is safe to move.** An AI agent can read
+everything the observatory knows, plan a night, run it and change the plan as
+the evidence changes ([An AI-operated night](../ai-operated-night.md)), and
+investigate a candidate: fifteen skills hold the routines (setup at the
 telescope, focusing, polar alignment, a discovery night, a claim) and
 six specialist agents do focused jobs (vetting a candidate,
 researching a place in catalogues, reviewing a
@@ -74,7 +74,7 @@ one the person asked for, or part of a night's plan they agreed.
 Which AI it is matters less than it might seem. The author mostly uses
 Claude, through Claude Code. On 28 November 2026 ChatGPT, through OpenAI's
 Codex, ran a whole night instead: focus, polar alignment, Tabby's star,
-two nebulae in three filters, and parking
+two nebulae in narrowband, and parking
 ([validation](../validation.md#the-night-of-28-november-2026-run-by-chatgpt-not-claude)).
 The protections in the code held for it just the same. What only Claude
 Code has are the extras in `.claude/`: the skills, the specialist agents,
@@ -131,4 +131,4 @@ Field names in `schemas/` do not change casually. New fields may be added
 under schema version 1.0. Anything that would break a reader raises the version
 to 2.0.
 
-- [Skills, agents and hooks](../skills-and-agents.md): Claude Code skills, subagents and safety hooks for these procedures. All built: the hooks and the decision record (`.claude/settings.json`, `./ty agent-report`), `./ty watch-run`, fourteen skills in `.claude/skills/` and six agents in `.claude/agents/`.
+- [Skills, agents and hooks](../skills-and-agents.md): Claude Code skills, subagents and safety hooks for these procedures. All built: the hooks and the decision record (`.claude/settings.json`, `./ty agent-report`), `./ty watch-run`, fifteen skills in `.claude/skills/` and six agents in `.claude/agents/`.

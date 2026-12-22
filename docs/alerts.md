@@ -26,7 +26,9 @@ meanwhile, in which case it is left alone.
 - **Not when the kit is in.** A rain warning is not given once the kit is
   recorded in, on the owner's word (`./ty kitwatch --in`), and only then
   (the owner, 18 December 2026: only their word changes where the kit is; nothing read from USB, a park, the warm-up or the session ending).
-- **The forecast** (Open-Meteo, the planner's): rain when the chance in this
+- **Rain** has a watch of its own, from radar and a nowcast, which is what
+  protects the telescope: [what it decides](#what-the-rain-watch-decides).
+- **The forecast** (Open-Meteo, the planner's), for `./ty alert watch` alone: rain when the chance in this
   hour or the next is 50% or more. With no run going it may also say cloud
   is coming, when this hour is clear and the next is not. It never says the
   sky has cleared: only stars say that.

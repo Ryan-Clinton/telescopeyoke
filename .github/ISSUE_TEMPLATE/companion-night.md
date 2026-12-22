@@ -12,7 +12,7 @@ your rig.
 
 **What it said**
 
-Paste what `python companion.py report ...` wrote (the command you ran
+Paste what `python companion.py report ...` (in a clone, `.\ty companion report ...`) wrote (the command you ran
 too). Take out any folder path or file name that says who or where you
 are.
 

@@ -21,6 +21,9 @@ Want to read or change the code: [Architecture](architecture.md).
 |---|---|
 | Make my Sky-Watcher SynScan mount's GoTos land on target | [SynScan automation](https://ryanclinton.uk/projects/telescopeyoke/synscan-automation/), then [From box to first galaxy](first-night.md) |
 | Fix a home position or polar alignment set by eye | [Calibrating a mount](calibration.md): home found from 10.66° out to 0.19° on a real EQ3 |
+| Teach a planner about the house and trees in the way | [The garden's skyline](skyline.md) |
+| Know when rain or cloud is coming, and how far to trust it | [Knowing what the sky will do](weather.md) |
+| Have my own project's targets observed | [Observing for another project](research-requests.md) |
 | Know why a night run by NINA and PHD2 went wrong | [The companion](https://ryanclinton.uk/projects/telescopeyoke/nina-phd2-night-analysis/) |
 | Have an AI agent (Claude Code or ChatGPT's Codex) help run a telescope, with code keeping control of what moves | [With an AI agent](../README.md#with-an-ai-agent), [A person and an AI, together](agents/README.md#a-person-and-an-ai-together), [For programs and AI agents](agents/README.md) |
 | Hunt for novae and new transients, or time exoplanet transits | [Discovery](discovery.md) and [results so far](results.md), each with its limits: no transient of its own found yet |
@@ -46,6 +49,8 @@ Want to read or change the code: [Architecture](architecture.md).
 | [The motor focuser](focuser.md) | record | The project's own focuser motor and what it can lift: a NEMA 17 on a TMC2209, working since 18 November 2026. |
 | [Building the focuser](focuser-build.md) | story | From the first 28BYJ-48 on 12 October 2026 to the NEMA 17's first light. |
 | [How a picture is made](imaging.md) | guide | Calibration, frame checks, lining up, stacking, the quality pass. |
+| [The garden's skyline](skyline.md) | guide | Four ways to measure what is in the way, and how each is checked. |
+| [Knowing what the sky will do](weather.md) | guide | Radar, nowcast, satellite and a security camera: what each gives, and its score. |
 | [Imaging the Moon](lucky-imaging.md) | guide | Short frames, no stars to solve on. |
 | [The mount is wonky; measure how wonky](tracking.md) | guide | Drift from a rough polar alignment, and how it is cancelled. |
 | [Collimation](collimation.md) | guide | Lining the 150P's mirrors up. |
@@ -57,8 +62,11 @@ Want to read or change the code: [Architecture](architecture.md).
 | Page | Kind | What is in it |
 |---|---|---|
 | [Results so far](results.md) | record | Each real result as question, method, result and limits: the self-centring GoTo, the mount measured, WASP-12 b, the nova patrol, Kepler, the 183M's first M33. |
-| [Validation](validation.md) | record | Exactly what has and has not been proven; the dated accounts are by month ([October](validation/2026-10.md), [November](validation/2026-11.md)). |
+| [Validation](validation.md) | record | What is proven now, in one table; under it the dated accounts, some by month ([October](validation/2026-10.md), [November](validation/2026-11.md)), and the [earlier summaries](validation/earlier-summaries.md) it replaced. |
 | [Looking for something new](discovery.md) | guide and specification | The discovery station: novae in M31 and M33, transits, public alerts, and its phases. |
+| [Tabby's star](tabby-flagship.md) | record | A paper's orbital-period windows rebuilt from Kepler's data, and the programme that follows. |
+| [Why the Dec drive loses motion](dec-investigation.md) | record | Weeks of measurements on an EQ3 Pro's worm drive; the [engineering briefing](nights/2026-12-10/engineering-briefing.md) is its summary for gear people. |
+| [Observing for another project](research-requests.md) | guide | Stars another project asks for, measured and answered. |
 | [Discovery results](discovery/results.md) | record | What each phase measured. |
 | [The WASP-12 b transit](discovery/transit-wasp12b-2026-10-20/README.md) | record | The evidence from 20 October 2026: dimming seen, not a detection. |
 | [Searching the Kepler archive](archive.md) | guide and record | Tabby-like dips in Kepler's and TESS's light curves. |
@@ -93,6 +101,8 @@ Want to read or change the code: [Architecture](architecture.md).
 | [Commands for agents](agents/commands.md) | reference | Every `ty` command, classed by what it may do. |
 | [Safety](agents/safety.md) | specification | Why the language model never decides what may move. |
 | [Skills, agents and hooks](skills-and-agents.md) | specification | The Claude skills and specialist agents that hold the routines. |
+| [An AI-operated night](ai-operated-night.md) | guide | What the agent decides, the commands it has, and handing a night over. |
+| [The duty astronomer's charter](charter.md) | reference | How the agent chooses and runs work. |
 | [The setup routine](agents/setup-routine.md) | guide | The order an agent follows at the telescope. |
 | [Worked examples](agents/examples.md) | guide | Common requests, and what an agent runs. |
 | [States, errors and the envelope](agents/state-model.md) | reference | What each answer can say. |
@@ -107,7 +117,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | Page | Kind | What is in it |
 |---|---|---|
 | [Adding the 183M, filter wheel and corrector](mono-upgrade.md) | specification | The cooled mono train: what changed and why. |
-| [Autoguiding](autoguiding.md) | specification | Guiding by PHD2 through INDI's EQMod, and the native guider kept as the fallback. What is proven: [Validation](validation.md). |
+| [Autoguiding](autoguiding.md) | guide and record | Guiding by PHD2 through INDI's EQMod, the only guider; and the history of the project's own, removed on 22 December 2026. What is proven: [Validation](validation.md). |
 | [The cloud sensor](cloudsensor.md) | specification | A plan for a box on the wall that says whether the sky is clear. Not built. |
 
 ## Faults by hardware
@@ -134,7 +144,8 @@ Each is a record of a real fault on the author's equipment: the symptom, what wa
 | [The evening's briefing](night-planner.md) | in use from 20 December 2026 | How tonight's written briefing is made and where it is shown. |
 | [Planning a night by what it gets](observing-plan-spec.md) | specification | The outcome-led planner, phase by phase. |
 | [Flexible plans](flexible-plans.md) | specification | Changing a night's plan when it goes wrong. |
-| [Finished pictures](picture-workflow.md) | guide | How a finished picture is made now: Siril's own workflow. |
+| [Finished pictures](picture-workflow.md) | guide | How a finished picture is made now: Siril's own workflow; and every night of M31 or M33 joined in one. |
+| [Storage](storage.md) | record and design | Where the data lives, and the checked second copy. |
 | [Free tools for pictures](free-tools-plan.md) | record | Superseded 11 December 2026: the free image tools compared. |
 | [Our own picture processing](image-processing-spec.md) | record | Superseded 11 December 2026: what paid tools do; our own models, tried and retired. |
 | [Second sweep](development/second-sweep-plan.md) | record | Packages, long functions, records, errors: what was done, and what was left. |
@@ -162,7 +173,21 @@ Work on other people's free software. Each page opens with its own status.
 |---|---|---|
 | [Research index](research/INDEX.md) | record | Every investigation, its question and where its answer is. |
 | [Discovery: design](discovery/design.md), [reporting](discovery/reporting.md) | specification | The discovery station's detail. |
+| [Weather evaluation](development/weather-evaluation.md) | record | Each weather product tried, kept or turned down. |
+| [Qualification, 22 December 2026](development/qualification-2026-12-22.md) | record | The software checked gate by gate; still going on. |
 | [The eighteen audits](audits/telescopeyokeaudits.md) | record | November 2026's reviews, each point with its verdict. |
 | [Windows camera test results](records/WINDOWS-RESULTS.md) | record | 31 October 2026, with [Altair's diagnosis](records/altaircapture-diagnose-2026-10-31.txt). |
 | [Readability plan](development/readability-plan.md) | record | The tidy-up of December 2026, as agreed and done. |
 | [Three idle hours](records/incident-2026-11-24-idle-after-star-test.md) | record | Why a finished job was not noticed. |
+
+## Sources for pages on the website
+
+These are kept here for review. They are written for
+[ryanclinton.uk](https://ryanclinton.uk/projects/telescopeyoke/), where their
+picture and data links work; read here, some of those links lead nowhere.
+
+| Source | Published page |
+|---|---|
+| [Tabby's star](tabby-page.md) | [the page](https://ryanclinton.uk/astro/tabby/) |
+| [Dec drive engineering briefing](nights/2026-12-10/engineering-briefing.md) | [the briefing](https://ryanclinton.uk/astro/2026-12-10-dec-drive-engineering-briefing/) |
+| [Free astrophotography software](research/free-tools-2026-11-23/article-draft-2026-11-27.md) | a draft of 27 November 2026, kept as it was |

@@ -20,7 +20,8 @@ click-and-tone focusing sounds have so far run only on made-up stars. Each step 
 up to date.
 
 It is written for Ubuntu, where the project is developed. On Windows the
-commands are `python doctor.py` in place of `./ty doctor`, and so on; see
+commands are `.\ty doctor` in place of `./ty doctor`, and so on (in release
+0.4.2, `python doctor.py`); see
 [Setup](setup.md#windows) for what has and has not been tried there.
 
 ## An afternoon indoors, before any night

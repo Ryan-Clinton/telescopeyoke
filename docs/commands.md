@@ -3,8 +3,8 @@
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
 The application (`./ty app`) is the front door. Underneath it is a set of
-scripts, each of which can be run by itself from a terminal, and the
-planner needs no telescope at all. For programs and AI agents, `./ty` is
+scripts in `scripts/`, each run from a terminal as `./ty NAME` (`mount.py` is
+`./ty mount`; on Windows `.\ty NAME`), and the planner needs no telescope at all. For programs and AI agents, `./ty` is
 one way into all of them: [docs/agents/commands.md](agents/commands.md).
 
 ## The scripts, by job
@@ -13,9 +13,10 @@ one way into all of them: [docs/agents/commands.md](agents/commands.md).
 |---|---|---|
 | **Planning the night** | `tonight.py`, `serve.py`, `clouds.py` | Any computer with Python. No telescope. |
 | **Setting up** | `doctor.py`, `camera_setup.py`, `polaralign.py`, `polaris.py`, `landmark.py` | The mount and camera. |
-| **Measuring the site** | `panorama.py`, `horizon.py` | A phone panorama; for the telescope's own survey, the mount and camera. |
+| **Measuring the site** | `skysweep.py`, `panorama.py`, `horizon.py`, `skylinecheck.py` | A Reolink security camera, or a phone panorama; for the telescope's own survey, the mount and camera. |
+| **The weather** | `rain.py`, `clouds.py`, `skycam.py` | An internet connection; the security camera for `skycam.py`. |
 | **Moving the mount** | `mount.py`, `watch.py` | A SynScan mount and its serial lead. |
-| **Focusing** | `focus.py` | A supported camera. |
+| **Focusing and guiding** | `focus.py`, `ekos.py`, `myfp2.py`, `phd2.py`, `indimount.py` | A supported camera; for a motor, Ekos and an INDI focuser; for guiding, PHD2. |
 | **Imaging** | `snap.py`, `solve.py`, `shoot.py`, `planet.py`, `mosaic.py`, `liveview.py`, `skywatch.py` | A supported camera and ASTAP. On Linux the camera is read through INDI; on Windows through Altair's own library, which is the only camera route there. |
 | **Processing** | `restack.py`, `calibrate.py`, `process.py`, `compare.py` | The raw frames a run kept. |
 | **The cooled mono camera** | `keeper.py`, `sxwheel.py`, `instrument.py`, `cameras.py`, `corners.py` | The 183M (read through Altair's own library, on Linux too) and its filter wheel. |
@@ -61,7 +62,10 @@ says what each script does.
 | `focus.py` | Hands-free focusing aid: a click and a tone for every frame measured, higher as focus improves, in three levels from quick binned frames to many stars on the full sensor. `--quiet` for no sound, `--numbers` for each reading spoken as a number, `--field` to go first to a bright star with many round it (this moves the telescope), `--scene` for a daytime view. With a motor focuser: `--check` measures the focus, `--auto` has Ekos focus. |
 | `solve.py` | Plate-solves a frame: where is the telescope really pointing? |
 | `skywatch.py` | Photographs the sky every minute and stops when stars appear. |
-| `skycam.py` | Maps the cloud in a Reolink security camera's view, star by star, from its stacked stills. |
+| `skycam.py` | Maps the cloud in a Reolink security camera's view, star by star, from its stacked stills ([Weather](weather.md#the-security-camera-star-by-star)). |
+| `skysweep.py` | The skyline from that camera by day, with no mount: a sweep, stitched by Hugin, set aside until a person has checked it ([Skyline](skyline.md)). |
+| `skylinecheck.py` | A recorded night's frames set against the skyline in use: which were taken under it, and how many were kept. |
+| `askedfor.py` | Stars another project asks to have watched, and which of their events can be seen ([Observing for another project](research-requests.md)). |
 | `guidegraph.py` | Draws a guiding graph (RA and Dec error and the pulses, as PHD2 shows it) of one run from the guider's frame log, to `web/guide-graph.png` and sent by Telegram (`--no-send` keeps it here); `--list` gives each run's RMS, `--date` and `--run` pick one. |
 | `rain.py` | Rain at the site: the Met Office 1 km radar composite now, the pySTEPS nowcast for 2 h (when rain is due and for how long) and the Met Office IMPROVER blend's chance of rain each hour, read by `metoffice.py` in `cache/weather-venv`; `--watch --every 15 --flash ROOM` warns (rain here, or due within 45 min), `--json` |
 | `doctor.py` | Checks what is installed and connected, and says what is ready: planner, mount, imaging. `--report` writes the same out to post as a hardware report, with the mount's model and the handset's firmware as the handset gives them, and your location left out; `--probe PORT` adds what answers on a serial port you name. |
@@ -91,36 +95,37 @@ The cooled camera, discovery and research scripts:
 | `corners.py` | Star shapes in the corners against the middle: the corrector's spacing, a tilt or the collimation. |
 | `ekos.py`, `myfp2.py` | Ekos's autofocus, and the motor focuser's myFocuserPro2 firmware and INDI server (`myfp2.py serve`, needed before `focus.py --auto`). |
 | `phd2.py`, `indimount.py` | Guiding by PHD2, and the mount through INDI's EQMod so PHD2 can reach it ([Autoguiding](autoguiding.md#running-it)). |
-| `guidecam.py` | The guide camera: finds it, takes frames, tests its ST4 lead to the mount (`pulse`), and guides: `star`, `calibrate`, `guide` (proven on the sky for 120 s subs: Vega held 10 minutes at RMS 3.45" and round 120 s Eastern Veil frames, 10 November 2026; RA alone kept 12 round 120 s IC 405 frames, 19-20 November, with the Dec drive faulty since its service; 300 s subs not yet; `docs/autoguiding.md`). |
+| `guidecam.py` | The guide camera by itself: `snap`, `probe` (when its frames arrive), `star` (follow a star, no corrections), `focus` (hand focus of the guide scope), `align`, `wheeltest`, `install`. It does not guide: PHD2 does. |
 | `patrol.py` | A discovery patrol of one field, from pointing the telescope to the morning's answer: is there anything new? |
 | `vet.py`, `candidates.py`, `realbogus.py` | Each candidate checked against catalogues, asteroids and the rig's own history; followed from night to night; scored real or bogus from this rig's own nights. |
 | `depth.py` | How faint a stack really reaches, from fake stars planted in it. |
 | `report.py` | Everything a report of a new transient needs, gathered for a person to check and send; never sent by the software. |
 | `brokers.py` | Public transient alerts bright enough for this rig and up in the dark tonight. |
+| `photometry.py`, `fadestudy.py` | One star's brightness frame by frame by Photutils, against fixed comparison stars, with check stars kept apart; and how small a fade it would have seen. |
+| `stitch.py` | Every night of a galaxy joined into one picture by Siril ([Finished pictures](picture-workflow.md#every-night-as-one-picture)). |
 | `transits.py`, `precision.py` | Tonight's whole exoplanet transits; a night's verdict before any fitted number; what limits the photometry. |
 | `variables.py`, `starwatch.py` | Light curves of every star bright enough in the frames already taken; a nightly look at Tabby's star. |
 | `archive.py` | Tabby-like dips in Kepler's and TESS's public light curves ([docs/archive.md](archive.md)). |
 | `investigate.py` | Looks into a lead from those searches by one fixed procedure and says what it is: explained, an artefact, or unexplained ([docs/research](research/README.md)). |
 | `alert.py`, `notify.py` | The house's lights and speaker, and the phone by Telegram ([docs/alerts.md](alerts.md)). |
 
-### The native guider, in order
+### Guiding with PHD2, in order
 
-Guiding is going to PHD2 ([Autoguiding](autoguiding.md#running-it)); this is the
-fallback, and steps 3 to 5 by the ST4 lead suit a rig that has one.
-
-Proven on the sky for 120 s subs: Vega held 10 minutes at RMS 3.45" and round 120 s Eastern Veil frames, 10 November 2026; RA alone kept 12 round 120 s IC 405 frames, 19-20 November, with the Dec drive faulty since its service; 300 s subs not yet ([Autoguiding](autoguiding.md), [validation](validation.md)). The mount must be tracking. **Moves the mount** marks the ones that send ST4 pulses; each has `--dry-run`, and each checks the motion lock before every pulse.
+PHD2 is the only guider. The project's own was removed on 22 December 2026;
+what it was and what it measured is [its history](autoguiding.md#the-native-guider-retired-22-december-2026-its-history).
+This is the order on a rig whose mount is reached through EQMod
+([Autoguiding](autoguiding.md#running-it) has the settings):
 
 | Step | Command | Moves the mount |
 |---|---|---|
-| 1. The camera's frames arrive | `./ty guidecam probe --exposures 2` | no |
-| 2. A star found and followed | `./ty guidecam star --count 30` | no |
-| 3. The ST4 lead | `./ty guidecam pulse` | **yes**, 5 s each way |
-| 4. Calibration | `./ty guidecam calibrate` | **yes**, about 3 minutes of steps |
-| 5. Guiding | `./ty guidecam guide --minutes 10` | **yes**, until stopped or a fault |
-| 6. A guided imaging run | `./ty shoot TARGET --guide` | **yes**: GoTos as any run, and the guider's pulses |
-| 7. The sub-length ladder | `./ty shoot TARGET --guide --ladder`, then `./ty ladder` | **yes**, as a guided run; then `--guide --exposure ladder` uses its answer |
+| 0. Try it with nothing real | `./ty phd2 sim` | no: PHD2's own simulator |
+| 1. EQMod and the guide camera served | `./ty bg eqmod --kind service -- ./ty indimount serve` | no; it refuses on a mount not at home |
+| 2. What PHD2 says | `./ty phd2 status` | no |
+| 3. Guiding, with no imaging | `./ty phd2 guide --minutes 10` | **yes**: PHD2 calibrates, then sends its corrections |
+| 4. A guided imaging run | `./ty shoot TARGET --guide --dither 3` | **yes**: GoTos as any run, PHD2's corrections and dithers |
+| 5. The sub-length ladder | `./ty shoot TARGET --guide --ladder`, then `./ty ladder` | **yes**, as a guided run |
 
-`guide` reuses the kept calibration after a short check move each way, or calibrates first. While it runs, `./ty guidecam status` says how it is, and `./ty guidecam tell pause|resume|relock|stop` orders it, waiting until it is done; nothing else may use the guide camera meanwhile.
+Under real stars so far: one short guided run ([Validation](validation.md#current-conclusions)).
 
 ## How it works
 

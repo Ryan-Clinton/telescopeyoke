@@ -58,7 +58,11 @@ The companion is in release 0.4.1 and later:
 (or `git clone https://github.com/Ryan-Clinton/telescopeyoke` for the newest code),
 unpack it, and install as [Setup](setup.md) says for Windows (Python 3.11
 or newer, then `install.ps1`). No `config.toml` is needed for this. Then,
-in the TelescopeYoke folder:
+in the TelescopeYoke folder. The commands below are for **the release zip**,
+0.4.2. In a clone of the repository the scripts have moved: there, type
+`.\ty companion` in place of `python companion.py` (on Linux `./ty companion`),
+the rest of the line the same. That form has not yet been tried on a Windows
+machine.
 
 ```
 python companion.py check "C:\path\to\tonights\frames"
@@ -177,8 +181,8 @@ Where the time went: no frames (explained) 44 min, dimmed 38 min, no frames (une
 
 That night's record agrees: five targets in one night gave 34 minutes of
 M33 in L and little colour (`docs/nights/2026-11-04/183m-first-night.md`).
-The 36 unexplained minutes are where the capture program's own log, which
-the companion does not yet read, would have to say.
+The 36 unexplained minutes are where the capture program's own log would
+have to say: this night was the owner's own, with no NINA log to read.
 
 ## What has been tried
 

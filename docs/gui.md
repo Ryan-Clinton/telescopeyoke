@@ -738,8 +738,7 @@ Each of these comes with its test, and the schemas kept in step.
 
 ## Launching
 
-- `./ty console` on Linux, `python console.py` on Windows, and `ty console`
-  on both. It prints the address and opens the browser.
+- `./ty console` on Linux, `.\ty console` on Windows. It prints the address and opens the browser.
 - `--demo` drives the simulated mount and the made-up imaging run, so the
   whole console can be tried with nothing plugged in. Find out first whether
   the simulated mount keeps its position between two `mount.py --demo`

@@ -1,6 +1,10 @@
 # TelescopeYoke
 
-> Free, open-source astrophotography and telescope control software for Sky-Watcher SynScan GoTo mounts: GoTos centred by plate solving, polar alignment, focusing, guiding, stacking, night planning and nova patrols, run unattended by a person and an AI coding agent together. Ubuntu; on Windows the demo and the camera run, no mount driven yet. Proven on one EQ3 Pro with Altair 183C and 183M cameras; other mounts untried. No discovery of its own yet. The release to download is v0.4.2 (20 November 2026), which guides; the guider choosing one-way Dec itself, restarting with a fresh calibration, the night's cloud scores and ty stats came after it and are on the main branch only.
+> An AI-operated observatory for amateur telescopes: free, open-source software for Sky-Watcher SynScan GoTo mounts that measures imperfect equipment (pointing, polar error, home, drift, skyline), plans and runs the night with an AI coding agent, and does nova patrols and photometry. Ubuntu; on Windows the demo and the camera run, no mount driven yet. Proven on one EQ3 Pro with Altair 183C and 183M cameras; other mounts untried. No discovery of its own yet.
+
+Two versions. The release to download is v0.4.2 (20 November 2026). The main branch, which these pages describe, is a month ahead: guiding is by PHD2 only (the project's own guider was removed on 22 December 2026; the long guided runs of November and early December were made with it, and PHD2 has guided one short run under real stars, RA 6.4 arcsec RMS, not yet tuned), autofocus is by Ekos, photometry by Photutils, and commands are typed ./ty NAME.
+
+For someone who only wants to know why a night run by NINA and PHD2 went wrong: the companion reads their frames and logs, connects to nothing, and needs no AI agent.
 
 How an AI agent works with it: a coding agent on the computer beside the telescope runs its local commands (Claude Code and OpenAI's Codex have run real nights; Gemini and DeepSeek untried). The MCP server and web API only read. Code, not the agent, decides what may move.
 
@@ -10,6 +14,14 @@ How an AI agent works with it: a coding agent on the computer beside the telesco
 - [From box to first galaxy](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/first-night.md): a beginner's first night with a SynScan GoTo mount
 - [Hardware](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/hardware.md): what has been tried, and what is only expected to work
 - [The companion](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/companion.md): NINA and PHD2 log analysis for an observatory that already runs, read only
+
+## What is unusual
+
+- [What makes it different](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/features.md): each capability, with how far it is proven
+- [An AI-operated night](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/ai-operated-night.md): what the agent decides, and handing a night to a fresh session
+- [The garden's skyline](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/skyline.md): the horizon measured by a security camera and Hugin, or by the telescope
+- [Knowing what the sky will do](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/weather.md): Met Office radar, pySTEPS, EUMETSAT's cloud mask, a security camera star by star, and their scores
+- [Observing for another project](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/research-requests.md): stars requested by another project, measured and answered
 
 ## Evidence
 

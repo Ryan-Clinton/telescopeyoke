@@ -6,18 +6,65 @@ proven is `docs/validation.md` ("Current conclusions").
 
 ## Not yet released
 
-- **The scripts are in `scripts/`, and every command is `./ty NAME`** (22
-  December 2026): the root keeps `ty`, the installers, the project files and the
-  install's data; `./ty mount status` is `scripts/mount.py status`, and `ty` runs
-  any script by its name, classed by the safety checks as that script.
-  Commands stored in the old form still read. How it was done and checked:
-  [the layout plan](docs/development/layout-migration-plan.md).
-- **The stream shows the conversation, the telescope and the cloud** (17
-  December 2026; started each night by the nightly setup at the owner's choice, no longer by a service from boot; the camera waiting on its final place): the owner's talk with Claude, the security
-  camera's view of the telescope and the satellite map with the radar's rain, one
-  large at a time, with the target over the skyline and PHD2's guiding beside them
-  (`docs/streaming.md`). Parking is shown. Setting up can go on air. The stream and the status page no
-  longer hide where the telescope is.
+What `main` has that release 0.4.2 (20 November 2026) does not, by what it is
+for. How far each is proven is in
+[Validation](docs/validation.md#current-conclusions).
+
+### Handed to established software, ours removed
+
+- **Guiding is PHD2's alone** (22 December 2026): `shoot.py --guide` asks
+  PHD2, through INDI's EQMod, to guide, dither and stop round GoTos
+  ([Autoguiding](docs/autoguiding.md)). The project's own guider, which 0.4.2
+  has and which gained restarts by itself and one-way Dec in early December,
+  is removed; `guidecam.py` keeps only the commands that look through the
+  guide camera.
+- **Autofocus is Ekos's** (18 December): `focus.py --auto` runs Ekos on an INDI
+  focuser (`ekos.py`, `myfp2.py` for myFocuserPro2). The cooled camera is
+  handed over and taken back cold (20 December), and a finished focus is measured once
+  more by our own check, which refuses doughnuts (21 December). Our own sweeps, far
+  search and backlash measurements are removed.
+- **Pictures are Siril's** (11 December): `picture.py` runs Siril's documented
+  workflow, and `stitch.py` joins every night of M31 or M33 in one mosaic,
+  queued by the nova patrol ([Finished pictures](docs/picture-workflow.md)).
+  The November trials of GraXpert, Dark Star, VeraLux and a denoiser of our
+  own (`freetools.py`, `colour.py`) came and went between releases.
+- **Rain and cloud from finished products** (18 December): Met Office radar,
+  pySTEPS and IMPROVER in place of RainViewer and our own movement; EUMETSAT's
+  cloud mask in place of our thresholds. A separate install, `./install.sh
+  --weather` ([Weather](docs/weather.md)).
+- **One star's brightness by Photutils** (20 December): `photometry.py`, its check
+  stars kept apart; `fadestudy.py` says how small a fade would have shown.
+
+### Planning and running the night
+
+- **The evening's briefing** (20 December): `./ty plan` gathers the facts, the
+  agent writes the briefing, one page shows it
+  ([The briefing](docs/night-planner.md)).
+- **Stars another project asks for** (20 December): `askedfor.py`
+  ([how](docs/research-requests.md)).
+- **The agent runs the night** (from 5 December): steps extended, shortened,
+  deferred or given a new goal while they run; the objective and its reviews;
+  a night handed to a fresh session
+  ([An AI-operated night](docs/ai-operated-night.md)).
+- **Every long job reports** (`jobs.py`, [how](docs/job-reporting-spec.md), 24
+  November): `./ty bg NAME -- COMMAND` starts it, `--after` queues what
+  follows, `./ty jobs` is the progress report, and the camera and mount are
+  reserved so that two jobs never take one. Another session's job is named,
+  and taken over with `--adopt`.
+- **Readiness** (`./ty readiness`): what is still to do before science, with
+  focus, polar alignment and home counted only since the kit went out.
+- **The night's end in one order** (22 December): on the person's word the
+  schedule stops, the warm-up starts, the mount parks, and no dawn flats are taken; by
+  itself at dawn it parks, takes flats, then warms. It does not park while a
+  process that could still move the mount is running.
+- **Focus during a run** (`refocus.py`, now through Ekos): a run focuses
+  again between frames when its stars widen or the temperature moves. Not yet
+  proven on the sky.
+
+### The mount
+
+- **EQMod** (`[mount] link = "indi"`, `indimount.py`, December): the mount
+  shared with PHD2 through INDI, given the 20° floor as it starts.
 - **A GoTo behind the house is refused** (2-3 December 2026: Capella, M33,
   M81 and home went at the house one after another): `mount.py goto` and
   `point` refuse a place behind the measured skyline (`TARGET_BEHIND_SKYLINE`)
@@ -25,6 +72,64 @@ proven is `docs/validation.md` ("Current conclusions").
   refuses an arrival more than 1° off (`GOTO_NOT_ARRIVED`). An imaging run
   stops when 12 good frames in a row will not line up after its re-centre,
   frame count or not (Tabby that night: 92 frames, 1 usable).
+- **One command moves the mount at a time** (`mount.py`): the first to
+  move it holds it, with the commands it starts; another's move is refused
+  with `MOUNT_IN_USE`; stop always goes through.
+- **A landmark found and centred by itself** (6 December): `landmark.py
+  acquire`.
+- **The Dec drive** measured (`mount.py dectest`, `landmark.py`): weeks of
+  backlash measurements ([the investigation](docs/dec-investigation.md)).
+
+### Knowing the site
+
+- **The skyline from a security camera** (`skysweep.py`, 21 December),
+  stitched by Hugin and used only once a person has checked it; and
+  `skylinecheck.py`, which sets a night's frames against the skyline
+  ([Skyline](docs/skyline.md)).
+- **Cloud mapped star by star** by the same camera (`skycam.py`, December).
+- **Forecasts scored** against what was seen, and kept with the night
+  (`./ty clouds --scores`).
+
+### Cameras, calibration and records
+
+- **The dark test** holds the sensor cold for 30 minutes after its last
+  temperature (it was 4 hours), and gives way at once to a job queued for
+  the camera.
+- **The keeper**: asking for its status no longer hangs while it warms up.
+- **The cooler** never goes on without a target it has taken, and a cooler
+  fault stops every program that would cool or warm the camera (20 December).
+- **Hot-pixel cleaning keeps star cores** (`stacking.py`): a session's defect map
+  from its frames, then a lone-pixel test; restacking also catches cosmic rays on
+  star wings. Starlight kept on all 11 of this rig's tested sessions; on two other
+  cameras the test still fails, cause being found
+  (`docs/research/free-tools-2026-11-23/confirmation-results.md`).
+- **Vetting**: a known asteroid or variable closes a candidate only if it
+  can be it (where its motion puts it, bright enough); on the recorded
+  nights two verdicts change.
+- **References** are chosen by what their subtractions leave on the
+  field's other nights, of the deepest few (`reference.py --trial`).
+- **Run orders** are acknowledged: `ty run status`.
+- **Kept records** written by a newer version are refused, not misread.
+- **`ty stats`**: nights, frames and hours kept.
+- **A checked second copy** of every session and of the calibration library
+  on another computer (`backup.py`, 21 December), and stacked sessions moved to a
+  second disk (`storage.py`) ([Storage](docs/storage.md)).
+
+### Installing, the demo and the source
+
+- **The scripts are in `scripts/`, and every command is `./ty NAME`** (22
+  December 2026): the root keeps `ty`, the installers, the project files and the
+  install's data. **Anything that ran `./mount.py` or `python mount.py` changes
+  to `./ty mount`** (Windows: `.\ty mount`). Commands stored in the old form
+  still read ([the layout plan](docs/development/layout-migration-plan.md)).
+- **The demo guides** through PHD2's own simulator where PHD2 is installed,
+  and its cloud, unplugged camera, drift and focus are set with
+  `./ty simulator sky` (22 December).
+- **Automated tests are back** (`tests/`, December), kept away from the real
+  install's files and services.
+- **A fresh install** keeps its settings and files apart from the program,
+  so an upgrade copies almost nothing; existing installs are unchanged.
+- `ty` and the safety policy share one table of pass-through commands.
 - **The source tidied** (1 December 2026; `docs/development/`): the stream's, the
   planner's and the Moon's modules are in `broadcast/`, `planning/` and
   `moonwork/`, and small libraries in `tylib/`; every command stays where it was.
@@ -35,60 +140,12 @@ proven is `docs/validation.md` ("Current conclusions").
   novae is "not known" when it cannot be had. `calibrate.py` and `restack.py` refuse with codes
   (`CALIBRATION_REFUSED` is new). The release zip leaves out the focuser box's
   print files. Not yet seen on a night or on Windows.
-
-What is left of the eighteen reviews' plan, done on 20 November 2026
-(`docs/audits/telescopeyokeaudits.md`), and that night's Dec drive work.
-
-- **Free image-processing tools** (`freetools.py`, `colour.py`, 23 to 25 November
-  2026; `docs/free-tools-plan.md`): GraXpert's denoise and Seti Astro Suite Pro's
-  Dark Star are used in pictures when installed (`--denoise none`,
-  `--star-removal none`), each recorded with its tool, version and model;
-  `--background level` for a target larger than the field's sky.
-- **Hot-pixel cleaning keeps star cores** (`stacking.py`): a session's defect map
-  from its frames, then a lone-pixel test; restacking also catches cosmic rays on
-  star wings. Starlight kept on all 11 of this rig's tested sessions; on two other
-  cameras the test still fails, cause being found
-  (`docs/research/free-tools-2026-11-23/confirmation-results.md`).
-- **Jobs**: `ty bg NAME --quiet MIN` for a job with long silent steps; a quiet live
-  job raises its stall and no idle event besides; reminders of an acked event back
-  off (30, 60, 120 minutes).
-- **One command moves the mount at a time** (`mount.py`): the first to
-  move it holds it, with the commands it starts; another's move is refused
-  with `MOUNT_IN_USE`; stop always goes through.
-- **Vetting**: a known asteroid or variable closes a candidate only if it
-  can be it (where its motion puts it, bright enough); on the recorded
-  nights two verdicts change.
-- **References** are chosen by what their subtractions leave on the
-  field's other nights, of the deepest few (`reference.py --trial`).
-- **Run orders** are acknowledged: `ty run status`.
-- **Kept records** written by a newer version are refused, not misread.
-- **Tonight's plan** says whether the stars are sharper or softer than
-  usual, as advice.
-- **A fresh install** keeps its settings and files apart from the program,
-  so an upgrade copies almost nothing; existing installs are unchanged.
-- `ty` and the safety policy share one table of pass-through commands.
-- **The Dec drive**: `mount.py dectest` measures it on the main camera
-  (`--pulses N`); the guider can guide Dec one way only. The focus's far
-  search goes past half a turn while the doughnuts keep shrinking.
-- **Focus during a run** (`refocus.py`, `docs/focus.md`): an imaging run
-  focuses again between frames when its stars widen or the focuser's
-  temperature moves, keeping the new focus only if it is sharper. Not yet
-  tried on the sky.
-- **Tonight's plan** says which filters suit each target under the Moon, as
-  advice.
-- **Every long job reports** (`jobs.py`, `docs/job-reporting-spec.md`, 24
-  November): `./ty bg NAME -- COMMAND` starts it with its output written as
-  it comes, `--after` queues what follows so it starts by itself, and
-  `./ty jobs` is the progress report; `--watch` wakes the agent only for
-  what needs it. The dark test, keeper, darks and flats, imaging runs,
-  schedule steps, patrols, the Moon, lucky imaging, the dawn flats and
-  restacks report through it, and the camera and mount are reserved on the
-  computer so two jobs never take one. A copy for the owner's other
-  projects lives in their private shared repository.
-- **The dark test** holds the sensor cold for 30 minutes after its last
-  temperature (it was 4 hours), and gives way at once to a job queued for
-  the camera.
-- **The keeper**: asking for its status no longer hangs while it warms up.
+- **The stream shows the conversation, the telescope and the cloud** (17
+  December 2026; started each night by the nightly setup at the owner's choice, no longer by a service from boot; the camera waiting on its final place): the owner's talk with Claude, the security
+  camera's view of the telescope and the satellite map with the radar's rain, one
+  large at a time, with the target over the skyline and PHD2's guiding beside them
+  (`docs/streaming.md`). Parking is shown. Setting up can go on air. The stream and the status page no
+  longer hide where the telescope is.
 
 ## 0.4.2: a GoTo by name keeps clear of the Sun, and eighteen reviews' fixes
 
@@ -431,7 +488,8 @@ What changed, day by day:
   discovery-night skills): the radio search of Tabby's star's Green Bank
   cadence carried on block by block, checked against turboSETI on the
   same slices; papers listed until read, with their abstracts; remote
-  reads take only the bytes asked for ([SETI](docs/seti.md)).
+  reads take only the bytes asked for (its page, `docs/seti.md`, has since
+  been removed with the radio search).
 - **Papers and dated watches** (`literature.py`, `ty night`): arXiv's
   newest on Tabby's star, M31/M33 novae, dipping stars, technosignatures
   and transit timing, listed as `papers`; a programme's `[[watch]]`
@@ -441,7 +499,7 @@ What changed, day by day:
 - **Radio SETI in Breakthrough Listen's open data** (`seti.py`): a
   target's looks by cadence, a de-Doppler search of one look's slice read
   over the web, and the ON-OFF test that labels each hit candidate,
-  interference or unconfirmed ([seti](docs/seti.md)).
+  interference or unconfirmed (since removed).
 - **Searching Kepler's archive for stars like Tabby's** (`archive.py`):
   a star's dips in its Kepler light curve from MAST, each checked for
   edges, gaps, spacecraft events, periodicity and variability; it finds

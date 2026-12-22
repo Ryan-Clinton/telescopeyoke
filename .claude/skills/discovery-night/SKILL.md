@@ -73,7 +73,7 @@ is `docs/agents/setup-routine.md` step 6b.
    - Nothing else: no papers, no research queue, no AAVSO list, no
      background jobs. `./ty night --json` only for a field the outlook
      leaves out. A candidate the notes rule out is dismissed at once
-     (`python3 candidates.py FIELD --dismiss ID --reason ... --note ...`),
+     (`./ty candidates FIELD --dismiss ID --reason ... --note ...`),
      never planned for.
 
    When those jobs finish (`./ty jobs --watch` says so), a follow-up message only if there is

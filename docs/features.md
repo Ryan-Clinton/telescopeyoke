@@ -34,19 +34,41 @@ tells you when you have passed the minimum, and says "Focus good. Hold" only
 when the readings have come back and stayed on it
 ([Focusing by ear](focus.md)). *The star measurement has brought the
 real telescope to focus; the click, tone and levels have run only on made-up
-stars.*
+stars.* With a motor, Ekos focuses, the cooled camera kept cold: *two nights
+under real stars (18 and 20 December 2026).*
 
-**House and trees hiding half the garden?** Teach it your garden. Give it a
-phone panorama and it finds the line between sky and everything else, lets
-you redraw the line where it is wrong, and ties the picture to the compass
-from two known bearings. The planner then stops recommending targets you
-cannot see from that spot. Set up in more than one place? Each spot in the
-garden keeps its own skyline and blocked directions: `./ty spot NAME` says
-where the telescope stands tonight. The telescope can check and refine that skyline
-itself, looking only where the line bends. *Proven by day: on 17 October 2026 the
-telescope's own survey measured the author's garden in 34 minutes, one look
-checked by eye. The skyline has been found in real panoramas too; tying one
-to the compass is not yet proven.*
+**House and trees hiding half the garden?** It measures your skyline and
+plans under it: targets behind the roof are not recommended, and a GoTo to
+one is refused. A security camera on the telescope's spot can sweep the view
+for Hugin to stitch, with no mount and no clear sky; or the telescope looks
+for itself; or you give it a phone panorama. Each spot in the garden keeps
+its own skyline ([The garden's skyline](skyline.md)). *The camera's sweep:
+one garden, 21 December 2026, in use after the owner's check, the stretch by the
+house an estimate. The telescope's own survey: by day, 28 bearings in 34
+minutes, 17 October. A panorama tied to the compass: not yet proven.*
+
+**Will it rain, and is it clear up there?** Met Office radar with a pySTEPS
+nowcast and the IMPROVER blend say when rain is due; EUMETSAT's cloud mask
+says where the cloud's edge is; a garden security camera maps the cloud in
+its view star by star. Each is scored against what was then seen
+([Knowing what the sky will do](weather.md)). *In use since 18 December 2026. The
+rain rule warned of all 26 showers in a seven-day replay, 16% of its warnings
+false, but was chosen on those same showers; cloud arrival times are often
+wrong.*
+
+**Kept the same light for science and for pictures?** The nova patrol
+searches each night's frames of M31 and M33 for anything new; the same
+stacks then join every other night's in one Siril mosaic
+([how](picture-workflow.md#every-night-as-one-picture)). *Both joined from
+kept nights, 20 December 2026; the patrol handing over by itself has not been seen on
+a real night.*
+
+**Saw nothing: but would it have shown?** One star is measured frame by
+frame with Photutils against fixed comparison stars, check stars kept apart
+to say how good the night was. Then fades of known depth are planted in the
+recorded frames, to find the smallest that would have been noticed
+([result](results.md#how-small-a-fade-would-be-seen-21-december-2026)).
+*0.10 mag on Tabby's star; planted, not a real fade.*
 
 **Setting up before dark?** An experimental mode looks for Polaris by day,
 when nothing else near the pole would show. `polaris.py` checks whether the sky, the Sun
@@ -93,8 +115,9 @@ arrives, re-centres when the target wanders, and stacks the good ones. The
 live picture is never the last word: every raw frame is kept, and the quality
 pass goes back over them afterwards to choose, weight and clip, so a better
 method next month can remake last night's picture
-([How a picture is made](imaging.md)). *Real runs of 48 and 207 frames
-have been stacked; the newest fixes have not yet been through a real run.*
+([How a picture is made](imaging.md)). *Over 10,000 frames
+kept on 30 nights to 20 December 2026; longer exposures need guiding, by PHD2, which
+has guided one short run here.*
 
 ## Everything it does
 
@@ -110,11 +133,13 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 
 **Observe**
 
-- 🌙 **Plans tonight's observing**: darkness, Moon, and a GO / MARGINAL / NO-GO verdict, with the discovery programmes timed into the clear spell
-- 🗓️ **Runs the whole night** (`schedule.py`): the agreed steps in order, not before their times; a failed step stops the rest and fetches you; at the end it parks the mount and tells you (each piece proven; a whole night ended by it alone, not yet)
+- 🌙 **Plans tonight's observing** ([the briefing](night-planner.md)): darkness, the Moon, what each programme still needs, and stars [another project asks for](research-requests.md); the agent weighs them and writes a briefing. `./ty tonight` gives a plain GO / MARGINAL / NO-GO
+- 🤖 **Lets an AI agent run the night** ([how](ai-operated-night.md)): it watches the frames, extends, defers or drops a step, and hands over to a fresh session (Claude Code and ChatGPT's Codex have both run real nights)
+- 🗓️ **Runs the whole night** (`schedule.py`): the agreed steps in order, not before their times; a failed step stops the rest and fetches you; at the end it parks the mount and tells you (done unattended, 4 November 2026)
 - 🧭 **Plate-solves and centres GoTos automatically** (`goto M27 --solve`)
 - 🔭 **Controls SynScan mounts** through the handset, with the handset's clock errors corrected
 - 📷 **Captures and stacks images**: every raw frame kept, poor frames rejected, stars lined up to a fraction of a pixel, satellite trails clipped out, and the whole stack rebuilt from the raw frames afterwards
+- 🎯 **Guides with PHD2**, dithers included, through INDI's EQMod (one short run under real stars)
 - ❄️ **Runs a cooled mono camera and filter wheel**: cooled slowly once and held cold all night (`keeper.py`), several filters and targets in one cold session (`shoot.py --blocks`), finished pictures, colour or narrowband, made with Siril's standard workflow (`picture.py`)
 - 🎯 **Holds a transit's target on the same pixels all night** (`shoot.py --hold`), learning how the mount answers first (simulator only so far)
 
@@ -122,9 +147,9 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 
 - 📐 **Measures the polar alignment**, by night from three plate solves, and says which way to turn each adjuster; before dark from Polaris alone is experimental (not yet found by day)
 - 🧮 **Makes the best of a rough polar alignment**: predicts the drift it causes anywhere in the sky and creeps a motor against it
-- 🔊 **Focuses**: with a motor focuser by itself, or by ear with your hand on the knob: a click and a tone for every frame, and a few words at the turning points
+- 🔊 **Focuses**: with a motor focuser through Ekos, or by ear with your hand on the knob: a click and a tone for every frame, and a few words at the turning points
 - 📏 **Measures itself**: the true home, the pointing on each side, the camera's real shutter time and stripes, how deep each picture reaches (planted fake stars) and how precise its photometry is
-- 🎯 **Ranks targets for your actual sky**: altitude, moonlight, light pollution, and your own skyline, measured from a phone panorama or by the telescope
+- 🎯 **Ranks targets for your actual sky**: altitude, moonlight, light pollution, and your own [skyline](skyline.md), measured by a security camera, a phone panorama or the telescope
 
 **Discover** ([the discovery station](discovery.md))
 
@@ -139,8 +164,9 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 
 **Operate** ([alerts](alerts.md))
 
-- ☁️ **Checks cloud, rain, wind, dew and seeing**, from the forecast and from its own frames, plus a live satellite cloud picture
+- ☁️ **Checks cloud, rain, wind, dew and seeing**, from radar, satellite, forecast, a security camera and its own frames ([weather](weather.md))
 - 📱 **Tells you what matters, by the right channel**: candidates and the end of the night on Telegram with the evidence; for hands now, every light in the house, a spoken sentence on a speaker, and your phone
+- 💾 **Keeps a second copy** of every session on another computer, checked file by file (`backup.py`)
 - 🛑 **Keeps the mount inside physical limits**, with a motion lock, the handset's state checked before each move, and moves checked against what the camera saw
 
 **Reason** ([for programs and AI agents](agents/README.md))
@@ -151,7 +177,7 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 
 - 🏠 **Shows it all on a status page** you can watch from indoors, and a public live page with the place left out
 - 📺 **Broadcasts the night live on YouTube and Twitch**: the stack building up, what the object is and why it matters, a presenter that explains the method, cards between targets, and chat commands that let viewers ask but not operate
-- 🧪 **Has a complete pretend rig built in**: the demo runs the real centring, hand-focusing and imaging code (not Ekos's autofocus or PHD2's guiding) against a simulated mount, camera and sky
+- 🧪 **Has a complete pretend rig built in**: the demo runs the real centring, hand-focusing and imaging code against a simulated mount, camera and sky, and guides through PHD2's own simulator where PHD2 is installed; not Ekos's autofocus
 
 Every script and what it does: [Commands](commands.md).
 
