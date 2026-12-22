@@ -19,6 +19,7 @@ Want to read or change the code: [Architecture](architecture.md).
 
 | I want to... | Start with |
 |---|---|
+| See what it is like to use, before installing anything | [Conversations at the telescope](conversations.md): real questions and replies |
 | Make my Sky-Watcher SynScan mount's GoTos land on target | [SynScan automation](https://ryanclinton.uk/projects/telescopeyoke/synscan-automation/), then [From box to first galaxy](first-night.md) |
 | Fix a home position or polar alignment set by eye | [Calibrating a mount](calibration.md): home found from 10.66° out to 0.19° on a real EQ3 |
 | Teach a planner about the house and trees in the way | [The garden's skyline](skyline.md) |

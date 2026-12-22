@@ -62,13 +62,35 @@ target with its time, exposure and distance from the Moon.
 
 ![The proposed schedule from the evening's planning page](docs/nights/2026-12-21/screenshots/proposed-schedule.png)
 
-**Asked about the sky.** The same evening, during a shower: the radar, its
-nowcast, the Met Office's blend, the satellite and the airports' cloud
-reports, set side by side and weighed, where they agree and where not.
+**Asked, at the telescope.** Real questions and replies from observing nights,
+redrawn from the saved sessions, word for word. How each one turned out, and
+fourteen more: [Conversations at the telescope](docs/conversations.md).
 
-![Asked whether the rain would have passed by 21:15](docs/nights/2026-12-21/screenshots/rain-question.png)
+![Asked what the focus is like: far out, then brought back by the motor focuser](docs/conversations/focus.png)
 
-![Asked what the airports' cloud sensors were saying](docs/nights/2026-12-21/screenshots/airports-question.png)
+<details>
+<summary>A polar alignment, one turn at a time: 2.73° down to 0.62°</summary>
+
+![A polar alignment as a conversation: measure, turn, measure again](docs/conversations/polar-alignment.png)
+
+</details>
+
+![Asked for the rest of the night in full: the plan as a table](docs/conversations/rest-of-the-night.png)
+
+![Asked how the guiding is looking](docs/conversations/guiding.png)
+
+![Asked why so long on one filter: it agrees, and changes the plan](docs/conversations/one-filter.png)
+
+<details>
+<summary>Is it the kitchen light? A test made together, and its result</summary>
+
+![Testing whether the kitchen light spoils the frames](docs/conversations/kitchen-light.png)
+
+</details>
+
+![Asked whether the rain would have passed by 21:15: five sources weighed](docs/conversations/will-the-rain-pass.png)
+
+![The night ended: parked, the camera warming, no science frames](docs/conversations/calling-it.png)
 
 <a id="what-it-has-done"></a>
 
