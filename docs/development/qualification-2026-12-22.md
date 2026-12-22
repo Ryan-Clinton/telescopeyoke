@@ -350,3 +350,12 @@ watches the radar or brings the kit in. This is a rule for the owner and the age
 | Polar alignment, true home | initial setup |
 | PHD2 calibration on real stars, then guiding and dither | first clear spell |
 | Stellar autofocus | first clear spell |
+
+### EUMETSAT signed in again, 16:35 UT
+
+The owner signed in through the browser; the code was exchanged (access to 00:33 UT, renewed by
+EUMDAC). A fresh reading came through: `./ty clouds --approach` read the 16:10 UT scan "by
+EUMETSAT's operational cloud mask" (thin or broken cloud over the site). The first sign-in had
+lasted about 4 days 7 hours, not the 30 days assumed (`scripts/eumetsat_login.py`'s note): why
+EUMETSAT refused its refresh token is still open; if it is the sign-in session's age, the next
+refusal comes about 26 December.
