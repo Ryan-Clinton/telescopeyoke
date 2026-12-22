@@ -32,9 +32,8 @@ next target, and other work held up the report).
    - If an observing process could not be stopped it does **not** park, as
      that process may still move the mount; it says so and tells the phone.
      Act on that first.
-   - Work owed that needs the camera cold (`./ty jobs` lists it;
-     `./ty jobs --start-owed NAME`) comes before this only when the person
-     is not waiting to bring the kit in.
+   - Nothing owed holds it, cold-camera work included: that stays owed for
+     another night.
 2. **Say when it is parked, and when the camera is warm.** The rain watch,
    the security camera's watch and the live view stay on: the kit is still
    outside.

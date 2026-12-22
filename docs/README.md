@@ -22,9 +22,9 @@ Want to read or change the code: [Architecture](architecture.md).
 | See what it is like to use, before installing anything | [Conversations at the telescope](conversations.md): real questions and replies |
 | Make my Sky-Watcher SynScan mount's GoTos land on target | [SynScan automation](https://ryanclinton.uk/projects/telescopeyoke/synscan-automation/), then [From box to first galaxy](first-night.md) |
 | Fix a home position or polar alignment set by eye | [Calibrating a mount](calibration.md): home found from 10.66° out to 0.19° on a real EQ3 |
-| Teach a planner about the house and trees in the way | [The garden's skyline](skyline.md) |
-| Know when rain or cloud is coming, and how far to trust it | [Knowing what the sky will do](weather.md) |
-| Have my own project's targets observed | [Observing for another project](research-requests.md) |
+| Teach a planner about the house and trees in the way | [Automated telescope horizon mapping using cameras and Hugin](skyline.md) |
+| Know when rain or cloud is coming, and how far to trust it | [Astronomical weather monitoring and rain nowcasting](weather.md) |
+| Have my own project's targets observed | [Automated astronomical follow-up observations](research-requests.md) |
 | Know why a night run by NINA and PHD2 went wrong | [The companion](https://ryanclinton.uk/projects/telescopeyoke/nina-phd2-night-analysis/) |
 | Have an AI agent (Claude Code or ChatGPT's Codex) help run a telescope, with code keeping control of what moves | [With an AI agent](../README.md#with-an-ai-agent), [A person and an AI, together](agents/README.md#a-person-and-an-ai-together), [For programs and AI agents](agents/README.md) |
 | Hunt for novae and new transients, or time exoplanet transits | [Discovery](discovery.md) and [results so far](results.md), each with its limits: no transient of its own found yet |
@@ -50,8 +50,8 @@ Want to read or change the code: [Architecture](architecture.md).
 | [The motor focuser](focuser.md) | record | The project's own focuser motor and what it can lift: a NEMA 17 on a TMC2209, working since 18 November 2026. |
 | [Building the focuser](focuser-build.md) | story | From the first 28BYJ-48 on 12 October 2026 to the NEMA 17's first light. |
 | [How a picture is made](imaging.md) | guide | Calibration, frame checks, lining up, stacking, the quality pass. |
-| [The garden's skyline](skyline.md) | guide | Four ways to measure what is in the way, and how each is checked. |
-| [Knowing what the sky will do](weather.md) | guide | Radar, nowcast, satellite and a security camera: what each gives, and its score. |
+| [Automated telescope horizon mapping using cameras and Hugin](skyline.md) | guide | Four ways to measure what is in the way, and how each is checked. |
+| [Astronomical weather monitoring and rain nowcasting](weather.md) | guide | Radar, nowcast, satellite and a security camera: what each gives, and its score. |
 | [Imaging the Moon](lucky-imaging.md) | guide | Short frames, no stars to solve on. |
 | [The mount is wonky; measure how wonky](tracking.md) | guide | Drift from a rough polar alignment, and how it is cancelled. |
 | [Collimation](collimation.md) | guide | Lining the 150P's mirrors up. |
@@ -67,7 +67,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | [Looking for something new](discovery.md) | guide and specification | The discovery station: novae in M31 and M33, transits, public alerts, and its phases. |
 | [Tabby's star](tabby-flagship.md) | record | A paper's orbital-period windows rebuilt from Kepler's data, and the programme that follows. |
 | [Why the Dec drive loses motion](dec-investigation.md) | record | Weeks of measurements on an EQ3 Pro's worm drive; the [engineering briefing](nights/2026-12-10/engineering-briefing.md) is its summary for gear people. |
-| [Observing for another project](research-requests.md) | guide | Stars another project asks for, measured and answered. |
+| [Automated astronomical follow-up observations](research-requests.md) | guide | Stars another project asks for, measured and answered. |
 | [Discovery results](discovery/results.md) | record | What each phase measured. |
 | [The WASP-12 b transit](discovery/transit-wasp12b-2026-10-20/README.md) | record | The evidence from 20 October 2026: dimming seen, not a detection. |
 | [Searching the Kepler archive](archive.md) | guide and record | Tabby-like dips in Kepler's and TESS's light curves. |

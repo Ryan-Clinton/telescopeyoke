@@ -54,6 +54,8 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 - Dec home out about 3.5° (17 December 2026): the first solve after EQMod's GoTo to M45 was off by +219' in Dec, and polaralign said home was out by at least 3.2° on Dec. The physical home mark, the encoder reference EQMod adopted and the pointing error are not yet told apart. Check with `./ty mount findhome` / `truehome` on the next clear night.
 
+- `shoot.py`'s stage history calls the guider "native" when `[guider] backend` is unset, though PHD2 is the only guider and
+  nothing else reads that setting (22 December 2026). One line in `record` of a run's stages; needs the qualification finished, as code is held for it.
 - PHD2's dithers, compared by its own log: random against spiral, and RA only (Dec is slow to reverse here), each with the
   seconds to settle that `shoot.py` now prints. Ours have settled in 8 to 23 s, some hitting the 50 s limit on 14 December.
   Choose by the seconds lost and the pattern left in the stack; no dither code of our own.

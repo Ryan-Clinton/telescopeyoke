@@ -17,6 +17,9 @@ alignment, a garden with a house in the way: each is **measured instead of
 assumed**, then corrected or planned around. An AI coding agent can run the
 night with it, while ordinary code, not the AI, decides what may move.
 
+**In real use:** 10,025 frames kept, 51.4 hours of exposure, over 30 observing
+nights from 3 October to 20 December 2026 (`./ty stats`).
+
 > **What you are reading about.** This page describes the `main` branch. The
 > release to download, **0.4.2** (20 November 2026), is a month older and
 > lacks much of it: [what is in which](#release-or-development-version).
@@ -127,8 +130,8 @@ Each is marked with how far it has been proven: **sky** (under real stars),
   [How requests work](docs/research-requests.md). *Partly: three stars'
   first nights; no event observed.*
 - **It says what it could not have seen.** Brightness by Photutils against
-  check stars, with faint fades planted in the real frames to find which would
-  have shown. [The figures](docs/results.md#how-small-a-fade-would-be-seen-21-december-2026).
+  check stars, with faint fades planted in the measured brightness of real runs to
+  find which would have shown. [The figures](docs/results.md#how-small-a-fade-would-be-seen-21-december-2026).
   *Partly: 0.10 mag on Tabby's star.*
 - **One night, two products.** The nova patrol's frames are searched for
   anything new, and the same light is added to Siril mosaics of M31 and M33.
@@ -175,7 +178,7 @@ that already do a job well.
 | Autofocus | Ekos, with myFocuserPro2 | 18 December |
 | Plate solving | ASTAP | October |
 | Finished pictures and mosaics | [Siril](https://siril.org) | 11 December |
-| Star brightness | [Photutils](https://photutils.readthedocs.io) | 20 December |
+| Star brightness (`photometry.py`) | [Photutils](https://photutils.readthedocs.io); the older nightly look at Tabby's star (`starwatch.py`) has [not moved to it yet](docs/roadmap.md#handing-work-to-established-software) | 20 December |
 | Rain nowcast | pySTEPS on Met Office radar | 18 December |
 | Skyline panorama | Hugin | 21 December |
 
@@ -270,7 +273,7 @@ AI agent.
 | Commands | `./mount.py`, `python mount.py`, and `./ty` for some | `./ty NAME` for everything; the scripts are in `scripts/` |
 | Guiding | the project's own guider, or PHD2 | PHD2 only |
 | Autofocus | the project's own | Ekos, with an INDI focuser |
-| Star brightness | the project's own | Photutils |
+| Star brightness | the project's own | Photutils in `photometry.py`; `starwatch.py` still the project's own |
 | Rain and cloud | RainViewer radar and our own satellite reading | Met Office radar, pySTEPS, IMPROVER, EUMETSAT's cloud mask |
 | Only on `main` | | the evening's briefing, requests from other projects, the security-camera skyline and cloud map, the job board, a checked second copy of the data, the guided demo |
 

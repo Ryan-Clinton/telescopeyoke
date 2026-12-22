@@ -248,13 +248,8 @@ archive = ""
 # arcseconds a pixel. The guide camera is the Altair GPCAM (guidecam.py).
 # [guider]
 # focal_mm = 162
-# How guide pulses reach the mount: "st4" (the guide camera's ST4 lead, the
-# default) or "mount" (the mount's own link, both axes, no ST4 lead; on
-# trial). ./ty guidecam calibrate or guide --pulses beats it.
-# pulses = "st4"
-# Guiding by PHD2 instead (phd2.py): its server on (Tools > Enable Server),
-# its camera and mount connected in PHD2, then
-# backend = "phd2"
+# Guiding is PHD2's (phd2.py): its server on (Tools > Enable Server), its
+# camera and mount connected in PHD2. Where it answers:
 # phd2_address = "127.0.0.1:4400"
 
 [pictures]

@@ -87,7 +87,7 @@ are the evidence.
 | Skyline by the security camera and Hugin (`skysweep.py`) | ⚠️ Partly | one garden, 21 December; in use after the owner's check. The house, 2 m from the camera, is an estimate, and no bearing has been checked against stars ([Skyline](skyline.md)) |
 | Skyline checked against a night's frames (`skylinecheck.py`) | ✅ Hardware | run on 3 November's frames; not yet on the new skyline |
 | Skyline from a phone panorama | ⚠️ Partly | found in real panoramas, never tied to the compass |
-| Rain: Met Office radar, pySTEPS nowcast, IMPROVER | ⚠️ Partly | in use since 18 December. In a seven-day replay it warned of 26 of 26 showers, 16% of warnings false; the rule was chosen on those same showers ([Weather](weather.md)) |
+| Rain: Met Office radar, pySTEPS nowcast, IMPROVER | ⚠️ Partly | in use since 18 December. In a seven-day replay it warned of 26 of 26 showers, 16% of warnings false; the rule was chosen on those same showers. On its first scored day, 21 December, 23 of 58 judged forecasts had the arrival on time ([Weather](weather.md#rain)) |
 | Cloud: EUMETSAT's cloud mask | ⚠️ Partly | in use since 18 December; right on 16 of 27 looks against the camera, the same as what it replaced |
 | Cloud: the security camera, star by star (`skycam.py`) | ⚠️ Partly | followed cloud on 20 December; not yet compared with the telescope's frames over a night. Needs calibrating again since the skyline sweep |
 | Lights, speaker and phone alerts | ✅ Hardware | the call that woke the author when a run stopped (20 October) |
@@ -98,7 +98,7 @@ are the evidence.
 |---|---|---|
 | Nova patrols: subtraction, candidates, vetting | ⚠️ Partly | planted fakes recovered on real stacks; no find of its own. M31 and M33's main fields have no 183M reference in L yet |
 | One star's brightness (Photutils) | ⚠️ Partly | about 0.02 mag from night to night, one field ([20 December](nights/2026-12-20/photometry.md)) |
-| How small a fade it would see | ⚠️ Partly | by fades planted in eight recorded runs, 21 December: on Tabby's star 0.10 mag always found, 0.03 mag in one run of five; on the three requested stars 0.30 mag always found, 0.10 mag not reliably ([result](results.md#how-small-a-fade-would-be-seen-21-december-2026)) |
+| How small a fade it would see | ⚠️ Partly | by fades planted in the measured brightness of eight recorded runs, 21 December: on Tabby's star 0.10 mag always found, 0.03 mag in one run of five; on the three requested stars 0.30 mag always found, 0.10 mag not reliably ([result](results.md#how-small-a-fade-would-be-seen-21-december-2026)) |
 | Stars another project asks for (`askedfor.py`) | ⚠️ Partly | three observed and measured on 20 December, on nights outside their events: a first usual level for each, and no finding. No predicted event has been observed |
 | Exoplanet transits | ⚠️ Partly | one attempt, WASP-12 b: dimming seen, not a detection |
 | Photometric hold (`shoot.py --hold`) | 🧪 Simulated | |

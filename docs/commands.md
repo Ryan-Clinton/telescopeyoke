@@ -65,7 +65,7 @@ says what each script does.
 | `skycam.py` | Maps the cloud in a Reolink security camera's view, star by star, from its stacked stills ([Weather](weather.md#the-security-camera-star-by-star)). |
 | `skysweep.py` | The skyline from that camera by day, with no mount: a sweep, stitched by Hugin, set aside until a person has checked it ([Skyline](skyline.md)). |
 | `skylinecheck.py` | A recorded night's frames set against the skyline in use: which were taken under it, and how many were kept. |
-| `askedfor.py` | Stars another project asks to have watched, and which of their events can be seen ([Observing for another project](research-requests.md)). |
+| `askedfor.py` | Stars another project asks to have watched, and which of their events can be seen ([Automated astronomical follow-up observations](research-requests.md)). |
 | `guidegraph.py` | Draws a guiding graph (RA and Dec error and the pulses, as PHD2 shows it) of one run from the guider's frame log, to `web/guide-graph.png` and sent by Telegram (`--no-send` keeps it here); `--list` gives each run's RMS, `--date` and `--run` pick one. |
 | `rain.py` | Rain at the site: the Met Office 1 km radar composite now, the pySTEPS nowcast for 2 h (when rain is due and for how long) and the Met Office IMPROVER blend's chance of rain each hour, read by `metoffice.py` in `cache/weather-venv`; `--watch --every 15 --flash ROOM` warns (rain here, or due within 45 min), `--json` |
 | `doctor.py` | Checks what is installed and connected, and says what is ready: planner, mount, imaging. `--report` writes the same out to post as a hardware report, with the mount's model and the handset's firmware as the handset gives them, and your location left out; `--probe PORT` adds what answers on a serial port you name. |

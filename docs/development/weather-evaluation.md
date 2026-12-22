@@ -9,8 +9,8 @@ rain movement and our cloud thresholds are removed. Installing it:
 **What is shown, and what is not.** Over 26 showers of a seven-day replay the
 nowcast alone warned of 23 (median 40 min ahead, 14% of warnings false); with
 IMPROVER at 60%, all 26 (55 min, 16%). The combined rule was chosen on those
-same showers, so this is not independent evidence, and no night's watch has
-been scored yet.
+same showers, so this is not independent evidence. The first scored day is
+21 December 2026 ([Weather](../weather.md#rain)).
 
 **Everything below is the dated record** of 17 and 18 December 2026, in the order
 it was found. Where it says what is in use or still to do, the lines above hold.

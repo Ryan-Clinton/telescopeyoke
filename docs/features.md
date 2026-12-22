@@ -42,7 +42,7 @@ plans under it: targets behind the roof are not recommended, and a GoTo to
 one is refused. A security camera on the telescope's spot can sweep the view
 for Hugin to stitch, with no mount and no clear sky; or the telescope looks
 for itself; or you give it a phone panorama. Each spot in the garden keeps
-its own skyline ([The garden's skyline](skyline.md)). *The camera's sweep:
+its own skyline ([Automated telescope horizon mapping using cameras and Hugin](skyline.md)). *The camera's sweep:
 one garden, 21 December 2026, in use after the owner's check, the stretch by the
 house an estimate. The telescope's own survey: by day, 28 bearings in 34
 minutes, 17 October. A panorama tied to the compass: not yet proven.*
@@ -51,7 +51,7 @@ minutes, 17 October. A panorama tied to the compass: not yet proven.*
 nowcast and the IMPROVER blend say when rain is due; EUMETSAT's cloud mask
 says where the cloud's edge is; a garden security camera maps the cloud in
 its view star by star. Each is scored against what was then seen
-([Knowing what the sky will do](weather.md)). *In use since 18 December 2026. The
+([Astronomical weather monitoring and rain nowcasting](weather.md)). *In use since 18 December 2026. The
 rain rule warned of all 26 showers in a seven-day replay, 16% of its warnings
 false, but was chosen on those same showers; cloud arrival times are often
 wrong.*
@@ -66,7 +66,7 @@ a real night.*
 **Saw nothing: but would it have shown?** One star is measured frame by
 frame with Photutils against fixed comparison stars, check stars kept apart
 to say how good the night was. Then fades of known depth are planted in the
-recorded frames, to find the smallest that would have been noticed
+measured brightness of recorded runs (not in the pictures), to find the smallest that would have been noticed
 ([result](results.md#how-small-a-fade-would-be-seen-21-december-2026)).
 *0.10 mag on Tabby's star; planted, not a real fade.*
 

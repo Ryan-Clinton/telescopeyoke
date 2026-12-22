@@ -197,7 +197,10 @@ yet found anything new.
   minutes ahead, 14% of warnings false); with the Met Office blend at 60% as
   well, all 26 (55 minutes, 16%).
 - **Limits:** the rule was chosen on the same showers, and rain was judged by
-  the radar the nowcast is made from. No real night has been scored.
+  the radar the nowcast is made from.
+- **Since:** the first scored day, 21 December: of 58 judged forecasts of when
+  rain would arrive, 23 on time, 28 early or late, 4 false alarms, 3 missed.
+  One day, several forecasts to a shower.
 - **Record:** [Weather evaluation](development/weather-evaluation.md).
 
 ## Novae in M31 and M33: the patrol, October and November 2026

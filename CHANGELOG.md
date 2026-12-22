@@ -34,6 +34,7 @@ for. How far each is proven is in
   --weather` ([Weather](docs/weather.md)).
 - **One star's brightness by Photutils** (20 December): `photometry.py`, its check
   stars kept apart; `fadestudy.py` says how small a fade would have shown.
+  `starwatch.py` still uses the project's own measuring.
 
 ### Planning and running the night
 

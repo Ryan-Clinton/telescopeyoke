@@ -1,4 +1,4 @@
-# Knowing what the sky will do
+# Astronomical weather monitoring and rain nowcasting
 
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
@@ -36,8 +36,13 @@ showers:
 The rule was chosen on those same showers, and what "rained" meant was the
 same radar the nowcast is made from. So this is not independent evidence.
 Two rain gauges 15 to 18 km away had rain within half an hour of 14 of the 26,
-which shows only that the radar was not inventing showers. No figure for real
-nights exists yet.
+which shows only that the radar was not inventing showers.
+
+**The first scored day**, 21 December 2026, was showery. Of the 58 forecasts of
+when rain would arrive that could be judged, 23 were on time, 28 early or late,
+4 false alarms and 3 missed the rain. They are not independent (several were
+made for each shower), and it is one day. This judges the arrival time, a
+harder question than whether a warning was right.
 
 ## Cloud
 

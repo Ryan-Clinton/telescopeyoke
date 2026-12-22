@@ -25,7 +25,7 @@ development unless PHD2 cannot be used.
 
 The order on the owner's rig ([the plan and its record](development/phd2-plan.md)):
 
-1. In `config.toml`, `[mount] link = "indi"` and `[guider] backend = "phd2"`,
+1. In `config.toml`, `[mount] link = "indi"`
    first: `./ty doctor` then leaves the EQDIR lead to EQMod.
 2. The mount switched on at home, nothing else having talked to it:
    `./ty bg eqmod --kind service -- ./ty indimount serve` (EQMod and the guide
@@ -35,15 +35,15 @@ The order on the owner's rig ([the plan and its record](development/phd2-plan.md
    computer, either starts its own, hidden, with this rig's equipment, and ends
    it afterwards. One already open is used only if its profile is this rig's.
    `./ty phd2 status` reads it.
-4. Back to the native link afterwards: both settings put back, the service
+4. Back to the native link afterwards: the setting put back, the service
    stopped, and `./ty mount sethome` with the tube at home.
 
 ## What `shoot.py --guide` asks of PHD2
 
-For a rig whose guiding is PHD2 (any guide camera and mount connection PHD2
-has), `[guider] backend = "phd2"` and `phd2_address` ("HOST:PORT",
-127.0.0.1:4400 unless set) make `shoot.py --guide` use PHD2 through its
-server (Tools > Enable Server) in place of the project's guider (`phd2.py`).
+`shoot.py --guide` always guides by PHD2, through its server (Tools > Enable
+Server), with any guide camera and mount connection PHD2 has (`phd2.py`).
+`[guider] phd2_address` ("HOST:PORT", 127.0.0.1:4400 unless set) says where it
+is. There is no guider to choose (release 0.4.2 has `backend = "phd2"` for it).
 PHD2 keeps its own calibration, star, exposure and Dec guide mode. The run
 asks it to guide and waits for it to settle; stops it before each GoTo and
 asks again after; dithers by it (its own direction, the size from
