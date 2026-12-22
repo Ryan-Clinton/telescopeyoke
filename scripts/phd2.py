@@ -272,6 +272,8 @@ class Supervisor:
         for _ in range(120):
             try:
                 self.link = Phd2(f"127.0.0.1:{port}")
+                if config.DEMO:     # as sim() sets it: the simulator's star is lost at its default
+                    self.link.call("set_exposure", [1000])
                 return True
             except Refusal:
                 time.sleep(0.5)

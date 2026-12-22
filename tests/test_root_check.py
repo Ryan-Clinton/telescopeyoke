@@ -102,11 +102,17 @@ def test_the_demo_never_guides_through_the_persons_phd2(monkeypatch):
     started = []
     monkeypatch.setattr(phd2, "_hidden_phd2", lambda instance, settings, home: started.append(
         (instance, settings, home)) or (None, 4401))
-    monkeypatch.setattr(phd2, "Phd2", lambda address: address)
+    calls = []
+
+    class Link:
+        def call(self, method, params=None):
+            calls.append((method, params))
+    monkeypatch.setattr(phd2, "Phd2", lambda address: Link())
     sup = phd2.Supervisor.__new__(phd2.Supervisor)
     sup.say = lambda s: None
     assert sup._launch() is True
     assert started == [(phd2.SIM_INSTANCE, phd2.SIM_PROFILE, "phd2-sim-home")]
+    assert calls == [("set_exposure", [1000])]      # as sim() sets it
     assert phd2.Supervisor(say=lambda s: None).profile == "Simulator"
     monkeypatch.setattr(config, "DEMO", False)
     assert phd2.address().endswith(":4400") or "phd2_address" in str(config.hardware().get("guider", {}))
