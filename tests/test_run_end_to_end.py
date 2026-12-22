@@ -11,7 +11,7 @@ ROOT = Path(__file__).parent.parent
 
 def test_a_run_takes_processes_and_keeps_its_frames(tmp_path):
     env = {**os.environ, "TY_DEMO": "1", "TY_DEMO_FAST": "1", "TY_DATA": str(tmp_path)}
-    done = subprocess.run([sys.executable, "shoot.py", "M27", "--frames", "4", "--no-live"],
+    done = subprocess.run([sys.executable, str(ROOT / "scripts" / "shoot.py"), "M27", "--frames", "4", "--no-live"],
                           cwd=ROOT, env=env, capture_output=True, text=True, timeout=90)
     assert done.returncode == 0, (done.stdout + done.stderr)[-2000:]
     assert "4 captured, 4 accepted" in done.stdout, done.stdout[-2000:]
