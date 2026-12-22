@@ -141,6 +141,7 @@ def test_a_result_is_kept_once_a_run_and_matches_its_schema(tmp_path, monkeypatc
     kept = json.loads(path.read_text())
     assert [r["quality"] for r in kept["runs"]] == ["doubtful"] and kept["runs"][0]["comparisons"] == ["2"]
     records.check(kept, "askedfor#/$defs/result")
+    assert kept["runs"][0]["baseline"] == {"counts": False, "why": "judged doubtful"}
 
 
 # --- the brightness itself ---------------------------------------------------

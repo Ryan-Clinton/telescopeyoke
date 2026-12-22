@@ -209,16 +209,30 @@ def sessions(r):
     return out
 
 
+def baseline_verdict(r, s, cfg, book=None):
+    """Whether one run counts towards the star's baseline, and why not: the
+    same tests baseline_nights makes, said in words, so the project that
+    asked reads the verdict in each result instead of working it out (its
+    request, 21 December 2026). `book` is the star's series where known."""
+    from photometry import comparable
+    band, least = band_of(r, cfg)[0], ENOUGH * (r.get("baseline") or {}).get("minutes", 0)
+    book = series(r, band) if book is None else book
+    why = ("inside an event" if s.get("in_event") else
+           f"judged {s.get('quality')}" if s.get("quality") != "good" else
+           f"in {s.get('filter')}, not {band}" if s.get("filter") != band else
+           f"{s.get('minutes', 0):.0f} min, under the {least:.0f} needed" if s.get("minutes", 0) < least else
+           "not taken or measured as the star's series is" if not comparable(s, book) else "")
+    return {"counts": not why, "why": why or "a usual-brightness night"}
+
+
 def baseline_nights(r, runs, cfg):
     """The nights of its usual brightness had: a run outside its events,
     judged good, in the filter wanted, ENOUGH of the minutes asked for, and
     taken and measured as the star's series is, so that photometry.py uses it too."""
-    from photometry import comparable
-    band, least = band_of(r, cfg)[0], ENOUGH * (r.get("baseline") or {}).get("minutes", 0)
+    band = band_of(r, cfg)[0]
     book = series(r, band)
     return {(when(s["started"]) - timedelta(hours=12)).date() for s in runs
-            if not s["in_event"] and s["quality"] == "good" and s["filter"] == band and s["minutes"] >= least
-            and comparable(s, book)}
+            if baseline_verdict(r, s, cfg, book)["counts"]}
 
 
 def visited(r, e, runs, cfg):
@@ -243,6 +257,8 @@ def keep_result(r, m, stars):
     path.parent.mkdir(exist_ok=True)
     run = {k: m[k] for k in ("session", "start", "end", "filter", "exposure_s", "gain", "frames", "quality", "why",
                              "found", "shows", "shallowest_fade", "coverage", "request", "points", "in_event", "level", "masters")}
+    run["baseline"] = baseline_verdict(r, {**m, "minutes": (when(m["end"]) - when(m["start"])).total_seconds() / 60},
+                                       config.hardware())
     run |= {"comparisons": [stars["ids"][i] for i in m["comparison_used"]],
             "checks": [stars["ids"][i] for i in stars["checks"]], "zero_point_scatter": m["check_scatter"], "check_expected": m.get("check_expected"),
             "check_moved": m.get("check_moved"), "check_spread": m.get("check_spread"), "code": (records.provenance().get("git_commit") or "unknown")[:12],

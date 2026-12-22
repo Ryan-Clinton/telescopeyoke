@@ -455,6 +455,23 @@
           }
          }
         }
+       },
+       "baseline": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "counts",
+         "why"
+        ],
+        "properties": {
+         "counts": {
+          "type": "boolean"
+         },
+         "why": {
+          "type": "string"
+         }
+        },
+        "description": "Whether this run counts towards the star's baseline (askedfor.baseline_verdict), and why or why not."
        }
       }
      }
