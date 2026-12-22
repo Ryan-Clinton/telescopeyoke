@@ -570,6 +570,12 @@ def transients(ctx, rep, planned=()):
             question=f"its brightness now: type {s['type']}, mag {s['mag']:g} on {s['last_seen']}, peak {s['peak_mag']}",
             ra=s["ra"], dec=s["dec"], minutes=10, least=10, band="L" if "L" in ctx.wheel else None,
             command=shoot(ctx, s["name"], "L", 10), done=runs([s["name"], s["id"]])))
+    for s in rep.get("transients", []):
+        out.append(candidate(
+            ctx, id=slug(s["id"]), name=f"{s['id']} ({s['type']})", kind="new transient", source="Transient Name Server",
+            question=f"its brightness now: mag {s['mag']:g} when found on {s['discovered']} by {s['by']}",
+            ra=s["ra"], dec=s["dec"], minutes=10, least=10,
+            command=lambda m, name=s["id"]: f'./ty brokers --follow "{name}" --minutes {m:g}'))
     import instrument
     band = instrument.photometry_band(ctx.cfg["camera"], ctx.wheel)
     for c in rep.get("campaigns", []) if band["v_campaigns"] else []:

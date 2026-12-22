@@ -376,12 +376,50 @@ objects first seen in the last few days that its stamp classifier calls a
 supernova, keeps those up in the dark here tonight for half an hour or
 more and at or brighter than `--brighter` (17.5 by default), and names any
 that the Rochester lists already have. The Transient Name Server wants a
-key even to be searched, so it is not asked: each answer carries its TNS
+key even to be searched; it is asked when one is kept, and each answer carries its TNS
 search link for a person. Its first run, on 17 October, was given 66
 objects from ten days: 35 were not up here and the other 31 fainter than
 17.5, so nothing to point at. ALeRCE's newest ZTF detection near M31
 was on 27 June 2026 (asked on 17 October), so ZTF says nothing about M31
 this autumn, for or against a candidate of ours.
+
+**A year replayed, 22 December 2026: what this rig could have followed.** The
+Transient Name Server's whole list (22 December 2025 to 21 December 2026), each object
+at its brightest known magnitude (the Server's own, or Rochester's), against this
+site's measured skyline, darkness (Sun below -12°), the mount's 7.5 h, and
+Open-Meteo's hourly cloud (30% or less counted clear). "Could be followed" is half an
+hour of that within 21 days of discovery.
+
+| Brightest known | Found, whole sky | Could be followed | Within a night of discovery |
+|---|---|---|---|
+| 14 or brighter | 23 | 9 | 7 |
+| 15 or brighter | 63 | 21 | 11 |
+| 16 or brighter | 141 | 50 | 23 |
+| 17 or brighter | 310 | 106 | 52 |
+
+(Two rows filed at magnitude 0, a radio burst and a flux entered as a magnitude, are left out.)
+
+So about one a week at 16 or brighter, where this rig measures well. Being first is rarer:
+of those 50, 14 were both public within a day and under a clear sky within a night. The
+limits: a model's cloud is not our sky, a magnitude at discovery is often not the peak,
+the Moon was not counted, and who else observed each one was not looked at, so this
+says nothing about filling a gap in the coverage.
+
+It also showed what the evening's list was missing. Of the 11 at 15.5 or brighter that could
+be followed since 1 October, Rochester's page of supernovae had 3. Not on it: the nova
+AT 2026afvp (10.3, 18 October) and the outburst AT 2026alft (11.5, 30 November). Since
+22 December `./ty night`, `./ty tonight`, `./ty outlook` and the evening's planner list those too,
+from the Server's daily list (`feeds.transients`; a report shows the day after it is made), and
+`./ty brokers --follow "AT 2026alft"` images and measures one. Not yet used on the sky.
+
+**Our own frames against the same list.** Of the objects found since June 2026 at 18.5 or
+brighter, 12 lie in fields we have imaged. SN 2026aaiv and SN 2026sqf were known when imaged. AT 2026wpf
+(15.0, 30 July) lies 41" from SN 2026sqf in NGC 3310 and is not yet measured. The rest are in M31 (eight) and
+NGC 7331 (one), found at 17.1 to 18.3, near or below what our stacks reach. The best chance, AT 2026adgl (17.4 on 29
+September, 2.7' from M31's centre), was measured in the unfiltered stacks from 4 October on and not recovered: one stack of 13
+October gives 17.42 ± 0.26, but the other of the same session shows nothing to 17.96. Only
+one was found after we had imaged its place, AT 2026anfz in M31 (18.27, 13 December), fainter than those stacks reach. `./ty forced FIELD RA DEC` is how a place is
+looked up; a standing cross-match waits until there is more in the archive to match.
 
 **The month's search, 17 October 2026.** `./ty brokers --unreported`
 looks back 30 days, keeps what is bright enough whether it is up here or

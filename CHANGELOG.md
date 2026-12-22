@@ -41,6 +41,10 @@ for. How far each is proven is in
 - **The evening's briefing** (20 December): `./ty plan` gathers the facts, the
   agent writes the briefing, one page shows it
   ([The briefing](docs/night-planner.md)).
+- **Bright new transients of any kind in the evening's list** (22 December): novae, outbursts and
+  unclassified reports from the Transient Name Server, which Rochester's page of supernovae leaves out;
+  `./ty brokers --follow "AT 2026alft"` images and measures one
+  ([A year replayed](docs/discovery/design.md#public-alerts-brokerspy)).
 - **Stars another project asks for** (20 December): `askedfor.py`
   ([how](docs/research-requests.md)).
 - **The agent runs the night** (from 5 December): steps extended, shortened,

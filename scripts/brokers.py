@@ -8,6 +8,7 @@ have seen, bright enough for this rig, and up in the dark.
     ./ty brokers --unreported         the last 30 days' bright ones nobody has reported, up here or not
     ./ty brokers --follow ZTF26acaznbf --plan     what following one would do; moves nothing
     ./ty brokers --follow ZTF26acaznbf            point at it, image it, and measure it
+    ./ty brokers --follow "AT 2026alft"           the same for one of the evening's bright new transients (TNS name)
 
 The Zwicky Transient Facility photographs the northern sky every few
 nights and publishes an alert for every change; brokers sort the alerts.
@@ -61,6 +62,7 @@ import datetime
 import json
 import math
 import os
+import re
 import time
 from pathlib import Path
 
@@ -173,6 +175,11 @@ def tns_settings():
     return (key, bot["bot_id"], bot["bot_name"]) if key else None
 
 
+def tns_marker(bot_id, bot_name):
+    """How the Server wants a bot to name itself."""
+    return "tns_marker" + json.dumps({"tns_id": bot_id, "type": "bot", "name": bot_name}, separators=(",", ":"))
+
+
 def tns_near(ra, dec, post=requests.post, settings=None, within=REPORTED_WITHIN):
     """What the Transient Name Server has within `within` arcseconds: its
     names ("SN 2026aexm", "AT 2026xyz"), [] for nothing, or None when it
@@ -181,9 +188,8 @@ def tns_near(ra, dec, post=requests.post, settings=None, within=REPORTED_WITHIN)
     if not settings:
         return None
     key, bot_id, bot_name = settings
-    marker = "tns_marker" + json.dumps({"tns_id": bot_id, "type": "bot", "name": bot_name}, separators=(",", ":"))
     try:
-        reply = post(TNS_API, headers={"User-Agent": marker}, timeout=60,
+        reply = post(TNS_API, headers={"User-Agent": tns_marker(bot_id, bot_name)}, timeout=60,
                      data={"api_key": key, "data": json.dumps({"ra": f"{ra:.5f}", "dec": f"{dec:.5f}",
                                                                "radius": f"{within:g}", "units": "arcsec"})})
         reply.raise_for_status()
@@ -215,6 +221,18 @@ def keep_target(oid, ra, dec, note):
     records.write(path, kept)
 
 
+def reported_as(name, now=None):
+    """One of tonight's bright new transients by its Transient Name Server name
+    ("AT 2026alft"), as follow() wants it: place, magnitude, day found."""
+    import feeds
+    wanted = name.replace(" ", "").lower()
+    for r in feeds.transients(now or datetime.datetime.now(datetime.timezone.utc)):
+        if r["id"].replace(" ", "").lower() == wanted:
+            return r
+    raise interface.Refusal("TARGET_UNKNOWN", f"{name} is not among the Transient Name Server's bright reports of the "
+                                              f"last {feeds.TRANSIENT_DAYS} days.")
+
+
 def follow(oid, minutes, plan=False, dry_run=False, say=print, get=requests.get, patrol_run=None, measure=None):
     """Point at one of the broker's objects, image it through the patrol, and
     measure it there. `patrol_run` and `measure` stand in for the patrol
@@ -222,14 +240,19 @@ def follow(oid, minutes, plan=False, dry_run=False, say=print, get=requests.get,
     import argparse as _argparse
     import forced
     import patrol
-    reply = get(f"{ALERCE}/{oid}", timeout=60)
-    reply.raise_for_status()
-    o = reply.json()
-    if not o or o.get("meanra") is None:
-        raise interface.Refusal("TARGET_UNKNOWN", f"ALeRCE has no object {oid}.")
-    mag, band, rising = brightness(oid, get)
-    ztf = {"mag": mag, "band": f"ZTF {band}", "brightening": rising,
-           "last_seen": Time(o["lastmjd"], format="mjd").datetime.strftime("%Y-%m-%d %H:%M")}
+    if re.match(r"(AT|SN)\s*\d{4}", oid, re.I):
+        found = reported_as(oid)
+        oid, o, mag = found["id"], {"meanra": found["ra"], "meandec": found["dec"]}, found["mag"]
+        ztf = {"mag": mag, "band": "TNS report", "brightening": None, "last_seen": found["discovered"]}
+    else:
+        reply = get(f"{ALERCE}/{oid}", timeout=60)
+        reply.raise_for_status()
+        o = reply.json()
+        if not o or o.get("meanra") is None:
+            raise interface.Refusal("TARGET_UNKNOWN", f"ALeRCE has no object {oid}.")
+        mag, band, rising = brightness(oid, get)
+        ztf = {"mag": mag, "band": f"ZTF {band}", "brightening": rising,
+               "last_seen": Time(o["lastmjd"], format="mjd").datetime.strftime("%Y-%m-%d %H:%M")}
     keep_target(oid, o["meanra"], o["meandec"], {"kept_by": "brokers.py --follow", **ztf})
     say(f"{oid} at RA {o['meanra']:.5f} Dec {o['meandec']:+.5f}: {ztf['band']} {mag} when last seen, {ztf['last_seen']} UTC")
     patrol_run = patrol_run or (lambda a: patrol.run(a, say))
@@ -385,7 +408,7 @@ def main():
     ap.add_argument("--brighter", type=float, default=17.5, help="last magnitude at least this bright (default 17.5)")
     ap.add_argument("--unreported", action="store_true",
                     help="the bright ones on neither Rochester list, up here tonight or not")
-    ap.add_argument("--follow", metavar="OID", help="point at this object, image it through the patrol, and measure it")
+    ap.add_argument("--follow", metavar="OID", help="point at this object (ALeRCE's ID, or a TNS name from the evening's list), image it through the patrol, and measure it")
     ap.add_argument("--minutes", type=float, default=20.0, help="with --follow: how long to image (default 20)")
     ap.add_argument("--plan", action="store_true", help="with --follow: what it would do; moves nothing")
     ap.add_argument("--dry-run", action="store_true", help="with --follow: every step as it would be run")

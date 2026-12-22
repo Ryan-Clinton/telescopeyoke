@@ -462,6 +462,20 @@ def supernova_results(night, source=feeds):
     return out
 
 
+def transient_results(night, known, source=feeds):
+    """Bright new transients of any kind (feeds.transients) up here in the dark
+    tonight that the supernova list does not have, brightest first."""
+    out = []
+    n = len(night.unix)
+    for s in source.transients(datetime.fromtimestamp(night.unix[0], timezone.utc), known) or []:
+        alt, az = night.altaz_fixed([s["ra"]], [s["dec"]])
+        target = {"id": s["id"], "name": s["id"], "kind": "transient", "mag": s["mag"]}
+        r = night.assess(target, np.full(n, s["ra"]), np.full(n, s["dec"]), alt[0], az[0])
+        if r:
+            out.append(dict(r, type=s["type"], discovered=s["discovered"], by=s["by"]))
+    return out
+
+
 def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS, weather=True):
     """The night's report; `most` is how many AAVSO stars to list (None: all).
     Without `weather` no forecast is fetched (the night planner)."""
@@ -502,11 +516,12 @@ def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS, weathe
         results += comet_results(night, lat, lon, site.get("elevation_m", 0), source)
     results.sort(key=lambda r: -r["score"])
     supernovae = [] if offline else supernova_results(night, source)
+    transients = [] if offline else transient_results(night, supernovae, source)
     campaigns = [] if offline else campaign_results(night, lat, lon, source, most=most)
     papers = [] if offline or demo else literature_results()
 
     now = datetime.now(night.tz)
-    for t in results + supernovae + campaigns:
+    for t in results + supernovae + transients + campaigns:
         # A window "starting" within the next few minutes is open now: the
         # sky is only sampled every ten minutes.
         t["now"] = t["start"] <= now + timedelta(minutes=sky.STEP_MIN) and now <= t["end"]
@@ -538,6 +553,7 @@ def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS, weathe
         "weather": None if offline or not weather else weather_report(night, lat, lon, source),
         "targets": results,
         "supernovae": supernovae,
+        "transients": transients,
         "campaigns": campaigns,
         "papers": papers,
         "news": [] if offline else source.news(datetime.now(timezone.utc)) or [],
@@ -755,6 +771,10 @@ def render_text(rep, top):
         out += ["", "Bright supernovae up tonight (Rochester's active list):"]
         out += [f"  {s['id']} in {s['name']} ({s['type']}), mag {s['mag']:g} on {s['last_seen']}: "
                 f"best {hm(s['best'])} at {s['best_alt']:.0f}° {s['direction']}" for s in rep["supernovae"]]
+    if rep.get("transients"):
+        out += ["", "Other bright new transients up tonight (Transient Name Server):"]
+        out += [f"  {s['id']} ({s['type']}), mag {s['mag']:g} when found on {s['discovered']}: "
+                f"best {hm(s['best'])} at {s['best_alt']:.0f}° {s['direction']}" for s in rep["transients"]]
     if rep.get("news"):
         out += ["", "In the sky soon (in-the-sky.org), and the news:"]
         out += [f"  {n['title']}" if n["kind"] == "event" else f"  {n['source']}: {n['title']}" for n in rep["news"]]

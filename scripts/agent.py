@@ -1093,6 +1093,8 @@ def night(demo=False):
         "other_fields": other_fields(rep, data=None if not demo else config.DATA),
         "supernovae": [dict(_target(s), mag=s["mag"], type=s["type"], last_seen=s["last_seen"], peak_mag=s["peak_mag"])
                        for s in rep.get("supernovae", [])],
+        "transients": [dict(_target(s), mag=s["mag"], type=s["type"], discovered=s["discovered"], by=s["by"])
+                       for s in rep.get("transients", [])],
         "campaigns": [dict(_target(c), section=c["section"], priority=c["priority"], var_type=c["var_type"],
                            range=c["range"], cadence_days=c["cadence_days"],
                            days_since_measured=c["days_since_measured"], overdue=c["overdue"], note=c["note"],
@@ -1234,6 +1236,9 @@ def outlook(demo=False, tonight=None, open_candidates=None):
                    + "; ".join(row.get("why_interesting") or []) + f": {row['command']}")
     for s in t["supernovae"]:
         out.append(f"SUPERNOVA: {s['id']} in {s['name']} ({s['type']}), mag {s['mag']:g} on {s['last_seen']}, "
+                   f"best {hm(s['best_time'])} {s['direction']}")
+    for s in t.get("transients") or []:
+        out.append(f"NEW TRANSIENT: {s['id']} ({s['type']}), mag {s['mag']:g} when found on {s['discovered']}, "
                    f"best {hm(s['best_time'])} {s['direction']}")
     for n in t.get("news") or []:
         if n.get("kind") == "event" and tonight_event(n, t["darkness"]):

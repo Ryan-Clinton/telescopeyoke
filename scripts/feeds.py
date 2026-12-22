@@ -4,12 +4,15 @@ bright supernovae, and the news.
 Every fetch returns None on failure, so the report degrades instead of dying
 when the laptop is out of Wi-Fi range.
 """
+import csv
 import gzip
+import io
 import json
 import math
 import os
 import re
 import time
+import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -37,6 +40,7 @@ SOURCES = {
     "lightpollution": ("Lorenz light-pollution atlas", "https://djlorenz.github.io/astronomy/lp/"),
     "news": ("in-the-sky.org and headlines", "https://in-the-sky.org"),
     "supernovae": ("Rochester active supernovae", "https://www.rochesterastronomy.org/snimages/snactive.html"),
+    "tnsbright": ("Transient Name Server, bright reports", "https://www.wis-tns.org"),
     "comets": ("COBS and JPL Horizons", "https://cobs.si"),
     "aavso": ("AAVSO Target Tool", "https://targettool.aavso.org"),
     "arxiv": ("arXiv", "https://arxiv.org"),
@@ -430,6 +434,63 @@ def bright_now(rows, now, limit=SUPERNOVA_MAG_LIMIT, days=SUPERNOVA_DAYS):
             return False
         return (now - seen).days <= days
     return sorted((s for s in rows if s["mag"] <= limit and recent(s)), key=lambda s: s["mag"])
+
+
+# --- Bright new transients of any kind: the Transient Name Server's own list ----
+# Rochester's page is supernovae. A Galactic nova or a dwarf nova's outburst is
+# not on it: of the 11 reports at 15.5 or brighter that could be seen from here
+# between 1 October and 22 December 2026, it had 3, and not the nova of magnitude
+# 10.3 on 18 October. The Server's whole list comes out once a day, just after
+# 00:00 UT, so a report shows here the day after it was made.
+
+TNS_LIST = "https://www.wis-tns.org/system/files/tns_public_objects/tns_public_objects.csv.zip"
+TRANSIENT_DAYS = 14          # found within this many days: novae and outbursts fade fast
+
+
+def read_tns(lines, since, limit=SUPERNOVA_MAG_LIMIT):
+    """The Server's list (its lines; the first is only its date) as rows for the
+    objects found since a day (YYYY-MM-DD) at `limit` or brighter."""
+    rows = iter(lines)
+    next(rows)
+    out = []
+    for r in csv.DictReader(rows):
+        if r["discoverydate"][:10] < since:
+            continue
+        try:
+            mag, ra, dec = float(r["discoverymag"]), float(r["ra"]), float(r["declination"])
+        except ValueError:
+            continue
+        if not 0 < mag <= limit or r["type"] == "FRB":      # some radio bursts and fluxes are filed as magnitude 0
+            continue
+        out.append({"id": f"{r['name_prefix']} {r['name']}", "ra": round(ra, 5), "dec": round(dec, 5), "mag": mag,
+                    "type": r["type"] or "not classified", "discovered": r["discoverydate"][:10],
+                    "by": r["source_group"] if r["source_group"] not in ("", "None") else r["reporters"][:60]})
+    return out
+
+
+def transients(now, known=()):
+    """New transients of any kind at SUPERNOVA_MAG_LIMIT or brighter when found, in
+    the last TRANSIENT_DAYS, less those in `known` (supernovae() rows); brightest
+    first. Empty without a Server key (brokers.TNS_KEY_FILE)."""
+    import brokers
+    settings = brokers.tns_settings()
+    if not settings:
+        return []
+    key, bot_id, bot_name = settings
+
+    def fetch():
+        r = requests.post(TNS_LIST, headers={"User-Agent": brokers.tns_marker(bot_id, bot_name)},
+                          data={"api_key": key}, timeout=120)
+        r.raise_for_status()
+        try:
+            with zipfile.ZipFile(io.BytesIO(r.content)) as z, z.open(z.namelist()[0]) as f:
+                return read_tns(io.TextIOWrapper(f, encoding="utf-8"), f"{now - timedelta(days=30):%Y-%m-%d}")
+        except zipfile.BadZipFile as problem:
+            raise ValueError("the Server's list is not a zip file") from problem
+    names = {k["id"].split()[-1] for k in known}
+    since = f"{now - timedelta(days=TRANSIENT_DAYS):%Y-%m-%d}"
+    return sorted((r for r in _cached("tnsbright", 12, fetch) or []
+                   if r["discovered"] >= since and r["id"].split()[-1] not in names), key=lambda r: r["mag"])
 
 
 # --- Comets: COBS for what is bright, JPL Horizons for where it is ----------

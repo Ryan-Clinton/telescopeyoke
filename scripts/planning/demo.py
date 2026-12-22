@@ -70,6 +70,10 @@ def supernovae(now):
     return []
 
 
+def transients(now, known=()):
+    return []
+
+
 def news(now):
     return []
 

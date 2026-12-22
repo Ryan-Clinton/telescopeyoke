@@ -143,6 +143,21 @@
         }
       }
     },
+    "transients": {
+      "description": "Bright new transients of any kind (novae, outbursts, not yet classified) on the Transient Name Server, magnitude 15.5 or brighter when found in the last 14 days, up here in the dark tonight and not among the supernovae; brightest first. The Server's list is a day's; empty without its key, offline and in the demo.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "mag", "type", "discovered", "by", "best_time", "best_altitude_deg", "direction", "window", "observable_now"],
+        "properties": {
+          "id": {"type": "string", "description": "Its Transient Name Server name, e.g. AT 2026alft."},
+          "mag": {"type": "number", "description": "When found, not now."},
+          "type": {"type": "string"},
+          "discovered": {"type": "string"},
+          "by": {"type": "string"}
+        }
+      }
+    },
     "campaigns": {
       "description": "Variable stars the AAVSO Target Tool lists (its alerts, campaigns and sections) that this camera can measure tonight: photometry in V or any filter, a range within reach, up in the dark here. AAVSO's high-priority ones first, then the most overdue. Empty without a Target Tool key, and in the demo.",
       "type": "array",
