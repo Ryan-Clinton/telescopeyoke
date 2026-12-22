@@ -41,8 +41,9 @@ SOURCES = {
     "lightpollution": ("Lorenz light-pollution atlas", "https://djlorenz.github.io/astronomy/lp/"),
     "news": ("in-the-sky.org and headlines", "https://in-the-sky.org"),
     "supernovae": ("Rochester active supernovae", "https://www.rochesterastronomy.org/snimages/snactive.html"),
-    "tnslist": ("Transient Name Server, the day's list", "https://www.wis-tns.org"),
-    "tnshours": ("Transient Name Server, the hours since", "https://www.wis-tns.org"),
+    "tnsall": ("Transient Name Server, the day's list", "https://www.wis-tns.org"),
+    "tnstoday": ("Transient Name Server, the hours since", "https://www.wis-tns.org"),
+    "gladenear": ("GLADE+ near galaxies", "https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=VII/291"),
     "tcrb": ("AAVSO, T CrB", "https://www.aavso.org"),
     "comets": ("COBS and JPL Horizons", "https://cobs.si"),
     "aavso": ("AAVSO Target Tool", "https://targettool.aavso.org"),
@@ -453,6 +454,13 @@ TRANSIENT_DAYS = 14          # found within this many days: novae and outbursts 
 # best. One lying on a galaxy of the catalogue is listed down to what a night's stack reaches.
 ON_GALAXY_LIMIT = 17.5
 LEAST_GALAXY = 2.0           # arcminutes across: smaller ones are too many and too far
+# The galaxies near enough for a supernova to be caught young here: GLADE+ within 27 Mpc
+# (a redshift of about 0.006), from VizieR or its mirror. Of the year to 22 December 2026 it places all four
+# supernovae worth dropping everything for (design.md); the catalogue misses SN 2025aico's galaxy.
+GLADE = ("https://vizier.cds.unistra.fr/viz-bin/asu-tsv", "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv")
+NEAR_MPC = 27
+NEAR_KPC = 15                # from its middle: in that year the chance alignments with our own stars began at 17
+LEAST_LUMINOUS = -12.0       # fainter than this at the galaxy's distance is a nova, not a supernova
 T_CRB = {"id": "T CrB", "ra": 239.87567, "dec": 25.92017}
 T_CRB_ERUPTING = 8.0         # it stands near 10 and erupted to about 2.5 in 1866 and 1946
 
@@ -474,6 +482,7 @@ def read_tns(lines, since, limit=ON_GALAXY_LIMIT):
             continue
         out.append({"id": f"{r['name_prefix']} {r['name']}", "ra": round(ra, 5), "dec": round(dec, 5), "mag": mag,
                     "type": r["type"] or "not classified", "discovered": r["discoverydate"][:10],
+                    "found_at": r["discoverydate"][:19],
                     "by": r["source_group"] if r["source_group"] not in ("", "None") else r["reporters"][:60]})
     return out
 
@@ -509,7 +518,7 @@ def _tns_rows(now):
         if failed == len(parts):
             raise ValueError("none of the Server's hourly lists could be read")
         return got
-    rows = (_cached("tnslist", 12, lambda: read("", 120)) or []) + (_cached("tnshours", 0.5, changes) or [])
+    rows = (_cached("tnsall", 12, lambda: read("", 120)) or []) + (_cached("tnstoday", 0.5, changes) or [])
     return list({r["id"].split()[-1]: r for r in rows}.values())
 
 
@@ -525,6 +534,51 @@ def on_galaxy(ra, dec):
         if share <= 1 and (best is None or share < best[0]):
             best = share, g["id"]
     return best and best[1]
+
+
+def near_galaxies():
+    """GLADE+'s galaxies within NEAR_MPC as [name, ra, dec, Mpc], kept 90 days."""
+    def fetch():
+        for url in GLADE:
+            try:
+                r = requests.get(url, timeout=(10, 60), headers=HEADERS, params={
+                    "-source": "VII/291/gladep", "-out": "PGC,GWGC,HyperLEDA,RAJ2000,DEJ2000,dL",
+                    "dL": f"<{NEAR_MPC}", "-out.max": "unlimited"})
+                r.raise_for_status()
+            except requests.RequestException:
+                continue
+            out = []
+            for line in r.text.splitlines():
+                cells = [c.strip() for c in line.split("\t")]
+                try:
+                    pgc, gwgc, leda, ra, dec, mpc = cells
+                    out.append([next((n for n in (gwgc, leda) if n not in ("", "-")), f"PGC {pgc}"),
+                                float(ra), float(dec), float(mpc)])
+                except ValueError:
+                    continue             # the comments and headings
+            if len(out) > 5000:          # 12,803 on 22 December 2026; a page of excuses has none
+                return out
+        raise ValueError("neither VizieR nor its mirror gave GLADE+")
+    return _cached("gladenear", 24 * 90, fetch) or []
+
+
+def near_galaxy(ra, dec, mag, galaxies=None):
+    """{name, mpc, kpc, absolute_mag} of the near galaxy a transient lies on, if it is
+    as luminous there as a supernova, else None."""
+    import sky
+    g = near_galaxies() if galaxies is None else galaxies
+    if not g:
+        return None
+    places = np.array([row[1:] for row in g], float)
+    apart = np.radians(sky.separation(ra, dec, places[:, 0], places[:, 1]))
+    kpc = apart * places[:, 2] * 1000
+    absolute = mag - 5 * np.log10(places[:, 2]) - 25
+    fits = np.flatnonzero((kpc <= NEAR_KPC) & (apart < math.radians(1.5)) & (absolute <= LEAST_LUMINOUS))
+    if not len(fits):
+        return None
+    i = fits[np.argmin(kpc[fits])]
+    return {"name": g[i][0], "mpc": round(float(places[i, 2]), 1), "kpc": round(float(kpc[i]), 1),
+            "absolute_mag": round(float(absolute[i]), 1)}
 
 
 def t_crb():
@@ -545,13 +599,13 @@ def t_crb():
         return None
     day = datetime.fromtimestamp((newest[-1][0] - 2440587.5) * 86400, timezone.utc)
     return {**T_CRB, "mag": newest[-1][1], "type": "recurrent nova, ERUPTING", "discovered": f"{day:%Y-%m-%d}",
-            "by": "AAVSO observers", "host": None}
+            "by": "AAVSO observers", "host": None, "near": None}
 
 
 def transients(now, known=()):
     """New transients of any kind found in the last TRANSIENT_DAYS, at
     SUPERNOVA_MAG_LIMIT or brighter when found, or at ON_GALAXY_LIMIT and on a
-    galaxy of the catalogue (`host`), less those in `known` (supernovae() rows);
+    galaxy of the catalogue or a near one (`host`; `near` says how near), less those in `known` (supernovae() rows);
     brightest first, and T CrB when it erupts. The Server is not asked without
     its key (brokers.TNS_KEY_FILE)."""
     import brokers
@@ -560,9 +614,10 @@ def transients(now, known=()):
     out = [t_crb()]
     for r in _tns_rows(now) if brokers.tns_settings() else []:
         if r["discovered"] >= since and r["id"].split()[-1] not in names:
-            host = on_galaxy(r["ra"], r["dec"])
+            near = near_galaxy(r["ra"], r["dec"], r["mag"])
+            host = near["name"] if near else on_galaxy(r["ra"], r["dec"])
             if host or r["mag"] <= SUPERNOVA_MAG_LIMIT:
-                out.append(dict(r, host=host))
+                out.append(dict(r, host=host, near=near))
     return sorted((r for r in out if r), key=lambda r: r["mag"])
 
 

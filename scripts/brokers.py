@@ -8,6 +8,7 @@ have seen, bright enough for this rig, and up in the dark.
     ./ty brokers --unreported         the last 30 days' bright ones nobody has reported, up here or not
     ./ty brokers --follow ZTF26acaznbf --plan     what following one would do; moves nothing
     ./ty brokers --follow ZTF26acaznbf            point at it, image it, and measure it
+    ./ty brokers --coverage "SN 2026aaiv"         who has measured it already, and the gaps
     ./ty brokers --watch                          through a night: each bright new transient as it becomes public
     ./ty brokers --follow "AT 2026alft"           the same for one of the evening's bright new transients (TNS name)
 
@@ -59,6 +60,7 @@ a measurement to report. Without --follow nothing here moves the mount or
 uses the camera.
 """
 import argparse
+import csv
 import datetime
 import json
 import math
@@ -66,6 +68,7 @@ import os
 import re
 import time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import requests
@@ -101,7 +104,14 @@ MONTH = 30.0             # days looked back with --unreported
 MOST_MONTH = 1000        # objects asked for with --unreported
 REPORTED_WITHIN = 5.0    # arcseconds from a reported nova or supernova
 PAUSE = 0.2              # seconds between questions to the broker
+COLIBRI = "https://astro-colibri.science/lightcurve"
+COLIBRI_UID_FILE = Path(os.path.expanduser("~/.config/telescopeyoke/astrocolibri-uid"))
 WATCH_S = 1800           # the Server's changes come out on the hour
+TNS_OBJECT = "https://www.wis-tns.org/api/get/object"
+URGENT_DAYS = 2          # found within this long: the owner's rule, 22 December 2026
+BELOW = 0.5              # an empty picture counts when it reached this much deeper than the discovery
+YOUNG_DAYS = 5           # a picture this recent with nothing there: it went off since
+RUN_LONG = datetime.timedelta(hours=12)      # no run of ours is longer
 PICTURE_DAYS = 14        # a picture of ours older than this says little about when a transient began
 REAL = 0.5               # ZTF's deep real-or-bogus score at least this on some detection
 BANDS = {1: "g", 2: "r", 3: "i"}
@@ -219,6 +229,10 @@ def reported_near(ra, dec, rows, within=REPORTED_WITHIN):
 
 def transients_file():
     return filepaths.TRANSIENTS
+
+
+def told_file():
+    return config.DATA / "cache" / "transients-told.json"
 
 
 def keep_target(oid, ra, dec, note):
@@ -411,11 +425,14 @@ def search(cfg, days, brighter, say=print, get=requests.get, reported=None, now=
     return answer
 
 
-def in_our_pictures(rows, stacks=None):
-    """New transients (feeds rows) lying in a stack of ours taken up to PICTURE_DAYS
-    before they were found, with how faint that stack reaches: a limit on when it
-    began, worth measuring (forced.py) where it is as deep as the discovery."""
+def in_our_pictures(rows, stacks=None, zone=None):
+    """New transients (feeds rows) at a place in a stack of ours begun up to PICTURE_DAYS
+    before they were found: candidates only. The limit is the whole stack's, in open sky;
+    what it reached at that place, on a galaxy say, is forced.py's to measure
+    (`command`), and a run begun within RUN_LONG of the discovery may have gone on past
+    it (`check_times`)."""
     from tylib import skyframe
+    zone = zone or ZoneInfo(config.load()["site"]["timezone"])
     if stacks is None:
         stacks = []
         for path in sorted((config.DATA / "frames").glob("*/*/*depth.json")):
@@ -425,38 +442,165 @@ def in_our_pictures(rows, stacks=None):
                                (r.get("limit_5sigma") or {}).get("sky")))
     out = []
     for t in rows:
-        found = datetime.date.fromisoformat(t["discovered"])
+        found = datetime.datetime.fromisoformat(t["found_at"]).replace(tzinfo=datetime.timezone.utc)
         for field, session, frame, limit in stacks:
             try:
-                taken = datetime.datetime.strptime(session[:8], "%Y%m%d").date()
+                begun = datetime.datetime.strptime(session[:15], "%Y%m%d-%H%M%S").replace(tzinfo=zone)
             except ValueError:
                 continue                 # a combined stack: of no one night
-            if (0 <= (found - taken).days <= PICTURE_DAYS and limit and limit >= t["mag"]
+            before = found - begun
+            if (datetime.timedelta(0) < before <= datetime.timedelta(days=PICTURE_DAYS) and limit and limit >= t["mag"]
                     and skyframe.contains(frame, t["ra"], t["dec"])):
-                out.append({"id": t["id"], "mag": t["mag"], "discovered": t["discovered"], "field": field,
-                            "session": session, "days_before": (found - taken).days, "limit": limit,
+                out.append({"id": t["id"], "mag": t["mag"], "discovered": t["found_at"], "field": field,
+                            "session": session, "days_before": round(before / datetime.timedelta(days=1), 1),
+                            "limit": limit, "check_times": before < RUN_LONG,
                             "command": f"./ty forced {field} {t['ra']} {t['dec']}"})
     return out
 
 
+def last_seen_without(name, found_at, post=requests.post):
+    """The pictures from before a transient was found with nothing there, as the Transient
+    Name Server has them: [(days before, limiting magnitude)], newest first; None when
+    it did not answer."""
+    settings = tns_settings()
+    if not settings:
+        return None
+    key, bot_id, bot_name = settings
+    try:
+        reply = post(TNS_OBJECT, headers={"User-Agent": tns_marker(bot_id, bot_name)}, timeout=30, data={
+            "api_key": key, "data": json.dumps({"objname": name.split()[-1], "photometry": "1"})})
+        reply.raise_for_status()
+        data = reply.json().get("data") or {}
+        found = datetime.datetime.fromisoformat(found_at)
+        limits = []
+        for p in data.get("reply", data).get("photometry") or []:
+            before = (found - datetime.datetime.fromisoformat(p["obsdate"][:19])) / datetime.timedelta(days=1)
+            if not p.get("flux") and p.get("limflux") and before > 0:
+                limits.append((round(before, 1), float(p["limflux"])))
+    except (requests.RequestException, ValueError, KeyError, AttributeError, TypeError):
+        return None
+    return sorted(limits)
+
+
+def urgent(t, now, before=last_seen_without):
+    """Why a transient interrupts the night's agreed work without asking, or None: the owner's
+    rule of 22 December 2026 (docs/charter.md), nothing wider. T CrB erupting; or a
+    supernova on a near galaxy found within URGENT_DAYS. One not classified yet, as every one is at first, counts when
+    it is as luminous as a supernova there; one with no recent picture without it was only found late."""
+    if t["id"] == "T CrB":
+        return f"T CrB is erupting: {t['mag']:g}"
+    age = now - datetime.datetime.fromisoformat(t["found_at"]).replace(tzinfo=datetime.timezone.utc)
+    if (not t["near"] or age > datetime.timedelta(days=URGENT_DAYS)
+            or not (t["type"].startswith("SN") or t["type"] == "not classified")):
+        return None
+    empty = next((e for e in before(t["id"], t["found_at"]) or []
+                  if e[0] <= YOUNG_DAYS and e[1] >= t["mag"] + BELOW), None)
+    if not empty:
+        return None
+    n = t["near"]
+    kind = t["type"] if t["type"].startswith("SN") else "a likely supernova, not classified yet"
+    return (f"{kind} in {n['name']}, {n['mpc']:g} Mpc away (absolute {n['absolute_mag']:g}), nothing there to "
+            f"{empty[1]:.1f} {empty[0]:g} days before")
+
+
+def colibri_uid():
+    """The Astro-COLIBRI user ID, or None."""
+    try:
+        return COLIBRI_UID_FILE.read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
+def judge_coverage(lines):
+    """Who has measured an object, from Astro-COLIBRI's CSV: each survey's
+    detections, and the longest waits between one detection by anybody and the next."""
+    rows = [r for r in csv.DictReader(lines) if r["mag"] and r["flag"] not in ("ul", "bad")]
+    rows.sort(key=lambda r: float(r["mjd"]))
+    surveys = {}
+    for r in rows:
+        s = surveys.setdefault(r["source"], {"detections": 0, "first": r["time"][:16], "nights": set()})
+        s["detections"] += 1
+        s["nights"].add(r["time"][:10])
+    gaps = [{"from": a["time"][:16], "to": b["time"][:16], "days": round(float(b["mjd"]) - float(a["mjd"]), 1),
+             "mag": [float(a["mag"]), float(b["mag"])], "bands": [a["filter"], b["filter"]]} for a, b in zip(rows, rows[1:])]
+    return {"detections": len(rows), "surveys": {k: dict(v, nights=len(v["nights"])) for k, v in surveys.items()},
+            "gaps": sorted((g for g in gaps if g["days"] >= 0.5), key=lambda g: -g["days"])[:5],
+            "last": rows[-1]["time"][:16] if rows else None}
+
+
+def coverage(name, say=print, get=requests.get, uid=None):
+    """What ATLAS, ZTF, Rubin, ASAS-SN and the AAVSO have of a transient, gathered
+    by Astro-COLIBRI (astro-colibri.science): is there a gap to fill? One request
+    counts 5 of the 100 a day; ATLAS can take up to 30 minutes."""
+    uid = uid or colibri_uid()
+    if not uid:
+        raise interface.Refusal("INVALID_REQUEST", f"--coverage needs an Astro-COLIBRI user ID in {COLIBRI_UID_FILE}.")
+    short = re.sub(r"^(AT|SN)\s*", "", name.strip(), flags=re.I)
+    say(f"Asking Astro-COLIBRI for {short}; ATLAS can take up to half an hour")
+    try:
+        # The ID goes in the address: this endpoint refuses a POST (405, 22 December 2026).
+        reply = get(COLIBRI, params={"trigger_id": f"TNS{short}", "uid": uid}, timeout=(30, 2100))
+        reply.raise_for_status()
+        rest, answers = reply.text.strip(), []
+        while rest:                           # JSON objects one after the other, not one document
+            one, end = json.JSONDecoder().raw_decode(rest)
+            answers.append(one)
+            rest = rest[end:].strip()
+        last = answers[-1] if answers else {}
+        if not last.get("csv_url"):
+            raise interface.Refusal("REMOTE_FAILED", f"Astro-COLIBRI has no light curve of {short}: "
+                                                     f"{last.get('message', 'no answer')}")
+        table = get(last["csv_url"], timeout=60)
+        table.raise_for_status()
+    except (requests.RequestException, ValueError) as problem:
+        # Said without the request's address, which holds the user ID.
+        raise interface.Refusal("REMOTE_FAILED", f"Astro-COLIBRI did not answer ({problem.__class__.__name__}).") from None
+    answer = {"coverage": name, "figure": last.get("url"), **judge_coverage(table.text.splitlines())}
+    for source, s in sorted(answer["surveys"].items()):
+        say(f"  {source}: {s['detections']} detections on {s['nights']} nights, from {s['first']}")
+    for g in answer["gaps"]:
+        say(f"  no known measurement for {g['days']:g} days: {g['from']} ({g['mag'][0]:.2f} {g['bands'][0]}) to {g['to']} "
+            f"({g['mag'][1]:.2f} {g['bands'][1]})")
+    if not answer["detections"]:
+        say("  no known detections: none of them has it, which is not to say nobody has")
+    return answer
+
+
 def watch(cfg, say=print, sleep=time.sleep, rounds=None):
-    """Ask again every WATCH_S, and say only what is new since the start and up
-    here tonight. It decides nothing: the agent does. Ends when the night's dark does."""
+    """Ask again every WATCH_S, and say each transient once when it is up here tonight, and
+    once more if it becomes urgent (urgent()): classified since, or its last empty picture
+    reported. What was said is kept, so a restart repeats nothing and loses nothing; the very first
+    start takes what is already listed as known, the urgent excepted. Each line is a milestone of its
+    job, which wakes the agent. Ends with the night's dark."""
     import feeds
     import sky
-    seen = None
+    path = told_file()
+    told = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
     while rounds is None or rounds > 0:
         now = datetime.datetime.now(datetime.timezone.utc)
         night = sky.Night(cfg, now=now)
-        if seen is not None and not (night.dark & night.future).any():
+        if not (night.dark & night.future).any():
             return {"watch": "ended: the dark is over"}
-        rows = feeds.transients(now)
-        for t in rows if seen is not None else []:
-            when = up_tonight(night, np.array([t["ra"]]), np.array([t["dec"]]))[0] if t["id"] not in seen else None
-            if when:
-                say(f"NEW TRANSIENT: {t['id']} ({t['type']}{', in ' + t['host'] if t['host'] else ''}), mag {t['mag']:g} "
-                    f"when found on {t['discovered']}, {when[0]:.0f}° high at {when[1]:%H:%M}, up {when[2]} min more")
-        seen = (seen or set()) | {t["id"] for t in rows}
+        first, told = told is None, told or {}
+        for t in feeds.transients(now):
+            if told.get(t["id"]) == "urgent":
+                continue
+            why = urgent(t, now)
+            if not why and (first or t["id"] in told):
+                told[t["id"]] = "listed"
+                continue
+            when = up_tonight(night, np.array([t["ra"]]), np.array([t["dec"]]))[0]
+            if not when:
+                continue                 # asked again next time: it may rise, or be up tomorrow
+            line = (f"{t['id']} ({t['type']}{', in ' + t['host'] if t['host'] else ''}), mag {t['mag']:g} when found on "
+                    f"{t['discovered']}, best {when[0]:.0f}° at {when[1]:%H:%M}, {when[2]} min left")
+            line = f"URGENT, interrupts the night: {line}: {why}" if why else f"NEW TRANSIENT: {line}"
+            say(line)
+            if jobs.current() is not None:
+                jobs.current().milestone(line)
+            told[t["id"]] = "urgent" if why else "listed"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        records.write(path, told)
         if rounds is not None:
             rounds -= 1
         sleep(WATCH_S)
@@ -464,6 +608,8 @@ def watch(cfg, say=print, sleep=time.sleep, rounds=None):
 
 
 def run(args, say=print):
+    if args.coverage:
+        return coverage(args.coverage, say)
     if args.watch:
         return watch(config.load(), say)
     if args.follow:
@@ -475,8 +621,9 @@ def run(args, say=print):
         import feeds
         answer["in_our_pictures"] = in_our_pictures(feeds._tns_rows(datetime.datetime.now(datetime.timezone.utc)))
         for p in answer["in_our_pictures"]:
-            say(f"  {p['id']} ({p['mag']:g} on {p['discovered']}) lies in our {p['field']} of {p['session']}, "
-                f"{p['days_before']} days before, reaching {p['limit']}: {p['command']}")
+            say(f"  {p['id']} ({p['mag']:g} on {p['discovered']}) may be in our {p['field']} of {p['session']}, "
+                f"begun {p['days_before']} days before, {p['limit']} in open sky; not measured there: {p['command']}"
+                + (" (check the frames' times)" if p["check_times"] else ""))
     return answer
 
 
@@ -487,6 +634,8 @@ def main():
     ap.add_argument("--unreported", action="store_true",
                     help="the bright ones on neither Rochester list, up here tonight or not")
     ap.add_argument("--follow", metavar="OID", help="point at this object (ALeRCE's ID, or a TNS name from the evening's list), image it through the patrol, and measure it")
+    ap.add_argument("--coverage", metavar="NAME",
+                    help="who has already measured this transient (TNS name), and where the gaps are")
     ap.add_argument("--watch", action="store_true",
                     help="through a night: say each bright new transient as it becomes public, if it is up here")
     ap.add_argument("--minutes", type=float, default=20.0, help="with --follow: how long to image (default 20)")

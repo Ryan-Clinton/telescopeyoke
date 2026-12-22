@@ -43,7 +43,8 @@ for. How far each is proven is in
   ([The briefing](docs/night-planner.md)).
 - **Bright new transients of any kind in the evening's list** (22 December): novae, outbursts and
   unclassified reports from the Transient Name Server within about an hour, fainter ones on a near galaxy, and T CrB if it
-  erupts; `./ty brokers --watch` says new ones through the night;
+  erupts; `./ty brokers --watch` says new ones through the night and wakes the agent, marking `URGENT` a young
+  supernova on a near galaxy (GLADE+, within 27 Mpc); `./ty brokers --coverage NAME` says who has already measured one;
   `./ty brokers --follow "AT 2026alft"` images and measures one
   ([A year replayed](docs/discovery/design.md#public-alerts-brokerspy)).
 - **Stars another project asks for** (20 December): `askedfor.py`

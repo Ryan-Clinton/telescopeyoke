@@ -438,15 +438,26 @@ redshift under 0.006), 17.5 or brighter as announced, with a clear sky here (the
 
 | Supernova | Announced | What was public in its first days | The clear night here |
 |---|---|---|---|
-| SN 2025aico, IIb, GLADE 90979 | 16.86, 24 December, public in 6 h | then 17.41 on the 26th: it was fading from its first peak | 24 December, in the gap |
-| SN 2026dix, IIb, NGC 3913 | 16.2, 16 February, public in 6 h | then 17.9 fifteen hours later | 16 February, in the gap |
+| SN 2025aico, IIb, PGC 35384 (GLADE 90979) | 16.86, 24 December, public in 6 h | ASAS-SN a day later; 17.41 on the 26th: it was fading from its first peak | 24 December, in the gap |
+| SN 2026dix, IIb, NGC 3913 | 16.2, 16 February, public in 6 h | 17.9 fifteen hours later; ATLAS a day later | 16 February, in the gap |
 | SN 2026kid, II, NGC 5907 | 16.6, 22 April, public in half an hour | a point every 6 to 11 h | 23 April, little to add |
-| SN 2026aaiv, Ia, NGC 7331 | 17.3, 1 September, public in 32 h | nothing until 14.14 on the 5th | 2 September, in the gap |
+| SN 2026aaiv, Ia, NGC 7331 | 17.3, 1 September, public in 32 h | ATLAS at 17.6 that day, then nothing for 1.7 days, until ASAS-SN at 15.9 on the 3rd | 2 September, in the gap |
 
-"Public" is what the Transient Name Server holds, and ZTF's alerts. SN 2025aico and SN 2026aaiv, as announced, were at the edge of what
+The third column is the Transient Name Server and, since 22 December, what ATLAS, ZTF, ASAS-SN and the AAVSO hold
+(`./ty brokers --coverage NAME`, gathered by Astro-COLIBRI). No known measurement is not proof that nobody has one. SN 2025aico and SN 2026aaiv, as announced, were at the edge of what
 a night's stack reaches here (half of planted stars found at 16.7 to 17.6). The evening's list would have
 missed all four as announced, at its limit of 15.5, so since 22 December a transient on one of the
-catalogue's galaxies is listed down to 17.5. SN 2025aico's galaxy is not in the catalogue and would still be missed.
+catalogue's galaxies is listed down to 17.5, and so is one within 15 kpc of the middle of a GLADE+ galaxy closer than 27 Mpc
+(12,803 of them) and at least as luminous there as absolute -12. Run on the four as announced, the rule finds
+all four, SN 2025aico's galaxy among them. 17.5 chooses what to look at; whether it can be measured
+tonight is for its present brightness, the sky and `depth.py`'s limit to say.
+
+**What `--watch` calls URGENT** is the first row below and nothing wider: classified a supernova, or not
+classified yet; on a near galaxy; found within two days; and with a picture from the five days before that reached half a magnitude
+deeper than the discovery and showed nothing, so that one merely found late does not count. The half
+magnitude was one at first, which left out SN 2026aaiv (17.3, with 18.0 five hours before). So these limits were set on the same four
+they find: the next ones are the test. It says an object again if it becomes urgent later (a classification, a late report), keeps what it
+said through a restart, and each line wakes the agent.
 
 What follows, in the terms the Liverpool Telescope and Las Cumbres use (how much is lost by waiting):
 
@@ -466,7 +477,7 @@ Worked out from Tabby's star, not tried.
 | | What it is | Verdict |
 |---|---|---|
 | [AAS2RTO](https://github.com/aidansedgewick/aas2rto) | 17,000 lines ranking ZTF's supernovae for a 1.5 m spectrograph | No: no licence, so its code can't be used; no skyline; the scoring would still be ours to write |
-| [Astro-COLIBRI](https://astro-colibri.science/apidoc) | A service: alerts, and light curves gathered from ATLAS, Fink, ASAS-SN and AAVSO | The one worth having, for "who has already measured it?", which we have no code for. Needs a free account |
+| [Astro-COLIBRI](https://astro-colibri.science/apidoc) | A service: alerts, and light curves gathered from ATLAS, Fink, ASAS-SN and AAVSO | Used since 22 December for "who has already measured it?" (`--coverage`): 5 of a free account's 100 requests a day each, and 5 to 7 minutes |
 | [FirstLight](https://github.com/marc-balboa-corominas/FirstLight) | One observer's pipeline for hostless transients | No: no licence, and the opposite targets to ours |
 | [N.I.N.A. plugin](https://github.com/chrisastrophoto/Nina.AstroColibri) | Astro-COLIBRI inside N.I.N.A. (C#, Windows) | No: shows the service suits an amateur's night |
 | [TOM Toolkit](https://github.com/TOMToolkit/tom_base), SNEx 2 | A Django website and database for running a follow-up programme | No: it replaces none of our code and is a server to keep. Worth another look if somebody outside asks for observations |

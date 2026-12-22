@@ -84,10 +84,11 @@ is `docs/agents/setup-routine.md` step 6b.
    Otherwise nothing.
 
    `NEW TRANSIENT`: weigh it by docs/discovery/design.md, "What is worth dropping
-   everything for". One on a near galaxy found within two days, or T CrB erupting, is said
-   first, before the plan. The night's agreed work is interrupted for one of these
+   everything for". T CrB erupting, or a young supernova on a near galaxy found within two
+   days (`./ty brokers --watch` marks exactly these `URGENT`), is said first, before the plan. The night's agreed work is interrupted for one of these
    two without asking (docs/charter.md): `./ty schedule defer`, follow it, say so, then the
-   deferred step again. Anything else on the list waits for the talk.
+   deferred step again. Anything else on the list waits for the talk;
+   `./ty bg coverage -- ./ty brokers --coverage NAME` says who has measured it already (5 to 7 minutes; never hold an urgent one for it).
 
    Asked for the research or the papers: `./ty research` and `./ty night`'s
    `papers`. Then the research queue in one line (waiting, to ask again,

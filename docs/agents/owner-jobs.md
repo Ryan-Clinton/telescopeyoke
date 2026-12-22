@@ -52,7 +52,9 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 - `./ty brokers --follow NAME` has never run on the sky. On the next clear night, follow whichever new transient on `./ty night`'s list
   is up (17 or brighter), 20 minutes: does it find its own place, stack, and give a figure? Then `./ty photometry SESSION` on the same
-  frames, since `--follow`'s own figure is approximate and not one to report. Note the minutes from the word to the figure.
+  frames, since `--follow`'s own figure is approximate and not one to report. Note the minutes from the word to the figure. The defer,
+  follow and resume went through in the demo on 22 December 2026 (two minutes from the deferral to the transient's step), and
+  `./ty brokers --watch` woke the session there; neither has been through a real night.
 
 ### PHD2 guiding
 
