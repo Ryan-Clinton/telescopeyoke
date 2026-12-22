@@ -95,6 +95,16 @@ name` makes `config.FILE` `rigs/name.toml` and `config.DATA` `rigs/name/`.
 With none named it is `config.toml` and the repository root, as before.
 `rigs/` is ignored by git: it holds the user's location.
 
+Keeping it tidy (`tests/test_layout.py` fails on a new file at the root):
+- a new script goes in `scripts/` with its line in `policy.py`, `docs/architecture.md` and
+  `docs/agents/modules.md`; look there first for one that already does the job;
+- a replaced implementation is deleted in the same change, with its callers and docs;
+- experiments and scratch work stay outside the tracked tree (a scratch folder, or
+  `cache/`, which is ignored), and become a command only once they are kept;
+- docs change with the code they describe;
+- before ending a piece of work, `git status`: nothing of yours left untracked or
+  misplaced. Fix what you find yourself; none of this needs anyone's approval.
+
 ## Safe without hardware
 
 All of `ty` except `ty run` (an order for the imaging run; `ty run status`
