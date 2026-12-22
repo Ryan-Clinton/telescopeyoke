@@ -52,7 +52,7 @@ class SimulatedHandset:
         # keeps it (22 December 2026: each command found it at home again, so
         # a GoTo was lost to the focus check after it, and no night could be
         # rehearsed through ./ty). None: a fresh mount at home each time.
-        self.state = state
+        self.kept_at = state
         if state is not None:
             try:
                 kept = json.loads(Path(state).read_text(encoding="utf-8"))
@@ -70,11 +70,11 @@ class SimulatedHandset:
     def write(self, command):
         self._advance()
         self.reply = self._answer(bytes(command))
-        if self.state is not None:
+        if self.kept_at is not None:
             self._keep()
 
     def _keep(self):
-        path = Path(self.state)
+        path = Path(self.kept_at)
         path.parent.mkdir(parents=True, exist_ok=True)
         partial = path.with_name(f"{path.name}.{os.getpid()}.part")
         partial.write_text(json.dumps({"axes": [self.ra_axis, self.dec_axis], "rates": [self.rates[16], self.rates[17]],

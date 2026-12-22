@@ -182,3 +182,17 @@ def test_a_dither_failed_by_the_lock_is_said_as_the_lock(monkeypatch):
     sup.locked = None
     with pytest.raises(phd2.Fault, match="dither did not settle"):
         sup.dither(5, random.Random(1))
+
+
+def test_stop_works_on_the_demo_mount_through_its_command(tmp_path):
+    """22 December 2026: the pretend handset's own 'state' (its file) hid the
+    attribute mount.py reads, and the demo's ./ty mount stop crashed."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).parent.parent
+    env = {**os.environ, "TY_DEMO": "1", "TY_DEMO_FAST": "1", "TY_DATA": str(tmp_path)}
+    done = subprocess.run([sys.executable, str(root / "scripts" / "mount.py"), "stop"], cwd=root, env=env,
+                          capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, (done.stdout + done.stderr)[-1500:]
