@@ -183,3 +183,24 @@ def test_no_phd2_running_is_not_running_and_never_ends_the_night_end():
     whenever PHD2 was not running (found 22 December 2026). Nothing listens
     on PHD2's port in the tests (conftest refuses it)."""
     assert schedule.stop_guiding(say=lambda s: None) == "not running"
+
+
+def test_a_rain_watch_just_started_gets_its_first_look_before_the_night_is_held(monkeypatch, tmp_path):
+    """22 December 2026: the runner started the watch and refused the night
+    in the same second because that watch had made no look yet."""
+    monkeypatch.setattr(schedule, "ENDED", tmp_path / "night.ended")
+    monkeypatch.setattr(schedule, "RUNNER", tmp_path / "runner.pid")
+    monkeypatch.setattr(schedule, "FILE", tmp_path / "schedule.json")
+    monkeypatch.setattr(schedule, "hold_runner_lock", lambda: True)
+    monkeypatch.setattr(schedule, "rain_guard", lambda say=None: None)
+    answers = iter(["the rain watch is running but no look in the last 30 min (hung?)"] * 2 + [None] * 99)
+    monkeypatch.setattr(schedule, "outdoor_unready", lambda: next(answers))
+    schedule.save({"steps": []})
+    slept, said = [], []
+    schedule.run(say=said.append, sleep=slept.append, start=lambda *a, **k: None)
+    assert slept[:2] == [10, 10] and not any(s.startswith("Not starting") for s in said)
+    answers = iter(["the rain watch is running but no look in the last 30 min (hung?)"] * 99)
+    monkeypatch.setattr(schedule, "outdoor_unready", lambda: next(answers))
+    said = []
+    assert schedule.run(say=said.append, sleep=lambda s: None, start=lambda *a, **k: None) is False
+    assert any(s.startswith("Not starting: the rain watch") for s in said)

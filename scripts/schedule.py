@@ -984,6 +984,9 @@ def setup_hold(step, stage=None):
     return "; ".join(f"{c['check']}: {c['detail']}" for c in st.get("left", [])) or st.get("stage", "not ready")
 
 
+FIRST_LOOK_S = 180   # how long a rain watch just started has for its first look before the night is held
+
+
 def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=None):
     """The queued steps in order. A step given by process id is waited for;
     the rest are started here, each when the one before has ended and not
@@ -1015,6 +1018,14 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
     try:
         rain_guard(say=say)
         why = outdoor_unready()
+        # A watch started just now has made no look yet: give it its first
+        # (22 December 2026: the runner started the watch and refused the
+        # night in the same second, as "hung").
+        waited = 0
+        while why and "no look" in why and waited < FIRST_LOOK_S:
+            sleep(10)
+            waited += 10
+            why = outdoor_unready()
         if why:
             say(f"Not starting: {why}")
             return False
