@@ -221,6 +221,22 @@ yet found anything new.
 - **Record:** [discovery results](discovery/results.md),
   [M31-P8, 4 November 2026](nights/2026-11-04/p8-false-candidates.md).
 
+## What could one 150 mm telescope have followed? A year of transients replayed, 22 December 2026
+
+- **Evidence:** archive analysis; no observation of ours.
+- **Question:** in a year, how many new transients could this telescope have followed, and how many would have been worth
+  interrupting a night for?
+- **With:** the Transient Name Server's list from 22 December 2025 to 21 December 2026, this garden's skyline, Open-Meteo's hourly
+  cloud, and the measurements ATLAS, ZTF, ASAS-SN and the AAVSO hold.
+- **How:** each object against the skyline, darkness, the mount's limits and the model's cloud for 21 days; then, for the
+  supernovae on near galaxies, who else had measured them and when.
+- **Result:** 106 of the 310 that reached 17 or brighter could have been followed, 52 of them within a night of discovery. Four
+  were young supernovae on near galaxies, and three of those had a gap in the public record on a night clear here.
+- **Limits:** looking back: each counted at the brightest it ever got; a model's cloud, not our sky; the Moon not counted;
+  a gap in the surveys checked is not proof nobody looked; four is a small number, and the selection was then fitted to them.
+- **Record:** [the tables](discovery.md#a-year-replayed-what-one-150-mm-telescope-could-have-followed),
+  [the method](discovery/design.md#what-is-worth-dropping-everything-for).
+
 ## Stars like Tabby's in Kepler's archive, November 2026
 
 - **Evidence:** archive analysis, a known result found again.

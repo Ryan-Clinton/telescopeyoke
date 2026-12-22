@@ -26,6 +26,13 @@ run the night, and it is not for finding things to look at in general: Meanwhile
    any session, at any hour, whenever the targets, their order or their times would now be different. What is settled becomes
    the night's objective (`./ty jobs --objective`) and the schedule (`./ty schedule`), as for any other work.
 
+## What may interrupt it
+
+Once agreed, the plan is broken off without asking for two things only (the owner, 22 December 2026; [charter](charter.md)):
+T CrB erupting, or a young supernova on a near galaxy found within two days and 17.5 or brighter. `./ty brokers --watch` marks exactly these
+`URGENT`. The agent defers the running step, follows the event, says so, and takes the step up again. Any other new
+transient waits for the talk ([the levels](discovery.md#target-of-opportunity-too-observations)).
+
 ## Writing it
 
 JSON, its shape in `schemas/nightplan.schema.json` under `$defs/briefing`. A paragraph may hold `*emphasis*` and

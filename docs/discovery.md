@@ -22,6 +22,73 @@ asks for another look when that would settle a question. It hands the
 person evidence, not guesses. Written 16 October 2026 from the sources at
 the end.
 
+## Target of Opportunity (ToO) observations
+
+Some events are worth more in their first hours than anything planned: a supernova caught
+young, a star erupting. Since 22 December 2026 telescopeyoke does automated transient follow-up,
+from the public report to a measured brightness. **It has been tried on a year of past reports and rehearsed on the
+simulated rig; no transient has been followed under real stars yet** ([how far each part is
+proven](validation.md#current-conclusions)).
+
+1. **Hears of it.** The Transient Name Server's daily list and hourly changes: a report shows here within about an
+   hour of being public. T CrB, a known star, is asked of the AAVSO.
+2. **Asks whether it is near.** A place within 15 kpc of the middle of one of GLADE+'s 12,803 galaxies closer than 27 Mpc, and
+   as luminous there as a supernova, is listed to magnitude 17.5; anything else to 15.5.
+3. **Asks whether it can be seen from here**: above the measured skyline, in the dark, within the mount's limits.
+4. **Weighs it.** Three levels:
+
+   | Level | Which | What happens |
+   |---|---|---|
+   | At once (`URGENT`) | T CrB erupting; or a supernova, or a likely one not yet classified, on a near galaxy, found within two days, with a recent picture showing nothing there | the agent interrupts the night without asking, by the owner's standing rule ([charter](charter.md)) |
+   | Tonight | a nova in our own galaxy or a rare outburst, in its first two days | offered for the night's plan, before the pictures |
+   | When there is room | everything else on the list | offered in the evening's talk |
+
+5. **Asks who has measured it already**: ATLAS, ZTF, Rubin, ASAS-SN and the AAVSO, gathered by Astro-COLIBRI. It
+   takes 5 to 7 minutes, so an urgent one never waits for it. No known measurement is not proof that nobody has one.
+6. **Interrupts, images, resumes.** The agent defers the running step (`./ty schedule defer`), follows the transient, and
+   the deferred step is taken up again. Every safety check on the mount stands.
+7. **Measures it.** `--follow` gives a provisional figure from its own run, with its band and time, or says `NOT MEASURED`.
+   The figure to report comes from `./ty photometry SESSION` on the same frames, against comparison stars.
+8. **Looks back.** `./ty brokers` names new transients whose place is in a picture of ours from the 14 days before:
+   candidates for a limit on when it began, until `./ty forced FIELD RA DEC` has measured the place.
+
+| Command | What it does | Moves the telescope |
+|---|---|---|
+| `./ty night` | tonight's facts, with the new transients up here | no |
+| `./ty brokers` | the surveys' alerts worth a look, and new transients in our own pictures | no |
+| `./ty brokers --watch` | says new and newly urgent ones through the night | no |
+| `./ty brokers --coverage "SN 2026aaiv"` | who has measured it, and the longest gaps | no |
+| `./ty brokers --follow "AT 2026alft" --plan` | what following it would do | no |
+| `./ty brokers --follow "AT 2026alft"` | points at it, images it and measures it | **yes, and uses the camera** |
+
+### A year replayed: what one 150 mm telescope could have followed
+
+Every object the Transient Name Server has from 22 December 2025 to 21 December 2026, set against this
+garden's skyline, its darkness, the mount's limits and a weather model's hourly cloud:
+
+| Brightest known | Found, whole sky | Could be followed within 21 days | Within a night of discovery |
+|---|---|---|---|
+| 14 or brighter | 23 | 9 | 7 |
+| 15 or brighter | 63 | 21 | 11 |
+| 16 or brighter | 141 | 50 | 23 |
+| 17 or brighter | 310 | 106 | 52 |
+
+Most of those were well covered, or not changing fast. The ones worth interrupting a night for were four supernovae on near
+galaxies, and three of them had a gap in the public record on a night that was clear here:
+
+| Supernova | As announced | What the surveys checked have from its first days | The clear night here |
+|---|---|---|---|
+| SN 2025aico (IIb, PGC 35384) | 16.86 | nothing known for about a day | in the gap |
+| SN 2026dix (IIb, NGC 3913) | 16.2 | one point at 15 hours, the next surveys' a day on | in the gap |
+| SN 2026aaiv (Ia, NGC 7331) | 17.3 | nothing known for 1.7 days, as it rose from 17.6 to 15.9 | in the gap |
+| SN 2026kid (II, NGC 5907) | 16.6 | a point every 6 to 11 hours | little to add |
+
+**These are opportunities found by looking back, not observations or discoveries.** The first table counts each object at the brightest it ever got, which nobody
+knew at the time; "clear" is a model's cloud, not our sky; the Moon was not counted; two of the four were at the edge of what a
+night's stack reaches here; four in one year is a small sample; and the selection limits were set on
+these same four, so the next real event is their first test. The method, the reasoning behind each limit and the other
+software weighed: [design](discovery/design.md#what-is-worth-dropping-everything-for).
+
 ## What the project is for
 
 One mission, two instruments. The telescope hunts what changes in the sky
@@ -79,7 +146,7 @@ queue, the most intriguing leads and any up tonight) and `./ty night`.
   candidate from an earlier night seen again is now sent to the person at
   once with how it was seen.
 
-Where it stands on 5 November 2026, phase by phase:
+Where it stands, phase by phase (as of 5 November 2026; phase 6 as of 22 December):
 
 | Phase | Software | Proved |
 |---|---|---|
@@ -89,7 +156,7 @@ Where it stands on 5 November 2026, phase by phase:
 | 3 M33 | patrolled with M31 since 1 November | no: a night with its completeness measured is still to come; the first 183M stack (L, 4-5 November) has no flats yet |
 | 4 Sungrazer | moved out of telescopeyoke, 8 November 2026 | — |
 | 5 Report packet | built | the packet, yes (95 s); a claim filled in on the Transient Name Server and stopped before sending, not yet |
-| 6 Public alerts | built | the month's search, yes; a public transient observed with the 150P, not yet |
+| 6 Public alerts | built | the month's search, yes; following one (since 22 December 2026) rehearsed on the simulated rig; a public transient observed with the 150P, not yet |
 | 7 Search everything again | built | not yet run as a rerun that finds fakes planted in old frames |
 | 8 Real-or-bogus classifier | built (`realbogus.py`) | the fall in false candidates, yes, on planted stars: night by night 175 of 452 set aside, 98% of planted stars kept; a candidate leading to a useful repeat, not yet |
 | 9 Variables, dippers, transits | built; the Kepler and TESS archive search and `investigate.py` since 3 November | no: no VSX submission, no transit timed yet; first attempt on WASP-12 b, 20 October 2026: dimming seen but not a detection (no baseline after it, a 20 mmag floor in the photometry; docs/discovery/transit-wasp12b-2026-10-20). The archive search finds Tabby's star's known dips; 16 leads, none unexplained |
@@ -128,7 +195,7 @@ Programmes that need no clear sky run alongside, so something is always
 hunting:
 
 - **Public alerts** from the surveys, searched for transients nobody has
-  reported yet, and checked with the telescope when the rig can reach them.
+  reported yet, and [followed with the telescope](#target-of-opportunity-too-observations) when the rig can reach them.
 - **Our own old pictures,** searched again whenever the methods improve.
 - **Variable stars** from the measurements the patrols keep anyway. A new
   one is likely over a season, but how likely is unknown until we know how
@@ -181,8 +248,8 @@ What a person does; everything else is automatic.
 4. To claim one, tell the agent "claim ID": it makes a fresh `./ty report
    ID`, checks the Transient Name Server, fills in the form, and you press
    send ([reporting](discovery/reporting.md)).
-5. On cloudy nights: `./ty brokers` lists public transients worth a look
-   tonight.
+5. New transients: `./ty night` and the evening's briefing list those up tonight, and `./ty brokers --watch`
+   says new ones through the night ([above](#target-of-opportunity-too-observations)).
 6. Old nights are searched again with `./ty patrol --sweep` (the last 3
    days) or `--sweep --all-history` after an improvement.
 7. Fresh fields: `./ty night` lists under `other_fields` the big galaxies
@@ -363,7 +430,7 @@ ends with a scientific proof, not just working code.
 | 3 | M33 | a first M33 night with its completeness measured |
 | 4 | Comets in coronagraph pictures. **Moved out of telescopeyoke on 8 November 2026: it needs no telescope** | — |
 | 5 | The report packet. **`report.py` built 17 October 2026: 95 s for a real candidate. Since then: made at once for every unexplained candidate and sent to the person's phone (`notify.py`, Telegram), a second look at the field taken while the telescope is there, and the form filled in the browser by an agent for the person to send (`docs/agents/claiming.md`)** | under five minutes from a confirmed planted fake to a packet |
-| 6 | Public alerts (`brokers.py`). **Built 17 October 2026: ALeRCE's new transients, bright enough and up here tonight; the month's search run (its one real find was AT 2026aexm, already on the Transient Name Server)** | a real public transient observed; an unreported-transient search run over a past month of alerts |
+| 6 | Public alerts (`brokers.py`). **Built 17 October 2026: ALeRCE's new transients, bright enough and up here tonight; the month's search run (its one real find was AT 2026aexm, already on the Transient Name Server). Since 22 December 2026: the Server's own hourly lists, the watch, the coverage check and the interruption ([above](#target-of-opportunity-too-observations))** | a real public transient observed; an unreported-transient search run over a past month of alerts |
 | 7 | Every session searched; old frames searched again on each improvement. **Built 17 October 2026: each new stack of a field with a reference is searched in the background; `patrol.py --sweep [--all-history]` for the rest** | every science picture checked automatically; a rerun finds fakes planted in old frames |
 | 8 | Real-or-bogus classifier; proposed follow-up. **Dismissal labels kept from 17 October 2026 (`candidates.py --dismiss`). `realbogus.py` built 17 October 2026: trained on stars planted in five M31 nights and on the peaks the subtraction left, tested night by night; its probability is in each vetted candidate's evidence ([results](discovery/results.md#real-or-bogus)). Since 2 November 2026 an unexplained candidate that is one of three or more within 2 arcminutes is listed as "probably residue" and not alerted (novae do not come in groups; a bad patch of the subtraction does): that night four M31 alerts were one such group. The score itself still decides nothing: its cut keeps 95% of planted stars, and a real nova must never miss its alert. The classifier never trains on "probably residue"** | a measured fall in false candidates; a candidate leads to a useful repeat |
 | 9 | Variable stars, dippers like Tabby's star, and known exoplanet transits timed with the 150P. **Built 17 October 2026: `variables.py` (light curves from batches of each night's frames, against VSX, with any dip flagged), `starwatch.py tabby` (a nightly look at KIC 8462852, warning of a dip; since 3 November `archive.py` searches Kepler's light curves for other stars like it: [archive](archive.md)) and `transits.py` (tonight's whole transits from NASA's Exoplanet Archive; the depth and timing fitted from a night's frames)**. Since 20 October: `transits.py measure` gives a verdict before any fitted number, the calibration and timing checks, BJD_TDB and the exposure headroom; `precision.py` finds what limits a night's photometry; `shoot.py --hold PX` keeps the target on the same pixels | a first VSX submission; a transit timed against its prediction |

@@ -58,6 +58,7 @@ A picture of the main routes, not of every import.
 | How focusing works | `focus.py --auto`, then `ekos.py` (Ekos) and `myfp2.py` (the motor, through INDI); by hand, `focus.py` |
 | How guiding works | PHD2: `phd2.py`, the mount through `indimount.py`; there is no other guider |
 | How nova candidates are found and vetted | `patrol.py`, `difference.py`, `vet.py` |
+| How a new transient is heard of, weighed and followed | `feeds.py`: `transients`; `brokers.py`: `urgent`, `watch`, `follow` |
 | How Kepler and TESS are searched | `archive.py`, `investigate.py` |
 | How a command's permission is decided | `policy.py` |
 | How the broadcast is drawn | `broadcast/streamlook.py`; what it shows, `broadcast/director.py` |
@@ -98,6 +99,15 @@ the desktop, from the stacks already made unless told to restack;
 reference. `vet.py` gathers the evidence on what is left. `candidates.py`
 keeps each one from night to night. `notify.py` tells a person, and
 `report.py` fills a report that only a person sends.
+
+## A public alert's way to an observation
+
+`feeds.py` reads the Transient Name Server's lists (`transients`) and says which lie on a near galaxy (`near_galaxy`).
+`brokers.py --watch`, a job beside the night's run, asks every half hour, keeps those up here, and decides whether one
+is `urgent`; its line is a milestone of its job, which wakes the agent. The agent, not the script, breaks off the night:
+`schedule.py defer`, then `brokers.py --follow`, which runs `patrol.py` on the place (so `shoot.py`, `mount.py` and
+`Mount.may_move` with every check) and measures it with `forced.py`. `schedule.py` then takes the deferred step up again.
+`photometry.py` gives the figure to report.
 
 ## What is kept, and where
 
@@ -334,7 +344,7 @@ a missed one fails only when that line runs.
 | [`plant.py`](../scripts/plant.py) | Planted fakes, whole pipeline |
 | [`forced.py`](../scripts/forced.py) | One place's brightness history |
 | [`report.py`](../scripts/report.py) | Report packet for a person to send |
-| [`brokers.py`](../scripts/brokers.py) | Public alerts |
+| [`brokers.py`](../scripts/brokers.py) | Public alerts and new transients: listed, watched, who has measured them, followed |
 | [`tylib/watchedstars.py`](../scripts/tylib/watchedstars.py) | The watched stars, a table |
 | [`tylib/planets.py`](../scripts/tylib/planets.py) | The kept planets, read as a table |
 | [`tylib/cameraport.py`](../scripts/tylib/cameraport.py) | The camera on USB |

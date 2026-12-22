@@ -8,9 +8,9 @@ have seen, bright enough for this rig, and up in the dark.
     ./ty brokers --unreported         the last 30 days' bright ones nobody has reported, up here or not
     ./ty brokers --follow ZTF26acaznbf --plan     what following one would do; moves nothing
     ./ty brokers --follow ZTF26acaznbf            point at it, image it, and measure it
+    ./ty brokers --follow "AT 2026alft"           the same for one of the evening's new transients (TNS name)
     ./ty brokers --coverage "SN 2026aaiv"         who has measured it already, and the gaps
     ./ty brokers --watch                          through a night: each bright new transient as it becomes public
-    ./ty brokers --follow "AT 2026alft"           the same for one of the evening's bright new transients (TNS name)
 
 The Zwicky Transient Facility photographs the northern sky every few
 nights and publishes an alert for every change; brokers sort the alerts.
@@ -46,17 +46,23 @@ calling anything new. ZTF's own teams report
 most of what it finds, so an alert nobody has reported is rare; the use
 of this is mostly to find something real to point at.
 
---follow is the confirmation picture, on a person's yes: running it is
-the yes. It keeps the object's place under its name (cache/transients.json,
-so mount.py and shoot.py know it), then runs the patrol on it, with every
+The evening's new transients of any kind come from the Transient Name Server's lists (feeds.transients),
+and three commands work on them (docs/discovery.md, "Target of Opportunity (ToO) observations"):
+
+--watch runs beside a night as a job: each new one up here is said once, and URGENT when it is what the owner's
+standing rule interrupts a night for (urgent(); docs/charter.md). Each line wakes the agent, which does the
+interrupting (schedule.py defer); nothing here does.
+
+--coverage says who has measured one already, from Astro-COLIBRI, and the longest gaps.
+
+--follow points at one, images it and measures it; running it is the yes. It keeps the object's place under its name
+(cache/transients.json, so mount.py and shoot.py know it), then runs the patrol on it, with every
 check the patrol makes (the motion lock first; the sky, the darkness, the
 focus): a GoTo, the frames, the stack and its depth. Its first night
 becomes its field's reference, so a second visit is subtracted from the
-first. Then the object is measured in each stack at its place (forced.py)
-beside ZTF's last magnitude. A patrol already running is stopped by a
-person first; the patrol is run again afterwards. Unfiltered against ZTF's
-g or r, and on a galaxy's light where it sits on one: a rough match, not
-a measurement to report. Without --follow nothing here moves the mount or
+first. The place is then measured in this run's own stack (forced.py), with its band and time. A
+running step is deferred first. Unfiltered against the discovery's own filter, and on a galaxy's light where it sits on
+one: a rough figure; photometry.py gives the one to report. Without --follow nothing here moves the mount or
 uses the camera.
 """
 import argparse

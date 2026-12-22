@@ -98,6 +98,13 @@ are the evidence.
 | What | Where it stands | Evidence and limits |
 |---|---|---|
 | Nova patrols: subtraction, candidates, vetting | ⚠️ Partly | planted fakes recovered on real stacks; no find of its own. M31 and M33's main fields have no 183M reference in L yet |
+| New transients from the Transient Name Server | ✅ In use | on the evening's list since 22 December, daily and hourly lists read live; one evening so far |
+| Picking out near and urgent ones | ⚠️ Partly | finds the four supernovae worth it in a year of past reports, but its limits were set on those same four ([the year](discovery.md#a-year-replayed-what-one-150-mm-telescope-could-have-followed)). The next real event is the first test |
+| Who has measured one already (Astro-COLIBRI) | ✅ In use | light curves for four past supernovae, 22 December, 5 to 7 minutes each. It holds only what those surveys publish |
+| New transients in our own earlier pictures | ⚠️ Partly | the automatic match runs on the kept stacks and has named none yet; measured by hand, 22 December: one not recovered, one that cannot be told from its galaxy's centre |
+| The night watch waking the agent | 🧪 Simulated | the live list, in the demo, for minutes; never a whole night |
+| Interrupting the schedule for one, and resuming | 🧪 Simulated | 22 December, in the demo: M31 deferred, a transient imaged, M31 taken up again |
+| A new transient followed and measured | 🔲 Built | never under real stars. The rehearsal kept 7 frames where 8 are needed, so it gave no brightness |
 | One star's brightness (Photutils) | ⚠️ Partly | about 0.02 mag from night to night, one field ([20 December](nights/2026-12-20/photometry.md)) |
 | How small a fade it would see | ⚠️ Partly | by fades planted in the measured brightness of eight recorded runs, 21 December: on Tabby's star 0.10 mag always found, 0.03 mag in one run of five; on the three requested stars 0.30 mag always found, 0.10 mag not reliably ([result](results.md#how-small-a-fade-would-be-seen-21-december-2026)) |
 | Stars another project asks for (`askedfor.py`) | ⚠️ Partly | three observed and measured on 20 December, on nights outside their events: a first usual level for each, and no finding. No predicted event has been observed |

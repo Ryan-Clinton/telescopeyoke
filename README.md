@@ -122,6 +122,13 @@ Each is marked with how far it has been proven: **sky** (under real stars),
   by star; and it scores its own forecasts.
   [The weather](docs/weather.md). *Partly: UK rain only, and arrival times
   are often wrong.*
+- **It reacts to time-critical events.** Target of Opportunity (ToO)
+  observations: it watches the public transient reports, picks out a young supernova on
+  a near galaxy, checks which surveys have measured it already, and the agent
+  interrupts the night's schedule for it and takes it up again after.
+  [How, and a year replayed](docs/discovery.md#target-of-opportunity-too-observations).
+  *Simulated: a year of past reports and a rehearsal on the demo; no transient
+  followed under real stars yet.*
 - **It plans for results, not for time.** A night is planned from what each
   programme still needs, and frames that were kept count, not hours.
   [The briefing](docs/night-planner.md). *Sky.*
@@ -351,7 +358,8 @@ The laptop cannot see what the telescope is about to hit.
 On one rig, under real stars: plate-solved centring, polar alignment, the
 true home, motor focusing, the cooled camera, a night ended unattended with
 the mount parked. Partly: PHD2 guiding, discovery (planted fakes; no find),
-transits (one attempt, not a detection). Simulator only: photometric hold,
+transits (one attempt, not a detection). Simulator only: interrupting a night
+for a new transient, photometric hold,
 recovering azimuth from a landmark, several rigs at once. Tried, and not
 working: finding Polaris by day.
 
@@ -388,6 +396,8 @@ Forecast: [Open-Meteo](https://open-meteo.com) (its default forecast, checked ag
 Light pollution: [D. Lorenz's atlas](https://djlorenz.github.io/astronomy/lp/).
 Comets: [COBS](https://cobs.si) and [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
 Bright supernovae: [the Rochester list of active ones](https://www.rochesterastronomy.org/snimages/snactive.html), in `./ty night` and `./ty tonight` when one brighter than magnitude 15.5 is up.
+New transients of every kind: the [Transient Name Server](https://www.wis-tns.org)'s daily and hourly lists (with a free bot key), to magnitude 15.5, or 17.5 on a near galaxy by [GLADE+](https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=VII/291); T CrB from the [AAVSO](https://www.aavso.org). Survey alerts: ZTF's, through [ALeRCE](https://alerce.online) and [Lasair](https://lasair-ztf.lsst.ac.uk).
+Who has already measured one (ATLAS, ZTF, Rubin, ASAS-SN, AAVSO): [Astro-COLIBRI](https://astro-colibri.com), with a free user ID.
 The sky's events and the news: [in-the-sky.org](https://in-the-sky.org), [Universe Today](https://www.universetoday.com) and the [BAA](https://britastro.org), in `./ty night` and `./ty tonight`.
 Light curves: Kepler and TESS, from [MAST](https://archive.stsci.edu).
 

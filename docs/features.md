@@ -63,6 +63,11 @@ stacks then join every other night's in one Siril mosaic
 kept nights, 20 December 2026; the patrol handing over by itself has not been seen on
 a real night.*
 
+**Something new in the sky tonight?** It watches the public transient reports, picks out a young supernova on a near
+galaxy, asks which surveys have measured it already, and the agent can break off the night's schedule to image it and then take
+the schedule up again ([Target of Opportunity observations](discovery.md#target-of-opportunity-too-observations)). *Tried on a year of
+past reports and rehearsed on the simulated rig, 22 December 2026; no transient followed under real stars yet.*
+
 **Saw nothing: but would it have shown?** One star is measured frame by
 frame with Photutils against fixed comparison stars, check stars kept apart
 to say how good the night was. Then fades of known depth are planted in the
@@ -155,6 +160,7 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 
 - 🌌 **Patrols M31 and M33 for novae**: subtracts a reference, vets every candidate against catalogues, asteroids and a classifier trained on its own pictures, takes a second look, and follows candidates from night to night
 - 🪐 **Measures exoplanet transits and variable stars**, with the verdict before any fitted number
+- 🚨 **Follows new transients (Target of Opportunity)**: hourly reports, near galaxies, who has measured it already, and a night interrupted and resumed; not yet used on the sky
 - 🔁 **Searches public survey alerts and its own old pictures again** as its methods improve, and prepares a report packet for a person to check and send
 
 **Research without the telescope** ([archive](archive.md), [leads](research/README.md))

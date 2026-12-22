@@ -28,6 +28,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | Know why a night run by NINA and PHD2 went wrong | [The companion](https://ryanclinton.uk/projects/telescopeyoke/nina-phd2-night-analysis/) |
 | Have an AI agent (Claude Code or ChatGPT's Codex) help run a telescope, with code keeping control of what moves | [With an AI agent](../README.md#with-an-ai-agent), [A person and an AI, together](agents/README.md#a-person-and-an-ai-together), [For programs and AI agents](agents/README.md) |
 | Hunt for novae and new transients, or time exoplanet transits | [Discovery](discovery.md) and [results so far](results.md), each with its limits: no transient of its own found yet |
+| Follow up new supernovae and other transients as they are reported: Target of Opportunity (ToO) observations, and what a year of them would have offered | [Target of Opportunity observations](discovery.md#target-of-opportunity-too-observations): rehearsed, not yet used on the sky |
 | Search Kepler and TESS light curves for strange dips, with no telescope | [Searching the Kepler archive](archive.md) |
 | Build a motor focuser, or fix a camera, guide camera or USB fault | [The motor focuser](focuser.md), and [faults by hardware](#faults-by-hardware) |
 

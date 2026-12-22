@@ -360,11 +360,16 @@ patrol.
 
 ### Public alerts: `brokers.py`
 
+*This section is the record of how it was thought out, in order. What it does now is
+[the discovery page's ToO section](../discovery.md#target-of-opportunity-too-observations). Superseded since 22 December 2026: asking for the person's
+yes before each one (the first plan, next paragraph). The owner's standing rule covers the urgent ones ([charter](../charter.md)), and
+the rest are agreed in the evening's talk.*
+
 Alert brokers such as Fink and ANTARES sort the surveys' alerts and pick
 out ones worth following. Besides the search for unreported transients
 above, `brokers.py` asks of each alert: is it above our skyline tonight,
 bright enough for this rig, better value than tonight's planned target,
-and do we have a reference? Then: "AT xxxx is 54° high at 22:15 at about
+and do we have a reference? The first plan, October 2026: "AT xxxx is 54° high at 22:15 at about
 16.7; the rig should reach it. Take a confirmation picture?" With the
 person's yes, the patrol pauses, the transient is imaged, and the patrol
 resumes. RTS2 shows the observatory side of this (scheduling, weather,
@@ -505,8 +510,8 @@ the expected one: the Rochester lists leave out most transients nobody
 has classified, and only the Server can say a thing is unreported. From
 the garden it is too low before dawn for now (about 18° when full dark
 ends at 06:00, behind the eastern skyline), better each week into
-November: the first real public transient to point at. Not yet built:
-the confirmation picture on a person's yes, and pausing the patrol for it.
+November: the first real public transient to point at. (The picture, `--follow`, and
+pausing a night for it were not built when this was written; both are since, and neither has been used on the sky.)
 
 ### Moving objects, later: `moving.py`
 
