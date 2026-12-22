@@ -58,7 +58,10 @@ def _last_look(started, log, answer):
         lines = [x for x in log.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
     except OSError:
         lines = []
-    return (lines[-1][:200] if lines else "no output") + " (no new answer saved)"
+    # The line that says why, where there is one (a satellite look with no
+    # cloud mask ends with the airports' lines), else the last.
+    why = [x for x in lines if re.search(r"\bno\b|fail|error|could not|refus|traceback", x, re.I)]
+    return ((why or lines)[-1][:200] if lines else "no output") + " (no new answer saved)"
 
 
 def _kept(path, name, script, args, root, picture_key):

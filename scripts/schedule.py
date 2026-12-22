@@ -1821,7 +1821,12 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None, 
 WATCHERS = ("skywatch.py", "skycam.py", "rain.py", "mountprobe.py", "runwatch.py", "liveview.py")
 
 
-def tidy(say=print, wait_s=20):
+# Outdoor monitoring and the streams: they stay until the person says the
+# kit is in (22 December 2026), then kitwatch --in stops them (tidy(indoors=True)).
+OUTDOOR = ("skycam.py", "liveview.py")
+
+
+def tidy(say=print, wait_s=20, indoors=False):
     """Stop what was left watching for the night: the guider (by its own stop
     order, so its pulses end cleanly), then each watcher by Ctrl-C (so it
     closes what it holds), then by force if it is still there. Returns the
@@ -1833,17 +1838,9 @@ def tidy(say=print, wait_s=20):
     def tell(line):
         said.append(line)
         say(line)
-    try:
-        import phd2
-        link = phd2.Phd2(phd2.address(), timeout=2.0)
-        try:
-            if link.call("get_app_state") not in ("Stopped", None):
-                link.call("stop_capture")
-                tell("PHD2: guiding stopped")
-        finally:
-            link.close()
-    except Exception:                       # no PHD2 running: nothing to stop
-        pass
+    guiding = stop_guiding(say=tell)
+    if guiding not in ("stopped", "not running"):
+        tell(f"PHD2: guiding NOT confirmed stopped: {guiding}")
     import host
     found = []
     for pid, line in host.processes():       # Linux and Windows alike
@@ -1851,8 +1848,11 @@ def tidy(say=print, wait_s=20):
         # A rain watch that wakes the person (rain.py --wake) guards the kit
         # until it is indoors, not the night: it stays (21 November 2026,
         # "make sure the night end does not cancel the rain monitor").
-        if "rain.py" in names and "--wake" in line:
+        if not indoors and "rain.py" in names and "--wake" in line:
             tell(f"rain.py --wake (process {pid}): left running, until the telescope is in")
+            continue
+        if not indoors and any(n in OUTDOOR for n in names):
+            tell(f"{next(n for n in names if n in OUTDOOR)} (process {pid}): left running, until the telescope is in")
             continue
         if any(n in WATCHERS for n in names) and pid != os.getpid():
             found.append((pid, next(n for n in names if n in WATCHERS)))
@@ -1870,7 +1870,11 @@ def tidy(say=print, wait_s=20):
                 os.kill(pid, signal.SIGTERM)
             except OSError:
                 pass
-        tell(f"{name} (process {pid}): stopped")
+            for _ in range(10):
+                if not alive(pid):
+                    break
+                time.sleep(0.5)
+        tell(f"{name} (process {pid}): " + ("NOT confirmed stopped" if alive(pid) else "stopped"))
     return said
 
 
@@ -1900,6 +1904,7 @@ def stop_observing(say=print, wait_s=30):
         except OSError:
             pass
     end_by = time.time() + wait_s
+    left = []
     for pid in pids:
         while time.time() < end_by and alive(str(pid)):
             time.sleep(0.5)
@@ -1908,24 +1913,43 @@ def stop_observing(say=print, wait_s=30):
                 os.kill(pid, signal.SIGTERM)
             except OSError:
                 pass
-        say(f"observing (process {pid}): stopped")
+            for _ in range(10):         # SIGTERM given 5 s to be seen to work
+                if not alive(str(pid)):
+                    break
+                time.sleep(0.5)
+        if alive(str(pid)):
+            left.append(pid)
+            say(f"observing (process {pid}): NOT confirmed stopped: still running after Ctrl-C and SIGTERM")
+        else:
+            say(f"observing (process {pid}): stopped (confirmed gone)")
+    return left
 
 
 def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_flats=None, asked=False):
-    """The night is over. In this order, each said with its time: no further
-    step may start, the step running and PHD2's guiding are stopped, the
-    mount is sent home (mount.py, so its motion lock and checks hold) and
-    checked there, and the camera's warm-up is started; only then the
-    watchers are tidied, the rain watch kept, the night summed up and the
-    person told on their phone. `asked`: the person ended the night
-    (`schedule.py end`, on their word): never dawn flats, the camera warmed
-    at once (22 December 2026: park and warm first, nothing before them).
-    Ended by itself at dawn (the guard, the runner): dawn flats as before,
-    unless the scope is being brought in or rain is due. Returns whether it
-    is parked."""
+    """The night is over. Each step is said with its time, and as asked,
+    confirmed or FAILED, never one for another (22 December 2026):
+    1. no further step may start (night.ended written; a failure to write it
+       is said, and the runner is stopped all the same);
+    2. the step running and the runner stopped, each confirmed gone; PHD2's
+       guiding stopped, confirmed by its state, or said unconfirmed;
+    3. the camera's warm-up started at once, before the park, when no dawn
+       flats will be taken: a park that fails or takes its 10 minutes does not
+       hold it, nor a warm-up that fails the park;
+    4. the mount sent home (mount.py, its motion lock and checks), unless an
+       observing process could not be stopped (it may still command the
+       mount: said, and left for a person), and its arrival checked;
+    5. only then the night's own watchers tidied (the outdoor ones, the rain
+       watch, the security camera and the live view, stay until the person
+       says the kit is in: `kitwatch --in`), the night summed up and the
+       person told.
+    `asked`: the person ended the night (`schedule.py end`, on their word):
+    never dawn flats. Ended by itself at dawn (the guard, the runner): dawn
+    flats after the park, unless the scope is being brought in or rain is
+    due. Returns whether it is parked."""
     import notify
     send = send or notify.send
     now = now or time.time()
+    problems = []
 
     def mark(what):
         say(f"{datetime.now():%H:%M:%S} night end: {what}")
@@ -1933,57 +1957,74 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     try:
         # First, before anything else: no further step may start (20 December
         # 2026: the runner started the next target at 22:03 while the night
-        # was being ended). The runner reads ENDED before each step; it and
-        # the step running now are then stopped. Written before any move, so
-        # a move that goes wrong is never tried again by the guard.
+        # was being ended). The runner reads ENDED before each step. Written
+        # before any move, so a move that goes wrong is never tried again by
+        # the guard.
         ENDED.parent.mkdir(parents=True, exist_ok=True)
         ENDED.write_text(str(now), encoding="utf-8")
-    except OSError:
-        pass
-    mark("no further step will start")
-    stop_observing(say=say)
-    if stop_guiding(say=say):
-        mark("guiding stopped")
-    state = mount_state(run)
-    warming = False
-    flats = wet = said = bringing_in = None
-    if state is None:
-        mark("the mount did not answer: not parked")
-        parked = False
-        # The camera is another device: a mount that does not answer is no
-        # reason to leave the sensor cold.
-        warming = release_camera()
+        if float(ENDED.read_text(encoding="utf-8")) != now:
+            raise OSError("read back differently")
+        mark("no further step will start (night.ended written)")
+    except (OSError, ValueError) as problem:
+        problems.append(f"the night's end could not be recorded ({problem})")
+        mark(f"FAILED to record the night's end ({problem}): the runner is stopped below, but a runner "
+             "started later would not know the night is over")
+    left = stop_observing(say=say) or []
+    if left:
+        problems.append(f"observing process {', '.join(map(str, left))} could not be stopped")
+        mark(f"FAILED: observing process {', '.join(map(str, left))} still running")
     else:
-        if not state.get("at_home"):
-            mark("park asked")
-            go_home(home)
-            state = mount_state(run) or {}
-        parked = bool(state.get("at_home"))
-        mark("parked (by the axis readouts)" if parked else f"NOT parked: {state.get('state', 'where it was')}")
+        mark("observing stopped (confirmed)")
+    guiding = stop_guiding(say=say)
+    if guiding == "stopped":
+        mark("guiding stopped (PHD2 says Stopped)")
+    elif guiding and guiding != "not running":
+        problems.append(f"PHD2: {guiding}")
+        mark(f"guiding NOT confirmed stopped: {guiding}")
+    said = coming_in_tonight(now)
+    bringing_in = asked or bool(said and said.get("when") != "all-night")
+    sessions = tonight(now)
+    # No flats waiting out the night with rain on the radar (17 December
+    # 2026: flats were queued with a shower 8 km off and the kit out).
+    wet = rain_due() if sessions and not bringing_in else None
+    flats_wanted = bool(sessions) and not bringing_in and not wet
+    warming = False
+    if not flats_wanted:
+        warming = release_camera()
+        mark("camera warm-up started" if warming else "camera: no cooled camera held, nothing to warm")
+    flats = None
+    if left:
+        state = mount_state(run)
+        parked = bool(state and state.get("at_home"))
+        mark("park NOT asked: an observing process is still running and may command the mount")
+    else:
+        state = mount_state(run)
+        if state is None:
+            mark("the mount did not answer: not parked")
+            parked = False
+        else:
+            if not state.get("at_home"):
+                mark("park asked")
+                go_home(home)
+                state = mount_state(run) or {}
+            parked = bool(state.get("at_home"))
+            mark("parked (by the axis readouts)" if parked else f"NOT parked: {state.get('state', 'where it was')}")
+    if parked:
+        from broadcast import director
+        director.clear()                # parked: the stream names no target now
+    if flats_wanted:
         if parked:
-            from broadcast import director
-            director.clear()                # parked: the stream names no target now
-        said = coming_in_tonight(now)
-        bringing_in = asked or (said and said.get("when") != "all-night")
-        if not bringing_in and parked:
-            # Dawn flats only for a night that ended by itself: the sessions
-            # are needed to know there are frames to match.
-            sessions_now = tonight(now)
-            # No flats waiting out the night with rain on the radar (17 December
-            # 2026: flats were queued with a shower 8 km off and the kit out).
-            wet = rain_due() if sessions_now else None
             try:
-                flats = (start_flats or dawn_flats)() if sessions_now and not wet else None
+                flats = (start_flats or dawn_flats)()
             except OSError as problem:      # could not start: the camera is still warmed below
                 say(f"The dawn flats could not be started ({problem}).")
-                flats = None
-        if not flats:
+        if flats:
+            mark("dawn flats started; the camera is warmed after them")
+        else:
             warming = release_camera()
-    if warming:
-        mark("camera warm-up started")
-    elif flats:
-        mark("dawn flats started; the camera is warmed after them")
-    # What can wait for the park and the warm-up.
+            mark("camera warm-up started" if warming else "camera: no cooled camera held, nothing to warm")
+    # What can wait for the park and the warm-up: the night's own watchers
+    # (the outdoor ones stay until the kit is in).
     tidy(say=say)
     try:
         rain_guard(say=say)
@@ -2008,28 +2049,49 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
                   + (f" ({said['why']})" if said.get("why") else "") + ".")
     if warming:
         words += " The camera is being warmed slowly, then let go."
+    if problems:
+        words += " PROBLEMS: " + "; ".join(problems) + "."
     say(words)
     send(words, say=say)
     mark("the person told")
     return parked
 
 
-def stop_guiding(say=print):
-    """PHD2's guiding stopped, before the mount is parked. True if it was
-    guiding and was stopped."""
+def stop_guiding(say=print, wait_s=10):
+    """PHD2's guiding stopped before the mount is parked: "stopped" (it was
+    guiding and its state now says Stopped), "not running" (nothing listens
+    on its port, or it was not guiding), or why it is not confirmed (it
+    answered but did not stop, or answered with an error)."""
+    import socket
     try:
         import phd2
         link = phd2.Phd2(phd2.address(), timeout=2.0)
-        try:
-            if link.call("get_app_state") not in ("Stopped", None):
-                link.call("stop_capture")
+    except (ConnectionRefusedError, socket.timeout, OSError) as problem:
+        if isinstance(problem, ConnectionRefusedError) or getattr(problem, "errno", None) in (111, 61, 10061):
+            return "not running"
+        return f"PHD2 could not be reached ({problem})"
+    except Exception as problem:            # noqa: BLE001
+        return f"PHD2 could not be reached ({problem})"
+    try:
+        state = link.call("get_app_state")
+        if state in ("Stopped", None):
+            return "not running"
+        link.call("stop_capture")
+        end_by = time.time() + wait_s
+        while time.time() < end_by:
+            state = link.call("get_app_state")
+            if state == "Stopped":
                 say("PHD2: guiding stopped")
-                return True
-        finally:
+                return "stopped"
+            time.sleep(0.5)
+        return f"asked to stop, still {state} after {wait_s} s"
+    except Exception as problem:            # noqa: BLE001
+        return f"PHD2 answered with an error ({problem})"
+    finally:
+        try:
             link.close()
-    except Exception:                       # noqa: BLE001 - no PHD2 running: nothing to stop
-        pass
-    return False
+        except Exception:                   # noqa: BLE001
+            pass
 
 
 def driving(line, names=IMAGING, ty=TY_MOVING):

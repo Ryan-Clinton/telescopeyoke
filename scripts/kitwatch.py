@@ -64,6 +64,12 @@ def main(argv=None):
                "devices": sorted(present())}
         records.write(KIT, rec)
         print(f"kit recorded {rec['state']}")
+        if args.brought_in:
+            # Only now, on the person's word that it is in, what was kept
+            # running for the kit outside stops: the rain watch, the security
+            # camera's watch and the live view (22 December 2026).
+            import schedule
+            schedule.tidy(say=print, indoors=True)
         return 0
     if args.status:
         rec = status()

@@ -29,8 +29,9 @@ diary, site checks, a wait) comes between these steps:
 2. Tell the person when it is parked and when the warm-up is done (the
    phone says "ready to bring in" by itself where the kit is recorded
    out). The rain watch stays.
-3. On their word that it is in: `./ty kitwatch --in`, stop the rain watch
-   and anything else of the night still running, then at once one reply:
+3. On their word that it is in: `./ty kitwatch --in` (it stops the rain
+   watch, the security camera's watch and the live view), then anything
+   else of the night still running, then at once one reply:
    it is shut down, and what the night got.
 4. After that, not before: the rest of this page (stacking, scores, the
    diary).
@@ -50,7 +51,7 @@ diary, site checks, a wait) comes between these steps:
    to be spoiled (dew seen or measured: stars many times their usual size
    at a focus that was sharp), when flats would not match the frames: then
    `./ty mount home` and `./ty keeper stop`, and say why.
-2a. When the person says the kit is in, `./ty kitwatch --in` at once: that ends the rain watch. Until then the kit is out, parked, warmed or unplugged alike, and the watch stays.
+2a. When the person says the kit is in, `./ty kitwatch --in` at once: it records it and stops what was kept for the kit outside (the rain watch, the security camera's watch, the live view). Until then the kit is out, parked, warmed or unplugged alike, and those stay: the night's end leaves them running.
 2b. Where the kit is is the person's word alone, as `./ty kitwatch --status`
    says: read it before saying anything about the kit being outside, and
    never infer it from USB or the night's end (the owner, 18 December 2026: only their word changes where the kit is; nothing read from USB, a park, the warm-up or the session ending).
