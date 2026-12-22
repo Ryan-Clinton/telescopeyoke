@@ -297,3 +297,65 @@ def test_one_install_never_counts_another_installs_processes(tmp_path):
     assert len({a, b, real, demo, other}) == 5
     assert a[0] == str(root.resolve()) and a[1] == "/data/a"
     assert host.install_of(6, ["sleep", "60"], environ={}, cwd=str(root)) is None
+
+
+class _Phd2:
+    """A pretend PHD2 link: guiding, and whether it stops or lets go."""
+    def __init__(self, stops, lets_go):
+        self.stops, self.lets_go, self.state, self.connected = stops, lets_go, "Guiding", True
+
+    def call(self, method, params=None):
+        if method == "get_app_state":
+            return self.state
+        if method == "stop_capture" and self.stops:
+            self.state = "Stopped"
+        if method == "set_connected" and self.lets_go:
+            self.connected = False
+        if method == "get_connected":
+            return self.connected
+
+    def close(self):
+        pass
+
+
+def _phd2(monkeypatch, link):
+    import phd2
+    monkeypatch.setattr(phd2, "Phd2", lambda *a, **k: link)
+    monkeypatch.setattr(phd2, "address", lambda: ("127.0.0.1", 4400))
+    monkeypatch.setattr(schedule.time, "sleep", lambda s: None)
+
+
+def test_phd2_stopped_disconnected_and_still_guiding_are_told_apart(monkeypatch):
+    """GB-05."""
+    _phd2(monkeypatch, _Phd2(stops=True, lets_go=True))
+    assert schedule.stop_guiding(say=lambda s: None, wait_s=0.01) == "stopped"
+    _phd2(monkeypatch, _Phd2(stops=False, lets_go=True))
+    assert schedule.stop_guiding(say=lambda s: None, wait_s=0.01) == "disconnected"
+    _phd2(monkeypatch, _Phd2(stops=False, lets_go=False))
+    assert schedule.stop_guiding(say=lambda s: None, wait_s=0.01).startswith(schedule.STILL_GUIDING)
+
+
+def test_phd2_unreachable_is_not_called_not_running(monkeypatch):
+    import interface
+    import phd2
+
+    def timed_out(*a, **k):
+        raise interface.Refusal("PHD2_NOT_RUNNING", "timed out")
+    monkeypatch.setattr(phd2, "Phd2", timed_out)
+    assert schedule.stop_guiding(say=lambda s: None).startswith("PHD2 could not be reached")
+
+
+def test_no_park_while_phd2_still_guides(monkeypatch, tmp_path):
+    order, said = [], []
+    send = _night(monkeypatch, tmp_path, order, guiding="still guiding: asked to stop and to disconnect")
+    schedule.end(say=said.append, send=send, asked=True)
+    assert "park" not in order
+    assert any("park NOT asked: PHD2 is still guiding" in m for m in _marks(said))
+
+
+def test_a_disconnected_phd2_lets_the_park_go_on_and_is_said(monkeypatch, tmp_path):
+    order, said = [], []
+    send = _night(monkeypatch, tmp_path, order, guiding="disconnected")
+    schedule.end(say=said.append, send=send, asked=True)
+    assert "park" in order
+    assert any("PHD2's equipment disconnected" in m for m in _marks(said))

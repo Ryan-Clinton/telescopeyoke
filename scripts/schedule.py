@@ -2092,6 +2092,9 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     guiding = stop_guiding(say=say)
     if guiding == "stopped":
         mark("guiding stopped (PHD2 says Stopped)")
+    elif guiding == "disconnected":
+        problems.append("PHD2 did not stop guiding: its equipment was disconnected before the park")
+        mark("guiding NOT stopped; PHD2's equipment disconnected, so it sends the mount no pulses")
     elif guiding and guiding != "not running":
         problems.append(f"PHD2: {guiding}")
         mark(f"guiding NOT confirmed stopped: {guiding}")
@@ -2106,10 +2109,11 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     if not flats_wanted:
         warming = warm_up(mark, problems)
     flats = None
-    if left:
+    if left or str(guiding).startswith(STILL_GUIDING):
         state = mount_state(run)
         parked = bool(state and state.get("at_home"))
-        mark("park NOT asked: an observing process is still running and may command the mount")
+        mark("park NOT asked: " + ("an observing process is still running and may command the mount" if left else
+                                   "PHD2 is still guiding and would pulse the mount during it"))
     else:
         state = mount_state(run)
         if state is None:
@@ -2198,11 +2202,16 @@ def close_steps(now, left=()):
     save(plan)
 
 
+STILL_GUIDING = "still guiding"
+
+
 def stop_guiding(say=print, wait_s=10):
     """PHD2's guiding stopped before the mount is parked: "stopped" (it was
-    guiding and its state now says Stopped), "not running" (nothing listens
-    on its port, or it was not guiding), or why it is not confirmed (it
-    answered but did not stop, or answered with an error)."""
+    guiding and its state now says Stopped), "disconnected" (it did not stop,
+    and its equipment was let go: no pulse can reach the mount), "not
+    running" (nothing listens on its port, or it was not guiding), "still
+    guiding: ..." (it answered, and neither stopped nor let go), or why it
+    could not be reached or answered with an error."""
     import interface
     try:
         import phd2
@@ -2230,7 +2239,17 @@ def stop_guiding(say=print, wait_s=10):
                 say("PHD2: guiding stopped")
                 return "stopped"
             time.sleep(0.5)
-        return f"asked to stop, still {state} after {wait_s} s"
+        # Still guiding after the stop: its equipment let go (PHD2's own
+        # set_connected), so no guide pulse can reach the mount during the
+        # park (22 December 2026).
+        link.call("set_connected", [False])
+        end_by = time.time() + wait_s
+        while time.time() < end_by:
+            if not link.call("get_connected"):
+                say(f"PHD2: did not stop ({state}); its equipment disconnected")
+                return "disconnected"
+            time.sleep(0.5)
+        return f"{STILL_GUIDING}: asked to stop and to disconnect, still {state} after {2 * wait_s} s"
     except (Exception, interface.Refusal) as problem:      # noqa: BLE001 - a Refusal is a SystemExit
         return f"PHD2 answered with an error ({problem})"
     finally:

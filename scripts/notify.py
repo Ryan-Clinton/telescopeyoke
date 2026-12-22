@@ -97,6 +97,10 @@ def send(text, pictures=(), animations=(), post=requests.post, say=print, sleep=
     document arrives as the file itself, full size (50 MB at most).
     Returns how many went; never raises, as no caller waits on it."""
     token, chat = settings()
+    if config.DEMO and "PYTEST_CURRENT_TEST" not in os.environ:
+        # Said where the demo's logs keep it, so a rehearsal shows what the
+        # phone would have been told (22 December 2026).
+        print(f"(demo: not sent to the phone) {text}", file=sys.stderr, flush=True)
     if not token or quiet():
         return 0
     # A colour picture made without the validated tools (a -preview)
