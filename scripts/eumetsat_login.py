@@ -10,10 +10,14 @@ portal (with Google, say) gets the code at once.
   ./ty eumetsat_login URL     the page it lands on (https://api.eumetsat.int/cli#code=...),
                               or the code alone: exchanged for tokens, kept where EUMDAC
                               keeps its own (~/.eumdac/tokens), so EUMDAC renews them
-                              itself (8 h access, 30 days refresh)
+                              itself (8 h access tokens, renewed by the refresh token)
 
 Run with the weather venv's Python (cache/weather-venv), which has EUMDAC.
-Needed again only after 30 days without a download.
+Needed again when EUMETSAT refuses the refresh token. The 30 days hoped for
+did not hold: signed in 18 December 00:40, renewed every 8 h until 21
+December 23:56, refused at 22 December 07:56 (HTTP 401), about 4 days 7 h.
+Why is not known (most likely the refresh token is tied to the sign-in
+session, which EUMETSAT ends sooner); the products job says so when it fails.
 """
 import sys
 import webbrowser
