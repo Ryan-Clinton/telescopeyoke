@@ -100,6 +100,7 @@ COMMANDS = {
     "mount.py": ("hardware", {"status": "read_only", "link": "local_write"}, DRY),
     "notify.py": ("external", {}, {}),
     "panorama.py": ("local_write", {"show": "read_only"}, DRY),
+    "skylineexport.py": ("local_write", {}, {}),   # the skyline as files for other programs; reads it only
     "skysweep.py": ("hardware", {"stitch": "local_write", "skyline": "local_write", "use": "local_write",
                                  "selftest": "local_write"}, DRY),   # probe and run steer the security camera
     "patrol.py": ("hardware", {"--analyse": "local_write", "--sweep": "local_write"},

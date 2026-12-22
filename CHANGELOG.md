@@ -87,6 +87,9 @@ for. How far each is proven is in
   stitched by Hugin and used only once a person has checked it; and
   `skylinecheck.py`, which sets a night's frames against the skyline
   ([Skyline](docs/skyline.md)).
+- **The skyline for other programs** (`skylineexport.py`, 22 December): files
+  for N.I.N.A., KStars, Cartes du Ciel and Stellarium
+  ([Skyline](docs/skyline.md#in-other-programs)).
 - **Cloud mapped star by star** by the same camera (`skycam.py`, December).
 - **Forecasts scored** against what was seen, and kept with the night
   (`./ty clouds --scores`).

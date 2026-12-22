@@ -13,7 +13,7 @@ one way into all of them: [docs/agents/commands.md](agents/commands.md).
 |---|---|---|
 | **Planning the night** | `tonight.py`, `serve.py`, `clouds.py` | Any computer with Python. No telescope. |
 | **Setting up** | `doctor.py`, `camera_setup.py`, `polaralign.py`, `polaris.py`, `landmark.py` | The mount and camera. |
-| **Measuring the site** | `skysweep.py`, `panorama.py`, `horizon.py`, `skylinecheck.py` | A Reolink security camera, or a phone panorama; for the telescope's own survey, the mount and camera. |
+| **Measuring the site** | `skysweep.py`, `panorama.py`, `horizon.py`, `skylinecheck.py`, `skylineexport.py` | A Reolink security camera, or a phone panorama; for the telescope's own survey, the mount and camera. |
 | **The weather** | `rain.py`, `clouds.py`, `skycam.py` | An internet connection; the security camera for `skycam.py`. |
 | **Moving the mount** | `mount.py`, `watch.py` | A SynScan mount and its serial lead. |
 | **Focusing and guiding** | `focus.py`, `ekos.py`, `myfp2.py`, `phd2.py`, `indimount.py` | A supported camera; for a motor, Ekos and an INDI focuser; for guiding, PHD2. |
@@ -65,6 +65,7 @@ says what each script does.
 | `skycam.py` | Maps the cloud in a Reolink security camera's view, star by star, from its stacked stills ([Weather](weather.md#the-security-camera-star-by-star)). |
 | `skysweep.py` | The skyline from that camera by day, with no mount: a sweep, stitched by Hugin, set aside until a person has checked it ([Skyline](skyline.md)). |
 | `skylinecheck.py` | A recorded night's frames set against the skyline in use: which were taken under it, and how many were kept. |
+| `skylineexport.py` | The skyline in use as files for N.I.N.A., KStars, Cartes du Ciel and Stellarium ([Skyline](skyline.md#in-other-programs)). |
 | `askedfor.py` | Stars another project asks to have watched, and which of their events can be seen ([Automated astronomical follow-up observations](research-requests.md)). |
 | `guidegraph.py` | Draws a guiding graph (RA and Dec error and the pulses, as PHD2 shows it) of one run from the guider's frame log, to `web/guide-graph.png` and sent by Telegram (`--no-send` keeps it here); `--list` gives each run's RMS, `--date` and `--run` pick one. |
 | `rain.py` | Rain at the site: the Met Office 1 km radar composite now, the pySTEPS nowcast for 2 h (when rain is due and for how long) and the Met Office IMPROVER blend's chance of rain each hour, read by `metoffice.py` in `cache/weather-venv`; `--watch --every 15 --flash ROOM` warns (rain here, or due within 45 min), `--json` |

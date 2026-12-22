@@ -224,6 +224,7 @@ a missed one fails only when that line runs.
 | [`skysweep.py`](../scripts/skysweep.py) | The skyline from the security camera: a pan-and-tilt sweep stitched by Hugin, set aside until checked |
 | [`panorama.py`](../scripts/panorama.py) | The skyline from a phone |
 | [`skylinecheck.py`](../scripts/skylinecheck.py) | The skyline against a night's frames |
+| [`skylineexport.py`](../scripts/skylineexport.py) | The skyline as files for N.I.N.A., KStars, Cartes du Ciel and Stellarium |
 | [`mountprobe.py`](../scripts/mountprobe.py) | Drift and flex, both cameras |
 | [`replay.py`](../scripts/replay.py) | A recorded GoTo as a GIF |
 | **Guiding** | |

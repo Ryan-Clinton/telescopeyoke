@@ -86,6 +86,7 @@ are the evidence.
 | Skyline by the telescope's own survey | ✅ Hardware | by day, 28 bearings in 34 minutes (17 October) |
 | Skyline by the security camera and Hugin (`skysweep.py`) | ⚠️ Partly | one garden, 21 December; in use after the owner's check. The house, 2 m from the camera, is an estimate, and no bearing has been checked against stars ([Skyline](skyline.md)) |
 | Skyline checked against a night's frames (`skylinecheck.py`) | ✅ Hardware | run on 3 November's frames; not yet on the new skyline |
+| Skyline as files for N.I.N.A., KStars, Cartes du Ciel and Stellarium (`skylineexport.py`) | ⚠️ Partly | written from the real skyline, to the rules in each program's source, 22 December; not yet loaded in any of them |
 | Skyline from a phone panorama | ⚠️ Partly | found in real panoramas, never tied to the compass |
 | Rain: Met Office radar, pySTEPS nowcast, IMPROVER | ⚠️ Partly | in use since 18 December. In a seven-day replay it warned of 26 of 26 showers, 16% of warnings false; the rule was chosen on those same showers. On its first scored day, 21 December, 23 of 58 judged forecasts had the arrival on time ([Weather](weather.md#rain)) |
 | Cloud: EUMETSAT's cloud mask | ⚠️ Partly | in use since 18 December; right on 16 of 27 looks against the camera, the same as what it replaced |

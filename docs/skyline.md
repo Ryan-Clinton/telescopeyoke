@@ -70,5 +70,38 @@ measured skyline, and the corner of the house took the whole of it. A
 telescope survey of 3 November came out about 30° wrong along one side and
 was set aside on the owner's word.
 
+The frames can also say where something is in the way:
+
+```bash
+./ty skylinecheck 2026-11-03 --sightings
+```
+
+lists each place a target's stars went out and came back, beside the height
+the skyline has there. Cloud passes the same way, so each is a place for the
+next survey to look, never a new point by itself. No sighting has corrected
+the skyline yet.
+
+## In other programs
+
+```bash
+./ty skylineexport                  # or --to FOLDER
+```
+
+writes the skyline in use as files for software you already have:
+
+| File | For | What it holds |
+|---|---|---|
+| `skyline-limits.hrz` | N.I.N.A., KStars 3.7.4 or later, Cartes du Ciel | how low this planner would go: the margin, each point's doubt, blocked directions and the lowest altitude included |
+| `skyline-measured.hrz` | the same three | what is in the way, as measured, nothing added |
+| `skyline-stellarium.zip` | Stellarium | the measured line as a landscape to install |
+
+A bearing whose top was never seen is written as blocked to the zenith. The
+files do not name the site. They follow the rules in each program's own
+source code (22 December 2026) and have not yet been loaded in any of them:
+a report from someone who does is welcome.
+
+`./ty horizon --show --json` gives the points themselves, with where each
+came from.
+
 Evidence: [Validation](validation.md#current-conclusions). How the code uses
 the skyline: [Architecture](architecture.md).
