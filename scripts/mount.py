@@ -450,7 +450,13 @@ class Mount:
             import indimount
             site = (config.load() if self.site_set else config.example())["site"]
             host_name, _, port_text = str(mount_settings().get("indi_address", "127.0.0.1:7624")).rpartition(":")
-            self.s = indimount.IndiHandset(indi.Indi(host_name or "127.0.0.1", int(port_text)),
+            try:
+                server = indi.Indi(host_name or "127.0.0.1", int(port_text))
+            except OSError as e:
+                raise Refusal("MOUNT_NOT_CONNECTED",
+                                        f"No INDI server at {host_name or '127.0.0.1'}:{port_text} ({e.strerror or e}): "
+                                        "[mount] link is \"indi\", so EQMod must be running: ./ty indimount serve") from None
+            self.s = indimount.IndiHandset(server,
                                            lambda: true_sidereal(site),
                                            mount_settings().get("indi_device", indimount.DEVICE),
                                            (site["latitude"], site["longitude"]),
