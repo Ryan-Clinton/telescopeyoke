@@ -4,21 +4,22 @@
   "title": "Skyline export",
   "description": "data of: skylineexport.py --json. The skyline in use written as files other astronomy programs load.",
   "type": "object",
-  "required": ["files", "saved", "source", "points", "tops_not_seen", "margin", "min_altitude"],
+  "required": ["files", "saved", "source", "points", "tops_not_seen", "degrees_not_surveyed", "margin", "min_altitude"],
   "properties": {
     "files": {
       "type": "object",
       "required": ["limits", "measured", "stellarium"],
       "properties": {
         "limits": {"type": "string", "description": "The planner's limits, for N.I.N.A., KStars and Cartes du Ciel."},
-        "measured": {"type": "string", "description": "The same format, as measured, no margin."},
-        "stellarium": {"type": "string", "description": "A landscape ZIP for Stellarium, as measured."}
+        "measured": {"type": "string", "description": "The same format, the skyline as kept (estimates included), no margin."},
+        "stellarium": {"type": "string", "description": "A landscape ZIP for Stellarium, the same line."}
       }
     },
     "saved": {"type": "number", "description": "When the skyline was measured, unix time."},
     "source": {"type": ["string", "null"]},
     "points": {"type": "integer"},
     "tops_not_seen": {"type": "integer", "description": "Points written as blocked to the zenith because no top was seen."},
+    "degrees_not_surveyed": {"type": "integer", "description": "Whole degrees no survey covered, written as open sky."},
     "margin": {"type": "number"},
     "min_altitude": {"type": "number"}
   }

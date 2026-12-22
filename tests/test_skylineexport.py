@@ -35,3 +35,13 @@ def test_files(tmp_path):
         assert ini.endswith("/landscape.ini") and "[location]" not in z.read(ini).decode()
         az, alt = table(z.read(points).decode())
         assert az == list(range(360)) and max(alt) == 89.0
+
+
+def test_bearings_nobody_looked_at_are_said(tmp_path):
+    """A panorama from 20 to 240 degrees, as panorama.round_the_compass keeps it."""
+    skyline = [{"az": 19.9, "alt": 0.0, "open": True, "unseen": True}, {"az": 21.0, "alt": 30.0},
+               {"az": 239.0, "alt": 30.0}, {"az": 240.1, "alt": 0.0, "open": True, "unseen": True}]
+    out = skylineexport.export(tmp_path, {"skyline": skyline, "saved": 0, "source": "panorama"}, H)
+    assert out["degrees_not_surveyed"] == 139        # 241 to 359, and 0 to 19
+    for name in ("limits", "measured"):
+        assert "NOT SURVEYED: 139" in (tmp_path / f"skyline-{name}.hrz").read_text()

@@ -42,7 +42,7 @@ plans under it: targets behind the roof are not recommended, and a GoTo to
 one is refused. A security camera on the telescope's spot can sweep the view
 for Hugin to stitch, with no mount and no clear sky; or the telescope looks
 for itself; or you give it a phone panorama. Each spot in the garden keeps
-its own skyline ([Automated telescope horizon mapping using cameras and Hugin](skyline.md)). *The camera's sweep:
+its own skyline ([Custom horizon files for N.I.N.A., KStars, Stellarium and Cartes du Ciel, measured automatically](skyline.md)). *The camera's sweep:
 one garden, 21 December 2026, in use after the owner's check, the stretch by the
 house an estimate. The telescope's own survey: by day, 28 bearings in 34
 minutes, 17 October. A panorama tied to the compass: not yet proven.*

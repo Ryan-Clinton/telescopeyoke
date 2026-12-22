@@ -19,7 +19,7 @@ How an AI agent works with it: a coding agent on the computer beside the telesco
 
 - [What makes it different](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/features.md): each capability, with how far it is proven
 - [An AI-operated night](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/ai-operated-night.md): what the agent decides, and handing a night to a fresh session
-- [Automated telescope horizon mapping using cameras and Hugin](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/skyline.md): the horizon measured by a security camera and Hugin, or by the telescope
+- [Custom horizon files for N.I.N.A., KStars, Stellarium and Cartes du Ciel, measured automatically](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/skyline.md): the local horizon measured from a phone panorama, by a security camera and Hugin, or by the telescope, and written as custom horizon files for those programs (on main; not yet loaded in them)
 - [Astronomical weather monitoring and rain nowcasting](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/weather.md): Met Office radar, pySTEPS, EUMETSAT's cloud mask, a security camera star by star, and their scores
 - [Automated astronomical follow-up observations](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/research-requests.md): stars requested by another project, measured and answered
 

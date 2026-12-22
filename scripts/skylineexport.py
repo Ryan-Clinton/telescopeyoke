@@ -10,7 +10,7 @@ in use is not changed.
 - skyline-limits.hrz: how low this planner would go at each bearing: the
   skyline with its margin and each point's doubt, blocked directions and the
   lowest altitude. For choosing and scheduling targets.
-- skyline-measured.hrz: what is in the way, as measured, nothing added.
+- skyline-measured.hrz: the skyline as kept, nothing added.
 - skyline-stellarium.zip: the measured line as a landscape for Stellarium.
 
 The .hrz files are plain text, "bearing altitude" for every whole degree from
@@ -20,9 +20,13 @@ north for Cartes du Ciel, one space between for KStars). A whole degree
 stands for its surroundings at their highest, so a pole or chimney between
 two of them is not lost.
 
-A bearing whose top was never seen is written as blocked to the zenith, and
-the file's first lines say how many there are. No file says where the
-garden is.
+A bearing whose top was never seen is written as blocked to the zenith. One
+the survey did not cover at all (a panorama that does not go right round) is
+written as the planner treats it, open. The first lines of each .hrz file say
+how many there are of both. No file says where the garden is.
+
+"Measured" is the skyline as kept: it can hold estimates, heights drawn
+between two looks, and the higher of two surveys that disagree.
 """
 import argparse
 import time
@@ -61,8 +65,21 @@ def highest(height, reach):
     return [float(np.max(height((az + around) % 360))) for az in range(360)]
 
 
+def not_covered(skyline):
+    """The whole degrees nothing looked at: between two points that each mark
+    the edge of a panorama."""
+    points = sorted(skyline, key=lambda p: p["az"])
+    out = []
+    for az in range(360):
+        before = max((p for p in points if p["az"] <= az), key=lambda p: p["az"], default=points[-1])
+        after = min((p for p in points if p["az"] >= az), key=lambda p: p["az"], default=points[0])
+        if before.get("unseen") and after.get("unseen"):
+            out.append(az)
+    return out
+
+
 def measured_heights(skyline):
-    """What is in the way, without the doubt the planner adds."""
+    """The skyline as kept, without the doubt the planner adds."""
     bare = [{"az": p["az"], "alt": p["alt"]} for p in skyline]
     return highest(lambda az: limit(bare, az), 0.5)
 
@@ -83,18 +100,21 @@ def rows(heights):
 def export(folder, kept, h):
     skyline = kept["skyline"]
     unknown = sum(bool(p.get("least") or p.get("unmeasured")) for p in skyline)
+    missing = len(not_covered(skyline))
     when = time.strftime("%Y-%m-%d", time.localtime(kept["saved"]))
     head = [f"# Skyline measured {when} by TelescopeYoke ({kept.get('source', 'unknown')})",
             "# bearing altitude, degrees, bearing from true north through east"]
     if unknown:
         head.append(f"# {unknown} of its {len(skyline)} points had no top seen: written as blocked to the zenith")
+    if missing:
+        head.append(f"# NOT SURVEYED: {missing} of the 360 degrees, written as open sky though nobody looked")
     measured, limits = measured_heights(skyline), limit_heights(skyline, h)
     folder.mkdir(parents=True, exist_ok=True)
     files = {}
     for name, what, heights in (
             ("limits", f"# The planner's limits: margin {h['margin']:g}, lowest altitude {h['min_altitude']:g}, "
                        "doubts and blocked directions included", limits),
-            ("measured", "# What is in the way, as measured: no margin added", measured)):
+            ("measured", "# The skyline as kept, estimates included: no margin added", measured)):
         lines = rows(heights)
         lines.append("360 " + lines[0].split()[1])
         files[name] = folder / f"skyline-{name}.hrz"
@@ -106,7 +126,8 @@ def export(folder, kept, h):
         z.writestr(f"{name}/landscape.ini", LANDSCAPE.format(name=f"Measured skyline {name[14:]}", when=when))
         z.writestr(f"{name}/horizon.txt", "\n".join(rows([min(a, ZENITH) for a in measured])) + "\n")
     return {"files": {k: str(p) for k, p in files.items()}, "saved": kept["saved"], "source": kept.get("source"),
-            "points": len(skyline), "tops_not_seen": unknown, "margin": h["margin"], "min_altitude": h["min_altitude"]}
+            "points": len(skyline), "tops_not_seen": unknown, "degrees_not_surveyed": missing,
+            "margin": h["margin"], "min_altitude": h["min_altitude"]}
 
 
 def run(args, say=print):
@@ -116,10 +137,12 @@ def run(args, say=print):
         raise interface.Refusal("INVALID_REQUEST", "No skyline has been measured: ./ty panorama or ./ty horizon --trace.")
     out = export(Path(args.to).expanduser() if args.to else FOLDER, kept, cfg["horizon"])
     say(f"For N.I.N.A., KStars and Cartes du Ciel, to plan by: {out['files']['limits']}\n"
-        f"The same, as measured, no margin: {out['files']['measured']}\n"
+        f"The skyline as kept, no margin: {out['files']['measured']}\n"
         f"For Stellarium (Landscapes, install from a ZIP archive): {out['files']['stellarium']}")
     if out["tops_not_seen"]:
         say(f"{out['tops_not_seen']} of {out['points']} points had no top seen: written as blocked to the zenith.")
+    if out["degrees_not_surveyed"]:
+        say(f"CHECK: {out['degrees_not_surveyed']} degrees of the compass were not surveyed: the files show open sky there.")
     return out
 
 

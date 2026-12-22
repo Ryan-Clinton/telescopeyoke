@@ -9,7 +9,7 @@ centring, hand-focusing and stacking code runs against a pretend mount,
 camera and sky. This recording is older than the
 [guided demo](#try-it), and is not a real night.*
 
-**[Try the demo](#quick-start) · [First night](docs/first-night.md) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
+**[Try the demo](#quick-start) · [First night](docs/first-night.md) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
 
 TelescopeYoke takes a GoTo mount many amateur astronomers already own and
 adds what much bigger systems do. A home position set by eye, a rough polar
@@ -114,7 +114,8 @@ Each is marked with how far it has been proven: **sky** (under real stars),
   three, one landmark.*
 - **It knows your garden.** A security camera on the telescope's spot sweeps
   the view, Hugin stitches it, and targets behind the house are neither
-  planned nor pointed at. [The skyline](docs/skyline.md). *Partly: one
+  planned nor pointed at; the line can be
+  [used in other programs](#make-a-custom-horizon-for-your-own-software) too. [The skyline](docs/skyline.md). *Partly: one
   garden.*
 - **It reads the sky from several sides.** Met Office radar with a pySTEPS
   nowcast, EUMETSAT's cloud mask, and a security camera that maps cloud star
@@ -255,6 +256,20 @@ AI agent.
 [The companion's guide](docs/companion.md) ·
 [a worked example](https://ryanclinton.uk/projects/telescopeyoke/nina-phd2-night-analysis/)
 
+### Make a custom horizon for your own software
+
+**Already using N.I.N.A., KStars/Ekos, Stellarium or Cartes du Ciel?**
+TelescopeYoke can measure the houses and trees round your telescope, from a
+phone panorama, a Reolink security camera or the telescope itself, and write
+the line as a custom horizon file for them. You keep your own software, and
+it needs no AI agent and, with a phone, no telescope.
+
+[The guide, start to finish](docs/skyline.md#make-a-horizon-file-for-another-program) ·
+[example files from a made-up garden](docs/examples/made-up-skyline/)
+
+*On `main`, not in 0.4.2. Files written from one real garden; not yet loaded
+in the other programs.*
+
 ### Explore the research
 
 [Results so far](docs/results.md) ·
@@ -275,7 +290,7 @@ AI agent.
 | Autofocus | the project's own | Ekos, with an INDI focuser |
 | Star brightness | the project's own | Photutils in `photometry.py`; `starwatch.py` still the project's own |
 | Rain and cloud | RainViewer radar and our own satellite reading | Met Office radar, pySTEPS, IMPROVER, EUMETSAT's cloud mask |
-| Only on `main` | | the evening's briefing, requests from other projects, the security-camera skyline and cloud map, the job board, a checked second copy of the data, the guided demo |
+| Only on `main` | | the evening's briefing, requests from other projects, the security-camera skyline and cloud map, the skyline as files for other programs (`skylineexport`), the job board, a checked second copy of the data, the guided demo |
 
 [Everything that changed since 0.4.2](CHANGELOG.md#not-yet-released).
 **0.4.1 does not refuse a GoTo to a named target within 40° of the Sun**:

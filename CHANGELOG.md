@@ -89,7 +89,7 @@ for. How far each is proven is in
   ([Skyline](docs/skyline.md)).
 - **The skyline for other programs** (`skylineexport.py`, 22 December): files
   for N.I.N.A., KStars, Cartes du Ciel and Stellarium
-  ([Skyline](docs/skyline.md#in-other-programs)).
+  ([Skyline](docs/skyline.md#make-a-horizon-file-for-another-program)).
 - **Cloud mapped star by star** by the same camera (`skycam.py`, December).
 - **Forecasts scored** against what was seen, and kept with the night
   (`./ty clouds --scores`).

@@ -1,6 +1,19 @@
-# Automated telescope horizon mapping using cameras and Hugin
+# Custom horizon files for N.I.N.A., KStars, Stellarium and Cartes du Ciel, measured automatically
 
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
+
+TelescopeYoke measures the real horizon round a telescope (houses, hedges,
+trees) and writes it as custom horizon files for N.I.N.A., KStars/Ekos,
+Cartes du Ciel and Stellarium. You can use it for that alone: it does not
+replace your imaging software, and needs no AI agent.
+[Make a horizon file](#make-a-horizon-file-for-another-program) is the whole
+job, start to finish.
+
+*Where it stands, 22 December 2026:* on the `main` branch, not in release
+0.4.2. The files have been written from one real garden's skyline and from a
+made-up one; nobody has loaded them in the other programs yet.
+
+## What it is for
 
 A small telescope in a garden looks out past a house, a hedge and trees.
 TelescopeYoke measures that line, bearing by bearing, and then plans under
@@ -15,8 +28,99 @@ own skyline (`./ty spot NAME`).
 |---|---|---|
 | A security camera on the telescope's spot, its pictures stitched by Hugin (`skysweep.py`) | a Reolink that pans and tilts, daylight, Hugin; no mount and no clear sky | one garden, 21 December 2026; in use after the owner's check |
 | The telescope looks for itself (`horizon.py`) | the mount and camera, daylight or a dark sky | by day, 17 October 2026: 28 bearings in 34 minutes, one checked by eye |
-| A phone panorama (`panorama.py`) | a phone, and two known bearings | the line found in real panoramas; never yet tied to the compass |
+| A phone panorama (`panorama.py`) | a phone, and two known bearings | the line found in real panoramas; tied to the compass only on a made-up one |
 | Dragging the points by hand | the application | |
+
+## Make a horizon file for another program
+
+**1. Install.** On Ubuntu or Debian; the release zip does not have the
+export:
+
+```bash
+git clone https://github.com/Ryan-Clinton/telescopeyoke && cd telescopeyoke
+./install.sh --planner
+```
+
+`--planner` leaves out the camera, mount and plate-solving packages. Your
+location is not needed for this. Not tried on Windows.
+
+**2. Choose how to measure.**
+
+| Way | What it needs |
+|---|---|
+| Phone panorama | no telescope: a panorama, and the true bearing and height of two things in it |
+| Security camera | a Reolink that pans and tilts (one model tried), its login in `.env` (`REOLINK_HOST`, `REOLINK_USER`, `REOLINK_PASSWORD`), `sudo apt install hugin-tools enblend`, and, for a first skyline, the bearing of the panorama's centre (`--turn`) |
+| The telescope | the full `./install.sh`, a mount and camera already [set up](setup.md) and pointing truly, and someone watching: this one moves the mount all over the sky |
+
+**3. Measure.** With a phone, stand where the telescope stands, hold the
+phone at the tube's height, and go all the way round:
+
+```bash
+./ty panorama use garden.jpg                    # finds the line; look at the picture it names
+./ty panorama move 0.50,0.38                    # put a wrong place right: across, down, as shares of the picture
+./ty panorama mark 0.29 0.40 105 38             # this place in it is at bearing 105°, 38° up
+./ty panorama mark 0.64 0.58 230 25             # a second, well apart and under half a turn away
+./ty panorama save
+```
+
+Bearings are from true north, not magnetic. A map gives a landmark's; a
+phone's compass and level give rough ones, and the file is no truer than the
+two marks. The other two ways: [the camera](#from-a-security-camera), and
+`./ty horizon --trace --daylight` (`--dry-run` first).
+
+**4. Look at it.** `./ty horizon --show` prints the line, any warnings, and
+how high each bearing is blocked. Walk outside and compare.
+
+**5. Write the files.**
+
+```bash
+./ty skylineexport --to my-horizon
+```
+
+| File | For | What it holds |
+|---|---|---|
+| `skyline-limits.hrz` | N.I.N.A., KStars 3.7.4 or later, Cartes du Ciel | how low this planner would go: the margin (2°), each point's doubt, blocked directions and the lowest altitude (20°), all set under `[horizon]` in `config.toml` |
+| `skyline-measured.hrz` | the same three | the skyline as kept, nothing added |
+| `skyline-stellarium.zip` | Stellarium | that same line as a landscape |
+
+Give a planner the limits, unless it adds a margin of its own.
+
+**6. Load it.** From each program's own manual or source; **not yet tried
+with these files**, so a [report](https://github.com/Ryan-Clinton/telescopeyoke/issues)
+either way is welcome.
+
+- **N.I.N.A.:** Options, General, Custom Horizon: choose the `.hrz` file. The
+  line then shows in the altitude charts.
+- **KStars and Ekos:** Settings, Artificial Horizon, "Import a previously
+  exported horizon file", then Apply.
+- **Stellarium:** the View window's Landscape tab, Add/remove landscapes,
+  "Install a new landscape from a ZIP archive".
+- **Cartes du Ciel:** the observatory settings' Horizon page: choose the file
+  under Local Horizon and tick "Display the local horizon line".
+
+### What the numbers mean
+
+- **"Measured" is what was kept, not a promise.** It can hold estimates,
+  heights drawn between two looks, and the higher of two surveys that
+  disagree. The other programs cannot show which is which;
+  `./ty horizon --show --json` says where each point came from.
+- **A row for every degree is not accuracy to a degree.** Each row is the
+  highest thing within half a degree (a whole degree in the limits), rounded
+  up to a tenth.
+- **A top never seen** is written as blocked to the zenith. **Bearings nobody
+  looked at** are written as open sky. The file's first lines count both.
+- **No file holds your location.** The shape of your garden's skyline is in
+  it, so share it as you would a photograph of the garden.
+
+### An example
+
+![A made-up garden's skyline with the observing limit above it](examples/made-up-skyline/made-up-skyline.svg)
+
+[A made-up garden's files](examples/made-up-skyline/) show the format before
+you install anything. They came from a drawn panorama put through the steps
+above, in a fresh clone on 22 December 2026: the heights came back a median
+1° high, and the sides of walls up to 6° wide of the truth, always on the
+blocked side. A real photograph will do worse.
 
 ## From a security camera
 
@@ -80,28 +184,6 @@ lists each place a target's stars went out and came back, beside the height
 the skyline has there. Cloud passes the same way, so each is a place for the
 next survey to look, never a new point by itself. No sighting has corrected
 the skyline yet.
-
-## In other programs
-
-```bash
-./ty skylineexport                  # or --to FOLDER
-```
-
-writes the skyline in use as files for software you already have:
-
-| File | For | What it holds |
-|---|---|---|
-| `skyline-limits.hrz` | N.I.N.A., KStars 3.7.4 or later, Cartes du Ciel | how low this planner would go: the margin, each point's doubt, blocked directions and the lowest altitude included |
-| `skyline-measured.hrz` | the same three | what is in the way, as measured, nothing added |
-| `skyline-stellarium.zip` | Stellarium | the measured line as a landscape to install |
-
-A bearing whose top was never seen is written as blocked to the zenith. The
-files do not name the site. They follow the rules in each program's own
-source code (22 December 2026) and have not yet been loaded in any of them:
-a report from someone who does is welcome.
-
-`./ty horizon --show --json` gives the points themselves, with where each
-came from.
 
 Evidence: [Validation](validation.md#current-conclusions). How the code uses
 the skyline: [Architecture](architecture.md).

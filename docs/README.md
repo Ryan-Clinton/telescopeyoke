@@ -22,7 +22,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | See what it is like to use, before installing anything | [Conversations at the telescope](conversations.md): real questions and replies |
 | Make my Sky-Watcher SynScan mount's GoTos land on target | [SynScan automation](https://ryanclinton.uk/projects/telescopeyoke/synscan-automation/), then [From box to first galaxy](first-night.md) |
 | Fix a home position or polar alignment set by eye | [Calibrating a mount](calibration.md): home found from 10.66° out to 0.19° on a real EQ3 |
-| Teach a planner about the house and trees in the way | [Automated telescope horizon mapping using cameras and Hugin](skyline.md) |
+| Measure the houses and trees in the way, for this planner or as a horizon file for N.I.N.A., KStars, Stellarium or Cartes du Ciel | [Custom horizon files for N.I.N.A., KStars, Stellarium and Cartes du Ciel, measured automatically](skyline.md) |
 | Know when rain or cloud is coming, and how far to trust it | [Astronomical weather monitoring and rain nowcasting](weather.md) |
 | Have my own project's targets observed | [Automated astronomical follow-up observations](research-requests.md) |
 | Know why a night run by NINA and PHD2 went wrong | [The companion](https://ryanclinton.uk/projects/telescopeyoke/nina-phd2-night-analysis/) |
@@ -50,7 +50,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | [The motor focuser](focuser.md) | record | The project's own focuser motor and what it can lift: a NEMA 17 on a TMC2209, working since 18 November 2026. |
 | [Building the focuser](focuser-build.md) | story | From the first 28BYJ-48 on 12 October 2026 to the NEMA 17's first light. |
 | [How a picture is made](imaging.md) | guide | Calibration, frame checks, lining up, stacking, the quality pass. |
-| [Automated telescope horizon mapping using cameras and Hugin](skyline.md) | guide | Four ways to measure what is in the way, and how each is checked. |
+| [Custom horizon files for N.I.N.A., KStars, Stellarium and Cartes du Ciel, measured automatically](skyline.md) | guide | Four ways to measure what is in the way, and how each is checked. |
 | [Astronomical weather monitoring and rain nowcasting](weather.md) | guide | Radar, nowcast, satellite and a security camera: what each gives, and its score. |
 | [Imaging the Moon](lucky-imaging.md) | guide | Short frames, no stars to solve on. |
 | [The mount is wonky; measure how wonky](tracking.md) | guide | Drift from a rough polar alignment, and how it is cancelled. |
