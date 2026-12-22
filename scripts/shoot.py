@@ -2289,8 +2289,11 @@ def image(args, session, exposure, moving, holding, tracker):
     if not used:
         raise interface.Refusal("NO_USABLE_FRAMES", "No usable frames.")
     minutes = (time.monotonic() - started) / 60
-    print(f"\n{index} captured, {used} accepted, {index - used} rejected "
-          f"({100 * used / index:.0f}% kept) in {minutes:.0f} min")
+    # Frames the live stack had no time for are kept for the quality pass, not
+    # rejected (22 December 2026: 19 of Tabby's 28 were called rejected).
+    later = sum(1 for f in session.log if f.get("deferred") and not f["accepted"])
+    print(f"\n{index} captured, {used} accepted, " + (f"{later} kept for the quality pass, " if later else "")
+          + f"{index - used - later} rejected ({100 * used / index:.0f}% kept) in {minutes:.0f} min")
     print(f"Total accepted exposure: {used * exposure:.0f} s")
     short = None if config.DEMO else short_changed([f.get("taken") for f in session.log], exposure)
     if short:
