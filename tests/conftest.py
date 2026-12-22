@@ -29,7 +29,13 @@ _sys.path.insert(0, str(_REAL / "scripts"))
 
 # What a test must never change in the real install.
 _GUARDED = ("config.toml", "rigs", "cache", "frames", "web", "calibration", "horizon", "spots", "MOTION_LOCKED")
-_SKIP_CHANGES = ("cache/jobs/", "cache/sent.jsonl", "web/status.json")   # written by the running services
+# Written by the services that run beside the tests (the satellite timer, the
+# status page's server, the session's hooks), not by a test: the tests' own
+# web/ and cache/ are under their own data folder.
+_SKIP_CHANGES = ("cache/jobs/", "cache/sent.jsonl", "cache/agent-log.jsonl", "cache/satellite/",
+                 "cache/meteosource_", "cache/weathercentres_", "cache/cloud_", "cache/rain", "cache/news.seen",
+                 "cache/activity", "cache/usb_seen.json", "web/status.json", "web/index.html",
+                 "web/pictures.html", "web/clouds.jpg")
 
 
 def _snapshot():
