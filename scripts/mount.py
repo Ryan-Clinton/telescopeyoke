@@ -444,7 +444,8 @@ class Mount:
                 demo_site = config.example()["site"]
                 self.s.sidereal = lambda: true_sidereal(demo_site)
             else:
-                self.s = handset or simulator.SimulatedHandset(slew_seconds=0.0 if quick else 2.0)
+                self.s = handset or simulator.SimulatedHandset(slew_seconds=0.0 if quick else 2.0,
+                                                               state=simulator.handset_state())
             if handset is None:
                 simulator.DEMO_SCOPE = self
         elif mount_settings().get("link") == "alpaca":

@@ -59,3 +59,17 @@ def test_the_lock_file_words_are_the_reason(tmp_path, monkeypatch):
     assert mount.motion_locked() is None
     lock.write_text("rain coming\n")
     assert mount.motion_locked() == "rain coming"
+
+
+def test_the_pretend_mount_stays_where_one_command_left_it(tmp_path):
+    """22 December 2026: each demo command found the pretend mount at home
+    again, so a GoTo was lost to the focus check after it."""
+    import simulator
+    state = tmp_path / "handset.json"
+    first = simulator.SimulatedHandset(slew_seconds=0.0, state=state)
+    first._goto(ra=first.sidereal() + 30, dec=40)       # 2 h east
+    first.write(b"e")
+    second = simulator.SimulatedHandset(slew_seconds=0.0, state=state)
+    assert abs(second.dec_axis - 40) < 0.01 and second.tracking
+    fresh = simulator.SimulatedHandset(slew_seconds=0.0)
+    assert (fresh.ra_axis, fresh.dec_axis) == (0.0, 90.0)

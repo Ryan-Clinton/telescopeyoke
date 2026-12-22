@@ -234,6 +234,12 @@ def acquisition_problem(label, command):
     would have taken the unguided 2 s default (7 minutes of light in 3.7
     hours), and "NGC 2403 Ha" had no filter at all: a guided run must say its
     exposure, and a filter the label names must be the one asked for."""
+    if command and str(command[0]).startswith("-"):
+        # 22 December 2026: `add LABEL MINUTES --filters L:3 ./ty shoot ...`
+        # stored "--filters" as the program, a step that could only fail at
+        # its start, in the dark.
+        return (f"{label!r}: the command starts with the option {command[0]!r}: the step's options "
+                "(--filters, --not-before, ...) go before its label, the command after its minutes.")
     if not command or not str(command[0]).endswith("shoot.py") or "--dry-run" in command:
         return None
     if "--guide" in command and "--exposure" not in command and "--ladder" not in command:

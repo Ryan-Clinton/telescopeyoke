@@ -160,6 +160,14 @@ def no_real_equipment(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def own_pretend_mount(monkeypatch, tmp_path):
+    """The demo keeps its pretend mount's axes between commands (simulator.
+    handset_state): each test starts with its own, at home."""
+    import simulator
+    monkeypatch.setattr(simulator, "handset_state", lambda: tmp_path / "demo_handset.json")
+
+
+@pytest.fixture(autouse=True)
 def own_motion_lock(monkeypatch, tmp_path):
     """The motion lock as a file of the test's own: the real one (in the
     checkout, its path fixed in the code) is neither read nor made by a test."""

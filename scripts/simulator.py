@@ -6,7 +6,10 @@ axis angles, so mount.py can be run and tested with nothing plugged in:
     ./ty mount --demo zenith
     ./ty mount --demo goto M27
 """
+import json
+import os
 import time
+from pathlib import Path
 
 SIDEREAL = 360 / 86164.0905  # degrees per second
 # Roughly how fast each fixed slew rate (1-9) turns an axis, in degrees/second.
@@ -27,7 +30,7 @@ class SimulatedHandset:
     Dec axis reads past 90°.
     """
 
-    def __init__(self, slew_seconds=2.0, year=26, clock=time.time):
+    def __init__(self, slew_seconds=2.0, year=26, clock=time.time, state=None):
         self.clock = clock
         self.slew_seconds = slew_seconds
         self.year = year  # 22 imitates a handset left on its version screen
@@ -37,6 +40,19 @@ class SimulatedHandset:
         self.busy_until = 0.0
         self.updated = clock()
         self.reply = b""
+        # Where the pretend mount is, kept between commands as a real mount
+        # keeps it (22 December 2026: each command found it at home again, so
+        # a GoTo was lost to the focus check after it, and no night could be
+        # rehearsed through ./ty). None: a fresh mount at home each time.
+        self.state = state
+        if state is not None:
+            try:
+                kept = json.loads(Path(state).read_text(encoding="utf-8"))
+                self.ra_axis, self.dec_axis = kept["axes"]
+                self.rates = {16: kept["rates"][0], 17: kept["rates"][1]}
+                self.tracking, self.updated = kept["tracking"], kept["updated"]
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
 
     # --- the serial-port interface mount.py uses ----------------------------
 
@@ -46,6 +62,16 @@ class SimulatedHandset:
     def write(self, command):
         self._advance()
         self.reply = self._answer(bytes(command))
+        if self.state is not None:
+            self._keep()
+
+    def _keep(self):
+        path = Path(self.state)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_name(f"{path.name}.{os.getpid()}.part")
+        partial.write_text(json.dumps({"axes": [self.ra_axis, self.dec_axis], "rates": [self.rates[16], self.rates[17]],
+                                       "tracking": self.tracking, "updated": self.updated}), encoding="utf-8")
+        partial.replace(path)
 
     def read_until(self, terminator=b"#", size=64):
         reply, self.reply = self.reply, b""
@@ -256,6 +282,12 @@ def direct_demo(start, slew_seconds=2.0, top=None):
     real = direct.Board(board, top)
     real.log = state.parent / "demo-mount-orders.log"     # never the real mount's log
     return direct.DirectHandset(real, lambda: 0.0, state_file=state)
+
+
+def handset_state():
+    """Where the pretend handset keeps its axes between commands."""
+    import config
+    return config.DATA / "cache" / "demo_handset.json"
 
 
 def _sky_file():

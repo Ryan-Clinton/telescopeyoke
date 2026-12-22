@@ -79,3 +79,11 @@ def test_a_job_kept_before_the_move_is_started_from_scripts():
     assert jobs.moved(["./restack.py", "x"]) == ["./scripts/restack.py", "x"]
     assert jobs.moved(["./ty", "restack", "x"]) == ["./ty", "restack", "x"]
     assert jobs.moved(["/usr/bin/python3", "-c", "1"]) == ["/usr/bin/python3", "-c", "1"]
+
+
+def test_a_step_command_starting_with_an_option_is_refused():
+    """22 December 2026: `add LABEL MINUTES --filters L:3 ./ty sh...` stored
+    "--filters" as the step's program."""
+    import schedule
+    command = ["--filters", "L:3,R:3", "./ty", "sh" + "oot", "M31"]
+    assert "go before its label" in schedule.acquisition_problem("M31-guided", command)
