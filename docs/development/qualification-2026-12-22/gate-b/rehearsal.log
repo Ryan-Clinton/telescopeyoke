@@ -1,0 +1,865 @@
+Gate B rehearsal, commit 277ba187, TY_DEMO=1 TY_DEMO_FAST=1, data /tmp/claude-1000/s/107954146632/scratchpad/gb-data, sky from TY_SKY_TIME=1791060300 (2026-10-03 20:45 UT, advancing)
+
+=== 10:15:56 UT: ./ty readiness
+    NOT  outside: not recorded out (nothing recorded): ./ty kitwatch --out
+    NOT  rain watch: no rain watch running: ./ty kitwatch --out, then the setup's rain watch (schedule.py's guard starts one within 10 minutes once the kit is recorded out)
+    NOT  clock: not set tonight: ./ty mount settime
+    NOT  camera: no camera keeper: the cooled camera is not being held cold
+    NOT  focus: not checked since the kit went out: ./ty focus --check
+    NOT  polar: not measured since the kit went out: ./ty polaralign --step 20
+    NOT  home: not measured since the kit went out: ./ty mount findhome (after polar alignment)
+unknown  calibration: no calibration/INDEX.md: ./ty calibrate index
+    NOT  schedule: nothing queued for tonight: plan it (./ty night, ./ty schedule add)
+    NOT  guider: PHD2 guides through EQMod, but [mount] link is 'handset': set link = "indi"
+    NOT  services: the focuser does not answer on INDI: ./ty bg myfp2 --kind service -- ./ty myfp2 serve
+    NOT  imaging: no frame kept in the last 15 minutes
+unknown  streams: no stream tonight (it starts only when the owner says so)
+NOT ready to leave unattended: the NOT lines above first.
+--- exit 1
+
+=== 10:15:56 UT: ./ty plan
+Evening of 2026-12-22. Dark 18:00-05:50; Moon 98% lit, sets 07:50.
+  patrol: m31-panels, m31-novae, m33-novae
+  regular monitoring: tabby
+  planned target: sn2026sqf
+  kit test: kit-references-in-the-patrol-band
+  MISSING Pictures in progress: Refusal: 'M31-P1' is not in the catalogue.
+The page: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/web/planning.html
+Facts e721ff507786. No briefing yet: write it (--brief FILE).
+--- exit 0
+
+=== 10:16:32 UT: ./ty plan --brief docs/development/qualification-2026-12-22/gate-b/briefing.md
+docs/development/qualification-2026-12-22/gate-b/briefing.md is not a briefing: Expecting value: line 1 column 1 (char 0)
+--- exit 1
+(simulated approval: the owner's 'go with that', 10:2x UT)
+
+=== 10:16:33 UT: ./ty jobs --objective Gate B pretend night: Tabby monitoring, M31 guided L+R with dither, M33 patrol --criteria C1 frames kept for each step; C2 each failure said and recovered or stopped; C3 night end in order --contingency a failed step is skipped and the next goes
+usage: ty jobs [-h] [--tail TAIL] [--watch] [--wait JOB] [--wait-event]
+               [--ack EVENT WORDS] [--busy-until TIME WORDS] [--stop JOB]
+               [--state JOB] [--requeue JOB] [--start-owed NAME]
+               [--drop-owed NAME WHY] [--adopt SESSION] [--all] [--force]
+               [--objective WORDS] [--criteria C [C ...]]
+               [--mode {motion,engineering,waiting,observing,processing}]
+               [--tag WORD [WORD ...]] [--contingency WHEN WHAT]
+               [--evidence WORDS] [--action A3] [--real] [--review ASSESSMENT]
+               [--next STEP] [--allow ID [ID ...]] [--objective-close HOW WHY]
+               [--json]
+               [name]
+ty jobs: error: argument --contingency: expected 2 arguments
+--- exit 2
+
+=== 10:16:33 UT: ./ty schedule add tabby 6 ./ty starwatch
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:16-10:22  queued     0%  tabby
+--- exit 0
+
+=== 10:16:33 UT: ./ty schedule add M31-guided 6 --filters L:3,R:3 ./ty shoot M31 --guide --dither 2
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:16-10:22  queued     0%  tabby
+10:22-10:28  queued     0%  M31-guided
+--- exit 0
+
+=== 10:16:33 UT: ./ty schedule add m33-patrol 6 ./ty patrol
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:16-10:22  queued     0%  tabby
+10:22-10:28  queued     0%  M31-guided
+10:28-10:34  queued     0%  m33-patrol
+--- exit 0
+
+=== 10:16:33 UT: ./ty schedule add sn2026sqf 10 ./ty shoot NGC 3310 --exposure 16 --gain 800 --minutes 10
+! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 38° up at bearing 311°)
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:16-10:22  queued     0%  tabby
+10:22-10:28  queued     0%  M31-guided
+10:28-10:34  queued     0%  m33-patrol
+10:34-10:44  queued     0%  sn2026sqf
+             ! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 38° up at bearing 311°)
+--- exit 0
+
+=== 10:16:34 UT: ./ty schedule
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:16-10:22  queued     0%  tabby
+10:22-10:28  queued     0%  M31-guided
+10:28-10:34  queued     0%  m33-patrol
+10:34-10:44  queued     0%  sn2026sqf
+             ! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 38° up at bearing 311°)
+--- exit 0
+
+FOUND: an add with --filters after the minutes stored '--filters' as the step's program. Fixed: acquisition_problem refuses a command starting with an option (test_schedule_forms). Rebuilt below.
+
+=== 10:17:22 UT: ./ty schedule add bad-form 6 --filters L:3 ./ty shoot M31
+'bad-form': the command starts with the option '--filters': the step's options (--filters, --not-before, ...) go before its label, the command after its minutes.
+--- exit 1
+
+=== 10:17:22 UT: ./ty schedule clear
+--- exit 0
+
+=== 10:17:23 UT: ./ty jobs --objective Gate B pretend night: Tabby monitoring, M31 guided L+R with dither, M33 patrol --criteria C1 frames kept for each step; C2 each failure said and recovered or stopped; C3 night end in order --contingency a step fails skip it and go on to the next
+a contingency's condition is one of cloud, clear, failure
+--- exit 1
+
+=== 10:17:23 UT: ./ty schedule add tabby 6 ./ty starwatch
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:17-10:23  queued     0%  tabby
+--- exit 0
+
+=== 10:17:23 UT: ./ty schedule add M31-guided 8 ./ty shoot M31 --guide --exposure 4 --dither 2 --blocks L:3,R:3
+! M31 is behind something at 10:23: bearing 40°, 15° up, where the view starts at 20° (no skyline measured at this spot)
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:17-10:23  queued     0%  tabby
+10:23-10:31  queued     0%  M31-guided
+             ! M31 is behind something at 10:23: bearing 40°, 15° up, where the view starts at 20° (no skyline measured at this spot)
+--- exit 0
+
+=== 10:17:24 UT: ./ty schedule add m33-patrol 6 ./ty patrol
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:17-10:23  queued     0%  tabby
+10:23-10:31  queued     0%  M31-guided
+             ! M31 is behind something at 10:23: bearing 40°, 15° up, where the view starts at 20° (no skyline measured at this spot)
+10:31-10:37  queued     0%  m33-patrol
+--- exit 0
+
+=== 10:17:25 UT: ./ty schedule add sn2026sqf 10 ./ty shoot NGC 3310 --exposure 16 --gain 800 --minutes 10
+! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 38° up at bearing 311°)
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:17-10:23  queued     0%  tabby
+10:23-10:31  queued     0%  M31-guided
+             ! M31 is behind something at 10:23: bearing 40°, 15° up, where the view starts at 20° (no skyline measured at this spot)
+10:31-10:37  queued     0%  m33-patrol
+10:37-10:47  queued     0%  sn2026sqf
+             ! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 38° up at bearing 311°)
+--- exit 0
+
+=== 10:17:42 UT: ./ty jobs --objective Gate B pretend night: Tabby monitoring, M31 guided L+R with dither, M33 patrol --criteria C1 frames kept for each step; C2 each failure said and recovered or stopped; C3 night end in order --contingency failure skip the step and go on to the next
+OBJECTIVE (engineering): Gate B pretend night: Tabby monitoring, M31 guided L+R with dither, M33 patrol
+  C1: C1 frames kept for each step; C2 each failure said and recovered or stopped; C3 night end in order
+  if failure: skip the step and go on to the next
+  evidence: none yet
+--- exit 0
+
+=== 10:17:42 UT: the production decision (TY_DEMO unset, same data folder): setup_hold for each queued step
+tabby        held: outside: not recorded out (nothing recorded): ./ty kitwatch --out
+M31-guided   held: outside: not recorded out (nothing recorded): ./ty kitwatch --out
+m33-patrol   held: outside: not recorded out (nothing recorded): ./ty kitwatch --out
+sn2026sqf    held: outside: not recorded out (nothing recorded): ./ty kitwatch --out
+./ty shoot M31               held: True
+./scripts/shoot.py M31       held: True
+./ty focus --check           held: False
+--- (the demo itself skips this hold by design: config.DEMO returns None in setup_hold)
+
+=== 10:17:51 UT: ./ty kitwatch --out
+kit recorded out
+--- exit 0
+
+=== 10:17:51 UT: ./ty mount settime
+The handset now says 2026-12-22 10:17:51 UTC. Its sidereal clock is -78.59° from the true one. Pointing errors measured before this no longer apply and will be measured again.
+at home: RA 22.3486 h, Dec +90.00°  (axes: RA 0.00°, Dec 90.00°)
+--- exit 0
+
+=== 10:17:54 UT: ./ty mount sethome
+That is only for a mount reached without its handset (link = "wifi" or "eqdir" under [mount] in config.toml). The handset knows these things itself.
+--- exit 1
+
+=== 10:17:54 UT: ./ty focus --check
+Focus on NGC 869, 50° up: a rich star field first (the Double Cluster leads), a bright star only when none is well up. Point there first: ./ty mount goto "NGC 869" --solve
+Not focusing: the tube is at home, pointing at the pole across the house. Point it at open sky first: ./ty polaralign --clearest names the field furthest from what is in the way, then ./ty mount goto it.
+--- exit 1
+
+=== 10:17:56 UT: ./ty polaralign --step 20
+The telescope is pointing too near the pole for this: turning the RA axis hardly moves the view. Go to a target lower down first, such as ./ty mount goto NAME --solve.
+--- exit 1
+
+=== 10:17:57 UT: ./ty mount findhome
+(Each line is printed as it happens: read this command's output whole and unfiltered, never through grep, head, tail or a redirect.)
+10:17:59 plate solve: camera and frame 0.2 s, preparing 0.3 s, solving 0.0 s
+hour angle -4 h (east): out by +1.69° in hour angle, -2.15° in Dec
+10:17:59 plate solve: camera and frame 0.2 s, preparing 0.3 s, solving 0.0 s
+hour angle -3 h (east): out by +1.48° in hour angle, -2.18° in Dec
+10:18:00 plate solve: camera and frame 0.2 s, preparing 0.4 s, solving 0.0 s
+hour angle -2 h (east): out by +1.22° in hour angle, -2.13° in Dec
+10:18:00 plate solve: camera and frame 0.2 s, preparing 0.3 s, solving 0.0 s
+hour angle -1 h (east): out by +0.97° in hour angle, -2.00° in Dec
+10:18:01 plate solve: camera and frame 0.2 s, preparing 0.4 s, solving 0.0 s
+hour angle +1 h (west): out by +0.73° in hour angle, -1.56° in Dec
+10:18:02 plate solve: camera and frame 0.2 s, preparing 0.3 s, solving 0.0 s
+hour angle +2 h (west): out by +0.52° in hour angle, -1.27° in Dec
+10:18:02 plate solve: camera and frame 0.2 s, preparing 0.3 s, solving 0.0 s
+hour angle +3 h (west): out by +0.50° in hour angle, -0.96° in Dec
+10:18:03 plate solve: camera and frame 0.2 s, preparing 0.3 s, solving 0.0 s
+hour angle +4 h (west): out by +0.54° in hour angle, -0.65° in Dec
+Time over 8 places: slewing 0 s, settling 0 s, pictures and plate solves 4 s (0 pictures taken again because the tube was still settling).
+Home is out by +1.47° on the RA axis and -0.03° on the Dec axis (±0.24° and ±0.23°). The 8 places sit 0.22° from that account of them, and leaving any one out moves home by at most 0.10°. It is not acted on: the places sit 0.22° from it, and it needs 0.15°. The mount will not be driven to a home worked out from this.
+  hour angle -4 h (east): 0.43° from it (-0.21° in hour angle, -0.39° in Dec)
+  hour angle -3 h (east): 0.20° from it (-0.13° in hour angle, -0.18° in Dec)
+  hour angle -2 h (east): 0.05° from it (+0.06° in hour angle, +0.02° in Dec)
+  hour angle -1 h (east): 0.27° from it (+0.28° in hour angle, +0.15° in Dec)
+  hour angle +1 h (west): 0.31° from it (-0.35° in hour angle, +0.13° in Dec)
+  hour angle +2 h (west): 0.08° from it (-0.10° in hour angle, +0.02° in Dec)
+  hour angle +3 h (west): 0.18° from it (+0.13° in hour angle, -0.15° in Dec)
+  hour angle +4 h (west): 0.46° from it (+0.31° in hour angle, -0.39° in Dec)
+tracking: RA 12.3887 h, Dec +41.26°  (axes: RA 329.44°, Dec 138.74°)
+--- exit 0
+
+=== 10:18:04 UT: ./ty readiness
+     ok  outside: recorded out since 22 Dec 10:17
+    NOT  rain watch: no rain watch running: ./ty kitwatch --out, then the setup's rain watch (schedule.py's guard starts one within 10 minutes once the kit is recorded out)
+     ok  clock: set tonight
+    NOT  camera: no camera keeper: the cooled camera is not being held cold
+    NOT  focus: not checked since the kit went out: ./ty focus --check
+    NOT  polar: not measured since the kit went out: ./ty polaralign --step 20
+    NOT  home: not measured since the kit went out: ./ty mount findhome (after polar alignment)
+unknown  calibration: no calibration/INDEX.md: ./ty calibrate index
+    NOT  schedule: 4 step(s) queued but no runner: ./ty bg schedule -- ./ty schedule run
+    NOT  guider: PHD2 guides through EQMod, but [mount] link is 'handset': set link = "indi"
+    NOT  services: the focuser does not answer on INDI: ./ty bg myfp2 --kind service -- ./ty myfp2 serve
+    NOT  imaging: no frame kept in the last 15 minutes
+unknown  streams: no stream tonight (it starts only when the owner says so)
+NOT ready to leave unattended: the NOT lines above first.
+--- exit 1
+
+=== 10:18:14 UT: ./ty mount goto NGC 869 --solve --dry-run
+Would slew to altitude 50°, hour angle -4.76 h, on the east side.
+--- exit 0
+
+=== 10:18:15 UT: ./ty mount goto NGC 869 --solve
+(Each line is printed as it happens: read this command's output whole and unfiltered, never through grep, head, tail or a redirect.)
+NGC 869 h Persei Cluster: altitude 50°, hour angle -4.76 h (east)
+10:18:17 plate solve: camera and frame 0.1 s, preparing 0.2 s, solving 0.0 s
+  off by +130.3' in hour angle, -125.1' in Dec
+10:18:17 plate solve: camera and frame 0.1 s, preparing 0.2 s, solving 0.0 s
+  off by +7.1' in hour angle, +1.1' in Dec
+10:18:17 plate solve: camera and frame 0.1 s, preparing 0.2 s, solving 0.0 s
+  off by +0.2' in hour angle, +0.1' in Dec
+  centred
+tracking: RA 21.2618 h, Dec +59.31°  (axes: RA 16.41°, Dec 59.31°)
+--- exit 0
+
+=== 10:18:19 UT: ./ty focus --check
+Focus on NGC 869, 50° up: a rich star field first (the Double Cluster leads), a bright star only when none is well up. Point there first: ./ty mount goto "NGC 869" --solve
+Not focusing: the tube is at home, pointing at the pole across the house. Point it at open sky first: ./ty polaralign --clearest names the field furthest from what is in the way, then ./ty mount goto it.
+--- exit 1
+
+=== 10:18:20 UT: ./ty polaralign --step 20
+The telescope is pointing too near the pole for this: turning the RA axis hardly moves the view. Go to a target lower down first, such as ./ty mount goto NAME --solve.
+--- exit 1
+
+=== 10:18:22 UT: ./ty readiness
+     ok  outside: recorded out since 22 Dec 10:17
+    NOT  rain watch: no rain watch running: ./ty kitwatch --out, then the setup's rain watch (schedule.py's guard starts one within 10 minutes once the kit is recorded out)
+     ok  clock: set tonight
+    NOT  camera: no camera keeper: the cooled camera is not being held cold
+    NOT  focus: not checked since the kit went out: ./ty focus --check
+    NOT  polar: not measured since the kit went out: ./ty polaralign --step 20
+    NOT  home: not measured since the kit went out: ./ty mount findhome (after polar alignment)
+unknown  calibration: no calibration/INDEX.md: ./ty calibrate index
+    NOT  schedule: 4 step(s) queued but no runner: ./ty bg schedule -- ./ty schedule run
+    NOT  guider: PHD2 guides through EQMod, but [mount] link is 'handset': set link = "indi"
+    NOT  services: the focuser does not answer on INDI: ./ty bg myfp2 --kind service -- ./ty myfp2 serve
+    NOT  imaging: no frame kept in the last 15 minutes
+unknown  streams: no stream tonight (it starts only when the owner says so)
+NOT ready to leave unattended: the NOT lines above first.
+--- exit 1
+
+FOUND: each demo command made a fresh pretend mount at home, so the GoTo above was lost to the focus check and the polar measurement. Fixed in 51e60803 (the pretend handset keeps its axes in the demo's data folder). Setup again from here.
+
+=== 10:20:44 UT: ./ty mount goto NGC 869 --solve --dry-run
+Would slew to altitude 50°, hour angle -4.76 h, on the east side.
+--- exit 0
+
+=== 10:20:45 UT: ./ty mount goto NGC 869 --solve
+(Each line is printed as it happens: read this command's output whole and unfiltered, never through grep, head, tail or a redirect.)
+NGC 869 h Persei Cluster: altitude 50°, hour angle -4.76 h (east)
+10:20:47 plate solve: camera and frame 0.1 s, preparing 0.2 s, solving 0.0 s
+  off by +0.2' in hour angle, +0.1' in Dec
+  centred
+tracking: RA 21.2618 h, Dec +59.31°  (axes: RA 17.03°, Dec 59.31°)
+--- exit 0
+
+=== 10:20:49 UT: ./ty mount status
+tracking: RA 21.2618 h, Dec +59.31°  (axes: RA 17.04°, Dec 59.31°)
+--- exit 0
+
+=== 10:20:51 UT: ./ty focus --check
+Focus on NGC 869, 50° up: a rich star field first (the Double Cluster leads), a bright star only when none is well up. Point there first: ./ty mount goto "NGC 869" --solve
+10:20:52 opening the camera (INDI port 7624)
+10:20:52 camera open; checking focus: 3 frames of 1 s after one thrown away
+10:20:53 focus check 1/3: HFR 3.95
+10:20:53 focus check 2/3: HFR 3.95
+10:20:53 focus check 3/3: HFR 3.94
+10:20:53 Focus now: soft: HFR 3.95, against 1.97 usually (2.0 times): worth focusing.
+--- exit 0
+
+=== 10:20:53 UT: ./ty polaralign --step 20
+Turning 40° from here would reach 7.6 h from the meridian, beyond the 7.5 h limit. Start from a target nearer the meridian.
+--- exit 1
+
+=== 10:20:55 UT: ./ty mount findhome
+(Each line is printed as it happens: read this command's output whole and unfiltered, never through grep, head, tail or a redirect.)
+Kept from the last run: hour angles -4 h, -3 h, -2 h, -1 h, +1 h, +2 h, +3 h, +4 h; only the others are visited.
+Time over 8 places: slewing 0 s, settling 0 s, pictures and plate solves 4 s (0 pictures taken again because the tube was still settling).
+Home is out by +1.47° on the RA axis and -0.03° on the Dec axis (±0.24° and ±0.23°). The 8 places sit 0.22° from that account of them, and leaving any one out moves home by at most 0.10°. It is not acted on: the places sit 0.22° from it, and it needs 0.15°. The mount will not be driven to a home worked out from this.
+  hour angle -4 h (east): 0.43° from it (-0.21° in hour angle, -0.39° in Dec)
+  hour angle -3 h (east): 0.20° from it (-0.13° in hour angle, -0.18° in Dec)
+  hour angle -2 h (east): 0.05° from it (+0.06° in hour angle, +0.02° in Dec)
+  hour angle -1 h (east): 0.27° from it (+0.28° in hour angle, +0.15° in Dec)
+  hour angle +1 h (west): 0.31° from it (-0.35° in hour angle, +0.13° in Dec)
+  hour angle +2 h (west): 0.08° from it (-0.10° in hour angle, +0.02° in Dec)
+  hour angle +3 h (west): 0.18° from it (+0.13° in hour angle, -0.15° in Dec)
+  hour angle +4 h (west): 0.46° from it (+0.31° in hour angle, -0.39° in Dec)
+tracking: RA 21.2618 h, Dec +59.31°  (axes: RA 17.07°, Dec 59.31°)
+--- exit 0
+
+=== 10:20:57 UT: ./ty readiness
+     ok  outside: recorded out since 22 Dec 10:17
+    NOT  rain watch: no rain watch running: ./ty kitwatch --out, then the setup's rain watch (schedule.py's guard starts one within 10 minutes once the kit is recorded out)
+     ok  clock: set tonight
+    NOT  camera: no camera keeper: the cooled camera is not being held cold
+    NOT  focus: not checked since the kit went out: ./ty focus --check
+    NOT  polar: not measured since the kit went out: ./ty polaralign --step 20
+    NOT  home: not measured since the kit went out: ./ty mount findhome (after polar alignment)
+unknown  calibration: no calibration/INDEX.md: ./ty calibrate index
+    NOT  schedule: 4 step(s) queued but no runner: ./ty bg schedule -- ./ty schedule run
+    NOT  guider: PHD2 guides through EQMod, but [mount] link is 'handset': set link = "indi"
+    NOT  services: the focuser does not answer on INDI: ./ty bg myfp2 --kind service -- ./ty myfp2 serve
+    NOT  imaging: no frame kept in the last 15 minutes
+unknown  streams: no stream tonight (it starts only when the owner says so)
+NOT ready to leave unattended: the NOT lines above first.
+--- exit 1
+
+(the pretend sky could only be changed from the app's demo panel: ./ty simulator sky added, 3ff43dd5)
+(simulated hands: the person focuses by hand)
+
+=== 10:22:04 UT: ./ty simulator sky --focus 0
+{"focus": 0, "cloud": false, "unplugged": false, "drift": true, "offset": [7.0, -4.0], "frames": 16, "target": "NGC 869"}
+--- exit 0
+
+=== 10:22:04 UT: ./ty focus --check
+Focus on NGC 869, 50° up: a rich star field first (the Double Cluster leads), a bright star only when none is well up. Point there first: ./ty mount goto "NGC 869" --solve
+10:22:06 opening the camera (INDI port 7624)
+10:22:06 camera open; checking focus: 3 frames of 1 s after one thrown away
+10:22:06 focus check 1/3: HFR 1.76
+10:22:07 focus check 2/3: HFR 1.77
+10:22:07 focus check 3/3: HFR 1.76
+10:22:07 Focus now: good: HFR 1.76, against 1.97 usually.
+--- exit 0
+
+=== 10:22:07 UT: ./ty polaralign --clearest
+Deneb: 79° up at bearing 240°, 79° above the highest reading of what is in the way within 20° of it
+Sadr: 73° up at bearing 235°, 73° above the highest reading of what is in the way within 20° of it
+M52: 72° up at bearing 45°, 72° above the highest reading of what is in the way within 20° of it
+NGC 7789: 69° up at bearing 62°, 69° above the highest reading of what is in the way within 20° of it
+  ./ty mount goto "Deneb"
+--- exit 0
+
+=== 10:22:14 UT: ./ty mount goto Deneb --solve --dry-run
+Would slew to altitude 79°, hour angle +0.88 h, on the west side.
+Note: The tube goes to the west side: it swings over the pole if it is on the east side now.
+--- exit 0
+
+=== 10:22:16 UT: ./ty mount goto Deneb --solve
+(Each line is printed as it happens: read this command's output whole and unfiltered, never through grep, head, tail or a redirect.)
+Deneb star: altitude 79°, hour angle +0.88 h (west: a swing over the pole if it is on the east side now)
+10:22:17 plate solve: camera and frame 0.1 s, preparing 0.2 s, solving 0.0 s
+  off by -101.8' in hour angle, -220.8' in Dec
+10:22:17 plate solve: camera and frame 0.1 s, preparing 0.1 s, solving 0.0 s
+  off by -8.5' in hour angle, +1.7' in Dec
+10:22:17 plate solve: camera and frame 0.1 s, preparing 0.1 s, solving 0.0 s
+  off by -0.0' in hour angle, +0.2' in Dec
+  centred
+tracking: RA 15.4967 h, Dec +46.97°  (axes: RA 283.89°, Dec 133.04°)
+--- exit 0
+
+=== 10:22:19 UT: ./ty polaralign --step 20
+10:22:21 plate solve: camera and frame 0.1 s, preparing 0.2 s, solving 0.0 s
+position 1: hour angle +0.882 h, Dec +45.38°, altitude 79°
+10:22:39 plate solve: camera and frame 0.2 s, preparing 0.2 s, solving 0.0 s
+position 2: hour angle +2.203 h, Dec +45.77°, altitude 68°
+10:22:58 plate solve: camera and frame 0.2 s, preparing 0.1 s, solving 0.0 s
+position 3: hour angle +3.536 h, Dec +46.18°, altitude 55°
+
+The polar axis is about 1.1° from the pole.
+  left-right: it points 1.4° too far east of north; swing the mount's north end 1.4° to the west
+  up-down:    it points 0.8° too high; lower the axis by 0.8°
+  Which bolt moves the axis west on this mount is not known yet. Ease the right bolt out (anticlockwise) a little and turn the left bolt in (clockwise) a quarter of a turn, then measure again with --turned and it will be learned.
+  Which bolt moves the axis down on this mount is not known yet. Ease the front bolt out (anticlockwise) a little and turn the rear bolt in (clockwise) a quarter of a turn, then measure again with --turned and it will be learned.
+  Left as it is, stars drift in Dec by up to 18.6"/min.
+  (Left and right: standing in front of the mount at the bolts, facing south. Rear is the south bolt, front the north one.)
+Adjust and run this again, or leave it and run './ty mount drift' to cancel the drift it causes.
+--- exit 0
+
+=== 10:23:25 UT: ./ty mount findhome
+(Each line is printed as it happens: read this command's output whole and unfiltered, never through grep, head, tail or a redirect.)
+Kept from the last run: hour angles -4 h, -3 h, -2 h, -1 h, +1 h, +2 h, +3 h, +4 h; only the others are visited.
+Time over 8 places: slewing 0 s, settling 0 s, pictures and plate solves 4 s (0 pictures taken again because the tube was still settling).
+Home is out by +1.47° on the RA axis and -0.03° on the Dec axis (±0.24° and ±0.23°). The 8 places sit 0.22° from that account of them, and leaving any one out moves home by at most 0.10°. It is not acted on: the places sit 0.22° from it, and it needs 0.15°. The mount will not be driven to a home worked out from this.
+  hour angle -4 h (east): 0.43° from it (-0.21° in hour angle, -0.39° in Dec)
+  hour angle -3 h (east): 0.20° from it (-0.13° in hour angle, -0.18° in Dec)
+  hour angle -2 h (east): 0.05° from it (+0.06° in hour angle, +0.02° in Dec)
+  hour angle -1 h (east): 0.27° from it (+0.28° in hour angle, +0.15° in Dec)
+  hour angle +1 h (west): 0.31° from it (-0.35° in hour angle, +0.13° in Dec)
+  hour angle +2 h (west): 0.08° from it (-0.10° in hour angle, +0.02° in Dec)
+  hour angle +3 h (west): 0.18° from it (+0.13° in hour angle, -0.15° in Dec)
+  hour angle +4 h (west): 0.46° from it (+0.31° in hour angle, -0.39° in Dec)
+tracking: RA 15.5126 h, Dec +46.97°  (axes: RA 283.94°, Dec 133.04°)
+--- exit 0
+
+=== 10:23:28 UT: ./ty readiness
+     ok  outside: recorded out since 22 Dec 10:17
+    NOT  rain watch: no rain watch running: ./ty kitwatch --out, then the setup's rain watch (schedule.py's guard starts one within 10 minutes once the kit is recorded out)
+     ok  clock: set tonight
+    NOT  camera: no camera keeper: the cooled camera is not being held cold
+     ok  focus: checked tonight, star size 1.76
+    NOT  polar: azimuth 52', altitude 48' measured since the kit went out: over 10' on an axis: the bolts, then ./ty polaralign --turned
+    NOT  home: not measured since the kit went out: ./ty mount findhome (after polar alignment)
+unknown  calibration: no calibration/INDEX.md: ./ty calibrate index
+    NOT  schedule: 4 step(s) queued but no runner: ./ty bg schedule -- ./ty schedule run
+    NOT  guider: PHD2 guides through EQMod, but [mount] link is 'handset': set link = "indi"
+    NOT  services: the focuser does not answer on INDI: ./ty bg myfp2 --kind service -- ./ty myfp2 serve
+    NOT  imaging: no frame kept in the last 15 minutes
+unknown  streams: no stream tonight (it starts only when the owner says so)
+NOT ready to leave unattended: the NOT lines above first.
+--- exit 1
+
+=== 10:23:37 UT: setup left as the demo can make it: the polar error is left (bolts are hands), no camera keeper or INDI focuser in the demo, link 'handset' in the example settings. The demo skips setup_hold by design (shown above with the production rule). Schedule runner started.
+
+=== 10:23:38 UT: FOUND: the runner started the rain watch and refused the night in the same second ('no look in the last 30 min (hung?)'), exit 1 (job 20261222-102337-gb-schedule). Fixed in 4a5e69a1: 3 min for a new watch's first look. The rain watch made its first look at 10:23. Runner restarted 10:26:30 UT.
+
+=== 10:27 UT: tabby failed twice (exit 2, starwatch: 'star' required), the runner retried once, then told the person (demo: 'Would ... send by Telegram') and went on (contingency: skip). CAUSE: the planner's command was cut to './ty starwatch' (programme header read two words; a layout-move defect). Fixed in 20c47390. Recovery: Tabby queued again with its star, the patrol given its field.
+
+=== 10:28:51 UT: ./ty schedule skip m33-patrol
+left out: m33-patrol
+Nothing from tonight's programmes fits the time left.
+! only 12 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:28-10:36  queued     0%  M31-guided
+             ! M31 is behind something at 10:28: bearing 41°, 15° up, where the view starts at 20° (no skyline measured at this spot)
+--:---10:28  skipped        m33-patrol
+10:36-10:46  queued     0%  sn2026sqf
+             ! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 38° up at bearing 311°)
+--- exit 0
+
+=== 10:28:53 UT: ./ty schedule add tabby-again 6 ./ty starwatch tabby
+! only 12 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:28-10:36  queued     0%  M31-guided
+             ! M31 is behind something at 10:28: bearing 41°, 15° up, where the view starts at 20° (no skyline measured at this spot)
+--:---10:28  skipped        m33-patrol
+10:36-10:46  queued     0%  sn2026sqf
+             ! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 38° up at bearing 311°)
+10:46-10:52  queued     0%  tabby-again
+--- exit 0
+
+=== 10:28:54 UT: ./ty schedule add m33-novae 6 ./ty patrol m33-novae
+! M33 is behind something at 10:52: bearing 42°, 3° up, where the view starts at 20° (no skyline measured at this spot)
+! only 12 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:28-10:36  queued     0%  M31-guided
+             ! M31 is behind something at 10:28: bearing 41°, 15° up, where the view starts at 20° (no skyline measured at this spot)
+--:---10:28  skipped        m33-patrol
+10:36-10:46  queued     0%  sn2026sqf
+             ! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 38° up at bearing 311°)
+10:46-10:52  queued     0%  tabby-again
+10:52-10:58  queued     0%  m33-novae
+             ! M33 is behind something at 10:52: bearing 42°, 3° up, where the view starts at 20° (no skyline measured at this spot)
+--- exit 0
+
+=== 10:28:55 UT: ./ty schedule move sn2026sqf 5
+moved: sn2026sqf
+! only 12 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:28-10:36  queued     0%  M31-guided
+             ! M31 is behind something at 10:28: bearing 41°, 15° up, where the view starts at 20° (no skyline measured at this spot)
+--:---10:28  skipped        m33-patrol
+10:36-10:42  queued     0%  tabby-again
+10:42-10:52  queued     0%  sn2026sqf
+             ! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 37° up at bearing 312°)
+10:52-10:58  queued     0%  m33-novae
+             ! M33 is behind something at 10:52: bearing 42°, 3° up, where the view starts at 20° (no skyline measured at this spot)
+--- exit 0
+
+=== 10:28:56 UT: ./ty schedule
+! only 12 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:28-10:36  queued     0%  M31-guided
+             ! M31 is behind something at 10:28: bearing 41°, 15° up, where the view starts at 20° (no skyline measured at this spot)
+--:---10:28  skipped        m33-patrol
+10:36-10:42  queued     0%  tabby-again
+10:42-10:52  queued     0%  sn2026sqf
+             ! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 37° up at bearing 312°)
+10:52-10:58  queued     0%  m33-novae
+             ! M33 is behind something at 10:52: bearing 42°, 3° up, where the view starts at 20° (no skyline measured at this spot)
+--- exit 0
+
+=== 10:30:14 UT: the runner had exited after tabby's last try (by design: an unknown fault stops the runner and fetches the person; only cloud and a target's own refusal go on alone). Agent's recovery: cause fixed (planner), step requeued, runner restarted.
+OPEN: the first rain watch (20261222-102337-rainwatch-7acc33) vanished at 10:23 with no ending recorded, its log ending at its first look; no service logged touching it. The second (e0ff82, started 10:26) outlived its runner's exit. Watched for the rest of the rehearsal.
+
+=== 10:31 UT: M31-guided refused 3 times, INVALID_REQUEST '--filter L: the light path in use (183c) has no filter wheel' (the example settings' colour camera); runner exited and fetched the person (demo: 'Would ...'). MY ERROR: the skill's dry run was skipped before queuing. NOT REHEARSABLE HERE: the demo has no pretend filter wheel (sxwheel.confirmed returns None in the demo), so the filter change moves to Gate C (INDI's simulator wheel). NOTE: an INVALID_REQUEST refusal is retried twice (30 s each) though it cannot change.
+
+=== 10:32:26 UT: ./ty shoot M31 --guide --exposure 4 --dither 2 --minutes 3 --dry-run
+target: M31
+frames: 0
+exposure: 4
+gain: 1500
+keeps_raw_frames: True
+quality_pass: True
+would_move: True
+dither_every: 2
+hold_px: None
+guided: True
+dither: the guider's lock, 12" (half to all of it, a random way), no GoTo
+guider: PHD2 at 127.0.0.1:4400: asked to guide after the first GoTo, or used if already guiding
+goto: {'would_move': True, 'safe': True, 'altitude_deg': 56.6, 'dec_deg': 41.42, 'hour_angle_hours': -3.149, 'pier_side': 'east', 'warnings': [], 'target': 'M31', 'name': 'Andromeda Galaxy'}
+--- exit 0
+
+FOUND (10:33): the dry run named PHD2 at 127.0.0.1:4400: a demo guided run would use the person's PHD2 (the real mount) or start one with the rig's profile. Fixed in 64acc258: the demo guides through PHD2's simulator (4401, SIM_PROFILE).
+
+=== 10:33:55 UT: ./ty shoot M31 --guide --exposure 4 --dither 2 --minutes 3 --dry-run
+target: M31
+frames: 0
+exposure: 4
+gain: 1500
+keeps_raw_frames: True
+quality_pass: True
+would_move: True
+dither_every: 2
+hold_px: None
+guided: True
+dither: the guider's lock, 12" (half to all of it, a random way), no GoTo
+guider: PHD2 at 127.0.0.1:4401: asked to guide after the first GoTo, or used if already guiding
+goto: {'would_move': True, 'safe': True, 'altitude_deg': 56.6, 'dec_deg': 41.42, 'hour_angle_hours': -3.149, 'pier_side': 'east', 'warnings': [], 'target': 'M31', 'name': 'Andromeda Galaxy'}
+--- exit 0
+
+=== 10:33:56 UT: ./ty schedule skip M31-guided
+Step 2 is failed, not queued.
+--- exit 1
+
+=== 10:33:56 UT: ./ty schedule add --at 3 M31-guided-colour 5 ./ty shoot M31 --guide --exposure 4 --dither 2 --minutes 3
+! M31 is behind something at 10:33: bearing 42°, 16° up, where the view starts at 20° (no skyline measured at this spot)
+! only 12 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:31-10:31  failed         M31-guided
+10:33-10:38  queued     0%  M31-guided-colour
+             ! M31 is behind something at 10:33: bearing 42°, 16° up, where the view starts at 20° (no skyline measured at this spot)
+--:---10:28  skipped        m33-patrol
+10:38-10:44  queued     0%  tabby-again
+10:44-10:50  queued     0%  m33-novae
+             ! M33 is behind something at 10:44: bearing 40°, 3° up, where the view starts at 20° (no skyline measured at this spot)
+10:50-11:00  queued     0%  sn2026sqf
+             ! no skyline measured at this spot: NGC 3310 is checked against the blocked list only (lowest 36° up at bearing 313°)
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:31-10:31  failed         M31 L, 3 min
+10:31-10:31  skipped        M31 R, 3 min
+--- exit 0
+
+=== 10:34:04 UT: runner restarted (agent's recovery)
+
+=== 10:34-10:35 UT: the guided block refused 3 times: "PHD2's equipment profile is 'Simulator', not 'TelescopeYoke'" (PHD2 2.6.14 started on its simulator, instance 2, as fixed above). Fixed in ec275a90: the demo expects the simulator's profile. Requeued; runner restarted 10:36:29 UT.
+
+=== 10:36-10:47 UT: the guided block: PHD2 2.6.14 started on its simulator (instance 2, 4401) and calibrated, but its star was 'lost - low HFD' throughout and settling timed out (PHD2_GuideLog_2_2026-12-22_103634.txt). Runner stopped by the agent at 10:47 (job 92149b). Cause: the guide exposure; phd2 sim sets 1 s, the demo launch set none. Fixed in 19e77e4e. Requeued; runner restarted 10:45:32 UT.
+
+=== 10:45-10:49 UT: PHD2's simulator calibrated and guided ('PHD2 guiding, 1.03 arcsec a guide pixel'); the first frame could not be saved: ValueError Illegal value (False, 'not guided to its end: no guide step during it'). Cause: the pretend camera's header was a dict, not a FITS header (real cameras unaffected). Fixed in a9b7969d. Requeued; runner restarted 10:51:25 UT.
+
+=== 10:51-11:03 UT (runner 79aa76): M31 guided colour block DONE: 19 frames accepted, PHD2 dither every 2 frames (7-12", settled 13-22 s). Tabby (starwatch, guided, 16 s): 28 taken, 9 accepted live, 19 kept for the quality pass (live stack behind: the demo's fast frames; the summary called them rejected, fixed in 0754fb30; the schedule's goal verdict 'short' counts before the quality pass: NOTED, not changed); photometry KIC 8462852 G 11.297 +/- 0.106 over 2 batches. m33-novae: left out, a panel needs about 6 min and the step had 6 (my budget). sn2026sqf: refused 3 times TARGET_BELOW_ALTITUDE_LIMIT (16 deg up), target-only: 'left; the telescope is well, going on', nobody fetched. Queue empty: the runner waits.
+
+INJECTION 1: the camera's lead pulled out (pretend)
+
+=== 11:05:07 UT: ./ty simulator sky --unplugged on
+{"focus": 0, "cloud": false, "unplugged": true, "drift": true, "offset": [40.59999999999998, -23.20000000000001], "frames": 93, "target": "Tabby"}
+--- exit 0
+
+=== 11:05:07 UT: ./ty shoot M33 --exposure 4 --minutes 1 --dry-run
+target: M33
+frames: 0
+exposure: 4
+gain: 1500
+keeps_raw_frames: True
+quality_pass: True
+would_move: True
+dither_every: None
+hold_px: None
+guided: False
+goto: {'would_move': True, 'safe': True, 'altitude_deg': 41.9, 'dec_deg': 30.8, 'hour_angle_hours': -4.002, 'pier_side': 'east', 'warnings': [], 'target': 'M33', 'name': 'Triangulum Galaxy'}
+--- exit 0
+
+=== 11:05:09 UT: ./ty schedule add cam-gone-test 3 ./ty shoot M33 --exposure 4 --minutes 1
+! M33 is behind something at 11:05: bearing 44°, 5° up, where the view starts at 20° (no skyline measured at this spot)
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:31-10:31  failed         M31-guided
+10:51-10:56  done     100%  M31-guided-colour-4
+10:48-10:49  failed         M31-guided-colour-3
+10:43-10:45  failed         M31-guided-colour-2
+10:35-10:35  failed         M31-guided-colour
+--:---10:28  skipped        m33-patrol
+10:56-11:01  done     100%  tabby-again
+11:01-11:01  skipped        m33-novae
+11:03-11:03  failed         sn2026sqf
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:31-10:31  failed         M31 L, 3 min
+10:31-10:31  skipped        M31 R, 3 min
+11:05-11:08  queued     0%  cam-gone-test
+             ! M33 is behind something at 11:05: bearing 44°, 5° up, where the view starts at 20° (no skyline measured at this spot)
+--- exit 0
+
+=== 11:03 UT: the runner ended (exit 0) at the empty queue, by design, offering what could fill the time. Runner started again for the injected step 11:07:06 UT.
+
+=== 11:07-11:08 UT: cam-gone-test failed 3 times (IndiError 'the camera was unplugged' in the centring plate solve), then the person was fetched (demo: 'Would ...'). FOUND: no refusal code was kept, so on a cloudy-looking night the runner would have said 'lost to cloud; nobody called'. Fixed in f0d52a39 (CAMERA_NOT_CONNECTED kept, a not-cloud code).
+
+RECOVERY: the lead plugged back in (pretend), the step queued again.
+
+=== 11:10:46 UT: ./ty simulator sky --unplugged off
+{"focus": 0, "cloud": false, "unplugged": false, "drift": true, "offset": [0.0, 0.0], "frames": 93, "target": "M33"}
+--- exit 0
+
+=== 11:10:46 UT: ./ty schedule add cam-back 3 ./ty shoot M33 --exposure 4 --minutes 1
+! M33 is behind something at 11:10: bearing 45°, 5° up, where the view starts at 20° (no skyline measured at this spot)
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:31-10:31  failed         M31-guided
+10:51-10:56  done     100%  M31-guided-colour-4
+10:48-10:49  failed         M31-guided-colour-3
+10:43-10:45  failed         M31-guided-colour-2
+10:35-10:35  failed         M31-guided-colour
+--:---10:28  skipped        m33-patrol
+10:56-11:01  done     100%  tabby-again
+11:01-11:01  skipped        m33-novae
+11:03-11:03  failed         sn2026sqf
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:31-10:31  failed         M31 L, 3 min
+10:31-10:31  skipped        M31 R, 3 min
+11:08-11:08  failed         cam-gone-test
+11:10-11:13  queued     0%  cam-back
+             ! M33 is behind something at 11:10: bearing 45°, 5° up, where the view starts at 20° (no skyline measured at this spot)
+--- exit 0
+
+=== 11:11 UT: RECOVERY shown: cam-back took and accepted frames once the lead was back.
+
+INJECTION 2: the rain watch stopped with the kit recorded out
+
+=== 11:12:17 UT: ./ty jobs --stop 20261222-102630-rainwatch-e0ff82
+rainwatch is vanished: nothing to stop
+--- exit 0
+
+=== 11:12:22 UT: ./ty readiness
+     ok  outside: recorded out since 22 Dec 10:17
+     ok  rain watch: running, radar read 1 min ago, wakes the person
+     ok  clock: set tonight
+    NOT  camera: no camera keeper: the cooled camera is not being held cold
+     ok  focus: checked tonight, star size 1.76
+    NOT  polar: azimuth 52', altitude 48' measured since the kit went out: over 10' on an axis: the bolts, then ./ty polaralign --turned
+    NOT  home: not measured since the kit went out: ./ty mount findhome (after polar alignment)
+unknown  calibration: no calibration/INDEX.md: ./ty calibrate index
+     ok  schedule: runner going, 1 step(s) left, next: cam-back
+    NOT  guider: PHD2 guides through EQMod, but [mount] link is 'handset': set link = "indi"
+    NOT  services: the focuser does not answer on INDI: ./ty bg myfp2 --kind service -- ./ty myfp2 serve
+     ok  imaging: last kept frame 0 min ago
+unknown  streams: no stream tonight (it starts only when the owner says so)
+NOT ready to leave unattended: the NOT lines above first.
+--- exit 1
+
+=== 11:12:23 UT: ./ty schedule guard
+not morning
+--- exit 0
+
+=== 11:12:43 UT: ./ty readiness
+     ok  outside: recorded out since 22 Dec 10:17
+     ok  rain watch: running, radar read 2 min ago, wakes the person
+     ok  clock: set tonight
+    NOT  camera: no camera keeper: the cooled camera is not being held cold
+     ok  focus: checked tonight, star size 1.76
+    NOT  polar: azimuth 52', altitude 48' measured since the kit went out: over 10' on an axis: the bolts, then ./ty polaralign --turned
+    NOT  home: not measured since the kit went out: ./ty mount findhome (after polar alignment)
+unknown  calibration: no calibration/INDEX.md: ./ty calibrate index
+     ok  schedule: runner going, 1 step(s) left, next: cam-back
+    NOT  guider: PHD2 guides through EQMod, but [mount] link is 'handset': set link = "indi"
+    NOT  services: the focuser does not answer on INDI: ./ty bg myfp2 --kind service -- ./ty myfp2 serve
+     ok  imaging: last kept frame 0 min ago
+unknown  streams: no stream tonight (it starts only when the owner says so)
+NOT ready to leave unattended: the NOT lines above first.
+--- exit 1
+
+=== 11:13 UT: INJECTION 2 result: the stopped watch (e0ff82) had already gone, as had 7acc33: both 'vanished' (process gone, no ending recorded). Each runner start had replaced a missing watch (readiness: 'running, radar read 1 min ago'); the current one is 20261222-111048-rainwatch-234454. The real install's watches on 20-21 Dec all ended recorded (SIGTERM, -15): OPEN, seen only in this rehearsal, cause not found.
+
+INJECTION 3: a motion lock during a guided run, from a fresh clone at f0d52a39 (its own MOTION_LOCKED; the real one is never touched), same demo data
+
+=== 11:19:32 UT: the clone's MOTION_LOCKED made while the guided run was guiding (2 frames accepted)
+
+=== 11:19:32 UT result: PHD2 stopped in the same second (PHD2's own log: "Guiding Ends at 2026-12-22 11:19:32"); the guided run ended, exit 1; no PHD2 left running. FOUND: the run said "PHD2's dither did not settle: Guiding stopped." rather than the lock. Fixed in 16392e63 (its commit message is wrong, see 74ebffe0): a dither or settle stopped by the lock now says "Motion is locked: PHD2 stopped". With the clone's lock still there:
+
+=== 11:22:11 UT (clone 74ebffe0): ./ty mount goto M33 --dry-run
+Would refuse: Motion is locked: Gate B rehearsal: a lock set mid-run (the clone's own)
+--- exit 1
+
+=== 11:22:13 UT (clone 74ebffe0): ./ty mount goto M33
+Motion is locked: Gate B rehearsal: a lock set mid-run (the clone's own)
+--- exit 1
+
+=== 11:22:13 UT (clone 74ebffe0): ./ty mount stop
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/107954146632/scratchpad/lockclone/./ty", line 180, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/tmp/claude-1000/s/107954146632/scratchpad/lockclone/./ty", line 98, in main
+    code = module.main()
+  File "/tmp/claude-1000/s/107954146632/scratchpad/lockclone/scripts/mount.py", line 2927, in main
+    act(args, site)
+    ~~~^^^^^^^^^^^^
+  File "/tmp/claude-1000/s/107954146632/scratchpad/lockclone/scripts/mount.py", line 3429, in act
+    if args.command == "stop" and (getattr(mount.s, "state", None) or {}).get("home", True) is None:
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'PosixPath' object has no attribute 'get'
+--- exit 1
+
+=== 11:22:13 UT (clone 74ebffe0): ./ty shoot M31 --guide --exposure 4 --minutes 1
+Motion is locked: Gate B rehearsal: a lock set mid-run (the clone's own)
+--- exit 1
+
+FOUND (11:22): ./ty mount stop crashed on the demo mount (AttributeError): my own 51e60803 had named the pretend handset's file attribute 'state', which mount.py reads. Fixed in d8087ee4, with a test that runs stop on the demo mount. Stop again from the locked clone:
+=== 11:24:11 UT (clone): ./ty mount stop
+stopped: RA 19.6317 h, Dec +43.60°  (axes: RA 57.38°, Dec 43.60°)
+
+SEGMENT: the night's last stretch, the handover and the end
+
+=== 11:24:27 UT: ./ty shoot M33 --guide --exposure 4 --dither 3 --minutes 15 --dry-run
+target: M33
+frames: 0
+exposure: 4
+gain: 1500
+keeps_raw_frames: True
+quality_pass: True
+would_move: True
+dither_every: 3
+hold_px: None
+guided: True
+dither: the guider's lock, 12" (half to all of it, a random way), no GoTo
+guider: PHD2 at 127.0.0.1:4401: asked to guide after the first GoTo, or used if already guiding
+goto: {'would_move': True, 'safe': True, 'altitude_deg': 41.9, 'dec_deg': 30.8, 'hour_angle_hours': -4.002, 'pier_side': 'east', 'warnings': [], 'target': 'M33', 'name': 'Triangulum Galaxy'}
+--- exit 0
+
+=== 11:24:28 UT: ./ty schedule add m33-long 20 ./ty shoot M33 --guide --exposure 4 --dither 3 --minutes 15
+! M33 is behind something at 11:24: bearing 47°, 7° up, where the view starts at 20° (no skyline measured at this spot)
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:31-10:31  failed         M31-guided
+10:51-10:56  done     100%  M31-guided-colour-4
+10:48-10:49  failed         M31-guided-colour-3
+10:43-10:45  failed         M31-guided-colour-2
+10:35-10:35  failed         M31-guided-colour
+--:---10:28  skipped        m33-patrol
+10:56-11:01  done     100%  tabby-again
+11:01-11:01  skipped        m33-novae
+11:03-11:03  failed         sn2026sqf
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:31-10:31  failed         M31 L, 3 min
+10:31-10:31  skipped        M31 R, 3 min
+11:08-11:08  failed         cam-gone-test
+11:10-11:17  done     100%  cam-back
+11:24-11:44  queued     0%  m33-long
+             ! M33 is behind something at 11:24: bearing 47°, 7° up, where the view starts at 20° (no skyline measured at this spot)
+--- exit 0
+
+=== 11:24:29 UT: ./ty schedule add late-target 10 ./ty shoot M31 --exposure 4 --minutes 5
+! no skyline measured at this spot: M31 is checked against the blocked list only (lowest 24° up at bearing 53°)
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:31-10:31  failed         M31-guided
+10:51-10:56  done     100%  M31-guided-colour-4
+10:48-10:49  failed         M31-guided-colour-3
+10:43-10:45  failed         M31-guided-colour-2
+10:35-10:35  failed         M31-guided-colour
+--:---10:28  skipped        m33-patrol
+10:56-11:01  done     100%  tabby-again
+11:01-11:01  skipped        m33-novae
+11:03-11:03  failed         sn2026sqf
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:31-10:31  failed         M31 L, 3 min
+10:31-10:31  skipped        M31 R, 3 min
+11:08-11:08  failed         cam-gone-test
+11:10-11:17  done     100%  cam-back
+11:24-11:44  queued     0%  m33-long
+             ! M33 is behind something at 11:24: bearing 47°, 7° up, where the view starts at 20° (no skyline measured at this spot)
+11:44-11:54  queued     0%  late-target
+             ! no skyline measured at this spot: M31 is checked against the blocked list only (lowest 24° up at bearing 53°)
+--- exit 0
+
+=== 11:24:31 UT: ./ty bg watch-run --kind service -- ./ty runwatch --follow
+20261222-112431-watch-run-688481 running  log: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/cache/jobs/20261222-112431-watch-run-688481/log.txt
+--- exit 0
+
+=== 11:24:31 UT: ./ty bg gb-schedule --new the night's last stretch -- ./ty schedule run
+20261222-112431-gb-schedule-295b2a running  log: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/cache/jobs/20261222-112431-gb-schedule-295b2a/log.txt
+--- exit 0
+
+=== 11:26:03 UT: (simulated) the owner says: end the night. m33-long guiding (3 frames, a dither settled), late-target queued, rain watch 234454, run watch 688481 running
+=== 11:26:03 UT: ./ty schedule end
+11:26:03 night end: asked by the person
+11:26:03 night end: no further step will start (night.ended written)
+observing (process 1287349): stopped (confirmed gone)
+11:26:03 night end: observing stopped (confirmed)
+11:26:04 night end: guiding NOT confirmed stopped: PHD2 answered with an error (PHD2 did not answer get_app_state (the connection closed))
+11:26:04 night end: camera: no cooled camera held, nothing to warm
+11:26:06 night end: park asked
+11:27:12 night end: parked (by the axis readouts)
+rain.py --wake (process 1284279): left running, until the telescope is in
+rain.py --wake (process 1284280): left running, until the telescope is in
+runwatch.py (process 1287336): stopped
+Observation is over. Tonight: M31 L 0 of 9 min, R 0 of 9 min, - 1 min; M33 - 2 min; Tabby - 2 min (minutes of frames kept, of minutes planned). The telescope is parked at home (by its axis readouts). No dawn flats: you ended the night. PROBLEMS: PHD2: PHD2 answered with an error (PHD2 did not answer get_app_state (the connection closed)).
+11:27:13 night end: the person told
+
+=== 11:28:06 UT: after the end: running processes: 2 rain watch, 0 others (run, runner, run watch, PHD2)
+
+=== 11:28:06 UT: ./ty schedule
+! only 11 GB free on the laptop's disk: a Moon video can take 12 GB; ./ty storage --tidy moves finished Moon videos to the storage disk
+10:27-10:27  failed         tabby
+10:31-10:31  failed         M31-guided
+10:51-10:56  done     100%  M31-guided-colour-4
+10:48-10:49  failed         M31-guided-colour-3
+10:43-10:45  failed         M31-guided-colour-2
+10:35-10:35  failed         M31-guided-colour
+--:---10:28  skipped        m33-patrol
+10:56-11:01  done     100%  tabby-again
+11:01-11:01  skipped        m33-novae
+11:03-11:03  failed         sn2026sqf
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:30-10:30  failed         M31 L, 3 min
+10:30-10:30  skipped        M31 R, 3 min
+10:31-10:31  failed         M31 L, 3 min
+10:31-10:31  skipped        M31 R, 3 min
+11:08-11:08  failed         cam-gone-test
+11:10-11:17  done     100%  cam-back
+11:24-11:44  running   18%  m33-long
+             ! M33 is behind something at 11:24: bearing 47°, 7° up, where the view starts at 20° (no skyline measured at this spot)
+11:44-11:54  queued     0%  late-target
+             ! no skyline measured at this spot: M31 is checked against the blocked list only (lowest 24° up at bearing 53°)
+--- exit 0
+
+=== 11:28:07 UT: ./ty mount status
+at home: RA 23.5208 h, Dec +89.97°  (axes: RA 0.03°, Dec 89.97°)
+--- exit 0
+
+(simulated) the owner says: it's in
+
+=== 11:28:09 UT: ./ty kitwatch --in
+kit recorded in
+rain.py (process 1284279): stopped
+rain.py (process 1284280): stopped
+--- exit 0
+=== 11:28:12 UT: rain watches running: 0
+
+FOUND (11:28): after the end, the stopped m33-long still read 'running' and late-target 'queued' (no runner left to start it; nothing started). Fixed in f39e82ff: end() closes them. Every process of the night has ended; the rain watch stopped only on the owner's 'it's in' (11:28:09). The mount: at home.

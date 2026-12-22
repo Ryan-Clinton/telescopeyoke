@@ -115,3 +115,103 @@ Real runs: the picture from existing stacks, the mosaic join, the colour steps, 
 simulators, the camera handover (steps 3 to 6). `setup_hold` is tested as the production decision
 (demo off, a not-ready stage given); the demo itself skips it by design, so step 3 says which
 safety checks the demo bypasses.
+
+## Gate B: one connected pretend night (step 3)
+
+**Ready for review.** Code at 4558a6ce. Everything below is **simulation evidence**: the demo's
+pretend mount and camera (`simulator.py`) and the real PHD2 2.6.14 on its own simulated camera and
+mount. No real mount, camera, EQMod or filter wheel took part, and nothing real moved. The
+rehearsal ran 10:15 to 11:28 UT through `./ty`, in its own data folder (`TY_DEMO=1`, `TY_DATA` in the
+session's scratch area). Its sky was fixed at 3 October 2026, 20:45 UT and ran on from there
+(`TY_SKY_TIME`).
+
+Evidence in `qualification-2026-12-22/gate-b/`:
+- `rehearsal.log`: every command with its UTC time and output, each finding and recovery as it
+  happened;
+- `briefing.md`: the agent's briefing;
+- `handover-prompt.md` and `handover-answer.md`: the fresh session's handover.
+
+The full suite on 4558a6ce's code, in a fresh clone, is in `gate-b-clone-suite.txt`.
+
+### What the night did, in order (times UT)
+
+| Time | What | Result |
+|---|---|---|
+| 10:15 | readiness; `./ty plan` | 13 checks NOT or unknown before setup; the planner's report for the evening |
+| 10:16 | the agent's briefing, objective and criteria recorded, schedule built | 4 steps queued (Tabby, M31 guided, M33 patrol, SN 2026sqf last) |
+| 10:17 | the production rule (`setup_hold`, demo off, same data) | all four science steps held ("not recorded out"), in both command forms; a focus check never held. The demo itself skips the hold by design |
+| 10:17-10:23 | setup: kit out, settime, GoTo NGC 869, focus check (soft, HFR 3.95; after the pretend hands, good, HFR 1.76), GoTo Deneb, polar measured (1.1° out: bolts are hands, left), findhome | readiness: outside, clock and focus ok; polar over 10'; the demo has no camera keeper or INDI focuser |
+| 10:23 | runner started | **refused the night on its own new rain watch** (finding 3) |
+| 10:27 | Tabby | **failed: the planner's command had no star** (finding 4); retried twice, the person fetched (the demo says what it would send), runner ended |
+| 10:30-10:31 | M31 in L and R | refused 3 times: the pretend rig is a colour camera with no wheel. My error: the skill's dry run was skipped. **The filter change cannot be rehearsed in the demo** (no pretend wheel) |
+| 10:34-10:49 | M31 guided | **demo guiding used the person's PHD2 port** (finding 5), then the simulator's profile, exposure and the pretend camera's header (findings 6-8), each fixed in turn |
+| 10:51-10:56 | M31 guided, dithered | **done**: 19 frames accepted, a PHD2 dither every 2 frames (7-12", settled in 13-22 s) |
+| 10:56-11:01 | Tabby (starwatch, guided, 16 s) | **done**: photometry KIC 8462852 G 11.297 ± 0.106 over 2 batches; 9 frames accepted live, 19 kept for the quality pass (finding 9) |
+| 11:01 | M33 patrol | left out: a panel needs about 6 minutes and I gave the step 6 |
+| 11:01-11:03 | SN 2026sqf (16° up) | refused TARGET_BELOW_ALTITUDE_LIMIT; target-only, so "left; the telescope is well, going on", nobody fetched |
+| 11:05-11:08 | **injected: the camera's lead out** | 3 tries, then the person fetched; **no refusal code kept** (finding 10) |
+| 11:10 | recovery: the lead back in | the same step took and accepted frames |
+| 11:12 | **injected: the rain watch stopped** | the watch had already gone (finding 11, open); each runner start had replaced a missing watch, and readiness read the current one ("radar read 1 min ago") |
+| 11:19:32 | **injected: motion lock during a guided run** (a fresh clone's own lock) | PHD2 stopped in the same second (its log: "Guiding Ends at 11:19:32"), the run ended, no PHD2 left; the run gave the wrong reason (finding 12). Afterwards GoTo refused (dry run and real), the run refused, **stop crashed** (finding 13), and after the fix stop answered |
+| 11:24-11:25 | **handover**: a fresh headless Claude session (no context; read-only commands) | took the night from the records in 32 s (`handover-answer.md`): objective and criteria, the running and queued steps, kit out and the rain watch, each failure and whether it was dealt with. It also caught what I had left: events not acknowledged, the patrol never given its time, the demo's two altitudes for M33 |
+| 11:26:03-11:27:13 | **the night's end on the owner's word**, M33 guiding with a target queued | in order, each timed: asked, `night.ended` written, the runner confirmed gone; guiding (below); camera (none cooled in the demo); park asked 11:26:06, parked by the axis readouts 11:27:12; the run watch stopped, the rain watch left running; summary and the message, with its PROBLEMS line, 11:27:13 |
+| 11:28 | after the end | nothing of the night running but the rain watch; the mount at home; the queued target never started; **the schedule still read "running"/"queued"** (finding 14) |
+| 11:28:09 | the owner's "it's in" (`kitwatch --in`) | the rain watch stopped then, and not before |
+
+PHD2 at the end was "NOT confirmed stopped: the connection closed". The run, stopped first, ends
+the PHD2 it started itself, so the night's end found it closing. That was said and sent as a
+problem: it was not counted as confirmed.
+
+### Findings, each fixed and tested
+
+| # | Found | Fix |
+|---|---|---|
+| 1 | `schedule add LABEL MIN --filters ... CMD` stored `--filters` as the program | 51e60803: refused |
+| 2 | each demo command found the pretend mount at home again | 51e60803: kept in the demo's data (`simulator.handset_state`) |
+| 2a | the pretend sky could be changed only from the app's panel | 3ff43dd5: `TY_DEMO=1 ./ty simulator sky` (refused outside the demo) |
+| 3 | the runner refused the night because its own just-started rain watch had not looked yet | 4a5e69a1: 3 minutes for a new watch's first look |
+| 4 | **the planner's programme commands lost their argument after the move** (`./ty starwatch`, `./ty patrol` with no field): a layout-move defect | 20c47390: taken whole; a test over every programme |
+| 5 | **a demo guided run used the person's PHD2 (4400), or started one with the rig's profile** | 64acc258: the demo guides only through PHD2's simulator (4401, its profile, its own folder) |
+| 6-7 | the simulator's profile refused; its star lost at the default exposure | ec275a90, 19e77e4e |
+| 8 | the pretend camera's header was a dict; a guided frame could not be saved | a9b7969d (real cameras unaffected) |
+| 9 | frames kept for the quality pass were printed as rejected | 0754fb30 |
+| 10 | **a camera lost mid-step left no refusal code, so on a cloudy-looking night the runner would call it cloud and fetch nobody** | f0d52a39: kept as CAMERA_NOT_CONNECTED |
+| 12 | a lock-stopped dither said "dither did not settle" | 16392e63 (its message is wrong: 74ebffe0 says what it is) |
+| 13 | **my own 51e60803 broke `mount stop` in the demo** (an attribute name clash) | d8087ee4, with a test running stop through the command |
+| 14 | the night's end left the stopped step "running" and the rest "queued" | f39e82ff |
+| - | a failed phone send had no test (the demo cannot fail a real send) | ea236184 |
+
+### Open, with the evidence
+
+- **Finding 11: rain watches vanished in the rehearsal.** Two watches started by the rehearsal's
+  runners ended with no ending recorded, at a time not known. No service's log shows anything
+  touching them. Each runner start replaced a missing watch. The real install's watches on 20 and 21
+  December all ended recorded (SIGTERM). So this is seen only in the rehearsal, where the runners
+  were started from the agent's shell; the cause is not found.
+- **The step's goal is judged before the quality pass:** Tabby read "short: 9 of 28" with 19 frames
+  still to be judged. That happens only when the live stack falls behind, which the demo's instant
+  frames cause. Noted, not changed.
+- **An INVALID_REQUEST refusal is retried twice** (a minute) though it cannot change.
+- **The demo's sky shifts only "now"**: the schedule's warnings judge steps at the real clock time
+  (M33 "7° up"), while the mount and camera use the pretend sky.
+
+### Not rehearsed here, and where it goes
+
+- **The filter change and multiband monitoring:** the demo has no pretend wheel and its camera is a
+  colour one. These go to Gate C, through INDI's simulator wheel.
+- **EQMod:** the demo's mount is the pretend handset. Gate C, `./ty indimount sim`.
+- **Stale radar:** not injected; `test_stale_radar_is_not_dry` and `test_a_hung_watch_is_replaced`.
+- **A real phone send failing:** the test above.
+- **A real camera's warm-up at the end:** the demo has no cooled camera. Gate C step 4, which needs
+  the owner's yes to cool the camera indoors.
+
+### Suite
+
+975 passed, 11 skipped, 0 failed, in a fresh clone (`gate-b-clone-suite.txt`); the skips are the six
+clone-only ones and the five sharp-look ones from Gate A. The outside check found 13 files of the
+real install changed during the run, none the tests':
+- `cache/qa/`: the README-pictures session's scratch, as that session said;
+- `cache/rig-hook/`: other sessions' hooks;
+- five weather and sky files at the real site's coordinates, where the tests use the example site.
+
+All are named in both guards since 4558a6ce.
