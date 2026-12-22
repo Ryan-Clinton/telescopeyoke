@@ -55,7 +55,7 @@ def code_owed(path=OWED):
 def daylight_left(now=None, sun=None):
     """Minutes until the Sun sets, or None when it is down (or the site unknown)."""
     if sun is None:
-        sys.path.insert(0, str(PROJECT))
+        sys.path.insert(0, str(PROJECT / "scripts" if (PROJECT / "scripts" / "policy.py").is_file() else PROJECT))
         import config
         import sky
         site = config.load()["site"]
@@ -91,7 +91,7 @@ def daylight_work(now=None, sun=None, path=OWED):
 
 
 def reason(sid, now=None):
-    sys.path.insert(0, str(PROJECT))
+    sys.path.insert(0, str(PROJECT / "scripts" if (PROJECT / "scripts" / "policy.py").is_file() else PROJECT))
     import jobs
     now = now or time.time()
     listing = jobs.look_all(now)
@@ -148,7 +148,7 @@ def main():
         why = reason(sid)
         if not why:
             return 0
-        sys.path.insert(0, str(PROJECT))
+        sys.path.insert(0, str(PROJECT / "scripts" if (PROJECT / "scripts" / "policy.py").is_file() else PROJECT))
         import jobs
         import records
         count_file = jobs.home() / f"stops-{sid or 'owner'}.json"

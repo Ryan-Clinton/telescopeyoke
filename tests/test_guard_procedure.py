@@ -1,5 +1,7 @@
 """The procedure-first rule in .claude/hooks/guard.py (7 December 2026)."""
 import sys
+
+import pytest
 from pathlib import Path
 
 HOOKS = str(Path(__file__).resolve().parent.parent / ".claude" / "hooks")
@@ -61,3 +63,15 @@ def test_a_mention_is_not_a_reading(tmp_path):
 
 def test_no_transcript_lets_it_through():
     assert guard.check("procedure-first", {"tool_name": "Bash", "tool_input": {"command": "./focus.py --auto"}}) is None
+
+
+@pytest.mark.parametrize("command, procedure", [
+    ("./ty " + "polar" + "align --step 20", "polar-align"),
+    ("./scripts/" + "polar" + "align.py --step 20", "polar-align"),
+    ("./scripts/" + "focus.py --auto", "focus"),
+    ("./ty " + "shoot M31", "imaging-run"),
+    ("./scripts/" + "mount.py settime", "nightly-setup"),
+])
+def test_every_form_of_a_procedure_is_recognised(command, procedure):
+    # 22 December 2026: commands become ./ty NAME and the scripts move to scripts/.
+    assert [name for name, rule in guard.PROCEDURES if rule.search(command)] == [procedure]

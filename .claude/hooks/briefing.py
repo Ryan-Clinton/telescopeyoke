@@ -21,7 +21,7 @@ SHOWN = 6
 
 def main():
     try:
-        sys.path.insert(0, str(PROJECT))
+        sys.path.insert(0, str(PROJECT / "scripts" if (PROJECT / "scripts" / "policy.py").is_file() else PROJECT))
         import nightplan
         import records
         report = nightplan.newest()

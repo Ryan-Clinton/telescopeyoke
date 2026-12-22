@@ -37,7 +37,7 @@ def main():
               "HH:MM \"their words\" (the Stop hook then sends you back whenever nothing runs or is queued), "
               "queue each piece with ./ty bg, and ask any question the moment it arises while the rest goes on.")
     try:
-        sys.path.insert(0, str(PROJECT))
+        sys.path.insert(0, str(PROJECT / "scripts" if (PROJECT / "scripts" / "policy.py").is_file() else PROJECT))
         import jobs
         sid = payload.get("session_id") or None
         import objective

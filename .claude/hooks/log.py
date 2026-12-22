@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2])
-sys.path.insert(0, str(PROJECT))
+sys.path.insert(0, str(PROJECT / "scripts" if (PROJECT / "scripts" / "policy.py").is_file() else PROJECT))
 
 
 def main():

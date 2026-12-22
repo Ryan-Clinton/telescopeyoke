@@ -149,7 +149,7 @@ def main():
     if not WORDS.search(prompt):
         return
     root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2])
-    sys.path.insert(0, str(root))
+    sys.path.insert(0, str(root / "scripts" if (root / "scripts" / "policy.py").is_file() else root))
     try:
         import config
         cache = config.DATA / "cache"

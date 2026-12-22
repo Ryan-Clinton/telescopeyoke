@@ -48,7 +48,7 @@ import sys
 from pathlib import Path
 
 PROJECT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2])
-sys.path.insert(0, str(PROJECT))
+sys.path.insert(0, str(PROJECT / "scripts" if (PROJECT / "scripts" / "policy.py").is_file() else PROJECT))
 import policy  # noqa: E402
 
 LOCK = "MOTION_LOCKED"
@@ -493,9 +493,9 @@ def docs_only(payload):
 
 # The command, and the procedure that says how to run it. Not for a dry
 # run, --help, or polaralign's --where, which only say.
-RUN = r"(^|[\s'\"(])(\./|python3?\s+(\S*/)?)"
+RUN = r"(^|[\s'\"(])(\./(\S*/)?|python3?\s+(\S*/)?)"   # ./x.py, ./scripts/x.py, python3 dir/x.py
 PROCEDURES = (("focus", re.compile(RUN + r"focus\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?focus(?![\w.-])")),
-              ("polar-align", re.compile(RUN + r"polaralign\.py(?![\w.-])")),
+              ("polar-align", re.compile(RUN + r"polaralign\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?polaralign(?![\w.-])")),
               ("imaging-run", re.compile(RUN + r"shoot\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?shoot(?![\w.-])")),
               # settime is the outdoor setup's first command to the mount: the
               # setup procedure (rain watch first) is read before it (17
