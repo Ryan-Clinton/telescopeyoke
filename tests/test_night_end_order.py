@@ -204,3 +204,20 @@ def test_a_rain_watch_just_started_gets_its_first_look_before_the_night_is_held(
     said = []
     assert schedule.run(say=said.append, sleep=lambda s: None, start=lambda *a, **k: None) is False
     assert any(s.startswith("Not starting: the rain watch") for s in said)
+
+
+def test_the_night_end_closes_the_running_and_queued_steps(monkeypatch, tmp_path):
+    """22 December 2026, the pretend night: after the end, the stopped step
+    still read 'running' and the next 'queued'."""
+    order, said = [], []
+    send = _night(monkeypatch, tmp_path, order)
+    monkeypatch.setattr(schedule, "FILE", tmp_path / "schedule.json")
+    schedule.save({"steps": [
+        {"id": "A", "label": "A", "minutes": 5, "status": "done", "command": ["true"]},
+        {"id": "B", "label": "B", "minutes": 20, "status": "running", "pid": 4242, "command": ["true"]},
+        {"id": "C", "label": "C", "minutes": 10, "status": "queued", "command": ["true"]}]})
+    schedule.end(say=said.append, send=send, asked=True)
+    steps = {s["id"]: s for s in schedule.load()["steps"]}
+    assert steps["A"]["status"] == "done"
+    assert steps["B"]["status"] == "skipped" and steps["B"]["interrupted"]
+    assert steps["C"]["status"] == "skipped" and "night was ended" in steps["C"]["why"]

@@ -1987,6 +1987,10 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
         mark(f"FAILED to record the night's end ({problem}): the runner is stopped below, but a runner "
              "started later would not know the night is over")
     left = stop_observing(say=say) or []
+    try:
+        close_steps(now, left)
+    except Exception as problem:            # noqa: BLE001 - the park and the warm-up come first
+        say(f"the schedule's steps could not be closed: {problem}")
     if left:
         problems.append(f"observing process {', '.join(map(str, left))} could not be stopped")
         mark(f"FAILED: observing process {', '.join(map(str, left))} still running")
@@ -2072,6 +2076,22 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     send(words, say=say)
     mark("the person told")
     return parked
+
+
+@transaction
+def close_steps(now, left=()):
+    """The schedule says what happened at the night's end (22 December 2026:
+    the step stopped by it still read "running", and the next "queued", in
+    the pretend night): the step running is left out as interrupted, unless
+    its process could not be stopped, and every queued step is left out,
+    the night ended."""
+    plan = load()
+    for step in plan["steps"]:
+        if step["status"] == "running" and not (step.get("pid") and int(step["pid"]) in left):
+            step.update(status="skipped", finished=now, interrupted=True, why="the night was ended")
+        elif step["status"] == "queued":
+            step.update(status="skipped", finished=now, why="not started: the night was ended")
+    save(plan)
 
 
 def stop_guiding(say=print, wait_s=10):
