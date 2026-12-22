@@ -409,8 +409,12 @@ class SimulatedCamera:
             # Each block of sensor pixels averaged into one, as a binned camera sends it.
             b = self.binning
             mosaic = mosaic.reshape(mosaic.shape[0] // b, b, mosaic.shape[1] // b, b).mean(axis=(1, 3))
-        header = {"EXPTIME": float(seconds), "GAIN": float(self.gain), "BAYERPAT": "RGGB",
-                  "DATE-OBS": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())}
+        # A FITS header, as the real camera's (22 December 2026: a dict took
+        # the guided cards' (value, comment) as values, and the first guided
+        # demo frame could not be saved).
+        from astropy.io import fits
+        header = fits.Header({"EXPTIME": float(seconds), "GAIN": float(self.gain), "BAYERPAT": "RGGB",
+                              "DATE-OBS": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())})
         return np.clip(mosaic, 0, 4095).astype(np.uint16), header
 
 

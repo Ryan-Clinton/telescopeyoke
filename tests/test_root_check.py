@@ -116,3 +116,15 @@ def test_the_demo_never_guides_through_the_persons_phd2(monkeypatch):
     assert phd2.Supervisor(say=lambda s: None).profile == "Simulator"
     monkeypatch.setattr(config, "DEMO", False)
     assert phd2.address().endswith(":4400") or "phd2_address" in str(config.hardware().get("guider", {}))
+
+
+def test_the_pretend_camera_gives_a_fits_header_as_the_real_one(monkeypatch, tmp_path):
+    """22 December 2026: its dict took a guided card's (value, comment) as
+    the value, and the first guided demo frame could not be saved."""
+    from astropy.io import fits
+    import simulator
+    monkeypatch.setattr(simulator, "_sky_file", lambda: tmp_path / "sky.json")
+    _, header = simulator.SimulatedCamera(wait=False).frame(0.1)
+    assert isinstance(header, fits.Header)
+    header["GUIDED"] = (False, "not guided to its end: no guide step during it")
+    assert header["GUIDED"] is False
