@@ -190,5 +190,4 @@ contained only by stage 2's tests.
 My recommendation now: stage 0, then 1A and 1B (they close a hole that is
 there today), then 1C, then stage 2 once its path audit is written.
 Stage 3 is a separate decision for the owner once those have run through a
-few nights. It should never be done on an observing day,
-or in the run-up to the Dec drive's inspection on 5 January 2027.
+few nights. It should never be done on an observing day, as it restarts the services.
