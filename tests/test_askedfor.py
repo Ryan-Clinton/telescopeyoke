@@ -410,3 +410,12 @@ def test_a_run_inside_a_long_event_is_judged_by_its_mean():
     shows, _, _ = photometry.told(13.78 + rng.normal(0, 0.12, 70), noise, good, {"check_scatter": 0.033}, usual,
                                   "good", whole=True)
     assert shows != "fade"
+
+
+def test_a_baseline_visit_is_planned_by_the_stars_own_good_rate():
+    # 20 December 2026: 18 minutes planned gave 13.3 and 5.9 good, against 10.8 needed.
+    runs = [{"minutes": 13.3, "elapsed": 30.0}, {"minutes": 5.9, "elapsed": 40.0}, {"minutes": None, "elapsed": None}]
+    assert askedfor.visit_minutes(18, runs) == 37        # 0.6 x 18 / median(0.443, 0.148)
+    assert askedfor.visit_minutes(18, []) == 18           # no runs yet: as asked
+    assert askedfor.visit_minutes(18, [{"minutes": 1.0, "elapsed": 60.0}]) == 54   # never more than 3x
+    assert askedfor.visit_minutes(18, [{"minutes": 30.0, "elapsed": 30.0}]) == 18  # never less than asked

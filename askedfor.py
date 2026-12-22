@@ -25,6 +25,7 @@ longer (an eclipse of 15 days): one visit of its least_minutes.
 import argparse
 import functools
 import json
+import math
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -203,10 +204,24 @@ def sessions(r):
         m = records.read(s / "photometry.json", {})
         out.append({"session": s.name, "started": f"{began:%Y-%m-%dT%H:%M:%SZ}", "frames": frames, "kept": kept,
                     "points": m.get("good"), "minutes": round(m["good"] * m["exposure_s"] / 60, 1) if m else None,
+                    "elapsed": round((when(m["end"]) - when(m["start"])).total_seconds() / 60, 1) if m else None,
                     "filter": m.get("filter"), "quality": m.get("quality"), "why": m.get("why"), "found": m.get("found"),
                     "stars_used": m.get("stars_used"), "taken_with": m.get("taken_with"),
                     "in_event": bool(events_in(r, when(m["start"]) if m else began, when(m["end"]) if m else began))})
     return out
+
+
+def visit_minutes(asked, runs, most=3.0):
+    """How long a baseline visit is planned for, so that ENOUGH of `asked`
+    minutes is good exposure: by the star's own good-exposure rate (the
+    median of good minutes over the minutes taken, of its measured runs),
+    never less than asked nor more than `most` times it. 20 December 2026:
+    18 minutes planned gave 13.3 and 5.9 good, against the 10.8 needed."""
+    rates = [s["minutes"] / s["elapsed"] for s in runs if s.get("minutes") is not None and s.get("elapsed")]
+    if not rates:
+        return asked
+    need = ENOUGH * asked / max(float(np.median(rates)), 1e-6)
+    return int(math.ceil(min(max(asked, need), most * asked)))
 
 
 def baseline_verdict(r, s, cfg, book=None):
@@ -324,7 +339,7 @@ def rows(night, cfg):
             if not want or len(nights) >= want["nights"]:
                 continue
             begin = end = None
-            least = want["minutes"]
+            least = visit_minutes(want["minutes"], kept)
         runs, alt, az = stretches(night, r, begin, end)
         runs = [x for x in ((a + int(np.argmax(night.future[a:b + 1])), b) for a, b in runs if night.future[b])]
         found = spans(night, runs, begin, end)
