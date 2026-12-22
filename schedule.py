@@ -1575,7 +1575,7 @@ def dawn_flats(popen=subprocess.Popen):
     camera = config.camera_name()
     if stacking.dark_method(camera) != "matched" or not config.hardware()["train"].get("filterwheel"):
         return None
-    here = Path(__file__).parent
+    here = config.SRC
     # Then the camera keeper (keeper.py), if it holds the camera, warms the
     # sensor slowly and lets it go: the night's one warm-up, after the flats.
     # The two in turn by Python itself, not a Unix shell, so Windows runs them too.
@@ -1592,7 +1592,7 @@ def dawn_flats(popen=subprocess.Popen):
     # have ended however they ended, so the sensor is always warmed slowly.
     import jobs
     FLATS_LOG.parent.mkdir(parents=True, exist_ok=True)
-    flats_job = jobs.launch("dawn-flats", flats, why="the night's dawn sky flats", cwd=here, log=FLATS_LOG)
+    flats_job = jobs.launch("dawn-flats", flats, why="the night's dawn sky flats", cwd=config.ROOT, log=FLATS_LOG)
     last = flats_job
     try:
         others = flats_at_other_gains()
@@ -1601,9 +1601,9 @@ def dawn_flats(popen=subprocess.Popen):
         others = {}
     for gain, bands in sorted(others.items()):
         last = jobs.launch(f"dawn-flats-gain{gain}", [*flats[:-len(wanted)], *bands, "--gain", str(gain)],
-                           after=[f"{last}:ended"], why=f"flats at gain {gain}, as tonight's frames were taken", cwd=here)
+                           after=[f"{last}:ended"], why=f"flats at gain {gain}, as tonight's frames were taken", cwd=config.ROOT)
     jobs.launch("keeper-stop", [*keeper_stop(), "--after-job", last], after=[f"{last}:ended"],
-                why="the night's one slow warm-up, after the flats", cwd=here)
+                why="the night's one slow warm-up, after the flats", cwd=config.ROOT)
     keep_sky_scores()
     make_pictures(after=[f"{last}:ended"])
     supervisor = (jobs.look(flats_job).get("supervisor"))
@@ -1639,13 +1639,13 @@ def release_camera(popen=subprocess.Popen, night=True):
     if not keeper.running() and not keeper.recovering():
         return False
     import jobs
-    warm = jobs.launch("keeper-stop", keeper_stop(), why="the camera let go: the slow warm-up", cwd=Path(__file__).parent)
+    warm = jobs.launch("keeper-stop", keeper_stop(), why="the camera let go: the slow warm-up", cwd=config.ROOT)
     if night and ready_to_come_in():
         # Said when it is true, not left for the person to guess (20 December
         # 2026: the kit was unplugged two minutes into the warm-up).
         jobs.launch("ready-to-come-in", [sys.executable, str(Path(__file__).with_name("notify.py")),
                                          "The camera is warm and closed: the telescope is ready to bring in."],
-                    after=(warm,), why="tell the person the kit can come in", cwd=Path(__file__).parent)
+                    after=(warm,), why="tell the person the kit can come in", cwd=config.ROOT)
     if night:
         keep_sky_scores()
         start_backup()
@@ -1662,7 +1662,7 @@ def start_backup():
     try:
         import jobs
         return jobs.launch("backup", [sys.executable, str(Path(__file__).with_name("backup.py"))],
-                           why="the night's frames to the backup disk", cwd=Path(__file__).parent)
+                           why="the night's frames to the backup disk", cwd=config.ROOT)
     except Exception:                       # noqa: BLE001
         return None
 
@@ -1677,7 +1677,7 @@ def make_pictures(after=()):
         return
     try:
         jobs.launch("pictures", [sys.executable, str(Path(__file__).with_name("picture.py")), "--tonight", "--on", host],
-                    after=list(after), why="the night's pictures, made on " + host, cwd=Path(__file__).parent)
+                    after=list(after), why="the night's pictures, made on " + host, cwd=config.ROOT)
     except Exception as problem:
         print(f"The night's pictures were not started: {problem}", file=sys.stderr)
 
@@ -1690,7 +1690,7 @@ def keep_sky_scores():
     import jobs
     try:
         jobs.launch("sky-scores", [sys.executable, str(Path(__file__).with_name("clouds.py")), "--scores", "1", "--keep"],
-                    why="the night's cloud forecasts against what was seen", cwd=Path(__file__).parent)
+                    why="the night's cloud forecasts against what was seen", cwd=config.ROOT)
     except Exception as problem:   # never in the way of the warm-up
         print(f"The night's cloud scores were not kept: {problem}", file=sys.stderr)
 
@@ -1796,7 +1796,7 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None, 
     cmd = [sys.executable, str(Path(__file__).with_name("rain.py")), "--watch", "--every", "5", "--until", "in", "--wake"]
     if room:
         cmd += ["--flash", room]
-    job = launch("rainwatch", cmd, why="rain on the kit while it is plugged in", cwd=Path(__file__).parent, kind="service")
+    job = launch("rainwatch", cmd, why="rain on the kit while it is plugged in", cwd=config.ROOT, kind="service")
     say(f"rain watch started (it wakes the person{' and flashes ' + room if room else ''}): the kit is recorded out")
     return job
 

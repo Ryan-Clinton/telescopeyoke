@@ -1,10 +1,10 @@
 """Local astronomy for tonight.py: where things are, how dark it is, and how
 well each target suits the night. Nothing here needs the network."""
+import config
 import csv
 import math
 import warnings
 from datetime import datetime, time, timezone
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -20,7 +20,7 @@ warnings.filterwarnings("ignore", module="astropy")
 warnings.filterwarnings("ignore", module="erfa")
 
 STEP_MIN = 10
-CATALOGUE = Path(__file__).parent / "data" / "targets.csv"
+CATALOGUE = config.ROOT / "data" / "targets.csv"
 
 # Extinction near sea level, magnitudes per air mass.
 EXTINCTION = 0.25

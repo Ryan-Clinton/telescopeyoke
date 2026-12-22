@@ -33,7 +33,7 @@ from pathlib import Path
 import config
 import records
 
-ROOT = Path(__file__).resolve().parent
+ROOT = config.ROOT
 CLOUDMASK = config.DATA / "cache" / "sky_cloudmask.jsonl"
 FORECASTS = config.DATA / "cache" / "rain_forecasts.jsonl"
 RAIN_STATE = config.DATA / "cache" / "rain.json"

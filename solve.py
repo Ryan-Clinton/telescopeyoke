@@ -25,7 +25,7 @@ from camera import Camera, luminance
 
 import host
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 SOLVER = config.solver()
 ASTAP, DATABASE = SOLVER["program"], SOLVER["database"]
 # Height of the camera's view in degrees, from the sensor and focal length

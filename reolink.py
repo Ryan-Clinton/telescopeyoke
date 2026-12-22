@@ -16,11 +16,11 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ENV = Path(__file__).resolve().parent / ".env"
 # While this file is there, the spotlight and the infrared stay off: their
 # light reaches the telescope's frames (the owner, 16 December 2026). Its
 # text is the reason. Turning them off is always allowed.
 import config  # noqa: E402
+ENV = config.ROOT / ".env"
 LOCK = config.DATA / "LIGHTS_LOCKED"
 # One command steers the camera's pan, tilt and zoom at a time: the sky watch
 # (skycam.py), a skyline sweep (skysweep.py) and gearcam's moves all hold it.

@@ -29,7 +29,6 @@ import time
 import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 import config
@@ -37,7 +36,7 @@ import host
 import interface
 import jobs
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 PAGE = ROOT / "console"
 WEB = config.DATA / "web"
 PYTHON = sys.executable

@@ -9,7 +9,11 @@ from pathlib import Path
 
 import host  # every script passes through here: makes output UTF-8
 
-ROOT = Path(__file__).parent
+# SRC is the folder the scripts are in; ROOT is the checkout, where the data,
+# the motion lock, config.toml and ty are. They are one folder until the
+# scripts move to scripts/ (docs/development/layout-migration-plan.md).
+SRC = Path(__file__).resolve().parent
+ROOT = SRC.parent if SRC.name == "scripts" else SRC
 EXAMPLE = ROOT / "config.example.toml"
 
 # The demo: a simulated mount and camera at the example site, with nothing

@@ -357,7 +357,7 @@ def unit(root=None, python=None, data=None, port=8080, bind="0.0.0.0"):
     """The systemd user service that keeps the status page served. On 22
     October 2026 the laptop rebooted at 21:51 and nothing started serve.py
     again, so the status page showed nothing through a patrol."""
-    root = Path(root or Path(__file__).resolve().parent)
+    root = Path(root or config.ROOT)
     python = python or sys.executable
     env = f"Environment=TY_DATA={data}\n" if data else ""
     extra = (f" --port {port}" if port != 8080 else "") + (f" --bind {bind}" if bind != "0.0.0.0" else "")

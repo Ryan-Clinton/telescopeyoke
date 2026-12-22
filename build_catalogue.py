@@ -6,11 +6,11 @@ data/targets.csv is a filtered derivative and carries the same licence.
 
 Run this only to regenerate the catalogue, e.g. to change the brightness cuts.
 """
+import config
 import csv
 import io
 import sys
 import urllib.request
-from pathlib import Path
 
 import host  # noqa: F401  (makes printed output UTF-8 on Windows)
 
@@ -19,7 +19,7 @@ import host  # noqa: F401  (makes printed output UTF-8 on Windows)
 RELEASE = "v20260501"
 BASE = f"https://raw.githubusercontent.com/mattiaverga/OpenNGC/{RELEASE}/database_files/"
 FILES = ("NGC.csv", "addendum.csv")
-OUT = Path(__file__).parent / "data" / "targets.csv"
+OUT = config.ROOT / "data" / "targets.csv"
 
 # Faintest magnitude kept per object type, for things that are neither Messier
 # objects nor named. Set for a camera stacking on a 150 mm telescope, not an

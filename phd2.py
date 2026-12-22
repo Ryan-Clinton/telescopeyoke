@@ -20,6 +20,7 @@ this never changes them. It needs its camera and mount connected in PHD2
 first. Built to PHD2's published protocol (EventMonitoring). What is proven:
 docs/validation.md, "Guiding by PHD2".
 """
+import config
 import argparse
 import collections
 import itertools
@@ -149,7 +150,6 @@ class Phd2:
 
 
 def address():
-    import config
     return str(config.hardware().get("guider", {}).get("phd2_address") or f"127.0.0.1:{PORT}")
 
 
@@ -209,7 +209,6 @@ class Supervisor:
         # (rig_profile, "TelescopeYoke", with its camera and mount checked).
         # Any other is refused: a PHD2 guiding another telescope would give
         # this rig's frames its guiding.
-        import config
         profile = (self._quiet_call("get_profile") or {}).get("name")
         wanted = self.profile or config.hardware().get("guider", {}).get("phd2_profile") or RIG_PROFILE
         if profile != wanted:
@@ -684,8 +683,8 @@ def _hidden_phd2(instance, settings, home_name):
     loaded from `settings`. Returns the process and its port."""
     import os
     import subprocess
-    from pathlib import Path
-    home = Path(__file__).resolve().parent / "cache" / home_name
+    import config as settings_of
+    home = settings_of.ROOT / "cache" / home_name
     home.mkdir(parents=True, exist_ok=True)
     profile = home / "profile.txt"
     text = "PHD Config 1\n" + "".join(f"{k}\t{t}\t{v}\n" for k, (t, v) in settings.items())

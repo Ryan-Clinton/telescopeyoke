@@ -26,7 +26,7 @@ from pathlib import Path
 import config
 import interface
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 PROGRAMMES = ROOT / "programmes"
 TARGETS = PROGRAMMES / "targets"
 

@@ -50,7 +50,6 @@ import sys
 import threading
 import time
 import wave
-from pathlib import Path
 
 import activity
 import config
@@ -90,7 +89,7 @@ def focusing_camera(port, gain):
         finally:
             let_go(cam)
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 PREVIEW = config.DATA / "web" / "latest.jpg"
 # The newest reading taken on many stars, kept so the status tools can say
 # how good focus was.

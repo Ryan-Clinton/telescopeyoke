@@ -29,7 +29,7 @@ import jobs
 import records
 import stacking
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 PLACE = "telescopeyoke-laptop/remote"     # under HOST's home folder
 PYTHONS = ("telescopeyoke-laptop/venv/bin/python", "telescopeyoke/.venv/bin/python", "python3")
 BACK = ("final.fits", "final.jpg", "restack.json")

@@ -44,7 +44,7 @@ import records
 import process
 import stacking
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 SHORT_STACK = (5, 40)   # frames: a stack this short is clipped about its median
 COMBINED = "combined"   # folder under frames/NAME/ for a picture made from several sessions
 MIN_MATCHED = stacking.LINED_UP   # stars a frame must share with the reference to count as lined up

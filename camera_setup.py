@@ -34,7 +34,7 @@ import config
 import host
 import interface
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 SDK_PAGE = "https://www.altairastro.help/download-category/software/"
 # "warn" is something worth knowing that does not stop the camera working.
 OK, FIXED, WARN, TODO, FAIL = "ok", "fixed", "warn", "todo", "fail"

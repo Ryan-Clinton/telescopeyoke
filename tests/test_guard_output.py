@@ -2,8 +2,13 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / ".claude" / "hooks"))
+HOOKS = str(Path(__file__).resolve().parent.parent / ".claude" / "hooks")
+sys.path.insert(0, HOOKS)
 import guard  # noqa: E402
+
+# The hooks folder leaves the path again: its sky.py would stand in for the
+# project's in every test after this one.
+sys.path.remove(HOOKS)
 
 REFUSED = [
     './mount.py goto M31 2>&1 | grep -v "^(Each" | tail -2',   # the command of 3 December

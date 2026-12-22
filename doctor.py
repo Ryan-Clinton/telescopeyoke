@@ -24,7 +24,8 @@ from pathlib import Path
 import host
 from interface import Refusal
 
-ROOT = Path(__file__).parent
+import config  # noqa: E402
+ROOT = config.ROOT
 OK, WARN, FAIL = "ok", "warn", "fail"
 MARK = {OK: "✓", WARN: "!", FAIL: "✗"}
 LIBRARIES = {"astropy": "astropy", "numpy": "numpy", "scipy": "scipy", "PIL": "pillow",

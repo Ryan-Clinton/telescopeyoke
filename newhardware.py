@@ -301,11 +301,11 @@ def install(say=print, run=None, home=None):
     run = run or subprocess.run
     place = Path(home or Path.home()) / ".config" / "systemd" / "user"
     place.mkdir(parents=True, exist_ok=True)
-    root = Path(__file__).resolve().parent
+    root, code = config.ROOT, config.SRC
     (place / "ty-newhardware.service").write_text(
         "[Unit]\nDescription=telescopeyoke: notice new hardware plugged in (reads only)\n\n"
-        f"[Service]\nWorkingDirectory={root}\nExecStart={sys.executable} {root / 'jobs.py'} bg newhardware --wait "
-        f"--kind service -- {sys.executable} {root / 'newhardware.py'} --watch\n"
+        f"[Service]\nWorkingDirectory={root}\nExecStart={sys.executable} {code / 'jobs.py'} bg newhardware --wait "
+        f"--kind service -- {sys.executable} {code / 'newhardware.py'} --watch\n"
         "Restart=on-failure\nRestartSec=30\nNice=10\n\n[Install]\nWantedBy=default.target\n", encoding="utf-8")
     run(["systemctl", "--user", "daemon-reload"], check=True)
     run(["systemctl", "--user", "enable", "--now", "ty-newhardware.service"], check=True)

@@ -202,11 +202,11 @@ def status(now=None):
 
 def install():
     UNIT.mkdir(parents=True, exist_ok=True)
-    here = Path(__file__).resolve().parent
+    here, code = config.ROOT, config.SRC
     (UNIT / "ty-presence.service").write_text(
         "[Unit]\nDescription=telescopeyoke: lights on and off while the house is empty\n\n"
         f"[Service]\nType=oneshot\nWorkingDirectory={here}\n"
-        f"ExecStart=/usr/bin/python3 {here / 'presence.py'} tick\n", encoding="utf-8")
+        f"ExecStart=/usr/bin/python3 {code / 'presence.py'} tick\n", encoding="utf-8")
     (UNIT / "ty-presence.timer").write_text(
         "[Unit]\nDescription=telescopeyoke: the empty-house lights, every 10 minutes\n\n"
         "[Timer]\nOnBootSec=2min\nOnCalendar=*:0/10\nRandomizedDelaySec=120\n\n"

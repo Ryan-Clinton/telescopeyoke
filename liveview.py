@@ -24,7 +24,7 @@ from camera import Camera, luminance
 
 import config
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 
 
 def run_active(since=0.0, seconds=45):

@@ -19,7 +19,7 @@ import mount
 import stacking
 from planning.programmeplan import PROGRAMMES, discovery_tonight, last_run, programme_fields, watches  # noqa: F401
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 WEB = config.DATA / "web"
 VERSION = "0.4.2"
 _night_cache = {}
@@ -1326,7 +1326,7 @@ def discovery_fields():
     """The fields the discovery programmes (programmes/*.toml) point at."""
     import tomllib
     fields = set()
-    for path in (Path(__file__).parent / "programmes").glob("*.toml"):
+    for path in (config.ROOT / "programmes").glob("*.toml"):
         try:
             target = tomllib.loads(path.read_text(encoding="utf-8")).get("target")
         except (OSError, tomllib.TOMLDecodeError):

@@ -60,7 +60,7 @@ import records
 from tylib import skyline as skyline_lib      # many names here are a skyline
 from tylib.skyline import in_the_way, limit  # noqa: F401  callers ask for these here
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 # Each spot in the garden has its own skyline and pictures (config.SPOT).
 RESULTS = config.skyline_file()
 LOOKS = config.DATA / "horizon" / (config.SPOT or "") / "looks"     # each look's picture, marked up

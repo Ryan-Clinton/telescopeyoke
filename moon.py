@@ -43,7 +43,7 @@ import lucky
 from planning import disk
 from moonwork import lunar
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 CALIBRATION = config.DATA / "cache" / "moon_calibration.json"
 TEST_MOVE = 5.0          # arcminutes east, then north, for the first centring's measurement
 CENTRED = 0.04           # within this share of the radius of the middle is centred

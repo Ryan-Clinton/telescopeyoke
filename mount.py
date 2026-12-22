@@ -75,7 +75,7 @@ from planning.targets import (LAST_SOLVE, PLANETS, STARS, find_target, last_solv
                               location, offset_target, true_sidereal, wrap)
 from watch import Watching
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 # How far the handset's idea of sidereal time is from the true one, in degrees.
 # Its clock and location are wrong, so every GoTo is corrected by this. It
 # holds until the handset is switched off.

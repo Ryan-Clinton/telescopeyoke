@@ -78,7 +78,7 @@ import config
 import filepaths
 import records
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 PICTURE = config.DATA / "web" / "clouds.jpg"
 WMS = "https://view.eumetsat.int/geoserver/wms"
 # The map's three views: degrees of longitude west and east of the site,
@@ -199,7 +199,7 @@ def update(site, when=None, timeout=60, save="auto", view="close"):
 
 
 MASK_FEED = "EUMETSAT"     # or "KNMI": the operational cloud mask used (weather-evaluation.md, 18 December 2026)
-WEATHER_PY = Path(__file__).resolve().parent / "cache" / "weather-venv" / "bin" / "python"
+WEATHER_PY = config.ROOT / "cache" / "weather-venv" / "bin" / "python"
 
 
 def cloud_masks(v, times, timeout=240):
@@ -215,7 +215,7 @@ def cloud_masks(v, times, timeout=240):
     if want:
         SAT_KEPT.mkdir(parents=True, exist_ok=True)
         try:
-            subprocess.run([str(WEATHER_PY), str(Path(__file__).resolve().parent / "metoffice.py"), "--feed", MASK_FEED,
+            subprocess.run([str(WEATHER_PY), str(Path(__file__).with_name("metoffice.py")), "--feed", MASK_FEED,
                             "--grid", ",".join(f"{b:.4f}" for b in v.box), str(v.width), str(v.height), *want],
                            timeout=timeout, capture_output=True)
         except (OSError, subprocess.SubprocessError):

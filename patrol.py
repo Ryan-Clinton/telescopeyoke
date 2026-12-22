@@ -58,7 +58,7 @@ import interface
 import jobs
 import records
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 PROGRAMMES = ROOT / "programmes"
 SOFT = 16.8        # a 5-minute stack predicted shallower than this: refocus first
 FOCUS_STALE = 6.0  # hours: focus older than this is from another night or the cooling since

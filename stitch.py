@@ -43,7 +43,7 @@ import config
 import interface
 import records
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 SHORTEST = 60           # seconds of exposure under which a session adds nothing but its edges
 PEDESTAL = 1000         # ADU added: the stacks have their sky taken off, and seqsubsky refuses negative pixels
 ASTRAY = 0.75           # degrees from its field's own place beyond which a session is not a picture of it

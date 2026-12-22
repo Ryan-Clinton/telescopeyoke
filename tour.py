@@ -37,7 +37,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 import console
 
-ROOT = Path(__file__).parent
+import config  # noqa: E402
+ROOT = config.ROOT
 WINDOW = (1280, 800)
 WIDTH = 960                       # the recording is scaled to this many pixels across
 CAPTION = 44

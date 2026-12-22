@@ -22,7 +22,7 @@ from pathlib import Path
 import config
 import interface
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 PROGRAMMES = ROOT / "programmes"
 STALL_S = 30.0       # seconds between frames beyond the usual that count as a camera stall
 FRAME_GAP_S = 5.6    # seconds between frames beyond the exposure, as patrol.FRAME_GAP_S (median, 4 Nov 2026)

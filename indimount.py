@@ -23,7 +23,6 @@ import os
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import config
 import indi
@@ -427,7 +426,7 @@ class IndiHandset:
 def simulated(port=SIM_PORT, say=print):
     """indiserver with EQMod, simulation switched on before it connects and
     its port pointed nowhere: (server process, client)."""
-    cache = Path(__file__).resolve().parent / "cache"
+    cache = config.ROOT / "cache"
     # Something already answering there would be driven instead of ours.
     try:
         indi.socket.create_connection(("127.0.0.1", port), timeout=1).close()
@@ -735,7 +734,7 @@ def serve(port=7624, say=print):
     # shim, indi/altair-legacy/): PHD2's camera and mount read the same
     # INDIhost and INDIport.
     drivers = ["indi_eqmod_telescope"]
-    camera = Path(__file__).resolve().parent / "indi" / "altair-legacy" / "build" / "bin" / "indi_altair_legacy_ccd"
+    camera = config.ROOT / "indi" / "altair-legacy" / "build" / "bin" / "indi_altair_legacy_ccd"
     if camera.exists():
         drivers.append(str(camera))
     else:

@@ -1746,7 +1746,7 @@ def working_device(devices=None, test=None):
 
 def unit(root=None, python=None, data=None):
     """The systemd user service that keeps `watch` running."""
-    root = Path(root or Path(__file__).resolve().parent)
+    root = Path(root or config.ROOT)
     python = python or sys.executable
     env = f"Environment=TY_DATA={data}\n" if data else ""
     return (f"[Unit]\nDescription=telescopeyoke: stream the telescope live while it images\n\n"

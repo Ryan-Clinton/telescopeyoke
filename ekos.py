@@ -22,9 +22,10 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+import config  # noqa: E402
 
-import config
+ROOT = config.ROOT
+
 
 PROFILE = "TY focus"
 # KDE's own build (Flatpak, 3.8), as KDE recommends for Linux: Ekos with INDI,

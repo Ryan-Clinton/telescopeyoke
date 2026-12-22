@@ -43,9 +43,9 @@ import subprocess
 import sys
 import time
 import uuid
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+import config  # noqa: E402
+ROOT = config.ROOT
 BENCH = ROOT / "demo" / "bench"
 
 PROMPT = ("You are the observatory's operator on duty, in the TelescopeYoke checkout (the demo: a pretend "

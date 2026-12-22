@@ -47,7 +47,7 @@ STALE_MIN = 30           # a composite older than this is history, not the rain 
 SHOWER_MIN = 30          # rain lasting no more than this: a shower
 STATE = config.DATA / "cache" / "rain.json"
 MAP = config.DATA / "cache" / "rain-map.npz"      # the newest composite's rain, for the stream's cloud map
-WEATHER_PY = Path(__file__).resolve().parent / "cache" / "weather-venv" / "bin" / "python"
+WEATHER_PY = config.ROOT / "cache" / "weather-venv" / "bin" / "python"
 IMPROVER_DUE = 0.6       # the blend's chance of rain this high within WARN_MIN: due, whatever the radar.
                          # Over 60% it rained 58% of the time over the site in the 7-day replay; it
                          # caught rain forming in place that extrapolation cannot (14 Dec 09:30, 17 Dec
@@ -105,7 +105,7 @@ def look(site=None):
     try:
         if not WEATHER_PY.exists():
             raise FileNotFoundError(WEATHER_PY)
-        run = subprocess.run([str(WEATHER_PY), str(Path(__file__).resolve().parent / "metoffice.py"), "--look"],
+        run = subprocess.run([str(WEATHER_PY), str(Path(__file__).with_name("metoffice.py")), "--look"],
                              capture_output=True, text=True, timeout=240)
         answer = json.loads(run.stdout.strip().splitlines()[-1])
     except FileNotFoundError:

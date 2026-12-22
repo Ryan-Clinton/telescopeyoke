@@ -51,7 +51,6 @@ import math
 import json
 import re
 from datetime import date, datetime, timezone
-from pathlib import Path
 
 import numpy as np
 import requests
@@ -60,7 +59,7 @@ import config
 import interface
 import records
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 REPORTS = ROOT / "docs" / "research"
 TIMEOUT = 90
 CONNECT_TIMEOUT = 10     # a service that has not even answered the call by then is down: try the next mirror

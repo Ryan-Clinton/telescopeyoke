@@ -37,7 +37,7 @@ import config
 import console
 import host
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 TITLE = "TelescopeYoke"
 ICON = ROOT / "console" / "telescopeyoke.png"
 SIZE = (1400, 860)

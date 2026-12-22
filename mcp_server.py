@@ -14,9 +14,9 @@ telescope stays with a person at the command line.
 The protocol is small enough to speak directly (newline-delimited JSON-RPC),
 so this needs no extra library.
 """
+import config
 import json
 import sys
-from pathlib import Path
 
 import agent
 import interface
@@ -99,7 +99,7 @@ OUTPUT = {"get_agent_context": "context", "get_capabilities": "capabilities", "g
           "get_night_plan": "night", "list_targets": "targets", "get_target": "target",
           "get_current_session": "image-session", "get_observing_state": "observing",
           "simulate_goto": "goto-plan"}
-SCHEMAS = Path(__file__).parent / "schemas"
+SCHEMAS = config.ROOT / "schemas"
 
 
 def output_schema(tool):

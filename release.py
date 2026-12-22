@@ -14,11 +14,11 @@ import argparse
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 import agent
 
-ROOT = Path(__file__).parent
+import config  # noqa: E402
+ROOT = config.ROOT
 REPO = "https://github.com/Ryan-Clinton/telescopeyoke"
 OUT = ROOT / "dist"
 # Raw output of experiments, no use to someone running a telescope. Their

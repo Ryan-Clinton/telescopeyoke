@@ -11,13 +11,12 @@ Frames are only taken on request or during a slew, never continuously.
 """
 import subprocess
 import threading
-from pathlib import Path
 
 import host
 
 import config
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 PICTURE = config.DATA / "web" / "scope.jpg"
 
 

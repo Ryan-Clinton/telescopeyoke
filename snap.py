@@ -6,7 +6,6 @@
 import argparse
 import time
 from datetime import datetime
-from pathlib import Path
 
 import activity
 import config
@@ -19,7 +18,7 @@ from PIL import Image
 import host
 from camera import PORT, Camera, colour, is_mono, stretch
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 FRAMES = config.DATA / "frames"
 PREVIEW = config.DATA / "web" / "latest.jpg"
 PREVIEW_WIDTH = 1600

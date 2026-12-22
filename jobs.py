@@ -898,7 +898,7 @@ def _hostname():
 def outside_script(command):
     """The script a job's command runs, when it is a file outside this
     checkout (a scratch script), else None."""
-    root = Path(__file__).resolve().parent
+    root = config.ROOT
     words = list(command)
     if words and Path(words[0]).name.startswith("python"):
         words = [w for w in words[1:] if not w.startswith("-")]

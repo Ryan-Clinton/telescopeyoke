@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 import stacking
 from camera import stretch
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 
 
 def load(path):

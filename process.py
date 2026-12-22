@@ -10,7 +10,6 @@ smooths the colour noise (the eye forgives soft colour far more than soft
 detail), and uses a gentler stretch with a properly dark sky.
 """
 import argparse
-from pathlib import Path
 
 import config
 
@@ -21,7 +20,7 @@ from scipy import ndimage
 
 import stacking
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 
 
 def remove_sky(rgb, background=2):

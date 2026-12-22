@@ -35,12 +35,11 @@ import statistics
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import config
 import filepaths
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 
 WIDER = 1.25            # the stars this many times the width they began at
 BASE_FRAMES = 5         # frames after a focus that say what the width was

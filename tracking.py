@@ -26,7 +26,8 @@ import records
 
 import numpy as np
 
-ROOT = Path(__file__).parent
+import config  # noqa: E402
+ROOT = config.ROOT
 MODEL_FILE = filepaths.DRIFT_MODEL
 SIDEREAL = 15.041          # arcseconds of sky per second of time
 AGGRESSIVENESS = 0.7       # share of a measured error corrected in one go

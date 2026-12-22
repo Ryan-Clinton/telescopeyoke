@@ -25,7 +25,7 @@ import config
 import feeds
 import sky
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 
 
 # --- gathering ---------------------------------------------------------------

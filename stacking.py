@@ -25,7 +25,7 @@ from scipy.spatial import cKDTree
 import config
 from tylib.rawimage import colour, is_mono, luminance
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 # Where the master dark, bias and flat frames are kept. TY_CALIBRATION
 # names another folder, for the worker processes too.
 CALIBRATION = Path(os.environ.get("TY_CALIBRATION") or config.camera_folder() / "calibration")   # each camera its own

@@ -41,7 +41,7 @@ from interface import Refusal
 import config
 import records
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 STATE_FILE = config.DATA / "cache" / "direct_mount.json"
 BOARD_LOOKS = 5           # readings of the board before believing it has been changed
 PORT = 11880                 # the Wi-Fi adapter listens here, on UDP

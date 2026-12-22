@@ -40,7 +40,7 @@ import config
 import host
 import records
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 SKETCH = ROOT / "firmware" / "focuser"
 MATCH = "1a86"              # the CH340 chip on a Nano clone, as /dev/serial/by-id names it
 TURN = 4096                 # half-steps to one turn of the motor's shaft: the 28BYJ-48's, kept

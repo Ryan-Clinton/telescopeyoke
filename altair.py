@@ -20,7 +20,6 @@ import threading
 import time
 from collections import deque
 from datetime import datetime, timezone
-from pathlib import Path
 
 import numpy as np
 from astropy.io import fits
@@ -30,7 +29,7 @@ import host
 from indi import IndiError as CameraError   # one error for both routes
 from interface import Refusal
 
-ROOT = Path(__file__).parent
+ROOT = config.ROOT
 VENDOR = ROOT / "vendor" / "altair"
 SETTINGS = config.hardware()
 WHITE = 2 ** SETTINGS["camera"]["bit_depth"] - 1  # brightest raw value

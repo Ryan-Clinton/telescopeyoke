@@ -39,7 +39,6 @@ import secrets
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import urlparse
 
 import config
@@ -47,7 +46,7 @@ import interface
 import mount as mounts
 from mount import Refusal
 
-PAGE = Path(__file__).resolve().parent / "console" / "steer.html"
+PAGE = config.ROOT / "console" / "steer.html"
 LEASE = 0.6          # seconds a move lasts unless renewed
 JOG_MAX = 2.0        # seconds the longest single tap may run
 IDLE = 30.0          # seconds before another page may take the steering over

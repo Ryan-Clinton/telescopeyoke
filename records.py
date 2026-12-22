@@ -35,7 +35,8 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+import config  # noqa: E402
+ROOT = config.ROOT
 SCHEMAS = ROOT / "schemas"
 PRIVATE = ("site", "telegram", "horizon")   # left out of the settings' fingerprint
 

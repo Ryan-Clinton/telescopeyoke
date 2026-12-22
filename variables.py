@@ -273,7 +273,7 @@ def fingerprint(frames):
     masters they are calibrated with (a new dark or flat is a new measurement)."""
     import hashlib
     import stacking
-    root = Path(__file__).resolve().parent
+    root = config.SRC
     code = hashlib.sha256(b"".join((root / f).read_bytes() for f in MEASURED_BY)).hexdigest()
     seen = hashlib.sha256("\n".join(f"{Path(f).name} {Path(f).stat().st_size} {Path(f).stat().st_mtime_ns}"
                                     for f in frames).encode()).hexdigest()
