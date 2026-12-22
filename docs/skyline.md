@@ -42,7 +42,9 @@ git clone https://github.com/Ryan-Clinton/telescopeyoke && cd telescopeyoke
 ```
 
 `--planner` leaves out the camera, mount and plate-solving packages. Your
-location is not needed for this. Not tried on Windows.
+location is not needed for this. The steps below have been run in a fresh
+clone, on a computer that already had the packages; the installer has not been
+tried for this on a newly installed Ubuntu or Debian, nor any of it on Windows.
 
 **2. Choose how to measure.**
 
@@ -83,6 +85,11 @@ how high each bearing is blocked. Walk outside and compare.
 | `skyline-measured.hrz` | the same three | the skyline as kept, nothing added |
 | `skyline-stellarium.zip` | Stellarium | that same line as a landscape |
 
+**Bearings nobody surveyed are written as open sky, and that is not confirmed
+clear sky.** The command says how many there are. Survey them, or check them by
+eye, before planning by the file: the other program may not show the warning in
+its first lines, and the Stellarium landscape carries none.
+
 Give a planner the limits, unless it adds a margin of its own.
 
 **6. Load it.** From each program's own manual or source; **not yet tried
@@ -107,8 +114,8 @@ either way is welcome.
 - **A row for every degree is not accuracy to a degree.** Each row is the
   highest thing within half a degree (a whole degree in the limits), rounded
   up to a tenth.
-- **A top never seen** is written as blocked to the zenith. **Bearings nobody
-  looked at** are written as open sky. The file's first lines count both.
+- **A top never seen** is written as blocked to the zenith. The first lines of
+  each `.hrz` file count these, and the bearings nobody surveyed.
 - **No file holds your location.** The shape of your garden's skyline is in
   it, so share it as you would a photograph of the garden.
 
@@ -120,7 +127,9 @@ either way is welcome.
 you install anything. They came from a drawn panorama put through the steps
 above, in a fresh clone on 22 December 2026: the heights came back a median
 1° high, and the sides of walls up to 6° wide of the truth, always on the
-blocked side. A real photograph will do worse.
+blocked side. How true a real photograph comes out
+has not been measured: it depends on the picture, the two marks and how
+ragged the skyline is.
 
 ## From a security camera
 
