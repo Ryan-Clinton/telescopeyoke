@@ -585,5 +585,4 @@ investigated and fixed in PHD2 (its Guide Assistant, calibration review and logs
 ## From 21 December 2026, the focuser night (code, daylight)
 
 - Night preflight: each service (myfp2, eqmod, keeper, skycam) checked for its owner alive and for answering a move/read, not only for its process.
-- findhome's resume (kept places, 21 Dec) was tried on the helper and on the real run; a full run on the pretend mount is still owed (the guard refused a demo findhome after two failures).
-- guider calibration RA rate 2.08 px/s on 3 steps (usual ~0.65) at 23:20, star lost in cloud: check in clear sky
+- findhome's resume (kept places, 21 Dec): proven on the sky that night (findhome18 resumed its 3 kept places and fitted). findhome has no demo (it needs the real camera), so no pretend-mount run is owed.
