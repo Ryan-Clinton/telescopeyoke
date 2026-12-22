@@ -54,3 +54,31 @@ def test_a_live_sessions_job_still_needs_force(tmp_path, monkeypatch):
 def test_no_register_is_not_ended(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs.Path, "home", lambda: tmp_path)
     assert jobs.session_ended("other") is False
+
+
+def failed_job(tmp_path, job_id, log_lines, ended):
+    import json as _json
+    (tmp_path / job_id).mkdir()
+    (tmp_path / job_id / "process.json").write_text(_json.dumps(
+        {"command": "./polaralign.py --step 20", "phase": "exited", "exit_code": 1, "ended": ended}))
+    log = tmp_path / job_id / "log.txt"
+    log.write_text("\n".join(log_lines) + "\n")
+    return {"id": job_id, "command": "./polaralign.py --step 20", "ended": ended, "log": str(log)}
+
+
+def test_a_failure_says_its_hidden_cause_and_that_it_repeats(tmp_path, monkeypatch):
+    monkeypatch.setattr(jobs, "home", lambda: tmp_path)
+    monkeypatch.setattr(jobs, "_NAMES", [])
+    failed_job(tmp_path, "20261221-170932-polar-9706f8", ["no stars"], ended=1000.0)
+    j = failed_job(tmp_path, "20261221-172522-polar3-b560bb",
+                   ["position 1: the stars are out of focus (HFR 25.1)", "Nothing was measured."], ended=2000.0)
+    assert "out of focus (HFR 25.1)" in jobs._hidden_cause(j, "no stars in the picture")
+    assert jobs._again(j).startswith("failure 2 of this command")
+
+
+def test_a_first_failure_is_not_called_a_repeat(tmp_path, monkeypatch):
+    monkeypatch.setattr(jobs, "home", lambda: tmp_path)
+    monkeypatch.setattr(jobs, "_NAMES", [])
+    j = failed_job(tmp_path, "20261221-172522-polar3-b560bb", ["no stars"], ended=2000.0)
+    assert jobs._again(j) == ""
+    assert jobs._hidden_cause(j, "no stars") == ""

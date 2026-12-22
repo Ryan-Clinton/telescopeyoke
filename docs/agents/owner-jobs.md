@@ -25,8 +25,7 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 - From the 21 December false focus ([review](../nights/2026-12-21/setup-review.md#1-the-false-focus-a-b-d)),
   daylight, code: (1) why Ekos's R2 limit (0.8) let that flat curve pass (its log of the 16:55 run is overwritten; the
   next false pass keeps cache/ekos/kstars.log). Done 21 December (f6e1193c, 30bca43b): a check frame after every Ekos
-  result refuses doughnuts or no stars, and a soft check overrides readiness's focus. (3) the job board to stop requeueing when the same failure reason is acked again and again, and ask for a look at
-  the frame and the security camera (five polar tries acked as "cloud again"; HFR 25 at 17:06 and 17:31 unread).
+  result refuses doughnuts or no stars, and a soft check overrides readiness's focus.
 - From the same review (code): a session that gives the kit to another writes what it leaves (the mount's pointing, the focuser's
   real position against any cached light focus, both cameras' framing, the services it owns and whether to adopt them); 21 December
   left all four wrong.

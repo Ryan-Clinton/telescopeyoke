@@ -169,8 +169,8 @@ eye, a picture and a call, at once.
 | 2 | The sky watch refuses a field the skyline marks blocked | timeline 16:33 | done a46b3d1a; to verify on the sky |
 | 3 | Security camera put back after a sweep; plain picture when uncalibrated; both cameras first | 7 | done cd824ef8; to verify |
 | 4 | Polar alignment does not retry an out-of-focus failure as cloud | 2 | done in this revision; to verify on the sky |
-| 5 | A repeated identical failure across steps stops the retries and asks for a look (frame and security camera), in the job board's ack, not a new rule | 2 | owed |
-| 6 | Ekos settings that let a flat curve pass; a check frame after every Ekos result; readiness to tell a reported focus from a verified one | 1 | owed |
+| 5 | A failed job's event carries any "out of focus" its log said on the way (polar3 ended "no stars" after saying HFR 25), and says when the same command has failed before in 3 h, asking for a look at a frame and the security camera and a change of approach | 2 | done in this revision (tests/test_jobs_stop.py); to verify on the sky |
+| 6 | Ekos settings that let a flat curve pass (owed); a check frame after every Ekos result and readiness telling a reported focus from a verified one (done by the night session, f6e1193c, 30bca43b) | 1 | partly done |
 | 7 | `jobs.find()` choosing the running job before a newer ended one; a job whose session has ended stopped without `--force` | 5 | done in this revision (tests/test_jobs_stop.py) |
 | 8 | The long focuser move says how long it takes (the 16:48 "hang" was a correct move, killed) | 1 | done in this revision |
 | 9 | A session handing over the kit says what it leaves (pointing, focuser, cameras, services) | 5 | owed |

@@ -28,6 +28,7 @@ until it exited at 07:28; the Moon video meant to follow never started.
 Moves nothing itself: a queued command keeps every protection of its own.
 """
 import argparse
+from datetime import datetime, timedelta
 import atexit
 import calendar
 import contextlib
@@ -1623,6 +1624,8 @@ def wake_events(j, now=None):
                                  + (f" (a restart?); ./ty jobs --requeue {j['id']} queues it again"
                                     if (folder(j["id"]) / "argv.json").exists() else ""),
                      "blocked": "what it was queued behind will not happen"}[j["phase"]]
+            if j["phase"] == "failed":
+                result = "; ".join(w for w in (result, _hidden_cause(j, result), _again(j)) if w)
             out.append({"id": f"{j['id']}:end", "job": j["id"], "name": j["name"], "kind": j["phase"],
                         "words": "; ".join(w for w in (words, result) if w) or "finished", "wake": True,
                         "at": j.get("ended") or j["last_output"] or now})
@@ -1631,6 +1634,49 @@ def wake_events(j, now=None):
         out.append({"id": f"{j['id']}:stall:{since}", "job": j["id"], "name": j["name"], "kind": "stalled",
                     "words": j["stall"], "wake": True, "at": now})
     return out
+
+
+_NAMES = []            # the job folders' names, listed once a process (2,000 of them)
+REPEAT_S = 3 * 3600    # earlier failures of the same command this recent count as the same trouble
+
+
+def _hidden_cause(j, result):
+    """A cause the log gave on the way that its last line does not: on
+    21 December 2026 polar alignment said "out of focus (HFR 25)" mid-run and
+    ended "no stars", and the end was read as cloud four times."""
+    if "out of focus" in result:
+        return ""
+    try:
+        with open(j["log"], encoding="utf-8", errors="replace") as f:
+            said = [line.strip() for line in f if "out of focus" in line]
+    except (OSError, TypeError):
+        return ""
+    return f"its log also said: {said[-1][:160]}" if said else ""
+
+
+def _again(j):
+    """When the same command has failed before, lately: say how often, and
+    that the next try wants a look (a frame, the security camera) first, not
+    the same attempt again (charter 6)."""
+    ended = j.get("ended") or time.time()
+    count = 0
+    try:
+        since = datetime.strptime(j["id"][:15], "%Y%m%d-%H%M%S") - timedelta(seconds=REPEAT_S)
+        floor = since.strftime("%Y%m%d-%H%M%S")
+        if not _NAMES or time.time() - _NAMES[0][0] > 30:     # a long --watch sees new jobs
+            _NAMES[:] = [(time.time(), sorted(d.name for d in home().iterdir()))]
+        folders = [home() / n for n in _NAMES[0][1] if floor <= n[:15] and n < j["id"]]
+    except (OSError, ValueError):
+        return ""
+    for d in folders:
+        p = _read(d / "process.json", {}) or {}
+        if (p.get("command") == j.get("command") and p.get("phase") == "exited" and p.get("exit_code")
+                and ended - (p.get("ended") or 0) < REPEAT_S):
+            count += 1
+    if not count:
+        return ""
+    return (f"failure {count + 1} of this command in {REPEAT_S // 3600} h: look at a frame and the security "
+            "camera before another try, and change what is tried")
 
 
 def busy_file(sid):
