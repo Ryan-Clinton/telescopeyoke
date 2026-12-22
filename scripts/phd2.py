@@ -150,6 +150,12 @@ class Phd2:
 
 
 def address():
+    # The demo guides through PHD2's own simulator (instance 2, port 4401),
+    # never the person's PHD2 on 4400, which drives the real mount (22
+    # December 2026: a demo guided run would have used it, or started one
+    # with the rig's own profile).
+    if config.DEMO:
+        return f"127.0.0.1:{PORT + SIM_INSTANCE - 1}"
     return str(config.hardware().get("guider", {}).get("phd2_address") or f"127.0.0.1:{PORT}")
 
 
@@ -257,7 +263,10 @@ class Supervisor:
             return False
         instance = int(port_text or PORT) - PORT + 1
         self.say(f"  guide: no PHD2 answering at {address()}; starting one (instance {instance})")
-        self.app, port = _hidden_phd2(instance, rig_profile(), "phd2-home")
+        if config.DEMO:     # the simulator's camera and mount, never the rig's
+            self.app, port = _hidden_phd2(SIM_INSTANCE, SIM_PROFILE, "phd2-sim-home")
+        else:
+            self.app, port = _hidden_phd2(instance, rig_profile(), "phd2-home")
         for _ in range(120):
             try:
                 self.link = Phd2(f"127.0.0.1:{port}")

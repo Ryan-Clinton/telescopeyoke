@@ -90,3 +90,22 @@ def test_the_pretend_sky_command_changes_the_demo_sky(monkeypatch, tmp_path, cap
     monkeypatch.setattr(simulator, "_sky_file", lambda: tmp_path / "sky.json")
     assert simulator.main(["sky", "--cloud", "on", "--focus", "0"]) == 0
     assert simulator.sky()["cloud"] is True and simulator.sky()["focus"] == 0
+
+
+def test_the_demo_never_guides_through_the_persons_phd2(monkeypatch):
+    """22 December 2026: a demo guided run used 127.0.0.1:4400, the person's
+    PHD2 driving the real mount, or started one with the rig's profile."""
+    import config
+    import phd2
+    monkeypatch.setattr(config, "DEMO", True)
+    assert phd2.address() == "127.0.0.1:4401"
+    started = []
+    monkeypatch.setattr(phd2, "_hidden_phd2", lambda instance, settings, home: started.append(
+        (instance, settings, home)) or (None, 4401))
+    monkeypatch.setattr(phd2, "Phd2", lambda address: address)
+    sup = phd2.Supervisor.__new__(phd2.Supervisor)
+    sup.say = lambda s: None
+    assert sup._launch() is True
+    assert started == [(phd2.SIM_INSTANCE, phd2.SIM_PROFILE, "phd2-sim-home")]
+    monkeypatch.setattr(config, "DEMO", False)
+    assert phd2.address().endswith(":4400") or "phd2_address" in str(config.hardware().get("guider", {}))
