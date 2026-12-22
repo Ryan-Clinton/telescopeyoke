@@ -1,0 +1,21 @@
+=== 12:23:39 UT, code 7faf729c: ./ty indimount sim (EQMod's own simulator on port 7698; no mount, no serial port)
+2026-12-22T12:23:39: startup: indiserver --help
+indi-bin 1.9.9+dfsg-6
+EQMod in simulation, port pointed nowhere
+  ok   site given to the driver: matches
+  ok   position read: RA 7.019°, Dec 90.000°, parked True
+  ok   GoTo through mount.py: 0.2' off after 9 s
+  ok   tracking after the GoTo
+  ok   a fixed-rate Dec slew, then stop: Dec moved -1.80° (dec_sign 1: the reading went down for plus)
+  ok   a reversal while turning: Dec went +2.33° after the reversal
+  ok   GoTo refused when the driver's site differs
+  ok   a target 15° up refused: TARGET_BELOW_ALTITUDE_LIMIT
+  ok   a target 9 h from the meridian refused: TARGET_BEYOND_HOUR_ANGLE_LIMIT
+  ok   mount.py's stop
+  ok   EQMod keeps the floor serve gives it
+  ok   EQMod itself refuses a GoTo under its floor: moved 0.0°; The INDI driver refused EQUATORIAL_EOD_COORD: [WARNING] Goto outside Horizon Limits.
+  ok   EQMod itself stops tracking outside its limits: tracking True -> False; it said: ['[INFO] Horizon Limits: Added point Az = 180.000000, Alt  = 89.000000, Rank=2 (Total 3 points)', '[WARNING] Horizon Limits: Scope at AZ=107.220 ALT=66.361 is outside limits. Nothing to abort.', '[INFO] Horizon Limits: Added point Az = 270.000000, Alt  = 89.000000, Rank=3 (Total 4 points)', '[INFO] Horizon Limits: Added point Az = 359.900000, Alt  = 89.000000, Rank=4 (Total 5 points)']
+  ok   a fixed-rate slew from rest outside EQMod's limits: EQMod let it run (known: our own checks are needed for these)
+  ok   park
+  ok   a fixed-rate turn refused while parked: GOTO_REFUSED
+--- exit 0

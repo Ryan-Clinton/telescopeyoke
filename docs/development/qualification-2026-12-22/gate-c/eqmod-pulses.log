@@ -1,0 +1,13 @@
+=== 12:26:04 UT, code 7faf729c: guide pulses on EQMod's simulator (GB-05), probe kept at gate-c/eqmod_pulse.py
+EQMod in simulation, port pointed nowhere
+GoTo started; slewing: True
+during the GoTo: pulse accepted by the client; property before {'TIMED_GUIDE_N': '0', 'TIMED_GUIDE_S': '0'}; state now Idle; driver said ['[WARNING] Can not guide if not tracking.']
+GoTo ended at (247.63236584129044, 40.00001329787233)
+tracking after the GoTo: pulse accepted by the client; property before {'TIMED_GUIDE_N': '3000', 'TIMED_GUIDE_S': '0'}; state now Busy; driver said []
+park started; state Busy
+during the park: pulse accepted by the client; property before {'TIMED_GUIDE_N': '3000', 'TIMED_GUIDE_S': '0'}; state now Idle; driver said ['[WARNING] Can not guide if not tracking.']
+parked: True at (7.733978713545895, 90.0)
+while parked: pulse accepted by the client; property before {'TIMED_GUIDE_N': '3000', 'TIMED_GUIDE_S': '0'}; state now Idle; driver said ['[WARNING] Can not guide if not tracking.']
+after the pulse while parked: (7.754948483463409, 90.0)
+all driver lines since the park: ['[INFO] Parking mount: RA increment = 1502187, DE increment = -1253333', '[INFO] Mount park in progress...', '[WARNING] Can not guide if not tracking.', '[INFO] Mount is parked.', '[WARNING] Can not guide if not tracking.']
+--- exit 0

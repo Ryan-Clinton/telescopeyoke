@@ -303,6 +303,7 @@ class _Phd2:
     """A pretend PHD2 link: guiding, and whether it stops or lets go."""
     def __init__(self, stops, lets_go):
         self.stops, self.lets_go, self.state, self.connected = stops, lets_go, "Guiding", True
+        self.mount = "On-camera"
 
     def call(self, method, params=None):
         if method == "get_app_state":
@@ -313,6 +314,8 @@ class _Phd2:
             self.connected = False
         if method == "get_connected":
             return self.connected
+        if method == "get_current_equipment":
+            return {"mount": {"name": self.mount}}
 
     def close(self):
         pass
@@ -359,3 +362,18 @@ def test_a_disconnected_phd2_lets_the_park_go_on_and_is_said(monkeypatch, tmp_pa
     schedule.end(say=said.append, send=send, asked=True)
     assert "park" in order
     assert any("PHD2's equipment disconnected" in m for m in _marks(said))
+
+
+def test_still_guiding_through_eqmod_lets_the_park_go_on(monkeypatch, tmp_path):
+    """EQMod refuses guide pulses while it is not tracking (its simulator,
+    gate-c/eqmod-pulses.log): through it the park goes on; any other way holds it."""
+    link = _Phd2(stops=False, lets_go=False)
+    link.mount = "INDI Mount [EQMod Mount]"
+    _phd2(monkeypatch, link)
+    guiding = schedule.stop_guiding(say=lambda s: None, wait_s=0.01)
+    assert guiding.startswith(schedule.STILL_GUIDING) and schedule.EQMOD in guiding
+    order, said = [], []
+    send = _night(monkeypatch, tmp_path, order, guiding=guiding)
+    schedule.end(say=said.append, send=send, asked=True)
+    assert "park" in order
+    assert any("refuses guide pulses while it is not tracking" in m for m in _marks(said))

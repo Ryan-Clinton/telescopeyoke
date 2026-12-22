@@ -2109,7 +2109,7 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     if not flats_wanted:
         warming = warm_up(mark, problems)
     flats = None
-    if left or str(guiding).startswith(STILL_GUIDING):
+    if left or (str(guiding).startswith(STILL_GUIDING) and EQMOD not in str(guiding)):
         state = mount_state(run)
         parked = bool(state and state.get("at_home"))
         mark("park NOT asked: " + ("an observing process is still running and may command the mount" if left else
@@ -2203,6 +2203,7 @@ def close_steps(now, left=()):
 
 
 STILL_GUIDING = "still guiding"
+EQMOD = " through EQMod, which refuses guide pulses while it is not tracking"
 
 
 def stop_guiding(say=print, wait_s=10):
@@ -2249,7 +2250,14 @@ def stop_guiding(say=print, wait_s=10):
                 say(f"PHD2: did not stop ({state}); its equipment disconnected")
                 return "disconnected"
             time.sleep(0.5)
-        return f"{STILL_GUIDING}: asked to stop and to disconnect, still {state} after {2 * wait_s} s"
+        # Through EQMod its pulses cannot move a mount that is not tracking: EQMod
+        # refuses them during a GoTo, the park and parked ("Can not guide if not
+        # tracking", its simulator, 22 December 2026), so the park may go on.
+        import indimount
+        kit = link.call("get_current_equipment") or {}
+        through = (kit.get("mount") or {}).get("name") == f"INDI Mount [{indimount.DEVICE}]"
+        return (f"{STILL_GUIDING}{EQMOD if through else ''}: asked to stop and to disconnect, "
+                f"still {state} after {2 * wait_s} s")
     except (Exception, interface.Refusal) as problem:      # noqa: BLE001 - a Refusal is a SystemExit
         return f"PHD2 answered with an error ({problem})"
     finally:
