@@ -1,5 +1,7 @@
 # Conversations at the telescope
 
+<!-- The pictures are drawn by scripts, not taken as screenshots. The owner's sessions: how to add or change one is readme-pictures/README.md in the private repo Ryan-Clinton/telescopeyoke-logs (~/telescopeyoke-logs). -->
+
 [README](../README.md) · [Documentation](README.md) · [How the agent runs a night](ai-operated-night.md)
 
 What it is like to use: real questions asked on observing nights in November
