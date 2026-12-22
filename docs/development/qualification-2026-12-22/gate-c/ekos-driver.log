@@ -1,0 +1,5 @@
+=== 12:50:38 UT, code 6814cfd0: ekos.driver_name() (reads only); KStars Flatpak 3.8.6
+ekos.FLATPAK: True
+ekos.NEWER: /home/facepipe/telescopeyoke/drivers/indi_altaircam_ccd
+driver_name(): /home/facepipe/telescopeyoke/drivers/indi_altaircam_ccd
+exists: True

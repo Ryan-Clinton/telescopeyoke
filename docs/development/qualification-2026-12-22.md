@@ -215,3 +215,62 @@ real install changed during the run, none the tests':
 - five weather and sky files at the real site's coordinates, where the tests use the example site.
 
 All are named in both guards since 4558a6ce.
+
+## Gate B review findings and Gate C (steps 4 to 6), 22 December 2026
+
+Evidence in `qualification-2026-12-22/gate-c/`. **Sim** = simulation or the demo; **Real** = the
+real install, its real data or the real desktop. Nothing moved; the kit stayed indoors.
+
+### Gate B findings
+
+| ID | Commit | Result | Evidence |
+|---|---|---|---|
+| GB-01 | 8051281c | The night's end, kit-in, rain guard and readiness see only processes of their own install (checkout plus TY_DATA, TY_DEMO, TY_RIG and TY_HOME, read from /proc). Real: the real install sees its 11 of 347 processes; the demo's settings see none | Sim: two installs' stand-in rain watches, A's kit-in stopped A's only (`gb01-standins.log`) |
+| GB-02 | 40c07d9a | **Cause found: my own tests.** `test_out_and_in_are_recorded_by_word` ran `kitwatch --in`, whose tidy stopped every rain watch on the machine by name. Each vanished watch's last heartbeat (10:26:07, 11:10:30) falls inside a test run of mine. Reproduced at 4a5e69a1 with a stand-in; on a night it would have stopped the owner's own watch. Fixed: tests see no processes and may signal only their own. A failed first check now holds the night instead of observing unprotected. Each timed step checks the watch every 5 min during the block, and each sky step before it starts (starwatch added to the sky steps) | Sim: watch killed mid-block, replaced by the step's own check 4 min 26 s later with the phone told, no restart (`gb02-injection.log`); a watch that cannot be restored: test |
+| GB-03 | 0772fc0c | "Ready to bring in" is sent only after the warm-up ends AND the mount reads parked AND the keeper has let the camera go; otherwise it says which is not so | tests |
+| GB-04 | 0772fc0c | An exception starting the warm-up is said, sent and does not stop the park; an exception in the park does not stop the warm-up | tests raising in each |
+| GB-05 | 7faf729c, 906fbca8 | PHD2 is now reported as one of: stopped, disconnected (it did not stop, so its equipment was let go), not running, unreachable, or still guiding. Sim: EQMod refused a guide pulse during a GoTo, during the park and while parked ("Can not guide if not tracking"), and took one only while tracking. So a PHD2 still guiding through EQMod no longer holds the park; any other route does | `eqmod-pulses.log`, tests |
+| GB-06 | (none needed) | The JSON briefing was published to the demo's page; the first try was refused for overlapping times, the second taken. The served page was read back: night, order, reasons, the fallback and the set-asides all present | `briefing.json`, `briefing-publish.log`, `planning-served.html` |
+| GB-07 | d1406c2d | Fixed: a step was judged "short" before its quality pass. It is now "pending" while frames wait, and the restack's stacked count stands once the pass has run | test |
+| GB-08 | (none) | Real: the laptop has 42 GB free; the storage disk 502 GB; the hourly `ty-archive` timer moves stacked sessions off; the imaging stops itself under 3 GB. December's nights used 1 to 9 GB; the largest night on record (2 November, 4,752 frames) was 81 GB, which would not fit without the archive running. The 11 GB warning came from the demo's data on the 12 GB `/tmp` tmpfs | `df`, frame sizes |
+
+### Gate C
+
+| Area | Result | Kind |
+|---|---|---|
+| EQMod | `./ty indimount sim`: all 16 steps passed: site, GoTo 0.2' off, tracking, slew and stop, limits, EQMod's own floor, park, refusals while parked (`eqmod-sim.log`) | Sim (EQMod 1.0, INDI 1.9.9) |
+| PHD2 | `./ty phd2 sim`: calibration and guiding in 45 s, rms 0.7", dither settled in 13 s, stopped for a move, resumed, stopped (`phd2-sim.log`); motion lock stopping PHD2: Gate B | Sim (PHD2 2.6.14) |
+| Filter wheel | Not INDI on this rig: the SX wheel is driven over HID by `sxwheel.py`, so INDI's simulator tests none of it. The real `Wheel` code and `filters.change` turned L, R, G, B and back to L on a pretend device speaking the wheel's protocol (`tests/test_wheel_sequence.py`). On the sky since November | Sim |
+| Camera keeper, cold handover | **Not done**: no answer on cooling indoors, and nothing plugged in. As the plan says, it goes ahead without it | — |
+| Ekos | `ekos.driver_name()` is the Flatpak KStars 3.8.6's newer driver, `drivers/indi_altaircam_ccd`, present after the move (`ekos-driver.log`) | Real, read only |
+| Focuser server | none running, so none stale; its 21 December job ended at 22:35 | Real |
+| Nova patrol | Demo: stopped at the start, as in Gate B: PHD2's simulator did not settle against the demo's pretend sky. Real data: `patrol --analyse` on M31 of 16 December (in a test folder) ran the depth (50% of planted stars at G 17.13) and handed on to the difference, which stopped for **no L reference for M31 on the real rig** (`patrol.log`) | Sim / Real |
+| Desktop (GA-05) | Three sends at once to the desktop from a test data folder: the IC 405 SHO picture made and brought back; two M31 panels joined; one raw Tabby session restacked, all overlapping. The M31 join was held back because two panels miss M31's middle; it was the guard against replacing a fuller picture. Published pictures untouched (17 and 20 December dates) (`desktop.log`) | Real data, desktop |
+| Photometry | The 20 December Tabby night, already credited, measured twice in the test folder: the history still holds it once; the real record's SHA-256 is unchanged. The measurement itself stopped at "'Tabby' is not in the catalogue" (my test folder lacked the real data's catalogue entry) (`photometry.log`) | Real data |
+| Backups | 226 sessions archived, 0 waiting; `backup verify 5`: 5 checked against their SHA-256 manifests, 0 failed (`backup-verify.log`) | Real |
+| Services | Every unit runs from `scripts/`. The timers (night-end every 10 min, satellite, watchdog, presence, archive hourly) run the current code each time; night-end has been exit 0 on every run since its 01:19 failure during the move. `ty-serve` and `ty-newhardware` restarted at 13:19 on 6814cfd0; status page and API answer | Real |
+| Planning page | GB-06 above (demo). The real page is served; tonight's briefing is the evening talk's | Sim / Real |
+| Notification | A real test message sent through `./ty notify`; Telegram took it (`notification.log`) | Real |
+| Shutdown | Independent failures: GA-01..04 and GB-03..05 tests | Sim |
+| Handover | `jobs --adopt` on a disposable demo job: the new session was woken by the job's end at 12:29:16; the old one no longer saw it (`adopt.log`). The real ownerless `products` job was adopted. Last night's 16 blocked jobs cannot start; they are only listed | Sim / Real |
+
+### Found in Gate C, and open
+
+- **The satellite's clear/cloud answer has been missing since 07:56 UT.** EUMETSAT's sign-in lapsed:
+  its refresh token was refused ("no longer valid") on its first use, 8 h after the 23:56 sign-in.
+  The radar, the airports and the rain watch are unaffected. Signing in again (`eumetsat_login.py`)
+  needs the owner's EUMETSAT password: the browser here is not signed in. Why the refresh failed is
+  unknown: before 23:56 the renewal worked all day.
+- There is no L reference for M31 on the 183M, so a patrol of M31 measures depth but cannot difference
+  until `./ty reference M31 --make` keeps one.
+- The demo's guided runs do not settle (PHD2's simulator against the pretend sky); PHD2's own simulator does.
+
+### Needs stars
+
+Autofocus on stars, guide-star calibration on the real guide camera, the Dec response, and the
+183M's cold handover to INDI and back.
+
+### Recommended frozen commit
+
+6814cfd0 for the code (later commits are records only), on the laptop, and the desktop's
+`code-6814cfd0bcd2`. Tag after the review.

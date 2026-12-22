@@ -1,0 +1,21 @@
+Nova patrol, demo install (simulation), code 6814cfd0
+=== 12:56:45 UT: chain: darks, patrol, reference, patrol
+20261222-125645-qual-darks-e2fa2f running  log: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/cache/jobs/20261222-125645-qual-darks-e2fa2f/log.txt
+20261222-125646-qual-patrol1-6ccc7f queued  log: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/cache/jobs/20261222-125646-qual-patrol1-6ccc7f/log.txt
+20261222-125646-qual-reference-2d832f queued  log: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/cache/jobs/20261222-125646-qual-reference-2d832f/log.txt
+20261222-125646-qual-patrol2-8cbe71 queued  log: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/cache/jobs/20261222-125646-qual-patrol2-8cbe71/log.txt
+
+=== 13:10 UT: a real M31 session's search, patrol --analyse in the test folder (job qual-analyse-fd6679):
+    planted stars on bright glow: 90% found to 16.57, 50% to 17.01 (342 planted; 9% lost on real stars)
+    planted stars on core: 90% found to 14.0, 50% to 16.0 (41 planted; 17% lost on real stars)
+    kept as /home/facepipe/telescopeyoke/cache/qual-desktop/frames/M31/20261216-211154/depth.json
+difference...
+  difference stopped: No reference kept for M31 in L: ./ty reference M31 --make, or name one with --reference.
+Depth: half of planted stars found at G 17.13; stars 9.71", sky 18.44 mag per square arcsecond.
+Stopped at difference: No reference kept for M31 in L: ./ty reference M31 --make, or name one with --reference.
+  M31 had no reference of its own: tonight's stack is now v1
+  ran met; searchable short; worth it short; desired short
+=== demo patrol (job qual-patrol1-6ccc7f), exit 1:
+  guide: asking PHD2 at 127.0.0.1:4401 to guide (its own calibration and star)
+PHD2 could not guide at the start: timed-out waiting for guider to settle.
+shoot.py stopped (exit 1); the patrol stops with it.

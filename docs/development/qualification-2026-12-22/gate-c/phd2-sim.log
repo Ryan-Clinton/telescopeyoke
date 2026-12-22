@@ -1,0 +1,13 @@
+=== 12:48:48 UT, code 6814cfd0: ./ty phd2 sim (PHD2  on its own simulator, its own instance; no camera or mount)
+PHD2 Stopped at 127.0.0.1:4401, profile Simulator
+  ok   camera and mount connected
+  guide: asking PHD2 at 127.0.0.1:4401 to guide (its own calibration and star)
+  guide: PHD2 guiding, 1.03 arcsec a guide pixel
+  ok   started guiding (its own calibration and star): 45 s
+  ok   settled for a frame: 0 s
+  ok   guiding figures for a 20 s frame: frames 19, rms 0.7, max 1.04, coverage 1.0, guided True
+  ok   dither, settled: PHD2, 1.6 px, settled in 13 s
+  ok   stopped for a move: Stopped
+  ok   guiding again after the move
+  ok   stopped at the end: Stopped
+--- exit 0

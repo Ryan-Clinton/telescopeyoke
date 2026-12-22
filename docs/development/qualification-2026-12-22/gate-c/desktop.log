@@ -1,0 +1,10 @@
+GA-05 and step 5, code 6814cfd0: three sends to the desktop at once, on a test data folder (/home/facepipe/telescopeyoke/cache/qual-desktop: copies of the stacks, links to raw frames only), so no published picture or record is touched
+=== 12:51:48 UT
+20261222-125148-qual-picture-46f960 running  log: /home/facepipe/telescopeyoke/cache/qual-desktop/cache/jobs/20261222-125148-qual-picture-46f960/log.txt
+20261222-125148-qual-stitch-b93746 running  log: /home/facepipe/telescopeyoke/cache/qual-desktop/cache/jobs/20261222-125148-qual-stitch-b93746/log.txt
+20261222-125149-qual-restack-e6eb36 running  log: /home/facepipe/telescopeyoke/cache/qual-desktop/cache/jobs/20261222-125149-qual-restack-e6eb36/log.txt
+
+=== 12:51 UT: the first picture and stitch found nothing: my test folder lacked each session's raw frame (read for its filter and camera) and M31's mosaic plan (mosaics/m31.json). Added (one linked frame per session; the plan copied). Sent again:
+=== 12:53:55 UT, while qual-restack-e6eb36 runs on the desktop
+20261222-125355-qual-picture-a28248 running  log: /home/facepipe/telescopeyoke/cache/qual-desktop/cache/jobs/20261222-125355-qual-picture-a28248/log.txt
+20261222-125356-qual-stitch-ae224d running  log: /home/facepipe/telescopeyoke/cache/qual-desktop/cache/jobs/20261222-125356-qual-stitch-ae224d/log.txt

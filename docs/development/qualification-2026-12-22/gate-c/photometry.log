@@ -1,0 +1,30 @@
+=== 12:59:13 UT: Tabby photometry rerun in the test folder, twice; the real record's SHA-256 before: d3ba879cb08dd4bb
+--- measure 1
+Photometry refused: these 183m frames have no matching a dark at EXPTIME 16.0, GAIN 400, OFFSET 50, XBINNING 1, READSPD 3, SET-TEMP 0.0; a flat for 183m in L; a bad-pixel map. Make it with ./ty calibrate (darks with the cap on, indoors or on a cloudy night).
+--- measure 2
+Photometry refused: these 183m frames have no matching a dark at EXPTIME 16.0, GAIN 400, OFFSET 50, XBINNING 1, READSPD 3, SET-TEMP 0.0; a flat for 183m in L; a bad-pixel map. Make it with ./ty calibrate (darks with the cap on, indoors or on a cloudy night).
+--- history in the test folder:
+--- the real record after: d3ba879cb08dd4bb
+
+=== 12:59:28 UT: the 20 December session, already in the real history; the test folder given a copy of that history, then the session measured twice
+--- measure 1
+20261220-180826: measuring again (the kept one, by bdeb5b16, is not this code or these frames)
+Photometry refused: these 183m frames have no matching a dark at EXPTIME 16.0, GAIN 400, OFFSET 50, XBINNING 1, READSPD 3, SET-TEMP 0.0; a flat for 183m in L; a bad-pixel map. Make it with ./ty calibrate (darks with the cap on, indoors or on a cloudy night).
+--- measure 2
+Photometry refused: these 183m frames have no matching a dark at EXPTIME 16.0, GAIN 400, OFFSET 50, XBINNING 1, READSPD 3, SET-TEMP 0.0; a flat for 183m in L; a bad-pixel map. Make it with ./ty calibrate (darks with the cap on, indoors or on a cloudy night).
+test copy: nights 13 ; entries for 20261220-180826: 1
+real: nights 13 ; entries for 20261220-180826: 1
+--- the real record after: d3ba879cb08dd4bb
+
+=== 12:59:45 UT: the 183M's own masters (183m/, linked) were missing from the test folder; measured twice again
+--- measure 1
+  stacked all 3 batches in 9 min
+lining the stacks up with the star catalogue
+'Tabby' is not in the catalogue.
+--- measure 2
+  stacked all 3 batches in 10 min
+lining the stacks up with the star catalogue
+'Tabby' is not in the catalogue.
+test copy: nights 13 ; entries for 20261220-180826: 1
+real: nights 13 ; entries for 20261220-180826: 1
+--- the real record after: d3ba879cb08dd4bb

@@ -1,0 +1,8 @@
+=== 12:32:48 UT, code 3930314d: ./ty backup status
+archived: 226 sessions; not yet: 0 of 226 closed here; failing their check: 0
+--- exit 0
+=== 12:32:49 UT: ./ty backup verify 5 (SHA-256 against each manifest, on the desktop)
+--- exit 0
+=== repeated as job 20261222-124303-backup-verify-345cc6: ./ty backup verify 5, started 12:43:03 UT, ended 12:53:16 UT, exit 0
+(the first try above printed nothing: its own timeout 600 ended it, as the check takes ~12 min and says nothing until the end)
+checked 5: 0 failed
