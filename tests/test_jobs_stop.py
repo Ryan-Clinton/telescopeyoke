@@ -82,3 +82,11 @@ def test_a_first_failure_is_not_called_a_repeat(tmp_path, monkeypatch):
     j = failed_job(tmp_path, "20261221-172522-polar3-b560bb", ["no stars"], ended=2000.0)
     assert jobs._again(j) == ""
     assert jobs._hidden_cause(j, "no stars") == ""
+
+
+def test_an_ownerless_job_is_said_with_how_to_adopt_it():
+    r = {"open_events": [], "acked_unresolved": [], "jobs": [], "recent": [], "other_sessions": 1,
+         "ownerless": [{"name": "myfp2", "id": "20261221-160504-myfp2-c52d11", "session": "b9232b11-aaaa"}],
+         "computer": None, "camera": {"words": "free"}, "mount": {"words": "free"}, "busy_until": None}
+    words = jobs.text(r)
+    assert "./ty jobs --adopt b9232b11" in words

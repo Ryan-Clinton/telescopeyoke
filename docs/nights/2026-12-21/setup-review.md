@@ -173,7 +173,7 @@ eye, a picture and a call, at once.
 | 6 | Ekos settings that let a flat curve pass (owed); a check frame after every Ekos result and readiness telling a reported focus from a verified one (done by the night session, f6e1193c, 30bca43b) | 1 | partly done |
 | 7 | `jobs.find()` choosing the running job before a newer ended one; a job whose session has ended stopped without `--force` | 5 | done in this revision (tests/test_jobs_stop.py) |
 | 8 | The long focuser move says how long it takes (the 16:48 "hang" was a correct move, killed) | 1 | done in this revision |
-| 9 | A session handing over the kit says what it leaves (pointing, focuser, cameras, services) | 5 | owed |
+| 9 | What a session leaves behind is caught where it is used: the sky watch refuses a blocked pointing (2), the focuser's move back from a light's focus says its time (8), the security camera is put back (3), and the job board names any job still going whose session has ended, with `--adopt` (`ownerless`) | 5 | done in this revision; to verify at the next handover |
 | 10 | The schedule's step left "running" after its job was stopped: `skip` now leaves it out | 5 | done in this revision (tests/test_schedule_skip_stranded.py) |
 
 Items still owed are in `docs/agents/owner-jobs.md`.

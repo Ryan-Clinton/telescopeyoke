@@ -26,9 +26,6 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   daylight, code: (1) why Ekos's R2 limit (0.8) let that flat curve pass (its log of the 16:55 run is overwritten; the
   next false pass keeps cache/ekos/kstars.log). Done 21 December (f6e1193c, 30bca43b): a check frame after every Ekos
   result refuses doughnuts or no stars, and a soft check overrides readiness's focus.
-- From the same review (code): a session that gives the kit to another writes what it leaves (the mount's pointing, the focuser's
-  real position against any cached light focus, both cameras' framing, the services it owns and whether to adopt them); 21 December
-  left all four wrong.
 - The first refocus part way through a run, the camera cold (job 36 below): its `focusing again` and `focus:` lines, the star
   widths before and after, the sensor temperature in the frames either side. On since 20 December 2026; a focus that fails stops the run.
 - Why focus was about 2,090 counts further in on 20 December (12283) than on the 18th (14371): not known. Note the count and the

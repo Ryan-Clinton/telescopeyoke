@@ -2046,6 +2046,12 @@ def report(now=None, sid=None):
             "acked_unresolved": [{"id": e["id"], "name": e["name"], "kind": e["kind"], "words": e["words"],
                                   "acked": e["acked"]} for e in events if "acked" in e],
             "other_sessions": len(others),
+            # Another session's job still going after that session ended: nobody
+            # hears its events (21 December 2026: the skyline session's focuser
+            # server ran six hours past it and refused every move).
+            "ownerless": [{"name": j["name"], "id": j["id"], "session": handed(j.get("session"))}
+                          for j in others if j["phase"] in ("running", "stalled", "waiting")
+                          and session_ended(handed(j.get("session")))],
             "jobs": active, "recent": recent, "computer": computer(),
             "camera": camera_state(held), "mount": {"by": held.get("mount"),
                                                     "words": f"held by {held['mount']}" if "mount" in held
@@ -2132,6 +2138,9 @@ def text(r, now=None):
                      f"`./ty jobs --wait-event` in the background (or a Monitor on `./ty jobs --watch`)")
     for word in r.get("underused") or []:
         lines.append(f"Underused: {word}")
+    for o in r.get("ownerless") or []:
+        lines.append(f"Ownerless: {o['name']} is still going but its session ({str(o['session'])[:8]}) has ended: "
+                     f"./ty jobs --adopt {str(o['session'])[:8]} takes it over")
     if r.get("other_sessions"):
         lines.append(f"Other sessions have {r['other_sessions']} job{'s' if r['other_sessions'] != 1 else ''} "
                      "going (./ty jobs --all).")
