@@ -287,7 +287,7 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 ### Faults in what is in use now
 
-- Two test failures seen on 22 December 2026, not from the guider work: `test_landmark_map::test_blank_and_foreign_looks_placed_nowhere` (map_locate now places a blank look: 4 of 5 agreeing; fails alone too), and `test_steer::test_steering_holds_the_mount_against_other_movers` (failed in a batch, passes alone: timing).
+- A test failure seen on 22 December 2026, not from the guider work: `test_steer::test_steering_holds_the_mount_against_other_movers` (failed in a batch, passes alone: timing). (The landmark map one is fixed: map_place took near-zero matches as votes.).
 - The security camera's calibration after the 21 December sweep: `./skycam.py calibrate --sky` under a clear sky (a plain picture works meanwhile).
 - Nightly setup as one resumable command (21 December 2026, `docs/nights/2026-12-21/setup-review.md`): readiness now holds science until polar and home are measured since the kit went out, but the steps are still sequenced by the agent. Build `setup.py` (run by the `nightly-setup` skill): each step's state, times and figures kept per deployment, what invalidates it (tripod moved, home reset), resuming after any session change; tried on the pretend mount with the daytime-skyline handover first. Then a measured row in `setup-times.md` each night, aiming at about 10 minutes.
 - The procedure hook guards only `settime` (guard.py): with the runtime hold in schedule.py it matters less; decide whether to remove the skill-read check or extend it.

@@ -927,7 +927,10 @@ def map_place(name, look, top=5, need=3, skip=(), entries=None):
         dx, dy, s = (f[0], f[1], f[3]) if f[3] >= b[3] else (-b[0], -b[1], b[3])
         ranked.append((s, np.array(entry["e"], float) + (dx, dy), entry["file"]))
     ranked.sort(key=lambda r: -r[0])
-    best = ranked[:top]
+    # A blank or foreign look scores near nothing against every map look, and
+    # every shift is then about zero, so neighbouring map looks "agree" on
+    # their own places: only real matches vote (right ones scored 0.70-0.77).
+    best = [r for r in ranked[:top] if r[0] >= PLACE_LEAST]
     for s, e, via in best:
         near = [r[1] for r in best if np.hypot(*(r[1] - e)) < 2 * TRUST]
         if len(near) >= need:
@@ -936,6 +939,7 @@ def map_place(name, look, top=5, need=3, skip=(), entries=None):
     return None
 
 
+PLACE_LEAST = 0.3   # scene_shift score under which a map look is no match at all
 TRUST = 150    # quarter-size px (about 0.25 degree): how far the map may be from a look's counts (the Dec slack)
 
 
