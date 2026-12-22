@@ -1677,14 +1677,41 @@ def release_camera(popen=subprocess.Popen, night=True):
     if night and ready_to_come_in():
         # Said when it is true, not left for the person to guess (20 December
         # 2026: the kit was unplugged two minutes into the warm-up).
-        jobs.launch("ready-to-come-in", [sys.executable, str(Path(__file__).with_name("notify.py")),
-                                         "The camera is warm and closed: the telescope is ready to bring in."],
-                    after=(warm,), why="tell the person the kit can come in", cwd=config.ROOT)
+        # Only when both are so, read after the warm-up: warming now starts
+        # before the park, so its end alone is no proof the mount is home
+        # (22 December 2026).
+        jobs.launch("ready-to-come-in", [sys.executable, str(Path(__file__).resolve()), "come-in-check"],
+                    after=(f"{warm}:ended",), why="tell the person whether the kit can come in", cwd=config.ROOT)
     if night:
         keep_sky_scores()
         start_backup()
         make_pictures()
     return True
+
+
+def come_in_words(state, keeper_holds):
+    """What the person is told once the warm-up has ended: ready to bring in
+    only when the mount reads parked AND the keeper has let the camera go;
+    otherwise which is not so."""
+    wrong = []
+    if state is None:
+        wrong.append("the mount did not answer, so its park is not confirmed")
+    elif not state.get("at_home"):
+        wrong.append(f"the mount is NOT parked ({state.get('state', 'where it was')})")
+    if keeper_holds:
+        wrong.append("the camera has NOT been let go (its keeper still holds it)")
+    if not wrong:
+        return "Parked and the camera is warm and closed: the telescope is ready to bring in."
+    return "NOT ready to bring in: " + "; ".join(wrong) + ". Please check before unplugging."
+
+
+def come_in_check(send=None, run=subprocess.run):
+    import keeper
+    import notify
+    words = come_in_words(mount_state(run), keeper.running())
+    (send or notify.send)(words)
+    print(words)
+    return words.startswith("Parked")
 
 
 def start_backup():
@@ -2011,8 +2038,7 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     flats_wanted = bool(sessions) and not bringing_in and not wet
     warming = False
     if not flats_wanted:
-        warming = release_camera()
-        mark("camera warm-up started" if warming else "camera: no cooled camera held, nothing to warm")
+        warming = warm_up(mark, problems)
     flats = None
     if left:
         state = mount_state(run)
@@ -2042,8 +2068,7 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
         if flats:
             mark("dawn flats started; the camera is warmed after them")
         else:
-            warming = release_camera()
-            mark("camera warm-up started" if warming else "camera: no cooled camera held, nothing to warm")
+            warming = warm_up(mark, problems)
     # What can wait for the park and the warm-up: the night's own watchers
     # (the outdoor ones stay until the kit is in).
     tidy(say=say)
@@ -2076,6 +2101,19 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     send(words, say=say)
     mark("the person told")
     return parked
+
+
+def warm_up(mark, problems):
+    """release_camera, said; an error starting it is a problem said and sent,
+    never one that stops the night's end before its park (22 December 2026)."""
+    try:
+        warming = release_camera()
+    except Exception as problem:            # noqa: BLE001
+        problems.append(f"the camera's warm-up could not be started ({problem})")
+        mark(f"FAILED to start the camera's warm-up ({problem})")
+        return False
+    mark("camera warm-up started" if warming else "camera: no cooled camera held, nothing to warm")
+    return warming
 
 
 @transaction
@@ -2656,6 +2694,7 @@ def main(argv=None):
                                           "a time means no dawn flats and the camera warmed as soon as it parks")
     ci.add_argument("when", nargs="?", help="HH:MM local, or all-night; left out, what was said tonight")
     ci.add_argument("why", nargs="?", default="")
+    sub.add_parser("come-in-check", help=argparse.SUPPRESS)
     sub.add_parser("tidy", help="stop what was left watching for the night (the guider, sky, rain and run "
                                 "watches, the mount probe); the services stay")
     g = sub.add_parser("guard")
@@ -2732,6 +2771,8 @@ def main(argv=None):
             save({"steps": [], "made": time.time()})
     elif args.action == "end":
         sys.exit(0 if end(asked=True) else 1)     # the person's word: park and warm, no flats
+    elif args.action == "come-in-check":
+        sys.exit(0 if come_in_check() else 1)
     elif args.action == "coming-in":
         if args.when:
             coming_in(args.when, args.why)

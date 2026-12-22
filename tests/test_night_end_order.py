@@ -54,7 +54,7 @@ def test_the_person_is_told_when_the_warm_up_is_done(monkeypatch):
     monkeypatch.setattr(schedule, "keeper_stop", lambda: ["true"])
     monkeypatch.setattr(kitwatch, "status", lambda: {"state": "out"})
     schedule.release_camera()
-    assert launched == [("keeper-stop", ()), ("ready-to-come-in", ("keeper-stop-id",))]
+    assert launched == [("keeper-stop", ()), ("ready-to-come-in", ("keeper-stop-id:ended",))]
     launched.clear()
     monkeypatch.setattr(kitwatch, "status", lambda: {"state": "in"})
     schedule.release_camera()
@@ -221,3 +221,44 @@ def test_the_night_end_closes_the_running_and_queued_steps(monkeypatch, tmp_path
     assert steps["A"]["status"] == "done"
     assert steps["B"]["status"] == "skipped" and steps["B"]["interrupted"]
     assert steps["C"]["status"] == "skipped" and "night was ended" in steps["C"]["why"]
+
+
+def test_an_exception_starting_the_warm_up_never_stops_the_park(monkeypatch, tmp_path):
+    """GB-04: an error raised starting the warm-up (a job that cannot be
+    launched, the keeper not answering), not only 'no camera'."""
+    order, said = [], []
+    send = _night(monkeypatch, tmp_path, order)
+
+    def broken():
+        order.append("warm")
+        raise OSError("the keeper did not answer")
+    monkeypatch.setattr(schedule, "release_camera", broken)
+    assert schedule.end(say=said.append, send=send, asked=True) is True
+    assert order.index("warm") < order.index("park")
+    assert any(m.startswith("FAILED to start the camera's warm-up") for m in _marks(said))
+    assert "the camera's warm-up could not be started" in order[-1][1]
+
+
+def test_a_failed_park_never_holds_the_warm_up_even_when_parking_raises(monkeypatch, tmp_path):
+    order, said = [], []
+    send = _night(monkeypatch, tmp_path, order)
+
+    def home(h):
+        order.append("park")
+        raise OSError("the mount did not answer")
+    monkeypatch.setattr(schedule, "go_home", home)
+    try:
+        schedule.end(say=said.append, send=send, asked=True)
+    except OSError:
+        pass
+    assert order.index("warm") < order.index("park")
+
+
+def test_ready_to_bring_in_only_when_parked_and_the_camera_let_go():
+    """GB-03: warming now starts before the park, so its end alone proves
+    nothing about the mount."""
+    assert schedule.come_in_words({"at_home": True}, False).startswith("Parked and the camera")
+    assert "NOT parked" in schedule.come_in_words({"at_home": False, "state": "tracking"}, False)
+    assert "not confirmed" in schedule.come_in_words(None, False)
+    assert "NOT been let go" in schedule.come_in_words({"at_home": True}, True)
+    assert schedule.come_in_words({"at_home": False}, True).startswith("NOT ready")
