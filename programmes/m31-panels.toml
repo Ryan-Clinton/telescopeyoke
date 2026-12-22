@@ -3,7 +3,7 @@
 # each night they are taken in order of priority (novae reported in the
 # panel x the share it should catch x days since it was watched, over the
 # minutes it costs) for as long as the night allows.
-# ./patrol.py m31-panels --plan, then ./patrol.py m31-panels
+# ./ty patrol m31-panels --plan, then ./ty patrol m31-panels
 
 mosaic = "M31"
 grid = "4x2"

@@ -15,7 +15,7 @@ corrected. None has run on the sky. Phases 2 and 3 are for one controlled
 live night, with their outcome logs and the runner's choices kept; Phase 4
 is held until the measured skyline at ralphie-side is corrected between
 bearings 287 and 302, where the night's kept frames show it too high
-(`./skylinecheck.py 2026-11-03`).
+(`./ty skylinecheck 2026-11-03`).
 The order of work and its checkpoints: Phase 1,
 audit; Phase 5, a deep audit of the replay engine (a flawed one would
 make every later change look better than it is); Phases 2, 3 and 4,

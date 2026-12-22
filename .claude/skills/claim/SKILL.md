@@ -18,7 +18,7 @@ record: **you never press Submit.** The person does.
    those facts. Say the verdict first, in a line. If it is "bogus", or the
    researcher found it on the Transient Name Server already, stop and say
    so: the person decides whether to go on.
-2. `./report.py $ARGUMENTS` for a fresh packet. Read
+2. `./ty report $ARGUMENTS` for a fresh packet. Read
    `reports/$ARGUMENTS/report.json`: anything in its "Before sending" list
    (one night only, one half of the night, no last non-detection) is said
    to the person now, plainly.
@@ -32,4 +32,4 @@ record: **you never press Submit.** The person does.
    form's order, for the person to paste.
 
 Afterwards, when they say they have sent it: note the AT name it was given
-in the session's notes and with `./candidates.py` as the person says.
+in the session's notes and with `./ty candidates` as the person says.

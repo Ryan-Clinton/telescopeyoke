@@ -58,7 +58,7 @@
 <pre><code>[mount]
 link = "alpaca"
 address = "192.168.1.20:11111"   # each device its own address and number,
-device = 0                       # as ./alpaca.py find lists them
+device = 0                       # as ./ty alpaca find lists them
 
 [camera]
 backend = "alpaca"
@@ -81,7 +81,7 @@ gain = 100                       # in this camera's own units
 [guider]
 backend = "phd2"</code></pre>
 <p>The addresses are an example. Each section needs its own <code>address</code>; without one it is refused, never guessed. The gain in the example config (1500) is the author's camera: a gain outside the camera's range, or not one of its named gains, is refused.</p>
-<p><code>./alpaca.py find</code> lists the Alpaca servers and their devices; nothing is ever picked from that list by itself. Setting <code>alpaca_name</code> to the driver's name makes a different telescope at that address a refusal, and until the driver has this computer's site and clock (<code>./mount.py settime</code>) a GoTo is refused. The same limits and dry runs apply as on a SynScan mount.</p>
+<p><code>./ty alpaca find</code> lists the Alpaca servers and their devices; nothing is ever picked from that list by itself. Setting <code>alpaca_name</code> to the driver's name makes a different telescope at that address a refusal, and until the driver has this computer's site and clock (<code>./ty mount settime</code>) a GoTo is refused. The same limits and dry runs apply as on a SynScan mount.</p>
 
 <h2>What has run, on ASCOM's simulator only</h2>
 <ul>

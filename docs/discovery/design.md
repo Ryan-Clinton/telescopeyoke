@@ -153,7 +153,7 @@ telescope discovered it". Our own confirmation picture is then follow-up.
 
 Every time the subtraction, the star fitting, the classifier, the depth
 measurement or the forced photometry improves, every stored frame is
-searched again (`./difference.py --all-history`). Professionals do find
+searched again (`./ty difference --all-history`). Professionals do find
 things this way: M31N 2022-10c, a possible symbiotic nova, was found in a
 search of 2022 archive frames, with earlier detections back to 2020.
 
@@ -212,12 +212,12 @@ a new file.
 
 ### Observe: `patrol.py`
 
-    ./patrol.py m31-novae --plan    panels, order, exposures, expected depth; moves nothing
-    ./patrol.py m31-novae           runs the plan through shoot.py
+    ./ty patrol m31-novae --plan    panels, order, exposures, expected depth; moves nothing
+    ./ty patrol m31-novae           runs the plan through shoot.py
 
 - M31's fields are `mosaic.py`'s panels, kept in `mosaics/M31.json` as
   targets M31-P1, M31-P2 and so on. About 2 × 4 panels cover the disc
-  and the bulge (`./mosaic.py M31 4x2 --replace`). Keeping the centres
+  and the bulge (`./ty mosaic M31 4x2 --replace`). Keeping the centres
   fixed lets each night be compared with the last.
 - Each panel: about 20 × 15 s frames, short enough that the core does not
   saturate. Frames go where they already go, `frames/M31-P1/` and so on.
@@ -370,7 +370,7 @@ person's yes, the patrol pauses, the transient is imaged, and the patrol
 resumes. RTS2 shows the observatory side of this (scheduling, weather,
 targets of opportunity), and its complexity is not needed here.
 
-**Built 17 October 2026, first part.** `./brokers.py` asks ALeRCE (Fink's
+**Built 17 October 2026, first part.** `./ty brokers` asks ALeRCE (Fink's
 API did not answer that week; both carry the same ZTF alerts) for the
 objects first seen in the last few days that its stamp classifier calls a
 supernova, keeps those up in the dark here tonight for half an hour or
@@ -383,7 +383,7 @@ objects from ten days: 35 were not up here and the other 31 fainter than
 was on 27 June 2026 (asked on 17 October), so ZTF says nothing about M31
 this autumn, for or against a candidate of ours.
 
-**The month's search, 17 October 2026.** `./brokers.py --unreported`
+**The month's search, 17 October 2026.** `./ty brokers --unreported`
 looks back 30 days, keeps what is bright enough whether it is up here or
 not, and lists what is on neither Rochester list. It also leaves out what
 ZTF's own deep-learning real-or-bogus score (drb) calls bogus on every

@@ -64,7 +64,7 @@ A picture of the main routes, not of every import.
 
 ## A command's way to the hardware
 
-1. A person types `./mount.py goto M27` or `./ty mount goto M27`, or confirms
+1. A person types `./ty mount goto M27`, or confirms
    a plan in the application. The night's runner (`schedule.py`) and
    `patrol.py` start the same scripts as separate processes, so there is one
    implementation of each job.
@@ -145,7 +145,7 @@ JSON records are written whole or not at all by `records.py`. The shapes of
   `AGENTS.md` and the limits in the code.
 
 Why each exists: [Safety](agents/safety.md). Permission for each command:
-`./policy.py COMMAND`.
+`./ty policy COMMAND`.
 
 ## Details that span files
 
@@ -174,199 +174,199 @@ a missed one fails only when that line runs.
 | Module | What it does |
 |---|---|
 | **Core** | |
-| [`config.py`](../config.py) | Settings, and where everything is kept |
-| [`interface.py`](../interface.py) | The JSON envelope, error codes and states |
-| [`records.py`](../records.py) | Safe, checked JSON files |
-| [`policy.py`](../policy.py) | What each command may do |
-| [`jobs.py`](../jobs.py) | Long jobs, their queue and report |
-| [`situation.py`](../situation.py) | `ty situation`: the observatory in one view, what needs deciding first |
-| [`objective.py`](../objective.py) | The owner's objective for a session, supervised through the jobs monitor: reviews due, clear sky with nothing working on it, its steps' ends |
-| [`activity.py`](../activity.py) | What is being done now |
-| [`host.py`](../host.py) | What differs between Linux and Windows |
-| [`storage.py`](../storage.py) | Moving finished raw files to another disk |
-| [`agentlog.py`](../agentlog.py) | Record of what agents ran and were refused |
-| [`live.py`](../live.py) | Settings a run re-reads while going |
+| [`config.py`](../scripts/config.py) | Settings, and where everything is kept |
+| [`interface.py`](../scripts/interface.py) | The JSON envelope, error codes and states |
+| [`records.py`](../scripts/records.py) | Safe, checked JSON files |
+| [`policy.py`](../scripts/policy.py) | What each command may do |
+| [`jobs.py`](../scripts/jobs.py) | Long jobs, their queue and report |
+| [`situation.py`](../scripts/situation.py) | `ty situation`: the observatory in one view, what needs deciding first |
+| [`objective.py`](../scripts/objective.py) | The owner's objective for a session, supervised through the jobs monitor: reviews due, clear sky with nothing working on it, its steps' ends |
+| [`activity.py`](../scripts/activity.py) | What is being done now |
+| [`host.py`](../scripts/host.py) | What differs between Linux and Windows |
+| [`storage.py`](../scripts/storage.py) | Moving finished raw files to another disk |
+| [`agentlog.py`](../scripts/agentlog.py) | Record of what agents ran and were refused |
+| [`live.py`](../scripts/live.py) | Settings a run re-reads while going |
 | **Ways in** | |
-| [`agent.py`](../agent.py) | Read-only facts for programs |
-| [`app.py`](../app.py) | The application's window |
-| [`console.py`](../console.py) | The server behind the application |
-| [`serve.py`](../serve.py) | Status page and read-only web API |
-| [`page.py`](../page.py) | The status page's layout |
-| [`mcp_server.py`](../mcp_server.py) | Read-only MCP server |
-| [`diagnose.py`](../diagnose.py) | What is wrong, in seconds: USB, mount, focuser, jobs and both cameras at once, with leads; the trips out to the telescope and what was found |
-| [`doctor.py`](../doctor.py) | What is installed and connected |
-| [`onboard.py`](../onboard.py) | How far a first setup has got |
-| [`newhardware.py`](../newhardware.py) | Notices and identifies new devices |
-| [`kitwatch.py`](../kitwatch.py) | Where the kit is: `--out` at the setup's first step, `--in` on the person's word, and nothing else |
-| [`readiness.py`](../readiness.py) | Is it ready to be left: each check read from what runs and what tonight's steps kept (outside, rain watch, clock, camera, focus, polar, darks, schedule, frames, then the streams) |
-| [`companion.py`](../companion.py) | Reads another observatory's night |
+| [`agent.py`](../scripts/agent.py) | Read-only facts for programs |
+| [`app.py`](../scripts/app.py) | The application's window |
+| [`console.py`](../scripts/console.py) | The server behind the application |
+| [`serve.py`](../scripts/serve.py) | Status page and read-only web API |
+| [`page.py`](../scripts/page.py) | The status page's layout |
+| [`mcp_server.py`](../scripts/mcp_server.py) | Read-only MCP server |
+| [`diagnose.py`](../scripts/diagnose.py) | What is wrong, in seconds: USB, mount, focuser, jobs and both cameras at once, with leads; the trips out to the telescope and what was found |
+| [`doctor.py`](../scripts/doctor.py) | What is installed and connected |
+| [`onboard.py`](../scripts/onboard.py) | How far a first setup has got |
+| [`newhardware.py`](../scripts/newhardware.py) | Notices and identifies new devices |
+| [`kitwatch.py`](../scripts/kitwatch.py) | Where the kit is: `--out` at the setup's first step, `--in` on the person's word, and nothing else |
+| [`readiness.py`](../scripts/readiness.py) | Is it ready to be left: each check read from what runs and what tonight's steps kept (outside, rain watch, clock, camera, focus, polar, darks, schedule, frames, then the streams) |
+| [`companion.py`](../scripts/companion.py) | Reads another observatory's night |
 | **Mount and pointing** | |
-| [`mount.py`](../mount.py) | Mount control and its limits |
-| [`planning/targets.py`](../planning/targets.py) | Named objects, the last solve, angles |
-| [`direct.py`](../direct.py) | The mount without its handset |
-| [`alpaca.py`](../alpaca.py) | Mount, camera, wheel, focuser through ASCOM Alpaca |
-| [`indimount.py`](../indimount.py) | Mount through INDI's EQMod driver (so PHD2 can guide through it); `serve` on the real mount, `sim` on EQMod's own simulation ([status](validation.md)) |
-| [`tracking.py`](../tracking.py) | Drift from a rough polar alignment |
-| [`moved.py`](../moved.py) | Whether the telescope really turned |
-| [`solve.py`](../solve.py) | Plate solving |
-| [`polaralign.py`](../polaralign.py) | Polar alignment by the stars |
-| [`polaris.py`](../polaris.py) | Polar alignment before dark (experimental) |
-| [`landmark.py`](../landmark.py) | Azimuth by a landmark |
-| [`gearcam.py`](../gearcam.py) | The phone on USB (scrcpy) or the Reolink filming the mount's gears, frame times kept; finds the printed markers |
-| [`reolink.py`](../reolink.py) | The Reolink security camera: its API (presets, lights, stills) and RTSP feed |
-| [`horizon.py`](../horizon.py) | The skyline, measured |
-| [`tylib/skyline.py`](../tylib/skyline.py) | Reads the measured skyline |
-| [`skysweep.py`](../skysweep.py) | The skyline from the security camera: a pan-and-tilt sweep stitched by Hugin, set aside until checked |
-| [`panorama.py`](../panorama.py) | The skyline from a phone |
-| [`skylinecheck.py`](../skylinecheck.py) | The skyline against a night's frames |
-| [`mountprobe.py`](../mountprobe.py) | Drift and flex, both cameras |
-| [`replay.py`](../replay.py) | A recorded GoTo as a GIF |
+| [`mount.py`](../scripts/mount.py) | Mount control and its limits |
+| [`planning/targets.py`](../scripts/planning/targets.py) | Named objects, the last solve, angles |
+| [`direct.py`](../scripts/direct.py) | The mount without its handset |
+| [`alpaca.py`](../scripts/alpaca.py) | Mount, camera, wheel, focuser through ASCOM Alpaca |
+| [`indimount.py`](../scripts/indimount.py) | Mount through INDI's EQMod driver (so PHD2 can guide through it); `serve` on the real mount, `sim` on EQMod's own simulation ([status](validation.md)) |
+| [`tracking.py`](../scripts/tracking.py) | Drift from a rough polar alignment |
+| [`moved.py`](../scripts/moved.py) | Whether the telescope really turned |
+| [`solve.py`](../scripts/solve.py) | Plate solving |
+| [`polaralign.py`](../scripts/polaralign.py) | Polar alignment by the stars |
+| [`polaris.py`](../scripts/polaris.py) | Polar alignment before dark (experimental) |
+| [`landmark.py`](../scripts/landmark.py) | Azimuth by a landmark |
+| [`gearcam.py`](../scripts/gearcam.py) | The phone on USB (scrcpy) or the Reolink filming the mount's gears, frame times kept; finds the printed markers |
+| [`reolink.py`](../scripts/reolink.py) | The Reolink security camera: its API (presets, lights, stills) and RTSP feed |
+| [`horizon.py`](../scripts/horizon.py) | The skyline, measured |
+| [`tylib/skyline.py`](../scripts/tylib/skyline.py) | Reads the measured skyline |
+| [`skysweep.py`](../scripts/skysweep.py) | The skyline from the security camera: a pan-and-tilt sweep stitched by Hugin, set aside until checked |
+| [`panorama.py`](../scripts/panorama.py) | The skyline from a phone |
+| [`skylinecheck.py`](../scripts/skylinecheck.py) | The skyline against a night's frames |
+| [`mountprobe.py`](../scripts/mountprobe.py) | Drift and flex, both cameras |
+| [`replay.py`](../scripts/replay.py) | A recorded GoTo as a GIF |
 | **Guiding** | |
-| [`guider.py`](../guider.py) | The native guider, by ST4 or the mount's link: the fallback |
-| [`guidecam.py`](../guidecam.py) | The guide camera |
-| [`tylib/guidemath.py`](../tylib/guidemath.py) | A guider's arithmetic |
-| [`guidelog.py`](../guidelog.py) | How well guiding went |
-| [`guidegraph.py`](../guidegraph.py) | Draws guiding |
-| [`phd2.py`](../phd2.py) | Guiding by PHD2 |
-| [`ladder.py`](../ladder.py) | The longest sub a rig can take |
+| [`guider.py`](../scripts/guider.py) | The native guider, by ST4 or the mount's link: the fallback |
+| [`guidecam.py`](../scripts/guidecam.py) | The guide camera |
+| [`tylib/guidemath.py`](../scripts/tylib/guidemath.py) | A guider's arithmetic |
+| [`guidelog.py`](../scripts/guidelog.py) | How well guiding went |
+| [`guidegraph.py`](../scripts/guidegraph.py) | Draws guiding |
+| [`phd2.py`](../scripts/phd2.py) | Guiding by PHD2 |
+| [`ladder.py`](../scripts/ladder.py) | The longest sub a rig can take |
 | **Cameras and other hardware** | |
-| [`camera.py`](../camera.py) | Gives a frame from any backend |
-| [`camerainfo.py`](../camerainfo.py) | Frame purposes and the names a camera writes |
-| [`altair.py`](../altair.py) | Altair's own library |
-| [`indi.py`](../indi.py) | Small INDI client |
-| [`cameras.py`](../cameras.py) | Camera profiles and light paths |
-| [`cameralock.py`](../cameralock.py) | One command has the camera |
-| [`keeper.py`](../keeper.py) | Keeps the cooled camera open and cold |
-| [`camera_setup.py`](../camera_setup.py) | Gets the camera ready |
-| [`camera_test.py`](../camera_test.py) | Finds good camera settings |
-| [`camera_probe.py`](../camera_probe.py) | Records a camera losing frames |
-| [`darktest.py`](../darktest.py) | Dark frames by temperature |
-| [`indicam.py`](../indicam.py) | The bench check: can INDI's driver keep the cooled camera all evening |
-| [`snap.py`](../snap.py) | One frame |
-| [`liveview.py`](../liveview.py) | A fresh frame every few seconds |
-| [`sxwheel.py`](../sxwheel.py) | The filter wheel |
-| [`filters.py`](../filters.py) | Changing filter safely |
-| [`focuser.py`](../focuser.py) | The focuser's motor |
-| [`ekos.py`](../ekos.py) | Ekos's autofocus through INDI, started and followed over D-Bus: the focusing engine since 18 December 2026 |
-| [`ekoscapture.py`](../ekoscapture.py) | Ekos Capture run by us over D-Bus as the only program that exposes; being tried, not in a night's run |
-| [`ekospolar.py`](../ekospolar.py) | Ekos's polar alignment with the moves made by us, over the link of Ekos's own remote app; on simulators only so far |
-| [`eumetsat_login.py`](../eumetsat_login.py) | Signs EUMDAC in to EUMETSAT's Data Store by the browser's sign-in (OAuth2 code with PKCE), no password typed; EUMDAC keeps and renews the tokens (being tried) |
-| [`metoffice.py`](../metoffice.py) | Finished national weather products, in the weather environment: the Met Office radar composite and a pySTEPS nowcast, the IMPROVER blend at its spot site 0.6 km off, KNMI's and EUMETSAT's cloud masks on `clouds.py`'s own grids (`--grid`), and replays against the archive |
-| [`products.py`](../products.py) | Established weather products recorded beside our own every 15 min: EUMETSAT's Cloud Mask at the site (timed by its scan), our radar's answer, and `metoffice.py`'s rounds; scored by `clouds.py --scores` (being tried) |
-| [`myfp2.py`](../myfp2.py) | myFocuserPro2's firmware on the focuser's Nano, and its INDI server for Ekos (on the Nano since 17 December 2026) |
-| [`focus.py`](../focus.py) | Focusing |
-| [`refocus.py`](../refocus.py) | Focusing again during a run |
-| [`focusdial.py`](../focusdial.py) | A printable dial |
-| [`collimation.py`](../collimation.py) | Whether the mirrors are lined up |
-| [`corners.py`](../corners.py) | Star shapes across the frame |
-| [`usbguard.py`](../usbguard.py) | Brings back a dropped USB lead |
-| [`usbpower.py`](../usbpower.py) | Cuts a hub port's power |
-| [`instrument.py`](../instrument.py) | What tonight's equipment can do |
-| [`watch.py`](../watch.py) | Webcam pictures of the telescope |
+| [`camera.py`](../scripts/camera.py) | Gives a frame from any backend |
+| [`camerainfo.py`](../scripts/camerainfo.py) | Frame purposes and the names a camera writes |
+| [`altair.py`](../scripts/altair.py) | Altair's own library |
+| [`indi.py`](../scripts/indi.py) | Small INDI client |
+| [`cameras.py`](../scripts/cameras.py) | Camera profiles and light paths |
+| [`cameralock.py`](../scripts/cameralock.py) | One command has the camera |
+| [`keeper.py`](../scripts/keeper.py) | Keeps the cooled camera open and cold |
+| [`camera_setup.py`](../scripts/camera_setup.py) | Gets the camera ready |
+| [`camera_test.py`](../scripts/camera_test.py) | Finds good camera settings |
+| [`camera_probe.py`](../scripts/camera_probe.py) | Records a camera losing frames |
+| [`darktest.py`](../scripts/darktest.py) | Dark frames by temperature |
+| [`indicam.py`](../scripts/indicam.py) | The bench check: can INDI's driver keep the cooled camera all evening |
+| [`snap.py`](../scripts/snap.py) | One frame |
+| [`liveview.py`](../scripts/liveview.py) | A fresh frame every few seconds |
+| [`sxwheel.py`](../scripts/sxwheel.py) | The filter wheel |
+| [`filters.py`](../scripts/filters.py) | Changing filter safely |
+| [`focuser.py`](../scripts/focuser.py) | The focuser's motor |
+| [`ekos.py`](../scripts/ekos.py) | Ekos's autofocus through INDI, started and followed over D-Bus: the focusing engine since 18 December 2026 |
+| [`ekoscapture.py`](../scripts/ekoscapture.py) | Ekos Capture run by us over D-Bus as the only program that exposes; being tried, not in a night's run |
+| [`ekospolar.py`](../scripts/ekospolar.py) | Ekos's polar alignment with the moves made by us, over the link of Ekos's own remote app; on simulators only so far |
+| [`eumetsat_login.py`](../scripts/eumetsat_login.py) | Signs EUMDAC in to EUMETSAT's Data Store by the browser's sign-in (OAuth2 code with PKCE), no password typed; EUMDAC keeps and renews the tokens (being tried) |
+| [`metoffice.py`](../scripts/metoffice.py) | Finished national weather products, in the weather environment: the Met Office radar composite and a pySTEPS nowcast, the IMPROVER blend at its spot site 0.6 km off, KNMI's and EUMETSAT's cloud masks on `clouds.py`'s own grids (`--grid`), and replays against the archive |
+| [`products.py`](../scripts/products.py) | Established weather products recorded beside our own every 15 min: EUMETSAT's Cloud Mask at the site (timed by its scan), our radar's answer, and `metoffice.py`'s rounds; scored by `clouds.py --scores` (being tried) |
+| [`myfp2.py`](../scripts/myfp2.py) | myFocuserPro2's firmware on the focuser's Nano, and its INDI server for Ekos (on the Nano since 17 December 2026) |
+| [`focus.py`](../scripts/focus.py) | Focusing |
+| [`refocus.py`](../scripts/refocus.py) | Focusing again during a run |
+| [`focusdial.py`](../scripts/focusdial.py) | A printable dial |
+| [`collimation.py`](../scripts/collimation.py) | Whether the mirrors are lined up |
+| [`corners.py`](../scripts/corners.py) | Star shapes across the frame |
+| [`usbguard.py`](../scripts/usbguard.py) | Brings back a dropped USB lead |
+| [`usbpower.py`](../scripts/usbpower.py) | Cuts a hub port's power |
+| [`instrument.py`](../scripts/instrument.py) | What tonight's equipment can do |
+| [`watch.py`](../scripts/watch.py) | Webcam pictures of the telescope |
 | **Planning and running a night** | |
-| [`tonight.py`](../tonight.py) | Tonight's report |
-| [`sky.py`](../sky.py) | Positions, darkness, target scores |
-| [`feeds.py`](../feeds.py) | Network data |
-| [`clouds.py`](../clouds.py) | Satellite cloud |
-| [`rain.py`](../rain.py) | Rain at the site and the rain watch's one decision: the Met Office radar composite, the pySTEPS nowcast and the IMPROVER blend, read through `metoffice.py` |
-| [`skywatch.py`](../skywatch.py) | Watches for stars; the security camera maps the cloud meanwhile (`skycam.py`) |
-| [`skycam.py`](../skycam.py) | Cloud map of the security camera's view, star by star, from its stacked stills |
-| [`compendium.py`](../compendium.py) | Gary Imm's ratings |
-| [`build_catalogue.py`](../build_catalogue.py) | Builds the target catalogue |
-| [`schedule.py`](../schedule.py) | Runs the agreed steps |
-| [`dispatch.py`](../dispatch.py) | Chooses the next step |
-| [`planning/programmeplan.py`](../planning/programmeplan.py) | The discovery fields tonight |
-| [`nightplan.py`](../nightplan.py) | `ty plan`: gathers the evening's facts and publishes the written briefing |
-| [`planning/nightreport.py`](../planning/nightreport.py) | Gathers the facts: the conditions and every candidate |
-| [`planning/nightpage.py`](../planning/nightpage.py) | Lays the briefing out as `web/planning.html` |
-| [`planning/blockcost.py`](../planning/blockcost.py) | What a block of observing costs beyond its light |
-| [`planning/pictures.py`](../planning/pictures.py) | The pictures being built up and what each filter still wants |
-| [`askedfor.py`](../askedfor.py) | Stars another project asks for, read from a shared folder and shown beside the discovery fields as candidates |
-| [`photometry.py`](../photometry.py) | One star's brightness in a session, frame by frame, by Photutils against fixed comparison stars |
-| [`goals.py`](../goals.py) | What each observation is for |
-| [`obligations.py`](../obligations.py) | What the night owes |
-| [`outcome.py`](../outcome.py) | What each observation got |
-| [`planning/windows.py`](../planning/windows.py) | Protected times |
-| [`history.py`](../history.py) | What observing really costs |
-| [`stats.py`](../stats.py) | `ty stats`: the observatory's record in figures, failures counted |
-| [`nightreplay.py`](../nightreplay.py) | Replays a night under another policy |
-| [`mosaic.py`](../mosaic.py) | Panels for a big object |
-| [`planning/footprint.py`](../planning/footprint.py) | Where pictures fall on the sky |
-| [`planning/depthmodel.py`](../planning/depthmodel.py) | The depth model |
-| [`planning/keptrefs.py`](../planning/keptrefs.py) | The kept references' records |
-| [`planning/disk.py`](../planning/disk.py) | Room on the disk |
-| [`tylib/skyframe.py`](../tylib/skyframe.py) | A frame on the sky |
-| [`runwatch.py`](../runwatch.py) | Says when a run changes |
-| [`alert.py`](../alert.py) | Lights and speaker for cloud and rain |
-| [`presence.py`](../presence.py) | The shared rooms' lights on and off at random while the house is empty |
-| [`notify.py`](../notify.py) | Messages to the phone |
+| [`tonight.py`](../scripts/tonight.py) | Tonight's report |
+| [`sky.py`](../scripts/sky.py) | Positions, darkness, target scores |
+| [`feeds.py`](../scripts/feeds.py) | Network data |
+| [`clouds.py`](../scripts/clouds.py) | Satellite cloud |
+| [`rain.py`](../scripts/rain.py) | Rain at the site and the rain watch's one decision: the Met Office radar composite, the pySTEPS nowcast and the IMPROVER blend, read through `metoffice.py` |
+| [`skywatch.py`](../scripts/skywatch.py) | Watches for stars; the security camera maps the cloud meanwhile (`skycam.py`) |
+| [`skycam.py`](../scripts/skycam.py) | Cloud map of the security camera's view, star by star, from its stacked stills |
+| [`compendium.py`](../scripts/compendium.py) | Gary Imm's ratings |
+| [`build_catalogue.py`](../scripts/build_catalogue.py) | Builds the target catalogue |
+| [`schedule.py`](../scripts/schedule.py) | Runs the agreed steps |
+| [`dispatch.py`](../scripts/dispatch.py) | Chooses the next step |
+| [`planning/programmeplan.py`](../scripts/planning/programmeplan.py) | The discovery fields tonight |
+| [`nightplan.py`](../scripts/nightplan.py) | `ty plan`: gathers the evening's facts and publishes the written briefing |
+| [`planning/nightreport.py`](../scripts/planning/nightreport.py) | Gathers the facts: the conditions and every candidate |
+| [`planning/nightpage.py`](../scripts/planning/nightpage.py) | Lays the briefing out as `web/planning.html` |
+| [`planning/blockcost.py`](../scripts/planning/blockcost.py) | What a block of observing costs beyond its light |
+| [`planning/pictures.py`](../scripts/planning/pictures.py) | The pictures being built up and what each filter still wants |
+| [`askedfor.py`](../scripts/askedfor.py) | Stars another project asks for, read from a shared folder and shown beside the discovery fields as candidates |
+| [`photometry.py`](../scripts/photometry.py) | One star's brightness in a session, frame by frame, by Photutils against fixed comparison stars |
+| [`goals.py`](../scripts/goals.py) | What each observation is for |
+| [`obligations.py`](../scripts/obligations.py) | What the night owes |
+| [`outcome.py`](../scripts/outcome.py) | What each observation got |
+| [`planning/windows.py`](../scripts/planning/windows.py) | Protected times |
+| [`history.py`](../scripts/history.py) | What observing really costs |
+| [`stats.py`](../scripts/stats.py) | `ty stats`: the observatory's record in figures, failures counted |
+| [`nightreplay.py`](../scripts/nightreplay.py) | Replays a night under another policy |
+| [`mosaic.py`](../scripts/mosaic.py) | Panels for a big object |
+| [`planning/footprint.py`](../scripts/planning/footprint.py) | Where pictures fall on the sky |
+| [`planning/depthmodel.py`](../scripts/planning/depthmodel.py) | The depth model |
+| [`planning/keptrefs.py`](../scripts/planning/keptrefs.py) | The kept references' records |
+| [`planning/disk.py`](../scripts/planning/disk.py) | Room on the disk |
+| [`tylib/skyframe.py`](../scripts/tylib/skyframe.py) | A frame on the sky |
+| [`runwatch.py`](../scripts/runwatch.py) | Says when a run changes |
+| [`alert.py`](../scripts/alert.py) | Lights and speaker for cloud and rain |
+| [`presence.py`](../scripts/presence.py) | The shared rooms' lights on and off at random while the house is empty |
+| [`notify.py`](../scripts/notify.py) | Messages to the phone |
 | **Imaging and processing** | |
-| [`shoot.py`](../shoot.py) | An imaging run |
-| [`calibrate.py`](../calibrate.py) | Darks and flats |
-| [`tylib/rawimage.py`](../tylib/rawimage.py) | Arithmetic on one raw frame |
-| [`stacking.py`](../stacking.py) | Calibration, measuring, alignment, stacking |
-| [`restack.py`](../restack.py) | Best picture from the raw frames |
-| [`remote.py`](../remote.py) | Stacking on another computer |
-| [`desktopqueue.py`](../desktopqueue.py) | The desktop's queue |
-| [`process.py`](../process.py) | A cleaner picture |
-| [`compare.py`](../compare.py) | Stacks side by side |
-| [`stitch.py`](../stitch.py) | Every night of a mosaic or field as one picture, by Siril |
+| [`shoot.py`](../scripts/shoot.py) | An imaging run |
+| [`calibrate.py`](../scripts/calibrate.py) | Darks and flats |
+| [`tylib/rawimage.py`](../scripts/tylib/rawimage.py) | Arithmetic on one raw frame |
+| [`stacking.py`](../scripts/stacking.py) | Calibration, measuring, alignment, stacking |
+| [`restack.py`](../scripts/restack.py) | Best picture from the raw frames |
+| [`remote.py`](../scripts/remote.py) | Stacking on another computer |
+| [`desktopqueue.py`](../scripts/desktopqueue.py) | The desktop's queue |
+| [`process.py`](../scripts/process.py) | A cleaner picture |
+| [`compare.py`](../scripts/compare.py) | Stacks side by side |
+| [`stitch.py`](../scripts/stitch.py) | Every night of a mosaic or field as one picture, by Siril |
 | **Moon and planets** | |
-| [`moon.py`](../moon.py) | The Moon, end to end |
-| [`moonwork/lunar.py`](../moonwork/lunar.py) | The Moon's disc and geometry |
-| [`lucky.py`](../lucky.py) | Lucky imaging |
-| [`moonwork/mineral.py`](../moonwork/mineral.py) | The mineral Moon |
-| [`planet.py`](../planet.py) | A planet |
+| [`moon.py`](../scripts/moon.py) | The Moon, end to end |
+| [`moonwork/lunar.py`](../scripts/moonwork/lunar.py) | The Moon's disc and geometry |
+| [`lucky.py`](../scripts/lucky.py) | Lucky imaging |
+| [`moonwork/mineral.py`](../scripts/moonwork/mineral.py) | The mineral Moon |
+| [`planet.py`](../scripts/planet.py) | A planet |
 | **Discovery and measurement** | |
-| [`patrol.py`](../patrol.py) | A discovery patrol |
-| [`reference.py`](../reference.py) | Each field's reference |
-| [`difference.py`](../difference.py) | Image subtraction |
-| [`depth.py`](../depth.py) | How faint a stack reaches |
-| [`vet.py`](../vet.py) | Evidence on a candidate |
-| [`candidates.py`](../candidates.py) | Candidates night to night |
-| [`realbogus.py`](../realbogus.py) | Real or bogus classifier |
-| [`plant.py`](../plant.py) | Planted fakes, whole pipeline |
-| [`forced.py`](../forced.py) | One place's brightness history |
-| [`report.py`](../report.py) | Report packet for a person to send |
-| [`brokers.py`](../brokers.py) | Public alerts |
-| [`tylib/watchedstars.py`](../tylib/watchedstars.py) | The watched stars, a table |
-| [`tylib/planets.py`](../tylib/planets.py) | The kept planets, read as a table |
-| [`tylib/cameraport.py`](../tylib/cameraport.py) | The camera on USB |
-| [`starwatch.py`](../starwatch.py) | Watches a dimming star |
-| [`keplerwindows.py`](../keplerwindows.py) | Which periods Kepler leaves open for the proposed companion of Tabby's star (the paper's Table 1, rebuilt) |
-| [`tabbypage.py`](../tabbypage.py) | The figures for the public Tabby's star page (Kepler, TESS, the windows, our photometry, the marked field), drawn from the records; the words are `docs/tabby-page.md` |
-| [`transits.py`](../transits.py) | Exoplanet transits |
-| [`variables.py`](../variables.py) | Variable stars |
-| [`precision.py`](../precision.py) | Photometric precision |
-| [`lighttest.py`](../lighttest.py) | Effect of a light |
-| [`streak.py`](../streak.py) | Names a satellite |
-| [`archive.py`](../archive.py) | Kepler and TESS dips |
-| [`investigate.py`](../investigate.py) | Looks into a lead |
-| [`literature.py`](../literature.py) | New papers |
+| [`patrol.py`](../scripts/patrol.py) | A discovery patrol |
+| [`reference.py`](../scripts/reference.py) | Each field's reference |
+| [`difference.py`](../scripts/difference.py) | Image subtraction |
+| [`depth.py`](../scripts/depth.py) | How faint a stack reaches |
+| [`vet.py`](../scripts/vet.py) | Evidence on a candidate |
+| [`candidates.py`](../scripts/candidates.py) | Candidates night to night |
+| [`realbogus.py`](../scripts/realbogus.py) | Real or bogus classifier |
+| [`plant.py`](../scripts/plant.py) | Planted fakes, whole pipeline |
+| [`forced.py`](../scripts/forced.py) | One place's brightness history |
+| [`report.py`](../scripts/report.py) | Report packet for a person to send |
+| [`brokers.py`](../scripts/brokers.py) | Public alerts |
+| [`tylib/watchedstars.py`](../scripts/tylib/watchedstars.py) | The watched stars, a table |
+| [`tylib/planets.py`](../scripts/tylib/planets.py) | The kept planets, read as a table |
+| [`tylib/cameraport.py`](../scripts/tylib/cameraport.py) | The camera on USB |
+| [`starwatch.py`](../scripts/starwatch.py) | Watches a dimming star |
+| [`keplerwindows.py`](../scripts/keplerwindows.py) | Which periods Kepler leaves open for the proposed companion of Tabby's star (the paper's Table 1, rebuilt) |
+| [`tabbypage.py`](../scripts/tabbypage.py) | The figures for the public Tabby's star page (Kepler, TESS, the windows, our photometry, the marked field), drawn from the records; the words are `docs/tabby-page.md` |
+| [`transits.py`](../scripts/transits.py) | Exoplanet transits |
+| [`variables.py`](../scripts/variables.py) | Variable stars |
+| [`precision.py`](../scripts/precision.py) | Photometric precision |
+| [`lighttest.py`](../scripts/lighttest.py) | Effect of a light |
+| [`streak.py`](../scripts/streak.py) | Names a satellite |
+| [`archive.py`](../scripts/archive.py) | Kepler and TESS dips |
+| [`investigate.py`](../scripts/investigate.py) | Looks into a lead |
+| [`literature.py`](../scripts/literature.py) | New papers |
 | **Broadcast** | |
-| [`stream.py`](../stream.py) | The live stream |
-| [`broadcast/onair.py`](../broadcast/onair.py) | What the observatory is doing, for the stream |
-| [`filepaths.py`](../filepaths.py) | Where files more than one module reads are kept |
-| [`broadcast/director.py`](../broadcast/director.py) | What it shows |
-| [`broadcast/streamlook.py`](../broadcast/streamlook.py) | Draws it |
-| [`broadcast/streamstory.py`](../broadcast/streamstory.py) | The presenter's words |
-| [`broadcast/studio.py`](../broadcast/studio.py) | The layouts with the conversation, the telescope's camera and the cloud map |
-| [`broadcast/conversation.py`](../broadcast/conversation.py) | The owner's conversation with Claude, from the named session's file |
-| [`broadcast/scopecam.py`](../broadcast/scopecam.py) | The security camera's view of the telescope |
-| [`broadcast/skyplace.py`](../broadcast/skyplace.py) | Where a target is over the skyline, for the stream |
-| [`broadcast/guidefeed.py`](../broadcast/guidefeed.py) | PHD2's guiding for the stream's graph; only listens |
-| [`broadcast/streamchat.py`](../broadcast/streamchat.py) | Chat commands |
-| [`broadcast/narrator.py`](../broadcast/narrator.py) | Its voice |
-| [`broadcast/mission.py`](../broadcast/mission.py) | Programmes as missions |
-| [`broadcast/clips.py`](../broadcast/clips.py) | Cuts clips |
-| [`broadcast/twitch.py`](../broadcast/twitch.py) | Twitch details |
-| [`youtube.py`](../youtube.py) | YouTube details |
-| [`testmode.py`](../testmode.py) | Keeps tests off air |
-| [`movesound.py`](../movesound.py) | While on, records the microphone and the webcam pointed at the mount for every `mount.py` move, on one clock: the board's orders, the counts read during the move, loud moments in three bands placed by the nearest count, and when the picture shows the tube moving; recordings under a size cap; `on` expires |
+| [`stream.py`](../scripts/stream.py) | The live stream |
+| [`broadcast/onair.py`](../scripts/broadcast/onair.py) | What the observatory is doing, for the stream |
+| [`filepaths.py`](../scripts/filepaths.py) | Where files more than one module reads are kept |
+| [`broadcast/director.py`](../scripts/broadcast/director.py) | What it shows |
+| [`broadcast/streamlook.py`](../scripts/broadcast/streamlook.py) | Draws it |
+| [`broadcast/streamstory.py`](../scripts/broadcast/streamstory.py) | The presenter's words |
+| [`broadcast/studio.py`](../scripts/broadcast/studio.py) | The layouts with the conversation, the telescope's camera and the cloud map |
+| [`broadcast/conversation.py`](../scripts/broadcast/conversation.py) | The owner's conversation with Claude, from the named session's file |
+| [`broadcast/scopecam.py`](../scripts/broadcast/scopecam.py) | The security camera's view of the telescope |
+| [`broadcast/skyplace.py`](../scripts/broadcast/skyplace.py) | Where a target is over the skyline, for the stream |
+| [`broadcast/guidefeed.py`](../scripts/broadcast/guidefeed.py) | PHD2's guiding for the stream's graph; only listens |
+| [`broadcast/streamchat.py`](../scripts/broadcast/streamchat.py) | Chat commands |
+| [`broadcast/narrator.py`](../scripts/broadcast/narrator.py) | Its voice |
+| [`broadcast/mission.py`](../scripts/broadcast/mission.py) | Programmes as missions |
+| [`broadcast/clips.py`](../scripts/broadcast/clips.py) | Cuts clips |
+| [`broadcast/twitch.py`](../scripts/broadcast/twitch.py) | Twitch details |
+| [`youtube.py`](../scripts/youtube.py) | YouTube details |
+| [`testmode.py`](../scripts/testmode.py) | Keeps tests off air |
+| [`movesound.py`](../scripts/movesound.py) | While on, records the microphone and the webcam pointed at the mount for every `mount.py` move, on one clock: the board's orders, the counts read during the move, loud moments in three bands placed by the nearest count, and when the picture shows the tube moving; recordings under a size cap; `on` expires |
 | **Simulation and project tools** | |
-| [`simulator.py`](../simulator.py) | Pretend mount, camera and sky |
-| [`planning/demo.py`](../planning/demo.py) | Made-up data |
-| [`tour.py`](../tour.py) | Records the README's tour |
-| [`release.py`](../release.py) | Makes a release |
+| [`simulator.py`](../scripts/simulator.py) | Pretend mount, camera and sky |
+| [`planning/demo.py`](../scripts/planning/demo.py) | Made-up data |
+| [`tour.py`](../scripts/tour.py) | Records the README's tour |
+| [`release.py`](../scripts/release.py) | Makes a release |
 
 `ty` is the one command over them. `console/` is the application's page, `firmware/` the focuser's, `programmes/` the discovery fields, `schemas/` the JSON shapes, `.claude/` Claude Code's hooks, skills and agents.

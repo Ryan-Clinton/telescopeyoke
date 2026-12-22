@@ -42,6 +42,6 @@ Any daylight will do; overcast is best (no glare, even sky).
 Each spot's skyline is measured from its panorama, the streetlights are
 marked, and the spots are compared by the hours they give the discovery
 targets. The best one is then confirmed by a daylight survey from the
-telescope (`./horizon.py --trace --daylight`) before any night is planned
+telescope (`./ty horizon --trace --daylight`) before any night is planned
 there. On a clear night, frames to the north-west with and without a screen
 against the streetlight say how much its glare costs.

@@ -2,7 +2,7 @@
 name: polar-align
 description: Polar-align the mount by plate solving, telling the person which bolt to turn. Use when they ask to polar align, say the tripod has moved or its foot marks are lost, or as the polar step of nightly-setup. Needs focus first.
 compatibility: telescopeyoke at the telescope with the mount and camera plugged in, focused, and a bright star in clear sky
-allowed-tools: Bash(./polaralign.py --dry-run *) Bash(./ty mount status)
+allowed-tools: Bash(./ty polaralign --dry-run *) Bash(./ty mount status)
 ---
 
 # Polar alignment
@@ -20,12 +20,12 @@ are in `docs/calibration.md` ("Polar alignment") and
 3. Measure at once: never wait for the person before the first
    measurement. Ask them to centre the two azimuth bolts only if a turn
    it asks for needs more room than the bolts have.
-4. `./polaralign.py --step 20` (dry-run first) from the field
-   `./polaralign.py --where` names, on the side whose 40° of turn is clear
+4. `./ty polaralign --step 20` (dry-run first) from the field
+   `./ty polaralign --where` names, on the side whose 40° of turn is clear
    (12 December 2026: NGC 7789, east, 20° turns, about 1 minute, trusted).
    Only if the dry run says the turn is blocked, a smaller `--step`: under
    15° the answer is rough, so measure again at 20° from the other side
-   before asking for a bolt turn. `./mount.py findhome` measures home, not
+   before asking for a bolt turn. `./ty mount findhome` measures home, not
    the polar axis: never part of a polar check. Its moves are RA only: no
    Dec command between the three pictures. The tube may still shift inside
    the Dec slack as the load turns with RA; the counts cannot show that, and

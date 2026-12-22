@@ -21,7 +21,7 @@ What happens before anyone asks:
 
 ## "claim ID": a nova or other transient, to the Transient Name Server
 
-1. Make the packet fresh: `./report.py ID`. Read `reports/ID/report.json`
+1. Make the packet fresh: `./ty report ID`. Read `reports/ID/report.json`
    and check its "Before sending" list: anything still wanting (one night
    only, one half of the night only, no last non-detection) is said to the
    person first, plainly, before the form is opened.

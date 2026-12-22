@@ -2,7 +2,7 @@
 name: new-command
 description: Turn a procedure that has just worked by hand into a proper telescopeyoke command. Use when the person says to make something a command, or when a procedure for the telescope has just worked through steps typed by hand.
 compatibility: a telescopeyoke checkout
-allowed-tools: Bash(./policy.py *) Bash(git status) Bash(git diff *)
+allowed-tools: Bash(./ty policy *) Bash(git status) Bash(git diff *)
 ---
 
 # A new command
@@ -18,7 +18,7 @@ before its first real use. Write it in the style of the file next to it
    camera, `--dry-run` that checks everything and touches nothing.
 2. Its class in `policy.COMMANDS` (`read_only`, `local_write`, `hardware`,
    `external`), with any words that change it and its own safe words.
-   `./policy.py ./NAME.py ...` says what it now is.
+   `./ty policy ./NAME.py ...` says what it now is.
 3. Anything it keeps goes through `records.write`, under `config.DATA`.
 4. Its answer's schema in `schemas/NAME.schema.json`.
 5. For hardware, a run in the demo (`--demo`, against the simulator).

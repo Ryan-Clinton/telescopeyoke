@@ -2,7 +2,7 @@
 
 `./ty` is the single way in. Every line below accepts `--json`; those marked
 *demo* accept `--demo`. What each command may do is classed in `policy.py`
-(`./policy.py COMMAND`), and the sections here follow it.
+(`./ty policy COMMAND`), and the sections here follow it.
 
 ## No hardware: reading, planning and files on this computer (never touches the mount's serial port)
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | `ty context` | plain-text briefing | *demo*. Start here. |
 | `ty jobs` | the progress report: events that need the agent (each with its ID to ack), jobs running, waiting, blocked and queued with their step, operation, deadline, last line and end, those finished in the last 12 h, the computer (load, memory, disk, GPU), who has the camera and the mount, and any busy-until; `--json` (`schemas/jobs.schema.json`); `ty jobs NAME --tail 20`; `--watch` (one line per event that needs the agent, nothing else); `--wait JOB` (blocks until the job ends: done, failed, vanished, blocked or cancelled; exit 0 only for done); `--wait-event` (blocks until an event needs this session, prints it and exits: run in the background, its exit wakes the session); `--state JOB` | reads only. `--busy-until done WORDS` keeps the commitment until `--busy-until off WORDS`. `--ack EVENT WORDS` and `--busy-until TIME WORDS` write the jobs' records; `--stop JOB` ends a job as a kill would (hardware) |
-| `ty bg NAME [--after JOB[:ended\|:released\|:MILESTONE]] [--needs camera,mount,cpu,gpu] [--kind finite\|service\|routine] [--why WORDS] [--wait] -- COMMAND` | the job's ID; it starts now or once what it is queued behind is done and what it needs is free | classed by COMMAND (policy.py): `ty bg x -- ./mount.py goto M27` moves the mount |
+| `ty bg NAME [--after JOB[:ended\|:released\|:MILESTONE]] [--needs camera,mount,cpu,gpu] [--kind finite\|service\|routine] [--why WORDS] [--wait] -- COMMAND` | the job's ID; it starts now or once what it is queued behind is done and what it needs is free | classed by COMMAND (policy.py): `ty bg x -- ./ty mount goto M27` moves the mount |
 | `ty bg NAME --later [--cold] [--by HH:MM] --why WORDS -- COMMAND`; `ty jobs --start-owed NAME`; `ty jobs --drop-owed NAME WHY` | work promised that cannot be queued yet: owed and NOT queued, shown to every session until a job of it ends well or it is dropped. An event when the camera is cold (`--cold`), and an hour before `--by`. `keeper.py stop` refuses to warm the camera over it without `--now WHY` | `--start-owed` is classed as hardware; the others write only the list |
 | `ty capabilities` | what is available, motion limits, each component's state | |
 | `ty status` | mount / camera / imaging / solver states | |
@@ -121,10 +121,10 @@ repository.
 
 ## The mount's link
 
-`./mount.py link` says how the mount is reached; `./mount.py link handset|wifi|eqdir|alpaca`
+`./ty mount link` says how the mount is reached; `./ty mount link handset|wifi|eqdir|alpaca`
 changes `[mount] link` in config.toml (backup kept), refused with MOUNT_IN_USE while another
 command holds the mount. Swap the lead first; the next command opens the new link, then
-`./mount.py status`. Moves nothing.
+`./ty mount status`. Moves nothing.
 
 ## Moves the mount (asked for, or part of the night's plan)
 
@@ -139,7 +139,7 @@ and moves nothing.
 - The guider it started is stopped at the end and the creep put back.
 - With `--dither N` (and `--dither-first`) a guided dither moves the guider's lock, no GoTo: a random way, between half and all of `--dither-size` (default 12", about 8 binned imaging pixels) from where the last re-centre set the lock, never added to the last, at most about 48"; the guider answers once the star has sat within 0.5 guide px of the new lock for two guide frames (50 s at most), and the time it took is printed.
 - Refused with `--hold`, `--assist` and `--no-recentre`; exposures stay as given.
-- `--guide --ladder [30,60,120,180,300] [--ladder-frames 3] [--filter BAND]` runs the sub-length ladder as blocks of one filter (the wheel's light path), the sensor kept cold between lengths, then judges each length against the shortest (2 of 3 kept and guided to their end, FWHM up no more than 20 %, roundness down no more than 10 %) and keeps the longest that passed with every shorter one (`cache/sub-ladder.json`, named by camera and light path); `./ladder.py [--json]` shows it, and `--guide --exposure ladder` images at it, refused when none is kept or it was made on another light path.
+- `--guide --ladder [30,60,120,180,300] [--ladder-frames 3] [--filter BAND]` runs the sub-length ladder as blocks of one filter (the wheel's light path), the sensor kept cold between lengths, then judges each length against the shortest (2 of 3 kept and guided to their end, FWHM up no more than 20 %, roundness down no more than 10 %) and keeps the longest that passed with every shorter one (`cache/sub-ladder.json`, named by camera and light path); `./ty ladder [--json]` shows it, and `--guide --exposure ladder` images at it, refused when none is kept or it was made on another light path.
 - With subs of 60 s or more, cloud is counted by time: rejected frames in a row covering 320 s, at least 2.
 `patrol.py PROGRAMME` images its field with `shoot.py`, whose own first GoTo and plate solve point at it (refused if the mount can't be reached), then
 analyses the night; a programme with a mosaic (`m31-panels`) does each panel in turn, in order of
@@ -172,7 +172,7 @@ slews as `pointing` and works out where home really is, keeping each run under `
 refusing places laid out too poorly to tell home apart (`docs/calibration.md`); `ty mount truehome` then
 goes there, only on an accepted measurement from the same session and the same recorded home, checks the
 axes read within 0.05° of it, and holds; `ty mount findhome --check` then checks the new home on the sky
-from four places. `./polaralign.py` sets a home measured before it aside, and says when its own pictures
+from four places. `./ty polaralign` sets a home measured before it aside, and says when its own pictures
 show home is out (`home_out_at_least_deg`). `ty mount dectest` measures the Dec drive on the main
 camera, without the guide camera: two plate solves 30 s apart for the Dec drift, then 12 Dec pulses of
 1.5 s at 7.5"/s one way and 12 the other through the motor board, a plate solve after each, the drift
@@ -231,10 +231,10 @@ Reporting a dip is a person's.
 `darktest.py [--plan]` compares the 183M's darks at +5, 0, -2.5 and -5 °C with the cap on (about 90 minutes): dark signal, noise, hot pixels and amp glow, kept in `cache/darktest/`. It keeps no frames, adds nothing to `calibration/`, and cannot set the cooler below the -5 °C limit unless given `--colder` (the owner's word, 24 November 2026: this test only, down to -10 °C; every other command keeps -5 °C). However it ends the sensor is left cold, so more temperatures are just another run.
 
 `indicam.py look | bench [--dry-run] | replug` is the bench check of the cooled camera kept by INDI's driver (cap on,
-about 3 hours, nothing moves), with `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera` running and no keeper. That
+about 3 hours, nothing moves), with `./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera` running and no keeper. That
 service watches the cooler for as long as a camera is on it, whoever is using it, and shuts it off if the sensor runs away
 or stops being read; with a fault kept nothing connects the camera or sets a temperature through INDI until
-`./keeper.py start --after-fault`. The check ends, warming slowly, if the driver's ramp loses more than 2.5 °C in a minute
+`./ty keeper start --after-fault`. The check ends, warming slowly, if the driver's ramp loses more than 2.5 °C in a minute
 or Ekos leaves the camera disconnected or its cooler off: it never cools by steps of its own.
 
 `calibrate.py dark --for-flats L R` makes the flat-darks still missing for the flats the science would use, and `--for-frames PATH` every
@@ -244,12 +244,12 @@ another way is refused, and at the end the matcher is asked again. Not with the 
 
 After a cooler fault the keeper tries once by itself, for a target changed by itself, a reading lost or a cooler drawing nothing:
 ten minutes closed, the camera's USB power cut and given back, then the slow cooling with every check as before. The schedule
-waits for it, and no step loses a try; `./keeper.py stop` calls it off. A second fault within 12 hours, or a runaway (colder than
-it was set), stays shut and the phone is told; `./keeper.py start --after-fault` does the same reset and cooling when asked.
+waits for it, and no step loses a try; `./ty keeper stop` calls it off. A second fault within 12 hours, or a runaway (colder than
+it was set), stays shut and the phone is told; `./ty keeper start --after-fault` does the same reset and cooling when asked.
 No job warms the camera, however it ends ([the cold session](../camera-session.md)): darks and imaging runs start the keeper
-if none runs and leave it cold; `./keeper.py stop` ends the session and tells the phone (`--session-goes-on`: more is to come, the
+if none runs and leave it cold; `./ty keeper stop` ends the session and tells the phone (`--session-goes-on`: more is to come, the
 phone is not told). A stopped darks run begun again within 24 hours takes up the frames it had.
-`./keeper.py reset` only cuts the closed camera's USB power and gives it back.
+`./ty keeper reset` only cuts the closed camera's USB power and gives it back.
 
 `calibrate.py dark|bias|flat` for the 183C is as it always was. For a camera with matched darks (the cooled 183M) it waits for the cooler, keeps each master as a new version never overwriting one, files darks by exposure, gain, offset, binning, readout speed and set temperature and flats by train and filter (its flat-dark is a dark at the flat's exposure), takes no bias, and `calibrate.py badpixels` makes the camera's bad-pixel map from its longest dark without the camera. Science (difference, depth, photometry, transits) refuses a 183M frame or stack whose masters are missing or do not match with `CALIBRATION_MISSING`; such a stack is labelled uncalibrated (`TY_CALIB`, `TY_MISS`, `restack.json` `calibration`) and is a quick look only (`docs/calibration.md`).
 
@@ -271,7 +271,7 @@ filters suit each target under tonight's Moon, as advice: no run's filter
 changes because of them.
 
 `myfp2.py serve` is the focuser's INDI server (port 7625), needed before
-`focus.py --auto`: `./ty bg myfp2 --kind service -- ./myfp2.py serve`. `status`
+`focus.py --auto`: `./ty bg myfp2 --kind service -- ./ty myfp2 serve`. `status`
 opens the Nano's own port, so only with the server stopped. `build`, `flash`
 and `setup` put myFocuserPro2 on a Nano: done once, not troubleshooting.
 `ekos.py focus` is the same hand-over and Ekos run as `focus.py --auto`, with Ekos's settings to choose
@@ -308,11 +308,11 @@ not ready, `next`: the one thing the person has to do.
 - Exit code 0 means `ok: true`.
 - Human-readable output may change freely; the JSON only changes with `schema_version`.
 
-`./schedule.py coming-in HH:MM "why"` (or `all-night`) keeps when the person will bring the scope in tonight: with a time, `schedule.py end` takes no dawn flats and warms the camera at once.
+`./ty schedule coming-in HH:MM "why"` (or `all-night`) keeps when the person will bring the scope in tonight: with a time, `schedule.py end` takes no dawn flats and warms the camera at once.
 
-Tonight's plan is `./schedule.py` (on the console, run in order by `./schedule.py run`). It changes while it runs: `./schedule.py next` ends the running step gracefully, `skip N`, `move N POS` and `add ... --at POS` reshape what is queued, with no restart. A step whose target is behind something at its start, middle or end, or is checked with no skyline measured, has a "!" line under it, and `./schedule.py fill` offers the discovery programme that fills a lost step, as one command. Why: [`docs/flexible-plans.md`](../flexible-plans.md).
+Tonight's plan is `./ty schedule` (on the console, run in order by `./ty schedule run`). It changes while it runs: `./ty schedule next` ends the running step gracefully, `skip N`, `move N POS` and `add ... --at POS` reshape what is queued, with no restart. A step whose target is behind something at its start, middle or end, or is checked with no skyline measured, has a "!" line under it, and `./ty schedule fill` offers the discovery programme that fills a lost step, as one command. Why: [`docs/flexible-plans.md`](../flexible-plans.md).
 
-Room on the disk is `./storage.py` (free space here and on the storage disk set as `[storage] archive`); `--tidy` moves Moon videos whose pictures are made there, leaving links. `./ty moon` and each schedule step do it by themselves when the laptop has under 20 GB free, and `./schedule.py` warns when it is that low. `--processed` does the same for sessions already stacked, unless the camera or mount is in use; `--processed --install` runs it hourly (`ty-archive.timer`).
+Room on the disk is `./ty storage` (free space here and on the storage disk set as `[storage] archive`); `--tidy` moves Moon videos whose pictures are made there, leaving links. `./ty moon` and each schedule step do it by themselves when the laptop has under 20 GB free, and `./ty schedule` warns when it is that low. `--processed` does the same for sessions already stacked, unless the camera or mount is in use; `--processed --install` runs it hourly (`ty-archive.timer`).
 
 Only one command at a time can have the main camera (`cameralock.py`, the lock in `cache/camera.lock`): a second is refused with `CAMERA_BUSY`, naming the process that has it and its command line. The lock goes when that command ends, however it ends. A plain `kill` of a command using the camera ends it as Ctrl-C does, so the camera is closed (and the mount stopped) on the way out.
 
@@ -322,15 +322,15 @@ More than one camera (`docs/mono-upgrade.md`, item 0): each camera is a profile,
 - The camera in use is the one Altair's library finds plugged in, matched to a profile by `model` (part of its reported name, the profile's own name when left out) or `serial`; one that matches none is refused with what was found, and a camera other than the one a command started with is remembered (`cache/camera-in-use.json`) and that command refused, to be run again.
 - `./ty --camera NAME ...` (`TY_CAMERA`) or `[imaging] camera` chooses when both are plugged in.
 - Every frame says `INSTRUME` (the profile), `TELESCOP` (the train), `FOCALLEN` and `TY_MODEL`, and stacking refuses frames from more than one camera or focal length.
-- Each camera keeps its darks and flats, focus readings, readout and lost-frame records and patrol references under `DATA/NAME/`; the 183C's stay where they always were until `./cameras.py move-183c --go` moves them under `183c/` once (without `--go` it only says what would move).
-- `./cameras.py` lists the profiles and trains and which is in use and why.
+- Each camera keeps its darks and flats, focus readings, readout and lost-frame records and patrol references under `DATA/NAME/`; the 183C's stay where they always were until `./ty cameras move-183c --go` moves them under `183c/` once (without `--go` it only says what would move).
+- `./ty cameras` lists the profiles and trains and which is in use and why.
 - A mono camera (told from the library: raw format `YYYY` or its MONO flag) gives frames with no `BAYERPAT` and `TY_MONO`; the raw frame kept is the full sensor, as the 183C's mosaics are, and stacking and searching work on it in 2x2 blocks, or at full resolution with `[imaging] processing_scale = 1` (mono only; a colour frame's 2x2 cell is its colour pixel).
 - A camera with a cooler (the library's TEC flag) is taken down to its profile's `tec_target` (never below -5 °C, refused below) when the keeper opens it, slowly: the set point starts 0.5 °C below the sensor's own temperature and steps 0.5 °C every 30 s (1 °C a minute, about 20 minutes from a warm sensor), never one jump that could frost the window, and a camera opened again with its sensor near the target (a re-centre, a jam) is there in a step or two; every frame says `CCD-TEMP`, `SET-TEMP`, the cooler's voltage and share of its most (`TY_TECV`, `TY_TECP`, from the library's TEC voltage reading) and `TY_ONTGT`, false for a frame more than 0.5 °C off the target (kept, and flagged).
 - An imaging run keeps no frames until the ramp is done and the sensor is within 1 °C (up to 15 minutes after the ramp); a cooler at full power whose sensor has stopped getting colder stops the run and says so, and so does a cooler that will not take its target (or reads back a different one) or a sensor whose temperature cannot be read, when the camera opens or while the run waits.
 - When the cold session ends (`docs/camera-session.md`; never at a run's end, except on Windows, where each run cools for itself), the target is stepped up 3 °C a minute towards the sensor's temperature before cooling, for at most 10 minutes, then the cooler is turned off regardless; a warm-up that fails never hides the error that ended the run.
 - A camera without a cooler (the 183C) does none of this.
 
-The guide camera (Altair GPCAM MT9M034M, USB `16d0:0b2a`) is `./guidecam.py`: with no action it finds and opens it; `snap --exposure S [--gain G] [--count N]` keeps frames under `frames/guide/` (never on the status page); `install` fetches the library it needs.
+The guide camera (Altair GPCAM MT9M034M, USB `16d0:0b2a`) is `./ty guidecam`: with no action it finds and opens it; `snap --exposure S [--gain G] [--count N]` keeps frames under `frames/guide/` (never on the status page); `install` fetches the library it needs.
 
 - `pulse [--seconds 5] [--dry-run]` tests the ST4 lead to the mount: a still wait, then a pulse north, south, east and west through the camera's ST4 port, with the handset's axes read around each (tracking on for the test if it was off). 6 November 2026: all four directions moved the mount, about 36" in 5 s (0.5x sidereal).
 - This early GPCAM is opened only by the oaCapture project's libaltaircamlegacy 1.24 (in `vendor/altair-legacy/`): Altair's and ToupTek's current libraries, on Linux or Windows, do not list it (tested 2 November 2026).
@@ -341,18 +341,18 @@ The guide camera (Altair GPCAM MT9M034M, USB `16d0:0b2a`) is `./guidecam.py`: wi
 - The state file has a heartbeat every second on its own timer, and a loop that stops moving (the camera or a pulse hung) is written as `fault`.
 - `status` says the guider's state and whether it can be trusted (heartbeat under 5 s, process alive); `tell pause|resume|relock|stop [--no-wait]` leaves an order (a file of its own in `cache/guide-orders/`, a random ID, the guider's run) and waits for its result file, failing on a timeout or an unhealthy guider; a stop is taken between calibration pulses too, and is answered only once the camera is let go. 6 November 2026: on the 183M's hub through the Trust hub the camera dropped frames in every mode (gaps of about 3 s even at 0.1 s, no 2 s frame at all); read 2 x 2 binned it streams (`docs/guide-camera-fault.md`), and `shoot.py --guide` guides with it, above.
 
-The Starlight Xpress USB filter wheel (HID `1278:0920`) is `./sxwheel.py`: `status` only asks (the filter in the path and the wheel's size); `move NAME|NUMBER [--timeout S]` turns it the shorter way and waits until it is there. Names come from `[filterwheel] filters`, blank by default: the positions go by number until someone has run `move 1`, looked, and named them. A wheel still making its power-up turn reports no filters and is waited for. When the train has the wheel in it (`filterwheel = true`), each imaging frame says the position the wheel itself confirmed each time the camera opens (`FILTPOS`, and `FILTER` its name, or `position N`); a wheel that does not answer, is turning or is still on its power-up turn stops the run before a frame is kept (`FILTER_NOT_CONFIRMED`), never a frame unlabelled or with a guessed filter. A train without it (the 183C's) never asks. It needs `python3-hid` and the udev rule `./install.sh` writes.
+The Starlight Xpress USB filter wheel (HID `1278:0920`) is `./ty sxwheel`: `status` only asks (the filter in the path and the wheel's size); `move NAME|NUMBER [--timeout S]` turns it the shorter way and waits until it is there. Names come from `[filterwheel] filters`, blank by default: the positions go by number until someone has run `move 1`, looked, and named them. A wheel still making its power-up turn reports no filters and is waited for. When the train has the wheel in it (`filterwheel = true`), each imaging frame says the position the wheel itself confirmed each time the camera opens (`FILTPOS`, and `FILTER` its name, or `position N`); a wheel that does not answer, is turning or is still on its power-up turn stops the run before a frame is kept (`FILTER_NOT_CONFIRMED`), never a frame unlabelled or with a guessed filter. A train without it (the 183C's) never asks. It needs `python3-hid` and the udev rule `./install.sh` writes.
 
-Filters in the plan (`filters.py`, `docs/mono-upgrade.md` items 5 and 6), on a light path with the wheel only: `./shoot.py TARGET --filter NAME` takes the whole run in one filter; without `--filter` it is the target's goals' filter (`[goals] filter` in its programme or planned target, `filter` in `./goals.py --json`), L when they name none.
+Filters in the plan (`filters.py`, `docs/mono-upgrade.md` items 5 and 6), on a light path with the wheel only: `./ty shoot TARGET --filter NAME` takes the whole run in one filter; without `--filter` it is the target's goals' filter (`[goals] filter` in its programme or planned target, `filter` in `./ty goals --json`), L when they name none.
 
 - Before the first frame, with the camera closed, the change is one transaction: the focus move is worked out from the filters' offsets from L (one with no usable offset stops the step with `REFOCUS_NEEDED` before the wheel turns), the wheel turns and is read back (`FILTER_NOT_CONFIRMED` if it is not there), the focuser moves by the difference (the last move inward), and it settles 2 s; each time the camera opens the wheel must confirm that same position.
 - After a change, the first kept frame's star width is checked against the last run in L, and more than `[filterwheel] size_tolerance` (1.25) times wider stops the run with `REFOCUS_NEEDED`.
 - A run in L keeps its star width for that check.
 - `--filter` on a light path without the wheel (the 183C's) is refused; with nothing said, the 183C runs as it always has.
-- `./schedule.py add LABEL MINUTES --filters L:10,R:5,G:5,B:5 -- ./shoot.py TARGET` adds one step per filter (its own run and stack), minutes in proportion to frames; refused for a `--protect hard` window, which keeps one filter for its whole time.
+- `./ty schedule add LABEL MINUTES --filters L:10,R:5,G:5,B:5 -- ./ty shoot TARGET` adds one step per filter (its own run and stack), minutes in proportion to frames; refused for a `--protect hard` window, which keeps one filter for its whole time.
 - Offsets are kept by parfocal set (`[filterwheel] sets`, by default `L,R,G,B;SII,Ha,OIII`): none within a set, one from L's set to each other set.
 - Offsets kept in `cache/filter-focus-TRAIN.json` under the camera's folder are applied. **New ones cannot be added yet:** our measuring went with our focusing engines (18 December 2026), and offsets Ekos measures stay in Ekos's own database, which nothing here reads. Until that is joined up, a filter with no usable offset is focused in its own right.
-- An offset is used only when measured on at least three different nights (each night counted once) whose spread is within `[filterwheel] offset_tolerance` (16 half-steps, provisional until the focuser's steps per mm are measured); otherwise a change between sets needs its own focus (`./focus.py --auto`).
-- A verified `./focus.py --auto` on a light path with the wheel records the filter the wheel confirms as the one the drawtube is focused for, which clears an unknown focus. A run that moved the focuser without verifying focus or returning it, or a wheel that confirms no filter, marks the focus unknown, and changes of filter are refused until a focus is verified.
+- An offset is used only when measured on at least three different nights (each night counted once) whose spread is within `[filterwheel] offset_tolerance` (16 half-steps, provisional until the focuser's steps per mm are measured); otherwise a change between sets needs its own focus (`./ty focus --auto`).
+- A verified `./ty focus --auto` on a light path with the wheel records the filter the wheel confirms as the one the drawtube is focused for, which clears an unknown focus. A run that moved the focuser without verifying focus or returning it, or a wheel that confirms no filter, marks the focus unknown, and changes of filter are refused until a focus is verified.
 
 Bands (item 8): a filtered stack (the 183M's) says its camera and filter (`INSTRUME`, `FILTER` in `final.fits`), and its magnitudes are instrumental, named for what took them: `L (Optolong), 183M` (makers from `[filterwheel] makers`), never Gaia G or V. `depth.py` names the band with the colour term it fitted against Gaia G from comparison stars of different colours (`band`, `band_key`), or says there were too few. References are kept per camera and, for a filtered camera, per band (`reference/M31/L/`); `difference.py` takes the new stack's band's reference and refuses a pair from two cameras or two bands, and every candidate's `mag` carries `mag_error` (the aperture's noise in both stacks and the zero point's). `forced.py` gives each filtered measurement its own `band`. `transits.py measure` records the target's comparison `ensemble` (up to 8 stars within 1.5 G and 0.5 BP-RP) and measures a filtered night against it, in its own band. The 183C's unfiltered wording and results are as before.

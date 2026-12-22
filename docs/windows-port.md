@@ -167,7 +167,7 @@ hardware, on the oldest and newest supported Python (3.11 and 3.14).
   forward slashes (`"C:/Program Files/astap"`), which Python accepts on
   Windows. Mention single quotes (`'C:\Program Files\astap'`) once as the
   other way.
-- Help text and hints print `./mount.py ...`. Leave them; say once in
+- Help text and hints print `./ty mount ...`. Leave them; say once in
   `docs/setup.md` how that reads on Windows.
 
 Done when: on a fresh Windows machine, `install.ps1` followed by
@@ -430,7 +430,7 @@ SDK's Python samples before writing code):
 - **Readout speed.** The SDK has speed levels from 0 to a maximum the
   camera reports (`Altaircam_get_MaxSpeed`, `Altaircam_put_Speed`). A
   faster level may shorten the time a frame takes to arrive and may add
-  noise. `./camera_test.py --throughput` already times the readout speeds
+  noise. `./ty camera_test --throughput` already times the readout speeds
   the INDI driver offers; make it do the same through the SDK backend, and
   for each level report, for a 1 s exposure: the time the shutter was
   open, the time the whole frame took, the difference, and the noise in a
@@ -443,7 +443,7 @@ SDK's Python samples before writing code):
 - **How the camera is connected.** The SDK reports the model, its own
   version, the firmware version, the camera's flags, and whether a USB 3
   camera is on a USB 2 port (`ALTAIRCAM_FLAG_USB30_OVER_USB20`). Show
-  these, with the current and maximum readout speed, in `./camera_test.py
+  these, with the current and maximum readout speed, in `./ty camera_test
   --capabilities` when the SDK backend is in use. `doctor.py` gets one
   line from it: a warning when a USB 3 camera is on a USB 2 port, which is
   the same warning the Linux USB check gives today. The SDK also has a

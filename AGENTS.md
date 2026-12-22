@@ -20,7 +20,7 @@ The skills choose their steps by what a rig has (`./ty onboard`'s kit);
 that one telescope's own devices and figures (a 150P on an EQ3 Pro,
 Altair cameras, a home-made motor focuser, a Starlight Xpress wheel) are
 in `docs/agents/owner-rig.md`. For another rig, `config.toml`,
-`./doctor.py --json`, `./newhardware.py` and `docs/hardware.md` ("What to
+`./ty doctor --json`, `./ty newhardware` and `docs/hardware.md` ("What to
 expect of other equipment") say what it has and what TelescopeYoke can do
 with it.
 
@@ -52,18 +52,18 @@ to how the mount moves is tried in the demo first. Why the ban was there:
 ```bash
 ./ty context            # a short briefing: tonight, hardware, imaging run, the motion rules
 ./ty capabilities --json
-./doctor.py --json      # what is installed and connected
-./doctor.py --report    # the same as text to post as a hardware report; the site's name is left out
+./ty doctor --json      # what is installed and connected
+./ty doctor --report    # the same as text to post as a hardware report; the site's name is left out
 ```
 
-Everything runs without a telescope: `./tonight.py --demo`, `./serve.py --demo`,
-`./ty mount --demo goto M27`. `./app.py --demo` (or `TY_DEMO=1` before any
+Everything runs without a telescope: `./ty tonight --demo`, `./ty serve --demo`,
+`./ty mount --demo goto M27`. `./ty app --demo` (or `TY_DEMO=1` before any
 command) is the full demo: a pretend mount, camera and sky from
 `simulator.py`, with the real imaging and centring code and the hand-focus aid
 running on them and every file kept under `demo/`. Not in it: `focus.py --auto`
 (refused there, as it would hand over the real camera and focuser; Ekos has its
-own Simulators profile), PHD2 (`./phd2.py sim`, PHD2's own simulator) and EQMod
-(`./indimount.py sim`).
+own Simulators profile), PHD2 (`./ty phd2 sim`, PHD2's own simulator) and EQMod
+(`./ty indimount sim`).
 
 ## Public home
 
@@ -76,6 +76,12 @@ ryanclinton.uk through its inbox (`~/ryanclinton.uk/POSTING.md`), and links
 given out point there (the owner, 8 December 2026).
 
 ## Layout
+
+The scripts are in `scripts/` (since 22 December 2026); the root keeps `ty`,
+the installers, the project files and each install's data. Every script runs
+as `./ty NAME` (`./ty mount status` is `scripts/mount.py status`), which is
+how to type them and how the docs give them. `config.ROOT` is the checkout,
+`config.SRC` the scripts' folder.
 
 The full list of modules is `docs/architecture.md`; what an agent needs
 to operate each is `docs/agents/modules.md` (a new module gets its line in
@@ -110,10 +116,10 @@ a motor's creep rate. `mount.py stop` is always allowed.
    say each move first.) A question ("why did you stop pointing north?") is
    answered, not taken as a move; the night's plan goes on as it was.
    When a move or the link fails twice the same way, stop retrying and
-   look at the evidence (`./mount.py status`, the last frames) before the
+   look at the evidence (`./ty mount status`, the last frames) before the
    next try or before asking for hands on the kit. Where the sky is clear
    is what the camera's stars, the airports and the person say, ahead of
-   the skyline: `./polaralign.py --clearest --toward BEARING`. Never remove `MOTION_LOCKED`, and never move on
+   the skyline: `./ty polaralign --clearest --toward BEARING`. Never remove `MOTION_LOCKED`, and never move on
    the example site (`Mount.may_move` refuses every movement, whichever
    command asks, while the lock is there or until config.toml has the
    person's own site; stopping never goes through it). One command moves
@@ -133,8 +139,8 @@ a motor's creep rate. `mount.py stop` is always allowed.
    Without a handset (`direct.py`) the same refusals stand in for it: no
    movement until home has been recorded, and no GoTo until a person has
    watched which way the Dec motor turns. When the person says the tube is
-   at home, run `./mount.py sethome` for them: their word is the go;
-   `./mount.py truehome` records the home `findhome` measured by itself. Never
+   at home, run `./ty mount sethome` for them: their word is the go;
+   `./ty mount truehome` records the home `findhome` measured by itself. Never
    answer the Dec direction for them, nor a `ty onboard --confirm` they have
    not given.
    `doctor.py --probe` sends a port only questions that read, and only a
@@ -169,8 +175,8 @@ a motor's creep rate. `mount.py stop` is always allowed.
   fresh session takes the night over (`./ty jobs --adopt`).
 - **The schedule runs the night.** The night's observing,
   as settled in the evening's talk, goes into
-  `./schedule.py` (`add`, `fill`, `wait PID` for a step already running)
-  before it starts, and `./schedule.py run` carries it from step to step;
+  `./ty schedule` (`add`, `fill`, `wait PID` for a step already running)
+  before it starts, and `./ty schedule run` carries it from step to step;
   the agent plans and changes the schedule, not chains the commands
   itself. What the schedule shows is what is happening. Direct commands
   stay for checks, faults and what the person asks for there and then,
@@ -243,7 +249,7 @@ a motor's creep rate. `mount.py stop` is always allowed.
   it (2 December 2026, the fourth time after 18, 19 and 24 November): an
   analysis that runs for minutes is written as a project command first.
 - When the person says when they will bring the scope in tonight (an
-  alarm, rain coming), record it at once: `./schedule.py coming-in HH:MM
+  alarm, rain coming), record it at once: `./ty schedule coming-in HH:MM
   "why"` (`all-night` when it stays out). With a time recorded, the night's
   end takes no dawn flats and warms the camera as soon as it parks
   (29 November 2026: flats queued for 07:00 held the warm-up while the
@@ -263,14 +269,14 @@ a motor's creep rate. `mount.py stop` is always allowed.
   kept record's shape and its schema together, or the write is refused.
 - The sky: before putting lost stars, bad frames or failed guiding down to
   dew, focus or the kit, look at the satellite, the radar, the forecast and
-  the camera's figures (`./clouds.py --approach`, `./rain.py`,
-  `./clouds.py --history`). Say what was measured apart from what was
+  the camera's figures (`./ty clouds --approach`, `./ty rain`,
+  `./ty clouds --history`). Say what was measured apart from what was
   inferred (the satellite's own movement, a model's wind, the camera's
   stars), and say "unknown" when the evidence does not settle it.
 - A cloud or rain arrival is a guide, not a promise: several of our own
   calculations giving the same time is not a reason to trust it, and nor are
   the forecast centres agreeing (they share data). What a method is
-  worth is what `./clouds.py --scores` says it has done against what was
+  worth is what `./ty clouds --scores` says it has done against what was
   seen: the sky checks, the radar and every imaging frame, each judged by
   one star rule (20 or more clear, under 8 cloud, between unknown). The
   arrival is the change from cloud to clear, not the first clear look; a
@@ -294,8 +300,8 @@ a motor's creep rate. `mount.py stop` is always allowed.
   the README ("Hardware"). The version is in
   `pyproject.toml` and `agent.VERSION`, each release has a section in
   `CHANGELOG.md`, and the download links in the README and the home page
-  name the release's zip. `./release.py` checks that all of these agree and
-  builds the zip; `./release.py --publish` tags the commit and publishes it.
+  name the release's zip. `./ty release` checks that all of these agree and
+  builds the zip; `./ty release --publish` tags the commit and publishes it.
 
 ## More
 

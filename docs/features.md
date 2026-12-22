@@ -155,7 +155,7 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 
 Every script and what it does: [Commands](commands.md).
 
-**Planned.** This is what `./serve.py` shows, to watch from indoors:
+**Planned.** This is what `./ty serve` shows, to watch from indoors:
 tonight's verdict and the targets worth pointing at, ranked for your sky.
 
 ![The status page: tonight's verdict, a live imaging run with its quality readings, the stacked picture, the best targets, the night's timeline and the state of the kit](dashboard.jpg)

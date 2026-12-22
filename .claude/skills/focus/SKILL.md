@@ -2,7 +2,7 @@
 name: focus
 description: Check and, if needed, improve the telescope's focus, with the motor focuser where the rig has one and by hand where it does not. Use when the person says to focus, that the stars look soft or bloated, or as the focus step of nightly-setup. Measures first, says the level, and only focuses when it is worse than usual or the person asks.
 compatibility: telescopeyoke at the telescope with the camera plugged in; the motor focuser (firmware/focuser) where the rig has one
-allowed-tools: Bash(./focus.py --auto --dry-run) Bash(./focus.py --check) Bash(./ty mount status) Bash(./ty onboard *) Bash(./onboard.py *)
+allowed-tools: Bash(./ty focus --auto --dry-run) Bash(./ty focus --check) Bash(./ty mount status) Bash(./ty onboard *) Bash(./ty onboard *)
 ---
 
 # Focus
@@ -32,7 +32,7 @@ by an old half-step offset.
    `cache/focuser-position.json`, the job logs and the last night's notes. Work
    on a light since the last star focus, and no move in since, makes focus the
    leading explanation: test it first, and it is settled only when stars show.
-2. Where those do not say: ask the person how far out it looks, then `./focus.py --auto` (Ekos).
+2. Where those do not say: ask the person how far out it looks, then `./ty focus --auto` (Ekos).
 3. A second part of the sky that the sky evidence or the person says is clear;
    the pointing (a plate solve, a search round the aim); the exposure, gain,
    offset and filter against the last good frames.
@@ -49,16 +49,16 @@ way (17 October 2026: HFR 1.86 at the start, 3.52 after a stopped run).
 
 1. The telescope must point at a rich star field in a part of the sky the
    person said is clear. If it does not, the GoTo to one is a move, under
-   nightly-setup's rule: in setting up, the field `./polaralign.py --where`
+   nightly-setup's rule: in setting up, the field `./ty polaralign --where`
    names, so the polar check can start from the same place.
-2. `./focus.py --check`: three frames, about 15 seconds; nothing turns, unless
+2. `./ty focus --check`: three frames, about 15 seconds; nothing turns, unless
    the focuser is still at a light's focus (above).
    Tell the person the number and what it is against, in one line:
    "Focus now HFR 1.86, usual 2.38: good." A rig with no usual yet: say
    the number, and that the first good focus becomes the usual.
 3. **Good** (within 10% of the usual best): say so and move on. Do not
    focus unless the person asks.
-4. **Soft**, or asked: with the motor focuser, `./focus.py --auto` below; without
+4. **Soft**, or asked: with the motor focuser, `./ty focus --auto` below; without
    one, the hand aid below.
 5. Report the HFR it ends on. Well above the usual: suggest the cause in
    this order: cloud or haze (ask what the sky looks like), dew on the
@@ -70,14 +70,14 @@ An imaging run focuses itself again when its stars widen, the camera kept cold (
 `--no-refocus`, another camera driver) it says `focus may be going` with the figures, as an event: judge whether stopping for a
 focus run is worth it (rarely in a transit, usually with hours still to image).
 
-Ekos focuses with the camera as cold as the keeper has it. A focus made warm: once the keeper has it cold, `./focus.py --check`;
+Ekos focuses with the camera as cold as the keeper has it. A focus made warm: once the keeper has it cold, `./ty focus --check`;
 whether cold moves the best focus has not been measured, so keep the two figures.
 
 Focus comes before anything that plate-solves.
 
-## With the motor focuser: `./focus.py --auto` (Ekos)
+## With the motor focuser: `./ty focus --auto` (Ekos)
 
-`./focus.py --auto` is Ekos's autofocus (`ekos.py`), since 18 December
+`./ty focus --auto` is Ekos's autofocus (`ekos.py`), since 18 December
 2026; our own focusing engines are gone, and no new focusing, star-finding
 or curve code is written. It hands the main camera to INDI cold, at the
 keeper's own target (no warm-up; with a driver other than KStars's newer one
@@ -87,7 +87,7 @@ the camera goes back to the keeper. The focuser's server must be running first
 (below). A run Ekos does not verify (its final
 HFR measured where it ended) is refused as FOCUS_UNKNOWN, and no frames
 are taken at that focus. The focuser is myFocuserPro2 on INDI (port 7625,
-`./ty bg myfp2 --kind service -- ./myfp2.py serve`).
+`./ty bg myfp2 --kind service -- ./ty myfp2 serve`).
 
 - Ekos runs from KDE's KStars 3.8.6 Flatpak: Donut Buster, and Scan for
   Start Position after a failed run. Neither found focus from about 2,090 counts out (20 December 2026), so start near it. HFR -1, or
@@ -97,7 +97,7 @@ are taken at that focus. The focuser is myFocuserPro2 on INDI (port 7625,
   sees doughnuts it cannot measure, or noise it takes for stars. The person's word on how
   far out it is beats the HFR: on 18 December "about 5 mm too far out, go
   in" (6,400 counts) was what made it work.
-- Run it as a job (`./ty bg focus -- ./focus.py --auto`); it reports
+- Run it as a job (`./ty bg focus -- ./ty focus --auto`); it reports
   Ekos's own lines and each `HFR h at count`. Say only a fault, or the
   end: where it focused and the HFR.
 - Asked for progress: `./ty jobs focus --tail 5`, one line.
@@ -106,10 +106,10 @@ While the motor focuser is plugged in, never ask for a hand on the knob.
 
 ## Without one: by hand
 
-**The spoken hand-focus aid (`./focus.py` with no option) only with the
+**The spoken hand-focus aid (`./ty focus` with no option) only with the
 person at the knob, and only after asking them.** On a rig whose motor
-focuser is confirmed (`ty onboard`), plain `./focus.py` refuses and names
-`--auto`; the aid there is `./focus.py --hand`. Before it: `./focus.py
+focuser is confirmed (`ty onboard`), plain `./ty focus` refuses and names
+`--auto`; the aid there is `./ty focus --hand`. Before it: `./ty focus
 --check` in the filter in use, say the number against the usual, and if
 it is soft or sees no stars, ask whether it is cloud. Run the aid only
 when they say the sky is clear there and they are at the telescope to
@@ -121,5 +121,5 @@ read "no star in view", then HFR 1.5 with nobody touching the knob. The
 person: "if im not there to tell you if its cloud or not there is no
 point in running it".
 
-`./focus.py --field` (the aid with tones, after a GoTo to a bright star)
+`./ty focus --field` (the aid with tones, after a GoTo to a bright star)
 only when they ask for it.

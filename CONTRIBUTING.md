@@ -10,7 +10,7 @@ If you try telescopeyoke on your own mount or camera, say what happened,
 working or not. That is how the table of what has been tried, in
 [docs/hardware.md](docs/hardware.md), grows; your GitHub name goes beside your row if you want it there.
 
-1. Run `./doctor.py --report` (or press "Write a hardware report" on the
+1. Run `./ty doctor --report` (or press "Write a hardware report" on the
    application's Doctor screen). It writes out what the computer is, what the
    handset says the mount is, and every check. It leaves out your location
    and moves nothing.
@@ -26,11 +26,11 @@ an issue: ask in
 
 ```bash
 ./install.sh --demo           # the libraries, then TelescopeYoke (demo) in its window
-./tonight.py --demo
-./mount.py --demo goto M27
+./ty tonight --demo
+./ty mount --demo goto M27
 ```
 
-`./doctor.py` shows what is installed and connected.
+`./ty doctor` shows what is installed and connected.
 
 ## Code
 

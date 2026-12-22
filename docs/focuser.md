@@ -6,10 +6,10 @@ A stepper motor on the focuser's shaft, driven by an Arduino Nano on a USB
 lead. The Nano runs myFocuserPro2, INDI's own driver turns it, and Ekos
 focuses with it, with nobody's hand on the telescope.
 
-    ./ty bg myfp2 --kind service -- ./myfp2.py serve    the focuser's INDI server, port 7625
-    ./focus.py --check                                  measures; nothing turns
-    ./focus.py --auto --dry-run                         the settings Ekos would be given
-    ./focus.py --auto                                   the 183M handed to INDI cold, Ekos focuses, handed back
+    ./ty bg myfp2 --kind service -- ./ty myfp2 serve    the focuser's INDI server, port 7625
+    ./ty focus --check                                  measures; nothing turns
+    ./ty focus --auto --dry-run                         the settings Ekos would be given
+    ./ty focus --auto                                   the 183M handed to INDI cold, Ekos focuses, handed back
 
 A focus Ekos does not verify (completed, and an HFR measured where it
 stopped) is FOCUS_UNKNOWN, and frames are refused until one is. Ekos runs
@@ -18,7 +18,7 @@ after a failed run) or the distro's 3.6.2 with `[focuser] ekos = "system"`.
 First focus: M45 at 00:41 on 18 December 2026, 14371, HFR 2.14.
 
 If it does not answer: is the server running (`./ty jobs`), is the Nano on USB
-(`lsusb`, 1a86:7523), is its 12 V on. **Never `./focuser.py flash` to mend a
+(`lsusb`, 1a86:7523), is its 12 V on. **Never `./ty focuser flash` to mend a
 fault:** it replaces myFocuserPro2 with our retired firmware, and Ekos can then
 no longer focus.
 
@@ -108,7 +108,7 @@ it comes. The socket positions are the A4988's.
 | R8 | GND | GND | GND |
 
 The readings in the last column were taken on 10 November 2026 with
-`./focuser.py vref`: 12 V out, driver out, the A2 lead in each CN3 hole,
+`./ty focuser vref`: 12 V out, driver out, the A2 lead in each CN3 hole,
 starting across from the hole marked VIN (CN2). EN, STEP and DIR read just
 as the Nano sets them after a restart (high, low, low), which confirms the
 order of the row. "Not low" can mean floating or held high; the Nano can't
@@ -160,7 +160,7 @@ it was seated by that kind of guess. Before the first power-up:
 2. Find which socket hole is joined to the green terminal's VIN screw: the
    meter on continuity, one probe on the screw.
 3. Find the holes joined to GND the same way. The Nano can find the GND holes
-   too: `./focuser.py vref` with A2 on the hole reads about 0 V.
+   too: `./ty focuser vref` with A2 on the hole reads about 0 V.
 4. Seat the driver with its printed VM pin in the VIN hole and its GND pin
    beside it in a GND hole.
 
@@ -169,7 +169,7 @@ sense resistors. 1.1 V is about 0.78 A RMS, and BTT's factory setting of
 1.2 ± 0.1 V is about 0.85 A. Turning the pot clockwise lowers it. The formula
 holds only for BTT's resistors. The unbranded drivers' resistors are
 unknown, so their volts weren't amps. A meter on the pot cross-checks
-`./focuser.py vref` (A2 against the 1.1 V bandgap).
+`./ty focuser vref` (A2 against the 1.1 V bandgap).
 
 **Commissioning, when the BTT drivers and the meter come.** Every probe and
 lead goes on or comes off with the 12 V out. The motor stays plugged in the
@@ -191,19 +191,19 @@ whole time the 12 V is in.
    with 12 V out.
 5. **Read the pot with the driver off:** the Nano leaves EN high, so the
    motor outputs are off. 12 V out, then the A2 lead on the pot top, then
-   12 V in. Run `./focuser.py vref`. 12 V out before moving the lead. Then put
+   12 V in. Run `./ty focuser vref`. 12 V out before moving the lead. Then put
    the meter's probes on the pot top and a GND screw, 12 V in, and read it
    again. Note both readings. Leave the pot near its factory 1.2 V unless it
    is outside 1.0 to 1.3 V.
 6. **Turn it, unloaded, on the bench:** mark the shaft, say what to watch,
-   then `./focuser.py move 4096`. That should be exactly one turn at 1/8 (two
-   turns at 1/4, half a turn at 1/16). Then `./focuser.py move -4096` back.
+   then `./ty focuser move 4096`. That should be exactly one turn at 1/8 (two
+   turns at 1/4, half a turn at 1/16). Then `./ty focuser move -4096` back.
    Both directions must turn. After a few runs, feel the driver and motor:
    warm is fine, too hot to touch is not.
 7. **Never plug or unplug the driver or the motor with 12 V in.**
 8. **If one direction fails again, stop.** Don't try a third driver. With
    12 V out, put the meter's probes on the driver's DIR pin and GND. Then
-   12 V in and `./focuser.py move` each way, reading DIR during each. Do the
+   12 V in and `./ty focuser move` each way, reading DIR during each. Do the
    same for VCC_IO and VM. The same symptom on a BTT driver would point at
    something shared, not the drivers.
 9. **Only then fit it to the focuser** on the reinforced bracket.
@@ -277,9 +277,9 @@ with the USB lead out.
 
 Then:
 
-    ./focuser.py flash         load the firmware; tries the old bootloader, then the new
-    ./focuser.py test          a quarter turn one way, then back
-    ./focuser.py move 200      that many half-steps; 4096 is one turn, minus is the other way
+    ./ty focuser flash         load the firmware; tries the old bootloader, then the new
+    ./ty focuser test          a quarter turn one way, then back
+    ./ty focuser move 200      that many half-steps; 4096 is one turn, minus is the other way
 
 On the 150P, with the motor in place of the knob on the bracket's side, a
 plus move takes the drawtube out and a minus move brings it in. (That is how it was meant; on 3 December 2026 the owner saw
@@ -295,9 +295,9 @@ How far the motor really turns, how much slack its gears have, and how
 closely it comes back to a place can be measured with no stars, off a
 camera looking down on the shaft:
 
-    ./focuser.py bench --watch http://PHONE:4747/video     a phone running DroidCam
-    ./focuser.py bench --watch /dev/video2                 a webcam
-    ./focuser.py angle --pictures a.jpg b.jpg              the stick's angle in pictures already taken
+    ./ty focuser bench --watch http://PHONE:4747/video     a phone running DroidCam
+    ./ty focuser bench --watch /dev/video2                 a webcam
+    ./ty focuser angle --pictures a.jpg b.jpg              the stick's angle in pictures already taken
 
 On the shaft, a printed protractor cut out round the motor and a thin stick
 (a cocktail stick) across its middle, turning with the shaft, blacked all
@@ -345,7 +345,7 @@ that hair's breadth moved the focus aid's reading from 3 to 11 to 20, so
 focus is that sensitive; the motor comes back within 0.1°. The slack is
 some thirty half-steps, not the thousand seen before the screws were
 tightened, so the 1536 overshoot is far more than needed: on the telescope
-`./focus.py --measure-backlash` sets it, coupler and load included.
+`./ty focus --measure-backlash` sets it, coupler and load included.
 
 ## When the motor cannot lift the drawtube
 
@@ -360,7 +360,7 @@ shaft, the coupler and the focuser's shaft tells them apart: all three
 still in line and nothing moved is a stall; the line broken at the
 coupler's motor end or focuser end is slip there. What worked: point where the weight pulls the drawtube in (M31,
 east of the meridian, that night), set it a little out of focus by hand,
-and let `./focus.py --walk-in` bring it in. It reached HFR 1.58, the
+and let `./ty focus --walk-in` bring it in. It reached HFR 1.58, the
 sharpest yet, and stops two moves past the best (at most 64 half-steps
 inside it), since it cannot go back. Far out, the search (`--find`) now
 follows the doughnuts' size and turns back the moment they grow. 
@@ -376,7 +376,7 @@ turns easily by hand and its centre thumbscrew makes no difference to it;
 the stiffness felt turning the motor's shaft by hand is the motor's own 64:1
 gearbox, which is normal. So "nothing moved" did not show the focuser too
 stiff, as first written here. To see a move, use a fast one with a strip
-of tape on the coupler: `./focuser.py move 4096 --ms 3` turns once in
+of tape on the coupler: `./ty focuser move 4096 --ms 3` turns once in
 about 12 seconds. The coupler has one of its two grub screws; the second
 is to be fitted.
 
@@ -384,7 +384,7 @@ The 150P's focuser is most likely a Crayford-style friction drive, not
 rack and pinion (unconfirmed until seen from underneath:
 [research notes](research/focuser-stiffness-2026-10-20.md)): a smooth 4 mm
 shaft pressing on a flat on the drawtube, which spins without moving the
-tube if the pressure is too little or the flat greasy. `./focuser.py look
+tube if the pressure is too little or the flat greasy. `./ty focuser look
 --watch URL` keeps one picture from the phone, for marking which screw is
 which.
 
@@ -479,14 +479,14 @@ drawtube with the camera on, which fits everything since 19 October. The walk-in
 slack and then in to it: a move of only the few half-steps it had gone
 past was lost in the slack before the drawtube rose.
 
-### Finding where the turn is lost (`./focuser.py load-test`)
+### Finding where the turn is lost (`./ty focuser load-test`)
 
 In daylight, on the telescope with the camera on: the blacked stick and the
 printed protractor on the focuser's other knob (it shares the motor's
 shaft through the coupler), the phone looking straight down on it as on the
 bench, then
 
-    ./focuser.py load-test --watch http://PHONE:4747/video
+    ./ty focuser load-test --watch http://PHONE:4747/video
 
 It turns 256 half-steps (22.5°) three times out, three in and three out
 again, reads how far the knob really turned each time, and says what share
@@ -511,7 +511,7 @@ Its answer and pictures are kept like the bench's, in
 Nano on the hub (3-2.2) and the drawtube set about a quarter turn out by
 hand, two walk-ins found the stars unchanged: HFR 9.75 to 9.99 over 384
 half-steps in, then doughnuts of 58, 58 and 59 px over 256. Three
-`./focuser.py test` quarter turns, watched at the telescope, left the knob
+`./ty focuser test` quarter turns, watched at the telescope, left the knob
 still while the motor ran. So the motor turned and the knob did not, inward
 as well as out: the coupler slipping on the shaft, or the bracket, not a
 motor too weak to lift. Focus was then by hand with the spoken aid. A
@@ -546,7 +546,7 @@ than tape.
 
 **31 October 2026**: the thermistor is wired on the Nano's screw-terminal
 board as in the table, its plug cut off. The firmware's `:T` answers the
-average of 16 readings at A0, and `./focuser.py temp` turns that into
+average of 16 readings at A0, and `./ty focuser temp` turns that into
 degrees (B3950, 10 kΩ at 25 °C): 18.5 °C indoors, the ring lug hanging
 loose. A lead off or a short reads as no temperature. A BME280 would need
 A5 for its clock, so adding one moves the resistor's supply end to A1 to
@@ -577,11 +577,11 @@ A stronger, solder-free drive for the Printables NEMA 17 bracket
   October the 4 × 5 metal one replaced the printed coupler on the 28BYJ-48:
   it fits both shafts well, with a grub screw on the motor shaft's flat.
   The same afternoon the Nano went onto a screw-terminal board (IN1 to IN4
-  on D4 to D7 as before) and `./focuser.py test` turned the focuser a
+  on D4 to D7 as before) and `./ty focuser test` turned the focuser a
   quarter turn out and back, felt by hand; it was left 64 half-steps in
   from where it stood.
   Two other couplers came with bores far too big. The gear slack has not
-  been measured with it on (`./focus.py --measure-backlash`);
+  been measured with it on (`./ty focus --measure-backlash`);
 - fixings: a Nano screw-terminal board and M3 screws.
 
 For the camera's temperature (below) an M3 ring-lug 10 kΩ B3950 thermistor
@@ -606,7 +606,7 @@ the green terminal (+ to VIN), and the Nano's GND under the same GND screw:
 there is no GND by STEP and DIR, nor a 5 V pin, so the board makes its own.
 The motor lead's black plug goes straight on the 1A/1B/2A/2B pins. With no
 meter, the current is set from the Nano: a jumper wire from A2 to the
-driver pot's metal top, 12 V on, and `./focuser.py vref` shows the voltage
+driver pot's metal top, 12 V on, and `./ty focuser vref` shows the voltage
 live (measured against the Nano's 1.1 V reference, "nothing on A2" when the
 wire is off) while the pot is turned to about 1.1 V, about 0.8 A.
 Seated the wrong way round it read 0.92 V, then 0.17 V, meaningless
@@ -622,7 +622,7 @@ time and minus only hums and clicks in place, whatever the order, speed
 (2 or 20 ms), wake time (5 or 200 ms) or motor plug orientation, with DIR
 from D10, tied to GND at the Nano or the board, or fed straight onto the
 driver's own DIR pin. Ruled out with the Nano as a continuity tester
-(`./focuser.py vref`, A2 against GND, 12 V out, driver pulled): the board
+(`./ty focuser vref`, A2 against GND, 12 V out, driver pulled): the board
 joins socket holes 3-4 through one coil and 5-6 through the other, and
 not 4 to 5, so the board's motor tracks, the plug (2B 2A 1A 1B) and the
 coils are right. That points at the spare driver itself, not proven (it
@@ -639,4 +639,4 @@ The whole bench session, with the evidence and open questions, is in
 [nights/2026-11-09/nema-bench.md](nights/2026-11-09/nema-bench.md).
 
 
-A printable degree dial for the focus knob is `./focusdial.py --diameter MM` (default 40): a strip for the knob's rim and a disc for its end, at true size with a 50 mm check bar, saved as `web/focus-dial.svg` and served by the status page. One degree on a 40 mm knob is about the f/5 critical focus zone.
+A printable degree dial for the focus knob is `./ty focusdial --diameter MM` (default 40): a strip for the knob's rim and a disc for its end, at true size with a 50 mm check bar, saved as `web/focus-dial.svg` and served by the status page. One degree on a 40 mm knob is about the f/5 critical focus zone.

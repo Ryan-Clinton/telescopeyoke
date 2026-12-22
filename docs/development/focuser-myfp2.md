@@ -110,9 +110,9 @@ much code as the firmware change it avoids, and all of it ours.
 ## Approved, and ready for the bench (17 December 2026)
 
 The DRV8825 build with the two pins changed in its `myBoards.h` (no wire moved), our motor
-current and 1/64 kept. `./myfp2.py build` fetches release 338, checks its SHA-256, sets
+current and 1/64 kept. `./ty myfp2 build` fetches release 338, checks its SHA-256, sets
 `DRV8825DIR 10` and `DRV8825STEP 9`, and compiles (47%); `flash` loads it; `setup` sets our
-speed and its own backlash off; `status` reads it back. `./focuser.py flash` puts ours back.
+speed and its own backlash off; `status` reads it back. `./ty focuser flash` puts ours back.
 
 - Speed: step mode 1 (its D5-D7 drive nothing here), FAST, step delay 6400 us: the timer's
   period is then 6.4 ms a microstep, our proven 20 ms a half-step. Raised later in steps.
@@ -126,7 +126,7 @@ speed and its own backlash off; `status` reads it back. `./focuser.py flash` put
   refocus.py's size trigger does the work until a DS18B20 is fitted.
 
 Before and after: `flash` keeps our kept count beside the build and forgets it, since once
-myFP2 has turned the motor it says nothing of where the drawtube is (after `./focuser.py flash`
+myFP2 has turned the motor it says nothing of where the drawtube is (after `./ty focuser flash`
 too: a star focus or a landmark sharpen finds it again). `setup` sends nothing unless the Nano
 answers as release 338's DRV8825 build, syncs the count to 20000 where the drawtube stands and
 holds moves to 0..40000 (about 1.6 turns either way, clear of both stops, which are not looked
@@ -142,9 +142,9 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
 
 ## On the Nano (17 December 2026, 12:33-13:25, the focuser plugged into this laptop indoors)
 
-- `./myfp2.py flash`: loaded on the Nano (atmega328old); our count, -16932 (zero set by hand on
+- `./ty myfp2 flash`: loaded on the Nano (atmega328old); our count, -16932 (zero set by hand on
   20 November), kept in `cache/myfp2/position-before-myfp2.json` and forgotten.
-- `./myfp2.py setup`: it answered as `DRV8825_M_MT_F_BT 338`; step mode 1, speed 2 (fast),
+- `./ty myfp2 setup`: it answered as `DRV8825_M_MT_F_BT 338`; step mode 1, speed 2 (fast),
   6400 us, coil power 0, both backlash 0, max step 40000, position 20000, all read back.
 - INDI 1.9.9's `indi_myfocuserpro2_focus` on its own server (port 7699, its own socket),
   9600 baud: connected, position 20000 (kept through the restart that opening the port makes),
@@ -157,7 +157,7 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
 - Speed: one turn (12,800) in 85 s, 6.6 ms a microstep: our old speed.
 - Stop: a move to 26400 stopped by `FOCUS_ABORT_MOTION` 20 s in: it stood at 23112, unchanged
   5 s later, the move idle.
-- Restart: opening the port directly (`./myfp2.py status`) more than 10 s after a move: 21000
+- Restart: opening the port directly (`./ty myfp2 status`) more than 10 s after a move: 21000
   kept, reverse kept. A move to 22000 and the port reopened at once: 22000 kept too, so the
   save came sooner than the 10 s the source suggests, or that open did not restart the Nano;
   not told apart. 12 s after a move back: 20000.
@@ -167,7 +167,7 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   cap on there is no target for it, and a stepper that is not stalling does not lose steps.
   Whether focus comes back is shown by Ekos's runs on stars, the first clear night.
 - The INDI backend (`[focuser] backend = "indi"`, off until the owner's rig moves to it):
-  `./myfp2.py serve` runs the driver on its own server (port 7625; the camera's 7624 is
+  `./ty myfp2 serve` runs the driver on its own server (port 7625; the camera's 7624 is
   restarted by camera.py), and `myfp2.IndiFocuser` answers as `focuser.Focuser`. A move is done
   only when a fresh count equals the one asked for (1.9.9's `isMoving()` reads a failed serial
   exchange as "not moving"); one not reached in time is stopped and our position forgotten,
@@ -187,26 +187,26 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
   above 14400 the landmark routine would hit the limit. Star focus is fine inside it; the
   limit is set from where star focus falls on the first clear night, not before.
 - Ekos on the real kit (17 December, 13:58, cap on): profile "TY focus" (localhost:7625, the
-  Altair driver and MyFocuserPro2, both online; `./ty bg myfp2 --kind service -- ./myfp2.py serve --camera` runs the server).
+  Altair driver and MyFocuserPro2, both online; `./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera` runs the server).
   A frame through Focus's `capture()` came from the 183M, focuser read at 19950, HFR -1 (no
   stars). An autofocus with no stars (step 100, travel 3000): four frames without stars,
   "Autofocus failed, moving back to initial focus position 19,950", then it restarted by
   itself, moved out 1000 and in 500, found none and aborted at 20448, not at its start. So
   after a failed Ekos run our side puts the focuser back where the run began, checked on a
   fresh count. Exposure and gain are not on Focus's D-Bus interface (KStars 3.6.2).
-- `./ekos.py focus` (17 December, 14:45, cap on): starts KStars on "TY focus" with our settings
+- `./ty ekos focus` (17 December, 14:45, cap on): starts KStars on "TY focus" with our settings
   (Linear 1 Pass, 1 s at gain 1500, 200 counts a step, 4 out, backlash 100, travel 3000), runs
   Ekos's autofocus over D-Bus and follows it. With no stars Ekos failed, restarted itself and
   failed again (it thought its start was 20022 by then); the command aborted it and put the
-  focuser back at 19950, checked on a fresh count. On a clear night: `./ekos.py focus` with
+  focuser back at 19950, checked on a fresh count. On a clear night: `./ty ekos focus` with
   the scope on a star field, the cap off.
 - 17 December night, on M45 at 23:26: the stars were doughnuts about 350 px across (5 s,
   full frame): star focus "by count" (-16932, put back from the light's focus by the offset,
   not measured since 16 December) was well off, perhaps 2,000-3,000 old half-steps, side
-  unknown. Ekos's run as set (out 800, travel 3000) cannot reach that; `./ekos.py focus` now
+  unknown. Ekos's run as set (out 800, travel 3000) cannot reach that; `./ty ekos focus` now
   takes `--step`, `--out` and `--travel` for a far start (e.g. 1000, 6, 15000). Not run: the
   scope came in before the camera was free. focuser.py through IndiFocuser was tried once
-  (`./focuser.py move 1`, 3 counts): the driver took the new position but no fresh count came
+  (`./ty focuser move 1`, 3 counts): the driver took the new position but no fresh count came
   within 30 s, so it reported "did not reach"; a 3-count move may finish before the next
   poll or not report Busy at all: to fix before the backend is used. The focuser is at 19947.
 - 17 December 23:36-23:57, on M45 through a broken gap, Ekos's run did not reach focus:
@@ -252,7 +252,7 @@ out-and-back moves to the same place against the camera's view of a fixed mark. 
 
 ## Ekos the focusing engine (18 December 2026)
 
-`./focus.py --auto` (and so `refocus.py` in an imaging run) is Ekos's autofocus:
+`./ty focus --auto` (and so `refocus.py` in an imaging run) is Ekos's autofocus:
 `ekos.with_camera` has the keeper warm the 183M and close it, starts the camera's driver on the
 focuser's own server through its FIFO, turns its cooler off (`indicam.uncooled`; handed over cold until
 20 December 2026), Ekos focuses, and the keeper takes it back and cools it. Only a verified

@@ -41,7 +41,7 @@ at the channel page, so the user ended up finding the failures. On
 | 1 Nov | "how come i can never see the live stream on youtube?" | Same thing: ingest connected, broadcast `isUpcoming`, "This live event will begin in a few moments", Dual stream still on | Dual stream switched off at 23:02; **live at 23:05**. Keyframes set to every 2 s. "Keep Dual stream off" written into `docs/streaming.md` (fa1267b). The YouTube API sign-in was set up the same night (23:47) |
 | 2 Nov | "i think this is the 4th night in a row i have had to ask why i cant see anyting on youtube" | YouTube **ends a broadcast** when the stream pauses (the stream stopped after 5 quiet minutes at 19:03) and doesn't open a new one. Every broadcast on the channel was "complete" | `youtube.py` opens a broadcast when there is none (92ede92); broadcasts are made with auto-stop off so a pause doesn't end them. Then found the auto-start problem (point 3 above), so the broadcast is now opened **before** the stream starts sending (`open_youtube_first`) |
 | 2 Nov | YouTube title still said "Nova hunt" | The user was on the ended broadcast; a restart for testing had made a new one | Use `youtube.com/@TelescopeYoke/live`, which always goes to the current one |
-| 4 Nov | "https://www.youtube.com/@TelescopeYoke still says im live" | After the night ended (05:24) the stream went **back on air three times** because post-night processing (restack, patrol sweep, depth runs) looked like a run. The last broadcast was left open | Only a capture makes a run current; every stop ends the YouTube broadcast (132ca6d); `./stream.py youtube-end` added (a02372e) |
+| 4 Nov | "https://www.youtube.com/@TelescopeYoke still says im live" | After the night ended (05:24) the stream went **back on air three times** because post-night processing (restack, patrol sweep, depth runs) looked like a run. The last broadcast was left open | Only a capture makes a run current; every stop ends the YouTube broadcast (132ca6d); `./ty stream youtube-end` added (a02372e) |
 | 12 Nov | (Asked for) stream off during cloud watching | The cloud watch's frames put the stream on air | Cloud-watch frames no longer count (6b54a72) |
 | 13 Nov | "streams dont sem to be running" | The AMD graphics card hung when the laptop woke from sleep at 22:04; the stream's start-up test of the card got stuck | Falls back to encoding on the processors (3518785). **I said "YouTube and Twitch went live again at 23:20" without checking the channel page** |
 | 15 Nov | "youtube stream does not seem to be up", then "still not seeing anything on youtube" | Laptop sending fine since 19:50. Google refused the sign-in (`invalid_grant: Token has been expired or revoked`), so no broadcast was opened | 87b18fd: a refused sign-in is now noticed and a google.com/device code goes to Telegram every 30 min. The user's code wasn't used in time, so I approved it in Chrome at 21:03. The broadcast then sat at "ready" (point 3 again) until **I restarted the encoder at 21:10; live within a minute** |
@@ -69,10 +69,10 @@ is back. That replaces the three separate pieces (the opening loop in
 
 ## Checks when YouTube is blank
 
-1. `./youtube.py status`: is it signed in, is the stream "active / good",
+1. `./ty youtube status`: is it signed in, is the stream "active / good",
    and is a broadcast `live`, or only `ready`, `testing` or `complete`?
 2. "Not signed in" or `invalid_grant`: sign in again
-   (`./stream.py youtube-login --client ~/.config/telescopeyoke/youtube-client.json`,
+   (`./ty stream youtube-login --client ~/.config/telescopeyoke/youtube-client.json`,
    or the Telegram code).
 3. A broadcast at `ready` while the stream is active: the keeper restarts
    the encoder by itself within about two minutes.

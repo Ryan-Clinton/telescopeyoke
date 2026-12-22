@@ -9,7 +9,7 @@ Why the stream looks as it does, as specified and reviewed.
 
 Status: built and on air on 20 October 2026, from 01:43 UTC on the WASP-12 b
 transit. `broadcast/streamlook.py` draws the picture, `stream-targets.toml` holds the words
-about each object, and `stream.py` sends it; `./stream.py preview` draws each
+about each object, and `stream.py` sends it; `./ty stream preview` draws each
 state at full size and at a phone's size, on the night's real pictures where
 there are some, with `cache/stream-preview/index.html` showing them all
 together. The presenter (`broadcast/streamstory.py`, "The story") and the chat's
@@ -19,7 +19,7 @@ reference/tonight view, the variable-star curve, and a catalogue's reason in a
 candidate's result.
 
 `stream.py` sends the telescope to Twitch (and later YouTube) whenever a run
-is imaging. What it sends now (`./stream.py frame` saves a copy as
+is imaging. What it sends now (`./ty stream frame` saves a copy as
 `cache/stream-preview.jpg`) is two pictures side by side: the stack and the
 newest frame, with the target's name, "203 frames of 4 s kept" and the clock
 underneath. That is correct, but a stranger arriving on the stream can't tell
@@ -206,7 +206,7 @@ than 18 px at 1080p, because viewers watch inside a phone app.
 **On a phone.** A 1080p stream in a phone's Twitch player is about 360 px
 wide, a fifth of its size, so body text cannot be read there whatever its
 size. What must read is the object's name and the figures, and a test keeps
-them at least 10 and 8 px tall at that size. `./stream.py preview` draws
+them at least 10 and 8 px tall at that size. `./ty stream preview` draws
 each state at 360 × 203 beside the full size, to judge the rest by eye.
 
 **Less text.** Each object's `words` is one short sentence, always on screen.
@@ -692,7 +692,7 @@ need an Affiliate channel, so the chat's own vote stands in for them.
   30 s.
 - It runs inside `stream.py watch` while the stream is on air.
 - It needs the sign-in to include `chat:read` and `chat:edit`. Until the
-  person runs `./stream.py twitch-login` again with those, it says once that
+  person runs `./ty stream twitch-login` again with those, it says once that
   the chat's commands are off.
 
 ## What wins the screen

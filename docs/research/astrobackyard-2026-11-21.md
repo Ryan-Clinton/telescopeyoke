@@ -104,7 +104,7 @@ targets are mosaics here (`mosaic.py`).
 
 - [Clear Outside](https://clearoutside.com/): free; cloud by layer, darkness.
   Covers the UK. A human cross-check; our forecast centres and satellite
-  already cover what it would add, and `./clouds.py --scores` would have to
+  already cover what it would add, and `./ty clouds --scores` would have to
   show it earning a place.
 - [Zoom Earth](https://zoom.earth/): satellite and radar to look at by eye.
 - [Globe at Night](https://globeatnight.org/) and

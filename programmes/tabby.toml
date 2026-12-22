@@ -1,5 +1,5 @@
 # A nightly look at Tabby's star, KIC 8462852 (starwatch.py tabby).
-# ./starwatch.py tabby --plan, then ./starwatch.py tabby
+# ./ty starwatch tabby --plan, then ./ty starwatch tabby
 
 target = "Tabby"
 
@@ -37,7 +37,7 @@ windows = [[2461332.2, 2461337.3], [2461419.8, 2461421.8], [2461464.8, 2461466.8
 # Not in the paper's Table 1, kept for planning only: Kepler has a 2.6 d gap
 # (BKJD 1185.3-1187.9) that leaves 1354.6-1356.0 d open; two passes after
 # TESS the middle falls 2461439.38-2461442.14 (2 Feb 21:10 to 5 Feb 15:20
-# UTC), widened here by half the transit (./keplerwindows.py windows,
+# UTC), widened here by half the transit (./ty keplerwindows windows,
 # 2 December 2026). Why the authors left it out
 # is not known; it may be their radial velocities.
 [[watch]]

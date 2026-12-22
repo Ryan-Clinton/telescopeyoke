@@ -1,6 +1,6 @@
 # The most intriguing leads
 
-Written by `./investigate.py --summary` on 2026-11-03, from the 16 lead(s) looked into so far, most intriguing first: still unexplained before likely understood, then how far the dips stand out from the star's own scatter. None of this is a discovery: each is a lead and its checks.
+Written by `./ty investigate --summary` on 2026-11-03, from the 16 lead(s) looked into so far, most intriguing first: still unexplained before likely understood, then how far the dips stand out from the star's own scatter. None of this is a discovery: each is a lead and its checks.
 
 ## 1. KIC 11770546: likely explained
 

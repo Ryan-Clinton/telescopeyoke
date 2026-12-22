@@ -32,7 +32,7 @@ Each item has been read at its source, and what was read is said.
   | 4 | 1345.648 ± 0.008 d | 15 Jan 07:47 to 16 Jan 08:15, 2027 | 2461419.8–2461421.8 |
   | 5 | 1367.3–1368.3 d | 28 Feb to 2 Mar 2027 | 2461464.8–2461466.8 |
 
-- **Window 4, settled from Kepler's own data** (`./keplerwindows.py`,
+- **Window 4, settled from Kepler's own data** (`./ty keplerwindows`,
   2 December 2026; 18 long-cadence files from MAST, PDCSAP, quality 0).
   Applying the paper's rule (each earlier pass falls in a Kepler gap, or
   where Kepler is already dimmed) to periods of 776 to 2000 d:
@@ -75,7 +75,7 @@ Each item has been read at its source, and what was read is said.
       differ by a day.
     - Our watch window, 14 January 07:10 to 16 January 07:10 UTC,
       covers every evening the transit touches.
-    - Dates here now come from `./keplerwindows.py` (astropy, TDB to
+    - Dates here now come from `./ty keplerwindows` (astropy, TDB to
       UTC), not from working by hand.
   - **An open window that is not in the paper: 1354.6-1356.0 d.** Kepler
     has a 2.6 d gap at BKJD 1185.3-1187.9; counted as open, as here, when
@@ -203,7 +203,7 @@ changes, and they are taken here:
   so a star is never picked by the same data that prove it steady.
 - **A known transit as the benchmark.** Before asking whether we can
   see an unknown 1.1% dip, show we recover a known transit of about
-  1% from here. `./transits.py` lists the candidates. One clear night
+  1% from here. `./ty transits` lists the candidates. One clear night
   counts.
 - **An outside check.** Measure the same frames with Photutils or
   AstroImageJ and compare depth, scatter and night-to-night
@@ -287,12 +287,12 @@ rules built on 23 November were agents' rules, not his, and are gone.
   version, date, `commit = "COMMIT"`, status, one `[[revisions]]` a
   version) then Markdown from `##`, no raw HTML. A caption is the italic
   paragraph after its figure.
-- **Figures and data:** `./tabbypage.py` draws them from the records into
+- **Figures and data:** `./ty tabbypage` draws them from the records into
   `cache/tabby-page/` (about 15 s): `field.jpg`, nine SVGs 600 px wide,
   `figures.json` (the numbers the words quote) and the downloads
   `tabby-nights.csv`, `tabby-batches.csv`, `tabby-open-periods.csv` (no
   altitude beside a time).
-- **Updating it:** after a night or a finding, run `./tabbypage.py`, change
+- **Updating it:** after a night or a finding, run `./ty tabbypage`, change
   the words, add a `[[revisions]]` line and bump `version`, commit and push,
   then post:
 

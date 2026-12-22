@@ -131,7 +131,7 @@ before they go:
   `landmark.py`, `gearcam.py`. Each is moved to finished frames, to a request, or to time
   of its own.
 - **A stop that stays stopped**: an Ekos sequence suspended for rain must not go on by
-  itself; safety stops abort it. On the simulators (`./ekoscapture.py sim`, 20 December
+  itself; safety stops abort it. On the simulators (`./ty ekoscapture sim`, 20 December
   2026) an aborted sequence stayed stopped, kept no broken frame, and started again took only the
   frames still owed, 0.2 s apart. A sequence of ours never holds a temperature: Ekos would
   set the cooler itself.
@@ -153,7 +153,7 @@ own instructions and the history. KStars 3.8's source has what this needs:
   `updatedAZError`, `updatedALTError` as the bolts turn. KStars can be pointed
   at a server on the same computer for it.
 
-Found on the simulators on 19 December 2026 (`./ekospolar.py sim`, KStars 3.8.6; the mount
+Found on the simulators on 19 December 2026 (`./ty ekospolar sim`, KStars 3.8.6; the mount
 given an error, then its bolts "turned"):
 - a small server on this computer is enough (about 120 lines, no new package): KStars signs in to it with any name;
 - Ekos stops after each picture and waits for `polar_slew_done`; our moves and its view of the mount agreed;
@@ -192,7 +192,7 @@ polar error at 20° steps, so guiding and Dec creep are off while it measures.
 | 40° from the Sun | none found |
 | The lock file; one command at a time; home recorded; pointing in doubt | none found |
 
-EQMod's horizon limits were tried on its simulator (`./indimount.py sim`, 19
+EQMod's horizon limits were tried on its simulator (`./ty indimount sim`, 19
 December 2026), asked past `mount.py` as Ekos or PHD2 would: it refused a GoTo
 under its floor, and stopped tracking once the tube was outside. It let a
 fixed-rate slew from rest run on: its source never marks such a slew as one. `indimount.py

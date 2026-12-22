@@ -34,7 +34,7 @@ Predicted on this night: ingress 01:27, middle 02:57, egress 04:27 UTC.
 
 ## What was measured
 
-`./transits.py measure frames/WASP-12/20261020-014726 --planet "WASP-12 b"`
+`./ty transits measure frames/WASP-12/20261020-014726 --planet "WASP-12 b"`
 (variables.py's photometry, run on 20 October after two fixes, b767d8a):
 
 - the kept frames in 99 batches of 10, each batch stacked onto the first
@@ -92,7 +92,7 @@ Measured during the run (`frames.jsonl`):
 
 ## What the diagnosis found
 
-`./precision.py frames/WASP-12/20261020-014726 --planet "WASP-12 b"`: the
+`./ty precision frames/WASP-12/20261020-014726 --planet "WASP-12 b"`: the
 973 kept frames measured 288 ways (two stripe treatments × four colour
 channels × six apertures × six comparison sets), each frame on its own.
 All the figures are in `precision.json` beside the night's frames.
@@ -191,7 +191,7 @@ All from this night's frames; nothing needs the telescope. `precision.py`
 
 ## What was built from the review
 
-- `./precision.py SESSION --planet "WASP-12 b"`: every kept frame measured
+- `./ty precision SESSION --planet "WASP-12 b"`: every kept frame measured
   with round apertures of 1–3 FWHM and the star-shaped weighting; all four
   Bayer sites and red, green and blue alone (2x2 superpixels, nothing
   interpolated); with and without destriping; against all steady stars, the

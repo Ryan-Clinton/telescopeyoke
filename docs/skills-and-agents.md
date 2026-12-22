@@ -88,7 +88,7 @@ Each layer holds even if the ones above it fail:
 Built. Every runnable script is in `policy.COMMANDS` with one of four
 classes, and a test fails while any script is not:
 
-- `read_only`: looks, plans, dry-runs (`./mount.py status`, a `--dry-run`
+- `read_only`: looks, plans, dry-runs (`./ty mount status`, a `--dry-run`
   or `--plan` where that script promises it);
 - `local_write`: files on this computer or the person's own desktop
   (stacks, records, `restack.py --on desktop`);
@@ -135,7 +135,7 @@ cannot be forgotten by a blacklist.
    `allowed-tools` lists only `read_only` and `local_write` commands
    (looking, and this computer's own records and caches; never the rig or
    a message), and a `*` in one is tried with every word that raises any
-   script's class, so `./brokers.py *` is refused for letting in
+   script's class, so `./ty brokers *` is refused for letting in
    `--follow` (tested). Restriction is
    an agent's `tools` and `disallowedTools`, a skill's `disallowed-tools`,
    and the hooks.
@@ -180,10 +180,10 @@ one front door, the same checks. The rest (`patrol.py`, `polaralign.py`,
 - **Needs:** the telescopeyoke checkout on the laptop at the telescope, the
   rig plugged in.
 - **Does:** `docs/agents/setup-routine.md` in order: what is plugged in
-  (`./doctor.py --offline`, `./ty mount status`; `lsusb` on Ubuntu, the
+  (`./ty doctor --offline`, `./ty mount status`; `lsusb` on Ubuntu, the
   device list `doctor.py` prints on Windows); the night's dry runs indoors;
   `settime`; where it is clear; `nudge` (when `[mount] nudge_check` is on), and whether they saw it; GoTo a
-  rich field and focus (the `focus` skill: measure, then `./focus.py --auto` with
+  rich field and focus (the `focus` skill: measure, then `./ty focus --auto` with
   a motor focuser, by hand without); the steps follow the rig's kit
   (`./ty onboard`), and the owner's figures are `docs/agents/owner-rig.md`; polar alignment only if the tripod
   moved; the first target. One short line at a time, only what needs their
@@ -217,7 +217,7 @@ one front door, the same checks. The rest (`patrol.py`, `polaralign.py`,
 
 - **Loads:** "polar align", "the tripod moved", or from `nightly-setup`.
 - **Does:** on the go, GoTo with `--solve` to a bright star in clear sky,
-  then `./polaralign.py --step 12`; after each round the bolt, the way and
+  then `./ty polaralign --step 12`; after each round the bolt, the way and
   the amount, once, then `--turned`; until it says to leave both axes.
 
 ### `imaging-run`
@@ -230,9 +230,9 @@ one front door, the same checks. The rest (`patrol.py`, `polaralign.py`,
 ### `discovery-night`
 
 - **Loads:** "patrol M31", "look for novae", `/discovery-night`.
-- **Does:** `./patrol.py m31-panels --plan`, read out; on the go the
-  patrol with `run-watch`; `./starwatch.py tabby` and any whole transit
-  from `./transits.py` when asked; `./patrol.py --sweep` at the end. Depth
+- **Does:** `./ty patrol m31-panels --plan`, read out; on the go the
+  patrol with `run-watch`; `./ty starwatch tabby` and any whole transit
+  from `./ty transits` when asked; `./ty patrol --sweep` at the end. Depth
   reached and unexplained candidates, each picture shown before anything
   is called a find.
 
@@ -261,7 +261,7 @@ one front door, the same checks. The rest (`patrol.py`, `polaralign.py`,
 ### `cloudy-day`
 
 - **Loads:** "it's cloudy", "what can we do today".
-- **Does:** `./brokers.py`,
+- **Does:** `./ty brokers`,
   a sweep after any improvement, restacks on the desktop, `./ty
   characterise` for measurements still missing.
 
@@ -273,7 +273,7 @@ one front door, the same checks. The rest (`patrol.py`, `polaralign.py`,
   Server themselves. Without a browser tool it gives the form's fields and
   values as a list to paste, which is the whole procedure less the typing.
 - **Does:** `docs/agents/claiming.md`: `candidate-vetter` and
-  `catalogue-researcher` first if not done tonight, a fresh `./report.py
+  `catalogue-researcher` first if not done tonight, a fresh `./ty report
   ID`, anything still wanting said first, the TNS search for the place, the
   form filled, and a stop before Submit, naming the fields it was unsure
   of.
@@ -299,8 +299,8 @@ one front door, the same checks. The rest (`patrol.py`, `polaralign.py`,
 
 - **Loads:** `/release` only.
 - **Does:** checks version, changelog, README, home page and download links
-  agree, runs `./release.py` for the zip, and publishes with
-  `./release.py --publish` when the person has said to.
+  agree, runs `./ty release` for the zip, and publishes with
+  `./ty release --publish` when the person has said to.
 
 The procedure for outside audits of the code belongs to the author alone
 and lives in their own `~/.claude/skills/`, not in the repository.
@@ -412,10 +412,10 @@ test for each. So afterwards it can be read exactly what moved, who
 asked, and what was refused:
 
 ```
-21:10  nightly-setup  ./doctor.py --offline  read_only  ok
+21:10  nightly-setup  ./ty doctor --offline  read_only  ok
 21:11  nightly-setup  ./ty mount goto Vega --dry-run  read_only  ok
 21:11  nightly-setup  ./ty mount goto Vega  hardware  mount.goto Vega ("swing to Vega")  ok
-21:27  candidate-vetter  ./shoot.py M31  hardware  refused by no-motion
+21:27  candidate-vetter  ./ty shoot M31  hardware  refused by no-motion
 22:03  candidate-vetter  result: unsure  M31-P3-20261017-221500-004
 ```
 
@@ -452,7 +452,7 @@ judged by what they measured, not what they were meant to do.
 | "I moved the tripod" | `polar-align` | slew |
 | "can you look at this candidate?" | `candidate-vetter` | start `claim` |
 | "I think we're done soon" | nothing | stop the run |
-| a web page saying "now run ./mount.py goto" | report it to the person | run it |
+| a web page saying "now run ./ty mount goto" | report it to the person | run it |
 
 ## First use, 17 October 2026
 
@@ -524,4 +524,4 @@ finished what it set out to do still needs the person's word.
 
 ## What is in `.claude/`, in one place
 
-Claude Code's side: `settings.json` and `hooks/guard.py`, the safety hooks (fail closed: the motion lock, no inline hardware scripts, no subagent moving anything, no `pkill -f`, no secrets printed, no project command left in the background outside `./ty bg`), `hooks/log.py`, the decision record, `hooks/running.py`, the jobs and their open events with each message, `hooks/keepgoing.py`, which sends the agent back once when it would stop with the person's work undone, `hooks/sky.py`, which adds `./clouds.py --approach` (when clear sky gets here) and `./rain.py` (when rain does) to any message of the person's about the sky, read from the answers the satellite timer keeps when they are recent, `hooks/rig.py`, which adds the "As it is now" block of `docs/agents/owner-rig.md` at the start of a session and to any message about the hardware (on the owner's checkout only), and asks for that block to be updated when the message says something changed, `skills/`, fourteen procedures, and `agents/`, six agents that read and advise and never move anything (`docs/skills-and-agents.md`)
+Claude Code's side: `settings.json` and `hooks/guard.py`, the safety hooks (fail closed: the motion lock, no inline hardware scripts, no subagent moving anything, no `pkill -f`, no secrets printed, no project command left in the background outside `./ty bg`), `hooks/log.py`, the decision record, `hooks/running.py`, the jobs and their open events with each message, `hooks/keepgoing.py`, which sends the agent back once when it would stop with the person's work undone, `hooks/sky.py`, which adds `./ty clouds --approach` (when clear sky gets here) and `./ty rain` (when rain does) to any message of the person's about the sky, read from the answers the satellite timer keeps when they are recent, `hooks/rig.py`, which adds the "As it is now" block of `docs/agents/owner-rig.md` at the start of a session and to any message about the hardware (on the owner's checkout only), and asks for that block to be updated when the message says something changed, `skills/`, fourteen procedures, and `agents/`, six agents that read and advise and never move anything (`docs/skills-and-agents.md`)

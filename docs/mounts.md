@@ -10,16 +10,16 @@ facts behind it, with their sources and what is still unconfirmed, are in
 the [research notes](research/mount-protocols-2026-10-20.md) (20 October
 2026).
 
-**Plugged in something new?** `./newhardware.py` notices it without
-sending it anything; `./newhardware.py --probe PORT` (or `--probe wifi` for a
+**Plugged in something new?** `./ty newhardware` notices it without
+sending it anything; `./ty newhardware --probe PORT` (or `--probe wifi` for a
 SynScan Wi-Fi network) asks it what it is, only reading, writes the report
 with serial numbers left out, and gives you the support form filled in to
-send if you choose. `./newhardware.py --watch --install` keeps watching from
+send if you choose. `./ty newhardware --watch --install` keeps watching from
 boot.
 
 **Your mount is not here, or you would test one?** Open a
 [Mount support request](https://github.com/Ryan-Clinton/telescopeyoke/issues/new?template=mount-support.yml).
-The first thing asked of you only reads: `./doctor.py --report --probe
+The first thing asked of you only reads: `./ty doctor --report --probe
 PORT` asks the port what it is and tells it to do nothing.
 
 ## The rule every mount keeps to
@@ -61,7 +61,7 @@ socket, an AZ-GTi or Star Adventurer GTi on Wi-Fi, any mount on an EQDIR
 lead. The first will be the author's own SynScan Wi-Fi adapter on the EQ3
 Pro, which has read it (firmware, gearing, position) and, on 16 November
 2026 with no tube on, checked the Dec direction and made one GoTo and home
-([validation](validation.md)). Steps: the doctor's probe; `./mount.py status`; `./mount.py
+([validation](validation.md)). Steps: the doctor's probe; `./ty mount status`; `./ty mount
 directions` with the person watching (which way the Dec motor turns); one
 `nudge`; a GoTo with centring.
 
@@ -91,9 +91,9 @@ Commander, the ZWO and Celestron drivers).
 
 Built 19 November 2026 (`alpaca.py`): `[mount] link = "alpaca"`,
 `address = "HOST:PORT"` and `device` (0 unless the server has several);
-`./alpaca.py find` lists the servers and their devices, and nothing is ever
+`./ty alpaca find` lists the servers and their devices, and nothing is ever
 picked from that list by itself. `alpaca_name` set to the driver's name
-makes a different telescope at that address a refusal. `./mount.py settime`
+makes a different telescope at that address a refusal. `./ty mount settime`
 gives the driver this computer's site and clock, and until it has them a
 GoTo is refused (doctor's `SITE_DIFFERS`); a driver that will not say its
 site is refused too (`SITE_UNKNOWN`) unless `alpaca_trust_site = true`

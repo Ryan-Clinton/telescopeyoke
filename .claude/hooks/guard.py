@@ -30,13 +30,13 @@ starting, a timeout). The rules (docs/skills-and-agents.md):
   2026: on the NEMA 17 its steps are a thirty-second of a turn, at most half a
   turn each way. On 23 October 2026 two --motor runs, each stopped part way,
   left the drawtube about an inch from the Sharpie line after the person
-  had said it was a touch out; focusing is ./focus.py --auto, small steps
+  had said it was a touch out; focusing is ./ty focus --auto, small steps
   whichever way the stars sharpen (docs/agents/setup-routine.md, step 4).
 - procedure-first: focus.py, polaralign.py or shoot.py on the hardware only
   once its procedure (.claude/skills/NAME/SKILL.md) has been read since the
   session last lost its context. 7 December 2026: in a long session with
-  three summaries, plain ./focus.py was started where the focus skill says
-  ./focus.py --auto, and over the 8 days before, 12 of 16 sessions that ran
+  three summaries, plain ./ty focus was started where the focus skill says
+  ./ty focus --auto, and over the 8 days before, 12 of 16 sessions that ran
   focus.py had not read the focus skill (docs/nights/2026-12-07/focus-investigation.md).
 """
 import fnmatch
@@ -267,7 +267,7 @@ def no_secrets_out(payload):
         if Path(data.get("file_path", "")).name == "config.toml" or \
                 re.search(r"rigs/[^/]+\.toml$", data.get("file_path", "").replace("\\", "/")):
             raise Refused("config.toml holds the Telegram bot's token: read the setting you need with a command "
-                          "that prints only that (config.py, ./doctor.py), never the whole file.")
+                          "that prints only that (config.py, ./ty doctor), never the whole file.")
         return
     if tool == "Grep":
         # A search of the settings file is a read of it: only the one setting
@@ -325,7 +325,7 @@ def small_focus(payload):
             sweep = FOCUS_SWEEP.search(piece)
             if sweep:
                 raise Refused(f"focus.py {sweep.group(0)} is refused: on 23 October 2026 the sweep moved the "
-                              "drawtube about an inch from the Sharpie line. Focus with ./focus.py --auto: "
+                              "drawtube about an inch from the Sharpie line. Focus with ./ty focus --auto: "
                               "small steps whichever way the stars sharpen.")
 
 
@@ -421,7 +421,7 @@ def unfiltered_hardware_output(payload):
     awk or anything else but tee (and nothing after the tee), never sent to
     a file or /dev/null, and a dry run never piped at all, so its failure
     stops what follows it. Inside bash -c, after VAR=value, in ( ) or { }.
-    3 December 2026: `./mount.py goto M31 2>&1 | grep -v ... | tail -2`
+    3 December 2026: `./ty mount goto M31 2>&1 | grep -v ... | tail -2`
     held every line back while the owner stood outside waiting, after being
     told not to several times. ./ty bg keeps its own log and is exempt."""
     if payload.get("tool_name") not in SHELL_TOOLS:

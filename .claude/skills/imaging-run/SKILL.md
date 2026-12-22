@@ -2,7 +2,7 @@
 name: imaging-run
 description: Within nightly-setup: start, watch or switch an imaging run of one target once the setup has the kit outside, its rain watch running and focus checked ("image M31", "switch to M33"). A request to image tonight with nothing set up goes to nightly-setup first.
 compatibility: telescopeyoke at the telescope with the mount and camera plugged in, focused
-allowed-tools: Bash(./ty onboard *) Bash(./ty mount goto * --dry-run) Bash(./ty shoot * --dry-run) Bash(./ty watch-run --once) Bash(./ty session *) Bash(./ty tonight *) Bash(./clouds.py) Bash(./clouds.py *)
+allowed-tools: Bash(./ty onboard *) Bash(./ty mount goto * --dry-run) Bash(./ty shoot * --dry-run) Bash(./ty watch-run --once) Bash(./ty session *) Bash(./ty tonight *) Bash(./ty clouds) Bash(./ty clouds *)
 ---
 
 # Imaging run
@@ -18,9 +18,9 @@ filter by filter (below). On the owner's rig, `docs/agents/owner-rig.md`
    with no approval asked.
 3. The run, dry-run first (`--dry-run`: it fails if any later GoTo or
    filter change would be refused), then as a job: `./ty bg shoot-TARGET --
-   ./shoot.py ...` registered in the schedule (`./schedule.py wait NAME
-   MIN PID`), or better added to it (`./schedule.py add NAME MIN --
-   ./shoot.py ...`) for `schedule.py run` to start; anything to follow it
+   ./ty shoot ...` registered in the schedule (`./ty schedule wait NAME
+   MIN PID`), or better added to it (`./ty schedule add NAME MIN --
+   ./ty shoot ...`) for `schedule.py run` to start; anything to follow it
    queued at once with `--after shoot-TARGET` (or `:blockN` to start from a block's end). One of these
    shapes, which `shoot.py` keeps apart:
 
@@ -42,13 +42,13 @@ filter by filter (below). On the owner's rig, `docs/agents/owner-rig.md`
    not, when it ends), then start it. Tell them it is running and they can
    go in.
 4. Start the watch as a job, once a night, if `./ty jobs` shows none:
-   `./ty bg watch-run --kind service -- ./runwatch.py --follow`, which
+   `./ty bg watch-run --kind service -- ./ty runwatch --follow`, which
    follows every run in turn; its lines reach you through the one `./ty jobs --watch`
    Monitor (start that if this session has none). It prints nothing while
    all is well and a line when frames stop, stop being kept, the share kept
    halves, the stars dim or come back, or the run ends. Tell the person at
    once about each line; for dimming stars, the satellite and the airports
-   first (the watch's line gives both and whether they agree; `./clouds.py`
+   first (the watch's line gives both and whether they agree; `./ty clouds`
    for the full reports; the airport upwind, by its wind, says what is
    coming), then ask what the sky looks like before saying haze or dew.
 5. Whether they are inside, asleep or at the telescope makes no
@@ -67,7 +67,7 @@ and no colour). `schedule.py end` reports each block's minutes kept
 against those planned. A colour camera has none of this: one block.
 
 The filters: `./ty target TARGET --json` gives `palette` when Gary Imm's
-Compendium is here (`./compendium.py status`): the palette he gives for that
+Compendium is here (`./ty compendium status`): the palette he gives for that
 kind of nebula (SHO, HOO, Ha+RGB or LRGB) and what his class says of its
 light. Use it, saying it is his, with its filters as `--blocks`
 (`Ha:N,OIII:N` for HOO), without waiting for the person to choose (they
@@ -81,5 +81,5 @@ sky). IC 405's OIII was shot at a 75-96% Moon and came out weak and full of grad
 ## Switching target
 
 Stop the run (`./ty run stop`), GoTo the new one at once and start its
-run; restack the old one later (`./restack.py SESSION --on desktop`).
+run; restack the old one later (`./ty restack SESSION --on desktop`).
 Never wait for the old run's stack first.

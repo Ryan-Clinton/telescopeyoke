@@ -9,7 +9,7 @@ Start with [AGENTS.md](../../AGENTS.md); the details are in the pages beside thi
 ./ty capabilities                         # what is connected, allowed and locked
 ./ty status                               # mount, camera, imaging run, system
 ./ty context                              # a short plain-text briefing for an agent
-./mount.py goto M27 --dry-run --json      # what a move would do, without moving
+./ty mount goto M27 --dry-run --json      # what a move would do, without moving
 ```
 
 - **`--json`** on `mount.py`, `doctor.py` and `tonight.py`, and always from
@@ -24,7 +24,7 @@ Start with [AGENTS.md](../../AGENTS.md); the details are in the pages beside thi
   the hardware is never opened.
 - **Web API**: `GET /api/v1/status`, `/capabilities`, `/night`, `/targets`,
   `/target/NAME`, `/session/current` and `/context` on the status page's port.
-- **MCP**: `./mcp_server.py` over stdio; setup in
+- **MCP**: `./ty mcp_server` over stdio; setup in
   [mcp.md](mcp.md).
 
 The web API and the MCP server are read-only: they can report, plan and

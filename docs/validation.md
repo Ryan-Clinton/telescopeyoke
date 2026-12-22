@@ -31,13 +31,13 @@ night established ([the record](nights/2026-11-04/183m-first-night.md)):
 | Focus | ✅ by hand with the spoken-numbers aid, HFR 2.0 (3.0") on Enif in L. ✅ 18 November 2026: by the NEMA 17 motor focuser, from far out (rings 470 px across) to HFR 1.67 with the walk-in, lifting the drawtube outward ([the night](nights/2026-11-18/focuser.md)); the 28BYJ-48 could not move this train |
 | Plate solving | ✅ 1.46"/px on the 2x2 frame, as predicted for 675 mm; 0.2-0.3 s a solve once the median filter was dropped (e9c741e) |
 | Polar alignment with it | ✅ from M31 in 12° steps: 4.6° at first, then 1.7° (`cache/polar.json`: 1.68°, three repeats spreading 0.109°), then 1.6°, the third run 60 s end to end |
-| Calibration | ✅ darks: masters at 4 s and 16 s (gain 1500, offset 80, -5 °C, 20 frames each) and a bad-pixel map, 4 November; the profile says `cooled` and `mono`. ✅ Dawn flats in all seven filters, 21 November, with their flat-darks, so `./instrument.py` no longer blocks the patrols. ❌ No 183M reference, or depth or photometry measured in each band, yet: the patrols' next visits make the references |
-| Filter focus offsets | ✅ none needed: hand focused in L to HFR 1.5, all seven filters measured 1.3–1.6 without refocusing ([9 November 2026](nights/2026-11-09/filter-focus.md)); L, R, G, B and Ha, SII, OIII parfocal, and the two sets together. Measured by the motor on 20-21 November, from L: Ha +11 then +0 half-steps, OIII -21, SII +2. ✅ On the sky, 21 November (`./focus.py --auto --prove-sets`, each filter between two L focuses): L, R, G, B confirmed as one set, and SII, Ha, OIII as another |
+| Calibration | ✅ darks: masters at 4 s and 16 s (gain 1500, offset 80, -5 °C, 20 frames each) and a bad-pixel map, 4 November; the profile says `cooled` and `mono`. ✅ Dawn flats in all seven filters, 21 November, with their flat-darks, so `./ty instrument` no longer blocks the patrols. ❌ No 183M reference, or depth or photometry measured in each band, yet: the patrols' next visits make the references |
+| Filter focus offsets | ✅ none needed: hand focused in L to HFR 1.5, all seven filters measured 1.3–1.6 without refocusing ([9 November 2026](nights/2026-11-09/filter-focus.md)); L, R, G, B and Ha, SII, OIII parfocal, and the two sets together. Measured by the motor on 20-21 November, from L: Ha +11 then +0 half-steps, OIII -21, SII +2. ✅ On the sky, 21 November (`./ty focus --auto --prove-sets`, each filter between two L focuses): L, R, G, B confirmed as one set, and SII, Ha, OIII as another |
 | Imaging | ✅ M33 in L, 4-5 November: 126 frames of 16 s kept (2016 s), aligned to 0.24 px, best FWHM 4.7 px, the whole galaxy in frame; against the 183C at matched exposure a wider field and a cleaner background, not yet measured (needs flats). M81+M82, M106 and NGC 281 shorter, through cloud. ❌ Colour: each filter's stack sat further off (R 330, G 520, B 1070 px), so the first colour picture covered 41% of the frame; the cause (no re-centre between same-target blocks) fixed, and `colour.py` now refuses filters that share under 75% (`FRAMES_APART`); not yet rerun |
 | References, depth, difference images | ❌ none yet from this camera: no 183C result carries over |
 | One star's brightness (`photometry.py`) | ⚠️ Tabby's star in L, five nights: the two judged good differ by 19 mmag, as much as the check stars moved against each other; three marked doubtful by themselves ([20 December 2026](nights/2026-12-20/photometry.md)). The run's end to the results file is tested on made-up frames only. One field: no fade, eclipse or star asked for measured yet |
 
-`./instrument.py` reports this from the files at any time, and `./ty
+`./ty instrument` reports this from the files at any time, and `./ty
 outlook` puts it first.
 
 | What | Where it stands |
@@ -60,14 +60,14 @@ outlook` puts it first.
 | A mount through ASCOM Alpaca | 🧪 ASCOM's own Alpaca simulator (OmniSim 0.4.0, 19 November 2026) only: GoTo both sides of the pier, a stop mid-slew, home, RA and Dec rates; no real mount |
 | A camera, filter wheel and focuser through ASCOM Alpaca | 🧪 ASCOM's own Alpaca simulator only (OmniSim 0.4.0, 19 November 2026): frames full and binned, a short imaging run end to end, the wheel by name and number, the focuser out and back; no real device |
 | The companion (another observatory's night, read only) | ⚠️ the owner's own frames (5 November 2026, 693 frames: gaps, soft, dimmed and trailed found) and a made-up night with planted faults, each found; an awkward folder (a capped camera's starless frames unassessable, two gains as two setups, one guide step per 300 s frame a guiding gap, a dark, an LZ4 XISF and a broken file each accounted for); published logs of three other observatories read offline (NINA 3.1 and 3.2 nights including sequencer nights, a PHD2 log of the same night, four PHD2 logs of good and bad guiding: [Companion](companion.md#what-has-been-tried)); no third-party night with frames, logs and guiding together, and never live beside anyone else's observatory |
-| Guiding by PHD2 | 🧪 PHD2 2.6.14's own simulator (16 December 2026, `./phd2.py sim`): start with its own calibration, settle, guiding figures, dither, stop for a move; the restart after a move not proven (the simulator's star lost). ⚠️ The GPCAM through INDI (indi_altair_ccd with the legacy-library shim) and PHD2 looping on it, full size, no mount (17 December 2026, `./phd2.py gpcam`); EQMod read the real mount. ✅ On the sky, 17 to 18 December 2026: PHD2 calibrated and guided through EQMod's pulses on the EQDIR lead (GPCAM full size, binning 1); a guided `shoot.py --guide` run on M45 (00:59 to 01:20, 30 s frames, 11 of 21 kept, the rest cloud) with six PHD2 dithers, each settled; the frames carry the GUIDE* cards. Not yet: guiding RMS from PHD2's own log, longer exposures, a whole night, recovery after a camera stall ([plan](development/phd2-plan.md), [results](results.md)) |
+| Guiding by PHD2 | 🧪 PHD2 2.6.14's own simulator (16 December 2026, `./ty phd2 sim`): start with its own calibration, settle, guiding figures, dither, stop for a move; the restart after a move not proven (the simulator's star lost). ⚠️ The GPCAM through INDI (indi_altair_ccd with the legacy-library shim) and PHD2 looping on it, full size, no mount (17 December 2026, `./ty phd2 gpcam`); EQMod read the real mount. ✅ On the sky, 17 to 18 December 2026: PHD2 calibrated and guided through EQMod's pulses on the EQDIR lead (GPCAM full size, binning 1); a guided `shoot.py --guide` run on M45 (00:59 to 01:20, 30 s frames, 11 of 21 kept, the rest cloud) with six PHD2 dithers, each settled; the frames carry the GUIDE* cards. Not yet: guiding RMS from PHD2's own log, longer exposures, a whole night, recovery after a camera stall ([plan](development/phd2-plan.md), [results](results.md)) |
 | Windows | ⚠️ camera frames indoors; no mount driven; no whole night 🧪 |
 | Dark and flat frames, gain sweep | 🧪 |
 | Discovery pipeline | ⚠️ subtraction, vetting and planted fakes on real M31 stacks; a known nova found again in ZTF archive images; no transient of our own yet (`docs/discovery.md`). M31-P8's recurring false candidates: the search's noise model underestimates one patch's noise 1.3-1.9 times; 2 of 34 candidates over four comparisons were 5 or more against their own surroundings, both on a cloudy 8-frame night ([4 November 2026](nights/2026-11-04/p8-false-candidates.md)) |
 | Night replay (planning, Phase 5) | ⚠️ checked against the one night with a kept plan (3-4 November), which it was built on, so not yet independently: each visit's frames within 1-9% and depth within 0.31 mag (worst 1.06), learning only from what was known before; the night's steps start and last within a minute of the record. A step the person times is late under today's runner, which Phase 3 is to fix ([4 November 2026](nights/2026-11-04/replay-check.md#correction-round-after-the-deep-audit-4-november-2026)) |
 | Lights, speaker and phone alerts | ✅ cloud and rain alerts changed a Hue light and spoke on a Google speaker (before the watch was turned off on 16 October); the call at 04:59 on 20 October, when a transit run stopped, pulsed the house's lights, spoke and sent the phone message, and woke the person |
 | Live stream on Twitch | ✅ on air from 01:20 UTC on 20 October on the WASP-12 b run: 1080p, the title, category and tags set for each target, the presenter and the chat's commands; one 9-minute freeze when old code met new words (restarted). YouTube went on air at 23:05 on 1 November with its title set automatically |
-| Guide camera | ⚠️ the GPCAM MT9M034M opens only through libaltaircamlegacy 1.24, by `./guidecam.py`; single frames at 1 to 100 ms (2 November). Its ST4 lead moves the mount all four ways (6 November). Full-size frames at guiding exposures fail, on hubs and on a laptop port alike: bursts then gaps of about 3 s even at 0.1 s, one frame in 13 to 18 s at 2 s. 2 x 2 binned (640 x 480) at USB speed 0 it streams: 149 of 150 2 s frames in 5 minutes, no gap over 2.08 s; with the filter wheel turning on the 183M's hub, 299 of 300 in 10 minutes and 37 of 37 turns (`./guidecam.py wheeltest`); overnight 14,399 of 14,400 in 8 hours, no gap over 2.08 s, no library error; the guider opens it that way since 79a2f2d, not yet run (6 November, [record](nights/2026-11-06/guide-camera.md), [the fault](guide-camera-fault.md)). 19 November: full size fails the same in every mode on a laptop port; a 320 x 240 window at full resolution streams every frame in short runs (39 of 39 at 0.5 s, 10 of 10 at 2 s), wider windows do not (width decides it, not pixel count or position); over 5 minutes at USB speed 0 the 320 x 240 window kept 149 of 150 2 s frames, as binned does; with speed 0 set before the stream starts, windows up to 512 wide stream, 512 x 960 keeping 148 of 150 over 5 minutes ([the fault](guide-camera-fault.md#19-november-2026-a-full-resolution-window-streams)) |
+| Guide camera | ⚠️ the GPCAM MT9M034M opens only through libaltaircamlegacy 1.24, by `./ty guidecam`; single frames at 1 to 100 ms (2 November). Its ST4 lead moves the mount all four ways (6 November). Full-size frames at guiding exposures fail, on hubs and on a laptop port alike: bursts then gaps of about 3 s even at 0.1 s, one frame in 13 to 18 s at 2 s. 2 x 2 binned (640 x 480) at USB speed 0 it streams: 149 of 150 2 s frames in 5 minutes, no gap over 2.08 s; with the filter wheel turning on the 183M's hub, 299 of 300 in 10 minutes and 37 of 37 turns (`./ty guidecam wheeltest`); overnight 14,399 of 14,400 in 8 hours, no gap over 2.08 s, no library error; the guider opens it that way since 79a2f2d, not yet run (6 November, [record](nights/2026-11-06/guide-camera.md), [the fault](guide-camera-fault.md)). 19 November: full size fails the same in every mode on a laptop port; a 320 x 240 window at full resolution streams every frame in short runs (39 of 39 at 0.5 s, 10 of 10 at 2 s), wider windows do not (width decides it, not pixel count or position); over 5 minutes at USB speed 0 the 320 x 240 window kept 149 of 150 2 s frames, as binned does; with speed 0 set before the stream starts, windows up to 512 wide stream, 512 x 960 keeping 148 of 150 over 5 minutes ([the fault](guide-camera-fault.md#19-november-2026-a-full-resolution-window-streams)) |
 | Autoguiding | ⚠️ 1-2 December 2026: 180 s RA-only guided frames round while Dec drift was small, RA 1.22" RMS over 5 hours; north-only Dec guiding, chosen by the guider itself since 2 December, held Dec on one 10-minute test ([record](nights/2026-12-01/guiding.md)). 5 December: the run restarted the guider by itself after two interruptions made by hand, the second through a full calibration, and after a real guide-camera fault ([record](nights/2026-12-05/guider-recovery-test.md)). Before that: guiding and 120 s guided imaging proven, and on 13 November, before the mount's service, 12 guided 300 s Ha and OIII frames of NGC 281 kept (`frames/NGC281/20261113-*`, found by `ty stats` on 5 December): roundness 0.94-0.95 in the first nine, 0.80-0.81 in the last two. Since the mount's service (16 November) **Dec does not follow guide pulses reliably**: 19-20 November a controlled test found it moving one way and not the other, the failing way flipping when the balance changed, the board counting every step ([record](nights/2026-11-19/dec-slack.md)); 20 November, measured on the main camera too: 134" of south pulses moved the tube under 2", twice, and north sticks then jumps 20-50", and west of the meridian neither way moved more than about 17" for 403" of pulses; Dec guided north only held 1.4" RMS for four clear minutes but cannot undo a jump ([record](nights/2026-11-20/dec-one-way.md)); **RA-only guiding** kept round 120 s Ha frames of IC 405 (12 frames, FWHM 5.9-6.1 px, roundness 0.88-0.90, Dec drifting about 2.8"/min uncorrected), so 300 s is not yet possible. 10 November a calibration was kept and the guider held Vega for 10 minutes at RMS 3.45" (scatter about 2.1"), then the first guided main-camera run kept round stars in 120 s Ha frames of the Eastern Veil (FWHM 3.1–3.7", roundness 0.84–0.87) ([record](nights/2026-11-10/guiding.md)). Stages 1 to 5 built on 6 November (star, calibration, loop; the camera's lock, heartbeat and orders; `shoot.py --guide`), 6 (dithering by the guider's lock) and 7 (the sub-length ladder); nothing had guided before 10 November. 8 November: guide scope focused to about 3.1 to 3.5 px through haze, and calibration's west leg moved the star at about the expected rate twice before the star was lost (crowded field, haze); no calibration finished ([record](nights/2026-11-08/guide-focus.md), [spec](autoguiding.md)). 9 November: guide scope truly focused (2.6–3.0 px; the 8 November figures were noise), and calibration ran every leg at the expected rates but was refused at 103° between the axes ([record](nights/2026-11-09/guide-focus.md)) |
 | Exoplanet transit photometry | ⚠️ one attempt, WASP-12 b on 20 October: 973 frames, dimming of about the right size seen but not a detection: no baseline after the transit (cloud), and about 14 mmag per 40 s point (`docs/discovery/transit-wasp12b-2026-10-20`) |
 | Photometric hold (`shoot.py --hold`) | 🧪 built and reviewed 20 October; not yet run on the real mount |
@@ -81,27 +81,27 @@ The account of everything tried so far, feature by feature, is at the end:
 
 | # | Question | How | Result |
 |---|---|---|---|
-| 1 | Does "Focus good. Hold" land on the sharpest point, and how long does a turn of the knob take to be heard? | `./focus.py`, noting the HFR when it speaks and the `feedback_s` it prints on each level, then compare the star width (FWHM) of a stack taken there with one taken a touch either side. | Not yet run. |
-| 2 | How much Dec drift does the compensation remove? | `./mount.py drift` before, `./mount.py compensate`, `./mount.py drift` after, at three or more hour angles. | First try did not settle; see the results below. One early figure: about -1.4"/s natural drift near M27 with the polar axis roughly 9 degrees out. |
-| 3 | Does the quality pass beat the live stack and a plain stack? | `./compare.py` on the same 200 to 300 raw frames stacked three ways: star width, roundness, background noise, faint detail. | Partly: on 200 frames of M27, star width went from 8.4 to 6.9 px and roundness from 0.67 to 0.92 against the first-night stacker. |
+| 1 | Does "Focus good. Hold" land on the sharpest point, and how long does a turn of the knob take to be heard? | `./ty focus`, noting the HFR when it speaks and the `feedback_s` it prints on each level, then compare the star width (FWHM) of a stack taken there with one taken a touch either side. | Not yet run. |
+| 2 | How much Dec drift does the compensation remove? | `./ty mount drift` before, `./ty mount compensate`, `./ty mount drift` after, at three or more hour angles. | First try did not settle; see the results below. One early figure: about -1.4"/s natural drift near M27 with the polar axis roughly 9 degrees out. |
+| 3 | Does the quality pass beat the live stack and a plain stack? | `./ty compare` on the same 200 to 300 raw frames stacked three ways: star width, roundness, background noise, faint detail. | Partly: on 200 frames of M27, star width went from 8.4 to 6.9 px and roundness from 0.67 to 0.92 against the first-night stacker. |
 | 4 | Does `--exposure auto` pick the exposure that gathers most usable light? | Run the same target at 1, 2, 3 and 4 s; compare accepted integration time and star shape with what auto chose. | It chose 1 s twice, on roundness. Whether 2 s would have given a better picture despite the stretch is untested. |
-| 5 | Do four worker processes give the expected speed-up? | `./restack.py SESSION --profile` on 200 to 500 frames, with `--workers 1` and `--workers 4`. | 200 frames: 23.5 minutes before the rewrite, 3.9 minutes with four workers. |
-| 6 | Does the polar measurement repeat? | `./polaralign.py --repeat 5` with the bolts left alone. It prints each answer and their scatter. | Run 1-2 November 2026: five checks with the bolts alone scattered 0.06° (1 November); `--repeat 3` on 2 November gave 0.06-0.11°. Five rounds on 6 October gave 5.2°, 1.1°, 0.4°, 0.6°, 0.2°, but the bolts were turned between them. |
-| 7 | How quickly is a turn of the focuser heard on the USB 3 lead? | Dropped on 31 October 2026: its one-off command was taken out. `./focus.py` still prints `feedback_s` on each line. | Never run. |
-| 8 | How long is the shutter really open? | `./camera_test.py --timing` (cap on, any time), then `./camera_test.py --trail` on a field of bright stars away from the pole. | Run 13 October. Each second asked for added 0.63 s; a 10 s frame's trails showed the shutter open 6.4 s. It changes with the driver's Speed control (1.25, 0.86 and 0.63 s at Speed 0, 1 and 2). `camera.py` now asks for more by the measured share, and a 10 s frame's trails then showed 9.6 s. |
+| 5 | Do four worker processes give the expected speed-up? | `./ty restack SESSION --profile` on 200 to 500 frames, with `--workers 1` and `--workers 4`. | 200 frames: 23.5 minutes before the rewrite, 3.9 minutes with four workers. |
+| 6 | Does the polar measurement repeat? | `./ty polaralign --repeat 5` with the bolts left alone. It prints each answer and their scatter. | Run 1-2 November 2026: five checks with the bolts alone scattered 0.06° (1 November); `--repeat 3` on 2 November gave 0.06-0.11°. Five rounds on 6 October gave 5.2°, 1.1°, 0.4°, 0.6°, 0.2°, but the bolts were turned between them. |
+| 7 | How quickly is a turn of the focuser heard on the USB 3 lead? | Dropped on 31 October 2026: its one-off command was taken out. `./ty focus` still prints `feedback_s` on each line. | Never run. |
+| 8 | How long is the shutter really open? | `./ty camera_test --timing` (cap on, any time), then `./ty camera_test --trail` on a field of bright stars away from the pole. | Run 13 October. Each second asked for added 0.63 s; a 10 s frame's trails showed the shutter open 6.4 s. It changes with the driver's Speed control (1.25, 0.86 and 0.63 s at Speed 0, 1 and 2). `camera.py` now asks for more by the measured share, and a 10 s frame's trails then showed 9.6 s. |
 | 9 | Does the sky's drift answer the Dec motor in proportion? | Dropped on 31 October 2026: its one-off command was taken out. | Never run. The three readings of 5 October (below) fit no one explanation. |
-| 10 | Is one pointing correction for each side of the meridian enough? | `./mount.py pointing`: plate solves at -4, -3, -2, -1, +1, +2, +3 and +4 hours. | Yes, 17 October 2026: seven plate solves at Dec +40°, four east and three west (the house hides the rest of the west), each within 0.25° of its side's average, twice: before and after home was marked. On 6 October the east side was 5.8° out in Dec and the west 0.2°, from one place each. |
-| 11 | Does a stalled mount get caught, with no false alarms on a working one? | Run `./horizon.py --trace` and a `goto --solve` on a working mount and see that neither stops; the verdict of each comparison is in the survey's log. | One real record, by day, and it showed a fault: see 7 October 2026 below. By day on a working mount, 17 October 2026: the skyline survey's 109 looks, each checked, and none stopped it. By night, not yet run. |
-| 12 | How true is a panorama's skyline? | Tie a panorama to the compass with two marks (`./panorama.py`), then `./horizon.py --trace` to check it at the bearings where it bends. | Not yet run. |
-| 13 | Does the daytime search find Polaris once the axis is close? | `./polaris.py find` on a clear afternoon after a night alignment, the tripod not moved. It looks within 1.6° by itself. | Not yet run. Two searches on 6 October, with the axis several degrees out, found nothing. |
+| 10 | Is one pointing correction for each side of the meridian enough? | `./ty mount pointing`: plate solves at -4, -3, -2, -1, +1, +2, +3 and +4 hours. | Yes, 17 October 2026: seven plate solves at Dec +40°, four east and three west (the house hides the rest of the west), each within 0.25° of its side's average, twice: before and after home was marked. On 6 October the east side was 5.8° out in Dec and the west 0.2°, from one place each. |
+| 11 | Does a stalled mount get caught, with no false alarms on a working one? | Run `./ty horizon --trace` and a `goto --solve` on a working mount and see that neither stops; the verdict of each comparison is in the survey's log. | One real record, by day, and it showed a fault: see 7 October 2026 below. By day on a working mount, 17 October 2026: the skyline survey's 109 looks, each checked, and none stopped it. By night, not yet run. |
+| 12 | How true is a panorama's skyline? | Tie a panorama to the compass with two marks (`./ty panorama`), then `./ty horizon --trace` to check it at the bearings where it bends. | Not yet run. |
+| 13 | Does the daytime search find Polaris once the axis is close? | `./ty polaris find` on a clear afternoon after a night alignment, the tripod not moved. It looks within 1.6° by itself. | Not yet run. Two searches on 6 October, with the axis several degrees out, found nothing. |
 | 14 | Does a whole night work on Windows? | Mount and camera together: GoTo with centring, focus, a run. | Not yet run. |
-| 15 | Does `findhome` find the home position, and does marking it hold? | After polar alignment: `./mount.py findhome`, `./mount.py truehome`, mark, restart on the marks, `./mount.py findhome` again. The second should read under 0.1°. | Yes, 17 October 2026. Switched on at home set by eye, `findhome` (Dec +40°, hours -3, -2, -1.5, -1, +0.5, +1, +1.5) found it 10.66° out on the RA axis and 5.12° on the Dec axis, the seven places 0.02° from the fit; `truehome` drove there (after a 10° limit on how far out home may be was taken out: home is where it is), both joints were marked with tape, the handset restarted on the marks, and `findhome` again found home 0.19° and 0.05° out, the places 0.07° from the fit. A little over the 0.1° aim on the RA axis. |
-| 16 | Does the handset take its clock from the computer? | `./mount.py settime` with the handset at its main menu, then read its date on its own screen. | Yes, once: 7 October 2026, at the main menu, it read back the computer's time to the second and its sidereal clock came to 0.01° from true. The date on its own screen was not looked at. |
+| 15 | Does `findhome` find the home position, and does marking it hold? | After polar alignment: `./ty mount findhome`, `./ty mount truehome`, mark, restart on the marks, `./ty mount findhome` again. The second should read under 0.1°. | Yes, 17 October 2026. Switched on at home set by eye, `findhome` (Dec +40°, hours -3, -2, -1.5, -1, +0.5, +1, +1.5) found it 10.66° out on the RA axis and 5.12° on the Dec axis, the seven places 0.02° from the fit; `truehome` drove there (after a 10° limit on how far out home may be was taken out: home is where it is), both joints were marked with tape, the handset restarted on the marks, and `findhome` again found home 0.19° and 0.05° out, the places 0.07° from the fit. A little over the 0.1° aim on the RA axis. |
+| 16 | Does the handset take its clock from the computer? | `./ty mount settime` with the handset at its main menu, then read its date on its own screen. | Yes, once: 7 October 2026, at the main menu, it read back the computer's time to the second and its sidereal clock came to 0.01° from true. The date on its own screen was not looked at. |
 | 17 | Can it predict what a turn of a bolt does? | During polar alignment: measure; turn the left azimuth bolt in exactly half a turn; measure again saying so (`--turned 0.5 0`, or the screen); then another half turn the same way and measure again. | Partly, 17 October 2026, not in exact half turns: a quarter turn moved the axis about 0.2° east (the program learnt 0.72° a turn from it), and the next adjustment, told nothing, moved it 2.9°, about 1.7° a turn if it was the advised one and three quarters. The learnt figure was too small: the advice in turns is not yet to be believed. |
 
 ### The morning of 6 December 2026: a landmark found and centred unaided
 
-- Proven: `./landmark.py acquire alarm` found the neighbour's alarm box
+- Proven: `./ty landmark acquire alarm` found the neighbour's alarm box
   (about 23 m, bearing 42.9°, 13.1° up) from its kept picture and centred
   it with no one steering, three runs in a row from 2.2°, 1.8° and 1.2°
   away: 0.1', 0.1' and 0.5' from the kept place, 56-176 s each, each final
@@ -123,13 +123,13 @@ The account of everything tried so far, feature by feature, is at the end:
 
 ### The night of 5-6 December 2026: the Dec slack crossed at speed
 
-- Proven: the Dec slack is the same at 30, 60 and 120"/s (`./mount.py
+- Proven: the Dec slack is the same at 30, 60 and 120"/s (`./ty mount
   dectest --rate`, a plate solve and the motor's count round every pulse,
   IC 405, west of the pier): reversals into minus engaged after 529-542",
   into plus 436-473"; the tube followed the motor fully once engaged; at
   120"/s the slack is about 4.5 s of motor against 72 s at the guide rate.
 - Proven: west of the pier an ST4 north pulse turns the Dec motor plus
-  (`./guidecam.py pulse`, 05:10).
+  (`./ty guidecam pulse`, 05:10).
 - Not proven: the guider turning Dec round with the fast crossing. Its
   first tries had the motor's direction wrong (fixed); cloud from 05:00
   stopped the tests after the fix. The east side's ST4 direction is not
@@ -336,14 +336,14 @@ the Hypercam 183C over a USB 2 lead:
 
 | Suspect | Finding |
 |---|---|
-| USB link negotiated at the wrong speed | No: 480 Mbps, the USB 2 maximum (`./doctor.py` now reports it). |
+| USB link negotiated at the wrong speed | No: 480 Mbps, the USB 2 maximum (`./ty doctor` now reports it). |
 | Readout speed left at its slowest | No: the driver's Speed control is already at 2, the top of its 0-2 range. |
 | A frame-rate cap left on | No: FPS Limit is 0, which means none. |
 | Sharing the USB bus | The camera, both webcams and the mount lead share the laptop's one USB 2 bus. The external webcam only runs while the mount moves. |
 | Sending four times the pixels needed | **Yes, this is it.** See the table below. |
 | Trigger and packaging overhead | Driver-sequenced "fast" exposures and native (non-FITS) transfer both timed out on this driver. |
 
-`./camera_test.py --throughput`, 4 October 2026, 1 s exposures, cap on:
+`./ty camera_test --throughput`, 4 October 2026, 1 s exposures, cap on:
 
 | Mode | Seconds per frame | Shutter open |
 |---|---|---|
@@ -461,16 +461,16 @@ order that wastes no setting-up ([why this order](calibration.md)). None has bee
 
 | Order | What | Command | Takes | Needs |
 |---|---|---|---|---|
-| 1 | Camera timing | `./camera_test.py --timing` | 3 minutes | Nothing: the cap can be on. Do it at dusk. |
-| 2 | Focus on the USB 3 lead | `./focus.py --field` | 10 minutes | A rich field. Turn through focus and back until "Focus good". |
-| 3 | Polar repeatability | `./mount.py goto NAME --solve` on a star east of south, then `./polaralign.py --step 12 --repeat 5` | 10 minutes | The bolts left alone throughout. |
-| 3a | What a turn of the azimuth bolts does (experiment 17) | Two half turns of one bolt, the same way, a measurement after each: `./polaralign.py --step 12 --turned 0.5 0` | 6 minutes | The bolts centred before the first measurement. |
-| 4 | Real exposure from star trails | `./camera_test.py --trail` | 1 minute | Where step 3 left it: bright stars, away from the pole. |
-| 5 | The true home, measured | `./mount.py findhome --dry-run`, then `./mount.py findhome` | 3 minutes (161-183 s on 19 November) | Someone watching: the tube swings over the pole once. Read each place's own miss, not only the rms, and look at the frame of any place it left out. |
-| 6 | Go there and mark it | `./mount.py truehome --dry-run`; if the readings are sane, `./mount.py truehome`; mark both joints | 5 minutes | A marker. |
-| 7 | Restart on the marks | Switch off and on with the marks lined up, ENTER through the handset's screens, `./mount.py settime` | 3 minutes | |
-| 8 | The true home, checked | `./mount.py findhome --check` (four places), or `findhome` in full | 2 minutes, or 3 | It should read within a tenth or two of a degree. |
-| 9 | Pointing each side, with home right | `./mount.py pointing` | 15 minutes | |
+| 1 | Camera timing | `./ty camera_test --timing` | 3 minutes | Nothing: the cap can be on. Do it at dusk. |
+| 2 | Focus on the USB 3 lead | `./ty focus --field` | 10 minutes | A rich field. Turn through focus and back until "Focus good". |
+| 3 | Polar repeatability | `./ty mount goto NAME --solve` on a star east of south, then `./ty polaralign --step 12 --repeat 5` | 10 minutes | The bolts left alone throughout. |
+| 3a | What a turn of the azimuth bolts does (experiment 17) | Two half turns of one bolt, the same way, a measurement after each: `./ty polaralign --step 12 --turned 0.5 0` | 6 minutes | The bolts centred before the first measurement. |
+| 4 | Real exposure from star trails | `./ty camera_test --trail` | 1 minute | Where step 3 left it: bright stars, away from the pole. |
+| 5 | The true home, measured | `./ty mount findhome --dry-run`, then `./ty mount findhome` | 3 minutes (161-183 s on 19 November) | Someone watching: the tube swings over the pole once. Read each place's own miss, not only the rms, and look at the frame of any place it left out. |
+| 6 | Go there and mark it | `./ty mount truehome --dry-run`; if the readings are sane, `./ty mount truehome`; mark both joints | 5 minutes | A marker. |
+| 7 | Restart on the marks | Switch off and on with the marks lined up, ENTER through the handset's screens, `./ty mount settime` | 3 minutes | |
+| 8 | The true home, checked | `./ty mount findhome --check` (four places), or `findhome` in full | 2 minutes, or 3 | It should read within a tenth or two of a degree. |
+| 9 | Pointing each side, with home right | `./ty mount pointing` | 15 minutes | |
 
 Movement checking needs no step of its own: steps 3, 5, 8 and 9 are judged by
 their plate solves as they run, and each judgement goes into
@@ -485,8 +485,8 @@ say why. The causes that fit, and what separates them:
 
 | Cause | What settles it |
 |---|---|
-| Polaris lay outside the area searched, because the home the search starts from was degrees off the polar axis | `./mount.py findhome` on a clear night says how far home is from the axis. With home marked, a daytime search starts within a fraction of a degree. |
-| The focus was out, so the star was spread too thin to stand out of a bright sky | Focus on stars the night before, leave the focuser alone, and search the next day. Or `./focus.py --scene` on something a kilometre off. |
+| Polaris lay outside the area searched, because the home the search starts from was degrees off the polar axis | `./ty mount findhome` on a clear night says how far home is from the axis. With home marked, a daytime search starts within a fraction of a degree. |
+| The focus was out, so the star was spread too thin to stand out of a bright sky | Focus on stars the night before, leave the focuser alone, and search the next day. Or `./ty focus --scene` on something a kilometre off. |
 | Polaris by day is too faint for this telescope and camera at the settings used | With home and focus known to be right, point straight at it and take frames: either it is there or it is not. Dusk, when it first shows, gives how far below the threshold it sits by day. |
 | The exposure and gain do not suit it | The same frames, taken at several settings. |
 
@@ -703,12 +703,12 @@ through a run on the real mount.
 Control without the handset, through the SynScan Wi-Fi adapter
 (`direct.py`): first moves on a real mount on 16 November 2026, the EQ3 Pro
 with no tube on, just after Gary's service. The adapter was on the home
-router (192.168.1.x, found by `./newhardware.py --probe wifi`), not its own
+router (192.168.1.x, found by `./ty newhardware --probe wifi`), not its own
 network: an EQ3 board, firmware 1.07, 4,576,000 counts per turn.
-`./mount.py directions` tipped the saddle 5° and back; seen from behind,
+`./ty mount directions` tipped the saddle 5° and back; seen from behind,
 facing north, it turned anticlockwise (west), recorded. A GoTo to Capella
 (altitude 69°, hour angle -2 h, east) left the counterweight bar to the west
-and the saddle to the east, the right side; `./mount.py home` brought it back
+and the saddle to the east, the right side; `./ty mount home` brought it back
 to 0.02°, 89.98°. Not yet proven: pointing on the sky (no tube, no plate
 solve), tracking, the west side, a meridian flip, Stop during a slew, or the
 EQDIR lead, which is untried.
@@ -722,12 +722,12 @@ window (WebView2 through pywebview, or Edge's application mode) and the Start
 Menu shortcuts have not been tried on a real machine. How long Stop takes during a real slew, on
 Linux and on Windows, has not been measured.
 
-Written but not yet tried where they are meant for: `./doctor.py --report`
+Written but not yet tried where they are meant for: `./ty doctor --report`
 asks the handset two things it has not been asked before, its firmware
 version and the mount's model. Both are in Sky-Watcher's published protocol
 and both only read, but they are tested against the simulated handset alone.
 `try-demo.cmd` and `install.ps1 -Demo` have not been run on a real Windows
-machine; `./install.sh --demo` and `./tour.py` have been, on Ubuntu.
+machine; `./install.sh --demo` and `./ty tour` have been, on Ubuntu.
 
 Written for a second person's equipment and not yet tried on it: rigs have
 been run only as tests, never with two real telescopes at once. `--probe`
@@ -813,7 +813,7 @@ tall, so "the top is in this frame" only saves looks when the start is
 already close: from a panorama or an earlier survey, not from nothing. The
 camera is read at full size: a smaller or binned mode is not used because
 nobody has yet recorded which of this camera's modes keeps its colour
-pattern (`./camera_test.py --throughput` shows it).
+pattern (`./ty camera_test --throughput` shows it).
 
 `panorama.py` has found the skyline in three real phone panoramas of one
 garden, two of them well and one (taken low, mostly walls and ground) badly;
@@ -899,12 +899,12 @@ nothing checks.
 
 ### 20 December 2026: the 183M handed to INDI and Ekos cold, and taken back
 
-On the rig, outdoors before dark, 0 °C. `./indicam.py handover`, 16:24 to 16:29 UT: PASSED. The keeper closed with no warm-up, KStars's newer
+On the rig, outdoors before dark, 0 °C. `./ty indicam handover`, 16:24 to 16:29 UT: PASSED. The keeper closed with no warm-up, KStars's newer
 driver (INDI 2.2.6) connected and was asked for the same target. The sensor went 1.1 °C above it at most in the gap, was within 0.5 °C
 7.5 s after connecting, and stayed between -0.2 and 0.1 °C for three minutes with Ekos open. One 2 s frame (median 275). The keeper was at its target
 again at once. One run, no focus run in it. Record: `cache/indicam/handover-20261220-160656.json` on the laptop.
 
-**Focused on the sky that way, 17:28 to 17:30 UT**, NGC 869, `./focus.py --auto`: verified at 12283, final HFR 2.29 (our own check after it: 1.73),
+**Focused on the sky that way, 17:28 to 17:30 UT**, NGC 869, `./ty focus --auto`: verified at 12283, final HFR 2.29 (our own check after it: 1.73),
 from 12700. HFR 7.39 at 13000, down to 2.17 at 12400, 2.78 at 12200; 2 s frames at gain 1500, steps of 100. From the camera let go to the keeper
 starting again took 2 minutes. The keeper read 0.0 to -0.1 °C before and -0.1 °C after; the sensor was not recorded during the focus.
 A first run, 17:20 to 17:26 from 14371 (18 December's focus), failed: out of focus by about 2,090 counts, no curve to fit, and Ekos's scan for a start
@@ -929,7 +929,7 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
 - **Likely, not shown:** that both plunges were the cooler chasing that 10 °C. The old order was run once after a power cut, not
   three times, and the INDI start was not after one. The 09:31 start was given 0 °C for an instant and was gentle, so a wrong
   target for an instant is not enough by itself: the first target given after the cooler goes on may not be taken.
-- **Recovery after a runaway:** the kept fault of 02:13 was cleared with no hands (`./keeper.py start --after-fault`: the USB power
+- **Recovery after a runaway:** the kept fault of 02:13 was cleared with no hands (`./ty keeper start --after-fault`: the USB power
   cut for 8 s), and the sensor then cooled 1 °C a minute and held -5 °C through 40 darks. Once.
 - **The two flat-darks** (0.788 s and 3.68 s, 20 frames each, offset 80, -5 °C), taken by day with the telescope in its bag:
   level 80.05 and 80.15, unevenness 0.232 and 0.305 ADU, against 79.5 to 80.1, and 0.234 to 0.239 and 0.305 to 0.311, in

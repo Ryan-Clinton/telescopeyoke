@@ -2,7 +2,7 @@
 
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
-The application (`./app.py`) is the front door. Underneath it is a set of
+The application (`./ty app`) is the front door. Underneath it is a set of
 scripts, each of which can be run by itself from a terminal, and the
 planner needs no telescope at all. For programs and AI agents, `./ty` is
 one way into all of them: [docs/agents/commands.md](agents/commands.md).
@@ -35,7 +35,7 @@ says what each script does.
 | `clouds.py` | Fetches the latest infrared satellite image with the site marked on it, and the nearby airports' cloud reports, and what they say together (`--airports` for those alone, `--history` for the looks kept beside the camera's figures). |
 | `mount.py` | Moves the mount: `status`, `settime` (gives the handset this computer's date, time and the site's position, once you have pressed ENTER through its start-up screens), `nudge` (from home, tips the tube 5° and back, for someone beside it to see that it turns), `home`, `zenith`, `goto NAME [--solve]`, `point AZ ALT`, `sync`, `drift`, `compensate`, `stop`. `response` sets the Dec motor creeping at five rates and measures the drift at each, to see whether the sky answers in proportion; `pointing` plate-solves at eight hour angles, four each side of the meridian, to see whether one correction for each side is enough. `findhome` works out from one run of plate solves where the home position really is, and `truehome` drives there for the joints to be marked. |
 | `liveview.py` | Takes a frame every few seconds so the status page shows what the telescope sees now. Steps aside while `shoot.py` runs. |
-| `app.py` | TelescopeYoke, the application: one window with everything in it, started from the applications menu. `./app.py --demo` tries it with nothing plugged in. |
+| `app.py` | TelescopeYoke, the application: one window with everything in it, started from the applications menu. `./ty app --demo` tries it with nothing plugged in. |
 | `console.py` | The same observing screens as a page in a browser, without the equipment set-up and tools: the companion to the application. This computer only. |
 | `polaralign.py` | Measures how far the polar axis is from the pole by plate solving at three positions, and says which way to turn each adjuster. `--repeat 5` measures five times with the bolts left alone and gives the scatter. After each measurement it says which bolt to turn and about how far, or to turn the whole tripod; `--turned AZ ALT` tells it what you turned since the last one, and it learns what a turn does on this mount. `--cross-check` compares the answer with the last one from the other side of the meridian and gives no advice when they disagree. |
 | `polaris.py` | Polar alignment before dark, from Polaris alone, which shows in daylight when nothing else near the pole does. `check` says whether it is worth trying (sky, Sun, focus); `find` looks around the home position until the star is in the picture, proves it by tipping the tube, and can keep every look (`--record`); `align` turns the RA axis with it in view, says roughly which way to move each adjuster, and with `--watch` keeps saying how far is left while the bolts are turned. |
@@ -49,11 +49,11 @@ says what each script does.
 | `restack.py` | The quality pass: goes back over a session's raw frames, keeps the best, weights and clips them, and writes the finished picture. `shoot.py` runs it at the end. `--all`, or several session folders, stacks sessions from one night or many into one picture. `--on HOST` does the work on a faster computer reached by SSH (a name in `~/.ssh/config`) and brings the picture back (`remote.py`). |
 | `calibrate.py` | Makes master dark, bias and flat frames, which `shoot.py` and `restack.py` then apply automatically. |
 | `camera_setup.py` | Gets the camera ready: checks it is plugged in and has a driver, takes Altair's library files out of their SDK zip if they are missing, and takes a test frame. `--check` only looks. Also the "Set up the camera" button in the console. |
-| `stream.py` | Streams the telescope live to YouTube, Twitch or both at once while a run is imaging, and stops when it is not, in 1080p (720p if the upload falls behind): the stack with one exposure, what the object is, the programme (a transit's light curve once it is steady, a patrol's panel map) and the figures, a card between targets and at the night's end; never the place, the webcam or a candidate's position. Drawn by `broadcast/streamlook.py` from the words in `stream-targets.toml` ([docs/stream-look.md](stream-look.md)); `./stream.py preview` draws each state. On Twitch it sets the channel's title, category and tags for each target (`broadcast/twitch.py`, after a one-time `./stream.py twitch-login`). A presenter (`broadcast/streamstory.py`) turns chapters, explainers and a slow crawl through the night, all curated or measured, and `broadcast/streamchat.py` answers `!what`, `!next` and the like in the chat. Off unless switched on in Settings; `./stream.py key` puts the stream key in `~/.config/telescopeyoke/stream-key`, and `./stream.py key youtube` or `key twitch` each service's own key for streaming to both (`[stream] service = ["youtube", "twitch"]`: encoded once and sent to each through ffmpeg's tee, so one dropping leaves the other on air). Encoded on the laptop's video hardware where it works. `watch --to FILE` tries it with no account; `watch --install` runs it from boot. Live on Twitch since 20 October 2026; the public pages and what they read are in [docs/live-page.md](live-page.md). |
+| `stream.py` | Streams the telescope live to YouTube, Twitch or both at once while a run is imaging, and stops when it is not, in 1080p (720p if the upload falls behind): the stack with one exposure, what the object is, the programme (a transit's light curve once it is steady, a patrol's panel map) and the figures, a card between targets and at the night's end; never the place, the webcam or a candidate's position. Drawn by `broadcast/streamlook.py` from the words in `stream-targets.toml` ([docs/stream-look.md](stream-look.md)); `./ty stream preview` draws each state. On Twitch it sets the channel's title, category and tags for each target (`broadcast/twitch.py`, after a one-time `./ty stream twitch-login`). A presenter (`broadcast/streamstory.py`) turns chapters, explainers and a slow crawl through the night, all curated or measured, and `broadcast/streamchat.py` answers `!what`, `!next` and the like in the chat. Off unless switched on in Settings; `./ty stream key` puts the stream key in `~/.config/telescopeyoke/stream-key`, and `./ty stream key youtube` or `key twitch` each service's own key for streaming to both (`[stream] service = ["youtube", "twitch"]`: encoded once and sent to each through ffmpeg's tee, so one dropping leaves the other on air). Encoded on the laptop's video hardware where it works. `watch --to FILE` tries it with no account; `watch --install` runs it from boot. Live on Twitch since 20 October 2026; the public pages and what they read are in [docs/live-page.md](live-page.md). |
 | `broadcast/mission.py` | Each programme as a mission for the stream: its goal, its milestones from what was measured, the open question with tonight's figures, a confidence label for a result, the WHAT / WHY / NOW / NEXT line and the RAW → RESULT reveal ([docs/stream-look.md](stream-look.md#the-mission-what-why-how-far-and-what-is-still-unknown)). |
 | `broadcast/narrator.py` | TelescopeYoke's voice on the stream: a curated first-person sentence when something happens, and the mission now and then, spoken by gTTS into the stream's sound ([docs/streaming.md](streaming.md#the-voice)). |
 | `broadcast/clips.py` | Clips of the night's moments cut from a rolling buffer of what was sent, into `clips/` ([docs/streaming.md](streaming.md#clips-of-the-big-moments)). |
-| `broadcast/director.py` | Decides in one place what the observatory is doing and so what the stream shows: the target (what the telescope was last aimed at and how far the aim got: moving, centring, reached by the mount's reading, centred by the camera, or failed; `cache/target.json`, set by every GoTo), the programme, the activity, the scene and the picture, with fresh camera frames over any older run or schedule. Kept in `cache/broadcast.json`; `./stream.py director` says what it decided and what it left out, `./stream.py scenes` draws every scene ([docs/streaming.md](streaming.md#what-is-on-screen-and-why-the-director)). |
+| `broadcast/director.py` | Decides in one place what the observatory is doing and so what the stream shows: the target (what the telescope was last aimed at and how far the aim got: moving, centring, reached by the mount's reading, centred by the camera, or failed; `cache/target.json`, set by every GoTo), the programme, the activity, the scene and the picture, with fresh camera frames over any older run or schedule. Kept in `cache/broadcast.json`; `./ty stream director` says what it decided and what it left out, `./ty stream scenes` draws every scene ([docs/streaming.md](streaming.md#what-is-on-screen-and-why-the-director)). |
 | `schedule.py` | Tonight's schedule: the agreed steps of a night (`add LABEL MINUTES [--not-before HH:MM] -- COMMAND`, or `wait LABEL MINUTES PID` for one already running), run in order by `run`, with each step's expected start and finish and its progress, shown on the console's home screen; a step that fails stops the rest and fetches the person (`alert.py call`). |
 | `camera_test.py` | `--capabilities` lists what the camera is and offers (model, firmware, FPGA, when it was made, frame buffer, USB link: the camera's part of Altair's Diagnose File); `--throughput` times every way of getting frames off it; `--gain-sweep` tries a range of gains on tonight's sky and suggests one. `--timing` shows whether frames arrive sooner than their exposures could have ended; `--trail` stops the mount following the sky for one frame and reads the real exposure from the stars' trails. `--banding` and `--stripes` measure the row stripes; `--cooldown`, cap on outside, measures them every few minutes as the camera cools, with the air temperature, dew point and USB port (`docs/banding.md`). |
 | `compare.py` | Shows the same patch of sky from several stacks side by side at full size, with star measurements for each. |
@@ -112,15 +112,15 @@ Proven on the sky for 120 s subs: Vega held 10 minutes at RMS 3.45" and round 12
 
 | Step | Command | Moves the mount |
 |---|---|---|
-| 1. The camera's frames arrive | `./guidecam.py probe --exposures 2` | no |
-| 2. A star found and followed | `./guidecam.py star --count 30` | no |
-| 3. The ST4 lead | `./guidecam.py pulse` | **yes**, 5 s each way |
-| 4. Calibration | `./guidecam.py calibrate` | **yes**, about 3 minutes of steps |
-| 5. Guiding | `./guidecam.py guide --minutes 10` | **yes**, until stopped or a fault |
-| 6. A guided imaging run | `./shoot.py TARGET --guide` | **yes**: GoTos as any run, and the guider's pulses |
-| 7. The sub-length ladder | `./shoot.py TARGET --guide --ladder`, then `./ladder.py` | **yes**, as a guided run; then `--guide --exposure ladder` uses its answer |
+| 1. The camera's frames arrive | `./ty guidecam probe --exposures 2` | no |
+| 2. A star found and followed | `./ty guidecam star --count 30` | no |
+| 3. The ST4 lead | `./ty guidecam pulse` | **yes**, 5 s each way |
+| 4. Calibration | `./ty guidecam calibrate` | **yes**, about 3 minutes of steps |
+| 5. Guiding | `./ty guidecam guide --minutes 10` | **yes**, until stopped or a fault |
+| 6. A guided imaging run | `./ty shoot TARGET --guide` | **yes**: GoTos as any run, and the guider's pulses |
+| 7. The sub-length ladder | `./ty shoot TARGET --guide --ladder`, then `./ty ladder` | **yes**, as a guided run; then `--guide --exposure ladder` uses its answer |
 
-`guide` reuses the kept calibration after a short check move each way, or calibrates first. While it runs, `./guidecam.py status` says how it is, and `./guidecam.py tell pause|resume|relock|stop` orders it, waiting until it is done; nothing else may use the guide camera meanwhile.
+`guide` reuses the kept calibration after a short check move each way, or calibrates first. While it runs, `./ty guidecam status` says how it is, and `./ty guidecam tell pause|resume|relock|stop` orders it, waiting until it is done; nothing else may use the guide camera meanwhile.
 
 ## How it works
 
@@ -162,19 +162,19 @@ plan the night → GoTo → photograph → plate-solve (ASTAP) → correct → p
 The plainest night, step by step. An agent at the telescope follows
 [the setup routine](agents/setup-routine.md) instead, which sets the
 handset's clock, points at a rich, clear field before focusing, and
-polar-aligns. With a cooled camera, `./keeper.py start` comes first, at the handset step,
+polar-aligns. With a cooled camera, `./ty keeper start` comes first, at the handset step,
 so the sensor cools slowly while the rest is set up.
 
 1. Set the mount in the home position, power on, and take the handset to its
    main menu.
-2. `./mount.py nudge` while you stand beside it: the tube tips 5° and comes
-   back (optional: the setting "Motor check at setup", `[mount] nudge_check`). Then `./mount.py zenith` to measure the handset's clock.
-3. Focus: `./focus.py --scene` on something distant in daylight, then
-   `./focus.py` on stars. Turn the focuser and listen for the tone to rise: go on
+2. `./ty mount nudge` while you stand beside it: the tube tips 5° and comes
+   back (optional: the setting "Motor check at setup", `[mount] nudge_check`). Then `./ty mount zenith` to measure the handset's clock.
+3. Focus: `./ty focus --scene` on something distant in daylight, then
+   `./ty focus` on stars. Turn the focuser and listen for the tone to rise: go on
    until "Minimum passed", come back, and stop at "Focus good. Hold".
-4. `./mount.py sync` on any patch of stars, so later GoTos allow for the home
+4. `./ty mount sync` on any patch of stars, so later GoTos allow for the home
    position having been set by eye.
-5. `./mount.py goto M27 --solve`, then `./shoot.py M27 --frames 48 --recentre 8`.
+5. `./ty mount goto M27 --solve`, then `./ty shoot M27 --frames 48 --recentre 8`.
 
 Commands that move the mount need serial access; until you have logged out
 and back in after joining the `dialout` group, prefix them with

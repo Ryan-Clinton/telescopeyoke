@@ -2,9 +2,9 @@
 """When the user's message is about the sky, the satellite's answer comes with it.
 
 A UserPromptSubmit hook. A message that mentions cloud, a gap, clear sky,
-the forecast, rain or the stars gets the last saved `./clouds.py --approach`
+the forecast, rain or the stars gets the last saved `./ty clouds --approach`
 (the nearest clear sky, the cloud's movement, when clear sky gets here) and
-`./rain.py` answers added before the reply is written, with their ages, so
+`./ty rain` answers added before the reply is written, with their ages, so
 the reply starts from the satellite and not from the camera's star count.
 It only reads: an old or missing answer starts a fresh look in the
 background for the next message.
@@ -167,7 +167,7 @@ def main():
         "hookEventName": "UserPromptSubmit",
         "additionalContext": ("The user's message is about the sky. The satellite, every nearby airport, the "
                               "telescope's own looks, the security camera's (its own view only) and the radar, "
-                              "as last saved (./clouds.py --approach, skywatch, ./skycam.py --show, ./rain.py). Use all of it: where they disagree, say so and go by "
+                              "as last saved (./ty clouds --approach, skywatch, ./ty skycam --show, ./ty rain). Use all of it: where they disagree, say so and go by "
                               "the camera and the airports. What to observe is planned without the weather "
                               "(docs/night-planner.md): leave it out of a plan unless they ask about it.\n" + "\n".join(lines))}}))
 
@@ -181,7 +181,7 @@ def _kit():
     except Exception:      # noqa: BLE001 - never blocks
         return []
     if not rec.get("since"):
-        return ["kit: nothing recorded (the owner's word sets it: ./kitwatch.py --out or --in)."]
+        return ["kit: nothing recorded (the owner's word sets it: ./ty kitwatch --out or --in)."]
     kept = f"recorded {rec['state']} since {time.strftime('%d %b %H:%M', time.localtime(rec['since']))}"
     return [f"kit: {kept} (the owner's word)." + (" Exposed to rain." if rec["state"] == "out" else "")]
 

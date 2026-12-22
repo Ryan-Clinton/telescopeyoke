@@ -60,7 +60,7 @@ found that afternoon:
   `usb-hub.md`), try the software steps first
   ([the list](#the-evening-of-1-november-2026)), and pull the lead last.
   Behind a hub, from 1 November 2026
-  the laptop does it: `./camera_test.py --power-cycle` turns the camera's
+  the laptop does it: `./ty camera_test --power-cycle` turns the camera's
   hub port off for 8 s and on again (`usbpower.py`, through uhubctl; the
   hub switches each port's power on its own), and with
   `power_cycle_on_jam = true` under `[camera]` the camera code does it by
@@ -247,7 +247,7 @@ the frame sent too soon kept as a FITS file.
 ## The timed light, 31 October 2026, evening
 
 The fault still there. The telescope, camera in it on the hub, pointed at
-the laptop's screen through kitchen roll; `./camera_test.py --timed-light`
+the laptop's screen through kitchen roll; `./ty camera_test --timed-light`
 (`cache/camera-probes/timed-20261031-193822/`). The first run, at gain
 1500, was too bright (the steady frames white), but its flashes were not:
 at speed 2 the flash from 9 to 11 s of a 12 s exposure left the frame at
@@ -305,7 +305,7 @@ gain 100, for a 12 s exposure:
 ## The scan, 31 October 2026, night
 
 The fault still there (speed 2's frames sent too soon). The telescope at
-the laptop's screen through kitchen roll, gain 100, `./camera_test.py
+the laptop's screen through kitchen roll, gain 100, `./ty camera_test
 --scan`: 8 s exposures, a 1 s flash moved through each by 1 s and past its
 end, at each speed (`cache/camera-probes/scan-20261031-210553/`).
 
@@ -450,7 +450,7 @@ A jam there gets software steps first, and hands last:
 2. A command that is retrying is recovering: `altair.py`'s `frame()` tries
    again, closes and reopens the camera, then tries twice more. Let it
    finish.
-3. A fresh open: `./snap.py --exposure 0.01 --gain 100`.
+3. A fresh open: `./ty snap --exposure 0.01 --gain 100`.
 4. Only then hands: pulling the lead.
 
 ## The afternoon of 2 November 2026
@@ -458,7 +458,7 @@ A jam there gets software steps first, and hands last:
 - **15:56, a stale owner.** A dark run stopped by killing only its wrapper
   left `calibrate.py` holding the camera. The skyline survey then got "would
   not be set up" (SDK error 0x8000ffff). The next survey opened the camera
-  but got no frame, even at 0.002 s. A fresh `./snap.py` open cleared it at
+  but got no frame, even at 0.002 s. A fresh `./ty snap` open cleared it at
   once: a 10 ms frame in 2 s, median 378.
 - **Single lost frames** during the survey and during polar alignment at
   about 17:50 recovered by themselves.
@@ -602,14 +602,14 @@ in another), so the camera's own readable settings are compared instead.
    the camera's or Altair's, not this project's. Altair's Diagnose file in
    the same sitting.
 0b. **Warm and cold, with the temperature and the time since power-on**
-   (`./camera_test.py --cooldown`, cap on). From 1 November each set of
+   (`./ty camera_test --cooldown`, cap on). From 1 November each set of
    frames also keeps the camera's body temperature from the thermistor
    (the camera has none of its own) and the minutes since it last appeared
    on USB. Run indoors from warm, then carried outside, the same lead,
    hub and settings throughout: whether failures follow the temperature,
    the time since it was powered, or neither. Needs the person's time.
 0c. **The focuser's Nano unplugged, then plugged in with its motor powered
-   and still** (`./camera_test.py`, 720 × 16 s at speed 2, indoors, the
+   and still** (`./ty camera_test`, 720 × 16 s at speed 2, indoors, the
    same lead and hub each time). From the kernel's log of when the Nano was
    on USB: the four clean 720-frame runs of 30 and 31 October were made
    with the Nano unplugged from 22:36 on 30 October to 13:46 on 31 October
@@ -636,14 +636,14 @@ in another), so the camera's own readable settings are compared instead.
    (0.65 of the time asked): the short-exposure fault, the Nano still
    unplugged.
 1. **Done 31 October (above): the scan, at speeds 0, 1 and 2, while the fault is present**
-   (`./camera_test.py --scan`, the telescope at the laptop's screen through
+   (`./ty camera_test --scan`, the telescope at the laptop's screen through
    kitchen roll, room lights off, about 40 minutes). Where the sensor's
    window starts and ends after the exposure is asked for, at each speed:
    shortened, moved, or both. Then the same with `--repeat 3 --between
    reopen` and `--between replug`: whether the state survives the camera
    being started again. Needs the fault, and the person's time.
 2. **Done 31 October, about 21:25: the order the camera is told things in**
-   (`./camera_test.py --order`, about 3 minutes, needs the fault). Every
+   (`./ty camera_test --order`, about 3 minutes, needs the fault). Every
    way came back short, 10.4 s for 16 s: the speed then the time, the time
    then the speed, the stream stopped and started, by way of speed 0. Then
    the camera's power was cut at the hub's port button for five seconds
@@ -678,7 +678,7 @@ in another), so the camera's own readable settings are compared instead.
    every setting the camera will give (the named readings and every
    readable option) before it starts and after it ends, and lists those
    that changed. One reading taken in the fault and one when healthy is
-   the comparison of the two states: `./camera_test.py --probe` run by hand
+   the comparison of the two states: `./ty camera_test --probe` run by hand
    while healthy gives the second (it says the fault had already cleared,
    and keeps the settings). Among them are the frame rate the camera works
    out and the exposure range (`HZ` among them is the anti-flicker light
@@ -689,7 +689,7 @@ in another), so the camera's own readable settings are compared instead.
    sensor's own clock dividers and timing registers are not readable
    through Altair's library, and its USB requests are scrambled, so those
    stay with Altair.
-6. **A timed light** (`./camera_test.py --timed-light`, from 31 October):
+6. **A timed light** (`./ty camera_test --timed-light`, from 31 October):
    the laptop's own screen is the light, a window over the whole screen
    switched between black and white within a frame (about 1/60 s); `--light
    NAME` uses a Hue light instead, slower to switch (a tenth of a second or
@@ -713,7 +713,7 @@ in another), so the camera's own readable settings are compared instead.
      well under a millisecond and the screen switches within about 1/60 s,
      so a 2 s flash is timed to about 1 %, which is all these tests need.
      The flashes the scan and the timed light use are the screen's.
-   - **Where the window is:** `./camera_test.py --scan` moves a 1 s flash
+   - **Where the window is:** `./ty camera_test --scan` moves a 1 s flash
      through an 8 s exposure and past its end, 1 s at a time, at each
      speed, and reports when the sensor starts and stops gathering after
      the exposure is asked for. A scaled exposure and a moved one shorten
@@ -759,13 +759,13 @@ in another), so the camera's own readable settings are compared instead.
    The readout speed is not changed for what follows: the fault is to be
    seen, not covered over. Results in `cache/camera-probes/STAMP/`
    (`probe.json`, `usbmon.txt`, `xhci-trace.txt`) and a line in the fault
-   log. `./camera_test.py --probe` runs it by hand. Root comes from
+   log. `./ty camera_test --probe` runs it by hand. Root comes from
    passwordless sudo; without it the captures are left out. Two things
    still need hands: pressing the hub's port button twice (does cutting
    the power clear it?) and warming the camera gently with a hairdryer.
    First caught on 31 October at 17:28 (above). The camera reports no
    temperature of its own; from that evening a thermistor on its body
-   reads it through the focuser's Nano (`./focuser.py temp`): 20.3 °C just
+   reads it through the focuser's Nano (`./ty focuser temp`): 20.3 °C just
    after the probe.
 11. **AltairCapture's Diagnose, on Windows, camera plugged straight in**, as
    Altair asks of support customers. Needs the Windows boot and AltairCapture

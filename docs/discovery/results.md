@@ -277,8 +277,8 @@ new night, 13 October as the reference):
   ZTF's images (1.2 m, 1″ pixels), so this proves the software, not this
   telescope's depth.
 
-**`patrol.py` puts it together** for one field: `./patrol.py m31-novae
---plan` says whether it is ready and what it would run, `./patrol.py
+**`patrol.py` puts it together** for one field: `./ty patrol m31-novae
+--plan` says whether it is ready and what it would run, `./ty patrol
 m31-novae` points, images and analyses, and `--analyse SESSION` does the
 analysis on a night already taken. **`candidates.py`** keeps every
 candidate as an object followed from night to night, and each patrol
@@ -329,7 +329,7 @@ show which flags repeat.
 
 ## Real or bogus
 
-**First trained 17 October 2026** (`./realbogus.py train`), on the five M31
+**First trained 17 October 2026** (`./ty realbogus train`), on the five M31
 nights that have been subtracted, each subtracted again twice with 300
 fake stars planted in the night's own stack (G 13 to 19.5, the night's own
 star shape and noise). Real examples: the planted stars found, 1774.

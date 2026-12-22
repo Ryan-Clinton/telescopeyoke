@@ -241,7 +241,7 @@ bearing is run over-tight.
 **Each setting's measurement:** at least ten valid reversals, five each way,
 more if they scatter:
 
-    ./landmark.py lash led --rate 120 --pulse 60 --pulses 20 --rounds 6
+    ./ty landmark lash led --rate 120 --pulse 60 --pulses 20 --rounds 6
 
 12 legs; the first is left out (it starts inside the slack). Balance, start
 position, rate, exposure and focus stay the same through a part's series.

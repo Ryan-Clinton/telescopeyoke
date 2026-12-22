@@ -10,7 +10,7 @@ equipment is worth having by itself.
 
 **The report**
 
-Run `./doctor.py --report` (on Windows, `python doctor.py --report`), or
+Run `./ty doctor --report` (on Windows, `python doctor.py --report`), or
 press "Write a hardware report" on the application's Doctor screen, and paste
 what it writes here. It says what the computer is, what the handset says the
 mount is, and every check. It leaves out your location and moves nothing.
@@ -33,17 +33,17 @@ tells it to do nothing.
 
 **What worked** (tick what you tried and it worked; leave blank what you did not try)
 
-- [ ] The demo (`./app.py --demo`)
-- [ ] Planner (`./tonight.py`)
-- [ ] `./doctor.py` reports ready for mount
-- [ ] Mount status (`./mount.py status`): reads the position, moves nothing
-- [ ] A move checked without making it (`./mount.py goto NAME --dry-run`)
-- [ ] Zenith and home (`./mount.py zenith`, `./mount.py home`)
-- [ ] GoTo (`./mount.py goto NAME`)
-- [ ] Camera frames (`./snap.py`)
-- [ ] Plate solve (`./solve.py`)
-- [ ] GoTo with centring (`./mount.py goto NAME --solve`)
-- [ ] Stacking (`./shoot.py`)
+- [ ] The demo (`./ty app --demo`)
+- [ ] Planner (`./ty tonight`)
+- [ ] `./ty doctor` reports ready for mount
+- [ ] Mount status (`./ty mount status`): reads the position, moves nothing
+- [ ] A move checked without making it (`./ty mount goto NAME --dry-run`)
+- [ ] Zenith and home (`./ty mount zenith`, `./ty mount home`)
+- [ ] GoTo (`./ty mount goto NAME`)
+- [ ] Camera frames (`./ty snap`)
+- [ ] Plate solve (`./ty solve`)
+- [ ] GoTo with centring (`./ty mount goto NAME --solve`)
+- [ ] Stacking (`./ty shoot`)
 
 **Notes**
 

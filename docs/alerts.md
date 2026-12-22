@@ -2,7 +2,7 @@
 
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
-`./alert.py watch` changes a Philips Hue light's colour and speaks on a
+`./ty alert watch` changes a Philips Hue light's colour and speaks on a
 Google Home or Chromecast speaker when cloud or rain arrives, and again when
 the sky clears. It is for the person indoors while the laptop is out with
 the telescope.
@@ -24,7 +24,7 @@ meanwhile, in which case it is left alone.
   frame, the last five set against the best the run has shown. This is real cloud, as the
   telescope sees it, and it is what "cloudy" and "cleared" mean.
 - **Not when the kit is in.** A rain warning is not given once the kit is
-  recorded in, on the owner's word (`./kitwatch.py --in`), and only then
+  recorded in, on the owner's word (`./ty kitwatch --in`), and only then
   (the owner, 18 December 2026: only their word changes where the kit is; nothing read from USB, a park, the warm-up or the session ending).
 - **The forecast** (Open-Meteo, the planner's): rain when the chance in this
   hour or the next is 50% or more. With no run going it may also say cloud
@@ -36,13 +36,13 @@ meanwhile, in which case it is left alone.
 The light needs nothing installed. Press the round button on the Hue bridge,
 then within half a minute:
 
-    ./alert.py pair
-    ./alert.py lights
+    ./ty alert pair
+    ./ty alert lights
 
 The speaker needs two packages, and then shows what it can find:
 
     sudo apt install python3-pychromecast python3-gtts
-    ./alert.py speakers
+    ./ty alert speakers
 
 Then name the two in `config.toml`:
 
@@ -52,8 +52,8 @@ Then name the two in `config.toml`:
 
 and try it:
 
-    ./alert.py test cloud
-    ./alert.py say "Hello from the telescope"
+    ./ty alert test cloud
+    ./ty alert say "Hello from the telescope"
 
 Other settings under `[alerts]`, all optional: `seconds` (20), `brightness`
 (100), `restore` (true), `every` (60, the seconds between looks), `volume`
@@ -69,7 +69,7 @@ Green, Red, Orange, Yellow, Blue, Purple, Pink, Cyan.
 - The bridge's certificate is kept beside the key when it is paired (or the
   first time it is asked, for an older pairing), and a bridge showing another
   is refused without being sent the key: the light is not changed, and the
-  speaker still speaks. After the bridge is reset or updated, `./alert.py pin`
+  speaker still speaks. After the bridge is reset or updated, `./ty alert pin`
   keeps the certificate it shows now.
 - The speech is made by gTTS, which uses an unofficial Google service and
   can stop working without notice. A sentence is rendered once and kept, so
@@ -85,7 +85,7 @@ Green, Red, Orange, Yellow, Blue, Purple, Pink, Cyan.
 
 ## Calling the person
 
-`./alert.py call "words"` gets the person's attention when the telescope
+`./ty alert call "words"` gets the person's attention when the telescope
 needs their hands or eyes: every light on the bridge pulses (red where it
 can), the speaker says the words, and they go to the phone by Telegram.
 Every light, not only the one chosen for the sky, so it is used only when
@@ -94,14 +94,14 @@ house, they asked for it).
 
 ## Only the living room, with people in the house
 
-`./alert.py flash "Living room"` pulses green only the lights the Hue app
+`./ty alert flash "Living room"` pulses green only the lights the Hue app
 puts in that room, and says nothing on the speaker; `--dry-run` names
 them. Lights are never picked by their own names: on 7 November 2026 the
 first version picked every light whose name began "Living room", one of
 those is in a child's bedroom, and it flashed there twice at night.
 
 A cloud watch that calls only the living room, and only for a real
-clearing: `./skywatch.py --until 02:00 --guide-check --flash "Living room"`.
+clearing: `./ty skywatch --until 02:00 --guide-check --flash "Living room"`.
 `--guide-check` counts a clearing only when the guide camera finds its star
 as well as the main camera seeing stars twice running: on 7 November thin
 cloud gave the main camera 10 to 28 stars while the guide camera saw none,
@@ -128,24 +128,24 @@ One decision (`rain.warning_state`) serves the watch and the dawn flats:
 - Three looks running with no radar, or with rain unknown, wake the person once
   too: rain is not being watched. The count starts again at the next look that can tell.
 - A running process is not a working watch. Each look leaves a heartbeat with
-  its state. `./readiness.py` says NOT when the last look is over 30 minutes
+  its state. `./ty readiness` says NOT when the last look is over 30 minutes
   old, the radar failed, or the state is unknown or missing; the schedule's guard
   replaces a watch that has stopped looking.
 - With `--until in` it runs until the person says the telescope is indoors
-  (`./kitwatch.py --in`). Parking, warming the camera and unplugging change nothing.
+  (`./ty kitwatch --in`). Parking, warming the camera and unplugging change nothing.
 
 How well it warns is a replay of seven past days, not yet nights watched
 ([weather evaluation](development/weather-evaluation.md)).
 
 ## Waking the person: the bedroom light and the phone
 
-A text does not wake anyone. `./rain.py --watch --flash ROOM --wake` does
+A text does not wake anyone. `./ty rain --watch --flash ROOM --wake` does
 two things on a rain warning: it pulses that Hue room's lights blue, and it
 sends an urgent push by [ntfy](https://ntfy.sh) every minute, up to ten
 times, until "I'm up" is pressed on the phone.
 
-    ./alert.py ntfy     # makes a random topic (kept in cache/ntfy.json) and says what to subscribe to
-    ./alert.py wake     # a test push
+    ./ty alert ntfy     # makes a random topic (kept in cache/ntfy.json) and says what to subscribe to
+    ./ty alert wake     # a test push
 
 On the phone: install ntfy, subscribe to the topic it names on ntfy.sh, and
 in that topic's settings allow it through Do Not Disturb. On Android the

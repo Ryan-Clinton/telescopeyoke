@@ -125,7 +125,7 @@ home; `docs/validation.md`):
 - Both counts read 0x800000 when the board is switched on. When first read
   they were exactly a quarter turn either side of that, with the motors
   stopped: another program (the SynScan app, most likely) had set them. So
-  the counts mean nothing until home is recorded: `./mount.py sethome`.
+  the counts mean nothing until home is recorded: `./ty mount sethome`.
 - Status is three hex digits: the first says slewing or GoTo mode, backward,
   and high speed; the second running and blocked; the third whether the
   motors have been switched on.
@@ -135,7 +135,7 @@ the mount: the orders (`F` switch on, `G` mode and direction, `H` counts to
 turn, `M` where to slow, `I` step period, `J` go, `K` stop, `L` stop dead),
 that the board refuses a change of mode while turning, and that "forward" on
 the RA axis is the way the sky turns. **Which way the Dec motor turns is not
-known for any mount until `./mount.py directions` has asked a person**, and
+known for any mount until `./ty mount directions` has asked a person**, and
 GoTo is refused until then.
 
 What the handset did that this link does not: nothing is aligned on stars,

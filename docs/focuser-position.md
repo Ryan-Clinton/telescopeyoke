@@ -42,7 +42,7 @@ Minus is out on this rig. The motor has no encoder: the count is steps ordered.
 ## Not known, and how to measure it (daylight, about ten minutes, a ruler)
 
 1. Drawtube out, in mm, at the fully out stop.
-2. `./focuser.py move 2048` (in), the mm again; four times. Gives half-steps per
+2. `./ty focuser move 2048` (in), the mm again; four times. Gives half-steps per
    mm (by eye so far: 2,048 is about 5 mm) and whether each move is equal.
 3. The same four back out, stopping 200 short of the stop. The same mm at the
    same count means no steps are lost inside the travel; a difference is the
@@ -52,7 +52,7 @@ Minus is out on this rig. The motor has no encoder: the count is steps ordered.
 
 ## Focusing on a scene or a light since then
 
-`./landmark.py sharpen NAME` (`landmark.nudge`): a small move, a look, on while
+`./ty landmark sharpen NAME` (`landmark.nudge`): a small move, a look, on while
 it improves, then quarter steps; 100 half-steps a move on a scene, 50 on a
 light. A light is judged by its own width on an exposure that does not burn it
 out. No move is added to take up slack: the way back to the best is by what is

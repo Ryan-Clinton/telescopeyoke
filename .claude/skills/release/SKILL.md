@@ -16,8 +16,8 @@ download links in the README and on the home page name the release's zip.
 2. The version: ask the person what it is to be, if they have not said.
    Change `pyproject.toml`, `agent.VERSION`, the changelog's "Not yet
    released" to the version and date, and the links.
-3. `./release.py`: it builds the zip and the notes and checks that all of
+3. `./ty release`: it builds the zip and the notes and checks that all of
    these agree. Fix what it says disagrees and run it again.
 4. Commit and push the version change.
-5. If the person has said to publish: `./release.py --publish`, which tags
+5. If the person has said to publish: `./ty release --publish`, which tags
    this commit and publishes it on GitHub. Otherwise say it is ready.

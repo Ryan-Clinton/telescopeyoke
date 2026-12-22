@@ -34,8 +34,8 @@ what is specific to Claude.
 - A result in a dated night file (`docs/nights/DATE/`) that changes what is
   proven is linked from `docs/validation.md`.
 - Before advising on the telescope, look at what is plugged in rather than
-  asking: `lsusb`, `./doctor.py --offline` (handset lead, handset set up,
-  camera, INDI) and `./mount.py status`, which only reads; for a fault,
+  asking: `lsusb`, `./ty doctor --offline` (handset lead, handset set up,
+  camera, INDI) and `./ty mount status`, which only reads; for a fault,
   `./ty diagnose`, which also looks through the security camera. Then advise
   from that, and from what the person has already said.
 
@@ -46,7 +46,7 @@ image, going out, starting imaging), load the `nightly-setup` skill before
 answering: it is the night's procedure, and discovery-night, imaging-run,
 focus and polar-align are its steps. Planning records nothing and moves
 nothing; outside begins on the person's word. After a summary or restart,
-`./readiness.py` and `./ty jobs` say where the night is: go on from there.
+`./ty readiness` and `./ty jobs` say where the night is: go on from there.
 (17 December 2026: setup had been run from memory on 18 of 22 nights.)
 
 ## Someone else's telescope: suggestions
@@ -60,7 +60,7 @@ checkout has none of it. Some suggestions for a new rig:
   says how far a setup has got and what is next.
 - The owner's figures (focus, the focuser, the cooled camera, the filter
   slots) may not hold for another rig: `config.toml` and
-  `./doctor.py --json` say what this one is.
+  `./ty doctor --json` say what this one is.
 - On a mount nobody has watched move yet, offer to say each move first.
 - Ask what they want from the night; the discovery programmes are one
   choice among the Moon, planets and the deep sky.
@@ -70,7 +70,7 @@ checkout has none of it. Some suggestions for a new rig:
 
 ## Commands
 
-There is no build step; the scripts run from the checkout.
+There is no build step; the scripts run from the checkout, as `./ty NAME` (they are in `scripts/`).
 
 ```bash
 ./install.sh                                # distro packages

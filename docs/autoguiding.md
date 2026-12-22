@@ -26,17 +26,17 @@ development unless PHD2 cannot be used.
 The order on the owner's rig ([the plan and its record](development/phd2-plan.md)):
 
 1. In `config.toml`, `[mount] link = "indi"` and `[guider] backend = "phd2"`,
-   first: `./doctor.py` then leaves the EQDIR lead to EQMod.
+   first: `./ty doctor` then leaves the EQDIR lead to EQMod.
 2. The mount switched on at home, nothing else having talked to it:
-   `./ty bg eqmod --kind service -- ./indimount.py serve` (EQMod and the guide
+   `./ty bg eqmod --kind service -- ./ty indimount serve` (EQMod and the guide
    camera on INDI port 7624). It refuses rather than start on a mount not at home.
-3. `./phd2.py guide --minutes 10` to see it guide, or `./shoot.py TARGET
+3. `./ty phd2 guide --minutes 10` to see it guide, or `./ty shoot TARGET
    --guide --dither 3` for a guided run. With no PHD2 answering on this
    computer, either starts its own, hidden, with this rig's equipment, and ends
    it afterwards. One already open is used only if its profile is this rig's.
-   `./phd2.py status` reads it.
+   `./ty phd2 status` reads it.
 4. Back to the native link afterwards: both settings put back, the service
-   stopped, and `./mount.py sethome` with the tube at home.
+   stopped, and `./ty mount sethome` with the tube at home.
 
 ## What `shoot.py --guide` asks of PHD2
 
@@ -52,7 +52,7 @@ asks again after; dithers by it (its own direction, the size from
 events, coverage), written as the same GUIDED, GUIDERMS and GUIDEMAX. A
 lost or stopped PHD2 is asked to guide again once; after that, or after
 five minutes not guiding, guided imaging stops. PHD2 is stopped at the end
-only if the run started it. `./phd2.py status` reads its state.
+only if the run started it. `./ty phd2 status` reads its state.
 
 ## The native guider (retired 22 December 2026): its history
 
@@ -81,8 +81,8 @@ guiding and dithering are one piece of work here, never guiding alone.
 
 | What | Result | When |
 |---|---|---|
-| Guide camera | Altair GPCAM MT9M034M opens through libaltaircamlegacy 1.24 and takes frames (`./guidecam.py snap`) | 2 and 6 Nov 2026 |
-| ST4 lead, camera to mount | `./guidecam.py pulse`: 5 s pulses moved Dec +35.7" (north) and -35.7" (south), and RA +32.8" (east) and -38.9" (west) beyond the tracking-only reading. All four work | 6 Nov 2026 |
+| Guide camera | Altair GPCAM MT9M034M opens through libaltaircamlegacy 1.24 and takes frames (`./ty guidecam snap`) | 2 and 6 Nov 2026 |
+| ST4 lead, camera to mount | `./ty guidecam pulse`: 5 s pulses moved Dec +35.7" (north) and -35.7" (south), and RA +32.8" (east) and -38.9" (west) beyond the tracking-only reading. All four work | 6 Nov 2026 |
 | Guide rate | About 7.1"/s, just under 0.5x sidereal (15.04"/s), the handset's setting | 6 Nov 2026 |
 | Pulses from the camera need no serial port | The ST4 lead goes from the guide camera to the mount, not through the handset, so a guider never competes with `mount.py` and `shoot.py` for `/dev/ttyUSB0` | by design |
 
@@ -90,11 +90,11 @@ guiding and dithering are one piece of work here, never guiding alone.
 
 | What | State |
 |---|---|
-| Guide camera and filter wheel together | ✅ on separate connections: guide camera on the laptop's own port and the filter wheel on the 183M's hub: 299 of 300 2 s guide frames (640 x 480, speed 0) in 10 minutes, no gap over 2.08 s, no library error, while the wheel made 37 of 37 turns through all 7 filters, the slowest 1.0 s (`./guidecam.py wheeltest`, 6 November 2026, about 21:35 to 21:45). Earlier, on the unpowered Trust hub off the 183M's internal hub, with both plugged in, the wheel never finishes its power-up turn and the guide camera stops sending frames. Each works alone (6 Nov 2026). Starlight Xpress recommends a powered hub "to ensure that the wheel motor has sufficient torque" [5] |
-| Guide scope focus | ✅ **Locked** (the person, 15 November 2026): its focus should not change, so the expected result is in focus (2.2 px HFD on 15 November, 2 to 3 px usual). A bigger star or a lost star is cloud, haze, dew or the field first: check with `./guidecam.py star` and ask what the sky looks like before saying it has gone out of focus, and never start `./guidecam.py focus` on that guess. 9 November 2026: 2.6 to 3.0 px HFD binned at gain 400 % on Alpheratz, with `./guidecam.py focus` (spoken numbers, now measuring the whole star); clockwise brings it in. The 8 November figures were wrong: the old 13 px box measured noise on a far-out-of-focus disc ([record](nights/2026-11-09/guide-focus.md)) |
+| Guide camera and filter wheel together | ✅ on separate connections: guide camera on the laptop's own port and the filter wheel on the 183M's hub: 299 of 300 2 s guide frames (640 x 480, speed 0) in 10 minutes, no gap over 2.08 s, no library error, while the wheel made 37 of 37 turns through all 7 filters, the slowest 1.0 s (`./ty guidecam wheeltest`, 6 November 2026, about 21:35 to 21:45). Earlier, on the unpowered Trust hub off the 183M's internal hub, with both plugged in, the wheel never finishes its power-up turn and the guide camera stops sending frames. Each works alone (6 Nov 2026). Starlight Xpress recommends a powered hub "to ensure that the wheel motor has sufficient torque" [5] |
+| Guide scope focus | ✅ **Locked** (the person, 15 November 2026): its focus should not change, so the expected result is in focus (2.2 px HFD on 15 November, 2 to 3 px usual). A bigger star or a lost star is cloud, haze, dew or the field first: check with `./ty guidecam star` and ask what the sky looks like before saying it has gone out of focus, and never start `./ty guidecam focus` on that guess. 9 November 2026: 2.6 to 3.0 px HFD binned at gain 400 % on Alpheratz, with `./ty guidecam focus` (spoken numbers, now measuring the whole star); clockwise brings it in. The 8 November figures were wrong: the old 13 px box measured noise on a far-out-of-focus disc ([record](nights/2026-11-09/guide-focus.md)) |
 | Guide scope fitted firmly, and the balance with it | Not checked on the sky |
-| Guiding software | ✅ guided 10 November 2026: calibration kept on Vega (axes 85° apart), then 10 minutes guiding, 150 frames, RMS 3.45" (scatter about 2.1"), star never lost, then the first guided main-camera run kept round stars in 120 s Ha frames of the Eastern Veil (FWHM 3.1–3.7", roundness 0.84–0.87; [record](nights/2026-11-10/guiding.md)); longer subs and a matched unguided comparison not yet. Calibration ran every leg on the sky 9 November 2026 (west 0.75, east 0.76, north 0.72 px/s on Alpheratz) but was refused at 103° between RA and Dec; two more tries lost the star to cloud ([record](nights/2026-11-09/guide-focus.md)). 8 November: the west leg passed twice (0.48 and 0.67 px/s), then the star was lost to a crowded field and to haze; none finished ([record](nights/2026-11-08/guide-focus.md)). Otherwise built, not run on the sky: `./guidecam.py star`, `calibrate`, `guide`, `status` and `tell` (`guider.py`; the shared maths in `tylib/guidemath.py`), the camera's lock, the heartbeat, orders, `shoot.py --guide` and `--guide --dither N [--dither-size ARCSEC]` |
-| Guide frames of 1 s and more | 6 November 2026, `./guidecam.py probe`: on the 183M's hub through the Trust hub, with the wheel unplugged, frames came with gaps of about 3 s even at 0.1 s, one frame in 12 s at 0.5 and 1 s, none at 2 s; the same in software trigger mode and at the slowest USB speed. The 2 November test took single frames only, so it was never seen. Guiding needs 2 s frames every few seconds. Later that evening, 2 x 2 binned (640 x 480) at USB speed 0: 149 of 150 2 s frames in 5 minutes, no gap over 2.08 s ([the fault](guide-camera-fault.md#what-cured-it)). Overnight, 14,399 of 14,400 in 8 hours, no gap over 2.08 s ([the fault](guide-camera-fault.md#still-to-do)). Since 79a2f2d the guider opens the camera that way, at 9.55"/px |
+| Guiding software | ✅ guided 10 November 2026: calibration kept on Vega (axes 85° apart), then 10 minutes guiding, 150 frames, RMS 3.45" (scatter about 2.1"), star never lost, then the first guided main-camera run kept round stars in 120 s Ha frames of the Eastern Veil (FWHM 3.1–3.7", roundness 0.84–0.87; [record](nights/2026-11-10/guiding.md)); longer subs and a matched unguided comparison not yet. Calibration ran every leg on the sky 9 November 2026 (west 0.75, east 0.76, north 0.72 px/s on Alpheratz) but was refused at 103° between RA and Dec; two more tries lost the star to cloud ([record](nights/2026-11-09/guide-focus.md)). 8 November: the west leg passed twice (0.48 and 0.67 px/s), then the star was lost to a crowded field and to haze; none finished ([record](nights/2026-11-08/guide-focus.md)). Otherwise built, not run on the sky: `./ty guidecam star`, `calibrate`, `guide`, `status` and `tell` (`guider.py`; the shared maths in `tylib/guidemath.py`), the camera's lock, the heartbeat, orders, `shoot.py --guide` and `--guide --dither N [--dither-size ARCSEC]` |
+| Guide frames of 1 s and more | 6 November 2026, `./ty guidecam probe`: on the 183M's hub through the Trust hub, with the wheel unplugged, frames came with gaps of about 3 s even at 0.1 s, one frame in 12 s at 0.5 and 1 s, none at 2 s; the same in software trigger mode and at the slowest USB speed. The 2 November test took single frames only, so it was never seen. Guiding needs 2 s frames every few seconds. Later that evening, 2 x 2 binned (640 x 480) at USB speed 0: 149 of 150 2 s frames in 5 minutes, no gap over 2.08 s ([the fault](guide-camera-fault.md#what-cured-it)). Overnight, 14,399 of 14,400 in 8 hours, no gap over 2.08 s ([the fault](guide-camera-fault.md#still-to-do)). Since 79a2f2d the guider opens the camera that way, at 9.55"/px |
 | Long darks for the 183M at -5 °C | ✅ 120 s and 300 s masters, 20 frames each (6 to 7 November 2026, [record](nights/2026-11-06/darks-183m.md)): dark current at most about 0.002 ADU/s, about 0.3 % of the R sky |
 
 ### The numbers
@@ -112,7 +112,7 @@ minutes (6 November 2026, [the fault](guide-camera-fault.md)). Since 19
 November 2026 a window of the sensor up to 512 x 960 streams at full
 resolution (4.77"/px) when USB speed 0 is set before the stream starts;
 the guider does not use it yet: an on-sky comparison
-(`./guidecam.py star --compare-window`) and an overnight run come first
+(`./ty guidecam star --compare-window`) and an overnight run come first
 ([the window](nights/2026-11-19/guide-camera-window.md)).
 
 - **Guide ratio:** 6.5 against the 183M binned 2x2, within the usual rule of
@@ -124,7 +124,7 @@ the guider does not use it yet: an on-sky comparison
 
 ### The guiding command
 
-`./guidecam.py guide`, a project command like the rest. (PHD2 was not
+`./ty guidecam guide`, a project command like the rest. (PHD2 was not
 installed when this was written.) The project's rule is that anything used every night is a
 project command before its first use, and the photometric hold in
 `shoot.py` already contains a guider's hard parts. That hold learns each
@@ -215,7 +215,7 @@ Each guide frame:
    exposure length; a longer total is shortened, both axes in
    proportion, and the rest taken back on the next frames. Each call's return value is checked, and a pulse
    still running past its length plus 1 s is a fault. Both axes at once
-   comes later and only if a bench check with `./guidecam.py pulse` shows
+   comes later and only if a bench check with `./ty guidecam pulse` shows
    the SDK runs them together without one stopping the other.
 
 Each frame is logged with four times: exposure start, its midpoint, when
@@ -461,12 +461,12 @@ These need daylight or the user's hands. None needs the sky.
 1. **Power.** The wheel and the guide camera on one powered hub, or on
    separate ports. Done when both stay up together for 10 minutes, with
    the wheel moving through all 7 filters and the guide camera taking
-   frames throughout. `./guidecam.py wheeltest` runs it: 2 s guide frames
+   frames throughout. `./ty guidecam wheeltest` runs it: 2 s guide frames
    (binned, speed 0) while the wheel turns to the next filter every 15 s,
    and says PASSED with 90 % of the frames, no gap over 4 s, no library
    error and every turn arriving. `docs/usb-hub.md` has the history: the last powered
    hub, the RSH-ST04, dropped its devices and was returned.
-2. **Guide scope focus**, with `./guidecam.py focus --gain 400` (the star's
+2. **Guide scope focus**, with `./ty guidecam focus --gain 400` (the star's
    size spoken each frame) on a bright star, uncrowded, centred by plate
    solve; lock the helical focuser. First pass 8 November 2026 through haze
    ([record](nights/2026-11-08/guide-focus.md)).
@@ -519,7 +519,7 @@ In order, each with what counts as passing.
 1. **Calibration** near the meridian and Dec 0 to +30. Passes with at least
    8 steps west and 8 north, the axes within 10° of right angles, and a
    measured guide rate within 20 % of 7.1"/s.
-2. **Guide 10 minutes with no imaging** (`./guidecam.py guide --minutes 10`,
+2. **Guide 10 minutes with no imaging** (`./ty guidecam guide --minutes 10`,
    which keeps its whole-run RMS for the ladder to show). Passes with a total RMS under 2.5"
    and no runaway. Note the RA and Dec RMS separately, the backlash, the
    measured cycle time, the delay from exposure midpoint to pulse, and the
@@ -527,7 +527,7 @@ In order, each with what counts as passing.
    longest pulse or the aggression before going on.
    Then kill the guider process: `shoot.py` must see the stale heartbeat
    and start no new frame.
-3. **Sub length ladder:** `./shoot.py TARGET --guide --ladder`: 3 guided
+3. **Sub length ladder:** `./ty shoot TARGET --guide --ladder`: 3 guided
    L frames at each of 30, 60, 120, 180 and 300 s, the sensor kept cold
    between lengths (about 40 minutes). It prints the last 10-minute
    guiding check (step 2) first, or that there was none tonight. The
@@ -536,7 +536,7 @@ In order, each with what counts as passing.
    filter and camera), and, against the 30 s frames, 2 of 3 or more were
    both kept and guided to their end, the median FWHM grew by no more than 20 % and
    the median roundness fell by no more than 10 %. The longest length that
-   passed, with every shorter one passing too, is kept (`./ladder.py` shows
+   passed, with every shorter one passing too, is kept (`./ty ladder` shows
    it), and `--guide --exposure ladder` uses it.
 4. **Flexure check:** at the longest length the ladder allows, several
    guided frames on one side of the meridian and several on the other.
@@ -591,7 +591,7 @@ The RA worm wheel has 130 teeth: 35,200 handset counts per worm turn
 gives a worm period of **662.8 s, about 11 minutes**. The periodic error
 should repeat on that cycle, with harmonics from the other gears.
 
-#### The measurement: `./guidecam.py pe`
+#### The measurement: `./ty guidecam pe`
 
 A project command, written before its first use.
 
@@ -736,7 +736,7 @@ spare. Results go in `docs/nights/DATE/` like the rest.
 
 ### Pulses by the mount's link, without the ST4 lead
 
-`--pulses mount` on `./guidecam.py calibrate` and `guide` (or `[guider]
+`--pulses mount` on `./ty guidecam calibrate` and `guide` (or `[guider]
 pulses = "mount"`) sends both axes' guide pulses by the mount's own link
 (`guider.MountPulses`, through `mount.Mount.pulse`) in place of the ST4 lead:
 RA as the guide rate added to tracking, Dec as the guide rate, each axis put

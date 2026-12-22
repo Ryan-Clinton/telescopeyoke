@@ -2,7 +2,7 @@
 name: night-review
 description: Say what went wrong in a night run by someone else's observatory software (NINA, PHD2, SGP, APT, Ekos) and why, from what it saved, without touching any of it. Use when the person runs their own capture program and asks why last night went badly, where the time went, how much usable data they got, or whether guiding, focus or cloud spoiled it.
 compatibility: telescopeyoke installed (Windows or Linux); the night's frames folder, and NINA's and PHD2's logs if they have them
-allowed-tools: Bash(./companion.py *) Bash(python companion.py *) Bash(py -3 companion.py *)
+allowed-tools: Bash(./ty companion *) Bash(python companion.py *) Bash(py -3 companion.py *)
 ---
 
 # A night reviewed

@@ -36,7 +36,7 @@ one-way guiding.
 
 ## Method
 
-`./mount.py dectest --rate R --pulses 30 [--minus-first]`: from a star
+`./ty mount dectest --rate R --pulses 30 [--minus-first]`: from a star
 field, two plate solves for the natural Dec drift, then 30 pulses one way
 and 30 the other at R, each about 30" (0.25 s at least). Round each pulse:
 the Dec axis read from the motor board before and after (counted travel),

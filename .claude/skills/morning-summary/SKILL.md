@@ -2,12 +2,12 @@
 name: morning-summary
 description: Say what last night's observing got. Use when the person asks how last night went, what we got, or for a summary of a night.
 compatibility: telescopeyoke with a night's sessions under frames/
-allowed-tools: Bash(./ty session *) Bash(./ty candidates *) Bash(./ty agent-report *) Bash(./outcome.py *)
+allowed-tools: Bash(./ty session *) Bash(./ty candidates *) Bash(./ty agent-report *) Bash(./ty outcome *)
 ---
 
 # Morning summary
 
-First `./outcome.py --night` (last night's sessions, before noon): for
+First `./ty outcome --night` (last night's sessions, before noon): for
 each observation, whether it ran, could be searched, was worth it and
 reached its goal, and what limited it. Give its lines to the agent with
 the night, and say any session short of searchable or worth it in line 4,

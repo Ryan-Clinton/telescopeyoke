@@ -1,7 +1,7 @@
 # Research index
 
 Kept by hand. [README.md](README.md) beside it is only the archive leads, and
-`./investigate.py --summary` rewrites it. Nothing here is moved or rewritten:
+`./ty investigate --summary` rewrites it. Nothing here is moved or rewritten:
 other records cite these files by path. Corrections are added, dated.
 
 A downloaded release leaves out the raw tables and logs (csv, json, log) under

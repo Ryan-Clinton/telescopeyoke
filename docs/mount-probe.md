@@ -107,7 +107,7 @@ an imaging night.
 
 ## Built as
 
-- A project command, `./mountprobe.py` (CLAUDE.md: anything new for the
+- A project command, `./ty mountprobe` (CLAUDE.md: anything new for the
   telescope is a command before its first use), with `--dry-run`,
   `--stage 1|2`, `--position N`, and a `--json` output with its schema in
   `schemas/`. Stage 2 and 3 code is written only after stage 1 has run.
@@ -119,7 +119,7 @@ an imaging night.
 - The main camera is borrowed from the keeper like any frame; nothing new
   for the cooler.
 - Records: each run's figures to docs/nights/DATE/mount-probe.md and the
-  raw tracks beside the guide logs; `./guidelog.py` gains the slack in
+  raw tracks beside the guide logs; `./ty guidelog` gains the slack in
   arcseconds.
 
 ## What the results decide
@@ -137,5 +137,5 @@ an imaging night.
 ## Not in this plan
 
 - Periodic error of the RA worm (about a 10-minute cycle): a long guiding
-  run analysed by `./guidelog.py` is the better tool.
+  run analysed by `./ty guidelog` is the better tool.
 - Changing guiding settings: nothing here changes the guider's settings.

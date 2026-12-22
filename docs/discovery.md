@@ -157,11 +157,11 @@ marketing. The discovery still belongs to the person who reports it.
 What a person does; everything else is automatic.
 
 1. Phone alerts, once: put your Telegram bot's token and chat in
-   `config.toml` under `[telegram]`, then `./notify.py --test`.
-2. On a clear night, after the setup routine: `./patrol.py m31-panels
+   `config.toml` under `[telegram]`, then `./ty notify --test`.
+2. On a clear night, after the setup routine: `./ty patrol m31-panels
    --plan` says whether it is ready and what it would do, moving nothing.
-   Then `./patrol.py m31-panels` points, images and searches each panel.
-   A panel's first good night becomes its reference (`./reference.py
+   Then `./ty patrol m31-panels` points, images and searches each panel.
+   A panel's first good night becomes its reference (`./ty reference
    M31-P3` lists them), whether it was imaged by the patrol or by
    `shoot.py` alone; every night after is searched against it. Each
    panel's final picture and search run in the background while the mount
@@ -176,21 +176,21 @@ What a person does; everything else is automatic.
    panel. The second look dithers before its first frame, so a candidate
    lands on other pixels: a camera defect stays put on the sensor, a real
    object moves with the sky.
-   `./ty candidates` lists the open ones; `./candidates.py M31-P3 --dismiss
+   `./ty candidates` lists the open ones; `./ty candidates M31-P3 --dismiss
    ID --reason LABEL` closes one that is not real.
-4. To claim one, tell the agent "claim ID": it makes a fresh `./report.py
+4. To claim one, tell the agent "claim ID": it makes a fresh `./ty report
    ID`, checks the Transient Name Server, fills in the form, and you press
    send ([reporting](discovery/reporting.md)).
-5. On cloudy nights: `./brokers.py` lists public transients worth a look
+5. On cloudy nights: `./ty brokers` lists public transients worth a look
    tonight.
-6. Old nights are searched again with `./patrol.py --sweep` (the last 3
+6. Old nights are searched again with `./ty patrol --sweep` (the last 3
    days) or `--sweep --all-history` after an improvement.
 7. Fresh fields: `./ty night` lists under `other_fields` the big galaxies
-   up tonight that no programme watches, and `./patrol.py FIELD` patrols
+   up tonight that no programme watches, and `./ty patrol FIELD` patrols
    any of them. Its first night only makes the reference; later nights
    are searched. A programme "watches" a galaxy when the galaxy's centre
    lies in one of its frames: the camera's rectangle, placed by the
-   reference's own plate solve (`./reference.py NAME --locate`; `depth.py`
+   reference's own plate solve (`./ty reference NAME --locate`; `depth.py`
    keeps the solve of every stack it measures), by a mosaic's plan, or at
    the catalogue centre turned as at the last solve (`planning/footprint.py`). A
    reference counts only when a numbered version is kept with its
@@ -226,8 +226,8 @@ What a person does; everything else is automatic.
    ours, which the subtraction does not do.
 
 8. What the outlook gathers besides the programmes (`./ty night`, or
-   `./ty outlook` for the same as short text, with `./transits.py` and
-   `./brokers.py` beside it, the discovery-night skill). It leads with
+   `./ty outlook` for the same as short text, with `./ty transits` and
+   `./ty brokers` beside it, the discovery-night skill). It leads with
    `recommendation`: what to do with the clear spell from now. It starts
    at the later of the clear spell's start and the time asked (setting up is
    not counted: the owner, 20 December 2026), and on a marginal night leaves
@@ -258,7 +258,7 @@ What a person does; everything else is automatic.
    agree through the spell; a split spell names where three of four or
    more agree. Rain, fog, dew and the mean cloud are judged the same way
    (at least half the centres), so the one forecast's rain or fog cannot
-   make a night NO-GO that the centres call clear. `./tonight.py --forecast`
+   make a night NO-GO that the centres call clear. `./ty tonight --forecast`
    sets the four side by side, hour by hour, with the dew gap, wind and
    visibility ([4 November 2026](nights/2026-11-04/whats-interesting-tonight.png)).
    Without the centres the
@@ -282,12 +282,12 @@ What a person does; everything else is automatic.
      the most overdue for their cadence. It needs a free Target Tool
      account's key, kept in `~/.config/telescopeyoke/aavso-key` (or
      `TY_AAVSO_KEY`); without one the list is empty.
-   - ExoClock (`./transits.py`): its priority for each planet (the timings
+   - ExoClock (`./ty transits`): its priority for each planet (the timings
      kept for ESA's Ariel mission), the timings it has had lately, the
      smallest telescope it lists, and how many minutes tonight's predicted
      middle may be out (the ephemeris's epoch and period errors carried to
      tonight). The transits ExoClock wants timed come first.
-   - The surveys' new transients (`./brokers.py`, ALeRCE): about a minute,
+   - The surveys' new transients (`./ty brokers`, ALeRCE): about a minute,
      so it runs in the background and its line comes when it lands. Each
      one left also carries what Lasair's Sherlock says it sits on (a
      galaxy, a nucleus, a star), the galaxy's distance and so the
@@ -309,7 +309,7 @@ What a person does; everything else is automatic.
    Cluster). ExoClock listed WASP-11 b and HAT-P-16 b at low priority with
    their middles good to 0.3 minutes, and TOI-4153 b not at all.
 
-   - Papers (`./literature.py`, and `papers` in `ty night`): arXiv's
+   - Papers (`./ty literature`, and `papers` in `ty night`): arXiv's
      newest on Tabby's star, novae in M31 and M33, dipping and dimming
      stars and transit timing, asked once a
      day. On 3 November 2026 its first run found two Tabby's star papers

@@ -2,12 +2,12 @@
 
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
-`./focus.py` is built for a manual focuser in the dark: one hand on the knob,
+`./ty focus` is built for a manual focuser in the dark: one hand on the knob,
 eyes on the telescope, the laptop making the sounds.
 
-    ./focus.py                 on stars
-    ./focus.py --quiet         no sound; the readings are printed and shown
-    ./focus.py --scene         on rooftops or trees, in daylight
+    ./ty focus                 on stars
+    ./ty focus --quiet         no sound; the readings are printed and shown
+    ./ty focus --scene         on rooftops or trees, in daylight
 
 ## What you hear
 
@@ -15,7 +15,7 @@ eyes on the telescope, the laptop making the sounds.
 want numbers"): each measured frame's HFR is said to one decimal, and a
 frame with no star to measure is said as "no stars". Nothing else is
 spoken: no "better", "worse" or "best focus" (looking up tells cloud from
-focus). The guide scope's aid, `./guidecam.py focus`, speaks the same way,
+focus). The guide scope's aid, `./ty guidecam focus`, speaks the same way,
 its number the guide star's size in binned pixels, and says "no stars" for a
 star too faint to measure truly (under the guider's SNR of 10).
 
@@ -139,7 +139,7 @@ On Linux the sounds are small WAV files played by the first of `pw-play`,
 `paplay`, `aplay` or `ffplay` found; on Windows by Windows itself. Speech is
 `spd-say` on Linux and PowerShell on Windows. With no player the aid says so
 at the start and speaks its changes of state without the click and tone.
-`./doctor.py` reports both.
+`./ty doctor` reports both.
 
 ## Focusing again during a run
 
@@ -159,10 +159,10 @@ carries the newest as `FOCTEMP`, also when focusing during the run is off
 **On again since 20 December 2026**, when Ekos first focused on the sky with the camera kept cold
 ([how](camera-session.md#the-exception-indi-and-ekos)); not yet seen part way through a run. It needs the keeper and KStars's newer
 driver. Without them, or with `--no-refocus` or `--hold`, the run says `focus may be going` with the figures, as an event that wakes
-the agent, at most every 20 minutes, and goes on. Whether to stop for `./focus.py --auto` is then the agent's to judge: a transit's
+the agent, at most every 20 minutes, and goes on. Whether to stop for `./ty focus --auto` is then the agent's to judge: a transit's
 unbroken time may be worth more than sharper stars, hours of plain imaging are not.
 
-It runs `./focus.py --auto --in-run`: since 18 December 2026 that is
+It runs `./ty focus --auto --in-run`: since 18 December 2026 that is
 Ekos's autofocus. The
 1-2 December checks above were our own engine's, which left a good focus
 alone; Ekos focuses each time, and nothing compares the two. A
@@ -187,7 +187,7 @@ focused every night: HFR 2.0 (3.0") on Enif in L ([validation](validation.md)),
 and again on 7 and 8 November 2026. The motor focuser has focused on stars
 with the same measuring (HFR 2.47, then 2.28 and 2.14, 15 and 17 October)
 until it could no longer lift the camera ([focuser](focuser.md)). The guide
-scope's aid, `./guidecam.py focus`, was first used on 8 November 2026 (to
+scope's aid, `./ty guidecam focus`, was first used on 8 November 2026 (to
 about 3.1 to 3.5 px binned, through haze).
 
 **Not tried on the sky:** the click-and-tone mode with its spoken changes of

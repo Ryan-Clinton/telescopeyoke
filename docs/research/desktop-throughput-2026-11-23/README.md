@@ -19,6 +19,6 @@ default, and 2 is used for the queued runs because it costs nothing.
 
 The idle time was between jobs and in the CPU lane, which the queue addresses. The queue
 had only just started when this was written, so **no before/after figure for a whole
-session exists yet**. `./desktopqueue.py report` gives it from `usage.csv` as the queue runs.
+session exists yet**. `./ty desktopqueue report` gives it from `usage.csv` as the queue runs.
 
 Inference now batches four tiles at a time. Its speed has not been measured.

@@ -14,8 +14,8 @@ sees it on the status page and asks what it was. telescopeyoke already knows
 where the frame was pointing, when, and from where, which is everything
 needed to answer:
 
-    ./streak.py                          the newest frame with a streak in it
-    ./streak.py frames/NGC7000/.../light-0001.fits
+    ./ty streak                          the newest frame with a streak in it
+    ./ty streak frames/NGC7000/.../light-0001.fits
 
 with an answer of this kind (the figures here are made up):
 

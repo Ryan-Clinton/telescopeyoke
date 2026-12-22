@@ -20,7 +20,7 @@ click-and-tone focusing sounds have so far run only on made-up stars. Each step 
 up to date.
 
 It is written for Ubuntu, where the project is developed. On Windows the
-commands are `python doctor.py` in place of `./doctor.py`, and so on; see
+commands are `python doctor.py` in place of `./ty doctor`, and so on; see
 [Setup](setup.md#windows) for what has and has not been tried there.
 
 ## An afternoon indoors, before any night
@@ -35,16 +35,16 @@ Do this in daylight, in the warm. Nothing here needs the sky.
 3. **Plug everything in and ask the doctor.** Mount lead and camera into the
    laptop, mount switched on, then:
 
-       ./doctor.py
+       ./ty doctor
 
    It lists what it can see: the handset, the camera, the plate solver and
    its star database. Fix anything with a cross beside it using
-   [Setup](setup.md) before going on. If you get stuck, `./doctor.py --report`
+   [Setup](setup.md) before going on. If you get stuck, `./ty doctor --report`
    writes the whole thing out to post in
    [Discussions](https://github.com/Ryan-Clinton/telescopeyoke/discussions).
 4. **Ask what tonight is like.**
 
-       ./tonight.py
+       ./ty tonight
 
    It says whether the night is worth it (GO, MARGINAL or NO-GO), when it is
    dark, and what is worth pointing at.
@@ -86,12 +86,12 @@ position. Then switch the mount on, and press ENTER on the handset through
 every start-up screen until it shows its main menu. You do not need to type
 the date: once it is at the main menu, run
 
-    ./mount.py settime
+    ./ty mount settime
 
 Now see that the computer really moves the telescope. Stand beside it, clear
 of the bar, and run
 
-    ./mount.py nudge
+    ./ty mount nudge
 
 The tube tips a little way and comes back. If the screen says it moved and
 the tube did not, switch the mount off and on and start this step again.
@@ -125,13 +125,13 @@ GoTo that corrects itself work from the stars in a picture, and blurred
 stars give no answer. Wait until it is dark enough to see stars.
 
 With the motor focuser (`docs/focuser.md`), point at a rich star field
-(the Double Cluster first) and run `./focus.py --auto` from wherever the
+(the Double Cluster first) and run `./ty focus --auto` from wherever the
 focuser is: small steps whichever way the stars sharpen. A motor that
 cannot lift the drawtube needs it set a touch outside focus by hand first.
 Without one, start the focusing aid. With `--field` it first moves the telescope to a
 bright star with plenty of others round it, so keep clear as it starts:
 
-    ./focus.py --field
+    ./ty focus --field
 
 Put a hand on the focuser and turn it slowly. You do not need to look at
 the laptop.
@@ -164,14 +164,14 @@ stars ([results](validation.md#current-conclusions)).*
 
 Send the telescope to a bright
 star well away from the pole, and let it correct its own aim (step 9
-explains what it is doing). Vega is high on autumn evenings; `./tonight.py`
+explains what it is doing). Vega is high on autumn evenings; `./ty tonight`
 lists what is up at other times:
 
-    ./mount.py goto Vega --solve
+    ./ty mount goto Vega --solve
 
 Then:
 
-    ./polaralign.py --step 12
+    ./ty polaralign --step 12
 
 Before the first measurement, **centre the two azimuth bolts** (the pair
 that swings the mount head left and right): the same length of thread
@@ -211,20 +211,20 @@ smaller `--step` usually clears it.*
 Home was set by eye in step 3. Now that the mount points at the pole, the
 stars can say where home really is:
 
-    ./mount.py findhome
+    ./ty mount findhome
 
 It visits eight places, four on each side of the sky, photographs each, and
 works out how far the home you set is from the real one. The tube swings
 over the top of the mount once: stand clear. Then
 
-    ./mount.py truehome --dry-run
-    ./mount.py truehome
+    ./ty mount truehome --dry-run
+    ./ty mount truehome
 
 The first line shows where it would go; the second goes there and holds.
 **Mark both joints of the mount now**, a paint dot or a scratch across each
 gap. Not wax crayon or chalk: a night of rain takes them off. Switch the mount off and on with the marks lined up, press ENTER
-through the handset's screens, run `./mount.py settime`, and run
-`./mount.py findhome` once more to see what is left.
+through the handset's screens, run `./ty mount settime`, and run
+`./ty mount findhome` once more to see what is left.
 
 From then on, setting home is lining up two marks, and step 3 takes a
 minute.
@@ -238,7 +238,7 @@ wrong, it says so and moves nothing.*
 
 ## 8. Ask what you can see tonight
 
-    ./tonight.py --top 10
+    ./ty tonight --top 10
 
 Or the **Tonight** and **Targets** screens. Each line is something worth
 pointing at, best first, with when it is highest, how high, which way, and
@@ -253,7 +253,7 @@ but it is the first thing this project photographed.
 
 ## 9. Press GoTo, and let it fix its own mistake
 
-    ./mount.py goto M31 --solve
+    ./ty mount goto M31 --solve
 
 The mount slews. It will not land exactly on the galaxy: no inexpensive
 mount does, least of all one whose home was set by eye. So the camera takes
@@ -283,12 +283,12 @@ tells the mount how far to move.
 
 ## 10. Take the picture
 
-    ./shoot.py M31 --frames 100 --exposure 2 --recentre 8
+    ./ty shoot M31 --frames 100 --exposure 2 --recentre 8
 
 One long exposure would smear, because the mount is not perfect. So it
 takes a hundred short ones. Each is checked as it arrives, the poor ones are
 set aside, and the good ones are lined up on their stars and added together.
-Open the status page (`./serve.py`, then `http://localhost:8080`, or from
+Open the status page (`./ty serve`, then `http://localhost:8080`, or from
 another computer in the house) and watch two pictures side by side: **Now**,
 the newest single exposure, which looks like almost nothing, and **Live
 stack**, which grows clearer as the frames add up, until the galaxy's glow
@@ -305,7 +305,7 @@ so "2 seconds" is nearer 1.3.*
 
 ## Putting it away
 
-`./mount.py home`, switch off, counterweights off **last**. Leave the tripod
+`./ty mount home`, switch off, counterweights off **last**. Leave the tripod
 feet's marks where they are.
 
 ## When something goes wrong
@@ -316,8 +316,8 @@ feet's marks where they are.
 | The screen says the mount moved and it did not | Switch the mount off and on, press ENTER through the handset's screens, set the tube to home by hand, start from step 3. |
 | "Could not plate-solve" | Cloud, or badly out of focus, or something in the way. Look at the newest picture on the status page before anything else. |
 | The tone never rises | You may be far from focus. Turn steadily one way for several clicks; if the buzz of "no star" does not stop, turn the other way. |
-| Rain | `./mount.py stop`, then bring it in. Nothing needs to finish. |
-| Anything looks about to hit anything | `./mount.py stop`, or the mount's own power switch. Create a file called `MOTION_LOCKED` in the folder and nothing will move until you delete it. |
+| Rain | `./ty mount stop`, then bring it in. Nothing needs to finish. |
+| Anything looks about to hit anything | `./ty mount stop`, or the mount's own power switch. Create a file called `MOTION_LOCKED` in the folder and nothing will move until you delete it. |
 
 ## What you just did
 

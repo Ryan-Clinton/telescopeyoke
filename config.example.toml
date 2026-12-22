@@ -20,8 +20,8 @@ min_altitude = 20
 # 180 = south, 270 = west. Example: the house blocks the south up to 40°:
 #   blocked = [ { from = 150, to = 210, altitude = 40 } ]
 blocked = []
-# A skyline measured from where the telescope stands (./panorama.py from a
-# phone panorama, or ./horizon.py --trace) is used as well, raised by this
+# A skyline measured from where the telescope stands (./ty panorama from a
+# phone panorama, or ./ty horizon --trace) is used as well, raised by this
 # many degrees: one branch is enough to spoil a frame.
 margin = 2
 # false: leave the measured skyline out and go by `blocked` alone.
@@ -49,7 +49,7 @@ setup = "default"
 # in vendor/altair/; it is the default on Windows, where INDI does not run.
 # backend = "altair"
 # "alpaca": any camera with an ASCOM driver, over the network (alpaca.py;
-# ./alpaca.py find lists the servers), with address = "HOST:PORT" and
+# ./ty alpaca find lists the servers), with address = "HOST:PORT" and
 # device = 0. Its cooling stays with the driver's own program; frames wait
 # for the sensor to reach the driver's target. Tried on ASCOM's simulator only.
 # With the "altair" backend only:
@@ -68,7 +68,7 @@ setup = "default"
 # library gives it; the profile's own name when left out) or `serial`; a
 # camera that matches none is refused. Each camera keeps its own darks,
 # flats, focus readings and references under its name in the data folder
-# (./cameras.py).
+# (./ty cameras).
 # [cameras.183m]
 # model = "183M"
 # mono = true
@@ -127,18 +127,18 @@ serial_match = "FTDI"
 # How the mount is reached. "handset": a serial lead to the SynScan handset,
 # which is the tested way. With no handset plugged in: "wifi" for the SynScan
 # Wi-Fi adapter, or "eqdir" for an EQDIR lead (found by serial_match). On
-# these two the mount must be told where home is (./mount.py sethome) and,
-# once, which way its Dec motor turns (./mount.py directions).
+# these two the mount must be told where home is (./ty mount sethome) and,
+# once, which way its Dec motor turns (./ty mount directions).
 # link = "wifi"
 # The Wi-Fi adapter's address. Leave it out to find the adapter by asking the
 # network; it is 192.168.4.1 on the network the adapter makes itself.
 # address = "192.168.4.1"
 # "alpaca": the mount's own ASCOM driver over the network (alpaca.py), with
-# address = "HOST:PORT" (never found by itself: ./alpaca.py find lists the
+# address = "HOST:PORT" (never found by itself: ./ty alpaca find lists the
 # servers), device = 0, alpaca_name = the driver's name to refuse any other,
 # alpaca_dec_sign = -1 (which way a positive Dec rate turns: the driver's
 # choice), alpaca_trust_site = true only for a driver that cannot give its
-# site. ./mount.py settime gives the driver this computer's site and clock.
+# site. ./ty mount settime gives the driver this computer's site and clock.
 # Tried on ASCOM's simulator only.
 # link = "alpaca"
 
@@ -156,7 +156,7 @@ serial_match = "FTDI"
 # [webcam]
 # device = "USB2.0 PC CAMERA"
 
-# The motor focuser (docs/focuser.md). Ekos focuses it (./focus.py --auto);
+# The motor focuser (docs/focuser.md). Ekos focuses it (./ty focus --auto);
 # how far Ekos may go is its own setting (ekos.py). travel: not read
 # since then.
 [focuser]
@@ -165,19 +165,19 @@ serial_match = "FTDI"
 # half-step of the project's own focuser (the kept filter offsets are in
 # those): to be found on the sky. Tried on ASCOM's simulator only.
 travel = 512
-# myFocuserPro2 through INDI (./myfp2.py serve): backend = "indi", and
+# myFocuserPro2 through INDI (./ty myfp2 serve): backend = "indi", and
 # indi_scale, its counts to one half-step (-3.125 on the owner's rig). Ekos
 # focuses with KDE's KStars Flatpak when installed; ekos = "system" picks the
 # distro's KStars instead.
 
 [filterwheel]
-# Another maker's wheel through its ASCOM driver (alpaca.py; ./alpaca.py find
+# Another maker's wheel through its ASCOM driver (alpaca.py; ./ty alpaca find
 # lists the servers): backend = "alpaca", address = "HOST:PORT", device = 0.
 # Its own names are used until filters below are set. Tried on ASCOM's
 # simulator only.
 # The Starlight Xpress USB wheel's filters, position 1 first, a gap left empty
 # (sxwheel.py). Blank: the positions go by number. Fill it in only after
-# looking: ./sxwheel.py move 1, see which filter is in the light path, and so
+# looking: ./ty sxwheel move 1, see which filter is in the light path, and so
 # on round. Seven filters in seven slots would be, in the order found:
 #   filters = "L,R,G,B,Ha,SII,OIII"
 filters = ""
@@ -203,7 +203,7 @@ port = 7624
 # shares one, and start "indiserver <driver>" yourself.
 manage_server = false
 
-# Telling the house when cloud or rain arrives (./alert.py, docs/alerts.md):
+# Telling the house when cloud or rain arrives (./ty alert, docs/alerts.md):
 # a Hue light by its name on the bridge, and a Google Home or Chromecast
 # speaker by its name. Either may be left out.
 # [alerts]
@@ -241,7 +241,7 @@ follow_up_share = 0.25
 
 [storage]
 # A folder on a bigger disk where finished Moon videos are moved, leaving a
-# link behind, when the data disk runs low (./storage.py). Empty: never moved.
+# link behind, when the data disk runs low (./ty storage). Empty: never moved.
 archive = ""
 
 # The guide scope (docs/autoguiding.md): its focal length sets the guider's
@@ -250,7 +250,7 @@ archive = ""
 # focal_mm = 162
 # How guide pulses reach the mount: "st4" (the guide camera's ST4 lead, the
 # default) or "mount" (the mount's own link, both axes, no ST4 lead; on
-# trial). ./guidecam.py calibrate or guide --pulses beats it.
+# trial). ./ty guidecam calibrate or guide --pulses beats it.
 # pulses = "st4"
 # Guiding by PHD2 instead (phd2.py): its server on (Tools > Enable Server),
 # its camera and mount connected in PHD2, then

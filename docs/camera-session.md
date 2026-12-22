@@ -23,15 +23,15 @@ camera cold asks for it:
 
 | What | How |
 |---|---|
-| The session is over | `./keeper.py stop`; `schedule.py end` (the night's end, after the dawn flats); the morning guard, for a night's session only |
-| The person asks | `./keeper.py stop --now "they asked"` (plain `stop` is refused while a job needs the camera, or while it is cold and work is owed that needs it cold) |
+| The session is over | `./ty keeper stop`; `schedule.py end` (the night's end, after the dawn flats); the morning guard, for a night's session only |
+| The person asks | `./ty keeper stop --now "they asked"` (plain `stop` is refused while a job needs the camera, or while it is cold and work is owed that needs it cold) |
 | Safety | the cooler's own checks (`altair.py`: not obeying, no power, sensor unread), which shut it off; the keeper unable to look after the camera five looks running |
 
 Nothing else. An empty queue is not the end. Neither is a job's end, its failure or its being stopped. Weather is not
 either: the night waits cold.
 
 The phone hears "warmed up, safe to switch off" only when the session has ended. A warm-up the session goes on after
-(`./keeper.py stop --session-goes-on`, and Ekos's hand-over) is not sent.
+(`./ty keeper stop --session-goes-on`, and Ekos's hand-over) is not sent.
 
 ## The exception: INDI and Ekos
 
@@ -122,6 +122,6 @@ On the real 183M, indoors, 20 December 2026 (logs `cache/jobs/20261220-*`: sessi
 
 - The next run, 20 darks of 180 s and 20 of 300 s over 2 h 41 min, was held at 0 °C throughout, none left out: the level jumps were even
   across the frame to 0.1 counts.
-- Ended by `./keeper.py stop`: warmed to 23.3 °C in about 8 minutes, the camera closed, and one message on the phone, "safe to switch off".
+- Ended by `./ty keeper stop`: warmed to 23.3 °C in about 8 minutes, the camera closed, and one message on the phone, "safe to switch off".
 
 Not yet shown there: a change of temperature between jobs, a kill, a damaged frame, a night outside.

@@ -31,7 +31,7 @@ children it starts, holds the mount from its first move to its end). The lock
 is read before a move and all through it: created while a GoTo, home, a
 centring turn or steering is going, it stops that move. It does not reach
 tracking with no command running, PHD2's pulses or another INDI client
-(`docs/roadmap.md`, "The mount's limits"): `./mount.py stop` is what stops
+(`docs/roadmap.md`, "The mount's limits"): `./ty mount stop` is what stops
 the mount whoever moved it. Rule 1 is a convention: nothing in the code can tell a person's
 request from an agent's own idea when both run the same command.
 

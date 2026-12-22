@@ -17,7 +17,7 @@ asked to believe it.
 | `candidates/NAME.json` | Every candidate a field has had, followed as one object from night to night, with each night's measurement or limit and any dismissal and its reason |
 | `reports/ID/` | A candidate's report packet: `report.json`, `report.txt`, `finding.png` |
 | `calibration/` | Dark and flat frames, by exposure and gain |
-| `cache/` | Things fetched or worked out that can be fetched or worked out again (`realbogus.json`, the real-or-bogus model, is made again with `./realbogus.py train`; `agent-log.jsonl`, the decision record of what Claude ran, is not: keep it if it matters): catalogue stars, ZTF images, public alerts, the skyline, the mount's remembered measurements |
+| `cache/` | Things fetched or worked out that can be fetched or worked out again (`realbogus.json`, the real-or-bogus model, is made again with `./ty realbogus train`; `agent-log.jsonl`, the decision record of what Claude ran, is not: keep it if it matters): catalogue stars, ZTF images, public alerts, the skyline, the mount's remembered measurements |
 | `mosaics/`, `landmarks/`, `web/` | Mosaic panels, remembered landmarks, the status page |
 
 ## Which code made it

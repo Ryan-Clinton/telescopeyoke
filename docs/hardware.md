@@ -22,7 +22,7 @@ evidence behind each tick.
 |---|---|---|---|---|---|
 | Sky-Watcher EQ3 Pro | SynScan, firmware 3.35, FTDI serial lead | Explorer 150P (750 mm f/5); Altair Hypercam 183C, colour (on USB 2 on 3 and 4 October 2026, on a 3 m USB 3 lead since 6 October) | Ubuntu 26.04, Python 3.14 | ✅ Planner, mount moves, camera, focusing (by hand and by motor), plate solving, GoTo with centring, polar alignment, imaging and stacking, under real stars | the author |
 | the same EQ3 Pro | the same | the same Hypercam 183C | Windows 11 | ⚠️ The demo, and camera frames indoors. No mount driven, no star seen | the author |
-| the same EQ3 Pro | the same | The 150P with a 0.9x coma corrector (675 mm f/4.5); Altair Hypercam 183M PRO TEC, mono and cooled (Altair's library, `[cameras.183m]`, `./cameras.py`); Starlight Xpress 7-position USB filter wheel (`./sxwheel.py`): L, R, G, B, Ha, SII, OIII | Ubuntu 26.04 | ✅ First night 4-5 November 2026: recognised by its profile, every frame at every readout speed, the cooler holding -5 °C with the camera kept open all session, master darks at -5 °C, all seven filter slots, focus by hand (HFR 2.0), plate solving at 1.46"/px in 0.2-0.3 s, polar alignment, and M33 in L (34 minutes of 16 s frames). ✅ 18 November 2026: the motor focuser, now a NEMA 17 on a TMC2209, focuses this train to HFR 1.67 ([the night](nights/2026-11-18/focuser.md)). ❌ No flats yet; the first colour picture failed (each filter's stack drifted further off; fixed, not yet rerun). [The record](nights/2026-11-04/183m-first-night.md) | the author |
+| the same EQ3 Pro | the same | The 150P with a 0.9x coma corrector (675 mm f/4.5); Altair Hypercam 183M PRO TEC, mono and cooled (Altair's library, `[cameras.183m]`, `./ty cameras`); Starlight Xpress 7-position USB filter wheel (`./ty sxwheel`): L, R, G, B, Ha, SII, OIII | Ubuntu 26.04 | ✅ First night 4-5 November 2026: recognised by its profile, every frame at every readout speed, the cooler holding -5 °C with the camera kept open all session, master darks at -5 °C, all seven filter slots, focus by hand (HFR 2.0), plate solving at 1.46"/px in 0.2-0.3 s, polar alignment, and M33 in L (34 minutes of 16 s frames). ✅ 18 November 2026: the motor focuser, now a NEMA 17 on a TMC2209, focuses this train to HFR 1.67 ([the night](nights/2026-11-18/focuser.md)). ❌ No flats yet; the first colour picture failed (each filter's stack drifted further off; fixed, not yet rerun). [The record](nights/2026-11-04/183m-first-night.md) | the author |
 | EQ5 | SynScan | any | Linux or Windows | ❔ wanted | could be you |
 | HEQ5 | SynScan | any | Linux or Windows | ❔ wanted | could be you |
 | EQ6, EQ6-R | SynScan | any | Linux or Windows | ❔ wanted | could be you |
@@ -33,7 +33,7 @@ evidence behind each tick.
 
 Working or not:
 
-1. Run `./doctor.py --report` (on Windows `python doctor.py --report`), or
+1. Run `./ty doctor --report` (on Windows `python doctor.py --report`), or
    press "Write a hardware report" on the application's Doctor screen. It
    writes out what the computer is, what the handset says the mount is and
    its firmware version, and every check. It only looks: nothing is moved,
@@ -44,7 +44,7 @@ Working or not:
    want it there.
 
 You can stop there. If you want to go further without the mount turning,
-`./mount.py status` reads its position and `./mount.py goto M27 --dry-run`
+`./ty mount status` reads its position and `./ty mount goto M27 --dry-run`
 checks a move against the limits and says what it would do, without making
 it. For a question first ("will it work with my HEQ5?"), ask in
 [Discussions](https://github.com/Ryan-Clinton/telescopeyoke/discussions).
@@ -55,7 +55,7 @@ yet whether telescopeyoke can talk to yours, and it does not guess. Name the
 port and it will ask:
 
 ```bash
-./doctor.py --report --probe COM7        # Linux: --probe /dev/ttyUSB0
+./ty doctor --report --probe COM7        # Linux: --probe /dev/ttyUSB0
 ```
 
 It asks that one port what it is, first as a SynScan handset and then as a
@@ -85,8 +85,8 @@ A **rig** is one telescope with its own settings and its own files. With two
 out on a good night, each runs in a window of its own:
 
 ```bash
-./app.py --new-rig heq5       # its settings (rigs/heq5.toml) and "TelescopeYoke (heq5)" in the menu
-./app.py --rig heq5           # open it; set it up on its Settings screen
+./ty app --new-rig heq5       # its settings (rigs/heq5.toml) and "TelescopeYoke (heq5)" in the menu
+./ty app --rig heq5           # open it; set it up on its Settings screen
 ./ty --rig heq5 mount status  # any command, for that rig
 ./ty rigs                     # every rig in one view: what each is and what it is imaging
 ```
@@ -118,5 +118,5 @@ found. Something showing on USB is only "seen".
 | ASCOM, Alpaca | ⚠️ A mount through its Alpaca driver (`alpaca.py`): built, tried only against ASCOM's own simulator ([Mounts](mounts.md)). Focusers and filter wheels through Alpaca (`[focuser]` or `[filterwheel]` `backend = "alpaca"`): built, tried on the same simulator (a wheel turned by name and number, a focuser out and back to the step, its temperature); another focuser's step size against the NEMA 17's is still to be found on the sky. Guiding by PHD2 (`[guider] backend = "phd2"`, [Autoguiding](autoguiding.md)): built, tried against a pretend PHD2 only. A camera through Alpaca (`[camera] backend = "alpaca"`): built, tried on the same simulator (frames full and 2x2 binned, mono, by ASCOM's ImageBytes or JSON, a short imaging run end to end); its cooling is left to the driver's own program. An ASCOM or EQMOD installation is noticed and left alone; see above. |
 | Other cameras on Windows (ZWO, QHY, Player One, ...) | 🧪 Through their ASCOM driver and Alpaca (`[camera] backend = "alpaca"`), in 0.4.1 and later: tried on ASCOM's simulator only. Otherwise Altair's own library only. On Linux, through INDI (the row above) |
 | Other filter wheels | 🧪 Through their ASCOM driver and Alpaca (`[filterwheel] backend = "alpaca"`), 0.4.1 and later, ASCOM's simulator only. Natively, `sxwheel.py` drives Starlight Xpress USB wheels only. Without a wheel, colour cameras need none |
-| Other motor focusers | 🧪 Through their ASCOM driver and Alpaca (`[focuser] backend = "alpaca"`), 0.4.1 and later, ASCOM's simulator only; its step size against the NEMA 17's is still to be found on the sky. Natively, `focuser.py` drives the home-built Arduino focuser (`firmware/focuser/`) only. Focusing by hand with `./focus.py` (spoken and tone guidance) works with any focuser |
+| Other motor focusers | 🧪 Through their ASCOM driver and Alpaca (`[focuser] backend = "alpaca"`), 0.4.1 and later, ASCOM's simulator only; its step size against the NEMA 17's is still to be found on the sky. Natively, `focuser.py` drives the home-built Arduino focuser (`firmware/focuser/`) only. Focusing by hand with `./ty focus` (spoken and tone guidance) works with any focuser |
 | Celestron, ZWO, iOptron and others | 🗓️ Planned, in order, in [Mounts](mounts.md); testers wanted. |

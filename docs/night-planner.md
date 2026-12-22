@@ -24,7 +24,7 @@ run the night, and it is not for finding things to look at in general: Meanwhile
 4. **Only then does it reply**: the recommendation in a few lines, and the page's address.
 5. They talk. A change of mind is a new briefing in place of the old one, published before the reply that gives it: in
    any session, at any hour, whenever the targets, their order or their times would now be different. What is settled becomes
-   the night's objective (`./ty jobs --objective`) and the schedule (`./schedule.py`), as for any other work.
+   the night's objective (`./ty jobs --objective`) and the schedule (`./ty schedule`), as for any other work.
 
 ## Writing it
 

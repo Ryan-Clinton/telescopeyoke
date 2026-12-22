@@ -2,7 +2,7 @@
 name: nightly-setup
 description: The whole observing night, from the first talk about it: use at once when the person asks how tonight is looking, what is worth imaging, what is left to image, says what they want tonight ("some Ha tonight"), is going out, is at the telescope, says the scope is out and ready, reports the sky, or asks to start imaging. Planning first (indoors, nothing moved, no rain watch); then, once they say the kit is outside, its rain watch, the setup, the schedule and a readiness report. discovery-night, imaging-run, focus and polar-align are its steps, not replacements. Not for darks, bias or mount work indoors.
 compatibility: the telescopeyoke checkout on the computer at the telescope, with the mount's handset lead (or its SynScan Wi-Fi adapter on the router) and the camera plugged in; Ubuntu or Windows
-allowed-tools: Bash(./doctor.py --offline) Bash(./ty mount status) Bash(./ty capabilities *) Bash(lsusb) Bash(./newhardware.py) Bash(./ty onboard *) Bash(./onboard.py *)
+allowed-tools: Bash(./ty doctor --offline) Bash(./ty mount status) Bash(./ty capabilities *) Bash(lsusb) Bash(./ty newhardware) Bash(./ty onboard *) Bash(./ty onboard *)
 ---
 
 # Nightly setup
@@ -35,7 +35,7 @@ the page is the plan, never the conversation alone. What the two of you agree, f
 included, is the night's objective (`./ty jobs --objective`), and the
 schedule is made from it. Nothing moves,
 nothing is recorded outside, no rain watch. After a summary or a new
-session: `./readiness.py` and `./ty jobs` say which stage the night is at;
+session: `./ty readiness` and `./ty jobs` say which stage the night is at;
 go on from there, never from memory.
 
 **Outside** begins only when the person says the kit is out ("scope's out
@@ -46,16 +46,16 @@ not before:
 
 Record the kit outside, then start
 the rain watch that wakes the person and confirm it runs, before settime:
-`./kitwatch.py --out`, `./stream.py conversation this` (this session's talk is
+`./ty kitwatch --out`, `./ty stream conversation this` (this session's talk is
 the stream's tonight, where the owner has that on; a session that takes the
 night over runs it too, and one doing development never does), then
-`./ty bg rainwatch --kind service -- ./rain.py --watch --every 5 --until in --wake`
+`./ty bg rainwatch --kind service -- ./ty rain --watch --every 5 --until in --wake`
 (with `--flash ROOM`, the room in `[alerts] call_room`; never a child's room),
 then `./ty jobs rainwatch --tail 2`. Where the security camera is calibrated
 (`calibration/skycam.json`), its cloud map too, through the night:
-`./ty bg skycam --kind service -- ./skycam.py watch`. The rain watch stays through imaging, LED work,
+`./ty bg skycam --kind service -- ./ty skycam watch`. The rain watch stays through imaging, LED work,
 waiting, parking and the night's end, until the kit is recorded in
-(`./kitwatch.py --in` on the person's word, and only that). `schedule.py`'s guard (every 10 minutes) starts one if it
+(`./ty kitwatch --in` on the person's word, and only that). `schedule.py`'s guard (every 10 minutes) starts one if it
 is missing while the kit is recorded out, and tells the phone: the backstop,
 not the plan. Darks and mount work indoors are not this skill: no record, no
 watch. The person sets up their own kit: never ask about caps, counterweights,
@@ -77,14 +77,14 @@ this skill nor setup-routine.md said to start one.
 Another session's work by day (a skyline survey, landmark sweeps, the LED)
 leaves the kit outside, cold and watched, but not set up: where the tube
 points, the focuser, polar and home are all unknown. Start from step 1 with
-`./readiness.py`, never from the records that the kit is out. The schedule
-holds every science step until `./readiness.py`'s setup lines are ok
+`./ty readiness`, never from the records that the kit is out. The schedule
+holds every science step until `./ty readiness`'s setup lines are ok
 (21 December 2026: a sky watch sat 20 minutes on the house, then a run began
 with no polar check or home).
 
 ## Before each step
 
-1. Look first: `./newhardware.py` (or `lsusb` on Ubuntu), `./doctor.py
+1. Look first: `./ty newhardware` (or `lsusb` on Ubuntu), `./ty doctor
    --offline` and `./ty mount status` (read only; with `[mount] link =
    "indi"`, no mount status until EQMod is serving, step 1). Name every device on
    the list before doing anything, as this rig's devices are known (the
@@ -95,7 +95,7 @@ with no polar check or home).
    that is on it.
 2. Dry-run what the step will do (`--dry-run`); anything that fails, fails
    now, indoors in your words, not with them waiting.
-3. To see what the camera sees, `./snap.py --exposure 2` (the owner's
+3. To see what the camera sees, `./ty snap --exposure 2` (the owner's
    rig: the gain in `docs/agents/owner-rig.md`): one frame, on the status
    page. Never `shoot.py` for a look: it starts an
    imaging run, which makes a stack and a session that then show on the
@@ -113,37 +113,37 @@ project's commands refuse what is unsafe.
 ## The steps, in short
 
 1. With `[mount] link = "indi"` (PHD2 guides through it; the owner's rig every night), first of all, the mount
-   switched on at home: `./ty bg eqmod --kind service -- ./indimount.py serve`,
+   switched on at home: `./ty bg eqmod --kind service -- ./ty indimount serve`,
    then `./ty jobs eqmod --tail 5` until it says set up from home. EQMod has the
    EQDIR lead from then on; no `sethome` or `directions` on this link. Then
    `./ty mount settime`, as on any link: once the handset is at its main menu, or, with
-   `[mount] link = "wifi"`, once `./mount.py status` reads the adapter on
+   `[mount] link = "wifi"`, once `./ty mount status` reads the adapter on
    the router (no screens, and the same on an EQDIR lead; switched on at home; `sethome` and `directions`
    as `docs/agents/setup-routine.md` step 1 says; on the owner's rig
    "outside and plugged in" includes home, so a missing home is
    `sethome` at once, never a question), and where
    the kit says `keeper` (a cooled camera keeper.py can hold),
-   `./ty bg keeper --kind service -- ./keeper.py start` at the same time: the camera
+   `./ty bg keeper --kind service -- ./ty keeper start` at the same time: the camera
    cools slowly while the rest of the setup goes on, and stays open and
    cold for every step until the night's end. Ekos's focus takes it cold and
    gives it back. Then the focuser's INDI server
-   (`./ty bg myfp2 --kind service -- ./myfp2.py serve`) where Ekos focuses, and
+   (`./ty bg myfp2 --kind service -- ./ty myfp2 serve`) where Ekos focuses, and
    the guide camera and wheel seen, as the routine's step 1 lists, each with
    its one owner. Say it is cooling only once
-   `./keeper.py status` says so. A cooled camera without `keeper`: its own
+   `./ty keeper status` says so. A cooled camera without `keeper`: its own
    software cools it, if at all; say so. Not cooled: no keeper.
 2. Both cameras first, fresh pictures, before anything that needs the sky
    (21 December 2026: the security camera looked at the ground all evening
    while polar failed to cloud nobody looked at). The security camera:
-   `./skycam.py look` (a plain picture when it is not calibrated: judge the
+   `./ty skycam look` (a plain picture when it is not calibrated: judge the
    cloud and gaps by eye; never "unusable" for want of calibration), and
-   say whether it shows sky. The main camera: `./mount.py status` for where
-   the tube points (open sky, not home or the house) and `./snap.py
+   say whether it shows sky. The main camera: `./ty mount status` for where
+   the tube points (open sky, not home or the house) and `./ty snap
    --exposure 2` for its stars. Any disagreement between them is settled
    before a measurement. When a measurement fails, look with both before
    trying it again.
    Where the sky is clear: check the satellite, airports and radar too
-   (`./clouds.py --approach`, `./rain.py`), say what they show, and ask
+   (`./ty clouds --approach`, `./ty rain`), say what they show, and ask
    the person only what they leave open; choose every star from that.
 3. Only if the settime dry run says the motor check is on (`[mount]
    nudge_check`, off since 3 Nov 2026): `./ty mount nudge`, and ask whether
@@ -151,30 +151,30 @@ project's commands refuse what is unsafe.
    it did not, the motors stalled: power-cycle and back to 1. Off: straight
    to focus.
 4. Focus: the `focus` skill, by motor or by hand as the rig has. First which focus the
-   drawtube is at now: `./focus.py --check` (15 seconds) brings it in by
+   drawtube is at now: `./ty focus --check` (15 seconds) brings it in by
    itself when it is still where work on a light left it. Never order that
    move by hand, nor again after a restart. Then say the level; focus if it is
    soft or the person asks. No stars: the skill's "No stars", before any
    question to the person.
 5. Polar alignment, every deployment (the tripod was carried out): the
-   `polar-align` skill. Then true home: `./mount.py findhome`, and
-   `./mount.py truehome` when it is out by more than 0.3°
+   `polar-align` skill. Then true home: `./ty mount findhome`, and
+   `./ty mount truehome` when it is out by more than 0.3°
    (`docs/agents/setup-routine.md` 5b). Polar first, home second.
-6. Darks for tonight: `./readiness.py`'s calibration line says whether
+6. Darks for tonight: `./ty readiness`'s calibration line says whether
    darks exist at tonight's gain; none, and the night's end or the next
-   cloudy spell takes them (`./calibrate.py dark`), said now, not found at
+   cloudy spell takes them (`./ty calibrate dark`), said now, not found at
    stacking.
 7. The night's whole plan into the schedule, as agreed before
-   they went out: every block added (`./schedule.py add`; `fill`
-   fills one gap, not the night), then `./schedule.py` (no action: the plan) read back to
-   check it, then `./schedule.py run` as a job: the `imaging-run` skill for
+   they went out: every block added (`./ty schedule add`; `fill`
+   fills one gap, not the night), then `./ty schedule` (no action: the plan) read back to
+   check it, then `./ty schedule run` as a job: the `imaging-run` skill for
    one target, `discovery-night` for a patrol.
 8. The stream goes on air only when the owner says so that night ("fire up the
    streams"); never start it by yourself, and the kit going out is not their word
    (20 December 2026: it went live at setup unasked). On their word:
-   `./ty bg stream --kind service -- ./stream.py watch --tonight`. It ends by itself
-   at the night's end; `./ty jobs --stop stream`, then `./stream.py youtube-end`, take it off sooner.
+   `./ty bg stream --kind service -- ./ty stream watch --tonight`. It ends by itself
+   at the night's end; `./ty jobs --stop stream`, then `./ty stream youtube-end`, take it off sooner.
 
-Finished when `./readiness.py` says ready to leave (kit recorded out, rain
+Finished when `./ty readiness` says ready to leave (kit recorded out, rain
 watch, camera kept cold, schedule running, a frame in the last 15 min), or
 they stop. Tell them its NOT lines, never "all good" without it.

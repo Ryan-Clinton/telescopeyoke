@@ -58,10 +58,10 @@ not known is left out.
 Built 17 December 2026 ([stream-upgrade.md](stream-upgrade.md) has why); tried
 on recordings; in use from 17 December 2026 (first on air 20 December), started only when the owner says so that night.
 
-    ./stream.py conversation this     from the observing session: its conversation goes on the stream
-    ./stream.py conversation hide     off the screen within a few seconds; `show` brings it back
-    ./stream.py conversation off      no session on the stream
-    ./stream.py conversation          which session it is
+    ./ty stream conversation this     from the observing session: its conversation goes on the stream
+    ./ty stream conversation hide     off the screen within a few seconds; `show` brings it back
+    ./ty stream conversation off      no session on the stream
+    ./ty stream conversation          which session it is
 
 - **On while "Show the conversation" is on in Settings** (`[stream]
   conversation`; on since 17 December 2026, the owner's choice). The `nightly-setup` skill names the observing session; a name
@@ -91,25 +91,25 @@ on recordings; in use from 17 December 2026 (first on air 20 December), started 
   `rain.py`'s last look), where the target is over the skyline while slewing and
   planning (`broadcast/skyplace.py`), and PHD2's guiding graph when PHD2 is what
   guides (`broadcast/guidefeed.py`, which only listens).
-- **Setting up is on air** once the kit is recorded outside (`./kitwatch.py
+- **Setting up is on air** once the kit is recorded outside (`./ty kitwatch
   --out`), whether or not the clock is set yet, and there is the camera or a
   conversation to show, until a run is imaging; never for a card alone, never in
   test mode, and not once 90 minutes go by with no step and nothing said.
 
 ## Running it
 
-    ./stream.py key                once: paste the stream key (kept readable only by you)
-    ./stream.py twitch-login       once: let it set the channel's title, category and tags,
+    ./ty stream key                once: paste the stream key (kept readable only by you)
+    ./ty stream twitch-login       once: let it set the channel's title, category and tags,
                                    and answer in the chat (asks for chat:read and chat:edit)
-    ./stream.py watch --tonight    tonight's stream: started as a job on the owner's word
+    ./ty stream watch --tonight    tonight's stream: started as a job on the owner's word
                                    (`./ty bg stream --kind service -- ...`); it ends itself
                                    at the night's end. The owner's choice each night (17 December 2026:
                                    no service from boot any more)
-    ./stream.py watch --install    the old way: the watcher as a user service from boot (ty-stream)
-    ./stream.py                    what it would do now, and why; sends nothing
-    ./stream.py preview            every state at full and phone size, cache/stream-preview/
-    ./stream.py scenes             each of the director's scenes, cache/stream-scenes/
-    ./stream.py director           what it shows now and why (below)
+    ./ty stream watch --install    the old way: the watcher as a user service from boot (ty-stream)
+    ./ty stream                    what it would do now, and why; sends nothing
+    ./ty stream preview            every state at full and phone size, cache/stream-preview/
+    ./ty stream scenes             each of the director's scenes, cache/stream-scenes/
+    ./ty stream director           what it shows now and why (below)
 
 It is off unless `[stream] enabled` in `config.toml` (the Settings screen),
 with `[stream] service` "twitch", "youtube" or "custom", or several of them
@@ -152,12 +152,12 @@ complete" and showed an empty picture.
   | failed | the GoTo was refused, timed out or stopped, or still "slewing" 20 min later (its process killed) | names no target |
 
   A small move about a target already reached (a dither, centring the
-  Moon) leaves the record as it is. `./stream.py director` says which state
+  Moon) leaves the record as it is. `./ty stream director` says which state
   it is in and what showed it.
 - **The target stays** until something else is aimed at: another GoTo; the
   mount sent home, to the zenith or to a position (`mount.py home`,
   `zenith`, `point` and the surveys clear it as they start); the night's
-  end once the mount is parked (`schedule.py end`); or `./stream.py
+  end once the mount is parked (`schedule.py end`); or `./ty stream
   director --clear`. A record nothing cleared is dropped after 12 hours, as
   a safety net only.
 - **Target, programme and activity are kept apart**: the Moon, lunar lucky
@@ -185,9 +185,9 @@ complete" and showed an empty picture.
 
 To see why the stream shows what it shows:
 
-    ./stream.py director           the target, programme, activity, scene and picture, and what was left out
-    ./stream.py frame --director   the picture it would send, with that written over it (never sent)
-    ./stream.py scenes             every scene drawn from made-up examples, cache/stream-scenes/*.png
+    ./ty stream director           the target, programme, activity, scene and picture, and what was left out
+    ./ty stream frame --director   the picture it would send, with that written over it (never sent)
+    ./ty stream scenes             every scene drawn from made-up examples, cache/stream-scenes/*.png
 
 For example, during a Moon video after an M31 run, it prints:
 
@@ -211,7 +211,7 @@ go, never from their log:
 | `focus_star_start.png`, `focus_star_now.png` | the same | the brightest star in a small square, at the start and now |
 | `polar_stream.json` | `polaralign.py` (`polaralign.tell`) | stage (measuring, adjust, complete, failed), picture n of 3, a recheck or not, every round tonight, the error now and the round before, the drift per axis, the drift limit, the advice |
 
-Focusing by ear (`./focus.py` alone) and Ekos's runs write no stream file
+Focusing by ear (`./ty focus` alone) and Ekos's runs write no stream file
 and are not shown. `streamlook.focus_stream_state()` and
 `polar_stream_state()` read them. The
 stream is on air while a run is going (its process alive and its file
@@ -264,7 +264,7 @@ cloud, below), and the stream stops at once when the night is over.
 3. **Waiting for cloud.** The one card that is sent: what tonight hopes
    for and the setup steps, in place of a starless picture.
 
-Three more cards are drawn by `./stream.py preview` and kept in the code,
+Three more cards are drawn by `./ty stream preview` and kept in the code,
 but never sent: the night opens (a minute of the forecast, darkness, Moon
 and plan from `agent.night()`, `OPEN_S`), between targets (the checklist of
 what comes next), and the night's result (fields, frames kept, panels
@@ -277,12 +277,12 @@ candidates; a figure not found is left out).
     enabled = true
     service = ["youtube", "twitch"]     # or "youtube+twitch", which the Settings screen writes
 
-    ./stream.py key youtube        YouTube's key, into ~/.config/telescopeyoke/stream-key-youtube
-    ./stream.py key twitch         Twitch's, into stream-key-twitch (optional: see below)
-    ./stream.py                    lists each destination and whether it has a key
+    ./ty stream key youtube        YouTube's key, into ~/.config/telescopeyoke/stream-key-youtube
+    ./ty stream key twitch         Twitch's, into stream-key-twitch (optional: see below)
+    ./ty stream                    lists each destination and whether it has a key
 
 Each service has its own key file, readable only by you. The plain
-`stream-key` (`./stream.py key`) is the key when there is one service, as
+`stream-key` (`./ty stream key`) is the key when there is one service, as
 before; with several it still counts as the Twitch key when
 `stream-key-twitch` is missing, because it held the Twitch key first. It is
 never taken as YouTube's.
@@ -304,7 +304,7 @@ stream opens start by themselves and have auto-stop off, so a pause
 between steps does not end them; when the stream stops (the night over, or
 nothing new for five minutes) it ends any broadcast still on air itself
 (`youtube.end_broadcasts`). One left showing live is ended by hand with
-`./stream.py youtube-end`, refused while a run is imaging.
+`./ty stream youtube-end`, refused while a run is imaging.
 
 **Only the telescope's own capture puts it on air.** A run counts as
 imaging from the files the capture writes (its plan, the frame log), never
@@ -339,7 +339,7 @@ Setting it up, once:
 2. An OAuth consent screen (External, the channel's owner as a test user)
    and an OAuth client of the kind "TVs and limited input devices"; its
    JSON downloaded.
-3. `./stream.py youtube-login --client FILE`: it gives a code to enter at
+3. `./ty stream youtube-login --client FILE`: it gives a code to enter at
    google.com/device, signed in as the channel's owner.
 
 The client and the tokens are kept in `~/.config/telescopeyoke/youtube.json`
@@ -373,7 +373,7 @@ viewers, and does what that calls for:
 A start again is a few seconds' gap, on Twitch too: at most one in four
 minutes and four an hour. Anything still wrong after ten minutes goes to
 Telegram once per cause, and YouTube coming back goes there too.
-`./youtube.py status` gives the same verdict in one line. A healthy
+`./ty youtube status` gives the same verdict in one line. A healthy
 encoder, or YouTube calling the stream healthy, is not viewers watching:
 only a live broadcast is. Every failure from 21 October to 15 November
 2026 is in `docs/youtube-stream-problems.md`.
@@ -430,14 +430,14 @@ turns it off.
 
 ## The phones' picture (9:16)
 
-`./stream.py frame --vertical` draws the 9:16 picture as
-`cache/stream-vertical.jpg`, and `./stream.py scenes` draws each scene that
+`./ty stream frame --vertical` draws the 9:16 picture as
+`cache/stream-vertical.jpg`, and `./ty stream scenes` draws each scene that
 way too (`NAME-vertical.png`). It is simpler than the main picture: the
 camera's picture large, the target, the mission, where it has got, its
 open question and the live marker, with no figures or panel.
 
 YouTube's vertical live shows it in the Shorts feed. Once its stream key is
-kept (`./stream.py key youtube-vertical`, from YouTube Studio's vertical
+kept (`./ty stream key youtube-vertical`, from YouTube Studio's vertical
 live stream), `stream.py watch` sends it alongside the main feed whenever
 that is on air. It has its own ffmpeg and its own drawing thread, so it
 never holds up the main feed, and it stops with it. If it breaks off, the
@@ -463,15 +463,15 @@ the target it aims for). Both read the same files as the picture.
 The mission's commands and `!vote` are described in docs/stream-look.md
 ("Chat"). Viewers can ask the observatory what it is doing and choose what
 it explains next; nothing they type can move or change anything, and a
-vote for a target is only passed on to the person. It needs the chat permissions, so `./stream.py
+vote for a target is only passed on to the person. It needs the chat permissions, so `./ty stream
 twitch-login` must have been run since they were added (20 October 2026).
 
 ## When something goes wrong
 
-- It shows the wrong target or the wrong picture: `./stream.py director`
-  says what it decided and what it left out and why, and `./stream.py
+- It shows the wrong target or the wrong picture: `./ty stream director`
+  says what it decided and what it left out and why, and `./ty stream
   frame --director` draws it. A wrong target is usually a GoTo made outside
-  the project's commands: `./stream.py director --clear`, or a GoTo through
+  the project's commands: `./ty stream director --clear`, or a GoTo through
   `./ty mount goto`, puts it right.
 - The picture freezes: the watcher logs a drawing error once and carries
   on; `./ty jobs stream --tail 20` shows it. Restart it after changing

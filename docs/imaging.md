@@ -56,9 +56,9 @@ Things worth knowing:
 - **Calibration frames make a visible difference** and are picked up
   automatically once made:
 
-      ./calibrate.py dark --exposure 2 --gain 1500    # cap on; match your exposure and gain
-      ./calibrate.py bias --gain 1500                 # cap on
-      ./calibrate.py flat                             # cap off, evenly lit: twilight sky through a white T-shirt
+      ./ty calibrate dark --exposure 2 --gain 1500    # cap on; match your exposure and gain
+      ./ty calibrate bias --gain 1500                 # cap on
+      ./ty calibrate flat                             # cap off, evenly lit: twilight sky through a white T-shirt
 
   Masters are averaged with outliers left out. A flat is filed under the
   `setup` name in `config.toml`, because it only suits the arrangement it was
@@ -111,21 +111,21 @@ Things worth knowing:
 ## Mosaics: an object bigger than the frame
 
 The frame is 1.0° x 0.67°; M31 and the North America Nebula are two or
-three times that. `./mosaic.py M31 3x1` lays three panels along the
+three times that. `./ty mosaic M31 3x1` lays three panels along the
 camera's long side, overlapping by 15%, turned as the last plate solve found
 the camera, and keeps their centres in `mosaics/m31.json`. With no grid,
-`./mosaic.py NGC7000` suggests the smallest one that covers the catalogue
-size. Each panel is then a target like any other: `./mount.py goto M31-P1
---dry-run`, `./shoot.py M31-P1`, `./restack.py M31-P1 --all`, with its
+`./ty mosaic NGC7000` suggests the smallest one that covers the catalogue
+size. Each panel is then a target like any other: `./ty mount goto M31-P1
+--dry-run`, `./ty shoot M31-P1`, `./ty restack M31-P1 --all`, with its
 frames under `frames/M31-P1/`.
 
 - The centres are worked out once, so a panel shot on a later night lands
   where it did before, even if the camera has been turned since. Keep the
   camera's turn the same for the panels to tile neatly; `--replace` starts a
   new plan.
-- `./stitch.py M31` joins every night's stacks of the panels, and of the object taken whole,
+- `./ty stitch M31` joins every night's stacks of the panels, and of the object taken whole,
   into one picture with Siril's own mosaic workflow, the old colour camera's stacks as the colour
-  under the mono camera's L. `./stitch.py M33` does the same for one field. The nights' own stacks
+  under the mono camera's L. `./ty stitch M33` does the same for one field. The nights' own stacks
   are read, never changed. Every nova patrol queues it behind its own stacks, so the picture grows night by
   night; `web/NAME-mosaic.json` names each session used and each left out, with why, and
   `--dry-run` says the same without making anything.
@@ -133,7 +133,7 @@ frames under `frames/M31-P1/`.
 
 ## Dithering
 
-`./shoot.py M31 --frames 0 --dither 15` re-centres every 15 frames on a point
+`./ty shoot M31 --frames 0 --dither 15` re-centres every 15 frames on a point
 1.5′ or less off the target, in a different direction each time: a
 plate-solved GoTo (`mount.py goto_target` with an offset), so it keeps every
 check a re-centre has. The stars move tens of pixels across the sensor
@@ -144,8 +144,8 @@ so. It cannot go with `--no-recentre`. Proven against the simulator only.
 
 ## One picture from several sessions
 
-Faint detail needs more light than one run usually collects. `./restack.py
-M31 --all` stacks every saved M31 session into one picture, and `./restack.py
+Faint detail needs more light than one run usually collects. `./ty restack
+M31 --all` stacks every saved M31 session into one picture, and `./ty restack
 FOLDER FOLDER ...` stacks the ones named. The result goes to
 `frames/M31/combined/` and `web/M31-final.jpg`.
 

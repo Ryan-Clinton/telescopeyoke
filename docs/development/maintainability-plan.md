@@ -87,7 +87,7 @@ calculate: `measured`, `limit`, `in_the_way`. `horizon.py` keeps the survey and
 `sky.py` import `skyline`. `skyline.py` imports none of the program: `config.py` owns
 the path (`skyline_file`) and passes it.
 **Safety:** this code decides where the house is in the way. The functions move
-unchanged, word for word. Before and after, `./horizon.py --show` must say the same,
+unchanged, word for word. Before and after, `./ty horizon --show` must say the same,
 and a blocked bearing must still be refused or warned of in a dry run. As it touches
 what the mount is kept clear of, it is tried once in the demo (safety invariant 4).
 *Done:* the same measurement gives 72 (`horizon.py --show` unchanged; the old and new functions equal at 360 bearings; M2 and M3 still warned of; demo GoTo run), and `docs/architecture.md` has the module.

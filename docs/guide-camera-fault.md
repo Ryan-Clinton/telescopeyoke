@@ -17,7 +17,7 @@ November 2026 ([Autoguiding](autoguiding.md)).
 |---|---|
 | Found on USB and opened, by the oaCapture project's libaltaircamlegacy 1.24.11330 only (no current Altair or ToupTek library opens this early model, on Linux or Windows) | 2 November 2026 |
 | Single frames at 1, 10 and 100 ms, the level rising with the exposure | 2 November 2026 |
-| Its ST4 port moves the mount all four ways (`./guidecam.py pulse`) | 6 November 2026 |
+| Its ST4 port moves the mount all four ways (`./ty guidecam pulse`) | 6 November 2026 |
 
 The 2 November test took one frame at a time, so the fault did not show:
 the first frame after the camera is opened arrives before the library's
@@ -25,7 +25,7 @@ timeout. It showed when the guider first asked for a run of 2 s frames.
 
 ## What fails
 
-`./guidecam.py probe` sets an exposure and counts the frames that arrive.
+`./ty guidecam probe` sets an exposure and counts the frames that arrive.
 
 ### On the hubs
 
@@ -38,7 +38,7 @@ filter wheel unplugged. Frames in 12 s:
 | Video, USB speed 0 | 6, gaps up to 3.2 s | 2 | 1 | 0 |
 | Software trigger, speed 0 | 4, one about every 3.2 s | 2 | 1 | 0 |
 
-`./guidecam.py snap` agreed: single frames at 0.5 and 0.8 s came, others
+`./ty guidecam snap` agreed: single frames at 0.5 and 0.8 s came, others
 at 0.6, 0.95 and 1 s timed out.
 
 ### On a laptop port, no hubs
@@ -142,7 +142,7 @@ guiding near 0.7" (the aim after the mount's service) wants the full
 4.77"/px. So full size was tried again in daylight, the cap on (levels
 about 2.2 of 255), the camera straight into a laptop socket (`1-5`, 480M,
 no hub), the filter wheel and focuser on the 183M's hub. Each row is one
-run of `./guidecam.py probe` with a 20 s window per exposure (the 0.01 to
+run of `./ty guidecam probe` with a 20 s window per exposure (the 0.01 to
 0.25 s row, 15 s):
 
 | Frames | 0.01 s | 0.1 s | 0.25 s | 0.5 s | 2 s |
@@ -208,8 +208,8 @@ capture.
    `guide` open the camera this way (`GUIDE_SIZE` 1, `GUIDE_SPEED` 0 in
    `guidecam.py`), at 9.55"/px, and calibrations record their binning.
    Built, not yet run.
-2. ~~With the filter wheel plugged in~~ **Passed:** guide camera on the laptop's own port and the filter wheel on the 183M's hub: 299 of 300 2 s guide frames (640 x 480, speed 0) in 10 minutes, no gap over 2.08 s, no library error, while the wheel made 37 of 37 turns through all 7 filters, the slowest 1.0 s (`./guidecam.py wheeltest`, 6 November 2026, about 21:35 to 21:45).
-3. **A whole night passed:** 14,399 of 14,400 2 s frames in 8 hours (6 November about 23:10 to 7 November 07:10), gaps up to 2.08 s, none over 4 s, no library error or timeout (`./guidecam.py probe --exposures 2 --window 28800 --size 1 --speed 0`, on the laptop's own port, with the 183M on the same laptop taking its 120 s and 300 s darks for the first 2 hours).
+2. ~~With the filter wheel plugged in~~ **Passed:** guide camera on the laptop's own port and the filter wheel on the 183M's hub: 299 of 300 2 s guide frames (640 x 480, speed 0) in 10 minutes, no gap over 2.08 s, no library error, while the wheel made 37 of 37 turns through all 7 filters, the slowest 1.0 s (`./ty guidecam wheeltest`, 6 November 2026, about 21:35 to 21:45).
+3. **A whole night passed:** 14,399 of 14,400 2 s frames in 8 hours (6 November about 23:10 to 7 November 07:10), gaps up to 2.08 s, none over 4 s, no library error or timeout (`./ty guidecam probe --exposures 2 --window 28800 --size 1 --speed 0`, on the laptop's own port, with the 183M on the same laptop taking its 120 s and 300 s darks for the first 2 hours).
 
 If binning had not cured it, the next step would have been another
 computer, older if possible, with an old SharpCap on Windows: the reports
@@ -231,11 +231,11 @@ GPCAM fails, indoors first, with the same pass as here.
 
 ### How each is judged
 
-- `./guidecam.py probe` before and after each change, with the same
+- `./ty guidecam probe` before and after each change, with the same
   exposures and the same window, and on the same port: the frames that
   came, the frames that should have, and the longest gap.
 - The pass is not one 2 s frame arriving. It is a steady supply over
-  several minutes: `./guidecam.py probe --exposures 2 --window 300` giving
+  several minutes: `./ty guidecam probe --exposures 2 --window 300` giving
   at least 90 % of the frames expected (about 150 in 5 minutes, less the
   readout), with no gap longer than twice the exposure.
 - The library's own events, which the probe now lists: no error, no

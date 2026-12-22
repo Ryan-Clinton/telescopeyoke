@@ -21,14 +21,14 @@ run stopped before the schedule let it slew to the next target, and code,
 the diary and site checks held up the report). Nothing else (code, the
 diary, site checks, a wait) comes between these steps:
 
-1. `./ty bg night-end -- ./schedule.py end` at once, first: it stops the
+1. `./ty bg night-end -- ./ty schedule end` at once, first: it stops the
    schedule and the step running now, so no further target starts, then
    parks and warms the camera. Not `./ty run stop` first. Say it is
    parking in the same reply.
 2. Tell the person when it is parked and when the warm-up is done (the
    phone says "ready to bring in" by itself where the kit is recorded
    out). The rain watch stays.
-3. On their word that it is in: `./kitwatch.py --in`, stop the rain watch
+3. On their word that it is in: `./ty kitwatch --in`, stop the rain watch
    and anything else of the night still running, then at once one reply:
    it is shut down, and what the night got.
 4. After that, not before: the rest of this page (stacking, scores, the
@@ -36,32 +36,32 @@ diary, site checks, a wait) comes between these steps:
 
 1b. Leave nothing running for the night: stop my own background loops
    and Monitors first (TaskStop each; a loop would start its watcher
-   again), then `./schedule.py tidy` (the guider by its stop order, then
+   again), then `./ty schedule tidy` (the guider by its stop order, then
    the sky, rain and run watches and the mount probe). The camera keeper
-   of a cooled camera is let go by the warm-up (`./keeper.py stop`, or
+   of a cooled camera is let go by the warm-up (`./ty keeper stop`, or
    `schedule.py end`). Services the person installed to run always (the
    owner's are in `docs/agents/owner-rig.md`) stay.
 1a. While the camera is still cold, before anything warms it: `./ty jobs` lists what is owed that needs it cold. Run it now
    (`./ty jobs --start-owed NAME`) where the person is not waiting to bring the kit in.
-2. `./schedule.py end` (above) parks, starts the dawn flats and warms the
-   camera. Not `./mount.py home` alone: the night-end timer then finds the mount home
+2. `./ty schedule end` (above) parks, starts the dawn flats and warms the
+   camera. Not `./ty mount home` alone: the night-end timer then finds the mount home
    and takes no flats. The one exception is a night whose optics are known
    to be spoiled (dew seen or measured: stars many times their usual size
    at a focus that was sharp), when flats would not match the frames: then
-   `./mount.py home` and `./keeper.py stop`, and say why.
-2a. When the person says the kit is in, `./kitwatch.py --in` at once: that ends the rain watch. Until then the kit is out, parked, warmed or unplugged alike, and the watch stays.
-2b. Where the kit is is the person's word alone, as `./kitwatch.py --status`
+   `./ty mount home` and `./ty keeper stop`, and say why.
+2a. When the person says the kit is in, `./ty kitwatch --in` at once: that ends the rain watch. Until then the kit is out, parked, warmed or unplugged alike, and the watch stays.
+2b. Where the kit is is the person's word alone, as `./ty kitwatch --status`
    says: read it before saying anything about the kit being outside, and
    never infer it from USB or the night's end (the owner, 18 December 2026: only their word changes where the kit is; nothing read from USB, a park, the warm-up or the session ending).
 3. Where the person stacks on another computer (the owner: the desktop),
-   `./restack.py SESSION --on HOST` for each session tonight (SESSION is
+   `./ty restack SESSION --on HOST` for each session tonight (SESSION is
    the folder, `frames/OBJECT/DATE-TIME`), and where the other computer
-   cannot (unreachable, or no Python with astropy there), `./restack.py
+   cannot (unreachable, or no Python with astropy there), `./ty restack
    SESSION` here instead, never left undone (20 November 2026: the desktop
    had no Python, nothing was stacked until the person asked), each as a
-   job (`./ty bg restack-NAME -- ./restack.py SESSION --on HOST`).
-4. `./patrol.py --sweep` for any field with a reference.
-4b. `./clouds.py --scores 1 --keep`: the night's cloud and rain forecasts
+   job (`./ty bg restack-NAME -- ./ty restack SESSION --on HOST`).
+4. `./ty patrol --sweep` for any field with a reference.
+4b. `./ty clouds --scores 1 --keep`: the night's cloud and rain forecasts
    against what was seen, kept dated in cache/sky_scores/ with the scoring
    code's commit. The schedule's night end starts it as it warms the camera;
    run it by hand only when the night ended some other way.
@@ -70,8 +70,8 @@ diary, site checks, a wait) comes between these steps:
 6. Flats for a camera with matched calibration (the owner's 183M):
    whenever the person says during the night when they will bring the
    scope in ("alarm for 3:30", "in before the rain"), record it at once:
-   `./schedule.py coming-in HH:MM "why"`; if they say it stays out all
-   night, `./schedule.py coming-in all-night`. With a time recorded,
+   `./ty schedule coming-in HH:MM "why"`; if they say it stays out all
+   night, `./ty schedule coming-in all-night`. With a time recorded,
    `schedule.py end` takes no flats and warms the camera as soon as it
    parks, so it is ready when they come out (29 November 2026: flats
    queued for 07:00 held the warm-up while they waited at 03:30, rain due
@@ -80,7 +80,7 @@ diary, site checks, a wait) comes between these steps:
    (cache/dawn-flats.log): never start them a second time. Only when the
    night was ended without `schedule.py end`, or its message says the flats
    could not be started, start them by hand:
-   `./ty bg dawn-flats -- ./calibrate.py flat --filters FILTERS --twilight`,
+   `./ty bg dawn-flats -- ./ty calibrate flat --filters FILTERS --twilight`,
    with the filters the night used. Never skip them for dew no one has seen or cloud: an
    overcast dawn makes good flats. Tell the person in one line to leave the
    camera, wheel and focus alone until they are done, and if they pack up

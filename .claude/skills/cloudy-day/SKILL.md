@@ -12,19 +12,19 @@ Start A and B at once, each as a job (`./ty bg NAME -- COMMAND`), without
 offering them; C is queued behind A's batch (`--after NAME:ended`). Say each result when it lands (docs/discovery.md,
 docs/archive.md):
 
-A. **Kepler's archive:** `./archive.py screen --batch 200` (on the
+A. **Kepler's archive:** `./ty archive screen --batch 200` (on the
    desktop for big batches) carries the screen of Kepler's stars on from
    where it stopped and ranks every star screened by how Tabby-like its
    dips are. Say the new top few, each with what the checks say (periodic,
    at an edge, only in one of SAP and PDCSAP), and look each one up
    (`catalogue-researcher`) before calling it strange.
-B. **Papers:** `./literature.py --unread`. Read each abstract on Tabby's
+B. **Papers:** `./ty literature --unread`. Read each abstract on Tabby's
    star and dipping stars, and say in a line what it claims, how
    sure it is (the paper's own words: sigma, "tentative", "confirmed")
    and what it means for the programmes (a new window goes into the
    programme's `[[watch]]`, with its source). Then mark them read
-   (`./literature.py --read ID...`).
-C. **Investigate:** `./investigate.py`, after A's batch has landed so its
+   (`./ty literature --read ID...`).
+C. **Investigate:** `./ty investigate`, after A's batch has landed so its
    new leads are in the queue (it picks itself: a lead with a check
    unanswered first, then the top new one; run it again while `./ty
    research` shows any waiting or to ask again). Say its verdict
@@ -36,11 +36,11 @@ C. **Investigate:** `./investigate.py`, after A's batch has landed so its
 
 Then, in a few lines, whichever of these apply now:
 
-1. **Public transients:** `./brokers.py` for tonight's worth a look,
+1. **Public transients:** `./ty brokers` for tonight's worth a look,
    `--unreported` for the last month's bright ones nobody has reported.
-2. **Old nights again:** after any change to the search, `./patrol.py
+2. **Old nights again:** after any change to the search, `./ty patrol
    --sweep --all-history`.
-3. **Stacks:** heavy restacks on the desktop (`./restack.py SESSION --on
+3. **Stacks:** heavy restacks on the desktop (`./ty restack SESSION --on
    desktop`), each as a job (`./ty bg`).
 4. **Candidates:** open ones in `./ty candidates`, each through
    `catalogue-researcher` and `candidate-vetter`.

@@ -16,7 +16,7 @@ Missing, by worth:
    SharpCap has measured it), ROWORDER (which way up the rows are).
 4. **Kit:** FOCPOS (the focuser's position is counted), PIERSIDE,
    CENTALT/CENTAZ, APERTURE (150), FWHEEL, SWCREATE (TelescopeYoke and its version).
-5. **Weather and sky:** the focuser's thermistor (10 k NTC on the Nano, `./focuser.py temp`) is the
+5. **Weather and sky:** the focuser's thermistor (10 k NTC on the Nano, `./ty focuser temp`) is the
    telescope's own air temperature; shoot.py already writes it as FOCTEMP when the focus watch has a
    reading (not on the 6 December NGC 2174 frames: to check why). Beyond it, the figures exist. `feeds.weather` already fetches
    the hour's temperature, dew point, humidity and wind (Open-Meteo, cached half-hourly): AMBTEMP, DEWPOINT,

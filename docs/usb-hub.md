@@ -141,7 +141,7 @@ only: no port was switched and no device has run through it yet.
   answers "No compatible devices". A port switched off reads `0000 off`,
   with nothing connected: the guide camera on port 1 dropped off and came
   back as a new device, and the 183M on port 3 (both halves) did the same,
-  back at 5 Gb/s, its next frame normal. `./camera_test.py --power-cycle`
+  back at 5 Gb/s, its next frame normal. `./ty camera_test --power-cycle`
   does the 183M's port (8 s off). The 183M's port also carries its own
   built-in hub, with the focuser's Nano on it: cutting the camera's power
   restarts the Nano too (its position is kept on the laptop, so nothing is
@@ -218,7 +218,7 @@ than a hub that stays up.
   scope.
 
 Whichever is bought, test it on arrival indoors, before any night that
-depends on it. Run `./camera_test.py --power-cycle` and see whether the
+depends on it. Run `./ty camera_test --power-cycle` and see whether the
 camera's fan stops. Then run a long frame run with the Nano on the same hub.
 
 **With no hub,** the camera goes straight into a laptop USB-A socket. Plugged

@@ -223,7 +223,7 @@ and tried against the real EQMod driver with no mount attached (rule 4
 of the safety invariants: the demo first).
 
 **Built and tried on that simulation (16 December 2026):** `indimount.py`
-(`IndiHandset`, `link = "indi"` in `mount.py`). `./indimount.py sim` starts
+(`IndiHandset`, `link = "indi"` in `mount.py`). `./ty indimount sim` starts
 indiserver with EQMod on port 7698, switches simulation on and points its
 port nowhere before connecting, and drives it through `mount.Mount`, so
 every check of `mount.py`'s runs: the site given and checked, a GoTo 0.2'
@@ -257,7 +257,7 @@ the same code for every link.
 
 ## 4. phd2.py against the real PHD2 (16 December 2026, PHD2's own simulator)
 
-`./phd2.py sim` runs PHD2 2.6.14 in a hidden display as instance 2 (port
+`./ty phd2 sim` runs PHD2 2.6.14 in a hidden display as instance 2 (port
 4401), with its own home folder (never the person's PHD2 settings) and
 PHD2's simulated camera and mount, and drives it through `Supervisor` as
 shoot.py does; the Dec creep, which Supervisor turns off on the real mount,
@@ -311,7 +311,7 @@ under `cache/`.
 - The first few exposures after connecting took 2 to 19 s for 1 s frames. After
   that, back-to-back 1 s exposures came every 2 s, steadily (debug log: start,
   0x04, image, next start).
-- `./phd2.py gpcam` runs PHD2 2.6.14, instance 3, port 4402, its own HOME,
+- `./ty phd2 gpcam` runs PHD2 2.6.14, instance 3, port 4402, its own HOME,
   camera "INDI Camera [Altair GPCAMMT9M034M]", mount None. It connected, looped
   3 frames in 8 s, and kept a frame. Its first run failed only because an
   earlier check of mine had left the driver saving frames to disk rather than
@@ -330,7 +330,7 @@ that night finds no software or setup problem.
 |---|---|---|
 | GPCAM through INDI (shim) | yes | done 17 Dec: frames, PHD2 looping |
 | GPCAM's slow first frames after connect | yes | open: `serve` warms it; the 17 Dec frames were full size, where this camera's known fault is (`docs/guide-camera-fault.md`); PHD2's profile now bins 2 x 2 as `guider.py` does. Commissioning checks 2 x 2 streams steadily through INDI |
-| EQMod on the real mount (EQDIR CP2102, /dev/ttyUSB0) | yes | done 17 Dec 02:54, reads only: EQ3, controller 0107, 4576000 steps a turn; the step counts left as they were (the board was already set up and there was no park file); it set the board's ST4 guide rate to 0.5x (no ST4 lead on this rig). RA axis 320.49° by both EQMod and `./mount.py status`. Dec: EQMod read -52.01° from its own zero, `mount.py` 37.99°: the two count Dec from different places, so EQMod's Dec, pier side and park are wrong until its home is set to this rig's home |
+| EQMod on the real mount (EQDIR CP2102, /dev/ttyUSB0) | yes | done 17 Dec 02:54, reads only: EQ3, controller 0107, 4576000 steps a turn; the step counts left as they were (the board was already set up and there was no park file); it set the board's ST4 guide rate to 0.5x (no ST4 lead on this rig). RA axis 320.49° by both EQMod and `./ty mount status`. Dec: EQMod read -52.01° from its own zero, `mount.py` 37.99°: the two count Dec from different places, so EQMod's Dec, pier side and park are wrong until its home is set to this rig's home |
 | Which way EQMod's Dec turns (`indi_dec_sign`) | yes | open: one small move, watched on the LED |
 | EQMod park position = this rig's home | yes | open |
 | Stop, MOTION_LOCKED, GUIDER_NOT_STOPPED on the real mount | yes | open (code done, 798618f) |
@@ -422,7 +422,7 @@ disagreed with the tube before: the clutch and slack investigations).
   1165 steps (0.09 deg) from home. Not seen, not imaged.
 - Stopped there, on the owner's word: these were mount-control tests the
   owner had not agreed. The link is back on eqdir and serve stopped;
-  direct.py's home stays forgotten until `./mount.py sethome` with the
+  direct.py's home stays forgotten until `./ty mount sethome` with the
   owner's word that the tube is at home.
 - The automatic unpark added in 8ef6052 is withdrawn: a parked EQMod now
   refuses a fixed-rate turn.
@@ -439,7 +439,7 @@ frames.
 
 - Software: done offline (EQMod's still check on fresh reports, RA judged
   by its rate against tracking, a failed speed change stops, a parked mount
-  refuses a turn; `tests/test_indimount_rate.py`, `./indimount.py sim`).
+  refuses a turn; `tests/test_indimount_rate.py`, `./ty indimount sim`).
 - The next clear night, as its ordinary setup (the mount is switched on at
   home anyway): `serve`, PHD2 connects to the GPCAM and EQMod, a GoTo to a
   star, PHD2 calibrates and guides, a guided `shoot.py` run with dithers
@@ -469,7 +469,7 @@ gearcam/eqmod-indoor/). Evidence named by kind.
   measured from the film (a wide, soft view).
 - Stop during a Dec jog (18:55:57): counts stopped 0.5 deg out and stayed;
   the film shows a change under its noise's double, so not settled on film.
-- Park through `./mount.py home`: counts at the pole home, PARK on; `serve`
+- Park through `./ty mount home`: counts at the pole home, PARK on; `serve`
   restarted accepted it. A parked EQMod refused a jog until unparked
   (deliberately, with indi_setprop).
 - Not done indoors: RA moves (a GoTo from home swings 40 deg or more, and
@@ -531,7 +531,7 @@ positions), not EQMod's counts.
 
 ### The guided run on M45, 18 December 2026 00:50 to 01:20
 
-- `./shoot.py M45 --guide --exposure 30 --dither 3 --minutes 20 --no-refocus`
+- `./ty shoot M45 --guide --exposure 30 --dither 3 --minutes 20 --no-refocus`
   on the 183M (L, gain 800, 0 deg C), PHD2 guiding through EQMod: 21 frames,
   11 accepted, 10 rejected for cloud (stars down 61 to 68%). Six PHD2
   dithers of 6 to 11", each settled by PHD2 (1.3 to 2.4 px). The first

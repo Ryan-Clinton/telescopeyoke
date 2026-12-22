@@ -67,7 +67,7 @@ Exoplanet, or Nova and Galaxy, as the programme suits.
   2026 as a public client, with the redirect URL `http://localhost`. Its
   client ID is in config.toml as `[stream] twitch_client_id`. It is not a
   secret, and there is no client secret anywhere.
-- **The sign-in**: `./stream.py twitch-login` asks Twitch for a device code,
+- **The sign-in**: `./ty stream twitch-login` asks Twitch for a device code,
   and the person approves it at twitch.tv/activate. It grants only
   `channel:manage:broadcast`. The tokens are kept in
   `~/.config/telescopeyoke/twitch.json`, readable only by the person, and are

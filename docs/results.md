@@ -25,7 +25,7 @@ yet found anything new.
 - **Question:** is -5 °C cold enough for the Altair Hypercam 183M PRO TEC
   (Sony IMX183, mono), or does going colder help?
 - **Done with:** the camera indoors with its cap on, gain 1500 (Altair's
-  own scale), offset 80, readout speed 3, 12-bit ADU. `./darktest.py`:
+  own scale), offset 80, readout speed 3, 12-bit ADU. `./ty darktest`:
   six 120 s darks and six 1 s darks at each temperature (the 1 s frames
   give the zero level), twice. Then the 19 master darks the rig uses at
   -5 °C (0.8 s to 300 s, 20 frames each). The data, every row:
@@ -72,7 +72,7 @@ yet found anything new.
 - **Question:** can a mount whose home was set by eye, about ten degrees
   out, still put a target in the middle of the frame?
 - **With:** EQ3 Pro, 150P, Hypercam 183C, on the first night.
-- **How:** `./mount.py goto M27 --solve`: photograph, plate-solve, correct,
+- **How:** `./ty mount goto M27 --solve`: photograph, plate-solve, correct,
   repeat.
 - **Result:** 107′ off, then 6′, then 1′: centred in three corrections.
   48 two-second frames stacked into the picture on the front page.
@@ -87,8 +87,8 @@ yet found anything new.
 - **Question:** how far is a cheaply set-up mount from right, and can it be
   measured and put right without a polar scope?
 - **With:** the EQ3 Pro and plate solves of real stars.
-- **How:** `./polaralign.py` (three plate solves), `./mount.py findhome`
-  and `truehome`, `./mount.py pointing`.
+- **How:** `./ty polaralign` (three plate solves), `./ty mount findhome`
+  and `truehome`, `./ty mount pointing`.
 - **Result:** polar axis from 3.3° to 0.1° in six rounds (13 October);
   repeat measurements with the bolts left alone scattered 0.06-0.11° (1-2
   November). True home found 10.66° out by eye and marked to 0.19°
@@ -106,8 +106,8 @@ yet found anything new.
   transit?
 - **With:** the 150P and Hypercam 183C, 973 frames through ingress and the
   middle of the transit.
-- **How:** `./transits.py measure`, with its verdict given before any
-  fitted number; then `./precision.py` measuring the same frames 288 ways.
+- **How:** `./ty transits measure`, with its verdict given before any
+  fitted number; then `./ty precision` measuring the same frames 288 ways.
 - **Result:** dimming of about the right size was seen, and the software
   itself rejected it as a detection: cloud took the baseline after the
   transit, and the photometry was about 14 mmag per 40 s point. The
@@ -126,7 +126,7 @@ yet found anything new.
   comparison stars give a steady star the same brightness on different nights?
 - **With:** the 150P and 183M in L, five nights of Tabby's star, 21 November to
   16 December 2026.
-- **How:** `./photometry.py` (Photutils), check stars kept out of the comparison.
+- **How:** `./ty photometry` (Photutils), check stars kept out of the comparison.
 - **Result:** to about 0.02 mag. The two nights judged good differ by 19 mmag,
   as much as the check stars moved against each other between them; the older
   measurement differed by 70. Three others were marked doubtful, with why. A
@@ -141,7 +141,7 @@ yet found anything new.
 - **Question:** can image subtraction on this rig's frames find a nova in a
   nearby galaxy, without drowning in false candidates?
 - **With:** the 150P and 183C's M31 and M33 stacks; ZTF's archive images.
-- **How:** `./patrol.py`, `./vet.py`, `./realbogus.py`, `./depth.py` with
+- **How:** `./ty patrol`, `./ty vet`, `./ty realbogus`, `./ty depth` with
   fake stars planted to measure what the search finds.
 - **Result:** a known nova (AT2024koe) found again in ZTF's archive images;
   planted fakes recovered; the subtraction fix of 1-2 November cut false
@@ -159,14 +159,14 @@ yet found anything new.
 - **Question:** are there other stars that dim like KIC 8462852?
 - **With:** Kepler's public light curves (about 150,000 stars, 2009-2013),
   and TESS's; no telescope of ours.
-- **How:** `./archive.py` finds dips and rules out the spacecraft's own
-  events, gaps and eclipsing binaries; `./investigate.py` looks into each
+- **How:** `./ty archive` finds dips and rules out the spacecraft's own
+  events, gaps and eclipsing binaries; `./ty investigate` looks into each
   lead by one fixed procedure against Gaia, SIMBAD and VSX.
 - **Result:** on Tabby's star itself it finds the four dips the discovery
   paper is known for, and nothing else at 1% or deeper (3 November). Of the
   16 leads looked into so far, the most intriguing are red giants whose own
   pulsation likely explains the dips.
-- **Result, December:** from Kepler's own data (`./keplerwindows.py`,
+- **Result, December:** from Kepler's own data (`./ty keplerwindows`,
   2 December), all five orbital-period windows in Table 1 of the companion paper
   (Madurga-Favieres et al. 2026, MNRAS 550, stag1273;
   [arXiv 2607.20643](https://arxiv.org/abs/2607.20643)) come back, and one open window not in the paper, 1354.6-1356.0 d,
@@ -184,7 +184,7 @@ yet found anything new.
   the 183C?
 - **With:** the EQ3 Pro and 150P, the sensor held at -5 °C, master darks at
   -5 °C, no flats yet.
-- **How:** `./shoot.py --blocks` in one cold session, the camera kept open
+- **How:** `./ty shoot --blocks` in one cold session, the camera kept open
   between blocks so the sensor stayed cold.
 - **Result:** M33 in L, 126 frames of 16 s kept (34 minutes), stars aligned
   to 0.24 px, best FWHM 4.7 px: the whole galaxy in frame, with its spiral
@@ -203,7 +203,7 @@ yet found anything new.
 - **Evidence:** public operation.
 - **Question:** can a night's work be explained live, as it happens, with
   nothing made up?
-- **With:** `./stream.py`, Twitch and YouTube.
+- **With:** `./ty stream`, Twitch and YouTube.
 - **Result:** on Twitch from 20 October 2026 on the WASP-12 b run, in 1080p,
   with the title, category and tags set for each target, the presenter and
   the chat's commands; one 9-minute freeze. YouTube from 1 November.
@@ -413,8 +413,8 @@ not a detection says so, and why.
 - **Question:** does unmodified PHD2 guide this rig through INDI EQMod on
   the EQDIR lead (no ST4), with the GPCAM through the legacy-library shim,
   and does a guided imaging run with dithering work through it?
-- **How:** `./indimount.py serve` (EQMod and the GPCAM driver), PHD2 2.6.14
-  hidden on its own display, `[guider] backend = "phd2"`, then `./shoot.py
+- **How:** `./ty indimount serve` (EQMod and the GPCAM driver), PHD2 2.6.14
+  hidden on its own display, `[guider] backend = "phd2"`, then `./ty shoot
   --guide --dither` on M45.
 - **Result:** three calibrations (RA 1.18 to 1.67 px/s, Dec 1.71 to 3.23
   px/s); guided 00:21 to 00:26 at RA 0.1 to 0.4 px, Dec 0.1 to 1.4 px; the
@@ -433,7 +433,7 @@ not a detection says so, and why.
 - **Question:** can the GPCAM, which only the legacy Altair library opens,
   reach PHD2 through INDI's own Altair driver, and can EQMod read the mount?
 - **How:** a small shim supplying the five calls the driver needs from the
-  legacy library (`indi/altair-legacy/`); `indiserver` with it; `./phd2.py
+  legacy library (`indi/altair-legacy/`); `indiserver` with it; `./ty phd2
   gpcam` (PHD2 2.6.14, hidden, its own folder, no mount); EQMod on the
   EQDIR lead with no park file, reads only.
 - **Result:** the library listed only the GPCAM; 1280 x 960 frames came
@@ -453,7 +453,7 @@ not a detection says so, and why.
 - **Question:** can established software (myFocuserPro2 firmware, INDI's
   driver, Ekos's autofocus) focus this rig in place of our own engines?
 - **How:** myFocuserPro2 (DRV8825 build, release 338) on the focuser's Nano;
-  `./myfp2.py serve` (INDI, port 7625) with the 183M's driver; Ekos 3.6.2's
+  `./ty myfp2 serve` (INDI, port 7625) with the 183M's driver; Ekos 3.6.2's
   Linear 1 Pass started and followed over D-Bus by `ekos.py`, on M45.
 - **Result:** 00:41, focus at 14371 counts, HFR 2.14, a clean V curve (2 s
   frames at gain 1500, steps of 100 counts, four out).
@@ -466,7 +466,7 @@ not a detection says so, and why.
 
 - **Evidence:** real-sky operation.
 - **Question:** can Ekos focus without the 183M being warmed first, which cost about half an hour?
-- **How:** `./focus.py --auto` on NGC 869, the camera handed at 0 °C to KStars's newer Altair driver (INDI 2.2.6) and back; KStars 3.8.6.
+- **How:** `./ty focus --auto` on NGC 869, the camera handed at 0 °C to KStars's newer Altair driver (INDI 2.2.6) and back; KStars 3.8.6.
 - **Result:** verified at 12283 counts, HFR 2.29, a V curve from 12700, the camera away from its keeper for 2 minutes; -0.1 °C when
   it came back. The hand-over without a focus, earlier that day, stayed within 1.1 °C of its target.
 - **Limits:** one success. The sensor was not recorded during the focus. A run from about 2,090 counts too far out failed, Donut Buster and the

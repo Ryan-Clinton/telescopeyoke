@@ -347,7 +347,7 @@ Done on 4 November 2026: [what it showed](nights/2026-11-04/183m-first-night.md)
 Daylight, indoors or out, before the sky is dark:
 
 1. Everything plugged in through the camera: `lsusb` shows the camera, the
-   wheel and the Nano. `./doctor.py --offline`.
+   wheel and the Nano. `./ty doctor --offline`.
 2. Wheel: status, then each slot in turn. Write down which filter sits in
    which slot and set the names.
 3. Camera opens, the cooler reaches its target, one frame is kept with
@@ -360,7 +360,7 @@ Daylight, indoors or out, before the sky is dark:
 Dark:
 
 6. Collimation checked after the mirror moved (Gary).
-7. Motor focus (`./focus.py --auto`) in L on a rich field; record the position and HFR.
+7. Motor focus (`./ty focus --auto`) in L on a rich field; record the position and HFR.
 8. Plate solve at 675 mm; check the solved scale is 0.73"/px (1.47 after
    2x2) and set the focal length from the solve.
 9. The usual polar alignment and GoTo.

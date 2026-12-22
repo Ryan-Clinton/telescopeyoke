@@ -1,5 +1,5 @@
 # A patrol of the Andromeda Galaxy for novae (docs/discovery.md).
-# ./patrol.py m31-novae --plan, then ./patrol.py m31-novae
+# ./ty patrol m31-novae --plan, then ./ty patrol m31-novae
 
 # What to point at: a catalogue name, or a mosaic panel (M31-P3).
 target = "M31"

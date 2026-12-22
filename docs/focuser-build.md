@@ -97,7 +97,7 @@ way and hummed the other, on every driver tried
 ([the bench session](nights/2026-11-09/nema-bench.md)). The first TMC2209 was
 seated backwards by a guess at the board's ends and ran under 12 V that way;
 the board's switch holes were read pin by pin with the Nano
-(`./focuser.py vref`); the microstep settings were all tried. The write-up
+(`./ty focuser vref`); the microstep settings were all tried. The write-up
 went out for an outside review on 10 November, the focuser went back to the
 bench, and two BigTreeTech TMC2209 V1.3 drivers were ordered from China, with
 a multimeter. They came on 16 November, and the cause was found the same
@@ -160,7 +160,7 @@ No hand touched the knob.
 
 ## Still to do
 
-- Measure the gear slack and the sweep step on the sky (`./focus.py
+- Measure the gear slack and the sweep step on the sky (`./ty focus
   --measure-backlash`, `--measure-step`), so the full sweep can run.
 - Try the fixed far-focus search (6055f3d) from far out on the sky.
 - Find whether the drawtube holds focus with the driver off between moves.

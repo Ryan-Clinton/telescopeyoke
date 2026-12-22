@@ -12,9 +12,9 @@ been done.
 | Step | What | Command | Leans on |
 |---|---|---|---|
 | 1 | Level the tripod roughly | none: a spirit level on the tripod's top plate before the head goes on | |
-| 2 | Polar-align from the stars | `./polaralign.py`, then `--repeat 5` once to learn its scatter | 1 only for the bolts to behave |
-| 3 | Find the true home position | `./mount.py findhome`, `./mount.py truehome`, mark the joints, restart, `./mount.py findhome` | 2 |
-| 4 | See how the pointing differs east and west | `./mount.py pointing` | 3 |
+| 2 | Polar-align from the stars | `./ty polaralign`, then `--repeat 5` once to learn its scatter | 1 only for the bolts to behave |
+| 3 | Find the true home position | `./ty mount findhome`, `./ty mount truehome`, mark the joints, restart, `./ty mount findhome` | 2 |
+| 4 | See how the pointing differs east and west | `./ty mount pointing` | 3 |
 | 5 | See that the telescope turns when the mount says so | nothing to run: steps 2 to 4 are judged by their plate solves as they go | |
 
 Steps 2 to 4 have run on the real mount: polar alignment (13 and 17
@@ -25,7 +25,7 @@ step 5's check by night is still to be run.
 
 **Stickered baseline, ralphie-side, 2 November 2026, 18:43.** The feet were
 set by turning the whole tripod (bolts left centred), each turn checked with
-`./polaralign.py --step 25 --repeat 3` from near Deneb, then stickers put
+`./ty polaralign --step 25 --repeat 3` from near Deneb, then stickers put
 under all three feet. With the stickers on: **0.28° west of north, 1.55°
 too low** (1.5° from the pole), scatter 0.11°. Azimuth is right on the
 marks; the height is still to be set by the latitude scale or the north
@@ -46,7 +46,7 @@ a degree is plenty. There is no software for this and none is planned.
 
 ## 2. Polar alignment
 
-`./polaralign.py` measures where the RA axis points from three plate solves
+`./ty polaralign` measures where the RA axis points from three plate solves
 and says which way to turn each bolt ([how](tracking.md)). On the real mount
 six rounds took the axis from 3.3° to 0.1° (13 October 2026), once the
 measurement took out the handset's own movement of the Dec axis
@@ -98,7 +98,7 @@ alignment screen with a drawing of each bolt as a clock face, says:
   way, and how far a turn moves it, differ between mounts, so until it has
   been seen on this one the advice is to turn the left (or rear) bolt in a
   quarter of a turn and measure again.
-- **It learns from what you tell it.** `./polaralign.py --turned 0.5 0` says
+- **It learns from what you tell it.** `./ty polaralign --turned 0.5 0` says
   that since the last measurement the left azimuth bolt went in half a turn
   and the altitude bolts were not touched (the right or the front bolt is a
   minus). The screen never asks for a plus or a minus: for each pair it asks
@@ -115,7 +115,7 @@ alignment screen with a drawing of each bolt as a clock face, says:
   learned from a rough measurement, or across one.
 - **A turn back the other way** is sized from turns that also went back, once two
   have been seen, and the advice says its first part may only take up slack.
-- **After a repair**, `./polaralign.py --bolts-changed altitude "new rear bolt"`:
+- **After a repair**, `./ty polaralign --bolts-changed altitude "new rear bolt"`:
   the turns before it stay in the file and are no longer used.
 
 **Good enough** is 10' on each axis, the figure PHD2's Guiding Assistant advises by
@@ -165,7 +165,7 @@ down. Nothing on an EQ3 says when that is so. If the tube was really a few
 degrees off the axis, every reading of that axis is wrong by as much for the
 rest of the night.
 
-`./mount.py findhome` measures it:
+`./ty mount findhome` measures it:
 
 - It makes **one uninterrupted run** of plate solves at eight hour angles,
   four on each side of the meridian, at one declination, with no correction
@@ -231,7 +231,7 @@ What a run keeps:
   November: a 15° move showed 3.4°), and the run stops there. It is found
   after the move, as every check by plate solve is: it does not keep the
   tube off the tripod. What does is the clearance tested by a person
-  watching (`./mount.py point --clearance-test`; 2 and 17 November,
+  watching (`./ty mount point --clearance-test`; 2 and 17 November,
   `docs/validation.md`), to be done again when the camera or the tube's
   place in its rings changes.
 - After each slew it waits for nothing, not a fixed 10 s, and lets the
@@ -262,7 +262,7 @@ What a run keeps:
 - Each place keeps how long its slew and its plate solve took
   (`slew_s`, `settle_s`, `solve_s`, `trailed_frames`), and the run says the totals: where a
   faster survey has to save time is measured, not guessed.
-- A polar alignment run (`./polaralign.py`) sets the last home measurement
+- A polar alignment run (`./ty polaralign`) sets the last home measurement
   aside, and the account `--check` uses: the bolts or the tripod may have
   turned, and nothing on the computer can see that.
 
@@ -272,14 +272,14 @@ axis's home error plus the tube's squareness (over cos Dec) plus at most
 the polar error times tan Dec, and the miss in Dec is the Dec axis's home
 error plus at most the polar error. What is left past the polar error just
 measured, a generous 0.5° for the tube and 0.25° for the solves is at
-least that much home error, and it is said, with `./mount.py findhome` as
+least that much home error, and it is said, with `./ty mount findhome` as
 the next step. One side cannot separate the RA home from the tube, so it is
 a warning, never a measurement: nothing moves on it. 18 November's misses
 (3.2° and 6.1° with a polar error of 0.43°) would have read at least 1.9°
 and 5.4°; findhome found 3.2° and 5.7°.
 
-`./mount.py truehome` then drives to the home just measured: home by the
-axis readouts first, as `./mount.py home` goes, then the small step to the
+`./ty mount truehome` then drives to the home just measured: home by the
+axis readouts first, as `./ty mount home` goes, then the small step to the
 readings where true home lies, and holds with tracking off. `--dry-run`
 shows those readings first. It refuses unless the measurement was made
 since the handset's clock was last set (`settime`), within the last two
@@ -306,8 +306,8 @@ home is recorded, not that it is right: the sky says that. Then:
    and chalk wash off, and then home has to be found again. (Without a
    handset, check first, step 3, then mark.)
 2. Switch the handset off and on with the mount on its marks, and press
-   ENTER through to its main menu (`./mount.py settime` saves typing the date).
-3. Run `./mount.py findhome --check`. It goes to four places (-3, -1, +1
+   ENTER through to its main menu (`./ty mount settime` saves typing the date).
+3. Run `./ty mount findhome --check`. It goes to four places (-3, -1, +1
    and +3 h) instead of eight and finds only the two home errors, with the
    tube's squareness and the polar axis held at what the accepted
    `findhome` found: a new home does not change those. It should find home
@@ -351,7 +351,7 @@ What is and is not established:
 
 ## 4. Pointing, east and west
 
-With home right, `./mount.py pointing` says how far out the aim still is on
+With home right, `./ty mount pointing` says how far out the aim still is on
 each side and whether one correction for each side is enough
 ([how](tracking.md)).
 
@@ -364,7 +364,7 @@ quarter of it is there, and keep every such judgement
 (`cache/moved_log.jsonl`). By day, when the survey has only pictures to go by,
 the judgement is recorded and stops nothing: the first real frames showed
 the optics' own marks passing for a view that had not changed.
-`./mount.py nudge`, a 5° tip from home and back,
+`./ty mount nudge`, a 5° tip from home and back,
 is the check for a person standing beside it.
 
 ## Polar alignment, 2 November 2026
@@ -401,7 +401,7 @@ no thermometer. A new master replaces the old one.
 
 **The 183M** (any profile with `cooled = true`, or `dark_method =
 "matched"`) is matched, never scaled: the IMX183 has amp glow, which does
-not follow the hot pixels. `./calibrate.py` waits for the cooler and keeps:
+not follow the hot pixels. `./ty calibrate` waits for the cooler and keeps:
 
 - darks by exposure, gain, offset, binning, readout speed and the cooler's
   set temperature (`dark-16s-g800-o50-b1-s0-t-5-v1.fits`); each frame's
@@ -412,7 +412,7 @@ not follow the hot pixels. `./calibrate.py` waits for the cooler and keeps:
 - flats by train and filter (`flat-183m-cc-L-v1.fits`), kept raw; the
   flat-dark is a dark at the flat's exposure from the same library, taken
   off and the flat normalised when it is used. Dawn sky flats need nothing
-  over the tube: `./calibrate.py flat --filters B G R L --twilight` waits
+  over the tube: `./ty calibrate flat --filters B G R L --twilight` waits
   with the camera closed for the Sun at -12°, then takes each filter as
   the sky brightens (B first, the faintest through its filter). The
   camera is left cold (`docs/camera-session.md`). `schedule.py end` starts it by itself once
@@ -420,7 +420,7 @@ not follow the hot pixels. `./calibrate.py` waits for the cooler and keeps:
   the night's light path; the flat-darks wait for the cap (5 November
   2026: the 183M's first night got none, and the camera was packed away
   before any could be taken);
-- a bad-pixel map (`./calibrate.py badpixels`, from the longest dark kept),
+- a bad-pixel map (`./ty calibrate badpixels`, from the longest dark kept),
   whose pixels are replaced by the median of their neighbours; no bias.
 
 Every 183M master is a new version (`-vN`), never overwriting one, and every
@@ -440,7 +440,7 @@ taken as they always were.
 
 ## The handset's clock
 
-`./mount.py settime` gives the handset the computer's date and time and the
+`./ty mount settime` gives the handset the computer's date and time and the
 site's position. It is run by hand and is not done automatically, for two
 reasons. A handset still on its version screen answers commands but moves
 by the wrong amounts, and the one sign of that the software has is the

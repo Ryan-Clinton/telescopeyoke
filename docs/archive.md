@@ -7,8 +7,8 @@ star a night; the archive has four years of a space telescope's
 measurements of each, so the search for another star like KIC 8462852 is
 done there, and anything it finds is then a target for our own frames.
 
-    ./archive.py dips KIC 8462852       one star's dips, each with its verdict
-    ./archive.py search stars.txt       KIC numbers, one a line: the most Tabby-like first
+    ./ty archive dips KIC 8462852       one star's dips, each with its verdict
+    ./ty archive search stars.txt       KIC numbers, one a line: the most Tabby-like first
 
 How a dip is found and checked is in the script's own description: each
 quarter's cleaned (PDCSAP) flux on its own level, a dip being three points
@@ -23,7 +23,7 @@ What is left is a dip; a star with one 5% deep or more is Tabby-like.
 
 ## The recovery test, 3 November 2026
 
-No telescope needed, and anyone can repeat it: `./archive.py dips KIC 8462852` downloads Tabby's star's Kepler light curve and should give the table below.
+No telescope needed, and anyone can repeat it: `./ty archive dips KIC 8462852` downloads Tabby's star's Kepler light curve and should give the table below.
 
 On Tabby's star (18 quarters, 56,346 points, scatter 0.029%) it finds the
 four dips the discovery paper (Boyajian et al. 2016) is known for, and
@@ -108,8 +108,8 @@ tell a binary from a dipper and not a measurement.
 
 ## Screening every star Kepler watched
 
-    ./archive.py screen --batch 500
-    ssh desktop 'cd ~/telescopeyoke-laptop && ./archive.py screen --batch 5000'   # big batches
+    ./ty archive screen --batch 500
+    ssh desktop 'cd ~/telescopeyoke-laptop && ./ty archive screen --batch 5000'   # big batches
 
 `screen` takes the stars Kepler watched (199,959 rows in NASA's Exoplanet
 Archive's Kepler stellar table, brightest first), skips those already
@@ -172,7 +172,7 @@ full-frame images (what Montet & Simon used) do not have that gap.
 
 ## TESS
 
-    ./archive.py tess TIC 185336364      or: tess Tabby, tess KIC 8462852 (by the TIC's own cross-match)
+    ./ty archive tess TIC 185336364      or: tess Tabby, tess KIC 8462852 (by the TIC's own cross-match)
 
 TESS has watched nearly the whole sky in 27-day sectors since 2018, so it
 reaches the stars Kepler never saw. `tess` reads a star's SPOC 2-minute
@@ -202,7 +202,7 @@ star a lead, and its catalogue check (VSX by position: a TESS star has no
 KIC) is asked. On Tabby's star the 2-minute scatter is 0.25%, and the
 pass finds nothing beyond the 2019 transit.
 
-    ./archive.py tess-screen --batch 200 --sector 14
+    ./ty archive tess-screen --batch 200 --sector 14
 
 `tess-screen` screens a sector's 2-minute SPOC targets (MAST's list of
 them, through astroquery, kept in `cache/tess/targets-sNNNN.json`) in
@@ -223,12 +223,12 @@ and the papers on the star come before any claim.
 
 ## Looking into a lead
 
-`./investigate.py` first looks again at any lead whose checks went
+`./ty investigate` first looks again at any lead whose checks went
 unanswered (a service down), at least a day after the last try and up to
 three tries in all, asking only the sources that failed and keeping the
 star's light curve and every answer already had; after the third the
 verdict stands without it and says so. A lead asked again by name
-(`./investigate.py KIC N`) sooner than a day after its last try is the
+(`./ty investigate KIC N`) sooner than a day after its last try is the
 same outage, so that try is not counted. Then it takes the top lead nobody
 has looked into. The queue is ordered by how interesting a lead is, not
 by its detection score: Tabby-like first, then "unusual" (the deepest dip
@@ -270,7 +270,7 @@ The big screens and the investigations run on the desktop; `./ty research
 --pull` first copies its records and reports here (never deleting any,
 nor copying over a newer one asked again here),
 so the briefing and the night plan count what it found.
-`./investigate.py --summary` writes
+`./ty investigate --summary` writes
 [docs/research/README.md](research/README.md): the leads looked into,
 most intriguing first (still unexplained before likely understood, then
 tier and contrast), each with why it is interesting, what could explain

@@ -4,7 +4,7 @@
 
 1. `./install.sh` installs the packaged software and creates `config.toml`
    from the example. Put in your location, and your camera's INDI driver and
-   sensor details if they differ. Run `./doctor.py` (or `./install.sh
+   sensor details if they differ. Run `./ty doctor` (or `./install.sh
    --check`) at any point to see what is still missing.
 2. Install the ASTAP D20 star database (about 400 MB) from
    <https://sourceforge.net/projects/astap-program/files/star_databases/>;
@@ -32,14 +32,14 @@ the oldest versions known to work, and is what `pip install .` uses.
 The rain watch (`rain.py`) and the cloud mask (`clouds.py`) read finished
 weather products with libraries the distribution does not package, so they
 have a Python environment of their own, `cache/weather-venv`. `install.sh`
-does not make it unless asked. Without it `./rain.py` answers "not known",
+does not make it unless asked. Without it `./ty rain` answers "not known",
 never "dry", and no rain warning can come.
 
 1. `./install.sh --weather` makes it, or mends it, from
    `requirements-weather.txt`: pySTEPS, Satpy, EUMDAC, xarray, and NetCDF
    and HDF5 support. It needs `python3-venv`.
 2. Rain needs no account: the Met Office's radar composite and IMPROVER blend
-   are open. Both cover the UK only. Check with `./rain.py`: a radar time in
+   are open. Both cover the UK only. Check with `./ty rain`: a radar time in
    the last half hour, a line from the pySTEPS nowcast, and the blend's
    chances by the hour.
 3. The cloud mask needs a free EUMETSAT account
@@ -47,9 +47,9 @@ never "dry", and no rain warning can come.
    `cache/weather-venv/bin/python eumetsat_login.py`, sign in on the page it
    opens, press Copy there, and run it again with the code after it within a
    minute. EUMDAC renews the sign-in itself; it is needed again only after 30
-   days unused. Check with `./clouds.py --approach`: "clear and cloud by
+   days unused. Check with `./ty clouds --approach`: "clear and cloud by
    EUMETSAT's operational cloud mask".
-4. `./doctor.py` says whether the environment and the sign-in are there.
+4. `./ty doctor` says whether the environment and the sign-in are there.
 
 What each state of the rain watch means: [Alerts](alerts.md#what-the-rain-watch-decides).
 Tried on Ubuntu 26.04 (Python 3.14) only; on Windows neither works yet.
@@ -87,16 +87,16 @@ author's mount link ([validation](validation.md)).
    The Wi-Fi adapter is found by asking the network. It makes its own
    network, `SynScan_WiFi_xxxx`; it is simpler to use the SynScan app once to
    have it join yours, so the computer keeps its internet connection.
-2. `./doctor.py` says what answered and what is still to do.
+2. `./ty doctor` says what answered and what is still to do.
 3. Put the mount at its home position (counterweight bar down, tube pointing
-   at the pole) and run `./mount.py sethome`. It moves nothing. Do it again
+   at the pole) and run `./ty mount sethome`. It moves nothing. Do it again
    whenever the mount has been switched off and moved, or its clutches
    loosened: unlike the handset, the motor board cannot be told by buttons.
-4. Once for each mount, with someone standing by it: `./mount.py directions`.
+4. Once for each mount, with someone standing by it: `./ty mount directions`.
    It tips the tube 5° from home, asks which way it went, and puts it back.
    Until then a GoTo is refused, because the Dec motor turning the other way
    would send the tube to the wrong side of the pole.
-5. Then everything is as with the handset: `./mount.py goto M27 --dry-run`
+5. Then everything is as with the handset: `./ty mount goto M27 --dry-run`
    first, and stand by the mount for the first real moves.
 
 Close the SynScan app and anything else talking to the mount first.
@@ -112,7 +112,7 @@ repeatable:
 2. **Remember a landmark.** On a night when the polar alignment measurement
    says the axis is right, point the telescope at a distant fixed thing a few
    hundred metres away or more, centre it, and choose "Remember it" (Tools,
-   Azimuth by landmark; or `./landmark.py remember chimney`). Next time, by
+   Azimuth by landmark; or `./ty landmark remember chimney`). Next time, by
    day, "Check" turns the telescope to the same axis readings and shows the
    view with a cross where the landmark was. Turn the azimuth bolts until it
    is back on the cross.
@@ -132,27 +132,27 @@ a few tenths of a degree, and `polaralign.py` after dark is the fine
 measurement. The order matters:
 
 1. **Home by the spirit level.** With the mount switched on at about its home
-   position, `./mount.py zenith`, then loosen the clutches and set the
+   position, `./ty mount zenith`, then loosen the clutches and set the
    counterweight bar level and the tube upright with a spirit level. The
    readings then match where the mount really is.
-2. **Focus.** `./focus.py --scene` on the most distant thing in view. A star
+2. **Focus.** `./ty focus --scene` on the most distant thing in view. A star
    out of focus does not show against a bright sky, and the search refuses
    to start on a focus nobody has checked that day (`--anyway` overrides).
    Something a kilometre off still focuses half a millimetre from where
    stars do on a 750 mm telescope, so the further the better.
-3. **`./polaris.py check`.** Ten frames where the telescope is, nothing
+3. **`./ty polaris check`.** Ten frames where the telescope is, nothing
    moved: how bright, blue, even and steady the sky is, where the Sun is,
    and how the chances change over the next hour and a half. The lower the
    Sun, the better.
-4. **A landmark, if one is remembered.** `./landmark.py check NAME` first:
+4. **A landmark, if one is remembered.** `./ty landmark check NAME` first:
    with the mount facing the right way the search covers 0.8° and not 3°.
-5. **`./polaris.py find`.** It looks over the part within 1.2° of home first
+5. **`./ty polaris find`.** It looks over the part within 1.2° of home first
    and the rest after, one sweep of the RA axis for each. A point of light
    must be there twice and must move with the tube when it is tipped; then
    it is brought to the middle. `--record` keeps every look under
    `polaris-runs/` (pictures, numbers and every point considered), which is
    what a search that found nothing is learnt from.
-6. **`./polaris.py align --watch 60`.** Five sightings as the RA axis turns,
+6. **`./ty polaris align --watch 60`.** Five sightings as the RA axis turns,
    the answer, and then a look every few seconds, spoken, while the bolts
    are turned. Turning the bolts moves the star as far as the mount moves,
    so an error of more than a few tenths of a degree takes it out of the
@@ -172,7 +172,7 @@ nothing in contrast and lose most of the light.
 `./install.sh` puts **TelescopeYoke** in the applications menu, with
 **TelescopeYoke (demo)** beside it for trying everything with nothing plugged
 in. On Windows, `install.ps1` puts the same two in the Start Menu. From a
-terminal it is `./app.py` (or `python app.py` on Windows).
+terminal it is `./ty app` (or `python app.py` on Windows).
 
 To go straight to the demo on a computer with nothing set up:
 `./install.sh --demo` installs only what the planner and the demo need and
@@ -197,7 +197,7 @@ Every move is shown as a plan first and happens only when you confirm it.
 Stop is always at the top right. Closing the window ends whatever is running
 and tells the mount to stop; if something is running it asks first.
 
-`./console.py` gives the observing screens alone as a page in a browser on
+`./ty console` gives the observing screens alone as a page in a browser on
 the same computer, without the equipment and tools. The status page
 (`serve.py`) is separate and stays read-only for watching from elsewhere in
 the house.
@@ -207,7 +207,7 @@ the house.
 A rig is one telescope with its own settings and files; use rigs when two
 are set up at once. With one telescope, ignore them.
 
-1. `./app.py --new-rig heq5` makes `rigs/heq5.toml`, starting from your
+1. `./ty app --new-rig heq5` makes `rigs/heq5.toml`, starting from your
    `config.toml` (the site is the same garden) or from the example, and puts
    **TelescopeYoke (heq5)** in the applications menu or Start Menu. Names
    are letters, digits, `-` and `_`.
@@ -233,7 +233,7 @@ you choose to reach your ASCOM drivers through Alpaca ([Hardware](hardware.md#al
 has and has not been proven there is in [the table](validation.md#what-has-been-proven-feature-by-feature) and, in full, in
 [validation.md](validation.md#what-has-and-has-not-been-proven-in-full).
 
-Commands in these documents are written for Linux. On Windows `./mount.py
+Commands in these documents are written for Linux. On Windows `./ty mount
 goto M27` is typed `python mount.py goto M27`, and `./ty status` is
 `.\ty status`.
 
@@ -313,10 +313,10 @@ It is in the applications menu (or Start Menu) from then on as
 The same from a terminal, a piece at a time:
 
 ```bash
-./doctor.py                   # what is installed and connected
-./tonight.py --demo           # tonight's report with made-up weather
-./serve.py --demo             # the web page, on http://localhost:8080
-./mount.py --demo goto M27    # drive a simulated mount
+./ty doctor                   # what is installed and connected
+./ty tonight --demo           # tonight's report with made-up weather
+./ty serve --demo             # the web page, on http://localhost:8080
+./ty mount --demo goto M27    # drive a simulated mount
 ```
 
 On Windows these are written `python doctor.py`, `python tonight.py --demo`
@@ -332,7 +332,7 @@ and the doctor, settings and logs. With a real mount, a move you make in
 the application is checked with a dry run and shown as a plan, and goes
 only when you confirm it. A night's schedule you have agreed runs its own
 moves, each through the same limits and dry runs.
-From a terminal it is `./app.py`, or `./app.py --demo`. It has not yet been
+From a terminal it is `./ty app`, or `./ty app --demo`. It has not yet been
 used with a real mount or camera.
 
 ## Moving to a newer release

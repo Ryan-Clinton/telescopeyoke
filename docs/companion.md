@@ -204,7 +204,7 @@ The companion only watches. To have TelescopeYoke run the same equipment
 each part can be reached through its own ASCOM driver over Alpaca: in
 `config.toml`, `[mount] link = "alpaca"`, `[camera]`, `[filterwheel]` and
 `[focuser]` `backend = "alpaca"`, each with the driver's `address`
-(`./alpaca.py find` lists them), and `[guider] backend = "phd2"` for PHD2
+(`./ty alpaca find` lists them), and `[guider] backend = "phd2"` for PHD2
 ([Mounts](mounts.md), [Hardware](hardware.md), [Autoguiding](autoguiding.md)).
 That is in 0.4.1 and later, and tried only on ASCOM's simulator and
 a pretend PHD2, never yet on real equipment: watch it first.

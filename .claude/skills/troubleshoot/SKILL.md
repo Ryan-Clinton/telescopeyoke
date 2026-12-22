@@ -2,21 +2,21 @@
 name: troubleshoot
 description: Find out what is wrong with the telescope, mount, camera or plate solving. Use when the person says it is not moving, moved wrongly, the camera has gone, a plate solve failed, the stars have dimmed, a target or light has gone from the picture, a test's measurements stopped making sense, or before asking the person to go out to the telescope.
 compatibility: telescopeyoke on the computer at the telescope
-allowed-tools: Bash(./ty diagnose *) Bash(./ty diagnose) Bash(./diagnose.py *) Bash(./newhardware.py) Bash(./doctor.py --offline) Bash(./ty mount status) Bash(./ty status *) Bash(./ty session *) Bash(lsusb) Bash(./ty watch-run --once) Bash(./clouds.py) Bash(./clouds.py *)
+allowed-tools: Bash(./ty diagnose *) Bash(./ty diagnose) Bash(./ty diagnose *) Bash(./ty newhardware) Bash(./ty doctor --offline) Bash(./ty mount status) Bash(./ty status *) Bash(./ty session *) Bash(lsusb) Bash(./ty watch-run --once) Bash(./ty clouds) Bash(./ty clouds *)
 ---
 
 # Troubleshoot
 
 The causes below were met at the owner's rig, and most are any SynScan
 rig's; what this rig has is in `./ty onboard --no-check` and
-`./newhardware.py`, and the owner's devices in `docs/agents/owner-rig.md`.
+`./ty newhardware`, and the owner's devices in `docs/agents/owner-rig.md`.
 
 First, every time: `./ty diagnose WORDS` (WORDS: the symptom, e.g. `led
 dew lost`), about 6 s: USB, the mount, the focuser, the jobs and both
 cameras together (a camera a job holds gives its newest saved frame), its
 leads, the security camera's picture (open the file: it is a look at the kit
 without a trip), the cooler's last figures, and the past trips out that share the words. Then
-`./doctor.py --offline` and `./ty status` for more.
+`./ty doctor --offline` and `./ty status` for more.
 
 **Sending the person out to the telescope** is the last step, never the
 first, and one trip: before they go, everything they are to do, look at
@@ -24,15 +24,15 @@ or listen for, and whether to stay out while a check runs, said in one
 message, from what the device is (an enclosed wheel is not turned by
 hand). A software check that takes minutes beats a trip out. Before asking: `./ty diagnose` has run, its leads and the run's
 kept frames have been looked at, and the trip is kept:
-`./diagnose.py trip "what they are asked to check" --checked "what the
+`./ty diagnose trip "what they are asked to check" --checked "what the
 diagnosis and frames showed, and why software cannot settle it"`. When
 they say what they found, at once and without being asked:
-`./diagnose.py found N "what they found" --cause "..." --helped yes|no
+`./ty diagnose found N "what they found" --cause "..." --helped yes|no
 --avoidable yes|no --lesson "..."`, kept even when it shows the guess was
 wrong. A lesson software could have caught becomes a check in
 `diagnose.py`'s leads (or in the command that missed it). An urgent danger
 (rain on the kit, a collision, a burning smell) is said at once, before
-any of this, but rain on the kit only while `./kitwatch.py --status` says it is out (the
+any of this, but rain on the kit only while `./ty kitwatch --status` says it is out (the
 person's word; USB says nothing about where it is). Never say it is uncovered when nobody has said so (8 December 2026,
 trip 2: "still outside, uncovered" said for 20 minutes after it was in). Then go
 through the causes these have had before, in order, and say the first one
@@ -70,8 +70,8 @@ reason (`./ty capabilities`), and that only a person removes it.
 
 **The camera has gone**
 
-The lead or the port first (`./newhardware.py`, or `lsusb`), then whether INDI's driver is
-running (`./doctor.py --offline` says).
+The lead or the port first (`./ty newhardware`, or `lsusb`), then whether INDI's driver is
+running (`./ty doctor --offline` says).
 
 **The cooler shut itself off**
 
@@ -80,7 +80,7 @@ by reading (the keeper's or job's log). A sensor that went colder than asked
 had power, so no lead is the cause; one that never cooled, with no power
 drawn, is the only kind that points to the 12 V. Which driver had it, and what
 changed since it last cooled well? The keeper tries once by itself for the
-kinds in `altair.SELF_RECOVERS`; for another, `./keeper.py start
+kinds in `altair.SELF_RECOVERS`; for another, `./ty keeper start
 --after-fault` resets the camera without hands.
 
 **The camera sends no frames (a jam)**
@@ -94,7 +94,7 @@ step has been tried, and say what each gave:
    closes the camera as Ctrl-C does) and wait until it has gone.
 2. A command that is retrying is recovering: `frame()` tries again, then
    closes and opens the camera, then tries twice more. Let it finish.
-3. A fresh open: `./snap.py --exposure 0.01 --gain 100`, one frame. On
+3. A fresh open: `./ty snap --exposure 0.01 --gain 100`, one frame. On
    2 November 2026 this cleared a jam in 2 s after a request to unplug it
    had already been made.
 4. Only then a power cut: `usbpower.py`, if a hub that switches its ports
@@ -103,7 +103,7 @@ step has been tried, and say what each gave:
 **A plate solve failed**
 
 In this order: where the tube points (the rule above: a count is not a
-fact), cloud (run `./clouds.py` first, then ask what the sky
+fact), cloud (run `./ty clouds` first, then ask what the sky
 looks like, saying what it showed), focus (the `focus` skill), the
 exposure too short. A failed solve before focusing says
 nothing about cloud.
@@ -119,9 +119,9 @@ the edge for its moves and stops after two pictures that lose it.
 
 **The stars dimmed, or the camera sees none**
 
-Look at the satellite first: `./clouds.py` (now) or `./clouds.py --at
+Look at the satellite first: `./ty clouds` (now) or `./ty clouds --at
 2026-11-05T04:30` (when the stars dimmed, UT). Cloud over the site is
-cloud. `./clouds.py` also gives the airports' reports with their wind: low
+cloud. `./ty clouds` also gives the airports' reports with their wind: low
 cloud at the airport upwind is on its way; an airport's air at its dew
 point is fog or dew there, a hint for here and not proof of dew on the
 mirrors; clear airports say nothing about high thin cloud. The run's and

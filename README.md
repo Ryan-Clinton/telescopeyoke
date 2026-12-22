@@ -4,7 +4,7 @@
 
 ![A minute and a half of the demo: tonight's report, a target picked, a GoTo shown as a plan and then centred by plate solving, focusing, and an imaging run with cloud coming over](docs/tour.gif)
 
-*The demo, recorded by `./tour.py`. These are not mocked-up screens: a
+*The demo, recorded by `./ty tour`. These are not mocked-up screens: a
 complete pretend rig is built in (mount, camera, sky, focuser, cloud, drift),
 and the real centring, hand-focusing and stacking code runs on it. Motor
 autofocus is Ekos's and guiding PHD2's; neither is part of the demo.*
@@ -34,7 +34,7 @@ camera has taken frames, but no mount has been driven yet.
 > **Looking for testers.** So far it has run on one telescope: the author's
 > EQ3 Pro. If you have an EQ3, EQ5, HEQ5 or EQ6 with a SynScan handset, on
 > Linux or Windows, a report from you is worth more than any new feature.
-> You do not have to let it move your mount: `./doctor.py --report` only
+> You do not have to let it move your mount: `./ty doctor --report` only
 > looks at what is connected. See [Hardware](docs/hardware.md#to-add-a-row).
 
 <a id="the-observatory-at-a-glance"></a>
@@ -75,7 +75,7 @@ been set by eye and was about ten degrees out; the telescope photographed the
 sky, worked out where it really was, and corrected itself:
 
 ```
-$ ./mount.py goto M27 --solve
+$ ./ty mount goto M27 --solve
 M27 Dumbbell Nebula: altitude 57°, hour angle +0.36 h (west: a swing over the pole if it is on the east side now)
   off by -107.0' in hour angle, +94.4' in Dec
   off by -6.2' in hour angle, -11.4' in Dec
@@ -132,7 +132,7 @@ refuse a GoTo to a named target within 40° of the Sun**: move to 0.4.2, or
 use 0.4.1's GoTo by night only.
 
 **Use the planner for real** (no telescope needed): put your location in
-`config.toml`, then `./tonight.py`. **Run a telescope:** `./install.sh`, then
+`config.toml`, then `./ty tonight`. **Run a telescope:** `./install.sh`, then
 follow [Setup](docs/setup.md). Upgrading:
 [Moving to a newer release](docs/setup.md#moving-to-a-newer-release).
 
@@ -215,11 +215,11 @@ the one record, and where this page differs, it is right.
 ## Contributing
 
 Reports from other hardware are the most useful contribution: run
-`./doctor.py --report` and paste it into a **Hardware compatibility report**
+`./ty doctor --report` and paste it into a **Hardware compatibility report**
 issue, as [Hardware](docs/hardware.md#to-add-a-row) describes. Questions,
 ideas and pictures you have taken go in
 [Discussions](https://github.com/Ryan-Clinton/telescopeyoke/discussions).
-What each release added is in [CHANGELOG.md](CHANGELOG.md); `./release.py`
+What each release added is in [CHANGELOG.md](CHANGELOG.md); `./ty release`
 makes one. For code, see [CONTRIBUTING.md](CONTRIBUTING.md): run
 `ruff check` on what you changed, and try anything that changes how the
 mount moves in the demo against `simulator.py`.
@@ -231,8 +231,8 @@ How the code fits together and where to start: [Architecture](docs/architecture.
 Weather: [Open-Meteo](https://open-meteo.com) (its default forecast, checked against the Met Office, ECMWF, DWD ICON and NOAA GFS, and [Meteosource](https://www.meteosource.com) with a free key of your own in `[meteosource] key`). Seeing: [7Timer](https://www.7timer.info).
 Light pollution: [D. Lorenz's atlas](https://djlorenz.github.io/astronomy/lp/).
 Comets: [COBS](https://cobs.si) and [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/).
-Bright supernovae: [the Rochester list of active ones](https://www.rochesterastronomy.org/snimages/snactive.html), in `./ty night` and `./tonight.py` when one brighter than magnitude 15.5 is up.
-The sky's events and the news: [in-the-sky.org](https://in-the-sky.org), [Universe Today](https://www.universetoday.com) and the [BAA](https://britastro.org), in `./ty night` and `./tonight.py`.
+Bright supernovae: [the Rochester list of active ones](https://www.rochesterastronomy.org/snimages/snactive.html), in `./ty night` and `./ty tonight` when one brighter than magnitude 15.5 is up.
+The sky's events and the news: [in-the-sky.org](https://in-the-sky.org), [Universe Today](https://www.universetoday.com) and the [BAA](https://britastro.org), in `./ty night` and `./ty tonight`.
 Cloud imagery: [EUMETSAT](https://view.eumetsat.int).
 Light curves: Kepler and TESS, from [MAST](https://archive.stsci.edu).
 

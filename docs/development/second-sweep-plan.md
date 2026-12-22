@@ -146,7 +146,7 @@ Kept, because it is in use: `frames.json` (116 sessions), `LEGACY_CAMERA` and th
 the old single `[camera]`, installs from before 0.4.3. `interface.run` still turns a plain `SystemExit` into
 `INTERNAL_ERROR`: S12 shrinks the need. Searching for words such as "legacy", "older" and "from before" found no
 dead fallback; code that is old without saying so would not show. **Nothing to remove now.**
-**Decide:** running `./cameras.py move-183c --go` would let part of it go later.
+**Decide:** running `./ty cameras move-183c --go` would let part of it go later.
 
 ## S09 Documentation
 
@@ -361,7 +361,7 @@ to its account. `handset-setup.mp4` is gone: nothing linked to it, and it showed
 
 - The safety hook's list lacked eight modules that drive equipment, and missed one imported from a package or in a
   list. Mended 1 December 2026. It does not stop a script in a file, and is not meant to: the limits are in the code.
-- `./mount.py --demo` wrote the real `cache/target.json` and the activity files: a demo GoTo of 1 December showed as
+- `./ty mount --demo` wrote the real `cache/target.json` and the activity files: a demo GoTo of 1 December showed as
   the stream's target. Mended that day: both go under `cache/demo/`, so setting, marking, reading and clearing are all
   apart. `TY_DEMO=1` already kept its own. A demo GoTo and home left the real ones unchanged.
 - In `keeper.serve` the printed cooling line, with "is the camera's 12 V lead plugged in?", was under an `elif` never
