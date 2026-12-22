@@ -83,9 +83,9 @@ def light_path():
 def motion_check():
     """Refuses while the motion lock is set: checked before every pulse."""
     import mount
-    if mount.LOCK_FILE.exists():
+    if mount.motion_locked():
         raise interface.Refusal("MOTION_LOCKED", "Motion is locked: "
-                                + mount.LOCK_FILE.read_text(encoding="utf-8").strip())
+                                + mount.motion_locked())
 
 
 # ---------------------------------------------------------------- the star

@@ -50,7 +50,7 @@ def capabilities():
     parts = components()
     good = lambda *names: all(parts[n]["status"] != doctor.FAIL for n in names)
     planner = good("python_libraries", "catalogue")
-    locked = mount.LOCK_FILE.exists()
+    locked = bool(mount.motion_locked())
     return {
         "version": VERSION,
         "planner": {"available": planner, "demo": True},
@@ -73,7 +73,7 @@ def capabilities():
         "imaging": {"available": good("camera_transport", "camera", "plate_solver", "star_database")},
         "motion": {
             "locked": locked,
-            "lock_reason": mount.LOCK_FILE.read_text(encoding="utf-8").strip() if locked else None,
+            "lock_reason": mount.motion_locked() if locked else None,
             "approval": "Autonomous within the limits: what the person asks for and every "
                         "move of the night's plan go after a dry run. Nothing removes the "
                         "lock but a person.",
@@ -415,7 +415,7 @@ def status():
             "state": "connected" if lead else "offline",
             "live_state_command": "ty mount status --json",
             "last_plate_solve_age_s": _age(mount.LAST_SOLVE),
-            "motion_locked": mount.LOCK_FILE.exists(),
+            "motion_locked": bool(mount.motion_locked()),
         },
         "camera": {"state": "offline" if not camera_ok else "capturing" if busy else "idle",
                    "newest_frame_age_s": newest_frame},

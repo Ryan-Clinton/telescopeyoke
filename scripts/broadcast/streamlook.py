@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The live stream's picture, drawn as docs/stream-look.md sets it out.
 
-    ./stream.py preview            each state at full and phone size, with index.html to see them together
+    ./ty stream preview            each state at full and phone size, with index.html to see them together
 
 `compose(state, stack, single)` draws one picture from a state (what is
 running, its figures and its programme) and the two pictures (the stack and

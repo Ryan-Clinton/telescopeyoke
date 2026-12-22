@@ -1,7 +1,7 @@
 """The Twitch channel's title, category and tags, set from what the telescope
 is doing, each time the stream starts and each time it moves to a new target.
 
-    ./stream.py twitch-login       once: sign this laptop in to the channel (a code to enter at twitch.tv/activate)
+    ./ty stream twitch-login       once: sign this laptop in to the channel (a code to enter at twitch.tv/activate)
 
 Twitch only lets an app change a channel with the owner's permission. The app
 is "TelescopeYoke", registered at dev.twitch.tv as a public client: its
@@ -234,7 +234,7 @@ def set_channel(title, tags, say=print, patch=requests.patch, post=requests.post
     client, tokens = client_id(), _tokens()
     if not client or not tokens:
         say("The channel's info was left as it is: this laptop is not signed in to Twitch "
-            "(./stream.py twitch-login).")
+            "(./ty stream twitch-login).")
         return False
     body = {"title": title, "game_id": SCIENCE, "tags": tags}
     try:

@@ -17,6 +17,15 @@ from astropy.utils import iers
 iers.conf.auto_download = False
 iers.conf.auto_max_age = None
 warnings.filterwarnings("ignore", module="astropy")
+
+# The demo's sky at a time of its own (22 December 2026, for the tests): with
+# TY_DEMO=1 and TY_SKY_TIME=UNIX-SECONDS, astropy's "now" starts there and
+# runs on with the clock, so a pretend run aims at a sky that does not depend
+# on the hour it is run. Never outside the demo.
+if config.DEMO and __import__("os").environ.get("TY_SKY_TIME"):
+    import time as _clock
+    _SHIFT = float(__import__("os").environ["TY_SKY_TIME"]) - _clock.time()
+    Time.now = classmethod(lambda cls: Time(_clock.time() + _SHIFT, format="unix"))
 warnings.filterwarnings("ignore", module="erfa")
 
 STEP_MIN = 10

@@ -83,9 +83,9 @@ def readiness(p):
     import mount
     import reference
     items = []
-    locked = mount.LOCK_FILE.exists()
+    locked = bool(mount.motion_locked())
     items.append({"what": "motion lock", "ok": not locked, "stops": locked,
-                  "detail": mount.LOCK_FILE.read_text(encoding="utf-8").strip() if locked else "none"})
+                  "detail": mount.motion_locked() if locked else "none"})
     items += sky_now(p)
     ref, owner = reference.for_field(p["target"], p.get("filter") or reference.CURRENT)
     items.append({"what": "reference", "ok": ref is not None, "stops": False,
@@ -1102,7 +1102,7 @@ def characterise(name, wanted, dry_run=False, say=print, run_command=None, bands
                     "in this time (a rough guide): a miss would say nothing")
 
     def step(script, *words, optional=False):
-        done = run_command([sys.executable, str(ROOT / script), *words])
+        done = run_command([sys.executable, str(config.SRC / script), *words])
         if done.returncode and not optional:
             raise interface.Refusal("INVALID_REQUEST", f"{script} stopped (exit {done.returncode}).")
         return not done.returncode

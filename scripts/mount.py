@@ -108,6 +108,21 @@ CLEARANCE_TEST_HOURS = 9.0
 # While this file exists, nothing that moves the mount will run. Its contents
 # say why. Delete it only once the cause has been dealt with.
 LOCK_FILE = ROOT / "MOTION_LOCKED"
+
+
+def motion_locked():
+    """Why nothing may move, or None: the MOTION_LOCKED file's words, or a
+    ROOT that is not the checkout (config.ROOT_PROBLEM: its lock cannot be
+    checked). Every route to motion asks this, the guider's pulses and
+    EQMod's start included; stopping never does."""
+    if config.ROOT_PROBLEM:
+        return config.ROOT_PROBLEM
+    try:
+        return LOCK_FILE.read_text(encoding="utf-8").strip() or "MOTION_LOCKED is there"
+    except FileNotFoundError:
+        return None
+    except OSError as problem:
+        return f"MOTION_LOCKED could not be read ({problem})"
 # Pointing error found by plate solving, carried into later GoTos.
 POINTING_FILE = filepaths.POINTING
 # Which process is commanding the mount: one at a time. The first to move it
@@ -636,8 +651,8 @@ class Mount:
         lock file. Stopping (a zero rate, tracking off, stop) never comes here."""
         if config.ROOT_PROBLEM:
             raise Refusal("MOTION_LOCKED", f"Not moving: {config.ROOT_PROBLEM}.")
-        if LOCK_FILE.exists():
-            raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
+        if motion_locked():
+            raise Refusal("MOTION_LOCKED", f"Motion is locked: {motion_locked()}")
         import moved
         doubt = None if self.demo else moved.doubt()     # the real mount's doubt, never the demo's
         if doubt:
@@ -664,9 +679,9 @@ class Mount:
         """Asked again and again while a move runs: the lock made after it
         began ends it too (the caller's stopped_if_it_fails stops the motors).
         Until 19 December 2026 it only kept new moves from starting."""
-        if LOCK_FILE.exists():
+        if motion_locked():
             raise Refusal("MOTION_LOCKED", "Motion was locked during the move: "
-                          f"{LOCK_FILE.read_text(encoding='utf-8').strip()}")
+                          f"{motion_locked()}")
 
     def rate(self, axis, direction, rate):
         if rate:
@@ -749,8 +764,8 @@ class Mount:
         replaces tracking with it is not known for this mount, so nothing
         relies on either: the hold measures what a pulse does to the frames
         before it uses one, and tracking is switched on again after each."""
-        if LOCK_FILE.exists():
-            raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
+        if motion_locked():
+            raise Refusal("MOTION_LOCKED", f"Motion is locked: {motion_locked()}")
         self.may_move()
         # `most` above PULSE_RATE only for the Dec slack test at speed
         # (dectest --rate), never above SLACK_TEST_RATES' largest.
@@ -2070,8 +2085,8 @@ def _plan(hour_angle, dec, altitude, label, limit=None):
     """The checks every aimed move must pass, and what the move would involve.
     Raises a Refusal if it must not be made; needs no hardware. `limit` is
     the hour-angle limit for this move: only the clearance test passes one."""
-    if LOCK_FILE.exists():
-        raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
+    if motion_locked():
+        raise Refusal("MOTION_LOCKED", f"Motion is locked: {motion_locked()}")
     limit = MAX_HOUR_ANGLE if limit is None else limit
     if abs(hour_angle) > limit * 15:
         raise Refusal("TARGET_BEYOND_HOUR_ANGLE_LIMIT",
@@ -2633,8 +2648,8 @@ def plan_true_home():
     Refusal if there is none, if it was made before the handset was last set
     up or more than two hours ago, or if its model did not fit: a move is
     only ever made on a measurement from this session. Needs no hardware."""
-    if LOCK_FILE.exists():
-        raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
+    if motion_locked():
+        raise Refusal("MOTION_LOCKED", f"Motion is locked: {motion_locked()}")
     try:
         found = json.loads(HOME_FILE.read_text(encoding="utf-8"))
         since = json.loads(CLOCK_FILE.read_text(encoding="utf-8"))["saved"]
@@ -2786,7 +2801,7 @@ def snapshot(mount):
             "ra_hours": round(ra / 15, 4), "dec_deg": round(wrap(dec), 3),
             "ra_axis_deg": round(ra_axis, 2), "dec_axis_deg": round(dec_axis, 2),
             "pier_side": "west" if over_pole(dec_axis) else "east",
-            "motion_locked": LOCK_FILE.exists()}
+            "motion_locked": bool(motion_locked())}
 
 
 def report(mount):
@@ -2955,8 +2970,8 @@ def dry_run(args, site):
             return {"would_move": False, "safe": True,
                     "warnings": ["Records where the motors are now as the home position. Only "
                                  "right if the mount really is at home."]}
-        if LOCK_FILE.exists():
-            raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
+        if motion_locked():
+            raise Refusal("MOTION_LOCKED", f"Motion is locked: {motion_locked()}")
         if args.command == "jog":
             jog_args(args.target)    # a malformed jog is refused here, not only when it runs
         notes = {"nudge": f"From home, tips the tube {NUDGE:g}° away from the pole on the Dec axis, holds "
@@ -3316,8 +3331,8 @@ def act(args, site):
         refuse_example_site(site)
 
     if args.command in ("nudge", "jog", "zenith", "home", "goto", "point", "compensate", "pointing", "findhome",
-                        "truehome", "directions") and LOCK_FILE.exists():
-        raise Refusal("MOTION_LOCKED", f"Motion is locked: {LOCK_FILE.read_text(encoding='utf-8').strip()}")
+                        "truehome", "directions") and motion_locked():
+        raise Refusal("MOTION_LOCKED", f"Motion is locked: {motion_locked()}")
     if args.command in AWAY + ("goto", "nudge", "jog", "compensate") and not sys.stdout.isatty() and not args.json:
         # Not a terminal: an agent reading it. Its lines are shown whole and
         # unfiltered (19 November 2026, a findhome's progress sat unseen

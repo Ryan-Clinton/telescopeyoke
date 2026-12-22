@@ -387,7 +387,7 @@ def programmes(ctx, inst):
         band = (p.get("filter") or g.get("filter") or goals.FILTER) if ctx.wheel else None
         command = re.search(r"then (\./\S+ \S+)", text)
         command = command.group(1) if command else (
-            f'./shoot.py "{field}" --exposure {exposure:g} --gain {p.get("gain")} --minutes {light:g}'
+            f'./ty shoot "{field}" --exposure {exposure:g} --gain {p.get("gain")} --minutes {light:g}'
             + (f" --filter {band}" if band else "") + (" --guide" if ctx.guided else ""))
         state = states.get(name) or states.get(path.stem) or {}
         night = ctx.night
@@ -435,7 +435,7 @@ def owed(ctx):
         row = dict(id=slug(o["kind"], o["field"], o.get("ref")), name=o["what"], kind="follow-up",
                    source="obligations.py", question=o["why"], minutes=10, least=10,
                    band=goals.FILTER if ctx.wheel else None, done=done, missing=f"wanted by {o['until']}",
-                   command=f"./patrol.py {o['field']} --minutes 10", history="; ".join(shut) or None,
+                   command=f"./ty patrol {o['field']} --minutes 10", history="; ".join(shut) or None,
                    records=records_for(o["field"], done),
                    following={"words": f"it stops counting on {o['until']}", "soon": False})
         if found:
@@ -587,7 +587,7 @@ def campaigns_note(ctx, rep):
 
 
 def shoot(ctx, target, band, minutes, exposure=None, gain=None):
-    words = ["./shoot.py", f'"{target}"' if " " in target else target]
+    words = ["./ty", "shoot", f'"{target}"' if " " in target else target]
     if exposure:
         words += ["--exposure", f"{exposure:g}"]
     if gain:

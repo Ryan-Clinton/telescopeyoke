@@ -308,16 +308,15 @@ def send_code(host):
     sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=config.ROOT, capture_output=True, text=True,
                          check=True).stdout.strip()
     folder = f"code-{sha[:12]}"
-    final, partial = f"{HOST_FOLDER}/{folder}", f"{HOST_FOLDER}/{folder}.partial"
+    final, partial = f"{HOST_FOLDER}/{folder}", f"{HOST_FOLDER}/{folder}.partial-{os.getpid()}-{time.time_ns()}"
     if remote.ssh(host, f"test -f {final}/.complete", timeout=30).returncode:
         code = subprocess.run(["git", "archive", "HEAD"], cwd=config.ROOT, capture_output=True, check=True).stdout
         sent = remote.ssh(host, f"rm -rf {partial} && mkdir -p {partial} && tar -x -C {partial} && "
                                 f"cp {HOST_FOLDER}/pipe-siril/config.toml {partial}/ && touch {partial}/.complete && "
-                                f"mv -T {partial} {final}", input=code)
+                                f"(mv -T {partial} {final} 2>/dev/null || rm -rf {partial})", input=code)
         if sent.returncode:
             raise SystemExit(f"the code could not be sent to {host}")
-        remote.ssh(host, f"cd {HOST_FOLDER} && ls -1dt code-*/ 2>/dev/null | grep -v '[.]partial/$' "
-                         f"| tail -n +{remote.KEEP_CODE + 2} | grep -v '^{folder}/$' | xargs -r rm -rf")
+        remote.ssh(host, remote.prune(HOST_FOLDER, folder))
     return folder, sha
 
 
@@ -325,7 +324,7 @@ def on_host(host, name, palette, say=print):
     """picture.py run on HOST: the code, the object's frames and the masters sent, the picture made there,
     and the picture and its record brought back to web/."""
     import remote
-    folder, sha = send_code(host)
+    code_folder, sha = send_code(host)
     data = f"{host}:{HOST_FOLDER}/site-siril/"
     bands = list(dict.fromkeys(PALETTES[palette] + (("L",) if palette == "LRGB" else ())))
     stacks = existing_stacks(name, bands)
@@ -346,7 +345,7 @@ def on_host(host, name, palette, say=print):
     say(f"{name} {palette}: frames and masters on {host}; making the picture there")
     # -tt: stopping this job hangs the picture up on HOST too.
     done = subprocess.run(["ssh", "-tt", "-o", "BatchMode=yes", host,
-                           f"TY_PIPE={folder} TY_CODE_COMMIT={sha} "
+                           f"TY_PIPE={code_folder} TY_CODE_COMMIT={sha} "
                            f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}{centre_arg(name)}"
                            + (" --restack" if RESTACK else "")],
                           stdin=subprocess.DEVNULL)

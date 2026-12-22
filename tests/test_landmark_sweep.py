@@ -37,6 +37,7 @@ def look(monkeypatch, tmp_path):
     import camera
     monkeypatch.setattr(camera, "luminance", lambda m: m)
     monkeypatch.setattr(landmark, "LOOKS", tmp_path)
+    monkeypatch.setattr(landmark, "scale", lambda: 0.000407436654315252)   # the owner's 183M on the 150P
     monkeypatch.setattr(landmark, "saved", lambda n: {})
     monkeypatch.setattr(landmark, "last_axes", lambda n, note: LAST)
     monkeypatch.setattr(landmark, "axes_px", lambda: np.array([[-339.0, 399.0], [438.0, 261.0]]))

@@ -426,7 +426,7 @@ class IndiHandset:
 def simulated(port=SIM_PORT, say=print):
     """indiserver with EQMod, simulation switched on before it connects and
     its port pointed nowhere: (server process, client)."""
-    cache = config.ROOT / "cache"
+    cache = config.DATA / "cache"
     # Something already answering there would be driven instead of ours.
     try:
         indi.socket.create_connection(("127.0.0.1", port), timeout=1).close()
@@ -686,7 +686,7 @@ def serve(port=7624, say=print):
     # the port open). Moves through mount.py's INDI link keep its limits;
     # other clients get EQMod's own floor only (kept_floor). indiserver 1.9.9
     # listens on every address (section "indiserver listening check").
-    if mount.LOCK_FILE.exists():
+    if mount.motion_locked():
         raise Refusal("MOTION_LOCKED", "MOTION_LOCKED is there: EQMod is not started.")
     if not mount.own_site_set():
         raise Refusal("SITE_NOT_SET", "config.toml has no site of its own: EQMod is not started.")

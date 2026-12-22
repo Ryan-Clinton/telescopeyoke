@@ -2,11 +2,59 @@
 a clock that a wait moves forward at once, so a 10° jog or an 8 s stall
 deadline costs no real seconds. Only the tests' clock changes: the mount's
 code and its timings are the real ones."""
+import os as _os
 import sys as _sys
+import tempfile as _tempfile
 from pathlib import Path as _Path
 
+# The tests' own install (22 December 2026: tests had written their plans
+# over the real nights' copies in cache/schedules). Set before any of the
+# project is imported, as paths are fixed at import: a fresh home with no
+# config.toml (so the example's site and equipment, where nothing may move),
+# and every kept file under it. The real install is checked unchanged at the
+# end (pytest_sessionfinish).
+_REAL = _Path(__file__).resolve().parents[1]
+_HOME = _Path(_tempfile.mkdtemp(prefix="ty-tests-"))
+_os.environ["TY_HOME"] = str(_HOME)
+_os.environ["TY_DATA"] = str(_HOME / "data")
+# A config.toml of the tests' own: the example's, so its site (where nothing
+# may move) and its equipment, never the owner's.
+(_HOME / "config.toml").write_text((_Path(__file__).resolve().parents[1] / "config.example.toml")
+                                   .read_text(encoding="utf-8"), encoding="utf-8")
+_os.environ.pop("TY_RIG", None)
+_os.environ.pop("TY_CAMERA", None)
+
 # The scripts are in scripts/ (22 December 2026): tests import them by name.
-_sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "scripts"))
+_sys.path.insert(0, str(_REAL / "scripts"))
+
+# What a test must never change in the real install.
+_GUARDED = ("config.toml", "rigs", "cache", "frames", "web", "calibration", "horizon", "spots", "MOTION_LOCKED")
+_SKIP_CHANGES = ("cache/jobs/", "cache/sent.jsonl", "web/status.json")   # written by the running services
+
+
+def _snapshot():
+    seen = {}
+    for name in _GUARDED:
+        top = _REAL / name
+        if top.is_file():
+            seen[name] = top.stat().st_mtime_ns
+        elif top.is_dir():
+            for path in top.rglob("*"):
+                rel = str(path.relative_to(_REAL))
+                if path.is_file() and not rel.startswith(_SKIP_CHANGES):
+                    seen[rel] = path.stat().st_mtime_ns
+    return seen
+
+
+_BEFORE = _snapshot()
+
+
+def pytest_sessionfinish(session, exitstatus):
+    after = _snapshot()
+    changed = sorted(k for k in set(_BEFORE) | set(after) if _BEFORE.get(k) != after.get(k))
+    if changed:
+        session.exitstatus = 1
+        print(f"\nTESTS CHANGED THE REAL INSTALL ({len(changed)} files): " + ", ".join(changed[:20]))
 
 import time
 
@@ -70,6 +118,14 @@ def fixed_sky(monkeypatch):
     # No skyline but the one a test gives: the install's own [horizon] notes
     # (the owner's house and tree) are not the tests'.
     monkeypatch.setattr(mount, "behind", lambda *args, **kwargs: None)
+
+
+@pytest.fixture(autouse=True)
+def own_motion_lock(monkeypatch, tmp_path):
+    """The motion lock as a file of the test's own: the real one (in the
+    checkout, its path fixed in the code) is neither read nor made by a test."""
+    import mount
+    monkeypatch.setattr(mount, "LOCK_FILE", tmp_path / "MOTION_LOCKED")
 
 
 @pytest.fixture(autouse=True)

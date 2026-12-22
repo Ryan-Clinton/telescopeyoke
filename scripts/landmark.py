@@ -4272,9 +4272,9 @@ def run(args):
             return {"would_move": False, "safe": True}
         return remember(args.name, mount.Mount(watch=False), config.load()["site"])
     # The lock comes first: before the settings are read or the mount opened.
-    if mount.LOCK_FILE.exists():
+    if mount.motion_locked():
         raise interface.Refusal("MOTION_LOCKED",
-                                f"Motion is locked: {mount.LOCK_FILE.read_text(encoding='utf-8').strip()}")
+                                f"Motion is locked: {mount.motion_locked()}")
     site = config.load()["site"]
     if args.command == "find" and args.name:
         # Round a remembered landmark's own motor readings (7 December 2026).

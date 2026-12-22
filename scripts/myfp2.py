@@ -50,7 +50,7 @@ START, MAX_STEP = 20000, 40000
 
 
 def here():
-    return config.ROOT / "cache" / "myfp2"
+    return config.DATA / "cache" / "myfp2"
 
 
 def cli():

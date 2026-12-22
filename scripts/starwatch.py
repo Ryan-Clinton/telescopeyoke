@@ -650,7 +650,7 @@ def colour_look(key, minutes=COLOUR_MINUTES, dry_run=False, say=print, run_comma
     frames = math.ceil(minutes * 60 / p["exposure"])
 
     def step(script, *words):
-        done = (run_command or patrol.carry)([sys.executable, str(config.ROOT / script), *words, *extra])
+        done = (run_command or patrol.carry)([sys.executable, str(config.SRC / script), *words, *extra])
         if done.returncode:
             raise interface.Refusal("INVALID_REQUEST", f"{script} stopped (exit {done.returncode}).")
 

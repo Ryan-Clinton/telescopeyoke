@@ -856,9 +856,9 @@ def main():
 
 
 def run(args):
-    if mount.LOCK_FILE.exists():
+    if mount.motion_locked():
         raise interface.Refusal("MOTION_LOCKED",
-                                f"Motion is locked: {mount.LOCK_FILE.read_text(encoding='utf-8').strip()}")
+                                f"Motion is locked: {mount.motion_locked()}")
     step = getattr(args, "step", STEP)
     if not LEAST <= step <= STEP:
         raise interface.Refusal("INVALID_REQUEST", f"--step is from {LEAST:.0f} to {STEP:.0f} degrees.")

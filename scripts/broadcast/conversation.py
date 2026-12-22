@@ -1,10 +1,10 @@
 """The owner's conversation with Claude, for the stream (docs/stream-upgrade.md).
 
-    ./stream.py conversation              which session is on the stream, and what it would show
-    ./stream.py conversation this         put the session this is run from on the stream
-    ./stream.py conversation SESSION-ID   put another on
-    ./stream.py conversation hide | show  off the screen at once, and back
-    ./stream.py conversation off          no session on the stream
+    ./ty stream conversation              which session is on the stream, and what it would show
+    ./ty stream conversation this         put the session this is run from on the stream
+    ./ty stream conversation SESSION-ID   put another on
+    ./ty stream conversation hide | show  off the screen at once, and back
+    ./ty stream conversation off          no session on the stream
 
 Claude Code writes each session to ~/.claude/projects/*/SESSION.jsonl a
 message at a time. Only what was typed and what Claude said is read: never
@@ -469,7 +469,7 @@ def replay(path, since, until, name="Owner", tidy=None):
 
 
 def main(words, say=print):
-    """`./stream.py conversation ...`: 0 when done."""
+    """`./ty stream conversation ...`: 0 when done."""
     what = words or "status"
     if what in ("hide", "show"):
         if not hide(what == "hide"):
@@ -489,7 +489,7 @@ def main(words, say=print):
             return 1
     found = chosen()
     if not found:
-        say("No session is on the stream: ./stream.py conversation this, from the observing session.")
+        say("No session is on the stream: ./ty stream conversation this, from the observing session.")
         return 0
     say(f"On the stream: session {found['session']}, from {time.strftime('%H:%M', time.localtime(found['since']))}"
         + (", hidden" if found.get("hidden") else "")

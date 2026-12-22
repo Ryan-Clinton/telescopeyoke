@@ -11,7 +11,7 @@ the stream explains next (VOTE_TOPICS), or says which of tonight's planned
 targets the chat would like next: that is told to the person, who decides
 every move; a vote never moves the telescope. It runs inside
 `stream.py watch` while the stream is on air, and only once the laptop has
-been signed in with the chat permissions (`./stream.py twitch-login`, which
+been signed in with the chat permissions (`./ty stream twitch-login`, which
 asks for chat:read and chat:edit as well). It answers at most once every
 GAP_S, and each command at most once every COOLDOWN_S, so it never floods
 the chat. A failure is said once and it tries again later; it never stops
@@ -295,7 +295,7 @@ def run(status, tokens, say=print, stop=None, connect=None, clock=time.time):
         except PermissionError:
             fresh = twitch.refreshed()
             if fresh is None:
-                say("The chat's sign-in has lapsed: ./stream.py twitch-login")
+                say("The chat's sign-in has lapsed: ./ty stream twitch-login")
                 return
             tokens = fresh
         except (OSError, ssl.SSLError) as error:

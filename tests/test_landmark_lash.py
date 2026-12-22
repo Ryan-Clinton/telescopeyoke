@@ -40,6 +40,11 @@ class Camera:
 
 
 def test_slack_found(monkeypatch, tmp_path):
+    # The owner's 183M on the 150P (1.47" a pixel), whichever config.toml is read.
+    monkeypatch.setattr(landmark, "scale", lambda: 0.000407436654315252)
+    # and its measured pixels a degree along each axis (cache/landmark-axes-px.json, 22 December 2026)
+    import numpy as np
+    monkeypatch.setattr(landmark, "axes_px", lambda: np.array([[-297.5, 389.0], [496.3, 323.1]]))
     per_px = landmark.scale() * 3600
     drive = Drive(slack=300)
     monkeypatch.setattr(landmark, "luminance", lambda m: m[::2, ::2].astype(float), raising=False)

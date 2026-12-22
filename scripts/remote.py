@@ -95,7 +95,7 @@ def send_code(host, sha, changed):
     only a .partial folder, cleared next time. Older folders past KEEP_CODE
     are removed, oldest first."""
     name = f"code-{(sha or 'unknown')[:12]}" + (f"-changed-{secrets.token_hex(3)}" if changed or not sha else "")
-    final, partial = f"{PLACE}/{name}", f"{PLACE}/{name}.partial"
+    final, partial = f"{PLACE}/{name}", f"{PLACE}/{name}.partial-{secrets.token_hex(4)}"   # one per send
     if ssh(host, f"test -f {final}/.complete", timeout=30).returncode == 0:
         return final
     ssh(host, f"rm -rf {partial} && mkdir -p {partial}", check=True)
@@ -104,12 +104,23 @@ def send_code(host, sha, changed):
                           cwd=ROOT, input=tracked)
     if sent.returncode:
         raise interface.Refusal("REMOTE_FAILED", f"Sending the code to {host} failed.")
-    ssh(host, f"touch {partial}/.complete && mv -T {partial} {final}", check=True)
-    # Old folders: the newest KEEP_CODE stay (a job may still run in one), the
-    # rest go, with any .partial left by an interrupted send.
-    ssh(host, f"cd {PLACE} && find . -maxdepth 1 -name 'code-*.partial' -mmin +1440 -exec rm -rf {{}} +; ls -1dt code-*/ 2>/dev/null | grep -v '[.]partial/$' "
-              f"| tail -n +{KEEP_CODE + 2} | grep -v '^{name}/$' | xargs -r rm -rf", check=False)
+    # Another send of the same commit may have finished first: its folder is
+    # the same code, so this one's copy is dropped.
+    ssh(host, f"touch {partial}/.complete && (mv -T {partial} {final} 2>/dev/null || rm -rf {partial})", check=True)
+    ssh(host, prune(PLACE, name), check=False)
     return final
+
+
+def prune(place, keep_name):
+    """A shell line that clears old code folders in PLACE: the newest
+    KEEP_CODE and `keep_name` stay, and so does any folder a running process
+    is working in (a job started from it); a .partial left by an interrupted
+    send goes after a day."""
+    return (f"cd {place} && find . -maxdepth 1 -name 'code-*.partial*' -mmin +1440 -exec rm -rf {{}} +; "
+            "busy=$(for p in /proc/[0-9]*; do readlink $p/cwd 2>/dev/null; done); "
+            f"ls -1dt code-*/ 2>/dev/null | grep -v '[.]partial' | tail -n +{KEEP_CODE + 2} | "
+            f"while read d; do d=${{d%/}}; [ \"$d\" = {keep_name} ] && continue; "
+            "case \"$busy\" in *\"$PWD/$d\"*) ;; *) rm -rf \"$d\" ;; esac; done")
 
 
 def restack(host, sessions, options, say=print):
@@ -133,8 +144,10 @@ def restack(host, sessions, options, say=print):
     for s in sessions:
         rsync([f"{s}/"], f"{host}:{there(s)}/", "--copy-links", "--include=light-*.fits", "--include=*.json",
               "--include=*.jsonl", "--exclude=*")
-    ssh(host, f"cat > {code_dir}/config.toml.new && mv {code_dir}/config.toml.new {code_dir}/config.toml",
-        input=equipment(), text=True, check=True)
+    # This run's settings in a home of its own (TY_HOME), not in the code
+    # folder another run may be using.
+    run_home = f"{PLACE}/runs/{secrets.token_hex(4)}"
+    ssh(host, f"mkdir -p {run_home} && cat > {run_home}/config.toml", input=equipment(), text=True, check=True)
     camera = config.camera_name()
     if stacking.CALIBRATION.is_dir():
         masters = "calibration" if stacking.CALIBRATION.parent == config.DATA else f"{camera}/calibration"
@@ -151,7 +164,7 @@ def restack(host, sessions, options, say=print):
     name = f"restack-remote-{secrets.token_hex(3)}"
     data = f"TY_DATA=~/{PLACE}/data"
     owner = f"CLAUDE_CODE_SESSION_ID={jobs.session()} " if jobs.session() else ""     # the same session's job there
-    command = (f"cd ~/{code_dir} && {data} TY_CAMERA={shlex.quote(camera)} TY_NO_WATCH=1 PYTHONUNBUFFERED=1 {owner}"
+    command = (f"cd ~/{code_dir} && TY_HOME=~/{run_home} {data} TY_CAMERA={shlex.quote(camera)} TY_NO_WATCH=1 PYTHONUNBUFFERED=1 {owner}"
                f"{code}nohup {runner} scripts/jobs.py bg {name} --wait -- {runner} scripts/restack.py "
                + " ".join(shlex.quote(f"../{there(s)[len(PLACE) + 1:]}") for s in sessions)
                + "".join(f" {shlex.quote(o)}" for o in options))
@@ -159,7 +172,7 @@ def restack(host, sessions, options, say=print):
     jobs.current().expect(6 * 3600, f"stacking on {host}")
     ran = ssh(host, command)
     if ran.returncode == 255:          # the connection, not the stack: follow the job there
-        ran = follow(host, f"cd ~/{code_dir} && {data} {runner} scripts/jobs.py --state {name}", say)
+        ran = follow(host, f"cd ~/{code_dir} && TY_HOME=~/{run_home} {data} {runner} scripts/jobs.py --state {name}", say)
     if ran.returncode:
         raise interface.Refusal("REMOTE_FAILED", f"restack.py failed on {host} (exit {ran.returncode}).")
     folder = sessions[0]

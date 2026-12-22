@@ -59,3 +59,52 @@ def test_the_person_is_told_when_the_warm_up_is_done(monkeypatch):
     monkeypatch.setattr(kitwatch, "status", lambda: {"state": "in"})
     schedule.release_camera()
     assert launched == [("keeper-stop", ())]
+
+
+def _night(monkeypatch, tmp_path, order, at_home=False, sessions=("M31",)):
+    """end() with every device and service stood in for, each logging itself."""
+    monkeypatch.setattr(schedule, "ENDED", tmp_path / "night.ended")
+    monkeypatch.setattr(schedule, "stop_observing", lambda say=None: order.append("stop steps"))
+    monkeypatch.setattr(schedule, "stop_guiding", lambda say=None: order.append("stop guiding") or True)
+    where = {"at_home": at_home}
+    monkeypatch.setattr(schedule, "mount_state", lambda run: dict(where, state="tracking"))
+
+    def home(h):
+        order.append("park")
+        where["at_home"] = True
+    monkeypatch.setattr(schedule, "go_home", home)
+    monkeypatch.setattr(schedule, "release_camera", lambda: order.append("warm") or True)
+    monkeypatch.setattr(schedule, "dawn_flats", lambda: order.append("flats") or "Dawn flats started.")
+    monkeypatch.setattr(schedule, "rain_due", lambda: None)
+    monkeypatch.setattr(schedule, "coming_in_tonight", lambda now=None: None)
+    monkeypatch.setattr(schedule, "tidy", lambda say=None: order.append("tidy"))
+    monkeypatch.setattr(schedule, "rain_guard", lambda say=None: order.append("rain watch"))
+    monkeypatch.setattr(schedule, "tonight", lambda now=None: list(sessions))
+    monkeypatch.setattr(schedule, "summary", lambda s: order.append("summary") or "M31, 40 frames")
+    from broadcast import director
+    monkeypatch.setattr(director, "clear", lambda: None)
+    return lambda words, say=None: order.append("phone")
+
+
+def test_ended_by_the_person_it_parks_and_warms_before_anything_else(monkeypatch, tmp_path):
+    """22 December 2026: on the person's word, park and warm at once, no
+    dawn flats; the watchers, the summary and the message come after."""
+    order, said = [], []
+    send = _night(monkeypatch, tmp_path, order)
+    assert schedule.end(say=said.append, send=send, asked=True) is True
+    assert order[:4] == ["stop steps", "stop guiding", "park", "warm"]
+    assert "flats" not in order
+    assert order.index("warm") < order.index("tidy") < order.index("summary") < order.index("phone")
+    assert (tmp_path / "night.ended").exists()
+    marks = [s.split("night end: ", 1)[1] for s in said if "night end: " in s]
+    assert marks[:6] == ["asked by the person", "no further step will start", "guiding stopped", "park asked",
+                         "parked (by the axis readouts)", "camera warm-up started"]
+    assert any("No dawn flats: you ended the night." in s for s in said)
+
+
+def test_ended_by_itself_at_dawn_it_takes_the_flats(monkeypatch, tmp_path):
+    order = []
+    send = _night(monkeypatch, tmp_path, order)
+    schedule.end(say=lambda s: None, send=send)
+    assert order[:4] == ["stop steps", "stop guiding", "park", "flats"]
+    assert "warm" not in order            # the flats warm the camera after them

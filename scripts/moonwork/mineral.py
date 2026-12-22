@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Moon's faint colour turned up: a "mineral Moon".
 
-    ./lucky.py mineral COLOUR.ser ... [--detail DETAIL.ser ...] [--strength standard]
+    ./ty lucky mineral COLOUR.ser ... [--detail DETAIL.ser ...] [--strength standard]
     ./ty moon --mineral          takes the videos for it and runs this
 
 The Moon's colours are real but faint, a percent or two either way.
@@ -651,7 +651,7 @@ def compare_flats(sers, flats, details=None, share=40, site=None, say=print):
                 cut, _ = lucky.flat_for(Path(f"{stem}.ser"), frames.shape[1:],
                                         where=None if choice == "master" else choice)
                 if cut is None:
-                    raise SystemExit(f"no flat {choice}: ./calibrate.py flat makes this setup's master")
+                    raise SystemExit(f"no flat {choice}: ./ty calibrate flat makes this setup's master")
                 frames = lucky.Flattened(frames, cut)
             results, _ = lucky.stack(frames, keeps=(share,), in_colour=True, report=lambda line: None)
             colours.append(next(iter(results.values())))

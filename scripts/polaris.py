@@ -413,9 +413,9 @@ def check(site, cam_class=None, frames=10):
 def plan(site, radius=RADIUS):
     """What the search would do, checked before anything moves: the motion
     lock, the Sun, and how low the furthest look would reach."""
-    if mount.LOCK_FILE.exists():
+    if mount.motion_locked():
         raise interface.Refusal("MOTION_LOCKED",
-                                f"Motion is locked: {mount.LOCK_FILE.read_text(encoding='utf-8').strip()}")
+                                f"Motion is locked: {mount.motion_locked()}")
     if not 0.3 <= radius <= 8:
         raise interface.Refusal("INVALID_REQUEST", "Give a radius between 0.3° and 8°.")
     if site["latitude"] - radius < mount.MIN_ALTITUDE:
@@ -842,9 +842,9 @@ def align(scope, site, cam_class=None, aim=aim, watch=0, pause=time.sleep, speak
     are turned, saying each time what is left."""
     from astropy.time import Time
     from camera import Camera
-    if mount.LOCK_FILE.exists():
+    if mount.motion_locked():
         raise interface.Refusal("MOTION_LOCKED",
-                                f"Motion is locked: {mount.LOCK_FILE.read_text(encoding='utf-8').strip()}")
+                                f"Motion is locked: {mount.motion_locked()}")
     mount.direction(0, min(89.0, site["latitude"]), site)      # refuses within 40° of the Sun
     scope.tracking(False)
     scope.dec_creep(0)
@@ -984,9 +984,9 @@ def run(args):
             return {"would_move": False, "safe": True}
         return check(config.load()["site"])
     # The lock comes first: before the settings are read or the mount opened.
-    if mount.LOCK_FILE.exists():
+    if mount.motion_locked():
         raise interface.Refusal("MOTION_LOCKED",
-                                f"Motion is locked: {mount.LOCK_FILE.read_text(encoding='utf-8').strip()}")
+                                f"Motion is locked: {mount.motion_locked()}")
     site = config.load()["site"]
     radius = args.radius
     if args.command == "find" and radius is None:

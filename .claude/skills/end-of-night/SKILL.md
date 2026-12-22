@@ -12,8 +12,9 @@ camera, filters) and on what the person has set up round it; on the
 owner's rig, `docs/agents/owner-rig.md` ("The night's end") has its
 services and flats.
 
-On the person's word, or when the run has ended at dawn with nobody
-saying so: `schedule.py`'s night-end timer parks, takes flats and warms
+On the person's word, `./ty schedule end` parks and warms the camera at
+once, with no dawn flats (22 December 2026). When the run has ended at dawn
+with nobody saying so: `schedule.py`'s night-end timer parks, takes flats and warms
 the camera by itself; this skill tidies up after either.
 
 **The order, on the person's word to end the night** (20 December 2026: a
@@ -43,9 +44,9 @@ diary, site checks, a wait) comes between these steps:
    owner's are in `docs/agents/owner-rig.md`) stay.
 1a. While the camera is still cold, before anything warms it: `./ty jobs` lists what is owed that needs it cold. Run it now
    (`./ty jobs --start-owed NAME`) where the person is not waiting to bring the kit in.
-2. `./ty schedule end` (above) parks, starts the dawn flats and warms the
-   camera. Not `./ty mount home` alone: the night-end timer then finds the mount home
-   and takes no flats. The one exception is a night whose optics are known
+2. `./ty schedule end` (above) parks and warms the camera, with no dawn
+   flats: the person ended the night (22 December 2026). Not `./ty mount home`
+   alone: the camera is then left cold. The one exception is a night whose optics are known
    to be spoiled (dew seen or measured: stars many times their usual size
    at a focus that was sharp), when flats would not match the frames: then
    `./ty mount home` and `./ty keeper stop`, and say why.
@@ -72,11 +73,11 @@ diary, site checks, a wait) comes between these steps:
    scope in ("alarm for 3:30", "in before the rain"), record it at once:
    `./ty schedule coming-in HH:MM "why"`; if they say it stays out all
    night, `./ty schedule coming-in all-night`. With a time recorded,
-   `schedule.py end` takes no flats and warms the camera as soon as it
+   the night's end takes no flats and warms the camera as soon as it
    parks, so it is ready when they come out (29 November 2026: flats
    queued for 07:00 held the warm-up while they waited at 03:30, rain due
-   05:00). With nothing said, or all-night,
-   `schedule.py end` starts the dawn sky flats itself after parking
+   05:00). With nothing said, or all-night, the night's end that runs by
+   itself at dawn (not the person's `schedule end`) starts the dawn sky flats after parking
    (cache/dawn-flats.log): never start them a second time. Only when the
    night was ended without `schedule.py end`, or its message says the flats
    could not be started, start them by hand:

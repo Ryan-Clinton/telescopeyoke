@@ -1,8 +1,8 @@
 """Made-up data so the planner and web page can be tried with no telescope,
 no network and no config.toml:
 
-    ./tonight.py --demo
-    ./serve.py --demo
+    ./ty tonight --demo
+    ./ty serve --demo
 
 It stands in for feeds.py: a clear evening that clouds over after 1 a.m.,
 average seeing, and a suburban sky. Positions of the Sun, Moon, planets and

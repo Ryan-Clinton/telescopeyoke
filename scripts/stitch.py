@@ -376,7 +376,7 @@ def _run(name, host, again, say):
         if remote.ssh(host, f"mkdir -p {base}/{work.name} && flock -n {lock} true").returncode:
             raise interface.Refusal("REMOTE_FAILED", f"{host} is out of reach, or still joining {name} for an earlier run; "
                                                      "the last picture stays.")
-        remote.rsync([ROOT / f for f in ("stitch.py", "config.py", "interface.py", "records.py", "host.py")], f"{host}:{base}/")
+        remote.rsync([config.SRC / f for f in ("stitch.py", "config.py", "interface.py", "records.py", "host.py")], f"{host}:{base}/")
         remote.rsync([f"{work}/"], f"{host}:{base}/{work.name}/", "--delete")
         say(f"{name}: joining {len(used)} sessions on {host}")
         done = remote.ssh(host, f"cd {base} && TY_SIRIL=$PWD/../{SIRIL} flock -n {work.name}.lock nice -n 10 ../../venv/bin/python stitch.py "

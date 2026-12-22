@@ -5,7 +5,7 @@ directions on the sky (east, north) of its width and height. It comes, best
 first, from:
 
   - a plate solve kept with the field's reference (depth.py keeps the
-    solve of every stack it measures; ./reference.py NAME --locate adds
+    solve of every stack it measures; ./ty reference NAME --locate adds
     one to a reference made before it did),
   - a kept mosaic plan, for each of its panels (mosaics/NAME.json), or
     the plan mosaic.py would make for the programme's grid,

@@ -166,7 +166,7 @@ class Steering:
             if self.closed:
                 raise Refused("Steering has ended.", 409, "MOUNT_IN_USE")
             self._ours(client, seq)
-            if mounts.LOCK_FILE.exists():       # a renewal too, not only a new move
+            if mounts.motion_locked():       # a renewal too, not only a new move
                 self._halt("motion locked")
                 raise Refused("Motion is locked.", 409, "MOTION_LOCKED")
             wanted = (axis, way, speed)
@@ -231,7 +231,7 @@ class Steering:
             if not self.moving:
                 return
             now = self.clock()
-            if mounts.LOCK_FILE.exists():
+            if mounts.motion_locked():
                 return self._halt("motion locked")
             if now >= self.until:
                 return self._halt("lease ran out")

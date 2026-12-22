@@ -2,10 +2,23 @@
 at 03:10, slightly blurred and banded, is placed by the agreement of the
 map's best whole-scene matches; a look the map does not hold is not placed.
 Uses this rig's own kept looks, so it is skipped where they are absent."""
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 import landmark
+
+REAL_CACHE = Path(__file__).resolve().parents[1] / "cache"     # the real install's, only read
+
+
+@pytest.fixture(autouse=True)
+def real_looks(monkeypatch):
+    """This rig's own kept looks and map, read where they are (the tests' own
+    data folder has none since 22 December 2026); nothing is written there."""
+    monkeypatch.setattr(landmark, "LOOKS", REAL_CACHE / "landmark-looks")
+    monkeypatch.setattr(landmark, "map_file", lambda name: REAL_CACHE / f"landmark-map-{name}.json")
+
 
 PIPE = "20261217-031013_0.00_0.00_q.npz"
 UNKNOWN = "20261217-032043_0.00_0.00_q.npz"     # past the windowsill: not in the map

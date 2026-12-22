@@ -298,7 +298,7 @@ class Supervisor:
         the mount without Mount.may_move, so PHD2 is stopped and the guided
         run ends while MOTION_LOCKED is there."""
         import mount
-        if self.locked or mount.LOCK_FILE.exists():
+        if self.locked or mount.motion_locked():
             stopped = bool(self.link) and self._stop_confirmed()
             self.active = False
             raise Fault("Motion is locked (MOTION_LOCKED): "
@@ -318,7 +318,7 @@ class Supervisor:
 
         def watch(done=self.watching):
             while not done.wait(1.0):
-                if not mount.LOCK_FILE.exists():
+                if not mount.motion_locked():
                     continue
                 self.locked = "MOTION_LOCKED appeared"
                 for _ in range(10):         # tried until PHD2 says it has stopped
@@ -684,7 +684,7 @@ def _hidden_phd2(instance, settings, home_name):
     import os
     import subprocess
     import config as settings_of
-    home = settings_of.ROOT / "cache" / home_name
+    home = settings_of.DATA / "cache" / home_name
     home.mkdir(parents=True, exist_ok=True)
     profile = home / "profile.txt"
     text = "PHD Config 1\n" + "".join(f"{k}\t{t}\t{v}\n" for k, (t, v) in settings.items())

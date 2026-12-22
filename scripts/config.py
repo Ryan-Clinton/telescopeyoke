@@ -48,6 +48,12 @@ else:
     USER_DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "telescopeyoke" / "data"
 APART = not (ROOT / "config.toml").exists() and (USER_DATA / "config.toml").exists()
 HOME = USER_DATA if APART else ROOT
+# The tests' own home (tests/conftest.py sets TY_HOME before anything is
+# imported, 22 December 2026): no config.toml, rigs or data of the install's
+# is read or written by a test. Only ever a folder with less in it: with no
+# config.toml there the site is the example's, where nothing may move.
+if os.environ.get("TY_HOME"):
+    HOME = Path(os.environ["TY_HOME"])
 RIGS = HOME / "rigs"
 RIG = os.environ.get("TY_RIG") or None
 if RIG and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,30}", RIG):

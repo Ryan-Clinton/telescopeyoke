@@ -33,6 +33,34 @@ LOOK_MIN = 5                                    # a look started this recently i
 STALE_PICTURE_MIN = 40                          # clouds.SATELLITE_STALE_MIN: an older picture is not tonight's sky
 
 
+def _last_look(started, log, answer):
+    """How the last look started here ended: "running", None (none, or it
+    gave a new answer), or why it failed (its last line)."""
+    try:
+        pid = int(started.read_text(encoding="utf-8").strip() or 0)
+        began = started.stat().st_mtime
+    except (OSError, ValueError):
+        return None
+    if pid and time.time() - began < LOOK_MIN * 60:
+        try:
+            os.kill(pid, 0)
+            with open(f"/proc/{pid}/stat", encoding="utf-8") as stat:
+                if stat.read().split(") ", 1)[1][:1] != "Z":
+                    return "running"
+        except (OSError, IndexError):
+            pass
+    try:
+        if answer.stat().st_mtime >= began:
+            return None
+    except OSError:
+        pass
+    try:
+        lines = [x for x in log.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
+    except OSError:
+        lines = []
+    return (lines[-1][:200] if lines else "no output") + " (no new answer saved)"
+
+
 def _kept(path, name, script, args, root, picture_key):
     """The saved answer's lines with its age said, and a fresh look started
     in the background when it is old or missing. Never fetches itself: the
@@ -61,18 +89,25 @@ def _kept(path, name, script, args, root, picture_key):
     if kept is None or age is None or age > FRESH_MIN[name] or (picture_age or 0) > STALE_PICTURE_MIN:
         # One look at a time: a message every minute while the answer is old
         # would otherwise start a look each (a look takes a minute or two).
+        # The last look is said as it ended (22 December 2026: looks started
+        # from a path that no longer existed were said "started" all morning,
+        # the radar 8 hours old): under way, ended with a new answer, or
+        # ended without one, with its last line.
         started = path.with_name(path.stem + ".looking")
+        log = path.with_name(path.stem + ".look.log")
+        last = _last_look(started, log, path)
+        if last == "running":
+            out.append(f"{name}: a fresh look is under way; it is in a later message's briefing")
+            return out
+        if last:
+            out.append(f"{name}: the last look FAILED: {last}")
+        target = root / "scripts" / script if (root / "scripts" / script).is_file() else root / script
         try:
-            if time.time() - started.stat().st_mtime < LOOK_MIN * 60:
-                out.append(f"{name}: a fresh look is already under way; it is in a later message's briefing")
-                return out
-        except OSError:
-            pass
-        try:
-            started.touch()
-            subprocess.Popen([sys.executable, str(root / script), *args], cwd=root, start_new_session=True,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            out.append(f"{name}: a fresh look has been started; it is in the next message's briefing")
+            with open(log, "w", encoding="utf-8") as sink:
+                child = subprocess.Popen([sys.executable, str(target), *args], cwd=root, start_new_session=True,
+                                         stdout=sink, stderr=subprocess.STDOUT)
+            started.write_text(str(child.pid), encoding="utf-8")
+            out.append(f"{name}: a fresh look has been started; the next message's briefing says how it ended")
         except OSError as problem:
             out.append(f"{name}: a fresh look could not be started ({problem})")
     return out

@@ -1911,79 +1911,125 @@ def stop_observing(say=print, wait_s=30):
         say(f"observing (process {pid}): stopped")
 
 
-def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_flats=None):
-    """The night is over: stop what was left watching (tidy), send the mount
-    home (mount.py, so its motion lock and checks hold), check it got there,
-    start the dawn flats, and tell the person on their phone. Returns
-    whether it is parked."""
+def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_flats=None, asked=False):
+    """The night is over. In this order, each said with its time: no further
+    step may start, the step running and PHD2's guiding are stopped, the
+    mount is sent home (mount.py, so its motion lock and checks hold) and
+    checked there, and the camera's warm-up is started; only then the
+    watchers are tidied, the rain watch kept, the night summed up and the
+    person told on their phone. `asked`: the person ended the night
+    (`schedule.py end`, on their word): never dawn flats, the camera warmed
+    at once (22 December 2026: park and warm first, nothing before them).
+    Ended by itself at dawn (the guard, the runner): dawn flats as before,
+    unless the scope is being brought in or rain is due. Returns whether it
+    is parked."""
     import notify
     send = send or notify.send
     now = now or time.time()
+
+    def mark(what):
+        say(f"{datetime.now():%H:%M:%S} night end: {what}")
+    mark("asked by the person" if asked else "the night's end, by itself")
     try:
         # First, before anything else: no further step may start (20 December
         # 2026: the runner started the next target at 22:03 while the night
         # was being ended). The runner reads ENDED before each step; it and
-        # the step running now are then stopped.
+        # the step running now are then stopped. Written before any move, so
+        # a move that goes wrong is never tried again by the guard.
         ENDED.parent.mkdir(parents=True, exist_ok=True)
         ENDED.write_text(str(now), encoding="utf-8")
     except OSError:
         pass
+    mark("no further step will start")
     stop_observing(say=say)
+    if stop_guiding(say=say):
+        mark("guiding stopped")
+    state = mount_state(run)
+    warming = False
+    flats = wet = said = bringing_in = None
+    if state is None:
+        mark("the mount did not answer: not parked")
+        parked = False
+        # The camera is another device: a mount that does not answer is no
+        # reason to leave the sensor cold.
+        warming = release_camera()
+    else:
+        if not state.get("at_home"):
+            mark("park asked")
+            go_home(home)
+            state = mount_state(run) or {}
+        parked = bool(state.get("at_home"))
+        mark("parked (by the axis readouts)" if parked else f"NOT parked: {state.get('state', 'where it was')}")
+        if parked:
+            from broadcast import director
+            director.clear()                # parked: the stream names no target now
+        said = coming_in_tonight(now)
+        bringing_in = asked or (said and said.get("when") != "all-night")
+        if not bringing_in and parked:
+            # Dawn flats only for a night that ended by itself: the sessions
+            # are needed to know there are frames to match.
+            sessions_now = tonight(now)
+            # No flats waiting out the night with rain on the radar (17 December
+            # 2026: flats were queued with a shower 8 km off and the kit out).
+            wet = rain_due() if sessions_now else None
+            try:
+                flats = (start_flats or dawn_flats)() if sessions_now and not wet else None
+            except OSError as problem:      # could not start: the camera is still warmed below
+                say(f"The dawn flats could not be started ({problem}).")
+                flats = None
+        if not flats:
+            warming = release_camera()
+    if warming:
+        mark("camera warm-up started")
+    elif flats:
+        mark("dawn flats started; the camera is warmed after them")
+    # What can wait for the park and the warm-up.
     tidy(say=say)
     try:
         rain_guard(say=say)
     except Exception as problem:            # noqa: BLE001
         say(f"the rain watch could not be started: {problem}")
-    sessions = tonight(now)
-    got = summary(sessions)
-    try:
-        # Written before any move, so a move that goes wrong is never tried again by the guard.
-        ENDED.parent.mkdir(parents=True, exist_ok=True)
-        ENDED.write_text(str(now), encoding="utf-8")
-    except OSError:
-        pass
-    state = mount_state(run)
+    got = summary(tonight(now))
     if state is None:
         words = f"Observation is over. Tonight: {got}. The mount did not answer, so it may not be parked: please check it."
-        parked = False
-        # The camera is another device: a mount that does not answer is no
-        # reason to leave the sensor cold.
-        if release_camera():
-            words += " The camera is being warmed slowly, then let go."
+    elif parked:
+        words = f"Observation is over. Tonight: {got}. The telescope is parked at home (by its axis readouts)."
     else:
-        if not state.get("at_home"):
-            go_home(home)
-            state = mount_state(run) or {}
-        parked = bool(state.get("at_home"))
-        if parked:
-            from broadcast import director
-            director.clear()                # parked: the stream names no target now
-        words = (f"Observation is over. Tonight: {got}. The telescope is parked at home (by its axis readouts)."
-                 if parked else
-                 f"Observation is over. Tonight: {got}. The telescope could NOT be parked: it is still "
+        words = (f"Observation is over. Tonight: {got}. The telescope could NOT be parked: it is still "
                  f"{state.get('state', 'where it was')}. Please check it.")
-        said = coming_in_tonight(now)
-        bringing_in = said and said.get("when") != "all-night"
-        # No flats waiting out the night with rain on the radar (17 December
-        # 2026: flats were queued with a shower 8 km off and the kit out).
-        wet = rain_due() if parked and sessions and not bringing_in else None
-        try:
-            flats = (start_flats or dawn_flats)() if parked and sessions and not bringing_in and not wet else None
-        except OSError as problem:      # could not start: the camera is still warmed below
-            say(f"The dawn flats could not be started ({problem}).")
-            flats = None
-        if flats:
-            words += f" {flats}"
-        if wet:
-            words += f" No dawn flats: {wet}. Cover the scope or bring it in."
-        if bringing_in:
-            words += (f" No dawn flats: you are bringing the scope in at {said['when']}"
-                      + (f" ({said['why']})" if said.get("why") else "") + ".")
-        if not flats and release_camera():
-            words += " The camera is being warmed slowly, then let go."
+    if flats:
+        words += f" {flats}"
+    if wet:
+        words += f" No dawn flats: {wet}. Cover the scope or bring it in."
+    if asked and parked:
+        words += " No dawn flats: you ended the night."
+    elif bringing_in and said:
+        words += (f" No dawn flats: you are bringing the scope in at {said['when']}"
+                  + (f" ({said['why']})" if said.get("why") else "") + ".")
+    if warming:
+        words += " The camera is being warmed slowly, then let go."
     say(words)
     send(words, say=say)
+    mark("the person told")
     return parked
+
+
+def stop_guiding(say=print):
+    """PHD2's guiding stopped, before the mount is parked. True if it was
+    guiding and was stopped."""
+    try:
+        import phd2
+        link = phd2.Phd2(phd2.address(), timeout=2.0)
+        try:
+            if link.call("get_app_state") not in ("Stopped", None):
+                link.call("stop_capture")
+                say("PHD2: guiding stopped")
+                return True
+        finally:
+            link.close()
+    except Exception:                       # noqa: BLE001 - no PHD2 running: nothing to stop
+        pass
+    return False
 
 
 def driving(line, names=IMAGING, ty=TY_MOVING):
@@ -2581,7 +2627,7 @@ def main(argv=None):
         with records.locked(FILE):          # as every change to the plan is (transaction)
             save({"steps": [], "made": time.time()})
     elif args.action == "end":
-        sys.exit(0 if end() else 1)
+        sys.exit(0 if end(asked=True) else 1)     # the person's word: park and warm, no flats
     elif args.action == "coming-in":
         if args.when:
             coming_in(args.when, args.why)

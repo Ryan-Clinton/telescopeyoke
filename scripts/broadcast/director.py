@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """What the stream shows, decided in one place.
 
-    ./stream.py director           what it is showing now and why, and what it left out
-    ./stream.py director --clear   forget the target the telescope was last aimed at
+    ./ty stream director           what it is showing now and why, and what it left out
+    ./ty stream director --clear   forget the target the telescope was last aimed at
 
 Before 31 October 2026, stream.py and streamlook.py each read status.json,
 the activity lines, the newest picture's age, the schedule and lucky.json,
@@ -26,7 +26,7 @@ fixed as it was seen. Now:
   somewhere else;
 - the target stays until something else is aimed at: another GoTo, the
   mount sent home, to the zenith or to a position (mount.py), the night
-  ended and the mount parked (schedule.py end), or `./stream.py director
+  ended and the mount parked (schedule.py end), or `./ty stream director
   --clear`. TARGET_S is only a safety net for a record nothing cleared,
   and a GoTo that never said how it ended (its process killed) counts as
   failed after SLEW_S;
@@ -517,7 +517,7 @@ def report(answer):
 
 def examples(now):
     """The scenes the stream has, each as what `gather` would read: for
-    `./stream.py scenes`. Made up for the look only."""
+    `./ty stream scenes`. Made up for the look only."""
     old_m31 = {"name": "M31", "age": 9000, "accepted": 50, "captured": 60, "exposure": 16,
                "running": False, "stack": {"current": True},
                "schedule": {"steps": [{"label": "M31, 30 min", "status": "done"}]}}
