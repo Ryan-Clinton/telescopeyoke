@@ -28,7 +28,7 @@
             "properties": {"mag": {"type": ["number", "null"]}, "band": {"type": "string"},
                            "brightening": {"type": ["boolean", "null"]}, "last_seen": {"type": "string"}}},
     "patrol": {"type": "object", "description": "patrol.py's answer for the object (schemas/patrol.schema.json)."},
-    "measured": {"type": ["object", "null"], "description": "forced.py's row from the newest stack: mag or limit, approximately Gaia G."},
+    "measured": {"type": ["object", "null"], "description": "forced.py's row from this run's own newest stack, null when it gave none (an earlier night's is never given here): mag or limit, its band, and taken (begun, middle, ended of the kept frames, UTC)."},
     "broker": {"type": "string"},
     "unreported": {"type": "boolean", "description": "--unreported: the bright ones on neither Rochester list, up here tonight or not."},
     "days": {"type": "number"},

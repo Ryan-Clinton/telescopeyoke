@@ -8,6 +8,7 @@ import brokers
 import feeds
 import interface
 import sky
+import stacking
 from tylib.skyframe import make
 
 HEAD = ('"objid","name_prefix","name","ra","declination","type","source_group","discoverydate","discoverymag","reporters"')
@@ -88,8 +89,8 @@ def watched(monkeypatch, tmp_path, rounds_of_rows, whys, up=lambda *a: [(60.0, d
 
 
 def test_a_classification_makes_it_urgent_later_and_a_restart_neither_repeats_nor_loses(monkeypatch, tmp_path):
-    later = dict(YOUNG, type="SN II")
-    whys = {("AT 2026y", "SN II"): "young"}
+    later = dict(YOUNG, id="SN 2026y", type="SN II")      # classified: the Server renames it
+    whys = {("SN 2026y", "SN II"): "young"}
     assert watched(monkeypatch, tmp_path, [[YOUNG]], whys) == []                    # the first start: already listed
     said = watched(monkeypatch, tmp_path, [[YOUNG], [later], [later]], whys)        # restarted
     assert len(said) == 1 and said[0].startswith("URGENT")
@@ -133,9 +134,38 @@ def test_coverage_counts_real_detections_and_finds_the_wait():
     assert seen["gaps"][0]["days"] == 4.0 and seen["gaps"][0]["mag"] == [17.3, 14.1]
 
 
-def test_a_follow_without_a_figure_says_so(monkeypatch):
+def test_an_urgent_one_classified_later_does_not_interrupt_again(monkeypatch, tmp_path):
+    whys = {("AT 2026y", "not classified"): "young", ("SN 2026y", "SN II"): "young"}
+    assert len(watched(monkeypatch, tmp_path, [[YOUNG], [dict(YOUNG, id="SN 2026y", type="SN II")]], whys)) == 1
+
+
+def follow_with(monkeypatch, tmp_path, tonight):
+    """--follow where an earlier night was measured; `tonight` is what the run leaves."""
+    monkeypatch.setattr(brokers.config, "DATA", tmp_path)
     monkeypatch.setattr(brokers, "reported_as", lambda oid: {"id": oid, "ra": 10.0, "dec": 41.0, "mag": 14.7, "discovered": "2026-12-22"})
     monkeypatch.setattr(brokers, "keep_target", lambda *a: None)
+    folder = tmp_path / "frames" / stacking.folder_name("AT 2026y")
+    (folder / "20261220-200000").mkdir(parents=True)
+    rows = [{"session": "20261220-200000", "in_picture": True, "mag": 14.2, "error": 0.02}]
+
+    def run(args):
+        new = folder / "20261222-200000"
+        new.mkdir()
+        (new / "session.json").write_text('{"exposure": 16}')
+        (new / "frames.json").write_text('[{"accepted": true, "taken": 1797969616}, {"accepted": false, "taken": 1797979616}]')
+        return {}
     said = []
-    answer = brokers.follow("AT 2026y", 3, say=said.append, patrol_run=lambda a: {}, measure=lambda: [])
-    assert answer["measured"] is None and said[-1].startswith("NOT MEASURED")
+    return brokers.follow("AT 2026y", 3, say=said.append, patrol_run=run, measure=lambda: rows + tonight)["measured"], said
+
+
+def test_an_earlier_nights_figure_is_never_tonights(monkeypatch, tmp_path):
+    measured, said = follow_with(monkeypatch, tmp_path, [])
+    assert measured is None and said[-1].startswith("NOT MEASURED")
+
+
+def test_a_figure_carries_its_own_time_and_band(monkeypatch, tmp_path):
+    measured, said = follow_with(monkeypatch, tmp_path,
+                                 [{"session": "20261222-200000", "in_picture": True, "mag": 15.1, "error": 0.03, "band": "V"}])
+    assert (measured["mag"], measured["band"]) == (15.1, "V")
+    assert measured["taken"]["middle"] == datetime.fromtimestamp(1797969608, timezone.utc).isoformat(timespec="seconds")
+    assert "(V)" in said[-1]

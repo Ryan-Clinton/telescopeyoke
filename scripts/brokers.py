@@ -110,6 +110,7 @@ WATCH_S = 1800           # the Server's changes come out on the hour
 TNS_OBJECT = "https://www.wis-tns.org/api/get/object"
 URGENT_DAYS = 2          # found within this long: the owner's rule, 22 December 2026
 BELOW = 0.5              # an empty picture counts when it reached this much deeper than the discovery
+UNFILTERED = "unfiltered, approximately Gaia G"
 YOUNG_DAYS = 5           # a picture this recent with nothing there: it went off since
 RUN_LONG = datetime.timedelta(hours=12)      # no run of ours is longer
 PICTURE_DAYS = 14        # a picture of ours older than this says little about when a transient began
@@ -256,6 +257,21 @@ def reported_as(name, now=None):
                                               f"last {feeds.TRANSIENT_DAYS} days.")
 
 
+def when_taken(session_dir):
+    """{begun, middle, ended} of a run's kept frames, UTC to the second, or None: each frame's
+    `taken` is the end of its exposure."""
+    try:
+        exposure = float(json.loads((session_dir / "session.json").read_text(encoding="utf-8"))["exposure"])
+        frames = json.loads((session_dir / "frames.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError):
+        return None
+    ends = [f["taken"] for f in frames if f.get("accepted") and isinstance(f.get("taken"), (int, float))]
+    if not ends:
+        return None
+    return {k: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).isoformat(timespec="seconds") for k, t in
+            (("begun", min(ends) - exposure), ("middle", sum(ends) / len(ends) - exposure / 2), ("ended", max(ends)))}
+
+
 def follow(oid, minutes, plan=False, dry_run=False, say=print, get=requests.get, patrol_run=None, measure=None):
     """Point at one of the broker's objects, image it through the patrol, and
     measure it there. `patrol_run` and `measure` stand in for the patrol
@@ -263,6 +279,7 @@ def follow(oid, minutes, plan=False, dry_run=False, say=print, get=requests.get,
     import argparse as _argparse
     import forced
     import patrol
+    import stacking
     if re.match(r"(AT|SN)\s*\d{4}|T\s*CrB$", oid, re.I):
         found = reported_as(oid)
         if found["mag"] < PATROL_FULL:
@@ -286,6 +303,8 @@ def follow(oid, minutes, plan=False, dry_run=False, say=print, get=requests.get,
                "last_seen": Time(o["lastmjd"], format="mjd").datetime.strftime("%Y-%m-%d %H:%M")}
     keep_target(oid, o["meanra"], o["meandec"], {"kept_by": "brokers.py --follow", **ztf})
     say(f"{oid} at RA {o['meanra']:.5f} Dec {o['meandec']:+.5f}: {ztf['band']} {mag} when last seen, {ztf['last_seen']} UTC")
+    folder = config.DATA / "frames" / stacking.folder_name(oid)
+    earlier = {p.name for p in folder.glob("*")}
     patrol_run = patrol_run or (lambda a: patrol.run(a, say))
     done = patrol_run(_argparse.Namespace(programme=oid, plan=plan, minutes=minutes, analyse=None, sweep=False,
                                           all_history=False, dry_run=dry_run, json=False))
@@ -294,16 +313,22 @@ def follow(oid, minutes, plan=False, dry_run=False, say=print, get=requests.get,
     if plan or dry_run:
         return answer
     measure = measure or (lambda: forced.history(oid, o["meanra"], o["meandec"], say))
-    rows = [r for r in measure() if r.get("in_picture")]
-    answer["measured"] = rows[-1] if rows else None
+    # This run's own stacks only: an earlier night's figure is never given as tonight's.
+    rows = [r for r in measure() if r.get("in_picture") and r["session"] not in earlier]
+    if rows:
+        answer["measured"] = {**rows[-1], "band": rows[-1].get("band") or UNFILTERED,
+                              "taken": when_taken(folder / rows[-1]["session"])}
+        at = answer["measured"]["taken"]
+        band, when = answer["measured"]["band"], f", middle of its frames {at['middle']}" if at else ", its time not known"
     if answer["measured"] and answer["measured"].get("mag") is not None:
-        say(f"Measured here: G {answer['measured']['mag']:.2f} ± {answer['measured']['error']:.2f} (unfiltered, "
-            f"approximately Gaia G) beside {ztf['band']} {mag}")
+        say(f"Measured here: {answer['measured']['mag']:.2f} ± {answer['measured']['error']:.2f} ({band}){when}, "
+            f"beside {ztf['band']} {mag}")
     elif answer["measured"]:
-        say(f"Not seen here: fainter than G {answer['measured'].get('limit')}")
+        say(f"Not seen here: fainter than {answer['measured'].get('limit')} ({band}){when}")
     else:
         # A run cut short (under 8 frames kept) is stacked but its depth never measured.
-        say(f"NOT MEASURED: no stack of {oid} has a measured depth and the place in it. With a stack there: "
+        say(f"NOT MEASURED this run (any figure above is an earlier one): no stack of its own has a measured depth and the "
+            f"place in it. With a stack there: "
             f"./ty depth on its final.fits, then ./ty forced \"{oid}\" {o['meanra']:.5f} {o['meandec']:.5f}")
     return answer
 
@@ -578,6 +603,9 @@ def watch(cfg, say=print, sleep=time.sleep, rounds=None):
     job, which wakes the agent. Ends with the night's dark."""
     import feeds
     import sky
+
+    def key(t):
+        return t["id"].split()[-1]       # AT 2026y becomes SN 2026y when classified: the same object
     path = told_file()
     told = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
     while rounds is None or rounds > 0:
@@ -587,11 +615,11 @@ def watch(cfg, say=print, sleep=time.sleep, rounds=None):
             return {"watch": "ended: the dark is over"}
         first, told = told is None, told or {}
         for t in feeds.transients(now):
-            if told.get(t["id"]) == "urgent":
+            if told.get(key(t)) == "urgent":
                 continue
             why = urgent(t, now)
-            if not why and (first or t["id"] in told):
-                told[t["id"]] = "listed"
+            if not why and (first or key(t) in told):
+                told[key(t)] = "listed"
                 continue
             when = up_tonight(night, np.array([t["ra"]]), np.array([t["dec"]]))[0]
             if not when:
@@ -602,7 +630,7 @@ def watch(cfg, say=print, sleep=time.sleep, rounds=None):
             say(line)
             if jobs.current() is not None:
                 jobs.current().milestone(line)
-            told[t["id"]] = "urgent" if why else "listed"
+            told[key(t)] = "urgent" if why else "listed"
         path.parent.mkdir(parents=True, exist_ok=True)
         records.write(path, told)
         if rounds is not None:

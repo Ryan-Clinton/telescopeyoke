@@ -456,7 +456,7 @@ tonight is for its present brightness, the sky and `depth.py`'s limit to say.
 classified yet; on a near galaxy; found within two days; and with a picture from the five days before that reached half a magnitude
 deeper than the discovery and showed nothing, so that one merely found late does not count. The half
 magnitude was one at first, which left out SN 2026aaiv (17.3, with 18.0 five hours before). So these limits were set on the same four
-they find: the next ones are the test. It says an object again if it becomes urgent later (a classification, a late report), keeps what it
+they find: the next ones are the test. It knows an object by its number, as AT becomes SN when it is classified, and says one again if it becomes urgent later (a classification, a late report), keeps what it
 said through a restart, and each line wakes the agent.
 
 What follows, in the terms the Liverpool Telescope and Las Cumbres use (how much is lost by waiting):
@@ -480,6 +480,11 @@ Worked out from Tabby's star, not tried.
 | [Astro-COLIBRI](https://astro-colibri.science/apidoc) | A service: alerts, and light curves gathered from ATLAS, Fink, ASAS-SN and AAVSO | Used since 22 December for "who has already measured it?" (`--coverage`): 5 of a free account's 100 requests a day each, and 5 to 7 minutes |
 | [FirstLight](https://github.com/marc-balboa-corominas/FirstLight) | One observer's pipeline for hostless transients | No: no licence, and the opposite targets to ours |
 | [N.I.N.A. plugin](https://github.com/chrisastrophoto/Nina.AstroColibri) | Astro-COLIBRI inside N.I.N.A. (C#, Windows) | No: shows the service suits an amateur's night |
+| Astro-COLIBRI's alert stream and [SDK](https://pypi.org/project/astro-colibri/) (noncommercial licence) | Alerts pushed within seconds, with filters | Not instead of the Server's lists: over 30 days its search held 27 of the 33 objects those gave us (17.5 or brighter as announced). Missing were four from MASTER and one each from LAST and XOSS, AT 2026amvi among them, the one up here that night. It does carry unclassified ones. Beside the lists it would be more code, to save up to half an hour |
+| [REFITT](https://github.com/refitt/refitt) (Apache 2.0) | Purdue's recommender: predicts light curves and shares out follow-up | Nothing to receive today: by its own [roadmap](https://github.com/refitt/refitt/blob/develop/ROADMAP.md) its target list has been empty since 9 November 2026, and the portal and API are being rebuilt from scratch. The closest to what we wanted: look again when the new portal is out |
+| [AutoPhOT](https://github.com/Astro-Sean/autophot) | A published pipeline for transients' photometry | Not now. A figure to report already comes from Photutils (`photometry.py`); `forced.py` is the quick look. It skips frames without a filter keyword, as ours without a filter have none. Up to 1.5.15 it is MIT; since 20 December 2026 (1.5.16) its licence shuts out Anthropic and Claude by name, so no agent here fetches or runs that version |
+| [BHTOM](https://bh-tom2.astrouw.edu.pl/about/) | A hosted service that measures uploaded FITS itself, on Gaia's scale, and credits the observer | Worth trying with the first real transient: a second measurement of our own frames and a way to the people who use them, with no code. Needs an account and its terms accepted; whether it takes unfiltered frames is not known |
+| [Unistellar's alerts](https://science.unistellar.com/cosmic-cataclysms/missions/) | Targets for small telescopes, chosen from ZTF's | Reported cut-offs of 16.8 (2023) and about 16.3 (2025) would have kept two and one of the year's four; nothing to take over |
 | [TOM Toolkit](https://github.com/TOMToolkit/tom_base), SNEx 2 | A Django website and database for running a follow-up programme | No: it replaces none of our code and is a server to keep. Worth another look if somebody outside asks for observations |
 | Rubin's alerts through Lasair | Needs a separate account and new filters | No: none of the year's 106 followable transients was found by Rubin, and those it finds and reports reach the Server anyway |
 

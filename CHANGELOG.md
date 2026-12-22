@@ -45,6 +45,7 @@ for. How far each is proven is in
   unclassified reports from the Transient Name Server within about an hour, fainter ones on a near galaxy, and T CrB if it
   erupts; `./ty brokers --watch` says new ones through the night and wakes the agent, marking `URGENT` a young
   supernova on a near galaxy (GLADE+, within 27 Mpc); `./ty brokers --coverage NAME` says who has already measured one;
+  `--follow` gives only its own run's figure, with its band and time;
   `./ty brokers --follow "AT 2026alft"` images and measures one
   ([A year replayed](docs/discovery/design.md#public-alerts-brokerspy)).
 - **Stars another project asks for** (20 December): `askedfor.py`
