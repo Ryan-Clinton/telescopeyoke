@@ -162,7 +162,7 @@ ones ran on code later than release 0.4.2:
 | **3.3° → 0.1°** | polar alignment, measured and corrected | 13 October |
 | **10.7° → 0.19°** | the true home position, found and marked | 17 October |
 | **3 of 3** | a landmark found again and centred by itself, by day, from up to 2.2° away | 6 December |
-| **539″ → 327″** | Dec lost motion at a reversal, by adjusting and measuring with no stars (mean of 11, then one reversal as left); 240″ at best, not kept. Guiding not shown to improve | 8-13 December |
+| **355″ → 299″** | Dec lost motion at a reversal, same light, same night, before and after adjusting the worm block; measured with no stars. Guiding not shown to improve | 10-11 December |
 | **HFR 2.29** | autofocus by Ekos with the cooled camera kept cold, in 2 minutes | 20 December |
 | **5 of 5** | a published paper's orbital-period windows for Tabby's star rebuilt from Kepler's data (a reproduction, not a discovery) | 2 December |
 

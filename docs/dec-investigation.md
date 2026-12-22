@@ -507,7 +507,8 @@ each run are in the shims table further down.
   night.
 - Coming in from the tight side ("just before the wiggle") gave 366". From
   the loose side gave 240". The way the setting is reached matters.
-- Still a thin line: the smallest turn either way cost 60-650" (a touch
+- Charts and every move of these runs: `docs/nights/2026-12-12/lash-data/`.
+- Still a thin line: the smallest turn either way cost 60" or more, or never caught (at least 645-887") (a touch
   tighter 368" and 51" wrong way; a step looser 848-887", never caught).
   The shims lowered the best figure but did not widen the range.
 - Left on the mount: all three screws reset by feel at 02:02, giving 327"

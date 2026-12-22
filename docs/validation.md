@@ -51,7 +51,7 @@ are the evidence.
 | Azimuth recovered from a landmark after the tripod moves | 🧪 Simulated | |
 | Polaris by day | ❌ Not working | searched three times, not found |
 | Drift model and Dec correction | ⚠️ Partly | an earlier, cruder version only |
-| Mount tested on a fixed light or wall, no stars (`landmark.py lash`) | ✅ Hardware | lost motion, wrong-way and sideways motion for each reversal: 56 runs, 4,068 moves, 4 to 13 December, through the handset, Wi-Fi and EQDIR links; agrees with a star test ([guide](mount-diagnostics.md)). One mount; Dec only; not through EQMod |
+| Mount tested on a fixed light or wall, no stars (`landmark.py lash`) | ✅ Hardware | lost motion, wrong-way and sideways motion for each reversal: 56 runs, 4,068 moves, 4 to 13 December, through the handset, Wi-Fi and EQDIR links; agrees with a star test ([guide](mount-diagnostics.md)). One mount; Dec only; EQMod only in its simulator (22 December), where 60″ moves counted 0 to 94″: not usable there yet |
 | Dec drive | ⚠️ Partly | backlash measured many ways, 237-600″ by setting; it goes to an engineer in January 2027 ([investigation](dec-investigation.md)) |
 | Through ASCOM Alpaca | 🧪 Simulated | ASCOM's own simulator only |
 
@@ -283,8 +283,9 @@ The experiments listed when most of the code had met only a simulated sky.
   229", which is not a reversal.)
   Not kept: the screws were moved after it, and the setting left on the
   mount at 02:05 (all three screws reset by feel) gave 327" on one
-  reversal. The smallest turn either side of the 240" setting cost
-  60-650". [dec-investigation.md](dec-investigation.md).
+  reversal. From the 240" setting, a touch tighter gave 368" and
+  one step looser never caught. Charts and data:
+  [the shim runs](nights/2026-12-12/lash-data/make_report.py). [dec-investigation.md](dec-investigation.md).
 
 ### The night of 1-2 December 2026: the first after the tidy-up
 

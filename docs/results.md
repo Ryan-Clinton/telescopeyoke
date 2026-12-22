@@ -420,8 +420,7 @@ yet found anything new.
   a full run at the end plug firm and the worm block set by feel; 240"
   mean (237-244", three reversals, wrong way 4-8") with shims under the
   worm wheel and the block's middle screw set from the loose side, on
-  13 December. That setting was not kept: a touch either side cost
-  60-650", and the setting left on the mount gave 327" on one reversal.
+  13 December. That setting was not kept: a touch tighter gave 368", one step looser never caught, and the setting left on the mount gave 327" on one reversal.
 - **Record:** [the Dec drive](nights/2026-12-03/dec-drive.md). Since 10 December: [dec-investigation.md](dec-investigation.md). To run the test on your own
   mount: [Testing a mount without clear skies](mount-diagnostics.md).
 

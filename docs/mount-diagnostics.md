@@ -3,8 +3,10 @@
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
 Point the telescope at something that does not move, a small light on a
-building by night or a textured wall by day, and switch tracking off. Now
-anything that moves in the picture is the telescope. TelescopeYoke turns the
+building by night or a textured wall by day, and switch tracking off. What
+moves in the picture is then mostly the telescope; the air, the wind, the
+tripod and the target itself add a little, so the first thing measured is how
+steady the picture is with the motors stopped. TelescopeYoke turns the
 Dec motor in small counted steps, photographs the light after each, and sets
 what the motor counted against what the tube did.
 
@@ -45,7 +47,7 @@ What it **does not** tell you:
 
 | | |
 |---|---|
-| Mount | One TelescopeYoke can drive: a SynScan handset lead, the SynScan Wi-Fi adapter or an EQDIR lead with the project's own link (`[mount] link` `handset`, `wifi` or `eqdir`). All three have run this test. **Not** tried through INDI's EQMod or Alpaca |
+| Mount | One TelescopeYoke can drive: a SynScan handset lead, the SynScan Wi-Fi adapter or an EQDIR lead with the project's own link (`[mount] link` `handset`, `wifi` or `eqdir`). All three have run this test. **Not proven through INDI's EQMod or Alpaca**: in EQMod's own simulator the short moves came out uneven (0 to 94″ counted for 60″ asked, 22 December), and whether a real mount does the same is not known. Use `eqdir` for this |
 | Camera | One it can use, at the telescope's focus ([Hardware](hardware.md)). Its pixel size and your focal length in `config.toml` set the scale of every figure, so they must be right |
 | Target | Something that cannot move: a small steady light at night, or a wall, chimney or sign with detail by day. Not a tree, a flag, or anything on a pole in wind |
 | Focus | On the target, which is further out than star focus (below). Sharp is not needed for a light: its centre is what is measured |
@@ -163,7 +165,8 @@ Everything is kept in `cache/dec-lash/`:
 
 There is no single command that draws a before-and-after chart. The ones
 below were drawn by
-[`make_report.py`](nights/2026-12-10/briefing-data/make_report.py), written
+[`make_report.py`](nights/2026-12-10/briefing-data/make_report.py) and
+[one for the shims](nights/2026-12-12/lash-data/make_report.py), written
 for one mount's report.
 
 ## What it found on one EQ3 Pro
@@ -180,8 +183,9 @@ Lost motion on Dec at each reversal, first leg left out, mean of the reversals:
 | 13 December | shims under the wheel, best setting | 3 | 240″ | 4-8″ |
 | 13 December | as it was left | 1 | 327″ | 25″ |
 
-The 11-reversal rows compare with each other; the last two are short tests,
-which read lower.
+**The cleanest comparison is 355″ to 299″:** the same night, the same light, the
+same 240 moves. The 8 December baseline was as long but on a wall by day, and
+the last two are short tests, which read lower.
 
 ![Tube motion against motor motion after a reversal: two good settings of the worm block follow the motor from about 400 arcseconds; a little either side, the tube catches, then stops following](nights/2026-12-10/briefing-data/dec-brief-fig7-block.jpg)
 
@@ -194,9 +198,9 @@ What a person adjusting by feel would not have known:
 - **Good by feel was not good by measurement.** "Rock solid" on 1 December
   measured 460-570″; a rebuild that ran quietly measured 540″; a mesh that
   turned "silky smooth" on 7 December had three times the wrong-way swing.
-  With each turn measured, feel did find a good setting (274 to 288″, twice) and also missed it (706 to 743″).
-- **The good setting is a thin line.** The smallest turn either side of 240″
-  cost 60 to 650″.
+  With each turn measured, feel did find a good setting (274 to 287″), and the next try by feel overshot to one where the drive caught and let go.
+- **The good setting is a thin line.** From 240″, a touch tighter gave 368″ and back
+  again 303″; one step looser had not caught after 930″ of motor.
 - **Two faults moved separately.** A tighter mesh left the lost motion alone
   and tripled the wrong-way swing. The end plug controlled the swing.
 - **Balance was not the cause.** Weights of 300 and 600 g either side of the
@@ -204,6 +208,11 @@ What a person adjusting by feel would not have known:
 - **Speed was not the cause:** the same at 30, 60 and 120″ a second.
 
 ![Fig. 3 of the engineering briefing: every reversal measured, by run](nights/2026-12-10/briefing-data/dec-brief-fig3-every-reversal.jpg)
+
+![Every reversal of 12 and 13 December: settings a turn apart go from 240 arcseconds to never catching at all](nights/2026-12-12/lash-data/shims-every-reversal.jpg)
+
+*The shim runs, in the order the screws were turned. A hollow triangle is a
+reversal the drive never caught within the test, so its loss is at least that.*
 
 The full story, dead ends included:
 [Why the Dec drive loses motion](dec-investigation.md). The summary written
@@ -221,7 +230,7 @@ the camera to itself while it runs; after that go back to NINA, Ekos or PHD2.
 |---|---|---|
 | [PHD2's Guiding Assistant](https://openphdguiding.org/man/Tools.htm) | Dec backlash as one figure, drift, seeing. **Start here on a clear night**: it is quicker, and it is the figure guiding cares about | a guide star |
 | [PEMPro](https://ccdware.com/pempro.html) | periodic error and its correction, polar alignment, Dec backlash | paid; not tried here |
-| [BadWeatherMountTester](https://github.com/jscheidtmann/BadWeatherMountTester) | periodic error, indoors | not tried here |
+| [BadWeatherMountTester](https://github.com/jscheidtmann/BadWeatherMountTester) | periodic error, indoors; its manual also runs PHD2's Guiding Assistant, with Dec backlash, on its moving star | a second computer and monitor about 5 m away, and guiding gear; not tried here |
 | This | how a reversal is taken up move by move, wrong-way and sideways motion, and the effect of each adjustment | a fixed light or wall; no stars |
 
 ## Without a telescope

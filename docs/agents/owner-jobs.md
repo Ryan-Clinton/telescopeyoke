@@ -245,6 +245,15 @@ way, 90% and 68% of what was asked (`docs/dec-investigation.md`, 17 December); m
 does now); the ST4 wire's pulses are not covered. Owed with those: `still` first, and
 the gear camera filming (`gearcam.py record`).
 
+### Short Dec moves through EQMod (needs: the mount powered on the cable with room to move; no sky, no light)
+
+The rig's link has been EQMod since 22 December, and `landmark.py lash` has only run on `eqdir`, `wifi` and `handset`.
+In EQMod's simulator (22 December) 60" moves at 120"/s for 0.5 s counted 0 to 94", and fresh reports a few seconds later
+said the same, so it was the simulated motion and not a stale reading; 2 s and 8 s moves counted 54 to 63". The
+simulated motor may be the cause. On the mount: ten `Mount.pulse` moves each way at 120"/s for 0.5 s and at 30"/s for 2 s,
+counts before and after. Within a few arcseconds of 60": run `lash` on the LED through EQMod and compare with `eqdir`.
+Uneven: `lash` refuses on that link and says to use `eqdir`. Until then `lash` runs on `eqdir`.
+
 ### Dark patch in the middle of the 183M's frames (14 December 2026)
 16 December: Altair's own help article (manuals/altair-help-articles.txt, "dew on the OUTSIDE of my TEC camera optical
 window") describes it: in very humid air the cooler outruns the window's built-in warmer and dew forms as a round spot in
