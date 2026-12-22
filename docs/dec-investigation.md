@@ -533,6 +533,10 @@ This section is current; everything dated before it is the history it came from,
 - The line the sideways figure is measured from: `lash` fits it through every matched move; the briefing's figures use the moves over 60% of their counts. Recomputed, the sideways peak differs by 0-3.2" on every reversal where both are available; on first legs (not reversals) by up to 10.2".
 - Not separated by the worm-block series: mesh clearance, the block's clamping, its alignment, distortion, tooth contact. The block has not been seen to move.
 - Still open: worm height and angle against the wheel; the wheel's height since the thrust bearing came out (3 December); wheel eccentricity (every run is at nearly one wheel position); the worm's radial bearing clearance; the axis bearing preload; the second brass gear on its shaft; the two brass gears' 85-95" (4 December, unloaded), which if unchanged is close to a third of the 299".
+- For the engineer in January: a gear software firm that read the briefing (14 December 2026) also puts it down
+  to too much backlash. Its advice: closing the mesh works only if the gears run true, with a runout of
+  perhaps 5 µm. Ours has not been measured, so measure the wheel's and the worm's runout before the mesh is
+  set closer. This is advice from a letter, not a finding: they have not seen the mount.
 - The end plug was found overtightened ("crunchy") on 30 November, before the rebuild; its limit has not been found since. The next adjustment (below) stops at any sign of binding.
 - PHD2's threshold, from its manual (openphdguiding.org/man/Tools.htm, Advanced_settings.htm): backlash compensation is recommended at 3 s of reversal delay or less, uni-directional Dec guiding above that. At 7.5"/s, 3 s is 22.5". 299" is about 40 s at that rate: an angular equivalent, not a delay PHD2 has measured.
 
