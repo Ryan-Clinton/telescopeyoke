@@ -195,6 +195,28 @@ TY_PASSES = {"mount": "mount.py", "tonight": "tonight.py", "shoot": "shoot.py", 
              "diagnose": "diagnose.py", "plan": "nightplan.py"}
 
 
+def ty_script(rest):
+    """The script `ty WORD ...` runs, or None for ty's own words: the table
+    above first, then any script of the project by its name (ty mount,
+    ty polaralign, ty sxwheel). `ty candidates` alone is ty's view, with a
+    field named it is candidates.py; `ty doctor` is doctor.py."""
+    if not rest:
+        return None
+    word = rest[0]
+    if word in TY_PASSES:
+        return TY_PASSES[word]
+    if word == "candidates" and not any(w for w in rest[1:] if not w.startswith("-")):
+        return None
+    if word in TY or (word in TY_READS and word not in ("doctor", "candidates")):
+        return None
+    if word.replace("_", "").isalnum() and (_SRC / f"{word}.py").is_file():
+        return f"{word}.py"
+    return None
+
+
+_SRC = Path(__file__).resolve().parent
+
+
 def script_of(word):
     """The script a command's first word names, or None: ./mount.py,
     mount.py, python3 mount.py and a full path are all mount.py."""
@@ -251,7 +273,7 @@ def script_run(argv):
         return script
     while len(rest) > 1 and rest[0] in ("--rig", "--camera"):
         rest = rest[2:]
-    return TY_PASSES.get(rest[0]) if rest else None
+    return ty_script(rest)
 
 
 def classify(argv):
@@ -263,8 +285,8 @@ def classify(argv):
     if script == "ty":
         while len(rest) > 1 and rest[0] in ("--rig", "--camera"):
             rest = rest[2:]           # which telescope or camera: the command after it decides
-        if rest and rest[0] in TY_PASSES:
-            script, rest = TY_PASSES[rest[0]], (rest if rest[0] == "bg" else rest[1:])
+        if ty_script(rest):
+            script, rest = ty_script(rest), (rest if rest[0] == "bg" else rest[1:])
         else:
             # ty's own words: its options (some taking a value) may come
             # before or after them, as argparse allows.
