@@ -56,6 +56,8 @@ SAY_EVERY_S = 60
 COLD_START_S = 120   # every look is said for this long after the cooler goes on: a plunge takes seconds
 RECOVERED_IN_S = 3600   # a recovery is over this long after it began, cold or not: nothing waits on it longer
 RECOVERING = ("resting", "resetting", "cooling")    # then "ready", "failed" or "cancelled"
+ENDED = config.DATA / "cache" / "keeper-ended.json"     # how the last cold session ended: warmed, or not
+SAFE = "safe to switch off."    # how warmed_words ends only when the warm-up is known to have finished
 HANDOVER = config.DATA / "cache" / "camera-handover.json"   # the target a cold hand-over leaves for the taker
 RECOVERY = config.DATA / "cache" / "cooler-recovery.json"   # the last time the keeper tried to recover by itself
 RECOVER_AGAIN_S = 12 * 3600     # one try a night: a second fault within this stays shut
@@ -275,7 +277,7 @@ def serve(cam, say=print, job=None):
     asking = {}                     # {pid: (its start, the settings it asked for)}: the jobs in a session
     failed = []                     # errors running in hold()
     global SESSION
-    ended = {"words": None, "broke": None}      # for told(), once the camera is closed
+    ended = {"words": None, "broke": None, "warmed": False}      # for told(), once the camera is closed
     status = {"ready": False, "sensor_c": None, "target_c": getattr(cam, "target", None), "began": float(os.environ.get("TY_SESSION") or time.time()), "users": []}
     SESSION = status["began"]
 
@@ -500,6 +502,7 @@ def serve(cam, say=print, job=None):
                               getattr(cam, "warm_from", None))
         say(f"camera: {warmed}")
         ended["words"] = None if quiet_end.is_set() else warmed
+        ended["warmed"] = warmed.endswith(SAFE)
         return off
 
     try:
@@ -601,6 +604,7 @@ def start(say=print):
         import activity
         with activity.job("keeper", kind="service") as job:
             ended = serve(cam, say=lambda line: print(line, flush=True), job=job)
+    record_end(ended)
     for path in (SOCKET, STATE):        # the camera is closed now
         try:
             path.unlink()
@@ -608,6 +612,25 @@ def start(say=print):
             pass
     told(ended, say=say)
     return {"started": True}
+
+
+def record_end(ended):
+    """How this cold session ended, kept once the camera is closed: the
+    positive evidence the night's end needs before saying the kit can come in
+    (22 December 2026: a keeper not answering is no proof it warmed)."""
+    import records
+    try:
+        records.write(ENDED, {"t": time.time(), "warmed": bool(ended.get("warmed")) and not ended.get("broke"),
+                              "broke": ended.get("broke"), "words": ended.get("words")})
+    except OSError:
+        pass
+
+
+def ended_since(since):
+    """The kept ending of a session that closed after `since`, or None."""
+    import records
+    kept = records.read(ENDED) or {}
+    return kept if kept and (kept.get("t") or 0) >= since else None
 
 
 def words(status):

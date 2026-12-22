@@ -1703,6 +1703,7 @@ def release_camera(popen=subprocess.Popen, night=True):
     if not keeper.running() and not keeper.recovering():
         return False
     import jobs
+    asked = time.time()
     warm = jobs.launch("keeper-stop", keeper_stop(), why="the camera let go: the slow warm-up", cwd=config.ROOT)
     if night and ready_to_come_in():
         # Said when it is true, not left for the person to guess (20 December
@@ -1710,7 +1711,8 @@ def release_camera(popen=subprocess.Popen, night=True):
         # Only when both are so, read after the warm-up: warming now starts
         # before the park, so its end alone is no proof the mount is home
         # (22 December 2026).
-        jobs.launch("ready-to-come-in", [sys.executable, str(Path(__file__).resolve()), "come-in-check"],
+        jobs.launch("ready-to-come-in", [sys.executable, str(Path(__file__).resolve()), "come-in-check",
+                                                  "--since", f"{asked:.0f}"],
                     after=(f"{warm}:ended",), why="tell the person whether the kit can come in", cwd=config.ROOT)
     if night:
         keep_sky_scores()
@@ -1719,10 +1721,12 @@ def release_camera(popen=subprocess.Popen, night=True):
     return True
 
 
-def come_in_words(state, keeper_holds):
+def come_in_words(state, keeper_holds, ending=None):
     """What the person is told once the warm-up has ended: ready to bring in
-    only when the mount reads parked AND the keeper has let the camera go;
-    otherwise which is not so."""
+    only when the mount reads parked AND the keeper has let the camera go
+    AND kept a finished warm-up since it was asked to (`ending`,
+    keeper.ended_since); otherwise which is not so. A keeper that has gone
+    quiet is no proof: it may have crashed, lost the USB or timed out."""
     wrong = []
     if state is None:
         wrong.append("the mount did not answer, so its park is not confirmed")
@@ -1730,15 +1734,19 @@ def come_in_words(state, keeper_holds):
         wrong.append(f"the mount is NOT parked ({state.get('state', 'where it was')})")
     if keeper_holds:
         wrong.append("the camera has NOT been let go (its keeper still holds it)")
+    elif ending is None:
+        wrong.append("the camera's warm-up has no recorded end, so it is not known to be warm")
+    elif not ending.get("warmed"):
+        wrong.append("the camera's warm-up did not finish" + (f" ({ending['words']})" if ending.get("words") else ""))
     if not wrong:
         return "Parked and the camera is warm and closed: the telescope is ready to bring in."
     return "NOT ready to bring in: " + "; ".join(wrong) + ". Please check before unplugging."
 
 
-def come_in_check(send=None, run=subprocess.run):
+def come_in_check(since=0, send=None, run=subprocess.run):
     import keeper
     import notify
-    words = come_in_words(mount_state(run), keeper.running())
+    words = come_in_words(mount_state(run), keeper.running(), keeper.ended_since(since))
     (send or notify.send)(words)
     print(words)
     return words.startswith("Parked")
@@ -2122,8 +2130,19 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
         else:
             if not state.get("at_home"):
                 mark("park asked")
-                go_home(home)
-                state = mount_state(run) or {}
+                try:
+                    go_home(home)
+                    state = mount_state(run) or {}
+                except Exception as problem:    # noqa: BLE001 - the rest of the night's end and its report still go
+                    # Not parked unless the axes say so; the rain watch and
+                    # the report below still run (22 December 2026).
+                    mark(f"park FAILED: {problem}")
+                    problems.append(f"the park failed ({problem})")
+                    try:
+                        state = mount_state(run) or {}
+                    except Exception:           # noqa: BLE001
+                        state = {}
+                    state = {"state": "where it was (the park failed)", **state}
             parked = bool(state.get("at_home"))
             mark("parked (by the axis readouts)" if parked else f"NOT parked: {state.get('state', 'where it was')}")
     if parked:
@@ -2787,7 +2806,7 @@ def main(argv=None):
                                           "a time means no dawn flats and the camera warmed as soon as it parks")
     ci.add_argument("when", nargs="?", help="HH:MM local, or all-night; left out, what was said tonight")
     ci.add_argument("why", nargs="?", default="")
-    sub.add_parser("come-in-check", help=argparse.SUPPRESS)
+    sub.add_parser("come-in-check", help=argparse.SUPPRESS).add_argument("--since", type=float, default=0)
     sub.add_parser("tidy", help="stop what was left watching for the night (the guider, sky, rain and run "
                                 "watches, the mount probe); the services stay")
     g = sub.add_parser("guard")
@@ -2865,7 +2884,7 @@ def main(argv=None):
     elif args.action == "end":
         sys.exit(0 if end(asked=True) else 1)     # the person's word: park and warm, no flats
     elif args.action == "come-in-check":
-        sys.exit(0 if come_in_check() else 1)
+        sys.exit(0 if come_in_check(args.since) else 1)
     elif args.action == "coming-in":
         if args.when:
             coming_in(args.when, args.why)

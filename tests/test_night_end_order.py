@@ -247,21 +247,43 @@ def test_a_failed_park_never_holds_the_warm_up_even_when_parking_raises(monkeypa
         order.append("park")
         raise OSError("the mount did not answer")
     monkeypatch.setattr(schedule, "go_home", home)
-    try:
-        schedule.end(say=said.append, send=send, asked=True)
-    except OSError:
-        pass
+    assert schedule.end(say=said.append, send=send, asked=True) is False
     assert order.index("warm") < order.index("park")
+    # GC-02: the exception is caught: the rain watch kept and the person told why.
+    assert "rain watch" in order
+    assert any(m.startswith("park FAILED") for m in _marks(said))
+    assert "could NOT be parked" in order[-1][1] and "the park failed (the mount did not answer)" in order[-1][1]
 
 
 def test_ready_to_bring_in_only_when_parked_and_the_camera_let_go():
     """GB-03: warming now starts before the park, so its end alone proves
     nothing about the mount."""
-    assert schedule.come_in_words({"at_home": True}, False).startswith("Parked and the camera")
+    warm = {"warmed": True}
+    assert schedule.come_in_words({"at_home": True}, False, warm).startswith("Parked and the camera")
     assert "NOT parked" in schedule.come_in_words({"at_home": False, "state": "tracking"}, False)
     assert "not confirmed" in schedule.come_in_words(None, False)
     assert "NOT been let go" in schedule.come_in_words({"at_home": True}, True)
     assert schedule.come_in_words({"at_home": False}, True).startswith("NOT ready")
+
+
+def test_ready_to_bring_in_needs_a_finished_warm_up_kept(tmp_path, monkeypatch):
+    """GC-01: a keeper gone quiet (crashed, USB lost, warm-up timed out) is
+    not a warm camera; only the keeper's own kept ending says so."""
+    import keeper
+    monkeypatch.setattr(keeper, "ENDED", tmp_path / "keeper-ended.json")
+    parked = {"at_home": True}
+    assert "no recorded end" in schedule.come_in_words(parked, False, keeper.ended_since(0))
+    keeper.record_end({"warmed": False, "broke": None, "words": "The camera's warm-up was cut short at -5.0 °C"})
+    told = schedule.come_in_words(parked, False, keeper.ended_since(0))
+    assert told.startswith("NOT ready") and "did not finish" in told and "cut short" in told
+    keeper.record_end({"warmed": True, "broke": "USB gone", "words": None})
+    assert schedule.come_in_words(parked, False, keeper.ended_since(0)).startswith("NOT ready")
+    keeper.record_end({"warmed": True, "broke": None, "words": None})
+    assert schedule.come_in_words(parked, False, keeper.ended_since(0)).startswith("Parked")
+    assert keeper.ended_since(time.time() + 60) is None      # an ending from before the warm-up was asked
+    assert keeper.warmed_words(True, 15.0, 14.0, True, -10.0).endswith(keeper.SAFE)
+    assert not keeper.warmed_words(False, 15.0, 14.0, True, -10.0).endswith(keeper.SAFE)
+    assert not keeper.warmed_words(True, -5.0, 14.0, False, -10.0).endswith(keeper.SAFE)
 
 
 def test_a_goal_is_pending_while_the_quality_pass_has_frames_to_judge(monkeypatch):
