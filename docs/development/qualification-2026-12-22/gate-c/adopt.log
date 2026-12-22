@@ -1,0 +1,15 @@
+jobs --adopt on a disposable job, demo install (TY_DATA=/tmp/claude-1000/s/107954146632/scratchpad/gb-data, its own jobs machine); code 906fbca8
+=== 12:28:13 UT: the old session starts a disposable job (60 s, then exit 3 so its end is an event)
+20261222-122813-qual-disposable-bcf5da running  log: /tmp/claude-1000/s/107954146632/scratchpad/gb-data/cache/jobs/20261222-122813-qual-disposable-bcf5da/log.txt
+=== 12:28:14 UT: the new session adopts it: CLAUDE_CODE_SESSION_ID=qual-new-4e5f6a7b ./ty jobs --adopt qual-old-0a1
+this session now answers for qual-old's jobs, events and busy-until
+=== 12:28:14 UT: the new session's view
+Running:
+  qual-disposable (running)
+Computer: load 7.9 on 8 cores, 0 of 6 threads reserved, memory 10.0 of 22.8 GB free, disk 2.8 GB free
+=== 12:28:15 UT: the new session waits for its next event (as the Stop hook arms it)
+new session woke: 12:29 UT qual-disposable failed: exit 3 [20261222-122813-qual-disposable-bcf5da:end]
+new session woke: --- wait-event exit 0 at 12:29:16 UT
+the old session's jobs view mentions qual-disposable: 0 times (handed over)
+=== 12:29:35 UT: the new session acks it
+1 event marked dealt with

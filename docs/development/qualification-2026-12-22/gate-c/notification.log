@@ -1,0 +1,5 @@
+=== 12:31:34 UT, code 906fbca8: ./ty notify (the real sender, to the owner's phone)
+sent
+--- exit 0
+--- cache/sent.jsonl, last line:
+{"time": 1797942694.9594042, "sent": 1, "text": "TelescopeYoke qualification (Gate C): a test notification. Nothing needs doing.", "pictures": [], "animations": []}
