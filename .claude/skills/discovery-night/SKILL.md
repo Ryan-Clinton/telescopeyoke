@@ -85,7 +85,9 @@ is `docs/agents/setup-routine.md` step 6b.
 
    `NEW TRANSIENT`: weigh it by docs/discovery/design.md, "What is worth dropping
    everything for". One on a near galaxy found within two days, or T CrB erupting, is said
-   first, before the plan. Changing work already agreed for one takes the owner's word.
+   first, before the plan. The night's agreed work is interrupted for one of these
+   two without asking (docs/charter.md): `./ty schedule defer`, follow it, say so, then the
+   deferred step again. Anything else on the list waits for the talk.
 
    Asked for the research or the papers: `./ty research` and `./ty night`'s
    `papers`. Then the research queue in one line (waiting, to ask again,

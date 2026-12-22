@@ -10,7 +10,11 @@ night outside, the objective is what the evening's talk agrees: which
 programmes, targets and pictures the night is for, and the fallbacks. The
 agent brings the evidence and a recommendation to that talk. A target that is
 visible, or that another project asks for (`askedfor.py`), is a candidate for
-it and becomes the night's work only when agreed there. The talk starts
+it and becomes the night's work only when agreed there, with one standing
+exception (the owner, 22 December 2026): T CrB erupting, or a supernova on a
+near galaxy within two days of its discovery and 17.5 or brighter, interrupts
+the agreed work without asking (`docs/discovery/design.md`, "What is worth
+dropping everything for"). The talk starts
 from the agent's written briefing (`docs/night-planner.md`). Once agreed, the
 plan, its order, its changes, the experiments, the fallbacks, when to stop.
 The owner is asked only for hands on the kit, for authority that is theirs
