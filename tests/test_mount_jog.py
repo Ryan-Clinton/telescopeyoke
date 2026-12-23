@@ -21,10 +21,13 @@ pytestmark = pytest.mark.usefixtures("pretend_time")     # tests/conftest.py: no
 
 
 @pytest.fixture(params=["handset", "board"])
-def scope(request, monkeypatch):
+def scope(request, monkeypatch, tmp_path):
     """The pretend mount after a GoTo to M31: through the pretend handset,
     and through direct.py on the pretend motor board, the Wi-Fi adapter's
     path that the owner's mount uses (3 December 2026)."""
+    # Each pretend mount's own clock: one kept by another test's handset sent
+    # the board, whose clock is right, somewhere else (23 December 2026).
+    monkeypatch.setattr(mount, "CLOCK_FILE", tmp_path / "clock.json")
     if request.param == "board":
         monkeypatch.setenv("TY_DEMO_BOARD", "0,90")
     m = mount.Mount(None, watch=False, demo=True)
@@ -138,3 +141,19 @@ def test_ra_jog_at_the_meridian_keeps_its_side():
     before = m.axes()
     m.jog("ra", 3, SITE, time.monotonic(), hold=0)
     assert abs(m.axes()[1] - before[1]) < 0.2      # Dec axis untouched: no change of side
+
+
+@pytest.mark.parametrize("wrong", [0, 100, 200, 300])
+def test_a_wrong_handset_clock_does_not_move_the_limits(monkeypatch, tmp_path, wrong):
+    """23 December 2026: the limits were judged from the RA the handset says,
+    so a jog near M31, 56° up, was refused as 19° up at one hour of the day and
+    allowed at another. A handset whose clock is wrong still says where it is."""
+    monkeypatch.setattr(mount, "CLOCK_FILE", tmp_path / "clock.json")
+    m = mount.Mount(None, watch=False, demo=True)
+    right = m.s.sidereal
+    m.s.sidereal = lambda: (right() + wrong) % 360
+    m.goto_target("M31", SITE)
+    ra, dec = m.true_radec(SITE)
+    target = mount.find_target("M31")
+    assert abs(mount.wrap(ra - target["ra"])) < 1 and abs(dec - target["dec"]) < 1
+    m.jog("dec", 3, SITE, time.monotonic(), hold=0)

@@ -1495,7 +1495,7 @@ class Mount:
         if not span or span > 1.0:
             raise Refusal("INVALID_REQUEST", "Speed 1-4 only, and at most 1° of Dec from where it starts.")
         if not self.at_home():
-            ra, dec = self.radec()
+            ra, dec = self.true_radec(site)
             for way in (1, -1):
                 check_target({"ra": ra, "dec": max(-90.0, min(90.0, dec + way * span))}, site,
                              f"Dec {way * span:+.2f}° from here")
@@ -1645,7 +1645,7 @@ class Mount:
                 # 10° Dec test from home).
                 return self.nudge(abs(degrees), hold)
             raise Refusal("GOTO_REFUSED", "At home: jog dec tips Dec out and back from here (not --one-way); an RA jog or a one-way step starts anywhere else.")
-        ra, dec = self.radec()
+        ra, dec = self.true_radec(site)
         for way in (1, -1):      # which sky way the axis turns depends on the side: check both
             to = {"ra": (ra + way * degrees) % 360, "dec": dec} if axis == "ra" else \
                 {"ra": ra, "dec": max(-90.0, min(90.0, dec + way * degrees))}
@@ -1751,6 +1751,14 @@ class Mount:
                  + " Pointing errors measured before this no longer apply and will be measured again.")
         return {"handset_time": said, "clock_offset_deg": round(after, 3),
                 "clock_offset_before_deg": None if before is None else round(before, 3)}
+
+    def true_radec(self, site):
+        """radec() by the true sidereal time: a handset whose clock is wrong
+        says an RA wrong by as much, and the limits judged from it were for
+        another place on the sky (23 December 2026). Read afresh, not from
+        the kept clock, so it holds for any link."""
+        ra, dec = self.radec()
+        return (ra - wrap(self.handset_sidereal() - true_sidereal(site))) % 360, dec
 
     def save_clock(self, site):
         offset = wrap(self.handset_sidereal() - true_sidereal(site))
@@ -2179,7 +2187,7 @@ def not_on_sky(site=None, port=None):
         if mount.at_home():
             return ("the tube is at home, pointing at the pole across the house. Point it at open sky "
                     "first: ./ty polaralign --clearest names the field furthest from what is in the way, then ./ty mount goto it.")
-        ra, dec = mount.radec()
+        ra, dec = mount.true_radec(site)
     except Exception as error:      # noqa: BLE001 - any failure to read is an unknown pointing
         return f"where the tube points is unknown ({getattr(error, 'message', error)}); read ./ty mount status first."
     hour_angle, dec, altitude = where({"ra": ra, "dec": dec}, site)
