@@ -126,7 +126,7 @@ are the evidence.
 | Live stream on Twitch and YouTube | ✅ In use | since 20 October and 1 November |
 | The companion (another observatory's NINA and PHD2 night) | ⚠️ Partly | published logs of three other observatories, and the owner's own frames; never a stranger's frames and logs together, never live beside another observatory |
 | The application window | ⚠️ Partly | the demo only, on Ubuntu |
-| Windows | ⚠️ Partly | camera frames indoors; no mount driven |
+| Windows | ⚠️ Partly | camera frames indoors; from the 0.5.0 zip on Windows 11 (Python 3.12, its libraries already there), `.\ty` ran the planner's demo, the pretend mount's GoTo to M31, the doctor and the night analysis, which measured one real frame and left out two stacks (23 December 2026); `install.ps1` and the application's window untried; no mount driven |
 | Several rigs at once, `--probe` | 🧪 Simulated | |
 
 Two things anyone using it should know. The 183C exposed for less time than

@@ -244,8 +244,9 @@ On Windows, in the project folder:
 
 `.\ty` is `ty.cmd`, which runs `python ty`. Since 22 December 2026 the scripts
 are in `scripts/`, so `python mount.py` works only in the older releases, whose
-scripts are beside `ty`. **Not yet tried on a Windows machine since that
-move.** The rest of this section writes the newer form.
+scripts are beside `ty`. Tried from the 0.5.0 zip on Windows 11 on
+23 December 2026: the planner, the pretend mount's GoTo, the doctor and the
+night analysis. `install.ps1` itself is still untried. The rest of this section writes the newer form.
 
 1. Install 64-bit Python 3.11 or newer from python.org, ticking "Add
    python.exe to PATH". Then, in PowerShell in the project folder:

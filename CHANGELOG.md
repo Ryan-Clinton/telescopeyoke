@@ -145,6 +145,9 @@ What it has that 0.4.2 (20 November 2026) does not, by what it is for. How far e
 
 ### Installing, the demo and the source
 
+- **`.\ty` works on Windows 11** (23 December): the planner, the pretend mount,
+  the doctor and the night analysis ran from this release's zip. The installer
+  and the application's window are still untried there.
 - **The scripts are in `scripts/`, and every command is `./ty NAME`** (22
   December 2026): the root keeps `ty`, the installers, the project files and the
   install's data. **Anything that ran `./mount.py` or `python mount.py` changes
