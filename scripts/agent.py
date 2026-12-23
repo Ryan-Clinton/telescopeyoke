@@ -21,7 +21,7 @@ from planning.programmeplan import PROGRAMMES, discovery_tonight, last_run, prog
 
 ROOT = config.ROOT
 WEB = config.DATA / "web"
-VERSION = "0.4.2"
+VERSION = "0.5.0"
 _night_cache = {}
 
 

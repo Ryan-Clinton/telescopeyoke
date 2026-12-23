@@ -9,8 +9,7 @@ replace your imaging software, and needs no AI agent.
 [Make a horizon file](#make-a-horizon-file-for-another-program) is the whole
 job, start to finish.
 
-*Where it stands, 22 December 2026:* on the `main` branch, not in release
-0.4.2. The files have been written from one real garden's skyline and from a
+*Where it stands, 22 December 2026:* in release 0.5.0 and later. The files have been written from one real garden's skyline and from a
 made-up one; nobody has loaded them in the other programs yet.
 
 ## What it is for

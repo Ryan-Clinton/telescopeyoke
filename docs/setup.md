@@ -237,7 +237,7 @@ has and has not been proven there is in [the table](validation.md#what-has-been-
 **Typing the commands.** These documents write them for Linux, as `./ty NAME`.
 On Windows, in the project folder:
 
-| Written here | From a clone of the repository | In release 0.4.2 and earlier |
+| Written here | Release 0.5.0 and later, or a clone | In release 0.4.2 and earlier |
 |---|---|---|
 | `./ty mount goto M27` | `.\ty mount goto M27` | `python mount.py goto M27` |
 | `./ty doctor` | `.\ty doctor` | `python doctor.py` |
@@ -245,7 +245,7 @@ On Windows, in the project folder:
 `.\ty` is `ty.cmd`, which runs `python ty`. Since 22 December 2026 the scripts
 are in `scripts/`, so `python mount.py` works only in the older releases, whose
 scripts are beside `ty`. **Not yet tried on a Windows machine since that
-move.** The rest of this section writes the clone's form.
+move.** The rest of this section writes the newer form.
 
 1. Install 64-bit Python 3.11 or newer from python.org, ticking "Add
    python.exe to PATH". Then, in PowerShell in the project folder:
@@ -348,7 +348,7 @@ used with a real mount or camera.
 
 To move to a newer release, close TelescopeYoke and stop anything running
 from the old folder (an imaging run, the status page's service) and unpack
-the new one beside it. An install made fresh from 0.4.3 on keeps your
+the new one beside it. An install made fresh from 0.5.0 on keeps your
 settings and files apart from the program, in
 `~/.local/share/telescopeyoke/data` (on Windows,
 `%LOCALAPPDATA%\TelescopeYoke\data`): the new folder finds them there, so

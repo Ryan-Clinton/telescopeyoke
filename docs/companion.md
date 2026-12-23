@@ -54,32 +54,30 @@ the companion for you.
 ## Running it (Windows)
 
 The companion is in release 0.4.1 and later:
-[download TelescopeYoke-v0.4.2.zip](https://github.com/Ryan-Clinton/telescopeyoke/releases/download/v0.4.2/TelescopeYoke-v0.4.2.zip)
+[download TelescopeYoke-v0.5.0.zip](https://github.com/Ryan-Clinton/telescopeyoke/releases/download/v0.5.0/TelescopeYoke-v0.5.0.zip)
 (or `git clone https://github.com/Ryan-Clinton/telescopeyoke` for the newest code),
 unpack it, and install as [Setup](setup.md) says for Windows (Python 3.11
 or newer, then `install.ps1`). No `config.toml` is needed for this. Then,
-in the TelescopeYoke folder. The commands below are for **the release zip**,
-0.4.2. In a clone of the repository the scripts have moved: there, type
-`.\ty companion` in place of `python companion.py` (on Linux `./ty companion`),
-the rest of the line the same. That form has not yet been tried on a Windows
-machine.
+in the TelescopeYoke folder. On Linux type
+`./ty companion` in place of `.\ty companion`, the rest of the line the same. (In
+release 0.4.2 and earlier it is `python companion.py`.)
 
 ```
-python companion.py check "C:\path\to\tonights\frames"
+.\ty companion check "C:\path\to\tonights\frames"
 ```
 
 says what it can read: how many frames, and what their headers give (the
 target, filter, exposure, temperatures, pixel scale). Then either, live:
 
 ```
-python companion.py watch "C:\path\to\tonights\frames" --phd2 127.0.0.1:4400
+.\ty companion watch "C:\path\to\tonights\frames" --phd2 127.0.0.1:4400
 ```
 
 (PHD2's server on: Tools > Enable Server), which prints a line for each new
 frame and a NOTE only when something changes; or the morning after:
 
 ```
-python companion.py report "C:\path\to\tonights\frames" --phd2-log "C:\Users\NAME\Documents\PHD2\PHD2_GuideLog_DATE.txt"
+.\ty companion report "C:\path\to\tonights\frames" --phd2-log "C:\Users\NAME\Documents\PHD2\PHD2_GuideLog_DATE.txt"
 ```
 
 which measures the night's frames and says where the time went, setup by
@@ -129,7 +127,7 @@ and errors. A gap between frames is then explained by what NINA logged in
 it, with the minutes each step took:
 
 ```
-python companion.py report "C:\path\to\frames" --phd2-log "...\PHD2_GuideLog_DATE.txt" --nina-log "...\NINA\Logs\DATE.log"
+.\ty companion report "C:\path\to\frames" --phd2-log "...\PHD2_GuideLog_DATE.txt" --nina-log "...\NINA\Logs\DATE.log"
 ```
 
 Each exposure is given its purpose: **autofocus** or **plate solving** by
@@ -149,7 +147,7 @@ where PHD2 said it was guiding with far fewer guide steps than its cycle
 makes:
 
 ```
-python companion.py report --nina-log "...\DATE.log" --phd2-log "...\PHD2_GuideLog_DATE.txt" --night 2026-11-07
+.\ty companion report --nina-log "...\DATE.log" --phd2-log "...\PHD2_GuideLog_DATE.txt" --night 2026-11-07
 ```
 
 `--night` keeps one night (noon to noon) of a log covering several;

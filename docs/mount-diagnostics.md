@@ -16,8 +16,8 @@ adjustment**: turn one screw, run the same test, and see whether it helped.
 
 **How far it is proven:** one Sky-Watcher EQ3 Pro, one telescope and camera,
 4 to 13 December 2026: 56 runs kept, 4,068 moves, 99% of the pictures
-matched. No other mount has been tried. It is on the `main` branch only, not
-in release 0.4.2.
+matched. No other mount has been tried. It is in release 0.5.0
+and later.
 
 ## What it tells you
 

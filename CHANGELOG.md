@@ -4,10 +4,15 @@ What each release changed, in short, with a link to where it is explained.
 This is history: how to use a feature is in the guides, and what has been
 proven is `docs/validation.md` ("Current conclusions").
 
-## Not yet released
+## 0.5.0: guiding by PHD2, focus by Ekos, and the mount tested without stars
 
-What `main` has that release 0.4.2 (20 November 2026) does not, by what it is
-for. How far each is proven is in
+23 December 2026. **Upgrading: commands are now `./ty NAME`** (Windows:
+`.\ty NAME`), and the project's own guider and autofocus are gone: guiding needs
+PHD2, and motor autofocus needs Ekos and an INDI focuser. It is still an
+experimental preview that has driven one mount, the author's EQ3 Pro; no mount
+has been driven from Windows.
+
+What it has that 0.4.2 (20 November 2026) does not, by what it is for. How far each is proven is in
 [Validation](docs/validation.md#current-conclusions).
 
 ### Handed to established software, ours removed
@@ -89,6 +94,9 @@ for. How far each is proven is in
   refuses an arrival more than 1° off (`GOTO_NOT_ARRIVED`). An imaging run
   stops when 12 good frames in a row will not line up after its re-centre,
   frame count or not (Tabby that night: 92 frames, 1 usable).
+- **A jog's limits are judged by the true sky** (23 December): with a handset whose
+  clock was wrong they were judged for another place, and let through or refused by
+  the hour of the day.
 - **One command moves the mount at a time** (`mount.py`): the first to
   move it holds it, with the commands it starts; another's move is refused
   with `MOUNT_IN_USE`; stop always goes through.

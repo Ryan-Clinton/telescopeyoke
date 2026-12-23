@@ -20,9 +20,9 @@ night with it, while ordinary code, not the AI, decides what may move.
 **In real use:** 10,025 frames kept, 51.4 hours of exposure, over 30 observing
 nights from 3 October to 20 December 2026 (`./ty stats`).
 
-> **What you are reading about.** This page describes the `main` branch. The
-> release to download, **0.4.2** (20 November 2026), is a month older and
-> lacks much of it: [what is in which](#release-or-development-version).
+> **The release to download is 0.5.0** (23 December 2026). This page describes
+> the `main` branch, which can move ahead of it:
+> [which to use](#release-or-development-version).
 
 > **New to motorised telescopes?** Start with
 > **[From box to first galaxy](docs/first-night.md)**: a first night, step by
@@ -153,8 +153,7 @@ Each is marked with how far it has been proven: **sky** (under real stars),
 
 ## Measured on the telescope
 
-Each with its method and limits in [Results](docs/results.md). The December
-ones ran on code later than release 0.4.2:
+Each with its method and limits in [Results](docs/results.md):
 
 | | What | When |
 |---|---|---|
@@ -204,25 +203,23 @@ the measuring of the rig, and the search for new objects.
 On Ubuntu or Debian:
 
 ```bash
-wget https://github.com/Ryan-Clinton/telescopeyoke/releases/download/v0.4.2/TelescopeYoke-v0.4.2.zip
-unzip TelescopeYoke-v0.4.2.zip
-cd TelescopeYoke-v0.4.2
+wget https://github.com/Ryan-Clinton/telescopeyoke/releases/download/v0.5.0/TelescopeYoke-v0.5.0.zip
+unzip TelescopeYoke-v0.5.0.zip
+cd TelescopeYoke-v0.5.0
 ./install.sh --demo           # the Python libraries, then TelescopeYoke (demo) opens
 ```
 
 On Windows 10 or 11: install 64-bit Python 3.11 or newer from python.org
 (tick "Add python.exe to PATH"),
-[download TelescopeYoke-v0.4.2.zip](https://github.com/Ryan-Clinton/telescopeyoke/releases/download/v0.4.2/TelescopeYoke-v0.4.2.zip),
+[download TelescopeYoke-v0.5.0.zip](https://github.com/Ryan-Clinton/telescopeyoke/releases/download/v0.5.0/TelescopeYoke-v0.5.0.zip),
 unpack it, and double-click **`try-demo.cmd`**. Not yet run on a real Windows
 machine: on Windows the camera has taken frames indoors, but `try-demo.cmd`,
 `install.ps1`, the Start Menu entries and the application's window are untried.
 
-The `main` branch's demo goes further. With PHD2 installed, a guided run
+With PHD2 installed, a guided run
 goes through PHD2's own simulator, and faults can be made on purpose:
 
 ```bash
-git clone https://github.com/Ryan-Clinton/telescopeyoke && cd telescopeyoke
-./install.sh --demo
 TY_DEMO=1 ./ty simulator sky --cloud on       # or --unplugged on, or --focus 6
 ```
 
@@ -260,7 +257,7 @@ AI agent.
 .\ty companion report "D:\Astro\2026-11-18" --phd2-log "PHD2_GuideLog_2026-11-18.txt"
 ```
 
-(In the 0.4.2 zip, `python companion.py report ...`; on Linux, `./ty companion report ...`.)
+(On Linux, `./ty companion report ...`.)
 [The companion's guide](docs/companion.md) ·
 [a worked example](https://ryanclinton.uk/projects/telescopeyoke/nina-phd2-night-analysis/)
 
@@ -275,7 +272,7 @@ it needs no AI agent and, with a phone, no telescope.
 [The guide, start to finish](docs/skyline.md#make-a-horizon-file-for-another-program) ·
 [example files from a made-up garden](docs/examples/made-up-skyline/)
 
-*On `main`, not in 0.4.2. Files written from one real garden; not yet loaded
+*Files written from one real garden; not yet loaded
 in the other programs.*
 
 ### Test your mount without clear skies
@@ -290,7 +287,7 @@ helped. Afterwards go back to NINA, Ekos or PHD2; no AI agent is needed.
 [The guide](docs/mount-diagnostics.md) ·
 [two weeks of it on one EQ3 Pro](docs/dec-investigation.md)
 
-*On `main`, not in 0.4.2. Hardware: one EQ3 Pro, 56 runs; EQ5, HEQ5 and EQ6
+*Hardware: one EQ3 Pro, 56 runs; EQ5, HEQ5 and EQ6
 untried, and reports wanted. It measures the drive, not tracking or periodic
 error.*
 
@@ -305,20 +302,15 @@ error.*
 
 ## Release or development version?
 
-| | Release 0.4.2 | The `main` branch |
+| | Release 0.5.0 | The `main` branch |
 |---|---|---|
-| Get it | [the zip](https://github.com/Ryan-Clinton/telescopeyoke/releases/tag/v0.4.2), 20 November 2026 | `git clone` |
+| Get it | [the zip](https://github.com/Ryan-Clinton/telescopeyoke/releases/tag/v0.5.0), 23 December 2026 | `git clone` |
 | Kind | an experimental hardware preview | what the author's telescope runs, changing daily |
-| Commands | `./mount.py`, `python mount.py`, and `./ty` for some | `./ty NAME` for everything; the scripts are in `scripts/` |
-| Guiding | the project's own guider, or PHD2 | PHD2 only |
-| Autofocus | the project's own | Ekos, with an INDI focuser |
-| Star brightness | the project's own | Photutils in `photometry.py`; `starwatch.py` still the project's own |
-| Rain and cloud | RainViewer radar and our own satellite reading | Met Office radar, pySTEPS, IMPROVER, EUMETSAT's cloud mask |
-| Only on `main` | | the evening's briefing, requests from other projects, the security-camera skyline and cloud map, the skyline as files for other programs (`skylineexport`), the mount tested on a fixed light, the job board, a checked second copy of the data, the guided demo |
 
-[Everything that changed since 0.4.2](CHANGELOG.md#not-yet-released).
+Coming from 0.4.2: commands are now `./ty NAME`, guiding is PHD2's only, and
+motor autofocus is Ekos's. [Everything that changed](CHANGELOG.md).
 **0.4.1 does not refuse a GoTo to a named target within 40° of the Sun**:
-move to 0.4.2, or use 0.4.1's GoTo by night only.
+move to 0.5.0, or use 0.4.1's GoTo by night only.
 
 ## Hardware
 
