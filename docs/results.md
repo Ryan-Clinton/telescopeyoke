@@ -156,6 +156,18 @@ yet found anything new.
 - **Record:** `./ty fadestudy` remakes it from the kept runs;
   `cache/fadestudy.json` on the author's computer.
 
+## How small a dip could be measured? 23 December 2026
+
+- **Evidence:** kept frames measured again, and a calculation; nothing new observed.
+- **Question:** could this telescope measure dips of 175 and 261 ppm lasting 1.4 h, and what stops it?
+- **With:** WASP-12 (183C, 3 h), M33 in L (183M, 1.6 h) and IC405 in Ha (183M, 2.9 h).
+- **How:** `./ty precision SESSION --floor` and `--budget`.
+- **Result:** no. Light and the air's flicker alone leave about 650-800 ppm on one dip of a G 10.5 star, so hundreds of dips
+  would be needed. The present camera's scatter falls as random noise for as long as it could be followed: about 4 mmag in
+  20 minutes at G 13-14, 19 at G 15-16.
+- **Limits:** the present camera's floor over a whole dip is not known; it needs one long run on a bright field.
+- **Record:** [the assessment](photometry-limits.md).
+
 ## Three stars asked for by another project: 20 December 2026
 
 - **Evidence:** real-sky observation.

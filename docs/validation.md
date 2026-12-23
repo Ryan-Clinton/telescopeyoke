@@ -107,7 +107,7 @@ are the evidence.
 | Interrupting the schedule for one, and resuming | 🧪 Simulated | 22 December, in the demo: M31 deferred, a transient imaged, M31 taken up again |
 | A new transient followed and measured | 🔲 Built | never under real stars. The rehearsal kept 7 frames where 8 are needed, so it gave no brightness |
 | One star's brightness (Photutils) | ⚠️ Partly | about 0.02 mag from night to night, one field ([20 December](nights/2026-12-20/photometry.md)) |
-| How small a fade it would see | ⚠️ Partly | by fades planted in the measured brightness of eight recorded runs, 21 December: on Tabby's star 0.10 mag always found, 0.03 mag in one run of five; on the three requested stars 0.30 mag always found, 0.10 mag not reliably ([result](results.md#how-small-a-fade-would-be-seen-21-december-2026)) |
+| How small a fade it would see | ⚠️ Partly | by fades planted in the measured brightness of eight recorded runs, 21 December: on Tabby's star 0.10 mag always found, 0.03 mag in one run of five; on the three requested stars 0.30 mag always found, 0.10 mag not reliably ([result](results.md#how-small-a-fade-would-be-seen-21-december-2026)). A dip of a few hundred parts per million is out of reach, by kept frames and a calculation, 23 December ([assessment](photometry-limits.md)) |
 | Stars another project asks for (`askedfor.py`) | ⚠️ Partly | three observed and measured on 20 December, on nights outside their events: a first usual level for each, and no finding. No predicted event has been observed |
 | Exoplanet transits | ⚠️ Partly | one attempt, WASP-12 b: dimming seen, not a detection |
 | Photometric hold (`shoot.py --hold`) | 🧪 Simulated | |

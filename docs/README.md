@@ -67,6 +67,7 @@ Want to read or change the code: [Architecture](architecture.md).
 |---|---|---|
 | [Results so far](results.md) | record | Each real result as question, method, result and limits: the self-centring GoTo, the mount measured, WASP-12 b, the nova patrol, Kepler, the 183M's first M33. |
 | [Validation](validation.md) | record | What is proven now, in one table; under it the dated accounts, some by month ([October](validation/2026-10.md), [November](validation/2026-11.md)), and the [earlier summaries](validation/earlier-summaries.md) it replaced. |
+| [How small a dip could be measured](photometry-limits.md) | record | Kept frames and a calculation, 23 December 2026: what limits the photometry of a bright star, and what a larger telescope or a darker site would change. |
 | [Looking for something new](discovery.md) | guide and specification | The discovery station: novae in M31 and M33, transits, public alerts, and its phases. |
 | [Tabby's star](tabby-flagship.md) | record | A paper's orbital-period windows rebuilt from Kepler's data, and the programme that follows. |
 | [Why the Dec drive loses motion](dec-investigation.md) | record | Weeks of measurements on an EQ3 Pro's worm drive; the [engineering briefing](nights/2026-12-10/engineering-briefing.md) is its summary for gear people. |

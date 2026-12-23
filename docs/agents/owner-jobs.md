@@ -510,6 +510,8 @@ Every master in `calibration/INDEX.md` is at offset 80, so none matches the new 
   in `docs/results/`; from them set `instrument.PHOTOMETRY_GAIN` (unity) and `starwatch.LINEAR_ADU`
   (3800 now, a guess). SharpCap's developer found his 183M differed from Altair's figures
   (https://forums.sharpcap.co.uk/viewtopic.php?t=674).
+- One precision night (clear, four hours unbroken, a bright field): the present camera's photometric floor. The plan is in
+  `docs/photometry-limits.md`. It competes with the discovery nights: only when an evening's talk agrees it.
 - Tabby at 16 s, gain 400: on its first night check the star and its comparisons stay well under the
   top of the range (no clipped peaks); shorten the frames if not.
 - Nothing restacked: the existing stacks keep their own calibration.
