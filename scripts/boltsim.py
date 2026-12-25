@@ -25,7 +25,7 @@ import kstarsdev
 
 HOME = ekospolar.HOME.with_name("boltsim")
 MOUNT = "Sky-Watcher EQ3 / EQ3-2 / EQ3 Pro"
-BOLTS = {"east bolt": ("az", 1), "west bolt": ("az", -1), "rear bolt": ("alt", 1), "front bolt": ("alt", -1)}
+BOLTS = {"right bolt": ("az", 1), "left bolt": ("az", -1), "rear bolt": ("alt", 1), "front bolt": ("alt", -1)}
 PARTS = {"": 0, "⅛": 1 / 8, "¼": 1 / 4, "⅜": 3 / 8, "½": 1 / 2, "⅝": 5 / 8, "¾": 3 / 4, "⅞": 7 / 8}
 MOST_TURNS = 40
 
