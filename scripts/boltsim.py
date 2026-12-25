@@ -85,7 +85,7 @@ def asked(kind, payload):
         return payload["message"], ask
 
 
-def align(pretend, learn, say=print):
+def align(pretend, learn, east=False, say=print):
     import mount
     site = config.example()["site"]
     began = time.monotonic()
@@ -98,13 +98,15 @@ def align(pretend, learn, say=print):
         ekos.axis(west, -pretend.error["alt"] * 60, zero)
         return west
     try:
-        ra = (mount.true_sidereal(site) - 10) / 15      # as ekospolar.sim(): no step crosses the meridian
+        # As ekospolar.sim(): 10° from the meridian and away from it, so no step crosses it.
+        way = 1 if east else -1
+        ra = (mount.true_sidereal(site) + way * 10) / 15
         first = place()
         ekos.goto(ra, 50)
         say(f"  the pretend mount: {pretend}; its bolts have {pretend.slack} turn of slack")
         settings = {"pAHExposure": 2, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                    "boltMount": MOUNT}
-        _, error = ekospolar.measure(live, lambda n: ekos.goto(ra - n * ekospolar.STEP / 15, 50), settings, say)
+                    "boltMount": MOUNT, "pAHDirection": "East" if east else "West"}
+        _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
         at = len(live.said)
         live.tell("polar_refresh", value=2)
@@ -145,11 +147,12 @@ def main():
     parser.add_argument("--altitude", type=float, default=24.0, help="arcminutes it is too high")
     parser.add_argument("--rates", type=float, nargs=2, default=(1.92, 1.5), metavar=("AZ", "ALT"),
                         help="degrees a turn of the bolts moves it")
+    parser.add_argument("--east", action="store_true", help="east of the meridian, not west (another star field)")
     parser.add_argument("--learn", action="store_true", help="run the guide's learning program first")
     args = parser.parse_args()
     if os.environ.get("TY_POLAR_SEALED") == "1":
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
-        sys.exit(align(pretend, args.learn, lambda text: print(text, flush=True)))
+        sys.exit(align(pretend, args.learn, args.east, lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
