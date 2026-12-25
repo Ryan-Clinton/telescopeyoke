@@ -2449,8 +2449,8 @@ def install(say=print, run=subprocess.run, home=None):
         # KillMode=process: the rain watch the guard starts outlives the
         # oneshot (17 December 2026: systemd killed it as the guard ended).
         f"[Service]\nType=oneshot\nKillMode=process\nWorkingDirectory={root}\n"
-        f"ExecStart={sys.executable} {root / 'jobs.py'} bg night-end-guard --wait --kind routine -- "
-        f"{sys.executable} {root / 'schedule.py'} guard\n", encoding="utf-8")
+        f"ExecStart={sys.executable} {config.SRC / 'jobs.py'} bg night-end-guard --wait --kind routine -- "
+        f"{sys.executable} {config.SRC / 'schedule.py'} guard\n", encoding="utf-8")
     (place / "ty-night-end.timer").write_text(
         "[Unit]\nDescription=telescopeyoke: check every 10 minutes whether the night is over\n\n"
         "[Timer]\nOnBootSec=10min\nOnUnitActiveSec=10min\n\n[Install]\nWantedBy=timers.target\n",
@@ -2465,8 +2465,8 @@ def install(say=print, run=subprocess.run, home=None):
     (place / "ty-satellite.service").write_text(
         "[Unit]\nDescription=telescopeyoke: keep the newest satellite picture and the cloud's approach\n\n"
         f"[Service]\nType=oneshot\nWorkingDirectory={root}\nTimeoutStartSec=8min\n"
-        f"ExecStart={sys.executable} {root / 'jobs.py'} bg satellite --wait --kind routine -- "
-        f"{sys.executable} {root / 'clouds.py'} --approach\n", encoding="utf-8")
+        f"ExecStart={sys.executable} {config.SRC / 'jobs.py'} bg satellite --wait --kind routine -- "
+        f"{sys.executable} {config.SRC / 'clouds.py'} --approach\n", encoding="utf-8")
     (place / "ty-satellite.timer").write_text(
         "[Unit]\nDescription=telescopeyoke: the satellite's pictures kept every 10 minutes\n\n"
         "[Timer]\nOnBootSec=2min\nOnUnitActiveSec=10min\n\n[Install]\nWantedBy=timers.target\n",

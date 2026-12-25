@@ -382,14 +382,18 @@ def unit(root=None, python=None, data=None, port=8080, bind="0.0.0.0"):
     October 2026 the laptop rebooted at 21:51 and nothing started serve.py
     again, so the status page showed nothing through a patrol."""
     root = Path(root or config.ROOT)
+    src = root / config.SRC.relative_to(config.ROOT)     # the scripts' folder (scripts/ since 22 December 2026)
     python = python or sys.executable
     env = f"Environment=TY_DATA={data}\n" if data else ""
     extra = (f" --port {port}" if port != 8080 else "") + (f" --bind {bind}" if bind != "0.0.0.0" else "")
     return (f"[Unit]\nDescription=telescopeyoke: the status page on port {port}\n"
             f"After=network-online.target\n\n"
-            f"[Service]\nWorkingDirectory={root}\n{env}ExecStart={python} {root / 'jobs.py'} bg serve --wait --kind service "
-            f"-- {python} -u {root / 'serve.py'}{extra}\n"
-            f"Restart=always\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n")
+            f"[Service]\nWorkingDirectory={root}\n{env}ExecStart={python} {src / 'jobs.py'} bg serve --wait --kind service "
+            f"-- {python} -u {src / 'serve.py'}{extra}\n"
+            # 25 December 2026: the page grew to 15.9 GB in 3 days and the kernel
+            # killed it with the laptop out of memory. Capped, it restarts alone
+            # instead of starving the night's programs (the cause is not known).
+            f"Restart=always\nRestartSec=10\nMemoryMax=2G\n\n[Install]\nWantedBy=default.target\n")
 
 
 def install(port=8080, say=print, run=subprocess.run, home=None, bind="0.0.0.0"):
