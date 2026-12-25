@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Build and test our own copy of KStars, where changes meant for KStars are
+made (the polar alignment bolt guide). It is kept in ~/kstars-dev, apart from
+the KStars that focuses the telescope, and built inside KDE's SDK, so nothing
+of the system's (its INDI is older than KStars needs) is used or changed.
+
+    ./ty bg kstars-build -- ./ty kstarsdev build    KStars and the tests of its alignment
+    ./ty kstarsdev build testbolttuner              only what is named
+    ./ty kstarsdev test testbolttuner               run a test that is built
+"""
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import activity
+
+HOME = Path.home() / "kstars-dev"
+SOURCE, APP, TMP = HOME / "kstars", HOME / "app", HOME / "tmp"
+TREE = "build-testing"          # the only tree KStars's own notes let an agent build in
+TARGETS = ["kstars", "testbolttuner", "testpaccorrectionplanner", "test_polaralign"]
+CORES = 5                       # of 8: the telescope's own work comes first
+CONFIGURE = ["cmake", "-B", TREE, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Debug", "-DBUILD_WITH_QT6=ON", "-DBUILD_TESTING=ON",
+             "-DCMAKE_PREFIX_PATH=/app", "-DCMAKE_INSTALL_PREFIX=/app"]
+
+
+def inside(*argv):
+    """The command that runs `argv` in the SDK, among the libraries built for it."""
+    return ["flatpak", "build", f"--filesystem={HOME}", f"--env=TMPDIR={TMP}", "--env=LD_LIBRARY_PATH=/app/lib",
+            "--env=PKG_CONFIG_PATH=/app/lib/pkgconfig:/app/share/pkgconfig", str(APP), *argv]
+
+
+def run(argv, seen):
+    going = subprocess.Popen(inside(*argv), cwd=SOURCE, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    for line in going.stdout:
+        print(line, end="")
+        seen(line)
+    if going.wait():
+        sys.exit(f"{argv[0]} failed with exit code {going.returncode}")
+
+
+def build(targets):
+    TMP.mkdir(exist_ok=True)
+    with activity.job("kstars-build", steps=["configuring", "compiling"]) as job:
+        warnings = []
+
+        def seen(line):
+            if at := re.match(r"\[(\d+)/(\d+)\]", line):
+                job.reading(f"{at[1]} of {at[2]}")
+            if "bolttuner" in line and "warning:" in line:
+                warnings.append(line)
+        job.step(1)
+        run(CONFIGURE, seen)
+        job.step(2, " ".join(targets))
+        run(["ninja", "-C", TREE, f"-j{CORES}", *targets], seen)
+        job.result(f"built {', '.join(targets)}" + (f"; {len(warnings)} warnings in our files" if warnings else ""))
+
+
+def test(name):
+    found = sorted((SOURCE / TREE / "Tests").rglob(name))
+    if not found:
+        sys.exit(f"{name} is not built: ./ty kstarsdev build {name}")
+    return subprocess.run(inside(str(found[0])), cwd=SOURCE, timeout=600).returncode
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=["build", "test"])
+    parser.add_argument("names", nargs="*")
+    args = parser.parse_args()
+    if not SOURCE.exists():
+        sys.exit(f"no copy of KStars in {SOURCE}")
+    if args.command == "build":
+        build(args.names or TARGETS)
+    elif not args.names:
+        parser.error("name the test to run")
+    else:
+        sys.exit(max(test(name) for name in args.names))
+
+
+if __name__ == "__main__":
+    main()
