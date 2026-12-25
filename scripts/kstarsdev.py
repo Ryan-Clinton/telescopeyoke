@@ -19,7 +19,7 @@ import activity
 HOME = Path.home() / "kstars-dev"
 SOURCE, APP, TMP = HOME / "kstars", HOME / "app", HOME / "tmp"
 TREE = "build-testing"          # the only tree KStars's own notes let an agent build in
-TARGETS = ["kstars", "testbolttuner", "testpaccorrectionplanner", "test_polaralign"]
+TARGETS = ["kstars", "testbolttuner", "testboltmounts", "testboltguide", "testpaccorrectionplanner", "test_polaralign"]
 CORES = 5                       # of 8: the telescope's own work comes first
 CONFIGURE = ["cmake", "-B", TREE, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Debug", "-DBUILD_WITH_QT6=ON", "-DBUILD_TESTING=ON",
              "-DCMAKE_PREFIX_PATH=/app", "-DCMAKE_INSTALL_PREFIX=/app"]
