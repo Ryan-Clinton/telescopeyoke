@@ -305,6 +305,14 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 ## Code, no hands needed
 
+### Disk management, both computers (asked 21 and 25 December 2026; open until shown working)
+
+Promised on 21 December and never listed here, so no session picked it up. The keeper is `~/common/storage/`
+(`diskkeep.py status` on each computer). Still owed, each deleted when seen done:
+- its daily run seen to have happened by itself on the laptop and the desktop, and the disks' figures after it;
+- the Linux disk file on the desktop's C: compacted (stops everything in WSL: the owner's word on when);
+- the owner's decision on the only copies `status` lists as waiting.
+
 ### Faults in what is in use now
 
 - A test failure seen on 22 December 2026, not from the guider work: `test_steer::test_steering_holds_the_mount_against_other_movers` (failed in a batch, passes alone: timing). (The landmark map one is fixed: map_place took near-zero matches as votes.).
