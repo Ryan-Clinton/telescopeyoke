@@ -206,9 +206,9 @@ def call(path, method, *args):
     return done.stdout.strip() if done.returncode == 0 else None
 
 
-def prepare(site):
+def prepare(site, home=HOME):
     """The simulator's own home: KStars's settings, and the star indexes its solver needs."""
-    app = HOME / ".var/app" / APP
+    app = home / ".var/app" / APP
     stars = app / "data/kstars/astrometry"
     for folder in (app / "config", stars):
         folder.mkdir(parents=True, exist_ok=True)
@@ -229,10 +229,10 @@ def prepare(site):
         f"EkosLiveOnlineServer={here}\n")
 
 
-def sealed(argv, script=Path(__file__).resolve()):
+def sealed(argv, script=Path(__file__).resolve(), home=HOME):
     """This command (or `script`) again, with a network of its own (loopback only), its own D-Bus and home."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_") or k == "XDG_RUNTIME_DIR"}
-    env.update(FLATPAK_USER_DIR=str(Path.home() / ".local/share/flatpak"), HOME=str(HOME), TY_POLAR_SEALED="1")
+    env.update(FLATPAK_USER_DIR=str(Path.home() / ".local/share/flatpak"), HOME=str(home), TY_POLAR_SEALED="1")
     inside = 'ip link set lo up && exec dbus-run-session -- "$@"'
     return subprocess.run(["unshare", "-rn", "--kill-child", "sh", "-c", inside, "sh", sys.executable,
                            str(script), *argv], env=env).returncode
@@ -241,13 +241,14 @@ def sealed(argv, script=Path(__file__).resolve()):
 class Simulated:
     """KStars on its simulators inside the seal, signed in to a Live."""
 
-    def __init__(self, say=print):
+    def __init__(self, say=print, home=HOME, command=None):
         import indi
-        if os.environ.get("TY_POLAR_SEALED") != "1" or Path(os.environ["HOME"]) != HOME:
+        if os.environ.get("TY_POLAR_SEALED") != "1" or Path(os.environ["HOME"]) != home:
             sys.exit("only inside its own network: ./ty ekospolar sim")
         self.live = Live()
-        with open(HOME / "kstars.log", "w") as log:
-            self.kstars = subprocess.Popen(["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", f"--filesystem={HOME}", APP], stdout=log,
+        with open(home / "kstars.log", "w") as log:
+            self.kstars = subprocess.Popen(command or ["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen",
+                                                       f"--filesystem={home}", APP], stdout=log,
                                            stderr=log)
         try:
             self._until(lambda: call("/KStars", "org.kde.KMainWindow.activateAction", "show_ekos"), 60, "KStars")

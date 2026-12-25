@@ -6,6 +6,7 @@ of the system's (its INDI is older than KStars needs) is used or changed.
 
     ./ty bg kstars-build -- ./ty kstarsdev build    KStars and the tests of its alignment
     ./ty kstarsdev build testbolttuner              only what is named
+    ./ty kstarsdev install                          put what is built where ./ty boltsim runs it
     ./ty kstarsdev test testbolttuner               run a test that is built
 """
 import argparse
@@ -66,13 +67,15 @@ def test(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["build", "test"])
+    parser.add_argument("command", choices=["build", "install", "test"])
     parser.add_argument("names", nargs="*")
     args = parser.parse_args()
     if not SOURCE.exists():
         sys.exit(f"no copy of KStars in {SOURCE}")
     if args.command == "build":
         build(args.names or TARGETS)
+    elif args.command == "install":
+        sys.exit(subprocess.run(inside("cmake", "--install", TREE), cwd=SOURCE, stdout=subprocess.DEVNULL).returncode)
     elif not args.names:
         parser.error("name the test to run")
     else:

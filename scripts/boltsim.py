@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Our own KStars's bolt guide (kstarsdev.py) tried from end to end on the
+simulators: a pretend mount whose polar alignment bolts have slack in them is
+aligned by doing only what the guide says, as someone at the bolts would.
+
+    ./ty boltsim                      the EQ3 of the guide's list, 42' west and 24' too high
+    ./ty boltsim --learn              its learning program first
+    ./ty boltsim --rates -1.2 0.8     bolts that turn it otherwise than the list says
+
+It runs shut off from the real INDI server and Ekos's settings (ekospolar.py's
+seal), in a home folder of its own. No mount, no camera.
+"""
+import argparse
+import json
+import math
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+import config
+import ekospolar
+import kstarsdev
+
+HOME = ekospolar.HOME.with_name("boltsim")
+MOUNT = "Sky-Watcher EQ3 / EQ3-2 / EQ3 Pro"
+BOLTS = {"east bolt": ("az", 1), "west bolt": ("az", -1), "rear bolt": ("alt", 1), "front bolt": ("alt", -1)}
+PARTS = {"": 0, "⅛": 1 / 8, "¼": 1 / 4, "⅜": 3 / 8, "½": 1 / 2, "⅝": 5 / 8, "¾": 3 / 4, "⅞": 7 / 8}
+MOST_TURNS = 40
+
+
+def kstars():
+    """The command that starts the KStars kstarsdev.py built, on the sealed network and D-Bus."""
+    app = HOME / ".var/app" / ekospolar.APP
+    return ["flatpak", "build", "--share=network", "--share=ipc", "--socket=session-bus",
+            f"--filesystem={kstarsdev.HOME}", f"--filesystem={HOME}", "--env=QT_QPA_PLATFORM=offscreen",
+            "--env=LD_LIBRARY_PATH=/app/lib", f"--env=HOME={HOME}", f"--env=XDG_CONFIG_HOME={app / 'config'}",
+            f"--env=XDG_DATA_HOME={app / 'data'}", f"--env=XDG_CACHE_HOME={app / 'cache'}",
+            str(kstarsdev.APP), "kstars"]
+
+
+class Bolts:
+    """A mount's polar error (degrees, Ekos's signs) and the bolts that change it, `slack` turns loose."""
+
+    def __init__(self, az, alt, az_rate, alt_rate, slack=0.2):
+        self.error, self.rate = {"az": az, "alt": alt}, {"az": az_rate, "alt": alt_rate}
+        self.slack, self.play = slack, {"az": 0.0, "alt": 0.0}
+
+    def turn(self, bolt, turns):
+        """Turn a bolt in (out when negative): the slack is taken up before the mount moves."""
+        axis, way = BOLTS[bolt]
+        was, turns = self.play[axis], turns * way
+        self.play[axis] = min(self.slack, max(0.0, was - turns))
+        self.error[axis] += self.rate[axis] * (turns - (was - self.play[axis]))
+
+    def creep(self, bolt, way):
+        """Turn a little at a time with an eye on the error, until it is gone (or five turns made)."""
+        for _ in range(2500):
+            if abs(self.error[BOLTS[bolt][0]]) < 1 / 60:
+                break
+            self.turn(bolt, 0.002 * way)
+
+    def __str__(self):
+        return f"azimuth {self.error['az'] * 60:+.1f}', altitude {self.error['alt'] * 60:+.1f}'"
+
+
+def told(text):
+    """What the guide's words ask for: "done", (bolt, way, turns) with turns None for "until it is
+    gone", or None while it asks for nothing (it says to wait, or that it is measuring)."""
+    if "Both are good" in text:
+        return "done"
+    if "Wait:" in text:
+        return None
+    got = re.search(r"Turn the (.+?) (anti)?clockwise, (?:a little at a time|(\d*)([⅛¼⅜½⅝¾⅞]?) turns?)\.", text)
+    if not got:
+        return None
+    little = got[3] is None
+    return got[1], -1 if got[2] else 1, None if little else int(got[3] or 0) + PARTS[got[4]]
+
+
+def asked(kind, payload):
+    """A test for Live.wait(): the guide's words, once they ask for something."""
+    if kind == "new_polar_state" and (ask := told(payload.get("message") or "")):
+        return payload["message"], ask
+
+
+def align(pretend, learn, say=print):
+    import mount
+    site = config.example()["site"]
+    began = time.monotonic()
+    ekos = ekospolar.Simulated(say, HOME, kstars())
+    live = ekos.live
+
+    def place(first=None):
+        west = -pretend.error["az"] * 60 * math.cos(math.radians(site["latitude"]))
+        zero = 0.0 if first is None else ekospolar.base_turn(first, west, site["latitude"])
+        ekos.axis(west, -pretend.error["alt"] * 60, zero)
+        return west
+    try:
+        ra = (mount.true_sidereal(site) - 10) / 15      # as ekospolar.sim(): no step crosses the meridian
+        first = place()
+        ekos.goto(ra, 50)
+        say(f"  the pretend mount: {pretend}; its bolts have {pretend.slack} turn of slack")
+        settings = {"pAHExposure": 2, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
+                    "boltMount": MOUNT}
+        _, error = ekospolar.measure(live, lambda n: ekos.goto(ra - n * ekospolar.STEP / 15, 50), settings, say)
+        say(f"  Ekos measures {ekospolar.words(error)}")
+        at = len(live.said)
+        live.tell("polar_refresh", value=2)
+        at, (text, ask) = live.wait(asked, 60, at, "its first instruction")
+        if learn:
+            at = len(live.said)
+            live.tell("polar_bolt_tune", value=True)
+            at, (text, ask) = live.wait(asked, 60, at, "the first turn of its learning program")
+        turns = 0
+        while True:
+            say(f"  {turns + 1}. {' / '.join(text.splitlines())}")
+            if ask == "done" or turns == MOST_TURNS:
+                break
+            bolt, way, much = ask
+            if much is None:
+                pretend.creep(bolt, way)
+            else:
+                pretend.turn(bolt, way * much)
+            place(first)
+            turns += 1
+            say(f"     turned: the mount is really at {pretend}")
+            time.sleep(4)               # the picture being taken as the bolt turned is no judge of it
+            at = len(live.said)
+            live.tell("polar_bolt_turned")
+            at, (text, ask) = live.wait(asked, 90, at, "what to do next")
+        # 3' is the guide's own idea of good, 1' what its measuring may be out by.
+        good = ask == "done" and max(map(abs, pretend.error.values())) * 60 <= 4
+        say(f"{'aligned' if good else 'NOT aligned'} in {turns} turns, {time.monotonic() - began:.0f} s: {pretend}")
+        return 0 if good else 1
+    finally:
+        (HOME / "said.json").write_text(json.dumps([m for m in live.said if m[0] == "new_polar_state"], indent=1))
+        ekos.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--azimuth", type=float, default=-42.0, help="arcminutes the axis is east of the pole")
+    parser.add_argument("--altitude", type=float, default=24.0, help="arcminutes it is too high")
+    parser.add_argument("--rates", type=float, nargs=2, default=(1.92, 1.5), metavar=("AZ", "ALT"),
+                        help="degrees a turn of the bolts moves it")
+    parser.add_argument("--learn", action="store_true", help="run the guide's learning program first")
+    args = parser.parse_args()
+    if os.environ.get("TY_POLAR_SEALED") == "1":
+        pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
+        sys.exit(align(pretend, args.learn, lambda text: print(text, flush=True)))
+    if not (kstarsdev.APP / "files/bin/kstars").exists():
+        sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
+    ekospolar.prepare(config.example()["site"], HOME)
+    sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME))
+
+
+if __name__ == "__main__":
+    main()

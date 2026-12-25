@@ -267,6 +267,7 @@ a missed one fails only when that line runs.
 | [`ekoscapture.py`](../scripts/ekoscapture.py) | Ekos Capture run by us over D-Bus as the only program that exposes; being tried, not in a night's run |
 | [`ekospolar.py`](../scripts/ekospolar.py) | Ekos's polar alignment with the moves made by us, over the link of Ekos's own remote app; on simulators only so far |
 | [`kstarsdev.py`](../scripts/kstarsdev.py) | Builds and tests our own copy of KStars (`~/kstars-dev`) inside KDE's SDK, for changes meant for KStars |
+| [`boltsim.py`](../scripts/boltsim.py) | Our own KStars's bolt guide on simulators: aligns a pretend mount, its bolts slack, by doing what the guide says |
 | [`eumetsat_login.py`](../scripts/eumetsat_login.py) | Signs EUMDAC in to EUMETSAT's Data Store by the browser's sign-in (OAuth2 code with PKCE), no password typed; EUMDAC keeps and renews the tokens (being tried) |
 | [`metoffice.py`](../scripts/metoffice.py) | Finished national weather products, in the weather environment: the Met Office radar composite and a pySTEPS nowcast, the IMPROVER blend at its spot site 0.6 km off, KNMI's and EUMETSAT's cloud masks on `clouds.py`'s own grids (`--grid`), and replays against the archive |
 | [`products.py`](../scripts/products.py) | Established weather products recorded beside our own every 15 min: EUMETSAT's Cloud Mask at the site (timed by its scan), our radar's answer, and `metoffice.py`'s rounds; scored by `clouds.py --scores` (being tried) |
