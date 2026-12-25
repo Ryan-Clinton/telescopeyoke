@@ -1,7 +1,12 @@
 # Storage: where the data lives, and how it should be managed
 
-Measured 21 December 2026. Findings first, then the proposed design. Nothing has been
-deleted under this plan yet: the deletions it proposes need the owner's go.
+The findings were measured on 21 December 2026 and are dated history; the disks as they are now are
+`python3 ~/common/storage/diskkeep.py status`, on each computer. The design below them is built, and what is not
+is under "Deferred".
+
+**Correction, 25 December 2026.** On the 21st the desktop was said to be handled when only the picture runs'
+own frame copies were: about 500 GB of older data was still on it, the capacity warning and duplicate report were
+"next" and written on no list, and nobody picked them up. The disk keeper (below) does those jobs now.
 
 ## Findings
 
@@ -14,7 +19,7 @@ deleted under this plan yet: the deletions it proposes need the owner's go.
 
 `storage.py --processed` runs every hour (the `ty-archive` systemd timer) and **moves** a
 stacked session's raw frames to the storage disk once nothing has been written in it for
-12 hours: copied, synced to disk, checked by SHA-256, and a link left at the old path, so
+12 hours (one never stacked, after three days, since 25 December): copied, synced to disk, checked by SHA-256, and a link left at the old path, so
 everything that reads `frames/` still finds them (11,723 frames moved so far). So `frames/`
 holds 223 GB counting what its links point to.
 
@@ -124,12 +129,22 @@ every picture run (`git archive HEAD`); checked by checksum on 21 December after
   something leaves the laptop, and comes with that step. The picture pipeline reading the
   archive in place of its own copies in `site-siril/frames` comes once the first backup
   is verified.
-- **Capacity.** `schedule.py show` warns when the laptop's disk is low, and `picture.py`
-  refuses a picture without room. A warning to the phone for the desktop's disk and D:,
-  each with what is using it, comes next.
-- **The duplicate report**, by checksum against the inventory, classing each file: verified
-  copy, in use by a running job, operational (Siril's catalogues), unique, reproducible
-  intermediate, or unknown. Nothing is deleted on it without the owner's go.
+- **Compacting the desktop's Linux disk file.** Space cleared in Linux is used again there, but goes back to
+  Windows' C: only when the file is compacted, which stops everything in WSL.
+
+### The disk keeper (built, 25 December 2026)
+
+`diskkeep.py` in the owner's shared `common` repo (`storage/`, with its own guide), for every project on both
+computers: an hourly check of each disk with a warning to the phone (80, 85, 90%, or full within 14 days), and a
+daily pass that lists every large folder and clears only copies proven by SHA-256, picture runs a newer run has
+replaced, and folders their own project gave an expiry. For TelescopeYoke's data:
+
+- the picture pipeline's frame copies on D: become second names (hard links) for the backup's files, so the
+  pipeline finds them where it did and the space is used once;
+- `restack.py`'s frame copies on the desktop go three days after they were last used, once proven in the backup;
+- older picture runs go after 14 days when a newer run of the same picture has the same stacks.
+
+An only copy is never cleared: it is listed as waiting for the owner.
 
 ### Where each kind of data lives
 
@@ -140,9 +155,9 @@ every picture run (`git archive HEAD`); checked by checksum on 21 December after
 | stacks, finished pictures | `restack.py`, `picture.py` | laptop `frames/*/combined-*`, `web/` | kept; copied with the sessions |
 | results (photometry, SignalSearch) | `photometry.py` | `~/common/observing/results`, git | kept in git |
 | picture working folders | `picture.py` | desktop `~/telescopeyoke-laptop/work` | removed by the run that made them |
-| the picture pipeline's frame copies | `picture.py --on` | D: `site-siril/frames` | to be replaced by reading the archive |
-| restack copies | `restack.py --on desktop` | desktop `remote/data` (36 GB) | to be the same as the picture copies |
+| the picture pipeline's frame copies | `picture.py --on` | D: `site-siril/frames` | hard links to the backup's files, made daily |
+| restack copies | `restack.py --on desktop` | desktop `remote/data` | dropped after three days, once proven in the backup |
 | Moon and lucky videos | `lucky.py`, `moon.py` | laptop, then its storage disk | kept |
-| caches, research leftovers | various | laptop `cache/`, desktop `freetools/`, `training/`, `dec-lash/`, `igaps/` | the duplicate report, then the owner's go |
+| caches, research leftovers | various | laptop `cache/`, desktop `freetools/`, `training/`, `dec-lash/`, `igaps/` | listed by the disk keeper, then the owner's go |
 
 D: also holds about 1.8 TB that is not TelescopeYoke's; forecasts of D:'s space count it.
