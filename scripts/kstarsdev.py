@@ -53,7 +53,10 @@ def build(targets):
             if "bolttuner" in line and "warning:" in line:
                 warnings.append(line)
         job.step(1)
-        run(CONFIGURE, seen)
+        # Once only: each configuring stamps a new time into KStars's version.h, and 170 files
+        # are compiled again for it (25 December 2026). Ninja does it itself when a CMakeLists changes.
+        if not (SOURCE / TREE / "build.ninja").exists():
+            run(CONFIGURE, seen)
         job.step(2, " ".join(targets))
         run(["ninja", "-C", TREE, f"-j{CORES}", *targets], seen)
         job.result(f"built {', '.join(targets)}" + (f"; {len(warnings)} warnings in our files" if warnings else ""))
