@@ -245,6 +245,30 @@ def status_forever(seconds=2):
         time.sleep(seconds)
 
 
+class Kept:
+    """An answer that is slow to work out, worked out by one request at a time and kept a while.
+
+    The night's plan can take the best part of a minute. The live stream gave up on
+    it after 20 s and asked again a second later, for three days: two or three plans always being
+    worked out, and none ever delivered (found 25 December 2026)."""
+
+    def __init__(self, seconds=600):
+        self.seconds, self.kept, self.locks, self.guard = seconds, {}, {}, threading.Lock()
+
+    def get(self, key, work):
+        with self.guard:
+            lock = self.locks.setdefault(key, threading.Lock())
+        with lock:                      # whoever asks meanwhile waits for the same answer
+            at, answer = self.kept.get(key, (None, None))
+            if at is None or time.monotonic() - at > self.seconds:
+                answer = work()
+                self.kept[key] = time.monotonic(), answer
+            return answer
+
+
+kept = Kept()
+
+
 class Handler(SimpleHTTPRequestHandler):
     """The static page, plus a small read-only API with the same answers the
     `ty` command gives:
@@ -315,12 +339,12 @@ class Handler(SimpleHTTPRequestHandler):
         routes = {
             "status": agent.status,
             "capabilities": agent.capabilities,
-            "night": lambda: agent.night(self.demo),
+            "night": lambda: kept.get(("night", self.demo), lambda: agent.night(self.demo)),
             "targets": lambda: agent.targets(limit(10), query.get("kind"),
                                              query.get("now") in ("1", "true"), self.demo),
             "session/current": lambda: agent.session(query.get("frames") in ("1", "true"),
                                                      limit(50)),
-            "context": lambda: {"text": agent.context(self.demo)},
+            "context": lambda: {"text": kept.get(("context", self.demo), lambda: agent.context(self.demo))},
             "observing": lambda: agent.observing(self.demo),
         }
         if name.startswith("target/"):
