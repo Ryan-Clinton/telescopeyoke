@@ -62,7 +62,7 @@ def test(name):
     found = sorted((SOURCE / TREE / "Tests").rglob(name))
     if not found:
         sys.exit(f"{name} is not built: ./ty kstarsdev build {name}")
-    return subprocess.run(inside(str(found[0])), cwd=SOURCE, timeout=600).returncode
+    return subprocess.run(inside("env", "QT_QPA_PLATFORM=offscreen", str(found[0])), cwd=SOURCE, timeout=600).returncode
 
 
 def main():
