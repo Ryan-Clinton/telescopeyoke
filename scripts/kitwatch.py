@@ -11,8 +11,13 @@ you say otherwise, retain the last confirmed status. Warn about rain while
 it is recorded outside." Nothing else changes it: not USB, a park, the
 camera's warm-up, a power cut or the session ending. present() only lists
 what is plugged in, for reports.
+
+The status page (serve.py) runs while the kit is out: --out starts it, --in
+stops it (the owner, 25 December 2026: "part of the start and stop tasks for
+an observing night").
 """
 import argparse
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -42,6 +47,22 @@ def present(root=USB):
     return found
 
 
+def page(on, say=print, run=subprocess.run, home=None):
+    """Start or stop the status page's service (serve.py --install), where there is one.
+    Enabled too while the kit is out, so a reboot in the night brings it back, and not at
+    any other boot. A page that will not start or stop never holds up the record."""
+    import serve
+    unit = Path(home or Path.home()) / ".config" / "systemd" / "user" / serve.SERVICE
+    if config.DEMO or config.RIG or not unit.exists():
+        return
+    done = run(["systemctl", "--user", "enable" if on else "disable", "--now", serve.SERVICE],
+               capture_output=True, text=True)
+    if done.returncode:
+        say(f"the status page did not {'start' if on else 'stop'}: {done.stderr.strip()}")
+    else:
+        say("the status page is on, port 8080" if on else "the status page is off")
+
+
 def status(path=None):
     return records.read(path or KIT, {}) or {}
 
@@ -64,6 +85,8 @@ def main(argv=None):
                "devices": sorted(present())}
         records.write(KIT, rec)
         print(f"kit recorded {rec['state']}")
+        if not args.bagged:         # covered outside: the page stays as it is
+            page(args.out)
         if args.brought_in:
             # Only now, on the person's word that it is in, what was kept
             # running for the kit outside stops: the rain watch, the security

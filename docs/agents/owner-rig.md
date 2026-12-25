@@ -248,7 +248,9 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   night, with that night's stacks, without being asked.
 - The dew shields come off and the lens caps go back on, after the dawn
   flats are done.
-- What stays running, always: the status page (`ty-serve`), the live client (`ryanclinton-live`), the
+- The status page (`ty-serve`, port 8080) runs only while the kit is out: `./ty kitwatch --out` starts it and
+  `--in` stops it (the owner, 25 December 2026). Indoors it is started only when they ask.
+- What stays running, always: the live client (`ryanclinton-live`), the
   night-end timer (`ty-night-end.timer`) and the satellite keeper
   (`ty-satellite.timer`). The stream is not among them: it starts
   only on the owner's word that night (20 December 2026).
