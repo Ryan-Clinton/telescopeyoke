@@ -267,10 +267,11 @@ class Simulated:
             self.close()
             raise
 
-    @staticmethod
-    def _until(test, timeout, what):
+    def _until(self, test, timeout, what):
         end = time.monotonic() + timeout
         while test() is None:
+            if self.kstars.poll() is not None:
+                raise RuntimeError(f"KStars stopped by itself (exit code {self.kstars.returncode}): see its kstars.log")
             if time.monotonic() > end:
                 raise TimeoutError(f"{what} did not come up in {timeout} s")
             time.sleep(0.5)

@@ -35,7 +35,7 @@ def kstars():
     app = HOME / ".var/app" / ekospolar.APP
     return ["flatpak", "build", "--share=network", "--share=ipc", "--socket=session-bus",
             f"--filesystem={kstarsdev.HOME}", f"--filesystem={HOME}", "--env=QT_QPA_PLATFORM=offscreen",
-            "--env=LD_LIBRARY_PATH=/app/lib", f"--env=HOME={HOME}", f"--env=XDG_CONFIG_HOME={app / 'config'}",
+            "--env=LD_LIBRARY_PATH=/app/lib", "--env=GSCDAT=/app/share/GSC", f"--env=HOME={HOME}", f"--env=XDG_CONFIG_HOME={app / 'config'}",
             f"--env=XDG_DATA_HOME={app / 'data'}", f"--env=XDG_CACHE_HOME={app / 'cache'}",
             str(kstarsdev.APP), "kstars"]
 
@@ -152,6 +152,7 @@ def main():
         sys.exit(align(pretend, args.learn, lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
+    os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
     ekospolar.prepare(config.example()["site"], HOME)
     sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME))
 

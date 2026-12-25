@@ -10,6 +10,7 @@ of the system's (its INDI is older than KStars needs) is used or changed.
     ./ty kstarsdev test testbolttuner               run a test that is built
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import activity
 
-HOME = Path.home() / "kstars-dev"
+HOME = Path(os.environ.get("KSTARS_DEV") or Path.home() / "kstars-dev")     # boltsim.py runs with another home
 SOURCE, APP, TMP = HOME / "kstars", HOME / "app", HOME / "tmp"
 TREE = "build-testing"          # the only tree KStars's own notes let an agent build in
 TARGETS = ["kstars", "testbolttuner", "testboltmounts", "testboltguide", "testpaccorrectionplanner", "test_polaralign"]
