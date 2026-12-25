@@ -4,7 +4,7 @@
     ./ty storage                 free space here and on the storage disk
     ./ty storage --tidy          move finished Moon videos and old raw frames there now
     ./ty storage --tidy --dry-run   what would be moved
-    ./ty storage --processed     the same for sessions already stacked, unless
+    ./ty storage --processed     the same, a session never stacked after three days, unless
                                  the camera or mount is in use
     ./ty storage --processed --install   do that every hour (a systemd user timer)
 

@@ -12,6 +12,8 @@ import config
 LOW = 20e9          # bytes free below which a schedule step is warned of, and tidying starts
 SETTLED_S = 600     # a video untouched this long is not being written
 SESSION_SETTLED_S = 12 * 3600   # a session with nothing written this long is finished
+UNSTACKED_S = 3 * 86400         # and one never stacked is moved after this long all the same (25 December 2026:
+                                # 28 of them had stayed on the laptop's full disk for good)
 
 
 def archive(settings=None):
@@ -82,23 +84,24 @@ def finished_videos(data=None, now=None):
 def finished_frames(data=None, now=None, stacked=False):
     """Raw frames of sessions nothing has been written in for
     SESSION_SETTLED_S, as {session folder: [light frames]}; with `stacked`,
-    only sessions that have their stacked picture."""
+    one without its stacked picture waits UNSTACKED_S."""
     frames = Path(data or config.DATA) / "frames"
     now = time.time() if now is None else now
     out = {}
     for session in sorted(p for p in frames.glob("*/*") if p.is_dir() and p.parent.name != "lucky"):
         lights = [f for f in sorted(session.glob("light-*.fits")) if not f.is_symlink()]
-        if not lights or (stacked and not (session / "final.fits").exists()):
+        if not lights:
             continue
+        settled = UNSTACKED_S if stacked and not (session / "final.fits").exists() else SESSION_SETTLED_S
         newest = max(f.stat().st_mtime for f in session.iterdir() if not f.is_symlink())
-        if now - newest >= SESSION_SETTLED_S:
+        if now - newest >= settled:
             out[session] = lights
     return out
 
 
 def tidy(store=None, data=None, say=print, dry_run=False, now=None, stacked=False):
     """Every finished Moon video and old session's raw frames moved to the
-    storage disk (with `stacked`, only sessions with their picture made).
+    storage disk (with `stacked`, those without their picture after three days).
     Returns bytes moved. One tidy at a time: the hourly timer and a schedule
     step could otherwise copy the same file at once."""
     store = archive() if store is None else store
