@@ -784,7 +784,7 @@ def handover(args):
             client.close()
         return {"verified": False}
     note("keeper", kept["target_c"])
-    kept["result"] = ekos.with_camera(say=clocked, run=visit)
+    kept["result"] = ekos.with_camera(say=clocked, run=visit, what="Trying the cold hand-over to Ekos")
     kept["taken"] = records.read(COLD_FILE, empty=None)
     back = time.monotonic()
     while time.monotonic() - back < 1800:

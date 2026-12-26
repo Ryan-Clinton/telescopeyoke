@@ -615,7 +615,8 @@ def real(args, say):
     def run(say=say):
         good.append(work(args, site, skyline, scope, myfp2.here() / "indi.fifo", say))
         return {}
-    result = ekos.with_camera(say, run)
+    result = ekos.with_camera(say, run, "Finding true home with Ekos" if args.command == "home"
+                              else "Polar alignment with Ekos's bolt guide")
     if result.get("why"):
         say(result["why"])
     if result["camera_back"] is False:

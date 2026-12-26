@@ -308,3 +308,15 @@ def test_ekos_is_stopped_then_kstars_asked_to_quit_then_ended(monkeypatch, tmp_p
     ekos.stop()
     assert [m[0].split(".")[-1] for m in asked] == ["stop", "Get", "activateAction", "killed"]
     assert asked[-1] == ("killed", 1)
+
+
+def test_what_ekos_says_is_on_the_status_page_and_goes_when_it_ends(monkeypatch, tmp_path):
+    monkeypatch.setattr(ekos.activity, "FILE", tmp_path / "activity.json")
+    said = []
+    with ekos.shown("Focusing with Ekos", said.append) as say:
+        for line in ("HFR 2.48 at 10850", "HFR 3.09 at 10750", "[MyFocuserPro2] Capturing image..."):
+            say(line)
+        words = [e["words"] for e in ekos.activity.now()]
+    assert words == ["Focusing with Ekos: Capturing image... · HFR so far: 2.48 at 10850, 3.09 at 10750"]
+    assert said[-1] == "[MyFocuserPro2] Capturing image..."     # the log keeps the line as Ekos said it
+    assert ekos.activity.now() == []

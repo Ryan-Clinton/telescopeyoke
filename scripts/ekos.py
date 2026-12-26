@@ -14,6 +14,7 @@ Each run is kept in cache/ekos/last-focus.json.
 import argparse
 import json
 import os
+import re
 import selectors
 import signal
 import sqlite3
@@ -21,8 +22,10 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
+import activity  # noqa: E402
 import config  # noqa: E402
 
 ROOT = config.ROOT
@@ -433,7 +436,37 @@ def take_cold(target):
     return watched
 
 
-def with_camera(say=print, run=None):
+@contextmanager
+def shown(what, say):
+    """`say` for the block, each line also put under the status page's "Doing now" (activity.py): Ekos's last
+    words, and the HFR at every place measured so far."""
+    points = []
+
+    def told(text):
+        say(text)
+        words = re.sub(r"^\[[^]]*\] ", "", str(text)).strip()
+        if hfr := re.fullmatch(r"HFR (-?[\d.]+) at (\d+)", words):
+            points.append(f"{hfr[1]} at {hfr[2]}")
+        sweep = f" · HFR so far: {', '.join(points[-12:])}" if points else ""
+        activity.set_(what, words + sweep, key=key)
+
+    key = f"{os.getpid()}-ekos"
+    activity.set_(what, "starting", key=key)
+    stopped = True
+    try:
+        yield told
+        stopped = False
+    finally:
+        activity.clear(key, stopped=stopped)
+
+
+def with_camera(say=print, run=None, what="Focusing with Ekos"):
+    """_with_camera, with what it says also on the status page as `what`."""
+    with shown(what, say) as told:
+        return _with_camera(told, run)
+
+
+def _with_camera(say, run):
     """A focus with the main camera handed to INDI, and back. With the newer
     driver (NEWER) a camera the keeper holds cold goes over cold: the driver
     waits beside it, the keeper lets go at its target, and INDI holds that
