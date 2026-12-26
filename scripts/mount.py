@@ -133,6 +133,36 @@ POINTING_FILE = filepaths.POINTING
 # leaves the mount held.
 OWNER_FILE = config.DATA / "cache" / "mount-owner.json"
 OWNER_ENV = "TY_MOUNT_OWNER"
+# Someone is turning the bolts to a live guide. They are told, aloud and on the phone, when it is stopped and
+# before anything moves (26 December 2026: the tube was sent home with the owner's hands on the bolts).
+HANDS_FILE = config.DATA / "cache" / "hands-on-bolts.json"
+HANDS_S = 900           # this long after the guide ended, nobody is still turning
+HANDS_WAIT_S = 6        # to hear it and let go
+
+
+def hands_on():
+    """Note that someone is at the bolts now."""
+    records.write(HANDS_FILE, {"at": time.time()})
+
+
+def warn_hands(why, say=print, wait=None):
+    """Tell whoever is at the bolts to stop turning, once, and give them time to; nothing with nobody there.
+    Returns whether anyone was told. A stop never comes here, so is never held up."""
+    try:
+        at = json.loads(HANDS_FILE.read_text(encoding="utf-8"))["at"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    HANDS_FILE.unlink(missing_ok=True)
+    if time.time() - at > HANDS_S:
+        return False
+    import host
+    import notify
+    words = f"Stop turning the bolts. {why}"
+    say(words)
+    host.speak(words)
+    threading.Thread(target=notify.send, args=(words,), daemon=True).start()    # a slow network holds nothing up
+    time.sleep(HANDS_WAIT_S if wait is None else wait)
+    return True
 
 
 def _command_of(pid):
@@ -671,6 +701,8 @@ class Mount:
             # moves nothing real, so it holds nothing; the full demo does,
             # under demo/, to be tried there.
             claim()
+        if not self.demo:
+            warn_hands("The telescope is about to move.", self.say)
         if not self.site_set:
             raise Refusal("SITE_NOT_SET", "config.toml has no location of its own (missing, unreadable or "
                                           "still the example's): set your own latitude and longitude "

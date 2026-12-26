@@ -142,7 +142,8 @@ def test_a_failed_picture_begins_the_three_again_from_the_first_place(monkeypatc
     monkeypatch.setattr(ekosmount.time, "sleep", lambda s: None)
     args = argparse.Namespace(step=20, exposure=2, gain=1500, mount="x", learn=False, minutes=1, cloud=None)
     ekosmount.bolts(session, scope, {}, None, args, lambda t: None)
-    assert ways == [-20, -20, 20, 20, -20, -20] and tries == [-9.0, -9.0]
+    east = [-21, 1, -21, 1]             # past each place and back, so the slack is taken up the way it tracks
+    assert ways == [*east, 20, 20, *east] and tries == [-9.0, -9.0]
 
 
 def test_ekos_giving_up_is_heard_at_once_and_a_wait_keeps_the_mounts_link_read():

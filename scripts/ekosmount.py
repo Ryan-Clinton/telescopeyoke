@@ -309,6 +309,12 @@ def camera_settings(args, pretend):
 PICTURE_S = 300     # seconds for one of the three to solve: our KStars waits out a cloud for 3.5 minutes, the others kept
 
 
+# Degrees each turn to the east goes too far and comes back, so that it ends turning west, as tracking does. After
+# a turn that ended east the tube stood still for nearly two minutes on 26 December 2026 while the motor took up
+# 0.48 degrees of slack in RA, and the live guide read the drifting stars as the axis moving, 45' of it.
+TAKE_UP = 1.0
+
+
 def bolts(session, scope, site, skyline, args, say, pretend=None):
     """The three pictures, then the guide live until it is stopped."""
     import boltsim
@@ -321,15 +327,20 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
     while True:
         hour_angle = mount.wrap(mount.true_sidereal(site) - scope.radec()[0])
         west = mount.over_pole(scope.axes()[1])
-        planned = polaralign.positions(hour_angle, mount.wrap(scope.radec()[1]), west, site, args.step, skyline)   # or refuses
-        way = planned[1][0] - planned[0][0]
+        planned = polaralign.positions(hour_angle, mount.wrap(scope.radec()[1]), west, site,
+                                       args.step + TAKE_UP / 2, skyline)      # or refuses; the last a take-up further
+        way = math.copysign(args.step, planned[1][0] - planned[0][0])
         settings = {"pAHExposure": args.exposure, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
                     "kcfg_PAHAutoPark": False, "boltMount": args.mount, "boltSpeak": not args.learn,
                     "pAHDirection": "West" if way > 0 else "East", **camera_settings(args, pretend)}
         turned = []
 
         def turn(n):
-            polaralign.ra_only(scope, way)
+            if way < 0:                 # past it, then back the way it tracks
+                polaralign.ra_only(scope, way - TAKE_UP)
+                polaralign.ra_only(scope, TAKE_UP)
+            else:
+                polaralign.ra_only(scope, way)
             turned.append(way)
             if n == 2 and pretend and args.cloud:
                 pretend.cloud(args.cloud, say)
@@ -370,7 +381,15 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
         if pretend:
             return check_bolts(session, scope, pretend, error, result, seen, say)
         say("  Following the bolts: the numbers are the way to go, in arcminutes. Close KStars or stop this job when done.")
+        mount.hands_on()
         result["ended"] = follow(session, scope, args.minutes, seen, lambda: guide.look())
+        mount.hands_on()                    # they may still be turning: whatever moves the mount next tells them
+    except BaseException:
+        if not pretend:
+            mount.hands_on()
+            mount.warn_hands("The bolt guide has been stopped.", say, wait=0)
+            mount.hands_on()
+        raise
     finally:
         for line in learned(session.home, args.mount):
             say("  " + line)
