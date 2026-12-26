@@ -198,6 +198,8 @@ def test_a_tag_inside_another_word_does_not_count():
 def test_no_camera_look_is_said(night):
     home, seen, _ = night
     assert "sky unobserved" in kinds(jobs.objective_events([], t("02:30"), "s"))
+    imaging = [{"phase": "running", "name": "shoot-IC 405", "kind": "finite", "argv": [], "tags": []}]
+    assert "sky unobserved" not in kinds(jobs.objective_events(imaging, t("02:30"), "s"))   # its frames are the look
 
 
 def test_a_second_objective_over_an_open_one_is_refused(night):

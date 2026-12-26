@@ -372,7 +372,10 @@ def events(o, listing, seen, now=None, steps=None, clear=None):
                              "objective; the owner's fallback for cloud: "
                              + "; ".join(c["do"] for c in fallback) + f"\n{brief(o)}",
                     "wake": True, "at": now, "objective": True})
-    if sky_clear(seen, now) is None:
+    # An imaging run's own frames are the look: the run watch says when their stars dim (26 December 2026: this
+    # was raised every few minutes over a run keeping every frame).
+    imaging = any(j["phase"] == "running" and j["name"].startswith("shoot-") for j in listing)
+    if sky_clear(seen, now) is None and not imaging:
         out.append({"id": f"objective:{k}:unobserved:{int(now // every)}", "kind": "sky unobserved",
                     "name": "objective", "wake": True, "at": now, "objective": True,
                     "words": f"no camera look at the sky for {SKY_FRESH_S // 60} min: clear, cloud and the "
