@@ -202,6 +202,18 @@ while a full frame at 2 s fails at about a tenth of the data rate that
 help full-width frames, and whether it could is not known without a USB
 capture.
 
+## 26 December 2026: stalled under PHD2 at full resolution
+
+PHD2 through INDI, 1 x 1, 1 s exposures, the driver's USB speed at 4. Guiding ran from 20:02 UT; at 20:06:26 PHD2 logged
+"After 16.0 sec the camera has not completed a 1.0 sec exposure, so it has been disconnected", and both restarts of the run
+failed the same way. The camera stayed on USB. A `DISCONNECT` sent to the driver at 20:10 then hung it: the device answered
+nothing more.
+
+What brought it back: ending only the `indi_altair_ccd` process, which indiserver started again. EQMod, on the same server,
+kept tracking and kept its home. With USB speed set to 0 (`CCD_CONTROLS.Speed`), five 1 s frames of five arrived, 1.9 s each,
+and PHD2 was guiding again at 20:22. Two things changed together (a fresh driver and the slower speed), so which one mattered
+is not known, and the setting is not kept: a restarted driver needs it set again.
+
 ## Still to do
 
 1. **The guider on the sky.** Since 79a2f2d `star`, `calibrate` and
