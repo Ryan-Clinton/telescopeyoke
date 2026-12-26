@@ -133,7 +133,9 @@ def handover(monkeypatch, tmp_path, run, released=True, driver="indi_altair_ccd"
         holding["keeper"] = not released
         return released
     monkeypatch.setattr(keeper, "stop", let_go)
-    monkeypatch.setattr(keeper, "settled", lambda: settled)
+    monkeypatch.setattr(keeper, "hold_here", lambda say=print: settled)
+    monkeypatch.setattr(keeper, "ask", lambda *a, **k: None)
+    monkeypatch.setattr(ekos, "running", lambda: False)
     monkeypatch.setattr(ekos, "driver_name", lambda: driver)
     monkeypatch.setattr(indicam, "listed", listed or (lambda: done.append("driver seen")))
     monkeypatch.setattr(indicam, "take_cold", lambda target: done.append(f"taken at {target:g}"))
@@ -178,6 +180,48 @@ def test_a_focus_that_breaks_still_gives_the_camera_back_unverified(monkeypatch,
         raise RuntimeError("Ekos did not bring the camera online")
     result, done = handover(monkeypatch, tmp_path, run=broken)
     assert not result["verified"] and result["camera_back"] and done[-2:] == ["driver stop", "keeper started"]
+
+
+def test_an_open_kstars_is_found_before_the_camera_changes_hands(monkeypatch, tmp_path):
+    import altair
+    import keeper
+    monkeypatch.setattr(altair, "fault_latched", lambda: None)
+    monkeypatch.setattr(keeper, "running", lambda: True)
+    monkeypatch.setattr(keeper, "session_id", lambda: None)
+    monkeypatch.setattr(ekos, "running", lambda: True)
+    monkeypatch.setattr(ekos, "here", lambda: tmp_path)
+    monkeypatch.setattr(keeper, "stop", lambda **k: pytest.fail("the camera was let go"))
+    result = ekos.with_camera(say=lambda s: None, run=lambda say: {"verified": True})
+    assert not result["verified"] and "left alone" in result["why"]
+
+
+def test_the_driver_is_stopped_even_where_kstars_will_not_close(monkeypatch, tmp_path):
+    def run(say):
+        def stubborn():
+            raise SystemExit("KStars is open")
+        monkeypatch.setattr(ekos, "stop", stubborn)
+        return {"verified": True}
+    result, done = handover(monkeypatch, tmp_path, run=run, driver=str(ekos.NEWER))
+    assert done[-2:] == ["driver stop", "keeper started"] and result["camera_back"]
+
+
+def test_a_camera_still_cooling_is_held_where_it_is_for_the_hand_over(monkeypatch):
+    """26 December 2026: a clear gap waited minutes for 0 °C."""
+    import keeper
+    state = {"ready": False, "level_c": 4.0, "target_c": 0.0, "tec_power": (0.6, 0.1)}
+    wanted = []
+
+    def ask(request, quiet=False):
+        if request[0] == "want":
+            wanted.append(request[3])
+            state.update(ready=True, target_c=request[3]["tec_target"])
+        return dict(state)
+    monkeypatch.setattr(keeper, "ask", ask)
+    hold = lambda sleep=lambda s: None: keeper.hold_here(say=lambda s: None, sleep=sleep)  # noqa: E731
+    assert hold() == 4.0 and wanted == [{"tec_target": 4.0}]
+    assert hold() == 4.0 and len(wanted) == 1               # there already: nothing asked
+    state.update(ready=False, tec_power=(0.0, 0.0))         # not cooling yet: waited for, as before
+    assert hold(lambda s: state.update(ready=True)) == 4.0 and len(wanted) == 1
 
 
 def test_nothing_is_taken_when_the_keeper_keeps_the_camera(monkeypatch, tmp_path):

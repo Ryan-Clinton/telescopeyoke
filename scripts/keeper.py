@@ -846,6 +846,32 @@ def settled(wait=2700, sleep=time.sleep):
     return None
 
 
+def hold_here(say=print, sleep=time.sleep):
+    """A temperature the camera can be handed over at now. At its target:
+    that. Still on the way: the ramp's own set point becomes this process's
+    target, so the sensor is already there and whoever takes it has no
+    further to cool; the next keeper goes on down slowly to config.toml's.
+    26 December 2026: a focus waited minutes of a clear gap for 0 °C, which
+    focusing does not need. None as settled()."""
+    import interface
+    import jobs
+    status = ask(("status",), quiet=True)
+    if not isinstance(status, dict) or status.get("ready") or status.get("warming"):
+        return settled(sleep=sleep)
+    level, power = status.get("level_c"), status.get("tec_power")
+    if level is None or not power or not power[1]:      # not cooling yet: nothing to hold
+        return settled(sleep=sleep)
+    pid = os.getpid()
+    try:
+        ask(("want", pid, jobs.started_at(pid), {**(MINE or {}), "tec_target": level}))
+    except (interface.Refusal, OSError, ValueError, RuntimeError) as problem:
+        say(f"the camera cannot be held at {level:.1f} °C ({problem}): waiting for its target")
+        return settled(sleep=sleep)
+    say(f"the camera is still cooling: held at {level:.1f} °C for the hand-over, not waited for")
+    sleep(6)        # one look of the keeper's, so "ready" is about the new target
+    return settled(wait=180, sleep=sleep)
+
+
 def cancel(say=print):
     """Stop a warm-up under way: the keeper cools back to its target and holds the camera."""
     answer = ask(("cancel",), quiet=True)

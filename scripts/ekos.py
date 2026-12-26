@@ -414,9 +414,13 @@ def with_camera(say=print, run=None):
         result["why"] = (f"the cooler failed safe ({fault.get('reason')}): the camera is not handed to INDI, "
                          "which would start it")
         return result
+    # Before the camera changes hands, never after (26 December 2026: found once INDI had it, it cost the cooling).
+    if running() and not (here() / "kstars.pid").exists():
+        result["why"] = "KStars is open and was not started by this command: close it first; the camera was left alone"
+        return result
     cold = kept and driver_name() == str(NEWER)
     if cold:
-        target, why = keeper.settled(), None
+        target, why = keeper.hold_here(say=say), None
         if target is None:
             why = "the camera never settled at its temperature"
         else:
@@ -429,6 +433,8 @@ def with_camera(say=print, run=None):
                 why = str(problem)
             if why:
                 camera_driver("stop")
+                if keeper.running():
+                    keeper.ask(("done", os.getpid()), quiet=True)       # on down to its own target
         if why:
             result["why"] = why
             return result
@@ -447,13 +453,17 @@ def with_camera(say=print, run=None):
         result["why"] = f"the focus with the camera handed over failed: {e}"
         say(result["why"])
     finally:
-        try:
-            stop()                          # KStars lets go of the camera first
-            camera_driver("stop")
-            time.sleep(1)
-        except (Exception, SystemExit) as e:    # whatever happens, the keeper takes the camera back below
-            say(f"stopping the camera's INDI driver failed: {e}")
-        if kept:
+        # KStars lets go of the camera first; its driver is stopped even where that fails.
+        for letting_go in (stop, lambda: camera_driver("stop")):
+            try:
+                letting_go()
+            except (Exception, SystemExit) as e:    # whatever happens, the keeper takes the camera back below
+                say(f"letting go of the camera failed: {e}")
+        time.sleep(3)       # opened at once after another program let go, it refuses (docs/camera-fault.md)
+        for again in range(2 if kept else 0):
+            if again:
+                say("the camera keeper did not start: once more")
+                time.sleep(5)
             started = subprocess.run([str(ROOT / "ty"), "bg", "keeper", "--kind", "service", "--", "./scripts/keeper.py", "start"],
                                      cwd=ROOT, capture_output=True, text=True,
                                      env={**os.environ, **({"TY_SESSION": str(session)} if session else {})})    # the same session
@@ -462,7 +472,9 @@ def with_camera(say=print, run=None):
                     break
                 time.sleep(1)
             result["camera_back"] = keeper.running()
-            if not result["camera_back"]:
+            if result["camera_back"]:
+                break
+            if again:
                 say("the camera keeper did not start again: " + (started.stdout + started.stderr)[-300:])
     return result
 
