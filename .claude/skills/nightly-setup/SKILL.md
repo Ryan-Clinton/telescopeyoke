@@ -1,6 +1,6 @@
 ---
 name: nightly-setup
-description: The whole observing night, from the first talk about it: use at once when the person asks how tonight is looking, what is worth imaging, what is left to image, says what they want tonight ("some Ha tonight"), is going out, is at the telescope, says the scope is out and ready, reports the sky, or asks to start imaging. Planning first (indoors, nothing moved, no rain watch); then, once they say the kit is outside, its rain watch, the setup, the schedule and a readiness report. discovery-night, imaging-run, focus and polar-align are its steps, not replacements. Not for darks, bias or mount work indoors.
+description: The whole observing night, from the first talk about it: use at once when the person asks how tonight is looking, what is worth imaging, what is left to image, says what they want tonight ("some Ha tonight"), is going out, is at the telescope, says the scope is out and ready, or asks to start imaging. Planning first (indoors, nothing moved, no rain watch); then, once they say the kit is outside, its rain watch, the setup, the schedule and a readiness report. discovery-night, imaging-run, focus and polar-align are its steps, not replacements. Not for darks, bias or mount work indoors, nor for a remark or question about the weather alone ("patchy cloud moving in tonight"): answer that from the sky summary that came with the message, plus at most one quick check.
 compatibility: the telescopeyoke checkout on the computer at the telescope, with the mount's handset lead (or its SynScan Wi-Fi adapter on the router) and the camera plugged in; Ubuntu or Windows
 allowed-tools: Bash(./ty doctor --offline) Bash(./ty mount status) Bash(./ty capabilities *) Bash(lsusb) Bash(./ty newhardware) Bash(./ty onboard *) Bash(./ty onboard *)
 ---
@@ -19,6 +19,17 @@ routine is `docs/agents/setup-routine.md`: read it now if it is not
 already in this session, and follow it in order, skipping a step the
 rig's state shows is done tonight (say which, and why) or one the person
 says to skip.
+
+## The weather alone is not this skill
+
+A remark or question about the weather, with the kit not out, is answered
+straight away from the sky summary that came with the message, plus at most
+one quick check: no plan, no briefing. `./ty clouds --approach` and
+`./ty outlook` took about two minutes together on 26 December 2026: when an
+answer needs them, give what is already there first and say they take that
+long, or run them as a job (`./ty bg`).
+A sky report from the telescope is different: it is the go for the routine
+step that fits it.
 
 ## Two stages: planning, then outside
 
