@@ -50,4 +50,4 @@ def test_the_rigs_exposure_is_set_and_a_refusal_does_not_stop_the_run(refuses):
     sup.link, sup.say = Phd(), said.append
     sup._our_exposure()
     assert sent[0] == ("set_exposure", [2000])
-    assert ("kept its own" if refuses else "exposure 2 s") in said[0]
+    assert ("kept its own" if refuses else "exposure set to 2 s") in said[0]

@@ -238,7 +238,7 @@ Ekos and any other INDI client do not join it.
 
 | Movement | Asked by | Held by |
 |---|---|---|
-| GoTo, home, centring, steering | our commands; Ekos's slew and centring behind our checks (`ekosmount goto`) passed on the simulator on 26 December 2026, the real mount next | the claim, the limits, the lock (checked through the move too) |
+| GoTo, home, centring, steering | our commands; Ekos's slew and centring behind our checks (`ekosmount goto`) centred one target on the sky on 26 December 2026, a long slew next | the claim, the limits, the lock (checked through the move too) |
 | Tracking during a run | `shoot.py` | the hour-angle limit, checked as it runs |
 | Tracking with no command running | the mount itself | nothing of ours: EQMod's 20° floor; nothing past the meridian |
 | Guide pulses | PHD2 | the run that started it; left guiding after that run dies, nothing |

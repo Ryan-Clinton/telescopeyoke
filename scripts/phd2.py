@@ -290,7 +290,8 @@ class Supervisor:
         """The rig's guide exposure, in the PHD2 this run started; guiding goes on at PHD2's own if it says no."""
         try:
             self.link.call("set_exposure", [EXPOSURE_MS])
-            self.say(f"  guide: PHD2's exposure {self.link.call('get_exposure') / 1000:g} s")
+            # Not read back here: for a moment after it starts PHD2 answers 0 (its guide log says what it used).
+            self.say(f"  guide: PHD2's exposure set to {EXPOSURE_MS / 1000:g} s")
         except (Fault, Refusal) as problem:
             self.say(f"  guide: PHD2 kept its own exposure ({problem})")
 

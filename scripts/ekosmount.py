@@ -518,7 +518,7 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
     return over[0].startswith("Done") and bool(now) and max(float(now[1]), float(now[2])) < 0.15
 
 
-CENTRED = 60            # arcseconds from the middle that Ekos accepts
+CENTRED = 120           # arcseconds from the middle that Ekos accepts: as our own centring (at 60 the RA slack kept it correcting)
 SLEW_S, CENTRE_S, START_S = 300, 300, 10
 ALIGN, MOUNT = "Align", "Mount"
 COMPLETE, FAILED, ABORTED = 1, 2, 3     # Ekos::AlignState
@@ -744,6 +744,7 @@ def simulate(args, say):
 
 
 def real(args, say):
+    import filters
     import mount
     import myfp2
     if mount.motion_locked():
@@ -764,7 +765,16 @@ def real(args, say):
     def run(say=say):
         good.append(work(args, site, skyline, scope, myfp2.here() / "indi.fifo", say))
         return {}
-    result = ekos.with_camera(say, run, DOING[args.command])
+    # As our own centring: L for the pictures (Ha showed Ekos too few stars on 26 December 2026), then the filter
+    # that was in goes back.
+    restore = mount.narrowband_in_path() if args.command == "goto" else None
+    if restore:
+        filters.turn_wheel(filters.DEFAULT, say=lambda line: say(f"  for the plate solve: {line}"))
+    try:
+        result = ekos.with_camera(say, run, DOING[args.command])
+    finally:
+        if restore:
+            filters.turn_wheel(restore, say=lambda line: say(f"  after the plate solve: {line}"))
     if result.get("why"):
         say(result["why"])
     if result["camera_back"] is False:

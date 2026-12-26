@@ -294,7 +294,7 @@ it fetches 85 MB of star indexes the first time). It moves nothing and can reach
 
 `ekosmount.py goto TARGET` has Ekos slew to a target and centre it by its own pictures. It moves the mount; the
 altitude, hour-angle, Sun and skyline limits are checked here before the camera changes hands, and the motion lock
-all the way. Ekos corrects by a second slew, never by a sync, so the home EQMod holds is not moved. `--sim` tries it, with
+all the way. A narrowband filter is changed for L while it centres, then put back. Ekos corrects by a second slew, never by a sync, so the home EQMod holds is not moved. `--sim` tries it, with
 several targets, and compares where the pretend tube really ended. What Ekos said is in `last-goto.json`.
 
 `ekosmount.py bolts` and `ekosmount.py home` run our own KStars's bolt guide and True home on the real mount
