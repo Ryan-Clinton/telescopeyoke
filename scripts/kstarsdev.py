@@ -19,7 +19,8 @@ from pathlib import Path
 import activity
 
 HOME = Path(os.environ.get("KSTARS_DEV") or Path.home() / "kstars-dev")     # boltsim.py runs with another home
-SOURCE, APP, TMP = HOME / "kstars", HOME / "app", HOME / "tmp"
+SOURCE, TMP = HOME / "kstars", HOME / "tmp"
+APP = Path(os.environ.get("KSTARS_APP") or HOME / "app")     # a copy of it, to try a change beside the one in use
 TREE = "build-testing"          # the only tree KStars's own notes let an agent build in
 TARGETS = ["kstars", "testbolttuner", "testboltmounts", "testboltguide", "testpaccorrectionplanner", "test_polaralign"]
 CORES = 5                       # of 8: the telescope's own work comes first

@@ -295,8 +295,8 @@ it fetches 85 MB of star indexes the first time). It moves nothing and can reach
 and camera: both move the mount, and `home` changes where it counts from. `--sim` tries either on a pretend
 mount, camera and sky, and can reach no real device. `bolts --learn` runs the guide's learning program first;
 while it runs, `turned` says a turn is made, `voice` and `quiet` switch the spoken numbers, `learn` learns again:
-these four move nothing themselves. A picture that does not solve (cloud) begins the three again from the first place, until
-`--minutes`. Ekos and the guide open full size.
+these four move nothing themselves. A picture that does not solve (cloud) is waited for by our KStars for about 3.5 minutes, the others kept; then the three begin again, until
+`--minutes`. Ekos and the guide open full size. `bolts --sim --cloud 70` tries that wait.
 
 `focuser.py test` and `move` turn the focuser's motor, never the mount.
 **`focuser.py flash` replaces myFocuserPro2 with TelescopeYoke's retired

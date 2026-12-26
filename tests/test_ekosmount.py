@@ -140,6 +140,25 @@ def test_a_failed_picture_begins_the_three_again_from_the_first_place(monkeypatc
     monkeypatch.setattr(ekosmount, "follow", lambda *a, **k: "stopped")
     monkeypatch.setattr(ekosmount, "learned", lambda *a, **k: [])
     monkeypatch.setattr(ekosmount.time, "sleep", lambda s: None)
-    args = argparse.Namespace(step=20, exposure=2, gain=1500, mount="x", learn=False, minutes=1)
+    args = argparse.Namespace(step=20, exposure=2, gain=1500, mount="x", learn=False, minutes=1, cloud=None)
     ekosmount.bolts(session, scope, {}, None, args, lambda t: None)
     assert ways == [-20, -20, 20, 20, -20, -20] and tries == [-9.0, -9.0]
+
+
+def test_ekos_giving_up_is_heard_at_once_and_a_wait_keeps_the_mounts_link_read():
+    import threading
+    import time
+    import ekospolar
+    live = ekospolar.Live.__new__(ekospolar.Live)
+    live.links, live.said, live.changed = {}, [], threading.Condition()
+    looks = []
+
+    def look():
+        looks.append(1)
+        if len(looks) == 2:
+            live.said.append(("new_polar_state", {"stage": "Idle"}))
+    test = ekospolar.unless_given_up(ekospolar.stage("Please rotate"), "picture 2")
+    began = time.monotonic()
+    with pytest.raises(TimeoutError, match="gave up on picture 2"):
+        live.wait(test, 60, 0, "picture 2 solved", look)
+    assert len(looks) == 2 and time.monotonic() - began < 5

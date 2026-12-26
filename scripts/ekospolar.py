@@ -144,8 +144,9 @@ class Live:
     def tell(self, kind, **payload):
         self.links["message"].write(frame(json.dumps({"type": kind, "payload": payload}).encode()))
 
-    def wait(self, test, timeout, since=0, what="an answer"):
-        """(index after it, what test returned) for the first message from `since` on that test accepts."""
+    def wait(self, test, timeout, since=0, what="an answer", meanwhile=None):
+        """(index after it, what test returned) for the first message from `since` on that test accepts;
+        `meanwhile` is called twice a second until then."""
         end = time.monotonic() + timeout
         with self.changed:
             at = since
@@ -156,7 +157,9 @@ class Live:
                     at += 1
                 if (left := end - time.monotonic()) <= 0:
                     raise TimeoutError(f"Ekos did not give {what} in {timeout} s")
-                self.changed.wait(left)
+                if meanwhile:
+                    meanwhile()
+                self.changed.wait(min(left, 0.5) if meanwhile else left)
 
     def linked(self, timeout=20):
         with self.changed:
@@ -185,7 +188,16 @@ def stage(words):
     return test
 
 
-def measure(live, move, settings, say=print, timeout=180, step=STEP):
+def unless_given_up(test, what):
+    """`test` for wait(), ended at once with a TimeoutError if Ekos stops its polar alignment."""
+    def either(kind, payload):
+        if kind == "new_polar_state" and payload.get("stage") == "Idle":
+            raise TimeoutError(f"Ekos gave up on {what}")
+        return test(kind, payload)
+    return either
+
+
+def measure(live, move, settings, say=print, timeout=180, step=STEP, meanwhile=None):
     """One measurement: three pictures with move(1) and move(2) between them.
     Ekos's error in arcminutes {"az", "alt", "total"} (Ekos's own signs), and where
     to listen from."""
@@ -193,11 +205,13 @@ def measure(live, move, settings, say=print, timeout=180, step=STEP):
     at = len(live.said)
     live.tell("polar_start")
     for n in (1, 2):
-        at, _ = live.wait(stage("Please rotate your mount"), timeout, at, f"picture {n} solved")
+        at, _ = live.wait(unless_given_up(stage("Please rotate your mount"), f"picture {n}"), timeout, at,
+                          f"picture {n} solved", meanwhile)
         say(f"  picture {n} solved; moving")
         move(n)
         live.tell("polar_slew_done")
-    at, error = live.wait(polar("azError", "altError"), timeout, at, "the third picture solved")
+    at, error = live.wait(unless_given_up(polar("azError", "altError"), "picture 3"), timeout, at,
+                          "the third picture solved", meanwhile)
     return at, {"az": error["azError"] * 60, "alt": error["altError"] * 60, "total": error["error"] * 60}
 
 

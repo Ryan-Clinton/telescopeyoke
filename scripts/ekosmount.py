@@ -181,6 +181,34 @@ class Pretend:
         camera.pump(1)
         camera.close()
 
+    def cloud(self, seconds, say):
+        """No stars in the camera's pictures for this long, from now."""
+        import threading
+
+        import indi
+
+        def cover(faintest, word):
+            camera = indi.Indi(port=PORT)
+            camera.wait_for("CCD Simulator", "SIMULATOR_SETTINGS", 20)
+            was = camera.get("CCD Simulator", "SIMULATOR_SETTINGS", "SIM_LIMITINGMAG")
+            camera.set("CCD Simulator", "SIMULATOR_SETTINGS", SIM_LIMITINGMAG=faintest)
+            camera.pump(1)
+            camera.close()
+            say(f"  the pretend cloud is {word}")
+            return was
+        before = cover(0, "over")
+        threading.Timer(seconds, cover, (before, "gone")).start()
+
+    def cloud_waited_out(self, session, error, say):
+        """Whether the picture under the cloud was taken again until it cleared, and the other two kept."""
+        log = (session.home / "kstars.log").read_text(errors="replace")
+        failed, stopped = log.count("PAA: Solver failed"), log.count("PAA: Stopping")
+        off = error["az"] - self.now[2] * 60, error["alt"] - self.now[3] * 60
+        good = failed > 3 and not stopped and max(map(abs, off)) < 5
+        say(f"  {'ok' if good else 'NO'}   {failed} pictures lost to cloud, given up {stopped} times; "
+            f"the axis measured to {off[0]:+.1f}' and {off[1]:+.1f}'")
+        return good
+
     def set(self, ra, dec, east, high):
         self.now = [ra, dec, east, high]
         part = self.sky.with_suffix(".part")
@@ -278,7 +306,7 @@ def camera_settings(args, pretend):
     return {} if pretend else {"alignBinning": "2x2", "alignGain": args.gain, "alignExposure": args.exposure}
 
 
-PICTURE_S = 45      # seconds for one of the three to be taken and solved; none by then, and they are begun again
+PICTURE_S = 300     # seconds for one of the three to solve: our KStars waits out a cloud for 3.5 minutes, the others kept
 
 
 def bolts(session, scope, site, skyline, args, say, pretend=None):
@@ -286,8 +314,9 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
     import boltsim
     import mount
     import polaralign
-    # A picture that does not solve (cloud, a roof) ends Ekos's three: they are begun again from the
-    # first place, not the whole command (26 December 2026: the third had one star, and the gap was lost).
+    # Our KStars takes a picture that does not solve again, waiting longer each time. When it gives up, the
+    # three are begun again from the first place, not the whole command (26 December 2026: the third had one
+    # star, and the gap was lost).
     end = time.monotonic() + args.minutes * 60
     while True:
         hour_angle = mount.wrap(mount.true_sidereal(site) - scope.radec()[0])
@@ -302,9 +331,15 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
         def turn(n):
             polaralign.ra_only(scope, way)
             turned.append(way)
+            if n == 2 and pretend and args.cloud:
+                pretend.cloud(args.cloud, say)
+
+        def meanwhile():
+            scope.still_allowed()       # the motion lock
+            keep_reading(scope)
         try:
             _, error = ekospolar.measure(session.live, turn, settings, say,
-                                         timeout=PICTURE_S, step=round(abs(way)))
+                                         timeout=PICTURE_S, step=round(abs(way)), meanwhile=meanwhile)
             break
         except TimeoutError as problem:
             session.live.tell("polar_stop")
@@ -315,6 +350,8 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
                 polaralign.ra_only(scope, -back)
             time.sleep(3)
     say(f"  Ekos measures the axis: {ekospolar.words(error)} (+ is east, + is too high)")
+    if pretend and args.cloud:
+        return pretend.cloud_waited_out(session, error, say)
     result = {"at": time.time(), "measured": error, "numbers": []}
     guide = Guide(session, say)
     session.live.tell("polar_refresh", value=args.exposure)
@@ -581,6 +618,8 @@ def main():
     parser.add_argument("--sim", action="store_true", help="on a pretend mount, camera and sky")
     parser.add_argument("--try-it", action="store_true", help="bolts --learn --sim, in a window on this screen: the "
                         "pretend bolts are turned as it asks, and the person presses its buttons")
+    parser.add_argument("--cloud", type=float, metavar="SECONDS", help="bolts --sim: cloud over the third picture for this "
+                        "long, and stop once the three are measured")
     parser.add_argument("--mount", default="Sky-Watcher EQ3 / EQ3-2 / EQ3 Pro", help="bolts: the mount in the guide's list")
     parser.add_argument("--learn", action="store_true", help="bolts: its learning program first, silent until `voice`")
     parser.add_argument("--step", type=float, default=30, help="bolts: degrees of RA between the pictures")
