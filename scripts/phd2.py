@@ -12,11 +12,13 @@ phd2_address = "HOST:PORT" (127.0.0.1:4400 unless set).
 
     ./ty phd2 status        what PHD2 says it is doing; changes nothing
     ./ty phd2 guide         guides where the mount points, with no imaging
+    ./ty phd2 strength ra 0.5   how much of each error PHD2 corrects (0.2 to 1), while it guides; no
+                            figure: what it is now
     ./ty phd2 sim           PHD2 on its own simulator; no camera or mount
     ./ty phd2 gpcam         PHD2 looping on the real guide camera; no mount
 
 PHD2 keeps its own calibration, guide star, exposure and Dec guide mode:
-this never changes them. It needs its camera and mount connected in PHD2
+this never changes them (`strength` changes only the one figure named). It needs its camera and mount connected in PHD2
 first. Built to PHD2's published protocol (EventMonitoring). What is proven:
 docs/validation.md, "Guiding by PHD2".
 """
@@ -577,6 +579,31 @@ def status(link=None):
         link.close()
 
 
+STRENGTH = 0.2, 1.0         # what `strength` accepts: less hardly guides, more over-corrects
+
+
+def strength(axis, value=None, link=None):
+    """(before, now) of an axis's Aggression in PHD2, 0 to 1; set to `value` where one is given."""
+    if value is not None and not STRENGTH[0] <= value <= STRENGTH[1]:
+        raise Refusal("INVALID_REQUEST", f"The strength is {STRENGTH[0]} to {STRENGTH[1]:g}, not {value:g}.")
+    link = link or Phd2(address())
+    try:
+        name = next((n for n in link.call("get_algo_param_names", [axis]) if n.lower() == "aggression"), None)
+        if name is None:
+            raise Refusal("INVALID_REQUEST", f"PHD2's {axis} algorithm has no Aggression.")
+        before = link.call("get_algo_param", [axis, name])
+        if value is None:
+            return before, before
+        whole = 100 if before > 1 else 1        # some of PHD2's algorithms count it in percent
+        link.call("set_algo_param", [axis, name, value * whole])
+        now = link.call("get_algo_param", [axis, name])
+        if abs(now / whole - value) > 0.01:
+            raise Refusal("INVALID_REQUEST", f"PHD2 kept {now:g}, not {value * whole:g}.")
+        return before, now
+    finally:
+        link.close()
+
+
 STAR_WAIT_S = 20.0          # for a guide step while PHD2 guides
 
 
@@ -875,10 +902,18 @@ def guide(minutes, say=print):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["status", "sim", "gpcam", "guide"])
+    ap.add_argument("command", choices=["status", "sim", "gpcam", "guide", "strength"])
+    ap.add_argument("axis", nargs="?", choices=["ra", "dec"], help="with strength")
+    ap.add_argument("value", nargs="?", type=float, help="with strength: 0.2 to 1")
     ap.add_argument("--minutes", type=float, default=30, help="with guide: how long to guide")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+    if (args.command == "strength") != bool(args.axis):
+        ap.error("strength takes ra or dec, the others neither")
+    if args.command == "strength":
+        before, now = strength(args.axis, args.value)
+        print(f"{args.axis} strength {now:g}" + (f" (was {before:g})" if args.value is not None else ""))
+        return
     if args.command == "guide":
         sys.exit(0 if guide(args.minutes) else 1)
     if args.command == "sim":

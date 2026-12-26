@@ -112,7 +112,7 @@ COMMANDS = {
     "onboard.py": ("read_only", {"--confirm": "local_write"}, {}),   # the person's word for a setup step, kept
     "lighttest.py":("read_only", {}, {}),       # what a house light did to the sky, from a run's records
     "alpaca.py": ("read_only", {}, {}),
-    "phd2.py": ("read_only", {"gpcam": "hardware", "guide": "hardware", "sim": "local_write"}, {}),   # gpcam uses the guide camera; guide moves the mount by PHD2's pulses; sim its own PHD2
+    "phd2.py": ("read_only", {"gpcam": "hardware", "guide": "hardware", "strength": "hardware", "sim": "local_write"}, {}),   # gpcam uses the guide camera; guide moves the mount by PHD2's pulses; sim its own PHD2
     "indimount.py": ("local_write", {"serve": "hardware"}, {}),   # serve: EQMod on the real mount; sim: EQMod's simulator
     "ekoscapture.py": ("local_write", {"bench": "hardware"}, {}),   # bench: the 183M through Ekos; sim: simulators
     "simulator.py": ("local_write", {}, {}),     # sky: the demo's pretend sky (refused outside the demo)
