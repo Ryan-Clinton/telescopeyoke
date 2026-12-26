@@ -157,7 +157,19 @@ def write_settings():
 
 
 def running():
-    return subprocess.run(["pgrep", "-x", "kstars"], capture_output=True).returncode == 0
+    """A KStars open that could reach the camera or the servers. A pretend one
+    in ekospolar.py's sealed network cannot, so it holds nothing up (26
+    December 2026: a practice window left open stopped a focus in a clear gap)."""
+    ours = os.readlink("/proc/self/ns/net")
+    for pid in subprocess.run(["pgrep", "-x", "kstars"], capture_output=True, text=True).stdout.split():
+        try:
+            if os.readlink(f"/proc/{pid}/ns/net") == ours:
+                return True
+        except FileNotFoundError:
+            continue        # gone since
+        except OSError:
+            return True     # cannot tell: taken as one that could
+    return False
 
 
 def stop():

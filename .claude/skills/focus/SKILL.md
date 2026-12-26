@@ -64,6 +64,9 @@ way (17 October 2026: HFR 1.86 at the start, 3.52 after a stopped run).
    `./ty snap`). Few stars, or a count or HFR that changes between checks: cloud, so wait for a clearer minute and check
    again. Plenty of stars, a steady count and the same soft HFR twice: out of focus, so focus. A focus made while the count
    was falling is not trusted: check it again in clear sky.
+   **Before the focuser is moved at all**, a real gap and not a fluke (the owner, 26 December 2026): the security camera
+   (`./ty skycam look`: read the picture; cloud shows as blotches, and several looks averaged show more in the dark) and the
+   telescope's own stars in two checks a minute apart, with the person's word where they are watching. One clear frame is not a gap.
 3. **Good** (within 10% of the usual best): say so and move on. Do not
    focus unless the person asks.
 4. **Soft**, or asked: with the motor focuser, `./ty focus --auto` below; without
