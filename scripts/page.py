@@ -296,9 +296,8 @@ PAGE = Template(r"""<!doctype html>
   #moving h2 { margin-top: 0; color: var(--fair); }
   #doing h2 { margin-top: 0; }
   #doing .inner { padding-left: 16px; }
-  #doing-log { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24em), 1fr)); gap: 12px; margin-top: 12px; }
-  #doing-log > div { min-width: 0; }
-  #doing-log h3 { margin: 0 0 4px; font-size: 13px; color: var(--dim); }
+  #doing-log { margin-top: 12px; }
+  #doing-log h3, #guide-graph h3 { margin: 0 0 4px; font-size: 13px; color: var(--dim); }
   #guide-graph .plot { position: relative; height: 180px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
   #guide-graph svg { width: 100%; height: 100%; display: block; }
   #guide-graph svg text { fill: var(--dim); font: 11px system-ui, sans-serif; }
@@ -326,10 +325,8 @@ PAGE = Template(r"""<!doctype html>
 <div id="doing" class="panel" hidden style="margin-top:16px">
   <h2>Doing now</h2>
   <div id="doing-lines"></div>
-  <div id="doing-kit" class="dim"></div>
   <div id="doing-log">
     <div id="ekos-log" hidden><h3>Ekos's log (UT)</h3><pre tabindex="0"></pre></div>
-    <div id="guide-graph" hidden><h3></h3><div class="plot"><svg role="img"></svg><div class="tip" hidden></div></div></div>
   </div>
 </div>
 
@@ -361,6 +358,16 @@ PAGE = Template(r"""<!doctype html>
       <img data-live="stack.jpg" alt="The running stack of accepted frames">
     </figure>
   </div>
+</div>
+
+<div id="guide-graph" hidden>
+  <h2>Guiding</h2>
+  <div class="panel"><h3></h3><div class="plot"><svg role="img"></svg><div class="tip" hidden></div></div></div>
+</div>
+
+<div id="focus" hidden>
+  <h2>Focus</h2>
+  <div class="panel"><div id="focus-now"></div><div id="focus-sweep" class="dim"></div></div>
 </div>
 
 <div id="schedule-section" hidden>
@@ -661,12 +668,18 @@ atlas. Comets: COBS and JPL Horizons. Cloud imagery: EUMETSAT. Catalogue: OpenNG
     showDiscovery(status.discovery);
     showSystem(status.system);
     showDoing(status.activity, status.activity_last, status.schedule);
-    $$("doing-kit").innerHTML = (status.kit || []).map((line) => `<div>$${esc(line)}</div>`).join("");
-    showGraph(status.guide_graph);      // first: it narrows the log beside it
+    showFocus(status.focus);
+    showGraph(status.guide_graph);
     showLog(status.ekos_log || []);
     showSchedule(status.schedule);
     // The webcam comes to the top while the mount is slewing.
     $$("moving").hidden = !(status.scope_age != null && status.scope_age < 20);
+  }
+  function showFocus(f) {
+    $$("focus").hidden = !f;
+    if (!f) return;
+    $$("focus-now").textContent = `HFR $${f.hfr.toFixed(2)} at $${f.position}, $${f.at} UT, by Ekos` + (f.verified ? "" : " (not verified)");
+    $$("focus-sweep").textContent = f.sweep.length ? "Sweep: " + f.sweep.map(([hfr, at]) => `$${hfr.toFixed(2)} at $${at}`).join(", ") : "";
   }
   // Ekos's own log, newest at the bottom; one being read further up is left where it is.
   function showLog(rows) {
@@ -687,8 +700,9 @@ atlas. Comets: COBS and JPL Horizons. Cloud imagery: EUMETSAT. Catalogue: OpenNG
     part.hidden = !g;
     if (!g) return;
     part.querySelector("h3").innerHTML = `Guiding, last $${g.seconds / 60} min` +
-      `<span class="key" style="background:$${RA}"></span>RA $${g.ra_rms.toFixed(1)}" RMS` +
-      `<span class="key" style="background:$${DEC}"></span>Dec $${g.dec_rms.toFixed(1)}" RMS`;
+      `<span class="key" style="background:$${RA}"></span>RA $${g.ra_rms == null ? "" : g.ra_rms.toFixed(1) + '" RMS'}` +
+      `<span class="key" style="background:$${DEC}"></span>Dec $${g.dec_rms == null ? "" : g.dec_rms.toFixed(1) + '" RMS'}` +
+      (g.lost ? ' · <span class="bad">guide star lost</span>' : "");
     const w = svg.clientWidth, h = svg.clientHeight, left = 34, right = 8, top = 8, low = 20;
     const most = Math.max(...g.points.flatMap((p) => p[1] == null ? [0] : [Math.abs(p[1]), Math.abs(p[2])]));
     const span = [4, 8, 12, 20, 40, 80].find((n) => most <= n) || Math.ceil(most / 40) * 40;

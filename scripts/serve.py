@@ -26,7 +26,6 @@ import shutil
 from urllib.parse import parse_qs, unquote, urlparse
 
 import clouds
-import companion
 import config
 import records
 import schedule
@@ -212,40 +211,19 @@ def run_now(names=None):
     return status
 
 
-def kit_lines(now=None):
-    """What PHD2 and Ekos last said, for the lines under "Doing now" (the owner, 26 December 2026): the guiding
-    over its last two minutes while PHD2 is guiding, from its own log, and Ekos's last focus tonight."""
-    now, lines = now or time.time(), []
-    try:
-        logs = sorted((config.DATA / "cache" / "phd2-home" / "PHD2").glob("PHD2_GuideLog_*.txt"),
-                      key=lambda p: p.stat().st_mtime)
-        if logs and now - logs[-1].stat().st_mtime < 60:
-            log = companion.GuideLog(logs[-1:])
-            begun = log.sessions[-1][0] if log.sessions and log.sessions[-1][1] is None else None
-            steps = [d for t, d in log.steps if begun and t >= max(begun, now - 120)]
-            seen = [d for d in steps if d is not None]
-            scale = log.at(begun)[0] if begun else None
-            if seen and scale:
-                rms = math.sqrt(sum(d * d for d in seen) / len(seen)) * scale
-                lines.append(f'PHD2 guiding: {rms:.1f}" RMS over the last 2 min'
-                             + (f", star lost in {len(steps) - len(seen)} of {len(steps)} pictures"
-                                if len(seen) < len(steps) else ""))
-            elif steps:
-                lines.append("PHD2: guide star lost")
-    except Exception:
-        pass            # a line for the page, never a reason for it to stop
+def last_focus(now=None):
+    """Ekos's last focus tonight for the page's Focus box, or None: {"at", "hfr", "position", "verified", "sweep"}."""
+    now = now or time.time()
     try:
         import ekos
         path = ekos.here() / "last-focus.json"
         focus = json.loads(path.read_text(encoding="utf-8"))
         if now - path.stat().st_mtime < 12 * 3600 and focus.get("hfr") and focus.get("end"):
-            curve = ", ".join(f"{h:.2f} at {c}" for h, c in focus.get("points", []))
-            at = time.strftime("%H:%M", time.gmtime(path.stat().st_mtime))
-            lines.append(f"Ekos's last focus, {at} UT: HFR {focus['hfr']:.2f} at {focus['end']}"
-                         + ("" if focus.get("verified") else " (not verified)") + (f" · sweep: {curve}" if curve else ""))
+            return {"at": time.strftime("%H:%M", time.gmtime(path.stat().st_mtime)), "hfr": focus["hfr"],
+                    "position": focus["end"], "verified": bool(focus.get("verified")), "sweep": focus.get("points", [])}
     except Exception:
-        pass
-    return lines
+        pass            # a box for the page, never a reason for it to stop
+    return None
 
 
 LOG_EKOS = 40       # lines the page gets
@@ -304,12 +282,12 @@ def guide_graph(now=None):
                     continue            # half written
         points = [p for p in points if now - p[0] <= GRAPH_S]
         good = [p for p in points if p[1] is not None]
-        if not begun or not good:
+        if not begun or not points:
             return None
 
         def rms(axis):
-            return round(math.sqrt(sum(p[axis] ** 2 for p in good) / len(good)), 1)
-        return {"seconds": GRAPH_S, "ra_rms": rms(1), "dec_rms": rms(2),
+            return round(math.sqrt(sum(p[axis] ** 2 for p in good) / len(good)), 1) if good else None
+        return {"seconds": GRAPH_S, "ra_rms": rms(1), "dec_rms": rms(2), "lost": points[-1][1] is None,
                 "points": [[round(now - t, 1), *(v if v is None else round(v, 1) for v in (ra, dec))] for t, ra, dec in points],
                 "dithers": [round(now - t, 1) for t in dithers if now - t <= GRAPH_S]}
     except Exception:
@@ -321,7 +299,7 @@ def status_forever(seconds=2):
     show how far it has got without being rebuilt."""
     target = WEB / "status.json"
     system, checked, notes, discovery = None, 0.0, [], None
-    kit, kit_at, log, graph = [], 0.0, [], None
+    focus, kit_at, log, graph = None, 0.0, [], None
     names = {t["id"]: t["name"] for t in sky.load_targets()}
     while True:
         try:
@@ -330,8 +308,8 @@ def status_forever(seconds=2):
             status["scope_age"] = age(WEB / "scope.jpg") if host.webcam_on("show_picture") else None
             status["schedule"] = schedule.view()
             if time.time() - kit_at > 3:
-                kit, log, graph, kit_at = kit_lines(), ekos_lines(), guide_graph(), time.time()
-            status["kit"], status["ekos_log"], status["guide_graph"] = kit, log, graph
+                focus, log, graph, kit_at = last_focus(), ekos_lines(), guide_graph(), time.time()
+            status["focus"], status["ekos_log"], status["guide_graph"] = focus, log, graph
             # The system checks open a connection to INDI, so do them less often.
             if time.time() - checked > 15:
                 system, checked = system_status(status.get("age")), time.time()
