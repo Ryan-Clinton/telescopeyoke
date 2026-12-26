@@ -207,7 +207,9 @@ def main():
                               "telescope's own looks, the security camera's (its own view only) and the radar, "
                               "as last saved (./ty clouds --approach, skywatch, ./ty skycam --show, ./ty rain). Use all of it: where they disagree, say so and go by "
                               "the camera and the airports. What to observe is planned without the weather "
-                              "(docs/night-planner.md): leave it out of a plan unless they ask about it.\n" + "\n".join(lines))}}))
+                              "(docs/night-planner.md): leave it out of a plan unless they ask about it. "
+                              "If this is being looked at in advance and the cloud is patchy or unclear, make your best guess and "
+                              "recommend looking at the radar and satellite closer to the time.\n" + "\n".join(lines))}}))
 
 
 def _kit():

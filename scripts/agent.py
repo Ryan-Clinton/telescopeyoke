@@ -1222,6 +1222,8 @@ def outlook(demo=False, tonight=None, open_candidates=None):
                   + (f", sets {hm(moon['set'])}" if moon.get("set") else ""))
     out.append(f"SKY: {t['verdict']}, {clear}, {t['mean_cloud_percent']}% cloud; dark {hm(t['darkness']['start'])}-"
                f"{hm(t['darkness']['end'])}; {moon_words}; " + "; ".join(t["notes"]))
+    out.append("  if this is being looked at in advance and the cloud is patchy or unclear, make your best guess and "
+               "recommend looking at the radar and satellite closer to the time")
     for line in t.get("airports") or []:
         out.append(f"AIRPORT NOW: {line}")
     found = candidates()["candidates"] if open_candidates is None else open_candidates
