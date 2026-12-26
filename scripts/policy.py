@@ -117,6 +117,7 @@ COMMANDS = {
     "ekoscapture.py": ("local_write", {"bench": "hardware"}, {}),   # bench: the 183M through Ekos; sim: simulators
     "simulator.py": ("local_write", {}, {}),     # sky: the demo's pretend sky (refused outside the demo)
     "ekospolar.py": ("local_write", {}, {}),     # Ekos's polar alignment on simulators, in a network of its own
+    "bigwindows.py": ("read_only", {}, {}),     # no command: fills the screen with Ekos's windows
     "kstarsdev.py": ("local_write", {}, {}),     # builds our own copy of KStars in ~/kstars-dev; no device
     "ekosmount.py": ("hardware", {"--sim": "local_write"}, {}),   # our own KStars's bolt guide and True home on the real mount (--sim: none)
     "boltsim.py": ("local_write", {}, {}),       # our own KStars's bolt guide on simulators, in ekospolar.py's sealed network

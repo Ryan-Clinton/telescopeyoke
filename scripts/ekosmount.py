@@ -31,6 +31,7 @@ import sys
 import time
 from pathlib import Path
 
+import bigwindows
 import config
 import ekos
 import ekospolar
@@ -277,7 +278,7 @@ def camera_settings(args, pretend):
     return {} if pretend else {"alignBinning": "2x2", "alignGain": args.gain, "alignExposure": args.exposure}
 
 
-TRIES, PICTURE_S = 5, 45       # times the three pictures are begun, and seconds for one to be taken and solved
+PICTURE_S = 45      # seconds for one of the three to be taken and solved; none by then, and they are begun again
 
 
 def bolts(session, scope, site, skyline, args, say, pretend=None):
@@ -287,7 +288,8 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
     import polaralign
     # A picture that does not solve (cloud, a roof) ends Ekos's three: they are begun again from the
     # first place, not the whole command (26 December 2026: the third had one star, and the gap was lost).
-    for left in range(TRIES - 1, -1, -1):
+    end = time.monotonic() + args.minutes * 60
+    while True:
         hour_angle = mount.wrap(mount.true_sidereal(site) - scope.radec()[0])
         west = mount.over_pole(scope.axes()[1])
         planned = polaralign.positions(hour_angle, mount.wrap(scope.radec()[1]), west, site, args.step, skyline)   # or refuses
@@ -306,7 +308,7 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
             break
         except TimeoutError as problem:
             session.live.tell("polar_stop")
-            if not left:
+            if time.monotonic() > end:
                 raise
             say(f"  {problem}: cloud, or something in the way; starting the three pictures again")
             for back in turned:         # from the first place: every try turns the same way, further from the meridian
@@ -473,6 +475,7 @@ class Session(ekospolar.Kstars):
     def __init__(self, site, home, fifo, sim, say):
         self.home, self.fifo, self.log = home, fifo, None
         prepare(site, home, sim)
+        self.full_size = bigwindows.keep(("Ekos -", "Bolt Guide"))      # read from beside the telescope
         self._mount("start")
         try:
             super().__init__(kstars(home, sim), home, PROFILE, say)
@@ -510,6 +513,8 @@ class Session(ekospolar.Kstars):
 
     def close(self):
         super().close()
+        if self.full_size:
+            self.full_size.set()
         if self.log:
             self._mount("stop")
 
