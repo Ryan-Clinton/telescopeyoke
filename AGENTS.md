@@ -102,8 +102,10 @@ Keeping it tidy (`tests/test_layout.py` fails on a new file at the root):
 - experiments and scratch work stay outside the tracked tree (a scratch folder, or
   `cache/`, which is ignored), and become a command only once they are kept;
 - docs change with the code they describe;
-- before ending a piece of work, `git status`: nothing of yours left untracked or
-  misplaced. Fix what you find yourself; none of this needs anyone's approval.
+- before ending a piece of work, or saying it is tidied, `./ty jobs --left`: what the session still runs, dead
+  jobs, unread events, uncommitted files and unpushed commits, read from what is there and not from the chat.
+  It is tidied when that list is empty; what must wait has its owner put on it (`--name ITEM OWNER WHY`), and a
+  job another session needs is adopted by that session. Fix what you find yourself; none of this needs anyone's approval.
 
 ## Safe without hardware
 

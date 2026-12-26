@@ -370,7 +370,12 @@ desktop's own queue (`desktopqueue.py`) writes the same records.
 7. **The mount**: its owner, from `cache/mount-owner.json`.
 
 `--json` comes with a schema, and `./ty jobs NAME --tail 20` shows one
-job's last lines. It only reads, apart from `--ack`.
+job's last lines. It only reads, apart from `--ack`, `--clear` and `--name`.
+
+`./ty jobs --left` lists what a session still owns or has left behind: its jobs going or queued, dead and unread ones (and those of
+sessions that have ended), its busy-until and objective, uncommitted files and unpushed commits. Exit 0 only when nothing is on it
+without a named owner. `--clear JOB WHY` (or `dead`) takes a dead entry off the lists, its log kept; `--name ITEM OWNER WHY`
+records who an item waits for (`named.json`), asked again if the file changes, and is refused for a job still going.
 
 **Busy until:** `./ty jobs --busy-until 08:00 "the owner asked for 6-8
 hours of work"` records the owner's ask. While it stands, an `idle` event

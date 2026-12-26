@@ -11,6 +11,10 @@
     ./ty jobs --ack EVENT WORDS  what was done about an event ("all" for every open one)
     ./ty jobs --busy-until 08:00 WORDS   the owner asked for work until then: an idle event when none runs
     ./ty jobs --stop JOB         end a job as a kill would (its own warm-up and tidying run)
+    ./ty jobs --left             everything this session still owns or has left behind; exit 0 only when nothing is.
+                                 "Tidied up" means this list is empty
+    ./ty jobs --clear JOB WHY    a dead entry off the lists ("dead": every one that can never start or whose session ended)
+    ./ty jobs --name ITEM OWNER WHY   an item of --left that waits for somebody named, and why
 
 --after JOB alone or JOB:ended, :released or :MILESTONE; --needs takes cpu:N; --quiet MIN
 is for long silent steps. Output is never held back. jobs.run_as keeps a job only once it
@@ -1471,10 +1475,135 @@ def stop(word, force=False):
     if j["phase"] == "queued" and j.get("supervisor"):
         os.kill(int(j["supervisor"]), signal.SIGTERM)
         return f"{j['name']} taken off the queue"
+    if j["phase"] == "blocked":
+        return f"{j['name']} can never start: ./ty jobs --clear {job_id} WHY takes it off the lists"
     if j["phase"] not in ("running", "waiting", "stalled") or not j.get("pid"):
         return f"{j['name']} is {j['phase']}: nothing to stop"
     os.kill(int(j["pid"]), signal.SIGTERM)
     return f"{j['name']} told to stop (PID {j['pid']}); its own ending runs"
+
+
+# ---------------------------------------------------------------- what a session has left behind
+# 26 December 2026: told to tidy up all loose ends, a session listed them from its chat and its files, said it was done,
+# and still owned the mount's server, which the imaging session then had to ask it to mend. In 17 such requests that month
+# the check was always the session reading its own account. This list is read from what is there.
+
+LIVE = ("running", "stalled", "waiting", "queued")
+
+
+def clear(word, why, force=False):
+    """A dead job off the lists: one that can never start is cancelled, one that has ended has its last event marked
+    dealt with. "dead": all of those this session may clear. Never a job that is going or queued."""
+    if not why.strip():
+        raise SystemExit("say why: ./ty jobs --clear JOB \"replaced by kstars-build33\"")
+    if word == "dead":
+        found = [x["job"] for x in left(session()) if x["dead"]]
+    else:
+        found = [find(word)]
+        if not found[0]:
+            raise SystemExit(f"no job {word}")
+    for job_id in found:
+        j = look(job_id)
+        owned(j, force)
+        if j["phase"] in LIVE:
+            raise SystemExit(f"{j['name']} is {j['phase']}, not dead: --stop ends it")
+        if j["phase"] == "blocked":
+            records.change(folder(job_id) / "process.json", lambda p: p.update(phase="cancelled", cleared=why), indent=None)
+        with records.locked(home() / "acks.jsonl"):
+            _append(home() / "acks.jsonl", {"event": f"{job_id}:end", "words": why, "at": time.time(), "session": session()})
+    return len(found)
+
+
+def unsaved():
+    """Files not committed and commits not pushed in this checkout, whoever made them: [(item, words, changed at)]."""
+    def git(*words):
+        try:
+            return subprocess.run(["git", "-C", str(config.ROOT), *words], capture_output=True, text=True,
+                                  timeout=20, check=True).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+    status = git("status", "--porcelain", "-z", "--no-renames")
+    if status is None:
+        return [("git", "git could not say what is uncommitted", None)]
+    out = [(f"file:{row[3:]}", "not in git" if row[:2] == "??" else "changed, not committed", _mtime(config.ROOT / row[3:]))
+           for row in status.split("\0") if row]
+    ahead = git("rev-list", "--count", "@{upstream}..HEAD")
+    if ahead is None:
+        out.append(("commits", "git could not say whether every commit is pushed", None))
+    elif int(ahead):
+        out.append(("commits", f"{int(ahead)} not pushed", None))
+    return out
+
+
+def left(sid, now=None):
+    """Everything `sid` still owns or has left behind, and what ended sessions left that nobody answers for:
+    [{item, words, how, job, dead, owner, why}]. `owner`: whoever --name says it waits for."""
+    now = now or time.time()
+    listing = look_all(now)
+    acked = _acked()
+    named = _read(home() / "named.json", {}) or {}
+    out = []
+
+    def add(item, words, how, job_id=None, dead=False, changed=None):
+        n = named.get(item) or {}
+        if changed and changed > n.get("at", 0):
+            n = {}              # changed since it was named: to be looked at again
+        out.append({"item": item, "words": words, "how": how, "job": job_id, "dead": dead,
+                    "owner": n.get("owner"), "why": n.get("why")})
+
+    for j in listing:
+        owner = handed(j.get("session"))
+        gone = owner not in (None, sid) and session_ended(owner)
+        if owner is None or (owner != sid and not gone):
+            continue            # the house's, or a live session's own to answer for
+        whose = f", its session ({owner[:8]}) has ended" if gone else ""
+        if j["phase"] in LIVE:
+            add(f"job:{j['id']}", f"{j['name']} is {j['phase']}{whose}",
+                f"./ty jobs --adopt {owner[:8]}, or --stop it" if gone else
+                f"stop it, or whoever needs it runs ./ty jobs --adopt {owner[:8]}", j["id"])
+        for e in wake_events(j, now):
+            if e["id"] in acked or (j["phase"] in LIVE and gone):
+                continue
+            ended = e["id"].endswith(":end")
+            add(f"event:{e['id']}", f"{j['name']} {e['kind']}{whose}: {str(e['words'])[:110]}",
+                f"./ty jobs --clear {j['id']} WHY" if ended else f"./ty jobs --ack {e['id']} WORDS",
+                j["id"], ended and (gone or j["phase"] == "blocked"))
+        if j["phase"] == "blocked" and f"{j['id']}:end" in acked:
+            add(f"job:{j['id']}", f"{j['name']} can never start{whose}: {j.get('blocked')}",
+                f"./ty jobs --clear {j['id']} WHY", j["id"], True)
+    if sid and busy(sid):
+        add("busy-until", f"still busy {until_words(busy(sid))}: {busy(sid).get('why')}", "./ty jobs --busy-until off WORDS")
+    import objective
+    o = objective.load(home(), sid) if sid else None
+    if o:
+        add("objective", f"still open: {o['words']}", "./ty jobs --objective-close HOW WHY")
+    for item, words, changed in unsaved():
+        add(item, f"{item.removeprefix('file:')}: {words}", "commit and push it, delete it if it is yours and not wanted, "
+            "or --name its owner (find out from the docs and the history first)", changed=changed)
+    return out
+
+
+def name_owner(item, owner, why, sid):
+    """Somebody named answers for an item of `left`, and why it waits. Never for this session's own job still going."""
+    found = next((x for x in left(sid) if x["item"] == item), None)
+    if not found:
+        raise SystemExit(f"{item} is not on the list (./ty jobs --left)")
+    if not owner.strip() or not why.strip():
+        raise SystemExit("name who it waits for and why: ./ty jobs --name ITEM OWNER WHY")
+    if item.startswith("job:"):
+        raise SystemExit(f"a job still going is not handed over by a name: {found['how']}")
+    records.change(home() / "named.json", lambda m: m.__setitem__(item, {"owner": owner, "why": why, "at": time.time(),
+                                                                         "session": sid}), empty={})
+
+
+def left_text(rows):
+    open_ones, named = [x for x in rows if not x["owner"]], [x for x in rows if x["owner"]]
+    lines = [f"LEFT, not tidied: {len(open_ones)}" if open_ones else "Nothing left behind."]
+    lines += [f"  {x['item']}\n      {x['words']}\n      {x['how']}" for x in open_ones]
+    if named:
+        lines.append("Waiting for somebody named:")
+        lines += [f"  {x['item']}: {x['owner']}: {x['why']}" for x in named]
+    return "\n".join(lines)
 
 
 def prune(now=None):
@@ -2411,8 +2540,14 @@ def main():
     ap.add_argument("--drop-owed", nargs=2, metavar=("NAME", "WHY"), help="owed work no longer wanted, and why")
     ap.add_argument("--adopt", metavar="SESSION", help="take over another session's jobs, events and "
                     "busy-until (the start of its id, as --all shows): a handover to this session")
+    ap.add_argument("--left", action="store_true", help="everything this session still owns or has left behind, and what "
+                    "ended sessions left; exit 1 while anything is on it without a named owner")
+    ap.add_argument("--clear", nargs=2, metavar=("JOB", "WHY"), help="a dead entry off the lists: blocked for good, or ended "
+                    "and never acked; \"dead\" for every one")
+    ap.add_argument("--name", dest="name_owner", nargs=3, metavar=("ITEM", "OWNER", "WHY"),
+                    help="an item of --left that waits for somebody named")
     ap.add_argument("--all", action="store_true", help="every session's jobs and events, not only this one's")
-    ap.add_argument("--force", action="store_true", help="with --stop or --requeue: another session's job, on the person's say")
+    ap.add_argument("--force", action="store_true", help="with --stop, --clear or --requeue: another session's job, on the person's say")
     ap.add_argument("--objective", metavar="WORDS", help="the owner's objective, supervised until closed "
                     "(objective.py): review due events, clear sky with no work on it, its steps' ends")
     ap.add_argument("--criteria", nargs="+", default=[], metavar="C", help="with --objective: what proves it met")
@@ -2470,6 +2605,18 @@ def main():
         took = adopt(args.adopt, session())
         print(f"this session now answers for {took[:8]}'s jobs, events and busy-until")
         return 0
+    if args.clear:
+        n = clear(*args.clear, force=args.force)
+        print(f"{n} dead entr{'ies' if n != 1 else 'y'} cleared")
+        return
+    if args.name_owner:
+        name_owner(*args.name_owner, session())
+        print(f"{args.name_owner[0]} waits for {args.name_owner[1]}")
+        return
+    if args.left:
+        rows = left(session())
+        print(left_text(rows))
+        return 1 if any(not x["owner"] for x in rows) else 0
     if args.ack:
         n = ack(*args.ack, sid=session())       # an ack is always this session's, --all or not
         print(f"{n} event{'s' if n != 1 else ''} marked dealt with")

@@ -44,7 +44,8 @@ next target, and other work held up the report).
    warm-up or the session ending.
 4. **Leave nothing running for the night.** Stop your own loops and
    Monitors first (TaskStop each; a loop would start its watcher again),
-   then `./ty schedule tidy`. Services installed to run always stay. Then one
+   then `./ty schedule tidy`, then `./ty jobs --left`, worked through until it says nothing is left
+   (its own words say how; what must wait gets a named owner). Services installed to run always stay. Then one
    reply: it is shut down, and what the night got (frames kept, total time,
    anything the patrol found). The full summary is `morning-summary`,
    tomorrow.

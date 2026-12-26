@@ -54,3 +54,7 @@ to work. Nothing running is restarted. The old session writes a dated
 handover (`docs/nights/DATE/handover.md`) first; the new one reads it,
 adopts, reads the objective and the evening's briefing (`planning.html`), arms its wait, and tells the old one by `claude-link send`. It also
 runs `./ty stream conversation this`, so the stream follows it.
+
+The same when the telescope passes between two sessions that both go on: the handover is not finished until the
+one taking it has adopted, and `./ty jobs --left` in the one giving it shows no job of the telescope's (26 December
+2026: the mount's server stayed with the session that had finished, and the imaging session had to ask it for a restart).
