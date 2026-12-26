@@ -59,6 +59,11 @@ way (17 October 2026: HFR 1.86 at the start, 3.52 after a stopped run).
    Tell the person the number and what it is against, in one line:
    "Focus now HFR 1.86, usual 2.38: good." A rig with no usual yet: say
    the number, and that the first good focus becomes the usual.
+   **On a night of passing cloud, one soft reading is not soft focus** (the owner, 26 December 2026: last time focus was run
+   through thin cloud). Check again a minute later, with a frame's star count beside each (`./ty jobs skywatch --tail 3`, or
+   `./ty snap`). Few stars, or a count or HFR that changes between checks: cloud, so wait for a clearer minute and check
+   again. Plenty of stars, a steady count and the same soft HFR twice: out of focus, so focus. A focus made while the count
+   was falling is not trusted: check it again in clear sky.
 3. **Good** (within 10% of the usual best): say so and move on. Do not
    focus unless the person asks.
 4. **Soft**, or asked: with the motor focuser, `./ty focus --auto` below; without
