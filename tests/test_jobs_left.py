@@ -35,7 +35,7 @@ def test_what_i_run_is_mine_until_another_session_adopts_it(house, tmp_path):
     assert set(items()) == {"job:eqmod"}
     with pytest.raises(SystemExit):         # a name is no handover of a running job
         jobs.name_owner("job:eqmod", "the imaging session", "it has the telescope", "me")
-    (tmp_path / "handover.json").write_text(json.dumps({"me": {"to": "live"}}))
+    (tmp_path / "handover.json").write_text(json.dumps({"me": {"to": "live", "when": time.time()}}))
     assert not items()
 
 
@@ -77,3 +77,12 @@ def test_git_that_cannot_answer_is_not_nothing_left(monkeypatch):
         raise OSError
     monkeypatch.setattr(jobs.subprocess, "run", no)
     assert jobs.unsaved()
+
+
+def test_a_handover_passes_on_only_what_there_was(house, tmp_path):
+    house("before", "me", "running", pid=1, kind="service", queued=100)
+    house("after", "me", "running", pid=1, kind="service", queued=300)
+    house("orphan", "gone", "running", pid=1, kind="service", queued=50)
+    (tmp_path / "handover.json").write_text(json.dumps({"me": {"to": "live", "when": 200}, "gone": {"to": "me", "when": 400}}))
+    assert set(items()) == {"job:after", "job:orphan"}
+    assert jobs.owner_of(jobs.look("before")) == "live"

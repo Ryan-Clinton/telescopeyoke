@@ -202,21 +202,29 @@ def session():
     return os.environ.get("CLAUDE_CODE_SESSION_ID") or None
 
 
-def handed(owner):
+def handed(owner, since=0):
     """The session now answering for jobs started by `owner`: a session that
     handed over (`./ty jobs --adopt SESSION`) passes its jobs, events and
     busy-until to the one that took them, followed through any chain. The
     records keep who started them; only who answers changes (TY-AUT-29,
     5 December 2026: a fresh session would not hear the running night's
-    events)."""
+    events). `since`: when the jobs became `owner`'s; a handover passes on only
+    what the session had by then, never what it started or adopted afterwards
+    (26 December 2026: two jobs adopted by a session that had handed over its
+    others went straight on to the other session)."""
     if owner is None:
         return None
     moves = _read(home() / "handover.json", {}) or {}
     seen = set()
-    while owner in moves and owner not in seen:
+    while owner in moves and owner not in seen and since <= moves[owner].get("when", 0):
         seen.add(owner)
-        owner = moves[owner]["to"]
+        since, owner = moves[owner].get("when", 0), moves[owner]["to"]
     return owner
+
+
+def owner_of(j):
+    """The session answering for a job now."""
+    return handed(j.get("session"), j.get("queued") or j.get("started") or 0)
 
 
 def adopt(old, sid):
@@ -254,7 +262,7 @@ def mine(j, sid, strict=False):
     person at a terminal) every job is."""
     if sid is None:
         return True
-    owner = handed(j.get("session"))
+    owner = owner_of(j)
     return owner == sid or (not strict and owner is None)
 
 
@@ -1455,9 +1463,9 @@ def owned(j, force=False):
     """A job this session may stop or queue again: its own or the house's;
     another session's only with --force (the person's say)."""
     sid = session()
-    if force or handed(j.get("session")) in (None, sid):
+    if force or owner_of(j) in (None, sid):
         return
-    if session_ended(handed(j.get("session"))):
+    if session_ended(owner_of(j)):
         return                  # its session has gone: nobody else answers for it (21 December 2026)
     if sid is None and not os.environ.get("CLAUDECODE"):
         return                  # the person at a terminal
@@ -1552,7 +1560,7 @@ def left(sid, now=None):
                     "owner": n.get("owner"), "why": n.get("why")})
 
     for j in listing:
-        owner = handed(j.get("session"))
+        owner = owner_of(j)
         gone = owner not in (None, sid) and session_ended(owner)
         if owner is None or (owner != sid and not gone):
             continue            # the house's, or a live session's own to answer for
@@ -2188,9 +2196,9 @@ def report(now=None, sid=None):
             # Another session's job still going after that session ended: nobody
             # hears its events (21 December 2026: the skyline session's focuser
             # server ran six hours past it and refused every move).
-            "ownerless": [{"name": j["name"], "id": j["id"], "session": handed(j.get("session"))}
+            "ownerless": [{"name": j["name"], "id": j["id"], "session": owner_of(j)}
                           for j in others if j["phase"] in ("running", "stalled", "waiting")
-                          and session_ended(handed(j.get("session")))],
+                          and session_ended(owner_of(j))],
             "jobs": active, "recent": recent, "computer": computer(),
             "camera": camera_state(held), "mount": {"by": held.get("mount"),
                                                     "words": f"held by {held['mount']}" if "mount" in held
