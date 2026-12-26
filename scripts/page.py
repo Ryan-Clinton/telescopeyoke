@@ -296,6 +296,11 @@ PAGE = Template(r"""<!doctype html>
   #moving h2 { margin-top: 0; color: var(--fair); }
   #doing h2 { margin-top: 0; }
   #doing .inner { padding-left: 16px; }
+  #doing-log { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24em), 1fr)); gap: 12px; margin-top: 12px; }
+  #doing-log > div { min-width: 0; }
+  #doing-log h3 { margin: 0 0 4px; font-size: 13px; color: var(--dim); }
+  #doing-log pre { margin: 0; padding: 8px 10px; height: 15em; overflow: auto; border: 1px solid var(--line);
+                   border-radius: 6px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
   .step { display: grid; grid-template-columns: 7.5em 1fr 6em; gap: 10px; padding: 6px 0;
           border-top: 1px solid var(--line); align-items: center; }
   .step:first-child { border-top: 0; }
@@ -316,6 +321,7 @@ PAGE = Template(r"""<!doctype html>
   <h2>Doing now</h2>
   <div id="doing-lines"></div>
   <div id="doing-kit" class="dim"></div>
+  <div id="doing-log"></div>
 </div>
 
 <div id="moving" class="panel" hidden style="margin-top:16px">
@@ -647,9 +653,29 @@ atlas. Comets: COBS and JPL Horizons. Cloud imagery: EUMETSAT. Catalogue: OpenNG
     showSystem(status.system);
     showDoing(status.activity, status.activity_last, status.schedule);
     $$("doing-kit").innerHTML = (status.kit || []).map((line) => `<div>$${esc(line)}</div>`).join("");
+    showLogs(status.kit_log || {});
     showSchedule(status.schedule);
     // The webcam comes to the top while the mount is slewing.
     $$("moving").hidden = !(status.scope_age != null && status.scope_age < 20);
+  }
+  // Ekos's and PHD2's own logs, newest at the bottom; one being read further up is left where it is.
+  function showLogs(logs) {
+    const box = $$("doing-log");
+    for (const name of ["Ekos", "PHD2"]) {
+      const rows = logs[name] || [];
+      let part = document.getElementById("log-" + name);
+      if (!part && rows.length) {
+        box.insertAdjacentHTML("beforeend", `<div id="log-$${name}"><h3>$${name}'s log (UT)</h3><pre tabindex="0"></pre></div>`);
+        part = document.getElementById("log-" + name);
+      }
+      if (!part) continue;
+      part.hidden = !rows.length;
+      const pre = part.querySelector("pre"), text = rows.map(([at, said]) => at + "  " + said).join("\n");
+      if (pre.textContent === text) continue;
+      const following = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 30;
+      pre.textContent = text;
+      if (following) pre.scrollTop = pre.scrollHeight;
+    }
   }
   refresh();
   setInterval(refresh, 2000);

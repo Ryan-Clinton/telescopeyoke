@@ -248,12 +248,72 @@ def kit_lines(now=None):
     return lines
 
 
+LOG_EKOS, LOG_PHD2 = 40, 25     # lines of each the page gets
+
+
+def ekos_log(now):
+    """Ekos's own lines tonight, oldest first (ekos.keep_said writes them as they are said)."""
+    import ekos
+    rows = []
+    for line in ekos.said_file().read_text(encoding="utf-8").splitlines()[-LOG_EKOS * 3:]:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue                    # half written
+        said = re.sub(r"^(Ekos \w+: )?(\[[^]]*\] |\d{4}-\d\d-\d\dT[\d:]+ )?", r"\1", row["said"]).removeprefix("Ekos ")
+        if said and now - row["at"] < 12 * 3600:
+            rows.append([time.strftime("%H:%M:%S", time.gmtime(row["at"])), said])
+    return rows[-LOG_EKOS:]
+
+
+def phd2_log(now):
+    """PHD2's guide log as lines to read: what happened (settling, dithers, a lost star) and each correction."""
+    logs = sorted((config.DATA / "cache" / "phd2-home" / "PHD2").glob("PHD2_GuideLog_*.txt"), key=lambda p: p.stat().st_mtime)
+    if not logs or now - logs[-1].stat().st_mtime > 12 * 3600:
+        return []
+    begun, at, scale, rows = None, None, 1.0, []
+    for line in logs[-1].read_text(encoding="utf-8", errors="replace").splitlines():
+        if got := re.match(r"Guiding (Begins|Ends) at (.+)", line):
+            at = time.mktime(time.strptime(got[2].strip(), "%Y-%m-%d %H:%M:%S"))
+            begun = at if got[1] == "Begins" else None
+            rows.append((at, "guiding started" if begun else "guiding stopped"))
+        elif got := re.match(r"Pixel scale = ([\d.]+)", line):
+            scale = float(got[1])
+        elif at and (got := re.match(r"INFO: (.+)", line)):
+            rows.append((at, got[1].replace("SETTLING STATE CHANGE, ", "").lower()))
+        elif begun and line[:1].isdigit():
+            f = line.split(",")
+            try:
+                at = begun + float(f[1])
+                if "DROP" in f[2]:
+                    rows.append((at, "guide star lost in this picture"))
+                    continue
+                ra, dec = float(f[5]) * scale, float(f[6]) * scale
+                pulses = [f"{f[n + 1]} {float(f[n]):.0f} ms" for n in (9, 11) if f[n] and float(f[n])]
+                rows.append((at, f'off by RA {ra:+.1f}" Dec {dec:+.1f}"; ' + (f"corrected {', '.join(pulses)}" if pulses else "left alone")))
+            except (ValueError, IndexError):
+                continue
+    return [[time.strftime("%H:%M:%S", time.gmtime(t)), said] for t, said in rows[-LOG_PHD2:]]
+
+
+def kit_log(now=None):
+    """The logs under "Doing now" (the owner, 26 December 2026): {"Ekos": [[time, line], ...], "PHD2": ...}."""
+    now, out = now or time.time(), {}
+    for name, read in (("Ekos", ekos_log), ("PHD2", phd2_log)):
+        try:
+            if rows := read(now):
+                out[name] = rows
+        except Exception:
+            pass        # a line for the page, never a reason for it to stop
+    return out
+
+
 def status_forever(seconds=2):
     """Keep web/status.json describing the newest imaging run, so the page can
     show how far it has got without being rebuilt."""
     target = WEB / "status.json"
     system, checked, notes, discovery = None, 0.0, [], None
-    kit, kit_at = [], 0.0
+    kit, kit_at, log = [], 0.0, {}
     names = {t["id"]: t["name"] for t in sky.load_targets()}
     while True:
         try:
@@ -261,9 +321,9 @@ def status_forever(seconds=2):
             status["pictures"] = pictures()
             status["scope_age"] = age(WEB / "scope.jpg") if host.webcam_on("show_picture") else None
             status["schedule"] = schedule.view()
-            if time.time() - kit_at > 10:
-                kit, kit_at = kit_lines(), time.time()
-            status["kit"] = kit
+            if time.time() - kit_at > 5:
+                kit, log, kit_at = kit_lines(), kit_log(), time.time()
+            status["kit"], status["kit_log"] = kit, log
             # The system checks open a connection to INDI, so do them less often.
             if time.time() - checked > 15:
                 system, checked = system_status(status.get("age")), time.time()

@@ -436,6 +436,23 @@ def take_cold(target):
     return watched
 
 
+def said_file():
+    return config.DATA / "cache" / "ekos-said.jsonl"
+
+
+def keep_said(what, text):
+    """One line of an Ekos job for the status page's log (serve.kit_log), as it is said; the last night or so kept."""
+    try:
+        path = said_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists() and path.stat().st_size > 400_000:
+            path.write_text("".join(path.read_text(encoding="utf-8").splitlines(True)[-1000:]), encoding="utf-8")
+        with open(path, "a", encoding="utf-8") as out:
+            out.write(json.dumps({"at": round(time.time(), 1), "job": what, "said": str(text).strip()}) + "\n")
+    except OSError:
+        pass            # a line for the page, never a reason for the job to stop
+
+
 @contextmanager
 def shown(what, say):
     """`say` for the block, each line also put under the status page's "Doing now" (activity.py): Ekos's last
@@ -444,6 +461,7 @@ def shown(what, say):
 
     def told(text):
         say(text)
+        keep_said(what, text)
         words = re.sub(r"^\[[^]]*\] ", "", str(text)).strip()
         if hfr := re.fullmatch(r"HFR (-?[\d.]+) at (\d+)", words):
             points.append(f"{hfr[1]} at {hfr[2]}")

@@ -54,3 +54,27 @@ def test_phd2_and_ekos_are_said_under_doing_now(tmp_path, monkeypatch):
     (ekos.here() / "last-focus.json").write_text('{"hfr": 2.05, "end": 10906, "verified": true, "points": [[2.58, 11050]]}')
     lines = serve.kit_lines(now)
     assert len(lines) == 1 and "HFR 2.05 at 10906 · sweep: 2.58 at 11050" in lines[0]
+
+
+def test_the_logs_of_ekos_and_phd2_are_lines_with_times(tmp_path, monkeypatch):
+    import ekos
+    now = time.time()
+    monkeypatch.setattr(serve.config, "DATA", tmp_path)
+    assert serve.kit_log(now) == {}
+    ekos.keep_said("Slewing", "  Ekos align: 2026-12-26T21:45:33 Solver completed.")
+    ekos.keep_said("Slewing", "there in 1 s; centring")
+    with open(ekos.said_file(), "a", encoding="utf-8") as out:
+        out.write('{"at": 1, "half')
+    logs = tmp_path / "cache" / "phd2-home" / "PHD2"
+    logs.mkdir(parents=True)
+    begun = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now - 30))
+    (logs / "PHD2_GuideLog_a.txt").write_text(
+        f"Guiding Begins at {begun}\nPixel scale = 10.00 arc-sec/px, Binning = 1\n"
+        '1,2.0,"Mount",0,0,0.3,-0.4,0,0,221,W,0,,\nINFO: SETTLING STATE CHANGE, Settling complete\n'
+        '2,4.0,"Mount",0,0,0.1,0.0,0,0,0,,0,,\n3,6.0,"DROP",,,,\n4,8')
+    log = serve.kit_log(now)
+    assert [said for _, said in log["Ekos"]] == ["align: Solver completed.", "there in 1 s; centring"]
+    assert [said for _, said in log["PHD2"]] == [
+        "guiding started", 'off by RA +3.0" Dec -4.0"; corrected W 221 ms', "settling complete",
+        'off by RA +1.0" Dec +0.0"; left alone', "guide star lost in this picture"]
+    assert log["PHD2"][1][0] == time.strftime("%H:%M:%S", time.gmtime(int(now - 30) + 2))
