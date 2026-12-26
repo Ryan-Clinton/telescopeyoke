@@ -94,3 +94,8 @@ All figures at the true scale, 9.55" a guide pixel; those given for 20:50-21:00 
 - Ruled out, mostly: pictures exposed before the correction took effect. A correction shows in the very next picture, as before.
 - Tried: RA strength 0.45 for three minutes (`./ty phd2 strength ra 0.45`). No better, so back to 0.7.
 - Not known: the cause. Next to try, between runs and not during one: a 2 s guide exposure.
+
+**Why the camera needed so much changing tonight.** It did not: the project's own guider already ran it as `docs/guide-camera-fault.md`
+found in November, 2 x 2 binned, USB speed 0, streaming 2 s frames. PHD2 reaches it through an INDI driver that started with its own
+settings (full size, one picture at a time, 1 s), and those of November were not carried over before its first use. They were put
+back one at a time, after each stall. The last, the 2 s exposure, is set by `phd2.py` from the next run that starts PHD2 (SII, about 23:56).

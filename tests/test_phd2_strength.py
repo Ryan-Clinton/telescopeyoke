@@ -34,3 +34,20 @@ def test_reading_sets_nothing_and_a_wild_figure_or_a_refusal_is_said():
     assert not link.sent
     with pytest.raises(phd2.Refusal):
         phd2.strength("ra", 0.5, Link(0.7, keeps=False))
+
+
+@pytest.mark.parametrize("refuses", [False, True])
+def test_the_rigs_exposure_is_set_and_a_refusal_does_not_stop_the_run(refuses):
+    said, sent = [], []
+
+    class Phd:
+        def call(self, method, params=None):
+            sent.append((method, params))
+            if refuses:
+                raise phd2.Fault("no")
+            return 2000
+    sup = phd2.Supervisor.__new__(phd2.Supervisor)
+    sup.link, sup.say = Phd(), said.append
+    sup._our_exposure()
+    assert sent[0] == ("set_exposure", [2000])
+    assert ("kept its own" if refuses else "exposure 2 s") in said[0]
