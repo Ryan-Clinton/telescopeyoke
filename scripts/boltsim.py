@@ -84,9 +84,9 @@ def told(text):
 
 def heard(line):
     """What a line of KStars's log says was spoken: the axis's way to go in arcminutes, up and east
-    positive ("U 1.2 W 2.3" is 1.2, -2.3), or None."""
-    got = re.search(r'Bolt guide says: "([UD]) ([\d.]+) ([EW]) ([\d.]+)"', line)
-    return got and (float(got[2]) * (1 if got[1] == "U" else -1), float(got[4]) * (1 if got[3] == "E" else -1))
+    positive ("up 1.2 west 2.3" is 1.2, -2.3), or None."""
+    got = re.search(r'Bolt guide says: "(up|down) ([\d.]+) (east|west) ([\d.]+)"', line)
+    return got and (float(got[2]) * (1 if got[1] == "up" else -1), float(got[4]) * (1 if got[3] == "east" else -1))
 
 
 def by_ear(pretend, moved, hear, say):

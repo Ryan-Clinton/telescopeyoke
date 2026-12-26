@@ -35,7 +35,8 @@ def test_creeping_stops_at_nothing_left():
     assert abs(mount.error["alt"]) < 1.1 / 60
 
 
-@pytest.mark.parametrize("words, way", [("U 1.2 E 2.3", (1.2, 2.3)), ("D 1.6 W 1.2", (-1.6, -1.2)), ("D 24 E 42", (-24, 42)), ("no stars", None)])
+@pytest.mark.parametrize("words, way", [("up 1.2 east 2.3", (1.2, 2.3)), ("down 1.6 west 1.2", (-1.6, -1.2)),
+                                         ("down 24 east 42", (-24, 42)), ("no stars", None)])
 def test_heard(words, way):
     assert boltsim.heard(f'org.kde.kstars.ekos.align: Bolt guide says: "{words}"') == way
 
