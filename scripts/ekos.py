@@ -19,6 +19,7 @@ import signal
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -392,6 +393,34 @@ def camera_driver(action):
         pipe.write(f"{action} {driver}\n")
 
 
+def take_cold(target):
+    """indicam.take_cold, back as soon as INDI holds the camera at its target; its watch over the sensor goes on
+    beside whatever starts next (45 s of waiting before KStars even started, 26 December 2026). Returns what to
+    call before the camera is let go: it waits for the watch's end, and raises what it found. A watch that finds
+    a fault disconnects the camera itself, whoever is using it."""
+    import indicam
+    held, fault = threading.Event(), []
+
+    def watch():
+        try:
+            indicam.take_cold(target, held=held.set)
+        except BaseException as problem:
+            fault.append(problem)
+        held.set()
+
+    watching = threading.Thread(target=watch)
+    watching.start()
+
+    def watched():
+        watching.join()
+        if fault:
+            raise fault[0]
+    held.wait()
+    if fault:
+        watched()
+    return watched
+
+
 def with_camera(say=print, run=None):
     """A focus with the main camera handed to INDI, and back. With the newer
     driver (NEWER) a camera the keeper holds cold goes over cold: the driver
@@ -441,9 +470,10 @@ def with_camera(say=print, run=None):
     elif kept and not keeper.stop(say=say, over=False):      # the session goes on
         result["why"] = "the camera keeper did not let the camera go"
         return result
+    watched = lambda: None      # noqa: E731
     try:
         if cold:
-            indicam.take_cold(target)
+            watched = take_cold(target)
         else:
             camera_driver("start")
             time.sleep(5)
@@ -454,11 +484,13 @@ def with_camera(say=print, run=None):
         say(result["why"])
     finally:
         # KStars lets go of the camera first; its driver is stopped even where that fails.
-        for letting_go in (stop, lambda: camera_driver("stop")):
+        for letting_go in (stop, watched, lambda: camera_driver("stop")):
             try:
                 letting_go()
             except (Exception, SystemExit) as e:    # whatever happens, the keeper takes the camera back below
                 say(f"letting go of the camera failed: {e}")
+                if letting_go is watched:
+                    result.update(verified=False, why=str(e))
         time.sleep(3)       # opened at once after another program let go, it refuses (docs/camera-fault.md)
         for again in range(2 if kept else 0):
             if again:

@@ -190,11 +190,11 @@ def power(client, cam):
     return None if said is None else float(said)
 
 
-def take_cold(target, clock=time.monotonic):
+def take_cold(target, clock=time.monotonic, held=lambda: None):
     """A camera the keeper has just let go at `target`, connected through INDI
     and held there. The camera keeps the target the keeper gave it, so the
     cooler never has another to go for; the same one is asked of INDI before
-    its cooler goes on. Watched for COLD_WATCH_S and kept in COLD_FILE; a
+    its cooler goes on; `held` is called then. Watched for COLD_WATCH_S and kept in COLD_FILE; a
     sensor that leaves its target lets the camera go, the fault kept."""
     no_fault("not connected")
     if target < TEC_LOWEST:
@@ -225,6 +225,7 @@ def take_cold(target, clock=time.monotonic):
         else:
             aim(client, cam, target)
         look("target given")
+        held()
         guard = Guard(client, cam)
         while clock() - began < COLD_WATCH_S:
             _, now, _, _ = look()

@@ -138,7 +138,7 @@ def handover(monkeypatch, tmp_path, run, released=True, driver="indi_altair_ccd"
     monkeypatch.setattr(ekos, "running", lambda: False)
     monkeypatch.setattr(ekos, "driver_name", lambda: driver)
     monkeypatch.setattr(indicam, "listed", listed or (lambda: done.append("driver seen")))
-    monkeypatch.setattr(indicam, "take_cold", lambda target: done.append(f"taken at {target:g}"))
+    monkeypatch.setattr(indicam, "take_cold", lambda target, held: done.append(f"taken at {target:g}"))
     monkeypatch.setattr(ekos, "camera_driver", lambda action: done.append(f"driver {action}"))
     monkeypatch.setattr(indicam, "uncooled", lambda: done.append("cooler off"))
     monkeypatch.setattr(ekos, "stop", lambda: done.append("kstars stopped"))
@@ -162,6 +162,21 @@ def test_with_the_newer_driver_it_goes_over_cold_and_is_never_warmed(monkeypatch
     assert done == ["driver start", "driver seen", "released cold", "taken at 0", "kstars stopped", "driver stop",
                     "keeper started"]
     assert result["verified"] and result["camera_back"]
+
+
+def test_the_watch_over_a_cold_camera_holds_nothing_up_and_its_fault_still_counts(monkeypatch):
+    import indicam
+    let_it_end = ekos.threading.Event()
+
+    def take(target, held):
+        held()
+        assert let_it_end.wait(5)
+        raise RuntimeError("the sensor left its target")
+    monkeypatch.setattr(indicam, "take_cold", take)
+    watched = ekos.take_cold(0)         # back while the watch goes on
+    let_it_end.set()
+    with pytest.raises(RuntimeError, match="left its target"):
+        watched()
 
 
 def test_a_newer_driver_that_does_not_come_up_leaves_the_camera_with_the_keeper(monkeypatch, tmp_path):
