@@ -146,6 +146,10 @@ replaced, and folders their own project gave an expiry. For TelescopeYoke's data
 
 An only copy is never cleared: it is listed as waiting for the owner.
 
+On 26 December 2026 it cleared Siril's working files from December's benchmark runs (194 GB), after all 500
+original exposures behind them were read against the backup's checksums; the stacks and pictures stay. The
+desktop's Linux disk: 84 to 66% full.
+
 ### Where each kind of data lives
 
 | Data | Made by | Lives | Lifecycle |
@@ -158,6 +162,6 @@ An only copy is never cleared: it is listed as waiting for the owner.
 | the picture pipeline's frame copies | `picture.py --on` | D: `site-siril/frames` | hard links to the backup's files, made daily |
 | restack copies | `restack.py --on desktop` | desktop `remote/data` | dropped after three days, once proven in the backup |
 | Moon and lucky videos | `lucky.py`, `moon.py` | laptop, then its storage disk | kept |
-| caches, research leftovers | various | laptop `cache/`, desktop `freetools/`, `training/`, `dec-lash/`, `igaps/` | listed by the disk keeper, then the owner's go |
+| caches, research leftovers | various | laptop `cache/`, desktop `freetools/`, `training/`, `dec-lash/`, `igaps/` | kept while there is room (26 December 2026); looked at again if their disk passes 80% |
 
 D: also holds about 1.8 TB that is not TelescopeYoke's; forecasts of D:'s space count it.

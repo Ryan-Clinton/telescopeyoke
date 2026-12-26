@@ -305,15 +305,12 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 ## Code, no hands needed
 
-### Disk management, both computers (asked 21 and 25 December 2026; open until shown working)
+### Disk management: one job left
 
-Promised on 21 December and never listed here, so no session picked it up. The keeper is `~/common/storage/`
-(`diskkeep.py status` on each computer). Still owed, each deleted when seen done:
-- its daily run seen to have happened by itself (cron: laptop 13:30, desktop 05:30, first on 26 December), and the
-  disks' figures after it. The first pass, started by hand on 25 December: 195.5 GB, the Linux disk 92 to 84% full,
-  D: 82 to 78%; the repeat cleared nothing in 6 minutes; the hourly checks ran by themselves at 14:17;
-- the Linux disk file on the desktop's C: compacted (stops everything in WSL: the owner's word on when);
-- the owner's decision on the only copies `status` lists as waiting.
+The disk keeper (`~/common/storage/`, `diskkeep.py status`) was seen running by itself on both computers on
+26 December 2026. Left: the desktop's Linux disk file compacted, which gives C: about 360 GB back (C: had 191 GB free,
+going down about 3 GB a day). It stops everything in WSL, so it is done when the desktop is being restarted anyway:
+the commands are in that README.
 
 ### Faults in what is in use now
 
