@@ -38,6 +38,8 @@ def processed(say=print):
     making its folder would put the archive on the laptop."""
     import keeper
     import schedule
+    import backup
+    backup.overdue()
     store = archive()
     if not store or not store.exists():
         say(f"storage disk {store or '(none set)'} is not there: nothing moved")

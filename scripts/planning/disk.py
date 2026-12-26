@@ -12,6 +12,7 @@ import config
 LOW = 20e9          # bytes free below which a schedule step is warned of, and tidying starts
 SETTLED_S = 600     # a video untouched this long is not being written
 SESSION_SETTLED_S = 12 * 3600   # a session with nothing written this long is finished
+LOOSE_S = 7 * 86400             # a frame taken on its own is moved after this long
 UNSTACKED_S = 3 * 86400         # and one never stacked is moved after this long all the same (25 December 2026:
                                 # 28 of them had stayed on the laptop's full disk for good)
 
@@ -99,6 +100,13 @@ def finished_frames(data=None, now=None, stacked=False):
     return out
 
 
+def single_frames(data=None, now=None):
+    """Frames taken on their own (frames/*.fits: tests, focus, looks), once LOOSE_S old."""
+    now = time.time() if now is None else now
+    return [f for f in sorted((Path(data or config.DATA) / "frames").glob("*.fits"))
+            if not f.is_symlink() and now - f.stat().st_mtime >= LOOSE_S]
+
+
 def tidy(store=None, data=None, say=print, dry_run=False, now=None, stacked=False):
     """Every finished Moon video and old session's raw frames moved to the
     storage disk (with `stacked`, those without their picture after three days).
@@ -131,6 +139,14 @@ def _tidy(store, data, say, dry_run, now, stacked):
             move(video, store, data)
         moved += size
         say(f"{'would move' if dry_run else 'moved'} {video.name} ({size / 1e9:.1f} GB)")
+    single = single_frames(data, now)
+    if single:
+        size = sum(f.stat().st_size for f in single)
+        if not dry_run:
+            for f in single:
+                move(f, store, data)
+        moved += size
+        say(f"{'would move' if dry_run else 'moved'} {len(single)} single frames ({size / 1e9:.1f} GB)")
     for session, lights in finished_frames(data, now, stacked).items():
         size = sum(f.stat().st_size for f in lights)
         if not dry_run:

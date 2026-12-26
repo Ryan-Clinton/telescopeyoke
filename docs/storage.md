@@ -110,6 +110,16 @@ The first run copies all 223 GB (226 sessions), which takes D: from 708 GB to ab
 free. Once it is verified, D:'s `site-siril/frames` (132 GB) duplicates it, and the picture
 pipeline can read the archive instead (below).
 
+**Since 26 December 2026 it covers everything that could not be made again, every day.** Until then it held only the
+sessions and `calibration/`, ran only at a night's end, and took an unreachable desktop for an empty archive.
+Now `backup.py` also keeps `library/` on the archive, file by file: Moon and planet videos, single frames,
+target stacks, finished pictures, the skyline, the 183M's calibration, and the records in `cache/`. Each file is
+checked by SHA-256 on the archive; a changed file's former copy stays in `library-versions/` for 90 days; a file
+gone from the laptop stays in the library. About a thirtieth of it is read again each run. The `ty-backup` timer
+runs it at 12:15 each day (`./ty backup --install`; not while the camera or mount is in use), beside the night's end.
+The hourly mover tells the phone when no run has finished without a fault for three days. Not in it:
+`config.toml` and key files (they hold secrets), and scratch folders under `cache/`.
+
 ### Desktop working space (built)
 
 `picture.py` removes each filter's frame copies when its stack ends, in success or failure.
@@ -154,14 +164,15 @@ desktop's Linux disk: 84 to 66% full.
 
 | Data | Made by | Lives | Lifecycle |
 |---|---|---|---|
+| single frames (tests, focus, looks) | various | laptop, its storage disk after a week | kept; copied to D: by `backup.py` |
 | raw frames, session records | `shoot.py` | laptop, then its storage disk (`storage.py`) | kept; copied to D: by `backup.py` |
 | calibration masters | `calibrate.py` | laptop `calibration/` | kept; snapshots on D: |
-| stacks, finished pictures | `restack.py`, `picture.py` | laptop `frames/*/combined-*`, `web/` | kept; copied with the sessions |
+| stacks, finished pictures | `restack.py`, `picture.py` | laptop `frames/*/combined-*`, `web/` | kept; copied to D: by `backup.py` |
 | results (photometry, SignalSearch) | `photometry.py` | `~/common/observing/results`, git | kept in git |
 | picture working folders | `picture.py` | desktop `~/telescopeyoke-laptop/work` | removed by the run that made them |
 | the picture pipeline's frame copies | `picture.py --on` | D: `site-siril/frames` | hard links to the backup's files, made daily |
 | restack copies | `restack.py --on desktop` | desktop `remote/data` | dropped after three days, once proven in the backup |
-| Moon and lucky videos | `lucky.py`, `moon.py` | laptop, then its storage disk | kept |
+| Moon and lucky videos | `lucky.py`, `moon.py` | laptop, then its storage disk | kept; copied to D: by `backup.py` |
 | caches, research leftovers | various | laptop `cache/`, desktop `freetools/`, `training/`, `dec-lash/`, `igaps/` | kept while there is room (26 December 2026); looked at again if their disk passes 80% |
 
 D: also holds about 1.8 TB that is not TelescopeYoke's; forecasts of D:'s space count it.

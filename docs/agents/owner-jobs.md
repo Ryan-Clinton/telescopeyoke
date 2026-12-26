@@ -305,6 +305,11 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 ## Code, no hands needed
 
+### Archiving: see the daily run happen
+
+The backup covers all the data and has its own daily timer since 26 December 2026 (docs/storage.md). Delete this once
+`./ty backup status` shows nothing waiting and a run at 12:15 by itself (first due 27 December).
+
 ### Disk management: one job left
 
 The disk keeper (`~/common/storage/`, `diskkeep.py status`) was seen running by itself on both computers on
