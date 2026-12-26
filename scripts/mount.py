@@ -1229,13 +1229,17 @@ class Mount:
         if abs(error()) > abs(start):
             self.rate(axis, direction, 0)
             direction = NEGATIVE
+            time.sleep(0.5)             # the readout is a moment behind: let it come to rest before it is steered by
         for rate, close_enough in stages:
-            self.rate(axis, direction, rate)
-            began = time.monotonic()
             # Stop when close, when the error changes sign (overshoot), or
             # when it starts growing: the Dec readout peaks at the pole, so
-            # running past it looks like moving away again.
-            best = abs(start)
+            # running past it looks like moving away again. Growing from where
+            # this stage begins: the look for the way may have gone further off
+            # than `start`, which ended the fast stage at once and left 20° of
+            # RA to the slow one, over a minute (26 December 2026).
+            best = abs(error())
+            self.rate(axis, direction, rate)
+            began = time.monotonic()
             while abs(e := error()) > close_enough and (e > 0) == (start > 0):
                 best = min(best, abs(e))
                 if abs(e) > best + 0.2:
