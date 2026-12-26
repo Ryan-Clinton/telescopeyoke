@@ -124,6 +124,9 @@ processing_scale = 2
 # appears under /dev/serial/by-id/, or on Windows against the COM port in
 # Device Manager. A handset plugged in by its own USB socket is "Prolific".
 serial_match = "FTDI"
+# Another build of INDI's EQMod driver for `indimount.py serve`, as a full path, such as
+# one that can set home (ekosmount.py's True home). Left out: the installed one.
+# eqmod_driver = "/path/to/indi_eqmod_telescope"
 # How the mount is reached. "handset": a serial lead to the SynScan handset,
 # which is the tested way. With no handset plugged in: "wifi" for the SynScan
 # Wi-Fi adapter, or "eqdir" for an EQDIR lead (found by serial_match). On

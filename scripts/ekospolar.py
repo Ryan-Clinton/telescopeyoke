@@ -13,7 +13,7 @@ computer only.
 
 The simulator runs with a network, a D-Bus and a home folder of its own
 (unshare), so neither the real INDI server, Ekos's own settings nor ekoslive.com
-can be reached from it. No mount, no camera. There is no command for the real mount yet.
+can be reached from it. No mount, no camera. The real mount: ekosmount.py.
 """
 import argparse
 import base64
@@ -183,11 +183,11 @@ def stage(words):
     return test
 
 
-def measure(live, move, settings, say=print, timeout=180):
+def measure(live, move, settings, say=print, timeout=180, step=STEP):
     """One measurement: three pictures with move(1) and move(2) between them.
     Ekos's error in arcminutes {"az", "alt", "total"} (Ekos's own signs), and where
     to listen from."""
-    live.tell("align_set_all_settings", pAHManualSlew=True, pAHRotation=STEP, **settings)
+    live.tell("align_set_all_settings", pAHManualSlew=True, pAHRotation=step, **settings)
     at = len(live.said)
     live.tell("polar_start")
     for n in (1, 2):
@@ -238,34 +238,32 @@ def sealed(argv, script=Path(__file__).resolve(), home=HOME):
                            str(script), *argv], env=env).returncode
 
 
-class Simulated:
-    """KStars on its simulators inside the seal, signed in to a Live."""
+class Kstars:
+    """KStars started by `command`, its Ekos on `profile`, signed in to a Live."""
 
-    def __init__(self, say=print, home=HOME, command=None):
-        import indi
-        if os.environ.get("TY_POLAR_SEALED") != "1" or Path(os.environ["HOME"]) != home:
-            sys.exit("only inside its own network: ./ty ekospolar sim")
+    def __init__(self, command, home, profile, say=print):
         self.live = Live()
         with open(home / "kstars.log", "w") as log:
-            self.kstars = subprocess.Popen(command or ["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen",
-                                                       f"--filesystem={home}", APP], stdout=log,
-                                           stderr=log)
+            self.kstars = subprocess.Popen(command, stdout=log, stderr=log)
         try:
             self._until(lambda: call("/KStars", "org.kde.KMainWindow.activateAction", "show_ekos"), 60, "KStars")
             self._until(lambda: call("/KStars/Ekos", "org.kde.kstars.Ekos.setEkosLiveUser", "ty", "ty"), 20, "Ekos")
             call("/KStars/Ekos", "org.kde.kstars.Ekos.setEkosLiveConnected", "true")
             self.live.linked()
             say("  KStars is signed in to our server")
-            call("/KStars/Ekos", "org.kde.kstars.Ekos.setProfile", "Simulators")
+            call("/KStars/Ekos", "org.kde.kstars.Ekos.setProfile", profile)
             call("/KStars/Ekos", "org.kde.kstars.Ekos.start")
             self.live.wait(polar("enabled"), 60, what="its polar alignment ready")
-            self.indi = indi.Indi()
-            for name in ("MOUNT_MODEL", "EQUATORIAL_EOD_COORD", "ON_COORD_SET"):
-                self.indi.wait_for(MOUNT, name, 20)
-            self.indi.wait_for(CAMERA, "SIMULATOR_SETTINGS", 20)
         except BaseException:
             self.close()
             raise
+
+    def close(self):
+        call("/KStars", "org.kde.KMainWindow.activateAction", "quit")
+        try:
+            self.kstars.wait(15)
+        except subprocess.TimeoutExpired:
+            self.kstars.terminate()
 
     def _until(self, test, timeout, what):
         end = time.monotonic() + timeout
@@ -275,6 +273,25 @@ class Simulated:
             if time.monotonic() > end:
                 raise TimeoutError(f"{what} did not come up in {timeout} s")
             time.sleep(0.5)
+
+
+class Simulated(Kstars):
+    """KStars on its simulators inside the seal."""
+
+    def __init__(self, say=print, home=HOME, command=None):
+        import indi
+        if os.environ.get("TY_POLAR_SEALED") != "1" or Path(os.environ["HOME"]) != home:
+            sys.exit("only inside its own network: ./ty ekospolar sim")
+        super().__init__(command or ["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", f"--filesystem={home}", APP],
+                         home, "Simulators", say)
+        try:
+            self.indi = indi.Indi()
+            for name in ("MOUNT_MODEL", "EQUATORIAL_EOD_COORD", "ON_COORD_SET"):
+                self.indi.wait_for(MOUNT, name, 20)
+            self.indi.wait_for(CAMERA, "SIMULATOR_SETTINGS", 20)
+        except BaseException:
+            self.close()
+            raise
 
     def axis(self, west, low, zero=0.0):
         """The simulated mount's polar error, arcminutes on the sky: west of the pole, below it.
@@ -286,13 +303,6 @@ class Simulated:
         self.indi.set(MOUNT, "ON_COORD_SET", TRACK="On")
         self.indi.set(MOUNT, "EQUATORIAL_EOD_COORD", RA=ra_hours % 24, DEC=dec)
         self.indi.wait(lambda: self.indi.props[(MOUNT, "EQUATORIAL_EOD_COORD")]["state"] == "Ok", 120, "the move")
-
-    def close(self):
-        call("/KStars", "org.kde.KMainWindow.activateAction", "quit")
-        try:
-            self.kstars.wait(15)
-        except subprocess.TimeoutExpired:
-            self.kstars.terminate()
 
 
 def base_turn(was, now, latitude):

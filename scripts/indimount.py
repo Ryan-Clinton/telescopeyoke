@@ -733,7 +733,8 @@ def serve(port=7624, say=print):
     # One INDI server for the mount and the guide camera (the legacy-library
     # shim, indi/altair-legacy/): PHD2's camera and mount read the same
     # INDIhost and INDIport.
-    drivers = ["indi_eqmod_telescope"]
+    # `[mount] eqmod_driver`: another build of EQMod, such as ours that can set home (ekosmount.py).
+    drivers = [config.hardware().get("mount", {}).get("eqmod_driver") or "indi_eqmod_telescope"]
     camera = config.ROOT / "indi" / "altair-legacy" / "build" / "bin" / "indi_altair_legacy_ccd"
     if camera.exists():
         drivers.append(str(camera))

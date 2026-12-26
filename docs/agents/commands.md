@@ -291,6 +291,10 @@ and keeps them (`cache/indi-connect.json`); a cooler on, or a sensor falling, an
 `ekospolar.py sim [--west 24 --low 15]` tries Ekos's polar alignment on simulators (about 2 minutes;
 it fetches 85 MB of star indexes the first time). It moves nothing and can reach no real device.
 
+`ekosmount.py bolts` and `ekosmount.py home` run our own KStars's bolt guide and True home on the real mount
+and camera: both move the mount, and `home` changes where it counts from. `--sim` tries either on a pretend
+mount, camera and sky, and can reach no real device.
+
 `focuser.py test` and `move` turn the focuser's motor, never the mount.
 **`focuser.py flash` replaces myFocuserPro2 with TelescopeYoke's retired
 firmware**, after which Ekos cannot focus: never to mend a fault, only on the
