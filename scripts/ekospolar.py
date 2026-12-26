@@ -246,7 +246,9 @@ class Kstars:
         with open(home / "kstars.log", "w") as log:
             self.kstars = subprocess.Popen(command, stdout=log, stderr=log)
         try:
-            self._until(lambda: call("/KStars", "org.kde.KMainWindow.activateAction", "show_ekos"), 60, "KStars")
+            # It answers (false,) from the first second, before it has the action.
+            self._until(lambda: call("/KStars", "org.kde.KMainWindow.activateAction", "show_ekos") == "(true,)" or None,
+                        60, "KStars")
             self._until(lambda: call("/KStars/Ekos", "org.kde.kstars.Ekos.setEkosLiveUser", "ty", "ty"), 20, "Ekos")
             call("/KStars/Ekos", "org.kde.kstars.Ekos.setEkosLiveConnected", "true")
             self.live.linked()
