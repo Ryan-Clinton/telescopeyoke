@@ -214,6 +214,10 @@ kept tracking and kept its home. With USB speed set to 0 (`CCD_CONTROLS.Speed`),
 and PHD2 was guiding again at 20:22. Two things changed together (a fresh driver and the slower speed), so which one mattered
 is not known, and the setting is not kept: a restarted driver needs it set again.
 
+This is the November stall let back in by the move to PHD2: our own guider read the camera 2 x 2 at speed 0, PHD2 reads it full
+size, and the driver was at speed 4. PHD2 logged the same alert 7 times on 18 December. 2 x 2 through INDI gave PHD2 no frame on
+17 December, and getting that working is the fix still owed ([the night](nights/2026-12-26/guiding.md)).
+
 ## Still to do
 
 1. **The guider on the sky.** Since 79a2f2d `star`, `calibrate` and

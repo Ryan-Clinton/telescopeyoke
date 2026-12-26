@@ -34,9 +34,14 @@ second. About 11 minutes of imaging went to the first and 12 to the second.
 
 ## Fault 2: the guide camera stopped sending pictures
 
-- The camera stayed on USB; its frames stopped. It is the stall this camera has had since November at full resolution.
-- PHD2's own reconnections did not clear it. A fresh driver with the USB speed at 0 did. Both changed together, so which one
-  mattered is not known. The speed is not kept: a restarted driver goes back to its own setting.
+- **It came with the move to PHD2 (the owner pointed this out).** Our own guider read this camera 2 x 2 binned at USB speed 0,
+  the settings that cured the November stall. PHD2, through the INDI driver, reads it full size, and the driver was at speed 4:
+  the settings that stalled in November. So it is how PHD2 is set up here, not the camera wearing out.
+- PHD2's first night shows the same stall: 7 of the same "has not completed" alerts on 18 December, at 00:25 to 00:26 and
+  00:36 to 00:37. It was in the log and not acted on.
+- Full size was chosen on 17 December because 2 x 2 through INDI gave PHD2 no frame. That was not followed up, nor was speed 0 set.
+- PHD2's own reconnections did not clear it. A fresh driver with the USB speed at 0 did, still at full size. Both changed together,
+  so which one mattered is not known. In November full size failed at speed 0 too, so this may not last.
 
 ## What the agent did badly
 
@@ -61,6 +66,7 @@ rate about twice what it should be, so each pulse is about half as long as it sh
 ## Still open
 
 - Whether Dec holds over 2-minute frames: the first of IC 405 tonight.
-- Whether the camera streams for hours at USB speed 0, and then keeping that setting whenever the driver starts.
+- PHD2 reading the camera 2 x 2 binned at USB speed 0, as our own guider did, set whenever the driver starts. Until then a
+  stall can come back.
 - A good Dec calibration, with the slack taken up by a north move first ([Dec investigation](../../dec-investigation.md)).
 - Why the unguided 2 to 8 s frames on NGC 281 were trailed (roundness 0.27 to 0.42) when Tabby's unguided ones were round.
