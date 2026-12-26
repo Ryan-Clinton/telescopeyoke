@@ -119,7 +119,7 @@ COMMANDS = {
     "ekospolar.py": ("local_write", {}, {}),     # Ekos's polar alignment on simulators, in a network of its own
     "bigwindows.py": ("read_only", {}, {}),     # no command: fills the screen with Ekos's windows
     "kstarsdev.py": ("local_write", {}, {}),     # builds our own copy of KStars in ~/kstars-dev; no device
-    "ekosmount.py": ("hardware", {"--sim": "local_write"}, {}),   # our own KStars's bolt guide and True home on the real mount (--sim: none)
+    "ekosmount.py": ("hardware", {"--sim": "local_write"}, {}),   # Ekos's slew and centring, our own KStars's bolt guide and True home on the real mount (--sim: none)
     "boltsim.py": ("local_write", {}, {}),       # our own KStars's bolt guide on simulators, in ekospolar.py's sealed network
     "companion.py": ("read_only", {"watch": "local_write"}, {}),   # reads another program's frames; touches no device
     "newhardware.py": ("read_only", {"--probe": "hardware", "--known": "local_write", "--watch": "local_write"}, {}),

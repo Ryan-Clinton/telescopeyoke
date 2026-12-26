@@ -10,6 +10,8 @@ built into its Ekos: the bolt guide and True home.
                                each one, `voice` and `quiet` for the spoken numbers, `learn` to learn again
     ./ty ekosmount home        True home: measures where home really is, drives there, sets home
                                there and checks it (--measure: stop once measured)
+    ./ty ekosmount goto M52    Ekos slews there and centres it by its own pictures; the limits, the Sun
+                               and the skyline are checked here first (--sim takes several targets)
     ./ty ekosmount bolts --sim (home --sim)   the same on a pretend mount, camera and sky:
                                EQMod in its own simulation, in ekospolar.py's sealed network
 
@@ -19,6 +21,7 @@ and the skyline before the first move; the motion lock stops KStars and the moun
 True home needs our EQMod, which can set home: `[mount] eqmod_driver` in config.toml.
 """
 import argparse
+import ast
 import json
 import math
 import os
@@ -101,7 +104,7 @@ def set_profile(path, camera, camera_label, scope):
         db.close()
 
 
-def prepare(site, home, sim):
+def prepare(site, home, sim, centring=False):
     """KStars's own home for this: settings, star indexes, the profile."""
     app = home / ".var/app" / ekospolar.APP
     stars = app / "data/kstars/astrometry"
@@ -114,6 +117,9 @@ def prepare(site, home, sim):
                 os.link(kept, path)
     ekospolar.prepare(site, home)
     ekos.keep_drivers(app / "config/kstarsrc")
+    if centring:        # corrects by a second slew, never a sync: a sync would move the home EQMod holds
+        with open(app / "config/kstarsrc", "a", encoding="utf-8") as settings:
+            settings.write(f"\n[Align]\nAstrometryDifferentialSlewing=true\nAlignAccuracyThreshold={CENTRED}\n")
     book = app / "data/kstars/userdb.sqlite"
     if not book.exists():
         shutil.copy(Path(os.environ.get("TY_USERDB") or ekos.USERDB), book)
@@ -512,6 +518,142 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
     return over[0].startswith("Done") and bool(now) and max(float(now[1]), float(now[2])) < 0.15
 
 
+CENTRED = 60            # arcseconds from the middle that Ekos accepts
+SLEW_S, CENTRE_S, START_S = 300, 300, 10
+ALIGN, MOUNT = "Align", "Mount"
+COMPLETE, FAILED, ABORTED = 1, 2, 3     # Ekos::AlignState
+
+
+def ask(module, method, *args):
+    """One call to an Ekos module, or an error: no answer is never taken for a yes."""
+    said = ekospolar.call(f"/KStars/Ekos/{module}", f"org.kde.kstars.Ekos.{module}.{method}", *map(str, args))
+    if said is None:
+        raise RuntimeError(f"Ekos did not answer {module}.{method}")
+    return said
+
+
+def prop(module, name):
+    said = ekospolar.call(f"/KStars/Ekos/{module}", "org.freedesktop.DBus.Properties.Get",
+                          f"org.kde.kstars.Ekos.{module}", name)
+    if said is None:
+        raise RuntimeError(f"Ekos did not give its {module} {name}")
+    return said
+
+
+def log_lines(said):
+    """A module's logText as gdbus prints it, oldest line first (Ekos keeps the newest at the top)."""
+    inside = said[said.index("<") + 1:said.rindex(">")].removeprefix("@as ")
+    return [line for line in reversed(ast.literal_eval(inside)) if line]
+
+
+def align_state(said):
+    """The number in Ekos's align status, as gdbus prints it: (<(1,)>,) or (<1>,)."""
+    return int(re.search(r"\d+", said.replace("int32", ""))[0])
+
+
+class Told:
+    """What Ekos's modules say from now on, each line once, passed on and kept."""
+
+    def __init__(self, say):
+        self.say, self.lines = say, []
+        self.seen = {module: len(log_lines(prop(module, "logText"))) for module in (ALIGN, MOUNT)}
+
+    def look(self):
+        for module in self.seen:
+            lines = log_lines(prop(module, "logText"))
+            for line in lines[self.seen[module]:]:
+                self.lines.append({"at": time.time(), "module": module, "said": line})
+                self.say(f"  Ekos {module.lower()}: {line}")
+            self.seen[module] = len(lines)
+
+
+def go_there(session, scope, site, target, args, say, pretend=None):
+    """Ekos's slew to `target` (J2000 degrees) and its centring; True once Ekos has it in the middle.
+    The caller has checked the place."""
+    import mount
+    told, began = Told(say), time.monotonic()
+
+    def waiting(test, seconds, what):
+        end = time.monotonic() + seconds
+        while not (found := test()):
+            scope.still_allowed()       # the motion lock
+            keep_reading(scope)
+            told.look()
+            if session.kstars.poll() is not None:
+                raise RuntimeError("KStars was closed")
+            if time.monotonic() > end:
+                raise TimeoutError(f"{what}: not in {seconds} s")
+            time.sleep(0.5)
+        told.look()
+        return found
+    session.live.tell("align_set_all_settings", alignAccuracyThreshold=CENTRED,
+                      **({"alignExposure": 2} if pretend else camera_settings(args, pretend)))
+    time.sleep(1)
+    result = {"at": time.time(), "target": target["id"], "centred": False, "said": told.lines}
+    try:
+        hour_angle, dec, _ = mount.where(target, site)
+        ra = (mount.true_sidereal(site) - hour_angle) % 360     # of today, as the mount counts
+        if ask(MOUNT, "slew", ra / 15, dec) != "(true,)":
+            raise Refusal("GOTO_REFUSED", "Ekos refused the slew.")
+        turning = time.monotonic()
+
+        def ended():
+            """Degrees from the place once it stands still: there, or still for START_S (it takes a moment to
+            start, and one that never does has not arrived)."""
+            nonlocal turning
+            if scope.slewing():
+                turning = time.monotonic()
+                return None
+            got_ra, got_dec = scope.radec()
+            off = math.hypot(mount.wrap(got_ra - ra) * math.cos(math.radians(dec)), got_dec - dec)
+            return (off,) if off <= mount.ARRIVAL_TOLERANCE or time.monotonic() - turning > START_S else None
+        off, = waiting(ended, SLEW_S, "the slew")
+        if off > mount.ARRIVAL_TOLERANCE:
+            raise Refusal("GOTO_NOT_ARRIVED", f"The mount stopped {off:.1f}° from where Ekos sent it; stopped.")
+        result["slew_s"] = round(time.monotonic() - began)
+        say(f"  there in {result['slew_s']} s; centring")
+        ask(ALIGN, "setTargetCoords", target["ra"] / 15, target["dec"])
+        ask(ALIGN, "setSolverAction", 1)        # slew to target
+        if ask(ALIGN, "captureAndSolve") != "(true,)":
+            raise RuntimeError("Ekos would not start its centring")
+        ended = waiting(lambda: (now := align_state(prop(ALIGN, "status"))) in (COMPLETE, FAILED, ABORTED) and now,
+                        CENTRE_S, "the centring")
+        result["centred"] = ended == COMPLETE
+    except BaseException:
+        for module in (ALIGN, MOUNT):
+            ekospolar.call(f"/KStars/Ekos/{module}", f"org.kde.kstars.Ekos.{module}.abort")
+        raise
+    finally:
+        result["seconds"] = round(time.monotonic() - began)
+        keep(session.home / "last-goto.json", result)
+    say(f"{target['id']}: {'centred by Ekos' if result['centred'] else 'NOT centred'} in {result['seconds']} s")
+    return result["centred"]
+
+
+def goto(session, scope, site, skyline, args, say, pretend=None):
+    import mount
+    good = []
+    for name in args.target:
+        target = mount.find_target(name)
+        mount.check_target(target, site, target["id"])
+        good.append(go_there(session, scope, site, target, args, say, pretend))
+        if pretend:
+            good.append(check_goto(pretend, target, site, say))
+    return all(good)
+
+
+def check_goto(pretend, target, site, say):
+    """The simulator's: where the pretend tube really points, by its driver and not by Ekos."""
+    import mount
+    pretend.indi.pump(1)
+    ra, dec = (float(pretend.indi.get(EQMOD, "EQUATORIAL_PE", name)) for name in ("RA_PE", "DEC_PE"))
+    hour_angle, wanted, _ = mount.where(target, site)
+    off = math.hypot(mount.wrap(mount.true_sidereal(site) - ra * 15 - hour_angle) * math.cos(math.radians(wanted)),
+                     dec - wanted) * 60
+    say(f"  {'ok  ' if off < 2 else 'FAIL'} the pretend tube is really {off:.1f}' from {target['id']}")
+    return off < 2
+
+
 def keep(path, result):
     import records
     records.write(path, result)
@@ -520,9 +662,9 @@ def keep(path, result):
 class Session(ekospolar.Kstars):
     """KStars on the mount and camera: EQMod joined to the camera's INDI server for as long as it runs."""
 
-    def __init__(self, site, home, fifo, sim, say):
+    def __init__(self, site, home, fifo, sim, say, centring=False):
         self.home, self.fifo, self.log = home, fifo, None
-        prepare(site, home, sim)
+        prepare(site, home, sim, centring)
         self.full_size = bigwindows.keep(("Ekos -", "Bolt Guide"))      # read from beside the telescope
         self._mount("start")
         try:
@@ -567,12 +709,17 @@ class Session(ekospolar.Kstars):
             self._mount("stop")
 
 
+JOBS = {"bolts": bolts, "home": true_home, "goto": goto}
+DOING = {"bolts": "Polar alignment with Ekos's bolt guide", "home": "Finding true home with Ekos",
+         "goto": "Slewing and centring with Ekos"}
+
+
 def work(args, site, skyline, scope, fifo, say, pretend=None):
     """One job from KStars's start to its end; the mount stopped if it fails."""
-    session = Session(site, home_folder(bool(pretend)), fifo, bool(pretend), say)
+    session = Session(site, home_folder(bool(pretend)), fifo, bool(pretend), say, args.command == "goto")
     try:
         with scope.stopped_if_it_fails():
-            return (bolts if args.command == "bolts" else true_home)(session, scope, site, skyline, args, say, pretend)
+            return JOBS[args.command](session, scope, site, skyline, args, say, pretend)
     finally:
         session.close()
 
@@ -609,14 +756,15 @@ def real(args, say):
     scope.may_move()                    # holds the mount for this command, or refuses
     if args.command == "home":          # refuses before the camera is touched
         mount.plan_survey(site, mount.SURVEY_HOURS, args.dec, skyline, for_home=True)
+    if args.command == "goto":
+        mount.plan_goto(args.target[0], site)       # the limits, the Sun and the skyline
     mount.stop_on_termination()
     good = []
 
     def run(say=say):
         good.append(work(args, site, skyline, scope, myfp2.here() / "indi.fifo", say))
         return {}
-    result = ekos.with_camera(say, run, "Finding true home with Ekos" if args.command == "home"
-                              else "Polar alignment with Ekos's bolt guide")
+    result = ekos.with_camera(say, run, DOING[args.command])
     if result.get("why"):
         say(result["why"])
     if result["camera_back"] is False:
@@ -626,7 +774,8 @@ def real(args, say):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["bolts", "home", *ORDERS])
+    parser.add_argument("command", choices=[*JOBS, *ORDERS])
+    parser.add_argument("target", nargs="*", help="goto: where to")
     parser.add_argument("--sim", action="store_true", help="on a pretend mount, camera and sky")
     parser.add_argument("--try-it", action="store_true", help="bolts --learn --sim, in a window on this screen: the "
                         "pretend bolts are turned as it asks, and the person presses its buttons")
@@ -641,6 +790,8 @@ def main():
     parser.add_argument("--dec", type=float, default=40, help="home: the declination of its places")
     parser.add_argument("--measure", action="store_true", help="home: measure only; home stays as it is")
     args = parser.parse_args()
+    if (args.command == "goto") != bool(args.target) or (len(args.target) > 1 and not args.sim):
+        parser.error("goto takes one target (several with --sim), the others none")
 
     def say(text):
         print(text, flush=True)

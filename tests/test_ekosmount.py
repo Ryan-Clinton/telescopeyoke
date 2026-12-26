@@ -163,3 +163,92 @@ def test_ekos_giving_up_is_heard_at_once_and_a_wait_keeps_the_mounts_link_read()
     with pytest.raises(TimeoutError, match="gave up on picture 2"):
         live.wait(test, 60, 0, "picture 2 solved", look)
     assert len(looks) == 2 and time.monotonic() - began < 5
+
+
+# --- goto: Ekos slews and centres -----------------------------------------
+
+class FakeEkos:
+    """Ekos's answers over D-Bus, and a pretend mount that starts to turn a moment after it is asked."""
+    J2000 = {"id": "M52", "ra": 351.2, "dec": 61.6}
+
+    def __init__(self, slew="(true,)", ends=1, arrives=True):
+        self.slew, self.ends, self.arrives, self.asked, self.at, self.looks = slew, ends, arrives, [], (10.0, 10.0), 0
+
+    def call(self, path, method, *args):
+        name = method.split(".")[-1]
+        if name == "Get":
+            if args[1] == "status":
+                return f"(<({self.ends},)>,)"
+            return "(<['newest', 'older', 'said before']>,)" if self.asked else "(<['said before']>,)"
+        self.asked.append((name, args))
+        if name == "slew":
+            self.goal = float(args[0]) * 15, float(args[1])
+            return self.slew
+        return "(true,)"
+
+    def slewing(self):
+        self.looks += 1
+        if self.looks == 4 and self.arrives:
+            self.at = self.goal
+        return self.looks in (2, 3)
+
+    def radec(self):
+        return self.at
+
+    def still_allowed(self):
+        pass
+
+
+def go(monkeypatch, tmp_path, fake):
+    import types
+    monkeypatch.setattr(ekosmount.ekospolar, "call", fake.call)
+    monkeypatch.setattr(ekosmount, "keep_reading", lambda scope: None)
+    monkeypatch.setattr(ekosmount, "START_S", 0.2)
+    monkeypatch.setattr(ekosmount.time, "sleep", lambda s: __import__("threading").Event().wait(0.1))
+    session = types.SimpleNamespace(home=tmp_path, kstars=types.SimpleNamespace(poll=lambda: None),
+                                    live=types.SimpleNamespace(tell=lambda *a, **k: None))
+    said = []
+    try:
+        return ekosmount.go_there(session, fake, {"latitude": 55.0, "longitude": -6.0}, fake.J2000, None, said.append,
+                                  pretend=True), said
+    finally:
+        fake.kept = json.loads((tmp_path / "last-goto.json").read_text())
+
+
+def test_goto_waits_for_a_mount_slow_to_start_then_centres_without_a_sync(monkeypatch, tmp_path):
+    fake = FakeEkos()
+    good, said = go(monkeypatch, tmp_path, fake)
+    assert good and fake.kept["centred"]
+    assert [name for name, _ in fake.asked] == ["slew", "setTargetCoords", "setSolverAction", "captureAndSolve"]
+    assert dict(fake.asked)["setSolverAction"] == ("1",)
+    assert [line["said"] for line in fake.kept["said"] if line["module"] == "Align"] == ["older", "newest"]
+
+
+@pytest.mark.parametrize("fake, error", [(FakeEkos(slew="(false,)"), "refused"), (FakeEkos(arrives=False), "stopped")])
+def test_goto_stops_ekos_when_the_slew_fails(monkeypatch, tmp_path, fake, error):
+    with pytest.raises(ekosmount.Refusal, match=error):
+        go(monkeypatch, tmp_path, fake)
+    assert [name for name, _ in fake.asked][-2:] == ["abort", "abort"]
+    assert not fake.kept["centred"]
+
+
+def test_goto_that_ekos_cannot_solve_is_not_centred(monkeypatch, tmp_path):
+    good, _ = go(monkeypatch, tmp_path, FakeEkos(ends=2))
+    assert good is False
+
+
+def test_the_real_goto_checks_the_place_before_the_camera_changes_hands(monkeypatch):
+    import types
+
+    import mount
+
+    def refuse(*a):
+        raise ekosmount.Refusal("TARGET_BELOW_ALTITUDE_LIMIT", "too low")
+    monkeypatch.setattr(mount, "motion_locked", lambda: None)
+    monkeypatch.setattr(mount, "eqmod_serving", lambda: ekosmount.MOUNT_PORT)
+    monkeypatch.setattr(mount, "Mount", lambda: types.SimpleNamespace(may_move=lambda: None))
+    monkeypatch.setattr(mount, "plan_goto", refuse)
+    monkeypatch.setattr(ekosmount.config, "load", lambda: {"site": {}})
+    monkeypatch.setattr(ekosmount.ekos, "with_camera", lambda *a: pytest.fail("the camera was handed over"))
+    with pytest.raises(ekosmount.Refusal, match="too low"):
+        ekosmount.real(types.SimpleNamespace(command="goto", target=["M52"]), print)
