@@ -76,3 +76,21 @@ rate about twice what it should be, so each pulse is about half as long as it sh
   hands the driver the first whole exposure after each request. That the trigger is the cause is the leading explanation, not proven.
 - A good Dec calibration, with the slack taken up by a north move first ([Dec investigation](../../dec-investigation.md)).
 - Why the unguided 2 to 8 s frames on NGC 281 were trailed (roundness 0.27 to 0.42) when Tabby's unguided ones were round.
+
+## Rougher since the camera streams (21:07 on)
+
+All figures at the true scale, 9.55" a guide pixel; those given for 20:50-21:00 earlier in the evening were half what they should be.
+
+| Stretch | RA | Dec |
+|---|---|---|
+| 20:50-21:00, one picture at a time | about 2.3" | about 2.4" |
+| 21:07-21:20, streaming | 4.24" | 2.89" |
+| 21:20-21:30 | 3.39" | 2.47" |
+| 21:32-21:35, RA strength 0.45 instead of 0.7 | 3.75" | 2.64" |
+
+- Measured: pictures come every 1.6 s instead of 2.2 s; RA swings with a period of roughly 10 s; RA pulses are about twice as long.
+- The nebula's own stars are only a little worse: width 4.7-5.4 before, 5.0-5.8 since; roundness 0.86-0.89 before, 0.72-0.87 since,
+  the last four 0.80-0.86. No frame rejected.
+- Ruled out, mostly: pictures exposed before the correction took effect. A correction shows in the very next picture, as before.
+- Tried: RA strength 0.45 for three minutes (`./ty phd2 strength ra 0.45`). No better, so back to 0.7.
+- Not known: the cause. Next to try, between runs and not during one: a 2 s guide exposure.
