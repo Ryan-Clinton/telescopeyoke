@@ -109,3 +109,37 @@ def test_the_mounts_messages_are_read_while_the_bolts_are_followed(tmp_path):
         log = open(tmp_path / "log", "w+")
     assert ekosmount.follow(Session, Scope, 1, None, lambda: len(read) > 1) is None
     assert len(read) == 2
+
+
+def test_a_failed_picture_begins_the_three_again_from_the_first_place(monkeypatch, tmp_path):
+    """26 December 2026: the third picture had one star, and the whole run was lost."""
+    import argparse
+    from types import SimpleNamespace as Box
+    import ekospolar
+    import polaralign
+    at, ways, tries = [-9.0], [], []
+    scope = Box(radec=lambda: (0.0, 56.9), axes=lambda: (0.0, 56.9))
+    session = Box(live=Box(tell=lambda *a, **k: None), home=tmp_path, kstars=Box(poll=lambda: 0))
+
+    def turned(_, way):
+        ways.append(way)
+        at[0] += way
+
+    def measure(live, move, settings, say, **k):
+        tries.append(at[0])
+        move(1)
+        move(2)
+        if len(tries) == 1:
+            raise TimeoutError("Ekos did not give the third picture solved in 45 s")
+        return 0, {"az": 1.0, "alt": 1.0, "total": 1.4}
+    monkeypatch.setattr(polaralign, "positions", lambda ha, dec, west, site, step, sky: [(-step * n, dec) for n in range(3)])
+    monkeypatch.setattr("mount.true_sidereal", lambda site: 0.0)
+    monkeypatch.setattr(polaralign, "ra_only", turned)
+    monkeypatch.setattr(ekospolar, "measure", measure)
+    monkeypatch.setattr(ekosmount, "Guide", lambda *a: Box(at=0, look=lambda: None))
+    monkeypatch.setattr(ekosmount, "follow", lambda *a, **k: "stopped")
+    monkeypatch.setattr(ekosmount, "learned", lambda *a, **k: [])
+    monkeypatch.setattr(ekosmount.time, "sleep", lambda s: None)
+    args = argparse.Namespace(step=20, exposure=2, gain=1500, mount="x", learn=False, minutes=1)
+    ekosmount.bolts(session, scope, {}, None, args, lambda t: None)
+    assert ways == [-20, -20, 20, 20, -20, -20] and tries == [-9.0, -9.0]

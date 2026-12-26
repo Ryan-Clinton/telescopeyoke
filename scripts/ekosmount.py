@@ -277,19 +277,41 @@ def camera_settings(args, pretend):
     return {} if pretend else {"alignBinning": "2x2", "alignGain": args.gain, "alignExposure": args.exposure}
 
 
+TRIES, PICTURE_S = 5, 45       # times the three pictures are begun, and seconds for one to be taken and solved
+
+
 def bolts(session, scope, site, skyline, args, say, pretend=None):
     """The three pictures, then the guide live until it is stopped."""
     import boltsim
     import mount
     import polaralign
-    hour_angle = mount.wrap(mount.true_sidereal(site) - scope.radec()[0])
-    west = mount.over_pole(scope.axes()[1])
-    planned = polaralign.positions(hour_angle, mount.wrap(scope.radec()[1]), west, site, args.step, skyline)   # or refuses
-    way = planned[1][0] - planned[0][0]
-    settings = {"pAHExposure": args.exposure, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                "kcfg_PAHAutoPark": False, "boltMount": args.mount, "boltSpeak": not args.learn,
-                "pAHDirection": "West" if way > 0 else "East", **camera_settings(args, pretend)}
-    _, error = ekospolar.measure(session.live, lambda n: polaralign.ra_only(scope, way), settings, say, step=round(abs(way)))
+    # A picture that does not solve (cloud, a roof) ends Ekos's three: they are begun again from the
+    # first place, not the whole command (26 December 2026: the third had one star, and the gap was lost).
+    for left in range(TRIES - 1, -1, -1):
+        hour_angle = mount.wrap(mount.true_sidereal(site) - scope.radec()[0])
+        west = mount.over_pole(scope.axes()[1])
+        planned = polaralign.positions(hour_angle, mount.wrap(scope.radec()[1]), west, site, args.step, skyline)   # or refuses
+        way = planned[1][0] - planned[0][0]
+        settings = {"pAHExposure": args.exposure, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
+                    "kcfg_PAHAutoPark": False, "boltMount": args.mount, "boltSpeak": not args.learn,
+                    "pAHDirection": "West" if way > 0 else "East", **camera_settings(args, pretend)}
+        turned = []
+
+        def turn(n):
+            polaralign.ra_only(scope, way)
+            turned.append(way)
+        try:
+            _, error = ekospolar.measure(session.live, turn, settings, say,
+                                         timeout=PICTURE_S, step=round(abs(way)))
+            break
+        except TimeoutError as problem:
+            session.live.tell("polar_stop")
+            if not left:
+                raise
+            say(f"  {problem}: cloud, or something in the way; starting the three pictures again")
+            for back in turned:         # from the first place: every try turns the same way, further from the meridian
+                polaralign.ra_only(scope, -back)
+            time.sleep(3)
     say(f"  Ekos measures the axis: {ekospolar.words(error)} (+ is east, + is too high)")
     result = {"at": time.time(), "measured": error, "numbers": []}
     guide = Guide(session, say)
