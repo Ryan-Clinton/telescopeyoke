@@ -42,6 +42,8 @@ def test_the_systemd_guard_starts_a_missing_watch_and_says_so(monkeypatch):
 def test_out_and_in_are_recorded_by_word(tmp_path, monkeypatch):
     monkeypatch.setattr(kitwatch, "KIT", tmp_path / "kit.json")
     monkeypatch.setattr(kitwatch, "present", lambda: set())
+    # Never the real one: until 26 December 2026 this test switched the owner's status page off, mid-night.
+    monkeypatch.setattr(kitwatch, "page", lambda *_: None)
     kitwatch.main(["--out"])
     assert kitwatch.status(tmp_path / "kit.json")["state"] == "out"
     kitwatch.main(["--in"])
