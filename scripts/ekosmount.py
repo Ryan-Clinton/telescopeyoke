@@ -381,15 +381,7 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
         if pretend:
             return check_bolts(session, scope, pretend, error, result, seen, say)
         say("  Following the bolts: the numbers are the way to go, in arcminutes. Close KStars or stop this job when done.")
-        mount.hands_on()
         result["ended"] = follow(session, scope, args.minutes, seen, lambda: guide.look())
-        mount.hands_on()                    # they may still be turning: whatever moves the mount next tells them
-    except BaseException:
-        if not pretend:
-            mount.hands_on()
-            mount.warn_hands("The bolt guide has been stopped.", say)
-            mount.hands_on()
-        raise
     finally:
         for line in learned(session.home, args.mount):
             say("  " + line)
