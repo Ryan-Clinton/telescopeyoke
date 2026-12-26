@@ -258,11 +258,22 @@ def sealed(argv, script=Path(__file__).resolve(), home=HOME):
                            str(script), *argv], env=env, preexec_fn=lambda: libc.prctl(1, signal.SIGKILL)).returncode
 
 
+def keep_log(home, most=10):
+    """The last run's kstars.log kept under its own time, the newest `most` of them (26 December
+    2026: a second start wiped the record of a night's first run)."""
+    log = home / "kstars.log"
+    if log.exists():
+        log.rename(home / time.strftime("kstars-%Y%m%d-%H%M%S.log", time.localtime(log.stat().st_mtime)))
+    for old in sorted(home.glob("kstars-*.log"))[:-most]:
+        old.unlink()
+
+
 class Kstars:
     """KStars started by `command`, its Ekos on `profile`, signed in to a Live."""
 
     def __init__(self, command, home, profile, say=print):
         self.live = Live()
+        keep_log(home)
         with open(home / "kstars.log", "w") as log:
             self.kstars = subprocess.Popen(command, stdout=log, stderr=log)
         try:

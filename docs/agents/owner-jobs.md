@@ -60,7 +60,7 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 - PHD2 guiding, next clear night (from 17 December's log, `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-17_233024.txt`): RA was 6.4" RMS over 193 settled frames (4.2" without six early outliers), against 1.22" RMS from the native guider on 1-2 December, at the same 4.77"/px. Dec was 3.6" RMS, with 99 south and 18 north pulses under Dec mode Auto. Before any mechanical change, in this order: (1) PHD2's Guide Assistant, which measures RA periodic error and drift unguided, plus Dec backlash; (2) RA guided with Dec off; (3) Dec one way only (south or north, by the drift the Guide Assistant measures). Separate mechanics from settings, calibration and cloud first.
 
-- Dec home out about 3.5° (17 December 2026): the first solve after EQMod's GoTo to M45 was off by +219' in Dec, and polaralign said home was out by at least 3.2° on Dec. The physical home mark, the encoder reference EQMod adopted and the pointing error are not yet told apart. Check with `./ty mount findhome` / `truehome` on the next clear night.
+- Dec home out about 3.5° (17 December 2026): the first solve after EQMod's GoTo to M45 was off by +219' in Dec, and polaralign said home was out by at least 3.2° on Dec. The physical home mark, the encoder reference EQMod adopted and the pointing error are not yet told apart. Check with `./ty mount findhome` / `truehome` on the next clear night. 26 December 2026: True home measured Dec home right to 0.01° (RA 0.61° out, then set), so whatever it was on the 17th was not there; close this if `findhome` agrees on the next deployment.
 
 - `shoot.py`'s stage history calls the guider "native" when `[guider] backend` is unset, though PHD2 is the only guider and
   nothing else reads that setting (22 December 2026). One line in `record` of a run's stages; needs the qualification finished, as code is held for it.
@@ -79,15 +79,35 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
    to the slabs, each foot in a washer's hole (the owner, 5 December 2026,
    in place of drilled dents: "i cant re-do holes so im going to go with
    washers"); Evo-Stik Sticks Like Sh*t, applied at +5 °C or more on the
-   slab, so on a mild cloudy day, covered overnight. The scope is no longer
-   polar aligned, and rain has washed the foot stickers away for the third
-   time. The first job of the next clear night. Straight after the
+   slab, so on a mild cloudy day, covered overnight. Aligned on
+   26 December to 3.9' by `polaralign`, which holds only until the tripod moves; rain has washed the foot stickers away for the third
+   time. Straight after the
    alignment, `./ty landmark remember NAME` on a distant fixed light or
    chimney, so the azimuth can be checked by day from then on
    (`./ty landmark check NAME`). Then job 9.
 
 19. **Collimation** for Gary: 14% off centre, towards the left of the
     frame (20 November).
+
+### The bolt guide and True home (from 26 December 2026)
+
+What was tried and found: [the account](../development/bolt-guide.md). Nothing goes to the KStars developers, a forum or a public
+repository without the owner's word.
+
+Needs clear sky, the kit out, and nobody touching the bolts:
+- Why the guide and `polaralign` disagree: the guide from `./ty ekosmount bolts` at its own 30°, then `./ty polaralign --step 25` and
+  `--step 20`, one after another. The night of the 26th used 20° for the guide.
+- The creep fix: leave the guide following for 10 minutes with the bolts alone. The left-right figure crept 0.18' a minute before it.
+- Time from the start to the first spoken number (2 min 22 s before the cooler's watch was moved beside KStars starting).
+- True home again after `./ty mount findhome`: an independent check, as its own looks where it measured.
+
+Needs the owner at the bolts: learning the left-right bolts by the dials, whole half turns with the other bolt well out.
+A ruler on the up-down bolt (about 35 mm from the pivot if it is an M8) and the left-right (about 37 mm if an M6).
+
+Code: when both are good, the guide should take three fresh pictures before it says so.
+
+With the owner: voice samples, played by day; the diagrams drawn again (they dislike the present ones); the drafts of the page
+and of the note to the KStars developers, to read; the second outside review.
 
 ### The filter science: built on 21 November, still to prove on the sky
 
@@ -165,9 +185,6 @@ its job comes off this list.
   a power cut; if it holds, offered to its authors (their tracker: the owner's go).
 - **EQMod's 20° floor on the real mount**: `./ty indimount serve` now sets it and reads it back (19 December 2026, shown
   on its simulator by `./ty indimount sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.
-- **Ekos's polar alignment on the real mount** (a clear spell with the kit out; done on the simulators on 19 December 2026,
-  `./ty ekospolar sim`, findings in the roadmap): `measure` given our own GoTo for its moves and the 183M on INDI, its figure set beside
-  `polaralign.py`'s the same night, before either bolt is turned by it.
 - **Tabby's watch moved onto `photometry.py`** (no kit needed): the Photutils measurement is written and tried on the five
   kept L nights (`docs/nights/2026-12-20/photometry.md`); `starwatch.py` still records, judges and gates on its own sums.
   Before the windows of 14 and 16 January 2027.
@@ -318,6 +335,11 @@ going down about 3 GB a day). It stops everything in WSL, so it is done when the
 the commands are in that README.
 
 ### Faults in what is in use now
+
+- `./ty focus --check` calls every good focus soft: on 26 December HFR 1.93 and 1.85 just after Ekos focused, "against 1.13 usually", and the
+  same after the 19:43 focus (1.82 against 1.12). `usual_best()` takes Ekos's figures (`best_arcsec`, 1.64" that evening), but the check
+  measures the same stars at about 2.7" (`checked_arcsec`): two different measures. The usual should come from checks made after a good
+  focus. Not mended that night, as another session was focusing.
 
 - A test failure seen on 22 December 2026, not from the guider work: `test_steer::test_steering_holds_the_mount_against_other_movers` (failed in a batch, passes alone: timing). (The landmark map one is fixed: map_place took near-zero matches as votes.).
 - The security camera's calibration after the 21 December sweep: `./ty skycam calibrate --sky` under a clear sky (a plain picture works meanwhile).

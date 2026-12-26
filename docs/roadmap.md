@@ -172,7 +172,10 @@ given an error, then its bolts "turned"):
 Altitude came out 0.6 to 0.8' high throughout, about what the air's bending of the pole's light comes to: not settled which of
 the two leaves it out.
 
-Still to find out, on the sky: whether EQMod on the real mount is as steady between pictures, whether Dec
+**On the sky, 26 December 2026**: it ran on the real mount through EQMod, and read 5 to 10' from `polaralign.py` the same night; why, as far as
+it is known, and the bolt guide built on it: [The bolt guide and True home](development/bolt-guide.md).
+
+What was asked before that night: whether EQMod on the real mount is as steady between pictures, whether Dec
 creep upsets it, and how the figure compares with `polaralign.py`'s on the same night. A fresh measurement always ends the job.
 
 **Into what the bolts have taught.** `polar_bolts.json` keeps how far the axis's compass bearing

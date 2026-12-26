@@ -1,0 +1,101 @@
+# The bolt guide and True home, in our own KStars
+
+[All docs](../README.md) · [Results](../results.md#a-bolt-guide-and-true-home-inside-ekos-26-december-2026) · [Validation](../validation.md) · [Calibration](../calibration.md)
+
+A record of 25 and 26 December 2026: two additions to Ekos (the observatory part of KStars), made in a private copy, meant to be
+offered to its developers. **Nothing has been offered or shown to them yet; that takes the owner's word.**
+
+## What they are
+
+**The bolt guide.** Ekos measures a mount's polar error from three pictures and then follows it live, but leaves the person to work
+out which bolt to turn. The guide says which bolt, which way and how far.
+
+- A list of known mounts. One is in it so far: the EQ3 family, left-right bolts M6, up-down M8.
+- A learning program ("right bolt, half a turn...") that measures what a turn does on this mount, its slack, and each way apart, and
+  says which standard bolt that fits.
+- When the turns do not fit the chosen mount, a checklist, with a ruler as the last resort.
+- A window of its own in large words, with buttons for which bolts come first.
+- A spoken mode for someone at the bolts who cannot see the screen: "up 1.2, east 2.3", or "no stars". Nothing else.
+- Printed dials for the left-right bolts. The up-down bolts have none.
+- A picture lost to cloud is taken again and the others kept, where Ekos gives up and starts again.
+
+**True home.** One button. It finds by plate solves where the mount's home really is, drives there, makes that place home, and checks it.
+No marks on the mount. The driver has to accept "this is home", which needed a small change to INDI's EQMod.
+
+**Is it new?** A search on 25 December found each part somewhere and nobody with them together. COAA PolarAlign has a mount list and
+gives turns from the screw thread, not live. OpenAstro Ara notices when a bolt works backwards. NINA's plugin learns, but for motorised
+adjusters. It was a web and source search, so something may have been missed. Taking three pictures and following them live is Ekos's own work.
+
+## How a turn is matched to a bolt
+
+A bolt moves the mount by its thread's pitch at a distance from the pivot: distance = pitch / tan(degrees a turn). The turn alone cannot
+name the bolt, as a coarser thread further out gives the same angle. The guide says at what distance each standard bolt would fit; a
+ruler settles it. Pitches used: M5 0.8, M6 1.0, M8 1.25, M10 1.5 mm, 1/4-20 1.27, 3/8-16 1.5875.
+
+Until the evening of 26 December the list had 1.92° a turn for the EQ3's left-right bolts, and the agent called it published. It was the
+owner's own turns by feel on 1 November, before the dials. It was taken out: the list has threads only, and a rate is learned.
+
+## What has been tested
+
+| What | Pretend mount | Real mount, 26 December 2026 |
+|---|---|---|
+| Learning the up-down bolts | yes | **Worked**: 2.02° a turn up, 2.23° down, by hand with no dials. An M8 pushing about 35 mm from the pivot would do that; not measured with a ruler |
+| Learning the left-right bolts | yes | **Not learned**: half turns moved it 14' to 48', too uneven to save |
+| Turns by amount | yes | Partly: followed for the large up-down error, not to the end |
+| Spoken numbers | yes | **Worked**, two rounds, with some help over the chat about which bolt: to 0.6' and 0.1', then about 2' on both, by the guide's own reading |
+| The same, by `polaralign` | not compared | 6.3' and 5.7' after the first round; 4.5' and 3.9' after the second. **Under 3' has not been shown** |
+| Waiting out a cloud | yes, 70 s | Pictures lost to cloud while following the bolts were waited for. One lost among the first three: not met since the change |
+| True home | yes, 0.00° left | **Worked once**: 0.61° out in RA, 0.01° in Dec before; 0.01° and 0.01° after |
+| The mount's own creep told apart from a bolt | in KStars's unit test | Not tried |
+
+True home's check looks again in four of the eight directions it measured, so it shows that home was set where the measurement put it; it is not
+an independent measurement. With home right, each direction still read 0.4 to 0.5° in hour angle, opposite ways on the two sides of the pier. That part
+is not home, and setting home cannot remove it.
+
+## Why the two polar measurements disagreed
+
+After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' west and 2' high.
+
+- **Creep.** Ekos puts every movement after the third picture down to the bolts. With nobody believed to be touching them its left-right figure crept
+  0.18' a minute east; it had been live for 38 minutes, so up to 7' of the gap.
+- **A short turn.** All that night's guide runs used 20° between pictures, 40° in all (the command's own setting is 30°; the agent chose 20°).
+  By calculation a quarter of an arcminute of tube shift at one picture then moves the left-right answer 3 to 5'. A fresh measurement by
+  the guide at 19:20 still differed from ours by about 6½' left-right and 3½' up-down, which a third of an arcminute at the middle picture would explain. **That is a fit to the figures, not a proof.**
+- It is not the arithmetic: both programs' sums on the guide's own three pictures agree to 0.1' left-right and 0.7' up-down, the
+  0.7' being the air's bending of light.
+
+## Faults the real mount found
+
+| Fault | Now |
+|---|---|
+| The live reading takes the mount's own movement in RA for a bolt turn | The picture's rotation separates the two. Passes its test; not tried on the sky |
+| Turns that ended going east left the gears' slack to come out after the picture | Our moves, and True home's, end going west |
+| True home's first run refused to set home for that reason (19:10) | It passed at 19:37 |
+| "D" sounds like "E", and "W" ends in "U" | It says up, down, east, west, with a pause before the number |
+| The first window was too small to read and flickered | Its own window, full size |
+| One lost picture ended the measurement | It is waited for |
+| An open practice KStars stopped the real focus, and the camera warmed to 4.7 °C | A practice run no longer blocks it; a part-cooled camera is handed over as it is (not yet met for real) |
+| Start of the guide to the first spoken number: 2 min 22 s | 45 s of it, a watch over the cooler, now runs beside KStars starting. Not timed yet |
+| Each new start wiped the last run's KStars log | The last ten are kept |
+
+The tube was also sent home on a rain estimate while the owner was turning a bolt. Rain is a warning only, now
+([owner-rig](../agents/owner-rig.md)).
+
+## Running it
+
+    ./ty indimount serve            EQMod, first (our build: config.toml, [mount] eqmod_driver)
+    ./ty ekosmount bolts --learn    the learning program, then turns by amount
+    ./ty ekosmount bolts            straight to the numbers; `ekosmount voice` and `quiet` for the speech
+    ./ty ekosmount home             True home; --measure stops once measured
+    ./ty ekosmount bolts --sim      any of them on a pretend mount (`home --sim`; `bolts --sim --cloud 70`)
+
+Leave `--step` alone: shorter turns measure worse. `./ty kstarsdev` builds, installs and tests the copy of KStars in `~/kstars-dev`.
+
+## Where the code is
+
+- KStars: branch `polar-bolt-guide` in `~/kstars-dev/kstars`, copied to a private repository for review with a note for the reviewer,
+  the EQMod changes and the dial sheet.
+- The first outside review (25 December) is applied. The second is owed, on what changed on 26 December.
+- Here: `ekosmount.py` (the real mount), `boltsim.py` and `ekosmount.py --sim` (pretend ones), `ekospolar.py` (the link to Ekos), `kstarsdev.py`.
+
+What is still to do is in [the owner's jobs](../agents/owner-jobs.md#the-bolt-guide-and-true-home-from-26-december-2026).

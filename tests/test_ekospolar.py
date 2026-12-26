@@ -68,3 +68,13 @@ def test_the_simulator_is_refused_outside_its_own_network(monkeypatch):
     monkeypatch.delenv("TY_POLAR_SEALED", raising=False)
     with pytest.raises(SystemExit):
         ekospolar.Simulated()
+
+
+def test_the_last_runs_log_is_kept(tmp_path):
+    for n in range(12):
+        (tmp_path / f"kstars-20261201-0000{n:02}.log").write_text("old")
+    (tmp_path / "kstars.log").write_text("tonight")
+    ekospolar.keep_log(tmp_path)
+    kept = sorted(tmp_path.glob("kstars-*.log"))
+    assert len(kept) == 10 and kept[-1].read_text() == "tonight" and not (tmp_path / "kstars.log").exists()
+    ekospolar.keep_log(tmp_path)        # nothing to keep: no fault

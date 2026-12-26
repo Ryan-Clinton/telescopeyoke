@@ -4,7 +4,7 @@ built into its Ekos: the bolt guide and True home.
 
     ./ty ekosmount bolts       polar alignment: three pictures, our moves between them, then the
                                guide follows the bolts live and says each picture's numbers aloud,
-                               "U 1.2 E 2.3"; until it is stopped, or --minutes
+                               "up 1.2 east 2.3"; until it is stopped, or --minutes
     ./ty ekosmount bolts --learn   first its learning program (half turns, which show how far a turn
                                moves this mount), then turns by amount; `./ty ekosmount turned` after
                                each one, `voice` and `quiet` for the spoken numbers, `learn` to learn again
