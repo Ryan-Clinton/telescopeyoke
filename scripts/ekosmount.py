@@ -167,8 +167,8 @@ class Pretend:
         two or three pixels in all, and KStars's live solver finds too few."""
         import indi
         camera = indi.Indi(port=PORT)
-        camera.wait_for("CCD Simulator", "SIMULATOR_SETTINGS", 20)
-        camera.set("CCD Simulator", "SIMULATOR_SETTINGS", SIM_SEEING=9, SIM_LIMITINGMAG=20)
+        camera.wait_for("CCD Simulator", "SIM_FOCUSING", 20)
+        camera.set("CCD Simulator", "SIM_FOCUSING", SIM_SEEING=9)
         camera.pump(1)
         camera.close()
 
