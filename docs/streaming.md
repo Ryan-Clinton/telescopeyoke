@@ -122,9 +122,12 @@ air when the camera has a picture under two minutes old, whatever takes it
 (a run, a Moon video, the live view), while a Moon video is stacked or made
 into the mineral Moon, or while the telescope is focusing or being polar
 aligned (below). It stays on air between targets when the schedule's next
-step is due within 15 minutes, stops at once when the night is over (the
+step is due within 15 minutes, otherwise stops at once when the night is over (the
 schedule run out and nothing else happening), and otherwise stops when
-nothing new has come for five. For each target it sets the Twitch title, category and tags.
+nothing new has come for five. **A night is one YouTube video** (the owner, 26 December 2026): with `--tonight` and the
+telescope recorded outside, none of those stops it once it is on air; only the night's end does (`schedule.py end`), or
+the telescope recorded in. A test or the skyline survey stops the sending and leaves the video open
+(`stream.one_video`). For each target it sets the Twitch title, category and tags.
 
 ## What is on screen, and why: the director
 

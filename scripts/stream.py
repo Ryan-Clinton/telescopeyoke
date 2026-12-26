@@ -261,6 +261,16 @@ def resumed(action, streaming, live):
     return "start" if live and not streaming and action == "carry on" else action
 
 
+def one_video(action, streaming, paused):
+    """decide()'s action on a night's own stream (--tonight) with the telescope outside: one YouTube video a night,
+    so nothing but the night's end stops it, whatever the schedule does (the owner, 26 December 2026: a changed or
+    finished schedule, five quiet minutes or a test each ended the video and began another). `paused`: a test or the
+    skyline survey, never shown, stops the sending and leaves the video open."""
+    if paused:
+        return "stop" if streaming else "hold"
+    return "carry on" if action == "stop" else action
+
+
 RESUME_S = 30 * 60     # a watcher started again this soon after the last picture sent goes on with that stream
 
 
@@ -1414,7 +1424,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
     segment, segment_state, directed, looked_at, tones, voice = None, None, None, -1e9, None, None
     phones = None             # the 9:16 feed, while on air with a vertical key
     on_youtube = YouTubeKeeper(say=say) if youtube_on else None
-    reload, keys_looked_at = False, clock()
+    reload, keys_looked_at, over = False, clock(), False
     try:
         while True:
             st, now = status(), clock()
@@ -1430,6 +1440,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                     break
             if tonight and night_ended(began):
                 say(f"{time.strftime('%H:%M')} the night is ended: the stream with it")
+                over = True
                 break
             if now - looked_at >= LOOK_S:
                 # Focusing or polar alignment going on: read from their files, not every picture.
@@ -1462,6 +1473,9 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                 action = "carry on"      # nothing observed yet, and nothing of the setup to show
             if testing:          # darks, flats and tests never go on air (testmode.py)
                 action, quiet_since = ("stop" if process is not None or live else "carry on"), None
+            whole_night = tonight and to is None and outside and live
+            if whole_night:
+                action = one_video(action, process is not None, bool(testing) or surveying)
             action = resumed(action, process is not None, live)
             # What the telescope sees, in the usual layout: no card ever takes
             # its place (no night-opens plan, no between-targets steps; 30
@@ -1534,13 +1548,14 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                 if process is not None:
                     process.stdin.close()
                     process.wait(timeout=30)
-                process, quiet_since, shown, live = None, None, None, False
-                PROGRESS.unlink(missing_ok=True)
+                process, quiet_since, shown, live = None, None, None, bool(whole_night)
+                if not whole_night:
+                    PROGRESS.unlink(missing_ok=True)
                 if phones is not None:
                     phones, _ = None, phones.stop()
                 if on_youtube is not None:
                     on_youtube.stopped()
-                if youtube_on:
+                if youtube_on and not whole_night:
                     # Opened with auto-stop off (a pause must not end it), so
                     # ended here, or the channel shows "live" with nothing coming.
                     import threading
@@ -1638,6 +1653,10 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
         if process is not None:
             process.stdin.close()
             process.wait(timeout=30)
+        if over:
+            PROGRESS.unlink(missing_ok=True)
+            if youtube_on:              # or it stays "live" with nothing coming, and the next night goes into it
+                youtube.end_broadcasts(say=say)
     if reload:
         return watch(to, say, sleep, clock, run, wait, tonight)
 
