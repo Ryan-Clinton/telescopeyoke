@@ -1,4 +1,4 @@
-"""Someone turning the bolts is told before anything moves (26 December 2026)."""
+"""Someone turning the bolts is told as anything moves (26 December 2026)."""
 import time
 
 import pytest
@@ -13,7 +13,6 @@ import records
 def said(monkeypatch, tmp_path):
     heard = []
     monkeypatch.setattr(mount, "HANDS_FILE", tmp_path / "hands.json")
-    monkeypatch.setattr(mount, "HANDS_WAIT_S", 0)
     monkeypatch.setattr(host, "speak", heard.append)
     monkeypatch.setattr(notify, "send", lambda words: None)
     return heard

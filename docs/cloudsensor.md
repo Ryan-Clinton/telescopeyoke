@@ -133,8 +133,8 @@ from the log.
 - `shoot.py --through-cloud` pauses on the sensor's word as well as the
   frames', and starts again when the sky has stayed clear for a few
   minutes, with no frames lost while it waits;
-- rain makes `shoot.py` stop and say so at once: the telescope is out in
-  it;
+- rain warns the person at once, and stops nothing: a parked telescope gets
+  just as wet (the owner, 26 December 2026);
 - an alert when a gap opens, only if asked for: the light alerts are off.
 
 ## Order of work

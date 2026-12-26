@@ -76,8 +76,8 @@ this skill nor setup-routine.md said to start one.
 ## How to talk to them
 
 - One short line at a time, only what needs their hands or their eyes.
-- While they are outside at the kit the weather is their call: never stop a run, send the tube home or park it on a
-  forecast or a radar estimate; weather when they ask (the owner, 26 December 2026).
+- Rain is warned of, once and plainly, and never a reason to park, home or stop a run: a parked telescope gets just as
+  wet. What to do about it is theirs (the owner, 26 December 2026).
 - Never hand them a command to type: run it yourself.
 - Never ask what they have already said. Reread before asking.
 - Once they have said to set up, keep going: a job for their hands is

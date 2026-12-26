@@ -317,7 +317,7 @@ feet's marks where they are.
 | The screen says the mount moved and it did not | Switch the mount off and on, press ENTER through the handset's screens, set the tube to home by hand, start from step 3. |
 | "Could not plate-solve" | Cloud, or badly out of focus, or something in the way. Look at the newest picture on the status page before anything else. |
 | The tone never rises | You may be far from focus. Turn steadily one way for several clicks; if the buzz of "no star" does not stop, turn the other way. |
-| Rain | `./ty mount stop`, then bring it in. Nothing needs to finish. |
+| Rain | Bring it in. Nothing needs to finish or park first: that does not keep it dry. |
 | Anything looks about to hit anything | `./ty mount stop`, or the mount's own power switch. Create a file called `MOTION_LOCKED` in the folder and nothing will move until you delete it. |
 
 ## What you just did

@@ -387,7 +387,7 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
     except BaseException:
         if not pretend:
             mount.hands_on()
-            mount.warn_hands("The bolt guide has been stopped.", say, wait=0)
+            mount.warn_hands("The bolt guide has been stopped.", say)
             mount.hands_on()
         raise
     finally:
