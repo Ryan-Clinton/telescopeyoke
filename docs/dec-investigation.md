@@ -516,7 +516,8 @@ not move enough" (25 px wanted, 4.77"/px).
   went about 2 px the other way: RA was taking up slack too, so not a Dec fault alone.
 - True home the same evening: Dec within 0.03° at 8 places, so large moves do arrive.
 - Guided at 20:02 instead on the calibration kept from 18 December (Dec rate 3.2 px/s, so Dec pulses come out about half as
-  long as they should): how Dec answered is in the same guide log, not yet read.
+  long as they should). 20:02:40 to 20:05:21: north pulses on most frames, yet Dec fell further behind, from about 2" to
+  about 5". From 20:22:30: held about 1" behind, RMS 1.2" (first 200 s). The night's guiding: [record](nights/2026-12-26/guiding.md).
 - Next, by the kit and cheap: `landmark.py oneway --follow 50` both ways (owed since 17 December), then a
   calibration with north already taken up by a north GoTo of several arcminutes first.
 - Record: `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-26_195149.txt`.
