@@ -63,7 +63,7 @@ def kstars(home, sim):
     show = (["--env=QT_QPA_PLATFORM=xcb", "--socket=x11"] if sim and os.environ.get("TY_SIM_WINDOW") else
             ["--env=QT_QPA_PLATFORM=offscreen"] if sim else
             ["--socket=wayland", "--socket=x11", "--device=dri", "--filesystem=xdg-run/speech-dispatcher"])
-    return ["flatpak", "build", "--share=network", "--share=ipc", "--socket=session-bus", *show,
+    return ["flatpak", "build", "--die-with-parent", "--share=network", "--share=ipc", "--socket=session-bus", *show,
             f"--filesystem={kstarsdev.HOME}", f"--filesystem={home}", "--env=LD_LIBRARY_PATH=/app/lib",
             f"--env=HOME={home}", f"--env=XDG_CONFIG_HOME={app / 'config'}", f"--env=XDG_DATA_HOME={app / 'data'}",
             f"--env=XDG_CACHE_HOME={app / 'cache'}", str(kstarsdev.APP), "kstars"]
@@ -138,7 +138,7 @@ class Pretend:
         (home / ".indi").mkdir(parents=True, exist_ok=True)
         (home / ".indi/ParkData.xml").unlink(missing_ok=True)
         camera, self.fifo = home / "camera", home / "fifo"
-        camera.write_text("#!/bin/sh\nexec flatpak build --share=network --env=LD_LIBRARY_PATH=/app/lib "
+        camera.write_text("#!/bin/sh\nexec flatpak build --die-with-parent --share=network --env=LD_LIBRARY_PATH=/app/lib "
                           f"--env=GSCDAT=/app/share/GSC --filesystem={home} --env=HOME={home} '{kstarsdev.APP}' "
                           "indi_simulator_ccd\n")
         camera.chmod(0o755)
@@ -349,11 +349,12 @@ def check_learning(session, scope, pretend, guide, args, result, seen, say):
     ra, dec, east, high = pretend.now
     rates = {"az": 1.7, "alt": 1.3}
     made = boltsim.Bolts(east, high, rates["az"], rates["alt"])
-    turns = 0
+    turns, keep_words = 0, False
     follow(session, scope, 1, seen, lambda: guide.look() or guide.words.startswith("Learning"))
     while turns < boltsim.MOST_TURNS:
-        if turns:
+        if turns and not keep_words:
             guide.words = ""
+        keep_words = False
         why = follow(session, scope, 2, seen, lambda: guide.look() or boltsim.told(guide.words))
         if why:
             say(f"  FAIL: {why}, with nothing asked for")
@@ -370,8 +371,11 @@ def check_learning(session, scope, pretend, guide, args, result, seen, say):
         turns += 1
         if args.try_it:
             say(f"     the pretend bolt is turned: press `I have turned it` ({made})")
-            if follow(session, scope, args.minutes, seen, lambda: guide.look() or "Hands off" in guide.words):
+            # Until they say so, or choose the other bolts: then those are turned.
+            if follow(session, scope, args.minutes, seen, lambda: guide.look() or "Hands off" in guide.words or
+                      (boltsim.told(guide.words) or ask)[0] != bolt):
                 return False
+            keep_words = "Hands off" not in guide.words
             continue
         time.sleep(4)                   # the picture being taken as the bolt turned is no judge of it
         guide.look()                    # what it said before is not its answer

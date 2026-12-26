@@ -35,7 +35,7 @@ def kstars(aloud=False):
     """The command that starts the KStars kstarsdev.py built, on the sealed network and D-Bus; `aloud`
     lets it reach this computer's speech service."""
     app = HOME / ".var/app" / ekospolar.APP
-    return ["flatpak", "build", "--share=network", "--share=ipc", "--socket=session-bus",
+    return ["flatpak", "build", "--die-with-parent", "--share=network", "--share=ipc", "--socket=session-bus",
             f"--filesystem={kstarsdev.HOME}", f"--filesystem={HOME}", "--env=QT_QPA_PLATFORM=offscreen",
             "--env=LD_LIBRARY_PATH=/app/lib", "--env=GSCDAT=/app/share/GSC", f"--env=HOME={HOME}", f"--env=XDG_CONFIG_HOME={app / 'config'}",
             *(["--filesystem=xdg-run/speech-dispatcher"] if aloud else []),
