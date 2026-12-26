@@ -661,6 +661,7 @@ atlas. Comets: COBS and JPL Horizons. Cloud imagery: EUMETSAT. Catalogue: OpenNG
   // Ekos's and PHD2's own logs, newest at the bottom; one being read further up is left where it is.
   function showLogs(logs) {
     const box = $$("doing-log");
+    const low = [];         // scrolled down once both are in: the second one narrows the first
     for (const name of ["Ekos", "PHD2"]) {
       const rows = logs[name] || [];
       let part = document.getElementById("log-" + name);
@@ -674,8 +675,9 @@ atlas. Comets: COBS and JPL Horizons. Cloud imagery: EUMETSAT. Catalogue: OpenNG
       if (pre.textContent === text) continue;
       const following = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 30;
       pre.textContent = text;
-      if (following) pre.scrollTop = pre.scrollHeight;
+      if (following) low.push(pre);
     }
+    for (const pre of low) pre.scrollTop = pre.scrollHeight;
   }
   refresh();
   setInterval(refresh, 2000);
