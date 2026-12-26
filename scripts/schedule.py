@@ -245,10 +245,15 @@ def acquisition_problem(label, command):
     if "--guide" in command and "--exposure" not in command and "--ladder" not in command:
         return (f"{label!r}: a guided run needs --exposure (or --ladder); without one it takes the "
                 "unguided 2 s default.")
+    if any(str(c).split("=")[0] == "--blocks" for c in command):
+        # The owner, 26 December 2026: "i dont want you to be able to combine things on the schedule". A fault in
+        # the first filter also began the whole step again and squeezed out the rest.
+        return (f"{label!r}: one filter to a step: --blocks puts several in one. Add a step for each, with --filter "
+                "and --minutes.")
     asked = command[command.index("--filter") + 1] if "--filter" in command else None
     for word, name in FILTER_WORDS.items():
         if word in label.split() or f" {word}," in f" {label}":
-            if asked != name and "--blocks" not in command:
+            if asked != name:
                 return f"{label!r} names {name}, but the command asks for {asked or 'no filter'}."
     return None
 

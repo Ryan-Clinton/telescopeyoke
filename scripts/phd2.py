@@ -779,12 +779,12 @@ def rig_profile(indi_address=None):
         "/profile/1/scope/LastMenuChoice": (1, f"INDI Mount [{indimount.DEVICE}]"),
         "/profile/1/indi/INDIhost": (1, host or "127.0.0.1"), "/profile/1/indi/INDIport": (3, int(port_text)),
         "/profile/1/indi/INDIcam": (1, GPCAM_DEVICE), "/profile/1/indi/INDImount": (1, indimount.DEVICE),
-        "/profile/1/frame/focalLength": (3, round(guider.FOCAL_MM)),
-        "/profile/1/camera/pixelsize": (4, guider.PIXEL_UM),
-        # Binned as guider.py reads it (2 x 2): full-size frames at guiding
-        # exposures stall on this camera (docs/guide-camera-fault.md), 2 x 2
-        # streams. PHD2's pixel scale is then 9.55"/px.
-        "/profile/1/camera/binning": (3, 1),   # 17 Dec 2026 23:39: 2 x 2 through INDI gave PHD2 no frame (exposure error, streaming, then nothing); full size looped on 17 Dec,
+        # The camera itself sends 2 x 2 binned frames, at USB speed 0 (indi/altair-legacy/shim.c: full size stalls,
+        # docs/guide-camera-fault.md). Its driver still gives PHD2 the unbinned pixel, and PHD2 drops its calibration
+        # when the profile disagrees with the driver (26 December 2026), so the doubled scale, 9.55"/px, is said as
+        # half the focal length.
+        "/profile/1/frame/focalLength": (3, round(guider.FOCAL_MM / 2)),
+        "/profile/1/camera/pixelsize": (4, guider.PIXEL_UM), "/profile/1/camera/binning": (3, 1),
     }
 
 

@@ -15,3 +15,7 @@ static HRESULT pull(void *d, int bits, unsigned *w, unsigned *hh, int want_still
 }
 HRESULT Altaircam_PullImage(void *h, void *d, int b, unsigned *w, unsigned *hh) { (void)h; return pull(d, b, w, hh, 0); }
 HRESULT Altaircam_PullStillImage(void *h, void *d, int b, unsigned *w, unsigned *hh) { (void)h; return pull(d, b, w, hh, 1); }
+int pretend_speed = 4, pretend_size = 0, pretend_absent = 0;
+void *Altaircam_Open(const char *id) { (void)id; return pretend_absent ? 0 : (void *)0x77; }
+HRESULT Altaircam_put_Speed(void *h, unsigned short v) { if (h != (void *)0x77) return -1; pretend_speed = v; return 0; }
+HRESULT Altaircam_put_eSize(void *h, unsigned v) { if (h != (void *)0x77) return -1; pretend_size = (int)v; return 0; }

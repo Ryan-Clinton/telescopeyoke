@@ -30,7 +30,7 @@ filter by filter (below). On the owner's rig, `docs/agents/owner-rig.md`
    | N frames | `--frames N` |
    | M minutes | `--minutes M` (no `--frames`) |
    | N good frames | `--accepted N --minutes M` |
-   | filters in turn (mono and wheel) | `--blocks Ha:90,OIII:120` (no `--frames`, `--minutes` or `--accepted`) |
+   | filters in turn (mono and wheel) | a schedule step for each filter, `--filter Ha --minutes 90`, then `--filter OIII --minutes 120`: the schedule refuses `--blocks` (the owner, 26 December 2026: nothing combined on it) |
 
    Then what they asked for and the rig has: `--guide` where the rig has a
    guider (`docs/autoguiding.md`: it calibrates itself if it must), with
@@ -71,8 +71,8 @@ against those planned. A colour camera has none of this: one block.
 The filters: `./ty target TARGET --json` gives `palette` when Gary Imm's
 Compendium is here (`./ty compendium status`): the palette he gives for that
 kind of nebula (SHO, HOO, Ha+RGB or LRGB) and what his class says of its
-light. Use it, saying it is his, with its filters as `--blocks`
-(`Ha:N,OIII:N` for HOO), without waiting for the person to choose (they
+light. Use it, saying it is his, with its filters as a step each
+(Ha, then OIII, for HOO), without waiting for the person to choose (they
 can change it); with no palette, LRGB as above. Nothing in the code picks
 a filter from it on its own: the plan does.
 

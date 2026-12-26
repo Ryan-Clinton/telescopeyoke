@@ -214,9 +214,17 @@ kept tracking and kept its home. With USB speed set to 0 (`CCD_CONTROLS.Speed`),
 and PHD2 was guiding again at 20:22. Two things changed together (a fresh driver and the slower speed), so which one mattered
 is not known, and the setting is not kept: a restarted driver needs it set again.
 
-This is the November stall let back in by the move to PHD2: our own guider read the camera 2 x 2 at speed 0, PHD2 reads it full
-size, and the driver was at speed 4. PHD2 logged the same alert 7 times on 18 December. 2 x 2 through INDI gave PHD2 no frame on
-17 December, and getting that working is the fix still owed ([the night](nights/2026-12-26/guiding.md)).
+This was the November stall let back in by the move to PHD2: our own guider read the camera 2 x 2 at speed 0, PHD2 read it full
+size, and the driver was at speed 4. PHD2 logged the same alert 7 times on 18 December. At full size and speed 0 it streamed for
+15 minutes and stalled again at 20:37.
+
+**The fix, 20:46 UT:** `indi/altair-legacy/shim.c` sets USB speed 0 and the 2 x 2 size as the driver opens the camera, before any
+frame is asked for, so every start of the driver has them. Direct probe: 11 frames in 12 s, no gap over 1.2 s; through the driver,
+5 of 5; PHD2 guiding on it from 20:50. How it lasts over hours is not known yet. The driver still reports the unbinned pixel, so
+`phd2.rig_profile` says the doubled scale (9.55"/px) as half the focal length.
+
+A driver hung on a stalled camera does not always come back by being ended: ending it, `usbreset 16d0:0b2a` (this camera alone),
+then connecting it did ([the night](nights/2026-12-26/guiding.md)).
 
 ## Still to do
 

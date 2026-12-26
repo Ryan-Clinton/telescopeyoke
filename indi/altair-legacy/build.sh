@@ -17,8 +17,8 @@ cc -O2 -Wall -Wextra -fPIC -shared -o "$b/lib/libaltairshim.so" "$here/shim.c"
 
 # The shim's own test, against a pretend legacy library (its own folder).
 cc -Wall -fPIC -shared -o "$b/test/libaltaircam.so" "$here/test/pretend_legacy.c"
-cc -Wall -o "$b/test/shimtest" "$here/test/driver.c" -L"$b/lib" -L"$b/test" \
-   -laltairshim -laltaircam -Wl,-rpath,"$b/lib:$b/test"
+cc -Wall -o "$b/test/shimtest" "$here/test/driver.c" -L"$b/test" -L"$b/lib" \
+   -laltairshim -laltaircam -Wl,-rpath,"$b/test:$b/lib"
 "$b/test/shimtest"
 
 [ -f "$legacy" ] || { echo "no legacy library at $legacy" >&2; exit 1; }

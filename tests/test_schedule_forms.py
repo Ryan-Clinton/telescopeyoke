@@ -87,3 +87,15 @@ def test_a_step_command_starting_with_an_option_is_refused():
     import schedule
     command = ["--filters", "L:3,R:3", "./ty", "sh" + "oot", "M31"]
     assert "go before its label" in schedule.acquisition_problem("M31-guided", command)
+
+
+def test_a_step_of_several_filters_is_refused(monkeypatch):
+    """The owner, 26 December 2026: nothing combined on the schedule."""
+    shoot = ["./ty", "shoot", "IC 405", "--exposure", "120", "--guide"]
+    for blocks in (["--blocks", "Ha:150,SII:150"], ["--blocks=Ha:150,SII:150"]):
+        with pytest.raises(schedule.interface.Refusal, match="one filter to a step"):
+            schedule.add("IC 405", 300, shoot + blocks)
+        with pytest.raises(schedule.interface.Refusal, match="one filter to a step"):
+            schedule._new_step({"label": "IC 405", "command": shoot + blocks}, set())
+    assert schedule.acquisition_problem("IC 405 Ha", ["scripts/shoot.py", "IC 405", "--exposure", "120", "--guide",
+                                                      "--filter", "Ha", "--minutes", "150"]) is None

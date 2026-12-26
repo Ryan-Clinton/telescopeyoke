@@ -11,7 +11,8 @@ HRESULT Altaircam_PullStillImageV2(void *, void *, int, Info *);
 HRESULT Altaircam_AwbOnce(void *, void *, void *);
 HRESULT Altaircam_AbbOnce(void *, void *, void *);
 void pretend_fire(unsigned, int);
-extern int pretend_disconnect;
+void *Altaircam_Open(const char *);
+extern int pretend_disconnect, pretend_speed, pretend_size, pretend_absent;
 static int fails, data_calls; static unsigned last_event; static Info got; static HRESULT got_rc;
 static unsigned char buf[16];
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); fails++; } } while (0)
@@ -26,6 +27,10 @@ static void event(unsigned ev, void *ctx)
 }
 int main(void)
 {
+    pretend_absent = 1;
+    CHECK(Altaircam_Open("cam") == 0 && pretend_speed == 4 && pretend_size == 0);  /* no camera: nothing set */
+    pretend_absent = 0;
+    CHECK(Altaircam_Open("cam") == (void *)0x77 && pretend_speed == 0 && pretend_size == 1);
     CHECK(Altaircam_StartPushModeV3(0, data, 0, 0, 0) < 0);          /* no event callback: refused */
     CHECK(Altaircam_StartPushModeV3(0, data, 0, event, (void *)0x1234) == 0);
     pretend_fire(0x0004, 0);                                           /* EVENT_IMAGE */

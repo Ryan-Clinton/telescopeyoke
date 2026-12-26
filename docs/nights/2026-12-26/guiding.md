@@ -22,7 +22,11 @@ second. About 11 minutes of imaging went to the first and 12 to the second.
 | 20:13 | The agent starts a nebula unguided (no usable frames) |
 | 20:17:03 | The session that had started the driver ends that one process; indiserver starts it again. EQMod keeps its home |
 | 20:18 | USB speed set from 4 to 0: 5 test frames of 5. Tabby runs unguided meanwhile, 6 of 7 accepted |
-| 20:22:30 | Guiding again |
+| 20:22:30 | Guiding again, still at full size: Tabby's 34 frames all kept |
+| 20:37 | The camera stalls again, during the first frame of IC 405 |
+| 20:46 | The driver changed to open the camera 2 x 2 binned at speed 0 |
+| 20:47 | PHD2 drops its saved calibration: the driver and the profile disagree about the pixel. Settings made to agree |
+| 20:50:12 | Guiding on 2 x 2 frames, 9.55" a pixel, on the saved calibration with its rates halved to suit |
 
 ## Fault 1: a calibration that should not have run, and then failed
 
@@ -41,7 +45,7 @@ second. About 11 minutes of imaging went to the first and 12 to the second.
   00:36 to 00:37. It was in the log and not acted on.
 - Full size was chosen on 17 December because 2 x 2 through INDI gave PHD2 no frame. That was not followed up, nor was speed 0 set.
 - PHD2's own reconnections did not clear it. A fresh driver with the USB speed at 0 did, still at full size. Both changed together,
-  so which one mattered is not known. In November full size failed at speed 0 too, so this may not last.
+  so which one mattered is not known. It did not last: it stalled again after 15 minutes.
 
 ## What the agent did badly
 
@@ -66,7 +70,6 @@ rate about twice what it should be, so each pulse is about half as long as it sh
 ## Still open
 
 - Whether Dec holds over 2-minute frames: the first of IC 405 tonight.
-- PHD2 reading the camera 2 x 2 binned at USB speed 0, as our own guider did, set whenever the driver starts. Until then a
-  stall can come back.
+- Whether 2 x 2 at speed 0, now set whenever the driver opens the camera, lasts for hours under PHD2.
 - A good Dec calibration, with the slack taken up by a north move first ([Dec investigation](../../dec-investigation.md)).
 - Why the unguided 2 to 8 s frames on NGC 281 were trailed (roundness 0.27 to 0.42) when Tabby's unguided ones were round.

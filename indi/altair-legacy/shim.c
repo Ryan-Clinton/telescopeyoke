@@ -15,7 +15,13 @@
  *
  * Nothing is invented: frame info carries the width and height the legacy
  * call returns; flag is 0, so seq and timestamp are marked as not given.
+ *
+ * And the camera is opened 2 x 2 binned at USB speed 0, before anything asks for
+ * a frame: full size stalls on this camera at every setting, within minutes
+ * under PHD2 (docs/guide-camera-fault.md; 18 and 26 December 2026).
  */
+#define _GNU_SOURCE
+#include <dlfcn.h>
 #include <string.h>
 
 typedef int HRESULT;     /* as both SDK headers define it on Linux */
@@ -33,10 +39,27 @@ typedef struct {
 typedef void (*EVENT_CB)(unsigned event, void *ctx);
 typedef void (*DATA_CB_V3)(const void *data, const AltaircamFrameInfoV2 *info, int snap, void *ctx);
 
+#define HALF_SIZE 1u        /* the library's resolution index: 640 x 480, 2 x 2 binned */
+#define SLOWEST 0
+
 /* From the legacy library (resolved at load time from libaltaircam.so). */
 HRESULT Altaircam_StartPullModeWithCallback(HAltaircam h, EVENT_CB cb, void *ctx);
 HRESULT Altaircam_PullImage(HAltaircam h, void *data, int bits, unsigned *w, unsigned *hh);
 HRESULT Altaircam_PullStillImage(HAltaircam h, void *data, int bits, unsigned *w, unsigned *hh);
+
+HRESULT Altaircam_put_Speed(HAltaircam h, unsigned short speed);
+HRESULT Altaircam_put_eSize(HAltaircam h, unsigned index);
+
+HAltaircam Altaircam_Open(const char *id)
+{
+    HAltaircam (*open_)(const char *) = (HAltaircam (*)(const char *))dlsym(RTLD_NEXT, "Altaircam_Open");
+    HAltaircam h = open_ ? open_(id) : 0;
+    if (h) {
+        Altaircam_put_Speed(h, SLOWEST);
+        Altaircam_put_eSize(h, HALF_SIZE);
+    }
+    return h;
+}
 
 HRESULT Altaircam_StartPushModeV3(HAltaircam h, DATA_CB_V3 data_cb, void *data_ctx,
                                   EVENT_CB event_cb, void *event_ctx)
