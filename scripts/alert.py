@@ -11,7 +11,7 @@ Home speaker says so.
     ./ty alert flash "Living room"  pulse only the lights in that room of the Hue app (green),
                                no speaker: for a house with other people in it
     ./ty alert ntfy            make the phone's ntfy topic (once) and say how to subscribe
-    ./ty alert wake ["words"]  wake the person: an urgent ntfy push every minute until "I'm up"
+    ./ty alert wake ["words"]  wake the person: an urgent ntfy push every minute until a button is pressed
     ./ty alert pair            press the button on the Hue bridge, then run this once
     ./ty alert pin             keep the certificate the bridge shows now (after it was reset or updated)
     ./ty alert lights          the lights the bridge has, and which do colour
@@ -661,37 +661,67 @@ def _ntfy_post(topic, words, headers):
         reply.read()
 
 
-def acknowledged(topic, since):
-    """Whether "I'm up" was pressed since `since` (the button posts to TOPIC-ok)."""
+SILENCES = ((15, "15 min"), (30, "30 min"), (60, "1 hour"), (120, "2 hours"))      # the owner, 26 December 2026
+
+
+def answered(topic, since, kinds=None):
+    """What was pressed since `since`: the minutes of silence asked for (0
+    for "I'm up"), or None for nothing yet. The buttons post "MINUTES KIND"
+    to TOPIC-ok; `kinds` are the alerts whose buttons count, so an old
+    "radar cannot be read" on the phone never answers a rain alert."""
     try:
         with urllib.request.urlopen(f"{NTFY_SERVER}/{topic}-ok/json?poll=1&since={int(since)}", timeout=15) as r:
-            return any(line.strip() for line in r.read().decode("utf-8").splitlines())
+            lines = r.read().decode("utf-8").splitlines()
     except (OSError, ValueError):
-        return False
+        return None
+    pressed = None
+    for line in lines:
+        try:
+            minutes, kind = str(json.loads(line).get("message", "")).split()
+            minutes = int(minutes)
+        except (ValueError, AttributeError):
+            continue
+        if (kinds is None or kind in kinds) and minutes in (0, *(m for m, _ in SILENCES)):
+            pressed = minutes       # the last press counts
+    return pressed
 
 
-def wake(words, every=WAKE_EVERY, times=WAKE_TIMES, say_it=print, sleep=time.sleep):
+def _buttons(topic, kind, choices):
+    return "; ".join(f"http, {label}, {NTFY_SERVER}/{topic}-ok, method=POST, body={minutes} {kind}, clear=true"
+                     for minutes, label in choices)
+
+
+def wake(words, every=WAKE_EVERY, times=WAKE_TIMES, say_it=print, sleep=time.sleep, kind="alert", kinds=None):
     """Wake the person: an urgent ntfy push (the app's alarm, through Do Not
     Disturb where they allowed it), sent again every `every` seconds until
-    they press "I'm up" or `times` have gone. 20 November 2026: "a text or
+    they press a button or `times` have gone. 20 November 2026: "a text or
     multiple texts probably wont do it". The words stay generic: they pass
-    through ntfy.sh, so never the site's name."""
+    through ntfy.sh, so never the site's name. Returns the minutes of silence
+    they asked for (0 for "I'm up"), None for no answer. ntfy shows three
+    buttons at most, so the longest silence and "I'm up" are on a second,
+    soundless message sent once beside the first push."""
     topic, started = ntfy_topic(), time.time()
+    kinds = kinds or (kind,)
     headers = {"Title": "Telescope", "Priority": "urgent", "Tags": "umbrella,rotating_light",
-               "Actions": f"http, I'm up, {NTFY_SERVER}/{topic}-ok, method=POST, body=up, clear=true"}
+               "Actions": _buttons(topic, kind, [(m, f"Silence {t}") for m, t in SILENCES[:3]])}
+    more = {"Title": "Telescope: more choices", "Priority": "low",
+            "Actions": _buttons(topic, kind, [(m, f"Silence {t}") for m, t in SILENCES[3:]] + [(0, "I'm up")])}
     for n in range(1, times + 1):
         try:
+            if n == 1:
+                _ntfy_post(topic, words, more)
             _ntfy_post(topic, words, headers)
             say_it(f"  wake {n}/{times}: pushed by ntfy")
         except OSError as problem:
             say_it(f"  wake {n}/{times}: ntfy failed ({problem})")
         for _ in range(int(every // 5)):
             sleep(5)
-            if acknowledged(topic, started):
-                say_it("  wake: acknowledged (I'm up)")
-                return True
+            minutes = answered(topic, started, kinds)
+            if minutes is not None:
+                say_it("  wake: acknowledged " + (f"(silence for {minutes} min)" if minutes else "(I'm up)"))
+                return minutes
     say_it(f"  wake: no answer after {times} pushes")
-    return False
+    return None
 
 
 def room_lights(bridge, room):
@@ -787,10 +817,10 @@ def main(argv=None):
             print(f"In the ntfy app: + (subscribe), server {NTFY_SERVER}, topic {topic}. Then on the phone, "
                   "the topic's settings: allow it through Do Not Disturb. Try it: ./ty alert wake")
         elif args.command == "wake":
-            words = args.what or "Test: the telescope's wake-up. Press I'm up."
+            words = args.what or "Test: the telescope's wake-up. Press any button."
             if args.dry_run:
                 print(f"Would push \"{words}\" to ntfy topic {ntfy_topic()} every {WAKE_EVERY} s, "
-                      f"up to {WAKE_TIMES} times, until I'm up is pressed.")
+                      f"up to {WAKE_TIMES} times, until a button is pressed.")
             else:
                 wake(words)
         elif args.command == "call":

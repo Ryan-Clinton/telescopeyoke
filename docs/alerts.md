@@ -144,7 +144,12 @@ How well it warns is a replay of seven past days, not yet nights watched
 A text does not wake anyone. `./ty rain --watch --flash ROOM --wake` does
 two things on a rain warning: it pulses that Hue room's lights blue, and it
 sends an urgent push by [ntfy](https://ntfy.sh) every minute, up to ten
-times, until "I'm up" is pressed on the phone.
+times, until a button is pressed on the phone: **Silence 15 min**, **30 min**
+or **1 hour**, with **2 hours** and **I'm up** on a second, soundless message
+beside it (ntfy allows three buttons on one). A silence quiets the phone and
+the lights; when it ends the alert rings again if it still stands. Silencing
+"the rain radar cannot be read" never silences rain itself. "I'm up" stops
+this alert, and the next change rings.
 
     ./ty alert ntfy     # makes a random topic (kept in cache/ntfy.json) and says what to subscribe to
     ./ty alert wake     # a test push

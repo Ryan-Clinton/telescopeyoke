@@ -270,6 +270,39 @@ def warning_state(a, now=None):
     return "dry", None
 
 
+def _silence():
+    """The silence asked for on the phone: {"until": time, "kind": "rain" or
+    "blind"}, or None. Kept on disk, so a watch started again keeps to it."""
+    try:
+        kept = json.loads(SILENCE.read_text(encoding="utf-8"))
+        return kept if kept["until"] and kept["kind"] else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def silenced(kind, now=None):
+    """Whether an alert of this kind ("rain", or "blind": rain not being
+    watched) is silenced now. Silencing "the radar cannot be read" never
+    silences rain itself."""
+    kept = _silence()
+    return bool(kept and (now or time.time()) < kept["until"] and kept["kind"] in ("rain", kind))
+
+
+def _ring(words, kind, say):
+    """Ring the phone, in the background, and keep the silence it answers with."""
+    import threading
+    import alert
+
+    def ring():
+        minutes = alert.wake(words, say_it=say, kind=kind, kinds=("rain",) if kind == "rain" else ("rain", "blind"))
+        if minutes:
+            import records
+            until = time.time() + minutes * 60
+            records.write(SILENCE, {"until": until, "kind": kind}, indent=None)
+            say(f"  silenced until {datetime.fromtimestamp(until):%H:%M}; it rings again then if it still stands")
+    threading.Thread(target=ring, daemon=True).start()
+
+
 def watch(every, until, room=None, say=print, wake=False):
     """Look every `every` minutes until `until` (HH:MM), more or less often
     as pace() says; say a line only when the warning changes (rain due
@@ -319,13 +352,14 @@ def watch(every, until, room=None, say=print, wake=False):
                                        "state": decided, "why": reason}, indent=None)
         except (OSError, TypeError, ValueError):
             pass
-        if undecided == 3 and wake:
-            import threading
-            threading.Thread(target=alert.wake, args=(("The rain radar cannot be read" if failed else
-                                                       "Whether rain is coming cannot be told") +
-                                                      ": rain is not being watched. "
-                                                      "Check the sky or cover the telescope.",),
-                             kwargs={"say_it": say}, daemon=True).start()
+        kept = _silence()
+        ended = bool(kept and time.time() >= kept["until"])     # what still stands rings again, once
+        if ended:
+            SILENCE.unlink(missing_ok=True)
+        if wake and (undecided == 3 or (ended and undecided > 3 and last not in ("here", "due"))) \
+                and not silenced("blind"):
+            _ring(("The rain radar cannot be read" if failed else "Whether rain is coming cannot be told") +
+                  ": rain is not being watched. Check the sky or cover the telescope.", "blind", say)
         if a is not None:
             # From now, not from the picture; a stale picture never clears a warning.
             state, why = warning_state(a)
@@ -337,7 +371,7 @@ def watch(every, until, room=None, say=print, wake=False):
                 if last != "unknown":
                     say(f"{datetime.now():%H:%M} rain not known: {why}")
                 last = state
-            elif state != last:
+            elif state != last or (ended and state in ("here", "due")):
                 alarm = state in ("here", "due")
                 if alarm or last is not None:
                     say(f"{datetime.now():%H:%M} " + (f"RAIN WARNING ({why}): " if alarm else "rain warning over: ")
@@ -352,13 +386,15 @@ def watch(every, until, room=None, say=print, wake=False):
                         notify.send(f"Rain {'here' if state == 'here' else 'due'}; the telescope is recorded bagged.")
                     except Exception:       # noqa: BLE001 - said in the log either way
                         pass
-                if alarm and wake and not bagged:
+                quiet = silenced("rain")
+                if alarm and quiet:
+                    say("  not rung: silenced from the phone")
+                if alarm and wake and not bagged and not quiet:
                     # The phone first and in the background, so neither the lights nor the next look wait on it.
-                    import threading
                     words = "Rain is here. Cover the telescope." if state == "here" else \
                         "Rain is on the way. Cover the telescope."
-                    threading.Thread(target=alert.wake, args=(words,), kwargs={"say_it": say}, daemon=True).start()
-                if alarm and room and not bagged:
+                    _ring(words, "rain", say)
+                if alarm and room and not bagged and not quiet:
                     try:
                         alert.flash(room, "Blue")
                     except Exception as problem:        # a light that fails never stops the watch
@@ -372,10 +408,13 @@ def watch(every, until, room=None, say=print, wake=False):
         if minutes != paced:
             say(f"{datetime.now():%H:%M} rain watch: looking every {minutes:g} min ({why})")
             paced = minutes
-        time.sleep(minutes * 60)
+        kept = _silence()       # look again as a silence ends, not up to half an hour after
+        left = kept["until"] - time.time() + 1 if kept else minutes * 60
+        time.sleep(max(5, min(minutes * 60, left)))
 
 
 WATCH_BEAT = config.DATA / "cache" / "rain-watch.json"   # each look of a running watch
+SILENCE = config.DATA / "cache" / "rain-silence.json"    # asked for on the phone's alert
 
 
 def _keep(a):

@@ -187,9 +187,11 @@ def test_pace_never_slower_than_asked_nor_past_the_hung_check():
     assert rain.CALM_EVERY_MIN < 30
 
 
-def _run_watch(monkeypatch, tmp_path, answers):
+def _run_watch(monkeypatch, tmp_path, answers, pressed=None, step=0):
     """The whole watch, as it runs: each answer one look; the phone and the
-    lights recorded, not sent; the kit recorded in after the last look."""
+    lights recorded, not sent; the kit recorded in after the last look.
+    `pressed` gives the button's minutes for each ring; the clock goes on
+    `step` minutes a look."""
     import threading
     import alert
     import kitwatch
@@ -197,22 +199,29 @@ def _run_watch(monkeypatch, tmp_path, answers):
     looks = iter(answers)
     rang, lit, said = [], [], []
     monkeypatch.setattr(rain, "WATCH_BEAT", tmp_path / "beat.json")
+    monkeypatch.setattr(rain, "SILENCE", tmp_path / "silence.json")
     monkeypatch.setattr(rain, "_keep", lambda a: None)
     monkeypatch.setattr(rain, "look", lambda: next(looks))
+    presses, clock = iter(pressed or []), [rain.time.time()]
+    monkeypatch.setattr(rain.time, "time", lambda: clock[0])
+
+    def ring(words, say_it=None, kind=None, kinds=None):
+        rang.append(words)
+        return next(presses, None)
     left = [len(answers)]
 
     def status():
         left[0] -= 1
         return {"state": "out" if left[0] >= 0 else "in"}
     monkeypatch.setattr(kitwatch, "status", status)
-    monkeypatch.setattr(alert, "wake", lambda words, say_it=None: rang.append(words))
+    monkeypatch.setattr(alert, "wake", ring)
     monkeypatch.setattr(alert, "flash", lambda room, colour: lit.append(room))
 
     class Now(threading.Thread):
         def start(self):
             self.run()
     monkeypatch.setattr(threading, "Thread", Now)
-    monkeypatch.setattr(rain.time, "sleep", lambda s: None)
+    monkeypatch.setattr(rain.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + step * 60))
     monkeypatch.setattr(rain, "pace", lambda a, every, end: (every, "test"))
     rain.watch(5, "in", room="bedroom", say=said.append, wake=True)
     return rang, lit, said
@@ -251,6 +260,45 @@ def test_three_looks_that_cannot_tell_wake_the_person_once(monkeypatch, tmp_path
     assert rang([down, down, cannot, cannot, down, down]) == 1        # the two kinds mixed: still one call
     assert rang([cannot, cannot, dry, cannot, cannot]) == 0
     assert rang([cannot] * 3 + [dry] + [cannot] * 3) == 2
+
+
+def test_a_silence_holds_then_rings_again_if_it_still_stands(monkeypatch, tmp_path):
+    """The buttons on the phone (the owner, 26 December 2026)."""
+    wet = {"rain_here": True, "series": [1.0], "lines": ["x"]}
+    dry = {"rain_here": False, "series": [0.0], "lines": []}
+    down = {"error": "down"}
+    run = lambda looks, pressed: _run_watch(monkeypatch, tmp_path, looks, pressed, step=5)[:2]  # noqa: E731
+    clean = lambda: (tmp_path / "silence.json").unlink(missing_ok=True)  # noqa: E731
+    rang, lit = run([wet] * 3, [15])
+    assert len(rang) == 1 and len(lit) == 1
+    clean()
+    assert len(run([wet] * 5, [15])[0]) == 2            # 15 minutes on, still raining
+    clean()
+    assert len(run([wet] * 5, [0])[0]) == 1             # I'm up: not again for the same rain
+    clean()
+    rang, lit = run([wet, dry, wet], [120])             # a second shower inside the silence
+    assert len(rang) == 1 and len(lit) == 1
+    clean()
+    assert len(run([down] * 5, [30])[0]) == 1
+    clean()
+    assert len(run([down] * 8, [15])[0]) == 2           # the radar still gone as the silence ends
+    clean()
+    rang, _ = run([down] * 3 + [wet], [120])            # "cannot be read" silenced never hides rain
+    assert len(rang) == 2 and "Rain is here" in rang[1]
+
+
+def test_the_phones_buttons_are_read_by_their_own_alert(monkeypatch):
+    import io
+    import json
+    import alert
+    sent = ["15 blind", "I'm odd", "7 rain"]
+    monkeypatch.setattr(alert.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(
+        "\n".join(json.dumps({"message": m}) for m in sent).encode()))
+    assert alert.answered("t", 0, ("rain", "blind")) == 15
+    assert alert.answered("t", 0, ("rain",)) is None
+    sent.append("0 rain")
+    assert alert.answered("t", 0, ("rain",)) == 0
+    assert all(alert._buttons("t", "rain", alert.SILENCES[i:i + 3]).count("http, ") <= 3 for i in (0, 3))
 
 
 def test_the_guard_starts_no_wake_for_a_bagged_kit(monkeypatch, tmp_path):
