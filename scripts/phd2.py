@@ -695,6 +695,17 @@ def sim(say=print):
     return all(steps)
 
 
+def reuse_calibration(text):
+    """PHD2's settings file with its own "auto restore calibration" on: a fresh
+    PHD2 uses the calibration it kept, as when a person restarts it. It reads the
+    setting in the profile (2.6.14's debug log, 26 December 2026); written outside
+    it, as it was from 18 December, every start calibrated again for minutes."""
+    lines = [line for line in text.splitlines() if not line.startswith("AutoLoadCalibration=")]
+    if "[profile/1]" in lines:
+        lines.insert(lines.index("[profile/1]") + 1, "AutoLoadCalibration=1")
+    return "\n".join(lines) + "\n"
+
+
 def _hidden_phd2(instance, settings, home_name):
     """A PHD2 of our own in a hidden display: instance N (port 4400+N-1, never
     the person's 4400), its own home folder under cache/ with its profile
@@ -729,15 +740,9 @@ def _hidden_phd2(instance, settings, home_name):
     if load:
         subprocess.run(["phd2", "-i", str(instance), "-l", str(profile)],
                        env=env, timeout=60, capture_output=True)
-    # PHD2's own "auto restore calibration" (a global setting, outside any
-    # profile): a fresh PHD2 uses the calibration it kept, as when a person
-    # restarts it (18 December 2026: the calibration was kept, not loaded,
-    # and PHD2 calibrated again for 7 minutes of a short gap).
     config = home / ".PHDGuidingV2"
-    if config.exists() and "\nAutoLoadCalibration=1\n" not in config.read_text():
-        head, sep, rest = config.read_text().partition("\n[")
-        head = "\n".join(line for line in head.splitlines() if not line.startswith("AutoLoadCalibration="))
-        config.write_text(head + "\nAutoLoadCalibration=1" + sep + rest)
+    if config.exists():
+        config.write_text(reuse_calibration(config.read_text()))
     log = open(home / "phd2.log", "w")
     app = subprocess.Popen(["phd2", "-i", str(instance)], env=env,
                            stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
