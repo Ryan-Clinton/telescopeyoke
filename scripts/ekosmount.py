@@ -572,6 +572,7 @@ def go_there(session, scope, site, target, args, say, pretend=None):
     The caller has checked the place."""
     import mount
     told, began = Told(say), time.monotonic()
+    say(f"Ekos goes to {target['id']}")         # broadcast/ekosfeed.py goes by it too
 
     def waiting(test, seconds, what):
         end = time.monotonic() + seconds

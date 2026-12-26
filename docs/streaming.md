@@ -91,6 +91,10 @@ on recordings; in use from 17 December 2026 (first on air 20 December), started 
   `rain.py`'s last look), where the target is over the skyline while slewing and
   planning (`broadcast/skyplace.py`), and PHD2's guiding graph when PHD2 is what
   guides (`broadcast/guidefeed.py`, which only listens).
+- **Ekos's own log**, as it writes it, over the foot of the picture while it slews, centres or finds home, and for a
+  minute after (`broadcast/ekosfeed.py`; the owner, 26 December 2026). Left out: any line with the site's latitude or
+  longitude, a height and direction, an address or a file's path, and the coordinates of anything but an ordinary
+  catalogue object. Not over the conversation, the focus and polar looks, or the 9:16 picture.
 - **Setting up is on air** once the kit is recorded outside (`./ty kitwatch
   --out`), whether or not the clock is set yet, and there is the camera or a
   conversation to show, until a run is imaging; never for a card alone, never in

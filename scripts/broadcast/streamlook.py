@@ -1455,8 +1455,29 @@ def polar_layout(c, s):
         result_card(c, p["card"], LEFT)
 
 
+def ekos_log(c, said):
+    """Ekos's own log over the foot of the picture, the newest line last."""
+    x, y, w, h = STACK_BOX
+    rows = [(at if i == 0 else "", part) for at, words in said for i, part in enumerate(wrapped(c, words, "mono", 17, w - 170))]
+    rows = rows[-12:]
+    top = y + h - 24 * len(rows) - 56
+    under = plate(c, (x, top, x + w, y + h), 0.97)
+    c.text((x + 20, top + 12), "EKOS · LIVE LOG (UTC)", "bold", 18, "accent", on=under)
+    for i, (at, words) in enumerate(rows):
+        c.text((x + 20, top + 44 + 24 * i), at, "mono", 17, "secondary", on=under)
+        c.text((x + 130, top + 44 + 24 * i), words, "mono", 17, "text", on=under)
+
+
 def compose(state, stack=None, single=None):
-    """The stream's picture for `state`, as a Canvas (its image and what was written)."""
+    """The stream's picture for `state`, as a Canvas (its image and what was written), with Ekos's log over it while
+    Ekos works; not over the conversation, or the focus and polar looks, which have their own figures."""
+    c = _compose(state, stack, single)
+    if state.get("ekos") and state["kind"] not in ("focus", "polar") and state.get("view") != "conversation":
+        ekos_log(c, state["ekos"])
+    return c
+
+
+def _compose(state, stack=None, single=None):
     if state.get("view") in ("conversation", "camera", "map") and state["kind"] not in ("focus", "polar"):
         from broadcast import studio
         return studio.compose(state, stack, single)

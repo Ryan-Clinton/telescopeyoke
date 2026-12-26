@@ -375,6 +375,7 @@ a missed one fails only when that line runs.
 | [`broadcast/scopecam.py`](../scripts/broadcast/scopecam.py) | The security camera's view of the telescope |
 | [`broadcast/skyplace.py`](../scripts/broadcast/skyplace.py) | Where a target is over the skyline, for the stream |
 | [`broadcast/guidefeed.py`](../scripts/broadcast/guidefeed.py) | PHD2's guiding for the stream's graph; only listens |
+| [`broadcast/ekosfeed.py`](../scripts/broadcast/ekosfeed.py) | Ekos's own log for the stream, with what may not be shown left out |
 | [`broadcast/streamchat.py`](../scripts/broadcast/streamchat.py) | Chat commands |
 | [`broadcast/narrator.py`](../scripts/broadcast/narrator.py) | Its voice |
 | [`broadcast/mission.py`](../scripts/broadcast/mission.py) | Programmes as missions |

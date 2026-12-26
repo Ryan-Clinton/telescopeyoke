@@ -754,6 +754,7 @@ def frame(st, now=None, mode="imaging"):
     looks. What it shows is the director's answer (st["director"], worked
     out here when not given)."""
     from broadcast import director
+    from broadcast import ekosfeed
     from broadcast import streamlook
     now = now or time.time()
     if "director" not in st:
@@ -780,7 +781,7 @@ def frame(st, now=None, mode="imaging"):
         state = dict(state, **studio_state(st))
         if state.get("view") in ("conversation", "camera", "map"):
             state = studio_card(state, st, st["director"])
-        canvas = streamlook.compose(state)
+        canvas = streamlook.compose(dict(state, ekos=ekosfeed.now_said(now)))
         canvas.image.info["camera_box"] = canvas.camera_box
         return canvas.image
     if mode == "open" and st.get("night_brief"):
@@ -789,7 +790,7 @@ def frame(st, now=None, mode="imaging"):
         state = between_state(st, now)
     else:
         state = observing_state(st, now)
-    canvas = streamlook.compose(state, stack, single)
+    canvas = streamlook.compose(dict(state, ekos=ekosfeed.now_said(now)), stack, single)
     canvas.image.info["camera_box"] = canvas.camera_box
     canvas.image.info["crawl"] = canvas.crawl          # run along the bottom by Composer, not drawn in
     return canvas.image
