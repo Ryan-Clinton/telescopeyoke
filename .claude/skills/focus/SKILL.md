@@ -27,7 +27,8 @@ by an old half-step offset.
 **No stars.** The cause is not known until something measures it.
 
 1. What the focuser was last used for, and each move since: the end of
-   `focus-log.jsonl` (star focus; under `cache/`, or the camera's own folder's),
+   `focus-log.jsonl` (star focus; in the camera's own folder, the owner's `183m/cache/`; the count is `indi_position`, and a
+   last HFR well above the usual means focus was left soft),
    the newest `cache/dec-lash/*-sharpen.json` (a light or scene),
    `cache/focuser-position.json`, the job logs and the last night's notes. Work
    on a light since the last star focus, and no move in since, makes focus the
@@ -53,6 +54,8 @@ way (17 October 2026: HFR 1.86 at the start, 3.52 after a stopped run).
    names, so the polar check can start from the same place.
 2. `./ty focus --check`: three frames, about 15 seconds; nothing turns, unless
    the focuser is still at a light's focus (above).
+   The focuser's server (`./ty bg myfp2 --kind service -- ./ty myfp2 serve`) must be up first. With the sun less than about 8°
+   down "doughnuts" can be dust shadows on the bright sky: look at the picture, and wait for stars before focusing.
    Tell the person the number and what it is against, in one line:
    "Focus now HFR 1.86, usual 2.38: good." A rig with no usual yet: say
    the number, and that the first good focus becomes the usual.
