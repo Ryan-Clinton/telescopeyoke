@@ -64,6 +64,18 @@ SETTINGS = {"focusAlgorithm": "Linear 1 Pass", "focusBinning": "1x1", "focusExpo
             # HFR flat 1.36-1.47 over 3,500 counts; a curve fitting this badly fails.
             "focusR2Limit": 0.8}
 
+# Near focus already (the owner, 26 December 2026: "less than maybe 3 do a tight sweep"). From four logged
+# sweeps HFR 3 is about 140 counts off focus, so 60 a step reaches about 100 past it on either side. In a model
+# of them 50 to 125 a step find focus equally well and under 50 begins to miss it; what the tight sweep leaves
+# out is the far pictures (HFR 6 to 10), which pulled that evening's curve by about 40 counts.
+TIGHT_BELOW_HFR, TIGHT_STEP, WIDE_STEP = 3.0, 60, SETTINGS["focusTicks"]
+
+
+def step_for(hfr):
+    """Counts between sweep positions for stars now `hfr` across; wide when that is not known."""
+    return TIGHT_STEP if hfr and hfr < TIGHT_BELOW_HFR else WIDE_STEP
+
+
 # 3.8 only (the handbook, "Donut Buster", "Scan for Start Position"): both need
 # Linear 1 Pass, Fixed Steps, a hyperbola or parabola, and HFR. The scan runs when
 # a run fails (Always On off), from five points; Donut Buster for the 150P's

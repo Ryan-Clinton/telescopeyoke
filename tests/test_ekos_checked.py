@@ -14,7 +14,16 @@ def _run(monkeypatch, check):
                                                           "state": 2, "camera_back": True})
     monkeypatch.setattr(focus, "keep_filter_focus", lambda result: "L")
     monkeypatch.setattr(focus, "run_check", lambda args: check)
+    monkeypatch.setitem(ekos.SETTINGS, "focusTicks", 100)
+    monkeypatch.setattr(focus.records, "read", lambda *a, **k: {})
     return focus.run_ekos(types.SimpleNamespace(dry_run=False, port=7624))
+
+
+def test_a_tight_sweep_only_near_focus(monkeypatch):
+    assert [ekos.step_for(h) for h in (2.4, 3.5, None)] == [60, 100, 100]
+    _run(monkeypatch, {"hfr": 2.4, "usual_hfr": 0.93, "doughnut_px": None})
+    assert ekos.SETTINGS["focusTicks"] == 60
+    assert focus.sweep_step(types.SimpleNamespace(step=80, dry_run=False)) == 80
 
 
 def test_doughnuts_after_an_ekos_focus_refuse_it(monkeypatch):

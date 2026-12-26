@@ -876,6 +876,8 @@ def seen_good(hfr, scale):
 
 
 SOFT_FILE = config.camera_folder() / "cache" / "focus_soft.json"
+CHECK_FILE = config.camera_folder() / "cache" / "focus_check.json"      # the last check's HFR: how wide Ekos sweeps
+CHECK_FRESH_S = 600
 
 
 def seen_soft(hfr, doughnut):
@@ -944,6 +946,8 @@ def run_check(args):
         live.done("failed", "The focus check stopped before it finished.")
         raise
     hfr = float(np.median(values)) if values else None
+    with contextlib.suppress(OSError):
+        records.write(CHECK_FILE, {"saved": time.time(), "hfr": hfr and round(hfr, 2)})
     doughnut = round(float(np.median(rings))) if hfr is None and rings else None
     good = hfr is not None and hfr <= GOOD_ENOUGH * usual
     progress(f"Focus now: {verdict(hfr, usual, doughnut)}.")
@@ -1040,6 +1044,19 @@ def keep_filter_focus(result):
     return None
 
 
+def sweep_step(args):
+    """Counts between Ekos's sweep positions: --step, else the tight sweep where
+    the stars are already near focus (ekos.step_for), by a check of the last 10
+    minutes or one made now (about 10 s)."""
+    import ekos
+    if getattr(args, "step", None):
+        return args.step
+    last = records.read(CHECK_FILE, {}) or {}
+    if not args.dry_run and time.time() - (last.get("saved") or 0) > CHECK_FRESH_S:
+        last = run_check(args)
+    return ekos.step_for(last.get("hfr"))
+
+
 def run_ekos(args):
     """--auto: Ekos focuses (ekos.with_camera: the camera handed over
     cold, and back). Our own focusing engines were retired on 18 December 2026, once
@@ -1049,6 +1066,8 @@ def run_ekos(args):
     if config.DEMO:     # the handover stops the real keeper and drives the real focuser
         raise interface.Refusal("DEMO_UNSUPPORTED", "--auto hands the real camera and focuser to Ekos; in the demo, "
                                 "Ekos's own Simulators profile is the way to watch it focus.")
+    ekos.SETTINGS["focusTicks"] = step = sweep_step(args)
+    progress(f"sweep: {step} counts a step, {ekos.SETTINGS['focusOutSteps']} steps out")
     if args.dry_run:
         return {"would": "hand the camera to INDI cold, focus with Ekos from where the focuser is, hand it back",
                 "settings": ekos.SETTINGS}
@@ -1105,6 +1124,8 @@ def main():
     ap.add_argument("--auto", action="store_true",
                     help="focus with Ekos (ekos.py): the camera handed to INDI cold and back, Ekos's own "
                          "curve from where the focuser is; refused (FOCUS_UNKNOWN) unless Ekos verifies focus")
+    ap.add_argument("--step", type=int, help="with --auto: counts between sweep positions (default: 60 with the stars "
+                    "under HFR 3, else 100)")
     ap.add_argument("--in-run", action="store_true",
                     help="with --auto: an imaging run's own focus part way through (refocus.py), already on "
                          "its target, so the check that the tube points at the sky is left out")

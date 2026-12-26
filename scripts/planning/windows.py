@@ -35,10 +35,12 @@ COSTS_FRESH_S = 3600
 
 
 def costs():
-    """history.costs(), kept for an hour: it reads every night's frames."""
+    """What our nights cost, as history.py last kept it; worked out from every
+    night's frames only where nothing is kept (26 December 2026: read from the
+    storage disk each hour, it held the night's first step for over 2 minutes)."""
     if _COSTS["costs"] is None or time.time() - _COSTS["at"] > COSTS_FRESH_S:
         import history
-        _COSTS["costs"], _COSTS["at"] = history.costs(), time.time()
+        _COSTS["costs"], _COSTS["at"] = history.kept() or history.costs(), time.time()
     return _COSTS["costs"]
 
 

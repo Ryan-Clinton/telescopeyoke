@@ -93,7 +93,7 @@ Focus comes before anything that plate-solves.
 or curve code is written. It hands the main camera to INDI cold, at the
 keeper's own target (no warm-up; with a driver other than KStars's newer one
 the keeper warms it first, about half an hour in all), Ekos sweeps from
-wherever the focuser is (2 s frames, 100-count steps, 4 out: the settings that focused on M45 at 14371, HFR 2.14), and
+wherever the focuser is (2 s frames, 4 steps out; 60 counts a step when the last check read under HFR 3, else 100; `--step N` to choose), and
 the camera goes back to the keeper. The focuser's server must be running first
 (below). A run Ekos does not verify (its final
 HFR measured where it ended) is refused as FOCUS_UNKNOWN, and no frames
