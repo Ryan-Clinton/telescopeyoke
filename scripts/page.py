@@ -299,6 +299,12 @@ PAGE = Template(r"""<!doctype html>
   #doing-log { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24em), 1fr)); gap: 12px; margin-top: 12px; }
   #doing-log > div { min-width: 0; }
   #doing-log h3 { margin: 0 0 4px; font-size: 13px; color: var(--dim); }
+  #guide-graph .plot { position: relative; height: 180px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+  #guide-graph svg { width: 100%; height: 100%; display: block; }
+  #guide-graph svg text { fill: var(--dim); font: 11px system-ui, sans-serif; }
+  #guide-graph .key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin: 0 5px 3px 12px; }
+  #guide-graph .tip { position: absolute; top: 6px; padding: 3px 8px; background: var(--panel); border: 1px solid var(--line);
+                      border-radius: 5px; font-size: 12px; pointer-events: none; white-space: nowrap; }
   #doing-log pre { margin: 0; padding: 8px 10px; height: 15em; overflow: auto; border: 1px solid var(--line);
                    border-radius: 6px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
   .step { display: grid; grid-template-columns: 7.5em 1fr 6em; gap: 10px; padding: 6px 0;
@@ -321,7 +327,10 @@ PAGE = Template(r"""<!doctype html>
   <h2>Doing now</h2>
   <div id="doing-lines"></div>
   <div id="doing-kit" class="dim"></div>
-  <div id="doing-log"></div>
+  <div id="doing-log">
+    <div id="ekos-log" hidden><h3>Ekos's log (UT)</h3><pre tabindex="0"></pre></div>
+    <div id="guide-graph" hidden><h3></h3><div class="plot"><svg role="img"></svg><div class="tip" hidden></div></div></div>
+  </div>
 </div>
 
 <div id="moving" class="panel" hidden style="margin-top:16px">
@@ -653,32 +662,73 @@ atlas. Comets: COBS and JPL Horizons. Cloud imagery: EUMETSAT. Catalogue: OpenNG
     showSystem(status.system);
     showDoing(status.activity, status.activity_last, status.schedule);
     $$("doing-kit").innerHTML = (status.kit || []).map((line) => `<div>$${esc(line)}</div>`).join("");
-    showLogs(status.kit_log || {});
+    showGraph(status.guide_graph);      // first: it narrows the log beside it
+    showLog(status.ekos_log || []);
     showSchedule(status.schedule);
     // The webcam comes to the top while the mount is slewing.
     $$("moving").hidden = !(status.scope_age != null && status.scope_age < 20);
   }
-  // Ekos's and PHD2's own logs, newest at the bottom; one being read further up is left where it is.
-  function showLogs(logs) {
-    const box = $$("doing-log");
-    const low = [];         // scrolled down once both are in: the second one narrows the first
-    for (const name of ["Ekos", "PHD2"]) {
-      const rows = logs[name] || [];
-      let part = document.getElementById("log-" + name);
-      if (!part && rows.length) {
-        box.insertAdjacentHTML("beforeend", `<div id="log-$${name}"><h3>$${name}'s log (UT)</h3><pre tabindex="0"></pre></div>`);
-        part = document.getElementById("log-" + name);
-      }
-      if (!part) continue;
-      part.hidden = !rows.length;
-      const pre = part.querySelector("pre"), text = rows.map(([at, said]) => at + "  " + said).join("\n");
-      if (pre.textContent === text) continue;
-      const following = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 30;
-      pre.textContent = text;
-      if (following) low.push(pre);
-    }
-    for (const pre of low) pre.scrollTop = pre.scrollHeight;
+  // Ekos's own log, newest at the bottom; one being read further up is left where it is.
+  function showLog(rows) {
+    const part = $$("ekos-log"), pre = part.querySelector("pre");
+    part.hidden = !rows.length;
+    const text = rows.map(([at, said]) => at + "  " + said).join("\n");
+    if (pre.textContent === text) return;
+    const following = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 30;
+    pre.textContent = text;
+    if (following) pre.scrollTop = pre.scrollHeight;
   }
+  // PHD2's guiding graph: how far the guide star was off, RA blue and Dec red as PHD2 draws them.
+  const RA = "#3c82e6", DEC = "#dc3c3c";
+  let guide = null, pointed = null;
+  function showGraph(g) {
+    guide = g;
+    const part = $$("guide-graph"), svg = part.querySelector("svg");
+    part.hidden = !g;
+    if (!g) return;
+    part.querySelector("h3").innerHTML = `Guiding, last $${g.seconds / 60} min` +
+      `<span class="key" style="background:$${RA}"></span>RA $${g.ra_rms.toFixed(1)}" RMS` +
+      `<span class="key" style="background:$${DEC}"></span>Dec $${g.dec_rms.toFixed(1)}" RMS`;
+    const w = svg.clientWidth, h = svg.clientHeight, left = 34, right = 8, top = 8, low = 20;
+    const most = Math.max(...g.points.flatMap((p) => p[1] == null ? [0] : [Math.abs(p[1]), Math.abs(p[2])]));
+    const span = [4, 8, 12, 20, 40, 80].find((n) => most <= n) || Math.ceil(most / 40) * 40;
+    const x = (ago) => w - right - ago / g.seconds * (w - left - right);
+    const y = (v) => top + (span - v) / (2 * span) * (h - top - low);
+    const line = (n) => {
+      let d = "", pen = "M";
+      for (const p of g.points) {
+        if (p[n] == null) { pen = "M"; continue; }      // a lost star is a gap
+        d += pen + x(p[0]).toFixed(1) + " " + y(p[n]).toFixed(1);
+        pen = "L";
+      }
+      return `<path d="$${d}" fill="none" stroke="$${n === 1 ? RA : DEC}" stroke-width="1.75" stroke-linejoin="round"/>`;
+    };
+    const across = [span, span / 2, 0, -span / 2, -span].map((v) =>
+      `<line x1="$${left}" x2="$${w - right}" y1="$${y(v)}" y2="$${y(v)}" stroke="$${v ? "#262c3a" : "#8a93a6"}"/>` +
+      `<text x="$${left - 5}" y="$${y(v) + 4}" text-anchor="end">$${v > 0 ? "+" : ""}$${v}"</text>`).join("");
+    const minutes = [...Array(g.seconds / 60 + 1).keys()].map((m) =>
+      `<text x="$${x(m * 60)}" y="$${h - 5}" text-anchor="$${m ? "middle" : "end"}">$${m ? "-" + m + " min" : "now"}</text>`).join("");
+    const dithers = g.dithers.map((ago) =>
+      `<line x1="$${x(ago)}" x2="$${x(ago)}" y1="$${top}" y2="$${h - low}" stroke="#8a93a6" stroke-dasharray="3 4"/>` +
+      `<text x="$${x(ago) + 4}" y="$${top + 10}">dither</text>`).join("");
+    svg.setAttribute("aria-label", `PHD2 guiding: RA $${g.ra_rms} and Dec $${g.dec_rms} arcseconds RMS`);
+    svg.innerHTML = across + minutes + dithers + line(1) + line(2) + `<line class="at" stroke="#d7dce6" y1="$${top}" y2="$${h - low}" visibility="hidden"/>`;
+    showTip();
+  }
+  function showTip() {
+    const part = $$("guide-graph"), svg = part.querySelector("svg"), tip = part.querySelector(".tip"), at = svg.querySelector(".at");
+    if (pointed == null || !guide || !at) { tip.hidden = true; if (at) at.setAttribute("visibility", "hidden"); return; }
+    const w = svg.clientWidth, x = (ago) => w - 8 - ago / guide.seconds * (w - 42);
+    const p = guide.points.reduce((a, b) => Math.abs(x(b[0]) - pointed) < Math.abs(x(a[0]) - pointed) ? b : a);
+    at.setAttribute("x1", x(p[0])); at.setAttribute("x2", x(p[0])); at.setAttribute("visibility", "visible");
+    const signed = (v) => (v > 0 ? "+" : "") + v.toFixed(1) + '"';
+    tip.textContent = `$${Math.round(p[0])} s ago: ` + (p[1] == null ? "star lost" : `RA $${signed(p[1])}, Dec $${signed(p[2])}`);
+    tip.hidden = false;
+    tip.style.left = Math.min(Math.max(x(p[0]) + 8, 0), w - tip.offsetWidth - 4) + "px";
+  }
+  $$("guide-graph").querySelector(".plot").addEventListener("pointermove", (e) => {
+    pointed = e.clientX - e.currentTarget.getBoundingClientRect().left; showTip(); });
+  $$("guide-graph").querySelector(".plot").addEventListener("pointerleave", () => { pointed = null; showTip(); });
   refresh();
   setInterval(refresh, 2000);
 
