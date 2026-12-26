@@ -42,6 +42,19 @@ def test_a_lit_window_is_never_kept():
     window = night.copy()
     window[400:480, 600:660] = 250
     assert not view.dark_sky(window) and view.hides
+    assert not view.dark_sky(night)             # not at once either: the camera may still be turning
+
+
+def test_the_camera_starting_to_turn_is_held_back_and_a_star_is_not():
+    view = scopecam.SkyView({"crop": (0, 0, 1, 1), "turn": 180, "feed": "main"})
+    night = np.full((870, 1274, 3), 12, np.uint8)
+    view.brightened(night)
+    star = night.copy()
+    star[300:304, 300:304] = 140
+    assert view.dark_sky(star)
+    glow = night.copy()
+    glow[300:500, 1200:] = 60
+    assert not view.dark_sky(glow) and view.mean is None
 
 
 @pytest.mark.parametrize("crop", [None, "0,0,2,1", "0.5,0,0.4,1", "a,b,c,d"])

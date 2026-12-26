@@ -43,7 +43,8 @@ def settings():
 
 
 WAITING = config.DATA / "cache" / "stream-waiting.json"
-WINDOW, WINDOWS = 200, 0.002    # a lit window: more than this share of the picture above this level of 255
+WINDOW, WINDOWS = 150, 0.0005   # a lit window: more than this share of the picture above this level of 255
+TURNED, SETTLE_S = 10, 8        # a patch of sky this many levels from its average: the camera turning; held back so long
 
 
 def waiting():
@@ -156,21 +157,29 @@ class ScopeCam:
             self.process.kill()
 
 
+def patches(picture, n=58):
+    """The picture's mean level in squares of `n` pixels: a star or the grain does not show in one, a turn does."""
+    grey = picture.mean(axis=2)
+    h, w = (v // n * n for v in grey.shape)
+    return grey[:h, :w].reshape(h // n, n, w // n, n).mean(axis=(1, 3))
+
+
 class SkyView(ScopeCam):
     """The night sky for the waiting screen: the last seconds averaged, so faint stars stand out of the grain, and
-    brightened. A picture with a lit window in it is withheld at once: the camera has been turned to a house."""
+    brightened. A picture with a lit window in it, or unlike the last ones, is withheld at once and until SETTLE_S
+    after: the camera is being turned (26 December 2026: a window's edge was on air for two seconds)."""
     hides = True
 
     def __init__(self, s, **more):
         super().__init__(s, **more)
-        self.mean = None
+        self.mean, self.turned_at = None, 0.0
         self.useful, self.shown = self.dark_sky, self.brightened
 
     def dark_sky(self, picture):
-        dark = float((picture[::4, ::4].max(axis=2) > WINDOW).mean()) < WINDOWS
-        if not dark:
-            self.mean = None
-        return dark
+        lit = float((picture[::4, ::4].max(axis=2) > WINDOW).mean()) > WINDOWS
+        if lit or (self.mean is not None and np.abs(patches(picture) - patches(self.mean)).max() > TURNED):
+            self.mean, self.turned_at = None, time.time()
+        return time.time() - self.turned_at > SETTLE_S
 
     def brightened(self, picture):
         self.mean = picture.astype(np.float32) if self.mean is None else self.mean + 0.1 * (picture - self.mean)
