@@ -223,7 +223,7 @@ def prepare(site, home=HOME):
             part.rename(path)
     here = f"http://localhost:{PORT}"
     (app / "config/kstarsrc").write_text(
-        "[General]\nRunStartupWizard=false\n\n"
+        "[GUI]\nRunStartupWizard=false\n\n"
         f"[Location]\nCityName=Simulator\nLatitude={site['latitude']}\nLongitude={site['longitude']}\nElevation=0\n\n"
         f"[EkosLive]\nAutoStartEkosLive=false\nEkosLiveUsername=telescopeyoke\nEkosLiveOfflineServer={here}\n"
         f"EkosLiveOnlineServer={here}\n")

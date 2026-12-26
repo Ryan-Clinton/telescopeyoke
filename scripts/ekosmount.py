@@ -5,6 +5,9 @@ built into its Ekos: the bolt guide and True home.
     ./ty ekosmount bolts       polar alignment: three pictures, our moves between them, then the
                                guide follows the bolts live and says each picture's numbers aloud,
                                "U 1.2 E 2.3"; until it is stopped, or --minutes
+    ./ty ekosmount bolts --learn   first its learning program (half turns, which show how far a turn
+                               moves this mount), then turns by amount; `./ty ekosmount turned` after
+                               each one, `voice` and `quiet` for the spoken numbers, `learn` to learn again
     ./ty ekosmount home        True home: measures where home really is, drives there, sets home
                                there and checks it (--measure: stop once measured)
     ./ty ekosmount bolts --sim (home --sim)   the same on a pretend mount, camera and sky:
@@ -21,6 +24,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -51,9 +55,11 @@ def home_folder(sim):
 
 
 def kstars(home, sim):
-    """The command that starts our KStars: seen and heard, or in the simulator offscreen and silent."""
+    """The command that starts our KStars: seen and heard, or in the simulator silent and
+    offscreen (TY_SIM_WINDOW=1: on the X display it is given, to look at)."""
     app = home / ".var/app" / ekospolar.APP
-    show = (["--env=QT_QPA_PLATFORM=offscreen"] if sim else
+    show = (["--env=QT_QPA_PLATFORM=xcb", "--socket=x11"] if sim and os.environ.get("TY_SIM_WINDOW") else
+            ["--env=QT_QPA_PLATFORM=offscreen"] if sim else
             ["--socket=wayland", "--socket=x11", "--device=dri", "--filesystem=xdg-run/speech-dispatcher"])
     return ["flatpak", "build", "--share=network", "--share=ipc", "--socket=session-bus", *show,
             f"--filesystem={kstarsdev.HOME}", f"--filesystem={home}", "--env=LD_LIBRARY_PATH=/app/lib",
@@ -186,11 +192,75 @@ class Pretend:
 
 # --- the two jobs ----------------------------------------------------------
 
-def follow(session, allowed, minutes, seen, done=lambda: False):
+ORDERS = {"learn": ("polar_bolt_tune", {"value": True}), "turned": ("polar_bolt_turned", {}),
+          "voice": ("align_set_all_settings", {"boltSpeak": True}), "quiet": ("align_set_all_settings", {"boltSpeak": False})}
+
+
+def order(home, word):
+    """Leave a word for the guide that is running: the bolt was turned, learn the mount, speak or be quiet."""
+    with open(home / "orders", "a", encoding="utf-8") as orders:
+        orders.write(word + "\n")
+
+
+class Guide:
+    """The guide's words as they change, and the orders left for it by another command."""
+
+    def __init__(self, session, say):
+        self.session, self.say, self.at, self.last, self.words = session, say, len(session.live.said), None, ""
+        (session.home / "orders").write_text("")
+        self.orders = open(session.home / "orders", encoding="utf-8")
+
+    def look(self):
+        for line in self.orders:
+            if line.strip() in ORDERS:
+                kind, payload = ORDERS[line.strip()]
+                self.session.live.tell(kind, **payload)
+        said = self.session.live.said
+        while self.at < len(said):
+            kind, payload = said[self.at]
+            self.at += 1
+            text = (payload.get("message") or "") if kind == "new_polar_state" else ""
+            if not re.search(r"Turn the|Both are good|Hands off|No stars", text):
+                continue
+            self.words = text
+            plain = re.sub(r"[\d.]+'|[\d.]+°", "", text)         # the figure to go changes with every picture
+            if plain != self.last:
+                self.last = plain
+                self.say("  " + " / ".join(text.splitlines()))
+
+
+def learned(home, mount, listed=None):
+    """What the guide's learning program found for this mount: a line for each axis, beside its list."""
+    data = home / ".var/app" / ekospolar.APP / "data/kstars/mypolaralignbolts.json"
+    if not data.exists():
+        return []
+    listed = listed or kstarsdev.HOME / "kstars/kstars/data/polaralignbolts.json"
+
+    def axes(path):
+        return next((m for m in json.loads(path.read_text())["mounts"] if m["name"] == mount), {})
+    mine, theirs, lines = axes(data), axes(listed), []
+    for axis, name in (("altitude", "Up-down"), ("azimuth", "Left-right")):
+        if rate := mine.get(axis, {}).get("degreesPerTurn"):
+            known = theirs.get(axis, {})
+            was = f"the list says {abs(known['degreesPerTurn']):.2f}°" if known.get("degreesPerTurn") else "the list has no figure"
+            lines.append(f"{name} bolts ({known.get('thread', 'thread not known')}): {abs(rate):.2f}° a turn, {was}; "
+                         f"{mine[axis].get('slackTurns', 0):.2f} of a turn of slack")
+    return lines
+
+
+def keep_reading(scope):
+    """Take in what EQMod has sent us: left unread, two minutes of it fills the link, and its server then holds
+    EQMod back for everyone, KStars too (26 December 2026: the pretend sky stood still under turning bolts)."""
+    if client := getattr(scope.s, "c", None):
+        client.pump(0.01)
+
+
+def follow(session, scope, minutes, seen, done=lambda: False):
     """KStars's log line by line into `seen` until done(); why it ended otherwise, or None."""
     end = time.monotonic() + minutes * 60
     while not done():
-        allowed()                       # the motion lock
+        scope.still_allowed()           # the motion lock
+        keep_reading(scope)
         if session.kstars.poll() is not None:
             return "KStars was closed"
         if time.monotonic() > end:
@@ -215,12 +285,16 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
     planned = polaralign.positions(hour_angle, mount.wrap(scope.radec()[1]), west, site, args.step, skyline)   # or refuses
     way = planned[1][0] - planned[0][0]
     settings = {"pAHExposure": args.exposure, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                "kcfg_PAHAutoPark": False, "boltMount": args.mount, "boltSpeak": True,
+                "kcfg_PAHAutoPark": False, "boltMount": args.mount, "boltSpeak": not args.learn,
                 "pAHDirection": "West" if way > 0 else "East", **camera_settings(args, pretend)}
     _, error = ekospolar.measure(session.live, lambda n: polaralign.ra_only(scope, way), settings, say, step=round(abs(way)))
     say(f"  Ekos measures the axis: {ekospolar.words(error)} (+ is east, + is too high)")
     result = {"at": time.time(), "measured": error, "numbers": []}
+    guide = Guide(session, say)
     session.live.tell("polar_refresh", value=args.exposure)
+    if args.learn:
+        session.live.wait(boltsim.asked, 90, guide.at, "its first instruction")
+        order(session.home, "learn")
 
     def seen(line):
         if "Bolt guide says" in line:
@@ -228,11 +302,15 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
         if numbers := boltsim.heard(line):
             result["numbers"].append((round(time.time(), 1), *numbers))
     try:
+        if pretend and args.learn:
+            return check_learning(session, scope, pretend, guide, args, result, seen, say)
         if pretend:
             return check_bolts(session, scope, pretend, error, result, seen, say)
         say("  Following the bolts: the numbers are the way to go, in arcminutes. Close KStars or stop this job when done.")
-        result["ended"] = follow(session, scope.still_allowed, args.minutes, seen)
+        result["ended"] = follow(session, scope, args.minutes, seen, lambda: guide.look())
     finally:
+        for line in learned(session.home, args.mount):
+            say("  " + line)
         if session.kstars.poll() is None:
             session.live.tell("polar_stop")
             time.sleep(2)
@@ -254,11 +332,66 @@ def check_bolts(session, scope, pretend, error, result, seen, say):
         pretend.set(ra, dec, e, h)
         time.sleep(3)
         since = len(result["numbers"])
-        follow(session, scope.still_allowed, 1, seen, lambda: len(result["numbers"]) >= since + 4)
+        follow(session, scope, 1, seen, lambda: len(result["numbers"]) >= since + 4)
         up, over = result["numbers"][-1][1:] if len(result["numbers"]) > since else (99, 99)
         good.append(near(-over, -up, e, h))
         say(f"  {'ok  ' if good[-1] else 'FAIL'} bolts turned to {e * 60:+.1f}', {h * 60:+.1f}': it says "
             f"up {up:+.1f}, east {over:+.1f}")
+    return all(good)
+
+
+def check_learning(session, scope, pretend, guide, args, result, seen, say):
+    """The simulator's: the learning program, the turns it then asks for, and the voice, all by the
+    orders the real run takes, on bolts with slack that are turned only as it says."""
+    import boltsim
+    ra, dec, east, high = pretend.now
+    rates = {"az": 1.7, "alt": 1.3}
+    made = boltsim.Bolts(east, high, rates["az"], rates["alt"])
+    turns = 0
+    follow(session, scope, 1, seen, lambda: guide.look() or guide.words.startswith("Learning"))
+    while turns < boltsim.MOST_TURNS:
+        if turns:
+            guide.words = ""
+        why = follow(session, scope, 2, seen, lambda: guide.look() or boltsim.told(guide.words))
+        if why:
+            say(f"  FAIL: {why}, with nothing asked for")
+            return False
+        ask = boltsim.told(guide.words)
+        if ask == "done":
+            break
+        bolt, way, much = ask
+        if much is None:
+            made.creep(bolt, way)
+        else:
+            made.turn(bolt, way * much)
+        pretend.set(ra, dec, made.error["az"], made.error["alt"])
+        turns += 1
+        if args.try_it:
+            say(f"     the pretend bolt is turned: press `I have turned it` ({made})")
+            if follow(session, scope, args.minutes, seen, lambda: guide.look() or "Hands off" in guide.words):
+                return False
+            continue
+        time.sleep(4)                   # the picture being taken as the bolt turned is no judge of it
+        guide.look()                    # what it said before is not its answer
+        order(session.home, "turned")
+        guide.last = None
+    good = [max(map(abs, made.error.values())) * 60 <= 4]
+    say(f"  {'ok  ' if good[-1] else 'FAIL'} aligned by its turns in {turns}: really {made}")
+    lines = learned(session.home, args.mount)
+    found = [float(re.search(r": ([\d.]+)° a turn", line)[1]) for line in lines]
+    good.append(len(found) == 2 and abs(found[0] - rates["alt"]) < 0.1 and abs(found[1] - rates["az"]) < 0.1)
+    say(f"  {'ok  ' if good[-1] else 'FAIL'} given {rates['alt']}° and {rates['az']}° a turn, 0.2 of slack")
+    if args.try_it:
+        follow(session, scope, args.minutes, seen, lambda: guide.look())      # theirs until they close KStars
+        return all(good)
+    order(session.home, "voice")
+    pretend.set(ra, dec, 0.2, -0.15)
+    time.sleep(4)
+    since = len(result["numbers"])
+    follow(session, scope, 1, seen, lambda: guide.look() or len(result["numbers"]) >= since + 4)
+    up, over = result["numbers"][-1][1:] if len(result["numbers"]) > since else (99, 99)
+    good.append(abs(up - 9) < 2 and -13.5 < over < -5)
+    say(f"  {'ok  ' if good[-1] else 'FAIL'} then its voice, bolts at +12.0', -9.0': up {up:+.1f}, east {over:+.1f}")
     return all(good)
 
 
@@ -280,7 +413,7 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
                 over.append(got[1])
     session.live.tell("true_home_start", hours=hours, checkHours=check, dec=args.dec, measureOnly=args.measure)
     try:
-        why = follow(session, scope.still_allowed, 40, seen, lambda: bool(over))
+        why = follow(session, scope, 40, seen, lambda: bool(over))
     except BaseException:
         session.live.tell("true_home_stop")
         time.sleep(1)
@@ -319,6 +452,29 @@ class Session(ekospolar.Kstars):
             self._mount("stop")
             raise
         self.log = open(home / "kstars.log", encoding="utf-8", errors="replace")
+        try:
+            self._ready("CCD Simulator" if sim else "Altair")
+        except BaseException:
+            self.close()
+            raise
+
+    def _ready(self, camera, timeout=60):
+        """Until Ekos has the camera and knows where the mount points: its polar alignment opens before
+        either, and one started then ends at once with no more said (26 December 2026)."""
+        end, wanted = time.monotonic() + timeout, {f'"{camera}': "the camera", f'"{EQMOD} is online': "the mount"}
+        while wanted:
+            line = self.log.readline()
+            if line.endswith("\n"):
+                wanted = {k: v for k, v in wanted.items() if not (k in line and " is online" in line)}
+            elif time.monotonic() > end:
+                raise TimeoutError(f"Ekos did not have {' and '.join(wanted.values())} in {timeout} s")
+            else:
+                time.sleep(0.2)
+
+        def placed(kind, payload):
+            return True if kind == "new_mount_state" and payload.get("ra") is not None else None
+        self.live.wait(placed, timeout, what="where the mount points")
+        time.sleep(2)
 
     def _mount(self, action):
         with open(self.fifo, "w") as pipe:
@@ -344,6 +500,9 @@ def simulate(args, say):
     import mount
     site = config.example()["site"]
     mount.stop_on_termination()         # stopped as a job, it still closes KStars and the servers
+    import ctypes
+    ctypes.CDLL(None).prctl(1, signal.SIGTERM)      # PR_SET_PDEATHSIG: the stop ends the seal round us, not us
+    (home_folder(True) / ".var/app" / ekospolar.APP / "data/kstars/mypolaralignbolts.json").unlink(missing_ok=True)
     pretend = Pretend(home_folder(True), site, say)
     try:
         pretend.stars()
@@ -385,9 +544,12 @@ def real(args, say):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["bolts", "home"])
+    parser.add_argument("command", choices=["bolts", "home", *ORDERS])
     parser.add_argument("--sim", action="store_true", help="on a pretend mount, camera and sky")
+    parser.add_argument("--try-it", action="store_true", help="bolts --learn --sim, in a window on this screen: the "
+                        "pretend bolts are turned as it asks, and the person presses its buttons")
     parser.add_argument("--mount", default="Sky-Watcher EQ3 / EQ3-2 / EQ3 Pro", help="bolts: the mount in the guide's list")
+    parser.add_argument("--learn", action="store_true", help="bolts: its learning program first, silent until `voice`")
     parser.add_argument("--step", type=float, default=30, help="bolts: degrees of RA between the pictures")
     parser.add_argument("--minutes", type=float, default=45, help="bolts: the longest it follows them")
     parser.add_argument("--exposure", type=float, default=2, help="seconds a picture")
@@ -398,10 +560,14 @@ def main():
 
     def say(text):
         print(text, flush=True)
+    if args.command in ORDERS:
+        sys.exit(order(home_folder(args.sim), args.command))
     if not args.sim:
         sys.exit(real(args, say))
     if os.environ.get("TY_POLAR_SEALED") == "1":
         sys.exit(simulate(args, say))
+    if args.try_it:
+        os.environ["TY_SIM_WINDOW"] = "1"
     home = home_folder(True)
     home.mkdir(parents=True, exist_ok=True)
     prepare(config.example()["site"], home, True)       # what it fetches needs the network
