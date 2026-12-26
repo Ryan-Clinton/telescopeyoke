@@ -137,7 +137,7 @@ def title_of(s):
     if s.get("setup"):
         return "GETTING READY FOR TONIGHT"
     if s.get("cloud"):
-        return "WAITING FOR THE CLOUD TO CLEAR"
+        return "WAITING FOR THE SKY TO CLEAR"
     return "THE MOON" if s.get("kind") == "moon" else (s.get("target") or "BETWEEN TARGETS")
 
 
@@ -194,7 +194,7 @@ def compose(s, stack=None, single=None):
         c.text((x + 40, y + 26), "AT THE TELESCOPE, LIVE", "bold", 22, "secondary", on="panel")
         transcript(c, talk, (x + 40, y + 76, w - 80, h - 100), LARGE)
         # Beside it, what the telescope is doing or seeing.
-        beside = [(p, label) for p, label in ((camera, "THE TELESCOPE"), (sky, "WHAT IT SEES"),
+        beside = [(p, label) for p, label in ((camera, s.get("camera_label") or "THE TELESCOPE"), (sky, "WHAT IT SEES"),
                                               (chart, "CLOUD NOW")) if p is not None]
         if sky is not None and not s.get("moving"):
             beside.sort(key=lambda b: b[0] is not sky)
@@ -205,7 +205,7 @@ def compose(s, stack=None, single=None):
                 c.camera_box = (inner, top, width, high)
             top += high + 22
     elif view == "camera":
-        picture_in(c, camera, STACK_BOX, "THE TELESCOPE, NOW")
+        picture_in(c, camera, STACK_BOX, s.get("camera_label") or "THE TELESCOPE, NOW")
         c.camera_box = STACK_BOX
     else:
         picture_in(c, chart, STACK_BOX, s.get("map_label") or "CLOUD FROM THE SATELLITE · THE RED RING IS THE TELESCOPE")
@@ -222,6 +222,8 @@ def compose(s, stack=None, single=None):
         if foot - top > 200:
             top = checks(c, s.get("checks"), inner, top, width, 22 if foot - top > 290 else 17) + 14
     elif s.get("cloud"):
+        if s.get("note"):
+            top = c.wrap((inner, top), s["note"], "sans", 22, width, "secondary", on="panel") + 14
         for at, words in (s.get("hopes") or [])[:5]:
             rows = look.wrapped(c, words, "sans", 22, width - 80)
             if top + 30 * len(rows) > foot:
@@ -261,7 +263,7 @@ def vertical(s, sky=None):
         sky = None
     if sky is not None and s.get("kind") != "moon":
         sky = look.display(look.shrunk(sky, PHONE_WIDE[2:]))
-    there = {"camera": (camera, "THE TELESCOPE, NOW"), "map": (chart, s.get("map_short") or "CLOUD NOW"),
+    there = {"camera": (camera, s.get("camera_label") or "THE TELESCOPE, NOW"), "map": (chart, s.get("map_short") or "CLOUD NOW"),
              "sky": (sky, "WHAT IT SEES")}
     first = view if view in there else "camera" if s.get("moving") else "sky"
     picture, label = next((there[k] for k in (first, "sky", "map", "camera") if there[k][0] is not None), (None, None))

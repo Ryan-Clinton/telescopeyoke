@@ -374,6 +374,10 @@ def update(st, now=None, procedure=False):
     a director, on air while the camera sees."""
     try:
         answer = direct(gather(st, now, procedure), last())
+        from broadcast import scopecam
+        if scopecam.waiting():      # the owner's word: the sky and the wait, whatever the last run left behind
+            answer.update(scene="idle", programme=CLOUD, activity="waiting", image="none", run_current=False,
+                          on_air=False, headline=None)
     except Exception as error:
         from broadcast import onair
         answer = {"scene": "unknown", "target": st.get("name"), "target_kind": st.get("object_kind"),

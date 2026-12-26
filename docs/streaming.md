@@ -77,6 +77,12 @@ on recordings; in use from 17 December 2026 (first on air 20 December), started 
   (`claude -p --model haiku`, one call a message), and shown as typed if that
   fails; after 4 s it goes up as typed and is mended in place. A message holding a password, key or token is left
   out. `[stream] owner` ("Your name on the stream" in Settings) is the name shown.
+- **The sky while waiting for it to clear** (`./ty stream waiting on --crop
+  L,T,R,B`, `off`; the owner, 26 December 2026): with the kit recorded
+  bagged, the security camera's "sky" framing, averaged and brightened,
+  beside "Waiting for the sky to clear". The crop is made before anything
+  reaches the stream and must hold sky alone; a picture with a lit window
+  in it is withheld. It ends by itself at `./ty kitwatch --out`.
 - **The telescope's camera** (`broadcast/scopecam.py`): the Reolink, without
   sound, turned and cut down to `[stream] camera_crop` as it is read; with no
   crop set it is not read at all. A picture too dark to see the telescope in is

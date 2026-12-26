@@ -501,6 +501,11 @@ class OnTheSky:
 
     def __exit__(self, *_):
         import reolink
+        from broadcast import scopecam
+        if scopecam.waiting():      # on the stream: it stays on the sky, never turned past the windows
+            print("security camera: left on the sky, which the stream is showing", flush=True)
+            self.lock.close()
+            return
         try:
             with reolink.Camera() as cam:
                 cam.preset_goto(self.back)

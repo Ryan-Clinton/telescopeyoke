@@ -669,6 +669,7 @@ class Studio:
         self.talk = talk or conversation.Conversation(owner, say=say).start()
         s = scopecam.settings()
         self.camera = camera or (scopecam.ScopeCam(s, say=say).start() if s else None)
+        self.telescope, self.sky, self.say = self.camera, None, say
         self.view, self.checks, self.checked_at, self.was_moving = None, None, 0.0, False
         self.guide = guidefeed.Guiding().start()
         self.chart, self.chart_at = {}, 0.0
@@ -680,8 +681,15 @@ class Studio:
         parking = directed["activity"] == "parking"
         moving = parking or directed["activity"] == "slewing"
         waiting = directed["programme"] == director.CLOUD
+        from broadcast import scopecam
+        sky = scopecam.waiting()
+        if sky and self.sky is None:
+            self.camera = self.sky = scopecam.SkyView(sky, say=self.say).start()
+        elif not sky and self.sky is not None:
+            self.sky.stop()
+            self.camera, self.sky = self.telescope, None
         if self.camera is not None:
-            self.camera.want(on_air or (carded and outside), now_please=moving and not self.was_moving)
+            self.camera.want(on_air or bool(sky) or (carded and outside), now_please=moving and not self.was_moving)
         self.was_moving = moving
         talk = self.talk.view(now)
         camera = self.camera.picture(now) if self.camera is not None else None
@@ -693,8 +701,13 @@ class Studio:
             self.read_checks(now)
         self.view = director.main_view({"talk": talk, "camera": camera is not None, "map": bool(chart),
                                         "moving": moving, "setup": setup, "cloud": waiting}, self.view, now)
+        if sky and camera is not None and self.view["view"] in ("map", "sky"):
+            self.view = {"view": "camera", "since": now}
         self.find_place(directed.get("target") if moving or not carded else upcoming, now)
-        return dict({"map": None}, **chart, talk=talk, camera=camera, view=self.view["view"], moving=moving,
+        return dict({"map": None}, **chart, talk=talk, camera=camera, view=self.view["view"],
+                    camera_label="THE SKY TO THE WEST" if sky else None,
+                    note="The telescope is bagged against the rain. This is the sky above it, live." if sky else None,
+                    moving=moving,
                     parking=parking, checks=self.checks, place=None if parking else self.place,
                     guiding=self.guide.view(now))
 
@@ -730,8 +743,9 @@ class Studio:
     def stop(self):
         self.talk.stop()
         self.guide.stop()
-        if self.camera is not None:
-            self.camera.stop()
+        for camera in (self.telescope, self.sky):
+            if camera is not None:
+                camera.stop()
 
 
 def worth_showing(found):
@@ -1415,6 +1429,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
     composer = Composer(draw=frame)
     studio = Studio(say=say)
     composer.camera = studio.camera
+    from broadcast import scopecam
     sources, outside = {}, False
     tick = clock()
     hopes = Hopes()
@@ -1460,6 +1475,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             # The setup card is something to watch: on air while it is due.
             carded = not surveying and setup_card_due(directed, segment, now, st,
                                                       bool((sources.get("talk") or {}).get("recent")))
+            held = scopecam.waiting() is not None
             sources = studio.look(directed, carded, process is not None, outside, now, next_label(st))
             # Setting up is on air for the telescope and the talk, never for a
             # card alone (the owner, 17 December 2026).
@@ -1469,11 +1485,11 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             ending = surveying or (directed["scene"] == "end" and not carded and night_ending(st, between, active))
             action, quiet_since = decide(process is not None or live, st, quiet_since, now, between, ending, active)
             if action == "start" and not (outside and (carded or segment) and not waiting and worth_showing(sources)) \
-                    and not set_up(st, directed, needed_done(now)):
+                    and not held and not set_up(st, directed, needed_done(now)):
                 action = "carry on"      # nothing observed yet, and nothing of the setup to show
             if testing:          # darks, flats and tests never go on air (testmode.py)
                 action, quiet_since = ("stop" if process is not None or live else "carry on"), None
-            whole_night = tonight and to is None and outside and live
+            whole_night = tonight and to is None and (outside or held) and live
             if whole_night:
                 action = one_video(action, process is not None, bool(testing) or surveying)
             action = resumed(action, process is not None, live)
@@ -1485,6 +1501,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             # Then the setup card's steps too (asked for the same night): the
             # card until tonight's setting up is done and a run is imaging,
             # and again whenever the star watch waits for cloud.
+            composer.camera = studio.camera
             cloudy = carded
             mode = segment or ("cloud" if cloudy else "imaging")
             composer.view = (dict(st, director=directed, studio=sources, night_brief=hopes(now) if cloudy else None), mode)
@@ -1497,7 +1514,7 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
                 say(f"{time.strftime('%H:%M')} the 9:16 picture broke off: " + ("sending it again" if phones
                                                                                   else "no key now, so not"))
             if phones is not None:
-                phones.composer.view = composer.view
+                phones.composer.view, phones.composer.camera = composer.view, studio.camera
             if action == "start":
                 if now < retry_at:
                     sleep(1)
@@ -1803,13 +1820,36 @@ def youtube_end(say=print, st=None, end=None):
     return 0
 
 
+def waiting_screen(word, crop=None, say=print):
+    """./ty stream waiting on --crop L,T,R,B | off: the sky by the security camera while the stream waits for it to
+    clear (scopecam.SkyView). It starts and stops no stream: a running one takes it up within seconds."""
+    from broadcast import scopecam
+    if word == "off":
+        scopecam.WAITING.unlink(missing_ok=True)
+        say("the waiting screen is off")
+        return 0
+    try:
+        left, top, right, bottom = (float(v) for v in (crop or "").split(","))
+        good = 0 <= left < right <= 1 and 0 <= top < bottom <= 1
+    except ValueError:
+        good = False
+    if word != "on" or not good:
+        raise SystemExit("./ty stream waiting on --crop LEFT,TOP,RIGHT,BOTTOM (shares of the picture), or off")
+    import records
+    records.write(scopecam.WAITING, {"crop": [left, top, right, bottom], "turn": 180, "since": time.time()})
+    say("the waiting screen is on: the sky by the security camera, whenever the stream runs")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("action", nargs="?",
                     choices=["watch", "frame", "preview", "scenes", "director", "key", "twitch-login",
-                             "youtube-login", "youtube-end", "conversation"])
+                             "youtube-login", "youtube-end", "conversation", "waiting"])
     ap.add_argument("service", nargs="?", help="with key: whose key it is; with conversation: this, a session's ID, "
-                    "hide, show or off")
+                    "hide, show or off; with waiting: on or off")
+    ap.add_argument("--crop", help="with waiting on: the part of the security camera's sky view that is sky alone, "
+                    "left,top,right,bottom as shares of the picture the right way up")
     ap.add_argument("--to", help="with watch: stream into this file instead, to try it")
     ap.add_argument("--tonight", action="store_true",
                     help="with watch: end at the night's end (schedule.py end); started only on the owner's word")
@@ -1839,6 +1879,8 @@ def main(argv=None):
     if args.action == "conversation":
         from broadcast import conversation
         return conversation.main(args.service)
+    if args.action == "waiting":
+        return waiting_screen(args.service, args.crop)
     if args.service and (args.action != "key" or args.service not in NAMES):
         ap.error(f"a service is named only with key, and is one of {', '.join(sorted(NAMES))}")
     if args.action == "key":

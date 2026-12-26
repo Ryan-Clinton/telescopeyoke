@@ -18,6 +18,7 @@ import time
 import numpy as np
 
 import config
+import records
 
 SIZE = (1274, 870)         # as large as the stream shows it (streamlook.STACK_BOX)
 FPS = 5
@@ -39,6 +40,20 @@ def settings():
         return None
     return {"crop": (left, top, right, bottom), "turn": int(found.get("camera_turn", 0)),
             "feed": "sub" if found.get("camera_feed") == "sub" else "main"}
+
+
+WAITING = config.DATA / "cache" / "stream-waiting.json"
+WINDOW, WINDOWS = 200, 0.002    # a lit window: more than this share of the picture above this level of 255
+
+
+def waiting():
+    """The sky by this camera while the stream waits for it to clear, as settings() gives a view, or None: asked for
+    with ./ty stream waiting (the owner, 26 December 2026: "broadcast the security cam and say waiting for the sky
+    to clear"). Its crop holds sky alone, on the camera's "sky" framing. Only while the kit is recorded bagged: once it
+    is out again the telescope has the stream."""
+    import kitwatch
+    found = records.read(WAITING, None) if WAITING.exists() and kitwatch.status().get("state") == "bagged" else None
+    return {"crop": tuple(found["crop"]), "turn": int(found["turn"]), "feed": "main"} if found else None
 
 
 def filters(s, size=SIZE, fps=FPS):
@@ -67,6 +82,8 @@ def _source(feed):
 
 
 class ScopeCam:
+    hides = False           # a picture that is not useful is never kept (SkyView)
+
     """The newest picture of the telescope while `wanted`. `picture(now)` is
     it, or None when there is none worth showing."""
 
@@ -75,6 +92,7 @@ class ScopeCam:
         self.wanted, self.newest, self.at, self.lit_at = False, None, 0.0, 0.0
         self.stopped, self.process, self.told = threading.Event(), None, None
         self.nudge = threading.Event()
+        self.useful, self.shown = useful, lambda picture: picture
 
     def start(self):
         threading.Thread(target=self.run, daemon=True).start()
@@ -112,9 +130,13 @@ class ScopeCam:
                 if len(data) < n:
                     raise RuntimeError(safe("the feed stopped"))
                 picture, now = np.frombuffer(data, np.uint8).reshape(SIZE[1], SIZE[0], 3), time.time()
-                if useful(picture):
+                if self.useful(picture):
                     self.lit_at, self.told = now, None
-                self.newest, self.at = picture, now
+                    self.newest, self.at = self.shown(picture), now
+                elif self.hides:
+                    self.newest = None
+                else:
+                    self.newest, self.at = picture, now
                 if now - max(began, self.lit_at) > DARK_S:
                     return
         finally:
@@ -132,6 +154,27 @@ class ScopeCam:
         self.nudge.set()
         if self.process is not None:
             self.process.kill()
+
+
+class SkyView(ScopeCam):
+    """The night sky for the waiting screen: the last seconds averaged, so faint stars stand out of the grain, and
+    brightened. A picture with a lit window in it is withheld at once: the camera has been turned to a house."""
+    hides = True
+
+    def __init__(self, s, **more):
+        super().__init__(s, **more)
+        self.mean = None
+        self.useful, self.shown = self.dark_sky, self.brightened
+
+    def dark_sky(self, picture):
+        dark = float((picture[::4, ::4].max(axis=2) > WINDOW).mean()) < WINDOWS
+        if not dark:
+            self.mean = None
+        return dark
+
+    def brightened(self, picture):
+        self.mean = picture.astype(np.float32) if self.mean is None else self.mean + 0.1 * (picture - self.mean)
+        return np.clip((self.mean - np.median(self.mean[::8, ::8])) * 3 + 55, 0, 255).astype(np.uint8)
 
 
 def still(source, s, at=None):
