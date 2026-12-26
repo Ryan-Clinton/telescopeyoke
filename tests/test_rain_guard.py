@@ -379,3 +379,17 @@ def test_a_running_step_checks_the_rain_watch_during_its_block(monkeypatch):
 def test_tabby_is_a_step_under_the_sky():
     assert schedule.is_sky_step({"command": ["./ty", "starwatch", "tabby"]})
     assert not schedule.is_sky_step({"command": ["./ty", "calibrate", "darks"]})
+
+
+def test_every_push_has_every_choice_beside_it(monkeypatch):
+    import alert
+    # 26 December 2026: only the first push had "2 hours" and "I'm up" beside it.
+    sent = []
+    monkeypatch.setattr(alert, "ntfy_topic", lambda: "t")
+    monkeypatch.setattr(alert, "_ntfy_post", lambda topic, words, headers: sent.append(headers["Actions"]))
+    monkeypatch.setattr(alert, "answered", lambda *a: None)
+    alert.wake("x", times=3, say_it=lambda *_: None, sleep=lambda s: None)
+    assert len(sent) == 6
+    for n in range(0, 6, 2):
+        both = sent[n] + sent[n + 1]
+        assert all(label in both for label in ("15 min", "30 min", "1 hour", "2 hours", "I'm up"))

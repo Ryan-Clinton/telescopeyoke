@@ -699,7 +699,8 @@ def wake(words, every=WAKE_EVERY, times=WAKE_TIMES, say_it=print, sleep=time.sle
     through ntfy.sh, so never the site's name. Returns the minutes of silence
     they asked for (0 for "I'm up"), None for no answer. ntfy shows three
     buttons at most, so the longest silence and "I'm up" are on a second,
-    soundless message sent once beside the first push."""
+    soundless message beside every push (the owner, 26 December 2026: "why
+    do i not get all the choices on every alert?"; it went with the first only)."""
     topic, started = ntfy_topic(), time.time()
     kinds = kinds or (kind,)
     headers = {"Title": "Telescope", "Priority": "urgent", "Tags": "umbrella,rotating_light",
@@ -708,8 +709,7 @@ def wake(words, every=WAKE_EVERY, times=WAKE_TIMES, say_it=print, sleep=time.sle
             "Actions": _buttons(topic, kind, [(m, f"Silence {t}") for m, t in SILENCES[3:]] + [(0, "I'm up")])}
     for n in range(1, times + 1):
         try:
-            if n == 1:
-                _ntfy_post(topic, words, more)
+            _ntfy_post(topic, words, more)
             _ntfy_post(topic, words, headers)
             say_it(f"  wake {n}/{times}: pushed by ntfy")
         except OSError as problem:

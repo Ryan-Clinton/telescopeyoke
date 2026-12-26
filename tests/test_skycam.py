@@ -155,3 +155,20 @@ def test_a_failed_sweep_still_puts_the_camera_back(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError):
         skysweep.run(args)
     assert back == [1] and skycam.MOVED.exists()
+
+
+def test_with_no_map_stars_are_counted_until_a_clear_look_finds_it(cam, monkeypatch):
+    counts, said = iter([0, 6, 15, 20]), []
+    monkeypatch.setattr(skycam, "capture", lambda: [(np.zeros((40, 60), np.uint8), 0.0)])
+    monkeypatch.setattr(skycam, "drifting", lambda *a: [0] * next(counts))
+    tries = iter([SystemExit("no pointing fits"), {"q": 1}])
+
+    def calibrate(*_):
+        got = next(tries)
+        if isinstance(got, SystemExit):
+            raise got
+        return got
+    monkeypatch.setattr(skycam, "calibrate", calibrate)
+    assert skycam.watch_plain([[0, 0], [59, 0], [59, 39]], {}, 5, say=said.append) == {"q": 1}
+    assert [w for w in ("cloud", "patchy", "clear") if any(f": {w}," in s for s in said)] == ["cloud", "patchy", "clear"]
+    assert cam.went == [5, 4]           # back on the telescope at the end

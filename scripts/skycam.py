@@ -3,6 +3,7 @@
 
     ./ty skycam look                  one look now: a stacked picture and the cloud map
     ./ty skycam watch [--every 5] [--until HH:MM]   a look every few minutes, said as it changes
+    ./ty skycam watch --sky "x,y x,y ..."   the same before it is calibrated: stars counted, no map
     ./ty skycam at ALT AZ             the newest look's word on one direction
     ./ty skycam stack [--secs 300]    a deep picture, every frame turned with the sky
     ./ty skycam calibrate --sky "x,y x,y ..."   where the camera's "sky" framing points
@@ -558,6 +559,52 @@ def watch(cal, site, every, until=None, say=print):
 
 # ------------------------------------------------------------ where the camera points
 
+PLAIN = 10, 4           # moving stars with no map to judge by: clear at the first, cloud under the second
+
+
+def by_count(n):
+    return "clear" if n >= PLAIN[0] else "patchy" if n >= PLAIN[1] else "cloud"
+
+
+def watch_plain(outline, site, every, until=None, say=print):
+    """The watch while where the camera points is not known (it was taken off its stand): how many stars drift across
+    the part of the picture that is sky. The first clear look finds the pointing again; that is returned, for
+    watch(). None when `until` came first. 26 December 2026: cloud and rain, the telescope bagged, and the owner
+    wanted the sky watched by this camera, which had refused since a skyline sweep."""
+    import activity
+    with activity.job("skycam", kind="service") as job, OnTheSky():
+        was, failed = None, 0
+        while until is None or datetime.now() < until:
+            began = time.time()
+            try:
+                first = list(capture())
+                time.sleep(90)
+                bursts = first, list(capture())
+                failed = 0
+            except (OSError, RuntimeError, ValueError) as problem:
+                failed += 1
+                say(f"{datetime.now():%H:%M} security camera: no look ({problem})")
+                if failed >= 6:
+                    raise SystemExit("the security camera has given no look six times running") from None
+            else:
+                one, two = (bumps(np.mean([f for f, _ in b], axis=0)) for b in bursts)
+                size = list(bursts[0][0][0].shape[::-1])
+                n = len(drifting(one, two, sky_mask({"size": size, "sky": outline})))
+                now = by_count(n)
+                words = f"security camera {datetime.now():%H:%M}: {now}, {n} stars moving across its view (no map yet)"
+                say(words)
+                if now != was:
+                    job.milestone(words)
+                    was = now
+                if now == "clear":
+                    try:
+                        return calibrate(outline, site, say, bursts)
+                    except SystemExit as problem:
+                        say(f"  the map not found yet: {problem}")
+            time.sleep(max(5, every * 60 - (time.time() - began)))
+    return None
+
+
 def drifting(now, later, mask, least=2, most=40):
     """The stars of two looks with no idea where the camera points: places
     bright in the later look that were not in the earlier, (x, y, signal)."""
@@ -713,6 +760,8 @@ def main(argv=None):
     w = sub.add_parser("watch", help="a look every few minutes")
     w.add_argument("--every", type=float, default=5, metavar="MINUTES")
     w.add_argument("--until", metavar="HH:MM")
+    w.add_argument("--sky", help="with no calibration: the corners of the sky, as calibrate takes them; stars are "
+                                 "counted there until a clear look finds where the camera points")
     a = sub.add_parser("at", help="the newest look's word on one direction")
     a.add_argument("alt", type=float)
     a.add_argument("az", type=float)
@@ -751,6 +800,11 @@ def main(argv=None):
         print(f"not calibrated{' (' + MOVED.read_text().strip() + ')' if MOVED.exists() else ''}: "
               f"a plain picture only, to judge by eye: {NEWEST}")
         return 0
+    if cal is None and args.cmd == "watch" and args.sky:
+        cal = watch_plain([[int(p) for p in pair.split(",")] for pair in args.sky.split()], site, args.every,
+                          _until(args.until))
+        if cal is None:
+            return 0
     if cal is None:
         why = f" (moved: {MOVED.read_text().strip()})" if MOVED.exists() else ""
         raise SystemExit(f"where the camera points is not known{why}: ./ty skycam calibrate --sky, under a clear sky")
