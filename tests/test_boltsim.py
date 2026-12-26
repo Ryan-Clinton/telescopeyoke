@@ -33,3 +33,15 @@ def test_creeping_stops_at_nothing_left():
     mount = boltsim.Bolts(0.0, 0.5, 2.0, 1.5)
     mount.creep("front bolt", 1)
     assert abs(mount.error["alt"]) < 1.1 / 60
+
+
+@pytest.mark.parametrize("words, way", [("U 1.2 E 2.3", (1.2, 2.3)), ("D 1.6 W 1.2", (-1.6, -1.2)), ("D 24 E 42", (-24, 42)), ("no stars", None)])
+def test_heard(words, way):
+    assert boltsim.heard(f'org.kde.kstars.ekos.align: Bolt guide says: "{words}"') == way
+
+
+@pytest.mark.parametrize("rates", [(1.92, 1.5), (-1.2, 0.8), (1.2, -0.8)])
+def test_by_ear(rates):
+    mount = boltsim.Bolts(-0.7, 0.4, *rates)
+    boltsim.by_ear(mount, lambda: None, lambda: (-mount.error["alt"] * 60, -mount.error["az"] * 60), print)
+    assert max(map(abs, mount.error.values())) * 60 <= 1.5

@@ -5,6 +5,7 @@ aligned by doing only what the guide says, as someone at the bolts would.
 
     ./ty boltsim                      the EQ3 of the guide's list, 42' west and 24' too high
     ./ty boltsim --learn              its learning program first
+    ./ty boltsim --spoken             by its spoken numbers alone, "U 1.2 E 2.3" (--aloud to hear them)
     ./ty boltsim --rates -1.2 0.8     bolts that turn it otherwise than the list says
 
 It runs shut off from the real INDI server and Ekos's settings (ekospolar.py's
@@ -30,12 +31,14 @@ PARTS = {"": 0, "⅛": 1 / 8, "¼": 1 / 4, "⅜": 3 / 8, "½": 1 / 2, "⅝": 5 /
 MOST_TURNS = 40
 
 
-def kstars():
-    """The command that starts the KStars kstarsdev.py built, on the sealed network and D-Bus."""
+def kstars(aloud=False):
+    """The command that starts the KStars kstarsdev.py built, on the sealed network and D-Bus; `aloud`
+    lets it reach this computer's speech service."""
     app = HOME / ".var/app" / ekospolar.APP
     return ["flatpak", "build", "--share=network", "--share=ipc", "--socket=session-bus",
             f"--filesystem={kstarsdev.HOME}", f"--filesystem={HOME}", "--env=QT_QPA_PLATFORM=offscreen",
             "--env=LD_LIBRARY_PATH=/app/lib", "--env=GSCDAT=/app/share/GSC", f"--env=HOME={HOME}", f"--env=XDG_CONFIG_HOME={app / 'config'}",
+            *(["--filesystem=xdg-run/speech-dispatcher"] if aloud else []),
             f"--env=XDG_DATA_HOME={app / 'data'}", f"--env=XDG_CACHE_HOME={app / 'cache'}",
             str(kstarsdev.APP), "kstars"]
 
@@ -79,17 +82,42 @@ def told(text):
     return got[1], -1 if got[2] else 1, None if little else int(got[3] or 0) + PARTS[got[4]]
 
 
+def heard(line):
+    """What a line of KStars's log says was spoken: the axis's way to go in arcminutes, up and east
+    positive ("U 1.2 W 2.3" is 1.2, -2.3), or None."""
+    got = re.search(r'Bolt guide says: "([UD]) ([\d.]+) ([EW]) ([\d.]+)"', line)
+    return got and (float(got[2]) * (1 if got[1] == "U" else -1), float(got[4]) * (1 if got[3] == "E" else -1))
+
+
+def by_ear(pretend, moved, hear, say):
+    """Align by the spoken numbers alone, as someone at the bolts who sees no screen: up-down, then
+    across, turning a bolt a bit and the other way if its number grew. Returns the turns made."""
+    turns = 0
+    for axis, bolts in ((0, ("front bolt", "rear bolt")), (1, ("left bolt", "right bolt"))):
+        bolt, left = 0, hear()[axis]
+        while abs(left) > 1.5 and turns < MOST_TURNS:
+            pretend.turn(bolts[bolt], 0.5 if abs(left) > 45 else 0.25 if abs(left) > 20 else 0.1 if abs(left) > 8 else 0.03)
+            moved()
+            turns += 1
+            now = hear()[axis]
+            say(f"  {turns}. {bolts[bolt]}: hears {left:+.1f}, then {now:+.1f}")
+            if abs(now) > abs(left) + 0.5 or now * left < 0:
+                bolt = 1 - bolt
+            left = now
+    return turns
+
+
 def asked(kind, payload):
     """A test for Live.wait(): the guide's words, once they ask for something."""
     if kind == "new_polar_state" and (ask := told(payload.get("message") or "")):
         return payload["message"], ask
 
 
-def align(pretend, learn, east=False, say=print):
+def align(pretend, learn, east=False, spoken=False, aloud=False, say=print):
     import mount
     site = config.example()["site"]
     began = time.monotonic()
-    ekos = ekospolar.Simulated(say, HOME, kstars())
+    ekos = ekospolar.Simulated(say, HOME, kstars(aloud))
     live = ekos.live
 
     def place(first=None):
@@ -105,7 +133,7 @@ def align(pretend, learn, east=False, say=print):
         ekos.goto(ra, 50)
         say(f"  the pretend mount: {pretend}; its bolts have {pretend.slack} turn of slack")
         settings = {"pAHExposure": 2, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                    "boltMount": MOUNT, "pAHDirection": "East" if east else "West"}
+                    "boltMount": MOUNT, "boltSpeak": spoken, "pAHDirection": "East" if east else "West"}
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
         at = len(live.said)
@@ -115,6 +143,26 @@ def align(pretend, learn, east=False, say=print):
             at = len(live.said)
             live.tell("polar_bolt_tune", value=True)
             at, (text, ask) = live.wait(asked, 60, at, "the first turn of its learning program")
+        if spoken:
+            log = open(HOME / "kstars.log", encoding="utf-8", errors="replace")
+
+            def hear():
+                """The third picture's numbers from now: the first may have been taken as the bolt turned."""
+                log.seek(0, 2)
+                end, got = time.monotonic() + 60, []
+                while len(got) < 3:
+                    if time.monotonic() > end:
+                        sys.exit("Ekos said no numbers in 60 s")
+                    line = log.readline()
+                    if not line.endswith("\n"):
+                        time.sleep(0.1)
+                    elif numbers := heard(line):
+                        got.append(numbers)
+                return got[-1]
+            turns = by_ear(pretend, lambda: place(first), hear, say)
+            good = max(map(abs, pretend.error.values())) * 60 <= 4
+            say(f"{'aligned' if good else 'NOT aligned'} by ear in {turns} turns, {time.monotonic() - began:.0f} s: {pretend}")
+            return 0 if good else 1
         turns = 0
         while True:
             say(f"  {turns + 1}. {' / '.join(text.splitlines())}")
@@ -149,10 +197,12 @@ def main():
                         help="degrees a turn of the bolts moves it")
     parser.add_argument("--east", action="store_true", help="east of the meridian, not west (another star field)")
     parser.add_argument("--learn", action="store_true", help="run the guide's learning program first")
+    parser.add_argument("--spoken", action="store_true", help="go by the numbers it says aloud, and press nothing")
+    parser.add_argument("--aloud", action="store_true", help="with --spoken: let this computer be heard saying it")
     args = parser.parse_args()
     if os.environ.get("TY_POLAR_SEALED") == "1":
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
-        sys.exit(align(pretend, args.learn, args.east, lambda text: print(text, flush=True)))
+        sys.exit(align(pretend, args.learn, args.east, args.spoken, args.aloud, lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
