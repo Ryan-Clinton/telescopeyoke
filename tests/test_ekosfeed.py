@@ -30,3 +30,21 @@ def test_ordinary_lines_stay():
     kept = ["there in 1 s; centring", "HFR 2.05 at 10906", "align: Target is within acceptable range.",
             "for the plate solve: filter L", "after the plate solve: filter Ha"]
     assert shown("Ekos goes to IC 405", *kept)[1:] == kept
+
+
+def test_the_live_camera_does_not_cover_the_log():
+    import threading
+
+    import numpy as np
+    import stream
+    from broadcast import streamlook
+    c = streamlook.Canvas()
+    streamlook.ekos_log(c, [("21:46:31", "IC 405: centred by Ekos in 71 s")])
+    feed = stream.Composer.__new__(stream.Composer)
+    feed.lock, feed.ready, feed.strip, feed.crawl = threading.Lock(), [], None, None
+    feed.base, feed.camera_box, feed.log_top = np.asarray(c.image), streamlook.STACK_BOX, c.log_top
+    x, y, w, h = streamlook.STACK_BOX
+    feed.camera = type("Camera", (), {"picture": lambda self: np.full((h, w, 3), 200, np.uint8)})()
+    sent = np.frombuffer(feed.next(None), np.uint8).reshape(feed.base.shape)
+    assert (sent[y + 100, x + 100] == 200).all()
+    assert (sent[c.log_top:y + h, x:x + w] == feed.base[c.log_top:y + h, x:x + w]).all()

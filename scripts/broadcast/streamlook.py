@@ -179,6 +179,7 @@ class Canvas:
         self.draw = ImageDraw.Draw(self.image)
         self.written = []                       # (words, box, colour, background)
         self.camera_box = None                  # where the telescope's camera is, for stream.py to keep it moving
+        self.log_top = None        # the row Ekos's log starts at: the live camera stays above it
         self.crawl = None                       # a slow line for stream.py to run along the bottom
 
     def text(self, xy, words, kind, size, colour="text", on="background", anchor="la"):
@@ -1462,6 +1463,7 @@ def ekos_log(c, said):
     rows = rows[-12:]
     top = y + h - 24 * len(rows) - 56
     under = plate(c, (x, top, x + w, y + h), 0.97)
+    c.log_top = top
     c.text((x + 20, top + 12), "EKOS · LIVE LOG (UTC)", "bold", 18, "accent", on=under)
     for i, (at, words) in enumerate(rows):
         c.text((x + 20, top + 44 + 24 * i), at, "mono", 17, "secondary", on=under)

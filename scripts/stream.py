@@ -782,7 +782,7 @@ def frame(st, now=None, mode="imaging"):
         if state.get("view") in ("conversation", "camera", "map"):
             state = studio_card(state, st, st["director"])
         canvas = streamlook.compose(dict(state, ekos=ekosfeed.now_said(now)))
-        canvas.image.info["camera_box"] = canvas.camera_box
+        canvas.image.info["camera_box"], canvas.image.info["log_top"] = canvas.camera_box, canvas.log_top
         return canvas.image
     if mode == "open" and st.get("night_brief"):
         state = {"kind": "open", "target": "", "now": now, "open": {"lines": open_lines(st["night_brief"], st)}}
@@ -791,7 +791,7 @@ def frame(st, now=None, mode="imaging"):
     else:
         state = observing_state(st, now)
     canvas = streamlook.compose(dict(state, ekos=ekosfeed.now_said(now)), stack, single)
-    canvas.image.info["camera_box"] = canvas.camera_box
+    canvas.image.info["camera_box"], canvas.image.info["log_top"] = canvas.camera_box, canvas.log_top
     canvas.image.info["crawl"] = canvas.crawl          # run along the bottom by Composer, not drawn in
     return canvas.image
 
@@ -1187,6 +1187,7 @@ class Composer:
         self.view, self.ready, self.lock = None, [], threading.Lock()
         self.base, self.strip, self.crawl, self.crawl_from = None, None, None, 0.0
         self.camera, self.camera_box = None, None      # scopecam.ScopeCam, and where its picture goes
+        self.log_top = None                            # Ekos's log over its foot starts here
         self.stopped = threading.Event()
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
@@ -1207,7 +1208,7 @@ class Composer:
                     with self.lock:
                         self.ready = out
                         self.base = np.asarray(new) if crawl or box else None
-                        self.camera_box = box
+                        self.camera_box, self.log_top = box, new.info.get("log_top")
                         if crawl and crawl != self.crawl:
                             from broadcast import streamlook
                             self.strip, self.crawl, self.crawl_from = streamlook.crawl_strip(crawl), crawl, time.time()
@@ -1241,6 +1242,8 @@ class Composer:
                     moved[y:y + h, x:x + w] = live if live.shape[:2] == (h, w) else np.asarray(
                         streamlook.fit(Image.fromarray(live), (w, h), streamlook.COLOURS["panel"]))
                     moved[y:y + 34, x:x + streamlook.CAMERA_LABEL] = label
+                    if self.log_top:
+                        moved[self.log_top:y + h, x:x + w] = self.base[self.log_top:y + h, x:x + w]
                     return moved.tobytes()
             return self.ready[0] if self.ready else current
 
