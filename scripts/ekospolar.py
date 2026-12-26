@@ -17,11 +17,13 @@ can be reached from it. No mount, no camera. The real mount: ekosmount.py.
 """
 import argparse
 import base64
+import ctypes
 import hashlib
 import json
 import math
 import os
 import shutil
+import signal
 import socketserver
 import struct
 import subprocess
@@ -224,6 +226,7 @@ def prepare(site, home=HOME):
     here = f"http://localhost:{PORT}"
     (app / "config/kstarsrc").write_text(
         "[GUI]\nRunStartupWizard=false\n\n"
+        "[indi]\nshowINDIwindowInitially=false\n\n"
         f"[Location]\nCityName=Simulator\nLatitude={site['latitude']}\nLongitude={site['longitude']}\nElevation=0\n\n"
         f"[EkosLive]\nAutoStartEkosLive=false\nEkosLiveUsername=telescopeyoke\nEkosLiveOfflineServer={here}\n"
         f"EkosLiveOnlineServer={here}\n")
@@ -234,8 +237,11 @@ def sealed(argv, script=Path(__file__).resolve(), home=HOME):
     env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_") or k == "XDG_RUNTIME_DIR"}
     env.update(FLATPAK_USER_DIR=str(Path.home() / ".local/share/flatpak"), HOME=str(home), TY_POLAR_SEALED="1")
     inside = 'ip link set lo up && exec dbus-run-session -- "$@"'
+    # A job is stopped by a signal to this process alone: PR_SET_PDEATHSIG takes the seal with it, and
+    # what is inside sets the same to close its KStars and servers (they outlived every stop until 26 December 2026).
+    libc = ctypes.CDLL(None)
     return subprocess.run(["unshare", "-rn", "--kill-child", "sh", "-c", inside, "sh", sys.executable,
-                           str(script), *argv], env=env).returncode
+                           str(script), *argv], env=env, preexec_fn=lambda: libc.prctl(1, signal.SIGKILL)).returncode
 
 
 class Kstars:

@@ -51,7 +51,9 @@ ENDS = re.compile(r"Done\.|Stopped|Not measured|Measured only|No mount|This moun
 
 
 def home_folder(sim):
-    return config.DATA / "cache" / ("ekosmount-sim" if sim else "ekosmount")
+    # TY_SIM_NAME: a folder of its own for a run beside another.
+    return (config.DATA / "cache" / ("ekosmount-sim" + os.environ.get("TY_SIM_NAME", "")) if sim else
+            config.DATA / "cache/ekosmount")
 
 
 def kstars(home, sim):
