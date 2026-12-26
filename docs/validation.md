@@ -41,6 +41,7 @@ are the evidence.
 | GoTo centred by plate solving | ✅ Sky | to about an arcminute, from a home 10° out by eye |
 | Polar alignment from three plate solves | ✅ Sky | 3.3° to 0.1° over six rounds (13 October); repeats to 0.06-0.11° with the bolts alone (1-2 November), 0.01-0.02° on 16 and 20 December. Why a reading moved between nights is not known; the advice in turns of a bolt is not yet to be believed |
 | The true home, found and marked (`findhome`, `truehome`) | ✅ Sky | 10.66° out by eye to 0.19° on the marks (17 October); 0.00°/0.01° on the check (19 November, [record](nights/2026-11-19/home-and-solves.md)) |
+| True home and the bolt guide in our own KStars (`ekosmount`) | ⚠️ Partly | 26 December: home 0.61° out, driven to and set, then 0.01°/0.01° at four other places; one success, after one refusal for slack in RA. Bolts turned by the spoken numbers to about 2' by the guide, 3.9-4.5' from the pole by `polaralign`; up-down rate learned, left-right not ([result](results.md#a-bolt-guide-and-true-home-inside-ekos-26-december-2026)) |
 | One pointing correction for each side | ✅ Sky | 17 October |
 | Through the SynScan handset | ✅ Sky | every night to mid-November; its serial lead has been broken since 8 December |
 | Without a handset, SynScan Wi-Fi adapter | ✅ Sky | home found (19 and 22 November) and whole nights run (1-2 December) |

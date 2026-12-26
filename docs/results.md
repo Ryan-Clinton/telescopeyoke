@@ -588,3 +588,20 @@ not a detection says so, and why.
   start scan included: Ekos still has to start near focus. No refocus part way through an imaging run has been made this way.
 - **Record:** [validation](validation.md#20-december-2026-the-183m-handed-to-indi-and-ekos-cold-and-taken-back).
 
+## A bolt guide and True home inside Ekos: 26 December 2026
+
+- **Evidence:** real-sky operation.
+- **Question:** can Ekos itself say which polar alignment bolt to turn, aloud, and find and set the mount's true home?
+- **Done with:** our own copy of KStars and of the EQMod driver, the 150P on the EQ3 Pro, the 183M; `./ty ekosmount bolts` and `home`.
+- **Result, bolts:** the up-down bolts learned at 2.02° a turn up and 2.23° down (hand turns, no dials), which fits an M8 thread pushing
+  about 35 mm from the pivot; that distance has not been measured. Following the spoken numbers alone, the owner brought the axis from 27'
+  low and 11' west to 0.6' and 0.1' by the guide's reading; `polaralign` then said 6.3' and 5.7'. A second round ended near 2' on both
+  by the guide, and 4.5' (40° turn) and 3.9' (50° turn) by `polaralign`.
+- **Result, home:** 0.61° out in RA and 0.01° in declination over eight places agreeing within 0.03°; the mount drove there, set home, and
+  read 0.01° and 0.01° at four other places.
+- **Limits:** one mount, one evening, one True home success. An earlier run refused to set home: the first place on each side was reached
+  across the slack in RA (fixed the same evening). The left-right turns varied too much (14' to 48' a half turn) for the guide to save a rate. The live reading
+  crept 0.18' a minute with the bolts believed untouched, the mount's own movement being read as a bolt's; a fix passes its tests and has not
+  been tried on the sky. Three pictures over 40° cannot promise arcminutes: by calculation a quarter of an arcminute of tube shift at one of them
+  moves the azimuth by up to 5'. That such a shift explains the two tools' difference (about 6.5') fits the figures and is not proven.
+- **Record:** `cache/bolt-night-20261226.log` on the rig; the KStars changes are in a private repository, not yet offered to its developers.
