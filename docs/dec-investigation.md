@@ -5,7 +5,7 @@ To run these tests on your own mount: [Testing a mount without clear skies](moun
 The one current account. Read it before proposing any Dec work; the dated
 night files keep the history, and where they disagree with this page, this
 page wins. Keep it up to date as results come in. Where it stands now is "Current
-state (13 December 2026)" and the 17 December section; the sections before them
+state (13 December 2026)" and the 17 and 26 December sections; the sections before them
 are the drive as it was then. Sections 1 to 9 were last revised 8 December
 2026; before that 7 December
 2026, from ChatGPT's consolidated reassessment of the same day, checked
@@ -491,6 +491,33 @@ to 1.8" RMS over 50 pictures. Then 30 pulses of 0.37 s, one every 10 s, 78.8" as
 - A third run, the 10 November pattern, was stopped at picture 52 in its third cycle: 39.8" moved of 59.6" asked. No result file.
 - Still owed: minus again with `--follow 50`, the 10 November pattern both ways, and the gears filmed.
 - Records: `cache/dec-lash/20261217-033346-still.json`, `-033355-oneway`, `-034113-oneway`, `-034920-oneway.jsonl`.
+
+## 26 December 2026: PHD2 could not calibrate Dec
+
+On Tabby's Star (Dec +44.7°, 5.7 h west, 37° up), PHD2 through EQMod, north pulses of 750 ms at
+7.5"/s (5.6" each), one about every 3 s, 19:56:39 to 19:59:50. It gave up: "DEC Calibration Failed: star did
+not move enough" (25 px wanted, 4.77"/px).
+
+| Stage | Pulses | Asked for | The star moved |
+|---|---|---|---|
+| clearing the slack | 10 | about 56" | under 5", no steady way |
+| north, 1 to 25 | 25 | about 141" | 27" |
+| north, 26 to 61 | 36 | about 203" | 23" more, almost none from 45 to 55 |
+| all of it | 71 | about 400" | about 50" (13%) |
+
+- It never engaged: the last ten pulses gave about 8" of 56". On 18 December the same pulses moved the star
+  1.7 to 1.8 px/s in two calibrations (8.2 to 8.5"/s, about right), and 3.2 px/s in the third, after 27 clearing
+  pulses. The setting on the mount is not known to be the one of then.
+- The star was seen in every one of these frames, so cloud did not stop it.
+- Read, not proven: about 400" one way in small pulses without engaging is more than the 237-327" lost on 12-13
+  December's reversals, but those were 60" moves at 120"/s. Either the slack is larger now, or small pulses are
+  held up as on 14 December (above). Which way Dec last moved before the first pulse was not recorded.
+- RA in the same calibration: 0.685 px/s, 49 steps, where 7.5"/s at this Dec should give about 1.1. The star first
+  went about 2 px the other way: RA was taking up slack too, so not a Dec fault alone.
+- True home the same evening: Dec within 0.03° at 8 places, so large moves do arrive.
+- Next, by the kit and cheap: `landmark.py oneway --follow 50` both ways (owed since 17 December), then a
+  calibration with north already taken up by a north GoTo of several arcminutes first.
+- Record: `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-26_195149.txt`.
 
 ## Current state (13 December 2026)
 
