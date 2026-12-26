@@ -126,27 +126,28 @@ def test_the_rest_is_copied_once_checked_and_a_changed_file_keeps_its_former_cop
         f.write_text(text)
         os.utime(f, (old, old))
         return f
-    put("frames/lucky/Moon a.ser", "video")
+    put("frames/lucky/Moon a.fits", "video")
+    put("frames/lucky/Moon a.ser", "a raw video is not copied")
     put("frames/Tabby/combined/final.fits", "stack")
     put("cache/camera.key", "secret")
     put("cache/focus.json", "{}")
     put("web/now.jpg", "new").touch()                           # still being written
     names = set(backup.rest())
-    assert names == {"frames/lucky/Moon a.ser", "frames/Tabby/combined/final.fits", "cache/focus.json"}
+    assert names == {"frames/lucky/Moon a.fits", "frames/Tabby/combined/final.fits", "cache/focus.json"}
     assert backup.archive_all(say=lambda x: None)
-    assert (root / "library/frames/lucky/Moon a.ser").read_text() == "video"
+    assert (root / "library/frames/lucky/Moon a.fits").read_text() == "video"
     assert backup.library_todo(backup.rest(), backup.library_index("desktop", str(root))) == []
     put("frames/Tabby/combined/final.fits", "a newer stack")
     assert backup.archive_all(say=lambda x: None)
     assert (root / "library/frames/Tabby/combined/final.fits").read_text() == "a newer stack"
     assert [f.read_text() for f in (root / "library-versions").rglob("final.fits")] == ["stack"]
-    rotten = root / "library/frames/lucky/Moon a.ser"
+    rotten = root / "library/frames/lucky/Moon a.fits"
     kept = rotten.stat().st_mtime
     rotten.write_text("rot!!")
     os.utime(rotten, (kept, kept))
     assert not backup.verify_library(share=1, say=lambda x: None)
     assert backup.library("desktop", str(root), say=lambda x: None) == []           # damage found is put right
-    assert (root / "library/frames/lucky/Moon a.ser").read_text() == "video"
+    assert (root / "library/frames/lucky/Moon a.fits").read_text() == "video"
 
 
 def test_an_archive_that_does_not_answer_is_not_taken_for_an_empty_one(setup, monkeypatch):

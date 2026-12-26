@@ -22,7 +22,7 @@ The inventory (`inventory.jsonl` on the archive) can be remade from the manifest
 The calibration library (`calibration/`) is kept the same way as dated snapshots, a new one only when
 any master has changed, so every master a session was measured with stays.
 
-The rest (`rest()`: Moon and planet videos, single frames, target stacks, finished pictures, the skyline,
+The rest (`rest()`: Moon and planet stacks but not their raw videos, single frames, target stacks, finished pictures, the skyline,
 the other camera's calibration, the records in cache/) goes file by file into `library/`, new and changed
 ones only, each checked by SHA-256 on the archive and listed in `library.jsonl`. A file that changed has
 its former copy kept in `library-versions/DATE/` for VERSIONS_DAYS. A file gone from here stays there.
@@ -124,7 +124,8 @@ def store(folder, dest, host, root, say=print):
 
 
 def rest(now=None):
-    """What is worth keeping outside the sessions and calibration/: {path in the library: file here}."""
+    """What is worth keeping outside the sessions and calibration/: {path in the library: file here}.
+    Not raw videos (.ser, gigabytes each): their stacks and pictures are kept, the video stays on this computer only."""
     from planning.disk import archive
     now, data, out = now or time.time(), config.DATA, {}
     keep = archive()
@@ -137,7 +138,7 @@ def rest(now=None):
             for n in names:
                 f = Path(folder) / n
                 name = (rel / n).as_posix()
-                if n.startswith(".") or n.endswith((".lock", ".partial", ".ts", ".m3u8", ".key")) or not wanted(name):
+                if n.startswith(".") or n.endswith((".lock", ".partial", ".ts", ".m3u8", ".key", ".ser")) or not wanted(name):
                     continue
                 try:
                     if now - f.stat().st_mtime >= QUIET_S:

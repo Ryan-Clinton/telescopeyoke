@@ -112,7 +112,7 @@ pipeline can read the archive instead (below).
 
 **Since 26 December 2026 it covers everything that could not be made again, every day.** Until then it held only the
 sessions and `calibration/`, ran only at a night's end, and took an unreachable desktop for an empty archive.
-Now `backup.py` also keeps `library/` on the archive, file by file: Moon and planet videos, single frames,
+Now `backup.py` also keeps `library/` on the archive, file by file: Moon and planet stacks (not their raw videos), single frames,
 target stacks, finished pictures, the skyline, the 183M's calibration, and the records in `cache/`. Each file is
 checked by SHA-256 on the archive; a changed file's former copy stays in `library-versions/` for 90 days; a file
 gone from the laptop stays in the library. About a thirtieth of it is read again each run. The `ty-backup` timer
@@ -172,7 +172,7 @@ desktop's Linux disk: 84 to 66% full.
 | picture working folders | `picture.py` | desktop `~/telescopeyoke-laptop/work` | removed by the run that made them |
 | the picture pipeline's frame copies | `picture.py --on` | D: `site-siril/frames` | hard links to the backup's files, made daily |
 | restack copies | `restack.py --on desktop` | desktop `remote/data` | dropped after three days, once proven in the backup |
-| Moon and lucky videos | `lucky.py`, `moon.py` | laptop, then its storage disk | kept; copied to D: by `backup.py` |
+| raw Moon and lucky videos (`.ser`) | `lucky.py`, `moon.py` | laptop, then its storage disk | this copy only: not backed up since 26 December 2026; their stacks and pictures are |
 | caches, research leftovers | various | laptop `cache/`, desktop `freetools/`, `training/`, `dec-lash/`, `igaps/` | kept while there is room (26 December 2026); looked at again if their disk passes 80% |
 
 D: also holds about 1.8 TB that is not TelescopeYoke's; forecasts of D:'s space count it.
