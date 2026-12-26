@@ -45,11 +45,12 @@ owner's own turns by feel on 1 November, before the dials. It was taken out: the
 | Spoken numbers | yes | **Worked**, two rounds, with some help over the chat about which bolt: to 0.6' and 0.1', then about 2' on both, by the guide's own reading |
 | The same, by `polaralign` | not compared | 6.3' and 5.7' after the first round; 4.5' and 3.9' after the second. **Under 3' has not been shown** |
 | Waiting out a cloud | yes, 70 s | Pictures lost to cloud while following the bolts were waited for. One lost among the first three: not met since the change |
-| True home | yes, 0.00° left | **Worked once**: 0.61° out in RA, 0.01° in Dec before; 0.01° and 0.01° after |
+| True home | yes, 0.00° left | **Worked once**: 0.61° out in RA, 0.01° in Dec before; 0.01° and 0.01° after; 0.03° and 0.01° by `findhome` |
 | The mount's own creep told apart from a bolt | in KStars's unit test | Not tried |
 
 True home's check looks again in four of the eight directions it measured, so it shows that home was set where the measurement put it; it is not
-an independent measurement. With home right, each direction still read 0.4 to 0.5° in hour angle, opposite ways on the two sides of the pier. That part
+an independent measurement. That came minutes later: `./ty mount findhome`, our separate measurement, eight places from 19:44, found home out by
++0.03° in RA and -0.01° in Dec (±0.03° each). With home right, each direction still read 0.4 to 0.5° in hour angle, opposite ways on the two sides of the pier. That part
 is not home, and setting home cannot remove it.
 
 ## Why the two polar measurements disagreed

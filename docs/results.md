@@ -599,7 +599,8 @@ not a detection says so, and why.
   by the guide, and 4.5' (40° turn) and 3.9' (50° turn) by `polaralign`.
 - **Result, home:** 0.61° out in RA and 0.01° in declination over eight places agreeing within 0.03°; the mount drove there, set home, and
   read 0.01° and 0.01° in four of the same eight directions, so the check shows home was set where
-  the measurement put it and is not an independent one.
+  the measurement put it and is not an independent one. `./ty mount findhome`, our separate measurement, eight places from 19:44,
+  then said +0.03° and -0.01° (±0.03° each).
 - **Limits:** one mount, one evening, one True home success. An earlier run refused to set home: the first place on each side was reached
   across the slack in RA (fixed the same evening). The left-right turns varied too much (14' to 48' a half turn) for the guide to save a rate. The live reading
   crept 0.18' a minute with the bolts believed untouched, the mount's own movement being read as a bolt's; a fix passes its tests and has not

@@ -60,8 +60,6 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 - PHD2 guiding, next clear night (from 17 December's log, `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-17_233024.txt`): RA was 6.4" RMS over 193 settled frames (4.2" without six early outliers), against 1.22" RMS from the native guider on 1-2 December, at the same 4.77"/px. Dec was 3.6" RMS, with 99 south and 18 north pulses under Dec mode Auto. Before any mechanical change, in this order: (1) PHD2's Guide Assistant, which measures RA periodic error and drift unguided, plus Dec backlash; (2) RA guided with Dec off; (3) Dec one way only (south or north, by the drift the Guide Assistant measures). Separate mechanics from settings, calibration and cloud first.
 
-- Dec home out about 3.5° (17 December 2026): the first solve after EQMod's GoTo to M45 was off by +219' in Dec, and polaralign said home was out by at least 3.2° on Dec. The physical home mark, the encoder reference EQMod adopted and the pointing error are not yet told apart. Check with `./ty mount findhome` / `truehome` on the next clear night. 26 December 2026: True home measured Dec home right to 0.01° (RA 0.61° out, then set), so whatever it was on the 17th was not there; close this if `findhome` agrees on the next deployment.
-
 - `shoot.py`'s stage history calls the guider "native" when `[guider] backend` is unset, though PHD2 is the only guider and
   nothing else reads that setting (22 December 2026). One line in `record` of a run's stages; needs the qualification finished, as code is held for it.
 - PHD2's dithers, compared by its own log: random against spiral, and RA only (Dec is slow to reverse here), each with the
@@ -99,7 +97,6 @@ Needs clear sky, the kit out, and nobody touching the bolts:
   `--step 20`, one after another. The night of the 26th used 20° for the guide.
 - The creep fix: leave the guide following for 10 minutes with the bolts alone. The left-right figure crept 0.18' a minute before it.
 - Time from the start to the first spoken number (2 min 22 s before the cooler's watch was moved beside KStars starting).
-- True home again after `./ty mount findhome`: an independent check, as its own looks where it measured.
 
 Needs the owner at the bolts: learning the left-right bolts by the dials, whole half turns with the other bolt well out.
 A ruler on the up-down bolt (about 35 mm from the pivot if it is an M8) and the left-right (about 37 mm if an M6).
