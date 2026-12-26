@@ -266,6 +266,13 @@ GPCAM fails, indoors first, with the same pass as here.
   "no frame timeout" and no "no packet timeout" in the run.
 - One change at a time, so a cure can be put down to what did it.
 
+### 26 December 2026, 21:00: half size and speed 0 stalled too
+
+Ten minutes of guiding, then no frame again. What still differed from our own guider, which ran whole nights, was the way a
+picture is asked for: INDI's driver sets software trigger mode and asks for each, ours let the camera stream. `shim.c` now refuses
+trigger mode and gives the driver the first streamed frame whose whole exposure came after it asked. Five of five test pictures
+came; hours under PHD2 are the test, and are not in yet.
+
 ### The filter wheel is a separate question
 
 On 6 November the filter wheel and the guide camera also failed together

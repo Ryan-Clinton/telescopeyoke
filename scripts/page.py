@@ -315,6 +315,7 @@ PAGE = Template(r"""<!doctype html>
 <div id="doing" class="panel" hidden style="margin-top:16px">
   <h2>Doing now</h2>
   <div id="doing-lines"></div>
+  <div id="doing-kit" class="dim"></div>
 </div>
 
 <div id="moving" class="panel" hidden style="margin-top:16px">
@@ -645,6 +646,7 @@ atlas. Comets: COBS and JPL Horizons. Cloud imagery: EUMETSAT. Catalogue: OpenNG
     showDiscovery(status.discovery);
     showSystem(status.system);
     showDoing(status.activity, status.activity_last, status.schedule);
+    $$("doing-kit").innerHTML = (status.kit || []).map((line) => `<div>$${esc(line)}</div>`).join("");
     showSchedule(status.schedule);
     // The webcam comes to the top while the mount is slewing.
     $$("moving").hidden = !(status.scope_age != null && status.scope_age < 20);

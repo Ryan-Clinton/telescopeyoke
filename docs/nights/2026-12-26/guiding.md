@@ -70,6 +70,9 @@ rate about twice what it should be, so each pulse is about half as long as it sh
 ## Still open
 
 - Whether Dec holds over 2-minute frames: the first of IC 405 tonight.
-- Whether 2 x 2 at speed 0, now set whenever the driver opens the camera, lasts for hours under PHD2.
+- Whether the camera, streaming at 2 x 2 and speed 0, lasts for hours under PHD2. At 2 x 2 and speed 0 alone it did not: from 20:50
+  it guided at about 1.1" on each axis through five 2-minute frames, all kept, and stopped for good at 21:00:20. INDI's driver asked
+  for one picture at a time (software trigger); our own guider let the camera stream. The driver's shim streams since 21:05 and
+  hands the driver the first whole exposure after each request. That the trigger is the cause is the leading explanation, not proven.
 - A good Dec calibration, with the slack taken up by a north move first ([Dec investigation](../../dec-investigation.md)).
 - Why the unguided 2 to 8 s frames on NGC 281 were trailed (roundness 0.27 to 0.42) when Tabby's unguided ones were round.

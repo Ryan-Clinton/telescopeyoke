@@ -1,6 +1,7 @@
 /* Calls the shim as INDI 1.9.9's indi_toupbase.cpp does, and checks the answers. */
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 typedef int HRESULT;
 typedef struct { unsigned width, height, flag, seq; unsigned long long timestamp; } Info;
 typedef void (*EVENT_CB)(unsigned, void *);
@@ -12,7 +13,11 @@ HRESULT Altaircam_AwbOnce(void *, void *, void *);
 HRESULT Altaircam_AbbOnce(void *, void *, void *);
 void pretend_fire(unsigned, int);
 void *Altaircam_Open(const char *);
-extern int pretend_disconnect, pretend_speed, pretend_size, pretend_absent;
+HRESULT Altaircam_put_Option(void *, unsigned, int);
+HRESULT Altaircam_put_ExpoTime(void *, unsigned);
+HRESULT Altaircam_Trigger(void *, unsigned short);
+extern unsigned pretend_expo;
+extern int pretend_trigger, pretend_other, pretend_pulls, pretend_disconnect, pretend_speed, pretend_size, pretend_absent;
 static int fails, data_calls; static unsigned last_event; static Info got; static HRESULT got_rc;
 static unsigned char buf[16];
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); fails++; } } while (0)
@@ -33,13 +38,29 @@ int main(void)
     CHECK(Altaircam_Open("cam") == (void *)0x77 && pretend_speed == 0 && pretend_size == 1);
     CHECK(Altaircam_StartPushModeV3(0, data, 0, 0, 0) < 0);          /* no event callback: refused */
     CHECK(Altaircam_StartPushModeV3(0, data, 0, event, (void *)0x1234) == 0);
+    CHECK(Altaircam_put_Option(0, 0x0b, 1) == 0 && pretend_trigger == 0);   /* never one picture at a time */
+    CHECK(Altaircam_put_Option(0, 0x06, 1) == 0 && pretend_other == 1);     /* other options untouched */
+    CHECK(Altaircam_put_ExpoTime(0, 20000) == 0 && pretend_expo == 20000);
+    last_event = 0;
+    pretend_fire(0x0004, 0);
+    CHECK(last_event == 0 && pretend_pulls == 1);                      /* not asked for: taken and dropped */
+    CHECK(Altaircam_Trigger(0, 1) == 0 && pretend_trigger == 0);
+    pretend_fire(0x0004, 0);
+    CHECK(last_event == 0 && pretend_pulls == 2);                      /* begun before it was asked for */
+    usleep(12000); Altaircam_Trigger(0, 1); usleep(12000);             /* asked again: the first asking stands */
     pretend_fire(0x0004, 0);                                           /* EVENT_IMAGE */
+    CHECK(last_event == 0x0004);
+    last_event = 0; pretend_fire(0x0004, 0); CHECK(last_event == 0);   /* one picture for one asking */
+    Altaircam_Trigger(0, 1); Altaircam_Trigger(0, 0); usleep(25000);
+    pretend_fire(0x0004, 0); CHECK(last_event == 0);                   /* called off */
+    Altaircam_Trigger(0, 1); usleep(25000); pretend_fire(0x0004, 0);
     CHECK(got_rc == 0 && got.width == 1280 && got.height == 960);
     CHECK(got.flag == 0 && got.seq == 0 && got.timestamp == 0);        /* nothing invented */
     CHECK(buf[0] == 16);                                               /* bits passed through */
     pretend_fire(0x0005, 1);                                           /* EVENT_STILLIMAGE */
     CHECK(got_rc == 0 && got.width == 1280 && got.flag == 0);
     pretend_disconnect = 1;
+    Altaircam_Trigger(0, 1); usleep(25000);
     pretend_fire(0x0004, 0);                                           /* a failed pull keeps its code */
     CHECK(got_rc == (HRESULT)0x8001011f && got.width == 0 && got.height == 0);
     pretend_fire(0x0081, 0);                                           /* EVENT_DISCONNECTED reaches the driver */

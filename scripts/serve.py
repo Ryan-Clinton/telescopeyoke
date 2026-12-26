@@ -21,10 +21,12 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import json
+import math
 import shutil
 from urllib.parse import parse_qs, unquote, urlparse
 
 import clouds
+import companion
 import config
 import records
 import schedule
@@ -210,11 +212,48 @@ def run_now(names=None):
     return status
 
 
+def kit_lines(now=None):
+    """What PHD2 and Ekos last said, for the lines under "Doing now" (the owner, 26 December 2026): the guiding
+    over its last two minutes while PHD2 is guiding, from its own log, and Ekos's last focus tonight."""
+    now, lines = now or time.time(), []
+    try:
+        logs = sorted((config.DATA / "cache" / "phd2-home" / "PHD2").glob("PHD2_GuideLog_*.txt"),
+                      key=lambda p: p.stat().st_mtime)
+        if logs and now - logs[-1].stat().st_mtime < 60:
+            log = companion.GuideLog(logs[-1:])
+            begun = log.sessions[-1][0] if log.sessions and log.sessions[-1][1] is None else None
+            steps = [d for t, d in log.steps if begun and t >= max(begun, now - 120)]
+            seen = [d for d in steps if d is not None]
+            scale = log.at(begun)[0] if begun else None
+            if seen and scale:
+                rms = math.sqrt(sum(d * d for d in seen) / len(seen)) * scale
+                lines.append(f'PHD2 guiding: {rms:.1f}" RMS over the last 2 min'
+                             + (f", star lost in {len(steps) - len(seen)} of {len(steps)} pictures"
+                                if len(seen) < len(steps) else ""))
+            elif steps:
+                lines.append("PHD2: guide star lost")
+    except Exception:
+        pass            # a line for the page, never a reason for it to stop
+    try:
+        import ekos
+        path = ekos.here() / "last-focus.json"
+        focus = json.loads(path.read_text(encoding="utf-8"))
+        if now - path.stat().st_mtime < 12 * 3600 and focus.get("hfr") and focus.get("end"):
+            curve = ", ".join(f"{h:.2f} at {c}" for h, c in focus.get("points", []))
+            at = time.strftime("%H:%M", time.gmtime(path.stat().st_mtime))
+            lines.append(f"Ekos's last focus, {at} UT: HFR {focus['hfr']:.2f} at {focus['end']}"
+                         + ("" if focus.get("verified") else " (not verified)") + (f" · sweep: {curve}" if curve else ""))
+    except Exception:
+        pass
+    return lines
+
+
 def status_forever(seconds=2):
     """Keep web/status.json describing the newest imaging run, so the page can
     show how far it has got without being rebuilt."""
     target = WEB / "status.json"
     system, checked, notes, discovery = None, 0.0, [], None
+    kit, kit_at = [], 0.0
     names = {t["id"]: t["name"] for t in sky.load_targets()}
     while True:
         try:
@@ -222,6 +261,9 @@ def status_forever(seconds=2):
             status["pictures"] = pictures()
             status["scope_age"] = age(WEB / "scope.jpg") if host.webcam_on("show_picture") else None
             status["schedule"] = schedule.view()
+            if time.time() - kit_at > 10:
+                kit, kit_at = kit_lines(), time.time()
+            status["kit"] = kit
             # The system checks open a connection to INDI, so do them less often.
             if time.time() - checked > 15:
                 system, checked = system_status(status.get("age")), time.time()
