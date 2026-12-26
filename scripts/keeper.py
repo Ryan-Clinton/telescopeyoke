@@ -752,18 +752,44 @@ def reset(say=print):
         return False
 
 
+def unplugged_for_rain():
+    """Whether the camera went unread because the kit was unplugged to be covered: nothing of it is on USB, and it
+    is recorded bagged or the rain watch says rain. Bagging takes the USB lead out of the laptop (the owner, 26
+    December 2026: the keeper called that a cooler fault, told the phone, and would have cooled it again)."""
+    import kitwatch
+    import newhardware
+    import rain
+    import records
+    if newhardware.usb_inventory():
+        return False
+    seen = records.read(rain.WATCH_BEAT, {}) or {}
+    return kitwatch.status().get("state") == "bagged" or (
+        seen.get("state") in ("here", "due") and time.time() - (seen.get("t") or 0) < 900)
+
+
 def recover(fault, say=print, sleep=time.sleep, tell=None, again=None):
     """One try, by itself, after a cooler fault: the camera left closed
     FAULT_REST_S, its controller reset, then the keeper started afresh (this
     process becomes it), with every check as before. A fault it may not try,
     or a second one, stays shut. Either way the phone is told. `stop` calls
-    it off."""
+    it off. A camera unplugged for the rain is no fault: nothing is tried or
+    told, and `start` cools it as on any night, watched."""
     import altair
     import jobs
     import records
     if tell is None:
         import notify
         tell = notify.send
+
+    def covered():
+        if fault.get("kind") != altair.UNREAD or not unplugged_for_rain():
+            return False
+        records.write(config.DATA / altair.FAULT_FILE, {**fault, "cleared_at": time.time()})
+        recovery_is("cancelled")
+        say("camera: unplugged with the rest of the kit for the rain; ./ty keeper start when it is plugged in again")
+        return True
+    if covered():
+        return False
     if not may_recover(fault):
         recovery_is("failed")
         tell(f"The camera's cooler stays off: {fault.get('reason')}. Not one to try again unattended; "
@@ -782,6 +808,8 @@ def recover(fault, say=print, sleep=time.sleep, tell=None, again=None):
     while (left := at + altair.FAULT_REST_S + 5 - time.time()) > 0:
         say(f"camera: closed after the cooler fault, tried again in {left / 60:.0f} min (./ty keeper stop calls it off)")
         sleep(min(SAY_EVERY_S, left))
+        if covered():           # recorded bagged since
+            return False
     recovery_is("resetting")
     if not reset(say):
         recovery_is("failed")

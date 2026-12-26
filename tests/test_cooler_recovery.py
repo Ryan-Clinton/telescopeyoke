@@ -18,6 +18,9 @@ def rig(monkeypatch, tmp_path, pretend_time):
     monkeypatch.setattr(keeper, "running", lambda: False)
     monkeypatch.setattr(keeper.signal, "signal", lambda *a: None)
     did = []
+    monkeypatch.setattr("newhardware.usb_inventory", lambda: ["the camera"])
+    monkeypatch.setattr("kitwatch.KIT", tmp_path / "kit.json")
+    monkeypatch.setattr("rain.WATCH_BEAT", tmp_path / "rain-watch.json")
     monkeypatch.setattr(keeper, "reset", lambda say=print: did.append(("reset", time.time())) or True)
     return did
 
@@ -106,3 +109,17 @@ def test_the_wait_ends_for_what_is_due(monkeypatch):
     assert not schedule.wait_for_cooler(lambda s: None, None, {"id": 1, "label": "a", "deadline": "past"})
     monkeypatch.setattr(schedule, "load", lambda: [{"id": 2, "label": "b", "status": "queued", "not_before": "past"}])
     assert not schedule.wait_for_cooler(lambda s: None, None, {"id": 1, "label": "a"})
+
+
+@pytest.mark.parametrize("bagged, rain, on_usb, fault", [
+    (True, None, [], False), (False, "here", [], False), (False, "due", [], False),
+    (False, "dry", [], True), (True, "here", ["the camera"], True), (False, None, [], True)])
+def test_unplugged_to_be_covered_from_rain_is_no_fault(rig, monkeypatch, tmp_path, bagged, rain, on_usb, fault):
+    monkeypatch.setattr("newhardware.usb_inventory", lambda: on_usb)
+    records.write(tmp_path / "kit.json", {"state": "bagged" if bagged else "out"})
+    if rain:
+        records.write(tmp_path / "rain-watch.json", {"t": time.time(), "state": rain})
+    altair.latch_fault("not read", kind=altair.UNREAD)
+    assert bool(go(rig)) is fault
+    assert bool(rig) is fault           # else nothing told, nothing reset, nothing cooled
+    assert altair.fault_latched()["cleared_at"]
