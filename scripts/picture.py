@@ -42,7 +42,8 @@ import stacking
 # Each palette's red, green and blue filters (Siril's RGB composition tutorial); one filter is a mono picture.
 PALETTES = {"OSC": ("OSC",), "Ha": ("Ha",), "L": ("L",),
             "RGB": ("R", "G", "B"), "LRGB": ("R", "G", "B"),
-            "HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII")}
+            "HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII"),
+            "SHH": ("SII", "Ha", "Ha")}     # asked for by name: SII and Ha, where there is no OIII yet
 CFA = " -cfa -equalize_cfa -debayer"   # Siril's OSC_Preprocessing script
 RESTACK = False                        # --restack passed on to the other computer
 GAIN = None                            # --gain: only the frames at this gain, the picture named for it
