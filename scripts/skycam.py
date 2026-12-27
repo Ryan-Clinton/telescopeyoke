@@ -540,6 +540,7 @@ def settled(look, was, margin=0.1):
 
 def watch(cal, site, every, until=None, say=print):
     import activity
+    import alert
     with activity.job("skycam", kind="service") as job, OnTheSky():
         was, failed = None, 0
         while until is None or datetime.now() < until:
@@ -556,6 +557,7 @@ def watch(cal, site, every, until=None, say=print):
                     raise SystemExit("the security camera has given no look six times running") from None
             else:
                 now = settled(found, was)
+                alert.cleared(now, say)
                 if now != was:
                     job.milestone(lines(found)[0])
                     was = now
@@ -577,6 +579,7 @@ def watch_plain(outline, site, every, until=None, say=print):
     watch(). None when `until` came first. 26 December 2026: cloud and rain, the telescope bagged, and the owner
     wanted the sky watched by this camera, which had refused since a skyline sweep."""
     import activity
+    import alert
     with activity.job("skycam", kind="service") as job, OnTheSky():
         was, failed = None, 0
         while until is None or datetime.now() < until:
@@ -596,6 +599,7 @@ def watch_plain(outline, site, every, until=None, say=print):
                 size = list(bursts[0][0][0].shape[::-1])
                 n = len(drifting(one, two, sky_mask({"size": size, "sky": outline})))
                 now = by_count(n)
+                alert.cleared(now, say)
                 words = f"security camera {datetime.now():%H:%M}: {now}, {n} stars moving across its view (no map yet)"
                 say(words)
                 if now != was:

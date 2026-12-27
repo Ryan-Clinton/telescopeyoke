@@ -12,6 +12,13 @@ import skycam
 import skywatch
 from broadcast import scopecam
 
+
+@pytest.fixture(autouse=True)
+def no_real_call(monkeypatch):
+    """A clear look in a test never flashes the person's lights nor rings their phone."""
+    import alert
+    monkeypatch.setattr(alert, "cleared", lambda *a, **k: None)
+
 SITE = {"latitude": 51.4779, "longitude": -0.0015}
 SIZE = [1280, 960]
 T = 1797790000.0        # 20 December 2026, 18:06 UT

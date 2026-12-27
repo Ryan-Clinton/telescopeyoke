@@ -724,6 +724,43 @@ def wake(words, every=WAKE_EVERY, times=WAKE_TIMES, say_it=print, sleep=time.sle
     return None
 
 
+SKY_CALLED = CACHE / "sky-called.json"     # the sky last told of while bagged: one call for each clear spell
+CLEAR_WORDS = "The sky has cleared. The telescope is still bagged: take the bag off to go on."
+
+
+def cleared(sky, say_it=print, kit=None):
+    """The sky has cleared over a bagged telescope: fetch the person, by the call room's lights (green), a Telegram
+    message and the phone's alarm until they answer. Once a clear spell; cloud makes the next one new. 27 December
+    2026: it cleared at 23:27, one silent message went, and half an hour of clear sky was lost ("you were supposed
+    to flash the lights"). Returns the thread, or None when there is nothing to tell."""
+    import kitwatch
+    import records
+    kit = kit or kitwatch.status()
+    if kit.get("state") != "bagged" or sky not in ("clear", "cloud"):
+        return None
+    before = records.read(SKY_CALLED, {}) or {}
+    records.write(SKY_CALLED, {"sky": sky, "t": time.time()})
+    if sky != "clear" or (before.get("sky") == "clear" and before.get("t", 0) >= (kit.get("since") or 0)):
+        return None
+
+    def lights():
+        flash(settings().get("call_room", "Living room"), "Green", say_it=say_it)
+
+    def telegram():
+        import notify
+        notify.send(CLEAR_WORDS)
+
+    def fetch():
+        for part in (lights, telegram, lambda: wake(CLEAR_WORDS, say_it=say_it, kind="clear")):
+            try:
+                part()
+            except Exception as error:      # one failing never stops the others
+                say_it(f"  clear sky call: {error}")
+    thread = threading.Thread(target=fetch, daemon=True)
+    thread.start()
+    return thread
+
+
 def room_lights(bridge, room):
     """The lights the bridge puts in the room named `room` (the Hue app's
     room, matched whole, ignoring case), never by the lights' own names:
