@@ -522,6 +522,10 @@ not move enough" (25 px wanted, 4.77"/px).
   calibration with north already taken up by a north GoTo of several arcminutes first.
 - Record: `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-26_195149.txt`.
 
+Later the same night (00:21 to 00:41, IC 405, 2 s guide pictures): Dec held to 0.5 to 1.7" RMS under PHD2, against about 2.5 to 2.9"
+between 21:07 and 21:35. Single jumps of more than 8" are still unexplained, and which axis they start on is not established. The frames lost
+after that were lost to cloud, not to Dec ([the night's figures](nights/2026-12-26/guiding.md)).
+
 ## Current state (13 December 2026)
 
 Supersedes the 11 December section below where they differ. The rows for

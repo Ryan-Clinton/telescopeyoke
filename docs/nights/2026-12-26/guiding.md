@@ -99,3 +99,13 @@ All figures at the true scale, 9.55" a guide pixel; those given for 20:50-21:00 
 found in November, 2 x 2 binned, USB speed 0, streaming 2 s frames. PHD2 reaches it through an INDI driver that started with its own
 settings (full size, one picture at a time, 1 s), and those of November were not carried over before its first use. They were put
 back one at a time, after each stall. The last, the 2 s exposure, is set by `phd2.py` from the next run that starts PHD2 (SII, about 23:56).
+
+## 00:21 to 01:09, at the 2 s exposure (IC 405, SII)
+
+- PHD2 at 2 s from the start of this run. RMS from 00:21 to 00:41: RA 1.3 to 2.2", Dec 0.5 to 1.7", guide star SNR about 88. Far
+  better than the 3.4 to 4.2" in RA of 21:07 to 21:35, but the target stood elsewhere in the sky by then, so the exposure alone is not shown to be the cause.
+- Not a complete cure: single jumps of more than 8" have been seen since 21:07, cause unknown.
+- Lost to cloud, not to guiding: from 22:26 before the first bagging; 00:42 to 00:56 (SNR down to 11, star lost, SII frames 11 to 15);
+  SNR falling from 84 to 46 at about 01:07, and no guide star found at 01:09 as the run was stopped to park.
+- After the long slew at 00:15 the stars trailed for 2 to 3 minutes while the RA slack was taken up.
+- Kept: 15 SII frames of 120 s.
