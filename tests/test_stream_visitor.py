@@ -26,3 +26,9 @@ def test_a_dark_garden_is_brightened_beside_a_lit_window():
     assert out[500, 500, 0] == 40 and scopecam.useful(out) and not scopecam.useful(night)
     day = np.full((870, 1274, 3), 120, np.uint8)
     assert (scopecam.lifted(day) == day).all()
+
+
+def test_a_window_inside_the_crop_is_painted_out_as_the_feed_is_read():
+    s = {"crop": (0, 0, 1, 1), "turn": 0, "hide": [(0.5, 0.0, 1.0, 0.5)]}
+    assert "drawbox=x=50:y=0:w=50:h=40:color=black:t=fill" in scopecam.filters(s, (100, 80))
+    assert "drawbox" not in scopecam.filters({"crop": (0, 0, 1, 1), "turn": 0}, (100, 80))

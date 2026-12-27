@@ -4,7 +4,9 @@ Shown only once [stream] camera_crop in config.toml says which part of the
 picture is the telescope: [left, top, right, bottom] as shares of the
 picture once it is turned (camera_turn, 0 or 180). Everything outside it (the
 house's doors and windows) is cut off as the feed is read, so it never
-reaches the stream.
+reaches the stream. A window left inside the crop is painted black as the
+feed is read: camera_hide, a list of [left, top, right, bottom] as shares of
+the cropped picture.
 
 One ffmpeg reads the feed on its own thread, without sound. Nothing waits for
 it, and it never touches the camera's lights: a picture too dark to show the
@@ -39,6 +41,7 @@ def settings():
     if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
         return None
     return {"crop": (left, top, right, bottom), "turn": int(found.get("camera_turn", 0)),
+            "hide": [tuple(float(v) for v in box) for box in found.get("camera_hide", [])],
             "feed": "sub" if found.get("camera_feed") == "sub" else "main"}
 
 
@@ -61,7 +64,9 @@ def filters(s, size=SIZE, fps=FPS):
     left, top, right, bottom = s["crop"]
     turn = "hflip,vflip," if s["turn"] == 180 else ""
     return (f"fps={fps},{turn}crop=iw*{right - left:.4f}:ih*{bottom - top:.4f}:iw*{left:.4f}:ih*{top:.4f},"
-            f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]}")
+            f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]}"
+            + "".join(f",drawbox=x={round(a * size[0])}:y={round(b * size[1])}:w={round((c - a) * size[0])}"
+                      f":h={round((d - b) * size[1])}:color=black:t=fill" for a, b, c, d in s.get("hide", ())))
 
 
 def command(source, s, size=SIZE, one=False):
