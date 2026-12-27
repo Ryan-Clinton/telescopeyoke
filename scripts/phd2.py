@@ -716,6 +716,9 @@ SIM_PROFILE = {             # PHD2's own simulated camera and mount (wx config t
     "/profile/1/SimCam/nr_hot_pixels": (3, 0),  # 16 Dec 2026: it chose a hot pixel as its star and lost it
     "/profile/1/SimCam/seeing_scale": (4, 2.5),  # FWHM 2.5": its default star sat at the 1.5 px HFD floor (lost again and again), 4" too rough to settle
     "/profile/1/camera/pixelsize": (4, 3.75),   # with the focal length, PHD2's pixel scale (1.03"/px)
+    # Its pretend stars come out at 1.5 to 1.8 px some days, on PHD2's own floor of 1.5: four frames in ten were "low HFD"
+    # and guiding never settled (18 and 27 December 2026). Here only; the real profile keeps PHD2's figure.
+    "/profile/1/guider/StarMinHFD": (4, 1.0),
 }
 
 
