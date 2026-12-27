@@ -13,6 +13,7 @@ Beside the recording, in seconds of it:
      "zone": "UTC",                  how its clock was marked, GMT when not said
      "ticker": [[2160, 2215]]}       when the old streams' news line rolled along the bottom
 
+`"speed": 128` on a piece is used in place of the rule's own speed.
 `"card": false` leaves a gap without one, where the conversation around it says
 enough. A night that YouTube has in several videos is one edit (the owner, 27 December
 2026): a plan of plans, in order, with a card for each time between them:
@@ -34,6 +35,7 @@ from broadcast import streamlook as look
 
 AT_ONCE = 4                # ffmpegs, two threads each
 CHUNK_S = 240              # a long stretch is made in parts of this much recording, side by side
+KEYS_FROM = 128           # from this speed a recording's key frames alone are used
 BADGE = (728, 994)         # left of the clock: "coming up", on its right, can be long enough to reach it
 FPS = 30
 
@@ -126,7 +128,9 @@ def make(plan, video, folder, n, part):
         # A stream sent in 720p, as when the upload fell behind, is brought up to the size everything is drawn at.
         graph = (f"[0:v]scale={look.WIDTH}:{look.HEIGHT}[full];{chain};[clean]{hide + ',' if hide else ''}setpts=(PTS-STARTPTS)/{speed},fps={FPS}[s];"
                  f"[s][1:v]overlay={BADGE[0]}:{BADGE[1]}[o]")
-        args = ["-threads", "2", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", "-i", str(video),
+        # YouTube's recordings have a key frame every 5 s or so, about what 128x shows: the rest need no decoding.
+        keys = ["-skip_frame", "nokey"] if speed >= KEYS_FROM else []
+        args = ["-threads", "2", *keys, "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", "-i", str(video),
                 "-i", str(folder / f"badge{speed}.png"), *extra, "-filter_complex", graph, "-map", "[o]", "-an",
                 "-t", f"{(end - start) / speed:.3f}"]
     done = subprocess.run(["nice", "ffmpeg", "-loglevel", "error", "-y", *args, *video_args],
