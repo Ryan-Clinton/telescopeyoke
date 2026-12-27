@@ -103,6 +103,7 @@ COMMANDS = {
     "skylineexport.py": ("local_write", {}, {}),   # the skyline as files for other programs; reads it only
     "skysweep.py": ("hardware", {"stitch": "local_write", "skyline": "local_write", "use": "local_write",
                                  "selftest": "local_write"}, DRY),   # probe and run steer the security camera
+    "emergencypark.py": ("hardware", {}, {}),     # the run stopped, the camera told to warm, the tube sent home
     "patrol.py": ("hardware", {"--analyse": "local_write", "--sweep": "local_write"},
                   {"--plan": "read_only", "--dry-run": "read_only"}),
     "planet.py": ("hardware", {"--restack": "local_write"}, DRY),
@@ -194,7 +195,7 @@ TY = {"run": "hardware"}
 TY_READS = {"capabilities", "status", "context", "doctor", "night", "targets", "target", "session",
             "observing", "rigs", "characterise", "candidates", "discovery", "spot", "research", "outlook"}
 TY_VALUED = {"--limit", "--kind", "--frames"}
-TY_PASSES = {"mount": "mount.py", "tonight": "tonight.py", "shoot": "shoot.py", "focus": "focus.py",
+TY_PASSES = {"emergency-park": "emergencypark.py", "mount": "mount.py", "tonight": "tonight.py", "shoot": "shoot.py", "focus": "focus.py",
              "solve": "solve.py", "restack": "restack.py", "console": "console.py", "watch-run": "runwatch.py",
              "agent-report": "agentlog.py", "streak": "streak.py",
              "lucky": "lucky.py", "moon": "moon.py", "collimation": "collimation.py", "onboard": "onboard.py",

@@ -27,11 +27,21 @@ KEEP_GOING = re.compile(r"keep (going|busy|yoursel)|until (they are|it'?s|its|al
                         r"shedule|schedule (them|it|up)", re.I)
 
 
+# "Park it" from the owner (27 December 2026: "you park it there and then, regardless of any schedule").
+PARK = re.compile(r"\bpark (it|the (tele)?scope|the mount|now)\b|^\W*(emergency )?park\W*$", re.I)
+NOT_PARK = re.compile(r"\b(why|did|don.?t|do not|never|when|if|should|before)\b", re.I)
+
+
 def main():
     try:
         payload = json.loads(sys.stdin.read() or "{}")
     except Exception:
         payload = {}
+    said = str(payload.get("prompt") or "")
+    if len(said) < 200 and PARK.search(said) and not NOT_PARK.search(said):
+        print("PARK IT NOW: your very next action is `./ty emergency-park`, alone and in the foreground, before any reply, "
+              "look-up or other command. It stops whatever is running, starts the camera warming and sends the scope home. "
+              "If it says NOT parked, tell the owner in one line at once: they are standing at the telescope.")
     if KEEP_GOING.search(str(payload.get("prompt") or "")):
         print("The owner is asking for work to go on until it is all done. Record it: ./ty jobs --busy-until "
               "HH:MM \"their words\" (the Stop hook then sends you back whenever nothing runs or is queued), "

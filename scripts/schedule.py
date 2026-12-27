@@ -2211,18 +2211,18 @@ def warm_up(mark, problems):
 
 
 @transaction
-def close_steps(now, left=()):
+def close_steps(now, left=(), queued=True, why="the night was ended"):
     """The schedule says what happened at the night's end (22 December 2026:
     the step stopped by it still read "running", and the next "queued", in
     the pretend night): the step running is left out as interrupted, unless
     its process could not be stopped, and every queued step is left out,
-    the night ended."""
+    the night ended (`queued` False, the emergency park: they stay queued)."""
     plan = load()
     for step in plan["steps"]:
         if step["status"] == "running" and not (step.get("pid") and int(step["pid"]) in left):
-            step.update(status="skipped", finished=now, interrupted=True, why="the night was ended")
-        elif step["status"] == "queued":
-            step.update(status="skipped", finished=now, why="not started: the night was ended")
+            step.update(status="skipped", finished=now, interrupted=True, why=why)
+        elif step["status"] == "queued" and queued:
+            step.update(status="skipped", finished=now, why=f"not started: {why}")
     save(plan)
 
 

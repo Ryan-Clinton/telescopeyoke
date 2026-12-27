@@ -211,6 +211,7 @@ a missed one fails only when that line runs.
 | [`doctor.py`](../scripts/doctor.py) | What is installed and connected |
 | [`onboard.py`](../scripts/onboard.py) | How far a first setup has got |
 | [`newhardware.py`](../scripts/newhardware.py) | Notices and identifies new devices |
+| [`emergencypark.py`](../scripts/emergencypark.py) | "Park it": stops the schedule and whatever holds the mount, tells the camera to warm without waiting for it, and sends the mount home at once; says so, here and on the phone, when it cannot. What is queued stays queued |
 | [`kitwatch.py`](../scripts/kitwatch.py) | Where the kit is: `--out` at the setup's first step, `--in` on the person's word (and then stops the outdoor watchers), and nothing else |
 | [`realsnapshot.py`](../scripts/realsnapshot.py) | The real install's files noted before a test run and checked after, from outside it |
 | [`readiness.py`](../scripts/readiness.py) | Is it ready to be left: each check read from what runs and what tonight's steps kept (outside, rain watch, clock, camera, focus, polar, darks, schedule, frames, then the streams) |

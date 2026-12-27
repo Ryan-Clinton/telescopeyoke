@@ -118,7 +118,7 @@ moon`, and the camera through `ty lucky capture` and `ty collimation`. Anything 
 
 ## Commands that move the telescope
 
-`mount.py goto | point | zenith | home | compensate | directions`, and `shoot.py` (which
+`emergencypark.py` (home, at once), `mount.py goto | point | zenith | home | compensate | directions`, and `shoot.py` (which
 re-centres), `patrol.py` (through those two; not with `--plan`, `--analyse` or `--dry-run`), `focus.py --field` (which goes to a bright star to focus on), `polaralign.py`, `polaris.py find` and `align`, `landmark.py check`, `horizon.py`. `mount.py drift` and `shoot.py --assist` change
 a motor's creep rate. `mount.py stop` is always allowed.
 
@@ -140,6 +140,9 @@ a motor's creep rate. `mount.py stop` is always allowed.
    the mount at a time: `may_move` holds it for the first to move it and
    that command's children, and refuses anyone else's move with
    `MOUNT_IN_USE`; never work round that hold either.
+   **"Park it" is `./ty emergency-park`, at once and alone**, before any
+   reply or other command, whatever the schedule is doing (the owner, 27
+   December 2026). When it says NOT parked, tell them there and then.
 2. **The web server and the MCP server are read-only.** No motion, no
    capture, no writes; do not add any without authentication designed first.
    The control console (`console.py`) is the one place with buttons, and it
