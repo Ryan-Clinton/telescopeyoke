@@ -110,7 +110,7 @@ A ruler on the up-down bolt (about 35 mm from the pivot if it is an M8) and the 
 
 Code: when both are good, the guide should take three fresh pictures before it says so.
 
-With the owner: voice samples, played by day; the diagrams drawn again (they dislike the present ones); the drafts of the page
+With the owner: voice samples, played by day; the diagrams drawn again (they dislike the old ones; their drawing code is in the KStars clones at tag `before-20261227b/bolt-guide-only`); the drafts of the page
 and of the note to the KStars developers, to read; the second outside review.
 
 ### The filter science: built on 21 November, still to prove on the sky
@@ -620,10 +620,10 @@ the desktop's `D:` for the owner to watch; on their approval upload it, make it 
 night's working files from the laptop; make its original streams private, never deleted.
 How the edit is made: [streaming.md](../streaming.md#editing-the-recording-afterwards). Streams from before
 `cache/stream-log.jsonl` have no log, so they are sorted from the picture with the small scripts in `cache/recording/`
-(`look.sh`, `dig.py`, `talk.py`, `unread.py`); its `nights.json` lists the 93 streams by night, 26 nights in all.
+(`look.sh`, `dig.py`, `talk.py`, `unread.py`); its `nights.json` lists 93 of the 97 streams by night (four of 19 November were missed by it, and put away after), 26 nights in all.
 Good pictures only: no setting up, focusing, alignment or test screens, and no second run of the same target (the owner
 of 1 December's first cut: "a lot of nonsense in that one").
-The old streams are all done (27 December 2026): 93 streams over 26 nights, all private; 16 nights have an edit up, and
+The old streams are all done (27 December 2026): 97 streams over 26 nights, all private; 16 nights have an edit up, and
 10 had nothing worth keeping. What is left is each new night's stream, by the same routine, cut from its log
 (`cache/stream-log.jsonl`): the first one also shows whether the log, and the stream without its rolling line, work as
 meant. `finish.sh` does the steps after approval, `get.sh` fetches and sorts a night, `scrap.sh` puts away one with
