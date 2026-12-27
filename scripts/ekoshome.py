@@ -2,11 +2,13 @@
 
 It is started over the link to Ekos, or (`--window`) by its own button, which is the way for the branch offered to KStars: that
 has no command of ours. Every run on the real mount is kept in cache/ekosmount/home-runs/, with what was tested and what came of it."""
+import math
 import re
 import time
 
 import config
 import kstarsdev
+from interface import Refusal
 
 # The last thing True home says, for a KStars built before 28 December 2026: since then its log has a line of its own for the end.
 ENDED = "True home ended:"
@@ -15,6 +17,8 @@ ENDS = re.compile(r"Done\.|Stopped|Not measured|Measured only|No mount|This moun
 TITLE = "True Home"
 # Degrees that may be left on either axis. Ekos calls home done under 0.15; the pretend mount has no slack, and has to do better.
 LEFT, LEFT_SIM = 0.15, 0.05
+FOUND, FOUND_SIM = 0.1, 0.05        # and how near it has to find a home put out on purpose
+PUT_OUT_MOST = 1.0      # degrees that home is put out on purpose, at most: near home nothing can be in the way
 
 
 def night_site(site):
@@ -40,6 +44,32 @@ def passed(said, limit):
     return bool(said) and said[-1].startswith("Done") and bool(now) and max(float(now[1]), float(now[2])) <= limit
 
 
+def found_out(said):
+    """What True home measured home to be out by, RA and Dec with their signs, and its margin; None before that."""
+    got = re.search(r"Home is (-?[\d.]+)° out in RA and (-?[\d.]+)° in declination(?:, give or take ([\d.]+)°)?", " ".join(said))
+    return got and [float(x) if x else None for x in got.groups()]
+
+
+def as_put_out(result, limit, say):
+    """Whether it found what home had been put out by, on top of what was left before."""
+    should = [result["left_before"][axis] + by for axis, by in zip(("ra", "dec"), result["put_out"])]
+    result["should_find"], found = should, result["found"]
+    good = bool(found) and all(abs(a - b) <= limit for a, b in zip(found, should))
+    say("  {} it should find {:+.2f}° and {:+.2f}° (the put-out and what was left before), within {:g}°: ".format(
+        "ok  " if good else "FAIL", *should, limit) + ("{:+.2f}° and {:+.2f}°".format(*found[:2]) if found else "it found nothing"))
+    return good
+
+
+def left_before(mount):
+    """What the last findhome, still in force, left home out by: a run put out on purpose starts from there and not from nothing."""
+    import json
+    try:
+        fit = json.loads(mount.HOME_FILE.read_text(encoding="utf-8"))
+        return {"ra": fit["ra_home_error_deg"], "dec": fit["dec_home_error_deg"], "margin": fit["ra_home_sigma_deg"]} if fit["fits"] else None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
 def home_moved(said):
     """Whether home is, or may be, somewhere else than it was: every error kept was measured against the old one."""
     return any(text.startswith(("Home is set", "Home was set")) or "Home is set" in text or "may have been set" in text for text in said)
@@ -51,6 +81,69 @@ def mount_now(client):
     client.pump(1)
     items = (client.props.get((indimount.DEVICE, "TELESCOPE_PARK_POSITION")) or {}).get("items") or {}
     return {"counts": indimount.counts_of(client), "park": [float(items[axis]) for axis in ("PARK_RA", "PARK_DEC") if axis in items]}
+
+
+def put_out(client, scope, site, ra, dec, say, timeout=180):
+    """Home set wrong on purpose by this many degrees of each axis, for True home to find: the mount is driven off its home by its
+    counts and home is set there. RA goes a degree too far east first, so that it ends turning west with its slack taken up, as
+    tracking leaves it. It says how far the motors turned; how far the tube did is for the stars. Returns the two, in degrees."""
+    import indimount
+    device = indimount.DEVICE
+    if not (abs(ra) <= PUT_OUT_MOST and abs(dec) <= PUT_OUT_MOST) or not (ra or dec):
+        raise Refusal("INVALID_REQUEST", f"--put-out RA DEC: degrees, at most {PUT_OUT_MOST:g} on each axis and not both 0")
+    client.pump(1)                      # what the driver has is told one by one
+    if indimount.home_switch(client) is None:
+        raise Refusal("INVALID_REQUEST", "This driver cannot set home: [mount] eqmod_driver")
+    turns = [float(client.get(device, "STEPPERS", name) or 0) for name in ("RASteps360", "DESteps360")]
+    home = mount_now(client)
+    if not indimount.at_pole_home(home["counts"], turns[1]):
+        raise Refusal("GOTO_REFUSED", "Only from home: ./ty mount home first")
+    west = 1 if site["latitude"] > 0 else -1
+    places = [[at + side * degrees * turn / 360 for at, side, degrees, turn in zip(home["counts"], (west, 1), out, turns)]
+              for out in ((ra - 1, dec), (ra, dec))]
+
+    def wait(what, done):
+        end = time.monotonic() + timeout
+        while not done():
+            scope.still_allowed()
+            if time.monotonic() > end:
+                raise Refusal("SLEW_TIMED_OUT", f"{what} was not done in {timeout} s")
+            client.pump(0.5)
+
+    def parked(is_so):
+        client.set(device, "TELESCOPE_PARK", **{"PARK" if is_so else "UNPARK": "On"})
+        client.pump(1)
+        wait("Parking" if is_so else "Unparking", lambda: client.props[(device, "TELESCOPE_PARK")]["state"] != "Busy" and
+             client.get(device, "TELESCOPE_PARK", "PARK" if is_so else "UNPARK") == "On")
+
+    def park_at(place):
+        client.set(device, "TELESCOPE_PARK_POSITION", PARK_RA=round(place[0]), PARK_DEC=round(place[1]))
+        client.pump(1)
+        if any(abs(a - b) > 2 for a, b in zip(mount_now(client)["park"], place)):
+            raise Refusal("GOTO_REFUSED", "EQMod did not take the place to go to")
+    set_there = False
+    with scope.stopped_if_it_fails():
+        try:
+            parked(False)
+            for place in places:
+                park_at(place)
+                parked(True)
+                parked(False)
+            client.set(device, "TELESCOPE_TRACK_STATE", TRACK_OFF="On")
+            client.pump(1)
+            before = mount_now(client)["counts"]
+            if any(abs(a - b) > 50 for a, b in zip(before, places[1])):
+                raise Refusal("GOTO_REFUSED", f"It stopped at counts {before}, not {places[1]}: home is as it was")
+            set_there = indimount.home_set_here(client, lambda text: None)
+            if not set_there:
+                raise Refusal("GOTO_REFUSED", "EQMod did not set home there: ./ty mount status before anything else")
+        finally:
+            if not set_there:
+                client.set(device, "TELESCOPE_PARK_POSITION", PARK_RA=home["park"][0], PARK_DEC=home["park"][1])
+    out = [side * (at - was) / turn * 360 for at, was, side, turn in zip(before, home["counts"], (west, 1), turns)]
+    say("  Home put out on purpose: RA {:+.0f} counts ({:+.3f}°, west +), Dec {:+.0f} counts ({:+.3f}°)".format(
+        (before[0] - home["counts"][0]), out[0], before[1] - home["counts"][1], out[1]))
+    return out
 
 
 def tested():
@@ -68,6 +161,8 @@ class Runs:
         self.session, self.args, self.say = session, args, say
         self.window, self.pressed = args.window, bool(args.window and pretend)
         self.pictures = session.home / "pictures"
+        for old in self.pictures.glob("*.png") if self.pressed else ():      # those of the run before are not this one's
+            old.unlink()
 
     def start(self, hours, check):
         if not self.window:
@@ -99,6 +194,16 @@ class Runs:
             import kstarswindow as kw
             kw.press("Stop", under=kw.find(TITLE, "dialog"))
 
+    def failed(self):
+        """Stopped if it can be, without hiding what went wrong first."""
+        try:
+            if self.pressed:
+                import kstarswindow as kw
+                kw.screen(self.pictures / "failed.png")
+            self.stop()
+        except Exception as error:      # noqa: BLE001  the first fault is the one raised
+            self.say(f"  True home could not be told to stop: {error}")
+
     def picture(self, name):
         if self.pressed:
             import kstarswindow as kw
@@ -118,11 +223,19 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
         say("  " + note)
     client = pretend.indi if pretend else indi.Indi(port=MOUNT_PORT)
     client.wait_for(indimount.DEVICE, "CURRENTSTEPPERS", 10)
+    # The pretend mount's polar axis stands east of the pole, which turns the RA axis's zero with it.
+    was_left = left_before(mount) if not pretend else {
+        "ra": pretend.now[0] + pretend.now[2] * math.sin(math.radians(site["latitude"])), "dec": pretend.now[1]}
+    if args.put_out and not was_left:
+        raise Refusal("INVALID_REQUEST", "--put-out starts from a home that has been measured: ./ty mount findhome first")
+    put = put_out(client, scope, site, *args.put_out, say) if args.put_out else None
+    if put and not pretend:
+        mount.forget_pointing()
     if pretend and (args.measure or args.window):        # a park position of someone's own has to be there after it
         park = mount_now(client)["park"]
         client.set(indimount.DEVICE, "TELESCOPE_PARK_POSITION", PARK_RA=park[0] + 100000, PARK_DEC=park[1] + 100000)
     result = {"at": time.time(), "tested": tested(), "site_latitude": site["latitude"], "dec": args.dec, "measure_only": args.measure,
-              "by_window": args.window, "before": mount_now(client), "said": []}
+              "by_window": args.window, "put_out": put, "left_before": was_left, "before": mount_now(client), "said": []}
     session.live.tell("align_set_all_settings", **({"alignExposure": 2} if pretend else camera_settings(args, pretend)))
     time.sleep(2)
     runs, over = Runs(session, args, pretend, say), []
@@ -166,7 +279,7 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
             time.sleep(1)
             runs.picture("5-measured-only" if args.measure else "3-done")
     except BaseException:
-        runs.stop()
+        runs.failed()
         time.sleep(1)
         raise
     finally:
@@ -177,7 +290,10 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
             result.update(ended=time.time(), after=mount_now(client), why=why)
         except (OSError, indi.IndiError) as error:
             result.update(ended=time.time(), after=None, why=why or str(error))
-        result["passed"] = bool(good and not why and (passed(result["said"], LEFT_SIM if pretend else LEFT) if not args.measure else
+        result["found"], agrees = found_out(result["said"]), True
+        if put:
+            agrees = as_put_out(result, FOUND_SIM if pretend else FOUND, say)
+        result["passed"] = bool(good and agrees and not why and (passed(result["said"], LEFT_SIM if pretend else LEFT) if not args.measure else
                                                       bool(over) and over[0].startswith("Measured only") and not moved))
         keep(session.home / "last-home.json", result)
         if not pretend:

@@ -1120,6 +1120,8 @@ def main():
     parser.add_argument("--gain", type=float, default=1500)
     parser.add_argument("--dec", type=float, default=40, help="home: the declination of its places")
     parser.add_argument("--measure", action="store_true", help="home: measure only; home stays as it is")
+    parser.add_argument("--put-out", type=float, nargs=2, metavar=("RA", "DEC"), help="home: first set home wrong by these degrees, on "
+                        "purpose, for True home to find (RA west +; at most 1). Ended before home is right again, it is run again without this")
     parser.add_argument("--window", action="store_true", help="home: started by True Home's own button, by a person, or with --sim "
                         "by itself, with pictures of it: for a KStars without our commands")
     parser.add_argument("--guide", action="store_true", help="focus: the guide scope's camera, focused by hand")

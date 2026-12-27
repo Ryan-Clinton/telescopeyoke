@@ -57,20 +57,39 @@ def _below(node, deep=40):
                 yield from _below(child, deep - 1)
 
 
+def windows():
+    """What is open, as role and name: said when something is not found."""
+    atspi, seen = _atspi(), []
+    desktop = atspi.get_desktop(0)
+    for app in (desktop.get_child_at_index(n) for n in range(desktop.get_child_count())):
+        for top in (app.get_child_at_index(n) for n in range(app.get_child_count())) if app else ():
+            if top:
+                seen.append((top.get_role_name(), top.get_name()))
+    return seen
+
+
+def screen(path):
+    """All of the display, for when something went wrong."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size", "{}x{}".format(*SIZE), "-i",
+                    os.environ["DISPLAY"], "-frames:v", "1", "-update", "1", str(path)], timeout=20)
+
+
 def find(name, role=None, under=None, timeout=15):
     """The first thing of this name (and role, as "push button"); what has just closed is passed over."""
     atspi, end = _atspi(), time.monotonic() + timeout
     while True:
         try:
             for node in _below(under or atspi.get_desktop(0)):
-                if (node.get_name() or "").replace("&", "") == name and (role is None or node.get_role_name() == role):
+                # A window's title has the program's name after it.
+                if (node.get_name() or "").replace("&", "").removesuffix(" — KStars") == name and (role is None or node.get_role_name() == role):
                     return node
         except Exception as error:      # noqa: BLE001  a window closed while it was looked through
             last = error
         else:
             last = None
         if time.monotonic() > end:
-            raise TimeoutError(f"KStars shows no {role or 'thing'} called {name!r}" + (f" ({last})" if last else ""))
+            raise TimeoutError(f"KStars shows no {role or 'thing'} called {name!r}; its windows: {windows()}" + (f" ({last})" if last else ""))
         time.sleep(0.5)
 
 
@@ -84,7 +103,7 @@ def press(name, role=None, under=None):
 def picture(name, path):
     """The window of this name, as it looks now."""
     atspi = _atspi()
-    box = find(name).get_component_iface().get_extents(atspi.CoordType.SCREEN)
+    box = find(name, "dialog").get_component_iface().get_extents(atspi.CoordType.SCREEN)
     width, height = min(box.width, SIZE[0] - box.x) // 2 * 2, min(box.height, SIZE[1] - box.y) // 2 * 2
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size", f"{width}x{height}", "-i",

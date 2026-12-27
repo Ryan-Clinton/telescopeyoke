@@ -1,10 +1,12 @@
 """ekoshome.py without KStars or kit: how True home's end is told, and what counts as passed."""
+import contextlib
 import time
 from types import SimpleNamespace
 
 import ekoshome
 import ekosmount
 import pytest
+from interface import Refusal
 
 CHECKED = "Checked: home was 0.61° out in RA and 0.01° in declination, and is now {}° and {}° out."
 DONE = "Done. The mount is parked at its true home."
@@ -62,6 +64,7 @@ def run(monkeypatch, tmp_path):
     import mount
     kept, forgotten, told = {}, [], []
     monkeypatch.setattr(mount, "plan_survey", lambda *a, **k: ([-4, -3, -2, -1, 1, 2, 3, 4], []))
+    monkeypatch.setattr(mount, "HOME_FILE", tmp_path / "none.json")
     monkeypatch.setattr(mount, "forget_pointing", lambda: forgotten.append(1))
     monkeypatch.setattr(indi, "Indi", lambda **k: SimpleNamespace(wait_for=lambda *a: None, close=lambda: None))
     monkeypatch.setattr(ekoshome, "mount_now", lambda client: {"counts": (1, 2), "park": [5.0, 6.0]})
@@ -69,7 +72,7 @@ def run(monkeypatch, tmp_path):
     monkeypatch.setattr(ekosmount, "keep", lambda path, result: kept.update({path.parent.name: dict(result)}))
     monkeypatch.setattr(ekoshome.time, "sleep", lambda s: None)
 
-    def go(said, why=None, window=False, measure=False):
+    def go(said, why=None, window=False, measure=False, put_out=None):
         def follow(session, scope, minutes, seen, done):
             for text in said:
                 seen(f'True home: "{text}"')
@@ -77,7 +80,7 @@ def run(monkeypatch, tmp_path):
         monkeypatch.setattr(ekosmount, "follow", follow)
         session = SimpleNamespace(home=tmp_path, live=SimpleNamespace(tell=lambda kind, **k: told.append(kind)),
                                   kstars=SimpleNamespace(poll=lambda: None))
-        args = SimpleNamespace(dec=40, window=window, measure=measure, gain=1, exposure=2)
+        args = SimpleNamespace(dec=40, window=window, put_out=put_out, measure=measure, gain=1, exposure=2)
         good = ekoshome.true_home(session, SimpleNamespace(stop=lambda: None), {"latitude": 51}, None, args, lambda text: None)
         return good, kept["home-runs"], forgotten, told
     return go
@@ -97,3 +100,76 @@ def test_cut_short_after_home_was_set_it_is_no_pass_and_the_old_errors_go(run):
 def test_a_person_starts_it_in_the_window(run):
     good, _, forgotten, told = run(["Measured only: home is as it was."], window=True, measure=True)
     assert good and not forgotten and "true_home_start" not in told
+
+
+class Eqmod:
+    """EQMod's park, park position and home, in counts; `misses`: how far from the place asked for a park ends."""
+
+    def __init__(self, misses=0):
+        self.at, self.misses, self.went, self.homes = [8388608.0, 9532608.0], misses, [], 0
+        self.props = {("EQMod Mount", "TELESCOPE_PARK"): {"state": "Ok", "items": {"PARK": "On", "UNPARK": "Off"}},
+                      ("EQMod Mount", "TELESCOPE_PARK_POSITION"): {"state": "Ok", "items": {"PARK_RA": 1.0, "PARK_DEC": 2.0}},
+                      ("EQMod Mount", "TELESCOPE_HOME"): {"state": "Ok", "items": {"SET": "Off"}},
+                      ("EQMod Mount", "STEPPERS"): {"state": "Ok", "items": {"RASteps360": 4576000, "DESteps360": 4576000}}}
+
+    def pump(self, seconds):
+        pass
+
+    def get(self, device, name, element):
+        if name == "CURRENTSTEPPERS":
+            return self.at[element.startswith("DE")]
+        return self.props.get((device, name), {"items": {}})["items"].get(element)
+
+    def set(self, device, name, **items):
+        if name == "TELESCOPE_HOME":
+            self.homes, self.at = self.homes + 1, [8388608.0, 9532608.0]
+            self.props[device, "TELESCOPE_PARK_POSITION"]["items"].update(PARK_RA=self.at[0], PARK_DEC=self.at[1])
+        elif name == "TELESCOPE_PARK":
+            self.props[device, name]["items"] = {"PARK": "Off", "UNPARK": "Off", **items}
+            if "PARK" in items:
+                self.at = [x + self.misses for x in self.props[device, "TELESCOPE_PARK_POSITION"]["items"].values()]
+                self.went.append(tuple(self.at))
+        elif (device, name) in self.props:
+            self.props[device, name]["items"].update(items)
+
+
+SCOPE = SimpleNamespace(still_allowed=lambda: None, stopped_if_it_fails=contextlib.nullcontext)
+
+
+def test_home_is_put_out_by_the_counts_and_the_slack_is_taken_up():
+    client = Eqmod()
+    out = ekoshome.put_out(client, SCOPE, {"latitude": 51}, 0.5, -0.5, lambda text: None)
+    assert out == pytest.approx([0.5, -0.5], abs=1e-4) and client.homes == 1
+    first, last = client.went
+    assert first[0] < 8388608 - 6300 and last[0] == 8388608 + 6356      # past it to the east, then west to it
+    assert last[1] == 9532608 - 6356
+
+
+def test_home_is_left_alone_when_it_cannot_be_put_out_as_asked():
+    client = Eqmod(misses=400)
+    with pytest.raises(Refusal):
+        ekoshome.put_out(client, SCOPE, {"latitude": 51}, 0.5, 0.5, lambda text: None)
+    assert not client.homes and client.props["EQMod Mount", "TELESCOPE_PARK_POSITION"]["items"] == {"PARK_RA": 1.0, "PARK_DEC": 2.0}
+    away = Eqmod()
+    away.at[0] += 5000
+    for client, by in ((away, (0.5, 0.5)), (Eqmod(), (3, 0)), (Eqmod(), (0, 0))):
+        with pytest.raises(Refusal):
+            ekoshome.put_out(client, SCOPE, {"latitude": 51}, *by, lambda text: None)
+        assert not client.went and not client.homes
+
+
+def test_what_it_found_is_read_with_its_signs():
+    assert ekoshome.found_out(["Home is -0.61° out in RA and 0.01° in declination, give or take 0.03°."]) == [-0.61, 0.01, 0.03]
+    assert ekoshome.found_out(["Measuring at 8 places."]) is None
+
+
+@pytest.mark.parametrize("found, good", [([0.53, -0.46, 0.03], True), ([0.5, -0.65, 0.03], False), ([-0.53, 0.46, 0.03], False), (None, False)])
+def test_what_was_left_before_counts_with_what_was_put_out(found, good):
+    result = {"left_before": {"ra": 0.03, "dec": -0.02}, "put_out": [0.5, -0.5], "found": found}
+    assert ekoshome.as_put_out(result, 0.1, lambda text: None) is good
+    assert result["should_find"] == pytest.approx([0.53, -0.52])
+
+
+def test_home_is_put_out_only_from_one_that_was_measured(run):
+    with pytest.raises(Refusal):
+        run([DONE], put_out=[0.5, 0.5])

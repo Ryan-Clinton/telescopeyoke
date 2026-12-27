@@ -707,14 +707,19 @@ def build_of(driver):
     return f"{file}, sha256 {hashlib.sha256(Path(file).read_bytes()).hexdigest()[:16]}" + (f", {commit}" if commit else "")
 
 
+def home_switch(client):
+    """What EQMod's "set home" is called: SET, or HOME_SET in the older build the pretend mount is; None with a build that cannot."""
+    return next((name for name in ("SET", "HOME_SET") if client.get(DEVICE, "TELESCOPE_HOME", name) is not None), None)
+
+
 def home_set_here(client, say):
     """The mount counts from its pole home where it stands: for a tube put home by hand with the mount left on, whose
     counts are still those of where it was. EQMod's own "set home" (our build of 1.7): nothing turns. True once the
     counts read home; False with a build that cannot, or that refused (it does while the mount moves or tracks)."""
-    if client.get(DEVICE, "TELESCOPE_HOME", "SET") is None:
+    if (switch := home_switch(client)) is None:
         return False
     turn = float(client.get(DEVICE, "STEPPERS", "DESteps360") or STEPS_360)     # the mount's own gears
-    client.set(DEVICE, "TELESCOPE_HOME", SET="On")
+    client.set(DEVICE, "TELESCOPE_HOME", **{switch: "On"})
     for _ in range(10):
         client.pump(0.5)
         if at_pole_home(counts_of(client), turn):

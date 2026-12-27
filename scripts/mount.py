@@ -2651,8 +2651,10 @@ def keep_pointing(survey):
 def forget_pointing():
     """Home has just been recorded somewhere else (direct.py): every axis
     reading has moved by the difference, and a pointing error or home
-    measured against the old one would be added to a home already moved."""
-    for gone in (POINTING_FILE, HOME_FILE):
+    measured against the old one would be added to a home already moved. A
+    findhome broken off before it goes too: EQMod counts home the same
+    wherever it is set, so its places would be taken for the new home's."""
+    for gone in (POINTING_FILE, HOME_FILE, HOME_PARTIAL):
         gone.unlink(missing_ok=True)
 
 

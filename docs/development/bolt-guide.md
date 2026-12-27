@@ -153,7 +153,7 @@ The tube was also sent home on a rain estimate while the owner was turning a bol
     ./ty indimount serve            EQMod, first (our build: config.toml, [mount] eqmod_driver)
     ./ty ekosmount bolts --learn    the learning program, then turns by amount
     ./ty ekosmount bolts            straight to the numbers; `ekosmount voice` and `quiet` for the speech
-    ./ty ekosmount home             True home; --measure stops once measured
+    ./ty ekosmount home             True home; --measure stops once measured; --window by its own button; --put-out RA DEC first sets home wrong on purpose
     ./ty ekosmount bolts --sim      any of them on a pretend mount (`home --sim`; `bolts --sim --cloud 70`)
 
 Leave `--step` alone: shorter turns measure worse. `./ty kstarsdev` builds, installs and tests the copy of KStars in `~/kstars-dev`.
@@ -184,5 +184,12 @@ east, which lets the gears' slack back in. New: it waits for each answer of the 
 mount has stopped, and it says so if it could not be; it gives way to the guider, the Scheduler, captures and the other alignment tools; it runs only with the Sun
 6° below the horizon; closing its window stops it; "Done" is said only of a home that was checked; and it has "Measure only". On
 mounts made of solid parts, turned by matrices and not by the fit's own sums, home is found to 0.06°. Not yet run on the simulators or the real mount.
+
+**True home by its own window, and home put out on purpose (27 December 2026, late).** Until then every pretend run was started by a command only `ours`
+has, so the branch offered to KStars had never been run from end to end. `./ty ekosmount home --sim --window` presses its own buttons on a display
+nobody sees and keeps the pictures. `--put-out RA DEC` sets home wrong by a known amount first, by the motor counts, and the run passes only if
+that is what it finds. `./ty mount jog`, which the plan had named for it, refuses an RA or a one-way step at home. Found on the way: a `findhome` broken off before home
+was set could have had its places used again after it, as EQMod counts home the same wherever it is set; they are now dropped with the old home's
+other figures.
 
 The tests still owed, those that need stars apart from those that don't: [outstanding tests](ekos-sky-test.md). What is still to do is in [the owner's jobs](../agents/owner-jobs.md#the-bolt-guide-and-true-home-from-26-december-2026).

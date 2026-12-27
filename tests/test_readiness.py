@@ -155,6 +155,11 @@ def test_findhome_keeps_its_places_only_for_the_same_home_and_deployment(monkeyp
     assert mount.kept_home_rows(["direct", 5], 40) == rows
     assert mount.kept_home_rows(["direct", 6], 40) == []
     assert mount.kept_home_rows(["direct", 5], 30) == []
+    # Home set by EQMod reads the same counts as before: only forgetting them keeps the old home's places out.
+    monkeypatch.setattr(mount, "POINTING_FILE", tmp_path / "pointing.json")
+    monkeypatch.setattr(mount, "HOME_FILE", tmp_path / "home.json")
+    mount.forget_pointing()
+    assert mount.kept_home_rows(["direct", 5], 40) == []
     records.write(mount.HOME_PARTIAL, {"reference": ["direct", 5], "dec_deg": 40, "saved": 999.0, "rows": rows})
     assert mount.kept_home_rows(["direct", 5], 40) == []
 
