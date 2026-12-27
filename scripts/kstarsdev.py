@@ -10,6 +10,7 @@ of the system's (its INDI is older than KStars needs) is used or changed.
     ./ty kstarsdev test testbolttuner               run a test that is built
 """
 import argparse
+import fcntl
 import os
 import re
 import subprocess
@@ -29,13 +30,17 @@ CONFIGURE = ["cmake", "-B", TREE, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Debug", "-D
 
 
 def inside(*argv):
-    """The command that runs `argv` in the SDK, among the libraries built for it."""
-    return ["flatpak", "build", f"--filesystem={HOME}", f"--env=TMPDIR={TMP}", "--env=LD_LIBRARY_PATH=/app/lib",
+    """The command that runs `argv` in the SDK, among the libraries built for it. It ends with whatever started it: on 27 December
+    2026 builds that had been stopped left their compilers running, 20 at once, and the laptop ran out of memory."""
+    return ["flatpak", "build", "--die-with-parent", f"--filesystem={HOME}", f"--env=TMPDIR={TMP}", "--env=LD_LIBRARY_PATH=/app/lib",
             "--env=PKG_CONFIG_PATH=/app/lib/pkgconfig:/app/share/pkgconfig", str(APP), *argv]
 
 
 def run(argv, seen):
-    going = subprocess.Popen(inside(*argv), cwd=SOURCE, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    # In the slice that ~/.config/systemd/user/kstarsdev.slice holds to 11 GB, with whatever else is built there.
+    held = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--slice=kstarsdev.slice",
+            "env", "DBUS_SESSION_BUS_ADDRESS=disabled:"]     # with a session bus flatpak moves itself out of the slice
+    going = subprocess.Popen([*held, *inside(*argv)], cwd=SOURCE, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     for line in going.stdout:
         print(line, end="")
         seen(line)
@@ -45,7 +50,9 @@ def run(argv, seen):
 
 def build(targets):
     TMP.mkdir(exist_ok=True)
-    with activity.job("kstars-build", steps=["configuring", "compiling"]) as job:
+    with activity.job("kstars-build", steps=["configuring", "compiling"]) as job, open(TMP / "build.lock", "w") as alone:
+        # One build at a time, whoever asks: CORES is what the laptop has the memory for.
+        fcntl.flock(alone, fcntl.LOCK_EX)
         warnings = []
 
         def seen(line):
