@@ -46,7 +46,7 @@ owner's own turns by feel on 1 November, before the dials. It was taken out: the
 | The same, by `polaralign` | not compared | 6.3' and 5.7' after the first round; 4.5' and 3.9' after the second. **Under 3' has not been shown** |
 | Waiting out a cloud | yes, 70 s | Pictures lost to cloud while following the bolts were waited for. One lost among the first three: not met since the change |
 | True home | yes, 0.00° left | **Worked once**: 0.61° out in RA, 0.01° in Dec before; 0.01° and 0.01° after; 0.03° and 0.01° by `findhome` |
-| The mount's own creep told apart from a bolt | in KStars's unit test | Not tried |
+| The mount's own creep told apart from a bolt | in KStars's unit test, both hemispheres | Not tried; the fault itself is in that night's log ("Creep" below) |
 
 True home's check looks again in four of the eight directions it measured, so it shows that home was set where the measurement put it; it is not
 an independent measurement. That came minutes later: `./ty mount findhome`, our separate measurement, eight places from 19:44, found home out by
@@ -59,6 +59,10 @@ After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' w
 
 - **Creep.** Ekos puts every movement after the third picture down to the bolts. With nobody believed to be touching them its left-right figure crept
   0.18' a minute east; it had been live for 38 minutes, so up to 7' of the gap.
+- **Creep at its worst: a mount standing still.** Found in the 18:13 run's log on 27 December: for the first 45 or so live pictures the tube did not
+  move in the sky while RA ran on by 0.48°, and the guide's figures went from -12.0', -0.5' to +34.4', -27.5' with no bolt turned. Working out what Ekos
+  shows for a still tube gives -11.8', -0.6' to +32.3', -27.3'. That fits slack in the RA gears being taken up after the last slew, which ended the other way
+  from tracking; the slack itself was not measured. The bolts being learned then were judged by those figures.
 - **A short turn.** All that night's guide runs used 20° between pictures, 40° in all (the command's own setting is 30°; the agent chose 20°).
   By calculation a quarter of an arcminute of tube shift at one picture then moves the left-right answer 3 to 5'. A fresh measurement by
   the guide at 19:20 still differed from ours by about 6½' left-right and 3½' up-down, which a third of an arcminute at the middle picture would explain. **That is a fit to the figures, not a proof.**
@@ -85,7 +89,7 @@ stars found the brightest ring is measured as `focus.py` does (`ringsize.cpp`): 
 whole translatable phrases; the ring measured off the screen's thread (0.25 s on 20 megapixels); Qt's speech named in the README and the Debian list; two passages for
 their online manual (branch `ekos-speak` in `~/kstars-dev/docs`, a clone of `kstars-docs-kde-org`); the email and the merge request
 (`~/ryanclinton.uk/notes/2026-12-26/kstars-voice-draft.md`, `kstars-voice-merge-request.md`). Still to do before a merge request: pictures of both boxes, and
-the owner trying this version, as their rules want it tested by its author first. The style check is `~/kstars-dev/astyle-env`. The other four pieces have not had this check.
+the owner trying this version, as their rules want it tested by its author first. The style check is `~/kstars-dev/astyle-env`. True home, the driver and drift have had it since; learned bolts has not.
 On about 150 real pictures in focus some bright stars with haloes read as rings; Ekos finds many stars in such pictures, and then its own figure is said.
 No real picture from far out of focus was kept to try it on. `./ty boltsim --focus`: 19, 10, 4.3, 2.5, 1.5 coming in, 2.5 past it. This branch has not been on the real mount. One build tree serves every branch: `git switch` and build
 before `./ty kstarsdev install`. Nothing is sent without the owner's word.
@@ -96,7 +100,8 @@ before `./ty kstarsdev install`. Nothing is sent without the owner's word.
   much under 1'](https://forum.indilib.org/forum/general/8602-new-polar-alignment-scheme-and-features.html), or half that (2021).
 - Creep: in that second thread a user warned that a badly tracking mount shifts the star "without you doing anything". NINA's three-point plugin had it too:
   its [version 2.2.9.0](https://github.com/isbeorn/nina.plugin.polaralignment/blob/master/PolarAlignment/Changelog.md) models the tracking, so time spent
-  adjusting no longer drifts the reading. Read how it does it before working more on our own creep fix.
+  adjusting no longer drifts the reading. Read on 27 December: it takes perfect tracking as given and uses only the picture's centre, which Ekos did
+  already. Neither can tell a mount that isn't tracking from a bolt; ours can, by the picture's rotation.
 - Tube shift, called flexure: blamed for changing answers in Ekos and PHD2 threads. No one found who puts a figure on it for a short turn.
 - Nobody found reporting a gap as big as our 11' put down to Ekos's sums, on current versions. The old fault that doubled the error
   ([bug 434171](https://bugs.kde.org/show_bug.cgi?id=434171), 2021) is marked fixed.

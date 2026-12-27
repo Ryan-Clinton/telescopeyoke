@@ -471,6 +471,21 @@ def check_bolts(session, scope, pretend, error, result, seen, say):
         good.append(near(-over, -up, e, h))
         say(f"  {'ok  ' if good[-1] else 'FAIL'} bolts turned to {e * 60:+.1f}', {h * 60:+.1f}': it says "
             f"up {up:+.1f}, east {over:+.1f}")
+    # The mount stands still for a minute with the bolts untouched, as the real one did for two after its last slew on
+    # 26 December 2026, when the left-right figure ran from -12' to +34'.
+    before = result["numbers"][-1][1:] if result["numbers"] else (99, 99)
+    pretend.indi.set(EQMOD, "TELESCOPE_TRACK_STATE", TRACK_OFF="On")
+    try:
+        follow(session, scope, 1, seen, lambda: False)
+    finally:
+        pretend.indi.set(EQMOD, "TELESCOPE_TRACK_STATE", TRACK_ON="On")
+    since = len(result["numbers"])
+    follow(session, scope, 1, seen, lambda: len(result["numbers"]) >= since + 4)
+    after = result["numbers"][-1][1:] if len(result["numbers"]) > since else (-99, -99)
+    crept = [b - a for a, b in zip(before, after)]
+    good.append(max(map(abs, crept)) < 1)
+    say(f"  {'ok  ' if good[-1] else 'FAIL'} not tracking for a minute (15'), bolts untouched: "
+        f"the numbers moved by {crept[0]:+.1f} and {crept[1]:+.1f}")
     return all(good)
 
 

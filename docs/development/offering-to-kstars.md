@@ -41,5 +41,5 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 | Spoken | 27 December 2026. Left: pictures of both boxes, the results of the full tests, the owner's own try of it |
 | Driver "this is home" | 27 December 2026, against [INDI's list](offering-to-indi.md). Left: its test on the mount |
 | True home | 27 December 2026. Left: a picture of its window, the full tests and a run on the simulators, and test 7 on the owner's mount. After the driver |
-| Drift | not yet |
+| Drift | 27 December 2026. Left: the full tests, a run on the simulators, and test 4 on the owner's mount |
 | Learned bolts | not yet |
