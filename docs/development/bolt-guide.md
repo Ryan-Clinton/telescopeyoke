@@ -128,4 +128,4 @@ Leave `--step` alone: shorter turns measure worse. `./ty kstarsdev` builds, inst
 - The first outside review (25 December) is applied. The second is owed, on what changed on 26 December.
 - Here: `ekosmount.py` (the real mount), `boltsim.py` and `ekosmount.py --sim` (pretend ones), `ekospolar.py` (the link to Ekos), `kstarsdev.py`.
 
-What is still to do is in [the owner's jobs](../agents/owner-jobs.md#the-bolt-guide-and-true-home-from-26-december-2026).
+The next clear gap's tests, in order: [the test plan](ekos-sky-test.md). What is still to do is in [the owner's jobs](../agents/owner-jobs.md#the-bolt-guide-and-true-home-from-26-december-2026).
