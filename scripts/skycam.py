@@ -381,12 +381,11 @@ def capture(n=FRAMES, camera=None, secs=None):
             i += 1
 
 
-def picture(image, look, path):
+def picture(image, look, path, cal=None):
     """The stack brightened, each judged star ringed: green seen, red
     missing. Only the sky is kept: the houses beside it are not."""
     import cv2
-    cal = calibration()
-    mask = sky_mask(cal)
+    mask = sky_mask(cal or calibration())
     low, high = np.percentile(image[mask][::7], [1, 99.8])
     grey = np.clip((cv2.GaussianBlur(image.astype(np.float32), (0, 0), 0.8) - low * 0.8)
                    / max(high * 1.3 - low * 0.8, 1), 0, 1) ** 0.7 * 255
@@ -468,8 +467,12 @@ def newest_lines(now=None):
 
 
 class OnTheSky:
-    """The camera on its "sky" framing, back on "telescope" at the end. One
-    at a time (a lock), and not while the stream shows the telescope by it."""
+    """The camera on its "sky" framing (or another saved one), back on
+    "telescope" at the end. One at a time (a lock), and not while the stream
+    shows the telescope by it."""
+
+    def __init__(self, framing="sky"):
+        self.framing = framing
 
     def __enter__(self):
         import fcntl
@@ -489,13 +492,13 @@ class OnTheSky:
             raise SystemExit("the stream is showing the telescope through the security camera: left as it is")
         with reolink.Camera() as cam:
             views = {p["name"]: p["id"] for p in cam.presets()}
-            if not {"sky", "telescope"} <= set(views):
-                raise SystemExit('no "sky" and "telescope" framings saved in the camera (./ty gearcam preset save)')
+            if not {self.framing, "telescope"} <= set(views):
+                raise SystemExit(f'no "{self.framing}" and "telescope" framings saved in the camera (./ty gearcam preset save)')
             lights = cam.lights()
             if lights["spotlight"] or lights["ir"] != "Off":
                 cam.set_lights(spotlight=False, ir="Off")
             self.back = views.get("stream", views["telescope"])     # the stream's crop is for its own framing
-            cam.preset_goto(views["sky"])
+            cam.preset_goto(views[self.framing])
         time.sleep(5)           # it arrives and refocuses
         return self
 
@@ -573,14 +576,15 @@ def by_count(n):
     return "clear" if n >= PLAIN[0] else "patchy" if n >= PLAIN[1] else "cloud"
 
 
-def watch_plain(outline, site, every, until=None, say=print, call=None):
+def watch_plain(outline, site, every, until=None, say=print, call=None, framing="sky"):
     """The watch while where the camera points is not known (it was taken off its stand): how many stars drift across
     the part of the picture that is sky. The first clear look finds the pointing again; that is returned, for
     watch(). None when `until` came first. 26 December 2026: cloud and rain, the telescope bagged, and the owner
-    wanted the sky watched by this camera, which had refused since a skyline sweep."""
+    wanted the sky watched by this camera, which had refused since a skyline sweep.
+    On another framing (27 December 2026, the west) it only counts: the map kept is the "sky" framing's."""
     import activity
     import alert
-    with activity.job("skycam", kind="service") as job, OnTheSky():
+    with activity.job("skycam", kind="service") as job, OnTheSky(framing):
         was, failed, asked = None, 0, time.time()
         while until is None or datetime.now() < until:
             began = time.time()
@@ -595,9 +599,11 @@ def watch_plain(outline, site, every, until=None, say=print, call=None):
                 if failed >= 6:
                     raise SystemExit("the security camera has given no look six times running") from None
             else:
-                one, two = (bumps(np.mean([f for f, _ in b], axis=0)) for b in bursts)
-                size = list(bursts[0][0][0].shape[::-1])
-                n = len(drifting(one, two, sky_mask({"size": size, "sky": outline})))
+                means = [np.mean([f for f, _ in b], axis=0) for b in bursts]
+                one, two = map(bumps, means)
+                here = {"size": list(means[0].shape[::-1]), "sky": outline}
+                n = len(drifting(one, two, sky_mask(here)))
+                picture(means[1], None, NEWEST, here)       # for judging by eye
                 now = by_count(n)
                 alert.cleared(now, say, room=call, since=asked)
                 words = f"security camera {datetime.now():%H:%M}: {now}, {n} stars moving across its view (no map yet)"
@@ -605,7 +611,7 @@ def watch_plain(outline, site, every, until=None, say=print, call=None):
                 if now != was:
                     job.milestone(words)
                     was = now
-                if now == "clear":
+                if now == "clear" and framing == "sky":
                     try:
                         return calibrate(outline, site, say, bursts)
                     except SystemExit as problem:
@@ -773,6 +779,8 @@ def main(argv=None):
                    "name), a message and the phone's alarm, whether or not the telescope is recorded bagged")
     w.add_argument("--sky", help="with no calibration: the corners of the sky, as calibrate takes them; stars are "
                                  "counted there until a clear look finds where the camera points")
+    w.add_argument("--framing", default="sky", help="another of the camera's saved framings (./ty gearcam preset save), "
+                   "with --sky: stars are counted there, with no map")
     a = sub.add_parser("at", help="the newest look's word on one direction")
     a.add_argument("alt", type=float)
     a.add_argument("az", type=float)
@@ -802,6 +810,12 @@ def main(argv=None):
         calibrate([[int(p) for p in pair.split(",")] for pair in args.sky.split()], site)
         return 0
     cal = calibration()
+    if args.cmd == "watch" and args.framing != "sky":
+        if not args.sky:
+            ap.error("--framing needs --sky, the corners of the sky in that view")
+        watch_plain([[int(p) for p in pair.split(",")] for pair in args.sky.split()], site, args.every,
+                    _until(args.until), call=args.call, framing=args.framing)
+        return 0
     if cal is None and args.cmd == "look":
         # Calibration places cloud by bearing; a plain picture still shows
         # cloud, gaps and whether it points at the ground (21 December 2026).
