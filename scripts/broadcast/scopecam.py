@@ -155,7 +155,7 @@ class ScopeCam:
 
 LIFT = 5, 70                # a dark garden is brightened up to so many times, towards this mean level of 255
 DIM_SHARE = 0.1             # the telescope against a dim wall, brightened, was 0.20 (27 December 2026)
-SEEN_S = 20                 # someone at the telescope stays on the picture so long after the camera last saw them
+SEEN_S = 20                 # someone at the telescope stays on the picture so long after they last moved
 
 
 class ScopeView(ScopeCam):
@@ -174,12 +174,19 @@ def lifted(picture):
     return np.clip(np.asarray(picture).astype(np.float32) * times, 0, 255).astype(np.uint8)
 
 
-class Visitor:
-    """Whether someone is at the telescope, by the camera's own person detection (gearcam.py watch uses the same),
-    asked every 3 s while `wanted`. Not known counts as nobody."""
+MOVE_SIZE = 80, 60          # the whole view this small, twice a second, is looked at for movement
+MOVED, CELLS = 5, 60        # someone there: this many cells changed by more than this many levels of 255, twice running
+#                             (27 December 2026: 17 at most in the empty garden, 500 and more with the owner in it)
 
-    def __init__(self, camera=None):
-        self.camera, self.wanted, self.seen_at = camera, False, 0.0
+
+class Visitor:
+    """Whether someone is at the telescope: movement in the camera's small feed, watched while `wanted`. The camera's
+    own person detection missed the owner in the dark garden (27 December 2026)."""
+
+    def __init__(self, source=_source, run=subprocess.Popen):
+        self.source, self.popen, self.process = source, run, None
+        self.wanted, self.seen_at = False, 0.0
+        self.usual, self.moving = None, 0
         self.stopped = threading.Event()
 
     def start(self):
@@ -189,23 +196,51 @@ class Visitor:
     def here(self, now=None):
         return (now or time.time()) - self.seen_at < SEEN_S
 
+    def look(self, small, now=None):
+        """One small grey picture against the usual one, which follows slowly."""
+        small = np.asarray(small, np.float32)
+        if self.usual is None:
+            self.usual = small
+        change = small - self.usual
+        self.usual = self.usual + 0.05 * change
+        cells = int((np.abs(change - np.median(change)) > MOVED).sum())     # less a change of the whole exposure
+        self.moving = self.moving + 1 if cells >= CELLS else 0
+        if self.moving >= 2:
+            self.seen_at = now or time.time()
+
     def run(self):
-        import reolink
         while not self.stopped.is_set():
             if self.wanted:
                 try:
-                    with (self.camera or reolink.Camera)() as cam:
-                        began = time.time()
-                        while self.wanted and not self.stopped.is_set() and time.time() - began < 1800:   # its login lasts an hour
-                            if cam._call("GetAiState", {"channel": 0})["value"]["people"]["alarm_state"]:
-                                self.seen_at = time.time()
-                            self.stopped.wait(3)
-                except (Exception, SystemExit):      # noqa: BLE001 - off, or busy: asked again in a while
-                    self.stopped.wait(30)
+                    self.read()
+                except (Exception, SystemExit):      # noqa: BLE001 - off, or busy: tried again in a while
+                    self.stopped.wait(15)
             self.stopped.wait(1)
+
+    def read(self):
+        address, _ = self.source("sub")
+        w, h = MOVE_SIZE
+        rtsp = ["-rtsp_transport", "tcp", "-timeout", "10000000"] if address.startswith("rtsp") else []
+        self.usual, self.moving = None, 0
+        self.process = self.popen(
+            ["ffmpeg", "-loglevel", "error", *rtsp, "-i", address, "-an", "-vf",
+             f"fps=2,scale={w}:{h}:flags=area:in_range=full:out_range=full,format=gray", "-f", "rawvideo", "-"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        try:
+            while self.wanted and not self.stopped.is_set():
+                data = self.process.stdout.read(w * h)
+                if len(data) < w * h:
+                    raise RuntimeError("the feed stopped")
+                self.look(np.frombuffer(data, np.uint8).reshape(h, w))
+        finally:
+            self.process.kill()
+            self.process.wait()
+            self.process.stdout.close()
 
     def stop(self):
         self.stopped.set()
+        if self.process is not None:
+            self.process.kill()
 
 
 def patches(picture, n=58):

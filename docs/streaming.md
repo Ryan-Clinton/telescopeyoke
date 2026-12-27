@@ -85,7 +85,7 @@ on recordings; in use from 17 December 2026 (first on air 20 December), started 
 - **The telescope's camera** (`broadcast/scopecam.py`): the Reolink, without
   sound, turned, the part of it `[stream] camera_crop` names (`[0, 0, 1, 1]` is all of it); with no
   crop set it is not read at all. Nothing in it is hidden (the owner, 27 December 2026). It is large while the telescope moves and
-  while the camera's own person detection sees someone at it, brightened at
+  while something moves in its view (someone at it), brightened at
   night, and read only then (and for the setup card). A picture too dark to
   see the telescope in is not shown, and its lights are never touched.
 - **Which is large** (`director.main_view`): the camera while the telescope
