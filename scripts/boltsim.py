@@ -6,6 +6,8 @@ aligned by doing only what the guide says, as someone at the bolts would.
     ./ty boltsim                      the EQ3 of the guide's list, 42' west and 24' too high
     ./ty boltsim --learn              its learning program first
     ./ty boltsim --spoken             by its spoken numbers alone, "U 1.2 E 2.3" (--aloud to hear them)
+    ./ty boltsim --voice "English (Scotland)"   only whether KStars still has that voice chosen after a restart
+    ./ty boltsim --window             KStars on this screen at the live numbers, to try its voices by hand until it is closed
     ./ty boltsim --rates -1.2 0.8     bolts that turn it otherwise than the list says
 
 It runs shut off from the real INDI server and Ekos's settings (ekospolar.py's
@@ -31,14 +33,17 @@ PARTS = {"": 0, "⅛": 1 / 8, "¼": 1 / 4, "⅜": 3 / 8, "½": 1 / 2, "⅝": 5 /
 MOST_TURNS = 40
 
 
-def kstars(aloud=False):
+def kstars(aloud=False, window=False):
     """The command that starts the KStars kstarsdev.py built, on the sealed network and D-Bus; `aloud`
-    lets it reach this computer's speech service."""
+    lets it reach this computer's speech service, `window` puts it on the X display."""
     app = HOME / ".var/app" / ekospolar.APP
     return ["flatpak", "build", "--die-with-parent", "--share=network", "--share=ipc", "--socket=session-bus",
-            f"--filesystem={kstarsdev.HOME}", f"--filesystem={HOME}", "--env=QT_QPA_PLATFORM=offscreen",
+            f"--filesystem={kstarsdev.HOME}", f"--filesystem={HOME}",
+            *(["--env=QT_QPA_PLATFORM=xcb", "--socket=x11"] if window else ["--env=QT_QPA_PLATFORM=offscreen"]),
             "--env=LD_LIBRARY_PATH=/app/lib", "--env=GSCDAT=/app/share/GSC", f"--env=HOME={HOME}", f"--env=XDG_CONFIG_HOME={app / 'config'}",
             *(["--filesystem=xdg-run/speech-dispatcher"] if aloud else []),
+            # A speech service of one's own, to see in its log what would be heard.
+            *([f"--env=SPEECHD_ADDRESS={os.environ['SPEECHD_ADDRESS']}"] if "SPEECHD_ADDRESS" in os.environ else []),
             f"--env=XDG_DATA_HOME={app / 'data'}", f"--env=XDG_CACHE_HOME={app / 'cache'}",
             str(kstarsdev.APP), "kstars"]
 
@@ -113,11 +118,27 @@ def asked(kind, payload):
         return payload["message"], ask
 
 
-def align(pretend, learn, east=False, spoken=False, aloud=False, say=print):
+def remembers(voice, again, say=print):
+    """Choose `voice` in KStars; or, started `again`, see whether it is still the one chosen."""
+    ekos = ekospolar.Simulated(say, HOME, kstars(True))
+    try:
+        if not again:
+            ekos.live.tell("align_set_all_settings", pAHSpeak=True, pAHVoice=voice)
+        at = len(ekos.live.said)
+        ekos.live.tell("align_get_all_settings")
+        _, got = ekos.live.wait(lambda kind, payload: payload["pAHVoice"] if isinstance(payload, dict) and "pAHVoice" in payload else None,
+                                20, at, "its settings")
+        say(f"{'after a restart' if again else 'chosen'}: {got!r}")
+        return 0 if got == voice else 1
+    finally:
+        ekos.close()
+
+
+def align(pretend, learn, east=False, spoken=False, aloud=False, voice=None, window=False, say=print):
     import mount
     site = config.example()["site"]
     began = time.monotonic()
-    ekos = ekospolar.Simulated(say, HOME, kstars(aloud))
+    ekos = ekospolar.Simulated(say, HOME, kstars(aloud or window, window))
     live = ekos.live
 
     def place(first=None):
@@ -134,11 +155,15 @@ def align(pretend, learn, east=False, spoken=False, aloud=False, say=print):
         say(f"  the pretend mount: {pretend}; its bolts have {pretend.slack} turn of slack")
         settings = {"pAHExposure": 2, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
                     "boltMount": MOUNT, "boltSpeak": spoken, "pAHSpeak": spoken,
+                    **({"pAHVoice": voice} if voice else {}),
                     "pAHDirection": "East" if east else "West"}
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
         at = len(live.said)
         live.tell("polar_refresh", value=2)
+        if window:
+            say("KStars is open at the live numbers, Speak not ticked. Close it to end")
+            return ekos.kstars.wait()
         if not spoken:          # the numbers alone need no bolt guide
             at, (text, ask) = live.wait(asked, 60, at, "its first instruction")
         if learn:
@@ -201,15 +226,23 @@ def main():
     parser.add_argument("--learn", action="store_true", help="run the guide's learning program first")
     parser.add_argument("--spoken", action="store_true", help="go by the numbers it says aloud, and press nothing")
     parser.add_argument("--aloud", action="store_true", help="with --spoken: let this computer be heard saying it")
+    parser.add_argument("--voice", metavar="NAME", help="the voice to choose; without --spoken, only see that KStars remembers it")
+    parser.add_argument("--window", action="store_true", help="show KStars on this screen, able to speak, and leave it to be tried by hand")
+    parser.add_argument("--again", action="store_true", help=argparse.SUPPRESS)      # --voice's own second start
     args = parser.parse_args()
     if os.environ.get("TY_POLAR_SEALED") == "1":
+        if args.voice and not args.spoken:
+            sys.exit(remembers(args.voice, args.again, lambda text: print(text, flush=True)))
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
-        sys.exit(align(pretend, args.learn, args.east, args.spoken, args.aloud, lambda text: print(text, flush=True)))
+        sys.exit(align(pretend, args.learn, args.east, args.spoken, args.aloud, args.voice, args.window, lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
     ekospolar.prepare(config.example()["site"], HOME)
-    sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME))
+    failed = ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME)
+    if args.voice and not args.spoken:
+        failed = failed or ekospolar.sealed([*sys.argv[1:], "--again"], Path(__file__).resolve(), HOME)
+    sys.exit(failed)
 
 
 if __name__ == "__main__":
