@@ -38,6 +38,30 @@ trip 2: "still outside, uncovered" said for 20 minutes after it was in). Then go
 through the causes these have had before, in order, and say the first one
 the checks point to.
 
+## When the software and the kit disagree
+
+The person's physical work is trusted, and on the owner's rig that is settled:
+40 times in December a session doubted it, and in 31 nothing was wrong with
+their setup (`docs/agents/kit-trust-tally.md`). Suspect the software first,
+and put it right without them:
+
+| What disagrees | What you do |
+|---|---|
+| No home recorded, or it was cleared | Handset-free links (`eqdir`, `wifi`): `./ty mount sethome`, on their word that it is set up. EQMod (`indi`) sets home as it starts; no `sethome` there |
+| The tube was put home by hand | Read `./ty mount status` before any move, then polar and true home as in every setup |
+| A device is not on USB | Look again a minute later (`./ty newhardware`). All of it gone together is the lead out, as when it is bagged: record what they said, and wait |
+| "Its 12 V lead may be out" | The figures: a sensor at its set point needs no power, and one that got colder had it |
+| A picture is blank or strange | Focus, pointing, the skyline, exposure and filter, cloud (the `focus` skill, "No stars"), then the security camera |
+| Where the kit is, or whether it is covered | `./ty kitwatch --status`, and nothing else |
+
+Record what they say as they say it (`./ty kitwatch --out`, `--bagged`, `--in`),
+so that no alarm or check goes on as if they had not. Ask about their kit only
+when evidence points at one part, and say the evidence in the question ("15
+pulses moved the star 3 px of 13, and only the ST4 lead carries them"). If you
+get it wrong, add a file and a row to the tally.
+
+## Before naming a cause or asking anything
+
 Before naming a cause or asking the person anything (2-3 December 2026:
 `docs/nights/2026-12-02/what-went-wrong.md`):
 

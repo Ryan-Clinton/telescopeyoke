@@ -5,8 +5,8 @@ its date and time (UT), in `cap-questions/`; this page is the index. The first
 version, the same evening, listed 10 and gave most outcomes as not recorded:
 the transcripts record them, and it had left several out.
 
-**15 times. In 13 the cap was offered as the reason for a blank picture. The
-cap was off in 10 of those, and in 3 nobody established whether it was. It was
+**16 times. In 14 the cap was offered as the reason for a blank picture. The
+cap was off in 11 of those, and in 3 nobody established whether it was. It was
 never found left on by mistake.** The other two were a readiness check and a
 question about darks. A question repeated within one incident counts once; its
 messages are listed in the file.
@@ -32,3 +32,8 @@ skill, "No stars". If it is raised again, add a file and a row.
 | [2026-12-08 21:29](cap-questions/2026-12-08-2129.md) | main | offered as a reason for a blank picture | off | Pointing |
 | [2026-12-12 17:04](cap-questions/2026-12-12-1704.md) | both | offered as a reason for a blank picture | off (main); guide scope not established | Focus |
 | [2026-12-14 19:18](cap-questions/2026-12-14-1918.md) | main | offered as a reason for a blank picture | off | Focus |
+| [2026-12-21 22:14](cap-questions/2026-12-21-2214.md) | main | offered as a reason for a blank picture | off | Passing cloud |
+
+Asking for the cap on so that darks can be taken (20 and 21 December) is not
+counted. Other questions about the owner's setup are in
+[the kit tally](kit-trust-tally.md).

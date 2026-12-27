@@ -126,9 +126,9 @@ motor turns. Home is taken from the motor counts the board has when it is
 switched on, so switch it on at home. On the owner's rig, "outside and
 plugged in" means their setup is done, the tube at home among it: with no
 home recorded (EQMod work, a restart), the agent runs `./ty mount sethome`
-at once without asking where the tube is. It asks only on evidence of a
-discrepancy (the counts not at power-on values, a clutch slip reported, a
-look that disagrees). After a clutch slip, the person puts it back at home
+at once without asking where the tube is. Counts that do not match are the
+agent's to put right (the `troubleshoot` skill, "When the software and the
+kit disagree"). After a clutch slip, the person puts it back at home
 by eye and, when they say it is there, the agent runs `./ty mount sethome`. The
 Dec direction is checked once, with the person watching
 (`./ty mount directions`), and kept until the motor is refitted; GoTo is

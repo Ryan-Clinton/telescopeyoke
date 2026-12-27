@@ -69,8 +69,10 @@ waiting, parking and the night's end, until the kit is recorded in
 (`./ty kitwatch --in` on the person's word, and only that). `schedule.py`'s guard (every 10 minutes) starts one if it
 is missing while the kit is recorded out, and tells the phone: the backstop,
 not the plan. Darks and mount work indoors are not this skill: no record, no
-watch. The person sets up their own kit: never ask about caps, counterweights,
-balance, dew shields, cables or the washers; look at the evidence first. 17 December 2026: no watch ran all night; neither
+watch. The person sets up their own kit: never ask or remind them about home,
+power, leads, caps, counterweights, balance, dew shields or the washers. What
+does not match is yours to put right (the `troubleshoot` skill, "When the
+software and the kit disagree"). 17 December 2026: no watch ran all night; neither
 this skill nor setup-routine.md said to start one.
 
 ## How to talk to them
@@ -103,7 +105,8 @@ with no polar check or home).
    the list before doing anything, as this rig's devices are known (the
    owner's: `docs/agents/owner-rig.md`); anything else is named and left
    alone. If what the person said disagrees with the list, the list is
-   what is plugged in: ask that one question before acting on either.
+   what is plugged in: look again a minute later before saying anything, as
+   a first look can be too early (1 December 2026).
    Never start a command for a device not on the list, or leave out one
    that is on it.
 2. Dry-run what the step will do (`--dry-run`); anything that fails, fails

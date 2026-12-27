@@ -48,7 +48,9 @@ next target, and other work held up the report).
    (its own words say how; what must wait gets a named owner). Services installed to run always stay. Then one
    reply: it is shut down, and what the night got (frames kept, total time,
    anything the patrol found). The full summary is `morning-summary`,
-   tomorrow.
+   tomorrow. Give no steps for the next setup: how they put the kit out is
+   theirs, and anything the software must put right first goes in the jobs
+   owed as yours (27 December 2026: "so basically the normal setup?").
 
 ## After that, not before
 
