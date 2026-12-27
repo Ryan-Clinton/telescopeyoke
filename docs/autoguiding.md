@@ -43,7 +43,9 @@ The order on the owner's rig ([the plan and its record](development/phd2-plan.md
 Server), with any guide camera and mount connection PHD2 has (`phd2.py`).
 `[guider] phd2_address` ("HOST:PORT", 127.0.0.1:4400 unless set) says where it
 is. There is no guider to choose (release 0.4.2 has `backend = "phd2"` for it).
-PHD2 keeps its own calibration, star, exposure and Dec guide mode. The run
+PHD2 keeps its own calibration, star, exposure and Dec guide mode. The PHD2 that
+TelescopeYoke starts itself has multi-star guiding turned on, and a kept Dec rate
+that cannot be right is put right from RA's before it starts. The run
 asks it to guide and waits for it to settle; stops it before each GoTo and
 asks again after; dithers by it (its own direction, the size from
 `--dither-size`); and measures each frame's guiding from PHD2's guide steps

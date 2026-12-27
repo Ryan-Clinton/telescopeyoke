@@ -790,6 +790,55 @@ def reuse_calibration(text):
     return "\n".join(lines) + "\n"
 
 
+def many_stars(text):
+    """PHD2's settings file with its own multi-star guiding on: the guide error is the average over up to 12 stars,
+    not one star's. On 26 December 2026 one faint star (SNR 12 to 15) gave 255 jumps of over 8" in RA and Dec that
+    the pictures, their stars 4" wide, show the telescope did not make; half a dozen like it were in view."""
+    head = "[profile/1/guider/multistar]"
+    lines, out, inside = text.splitlines(), [], False
+    if head not in lines and "[profile/1]" in lines:
+        lines.append(head)
+    for line in lines:
+        if line.startswith("["):
+            inside = line == head
+        if inside and line.startswith("enabled="):
+            continue
+        out.append(line)
+        if line == head:
+            out.append("enabled=1")
+    return "\n".join(out) + "\n"
+
+
+DEC_RATE_OUT = 1.3      # a kept Dec rate this many times what RA's says, or as many times under, is not used
+
+
+def true_dec_rate(text, say=print):
+    """PHD2's settings file with a kept Dec rate that cannot be right put right. Both axes are pulsed at one guide
+    rate, so on the sky Dec moves at RA's rate over the cosine of the declination; PHD2 only warns when they differ
+    ("Last Cal Issue = Rates"). The calibration kept from 18 December 2026 had Dec 1.8 times too fast, as its slack
+    let go in one step and was averaged in, and every Dec pulse was that much too short."""
+    head = "[profile/1/scope/calibration]"
+    lines = text.splitlines()
+    if head not in lines:
+        return text
+    at = lines.index(head) + 1
+    end = next((i for i in range(at, len(lines)) if lines[i].startswith("[")), len(lines))
+    kept = {k: (i, v) for i in range(at, end) for k, eq, v in [lines[i].partition("=")] if eq}
+    try:
+        ra, dec, where = (float(kept[k][1]) for k in ("xRate", "yRate", "declination"))
+        same = float(kept["ra_guide_rate"][1]) == float(kept["dec_guide_rate"][1]) > 0
+    except (KeyError, ValueError):
+        return text
+    if not same or ra <= 0 or dec <= 0 or abs(where) > math.radians(60):     # near the pole RA's own rate is poorly measured
+        return text
+    right = ra / math.cos(where)
+    if 1 / DEC_RATE_OUT <= dec / right <= DEC_RATE_OUT:
+        return text
+    lines[kept["yRate"][0]] = f"yRate={right:.9f}"
+    say(f"  guide: PHD2's kept Dec rate was {dec / right:.1f} times what RA's says: put right")
+    return "\n".join(lines) + "\n"
+
+
 def _hidden_phd2(instance, settings, home_name):
     """A PHD2 of our own in a hidden display: instance N (port 4400+N-1, never
     the person's 4400), its own home folder under cache/ with its profile
@@ -824,9 +873,10 @@ def _hidden_phd2(instance, settings, home_name):
     if load:
         subprocess.run(["phd2", "-i", str(instance), "-l", str(profile)],
                        env=env, timeout=60, capture_output=True)
-    config = home / ".PHDGuidingV2"
+    # PHD2 names its settings by the instance, all but the first (the demo's and the tests' are never the first).
+    config = home / (".PHDGuidingV2" + (f"-instance{instance}" if instance > 1 else ""))
     if config.exists():
-        config.write_text(reuse_calibration(config.read_text()))
+        config.write_text(true_dec_rate(many_stars(reuse_calibration(config.read_text()))))
     log = open(home / "phd2.log", "w")
     app = subprocess.Popen(["phd2", "-i", str(instance)], env=env,
                            stdout=log, stderr=subprocess.STDOUT, start_new_session=True)

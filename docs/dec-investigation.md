@@ -526,6 +526,27 @@ Later the same night (00:21 to 00:41, IC 405, 2 s guide pictures): Dec held to 0
 between 21:07 and 21:35. Single jumps of more than 8" are still unexplained, and which axis they start on is not established. The frames lost
 after that were lost to cloud, not to Dec ([the night's figures](nights/2026-12-26/guiding.md)).
 
+**The jumps, looked at on 27 December 2026** (PHD2's own log, every guiding run of the night):
+
+| Run | Guide pictures | Guide star's SNR | Jumps over 8", RA / Dec | RMS RA / Dec |
+|---|---|---|---|---|
+| 21:07 | 1273 | 15 | 144 / 10 | 4.2" / 3.1" |
+| 21:47 | 965 | 12 | 92 / 9 | 4.0" / 3.2" |
+| 00:21 | 845 | 86 | 5 / 2, all in cloud or just after a gap | 2.0" / 1.8" |
+| 01:02 | 114 | 80 | 0 | 1.9" / 2.7" |
+
+- Measured: they are nearly all in RA, and nearly all while one faint star was guided on.
+- The telescope did not make most of them: the main camera's stars in the same runs are about 4" wide, which leaves at most about 1.7" RMS
+  an axis for every cause together. So most of the 4" was in the guide star's measured place. Why more in RA than in Dec is not known.
+- Not the whole answer: the runs at 20:50 and 21:02 had as faint a star (SNR 10 to 12) with one jump and none.
+- PHD2's multi-star guiding was off, though half a dozen usable stars were in view. `phd2.py` now turns it on.
+- The Dec calibration kept from 18 December had Dec 1.8 times too fast (its slack let go in one step, 19.8 to 37.5 px, and was averaged
+  in; PHD2 itself had marked it as an issue), so every Dec pulse was about half what it should be. `phd2.py` now puts such a rate right from RA's,
+  as both are pulsed at one rate. Dec pulses will be about 1.8 times longer than on the 26th: watch the first run for overshoot.
+- In PHD2's own simulator (four 85 s runs, fields of 100 stars): 11 stars used in place of 1, the star lost no more often (15 and 15 times
+  against 15 and 21). Too short and too different a sky to say the guiding is better.
+- Neither has guided a real star yet. A fresh Dec calibration, with north already taken up, is still wanted.
+
 ## Current state (13 December 2026)
 
 Supersedes the 11 December section below where they differ. The rows for
