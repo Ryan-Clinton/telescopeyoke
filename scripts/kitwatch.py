@@ -83,6 +83,11 @@ def main(argv=None):
         # all night with the scope out.
         rec = {"state": "out" if args.out else "bagged" if args.bagged else "in", "since": time.time(), "by": "said",
                "devices": sorted(present())}
+        before = status()
+        if before.get("state") == "bagged" and args.out or before.get("state") == "out" and args.bagged:
+            # Covered where it stands and uncovered: the tripod has not moved, so the night's polar alignment and home
+            # still count (27 December 2026: unbagging would have had them all measured again).
+            rec["deployed"] = before.get("deployed") or before["since"]
         records.write(KIT, rec)
         print(f"kit recorded {rec['state']}")
         if not args.bagged:         # covered outside: the page stays as it is

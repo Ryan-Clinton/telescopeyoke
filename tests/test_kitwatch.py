@@ -53,3 +53,18 @@ def test_the_status_page_goes_on_and_off_with_the_kit(tmp_path, monkeypatch):
     assert ran == [["enable", "--now", serve.SERVICE], ["disable", "--now", serve.SERVICE]]
     kitwatch.page(True, said.append, lambda *a, **k: types.SimpleNamespace(returncode=1, stderr="no bus"), tmp_path)
     assert said[-1] == "the status page did not start: no bus"
+
+
+def test_a_bagging_is_not_a_new_deployment(tmp_path, monkeypatch):
+    """The tripod stands where it did: polar alignment and home measured before the bag still count."""
+    import readiness
+    monkeypatch.setattr(kitwatch, "KIT", tmp_path / "kit.json")
+    monkeypatch.setattr(kitwatch, "present", lambda: set())
+    monkeypatch.setattr(kitwatch, "page", lambda on: None)
+    monkeypatch.setattr(readiness, "_since_noon", lambda now: 0.0)
+    clock = [1000.0]
+    monkeypatch.setattr(kitwatch.time, "time", lambda: clock[0])
+    for at, word in ((1000, "--out"), (2000, "--bagged"), (3000, "--out"), (4000, "--bagged"), (5000, "--out")):
+        clock[0] = float(at)
+        kitwatch.main([word])
+    assert kitwatch.status()["since"] == 5000 and readiness.deployed(5000) == 1000

@@ -120,7 +120,7 @@ def deployed(now, kit=None):
     the tripod has been carried since."""
     import kitwatch
     rec = kit if kit is not None else kitwatch.status()
-    since = float(rec.get("since") or 0) if rec.get("state") == "out" else 0.0
+    since = float(rec.get("deployed") or rec.get("since") or 0) if rec.get("state") == "out" else 0.0      # not a bagging
     return max(_since_noon(now), since)
 
 
