@@ -362,6 +362,10 @@ the commands are in that README.
   [the test plan](../development/ekos-sky-test.md) says. Until then: after any disconnect with a GoTo under way, `./ty mount stop`
   before anything else, and PHD2 stopped before a park.
 - **INDI from 1.9.9 to 2.2.6** for the server, the focuser and the guide camera's shim, after EQMod: each tried by day before a night.
+  INDI's own apt repository has it for Ubuntu 26.04 (`ppa:mutlaqja/ppa`: INDI 2.2.6, KStars 3.8.6, and every third-party driver in one
+  package, `indi-3rdparty-drivers`; looked at 27 December 2026, not added). It removes the old libraries (`libindidriver.so.1`), so the
+  EQMod of 26 December stops working the moment it goes in: only after 1.7 has run on the mount. Build the guide camera's driver again
+  first if it needs them. Adding it is the owner's go.
 
 - `./ty focus --check` calls every good focus soft: on 26 December HFR 1.93 and 1.85 just after Ekos focused, "against 1.13 usually", and the
   same after the 19:43 focus (1.82 against 1.12). `usual_best()` takes Ekos's figures (`best_arcsec`, 1.64" that evening), but the check
