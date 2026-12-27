@@ -57,6 +57,7 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 - [ ] What the manual says about stopping, failing and trying again is what the code does, with a test for each.
 - [ ] A test's limits are close to what it reaches, and the description gives the limits as well as the figures.
 - [ ] The steps that move the mount are in a class that a test can run with a pretend one, not only in the window.
+- [ ] What another program does for us begins after we ask, not as we ask: the time between counts as under way.
 - [ ] Closing a window ends what it was doing; minimizing it does not.
 - [ ] A saved list is refused for anything wrong in it, and nothing is saved that would be refused.
 - [ ] What fails is told in the module's log, not only the debug log: no voice, a file not saved.

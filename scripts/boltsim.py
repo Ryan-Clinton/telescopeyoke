@@ -309,6 +309,26 @@ def gives_way(live, say):
     return not still
 
 
+GIVES_UP_S = 60         # longer than gives_way() takes, so that the correction is still under way after it
+
+
+def gives_up(ekos, live, ra, say):
+    """The corrector at work, and then pictures that solve but can't tell the error, the mount being swung 25 degrees off: the correction
+    has to stop when its time is up, not go on for as long as such pictures come."""
+    log = HOME / "kstars.log"
+    since = len(log.read_text(errors="replace"))
+    ekos.goto(ra + 25 / 15, 50)
+    until = time.monotonic() + GIVES_UP_S + 60
+    while time.monotonic() < until and "PAC: Correction timeout" not in log.read_text(errors="replace")[since:]:
+        time.sleep(1)
+    said = log.read_text(errors="replace")[since:]
+    useless, stopped = said.count("Could not estimate mount rotation"), "PAC: Correction timeout" in said
+    good = useless > 0 and stopped
+    say(f"  {'ok  ' if good else 'FAIL'} {useless} pictures that could not tell the error: the correction "
+        f"{'stopped when its time was up' if stopped else 'did not stop'} ({GIVES_UP_S} s)")
+    return good
+
+
 def align(pretend, learn, east=False, spoken=False, voice=None, window=False, corrector=False, say=print):
     import mount
     site = config.example()["site"]
@@ -352,7 +372,10 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
                 say("  what it said instead: " + repr([p["message"] for kind, p in live.said[at:] if kind == "new_polar_state" and p.get("message")][-4:]))
                 raise
         if corrector:
-            return 0 if gives_way(live, say) else 1
+            # Aligned to KStars is within 30', which one correction reaches: it is to be kept at it.
+            live.tell("option_set", options=[{"name": "pAHCorrectionTimeout", "value": GIVES_UP_S}, {"name": "pAHSuccessThreshold", "value": 0.1}])
+            good = gives_way(live, say)
+            return 0 if gives_up(ekos, live, ra, say) and good else 1
         if learn:
             at = len(live.said)
             live.tell("polar_bolt_tune", value=True)
