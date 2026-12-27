@@ -10,6 +10,7 @@ Beside the recording, in seconds of it:
                 {"from": 2028, "to": 2130, "do": "talk", "why": "conversation"},
                 {"from": 2130, "to": 2700, "do": "cut", "why": "...", "card": ["TITLE", "What happened."]}],
      "clock": [[0, 73700]],          the picture's clock: at this second it read this many seconds past midnight
+     "zone": "UTC",                  how its clock was marked, GMT when not said
      "ticker": [[2160, 2215]]}       when the old streams' news line rolled along the bottom
 
 `"card": false` leaves a gap without one, where the conversation around it says
@@ -70,7 +71,7 @@ def cover(plan, start, end):
         if now is not None:
             steps.append(f"drawtext=fontfile={font.path}:fontsize=21:fontcolor={colour(*look.COLOURS['secondary'])}:"
                          f"x={look.WIDTH // 2 - (right - left) // 2}:y={y + top}:"
-                         f"text='%{{pts\\:gmtime\\:{int(now - max(a - start, 0)) % 86400}\\:%T}} GMT':{on}")
+                         f"text='%{{pts\\:gmtime\\:{int(now - max(a - start, 0)) % 86400}\\:%T}} {plan.get('zone', 'GMT')}':{on}")
     return ",".join(steps)
 
 
