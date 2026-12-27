@@ -668,7 +668,8 @@ class Studio:
         owner = config.hardware().get("stream", {}).get("owner") or "Owner"
         self.talk = talk or conversation.Conversation(owner, say=say).start()
         s = scopecam.settings()
-        self.camera = camera or (scopecam.ScopeCam(s, say=say).start() if s else None)
+        self.camera = camera or (scopecam.ScopeView(s, say=say).start() if s else None)
+        self.visitor = scopecam.Visitor().start() if s and camera is None else None
         self.telescope, self.sky, self.say = self.camera, None, say
         self.view, self.checks, self.checked_at, self.was_moving = None, None, 0.0, False
         self.guide = guidefeed.Guiding().start()
@@ -679,7 +680,7 @@ class Studio:
         """What there is now, for `frame`."""
         from broadcast import director
         parking = directed["activity"] == "parking"
-        moving = parking or directed["activity"] == "slewing"
+        moving, person = parking or directed["activity"] == "slewing", False
         waiting = directed["programme"] == director.CLOUD
         from broadcast import scopecam
         sky = scopecam.waiting()
@@ -689,8 +690,14 @@ class Studio:
             self.sky.stop()
             self.camera, self.sky = self.telescope, None
         if self.camera is not None:
-            self.camera.want(on_air or bool(sky) or (carded and outside), now_please=moving and not self.was_moving)
-        self.was_moving = moving
+            # The telescope's only while it moves, someone is at it, or the setup card is up: read all night it is
+            # 4 Mbit/s of the Wi-Fi for a picture nobody is shown.
+            person = self.visitor is not None and not sky and self.visitor.here(now)
+            busy = moving or person
+            self.camera.want(bool(sky) or (on_air and busy) or carded, now_please=busy and not self.was_moving)
+            self.was_moving = busy
+        if self.visitor is not None:
+            self.visitor.wanted = on_air and not sky
         talk = self.talk.view(now)
         camera = self.camera.picture(now) if self.camera is not None else None
         if waiting and now - self.chart_at > 30:
@@ -700,7 +707,7 @@ class Studio:
         if setup and now - self.checked_at > 30:
             self.read_checks(now)
         self.view = director.main_view({"talk": talk, "camera": camera is not None, "map": bool(chart),
-                                        "moving": moving, "setup": setup, "cloud": waiting}, self.view, now)
+                                        "moving": moving, "person": person, "setup": setup, "cloud": waiting}, self.view, now)
         if sky and camera is not None and self.view["view"] in ("map", "sky"):
             self.view = {"view": "camera", "since": now}
         self.find_place(directed.get("target") if moving or not carded else upcoming, now)
@@ -746,6 +753,8 @@ class Studio:
         for camera in (self.telescope, self.sky):
             if camera is not None:
                 camera.stop()
+        if self.visitor is not None:
+            self.visitor.stop()
 
 
 def worth_showing(found):

@@ -70,10 +70,10 @@ def command(source, s, size=SIZE, one=False):
             *(["-frames:v", "1"] if one else []), "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
 
 
-def useful(picture):
+def useful(picture, share=SHARE):
     """Whether there is light to see the telescope by: a lit laptop screen in
     a black garden is not enough."""
-    return float((np.asarray(picture)[::8, ::8].mean(axis=2) > BRIGHT).mean()) >= SHARE
+    return float((np.asarray(picture)[::8, ::8].mean(axis=2) > BRIGHT).mean()) >= share
 
 
 def _source(feed):
@@ -155,6 +155,61 @@ class ScopeCam:
         self.nudge.set()
         if self.process is not None:
             self.process.kill()
+
+
+LIFT = 5, 70                # a dark garden is brightened up to so many times, towards this mean level of 255
+DIM_SHARE = 0.1             # the telescope against a dim wall, brightened, was 0.20 (27 December 2026)
+SEEN_S = 20                 # someone at the telescope stays on the picture so long after the camera last saw them
+
+
+class ScopeView(ScopeCam):
+    """The telescope by night: brightened, so a slew in a dark garden shows."""
+
+    def __init__(self, s, **more):
+        super().__init__(s, **more)
+        self.useful, self.shown = (lambda picture: useful(lifted(picture), DIM_SHARE)), lifted
+
+
+def lifted(picture):
+    """The picture brightened towards LIFT by its darker nine tenths: a lit window beside it does not hold it back."""
+    small = np.asarray(picture)[::8, ::8].mean(axis=2)
+    dark = small[small <= np.percentile(small, 90)].mean()
+    times = min(LIFT[0], max(1.0, LIFT[1] / max(float(dark), 1.0)))
+    return np.clip(np.asarray(picture).astype(np.float32) * times, 0, 255).astype(np.uint8)
+
+
+class Visitor:
+    """Whether someone is at the telescope, by the camera's own person detection (gearcam.py watch uses the same),
+    asked every 3 s while `wanted`. Not known counts as nobody."""
+
+    def __init__(self, camera=None):
+        self.camera, self.wanted, self.seen_at = camera, False, 0.0
+        self.stopped = threading.Event()
+
+    def start(self):
+        threading.Thread(target=self.run, daemon=True).start()
+        return self
+
+    def here(self, now=None):
+        return (now or time.time()) - self.seen_at < SEEN_S
+
+    def run(self):
+        import reolink
+        while not self.stopped.is_set():
+            if self.wanted:
+                try:
+                    with (self.camera or reolink.Camera)() as cam:
+                        began = time.time()
+                        while self.wanted and not self.stopped.is_set() and time.time() - began < 1800:   # its login lasts an hour
+                            if cam._call("GetAiState", {"channel": 0})["value"]["people"]["alarm_state"]:
+                                self.seen_at = time.time()
+                            self.stopped.wait(3)
+                except (Exception, SystemExit):      # noqa: BLE001 - off, or busy: asked again in a while
+                    self.stopped.wait(30)
+            self.stopped.wait(1)
+
+    def stop(self):
+        self.stopped.set()
 
 
 def patches(picture, n=58):

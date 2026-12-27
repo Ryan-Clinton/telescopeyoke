@@ -481,8 +481,8 @@ def main_view(given, before=None, now=None):
     talk = given.get("talk")
     lively = bool(talk and talk["lively"])
     has = {"sky": True, "conversation": bool(talk), "camera": bool(given.get("camera")), "map": bool(given.get("map"))}
-    if given.get("moving") and has["camera"]:
-        view = "camera"
+    if (given.get("moving") or given.get("person")) and has["camera"]:
+        view = "camera"                 # the telescope slewing, or someone at it (the owner, 27 December 2026)
     elif lively:
         view = "conversation"
     elif given.get("setup"):
@@ -492,7 +492,7 @@ def main_view(given, before=None, now=None):
     else:
         view = "sky"
     if before and before["view"] != view and has[before["view"]] and now - before["since"] < VIEW_S \
-            and not (view == "camera" and given.get("moving")) \
+            and not (view == "camera" and (given.get("moving") or given.get("person"))) \
             and not (before["view"] == "map" and not given.get("cloud")) \
             and not (before["view"] == "sky" and (given.get("setup") or given.get("cloud"))):    # only a card then
         view = before["view"]

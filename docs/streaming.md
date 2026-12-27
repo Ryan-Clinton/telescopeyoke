@@ -85,8 +85,10 @@ on recordings; in use from 17 December 2026 (first on air 20 December), started 
   in it is withheld. It ends by itself at `./ty kitwatch --out`.
 - **The telescope's camera** (`broadcast/scopecam.py`): the Reolink, without
   sound, turned and cut down to `[stream] camera_crop` as it is read; with no
-  crop set it is not read at all. A picture too dark to see the telescope in is
-  not shown, and its lights are never touched.
+  crop set it is not read at all. It is large while the telescope moves and
+  while the camera's own person detection sees someone at it, brightened at
+  night, and read only then (and for the setup card). A picture too dark to
+  see the telescope in is not shown, and its lights are never touched.
 - **Which is large** (`director.main_view`): the camera while the telescope
   slews; the conversation while the two are talking; the camera, then the
   conversation, while setting up; the cloud map while waiting for cloud; else the

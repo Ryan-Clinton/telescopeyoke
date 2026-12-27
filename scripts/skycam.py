@@ -494,7 +494,7 @@ class OnTheSky:
             lights = cam.lights()
             if lights["spotlight"] or lights["ir"] != "Off":
                 cam.set_lights(spotlight=False, ir="Off")
-            self.back = views["telescope"]
+            self.back = views.get("stream", views["telescope"])     # the stream's crop is for its own framing
             cam.preset_goto(views["sky"])
         time.sleep(5)           # it arrives and refocuses
         return self
@@ -522,7 +522,7 @@ def on_the_stream():
     no crop set the stream does not use the camera at all."""
     import readiness
     from broadcast import scopecam
-    return scopecam.settings() is not None and readiness.check_streams(False)["state"] == "ok"
+    return scopecam.settings() is not None and not scopecam.waiting() and readiness.check_streams(False)["state"] == "ok"
 
 
 def settled(look, was, margin=0.1):
