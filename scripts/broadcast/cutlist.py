@@ -1,0 +1,169 @@
+"""What was on the stream, minute by minute, for editing its recording afterwards.
+
+    ./ty stream cuts              the last stream's list: what to keep, speed up and cut
+    ./ty stream cuts 2026-12-28   the stream that began that evening
+
+While on air stream.py notes what is on the picture each time it changes
+(cache/stream-log.jsonl), as facts; `treatment` is worked out from them when
+the list is read, so the rules can change without losing a night. The owner's
+rules (27 December 2026): the conversation at 2x, the security camera showing
+them at 1x, waiting for cloud and a stream that was not arriving cut out.
+Times are the clock's: the picture has a clock with seconds on it, which is
+how a list is laid against YouTube's recording.
+"""
+import json
+import time
+
+import config
+
+LOG = config.DATA / "cache" / "stream-log.jsonl"
+BEAT_S = 60                # a line at least this often, so a watcher that was killed shows as a gap
+STALL_S = 5                # no picture handed over for this long: viewers had a frozen picture or the circle
+NIGHT_GAP_S = 4 * 3600     # off air for longer than this: another night's stream
+SHORT_S = 15               # a sped-up or cut piece shorter than this is not worth the jump
+SPEEDS = {"normal": 1, "talk": 2, "quiet": 8, "cut": None}
+NOT_ARRIVING = ("open", "restart", "no-ingest")      # youtube.diagnose: nothing for viewers to see
+
+
+def facts(on, mode, directed, sources, youtube=None):
+    """What is on the picture now, from the watch loop's own answers."""
+    from broadcast import director
+    talk = sources.get("talk") or {}
+    return {"on": bool(on), "shown": mode if mode in ("focus", "polar") else sources.get("view") or "sky",
+            "person": bool(sources.get("person")), "moving": bool(sources.get("moving")),
+            "talking": bool(talk.get("lively")), "cloud": directed.get("programme") == director.CLOUD,
+            "bagged": bool(sources.get("bagged")), "setup": mode == "cloud",
+            "target": directed.get("target"), "activity": directed.get("activity"), "youtube": youtube}
+
+
+class Log:
+    """Writes a line when the facts change, and every BEAT_S on air."""
+
+    def __init__(self, path=None):
+        self.path, self.last, self.wrote_at, self.seen_at = path or LOG, None, 0.0, None
+
+    def note(self, found, now):
+        from broadcast import director
+        was_on = bool(self.last and self.last["on"])
+        if was_on and now - self.seen_at > STALL_S:
+            director._append(self.path, {"at": self.seen_at, "on": False, "stalled": True})
+            self.last = None
+        self.seen_at = now
+        if found == self.last or (not found["on"] and not was_on and self.last is not None) \
+                or (self.last is None and not found["on"]):
+            if not found["on"] or now - self.wrote_at < BEAT_S:
+                return
+        director._append(self.path, {"at": now, **found})
+        self.last, self.wrote_at = found, now
+
+    def close(self, now):
+        if self.last and self.last["on"]:
+            self.note(dict(self.last, on=False), now)
+
+
+def treatment(f):
+    """("normal", "talk", "quiet" or "cut", why) for one stretch's facts."""
+    if not f.get("on"):
+        return "cut", "the picture froze" if f.get("stalled") else "off air"
+    if f.get("youtube") in NOT_ARRIVING:
+        return "cut", "not arriving at YouTube"
+    if f["shown"] == "camera" and (f["person"] or f["moving"]) and not f["bagged"]:
+        return "normal", "someone at the telescope" if f["person"] else "the telescope moving"
+    if f["talking"]:
+        return "talk", "conversation"
+    if f["cloud"] or f["bagged"]:
+        return "cut", "waiting for cloud"
+    if f["shown"] in ("focus", "polar") or f["setup"]:
+        return "talk", {"focus": "focusing", "polar": "polar aligning"}.get(f["shown"], "setting up")
+    return "quiet", " ".join(str(w) for w in (f.get("activity"), f.get("target")) if w) or "quiet"
+
+
+def read(path=None):
+    out = []
+    try:
+        lines = (path or LOG).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(r, dict) and "at" in r:
+            out.append(r)
+    return out
+
+
+def nights(records):
+    """The records of each stream, oldest first: a new one after NIGHT_GAP_S off air."""
+    out, on_until = [], None
+    for r in records:
+        if on_until is None or r["at"] - on_until > NIGHT_GAP_S:
+            out.append([])
+        out[-1].append(r)
+        on_until = r["at"]
+    return [n for n in out if any(r["on"] for r in n)]
+
+
+def pieces(records):
+    """[{"from", "to", "do", "why"}] for one night: each stretch until the
+    next, a silence past the beat cut (the watcher was gone), and pieces too
+    short to be worth a jump given to the one before."""
+    raw = []
+    for r, after in zip(records, [*records[1:], None]):
+        end = after["at"] if after else r["at"]
+        do, why = treatment(r)
+        if r["on"] and end - r["at"] > BEAT_S + 30:
+            raw += [(r["at"], r["at"] + BEAT_S, do, why), (r["at"] + BEAT_S, end, "cut", "off air")]
+        elif end > r["at"]:
+            raw.append((r["at"], end, do, why))
+    joined = _join(raw)
+    out = []
+    for i, (a, b, do, why) in enumerate(joined):
+        held = b - a < SHORT_S and do in ("quiet", "cut") and why not in ("off air", "the picture froze",
+                                                                        "not arriving at YouTube")
+        if held and out and out[-1][2] in ("normal", "talk"):
+            do, why = out[-1][2:]
+        out.append((a, b, do, why))
+    return [{"from": a, "to": b, "do": do, "why": why} for a, b, do, why in _join(out)]
+
+
+def _join(found):
+    out = []
+    for a, b, do, why in found:
+        if out and out[-1][2:] == (do, why) and a - out[-1][1] < 1:
+            out[-1] = (out[-1][0], b, do, why)
+        else:
+            out.append((a, b, do, why))
+    return out
+
+
+def _length(seconds):
+    seconds = round(seconds)
+    return f"{seconds // 3600}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}"
+
+
+def report(found):
+    def clock(t):
+        return time.strftime("%H:%M:%S", time.localtime(t))
+    label = {do: f"{n}x" if n else "cut" for do, n in SPEEDS.items()}
+    lines = [f"{clock(p['from'])} to {clock(p['to'])}  {_length(p['to'] - p['from'])}  "
+             f"{label[p['do']]:<4} {p['why']}" for p in found]
+    whole = sum(p["to"] - p["from"] for p in found)
+    after = sum((p["to"] - p["from"]) / SPEEDS[p["do"]] for p in found if SPEEDS[p["do"]])
+    return "\n".join([time.strftime("Stream of %d %B %Y", time.localtime(found[0]["from"])), "", *lines, "",
+                      f"{_length(whole)} in all; {_length(after)} once edited"])
+
+
+def main(day=None, say=print, path=None):
+    """`./ty stream cuts [DATE]`: 0 when there was a stream to list."""
+    found = nights(read(path))
+    if day:
+        # Past midnight is still the evening before's.
+        found = [n for n in found if time.strftime("%Y-%m-%d", time.localtime(n[0]["at"] - 12 * 3600)) == day]
+    listed = pieces(found[-1]) if found else []
+    if not listed:
+        say(f"No stream logged{' for ' + day if day else ' yet'}: the log is kept from the next time on air.")
+        return 1
+    say(report(listed))
+    return 0

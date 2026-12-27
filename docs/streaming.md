@@ -442,6 +442,20 @@ clip's minute either side as margin. They are material for highlights, Shorts an
 "previously" at the start of the next night. `[stream] clips = false`
 turns it off.
 
+## Editing the recording afterwards
+
+While on air, what is on the picture is logged each time it changes
+(`cache/stream-log.jsonl`, `broadcast/cutlist.py`). `./ty stream cuts` (or
+`./ty stream cuts 2026-12-28`, the evening's date) reads it as a list for
+editing: the security camera with someone at the telescope, or the
+telescope moving, at 1x; the conversation, focusing, polar alignment and
+setting up at 2x; quiet imaging at 8x; waiting for cloud, and any time the
+stream froze, was off or was not reaching YouTube, cut. The log holds what
+was seen, not the speeds, so the rules (`treatment`, `SPEEDS`) can change
+afterwards. The clock on the picture is what lines the list up with
+YouTube's recording. Nothing is edited or uploaded by it. Kept from the
+first stream after 27 December 2026; not yet used on a real one.
+
 ## The phones' picture (9:16)
 
 `./ty stream frame --vertical` draws the 9:16 picture as

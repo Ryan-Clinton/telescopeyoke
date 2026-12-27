@@ -235,6 +235,8 @@ Reporting a dip is a person's.
 
 `testmode.py on [--hours 6] [--why TEXT] | off | status` keeps the stream off air, with no YouTube sign-in codes or alerts: run `on` before any indoor or daytime test that takes camera frames. It always ends by itself. `calibrate.py` and `darktest.py` hold it for as long as they run.
 
+`stream.py cuts [DATE]` lists what to keep, speed up and cut from a stream's recording, by the clock on the picture; it only reads.
+
 `stream.py conversation this | SESSION-ID | hide | show | off` says which Claude session's conversation the stream shows (docs/streaming.md); run `this` only from the observing session. Alone it only says which.
 
 `darktest.py [--plan]` compares the 183M's darks at +5, 0, -2.5 and -5 °C with the cap on (about 90 minutes): dark signal, noise, hot pixels and amp glow, kept in `cache/darktest/`. It keeps no frames, adds nothing to `calibration/`, and cannot set the cooler below the -5 °C limit unless given `--colder` (the owner's word, 24 November 2026: this test only, down to -10 °C; every other command keeps -5 °C). However it ends the sensor is left cold, so more temperatures are just another run.

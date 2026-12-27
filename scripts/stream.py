@@ -3,6 +3,7 @@
 
     ./ty stream                    what it would do now, and why; streams nothing
     ./ty stream watch              keep watching: stream while a run is imaging, stop when it is not
+    ./ty stream cuts               the last stream's list for editing: keep, speed up, cut
     ./ty stream watch --to F.mp4   the same into a file, to try it with no account and no key
     ./ty stream watch --install    run `watch` as a systemd user service, from boot; it idles while off
     ./ty stream frame              make one picture of what would be sent, as cache/stream-preview.jpg
@@ -714,7 +715,7 @@ class Studio:
         return dict({"map": None}, **chart, talk=talk, camera=camera, view=self.view["view"],
                     camera_label="THE SKY TO THE WEST" if sky else None,
                     note="The telescope is bagged against the rain. This is the sky above it, live." if sky else None,
-                    moving=moving,
+                    moving=moving, person=person, bagged=bool(sky),
                     parking=parking, checks=self.checks, place=None if parking else self.place,
                     guiding=self.guide.view(now))
 
@@ -1439,8 +1440,9 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
     composer = Composer(draw=frame)
     studio = Studio(say=say)
     composer.camera = studio.camera
-    from broadcast import scopecam
+    from broadcast import cutlist, scopecam
     sources, outside = {}, False
+    shown_log = cutlist.Log() if to is None else None      # what was on, for editing the recording
     tick = clock()
     hopes = Hopes()
     from broadcast import director
@@ -1514,6 +1516,9 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
             composer.camera = studio.camera
             cloudy = carded
             mode = segment or ("cloud" if cloudy else "imaging")
+            if shown_log is not None:
+                shown_log.note(cutlist.facts(process is not None, mode, directed, sources,
+                                             on_youtube.word if on_youtube is not None else None), now)
             composer.view = (dict(st, director=directed, studio=sources, night_brief=hopes(now) if cloudy else None), mode)
             if phones is not None and phones.dead and now - phones.dead >= 60 and process is not None:
                 phones.stop()
@@ -1672,6 +1677,8 @@ def watch(to=None,say=print, sleep=time.sleep, clock=time.time, run=subprocess.P
     except KeyboardInterrupt:
         pass
     finally:
+        if shown_log is not None:
+            shown_log.close(clock())
         composer.stop()
         studio.stop()
         quiet(tones)
@@ -1855,9 +1862,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("action", nargs="?",
                     choices=["watch", "frame", "preview", "scenes", "director", "key", "twitch-login",
-                             "youtube-login", "youtube-end", "conversation", "waiting"])
+                             "youtube-login", "youtube-end", "conversation", "waiting", "cuts"])
     ap.add_argument("service", nargs="?", help="with key: whose key it is; with conversation: this, a session's ID, "
-                    "hide, show or off; with waiting: on or off")
+                    "hide, show or off; with waiting: on or off; with cuts: the evening's date")
     ap.add_argument("--crop", help="with waiting on: the part of the security camera's picture to show (all of it), "
                     "left,top,right,bottom as shares of the picture the right way up")
     ap.add_argument("--to", help="with watch: stream into this file instead, to try it")
@@ -1889,6 +1896,9 @@ def main(argv=None):
     if args.action == "conversation":
         from broadcast import conversation
         return conversation.main(args.service)
+    if args.action == "cuts":
+        from broadcast import cutlist
+        return cutlist.main(args.service)
     if args.action == "waiting":
         return waiting_screen(args.service, args.crop)
     if args.service and (args.action != "key" or args.service not in NAMES):
