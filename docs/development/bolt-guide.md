@@ -65,6 +65,17 @@ After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' w
 - It is not the arithmetic: both programs' sums on the guide's own three pictures agree to 0.1' left-right and 0.7' up-down, the
   0.7' being the air's bending of light.
 
+**What others report** (searched 27 December 2026; forum posts, so reports and not measurements of ours):
+- Ekos against PHD2: [1 to 2' apart](https://forum.indilib.org/forum/ekos/10056-inconsistent-polar-alignment-results.html) (2021), and in the same
+  thread one mount whose repeat runs disagreed, put down to the mount not being steady. Hy Murveit, who wrote the present routine, [does not believe its numbers
+  much under 1'](https://forum.indilib.org/forum/general/8602-new-polar-alignment-scheme-and-features.html), or half that (2021).
+- Creep: in that second thread a user warned that a badly tracking mount shifts the star "without you doing anything". NINA's three-point plugin had it too:
+  its [version 2.2.9.0](https://github.com/isbeorn/nina.plugin.polaralignment/blob/master/PolarAlignment/Changelog.md) models the tracking, so time spent
+  adjusting no longer drifts the reading. Read how it does it before working more on our own creep fix.
+- Tube shift, called flexure: blamed for changing answers in Ekos and PHD2 threads. No one found who puts a figure on it for a short turn.
+- Nobody found reporting a gap as big as our 11' put down to Ekos's sums, on current versions. The old fault that doubled the error
+  ([bug 434171](https://bugs.kde.org/show_bug.cgi?id=434171), 2021) is marked fixed.
+
 ## Faults the real mount found
 
 | Fault | Now |

@@ -104,7 +104,7 @@ repository without the owner's word.
 Needs clear sky, the kit out, and nobody touching the bolts:
 - Why the guide and `polaralign` disagree: the guide from `./ty ekosmount bolts` at its own 30°, then `./ty polaralign --step 25` and
   `--step 20`, one after another. The night of the 26th used 20° for the guide.
-- The creep fix: leave the guide following for 10 minutes with the bolts alone. The left-right figure crept 0.18' a minute before it. On the pretend sky the fix reads 1 to 2' short (`ekosmount bolts --learn --sim` fails its last check by 0.2'): find why (picture 3's rotation is the first suspect), and compare with `polaralign` before trusting it under 3'.
+- The creep fix: leave the guide following for 10 minutes with the bolts alone. The left-right figure crept 0.18' a minute before it. On the pretend sky the fix reads 1 to 2' short (`ekosmount bolts --learn --sim` fails its last check by 0.2'): find why (picture 3's rotation is the first suspect; first read how NINA's plugin 2.2.9.0 models tracking for the same fault), and compare with `polaralign` before trusting it under 3'.
 - Time from the start to the first spoken number (2 min 22 s before the cooler's watch was moved beside KStars starting).
 
 Needs the owner at the bolts: learning the left-right bolts by the dials (not learned on the 26th by the guide's own fault, mended on the 27th: it now asks for another turn when they disagree).
