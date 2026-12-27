@@ -71,7 +71,7 @@ that is `ec33793`. C2, C3, S7 and S8 count for INDI only on that build: not on t
 | | Test | It passes when |
 |---|---|---|
 | C1 | **Passed 27 December** ("Passed already"). **The updated INDI 2.2.6 and EQMod 1.8 on the real kit**: `./ty indimount serve` with the mount switched on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the first GoTo, `./ty mount stop` during a slew, and a park | the way back is there first (`ls` its path); serve names the candidate's build, on INDI 2.2.6; nothing moves on connecting; the counts read home (8388608 and 9532608) with the tube at home; the stop stops both axes; the park ends within 50 steps of home; picture and focuser as before. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in config.toml, the mount off and on at home, and the night goes on with that |
-| C2 | **"This is home" on the mount**: steps 1 to 11 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step, each with its figures and the driver's log. The owner watches the mount; step 11 needs a hand on its lead |
+| C2 | **Steps 2 to 6 passed 27 December ("Passed already"); 1 and 7 to 12 are owed.** **"This is home" on the mount**: steps 1 to 11 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step, each with its figures and the driver's log. The owner watches the mount; step 11 needs a hand on its lead |
 | C3 | **Everything as it should be for the night**: step 12 of that table | the counts read home with the tube at home, the park position is home, no syncs or alignment points |
 | C4 | **Stopped during a guide pulse**, after C2 and C3, on a build of its own: `~/kstars-dev/eqmod/candidate-abort-b34d130`, put in `config.toml` (`eqmod_driver`) for this test alone, then `./ty indimount serve`. The pulse and the stop are sent to the driver itself, as Set is in C2. Tracking, a west pulse of 1.5 s, stop during it, ten seconds watched; the same with a north one. First on `ec33793`, which should show the fault | on `ec33793` the RA count runs on after the stop; on the new build both counts stand still. The owner saw or heard it. Then back to `ec33793` |
 
@@ -182,6 +182,20 @@ that failed goes back to the pretend sky with its log.
 
 Whether the tube did what the counts say was not asked of the owner.
 
+**The same night, 23:27 to 23:31, C2's steps 2 to 6 on the real mount** (EQ3, motor controller 0107, driver `ec33793`), the owner at the mount. The driver's log
+with every command, the figures, the script and a film are in `cache/c2-set-home/`:
+
+| Step | Result |
+|---|---|
+| 2 | home read 8388608 and 9532608, the tube at home |
+| 3 | each axis turned about 4 degrees and aborted: three readings after it the same, to the step |
+| 4 | Set at 8440866 and 9583562: OK, the counts read home to the step, two `E` commands and no `J`. **The owner, asked whether the tube stayed completely still: "yes"** |
+| 5 | refused (ALERT, no `E`) while parked, tracking, during a slew of each axis and just as each began; tracking went on, and the parked mount stayed parked |
+| 6 | driven back by the counts to where it began, to the step; Set there: counts and park position home. Set again: OK, no `E`, a park position of someone's own left alone |
+
+Step 5's "just as one starts" failed twice on the pretend mount first: the script had read the state the driver gives as a move begins as its answer to Set. The driver's log had
+the refusal both times; the script was put right, not the driver. Rain ended it there.
+
 **27 December 2026, evening, `ours` at `e8de776`** (GCC 15.3.0, Qt 6.11.3), the computer alone:
 
 | What | Result |
@@ -201,6 +215,6 @@ given, lined up to 0.6' and 0.9' in 15 turns; bolts then put at 9' and 12' read 
 
 The driver, that night, at commit `ec33793` (computer only, no mount): five drivers built with no warnings; `set_home.py`, 29 checks on each of the
 five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
-of `./ty indimount sim` (18); the picture for the manual. **On the mount so far: C1 only** (below); C2, C3, S7 and S8 are owed. How to run them: [offering-to-indi.md](offering-to-indi.md).
+of `./ty indimount sim` (18); the picture for the manual. **On the mount so far: C1, and C2's steps 2 to 6** (above); the rest of C2, C3, S7 and S8 are owed. How to run them: [offering-to-indi.md](offering-to-indi.md).
 
 True home, that night, at commit `df2bf80` (tested as `2cf609e`, the same files before two commits were made one) (computer only): A2b, A2c, A2d and A2g, above. The mount runs of 26 December were an earlier version.
