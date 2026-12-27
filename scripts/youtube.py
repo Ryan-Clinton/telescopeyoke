@@ -33,6 +33,8 @@ from pathlib import Path
 
 import requests
 
+import config
+
 TOKEN_FILE = Path(os.path.expanduser("~/.config/telescopeyoke/youtube.json"))
 CLIENT_FILE = Path(os.path.expanduser("~/.config/telescopeyoke/youtube-client.json"))   # kept since 1 Nov 2026
 SCOPE = "https://www.googleapis.com/auth/youtube"
@@ -46,7 +48,7 @@ DESCRIPTION_MOST = 5000
 TAGS_MOST = 500              # characters, all tags together
 SITE = "TelescopeYoke"
 
-KIT = ("Kit: Sky-Watcher 150P (150 mm f/5 Newtonian) on an EQ3 Pro GoTo mount, Altair 183C camera; "
+KIT = ("Kit: Sky-Watcher 150P (150 mm f/5 Newtonian) on an EQ3 Pro GoTo mount, Altair {camera} camera; "
        "plate solving and stacking done live by TelescopeYoke's own software.")
 HASHTAGS = {"transit": "#exoplanet #exoplanettransit #citizenscience",
             "patrol": "#nova #citizenscience #galaxy",
@@ -272,7 +274,7 @@ def listing(title, state, plan_lines=(), science=None):
     if plan_lines:
         lines += ["", "Tonight's plan (UK time):"] + [f"- {line}" for line in plan_lines]
     kind = state.get("kind")
-    lines += ["", KIT, "", f"#astronomy #telescope #astrophotography #livestream {HASHTAGS.get(kind, '#space')}"]
+    lines += ["", KIT.format(camera=(config.camera_name() or "183C").upper()), "", f"#astronomy #telescope #astrophotography #livestream {HASHTAGS.get(kind, '#space')}"]
     words = {"transit": ["exoplanet", "exoplanet transit", "citizen science"],
              "patrol": ["nova", "galaxy", "citizen science"],
              "moon": ["moon", "lunar", "lucky imaging"]}.get(kind, ["deep sky"])
@@ -471,11 +473,108 @@ def ensure_broadcast(title, description, say=print, get=requests.get, post=reque
         return None
 
 
+CHUNK = 32 * 1024 * 1024      # a recording goes up in pieces, each tried again on its own
+
+
+def upload(video, title, description, tags=(), privacy="private", thumbnail=None, say=print,
+           post=requests.post, put=requests.put, sleep=time.sleep):
+    """A finished recording put on the channel; its YouTube ID. It goes up
+    private unless told otherwise, so it can be looked at before anyone sees it."""
+    video, size = Path(video), Path(video).stat().st_size
+    token = _access(post)
+    if not token:
+        raise SystemExit("Not signed in to YouTube: ./ty stream youtube-login")
+    auth = {"Authorization": f"Bearer {token}"}
+    body = {"snippet": {"title": title[:TITLE_MOST], "description": description[:DESCRIPTION_MOST],
+                        "tags": list(tags), "categoryId": SCIENCE, "defaultLanguage": "en"},
+            "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}}
+    begun = post(f"{UPLOAD}/videos", params={"uploadType": "resumable", "part": "snippet,status"}, json=body,
+                 headers=dict(auth, **{"X-Upload-Content-Length": str(size), "X-Upload-Content-Type": "video/*"}),
+                 timeout=60)
+    if begun.status_code != 200:
+        raise SystemExit(f"YouTube refused the upload ({begun.status_code}): {begun.text[:300]}")
+    where, at, failed = begun.headers["Location"], 0, 0
+    with open(video, "rb") as f:
+        while True:
+            f.seek(at)
+            part = f.read(CHUNK)
+            try:
+                reply = put(where, data=part, timeout=600,
+                            headers={"Content-Range": f"bytes {at}-{at + len(part) - 1}/{size}"})
+                code = reply.status_code
+            except requests.RequestException:
+                code = 0
+            if code in (200, 201):
+                found = reply.json()["id"]
+                break
+            if code != 308:
+                failed += 1
+                if failed > 5 or 400 <= code < 500:
+                    raise SystemExit(f"The upload stopped at {at / size:.0%} ({code or 'no answer'}).")
+                sleep(5 * failed)
+                try:                             # what YouTube has of it, to go on from there
+                    reply = put(where, data=b"", headers={"Content-Range": f"bytes */{size}"}, timeout=60)
+                except requests.RequestException:
+                    continue
+                if reply.status_code in (200, 201):
+                    found = reply.json()["id"]
+                    break
+                if reply.status_code != 308:
+                    continue
+            else:
+                failed = 0
+            got = reply.headers.get("Range")
+            at = int(got.rsplit("-", 1)[1]) + 1 if got else 0
+            say(f"{at / size:.0%} up")
+    say(f"up, {privacy}: https://youtu.be/{found}")
+    if thumbnail:
+        picture = post(f"{UPLOAD}/thumbnails/set", params={"videoId": found}, data=Path(thumbnail).read_bytes(),
+                       headers=dict(auth, **{"Content-Type": "image/jpeg"}), timeout=60)
+        say("thumbnail set" if picture.status_code == 200 else f"YouTube refused the thumbnail ({picture.status_code})")
+    return found
+
+
+def set_privacy(video, privacy, say=print, get=requests.get, put=requests.put, post=requests.post):
+    """A video made public, unlisted or private: read back from YouTube, True
+    when it is so. Nothing is ever deleted: private keeps its views and its link."""
+    auth = {"Authorization": f"Bearer {_access(post)}"}
+
+    def now():
+        items = get(f"{API}/videos", params={"part": "status", "id": video}, headers=auth, timeout=30).json().get("items")
+        return items[0]["status"] if items else None
+    status = now()
+    if status is None:
+        say(f"{video} is not on this channel.")
+        return False
+    keep = {k: status[k] for k in ("license", "embeddable", "publicStatsViewable", "selfDeclaredMadeForKids")
+            if k in status}
+    reply = put(f"{API}/videos", params={"part": "status"}, headers=auth, timeout=30,
+                json={"id": video, "status": dict(keep, privacyStatus=privacy)})
+    after = (now() or {}).get("privacyStatus")
+    say(f"{video} is {after}" + ("" if after == privacy else f": YouTube did not make it {privacy} "
+                                 f"({reply.status_code} {reply.text[:200] if reply.status_code != 200 else ''})"))
+    return after == privacy
+
+
 def main(argv=None):
     import argparse
-    ap = argparse.ArgumentParser(description="What YouTube sees of the channel's live stream.")
-    ap.add_argument("action", choices=["status", "open"])
+    ap = argparse.ArgumentParser(description="What YouTube sees of the channel's live stream; a recording put up.")
+    ap.add_argument("action", choices=["status", "open", "upload", "privacy"])
+    ap.add_argument("what", nargs="?", help="upload: the video file; privacy: the video's ID")
+    ap.add_argument("privacy", nargs="?", choices=["public", "unlisted", "private"], help="with privacy")
+    ap.add_argument("--details", help="with upload: a JSON file with title, description, tags and thumbnail")
     args = ap.parse_args(argv)
+    if args.action == "upload":
+        if not args.what or not args.details:
+            ap.error("upload FILE --details FILE.json")
+        d = json.loads(Path(args.details).read_text(encoding="utf-8"))
+        upload(args.what, d["title"], d["description"], d.get("tags", ()), thumbnail=d.get("thumbnail"),
+               say=lambda words: print(words, flush=True))
+        return 0
+    if args.action == "privacy":
+        if not args.what or not args.privacy:
+            ap.error("privacy ID public|unlisted|private")
+        return 0 if set_privacy(args.what, args.privacy) else 1
     if args.action == "open":
         return 0 if ensure_broadcast("TelescopeYoke: live from the telescope",
                                      "Live from a 150 mm telescope in a back garden.") else 1

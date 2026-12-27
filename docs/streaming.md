@@ -479,6 +479,13 @@ places it was drawn. It looks through the whole recording, about a minute and
 a half for three hours. Only the conversation can be changed so, not a
 picture or a title.
 
+The finished edit goes up with `./ty youtube upload FILE --details FILE.json`
+(title, description, tags, thumbnail), private, and is looked at there before
+`./ty youtube privacy ID public`. The full stream is then put away with
+`./ty youtube privacy ID private`: hidden, but its views and link are kept, and
+it can be shown again. Nothing here deletes a video. Both change the channel, so
+they are the owner's word each time.
+
 ## The phones' picture (9:16)
 
 `./ty stream frame --vertical` draws the 9:16 picture as
