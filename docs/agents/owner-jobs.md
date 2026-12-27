@@ -616,6 +616,8 @@ the conversation 4x, someone at the telescope 1x, quiet imaging 8x and faster th
 ([streaming.md](../streaming.md#editing-the-recording-afterwards)). Its scripts are the trial ones in
 `cache/recording/9Km37Fpvo58/`, to be made a command first; older streams had other layouts, so each kind is looked at
 before it is sorted. The uploads, and making the old videos private (never deleted), are the owner's word when it comes.
+One video a night, a split night joined (the owner, the same day): the 93 streams are 26 nights, 13 of them split
+(`./ty stream edit` with a plan of plans). Begun with 20 December; done so far: 26 December.
 
 ### Deferred until January 2027: Dec, the end plug a tiny step tighter (from 11 December 2026)
 

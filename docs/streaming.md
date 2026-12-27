@@ -481,7 +481,8 @@ picture or a title.
 
 `./ty stream edit PLAN.json` (`broadcast/recut.py`, whose first lines say what the
 plan holds) makes the video: every stretch at its speed, a badge by the clock
-saying it, the cards, and the ticker of streams before 27 December 2026 covered.
+saying it, the cards, and the ticker of streams before 27 December 2026 covered. A night that YouTube has in several videos is
+joined into one, by a plan that lists theirs.
 
 The finished edit goes up with `./ty youtube upload FILE --details FILE.json`
 (title, description, tags, thumbnail), private, and is looked at there before

@@ -41,3 +41,16 @@ def test_it_is_made_and_the_ticker_is_covered(tmp_path):
         return Image.open(tmp_path / "x.png").convert("L").getpixel((300, 1015))
     assert row(1) > 200 and row(3) < 40
     assert cutlist.SPEEDS["talk"] == 4
+
+
+def test_a_night_in_several_videos_is_one_edit(tmp_path):
+    for name, do in (("a", "talk"), ("b", "quiet")):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "edit.json").write_text(json.dumps(
+            {"recording": "original.mkv", "pieces": [{"from": 0, "to": 60, "do": do, "why": ""}]}))
+    (tmp_path / "edit.json").write_text(json.dumps(
+        {"join": ["a/edit.json", {"card": ["OFF AIR", "words"]}, "b/edit.json"]}))
+    found = recut.night(tmp_path / "edit.json")
+    assert [p[0] for _, _, p in found] == ["piece", "card", "piece"]
+    assert [v and v.parent.name for _, v, _ in found] == ["a", None, "b"]
+    assert [p[3] for _, _, p in found if p[0] == "piece"] == [4, 8]

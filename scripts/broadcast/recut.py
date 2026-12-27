@@ -13,7 +13,12 @@ Beside the recording, in seconds of it:
      "ticker": [[2160, 2215]]}       when the old streams' news line rolled along the bottom
 
 `"card": false` leaves a gap without one, where the conversation around it says
-enough. A badge by the clock says the speed. A ticker is covered, with the clock still
+enough. A night that YouTube has in several videos is one edit (the owner, 27 December
+2026): a plan of plans, in order, with a card for each time between them:
+
+    {"join": ["../FIRST/edit.json", {"card": ["TITLE", "What happened."]}, "../SECOND/edit.json"]}
+
+A badge by the clock says the speed. A ticker is covered, with the clock still
 running over it: rolling words cannot be read sped up (the owner, 27 December
 2026). Patches kept by `overwrite` go on by themselves. The recording is never
 changed; the edit is `edit.mp4` beside the plan.
@@ -93,6 +98,17 @@ def parts(plan):
     return out
 
 
+def night(path):
+    """[(plan, recording, part)] of a plan, or of all those it joins."""
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    if "join" not in plan:
+        return [(plan, path.parent / plan["recording"], p) for p in parts(plan)]
+    out = []
+    for x in plan["join"]:
+        out += [(plan, None, ("card", *x["card"]))] if isinstance(x, dict) else night(path.parent / x)
+    return out
+
+
 def make(plan, video, folder, n, part):
     out = folder / f"{n:03d}.mp4"
     video_args = ["-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
@@ -123,10 +139,10 @@ def main(path, say=print):
     path = Path(path or "")
     if not path.is_file():
         raise SystemExit("./ty stream edit PLAN.json (docs/streaming.md says what is in it)")
-    plan = json.loads(path.read_text(encoding="utf-8"))
-    video, folder = path.parent / plan["recording"], path.parent / "edit-parts"
+    folder = path.parent / "edit-parts"
     folder.mkdir(exist_ok=True)
-    todo = parts(plan)
+    whole = night(path)
+    todo = [p for _, _, p in whole]
     if not todo:
         raise SystemExit("Nothing is left of it: not worth putting up.")
     for speed in {p[3] for p in todo if p[0] == "piece"}:
@@ -134,7 +150,7 @@ def main(path, say=print):
     length = sum(cutlist.CARD_S if p[0] == "card" else (p[2] - p[1]) / p[3] for p in todo)
     say(f"{len(todo)} parts, {int(length) // 60} min {int(length) % 60} s once edited")
     with ThreadPoolExecutor(AT_ONCE) as pool:
-        jobs = {pool.submit(make, plan, video, folder, n, p): n for n, p in enumerate(todo)}
+        jobs = {pool.submit(make, plan, video, folder, n, p): n for n, (plan, video, p) in enumerate(whole)}
         for k, job in enumerate(as_completed(jobs), 1):
             job.result()
             say(f"part {k} of {len(todo)}")
