@@ -653,7 +653,7 @@ investigated and fixed in PHD2 (its Guide Assistant, calibration review and logs
 - **Five raw Moon videos** (30 October and 2 November, about 43 GB, here in `/mnt/storage/telescopeyoke/frames/lucky/` and again on the
   desktop's D:): delete them, with their dead links and backup rows? The owner said on 26 December they need not be kept; the exact five were put to them and not answered.
   Kept whatever they say: the finished pictures, the stacks, and `Moon-20261102-060017.ser`. Then tell common's session what was freed.
-- **Siril 1.4.6 on the desktop** asks for their password: A4 of [the outstanding tests](../development/ekos-sky-test.md).
+- **Siril 1.4.6 on the desktop** is installed (27 December); the comparison is owed, no hands needed: A4 of [the outstanding tests](../development/ekos-sky-test.md).
 - Ubuntu's waiting updates on the laptop, which want a restart: once the builds are through.
 - Delete `polaris.py` (daytime Polaris, 1,052 lines, its screens and docs)? Recommended, as Polaris is behind the house from
   ralphie-side. Put to the owner on 19 and 20 December 2026, no answer; it stays, unused, until they say.
