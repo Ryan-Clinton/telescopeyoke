@@ -55,7 +55,8 @@ INDEXES = range(4107, 4113)             # for the 183M's 67' x 45' field: quads 
 # What the pretend mount is out by: home on each axis, then the polar axis east of the pole and too high, degrees.
 PRETEND = (-3.2, 2.4, 0.5, -0.4)
 PICTURE_WAY = 1                         # which way INDI's camera simulator counts its rotation
-# The last thing True home says, whichever way it ends.
+# The last thing True home says, for a KStars built before 28 December 2026: since then its log has a line of its own for the end.
+ENDED = "True home ended:"
 ENDS = re.compile(r"Done\.|Stopped|Not measured|Measured only|No mount|This mount|The mount|The place at|The telescope did not|"
                   r"The declination|That is|It works only|The Align|Two places")
 
@@ -548,6 +549,16 @@ def check_learning(session, scope, pretend, guide, args, result, seen, say):
     return all(good)
 
 
+def heard(line, said):
+    """A line of KStars's log: what True home says goes into `said`; its last words once it has ended, else None."""
+    if ENDED in line:
+        return said[-1] if said else line.split(ENDED)[1].strip()
+    if got := re.search(r'True home: "(.*)"', line):
+        said.append(got[1])
+        return got[1] if ENDS.match(got[1]) else None
+    return None
+
+
 def true_home(session, scope, site, skyline, args, say, pretend=None):
     import mount
     hours, notes = mount.plan_survey(site, mount.SURVEY_HOURS, args.dec, skyline, for_home=True)
@@ -559,11 +570,11 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
     time.sleep(2)
 
     def seen(line):
-        if got := re.search(r'True home: "(.*)"', line):
-            say("  " + got[1])
-            result["said"].append(got[1])
-            if ENDS.match(got[1]):
-                over.append(got[1])
+        before = len(result["said"])
+        if last := heard(line, result["said"]):
+            over.append(last)
+        for text in result["said"][before:]:
+            say("  " + text)
     parks = ()
     if pretend and args.measure:        # a park position of someone's own has to be there after it
         now = pretend.indi.props[(EQMOD, "TELESCOPE_PARK_POSITION")]["items"]

@@ -51,6 +51,13 @@ def test_what_ends_true_home(said, ends):
     assert bool(ekosmount.ENDS.match(said)) == ends
 
 
+def test_true_homes_own_line_ends_it_whatever_it_said_last():
+    said, log = [], "[2026-12-28T20:00:00] INFO org.kde.kstars.ekos.align -  "
+    assert ekosmount.heard(log + 'True home: "Home is set. Checking it."', said) is None
+    assert ekosmount.heard(log + 'True home: "Home is set, but not checked. The mount is parked there."', said) is None
+    assert ekosmount.heard(log + "True home ended: Ekos::TrueHomeRun::SET_NOT_CHECKED Ekos::TrueHomeRun::PARK_AT_HOME", said) == said[1]
+
+
 def test_the_simulator_runs_only_in_its_own_network(monkeypatch):
     seen = []
     monkeypatch.setattr(ekosmount.sys, "argv", ["ekosmount.py", "home", "--sim"])

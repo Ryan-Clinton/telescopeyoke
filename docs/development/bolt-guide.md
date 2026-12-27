@@ -171,4 +171,12 @@ and none was more than 0.11° off. Drift: 300 made-up setups with scatter like o
 Spoken: nothing wrong in it; our own runs were. The sealed run reached no speech service, so `./ty boltsim --focus` had passed on words only written in the
 log. It now starts a silent service of its own, waits until the focuser has arrived, and `keep_picture` makes its setting in the Focus tab, which had undone it.
 
+**True home's steps, tested (27 December 2026, night).** Until then only its sums had a test, not the steps that move the mount. They are now in a class
+without a window or INDI, run against a pretend mount for each way they can fail, with each safeguard taken out in turn to see a test fail. It
+found one fault nobody had seen: with home several degrees out, the correction from the first places could have the next one reached turning
+east, which lets the gears' slack back in. New: it waits for each answer of the driver and reads the result back; the park position is put back after the
+mount has stopped, and it says so if it could not be; it gives way to the guider, the Scheduler, captures and the other alignment tools; it runs only with the Sun
+6° below the horizon; closing its window stops it; "Done" is said only of a home that was checked; and it has "Measure only". On
+mounts made of solid parts, turned by matrices and not by the fit's own sums, home is found to 0.06°. Not yet run on the simulators or the real mount.
+
 The tests still owed, those that need stars apart from those that don't: [outstanding tests](ekos-sky-test.md). What is still to do is in [the owner's jobs](../agents/owner-jobs.md#the-bolt-guide-and-true-home-from-26-december-2026).
