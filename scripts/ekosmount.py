@@ -31,6 +31,7 @@ import signal
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -49,6 +50,7 @@ SIM_DRIVER = kstarsdev.HOME / "eqmod/simbuild/indi_eqmod_telescope"
 INDEXES = range(4107, 4113)             # for the 183M's 67' x 45' field: quads from 22'
 # What the pretend mount is out by: home on each axis, then the polar axis east of the pole and too high, degrees.
 PRETEND = (-3.2, 2.4, 0.5, -0.4)
+PICTURE_WAY = 1                         # which way INDI's camera simulator counts its rotation
 # The last thing True home says, whichever way it ends.
 ENDS = re.compile(r"Done\.|Stopped|Not measured|Measured only|No mount|This mount|The mount|The place at|"
                   r"The declination|That is|Not tried|Two places")
@@ -132,6 +134,20 @@ def prepare(site, home, sim, centring=False):
 
 # --- the pretend mount, camera and sky ------------------------------------
 
+def picture_turn(hour_angle, dec, east, high, latitude):
+    """How far a camera's picture is turned, in degrees from north towards east, by the mount's axis being EAST of
+    the pole and too HIGH; the place is where it really points. The sums of our EQMod's Pretend()."""
+    import numpy as np
+    h, d, lat, a = (math.radians(x) for x in (hour_angle, dec, latitude, east))
+
+    def level(tilt):                    # from an axis at this height to north, up and east
+        return np.array([[-math.sin(tilt), 0, math.cos(tilt)], [math.cos(tilt), 0, math.sin(tilt)], [0, -1, 0]])
+    base = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
+    up = level(lat).T @ base @ level(lat + math.radians(high)) @ np.array([0, 0, 1])    # towards the mount's own pole
+    north = np.array([-math.sin(d) * math.cos(h), -math.sin(d) * math.sin(h), math.cos(d)])
+    return math.degrees(math.atan2(up @ np.array([math.sin(h), -math.cos(h), 0]), up @ north))
+
+
 class Pretend:
     """EQMod in simulation on the mount's port, and INDI's camera simulator beside it: the picture
     is of where the pretend mount really points (our EQMod's EQUATORIAL_PE, from the `sky` file)."""
@@ -140,7 +156,8 @@ class Pretend:
         import indi
         import indimount
         import mount
-        self.sky = home / "sky"
+        self.sky, self.site = home / "sky", site
+        self.ending, self.turning = threading.Event(), None
         self.set(*PRETEND)
         (home / ".indi").mkdir(parents=True, exist_ok=True)
         (home / ".indi/ParkData.xml").unlink(missing_ok=True)
@@ -186,11 +203,35 @@ class Pretend:
         camera.set("CCD Simulator", "SIM_FOCUSING", SIM_SEEING=9)
         camera.pump(1)
         camera.close()
+        self.turning = threading.Thread(target=self._turn_pictures, daemon=True)
+        self.turning.start()
+
+    def _turn_pictures(self):
+        """The camera's pictures turned as the axis moves: by that our KStars tells a bolt from the mount's own movement
+        in RA (27 December 2026: they never turned, so a bolt was taken for the mount moving and the guide stuck)."""
+        import indi
+        import mount
+        camera, truth, given = indi.Indi(port=PORT), indi.Indi(port=MOUNT_PORT), None
+        try:
+            while not self.ending.is_set():
+                truth.pump(0.5)
+                ra, dec = (truth.get(EQMOD, "EQUATORIAL_PE", name) for name in ("RA_PE", "DEC_PE"))
+                if ra is None or dec is None:
+                    continue
+                turn = picture_turn(mount.true_sidereal(self.site) - float(ra) * 15, float(dec), *self.now[2:],
+                                    self.site["latitude"])
+                if given is None or abs(turn - given) > 0.003:
+                    camera.set("CCD Simulator", "SIMULATOR_SETTINGS", SIM_ROTATION=PICTURE_WAY * turn)
+                    given = turn
+                camera.pump(0.05)
+        except (OSError, indi.IndiError):
+            pass                        # the servers have been stopped
+        finally:
+            camera.close()
+            truth.close()
 
     def cloud(self, seconds, say):
         """No stars in the camera's pictures for this long, from now."""
-        import threading
-
         import indi
 
         def cover(faintest, word):
@@ -222,6 +263,9 @@ class Pretend:
         part.rename(self.sky)
 
     def close(self):
+        self.ending.set()
+        if self.turning:
+            self.turning.join(5)
         for server in self.servers:
             server.terminate()
             server.wait(10)

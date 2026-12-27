@@ -252,3 +252,12 @@ def test_the_real_goto_checks_the_place_before_the_camera_changes_hands(monkeypa
     monkeypatch.setattr(ekosmount.ekos, "with_camera", lambda *a: pytest.fail("the camera was handed over"))
     with pytest.raises(ekosmount.Refusal, match="too low"):
         ekosmount.real(types.SimpleNamespace(command="goto", target=["M52"]), print)
+
+
+def test_a_pretend_picture_turns_as_the_axis_moves():
+    turn = ekosmount.picture_turn
+    assert abs(turn(30, 58, 0, 0, 51)) < 1e-9               # a perfect axis: north is up
+    assert abs(turn(0, 58, 0, 0.5, 51)) < 1e-6              # raised, looking along the meridian: none
+    # Swung round, on the meridian: cos(latitude) / cos(declination) of the swing.
+    assert abs(turn(0, 60, 0.5, 0, 51)) == pytest.approx(0.5 * 0.6293 / 0.5, rel=0.02)
+    assert turn(30, 58, 0.5, 0, 51) * turn(30, 58, -0.5, 0, 51) < 0

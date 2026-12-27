@@ -69,7 +69,7 @@ After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' w
 
 | Fault | Now |
 |---|---|
-| The live reading takes the mount's own movement in RA for a bolt turn | The picture's rotation separates the two. Passes its test; not tried on the sky |
+| The live reading takes the mount's own movement in RA for a bolt turn | The picture's rotation separates the two. Passes its test. Practice run of 27 December, once the pretend pictures turned as real ones do: bolts learned exactly, lined up within 1', but 9' and 12' then read as 6.8' and 11' (8.2' and 12' before this fix), with about 2' of movement in RA that was not there. Not explained. Not tried on the sky |
 | Turns that ended going east left the gears' slack to come out after the picture | Our moves, and True home's, end going west |
 | True home's first run refused to set home for that reason (19:10) | It passed at 19:37 |
 | Left-right learning ended with nothing. Half turns west 14', 48', 43', back east 21', 25', 48'; the first each way takes up slack, so east was judged on 25' and 48', which disagreed, and it stopped there without a word | It asks for another half turn, up to five each way, and leaves out one that did less when the rest agree closely (27 December, `38e5b28`). Given these turns and one more like the last, it learns 1.5 to 1.6° a turn. Not tried on the mount |
