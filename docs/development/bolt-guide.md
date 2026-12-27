@@ -65,6 +65,12 @@ After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' w
 - It is not the arithmetic: both programs' sums on the guide's own three pictures agree to 0.1' left-right and 0.7' up-down, the
   0.7' being the air's bending of light.
 
+**The voice on its own goes to KStars first** (the owner, 27 December 2026), without the bolt guide or True home: a "Speak" box beside
+Refresh. Branch `paa-spoken-error` in `~/kstars-dev/kstars`, installed apart in `~/kstars-dev/app-voice`
+(`KSTARS_APP=~/kstars-dev/app-voice ./ty boltsim --spoken`). Going by the voice alone the pretend mount went from 42' and 24' out to 1.8' and
+1.2' in 8 turns. This branch has not been on the real mount. The source and its build are on it now: before `./ty kstarsdev install` for the bolt
+guide, `git switch polar-bolt-guide` and build. Nothing is sent without the owner's word.
+
 **What others report** (searched 27 December 2026; forum posts, so reports and not measurements of ours):
 - Ekos against PHD2: [1 to 2' apart](https://forum.indilib.org/forum/ekos/10056-inconsistent-polar-alignment-results.html) (2021), and in the same
   thread one mount whose repeat runs disagreed, put down to the mount not being steady. Hy Murveit, who wrote the present routine, [does not believe its numbers

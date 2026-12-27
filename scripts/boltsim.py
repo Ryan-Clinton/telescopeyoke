@@ -85,7 +85,7 @@ def told(text):
 def heard(line):
     """What a line of KStars's log says was spoken: the axis's way to go in arcminutes, up and east
     positive ("up 1.2 west 2.3" is 1.2, -2.3), or None."""
-    got = re.search(r'Bolt guide says: "(up|down) ([\d.]+) (east|west) ([\d.]+)"', line)
+    got = re.search(r'says: "(up|down),? ([\d.]+) (east|west),? ([\d.]+)"', line)      # the bolt guide, or the voice alone
     return got and (float(got[2]) * (1 if got[1] == "up" else -1), float(got[4]) * (1 if got[3] == "east" else -1))
 
 
@@ -133,12 +133,14 @@ def align(pretend, learn, east=False, spoken=False, aloud=False, say=print):
         ekos.goto(ra, 50)
         say(f"  the pretend mount: {pretend}; its bolts have {pretend.slack} turn of slack")
         settings = {"pAHExposure": 2, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                    "boltMount": MOUNT, "boltSpeak": spoken, "pAHDirection": "East" if east else "West"}
+                    "boltMount": MOUNT, "boltSpeak": spoken, "pAHSpeak": spoken,
+                    "pAHDirection": "East" if east else "West"}
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
         at = len(live.said)
         live.tell("polar_refresh", value=2)
-        at, (text, ask) = live.wait(asked, 60, at, "its first instruction")
+        if not spoken:          # the numbers alone need no bolt guide
+            at, (text, ask) = live.wait(asked, 60, at, "its first instruction")
         if learn:
             at = len(live.said)
             live.tell("polar_bolt_tune", value=True)
