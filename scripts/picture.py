@@ -9,6 +9,7 @@ the picture.
     ./ty picture IC405 --palette HOO        Ha red, OIII green and blue
     ./ty picture IC405 --plan               the frames and masters, nothing run
     ./ty picture IC405 --restack            stacked from the raw frames, not the stacks already made
+    ./ty picture IC405 --gain 800           only the frames taken at that gain (web/IC405-SHO-g800.jpg)
     ./ty picture M81-M82 --on desktop       made on the desktop, brought back
     ./ty picture --tonight --on desktop     every object of the night just ended
 
@@ -44,6 +45,8 @@ PALETTES = {"OSC": ("OSC",), "Ha": ("Ha",), "L": ("L",),
             "HOO": ("Ha", "OIII", "OIII"), "SHO": ("SII", "Ha", "OIII")}
 CFA = " -cfa -equalize_cfa -debayer"   # Siril's OSC_Preprocessing script
 RESTACK = False                        # --restack passed on to the other computer
+GAIN = None                            # --gain: only the frames at this gain, the picture named for it
+SKY = "rbf"                            # --sky: how subsky models the background
 CENTRE = None                          # "RA,DEC" in degrees, for the plate solve PCC needs
 
 
@@ -54,15 +57,33 @@ def program(name, env, default):
     return found
 
 
+def turned_down(session):
+    """The names of the frames the run did not accept (cloud, trailed), by its own record: Siril's stack weighs
+    every frame alike, so one with its stars half gone costs the picture (27 December 2026: every picture
+    until then had them in)."""
+    rows = stacking.log_entries(session / "frames.jsonl") if (session / "frames.jsonl").exists() else []
+    return {f"light-{r['index']:04d}.fits" for r in rows if r.get("accepted") is False and "index" in r}
+
+
+def stem_of(name, palette):
+    """The picture's file name in web/, without its ending."""
+    return (f"{stacking.folder_name(name)}-{palette}" + (f"-g{GAIN}" if GAIN else "")
+            + (f"-sky{SKY}" if SKY != "rbf" else ""))
+
+
 def frames_of(name, band):
-    """{dark settings: [light paths]} of one filter, every session of the object."""
+    """{dark settings: [light paths]} of one filter, every session of the object: the frames accepted, at --gain
+    when one is asked for."""
     groups = {}
     for session in sorted((config.DATA / "frames" / stacking.folder_name(name)).glob("2*")):
-        for light in sorted(session.glob("light-*.fits")):
+        bad = turned_down(session)
+        for light in sorted(p for p in session.glob("light-*.fits") if p.name not in bad):
             head = fits.getheader(light, 1)
             filt = str(head.get("FILTER") or "").strip()
             if (band == "OSC") != (not filt and bool(head.get("BAYERPAT"))) or (band != "OSC" and filt != band):
                 break                                # a session is one filter
+            if GAIN and int(float(head.get("GAIN") or 0)) != GAIN:
+                break                                # and one gain
             key = tuple(str(head.get(card, "")) for card in stacking.DARK_CARDS)
             groups.setdefault(key, []).append(light)
     return groups
@@ -242,7 +263,7 @@ def finish(palette, stacks, work, say):
     # The scale from the camera: restack.py's stacks are 2x2 blocks (config.scale), Siril's own are not.
     cam = config.hardware()["camera"]
     block = 2 if fits.getheader(next(iter(stacks.values())))["NAXIS1"] < 0.75 * cam["width"] else 1
-    lines += ["subsky -rbf",   # Siril's gradient tutorial: RBF for a stacked image's gradients
+    lines += [f"subsky {'-rbf' if SKY == 'rbf' else SKY}",   # Siril's gradient tutorial: RBF for a stacked image's gradients
               f"platesolve {CENTRE + ' ' if CENTRE else ''}-focal={config.focal_length(config.hardware()):.0f} "
               f"-pixelsize={cam['pixel_size_um'] * block:g} -catalog=localgaia"]
     if palette in ("OSC", "RGB", "LRGB"):
@@ -320,7 +341,7 @@ def send_code(host):
     return folder, sha
 
 
-def on_host(host, name, palette, say=print):
+def on_host(host, name, palette, say=print, resume=None):
     """picture.py run on HOST: the code, the object's frames and the masters sent, the picture made there,
     and the picture and its record brought back to web/."""
     import remote
@@ -347,11 +368,12 @@ def on_host(host, name, palette, say=print):
     done = subprocess.run(["ssh", "-tt", "-o", "BatchMode=yes", host,
                            f"TY_PIPE={code_folder} TY_CODE_COMMIT={sha} "
                            f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}{centre_arg(name)}"
-                           + (" --restack" if RESTACK else "")],
+                           + (" --restack" if RESTACK else "") + (f" --gain {GAIN}" if GAIN else "")
+                           + (f" --sky {SKY}" if SKY != "rbf" else "") + (f" --resume {shlex.quote(resume)}" if resume else "")],
                           stdin=subprocess.DEVNULL)
     if done.returncode:
         raise SystemExit(f"{name}: the picture failed on {host}")
-    stem = f"{stacking.folder_name(name)}-{palette}"
+    stem = stem_of(name, palette)
     (config.DATA / "web").mkdir(exist_ok=True)
     remote.rsync([f"{host}:{HOST_FOLDER}/site-siril/web/{stem}.{ext}" for ext in ("jpg", "json", "fits")],
                  str(config.DATA / "web") + "/")
@@ -369,12 +391,18 @@ def main(argv=None):
     ap.add_argument("--restack", action="store_true",
                     help="stack from the raw frames, even where stacks already exist (new frames, or a stack shown "
                          "to be faulty); --tonight does, for the night's new frames")
+    ap.add_argument("--gain", type=int, help="only the frames taken at this gain, stacked from the raw frames")
+    ap.add_argument("--sky", default="rbf", choices=("rbf", "1", "2", "3", "4"),
+                    help="Siril's background model: rbf (the default), or a polynomial's degree, which cannot take a "
+                         "nebula that fills the frame for sky")
     ap.add_argument("--plan", action="store_true", help="say the frames and masters, run nothing")
     ap.add_argument("--resume", metavar="WORK", help="a work folder of an earlier run: its stacks used again")
     args = ap.parse_args(argv)
     if args.tonight:
         args.restack = True   # the night's new frames are not in any stack yet
-    globals().update(CENTRE=args.centre, RESTACK=args.restack)
+    if args.gain or args.resume:
+        args.restack = True   # the stacks kept are of every gain; a run taken up again has its own
+    globals().update(CENTRE=args.centre, RESTACK=args.restack, GAIN=args.gain, SKY=args.sky)
     if args.tonight or args.on:
         failed = []
         for name in tonight() if args.tonight else [args.name]:
@@ -383,7 +411,7 @@ def main(argv=None):
                 print(f"{name}: no frames a picture can be made from")
                 continue
             try:
-                on_host(args.on, name, palette) if args.on else main([name, "--palette", palette])
+                on_host(args.on, name, palette, resume=args.resume) if args.on else main([name, "--palette", palette])
             except SystemExit as problem:
                 print(f"{name}: {problem}")
                 failed.append(name)
@@ -409,7 +437,7 @@ def main(argv=None):
                                                                                       "EXTEND", "BZERO", "BSCALE"))])
             fits.writeto(work / f"{band}_stack.fits", data, keep, overwrite=True)
         picture, script = finish(args.palette, {b: work / f"{b}_stack.fits" for b in bands}, work, print)
-        out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
+        out = config.DATA / "web" / f"{stem_of(args.name, args.palette)}.jpg"
         out.parent.mkdir(exist_ok=True)
         shutil.copy(picture, out)
         shutil.copy(picture.with_suffix(".fits"), out.with_suffix(".fits"))   # the finished picture, plate solved
@@ -429,7 +457,7 @@ def main(argv=None):
     (work / "OWNER").write_text(f"{os.getpid()}\n")   # this run's folder: tidy_work leaves it while it lives
     stacks = {band: stack_band(band, chosen[band], work, print) for band in bands}
     picture, script = finish(args.palette, stacks, work, print)
-    out = config.DATA / "web" / f"{stacking.folder_name(args.name)}-{args.palette}.jpg"
+    out = config.DATA / "web" / f"{stem_of(args.name, args.palette)}.jpg"
     out.parent.mkdir(exist_ok=True)
     shutil.copy(picture, out)
     shutil.copy(picture.with_suffix(".fits"), out.with_suffix(".fits"))   # the finished picture, plate solved

@@ -24,6 +24,11 @@ save lines. What goes to Photutils and STDPipe, and when: the
 Existing stacks (`frames/NAME/combined-FILTER/final.fits`) are finished as they are; stacking from the
 raw frames happens only with `--restack` or for a night's new frames (`--tonight`).
 
+The frames the run turned down (cloud, trailed) are left out: Siril's stack weighs every frame alike
+(until 27 December 2026 they were in). `--gain 800` takes only the frames at that gain, and `--sky 1`
+models the background as a plane where `subsky -rbf` would take a nebula that fills the frame for sky;
+each makes a picture of its own (`web/NAME-SHO-g800-sky1.jpg`) beside the usual one.
+
 Each filter (Siril's preprocessing scripts):
 
     calibrate LIGHTS -dark=DARK -flat=FLAT -cc=dark [-cfa -equalize_cfa -debayer for a colour camera]
