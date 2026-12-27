@@ -39,6 +39,9 @@ def test_its_profile_is_made_afresh_and_the_others_are_left(tmp_path):
     ("Not measured, and home is as it was. Too few places solved", True),
     ("The mount did not answer in time; it was told to stop.", True),
     ("Stopped.", True),
+    ("The telescope did not get to a place and solve there in 10 minutes; it was told to stop.", True),
+    ("Stopped. Home is set, but not checked.", True),
+    ("Home is 0.61° out in RA and 0.01° in declination, give or take 0.05°.", False),
     ("Measuring at 8 places.", False),
     ("Hour angle -4 h: out by 3.20° in hour angle, 2.40° in declination.", False),
     ("There. Setting home.", False),
@@ -300,7 +303,7 @@ def test_a_sweep_keeps_a_picture_at_each_place(monkeypatch, tmp_path, comes):
     monkeypatch.setattr(ekosmount.config, "DATA", tmp_path / "data")
     session, result = SimpleNamespace(home=tmp_path, live=SimpleNamespace(tell=tell)), {"at": 1798000000.0}
     kept = ekosmount.keep_picture(session, 14400, result, seconds=0.2)
-    assert told == ["focus_stop", "focus_capture", "focus_loop"] and (folder / "old.fits").exists()
+    assert told == ["focus_stop", "focus_set_all_settings", "focus_capture", "focus_loop"] and (folder / "old.fits").exists()
     if comes:
         assert kept.name == "1798000000-14400.fits" and kept.read_text() == "a picture" and result["pictures"] == [(14400, str(kept))]
     else:

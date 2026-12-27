@@ -161,4 +161,11 @@ Leave `--step` alone: shorter turns measure worse. `./ty kstarsdev` builds, inst
 - The first outside review (25 December) is applied. The second is owed, on what changed on 26 December.
 - Here: `ekosmount.py` (the real mount), `boltsim.py` and `ekosmount.py --sim` (pretend ones), `ekospolar.py` (the link to Ekos), `kstarsdev.py`.
 
+**True home, Drift and Spoken after the bolt guide's faults (27 December 2026, evening).** True home: a slew or solve that never ends stops it after
+10 minutes with the mount stopped; interrupted during the check it says home is set, not "as it was"; it gives a margin with its answer. On 1000 made-up mounts
+the answer was at worst 0.12° off with good solves (946 found, the rest refused), 0.31° with slack left in the gears, and with one wrong solve 973 were refused
+and none was more than 0.11° off. Drift: 300 made-up setups with scatter like our camera's, median 0.06' and worst 0.3' wrong, against 23' and 494' without it.
+Spoken: nothing wrong in it; our own runs were. The sealed run reached no speech service, so `./ty boltsim --focus` had passed on words only written in the
+log. It now starts a silent service of its own, waits until the focuser has arrived, and `keep_picture` makes its setting in the Focus tab, which had undone it.
+
 The next clear gap's tests, in order: [the test plan](ekos-sky-test.md). What is still to do is in [the owner's jobs](../agents/owner-jobs.md#the-bolt-guide-and-true-home-from-26-december-2026).

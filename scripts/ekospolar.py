@@ -240,7 +240,7 @@ def prepare(site, home=HOME):
     here = f"http://localhost:{PORT}"
     (app / "config/kstarsrc").write_text(
         "[GUI]\nRunStartupWizard=false\n\n"
-        "[indi]\nshowINDIwindowInitially=false\nmaxFocusFrameFiles=-1\n\n"
+        "[indi]\nshowINDIwindowInitially=false\n\n"
         f"[Location]\nCityName=Simulator\nLatitude={site['latitude']}\nLongitude={site['longitude']}\nElevation=0\n\n"
         f"[EkosLive]\nAutoStartEkosLive=false\nEkosLiveUsername=telescopeyoke\nEkosLiveOfflineServer={here}\n"
         f"EkosLiveOnlineServer={here}\n")

@@ -56,7 +56,7 @@ INDEXES = range(4107, 4113)             # for the 183M's 67' x 45' field: quads 
 PRETEND = (-3.2, 2.4, 0.5, -0.4)
 PICTURE_WAY = 1                         # which way INDI's camera simulator counts its rotation
 # The last thing True home says, whichever way it ends.
-ENDS = re.compile(r"Done\.|Stopped|Not measured|Measured only|No mount|This mount|The mount|The place at|"
+ENDS = re.compile(r"Done\.|Stopped|Not measured|Measured only|No mount|This mount|The mount|The place at|The telescope did not|"
                   r"The declination|That is|It works only|The Align|Two places")
 
 
@@ -669,6 +669,7 @@ def keep_picture(session, place, result, seconds=60, folder=None):
     taken = session.home / ".var/app" / ekospolar.APP / "data/kstars/autofocus"
     before, end = set(taken.rglob("*.fits")), time.monotonic() + seconds
     session.live.tell("focus_stop")
+    session.live.tell("focus_set_all_settings", maxFocusFrameFiles=100)     # the tab's own setting stands over kstarsrc's
     time.sleep(1)
     session.live.tell("focus_capture")
     new, size = None, -1

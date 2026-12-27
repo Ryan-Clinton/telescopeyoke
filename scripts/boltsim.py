@@ -16,11 +16,15 @@ seal), in a home folder of its own. No mount, no camera.
 """
 import argparse
 import contextlib
+import ctypes
 import json
 import math
 import os
 import re
+import shutil
+import signal
 import sqlite3
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -33,6 +37,7 @@ import kstarsdev
 import skylineexport
 
 HOME = ekospolar.HOME.with_name("boltsim")
+LIBC = ctypes.CDLL(None)
 MOUNT = "Sky-Watcher EQ3 / EQ3-2 / EQ3 Pro"
 BOLTS = {"right bolt": ("az", 1), "left bolt": ("az", -1), "rear bolt": ("alt", 1), "front bolt": ("alt", -1)}
 PARTS = {"": 0, "⅛": 1 / 8, "¼": 1 / 4, "⅜": 3 / 8, "½": 1 / 2, "⅝": 5 / 8, "¾": 3 / 4, "⅞": 7 / 8}
@@ -42,17 +47,43 @@ BRIGHT = ((0.68, 56.5), (2.06, 42.3), (3.41, 49.9), (5.99, 44.9), (8.99, 48.0), 
           (20.37, 40.3), (22.72, 30.2))
 
 
-def kstars(aloud=False, window=False):
-    """The command that starts the KStars kstarsdev.py built, on the sealed network and D-Bus; `aloud`
-    lets it reach this computer's speech service, `window` puts it on the X display."""
+@contextlib.contextmanager
+def speech(heard):
+    """A speech service of the run's own, silent unless `heard`: the seal hides this computer's (until 27 December 2026
+    KStars reached none in here, and a run passed on words that were only in its log)."""
+    folder = HOME / "speech"
+    shutil.rmtree(folder, ignore_errors=True)
+    shutil.copytree("/etc/speech-dispatcher", folder / "conf")
+    if not heard:
+        with open(folder / "conf/speechd.conf", "a") as conf:
+            conf.write('\nAudioOutputMethod "alsa"\nAudioALSADevice "null"\n')
+    socket = folder / "s.sock"
+    with open(folder / "said.txt", "w") as out:
+        service = subprocess.Popen(["speech-dispatcher", "-s", "-t", "0", "-c", "unix_socket", "-S", socket, "-P", folder / "pid",
+                                    "-C", folder / "conf", "-L", folder], stdout=out, stderr=out,
+                                   env=dict(os.environ, **({} if heard else {"PULSE_SERVER": "unix:/nonexistent"})),
+                                   preexec_fn=lambda: LIBC.prctl(1, signal.SIGTERM))
+    try:
+        end = time.monotonic() + 15
+        while not socket.exists():
+            if service.poll() is not None or time.monotonic() > end:
+                sys.exit(f"the run's own speech service did not start: see {folder / 'said.txt'}")
+            time.sleep(0.1)
+        os.environ["SPEECHD_ADDRESS"] = f"unix_socket:{socket}"
+        yield
+    finally:
+        service.terminate()
+        service.wait(10)
+
+
+def kstars(window=False):
+    """The command that starts the KStars kstarsdev.py built, on the sealed network and D-Bus; `window` puts it on the X display."""
     app = HOME / ".var/app" / ekospolar.APP
     return ["flatpak", "build", "--die-with-parent", "--share=network", "--share=ipc", "--socket=session-bus",
             f"--filesystem={kstarsdev.HOME}", f"--filesystem={HOME}",
             *(["--env=QT_QPA_PLATFORM=xcb", "--socket=x11"] if window else ["--env=QT_QPA_PLATFORM=offscreen"]),
             "--env=LD_LIBRARY_PATH=/app/lib", "--env=GSCDAT=/app/share/GSC", f"--env=HOME={HOME}", f"--env=XDG_CONFIG_HOME={app / 'config'}",
-            *(["--filesystem=xdg-run/speech-dispatcher"] if aloud else []),
-            # A speech service of one's own, to see in its log what would be heard.
-            *([f"--env=SPEECHD_ADDRESS={os.environ['SPEECHD_ADDRESS']}"] if "SPEECHD_ADDRESS" in os.environ else []),
+            f"--env=SPEECHD_ADDRESS={os.environ['SPEECHD_ADDRESS']}",
             f"--env=XDG_DATA_HOME={app / 'data'}", f"--env=XDG_CACHE_HOME={app / 'cache'}",
             str(kstarsdev.APP), "kstars"]
 
@@ -127,9 +158,9 @@ def asked(kind, payload):
         return payload["message"], ask
 
 
-def remembers(chosen, again, aloud=False, say=print):
+def remembers(chosen, again, say=print):
     """Make these choices in KStars; or, started `again`, see whether they are still the ones made."""
-    ekos = ekospolar.Simulated(say, HOME, kstars(aloud))
+    ekos = ekospolar.Simulated(say, HOME, kstars())
     try:
         if not again:
             ekos.live.tell("align_set_all_settings", **chosen)
@@ -164,7 +195,7 @@ def skyline_there(say=print):
 def focusing(voice, say=print):
     """Turn the pretend focuser in from far out and through the best place while Ekos frames, and hear
     how large it says the stars are at each: smallest at the best place, and larger the further from it."""
-    ekos = ekospolar.Simulated(say, HOME, kstars(True))
+    ekos = ekospolar.Simulated(say, HOME, kstars())
     try:
         focuser, place = "Focuser Simulator", "ABS_FOCUS_POSITION"
         ekos.indi.wait_for(focuser, place, 20)
@@ -180,7 +211,9 @@ def focusing(voice, say=print):
         log, began, heard_at = open(HOME / "kstars.log", encoding="utf-8", errors="replace"), False, []
         for away in (30000, 20000, 12000, 6000, 0, -6000):
             ekos.indi.set(focuser, place, FOCUS_ABSOLUTE_POSITION=best + away)
-            ekos.indi.wait(lambda: ekos.indi.props[(focuser, place)]["state"] == "Ok", 60, "the focuser")
+            # Its count, too: the state is still Ok from before for a moment.
+            ekos.indi.wait(lambda: ekos.indi.props[(focuser, place)]["state"] == "Ok" and
+                           abs(float(ekos.indi.get(focuser, place, "FOCUS_ABSOLUTE_POSITION")) - best - away) < 1, 60, "the focuser")
             if not began:
                 ekos.live.tell("focus_loop")
                 began = True
@@ -207,11 +240,11 @@ def focusing(voice, say=print):
         ekos.close()
 
 
-def align(pretend, learn, east=False, spoken=False, aloud=False, voice=None, window=False, say=print):
+def align(pretend, learn, east=False, spoken=False, voice=None, window=False, say=print):
     import mount
     site = config.example()["site"]
     began = time.monotonic()
-    ekos = ekospolar.Simulated(say, HOME, kstars(aloud or window, window))
+    ekos = ekospolar.Simulated(say, HOME, kstars(window))
     live = ekos.live
 
     def place(first=None):
@@ -315,12 +348,12 @@ def main():
         if args.focus:
             sys.exit(focusing(args.voice, lambda text: print(text, flush=True)))
         if args.voice and not args.spoken:
-            sys.exit(remembers({"pAHSpeak": True, "ekosVoice": args.voice}, args.again, True, lambda text: print(text, flush=True)))
+            sys.exit(remembers({"pAHSpeak": True, "ekosVoice": args.voice}, args.again, lambda text: print(text, flush=True)))
         if args.kept:
             sys.exit(remembers({"pAHBoltMount": MOUNT, "pAHBoltHandsFree": True, "pAHBoltDials": True}, args.again,
                                say=lambda text: print(text, flush=True)))
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
-        sys.exit(align(pretend, args.learn, args.east, args.spoken, args.aloud, args.voice, args.window, lambda text: print(text, flush=True)))
+        sys.exit(align(pretend, args.learn, args.east, args.spoken, args.voice, args.window, lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
@@ -336,9 +369,10 @@ def main():
         for _ in range(2):                  # the first is replaced
             skylineexport.into_kstars(book, every)
         (HOME / "skyline.json").write_text(json.dumps([(name, on, skylineexport.kstars_points(line, h)) for name, line, h, on in every]))
-    failed = ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME)
-    if args.kept or (args.voice and not args.spoken and not args.focus):
-        failed = failed or ekospolar.sealed([*sys.argv[1:], "--again"], Path(__file__).resolve(), HOME)
+    with speech(args.aloud or args.window):
+        failed = ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME)
+        if args.kept or (args.voice and not args.spoken and not args.focus):
+            failed = failed or ekospolar.sealed([*sys.argv[1:], "--again"], Path(__file__).resolve(), HOME)
     sys.exit(failed)
 
 

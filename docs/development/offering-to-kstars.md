@@ -48,6 +48,9 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 - [ ] Two of the same kit are kept apart.
 - [ ] A many-case test with a fixed seed gives the figures the description quotes, a case that must fail among them.
 - [ ] Every fact shipped in a list has a source; where sources differ, it is left out.
+- [ ] A wait on Align, the mount or a solver has an end, and says so.
+- [ ] Commands made only for our own tests stay out of what is sent.
+- [ ] A test with sound reaches a real speech service: what is in the log was not thereby said (`./ty boltsim` starts a silent one of its own).
 - [ ] What failed costs nothing more: no work is done for a voice, a device or a file that is gone, and it is tried again.
 - [ ] A thing measured on one star is tried with several in the image, and with one cut off by its edge.
 - [ ] Where the optional part is missing (built without it, KStars's Flatpak), a test says it stays off, and the description says so.
