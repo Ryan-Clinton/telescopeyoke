@@ -6,9 +6,10 @@ its figures, pass or not.
 
 ## Ready before the sky clears (the session's work, no sky)
 
-- [ ] `ours` brought up to date: the voice, the bolt guide, the drift fix with the plate solver's angle, True home with both its corrections.
-- [ ] `ours` through the pretend sky: `./ty ekosmount bolts --learn --sim` and `./ty ekosmount home --sim`. A piece that fails here
-      is not tested outside.
+- [x] `ours` brought up to date: the voice, the bolt guide, the drift fix with the plate solver's angle, True home with both its corrections.
+- [x] `ours` through the pretend sky, after 143 of KStars's own tests: `./ty ekosmount bolts --learn --sim` (both pairs learned as given,
+      lined up to 0.6' and 0.9' in 15 turns; bolts then put at 9' and 12' read as 8.1' and 12') and `./ty ekosmount home --sim`
+      (home 2.81° and 2.40° out, 0.00° after).
 - [x] The driver: "set home" in EQMod 1.7 (`eqmod-1.7-set-home.patch`), on EQMod's own simulator, with its authors' two tests (27 December).
       INDI on the laptop is 2.2.6 since that day, so it runs as any driver does, and is the one in config.toml. It passes all 16 checks
       of `./ty indimount sim`, as the driver of 26 December does.

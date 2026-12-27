@@ -66,8 +66,10 @@ After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' w
   0.7' being the air's bending of light.
 
 **The voice and the bolt guide are separate changes** (the owner, 27 December 2026: "seperation"); neither needs the other. The guide's own
-"Spoken" box is gone from it. Branches in `~/kstars-dev/kstars`: `paa-spoken-error` (the voice), `polar-bolt-guide` (the bolt guide, with True home
-still in it), and `ours`, the two merged, which is what `./ty ekosmount` runs.
+"Spoken" box is gone from it. **Five pieces, each apart** (the owner, the same day: "5 distinct things"). Branches in `~/kstars-dev/kstars`, each a snapshot in the private
+review repository under the second name: `paa-spoken-error` / `voice`, `true-home` / `true-home`, `paa-drift` / `drift`,
+`bolt-guide-only` / `bolts`; the fifth is the driver's "set home", `~/kstars-dev/eqmod-patch/eqmod-1.7-set-home.patch`. `ours` / `all-five` has
+the four together and is what `./ty ekosmount` runs. Each builds and passes its tests alone. None is with KStars or INDI yet.
 
 **The voice goes to KStars first**: a "Speak" box beside Refresh. Branch `paa-spoken-error` in `~/kstars-dev/kstars` (a snapshot of it is `voice` in the private review repository), installed apart in `~/kstars-dev/app-voice`
 (`KSTARS_APP=~/kstars-dev/app-voice ./ty boltsim --spoken`). Going by the voice alone the pretend mount went from 42' and 24' out to 1.8' and
@@ -97,7 +99,7 @@ before `./ty kstarsdev install`. Nothing is sent without the owner's word.
 
 | Fault | Now |
 |---|---|
-| The live reading takes the mount's own movement in RA for a bolt turn | The picture's rotation separates the two. Passes its test. Practice run of 27 December, once the pretend pictures turned as real ones do: bolts learned exactly, lined up within 1', but 9' and 12' then read as 6.8' and 11' (8.2' and 12' before this fix), with about 2' of movement in RA that was not there. Not explained. Not tried on the sky |
+| The live reading takes the mount's own movement in RA for a bolt turn | The picture's rotation separates the two. Passes its test. Practice run of 27 December, once the pretend pictures turned as real ones do: bolts learned exactly, lined up within 1', but 9' and 12' then read as 6.8' and 11' (8.2' and 12' before this fix), with about 2' of movement in RA that was not there. The camera angle was taken from two found stars, too coarse for it; with the plate solver's own angle they read 8.1' and 12' (27 December). The 0.9' left is not explained. Not tried on the sky |
 | Turns that ended going east left the gears' slack to come out after the picture | Our moves, and True home's, end going west |
 | True home's first run refused to set home for that reason (19:10) | It passed at 19:37 |
 | Left-right learning ended with nothing. Half turns west 14', 48', 43', back east 21', 25', 48'; the first each way takes up slack, so east was judged on 25' and 48', which disagreed, and it stopped there without a word | It asks for another half turn, up to five each way, and leaves out one that did less when the rest agree closely (27 December, `38e5b28`). Given these turns and one more like the last, it learns 1.5 to 1.6° a turn. Not tried on the mount |
@@ -123,7 +125,7 @@ Leave `--step` alone: shorter turns measure worse. `./ty kstarsdev` builds, inst
 
 ## Where the code is
 
-- KStars: branch `polar-bolt-guide` in `~/kstars-dev/kstars`, copied to a private repository for review with a note for the reviewer,
+- KStars: the branches above in `~/kstars-dev/kstars`, copied to a private repository for review with a note for the reviewer,
   the EQMod changes and the dial sheet.
 - The first outside review (25 December) is applied. The second is owed, on what changed on 26 December.
 - Here: `ekosmount.py` (the real mount), `boltsim.py` and `ekosmount.py --sim` (pretend ones), `ekospolar.py` (the link to Ekos), `kstarsdev.py`.
