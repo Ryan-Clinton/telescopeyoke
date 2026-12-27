@@ -168,7 +168,11 @@ Leave `--step` alone: shorter turns measure worse. `./ty kstarsdev` builds, inst
 **True home, Drift and Spoken after the bolt guide's faults (27 December 2026, evening).** True home: a slew or solve that never ends stops it after
 10 minutes with the mount stopped; interrupted during the check it says home is set, not "as it was"; it gives a margin with its answer. On 1000 made-up mounts
 the answer was at worst 0.12° off with good solves (946 found, the rest refused), 0.31° with slack left in the gears, and with one wrong solve 973 were refused
-and none was more than 0.11° off. Drift: 300 made-up setups with scatter like our camera's, median 0.06' and worst 0.3' wrong, against 23' and 494' without it.
+and none was more than 0.11° off. Drift: 300 made-up setups over the whole sky above 20°, scatter like our camera's in every picture, median 0.3' and worst 1.3' wrong, against 17' and 419' without it.
+Drift keeps to one way of calculating for a whole refresh: a picture whose rotation can't be used gives no figure, where it used to go back to the
+centre alone without a word, and a motorized corrector or the bolts' learning could have acted on that. The correction triangle moves with the mount
+(it had gone on pointing where the numbers no longer did). The solver's rotation is in KStars's log now, so a night's pictures can be worked through again
+with and without the fix; the pictures of 26 December, which have none, are a test with a still tube's rotation put in.
 Spoken: nothing wrong in it; our own runs were. The sealed run reached no speech service, so `./ty boltsim --focus` had passed on words only written in the
 log. It now starts a silent service of its own, waits until the focuser has arrived, and `keep_picture` makes its setting in the Focus tab, which had undone it.
 
