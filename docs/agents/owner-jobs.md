@@ -18,6 +18,12 @@ In order of use: [the next clear night](#the-next-clear-night), [by day with the
 
 ## The next clear night
 
+- **IC 405 (the Flaming Star), gain 800, 120 s, guided** (called off for rain, 27 December 2026): SII 15 frames kept (30 of 150 min),
+  Ha 39 kept (78 of 150 min). Then flats at gain 800 in Ha and SII, not yet taken.
+- **Home is not to be trusted**: the owner put the tube home by hand on 27 December. Switch the mount on with the tube at home,
+  read `./ty mount status` before any move, then polar and true home as in every setup.
+- **`./ty emergency-park` on the real mount**, once, with a run going and the owner watching: proven only in the demo so far.
+
 Ekos first, as everything else needs focus; then the polar alignment (job 48); then PHD2.
 
 ### Ekos focusing
