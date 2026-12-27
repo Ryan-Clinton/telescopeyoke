@@ -202,7 +202,21 @@ def view(plan=None, now=None):
         runner = alive(int(RUNNER.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         runner = False
-    return {"steps": out, "now": now, "runner": runner}
+    shown, left_out = in_order(out)
+    return {"steps": out, "now": now, "runner": runner, "shown": shown, "left_out": left_out}
+
+
+def in_order(steps):
+    """(shown, left out): the places in `steps` as a person reads them, what has run in the order it ran, then what
+    is running, then the queue; and apart, what was left out without running. 26 December 2026: the page gave
+    20:21, 20:17, 20:40, 20:13, 20:08 in a row, among 16 skipped lines."""
+    ran = lambda s: s.get("status") in ("done", "failed") or (
+        s.get("status") == "skipped" and (s.get("finished") or 0) - (s.get("started") or s.get("finished") or 0) > 60)
+    past = sorted((i for i, s in enumerate(steps) if ran(s)), key=lambda i: steps[i].get("started") or steps[i].get("finished") or 0)
+    left_out = [i for i, s in enumerate(steps) if s.get("status") == "skipped" and not ran(s)]
+    running = [i for i, s in enumerate(steps) if s.get("status") == "running"]
+    known = {*past, *left_out, *running}
+    return past + running + [i for i in range(len(steps)) if i not in known], left_out
 
 
 def due(plan=None, now=None):
@@ -685,6 +699,7 @@ def _requeue(step, position, why):
     except Exception:
         earlier = []
     earlier = list(step.get("deferred_sessions", [])) + earlier
+    again.update(still_to_do(step))
     again.update(id=f"{step['id']}-again-{int(time.time())}", status="queued", deferred_from=step["id"],
                  why=why, label=step["label"].removesuffix(" (again)") + " (again)", deferred_sessions=earlier)
     plan["steps"].insert(min(position, len(plan["steps"])), again)
@@ -704,6 +719,37 @@ def defer(position=None, why="", tell=None):
     label = _requeue(step, (position - 1) if position else here + 2, why)
     next_step(tell)
     return f"{step['label']} stopped after this frame; queued again as {label}" + (f" ({why})" if why else "")
+
+
+def still_to_do(step, now=None):
+    """An imaging step's minutes, command and sessions for when it is started again: what this try kept is taken off
+    (26 December 2026: Ha was given its 150 minutes three times, and SII waited behind all three). {} for a step
+    that kept nothing, a patrol or star watch (which count their own), or in doubt."""
+    import policy
+    command = policy.canonical(step.get("command") or [])
+    if not any(Path(w).name == "shoot.py" for w in command[:2]):
+        return {}
+    try:
+        import outcome
+        sessions = outcome.during(step.get("started") or time.time(), now or time.time(), step=step.get("id"))
+        frames = seconds = 0
+        for session in sessions:
+            kept = sum(1 for f in outcome.frames_log(session) if f.get("accepted"))
+            frames += kept
+            seconds += kept * float((outcome._json(Path(session) / "session.json") or {}).get("exposure") or 0)
+    except Exception:       # noqa: BLE001 - in doubt it has its whole time again
+        return {}
+    if not frames:
+        return {}
+    minutes = max(0.0, round(float(step.get("minutes") or 0) - seconds / 60, 1))
+    for flag, taken in (("--minutes", seconds / 60), ("--accepted", frames), ("--frames", frames)):
+        if flag in command[:-1]:
+            asked = float(command[command.index(flag) + 1])
+            if asked > 0:       # --frames 0 is a run with no fixed number
+                command = told(command, flag, f"{max(0.0 if flag == '--minutes' else 1, round(asked - taken, 1)):g}")
+    before = list(step.get("deferred_sessions", []))
+    return {"minutes": minutes, "command": command, "kept_before": int(step.get("kept_before") or 0) + frames,
+            "deferred_sessions": before + [str(x) for x in sessions if str(x) not in before]}
 
 
 def combine(step, say=print):
@@ -761,6 +807,11 @@ KILL_AFTER_S = 900
 KILL_PROTECTED_S = 120
 RETRIES = 2       # a failed step is started again this many times before the person is fetched
 RETRY_S = 30      # seconds between
+LEAST_LEFT_MIN = 5   # an imaging step with less than this still to do is not started again for it
+# How a step ends when somebody stopped it (./ty jobs --stop, Ctrl-C): SIGTERM and SIGINT, as Python and as the shell
+# give them. A crash, an out-of-memory kill and the backstop end otherwise.
+STOPPED_CODES = {128 + signal.SIGTERM, 128 + signal.SIGINT, 256 - signal.SIGTERM, 256 - signal.SIGINT,
+                 -signal.SIGTERM, -signal.SIGINT}
 
 
 SOURCE = Path(__file__).resolve()
@@ -982,6 +1033,56 @@ def hold_runner_lock():
 WAIT_SAY_S = 300   # seconds between lines while waiting for a step's start: under the jobs stall limit
 
 
+_CHILD = []        # the step's process, while the runner waits for it
+_STOPS = []        # the stops asked of this runner, by when
+
+
+def _start(command, env=None):
+    """subprocess.run for a step, its process where a stop of the runner can reach it."""
+    child = subprocess.Popen(command, env=env)
+    _CHILD[:] = [child]
+    if _STOPS:                  # asked while it was starting
+        child.send_signal(signal.SIGINT)
+    try:
+        return subprocess.CompletedProcess(command, child.wait())
+    finally:
+        _CHILD.clear()
+
+
+def stop_with_step():
+    """A stop of the runner (./ty jobs --stop schedule, the night's end, the emergency park) goes on to the step it is
+    running, which closes its frames and its guider; the runner marks it and ends once it has. Asked a second time
+    the step is told harder and the runner goes. 26 December 2026: the run and PHD2 went on for a minute after the
+    schedule was stopped, and the page called the step running until the next runner started."""
+    def asked(_number, _frame):
+        _STOPS.append(time.time())
+        child = _CHILD[0] if _CHILD else None
+        if child is None or child.poll() is not None:
+            raise SystemExit(143)
+        try:
+            child.send_signal(signal.SIGINT if len(_STOPS) == 1 else signal.SIGTERM)
+        except OSError:
+            pass
+        if len(_STOPS) > 1:
+            step = running_step()
+            if step:
+                mark_id(step["id"], status="failed", finished=time.time(), exit=None, interrupted=True,
+                        why="stopped with the schedule")
+            raise SystemExit(143)
+    for number in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(number, asked)
+
+
+def with_retry_first(steps):
+    """The steps to choose from: with one waiting to be tried again, it alone and whatever has a time of its own to
+    keep (26 December 2026: while Tabby's Star waited its 30 s the runner chose the M31 patrol, which had 8 minutes,
+    needed 11 and was lost)."""
+    if not any(s.get("retrying") and s.get("status") == "queued" for s in steps):
+        return steps
+    from planning import windows
+    return [s for s in steps if s.get("status") != "queued" or s.get("retrying") or windows.protection(s) != "flexible"]
+
+
 SCIENCE = ("shoot.py", "patrol.py", "starwatch.py", "lucky.py", "mosaic.py")
 
 
@@ -1006,7 +1107,7 @@ def setup_hold(step, stage=None):
 FIRST_LOOK_S = 180   # how long a rain watch just started has for its first look before the night is held
 
 
-def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=None):
+def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
     """The queued steps in order. A step given by process id is waited for;
     the rest are started here, each when the one before has ended and not
     before its time. The plan is read again before every step and each step
@@ -1061,6 +1162,7 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         # the problem and then observed anyway).
         say("Not starting: the rain watch could not be checked or started")
         return False
+    start = start or _start
     ran = False
     started_at = time.time()
     started_here = set()
@@ -1102,14 +1204,22 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
                 break
         waiting = next((s for s in steps if s["status"] == "running" and s.get("pid")), None) or next(
             (s for s in steps if s.get("session") and s["status"] == "queued"), None)
-        step = waiting or next((s for s in steps if s["status"] == "queued" and not s.get("session")), None)
+        pool = with_retry_first(steps)
+        step = waiting or next((s for s in steps if s["status"] == "queued" and s.get("retrying")), None) or next(
+            (s for s in steps if s["status"] == "queued" and not s.get("session")), None)
         cut = None
         chooser = not waiting and step is not None and choosing()
         if chooser:
             # Phases 3 and 4 (docs/observing-plan-spec.md): protected steps keep
             # their start, flexible ones are timed back from it, and with
             # dispatch the next agreed step is chosen by what it would get.
-            step, cut, hold = choose_step(steps, say)
+            step, cut, hold = choose_step(pool, say)
+            if step is None and pool is not steps:
+                # It cannot go now (its target set or not up, a fixed start near): the rest of the queue is not held for it.
+                for s in steps:
+                    if s.get("retrying"):
+                        mark_id(s["id"], retrying=None)
+                continue
             if step is None and hold is not None:
                 if time.time() - getattr(run, "said_wait", 0) >= WAIT_SAY_S:     # not taken for a stall
                     say(f"waiting {hold / 60:.0f} min for the next step's start")
@@ -1206,7 +1316,7 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
         say(f"{datetime.now():%H:%M} starting {step['label']}")
         ran = True
         started_here.add(step["id"])
-        mark_id(step["id"], status="running", started=time.time())
+        mark_id(step["id"], status="running", started=time.time(), retrying=None, stop_asked=None)
         with activity.doing("Schedule", step["label"], number, len(steps)):
             try:
                 # TY_SCHEDULED: the step runs unattended, so what needs a person
@@ -1242,7 +1352,22 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             # 61"). Said as left out, so the page and the night's record
             # do not count it observed.
             status = "skipped"
+        asked = next((s.get("stop_asked") for s in load()["steps"] if s.get("id") == step["id"]), None)
+        # The runner told to stop ends here, however well the step closed itself.
+        stopped = bool(_STOPS) or not ok and bool(asked or done.returncode in STOPPED_CODES)
+        if stopped:
+            # A stop asked for is not a failure: it is not tried again and nobody is called (26 December 2026: two
+            # Tabby's Stars and two Pacmans, each a step stopped or deferred that was then retried beside its copy).
+            status = "done" if got and got.get("accepted") else "skipped"
+            got = dict(got or {}, why="stopped with the schedule" if _STOPS else "stopped on purpose")
         mark_id(step["id"], status=status, finished=time.time(), exit=done.returncode, **(got or {}))
+        if stopped:
+            say(f"{datetime.now():%H:%M} {step['label']}: {got['why']}, {got.get('accepted') or 0} frames kept")
+            if status == "done" and step.get("deferred_sessions"):
+                combine(step, say)
+            if _STOPS:
+                return False
+            continue
         if ok and (backstopped or status == "skipped" or (got and got["achieved"] == "short")):
             owe_interrupted(step, "short", say)       # a hard window only; it ended, and did not get its event
         if status == "done" and step.get("deferred_sessions"):
@@ -1269,8 +1394,16 @@ def run(say=print, sleep=time.sleep, call=None, start=subprocess.run, reload=Non
             # same step started again cleared it ("i would rather that was
             # tried b4 i got notified").
             tries = step.get("tries", 0) + 1
-            mark_id(step["id"], status="queued", tries=tries)
-            say(f"{datetime.now():%H:%M} trying {step['label']} again ({tries} of {RETRIES}) in {RETRY_S} s")
+            this_try = next((s for s in load()["steps"] if s.get("id") == step["id"]), step)
+            left = still_to_do(this_try, this_try.get("finished"))
+            if left and left["minutes"] < LEAST_LEFT_MIN:
+                mark_id(step["id"], **{**left, "minutes": step["minutes"], "status": "done"})
+                say(f"{datetime.now():%H:%M} {step['label']}: {left['minutes']:g} minutes short when it ended; not "
+                    "started again for them")
+                continue
+            mark_id(step["id"], status="queued", tries=tries, retrying=True, **left)
+            say(f"{datetime.now():%H:%M} trying {step['label']} again ({tries} of {RETRIES}) in {RETRY_S} s"
+                + (f", for the {left['minutes']:g} minutes still to do" if left else ""))
             sleep(RETRY_S)
             continue
         if not ok:
@@ -1786,6 +1919,8 @@ def outdoor_unready(plan=None, kit=None, processes=None, beat=None):
         return None
     if (kit if kit is not None else kitwatch.status()).get("state") != "out":
         return "the night's steps are under the sky but the kit is not recorded outside: ./ty kitwatch --out"
+    if config.DEMO:
+        return None     # no real rain on a pretend telescope: rain_guard starts no watch for it
     if not any(any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line
                for _pid, line in (processes or host.ours)()):
         return "no rain watch running with the kit outside"
@@ -2751,7 +2886,8 @@ def show(say=print, check=None):
     """The schedule, with a line under each step still to come whose target
     is in the way of something, or unchecked for want of a skyline."""
     cfg = None
-    steps = view()["steps"]
+    seen = view()
+    steps = seen["steps"]
     if any(s.get("status") == "queued" for s in steps):
         try:
             low = disk.words()
@@ -2759,10 +2895,12 @@ def show(say=print, check=None):
             low = None
         if low:
             say(f"! {low}; ./ty storage --tidy moves finished Moon videos to the storage disk")
-    for s in steps:
+    for i in seen["shown"]:
+        s = steps[i]
         when = lambda t: datetime.fromtimestamp(t).strftime("%H:%M") if t else "--:--"
         done = "" if s["progress"] is None else f" {round(100 * s['progress'])}%"
-        say(f"{when(s['start'])}-{when(s['end'])}  {s['status']:8}{done:>5}  {s['label']}")
+        # The number is its place in the plan, which skip, move and --at take.
+        say(f"{i + 1:3}  {when(s['start'])}-{when(s['end'])}  {s['status']:8}{done:>5}  {s['label']}")
         if s.get("status") in ("queued", "running") and s.get("command"):
             try:
                 if check is None:
@@ -2772,6 +2910,8 @@ def show(say=print, check=None):
                 words = f"path not checked: {problem.__class__.__name__}: {problem}"
             if words:
                 say(f"             ! {words}")
+    if seen["left_out"]:
+        say(f"left out, never started: {', '.join(steps[i]['label'] for i in seen['left_out'])}")
 
 
 def main(argv=None):
@@ -2878,8 +3018,11 @@ def main(argv=None):
         if words:
             print(f"! {words}")
     elif args.action == "skip":
-        print(f"left out: {skip(args.step)}")
-        print(fill_words(fill()))
+        # Said and done: no search for something to fill the time, nor every step's path worked out again (26 December
+        # 2026: 21 s a skip, seven of them while Tabby's Star was failing unseen). ./ty schedule fill offers one.
+        print(f"left out: {skip(args.step)}  (./ty schedule fill offers something for the time)")
+        show(check=lambda step: None)
+        return
     elif args.action == "replan":
         print("\n".join(replan(args.file, args.why)))
     elif args.action == "move":
@@ -2902,6 +3045,7 @@ def main(argv=None):
     elif args.action == "wait":
         add(args.label, args.minutes, None, pid=args.pid)
     elif args.action == "run":
+        stop_with_step()
         sys.exit(0 if run(reload=restart) else 1)
     elif args.action == "clear":
         with records.locked(FILE):          # as every change to the plan is (transaction)

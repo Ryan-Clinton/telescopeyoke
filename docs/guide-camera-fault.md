@@ -214,6 +214,11 @@ kept tracking and kept its home. With USB speed set to 0 (`CCD_CONTROLS.Speed`),
 and PHD2 was guiding again at 20:22. Two things changed together (a fresh driver and the slower speed), so which one mattered
 is not known, and the setting is not kept: a restarted driver needs it set again.
 
+Since 27 December 2026 guiding does this itself (`indimount.restart_guide_camera`, called by `phd2.py`'s Supervisor): when PHD2
+says the camera has not completed an exposure, or will not connect, that one driver is ended, indiserver starts it again and it is
+warmed before PHD2 is asked to guide. Twice a run at most, never for a lost star. Tried on a real INDI server with a pretend
+camera; not yet on the GPCAM.
+
 This was the November stall let back in by the move to PHD2: our own guider read the camera 2 x 2 at speed 0, PHD2 read it full
 size, and the driver was at speed 4. PHD2 logged the same alert 7 times on 18 December. At full size and speed 0 it streamed for
 15 minutes and stalled again at 20:37.

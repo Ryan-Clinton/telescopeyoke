@@ -253,7 +253,33 @@ def tagged(job, o):
         return True
     words = set(re.findall(r"[a-z0-9_.-]+", f"{job.get('name', '')} {' '.join(job.get('argv') or [])}".lower()))
     words |= {w.removeprefix("./").removesuffix(".py") for w in words}
-    return any(t in words for t in o["tags"])
+    text = f"{job.get('name', '')} {' '.join(job.get('argv') or [])}"
+    if any(t in words or (" " in t and phrase(t).search(text)) for t in o["tags"]):
+        return True
+    return not o["tags"] and bool(targets(text) & targets(" ".join([o["words"], *o.get("criteria", [])])))
+
+
+def phrase(tag):
+    """A tag of several words as it may be written: "ic 405" is IC405 and IC-405 too, never IC 4051."""
+    import re
+    return re.compile(r"(?<![a-z0-9])" + r"[ _-]?".join(map(re.escape, tag.split())) + r"(?![a-z0-9])", re.I)
+
+
+COMMON = {"then", "with", "after", "first", "next", "start", "again", "from", "that", "this", "into", "test",
+          "tests", "step", "steps", "run", "runs", "until", "more", "once", "each", "both", "same", "check"}
+CATALOGUES = r"(?:m|ngc|ic|sh2|sn|at|toi|wasp|hd|kic|ssy|xo|abell|barnard|vdb|ldn)"
+NOT_NAMES = COMMON | {"star", "stars", "nebula", "galaxy", "cluster", "patrol", "transit", "wait", "ekos", "guided",
+                      "unguided", "tonight", "night", "gain", "flats", "darks", "frames", "keep", "going"}
+
+
+def targets(text):
+    """The objects a text names: catalogue numbers, and its capitalised words. An objective given no tags is known
+    by them (26 December 2026: "Flaming Star IC 405 Ha" was called out of step with an objective to image the
+    Flaming Star (IC 405), four times, each answered by hand)."""
+    import re
+    numbers = re.findall(rf"(?<![A-Za-z0-9]){CATALOGUES}[ _-]?\d[\w]*", text, re.I)
+    names = re.findall(r"(?<![A-Za-z0-9])[A-Z][a-z]{3,}", text)
+    return {re.sub(r"[ _-]", "", n).lower() for n in numbers} | {n.lower() for n in names if n.lower() not in NOT_NAMES}
 
 
 def sky_clear(seen, now):
@@ -276,10 +302,6 @@ def clouded_since(seen, now):
             break
         start = r["t"]
     return now - start
-
-
-COMMON = {"then", "with", "after", "first", "next", "start", "again", "from", "that", "this", "into", "test",
-          "tests", "step", "steps", "run", "runs", "until", "more", "once", "each", "both", "same", "check"}
 
 
 def step_words(words):

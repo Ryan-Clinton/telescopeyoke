@@ -423,7 +423,9 @@ function drawSchedule() {
   const plan = seen.state && seen.state.schedule, steps = (plan && plan.steps) || [];
   $("schedule-title").hidden = !steps.length;
   const when = (t) => (t ? new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "--:--");
-  fill($("schedule"), steps.map((s) => el("div", { class: `step ${s.status}` },
+  // As schedule.py orders them: what ran, by when; the one running; the queue. What never started is not listed.
+  const shown = plan && plan.shown ? plan.shown.map((i) => steps[i]) : steps;
+  fill($("schedule"), shown.map((s) => el("div", { class: `step ${s.status}` },
     el("span", { class: "when", text: `${when(s.start)}–${when(s.end)}` }),
     el("span", { class: "label", text: s.label }),
     el("span", { class: "status", text: s.status === "running" && s.progress != null ? `${Math.round(100 * s.progress)}%` : s.status }),

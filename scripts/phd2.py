@@ -54,6 +54,12 @@ def unguided(times, start, end, cycle):
     return sum((b - a) - cycle for a, b in zip(marks, marks[1:]) if b - a > GAP_FACTOR * cycle)
 
 
+CAMERA_STALLED = "the camera has not completed"      # in PHD2's alert when a guide frame never comes
+WOULD_NOT_CONNECT = "PHD2's camera and mount would not connect"
+DRIVER_RESTARTS = 2         # a run restarts the guide camera's driver this many times at most
+STALL_LOOK_S = 300          # an alert this long before a recovery is why it is needed (LOST_WAIT_S and to spare)
+
+
 class Fault(Refusal):
     """PHD2 cannot guide as asked: guided imaging stops (a Refusal, as
     guider.Fault is, so shoot.py ends the guided run the same way)."""
@@ -187,6 +193,7 @@ class Supervisor:
         self.dec_one_way = dec_one_way
         self.app = None             # a PHD2 this run started itself (_launch), ended by stop()
         self.move_failed = None     # why the last move failed: guiding is not started again
+        self.driver_restarts = 0    # the guide camera's driver started afresh by this run (_fresh_camera)
 
     # -- the mount's Dec creep: off while PHD2 owns Dec (as guider.Supervisor)
 
@@ -241,7 +248,7 @@ class Supervisor:
             except Fault:
                 pass
             if not self.link.call("get_connected"):
-                raise Fault("PHD2's camera and mount would not connect (its equipment profile).")
+                raise Fault(f"{WOULD_NOT_CONNECT} (its equipment profile).")
         self.scale = float(self.link.call("get_pixel_scale") or 0) or None
         names = ", ".join(f"{part} {(kit.get(part) or {}).get('name')}" for part in ("camera", "mount")
                           if (kit.get(part) or {}).get("name"))
@@ -367,8 +374,30 @@ class Supervisor:
                 return
         threading.Thread(target=watch, daemon=True, name="phd2-lock").start()
 
+    def _stalled(self, since):
+        """PHD2's own word that the guide camera stopped sending pictures (its alert as it gives a frame up)."""
+        with self.link.changed:
+            return any(e["_seen"] >= since and e["Event"] == "Alert" and CAMERA_STALLED in str(e.get("Msg"))
+                       for e in self.link.events)
+
+    def _fresh_camera(self, since=None):
+        """The guide camera's driver restarted when PHD2 says the camera stalled after `since` (None: known already),
+        so guiding is never asked again of a camera that sends nothing (26 December 2026: three steps were started
+        again on a stalled one). True once it is back. Twice a run at most, and never for a lost star."""
+        if self.driver_restarts >= DRIVER_RESTARTS or (since is not None and not self._stalled(since)):
+            return False
+        import indimount
+        self.driver_restarts += 1
+        return indimount.restart_guide_camera(say=lambda words: self.say(f"  guide: {words}"))
+
     def start(self):
-        self._connect()
+        try:
+            self._connect()
+        except Fault as fault:
+            # Left hung by an earlier run's stall, it does not connect at all.
+            if WOULD_NOT_CONNECT not in fault.message or not self._fresh_camera():
+                raise
+            self._connect()
         state = self.link.call("get_app_state")
         self.creep_off()
         if state == "Guiding":
@@ -384,7 +413,14 @@ class Supervisor:
         # calibration, which moves the mount.
         self.launched = True
         self._watch_lock()
-        self._guide("at the start")
+        since = time.time()
+        try:
+            self._guide("at the start")
+        except Fault:
+            if not self._fresh_camera(since):
+                raise
+            self._connect()
+            self._guide("at the start, its camera's driver restarted")
         self.say(f"  guide: PHD2 guiding{f', {self.scale:.2f} arcsec a guide pixel' if self.scale else ''}")
 
     def dither(self, size_arcsec, rng):
@@ -509,9 +545,18 @@ class Supervisor:
         self.say(f"  guide: {why}; asking PHD2 to guide again, once")
         self.creep_off()
         # Its camera may have been disconnected by PHD2 itself (a GPCAM frame
-        # stalled past 16 s, 18 December 2026): reconnected first, as at the start.
-        self._connect()
-        self._guide("after a fault")
+        # stalled past 16 s, 18 December 2026): reconnected first, as at the start, its driver
+        # started afresh when it was a stall, which reconnecting alone does not clear.
+        since = time.time()
+        fresh = self._fresh_camera(since - STALL_LOOK_S)
+        try:
+            self._connect()
+            self._guide("after a fault")
+        except Fault:
+            if fresh or not self._fresh_camera(since):
+                raise
+            self._connect()
+            self._guide("after a fault, its camera's driver restarted")
 
     def during(self, start, end):
         """How guiding went from `start` to `end` (UTC seconds), in the keys

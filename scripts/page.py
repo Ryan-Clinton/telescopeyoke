@@ -314,6 +314,7 @@ PAGE = Template(r"""<!doctype html>
   .step.failed .state { color: var(--bad, #e06c6c); }
   .step .state { text-align: right; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
   .step progress { grid-column: 1 / -1; width: 100%; height: 6px; }
+  .left-out { color: var(--dim); padding: 6px 0; }
 </style></head><body><main>
 <header>
   <h1>telescopeyoke</h1>
@@ -637,19 +638,22 @@ atlas. Comets: COBS and JPL Horizons. Cloud imagery: EUMETSAT. Catalogue: OpenNG
     const steps = (plan && plan.steps) || [];
     $$("schedule-section").hidden = !steps.length;
     const when = (t) => t ? new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", hour12: false}) : "--:--";
-    $$("schedule").innerHTML = steps.map((s) => {
+    // As schedule.py orders them: what ran, by when; the one running; the queue. What was left out is one line below.
+    const shown = plan && plan.shown ? plan.shown.map((i) => steps[i]) : steps;
+    const left = plan && plan.left_out ? plan.left_out.map((i) => steps[i].label) : [];
+    $$("schedule").innerHTML = shown.map((s) => {
       const running = s.status === "running" && s.progress != null;
       return `<div class="step $${s.status}"><span>$${when(s.start)}–$${when(s.end)}</span>` +
         `<span class="label">$${esc(s.label)}</span>` +
         `<span class="state">$${running ? Math.round(100 * s.progress) + "%" : esc(s.status)}</span>` +
         // What it got against its goal, and the last decision on it, with why (schedule.py).
         (s.achieved ? `<span class="got">goal $${esc(s.achieved)}: $${s.accepted ?? 0}` +
-          (s.wanted ? ` of $${s.wanted}` : "") + ` frames</span>` : "") +
+          (s.wanted ? ` of $${s.wanted}` : "") + ` frames$${s.kept_before ? `, and $${s.kept_before} before` : ""}</span>` : "") +
         ((s.decisions || []).length ? `<span class="why">$${esc(s.decisions[s.decisions.length - 1].change)}` +
           (s.decisions[s.decisions.length - 1].why ? `: $${esc(s.decisions[s.decisions.length - 1].why)}` : "") +
           `</span>` : (s.why ? `<span class="why">$${esc(s.why)}</span>` : "")) +
         (running ? `<progress max="1" value="$${s.progress}"></progress>` : "") + `</div>`;
-    }).join("");
+    }).join("") + (left.length ? `<details class="left-out"><summary>$${left.length} left out</summary>$${left.map(esc).join("<br>")}</details>` : "");
   }
 
   async function refresh() {

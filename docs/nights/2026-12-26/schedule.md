@@ -37,14 +37,18 @@ Asked for by the owner at 21:11. Read from the session's full transcript, the sc
 | Fault | Effect tonight | Fix |
 |---|---|---|
 | Before its first step the runner read every old frame on the storage disk to work out setup times | Over 2 minutes, 19:48-19:51 | Fixed at 19:51 |
-| `skip` looks for something to fill the gap each time: 21 s, measured | Seven skips took over 2 minutes (20:07-20:09), while Tabby was failing unseen | Open: skip without the search, or use `replan`, which changes the lot at once |
-| A stopped or deferred step is treated as failed and tried again | Duplicate Tabby, duplicate Pacman | Open: a stop asked for is not a failure |
-| A retry goes to the next step during its 30 s wait | M31 lost | Open |
-| A retry starts the step's full time again: Ha was given 150 minutes three times | Each fault pushes SII later | Open: take off what is already kept. Done by hand at 21:06 (140 minutes) |
-| Three tries at the same fault, with nothing changed between them | Tabby 20:08, the Flaming Star 20:40 and 21:02: started again on a stalled guide camera | Open: restart the guide camera's driver before the retry |
-| Stopping the runner leaves its step running | Above | Open |
-| Steps are listed in queue order, finished ones where they were put | The page shows 20:21, 20:17, 20:40, 20:13, 20:08 in a row, with 16 skipped lines | Open: finished steps by time, skipped ones apart |
-| "Schedule out of step" is raised for the objective's own steps whenever one is renamed | Four false alarms, each answered by hand | Open: the agent set no tags on the objective; with "IC 405" as one they would match |
+| `skip` looks for something to fill the gap each time: 21 s, measured | Seven skips took over 2 minutes (20:07-20:09), while Tabby was failing unseen | Fixed 27 December: a skip searches for nothing and says itself; 0.4 s in the demo |
+| A stopped or deferred step is treated as failed and tried again | Duplicate Tabby, duplicate Pacman | Fixed 27 December: a step stopped (`./ty jobs --stop`, `next`, `defer`) is closed as stopped, never tried again |
+| A retry goes to the next step during its 30 s wait | M31 lost | Fixed 27 December: the step waiting for its retry goes first, unless one with a fixed start is due |
+| A retry starts the step's full time again: Ha was given 150 minutes three times | Each fault pushes SII later | Fixed 27 December: a retry, or a deferred step, is for the minutes and frames still to do; all its tries are stacked together |
+| Three tries at the same fault, with nothing changed between them | Tabby 20:08, the Flaming Star 20:40 and 21:02: started again on a stalled guide camera | Fixed 27 December: when PHD2 says the guide camera stalled, its driver alone is restarted before guiding is asked for again, twice a run at most |
+| Stopping the runner leaves its step running | Above | Fixed 27 December: the stop goes on to the step, which closes its run and guider; it is marked at once |
+| Steps are listed in queue order, finished ones where they were put | The page shows 20:21, 20:17, 20:40, 20:13, 20:08 in a row, with 16 skipped lines | Fixed 27 December: what ran by time, then the one running, then the queue; those left out in one line |
+| "Schedule out of step" is raised for the objective's own steps whenever one is renamed | Four false alarms, each answered by hand | Fixed 27 December: an objective with no tags is known by the objects it names; a tag of two words now matches |
+
+The fixes are tested by `tests/test_schedule_retries.py`, `test_guide_camera_restart.py` and `test_objective_names.py`. The stop,
+the skip and the order were also run in the demo, and the driver's restart on a real INDI server with a pretend camera hung
+(15 s, the other driver untouched). None has run on a real night yet.
 
 ## What was not a schedule fault
 

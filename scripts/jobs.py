@@ -1487,8 +1487,27 @@ def stop(word, force=False):
         return f"{j['name']} can never start: ./ty jobs --clear {job_id} WHY takes it off the lists"
     if j["phase"] not in ("running", "waiting", "stalled") or not j.get("pid"):
         return f"{j['name']} is {j['phase']}: nothing to stop"
+    _tell_the_schedule(j)
     os.kill(int(j["pid"]), signal.SIGTERM)
     return f"{j['name']} told to stop (PID {j['pid']}); its own ending runs"
+
+
+def _tell_the_schedule(j):
+    """A schedule step stopped here, itself or the run inside it, was stopped on purpose: said on the step before the
+    stop, so the runner does not take it for a failure and start it again (26 December 2026)."""
+    seen = set()
+    while j and j["id"] not in seen and not str(j.get("name")).startswith("step-"):
+        seen.add(j["id"])
+        j = look(j["parent"]) if j.get("parent") else None
+    if not j or not str(j.get("name")).startswith("step-"):
+        return
+    try:
+        import schedule
+        step = schedule.running_step()
+        if step and j["name"] == f"step-{step['id']}":
+            schedule.mark_id(step["id"], stop_asked=time.time())
+    except Exception as problem:            # noqa: BLE001 - the stop itself goes on
+        print(f"the schedule was not told: {problem}", file=sys.stderr)
 
 
 # ---------------------------------------------------------------- what a session has left behind
