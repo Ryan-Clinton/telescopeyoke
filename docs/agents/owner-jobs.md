@@ -605,6 +605,16 @@ and `./ty focus --auto` run in it (job 33).
 
 ## Deferred or legacy
 
+### The channel's old streams, edited and put up again (starts only when the owner says; 27 December 2026)
+
+The owner: "you probably need to pull them all, cut out any nonsense, speed them up and re-upload them. but not yet".
+94 public videos that day, 126 hours: 45 over 30 minutes hold 118.6 of them, 32 are under 10 minutes. The way is the edit
+of the 26 December stream: the layouts sorted from the picture (streams from before `cache/stream-log.jsonl` have no log),
+the conversation 4x, someone at the telescope 1x, quiet imaging 8x, cloud waits cut, a speed badge by the stream's clock
+([streaming.md](../streaming.md#editing-the-recording-afterwards)). Its scripts are the trial ones in
+`cache/recording/9Km37Fpvo58/`, to be made a command first; older streams had other layouts, so each kind is looked at
+before it is sorted. The uploads, and making the old videos private (never deleted), are the owner's word when it comes.
+
 ### Deferred until January 2027: Dec, the end plug a tiny step tighter (from 11 December 2026)
 
 Deferred: the owner decided to keep the present mechanical setting until the precision engineering review in January 2027 ("ive reduced it by half and eliminated the wrong way movement i think it might be leave it with the win ive got and wait", said in a ChatGPT conversation, relayed 12 December 2026). The order below is kept as a deferred plan; the Dec work now is watching the gears (`docs/gearcam-plan.md`), changing nothing.
