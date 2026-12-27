@@ -479,6 +479,10 @@ places it was drawn. It looks through the whole recording, about a minute and
 a half for three hours. Only the conversation can be changed so, not a
 picture or a title.
 
+`./ty stream edit PLAN.json` (`broadcast/recut.py`, whose first lines say what the
+plan holds) makes the video: every stretch at its speed, a badge by the clock
+saying it, the cards, and the ticker of streams before 27 December 2026 covered.
+
 The finished edit goes up with `./ty youtube upload FILE --details FILE.json`
 (title, description, tags, thumbnail), private, and is looked at there before
 `./ty youtube privacy ID public`. The full stream is then put away with

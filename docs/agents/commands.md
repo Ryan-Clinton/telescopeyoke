@@ -235,6 +235,8 @@ Reporting a dip is a person's.
 
 `testmode.py on [--hours 6] [--why TEXT] | off | status` keeps the stream off air, with no YouTube sign-in codes or alerts: run `on` before any indoor or daytime test that takes camera frames. It always ends by itself. `calibrate.py` and `darktest.py` hold it for as long as they run.
 
+`stream.py edit PLAN.json` makes the edited video (`edit.mp4`) beside its plan; the recording is not changed. What the plan holds: the top of `broadcast/recut.py`.
+
 `stream.py overwrite RECORDING "WORDS" --with "OTHERS"` finds words of the conversation in a recording and keeps patches beside it for the edit.
 
 `youtube.py upload FILE --details FILE.json` puts a finished recording on the channel, private; `youtube.py privacy ID public | unlisted | private` changes who sees one. Both on the owner's word only.
