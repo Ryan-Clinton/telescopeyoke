@@ -227,7 +227,8 @@ def _join(found):
 
 def speeds(found):
     """The speed of each piece, None where it is cut. Quiet pieces that follow
-    one another (one target to the next) are one stretch, at one speed."""
+    one another (one target to the next) are one stretch, at one speed. A piece's
+    own "speed", when a plan gives one, wins."""
     out, n = [], 0
     while n < len(found):
         end = n + 1
@@ -238,7 +239,7 @@ def speeds(found):
             speed = next((x for x in QUIET_SPEEDS if long / x <= QUIET_S), QUIET_SPEEDS[-1])
         else:
             speed = SPEEDS[found[n]["do"]]
-        out += [speed] * (end - n)
+        out += [speed and (p.get("speed") or speed) for p in found[n:end]]
         n = end
     return out
 

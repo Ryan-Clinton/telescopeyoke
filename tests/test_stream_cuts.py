@@ -154,3 +154,9 @@ def test_a_card_grows_with_its_words(monkeypatch):
         foot = drawn[-1][1]
         last = max(b[3] for w, b in drawn[len(drawn) // 2:-1])
         assert drawn[-1][0] == "Cut from this video" and last < foot[1]
+
+
+def test_a_plan_can_give_a_piece_its_own_speed():
+    found = [{"from": 0, "to": 100, "do": "quiet", "speed": 64}, {"from": 100, "to": 110, "do": "cut", "speed": 64},
+             {"from": 110, "to": 210, "do": "quiet"}]
+    assert cutlist.speeds(found) == [64, None, 8]
