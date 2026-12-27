@@ -58,7 +58,9 @@ def waiting():
 def filters(s, size=SIZE, fps=FPS):
     left, top, right, bottom = s["crop"]
     turn = "hflip,vflip," if s["turn"] == 180 else ""
-    return (f"fps={fps},{turn}crop=iw*{right - left:.4f}:ih*{bottom - top:.4f}:iw*{left:.4f}:ih*{top:.4f},"
+    # The Reolink's levels run 0 to 255 and its feed does not say so: read as the usual 16 to 235, all the shadows
+    # of a night garden were cut to black (27 December 2026).
+    return (f"fps={fps},scale=in_range=full:out_range=full,{turn}crop=iw*{right - left:.4f}:ih*{bottom - top:.4f}:iw*{left:.4f}:ih*{top:.4f},"
             f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]}")
 
 
