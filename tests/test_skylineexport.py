@@ -4,6 +4,8 @@ import zipfile
 
 import numpy as np
 
+import ekos
+import horizon
 import skylineexport
 from tylib.skyline import in_the_way
 
@@ -48,13 +50,49 @@ def test_bearings_nobody_looked_at_are_said(tmp_path):
         assert "NOT SURVEYED: 139" in (tmp_path / f"skyline-{name}.hrz").read_text()
 
 
-def test_into_kstars_replaces_only_ours(tmp_path):
-    book = tmp_path / "userdb.sqlite"
+def test_the_kstars_file_is_named_and_short(tmp_path):
+    skylineexport.export(tmp_path, {"skyline": SKYLINE, "saved": 0, "source": "telescope"}, H)
+    lines = [line for line in (tmp_path / "skyline-kstars.txt").read_text().splitlines() if not line.startswith("#")]
+    assert lines[0] == f"Horizon {skylineexport.REGION}" and len(lines) == 182 and all(len(line.split(" ")) == 2 for line in lines[1:])
+
+
+def test_a_new_survey_goes_into_kstars_once_one_is_there(tmp_path, monkeypatch):
+    book, is_open = tmp_path / "userdb.sqlite", [False]
+    monkeypatch.setattr(ekos, "USERDB", book)
+    monkeypatch.setattr(ekos, "running", lambda: is_open[0])
+    monkeypatch.setattr(horizon, "RESULTS", tmp_path / "horizon.json")
+    monkeypatch.setattr(horizon, "measured", lambda: {"skyline": kept[-1]})
+    db = kstars_book(book)
+
+    def ours():
+        row = db.execute("select name from horizons where label=?", (skylineexport.REGION,)).fetchone()
+        return row and db.execute(f"select max(Alt) from {row[0]} where Az between 199 and 201").fetchone()[0]
+    kept = [SKYLINE]
+    horizon.keep(SKYLINE, "telescope")
+    assert ours() is None                       # never asked for: KStars is left alone
+    skylineexport.into_kstars(book, SKYLINE, H)
+    before = ours()
+    kept.append([dict(p, alt=70.0) for p in SKYLINE])
+    is_open[0] = True
+    horizon.keep(kept[-1], "telescope")
+    assert ours() == before
+    is_open[0] = False
+    horizon.keep(kept[-1], "telescope")
+    assert ours() >= 70
+
+
+def kstars_book(book):
     db = sqlite3.connect(book)
     db.execute("create table horizons (id integer primary key autoincrement, name text not null, label text not null, enabled integer not null)")
     db.execute("insert into horizons (name, label, enabled) values ('horizon_1', 'my shed', 1)")
     db.execute("create table horizon_1 (Az real, Alt real)")
     db.commit()
+    return db
+
+
+def test_into_kstars_replaces_only_ours(tmp_path):
+    book = tmp_path / "userdb.sqlite"
+    db = kstars_book(book)
     for _ in range(2):
         skylineexport.into_kstars(book, SKYLINE, H)
     assert db.execute("select name, label, enabled from horizons").fetchall() == [

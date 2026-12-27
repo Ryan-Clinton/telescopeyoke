@@ -157,6 +157,8 @@ def keep_drivers(path=None):
 def write_settings():
     """Our settings into the profile's optical train (KStars closed: it keeps its own copy)."""
     keep_drivers()
+    import skylineexport
+    skylineexport.follow()              # the skyline of the spot in use
     db = sqlite3.connect(USERDB)
     try:
         (profile,) = db.execute("select id from profile where name=?", (PROFILE,)).fetchone()

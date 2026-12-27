@@ -124,6 +124,8 @@ def keep(skyline, source, **more):
         import shutil
         shutil.copy2(RESULTS, RESULTS.with_name(f"{RESULTS.stem}.replaced-{time.strftime('%Y%m%d-%H%M%S')}.json"))
     records.write(RESULTS, saved)
+    import skylineexport
+    skylineexport.follow()
     return saved
 
 

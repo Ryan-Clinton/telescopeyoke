@@ -80,8 +80,9 @@ how high each bearing is blocked. Walk outside and compare.
 
 | File | For | What it holds |
 |---|---|---|
-| `skyline-limits.hrz` | N.I.N.A., KStars 3.7.4 or later, Cartes du Ciel | how low this planner would go: the margin (2°), each point's doubt, blocked directions and the lowest altitude (20°), all set under `[horizon]` in `config.toml` |
-| `skyline-measured.hrz` | the same three | the skyline as kept, nothing added |
+| `skyline-limits.hrz` | N.I.N.A., Cartes du Ciel | how low this planner would go: the margin (2°), each point's doubt, blocked directions and the lowest altitude (20°), all set under `[horizon]` in `config.toml` |
+| `skyline-kstars.txt` | KStars 3.7.4 or later, by its import button | the same limits, named, at every second degree |
+| `skyline-measured.hrz` | N.I.N.A., Cartes du Ciel | the skyline as kept, nothing added |
 | `skyline-stellarium.zip` | Stellarium | that same line as a landscape |
 
 **Bearings nobody surveyed are written as open sky, and that is not confirmed
@@ -98,9 +99,10 @@ either way is welcome.
 - **N.I.N.A.:** Options, General, Custom Horizon: choose the `.hrz` file. The
   line then shows in the altitude charts.
 - **KStars and Ekos:** close KStars, then `./ty skylineexport --kstars`: it is there, switched on, at the next start, as "TelescopeYoke
-  skyline"; run again after a new survey, it replaces the old one and leaves horizons you drew alone. A real KStars was started on it and
-  gave back every point (27 December 2026). Better than its import button (Settings, Artificial Horizon): KStars reads
-  only the first 256 points of a horizon as it starts, so after a restart a `.hrz` of 361 is open sky from 256° to north.
+  skyline"; from then on every new survey
+  replaces it by itself while KStars is closed, and leaves horizons you drew alone. Or by hand: Settings, Artificial Horizon, import
+  `skyline-kstars.txt`, then Apply. Not a `.hrz`: as it starts KStars reads only the first 256 points of a horizon, so 361 of them become
+  open sky from 256° to north after a restart. A real KStars was started on the 181 points and gave back every one (27 December 2026).
 - **Stellarium:** the View window's Landscape tab, Add/remove landscapes,
   "Install a new landscape from a ZIP archive".
 - **Cartes du Ciel:** the observatory settings' Horizon page: choose the file

@@ -27,6 +27,9 @@ _os.environ.pop("TY_CAMERA", None)
 
 # The scripts are in scripts/ (22 December 2026): tests import them by name.
 _sys.path.insert(0, str(_REAL / "scripts"))
+import ekos as _ekos  # noqa: E402
+
+_ekos.USERDB = _HOME / "no-kstars.sqlite"     # a kept skyline goes into KStars: never the person's own from a test
 
 # What a test must never change in the real install.
 _GUARDED = ("config.toml", "rigs", "cache", "frames", "web", "calibration", "horizon", "spots", "MOTION_LOCKED")
