@@ -1851,10 +1851,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("action", nargs="?",
                     choices=["watch", "frame", "preview", "scenes", "director", "key", "twitch-login",
-                             "youtube-login", "youtube-end", "conversation", "waiting", "cuts", "overwrite", "edit"])
+                             "youtube-login", "youtube-end", "conversation", "waiting", "cuts", "overwrite", "edit", "film"])
     ap.add_argument("service", nargs="?", help="with key: whose key it is; with conversation: this, a session's ID, "
                     "hide, show or off; with waiting: on or off; with cuts: the evening's date; "
-                    "with overwrite: the recording; with edit: its plan")
+                    "with overwrite: the recording; with edit or film: its plan")
     ap.add_argument("words", nargs="?", help="with overwrite: the words to take out of the conversation")
     ap.add_argument("--with", dest="instead", default="", metavar="WORDS", help="with overwrite: put these there instead")
     ap.add_argument("--session", metavar="ID", help="with overwrite: the session shown, for a stream from before "
@@ -1900,6 +1900,9 @@ def main(argv=None):
     if args.action == "edit":
         from broadcast import recut
         return recut.main(args.service, say=lambda words: print(words, flush=True))
+    if args.action == "film":
+        from broadcast import filmtalk
+        return filmtalk.main(args.service, say=lambda words: print(words, flush=True))
     if args.action == "overwrite":
         from broadcast import overwrite
         return overwrite.main(args.service, args.words, args.instead, args.session)

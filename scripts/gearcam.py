@@ -275,7 +275,7 @@ def cmd_light(args):
     return 0
 
 
-def record_reolink(out, secs, light=False):
+def record_reolink(out, secs, light=False, stream="main"):
     """The RTSP feed copied as the camera sent it (video and sound), its own
     timestamps kept: no re-encoding, so the frame times are the camera's.
     A line every 30 s while it records (12 December 2026: a silent recording
@@ -289,7 +289,7 @@ def record_reolink(out, secs, light=False):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, _stopped)
     with reolink.Camera() as cam:
-        url, info, lights = cam.rtsp_url(), cam.info(), cam.lights()
+        url, info, lights = cam.rtsp_url(stream), cam.info(), cam.lights()
         zf = cam.zoom_focus()
         mkv = out / "original.mkv"
         cmd = ["ffmpeg", "-v", "error", "-rtsp_transport", "tcp", "-i", url, "-t", str(secs),
@@ -356,7 +356,7 @@ def cmd_record(args):
     camera = None
     if args.cam == "reolink":
         say(f"recording {args.secs} s from the Reolink to {mkv}")
-        mkv, cmd, started, stopped, code, log, camera = record_reolink(out, args.secs, light=args.light)
+        mkv, cmd, started, stopped, code, log, camera = record_reolink(out, args.secs, light=args.light, stream=args.stream)
     else:
         say(f"recording {args.secs} s, {args.mode}, to {mkv}")
         cmd, started, stopped, run = capture(mkv, args.mode, args.secs)
@@ -398,6 +398,8 @@ def main():
     r.add_argument("--secs", type=int, default=30)
     r.add_argument("--mode", choices=MODES, default="4k60")
     r.add_argument("--note", default="")
+    r.add_argument("--stream", choices=("main", "sub"), default="main",
+                   help="Reolink: sub is its small picture, 640x480 with the same sound, for a weak Wi-Fi")
     r.add_argument("--light", action="store_true",
                    help="Reolink: the spotlight on for colour, put back on whenever it goes off")
     m = sub.add_parser("markers")

@@ -491,6 +491,20 @@ The finished edit goes up with `./ty youtube upload FILE --details FILE.json`
 it can be shown again. Nothing here deletes a video. Both change the channel, so
 they are the owner's word each time.
 
+## A film of a test, with the conversation
+
+Tests of the pieces for KStars and INDI are filmed and put up as edited videos, not streamed (the owner, 27 December 2026).
+
+1. Before the test, the recorder: `./ty bg film --kind service -- ./ty gearcam record NAME --cam reolink --light --secs 3600`. It keeps the
+   camera's sound, and puts its light back on when the camera switches it off after three minutes. On a weak Wi-Fi add `--stream sub`
+   (640x480, same sound). Never an ffmpeg of one's own: on 27 December 2026 one was told to leave the sound out, and the light went off part way.
+2. Afterwards `./ty stream film PLAN.json` (`broadcast/filmtalk.py`, whose first lines say what the plan holds). The time at the film's first
+   frame is read off the camera's own clock, and everything else goes by the clock: what was said, what the laptop said aloud, the results.
+3. The owner talks to the session, and it can be busy: their words are a subtitle of their own at the moment they were sent.
+4. Waiting is cut. A failure and how it was put right stay in, on a card. The first and last cards name the exact build tested, and the last says
+   what is not tested yet. A sound made again afterwards is said to be so.
+5. The film as it was taken is kept. The video is put up only on the owner's word, as above.
+
 ## The phones' picture (9:16)
 
 `./ty stream frame --vertical` draws the 9:16 picture as

@@ -386,6 +386,7 @@ a missed one fails only when that line runs.
 | [`broadcast/clips.py`](../scripts/broadcast/clips.py) | Cuts clips |
 | [`broadcast/cutlist.py`](../scripts/broadcast/cutlist.py) | Logs what was on the stream, for editing its recording (`./ty stream cuts`) |
 | [`broadcast/recut.py`](../scripts/broadcast/recut.py) | Makes the edited video of a stream's recording from its plan |
+| [`broadcast/filmtalk.py`](../scripts/broadcast/filmtalk.py) | Makes a filmed test into a video with the conversation beside it, from its plan |
 | [`broadcast/overwrite.py`](../scripts/broadcast/overwrite.py) | Changes words of the conversation in a stream's recording |
 | [`broadcast/twitch.py`](../scripts/broadcast/twitch.py) | Twitch details |
 | [`youtube.py`](../scripts/youtube.py) | YouTube details |
