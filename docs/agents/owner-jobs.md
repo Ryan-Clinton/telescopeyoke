@@ -357,10 +357,10 @@ the commands are in that README.
 ### Faults in what is in use now
 
 - **EQMod from 1.2 to 1.7** (27 December 2026): ours can restart an interrupted GoTo by itself at the next connect, and can say parked
-  with Dec stopped short by a guide pulse ([why](../roadmap.md#handing-work-to-established-software)). "Set home" goes into
-  `ExecuteHomeAction`. The session with the KStars changes already has the 1.7 source in `~/kstars-dev/eqmod/up`: ask it before starting.
-  Its simulator first, then the mount powered at home. Until then: after any disconnect with a GoTo under way, `./ty mount stop` before
-  anything else, and PHD2 stopped before a park.
+  with Dec stopped short by a guide pulse ([why](../roadmap.md#handing-work-to-established-software)). 1.7 with "set home" is built and
+  passes our checks and its own on the simulator (`drivers/indi_eqmod_17`). Left: the mount itself, first thing at the next setup, as
+  [the test plan](../development/ekos-sky-test.md) says. Until then: after any disconnect with a GoTo under way, `./ty mount stop`
+  before anything else, and PHD2 stopped before a park.
 - **INDI from 1.9.9 to 2.2.6** for the server, the focuser and the guide camera's shim, after EQMod: each tried by day before a night.
 
 - `./ty focus --check` calls every good focus soft: on 26 December HFR 1.93 and 1.85 just after Ekos focused, "against 1.13 usually", and the

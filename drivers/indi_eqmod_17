@@ -1,0 +1,9 @@
+#!/bin/sh
+# EQMod 1.7 with "set home" (kstars-dev/eqmod-patch/eqmod-1.7-set-home.patch), run inside KStars's own Flatpak for its
+# INDI 2.2.6, as a driver our 1.9.9 indiserver can start. HOME is the folder indimount.py gives it for its park file;
+# flatpak itself needs the person's own, where KStars is installed.
+KEPT=$HOME
+HOME=$(getent passwd "$(id -u)" | cut -d: -f6); export HOME
+KIT=$HOME/kstars-dev/eqmod/build17
+exec flatpak run --die-with-parent --filesystem="$KIT:ro" --filesystem="$KEPT" --env=HOME="$KEPT" \
+  ${INDICONFIG:+--env=INDICONFIG="$INDICONFIG"} --command="$KIT/indi_eqmod_telescope" org.kde.kstars "$@"

@@ -18,11 +18,14 @@ The slow rates (the Dec creep) and the board-level commands (directions, jog,
 findhome) are refused here.
 """
 import argparse
+import json
 import math
 import os
+import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import config
 import indi
@@ -423,7 +426,7 @@ class IndiHandset:
 
 # -- the simulator check
 
-def simulated(port=SIM_PORT, say=print):
+def simulated(port=SIM_PORT, say=print, driver="indi_eqmod_telescope"):
     """indiserver with EQMod, simulation switched on before it connects and
     its port pointed nowhere: (server process, client)."""
     cache = config.DATA / "cache"
@@ -443,7 +446,7 @@ def simulated(port=SIM_PORT, say=print):
     env = dict(os.environ, HOME=str(home), INDICONFIG=str(home / ".indi" / "EQMod Mount_config.xml"))
     # Its own local socket (-u), so it runs beside serve's server.
     server = subprocess.Popen(["indiserver", "-p", str(port), "-u", str(home / "indi.sock"),
-                               "indi_eqmod_telescope"], stdout=log, stderr=subprocess.STDOUT, env=env)
+                               driver], stdout=log, stderr=subprocess.STDOUT, env=env)
     try:
         client = None
         for _ in range(20):
@@ -470,12 +473,12 @@ def simulated(port=SIM_PORT, say=print):
         raise
 
 
-def sim(say=print):
+def sim(say=print, driver="indi_eqmod_telescope"):
     import config
     import mount
     site = config.example()["site"]
     lat, lon = site["latitude"], site["longitude"]
-    server, client = simulated(say=say)
+    server, client = simulated(say=say, driver=driver)
     steps = []
 
     def step(what, ok, detail=""):
@@ -742,12 +745,10 @@ def serve(port=7624, say=print):
         say(f"the guide camera's driver is not built ({camera}): indi/altair-legacy/build.sh")
     # A stop (./ty jobs --stop sends SIGTERM) runs the finally below, so the
     # server goes with it (17 December 2026: it was left holding the port).
-    import signal
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
     server = subprocess.Popen(["indiserver", "-p", str(port), *drivers], env=env)
     # While it runs, ./ty mount stop goes through it first (EQMod holds the
     # EQDIR port): the mark names this process, so a stale one is ignored.
-    import json
     SERVING.write_text(json.dumps({"pid": os.getpid(), "port": port, "argv": mount._command_of(os.getpid())}), encoding="utf-8")
     try:
         client = None
@@ -808,6 +809,72 @@ def serve(port=7624, say=print):
 
 
 GUIDE_CAMERA = "Altair GPCAMMT9M034M"
+GUIDE_DRIVER = "indi_altair_legacy_ccd"
+
+
+def _guide_drivers(serving, proc=Path("/proc")):
+    """The guide camera's driver under the INDI server `serving` (serve's own process) started: its process ids."""
+    found, parent, name = [], {}, {}
+    for d in proc.iterdir():
+        if d.name.isdigit():
+            try:
+                fields = (d / "stat").read_text(encoding="utf-8", errors="replace").rsplit(")", 1)[1].split()
+                words = (d / "cmdline").read_bytes().split(b"\0")
+                parent[int(d.name)], name[int(d.name)] = int(fields[1]), Path(words[0].decode(errors="replace")).name
+            except (OSError, ValueError, IndexError):
+                continue
+    for pid, called in name.items():
+        if called == GUIDE_DRIVER and parent.get(parent[pid]) == int(serving):
+            found.append(pid)
+    return found
+
+
+def restart_guide_camera(say=print, wait=time.sleep):
+    """The guide camera's driver alone ended, for indiserver to start afresh, and the camera warmed: what brought it
+    back on 26 December 2026, when a stalled camera outlived PHD2's own reconnections and a disconnect through the
+    driver hung it. EQMod, in a process of its own under the same server, keeps the mount and its home. False when
+    there is no such driver here to restart, or it did not come back."""
+    import config
+    import host
+    if config.DEMO or host.WINDOWS:
+        return False
+    try:
+        serving = json.loads(SERVING.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    old = _guide_drivers(serving["pid"]) if host.alive(serving["pid"]) else []
+    if not old:
+        return False
+    say(f"guide camera: restarting its driver alone (process {old[0]}); the mount's is left as it is")
+    for number, seconds in ((signal.SIGTERM, 3), (signal.SIGKILL, 3)):      # a hung driver ignores the first
+        for pid in old:
+            if host.alive(pid):
+                try:
+                    os.kill(pid, number)
+                except OSError:
+                    pass
+        for _ in range(int(seconds / 0.25)):
+            if not any(host.alive(pid) for pid in old):
+                break
+            wait(0.25)
+    for _ in range(40):
+        if set(_guide_drivers(serving["pid"])) - set(old):
+            break
+        wait(0.25)
+    else:
+        say("guide camera: its driver did NOT start again")
+        return False
+    wait(1.0)
+    try:
+        client = indi.Indi(port=serving["port"])
+    except (OSError, indi.IndiError) as problem:
+        say(f"guide camera: its driver is back but could not be asked ({problem})")
+        return False
+    try:
+        _warm_camera(client, say)
+    finally:
+        client.close()
+    return True
 
 
 def _warm_camera(client, say, frames=6):
@@ -839,12 +906,13 @@ def _warm_camera(client, say, frames=6):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["sim", "serve"])
+    ap.add_argument("--driver", default="indi_eqmod_telescope", help="sim: another build of EQMod to try (drivers/indi_eqmod_17)")
     args = ap.parse_args(argv)
     if args.command == "serve":
         sys.exit(serve())
     if args.command == "sim":
         os.environ.setdefault("TY_NO_WATCH", "1")
-        sys.exit(0 if sim() else 1)
+        sys.exit(0 if sim(driver=args.driver) else 1)
 
 
 if __name__ == "__main__":
