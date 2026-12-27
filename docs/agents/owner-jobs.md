@@ -319,7 +319,7 @@ The frames that came were near black (level about 3 of 255), as this camera's sh
 - **Email City of Derry Airport (EGAE)** to ask whether its weather reports could keep running while the airport is
   closed, and to tell them someone uses them (the owner, 27 December 2026: "they might be pleased to find out someone
   is using it"). Drafted 27 December (`cache/derry-email-draft.txt`, to info@cityofderryairport.com, the address
-  on their site); needs the owner's go before it is sent. Behind it: it is
+  on their site); the owner gave the go on 27 December and the ryanclinton.uk session was asked to send it: delete this once it says it has gone. Behind it: it is
   the reporting airport to our west, where our weather comes from. 20 to 26 December 2026: first report about 06:20
   (08:20 on Sunday 20th), last about 21:20 to 21:50, 17:20 on Christmas Eve, none on Christmas Day, 18:20 on Boxing
   Day. Belfast International, Belfast City and Prestwick report through the night, marked AUTO; Derry's last one was not
