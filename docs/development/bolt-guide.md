@@ -10,7 +10,8 @@ offered to its developers. **Nothing has been offered or shown to them yet; that
 **The bolt guide.** Ekos measures a mount's polar error from three pictures and then follows it live, but leaves the person to work
 out which bolt to turn. The guide says which bolt, which way and how far.
 
-- A list of known mounts. One is in it so far: the EQ3 family, left-right bolts M6, up-down M8.
+- A list of known mounts. One is in it so far: the EQ3 family, left-right bolts M6, up-down M8. Any other mount is learned from nothing
+  under "Other mount", with two altitude bolts or one knob (27 December; until then it said nothing to anyone without an EQ3).
 - A learning program ("right bolt, half a turn...") that measures what a turn does on this mount, its slack, and each way apart, and
   says which standard bolt that fits.
 - When the turns do not fit the chosen mount, a checklist, with a ruler as the last resort.
@@ -29,8 +30,8 @@ adjusters. It was a web and source search, so something may have been missed. Ta
 ## How a turn is matched to a bolt
 
 A bolt moves the mount by its thread's pitch at a distance from the pivot: distance = pitch / tan(degrees a turn). The turn alone cannot
-name the bolt, as a coarser thread further out gives the same angle. The guide says at what distance each standard bolt would fit; a
-ruler settles it. Pitches used: M5 0.8, M6 1.0, M8 1.25, M10 1.5 mm, 1/4-20 1.27, 3/8-16 1.5875.
+name the bolt, as a coarser thread further out gives the same angle. The guide says at what distance each standard bolt would fit, or only
+the one whose thread the list gives (since 27 December); a ruler settles it. Pitches used: M5 0.8, M6 1.0, M8 1.25, M10 1.5 mm, 1/4-20 1.27, 3/8-16 1.5875.
 
 Until the evening of 26 December the list had 1.92° a turn for the EQ3's left-right bolts, and the agent called it published. It was the
 owner's own turns by feel on 1 November, before the dials. It was taken out: the list has threads only, and a rate is learned.
@@ -89,7 +90,7 @@ stars found the brightest ring is measured as `focus.py` does (`ringsize.cpp`): 
 whole translatable phrases; the ring measured off the screen's thread (0.25 s on 20 megapixels); Qt's speech named in the README and the Debian list; two passages for
 their online manual (branch `ekos-speak` in `~/kstars-dev/docs`, a clone of `kstars-docs-kde-org`); the email and the merge request
 (`~/ryanclinton.uk/notes/2026-12-26/kstars-voice-draft.md`, `kstars-voice-merge-request.md`). Still to do before a merge request: pictures of both boxes, and
-the owner trying this version, as their rules want it tested by its author first. The style check is `~/kstars-dev/astyle-env`. True home, the driver and drift have had it since; learned bolts has not.
+the owner trying this version, as their rules want it tested by its author first. The style check is `~/kstars-dev/astyle-env`. The other four have had it since.
 On about 150 real pictures in focus some bright stars with haloes read as rings; Ekos finds many stars in such pictures, and then its own figure is said.
 No real picture from far out of focus was kept to try it on. `./ty boltsim --focus`: 19, 10, 4.3, 2.5, 1.5 coming in, 2.5 past it. This branch has not been on the real mount. One build tree serves every branch: `git switch` and build
 before `./ty kstarsdev install`. Nothing is sent without the owner's word.

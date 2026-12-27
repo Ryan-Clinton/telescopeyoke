@@ -84,7 +84,7 @@ def told(text):
         return "done"
     if "Wait:" in text:
         return None
-    got = re.search(r"Turn the (.+?) (anti)?clockwise, (?:a little at a time|(\d*)([⅛¼⅜½⅝¾⅞]?) turns?)\.", text)
+    got = re.search(r"Turn the (.+?) (anti|counter)?clockwise, (?:a little at a time|(\d*)([⅛¼⅜½⅝¾⅞]?) turns?)\.", text)
     if not got:
         return None
     little = got[3] is None
@@ -214,7 +214,7 @@ def align(pretend, learn, east=False, spoken=False, aloud=False, voice=None, win
         ekos.goto(ra, 50)
         say(f"  the pretend mount: {pretend}; its bolts have {pretend.slack} turn of slack")
         settings = {"pAHExposure": 2, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                    "boltMount": MOUNT, "boltHandsFree": spoken, "pAHSpeak": spoken,
+                    "pAHBoltMount": MOUNT, "pAHBoltHandsFree": spoken, "pAHSpeak": spoken,
                     **({"ekosVoice": voice} if voice else {}),
                     "pAHDirection": "East" if east else "West"}
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)

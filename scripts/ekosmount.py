@@ -391,7 +391,7 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
                                        args.step + TAKE_UP / 2, skyline)      # or refuses; the last a take-up further
         way = math.copysign(args.step, planned[1][0] - planned[0][0])
         settings = {"pAHExposure": args.exposure, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                    "kcfg_PAHAutoPark": False, "boltMount": args.mount, "boltHandsFree": not args.learn, "pAHSpeak": not args.learn,
+                    "kcfg_PAHAutoPark": False, "pAHBoltMount": args.mount, "pAHBoltHandsFree": not args.learn, "pAHSpeak": not args.learn,
                     "pAHDirection": "West" if way > 0 else "East", **camera_settings(args, pretend)}
         turned = []
 
