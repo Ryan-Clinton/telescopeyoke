@@ -40,3 +40,17 @@ def test_lights_that_fail_do_not_stop_the_alarm(told, monkeypatch):
         raise alert.AlertError("no bridge")
     monkeypatch.setattr(alert, "flash", broken)
     assert told("clear") == ["telegram", "alarm"]
+
+
+def test_a_room_asked_for_is_called_bagged_or_not_from_when_it_was_asked(told):
+    import time
+
+    def sky(now, since):
+        thread = alert.cleared(now, lambda _: None, {"state": "out", "since": 1}, room="Living room", since=since)
+        if thread:
+            thread.join()
+            return True
+        return False
+    asked = time.time() - 1
+    assert sky("clear", asked) and not sky("clear", asked)      # once a clear spell
+    assert sky("clear", time.time() + 1)                        # a watch asked for since is a new one

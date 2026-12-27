@@ -728,30 +728,32 @@ SKY_CALLED = CACHE / "sky-called.json"     # the sky last told of while bagged: 
 CLEAR_WORDS = "The sky has cleared. The telescope is still bagged: take the bag off to go on."
 
 
-def cleared(sky, say_it=print, kit=None):
+def cleared(sky, say_it=print, kit=None, room=None, since=0):
     """The sky has cleared over a bagged telescope: fetch the person, by the call room's lights (green), a Telegram
     message and the phone's alarm until they answer. Once a clear spell; cloud makes the next one new. 27 December
     2026: it cleared at 23:27, one silent message went, and half an hour of clear sky was lost ("you were supposed
-    to flash the lights"). Returns the thread, or None when there is nothing to tell."""
+    to flash the lights"). With `room`, the owner asked to be called when it clears:
+    that room's lights, bagged or not, once a clear spell from `since` on. Returns the thread, or None when there is nothing to tell."""
     import kitwatch
     import records
     kit = kit or kitwatch.status()
-    if kit.get("state") != "bagged" or sky not in ("clear", "cloud"):
+    if (kit.get("state") != "bagged" and not room) or sky not in ("clear", "cloud"):
         return None
     before = records.read(SKY_CALLED, {}) or {}
     records.write(SKY_CALLED, {"sky": sky, "t": time.time()})
-    if sky != "clear" or (before.get("sky") == "clear" and before.get("t", 0) >= (kit.get("since") or 0)):
+    if sky != "clear" or (before.get("sky") == "clear" and before.get("t", 0) >= (since if room else kit.get("since") or 0)):
         return None
+    words = CLEAR_WORDS if kit.get("state") == "bagged" else "The sky has cleared, by the security camera."
 
     def lights():
-        flash(settings().get("call_room", "Living room"), "Green", say_it=say_it)
+        flash(room or settings().get("call_room", "Living room"), "Green", say_it=say_it)
 
     def telegram():
         import notify
-        notify.send(CLEAR_WORDS)
+        notify.send(words)
 
     def fetch():
-        for part in (lights, telegram, lambda: wake(CLEAR_WORDS, say_it=say_it, kind="clear")):
+        for part in (lights, telegram, lambda: wake(words, say_it=say_it, kind="clear")):
             try:
                 part()
             except Exception as error:      # one failing never stops the others

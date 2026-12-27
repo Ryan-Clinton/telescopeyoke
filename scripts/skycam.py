@@ -538,11 +538,11 @@ def settled(look, was, margin=0.1):
     return now
 
 
-def watch(cal, site, every, until=None, say=print):
+def watch(cal, site, every, until=None, say=print, call=None):
     import activity
     import alert
     with activity.job("skycam", kind="service") as job, OnTheSky():
-        was, failed = None, 0
+        was, failed, asked = None, 0, time.time()
         while until is None or datetime.now() < until:
             began = time.time()
             try:
@@ -557,7 +557,7 @@ def watch(cal, site, every, until=None, say=print):
                     raise SystemExit("the security camera has given no look six times running") from None
             else:
                 now = settled(found, was)
-                alert.cleared(now, say)
+                alert.cleared(now, say, room=call, since=asked)
                 if now != was:
                     job.milestone(lines(found)[0])
                     was = now
@@ -573,7 +573,7 @@ def by_count(n):
     return "clear" if n >= PLAIN[0] else "patchy" if n >= PLAIN[1] else "cloud"
 
 
-def watch_plain(outline, site, every, until=None, say=print):
+def watch_plain(outline, site, every, until=None, say=print, call=None):
     """The watch while where the camera points is not known (it was taken off its stand): how many stars drift across
     the part of the picture that is sky. The first clear look finds the pointing again; that is returned, for
     watch(). None when `until` came first. 26 December 2026: cloud and rain, the telescope bagged, and the owner
@@ -581,7 +581,7 @@ def watch_plain(outline, site, every, until=None, say=print):
     import activity
     import alert
     with activity.job("skycam", kind="service") as job, OnTheSky():
-        was, failed = None, 0
+        was, failed, asked = None, 0, time.time()
         while until is None or datetime.now() < until:
             began = time.time()
             try:
@@ -599,7 +599,7 @@ def watch_plain(outline, site, every, until=None, say=print):
                 size = list(bursts[0][0][0].shape[::-1])
                 n = len(drifting(one, two, sky_mask({"size": size, "sky": outline})))
                 now = by_count(n)
-                alert.cleared(now, say)
+                alert.cleared(now, say, room=call, since=asked)
                 words = f"security camera {datetime.now():%H:%M}: {now}, {n} stars moving across its view (no map yet)"
                 say(words)
                 if now != was:
@@ -769,6 +769,8 @@ def main(argv=None):
     w = sub.add_parser("watch", help="a look every few minutes")
     w.add_argument("--every", type=float, default=5, metavar="MINUTES")
     w.add_argument("--until", metavar="HH:MM")
+    w.add_argument("--call", metavar="ROOM", help="when it clears, call the owner by this room's lights (the Hue app's "
+                   "name), a message and the phone's alarm, whether or not the telescope is recorded bagged")
     w.add_argument("--sky", help="with no calibration: the corners of the sky, as calibrate takes them; stars are "
                                  "counted there until a clear look finds where the camera points")
     a = sub.add_parser("at", help="the newest look's word on one direction")
@@ -811,14 +813,14 @@ def main(argv=None):
         return 0
     if cal is None and args.cmd == "watch" and args.sky:
         cal = watch_plain([[int(p) for p in pair.split(",")] for pair in args.sky.split()], site, args.every,
-                          _until(args.until))
+                          _until(args.until), call=args.call)
         if cal is None:
             return 0
     if cal is None:
         why = f" (moved: {MOVED.read_text().strip()})" if MOVED.exists() else ""
         raise SystemExit(f"where the camera points is not known{why}: ./ty skycam calibrate --sky, under a clear sky")
     if args.cmd == "watch":
-        watch(cal, site, args.every, _until(args.until))
+        watch(cal, site, args.every, _until(args.until), call=args.call)
         return 0
     with OnTheSky():
         if args.cmd == "look":
