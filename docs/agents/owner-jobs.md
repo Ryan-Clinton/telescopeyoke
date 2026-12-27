@@ -633,8 +633,8 @@ How the edit is made: [streaming.md](../streaming.md#editing-the-recording-after
 (`look.sh`, `dig.py`, `talk.py`, `unread.py`); its `nights.json` lists the 93 streams by night, 26 nights in all.
 Good pictures only: no setting up, focusing, alignment or test screens, and no second run of the same target (the owner
 of 1 December's first cut: "a lot of nonsense in that one").
-Done: 26, 20, 16, 5 and 1 December, 28, 22 and 21 November; 3 and 2 December had nothing worth keeping, so they were scrapped (made private).
-Next: 20 November, then further back. `finish.sh` there does the steps after approval, `get.sh` fetches and sorts a night.
+Done: 26, 20, 16, 5 and 1 December, 28, 22, 21, 20 and 19 November; 3 and 2 December had nothing worth keeping, so they were scrapped (made private).
+Next: 18 November, then further back. `finish.sh` there does the steps after approval, `get.sh` fetches and sorts a night.
 
 ### Deferred until January 2027: Dec, the end plug a tiny step tighter (from 11 December 2026)
 
