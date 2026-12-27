@@ -118,7 +118,7 @@ def snap(cam, path, flip):
     with Image.open(path) as im:
         w, h = im.size
         im = im.crop((0, round(h * OVERLAY_TOP), w, round(h * (1 - OVERLAY_BOTTOM))))
-    (im.rotate(180) if flip else im).save(path, quality=95)
+    (im.rotate(180) if flip else im).save(path, "JPEG", quality=95)
     return path
 
 
@@ -160,45 +160,86 @@ def sweep(args, folder):
     tilt_s = args.tilt_step or (HFOV * 0.75 * (1 - OVERLAP) / rate["Up"] if rate.get("Up") else 1.5)
     say(f"steps: {pan_s:.2f} s of pan, {tilt_s:.2f} s of tilt, at speed {args.speed}")
     with reolink.Steering("skysweep.py run"):
-        cam = reached()
+        cam, tilted, tries = reached(), None, {}
+        # What the folder already has is kept: a run started again goes on from the picture after it.
+        have = lambda row: order([p.name for p in folder.glob(f"{args.prefix}r{row}c*.jpg")])      # noqa: E731
+        row = max((r for r in range(args.max_rows) if have(r)), default=0)
+        lights = panned = None
         try:
-            lights = cam.lights()
-            if lights["spotlight"] or lights["ir"] != "Off":
-                cam.set_lights(spotlight=False, ir="Off")
-            row, last_row_start, lost = 0, None, True
             while row < args.max_rows:
                 right = row % 2 == 0
+                col = place_in_row(have(row)[-1])[1] + 1 if have(row) else 0
+                path = folder / f"{args.prefix}r{row}c{col:02d}.jpg"
                 try:
-                    if lost:                          # the start, or the link dropped in a move: where it points is not known
+                    if lights is None:
+                        lights = cam.lights()
+                        if lights["spotlight"] or lights["ir"] != "Off":
+                            cam.set_lights(spotlight=False, ir="Off")
+                    if tilted is None:                # the start, or the link dropped in a tilt
                         cam.move("ZoomDec", 6.0)
                         cam.move("Down", 20.0, 64)
-                        cam.move("Left" if right else "Right", 40.0, 64)
                         for _ in range(row):
                             cam.move("Up", tilt_s, args.speed)
-                        time.sleep(4)
-                        lost = False
-                    last = sweep_row(cam, args, folder, row, right, pan_s, last_row_start)
-                    if last is None:
-                        say(f"tilt's end reached after {row} rows")
-                        return
-                    cam.move("Up", tilt_s, args.speed)
-                except OSError as problem:
-                    say(f"the camera's link dropped ({problem}): row {row + 1} again once it answers")
-                    cam, lost = reached(), True
-                    for path in folder.glob(f"{args.prefix}r{row}c*.jpg"):
+                        tilted, panned = row, None
+                    if tilted != row:
+                        tilted = None                 # until it is known to have been done
+                        cam.move("Up", tilt_s, args.speed)
+                        tilted = row
+                    if panned != col:                 # from the end of the pan's travel, the one place known for certain
+                        # A picture that keeps failing is taken from a little short of its place, in case the camera's
+                        # aerial is hidden just there.
+                        back = 0.15 * tries.get(path.name, 0)
+                        cam.move("Left" if right else "Right", 20.0, 64)
+                        if col:
+                            cam.move("Right" if right else "Left", pan_s * (col - back), args.speed)
+                        panned = col
+                    time.sleep(args.settle)           # it refocuses after each move
+                    fresh = path.with_suffix(".part")
+                    for again in (2, 1, 0):           # it stands still: a picture lost on the way is asked for again
+                        try:
+                            snap(cam, fresh, args.flip)
+                            break
+                        except OSError as problem:
+                            if not again:
+                                raise
+                            say(f"{path.name} did not arrive ({problem}): asked again")
+                    fresh.replace(path)
+                    before = folder / (have(row)[-2] if col else have(row - 1)[-1]) if col or row else None
+                    if before and np.abs(grey(path) - grey(before)).mean() < SAME:
                         path.unlink()
-                    continue
-                last_row_start = last              # the view the next row starts from, but for the tilt
-                row += 1
+                        if not col:                   # a row snakes back from where the last ended: the tilt went nowhere
+                            say(f"tilt's end reached after {row} rows")
+                            return
+                        row, panned = row + 1, 0      # the end of the pan's travel, where the next row starts
+                        continue
+                    say(f"row {row + 1}, picture {col + 1}: {path.name}")
+                    if col + 1 >= args.max_cols:
+                        row, panned = row + 1, None
+                        continue
+                    panned = None
+                    cam.move("Right" if right else "Left", pan_s, args.speed)
+                    panned = col + 1
+                except OSError as problem:
+                    tries[path.name] = tries.get(path.name, 0) + 1
+                    say(f"the camera's link dropped ({problem}): on with {path.name} once it answers")
+                    cam, panned = reached(), None
             say(f"stopped at {args.max_rows} rows (--max-rows)")
         finally:
+            for left in folder.glob("*.part"):
+                left.unlink()
             cam.logout()
 
 
-def reached(minutes=10):
+def place_in_row(name):
+    """(row, column) of a sweep's picture, from its name."""
+    row, col = name.split("-")[-1].removesuffix(".jpg")[1:].split("c")
+    return int(row), int(col)
+
+
+def reached(minutes=45):
     """The camera, logged in and standing still, waited for while its Wi-Fi is away: a lost Stop leaves it turning."""
     import reolink
-    until = time.time() + 60 * minutes
+    until, told = time.time() + 60 * minutes, 0
     while True:
         try:
             cam = reolink.Camera()
@@ -207,37 +248,10 @@ def reached(minutes=10):
         except (OSError, SystemExit) as problem:
             if time.time() > until:
                 raise
-            say(f"no answer from the camera yet ({problem})")
-            time.sleep(5)
-
-
-def sweep_row(cam, args, folder, row, right, pan_s, before):
-    """One row's pictures. The last one's path, or None when the tilt went nowhere (the first is the view `before`)."""
-    col, last = 0, None
-    while col < args.max_cols:
-        path = folder / f"{args.prefix}r{row}c{col:02d}.jpg"
-        time.sleep(args.settle)           # it refocuses after each move
-        for again in (2, 1, 0):           # it stands still: a picture lost on the way is asked for again
-            try:
-                snap(cam, path, args.flip)
-                break
-            except OSError as problem:
-                if not again:
-                    raise
-                say(f"{path.name} did not arrive ({problem}): asked again")
-        if last is not None and np.abs(grey(path) - grey(last)).mean() < SAME:
-            path.unlink()                 # the end of the pan's travel
-            break
-        # A row snakes back from where the last one ended: the same view
-        # again means the tilt went nowhere.
-        if col == 0 and before is not None and np.abs(grey(path) - grey(before)).mean() < SAME:
-            path.unlink()                 # the end of the tilt's travel
-            return None
-        say(f"row {row + 1}, picture {col + 1}: {path.name}")
-        last = path
-        cam.move("Right" if right else "Left", pan_s, args.speed)
-        col += 1
-    return last
+            if time.time() - told > 60:
+                say(f"no answer from the camera yet ({problem})")
+                told = time.time()
+            time.sleep(2)
 
 
 def put_back():
@@ -258,7 +272,7 @@ def run(args):
     import skycam
     # --add FOLDER: a second sweep (the camera leant back to see higher) into
     # an earlier one's folder; Hugin stitches both together by their overlap.
-    folder = Path(args.add) if args.add else SWEEPS / time.strftime("%Y%m%d-%H%M%S")
+    folder = Path(args.add or args.resume or SWEEPS / time.strftime("%Y%m%d-%H%M%S"))
     args.prefix = time.strftime("%H%M%S-") if args.add else ""
     if args.dry_run:
         say(f"would sweep into {folder}, stitch with Hugin, and set the skyline aside"
@@ -293,11 +307,7 @@ TOP_TILT = 37.0        # the picture's centre at the top of the tilt, camera on 
 
 def order(names):
     """A sweep's pictures in the order they were taken (row by row, snaking)."""
-    def key(n):
-        stem = n.split("-")[-1].removesuffix(".jpg")
-        row, col = stem[1:].split("c")
-        return int(row), int(col)
-    return sorted(names, key=key)
+    return sorted(names, key=place_in_row)
 
 
 def chain(folder, names, start):
@@ -862,6 +872,7 @@ def main():
     r.add_argument("--max-cols", type=int, default=16)
     r.add_argument("--turn", type=float, help="the bearing of the panorama's centre, if known")
     r.add_argument("--add", metavar="FOLDER", help="sweep into an earlier sweep's folder and stitch them together")
+    r.add_argument("--resume", metavar="FOLDER", help="go on with a sweep that stopped, from the picture after its last")
     r.add_argument("--dry-run", action="store_true")
     s = sub.add_parser("stitch")
     s.add_argument("folder")

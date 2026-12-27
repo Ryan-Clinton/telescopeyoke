@@ -55,6 +55,16 @@ def views(folder, monkeypatch, drops):
 def test_a_dropped_link_loses_no_picture_and_misplaces_none(tmp_path, monkeypatch):
     whole = views(tmp_path / "whole", monkeypatch, ())
     assert len(whole) == 12
-    for n in range(1, 34):
+    for n in range(1, 40):
         assert views(tmp_path / f"drop{n}", monkeypatch, (n,)) == whole, n
-    assert views(tmp_path / "many", monkeypatch, (4, 5, 6, 15, 30)) == whole
+    assert views(tmp_path / "many", monkeypatch, (4, 5, 6, 15, 30, 31, 32, 33, 50)) == whole
+
+
+def test_a_sweep_that_stopped_goes_on_from_its_last_picture(tmp_path, monkeypatch):
+    whole = views(tmp_path / "whole", monkeypatch, ())
+    folder = tmp_path / "half"
+    views(folder, monkeypatch, ())
+    for name in [n for n in whole if n >= "r1c02"]:
+        (folder / name).unlink()
+    monkeypatch.setattr(type(folder), "mkdir", lambda *a, **k: None)
+    assert views(folder, monkeypatch, ()) == whole
