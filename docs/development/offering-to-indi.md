@@ -10,6 +10,8 @@ rules and they change: read them again before offering anything (<https://github
 - [ ] Nothing moves or powers up on connecting, loading settings or polling. Failure, abort and timeout are handled.
 - [ ] A change made in several writes says what happens when one of them fails: put back and read back, or the user told what to do. A lost
       reply does not mean the command was not carried out.
+- [ ] What failed and was reported is done when the user tries again; an "all is well already" answer does not skip it.
+- [ ] The build tested on the device is the one offered, by commit and checksum: a version number does not say which.
 - [ ] A safety check asks the device now. A driver's own "is it moving" may be an earlier reading (EQMod's: up to half a second).
 - [ ] Properties are never removed, renamed or given another meaning. INDI's standard ones first.
 - [ ] **The driver's version goes up with any change in behaviour**, the same in the driver and its XML.
@@ -44,12 +46,15 @@ as a table, is `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md
 Put right that evening: pressed just as a move began, the first version set RA's home and not Dec's, as the driver's "standing still" was an
 earlier reading; both motors are asked now, a reply cut short counts as none, and one axis failing puts both back. If that can't be done, goto
 and park are refused until home is set again. Old syncs and alignment points are cleared, the saved alignment file is renamed, and a Set
-at home already changes nothing. Built and tried with (from `~/kstars-dev/eqmod`, all exit 0):
+at home already changes nothing. Later that night: a park position or alignment file that could not be saved or renamed is tried again by the
+next Set, which used to answer "nothing is changed". A restart of the driver forgets the refusal of goto and park, on purpose: each axis then
+counts from the new home or the old one, so it points no worse than before Set was pressed. Built and tried with (from `~/kstars-dev/eqmod`, all exit 0):
 
     ./build-all.sh                     the five drivers, no warnings; and four without the alignment options
-    ctest --test-dir build18 -j3       set_home.py (26 checks) and INDI's own two, 45 s (INDI's CI does not run them)
+    ctest --test-dir build18 -j3       set_home.py (29 checks) and INDI's own two, 45 s (INDI's CI does not run them)
     ./five.sh                          set_home.py on all five drivers, 10 s
-    python3 mutants.py                 the test fails with each of fifteen safeguards taken out, 50 s
+    python3 mutants.py                 the test fails with each of sixteen safeguards taken out, about a minute
     check-codestyle.sh FILE origin/master   the six C++ files
-    ./ty indimount sim                 TelescopeYoke's own checks of that build, all ok
+    ./candidate.sh                     the committed build copied to where the telescope runs it, with BUILD.txt
+    ./ty indimount sim --driver FILE   TelescopeYoke's own checks of that copy, all ok, 2 minutes
     python3 shot.py                    the manual's picture: the driver in our KStars, on a display and network of its own

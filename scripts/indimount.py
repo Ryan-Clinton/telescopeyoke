@@ -694,6 +694,19 @@ def at_pole_home(counts, turn=STEPS_360):
     return all(abs(a - b) <= 50 for a, b in zip(counts, (POWER_ON, POWER_ON + turn / 4)))
 
 
+def build_of(driver):
+    """Which build of EQMod this is: several have called themselves 1.8. Its checksum, and the commit if BUILD.txt beside it says."""
+    import hashlib
+    import shutil
+    from pathlib import Path
+    file = shutil.which(driver)
+    if not file:
+        return f"{driver}, not found"
+    made = Path(file).with_name("BUILD.txt")
+    commit = next((line for line in made.read_text(encoding="utf-8").splitlines() if line.startswith("commit ")), "") if made.exists() else ""
+    return f"{file}, sha256 {hashlib.sha256(Path(file).read_bytes()).hexdigest()[:16]}" + (f", {commit}" if commit else "")
+
+
 def home_set_here(client, say):
     """The mount counts from its pole home where it stands: for a tube put home by hand with the mount left on, whose
     counts are still those of where it was. EQMod's own "set home" (our build of 1.7): nothing turns. True once the
@@ -782,6 +795,7 @@ def serve(port=7624, say=print, at_home=False):
     # INDIhost and INDIport.
     # `[mount] eqmod_driver`: another build of EQMod, such as ours that can set home (ekosmount.py).
     drivers = [config.hardware().get("mount", {}).get("eqmod_driver") or "indi_eqmod_telescope"]
+    say(f"EQMod's driver: {build_of(drivers[0])}")
     camera = config.ROOT / "indi" / "altair-legacy" / "build" / "bin" / "indi_altair_legacy_ccd"
     if camera.exists():
         drivers.append(str(camera))

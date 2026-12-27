@@ -7,7 +7,7 @@ test comes off this list.
 | Piece | Still owed, no stars | Still owed, stars |
 |---|---|---|
 | Spoken | A1, A3, B1 | S1, S2, S5, and S6 beside it |
-| Driver "this is home" | C2 | S7, S8 |
+| Driver "this is home" | C1, C2, C3 | S7, S8 |
 | True home | A2, A3 | S7 |
 | Drift | A1 | S4, S6 |
 | Learned bolts | A1, A3, B2 | S3, S6 |
@@ -38,12 +38,19 @@ together; what is offered of each is built and tested alone in A1 and A2.
 
 ### C. The kit plugged in and switched on, by day or under cloud
 
-These come first at the next setup, before anything else moves.
+Best before dusk, or on any dull day, so that no clear sky is spent on them. At the next setup they come before anything else moves; if it is
+already clear and dark, only C1 is done, and C2 and C3 wait for the next dull hour.
+
+**One build is tested, and it is named.** The telescope runs a copy of the driver that later builds do not touch (`candidate.sh` in
+`~/kstars-dev/eqmod` makes it, with `BUILD.txt` beside it), and `./ty indimount serve` prints its path, checksum and commit as it starts. On 27 December
+that is `ec33793`. C2, C3, S7 and S8 count for INDI only on that build: not on the fallback, and not after another change to the driver's code.
+
 
 | | Test | It passes when |
 |---|---|---|
-| C1 | **The updated INDI 2.2.6 and EQMod 1.8 on the real kit**: `./ty indimount serve` with the mount switched on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the first GoTo and a park | each works as before. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in config.toml, the mount off and on at home, and the night goes on with that |
-| C2 | **"This is home" on the mount**: steps 1 to 9 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step. Step 9 needs a hand on the mount's lead |
+| C1 | **The updated INDI 2.2.6 and EQMod 1.8 on the real kit**: `./ty indimount serve` with the mount switched on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the first GoTo, `./ty mount stop` during a slew, and a park | the way back is there first (`ls` its path); serve names the candidate's build, on INDI 2.2.6; nothing moves on connecting; the counts read home (8388608 and 9532608) with the tube at home; the stop stops both axes; the park ends within 50 steps of home; picture and focuser as before. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in config.toml, the mount off and on at home, and the night goes on with that |
+| C2 | **"This is home" on the mount**: steps 1 to 11 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step, each with its figures and the driver's log. The owner watches the mount; step 11 needs a hand on its lead |
+| C3 | **Everything as it should be for the night**: step 12 of that table | the counts read home with the tube at home, the park position is home, no syncs or alignment points |
 
 ## Needs stars
 
@@ -59,8 +66,8 @@ every night, up to focus. S1, S2 and S5 run in the Spoken build, the rest in `ou
 | S6 | **The outside check**, the bolts not touched since: `./ty polaralign --step 25`, then `--step 20`, at once. After S5, and again after S4 | none | Two results, kept apart, each axis and both readings written down (how far they differ is the check's own scatter). **Agreement:** both within 2' of Ekos on each axis. This is KStars's measurement, not the voice's. It also settles the disagreement of the 26th, as the pictures are now 30° apart, not 20°: if they still differ by more, the short turn was not the cause. **Alignment:** the pole within 3' in all by our own reading, which has not been shown yet |
 | S3 | **Learned bolts** (`./ty ekosmount bolts --learn`). Three pictures, then half turns by the printed dials, the left-right pair first: it has never been learned. Then turns by amount | the bolts | It gives a figure for both pairs, from at least two turns past the slack each way, and the first turn it asks for afterwards lands within a quarter of what it said |
 | S4 | **Drift.** Aligned by the learned guide first. Then three new pictures, away from the pole, then the guide left following at once for 10 minutes. Its log says how far the mount itself moved | none: hands off from the third picture | Neither figure moves by more than 1' (without the fix the left-right one crept 0.18' a minute, and once ran 46' in the first two minutes) |
-| S7 | **True home**, with `./ty mount findhome` after it. Then again twice, each from a home put out on purpose by about half a degree | none | Each time `findhome` has it within 0.05° on both axes |
-| S8 | **The night itself** on the new software: GoTo, guiding with PHD2 from apt (2.6.14, tried on its simulator only), park. The last row of C2's table | none | As usual |
+| S7 | **True home**, with `./ty mount findhome` after it. Then again twice, from a home put out on purpose: half a degree on both axes, then half a degree the other way in RA only (`./ty mount jog`, then Set there). The counts before each Set say how far it was put out | none | Each time: Set answered OK, the counts read home, and `findhome` has it within 0.05° on both axes, written with its own margin (0.03° on 26 December, so nothing closer is claimed). The two put out on purpose are first measured within 0.1° of what the counts say. The table to fill in is in the request |
+| S8 | **A real session** on the new software, about 30 minutes of the night's own work: GoTo, one sync, tracking, 15 minutes guided by PHD2 from apt (2.6.14, tried on its simulator only), park, connect again. Step 13 of C2's table | none | The figures in that step: each has its own limit |
 
 S5 before S3: a mount the guide has already aligned would leave the voice nothing to show. Spoken alone has no Drift in it, so its figures may
 creep as KStars's own do (0.18' a minute on the 26th): done in ten minutes that is under 2', and S6 says what it came to. S6 straight after,
@@ -84,11 +91,17 @@ Owed on the telescope but not part of these pieces, in [the owner's jobs](../age
 
 ## Afterwards
 
+A result goes into its request with who did it, the build and the log. What was got on the fallback driver is a night's work, not a test of the
+new one.
+
 A piece that passed is ready to offer in the order agreed (Spoken, driver, True home, Drift, Learned bolts), each on the owner's word. One
 that failed goes back to the pretend sky with its log.
 
 ## Passed already
 
 27 December 2026, before the evening's changes: `ours` through the pretend sky after 143 of KStars's own tests (both pairs learned as
-given, lined up to 0.6' and 0.9' in 15 turns; bolts then put at 9' and 12' read as 8.1' and 12'; home 2.81° and 2.40° out, 0.00° after). The
-driver, version 1.8, on EQMod's own simulator with its authors' two tests, and all 16 checks of `./ty indimount sim`.
+given, lined up to 0.6' and 0.9' in 15 turns; bolts then put at 9' and 12' read as 8.1' and 12'; home 2.81° and 2.40° out, 0.00° after). 
+
+The driver, that night, at commit `ec33793` (computer only, no mount): five drivers built with no warnings; `set_home.py`, 29 checks on each of the
+five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
+of `./ty indimount sim`; the picture for the manual. How to run them: [offering-to-indi.md](offering-to-indi.md).
