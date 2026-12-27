@@ -127,18 +127,18 @@ def asked(kind, payload):
         return payload["message"], ask
 
 
-def remembers(voice, again, say=print):
-    """Choose `voice` in KStars; or, started `again`, see whether it is still the one chosen."""
-    ekos = ekospolar.Simulated(say, HOME, kstars(True))
+def remembers(chosen, again, aloud=False, say=print):
+    """Make these choices in KStars; or, started `again`, see whether they are still the ones made."""
+    ekos = ekospolar.Simulated(say, HOME, kstars(aloud))
     try:
         if not again:
-            ekos.live.tell("align_set_all_settings", pAHSpeak=True, ekosVoice=voice)
+            ekos.live.tell("align_set_all_settings", **chosen)
         at = len(ekos.live.said)
         ekos.live.tell("align_get_all_settings")
-        _, got = ekos.live.wait(lambda kind, payload: payload["ekosVoice"] if isinstance(payload, dict) and "ekosVoice" in payload else None,
+        _, got = ekos.live.wait(lambda kind, payload: {k: payload[k] for k in chosen} if isinstance(payload, dict) and chosen.keys() <= payload.keys() else None,
                                 20, at, "its settings")
         say(f"{'after a restart' if again else 'chosen'}: {got!r}")
-        return 0 if got == voice else 1
+        return 0 if got == chosen else 1
     finally:
         ekos.close()
 
@@ -306,7 +306,8 @@ def main():
     parser.add_argument("--window", action="store_true", help="show KStars on this screen, able to speak, and leave it to be tried by hand")
     parser.add_argument("--focus", action="store_true", help="the pretend focuser turned by hand, and how large Ekos says the stars are")
     parser.add_argument("--skyline", action="store_true", help="whether KStars takes the measured skyline from ./ty skylineexport --kstars")
-    parser.add_argument("--again", action="store_true", help=argparse.SUPPRESS)      # --voice's own second start
+    parser.add_argument("--kept", action="store_true", help="only see that KStars remembers the bolt guide's mount and boxes after a restart")
+    parser.add_argument("--again", action="store_true", help=argparse.SUPPRESS)      # the second start of --voice and --kept
     args = parser.parse_args()
     if os.environ.get("TY_POLAR_SEALED") == "1":
         if args.skyline:
@@ -314,7 +315,10 @@ def main():
         if args.focus:
             sys.exit(focusing(args.voice, lambda text: print(text, flush=True)))
         if args.voice and not args.spoken:
-            sys.exit(remembers(args.voice, args.again, lambda text: print(text, flush=True)))
+            sys.exit(remembers({"pAHSpeak": True, "ekosVoice": args.voice}, args.again, True, lambda text: print(text, flush=True)))
+        if args.kept:
+            sys.exit(remembers({"pAHBoltMount": MOUNT, "pAHBoltHandsFree": True, "pAHBoltDials": True}, args.again,
+                               say=lambda text: print(text, flush=True)))
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
         sys.exit(align(pretend, args.learn, args.east, args.spoken, args.aloud, args.voice, args.window, lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
@@ -333,7 +337,7 @@ def main():
             skylineexport.into_kstars(book, every)
         (HOME / "skyline.json").write_text(json.dumps([(name, on, skylineexport.kstars_points(line, h)) for name, line, h, on in every]))
     failed = ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME)
-    if args.voice and not args.spoken and not args.focus:
+    if args.kept or (args.voice and not args.spoken and not args.focus):
         failed = failed or ekospolar.sealed([*sys.argv[1:], "--again"], Path(__file__).resolve(), HOME)
     sys.exit(failed)
 

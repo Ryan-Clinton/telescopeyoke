@@ -42,6 +42,12 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 - [ ] Nothing tells a hand what to do while a motorized corrector is at work.
 - [ ] Stop and abort end what is said, shown and awaited; a result that comes late is dropped.
 - [ ] A device that goes away half way, and a number that is not one, end it safely, with a test.
+- [ ] Stopped half way, the next thing said is about how things are now, not as they were before the last step.
+- [ ] When it can't do its work it says why, and what was known before is not replaced by something worse.
+- [ ] A saved file that is there but can't be opened is not taken for a missing one, and is not replaced.
+- [ ] Two of the same kit are kept apart.
+- [ ] A many-case test with a fixed seed gives the figures the description quotes, a case that must fail among them.
+- [ ] Every fact shipped in a list has a source; where sources differ, it is left out.
 - [ ] What failed costs nothing more: no work is done for a voice, a device or a file that is gone, and it is tried again.
 - [ ] A thing measured on one star is tried with several in the image, and with one cut off by its edge.
 - [ ] Where the optional part is missing (built without it, KStars's Flatpak), a test says it stays off, and the description says so.

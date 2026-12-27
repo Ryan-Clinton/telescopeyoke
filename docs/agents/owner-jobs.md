@@ -106,7 +106,7 @@ repository without the owner's word.
 ready first.
 
 Needs the owner at the bolts: learning the left-right bolts by the dials (not learned on the 26th by the guide's own fault, mended on the 27th: it now asks for another turn when they disagree).
-A ruler on the up-down bolt (about 35 mm from the pivot if it is an M8) and the left-right (about 37 mm if an M6).
+A ruler on the up-down bolt (about 35 mm from the pivot if it is an M8) and the left-right (about 37 mm if an M6; the list gives no thread for it, as the sources differ).
 
 Code: when both are good, the guide should take three fresh pictures before it says so.
 

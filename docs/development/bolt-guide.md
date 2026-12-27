@@ -10,15 +10,25 @@ offered to its developers. **Nothing has been offered or shown to them yet; that
 **The bolt guide.** Ekos measures a mount's polar error from three pictures and then follows it live, but leaves the person to work
 out which bolt to turn. The guide says which bolt, which way and how far.
 
-- A list of known mounts. One is in it so far: the EQ3 family, left-right bolts M6, up-down M8. Any other mount is learned from nothing
+- A list of known mounts. One is in it so far: the EQ3 family, up-down bolts M8 (a parts shop and an owners' thread say so). For its left-right bolts the sources
+  differ, M6 or M8, so no thread is given since the evening of 27 December and the guide compares them with every standard one. Any other mount is learned from nothing
   under "Other mount", with two altitude bolts or one knob (27 December; until then it said nothing to anyone without an EQ3).
 - A learning program ("right bolt, half a turn...") that measures what a turn does on this mount, its slack, and each way apart, and
   says which standard bolt that fits.
+- When it can't learn a pair it says why, in the window and the module's log, and keeps what it knew before: turns more than 25% apart, or
+  the other axis moving more than a quarter as much (27 December, evening; on the 26th it stopped without a word).
+- Never more than two turns asked for at once. Two mounts of a kind kept apart by a name of their own; what was learned can be forgotten.
+- Learning that is stopped half way, or cut off by a new alignment, is dropped, and the error is measured anew. Before that, stopping it after
+  a bolt had been turned gave the next instruction for the old error.
 - When the turns do not fit the chosen mount, a checklist, with a ruler as the last resort.
 - A window of its own in large words, with buttons for which bolts come first.
 - "Hands free", for someone who cannot reach the button: a turn is taken as made once the error has moved and stayed still.
 - Printed dials for the left-right bolts. The up-down bolts have none.
 - A picture lost to cloud is taken again and the others kept, where Ekos gives up and starts again.
+
+**How sure is it?** One test learns and then aligns 300 made-up mounts, the same ones each time (0.4° to 4° a turn, slack up to 0.35 turn, a hand up
+to 0.06 turn off): all aligned to 3', a median of 5 turns after learning, 22 at most, no rate more than 13% off. With a tripod that gives (the other axis moving
+along by 30 to 60%) nothing was learned, as it should be, and all were still aligned by direction. It has no stuck bolts, creep or wrong bolt in it.
 
 **True home.** One button. It finds by plate solves where the mount's home really is, drives there, makes that place home, and checks it.
 No marks on the mount. The driver has to accept "this is home", which needed a small change to INDI's EQMod.
