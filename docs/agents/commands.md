@@ -315,8 +315,8 @@ and camera: both move the mount, and `home` changes where it counts from. `--sim
 mount, camera and sky, and can reach no real device. `bolts --learn` runs the guide's learning program first;
 while it runs, `turned` says a turn is made, `voice` and `quiet` switch the spoken numbers, `learn` learns again:
 these four move nothing themselves. In a build that is a piece as it would be sent (`KSTARS_APP=~/kstars-dev/app-bolts`), which has no
-such orders, the person presses the guide's own Learn my mount and I have turned it. `--still MINUTES` leaves the bolts alone first and the
-figures must stay within 1'; `--fresh` puts aside what is known of the mount. It passes by Ekos's own figures: both pairs learned in this run
+such orders, the person presses the guide's own Learn my mount and I have turned it. `--still MINUTES` leaves the bolts alone first, then a minute more with the mount not tracking (it stops and
+starts tracking itself), and the figures must stay within 1' and cover the whole time; `--fresh` puts aside what is known of the mount. It passes by Ekos's own figures: both pairs learned in this run
 (with `--learn`), a turn by amount on each within a quarter of what was said, 3' in all at the end. The voice has a line of its own. Every run is kept
 in `cache/ekosmount/bolt-runs/`. A picture that does not solve (cloud) is waited for by our KStars for about 3.5 minutes, the others kept; then the three begin again, until
 `--minutes`. `home --window` is for a KStars without our commands: a person presses True Home and Start, and it is

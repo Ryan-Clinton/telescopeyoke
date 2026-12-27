@@ -349,3 +349,21 @@ def test_a_run_on_the_bolts_is_judged_by_ekos_and_not_by_the_voice(tmp_path):
 def test_figures_that_creep_with_the_bolts_left_alone_are_seen(creep, pictures, good):
     errors = [(n * 10, 12 + creep * n / pictures + (n % 2) * 0.3, -4.0, 12.6) for n in range(pictures)]
     assert ekosmount.sat_still(errors, lambda text: None) is good
+
+
+@pytest.mark.parametrize("times, good", [(range(0, 610, 10), True), (range(0, 300, 10), False),
+                                         ([*range(0, 200, 10), *range(300, 610, 10)], False)])
+def test_figures_that_do_not_cover_the_time_asked_for_are_not_a_pass(times, good):
+    assert ekosmount.sat_still([(when, 12.0, -4.0, 12.6) for when in times], lambda text: None, 10) is good
+
+
+@pytest.mark.parametrize("ran_off, good", [(0.2, True), (46.0, False)])
+def test_a_mount_that_stops_tracking_is_not_a_turned_bolt_and_tracks_again_after(monkeypatch, ran_off, good):
+    from types import SimpleNamespace
+    told, guide = [], SimpleNamespace(errors=[], look=lambda: None)
+
+    def follow(session, scope, minutes, seen, done):
+        guide.errors += [(0, -12.0 + (ran_off if told else 0), 1.0, 12.0)] * 5
+    monkeypatch.setattr(ekosmount, "follow", follow)
+    assert ekosmount.stood_still(None, SimpleNamespace(tracking=told.append), guide, None, lambda text: None) is good
+    assert told == [False, True]

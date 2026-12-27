@@ -306,6 +306,7 @@ class Guide:
     def __init__(self, session, say):
         self.session, self.say, self.at, self.last, self.words = session, say, len(session.live.said), None, ""
         self.errors, self.asked = [], []        # (when, azimuth, altitude, in all: arcminutes), (when, words)
+        self.lost = []                          # when a picture gave no figures
         (session.home / "orders").write_text("")
         self.orders = open(session.home / "orders", encoding="utf-8")
 
@@ -319,6 +320,8 @@ class Guide:
             kind, payload = said[self.at]
             self.at += 1
             # Ekos's own figures: whether they are also spoken has nothing to do with the bolts. Less than none: a picture without.
+            if kind == "new_polar_state" and payload.get("updatedError", 0) < 0:
+                self.lost.append(round(time.time(), 1))
             if kind == "new_polar_state" and payload.get("updatedError", -1) >= 0:
                 self.errors.append((round(time.time(), 1), *(round(payload[k] * 60, 2) for k in
                                                              ("updatedAZError", "updatedALTError", "updatedError"))))
@@ -347,16 +350,48 @@ def middle(errors, column):
     return statistics.median(e[column] for e in errors)
 
 
-def sat_still(errors, say):
-    """Whether both figures stayed within 1' of where they began, by the middle of each five pictures."""
-    if len(errors) < 10:
-        say(f"  FAIL only {len(errors)} figures while the bolts were left alone")
+MOST_GAP_S = 60     # without a figure for longer, what they did meanwhile is not known
+
+
+def sat_still(errors, say, minutes=0, lost=0):
+    """Whether both figures stayed within 1' of where they began, by the middle of each five pictures, over at least `minutes`."""
+    span = errors[-1][0] - errors[0][0] if errors else 0
+    gap = max((b[0] - a[0] for a, b in zip(errors, errors[1:])), default=0)
+    if len(errors) < 10 or span < minutes * 60 or gap > MOST_GAP_S:
+        say(f"  FAIL the bolts left alone: {len(errors)} figures over {span / 60:.1f} of {minutes:g} min, the longest gap {gap:.0f} s, "
+            f"{lost} pictures without one: too few to say")
         return False
     began = [middle(errors[:5], n) for n in (1, 2)]
     moved = [max((middle(errors[i:i + 5], n) - was for i in range(len(errors) - 4)), key=abs) for n, was in zip((1, 2), began)]
     good = max(map(abs, moved)) <= 1
-    say(f"  {'ok  ' if good else 'FAIL'} bolts left alone for {(errors[-1][0] - errors[0][0]) / 60:.0f} min: "
-        f"the figures moved by {moved[0]:+.1f}' in azimuth, {moved[1]:+.1f}' in altitude at most")
+    worst = [max((e[n] - was for e in errors), key=abs) for n, was in zip((1, 2), began)]
+    say(f"  {'ok  ' if good else 'FAIL'} bolts left alone for {span / 60:.1f} min: the figures moved by {moved[0]:+.1f}' in azimuth, "
+        f"{moved[1]:+.1f}' in altitude at most (single pictures {worst[0]:+.1f}', {worst[1]:+.1f}'; {len(errors)} of them, {lost} without figures)")
+    return good
+
+
+def stood_still(session, scope, guide, seen, say, minutes=1):
+    """The mount not tracking for a minute, the bolts untouched: 15' of sky go by, and none of it may be taken for a turned bolt. On
+    26 December 2026 the real one stood still for two after a slew, and the left-right figure ran from -12' to +34'."""
+    def figures():
+        """The middle of the next five pictures'."""
+        since = len(guide.errors)
+        follow(session, scope, 2, seen, lambda: guide.look() or len(guide.errors) >= since + 5)
+        return [middle(guide.errors[since:], n) for n in (1, 2)] if len(guide.errors) >= since + 5 else None
+    before = figures()
+    scope.tracking(False)
+    try:
+        why = follow(session, scope, minutes, seen, lambda: guide.look())
+    finally:
+        scope.tracking(True)
+    after = figures()
+    if not before or not after or why == "KStars was closed":
+        say("  FAIL not tracking for a minute: too few pictures gave figures to say")
+        return False
+    crept = [b - a for a, b in zip(before, after)]
+    good = max(map(abs, crept)) <= 1
+    say(f"  {'ok  ' if good else 'FAIL'} not tracking for {minutes:g} min ({minutes * 15:g}'), bolts untouched: "
+        f"the figures moved by {crept[0]:+.1f}' and {crept[1]:+.1f}'")
     return good
 
 
@@ -547,15 +582,18 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
     try:
         if args.still:
             say(f"  Hands off the bolts for {args.still:g} minutes")
-            follow(session, scope, args.still, seen, lambda: guide.look())
-            result["still"] = sat_still(guide.errors, say)
+            follow(session, scope, args.still + 2, seen, lambda: guide.look() or guide.errors and
+                   guide.errors[-1][0] - guide.errors[0][0] >= args.still * 60)
+            result["still"] = sat_still(guide.errors, say, args.still, len(guide.lost))
+            result["stood_still"] = stood_still(session, scope, guide, seen, say)
         if args.learn and ordered:
             session.live.wait(boltsim.asked, 90, 0 if args.still else guide.at, "its first instruction")
             order(session.home, "learn")
         elif args.learn:
             say("  This KStars has only its own buttons: press Learn my mount in the Bolt Guide, and I have turned it after each turn.")
         if pretend and args.learn:
-            return check_learning(session, scope, pretend, guide, args, result, seen, say)
+            return check_learning(session, scope, pretend, guide, args, result, seen, say) and False not in (
+                result["still"], result.get("stood_still"))
         if pretend:
             return check_bolts(session, scope, pretend, guide, error, result, seen, say)
         say("  Following the bolts: the numbers are the way to go, in arcminutes. Close KStars or stop this job when done.")
@@ -566,14 +604,14 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
         guide.look()
         if not pretend:                 # here, as the run is ended by closing KStars or stopping the job
             judge(result, guide, session.home, args, say)
-        result.update(errors=guide.errors, asked=guide.asked, known_after=read(own_list(session.home)))
+        result.update(errors=guide.errors, lost=guide.lost, asked=guide.asked, known_after=read(own_list(session.home)))
         if session.kstars.poll() is None:
             session.live.tell("polar_stop")
             time.sleep(2)
         keep(session.home / "last-bolts.json", result)
         if not pretend:                 # every one kept: the evidence for the request to KStars
             keep(session.home / "bolt-runs" / time.strftime("%Y%m%d-%H%M%S.json", time.localtime(result["at"])), result)
-    return result["passed"] and result["still"] is not False
+    return result["passed"] and result["still"] is not False and result.get("stood_still") is not False
 
 
 def check_bolts(session, scope, pretend, guide, error, result, seen, say):
@@ -1112,7 +1150,8 @@ def main():
                         "long, and stop once the three are measured")
     parser.add_argument("--mount", default="Sky-Watcher EQ3 / EQ3-2 / EQ3 Pro", help="bolts: the mount in the guide's list")
     parser.add_argument("--learn", action="store_true", help="bolts: its learning program first, silent until `voice`")
-    parser.add_argument("--still", type=float, default=0, metavar="MINUTES", help="bolts: first this long with the bolts left alone")
+    parser.add_argument("--still", type=float, default=0, metavar="MINUTES", help="bolts: first this long with the bolts left alone, then a minute "
+                        "with the mount not tracking; the figures must hold")
     parser.add_argument("--fresh", action="store_true", help="bolts --learn: what is known of the mount from before is put aside first")
     parser.add_argument("--step", type=float, default=30, help="bolts: degrees of RA between the pictures")
     parser.add_argument("--minutes", type=float, default=45, help="bolts: the longest it follows them")
