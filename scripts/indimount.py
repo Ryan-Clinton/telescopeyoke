@@ -809,7 +809,8 @@ def serve(port=7624, say=print):
 
 
 GUIDE_CAMERA = "Altair GPCAMMT9M034M"
-GUIDE_DRIVER = "indi_altair_legacy_ccd"
+# The wrapper serve starts, and INDI's own driver, whose name the process has once the wrapper hands over to it.
+GUIDE_DRIVERS = ("indi_altair_legacy_ccd", "indi_altair_ccd")
 
 
 def _guide_drivers(serving, proc=Path("/proc")):
@@ -824,7 +825,7 @@ def _guide_drivers(serving, proc=Path("/proc")):
             except (OSError, ValueError, IndexError):
                 continue
     for pid, called in name.items():
-        if called == GUIDE_DRIVER and parent.get(parent[pid]) == int(serving):
+        if called in GUIDE_DRIVERS and parent.get(parent[pid]) == int(serving):
             found.append(pid)
     return found
 

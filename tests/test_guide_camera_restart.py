@@ -90,7 +90,8 @@ def test_no_more_than_twice_a_run(guiding, monkeypatch):
 
 def test_only_the_guide_cameras_driver_is_found(tmp_path):
     for pid, parent, words in ((10, 1, "python3"), (11, 10, "indiserver"), (12, 11, "indi_eqmod_telescope"),
-                               (13, 11, "/x/bin/indi_altair_legacy_ccd"), (21, 1, "indiserver"),
+                               (13, 11, "/x/bin/indi_altair_ccd"),    # the wrapper has handed over to it
+                               (14, 1, "indi_altair_ccd"), (21, 1, "indiserver"),
                                (22, 21, "indi_altair_legacy_ccd")):
         d = tmp_path / str(pid)
         d.mkdir()
