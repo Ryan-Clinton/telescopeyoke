@@ -136,3 +136,21 @@ def test_the_longer_it_is_quiet_the_faster_it_goes():
     assert cutlist.speeds(cut_list(("quiet", 10, "M31"), ("quiet", 10, "M33"), ("talk", 60, ""), ("cut", 60, ""),
                                    ("normal", 60, ""), ("quiet", 2, ""))) == [32, 32, 4, None, 1, 8]
     assert "32x" in cutlist.report(cut_list(("quiet", 20, "imaging M31"), ("talk", 5, "")))
+
+
+def test_a_card_grows_with_its_words(monkeypatch):
+    from broadcast import streamlook
+    drawn = []
+    real = streamlook.Canvas.text
+
+    def text(self, xy, words, *a, **k):
+        box = real(self, xy, words, *a, **k)
+        drawn.append((words, box))
+        return box
+    monkeypatch.setattr(streamlook.Canvas, "text", text)
+    for n in (5, 25, 45):
+        drawn.clear()
+        cutlist.card("TITLE", "word " * n)
+        foot = drawn[-1][1]
+        last = max(b[3] for w, b in drawn[len(drawn) // 2:-1])
+        assert drawn[-1][0] == "Cut from this video" and last < foot[1]

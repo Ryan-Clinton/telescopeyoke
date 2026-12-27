@@ -292,12 +292,14 @@ def card_words(gap, clear_at=None):
 def card(title, words):
     """The card as the stream would draw it, 1920x1080."""
     from broadcast import streamlook as look
-    c = look.Canvas()
-    x, y, w, h = 360, 380, 1200, 320
+    def words_from(c, y):
+        top = c.wrap((420, y + 54), title, "bold", 52, 1080, "accent", on="panel") + 14
+        return c.wrap((420, top), words, "sans", 40, 1080, "text", on="panel")
+    h = max(320, words_from(look.Canvas(), 0) + 86)          # as tall as its words need
+    c, x, y, w = look.Canvas(), 360, (look.HEIGHT - h) // 2, 1200
     c.box((x, y, x + w, y + h), "panel", radius=14)
     c.box((x, y, x + 10, y + h), "accent", radius=5)
-    top = c.wrap((x + 60, y + 54), title, "bold", 52, w - 120, "accent", on="panel") + 14
-    c.wrap((x + 60, top), words, "sans", 40, w - 120, "text", on="panel")
+    words_from(c, y)
     c.text((x + 60, y + h - 50), "Cut from this video", "sans", 24, "secondary", on="panel")
     return c.image.convert("RGB")
 
