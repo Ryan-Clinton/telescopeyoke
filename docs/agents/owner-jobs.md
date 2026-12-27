@@ -102,16 +102,10 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 What was tried and found: [the account](../development/bolt-guide.md). Nothing goes to the KStars developers, a forum or a public
 repository without the owner's word.
 
-**The next clear gap: [the test plan](../development/ekos-sky-test.md)**, all five pieces in order, with what each has to show and what must be
-ready first.
+**[The outstanding tests](../development/ekos-sky-test.md)**, split by what needs stars and what doesn't, with what each has to show.
 
-Needs the owner at the bolts: learning the left-right bolts by the dials (not learned on the 26th by the guide's own fault, mended on the 27th: it now asks for another turn when they disagree).
-A ruler on the up-down bolt (about 35 mm from the pivot if it is an M8) and the left-right (about 37 mm if an M6; the list gives no thread for it, as the sources differ).
-
-Code: when both are good, the guide should take three fresh pictures before it says so.
-
-With the owner: voice samples, played by day; the diagrams drawn again (they dislike the old ones; their drawing code is in the KStars clones at tag `before-20261227b/bolt-guide-only`); the drafts of the page
-and of the note to the KStars developers, to read; the second outside review.
+With the owner: the diagrams drawn again (they dislike the old ones; their drawing code is in the KStars clones at tag `before-20261227b/bolt-guide-only`); the drafts of the page
+and of the emails to the developers (`~/ryanclinton.uk/notes/2026-12-26/`), to read.
 
 ### The filter science: built on 21 November, still to prove on the sky
 
@@ -337,9 +331,7 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 - **The ralphie-side sweep of 21 December has a bad join on the neighbour's house** (bearings about 225 to 283°; seen 27 December 2026):
   its lower window shows twice, about 8° apart in height and 6° in bearing, so the skyline in use may be out by that much there. Settle which
-  side is right from the night frames near it (`./ty skylinecheck`), or a new sweep from that spot.
-- **`skysweep`'s north for a new spot**: `compass()` fits the skyline in use, which another spot does not share (garden hedge side, 27
-  December 2026: 24° wrong). Landmarks seen from both spots, by bearing and height, gave 186.5; it should refuse to guess instead.
+  side is right with a new sweep from that spot: the night frames since cannot, as no target went lower than 5° above the line there.
 
 ### Disk management: one job left
 
@@ -350,11 +342,11 @@ the commands are in that README.
 
 ### Faults in what is in use now
 
-- **INDI 2.2.6 and EQMod 1.7 on the kit** (put on the laptop 27 December 2026, from INDI's own apt repository `ppa:mutlaqja/ppa`; its
+- **INDI 2.2.6 and EQMod 1.8 on the kit** (put on the laptop 27 December 2026, from INDI's own apt repository `ppa:mutlaqja/ppa`; its
   packages are held, `apt-mark unhold` to update). Tried on simulators only: the mount, the focuser and the guide camera are owed a try
   first thing at the next setup, as [the test plan](../development/ekos-sky-test.md) says. What was replaced is kept in
   `~/kstars-dev/indi-1.9.9`: its packages, and `old`, which runs a driver built for it. The guide camera's driver (the shim's) and the
-  way back to EQMod 1.2 run on that. Until EQMod 1.7 has run on the mount: after any disconnect with a GoTo under way,
+  way back to EQMod 1.2 run on that. Until EQMod 1.8 has run on the mount: after any disconnect with a GoTo under way,
   `./ty mount stop` before anything else, and PHD2 stopped before a park.
 
 - `./ty focus --check` calls every good focus soft: on 26 December HFR 1.93 and 1.85 just after Ekos focused, "against 1.13 usually", and the

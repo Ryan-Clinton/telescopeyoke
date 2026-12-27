@@ -2,8 +2,10 @@
 import argparse
 
 import numpy as np
+import pytest
 from PIL import Image
 
+import interface
 import reolink
 import skysweep
 
@@ -77,3 +79,23 @@ def test_moving_cloud_at_the_travels_end_is_still_the_same_view(tmp_path, monkey
     for moved, same in (((0.0, 0.01), True), ((0.42, -0.1), False), (None, False)):
         monkeypatch.setattr(skysweep, "shift", lambda a, b, moved=moved: moved)
         assert skysweep.same_view(tmp_path / "a", tmp_path / "b") is same
+
+
+def test_north_is_not_guessed_from_a_skyline_that_does_not_match(tmp_path, monkeypatch):
+    """Garden hedge side, 27 December 2026: the best turn was 24° wrong."""
+    here = [{"az": a + 0.5, "alt": 20 + 15 * np.sin(np.radians(a)) + 8 * np.sin(np.radians(3 * a + 40))} for a in range(360)]
+    elsewhere = [(a + 0.5, 25 + 14 * np.cos(np.radians(2 * a)) + 9 * np.sin(np.radians(5 * a)), "seen") for a in range(360)]
+    kept = []
+    monkeypatch.setattr(skysweep.horizon, "measured", lambda: {"skyline": here})
+    monkeypatch.setattr(skysweep.horizon, "set_aside", lambda result, *a, **k: kept.append(k["turn"]) or tmp_path / "aside.json")
+    for name, value in (("page", "page"), ("compare", ""), ("quality", {})):
+        monkeypatch.setattr(skysweep, name, lambda *a, value=value, **k: value)
+    monkeypatch.setattr(skysweep, "profile", lambda folder: elsewhere)
+    with pytest.raises(interface.Refusal, match="--turn DEG"):
+        skysweep.skyline(tmp_path)
+    assert not kept
+    skysweep.skyline(tmp_path, turn=186)
+    # The same spot seen again, the camera set down turned by 50°.
+    monkeypatch.setattr(skysweep, "profile", lambda folder: [((p["az"] - 50) % 360, p["alt"], "seen") for p in here])
+    skysweep.skyline(tmp_path)
+    assert kept == [186, 50]

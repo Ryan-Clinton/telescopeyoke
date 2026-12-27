@@ -607,6 +607,9 @@ def by_degree(points, turn):
     return sorted(seen + unseen, key=lambda p: p["az"])
 
 
+SURE_FIT = 3.0      # degrees: the median height difference under which two skylines can be one
+
+
 def compass(points, reference):
     """The turn that best lays the panorama's skyline on the reference's: the
     median height difference over the bearings both can judge (seen to its
@@ -645,6 +648,12 @@ def skyline(folder, turn=None, keep=None):
         turn, fit = compass(points, earlier)
         if turn is None:
             raise interface.Refusal("INVALID_REQUEST", "Under 90° of skyline was seen: too little to find north by.")
+        # Another spot has another skyline, and still one turn fits it best (27 December 2026: 24° wrong, at 6.2° against 7.4°).
+        if fit["mean_diff_deg"] > SURE_FIT or fit["next_best_deg"] < 1.5 * fit["mean_diff_deg"]:
+            raise interface.Refusal("INVALID_REQUEST", f"This skyline does not match the one in use well enough to find north by: the best "
+                                    f"turn is {fit['mean_diff_deg']}° out and another {fit['next_best_deg']}°. The pictures are kept. Find "
+                                    f"something in {folder / 'pano.tif'} whose bearing is known, then ./ty skysweep skyline {folder} "
+                                    "--turn DEG (the bearing of the panorama's centre).")
     result = by_degree(points, turn)
     if keep:
         # An earlier sweep's skyline (set aside) stands wherever it saw the
@@ -657,9 +666,6 @@ def skyline(folder, turn=None, keep=None):
                   else p for p in result]
     seen = [p for p in result if not p.get("unseen")]
     warnings = []
-    if fit and fit["next_best_deg"] < 1.25 * fit["mean_diff_deg"]:
-        warnings.append(f"North is uncertain: the best turn fits to a median {fit['mean_diff_deg']}° and another "
-                        f"to {fit['next_best_deg']}°. Give --turn from a landmark.")
     if len(seen) < 350:
         warnings.append(f"{360 - len(seen)}° of the compass was not seen; `use` keeps the skyline in use there.")
     least = [p["az"] for p in seen if p.get("least")]

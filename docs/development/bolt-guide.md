@@ -161,7 +161,7 @@ Leave `--step` alone: shorter turns measure worse. `./ty kstarsdev` builds, inst
 
 - KStars: the branches above in `~/kstars-dev/kstars`, copied to a private repository for review with a note for the reviewer,
   the EQMod changes and the dial sheet.
-- The first outside review (25 December) is applied. The second is owed, on what changed on 26 December.
+- The outside reviews to 27 December are applied. The next is owed once the full builds have passed.
 - Here: `ekosmount.py` (the real mount), `boltsim.py` and `ekosmount.py --sim` (pretend ones), `ekospolar.py` (the link to Ekos), `kstarsdev.py`.
 
 **True home, Drift and Spoken after the bolt guide's faults (27 December 2026, evening).** True home: a slew or solve that never ends stops it after
@@ -171,4 +171,4 @@ and none was more than 0.11° off. Drift: 300 made-up setups with scatter like o
 Spoken: nothing wrong in it; our own runs were. The sealed run reached no speech service, so `./ty boltsim --focus` had passed on words only written in the
 log. It now starts a silent service of its own, waits until the focuser has arrived, and `keep_picture` makes its setting in the Focus tab, which had undone it.
 
-The next clear gap's tests, in order: [the test plan](ekos-sky-test.md). What is still to do is in [the owner's jobs](../agents/owner-jobs.md#the-bolt-guide-and-true-home-from-26-december-2026).
+The tests still owed, those that need stars apart from those that don't: [outstanding tests](ekos-sky-test.md). What is still to do is in [the owner's jobs](../agents/owner-jobs.md#the-bolt-guide-and-true-home-from-26-december-2026).
