@@ -302,7 +302,7 @@ def run(say=print, daily=False):
         host, root = where()
         # Off, or the disk not there: an unread inventory must not pass for an empty archive.
         there = sh(host, f"test -d {shlex.quote(root)}/observations", check=False).returncode == 0
-        ok = there and all([archive_all(say), verify(10, say), verify_library(say=say)])
+        ok = there and archive_all(say, check=True)
         if not there:
             say(f"{host}: the archive is not there")
         f, had = state()
@@ -346,13 +346,16 @@ def inventory(host, root):
     return out
 
 
-def archive_all(say=print, now=None):
+def archive_all(say=print, now=None, check=False):
+    """Everything new archived; with `check`, some of the old read again after it, in the same job, so that half
+    an hour of checksums reads as work and not as a job that hangs (27 December 2026)."""
     import activity
     host, root = where()
     done = inventory(host, root)
     todo = [s for s in sessions(now) if f"observations/{s.parent.name}/{s.name}" not in done]
     failed = []
-    with activity.job("backup", steps=[f"{s.parent.name}/{s.name}" for s in todo] + ["calibration", "the rest"]) as job:
+    with activity.job("backup", steps=[f"{s.parent.name}/{s.name}" for s in todo] + ["calibration", "the rest"]
+                      + (["checking old copies"] if check else [])) as job:
         for k, s in enumerate(todo):
             job.step(k, f"{s.parent.name}/{s.name} ({k + 1} of {len(todo)})")
             try:
@@ -374,10 +377,16 @@ def archive_all(say=print, now=None):
         failed += wrong
         for w in wrong[:20]:
             say(w)
+        sound = True
+        if check:
+            def note(words):
+                job.step(len(todo) + 2, words)
+            note("checking old copies")
+            sound = all([verify(10, say, note), verify_library(say=say)])
     if failed:
         import notify
         notify.send(f"The backup: {len(failed)} could not be archived (the originals are untouched): {failed[0]}")
-    return not failed
+    return not failed and sound
 
 
 def calibration(host, root, done, say=print):
@@ -392,12 +401,13 @@ def calibration(host, root, done, say=print):
     return store(lib, dest, host, root, say)
 
 
-def verify(n=20, say=print):
+def verify(n=20, say=print, note=lambda words: None):
     """The N archived folders verified longest ago, checked again against their manifests."""
     host, root = where()
     rows = sorted(inventory(host, root).values(), key=lambda r: r.get("verified", 0))[:n]
     bad = []
-    for r in rows:
+    for k, r in enumerate(rows, 1):
+        note(f"checking old copy {k} of {len(rows)}: {r['path']}")
         ok = sh(host, f"cd {shlex.quote(root + '/' + r['path'])} && sha256sum --quiet -c MANIFEST.sha256",
                 check=False).returncode == 0
         add_line(host, root, {"path": r["path"], "verified": time.time()} if ok
