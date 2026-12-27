@@ -39,7 +39,6 @@ import bigwindows
 import config
 import ekos
 import ekospolar
-import horizon
 import kstarsdev
 import skylineexport
 from interface import Refusal
@@ -127,8 +126,8 @@ def prepare(site, home, sim, centring=False):
     book = app / "data/kstars/userdb.sqlite"
     if not book.exists():
         shutil.copy(Path(os.environ.get("TY_USERDB") or ekos.USERDB), book)
-    if not sim and (kept := horizon.measured()):        # KStars's own scheduler and True home keep above it too
-        skylineexport.into_kstars(book, kept["skyline"], config.load()["horizon"])
+    if not sim:                         # KStars's own scheduler and True home keep above it too
+        skylineexport.into_kstars(book, skylineexport.surveys())
     if sim:
         set_profile(book, "CCD Simulator", "CCD Simulator", ("Sample", "Guide", 50, 300))
     else:

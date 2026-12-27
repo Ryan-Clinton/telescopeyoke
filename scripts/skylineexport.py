@@ -3,7 +3,7 @@
 
     ./ty skylineexport                  into horizon/export/ (or the spot's own folder there)
     ./ty skylineexport --to FOLDER
-    ./ty skylineexport --kstars         and straight into KStars (closed), switched on; again replaces it
+    ./ty skylineexport --kstars         and every spot's straight into KStars (closed), the one in use switched on
 
 It makes four files. The mount and the camera are not used, and the skyline
 in use is not changed.
@@ -32,6 +32,7 @@ between two looks, and the higher of two surveys that disagree.
 import argparse
 import contextlib
 import sqlite3
+import sys
 import time
 import zipfile
 from pathlib import Path
@@ -41,7 +42,7 @@ import numpy as np
 import config
 import horizon
 import interface
-from tylib.skyline import in_the_way, limit
+from tylib.skyline import in_the_way, limit, measured
 
 FOLDER = config.DATA / "horizon" / (config.SPOT or "") / "export"
 REGION = "TelescopeYoke skyline"      # its name in KStars
@@ -112,26 +113,26 @@ def export(folder, kept, h):
         head.append(f"# {unknown} of its {len(skyline)} points had no top seen: written as blocked to the zenith")
     if missing:
         head.append(f"# NOT SURVEYED: {missing} of the 360 degrees, written as open sky though nobody looked")
-    measured, limits = measured_heights(skyline), limit_heights(skyline, h)
+    as_kept, limits = measured_heights(skyline), limit_heights(skyline, h)
     folder.mkdir(parents=True, exist_ok=True)
     files = {}
     for name, what, heights in (
             ("limits", f"# The planner's limits: margin {h['margin']:g}, lowest altitude {h['min_altitude']:g}, "
                        "doubts and blocked directions included", limits),
-            ("measured", "# The skyline as kept, estimates included: no margin added", measured)):
+            ("measured", "# The skyline as kept, estimates included: no margin added", as_kept)):
         lines = rows(heights)
         lines.append("360 " + lines[0].split()[1])
         files[name] = folder / f"skyline-{name}.hrz"
         files[name].write_text("\n".join(head + [what] + lines) + "\n", encoding="ascii")
     files["kstars"] = folder / "skyline-kstars.txt"
-    files["kstars"].write_text("\n".join(head + [f"Horizon {REGION}"] + [f"{az:.0f} {alt:.1f}" for az, alt in kstars_points(skyline, h)])
+    files["kstars"].write_text("\n".join(head + [f"Horizon {label(config.SPOT)}"] + [f"{az:.0f} {alt:.1f}" for az, alt in kstars_points(skyline, h)])
                                + "\n", encoding="ascii")
     files["stellarium"] = folder / "skyline-stellarium.zip"
     # Named by the survey: Stellarium refuses a second landscape of one name.
     name = f"telescopeyoke-{time.strftime('%Y%m%d-%H%M', time.localtime(kept['saved']))}"
     with zipfile.ZipFile(files["stellarium"], "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(f"{name}/landscape.ini", LANDSCAPE.format(name=f"Measured skyline {name[14:]}", when=when))
-        z.writestr(f"{name}/horizon.txt", "\n".join(rows([min(a, ZENITH) for a in measured])) + "\n")
+        z.writestr(f"{name}/horizon.txt", "\n".join(rows([min(a, ZENITH) for a in as_kept])) + "\n")
     return {"files": {k: str(p) for k, p in files.items()}, "saved": kept["saved"], "source": kept.get("source"),
             "points": len(skyline), "tops_not_seen": unknown, "degrees_not_surveyed": missing,
             "margin": h["margin"], "min_altitude": h["min_altitude"]}
@@ -148,37 +149,52 @@ def kstars_points(skyline, h):
     return points
 
 
-def into_kstars(book, skyline, h):
-    """The planner's limits as KStars's artificial horizon, switched on, in the database `book` (KStars closed: it
-    reads it as it starts). Ours is replaced; horizons the person drew stay. As its own KSUserDB::AddHorizon keeps one."""
-    points = kstars_points(skyline, h)
+def label(spot):
+    """A survey's name in KStars."""
+    return f"{REGION}: {spot}" if spot else REGION
+
+
+def surveys():
+    """Every skyline measured, one a spot: (its name in KStars, the skyline, its [horizon], whether the telescope stands there)."""
+    out = []
+    for spot in sorted({*config.spots(), config.SPOT}) if config.SPOT else [None]:
+        kept = measured(config.skyline_file(spot))
+        if kept:
+            out.append((label(spot), kept["skyline"], config.load(spot)["horizon"], spot == config.SPOT))
+    return out
+
+
+def into_kstars(book, every):
+    """The planner's limits at each spot (`every`, from surveys()) as KStars's artificial horizons in the database `book`,
+    only the one in use switched on: KStars takes the higher of two that are on. KStars closed, as it reads them when it
+    starts. Ours are replaced; horizons the person drew stay. As its own KSUserDB::AddHorizon keeps one."""
     with contextlib.closing(sqlite3.connect(book)) as db, db:
-        for (table,) in db.execute("select name from horizons where label=?", (REGION,)).fetchall():
-            db.execute(f'drop table if exists "{table}"')
-        db.execute("delete from horizons where label=?", (REGION,))
-        tables = {name for (name,) in db.execute("select name from sqlite_master where type='table'")}
-        table = next(name for n in range(1, 10000) if (name := f"horizon_{n}") not in tables)
-        db.execute("insert into horizons (name, label, enabled) values (?, ?, 1)", (table, REGION))
-        db.execute(f'create table "{table}" (Az REAL NOT NULL, Alt REAL NOT NULL)')
-        db.executemany(f'insert into "{table}" values (?, ?)', points)
-    return len(points)
+        for n, table, name in db.execute("select id, name, label from horizons").fetchall():
+            if name == REGION or name.startswith(REGION + ": "):
+                db.execute(f'drop table if exists "{table}"')
+                db.execute("delete from horizons where id=?", (n,))
+        for name, skyline, h, in_use in every:
+            tables = {row[0] for row in db.execute("select name from sqlite_master where type='table'")}
+            table = next(free for n in range(1, 10000) if (free := f"horizon_{n}") not in tables)
+            db.execute("insert into horizons (name, label, enabled) values (?, ?, ?)", (table, name, int(in_use)))
+            db.execute(f'create table "{table}" (Az REAL NOT NULL, Alt REAL NOT NULL)')
+            db.executemany(f'insert into "{table}" values (?, ?)', kstars_points(skyline, h))
 
 
-def follow(say=print):
-    """A new survey goes into KStars by itself, once --kstars has put one there. True unless KStars is open: then the
-    next start by ./ty focus --auto does it."""
+def follow(say=lambda text: print(text, file=sys.stderr)):
+    """A new survey, or another spot, goes into KStars by itself, once --kstars has put one there. True unless KStars is
+    open: then the next start by ./ty focus --auto does it."""
     import ekos
-    kept = horizon.measured()
-    if config.DEMO or config.RIG or not kept or not ekos.USERDB.exists():
+    if config.DEMO or config.RIG or not ekos.USERDB.exists():
         return True
     try:
         with contextlib.closing(sqlite3.connect(f"file:{ekos.USERDB}?mode=ro", uri=True)) as db:
-            if not db.execute("select 1 from horizons where label=?", (REGION,)).fetchone():
+            if not db.execute("select 1 from horizons where label=? or label like ?", (REGION, REGION + ": %")).fetchone():
                 return True
         if ekos.running():
             say("KStars is open, so it keeps the old skyline for now: ./ty skylineexport --kstars once it is closed.")
             return False
-        into_kstars(ekos.USERDB, kept["skyline"], config.load()["horizon"])
+        into_kstars(ekos.USERDB, surveys())
     except (sqlite3.Error, OSError) as problem:         # the survey is kept whatever becomes of KStars's copy
         say(f"KStars did not get the new skyline: {problem}")
         return False
@@ -202,8 +218,9 @@ def run(args, say=print):
         if ekos.running():
             raise interface.Refusal("INVALID_REQUEST", "KStars is open: close it first, as it reads its horizons only as it starts.")
         out["kstars"] = str(ekos.USERDB)
-        into_kstars(ekos.USERDB, kept["skyline"], cfg["horizon"])
-        say(f"In KStars, switched on, as '{REGION}'.")
+        into_kstars(ekos.USERDB, every := surveys())
+        for name, _, _, in_use in every:
+            say(f"In KStars, switched {'on' if in_use else 'off'}: {name}")
     if out["tops_not_seen"]:
         say(f"{out['tops_not_seen']} of {out['points']} points had no top seen: written as blocked to the zenith.")
     if out["degrees_not_surveyed"]:

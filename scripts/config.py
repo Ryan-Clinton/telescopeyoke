@@ -321,9 +321,10 @@ SPOT_PROBLEM = None
 SPOT = _spot()
 
 
-def skyline_file():
-    """Where the skyline measured from this spot is kept."""
-    return DATA / "cache" / (f"horizon-{SPOT}.json" if SPOT else "horizon.json")
+def skyline_file(spot=None):
+    """Where the skyline measured from this spot, or another, is kept."""
+    spot = spot or SPOT
+    return DATA / "cache" / (f"horizon-{spot}.json" if spot else "horizon.json")
 
 
 def spot_file(name):
@@ -335,9 +336,10 @@ def spots():
     return sorted(p.stem for p in SPOTS.glob("*.toml"))
 
 
-def load():
-    """Everything, including the observing site. Needs config.toml; the demo
-    uses the example site instead."""
+def load(spot=None):
+    """Everything, including the observing site, as it is at the spot in use or
+    another. Needs config.toml; the demo uses the example site instead."""
+    spot = spot or SPOT
     if DEMO:
         return example()
     if not FILE.exists():
@@ -346,14 +348,14 @@ def load():
     if SPOT_PROBLEM:
         raise SystemExit(SPOT_PROBLEM)
     cfg = _merged(_read(FILE))
-    if SPOT and spot_file(SPOT).exists():
-        for section, values in _read(spot_file(SPOT)).items():
+    if spot and spot_file(spot).exists():
+        for section, values in _read(spot_file(spot)).items():
             cfg.setdefault(section, {}).update(values)
     if cfg["horizon"]["use_survey"]:
         # The skyline measured from where this telescope stands (horizon.py,
         # panorama.py). The example site has none: it is not that garden.
         from tylib import skyline
-        cfg["horizon"]["skyline"] = skyline.measured(skyline_file()).get("skyline", [])
+        cfg["horizon"]["skyline"] = skyline.measured(skyline_file(spot)).get("skyline", [])
     return cfg
 
 

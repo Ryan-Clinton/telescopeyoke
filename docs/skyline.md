@@ -99,7 +99,8 @@ either way is welcome.
 - **N.I.N.A.:** Options, General, Custom Horizon: choose the `.hrz` file. The
   line then shows in the altitude charts.
 - **KStars and Ekos:** close KStars, then `./ty skylineexport --kstars`: it is there, switched on, at the next start, as "TelescopeYoke
-  skyline"; from then on every new survey
+  skyline"; every spot's survey goes in,
+  and only the one the telescope stands at is switched on. From then on every new survey or change of spot
   replaces it by itself while KStars is closed, and leaves horizons you drew alone. Or by hand: Settings, Artificial Horizon, import
   `skyline-kstars.txt`, then Apply. Not a `.hrz`: as it starts KStars reads only the first 256 points of a horizon, so 361 of them become
   open sky from 256° to north after a restart. A real KStars was started on the 181 points and gave back every one (27 December 2026).

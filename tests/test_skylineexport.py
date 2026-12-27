@@ -1,9 +1,11 @@
 """The skyline files other programs load (skylineexport.py)."""
+import json
 import sqlite3
 import zipfile
 
 import numpy as np
 
+import config
 import ekos
 import horizon
 import skylineexport
@@ -13,6 +15,8 @@ H = {"min_altitude": 20, "margin": 2, "blocked": [{"from": 350, "to": 10, "altit
 SKYLINE = [{"az": 5.5, "alt": 10.0}, {"az": 100.2, "alt": 30.0}, {"az": 100.5, "alt": 55.0},   # a pole
            {"az": 100.8, "alt": 30.0}, {"az": 200.0, "alt": 12.0, "open": True},
            {"az": 250.0, "alt": 40.0, "extra": 15}, {"az": 300.0, "alt": 90.0, "least": True}]
+
+SURVEYS = [("TelescopeYoke skyline: back", SKYLINE, H, False), ("TelescopeYoke skyline: front", SKYLINE, H, True)]
 
 
 def table(text):
@@ -61,16 +65,16 @@ def test_a_new_survey_goes_into_kstars_once_one_is_there(tmp_path, monkeypatch):
     monkeypatch.setattr(ekos, "USERDB", book)
     monkeypatch.setattr(ekos, "running", lambda: is_open[0])
     monkeypatch.setattr(horizon, "RESULTS", tmp_path / "horizon.json")
-    monkeypatch.setattr(horizon, "measured", lambda: {"skyline": kept[-1]})
+    monkeypatch.setattr(skylineexport, "surveys", lambda: [(SURVEYS[1][0], kept[-1], H, True)])
     db = kstars_book(book)
 
     def ours():
-        row = db.execute("select name from horizons where label=?", (skylineexport.REGION,)).fetchone()
+        row = db.execute("select name from horizons where label=?", (SURVEYS[1][0],)).fetchone()
         return row and db.execute(f"select max(Alt) from {row[0]} where Az between 199 and 201").fetchone()[0]
     kept = [SKYLINE]
     horizon.keep(SKYLINE, "telescope")
     assert ours() is None                       # never asked for: KStars is left alone
-    skylineexport.into_kstars(book, SKYLINE, H)
+    skylineexport.into_kstars(book, SURVEYS)
     before = ours()
     kept.append([dict(p, alt=70.0) for p in SKYLINE])
     is_open[0] = True
@@ -94,11 +98,24 @@ def test_into_kstars_replaces_only_ours(tmp_path):
     book = tmp_path / "userdb.sqlite"
     db = kstars_book(book)
     for _ in range(2):
-        skylineexport.into_kstars(book, SKYLINE, H)
+        skylineexport.into_kstars(book, SURVEYS)
     assert db.execute("select name, label, enabled from horizons").fetchall() == [
-        ("horizon_1", "my shed", 1), ("horizon_2", skylineexport.REGION, 1)]
+        ("horizon_1", "my shed", 1), ("horizon_2", SURVEYS[0][0], 0), ("horizon_3", SURVEYS[1][0], 1)]
     points = db.execute("select Az, Alt from horizon_2").fetchall()
     assert len(points) <= 256 and points[-1] == (360.0, points[0][1])
     settings = dict(H, skyline=SKYLINE)
     for a in np.arange(0, 360, 0.1):
         assert np.interp(a, *zip(*points)) >= max(in_the_way(settings, a), 20) - 1e-6
+
+
+def test_every_spot_and_only_the_one_in_use_is_on(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "SPOTS", tmp_path)
+    monkeypatch.setattr(config, "SPOT", "front")
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    (tmp_path / "cache").mkdir()
+    for spot, low in (("front", 25), ("back", 30), ("unmeasured", 20)):
+        (tmp_path / f"{spot}.toml").write_text(f"[horizon]\nmin_altitude = {low}\n")
+        if spot != "unmeasured":
+            (tmp_path / f"cache/horizon-{spot}.json").write_text(json.dumps({"skyline": SKYLINE, "saved": 0}))
+    assert [(name, h["min_altitude"], on) for name, _, h, on in skylineexport.surveys()] == [
+        ("TelescopeYoke skyline: back", 30, False), ("TelescopeYoke skyline: front", 25, True)]

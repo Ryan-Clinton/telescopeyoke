@@ -497,6 +497,8 @@ def set_spot(name):
                     shutil.move(str(item), home / item.name)
     config.save({("site", "spot"): name})
     config.SPOT = name
+    import skylineexport
+    skylineexport.follow()              # KStars switches to this spot's skyline too
     return {"spot": name, "settings": f"spots/{made.name}",
             "skyline_measured": (config.DATA / "cache" / f"horizon-{name}.json").exists()}
 

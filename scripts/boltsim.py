@@ -27,7 +27,6 @@ from pathlib import Path
 
 import config
 import ekospolar
-import horizon
 import kstarsdev
 import skylineexport
 
@@ -146,11 +145,12 @@ def skyline_there(say=print):
         at = len(ekos.live.said)
         ekos.live.tell("artificial_horizon_get")
         _, regions = ekos.live.wait(lambda kind, payload: payload if kind == "artificial_horizon_get" else None, 20, at, "its horizons")
-        ours = [r for r in regions if r["name"] == skylineexport.REGION]
-        wanted = json.loads((HOME / "skyline.json").read_text())
-        good = len(ours) == 1 and ours[0]["enabled"] and len(ours[0]["points"]) == len(wanted) and all(
-            abs((p["az"] - az + 180) % 360 - 180) < 0.01 and abs(p["alt"] - alt) < 0.01 for p, (az, alt) in zip(ours[0]["points"], wanted))
-        say(f"{'KStars has it' if good else 'NOT as written'}: {[(r['name'], r['enabled'], len(r['points'])) for r in regions]}")
+        wanted, got = json.loads((HOME / "skyline.json").read_text()), {r["name"]: r for r in regions}
+        good = len(regions) == len(wanted) and all(
+            name in got and got[name]["enabled"] == on and len(got[name]["points"]) == len(points)
+            and all(abs((p["az"] - az + 180) % 360 - 180) < 0.01 and abs(p["alt"] - alt) < 0.01
+                    for p, (az, alt) in zip(got[name]["points"], points)) for name, on, points in wanted)
+        say(f"{'KStars has them' if good else 'NOT as written'}: {[(r['name'], r['enabled'], len(r['points'])) for r in regions]}")
         return 0 if good else 1
     finally:
         ekos.close()
@@ -315,12 +315,10 @@ def main():
                 db.execute("insert into profile (name, host, port, autoconnect, guidertype, indihub, portselector, driversource) "
                            "values ('No wizard', 'localhost', 7624, 0, 0, 0, 0, 'system')")
     if args.skyline:
-        kept = horizon.measured() or sys.exit("no skyline has been measured")
-        skylineexport.into_kstars(book, kept["skyline"], config.load()["horizon"])
-        skylineexport.into_kstars(book, kept["skyline"], config.load()["horizon"])        # twice: the first is replaced
-        with contextlib.closing(sqlite3.connect(book)) as db:
-            table = db.execute("select name from horizons where label=?", (skylineexport.REGION,)).fetchone()[0]
-            (HOME / "skyline.json").write_text(json.dumps(db.execute(f"select Az, Alt from {table}").fetchall()))
+        every = skylineexport.surveys() or sys.exit("no skyline has been measured")
+        for _ in range(2):                  # the first is replaced
+            skylineexport.into_kstars(book, every)
+        (HOME / "skyline.json").write_text(json.dumps([(name, on, skylineexport.kstars_points(line, h)) for name, line, h, on in every]))
     failed = ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME)
     if args.voice and not args.spoken and not args.focus:
         failed = failed or ekospolar.sealed([*sys.argv[1:], "--again"], Path(__file__).resolve(), HOME)
