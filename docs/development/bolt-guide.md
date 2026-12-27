@@ -171,7 +171,10 @@ the answer was at worst 0.12° off with good solves (946 found, the rest refused
 and none was more than 0.11° off. Drift: 300 made-up setups over the whole sky above 20°, scatter like our camera's in every picture, median 0.3' and worst 1.3' wrong, against 17' and 419' without it.
 Drift keeps to one way of calculating for a whole refresh: a picture whose rotation can't be used gives no figure, where it used to go back to the
 centre alone without a word, and a motorized corrector or the bolts' learning could have acted on that. The correction triangle moves with the mount
-(it had gone on pointing where the numbers no longer did). The solver's rotation is in KStars's log now, so a night's pictures can be worked through again
+(it had gone on pointing where the numbers no longer did). It also allows for tracking around the misaligned axis, as the
+numbers do. Pictures that give no figure no longer let an automatic correction run past its timeout. Testing the triangle in both hemispheres found a fault KStars has
+today: at southern sites its altitude leg points the wrong way, and following it doubles the altitude error. That is a commit of its own under Drift (branch
+`paa-south-triangle`, `south-triangle` in the review repository), to be offered before it. The solver's rotation is in KStars's log now, so a night's pictures can be worked through again
 with and without the fix; the pictures of 26 December, which have none, are a test with a still tube's rotation put in.
 Spoken: nothing wrong in it; our own runs were. The sealed run reached no speech service, so `./ty boltsim --focus` had passed on words only written in the
 log. It now starts a silent service of its own, waits until the focuser has arrived, and `keep_picture` makes its setting in the Focus tab, which had undone it.
