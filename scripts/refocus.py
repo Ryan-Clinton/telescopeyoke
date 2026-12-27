@@ -27,8 +27,11 @@ change the stars' shape in the middle of their light curve. The patrols
 refocus since 2 December 2026: a drifting focus already mixes star shapes
 in the stack they subtract, and a refocus narrows the mix.
 
-The figures are first estimates. WIDER is from 67 kept runs of 16 s or
-longer: at 1.15 six would have fired, at 1.25 three (M31-P1, M31-P8, M33).
+WIDER was 1.25, a first estimate from 67 kept runs, until 27 December 2026,
+when the owner thought it too generous. Replayed over the 175 runs of 16 s or
+longer kept by then, 1.10 fires in 12, 1.15 in 7, 1.20 in 4 and 1.25 in 3: 1.20
+costs one more focus than 1.25 (M31-P4) and catches two of the others 1 and 2
+frames sooner.
 """
 import json
 import statistics
@@ -41,7 +44,7 @@ import filepaths
 
 ROOT = config.ROOT
 
-WIDER = 1.25            # the stars this many times the width they began at
+WIDER = 1.20            # the stars this many times the width they began at
 BASE_FRAMES = 5         # frames after a focus that say what the width was
 RECENT_FRAMES = 4       # newest frames, whose median is compared with it
 STARS_KEPT = 0.6        # fewer stars than this share of the start is cloud, not focus

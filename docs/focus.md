@@ -147,7 +147,7 @@ Tried on the sky on 1-2 December 2026 (NGC 2403, Ha): it checked six times
 as the focuser cooled 4.3 to 1.3 °C, and found HFR 1.45-1.51 each time, as
 good as usual, so it left focus alone; twice it found no stars to measure
 in that field. Not yet seen to improve focus. `shoot.py` (through
-`refocus.py`) focuses again between frames when the stars are 1.25 times as
+`refocus.py`) focuses again between frames when the stars are 1.2 times as
 wide as they began, with no fall in star count or roundness to explain it,
 or when the focuser's thermistor has moved 3 °C from its last focus or check
 (1 °C until 2 December 2026). It does this at most every 20 minutes, and
