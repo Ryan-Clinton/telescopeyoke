@@ -235,6 +235,8 @@ Reporting a dip is a person's.
 
 `testmode.py on [--hours 6] [--why TEXT] | off | status` keeps the stream off air, with no YouTube sign-in codes or alerts: run `on` before any indoor or daytime test that takes camera frames. It always ends by itself. `calibrate.py` and `darktest.py` hold it for as long as they run.
 
+`stream.py overwrite RECORDING "WORDS" --with "OTHERS"` finds words of the conversation in a recording and keeps patches beside it for the edit.
+
 `stream.py cuts [DATE]` lists what to keep, speed up and cut from a stream's recording, by the clock on the picture; it only reads.
 
 `stream.py conversation this | SESSION-ID | hide | show | off` says which Claude session's conversation the stream shows (docs/streaming.md); run `this` only from the observing session. Alone it only says which.

@@ -4,6 +4,7 @@
     ./ty stream                    what it would do now, and why; streams nothing
     ./ty stream watch              keep watching: stream while a run is imaging, stop when it is not
     ./ty stream cuts               the last stream's list for editing: keep, speed up, cut
+    ./ty stream overwrite F.mkv "WORDS" --with "OTHERS"   change words of the conversation in a recording's edit
     ./ty stream watch --to F.mp4   the same into a file, to try it with no account and no key
     ./ty stream watch --install    run `watch` as a systemd user service, from boot; it idles while off
     ./ty stream frame              make one picture of what would be sent, as cache/stream-preview.jpg
@@ -1862,9 +1863,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("action", nargs="?",
                     choices=["watch", "frame", "preview", "scenes", "director", "key", "twitch-login",
-                             "youtube-login", "youtube-end", "conversation", "waiting", "cuts"])
+                             "youtube-login", "youtube-end", "conversation", "waiting", "cuts", "overwrite"])
     ap.add_argument("service", nargs="?", help="with key: whose key it is; with conversation: this, a session's ID, "
-                    "hide, show or off; with waiting: on or off; with cuts: the evening's date")
+                    "hide, show or off; with waiting: on or off; with cuts: the evening's date; "
+                    "with overwrite: the recording")
+    ap.add_argument("words", nargs="?", help="with overwrite: the words to take out of the conversation")
+    ap.add_argument("--with", dest="instead", default="", metavar="WORDS", help="with overwrite: put these there instead")
+    ap.add_argument("--session", metavar="ID", help="with overwrite: the session shown, for a stream from before "
+                    "the log kept its words (27 December 2026)")
     ap.add_argument("--crop", help="with waiting on: the part of the security camera's picture to show (all of it), "
                     "left,top,right,bottom as shares of the picture the right way up")
     ap.add_argument("--to", help="with watch: stream into this file instead, to try it")
@@ -1903,6 +1909,9 @@ def main(argv=None):
     if args.action == "cuts":
         from broadcast import cutlist
         return cutlist.main(args.service, without=args.without, remove=args.remove)
+    if args.action == "overwrite":
+        from broadcast import overwrite
+        return overwrite.main(args.service, args.words, args.instead, args.session)
     if args.action == "waiting":
         return waiting_screen(args.service, args.crop)
     if args.service and (args.action != "key" or args.service not in NAMES):

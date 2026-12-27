@@ -461,6 +461,17 @@ picture included. The clock on the picture is what lines the list up with
 YouTube's recording. Nothing is edited or uploaded by it. Kept from the
 first stream after 27 December 2026; not yet used on a real one.
 
+Words can be changed instead of cut: `./ty stream overwrite RECORDING "a
+name" --with "someone"` (`broadcast/overwrite.py`; without `--with`, they are
+taken out). The stream drew the line itself, so it is drawn again without the
+words and laid over the old one in every frame that has it, large or in the
+side panel: no blur, and nothing shows. The patches are kept in
+`RECORDING.patches/` and go on as it is edited; the recording is not changed.
+Tried on the stream of 26 December 2026: a username, found in all three
+places it was drawn. It looks through the whole recording, about a minute and
+a half for three hours. Only the conversation can be changed so, not a
+picture or a title.
+
 ## The phones' picture (9:16)
 
 `./ty stream frame --vertical` draws the 9:16 picture as
