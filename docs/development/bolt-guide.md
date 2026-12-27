@@ -66,7 +66,7 @@ After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' w
   0.7' being the air's bending of light.
 
 **The voice on its own goes to KStars first** (the owner, 27 December 2026), without the bolt guide or True home: a "Speak" box beside
-Refresh. Branch `paa-spoken-error` in `~/kstars-dev/kstars`, installed apart in `~/kstars-dev/app-voice`
+Refresh. Branch `paa-spoken-error` in `~/kstars-dev/kstars` (a snapshot of it is `voice` in the private review repository), installed apart in `~/kstars-dev/app-voice`
 (`KSTARS_APP=~/kstars-dev/app-voice ./ty boltsim --spoken`). Going by the voice alone the pretend mount went from 42' and 24' out to 1.8' and
 1.2' in 8 turns. This branch has not been on the real mount. The source and its build are on it now: before `./ty kstarsdev install` for the bolt
 guide, `git switch polar-bolt-guide` and build. Nothing is sent without the owner's word.
