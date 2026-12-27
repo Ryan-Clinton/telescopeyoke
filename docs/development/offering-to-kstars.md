@@ -1,0 +1,45 @@
+# Offering a change to KStars: what they expect
+
+Read from KStars's own `AGENTS.md` and `README.md` (master 6586dc2, 27 December 2026) and from their recent merge requests. Theirs
+are the rules and they change: read them again before offering anything (`~/kstars-dev/kstars/AGENTS.md`, or
+<https://invent.kde.org/education/kstars>). This page is the short list, for each of our pieces (`bolt-guide.md`). It covers KStars
+only: the driver piece goes to INDI, whose rules have not been read yet.
+
+## The change
+- [ ] One logical change to a merge request, on their newest master; no reformatting or tidying mixed in.
+- [ ] Builds with no new warnings, and without the optional libraries (`HAVE_*` guards).
+- [ ] Style: astyle at the version in `.astyle-version`, changed files only (`tools/run_astyle.sh --check --changed-since REF`; ours
+      is `~/kstars-dev/astyle-env/bin/astyle --options=.astylerc`).
+- [ ] New files start with the SPDX copyright and GPL-2.0-or-later lines. New public classes and methods have Doxygen comments.
+- [ ] Words on screen or spoken go through `i18n()`/`i18nc()` as whole phrases with placeholders, never joined pieces.
+- [ ] Settings in `kstars.kcfg`; logging by the module's category; D-Bus names never renamed or removed.
+- [ ] Slow work (image processing, files) off the window's thread; widgets never touched from another thread.
+- [ ] Anything that moves equipment handles failure, abort and timeout, and is no less safe by default.
+
+## Tests
+- [ ] New logic has QtTest tests beside the module's others: the normal path, the edges and the errors.
+- [ ] A bug fix has a test seen to fail without the fix and pass with it.
+- [ ] The module's existing tests still pass; run the programs directly, not `ctest`, and read the exit code and the `Totals:` line.
+- [ ] What could not be tested is said, with steps to try it by hand.
+
+## Documentation
+- [ ] The online manual, a repository of its own (`documentation/kstars-docs-kde-org`; our clone is `~/kstars-dev/docs`): a passage for
+      anything a user sees. Their README still names `kstars/doc/`, which is no longer in the source.
+- [ ] A new dependency in the README's lists and `packaging/linux/debian/control`.
+- [ ] The README of a part whose behaviour changed (`Tests/README.md`, the FITS pipeline's).
+
+## The commits and the merge request
+- [ ] Commit subject short, imperative, sentence case, no full stop; the body says why. Never `GIT_SILENT`.
+- [ ] The description has a summary, the changes per file, notes, how to test (with the simulators), and pictures of anything new
+      on screen. What was tested, where and when, is stated as it was.
+- [ ] AI help is said: theirs carry `Co-Authored-By: Claude` lines too. Our `Claude-Session` link comes out.
+- [ ] **Not opened until the owner has tested that version themselves**, and only on the owner's go.
+
+## Where each piece stands
+| Piece | Checked against this list |
+|---|---|
+| Spoken | 27 December 2026. Left: pictures of both boxes, the results of the full tests, the owner's own try of it |
+| Driver "this is home" | not yet, and INDI's rules first |
+| True home | not yet |
+| Drift | not yet |
+| Learned bolts | not yet |

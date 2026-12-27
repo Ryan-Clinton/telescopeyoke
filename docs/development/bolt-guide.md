@@ -81,7 +81,7 @@ the same day: "very usefull when the focus is very far out or when focusing the 
 with any camera and no focuser needed. Ekos's own star finding loses a ring from about 40 pixels across, or calls it a small star, so with fewer than ten
 stars found the brightest ring is measured as `focus.py` does (`ringsize.cpp`): right on made-up rings 20 to 320 pixels across, quiet on empty skies.
 
-**What goes with it when it is offered** (checked against KStars's own `AGENTS.md` and README, 27 December 2026): two commits, one a feature; the words as
+**What goes with it when it is offered** (checked against KStars's own rules, kept as a list in [offering-to-kstars.md](offering-to-kstars.md), 27 December 2026): two commits, one a feature; the words as
 whole translatable phrases; the ring measured off the screen's thread (0.25 s on 20 megapixels); Qt's speech named in the README and the Debian list; two passages for
 their online manual (branch `ekos-speak` in `~/kstars-dev/docs`, a clone of `kstars-docs-kde-org`); the email and the merge request
 (`~/ryanclinton.uk/notes/2026-12-26/kstars-voice-draft.md`, `kstars-voice-merge-request.md`). Still to do before a merge request: pictures of both boxes, and
