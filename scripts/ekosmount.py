@@ -39,7 +39,9 @@ import bigwindows
 import config
 import ekos
 import ekospolar
+import horizon
 import kstarsdev
+import skylineexport
 from interface import Refusal
 
 EQMOD = "EQMod Mount"
@@ -125,6 +127,8 @@ def prepare(site, home, sim, centring=False):
     book = app / "data/kstars/userdb.sqlite"
     if not book.exists():
         shutil.copy(Path(os.environ.get("TY_USERDB") or ekos.USERDB), book)
+    if not sim and (kept := horizon.measured()):        # KStars's own scheduler and True home keep above it too
+        skylineexport.into_kstars(book, kept["skyline"], config.load()["horizon"])
     if sim:
         set_profile(book, "CCD Simulator", "CCD Simulator", ("Sample", "Guide", 50, 300))
     else:
@@ -274,7 +278,7 @@ class Pretend:
 # --- the two jobs ----------------------------------------------------------
 
 ORDERS = {"learn": ("polar_bolt_tune", {"value": True}), "turned": ("polar_bolt_turned", {}),
-          "voice": ("align_set_all_settings", {"boltSpeak": True}), "quiet": ("align_set_all_settings", {"boltSpeak": False})}
+          "voice": ("align_set_all_settings", {"pAHSpeak": True}), "quiet": ("align_set_all_settings", {"pAHSpeak": False})}
 
 
 def order(home, word):
@@ -381,7 +385,7 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
                                        args.step + TAKE_UP / 2, skyline)      # or refuses; the last a take-up further
         way = math.copysign(args.step, planned[1][0] - planned[0][0])
         settings = {"pAHExposure": args.exposure, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                    "kcfg_PAHAutoPark": False, "boltMount": args.mount, "boltSpeak": not args.learn,
+                    "kcfg_PAHAutoPark": False, "boltMount": args.mount, "boltHandsFree": not args.learn, "pAHSpeak": not args.learn,
                     "pAHDirection": "West" if way > 0 else "East", **camera_settings(args, pretend)}
         turned = []
 
@@ -421,7 +425,7 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
         order(session.home, "learn")
 
     def seen(line):
-        if "Bolt guide says" in line:
+        if "Ekos says" in line:
             say("  " + line.split("says:")[-1].strip().strip('"'))
         if numbers := boltsim.heard(line):
             result["numbers"].append((round(time.time(), 1), *numbers))

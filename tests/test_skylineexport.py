@@ -1,4 +1,5 @@
 """The skyline files other programs load (skylineexport.py)."""
+import sqlite3
 import zipfile
 
 import numpy as np
@@ -45,3 +46,21 @@ def test_bearings_nobody_looked_at_are_said(tmp_path):
     assert out["degrees_not_surveyed"] == 139        # 241 to 359, and 0 to 19
     for name in ("limits", "measured"):
         assert "NOT SURVEYED: 139" in (tmp_path / f"skyline-{name}.hrz").read_text()
+
+
+def test_into_kstars_replaces_only_ours(tmp_path):
+    book = tmp_path / "userdb.sqlite"
+    db = sqlite3.connect(book)
+    db.execute("create table horizons (id integer primary key autoincrement, name text not null, label text not null, enabled integer not null)")
+    db.execute("insert into horizons (name, label, enabled) values ('horizon_1', 'my shed', 1)")
+    db.execute("create table horizon_1 (Az real, Alt real)")
+    db.commit()
+    for _ in range(2):
+        skylineexport.into_kstars(book, SKYLINE, H)
+    assert db.execute("select name, label, enabled from horizons").fetchall() == [
+        ("horizon_1", "my shed", 1), ("horizon_2", skylineexport.REGION, 1)]
+    points = db.execute("select Az, Alt from horizon_2").fetchall()
+    assert len(points) <= 256 and points[-1] == (360.0, points[0][1])
+    settings = dict(H, skyline=SKYLINE)
+    for a in np.arange(0, 360, 0.1):
+        assert np.interp(a, *zip(*points)) >= max(in_the_way(settings, a), 20) - 1e-6

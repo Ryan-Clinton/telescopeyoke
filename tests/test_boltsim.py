@@ -38,7 +38,7 @@ def test_creeping_stops_at_nothing_left():
 @pytest.mark.parametrize("words, way", [("up 1.2 east 2.3", (1.2, 2.3)), ("down 1.6 west 1.2", (-1.6, -1.2)),
                                          ("down 24 east 42", (-24, 42)), ("no stars", None)])
 def test_heard(words, way):
-    assert boltsim.heard(f'org.kde.kstars.ekos.align: Bolt guide says: "{words}"') == way
+    assert boltsim.heard(f'org.kde.kstars.ekos: Ekos says: "{words}"') == way
 
 
 @pytest.mark.parametrize("rates", [(1.92, 1.5), (-1.2, 0.8), (1.2, -0.8)])

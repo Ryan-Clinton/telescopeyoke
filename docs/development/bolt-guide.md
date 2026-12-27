@@ -15,7 +15,7 @@ out which bolt to turn. The guide says which bolt, which way and how far.
   says which standard bolt that fits.
 - When the turns do not fit the chosen mount, a checklist, with a ruler as the last resort.
 - A window of its own in large words, with buttons for which bolts come first.
-- A spoken mode for someone at the bolts who cannot see the screen: "up 1.2, east 2.3", or "no stars". Nothing else.
+- "Hands free", for someone who cannot reach the button: a turn is taken as made once the error has moved and stayed still.
 - Printed dials for the left-right bolts. The up-down bolts have none.
 - A picture lost to cloud is taken again and the others kept, where Ekos gives up and starts again.
 
@@ -65,8 +65,11 @@ After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' w
 - It is not the arithmetic: both programs' sums on the guide's own three pictures agree to 0.1' left-right and 0.7' up-down, the
   0.7' being the air's bending of light.
 
-**The voice on its own goes to KStars first** (the owner, 27 December 2026), without the bolt guide or True home: a "Speak" box beside
-Refresh. Branch `paa-spoken-error` in `~/kstars-dev/kstars` (a snapshot of it is `voice` in the private review repository), installed apart in `~/kstars-dev/app-voice`
+**The voice and the bolt guide are separate changes** (the owner, 27 December 2026: "seperation"); neither needs the other. The guide's own
+"Spoken" box is gone from it. Branches in `~/kstars-dev/kstars`: `paa-spoken-error` (the voice), `polar-bolt-guide` (the bolt guide, with True home
+still in it), and `ours`, the two merged, which is what `./ty ekosmount` runs.
+
+**The voice goes to KStars first**: a "Speak" box beside Refresh. Branch `paa-spoken-error` in `~/kstars-dev/kstars` (a snapshot of it is `voice` in the private review repository), installed apart in `~/kstars-dev/app-voice`
 (`KSTARS_APP=~/kstars-dev/app-voice ./ty boltsim --spoken`). Going by the voice alone the pretend mount went from 42' and 24' out to 1.8' and
 1.2' in 8 turns. A list beside the box chooses the voice (the owner: "we should probably let people choose"): every installed voice of the
 computer's language, eSpeak's nine plain accents before their 936 speakers, a sample when one is picked, kept after a restart
@@ -76,8 +79,8 @@ the same day: "very usefull when the focus is very far out or when focusing the 
 with any camera and no focuser needed. Ekos's own star finding loses a ring from about 40 pixels across, or calls it a small star, so with fewer than ten
 stars found the brightest ring is measured as `focus.py` does (`ringsize.cpp`): right on made-up rings 20 to 320 pixels across, quiet on empty skies.
 On about 150 real pictures in focus some bright stars with haloes read as rings; Ekos finds many stars in such pictures, and then its own figure is said.
-No real picture from far out of focus was kept to try it on. `./ty boltsim --focus`: 19, 10, 4.3, 2.5, 1.5 coming in, 2.5 past it. This branch has not been on the real mount. The source and its build are on it now: before `./ty kstarsdev install` for the bolt
-guide, `git switch polar-bolt-guide` and build. Nothing is sent without the owner's word.
+No real picture from far out of focus was kept to try it on. `./ty boltsim --focus`: 19, 10, 4.3, 2.5, 1.5 coming in, 2.5 past it. This branch has not been on the real mount. One build tree serves every branch: `git switch` and build
+before `./ty kstarsdev install`. Nothing is sent without the owner's word.
 
 **What others report** (searched 27 December 2026; forum posts, so reports and not measurements of ours):
 - Ekos against PHD2: [1 to 2' apart](https://forum.indilib.org/forum/ekos/10056-inconsistent-polar-alignment-results.html) (2021), and in the same

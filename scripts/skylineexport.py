@@ -3,6 +3,7 @@
 
     ./ty skylineexport                  into horizon/export/ (or the spot's own folder there)
     ./ty skylineexport --to FOLDER
+    ./ty skylineexport --kstars         and straight into KStars (closed), switched on; again replaces it
 
 It makes three files. The mount and the camera are not used, and the skyline
 in use is not changed.
@@ -29,6 +30,8 @@ how many there are of both. No file says where the garden is.
 between two looks, and the higher of two surveys that disagree.
 """
 import argparse
+import contextlib
+import sqlite3
 import time
 import zipfile
 from pathlib import Path
@@ -41,6 +44,7 @@ import interface
 from tylib.skyline import in_the_way, limit
 
 FOLDER = config.DATA / "horizon" / (config.SPOT or "") / "export"
+REGION = "TelescopeYoke skyline"      # its name in KStars
 FINE = 0.1          # degrees between the places looked at round each whole degree
 ZENITH = 89.0       # Stellarium's outline is drawn on the sphere: at 90 its points would all be one
 
@@ -130,6 +134,27 @@ def export(folder, kept, h):
             "margin": h["margin"], "min_altitude": h["min_altitude"]}
 
 
+def into_kstars(book, skyline, h):
+    """The planner's limits as KStars's artificial horizon, switched on, in the database `book` (KStars closed: it
+    reads it as it starts). Ours is replaced; horizons the person drew stay. As its own KSUserDB::AddHorizon keeps one."""
+    alts = [float(line.split()[1]) for line in rows(limit_heights(skyline, h))]
+    # Every second degree, at the highest of it and its neighbours, so the line between two is never under the limit.
+    # As it starts KStars reads the first 256 points of a horizon and no more: with 361 it had open sky from 256 degrees
+    # to north (27 December 2026, KStars master; its import button keeps them the same way).
+    points = [(float(az), max(alts[az - 1], alts[az % 360], alts[(az + 1) % 360])) for az in range(0, 360, 2)]
+    points.append((360.0, points[0][1]))
+    with contextlib.closing(sqlite3.connect(book)) as db, db:
+        for (table,) in db.execute("select name from horizons where label=?", (REGION,)).fetchall():
+            db.execute(f'drop table if exists "{table}"')
+        db.execute("delete from horizons where label=?", (REGION,))
+        tables = {name for (name,) in db.execute("select name from sqlite_master where type='table'")}
+        table = next(name for n in range(1, 10000) if (name := f"horizon_{n}") not in tables)
+        db.execute("insert into horizons (name, label, enabled) values (?, ?, 1)", (table, REGION))
+        db.execute(f'create table "{table}" (Az REAL NOT NULL, Alt REAL NOT NULL)')
+        db.executemany(f'insert into "{table}" values (?, ?)', points)
+    return len(points)
+
+
 def run(args, say=print):
     cfg = config.load() if config.FILE.exists() else config.example()
     kept = horizon.measured()
@@ -139,6 +164,15 @@ def run(args, say=print):
     say(f"For N.I.N.A., KStars and Cartes du Ciel, to plan by: {out['files']['limits']}\n"
         f"The skyline as kept, no margin: {out['files']['measured']}\n"
         f"For Stellarium (Landscapes, install from a ZIP archive): {out['files']['stellarium']}")
+    if args.kstars:
+        import ekos
+        if not ekos.USERDB.exists():
+            raise interface.Refusal("INVALID_REQUEST", "KStars has not been opened on this computer yet: open it once.")
+        if ekos.running():
+            raise interface.Refusal("INVALID_REQUEST", "KStars is open: close it first, as it reads its horizons only as it starts.")
+        out["kstars"] = str(ekos.USERDB)
+        into_kstars(ekos.USERDB, kept["skyline"], cfg["horizon"])
+        say(f"In KStars, switched on, as '{REGION}'.")
     if out["tops_not_seen"]:
         say(f"{out['tops_not_seen']} of {out['points']} points had no top seen: written as blocked to the zenith.")
     if out["degrees_not_surveyed"]:
@@ -149,6 +183,7 @@ def run(args, say=print):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--to", metavar="FOLDER", help="where to put the files")
+    ap.add_argument("--kstars", action="store_true", help="put it into KStars as well (KStars closed)")
     ap.add_argument("--json", action="store_true", help="answer in JSON")
     args = ap.parse_args()
     return interface.main("skylineexport", lambda: run(args), args.json)

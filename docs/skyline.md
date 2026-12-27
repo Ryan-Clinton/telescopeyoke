@@ -97,8 +97,10 @@ either way is welcome.
 
 - **N.I.N.A.:** Options, General, Custom Horizon: choose the `.hrz` file. The
   line then shows in the altitude charts.
-- **KStars and Ekos:** Settings, Artificial Horizon, "Import a previously
-  exported horizon file", then Apply.
+- **KStars and Ekos:** close KStars, then `./ty skylineexport --kstars`: it is there, switched on, at the next start, as "TelescopeYoke
+  skyline"; run again after a new survey, it replaces the old one and leaves horizons you drew alone. A real KStars was started on it and
+  gave back every point (27 December 2026). Better than its import button (Settings, Artificial Horizon): KStars reads
+  only the first 256 points of a horizon as it starts, so after a restart a `.hrz` of 361 is open sky from 256° to north.
 - **Stellarium:** the View window's Landscape tab, Add/remove landscapes,
   "Install a new landscape from a ZIP archive".
 - **Cartes du Ciel:** the observatory settings' Horizon page: choose the file

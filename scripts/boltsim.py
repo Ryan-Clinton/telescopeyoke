@@ -27,7 +27,9 @@ from pathlib import Path
 
 import config
 import ekospolar
+import horizon
 import kstarsdev
+import skylineexport
 
 HOME = ekospolar.HOME.with_name("boltsim")
 MOUNT = "Sky-Watcher EQ3 / EQ3-2 / EQ3 Pro"
@@ -93,7 +95,7 @@ def told(text):
 def heard(line):
     """What a line of KStars's log says was spoken: the axis's way to go in arcminutes, up and east
     positive ("up 1.2 west 2.3" is 1.2, -2.3), or None."""
-    got = re.search(r'says: "(up|down),? ([\d.]+) (east|west),? ([\d.]+)"', line)      # the bolt guide, or the voice alone
+    got = re.search(r'says: "(up|down),? ([\d.]+) (east|west),? ([\d.]+)"', line)
     return got and (float(got[2]) * (1 if got[1] == "up" else -1), float(got[4]) * (1 if got[3] == "east" else -1))
 
 
@@ -133,6 +135,23 @@ def remembers(voice, again, say=print):
                                 20, at, "its settings")
         say(f"{'after a restart' if again else 'chosen'}: {got!r}")
         return 0 if got == voice else 1
+    finally:
+        ekos.close()
+
+
+def skyline_there(say=print):
+    """Whether KStars, started on it, has the skyline that skylineexport.py wrote into its database."""
+    ekos = ekospolar.Simulated(say, HOME, kstars())
+    try:
+        at = len(ekos.live.said)
+        ekos.live.tell("artificial_horizon_get")
+        _, regions = ekos.live.wait(lambda kind, payload: payload if kind == "artificial_horizon_get" else None, 20, at, "its horizons")
+        ours = [r for r in regions if r["name"] == skylineexport.REGION]
+        wanted = json.loads((HOME / "skyline.json").read_text())
+        good = len(ours) == 1 and ours[0]["enabled"] and len(ours[0]["points"]) == len(wanted) and all(
+            abs((p["az"] - az + 180) % 360 - 180) < 0.01 and abs(p["alt"] - alt) < 0.01 for p, (az, alt) in zip(ours[0]["points"], wanted))
+        say(f"{'KStars has it' if good else 'NOT as written'}: {[(r['name'], r['enabled'], len(r['points'])) for r in regions]}")
+        return 0 if good else 1
     finally:
         ekos.close()
 
@@ -195,7 +214,7 @@ def align(pretend, learn, east=False, spoken=False, aloud=False, voice=None, win
         ekos.goto(ra, 50)
         say(f"  the pretend mount: {pretend}; its bolts have {pretend.slack} turn of slack")
         settings = {"pAHExposure": 2, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                    "boltMount": MOUNT, "boltSpeak": spoken, "pAHSpeak": spoken,
+                    "boltMount": MOUNT, "boltHandsFree": spoken, "pAHSpeak": spoken,
                     **({"ekosVoice": voice} if voice else {}),
                     "pAHDirection": "East" if east else "West"}
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
@@ -273,9 +292,12 @@ def main():
     parser.add_argument("--voice", metavar="NAME", help="the voice to choose; without --spoken, only see that KStars remembers it")
     parser.add_argument("--window", action="store_true", help="show KStars on this screen, able to speak, and leave it to be tried by hand")
     parser.add_argument("--focus", action="store_true", help="the pretend focuser turned by hand, and how large Ekos says the stars are")
+    parser.add_argument("--skyline", action="store_true", help="whether KStars takes the measured skyline from ./ty skylineexport --kstars")
     parser.add_argument("--again", action="store_true", help=argparse.SUPPRESS)      # --voice's own second start
     args = parser.parse_args()
     if os.environ.get("TY_POLAR_SEALED") == "1":
+        if args.skyline:
+            sys.exit(skyline_there(lambda text: print(text, flush=True)))
         if args.focus:
             sys.exit(focusing(args.voice, lambda text: print(text, flush=True)))
         if args.voice and not args.spoken:
@@ -292,6 +314,13 @@ def main():
             if db.execute("select count(*) from profile").fetchone()[0] == 1:
                 db.execute("insert into profile (name, host, port, autoconnect, guidertype, indihub, portselector, driversource) "
                            "values ('No wizard', 'localhost', 7624, 0, 0, 0, 0, 'system')")
+    if args.skyline:
+        kept = horizon.measured() or sys.exit("no skyline has been measured")
+        skylineexport.into_kstars(book, kept["skyline"], config.load()["horizon"])
+        skylineexport.into_kstars(book, kept["skyline"], config.load()["horizon"])        # twice: the first is replaced
+        with contextlib.closing(sqlite3.connect(book)) as db:
+            table = db.execute("select name from horizons where label=?", (skylineexport.REGION,)).fetchone()[0]
+            (HOME / "skyline.json").write_text(json.dumps(db.execute(f"select Az, Alt from {table}").fetchall()))
     failed = ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME)
     if args.voice and not args.spoken and not args.focus:
         failed = failed or ekospolar.sealed([*sys.argv[1:], "--again"], Path(__file__).resolve(), HOME)
