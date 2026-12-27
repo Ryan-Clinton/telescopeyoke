@@ -617,7 +617,7 @@ night's working files from the laptop; make its original streams private, never 
 How the edit is made: [streaming.md](../streaming.md#editing-the-recording-afterwards). Streams from before
 `cache/stream-log.jsonl` have no log, so they are sorted from the picture with the small scripts in `cache/recording/`
 (`look.sh`, `dig.py`, `talk.py`, `unread.py`); its `nights.json` lists the 93 streams by night, 26 nights in all.
-Done: 26, 20, 16 and 5 December; 3 December was only the setup card, so it was scrapped (made private). Next: 2 December, then further back.
+Done: 26, 20, 16 and 5 December; 3 and 2 December had nothing worth keeping, so they were scrapped (made private). Next: 1 December, then further back.
 
 ### Deferred until January 2027: Dec, the end plug a tiny step tighter (from 11 December 2026)
 
