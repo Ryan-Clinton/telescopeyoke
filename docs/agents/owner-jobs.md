@@ -104,9 +104,8 @@ repository without the owner's word.
 
 **[The outstanding tests](../development/ekos-sky-test.md)**, split by what needs stars and what doesn't, with what each has to show.
 
-Code, no hands: INDI's EQMod may start tracking again when it is stopped in the middle of a guide pulse; written down in
-[offering to INDI](../development/offering-to-indi.md), to be shown by a test and mended after "this is home" is in.
-Before True home is sent: its third commit (`2cf609e`, a test) is folded into the second, and the request's [square brackets] filled from A2, A3 and S7.
+Before True home is sent: the request's [square brackets] filled from A2, A3 and S7.
+Two small fixes to INDI's EQMod found beside it are ready as drafts ([offering to INDI](../development/offering-to-indi.md)); one wants a minute on the mount (C4).
 
 With the owner: the diagrams drawn again (they dislike the old ones; their drawing code is in the KStars clones at tag `before-20261227b/bolt-guide-only`); the drafts of the page
 and of the emails to the developers (`~/ryanclinton.uk/notes/2026-12-26/`), to read.

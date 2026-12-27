@@ -8,6 +8,7 @@ test comes off this list.
 |---|---|---|
 | Spoken | A1, A3, B1 | S1, S2, S5, and S6 beside it |
 | Driver "this is home" | C1, C2, C3 | S7, S8 |
+| Driver, stopped during a guide pulse | C4 | none |
 | True home | A2a, A2e, A2f, A3 | S7 |
 | Drift | A1 | S4, and S6 beside it |
 | Learned bolts | A1, A1b on the bolts alone, A3, B2 | S4, S3, S6, then S3b and S3c on later nights |
@@ -38,9 +39,9 @@ where it is midnight now, so it runs at any hour.
 | | What | It passes when | State |
 |---|---|---|---|
 | A2a | The branch alone, the whole of KStars built, with the Align tests it had | it builds with no new warning; formatting checked; no failure, skipped tests counted apart | Not yet: queued |
-| A2b | `testhomefit` | errors of home, cone and polar axis given to it come back; places that cannot settle home, or do not agree, are refused | **Passed** 27 December, at `2cf609e`: 18, none failed (built apart from KStars; run again in it with A2a) |
-| A2c | `testtruehomerun`, and the same with each of 27 safeguards taken out | no failure; every one taken out is noticed | **Passed** 27 December, at `2cf609e`: 80, none failed; 27 of 27 noticed (the same) |
-| A2d | `test_indihomeswitch` | a driver that can only set home gets its Set, and its answer | **Passed** 27 December, at `2cf609e`: 10, none failed; it fails with the old lookup (the same) |
+| A2b | `testhomefit` | errors of home, cone and polar axis given to it come back; places that cannot settle home, or do not agree, are refused | **Passed** 27 December, at `df2bf80`: 18, none failed (built apart from KStars; run again in it with A2a) |
+| A2c | `testtruehomerun`, and the same with each of 27 safeguards taken out | no failure; every one taken out is noticed | **Passed** 27 December, at `df2bf80`: 80, none failed; 27 of 27 noticed (the same) |
+| A2d | `test_indihomeswitch` | a driver that can only set home gets its Set, and its answer | **Passed** 27 December, at `df2bf80`: 10, none failed; it fails with the old lookup (the same) |
 | A2e | **The branch alone, start to finish, by its own window**: `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --sim --window`, then the same with `--measure`. The first presses Stop during the measuring, then Start again | Stop: home and park position as they were. Then home set, checked and left within **0.05°** on both axes, mount parked. Measure only: home and the park position as they were | Not yet: queued. The way of doing it works: a whole run on the older `ours`, home left at 0.00° |
 | A2f | `ours`: `./ty ekosmount home --sim`, `--sim --measure`, `--sim --put-out 0.5 -0.5` | the same limits; put out on purpose, it finds within 0.05° what the counts say | Not yet, on this version: waits for `ours` with the new Drift. `--put-out` works on the older `ours`: it found just what was put out, and left 0.00° |
 | A2g | Refusals, in A2c's tests: the Sun up, no home to set, a mount in use, parked by something else, gone | it says why; nothing moves or home is as it was | **Passed** with A2c |
@@ -71,6 +72,7 @@ that is `ec33793`. C2, C3, S7 and S8 count for INDI only on that build: not on t
 | C1 | **The updated INDI 2.2.6 and EQMod 1.8 on the real kit**: `./ty indimount serve` with the mount switched on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the first GoTo, `./ty mount stop` during a slew, and a park | the way back is there first (`ls` its path); serve names the candidate's build, on INDI 2.2.6; nothing moves on connecting; the counts read home (8388608 and 9532608) with the tube at home; the stop stops both axes; the park ends within 50 steps of home; picture and focuser as before. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in config.toml, the mount off and on at home, and the night goes on with that |
 | C2 | **"This is home" on the mount**: steps 1 to 11 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step, each with its figures and the driver's log. The owner watches the mount; step 11 needs a hand on its lead |
 | C3 | **Everything as it should be for the night**: step 12 of that table | the counts read home with the tube at home, the park position is home, no syncs or alignment points |
+| C4 | **Stopped during a guide pulse**, after C2 and C3, on a build of its own: `~/kstars-dev/eqmod/candidate-abort-b34d130`, put in `config.toml` (`eqmod_driver`) for this test alone, then `./ty indimount serve`. The pulse and the stop are sent to the driver itself, as Set is in C2. Tracking, a west pulse of 1.5 s, stop during it, ten seconds watched; the same with a north one. First on `ec33793`, which should show the fault | on `ec33793` the RA count runs on after the stop; on the new build both counts stand still. The owner saw or heard it. Then back to `ec33793` |
 
 ## Needs stars
 
@@ -186,4 +188,4 @@ The driver, that night, at commit `ec33793` (computer only, no mount): five driv
 five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
 of `./ty indimount sim` (18); the picture for the manual. **Nothing of it has run on the mount yet**: C1 to C3, S7 and S8. How to run them: [offering-to-indi.md](offering-to-indi.md).
 
-True home, that night, at commit `2cf609e` (computer only): A2b, A2c, A2d and A2g, above. The mount runs of 26 December were an earlier version.
+True home, that night, at commit `df2bf80` (tested as `2cf609e`, the same files before two commits were made one) (computer only): A2b, A2c, A2d and A2g, above. The mount runs of 26 December were an earlier version.

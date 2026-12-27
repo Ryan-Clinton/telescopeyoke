@@ -60,7 +60,9 @@ counts from the new home or the old one, so it points no worse than before Set w
     ./ty indimount sim --driver FILE   TelescopeYoke's own checks of that copy, all ok, 2 minutes
     python3 shot.py                    the manual's picture: the driver in our KStars, on a display and network of its own
 
-**Found beside it, in INDI's own code, neither mended nor offered** (read in the source on 27 December 2026, not tried): `EQMod::Abort()` stops the motors but leaves
-a guide pulse's timer running, and the pulse's end starts RA tracking again. So a mount stopped in the middle of a pulse may go on tracking. Set home already refuses while a
-pulse is to end. It is a change of its own, after this one: a test on the fake mount that fails first, then the fix.
-Also not explained: INDI's `reconnect_no_motion.py` failed once on a busy computer, then passed 12 loaded runs on INDI's unchanged driver.
+**Found beside it in INDI's own code, and mended** (27 December 2026), each a branch of its own on their master, neither sent. The drafts are
+`~/ryanclinton.uk/notes/2026-12-26/eqmod-abort-pulse-pull-requests.md`.
+- `abort-guide-pulse` (`b34d130`): a mount stopped in the middle of a guide pulse started tracking again when the pulse would have ended, and was
+  reported as not tracking. Seen on their simulator without the change and gone with it. Left: C4 of [the outstanding tests](ekos-sky-test.md), then the owner's go.
+- `tests-wait-for-simulation` (`e9b940b`): why `reconnect_no_motion.py` failed once. It and `park_guide_pulse.py` read a setting before the driver has
+  sent it; with that made to come late both fail, and with the change both pass. No driver code. Left: the owner's go.
