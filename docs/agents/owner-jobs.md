@@ -339,6 +339,12 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 ## Code, no hands needed
 
+- **The ralphie-side sweep of 21 December has a bad join on the neighbour's house** (bearings about 225 to 283°; seen 27 December 2026):
+  its lower window shows twice, about 8° apart in height and 6° in bearing, so the skyline in use may be out by that much there. Settle which
+  side is right from the night frames near it (`./ty skylinecheck`), or a new sweep from that spot.
+- **`skysweep`'s north for a new spot**: `compass()` fits the skyline in use, which another spot does not share (garden hedge side, 27
+  December 2026: 24° wrong). Landmarks seen from both spots, by bearing and height, gave 186.5; it should refuse to guess instead.
+
 ### Archiving: see the daily run happen
 
 The backup covers all the data and has its own daily timer since 26 December 2026 (docs/storage.md). Delete this once
