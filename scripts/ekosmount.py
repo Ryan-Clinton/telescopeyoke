@@ -412,7 +412,8 @@ def turns_made(guide, rates):
         column = 1 if axis == "az" else 2
         before = [e for e in guide.errors if e[0] <= when + 0.5][-1:]
         after = [e for e in guide.errors if hands_off < e[0] <= ended + 0.5][-1:]
-        if text.startswith("Learning") or much is None or axis not in rates or not before or not after:
+        # One asked just before the learning began was never made.
+        if text.startswith("Learning") or rest and rest[0][1].startswith("Learning") or much is None or axis not in rates or not before or not after:
             continue
         rate, slack = rates[axis]
         most = rate * much * 60
@@ -464,10 +465,10 @@ def learned(home, mount, listed=None):
     data = own_list(home)
     if not data.exists():
         return []
-    listed = listed or kstarsdev.HOME / "kstars/kstars/data/polaralignbolts.json"
+    listed = listed or kstarsdev.APP / "files/share/kstars/polaralignbolts.json"    # of the KStars that is run, not of the tree
 
     def axes(path):
-        return next((m for m in json.loads(path.read_text())["mounts"] if m["name"] == mount), {})
+        return next((m for m in (read(path) or {"mounts": []})["mounts"] if m["name"] == mount), {})
     mine, theirs, lines = axes(data), axes(listed), []
     for axis, name in (("altitude", "Up-down"), ("azimuth", "Left-right")):
         if rate := mine.get(axis, {}).get("degreesPerTurn"):
@@ -666,6 +667,9 @@ def voice_agrees(guide, result, say):
     return good
 
 
+SLIPS = (3, 9)          # turns of the learning, one on each pair of bolts
+
+
 def check_learning(session, scope, pretend, guide, args, result, seen, say):
     """The simulator's: the learning program, the turns it then asks for, and the voice, all by the
     orders the real run takes, on bolts with slack that are turned only as it says."""
@@ -683,6 +687,8 @@ def check_learning(session, scope, pretend, guide, args, result, seen, say):
         if why:
             say(f"  FAIL: {why}, with nothing asked for")
             return False
+        if turns in SLIPS:
+            scope.tracking(True)
         ask = boltsim.told(guide.words)
         if ask == "done":
             break
@@ -693,6 +699,8 @@ def check_learning(session, scope, pretend, guide, args, result, seen, say):
             made.turn(bolt, way * much)
         pretend.set(ra, dec, made.error["az"], made.error["alt"])
         turns += 1
+        if turns in SLIPS:              # the mount stops tracking while this turn is measured: what is learned must not have it in
+            scope.tracking(False)
         if args.try_it:
             say(f"     the pretend bolt is turned: press `I have turned it` ({made})")
             # Until they say so, or choose the other bolts: then those are turned.

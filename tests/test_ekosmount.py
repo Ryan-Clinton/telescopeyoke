@@ -338,6 +338,10 @@ def test_a_run_on_the_bolts_is_judged_by_ekos_and_not_by_the_voice(tmp_path):
         result = {"numbers": [], "guide": [f'Bolt guide: learned "EQ3" {axis} 1 degrees a turn, slack 0.2 of a turn' for axis in lines]}
         return ekosmount.judge(result, guide, tmp_path, args, lambda text: None), result
     good, result = run()
+    # asked before the learning began, and so not made
+    before = SimpleNamespace(errors=[(0, 31.0, 0.5, 31.0), (9, 1.0, 0.5, 1.0)], asked=[
+        (0, "Left-right: 31' to go.\nEase the left bolt out.\nTurn the right bolt clockwise, ½ turn."), (3, "Learning the up-down bolts"), (6, "Hands off")])
+    assert not ekosmount.turns_made(before, {"az": (1.0, 0.2)})
     assert good and result["turns"] == [{"axis": "az", "turn": 0.5, "least": 18.0, "most": 30.0, "moved": 30.0, "as_said": True}]
     assert not run(moved=5)[0] and not run(end=3.5)[0] and not run(lines=["altitude"])[0]
     args.learn = False
