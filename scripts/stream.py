@@ -765,7 +765,8 @@ def _kit_out_since(now):
         import kitwatch
         import readiness
         kit = kitwatch.status()
-        return float(kit["since"]) if readiness.check_outside(now, kit)["state"] == "ok" else None
+        # From the first time out: taking the bag off is not the night beginning again.
+        return float(kit.get("deployed") or kit["since"]) if readiness.check_outside(now, kit)["state"] == "ok" else None
     except Exception:       # noqa: BLE001 - not known: not outside
         return None
 

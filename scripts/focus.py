@@ -959,6 +959,8 @@ def run_check(args):
         seen_good(hfr, scale)
     elif hfr is None or hfr > FAR_OUT * usual:
         seen_soft(hfr, doughnut)
+    else:       # not far out after all: an earlier check that said so (trailed stars, cloud) no longer stands
+        SOFT_FILE.unlink(missing_ok=True)
     return {"hfr": hfr and round(hfr, 2), "hfr_arcsec": hfr and round(hfr * scale, 2),
             "usual_hfr": round(usual, 2), "good": good, "doughnut_px": doughnut}
 
