@@ -42,11 +42,14 @@ rules and they change: read them again before offering anything (<https://github
 as a table, is `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. Left: that test, on the owner's mount.
 
 Put right that evening: pressed just as a move began, the first version set RA's home and not Dec's, as the driver's "standing still" was an
-earlier reading; both motors are asked now, and one axis failing puts both back. Old syncs and alignment points are cleared rather than
-warned about. Built and tried with (from `~/kstars-dev/eqmod`, all exit 0):
+earlier reading; both motors are asked now, a reply cut short counts as none, and one axis failing puts both back. If that can't be done, goto
+and park are refused until home is set again. Old syncs and alignment points are cleared, the saved alignment file is renamed, and a Set
+at home already changes nothing. Built and tried with (from `~/kstars-dev/eqmod`, all exit 0):
 
-    ./build18.sh                                                        four drivers, no warnings; AHP GT apart, in build-ahp
-    python3 up/indi-eqmod/test/set_home.py build18/indi_eqmod_telescope 19 checks, 20 s; also reconnect_no_motion.py, park_guide_pulse.py
-    ./mutants.sh                                                        the test fails with each of eight safeguards taken out
-    check-codestyle.sh FILE origin/master                               the four C++ files
-    ./ty indimount sim                                                  TelescopeYoke's own checks of that build, all ok
+    ./build-all.sh                     the five drivers, no warnings; and four without the alignment options
+    ctest --test-dir build18 -j3       set_home.py (26 checks) and INDI's own two, 45 s (INDI's CI does not run them)
+    ./five.sh                          set_home.py on all five drivers, 10 s
+    python3 mutants.py                 the test fails with each of fifteen safeguards taken out, 50 s
+    check-codestyle.sh FILE origin/master   the six C++ files
+    ./ty indimount sim                 TelescopeYoke's own checks of that build, all ok
+    python3 shot.py                    the manual's picture: the driver in our KStars, on a display and network of its own
