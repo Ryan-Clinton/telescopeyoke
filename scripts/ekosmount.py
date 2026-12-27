@@ -12,6 +12,9 @@ built into its Ekos: the bolt guide and True home.
                                there and checks it (--measure: stop once measured)
     ./ty ekosmount goto M52    Ekos slews there and centres it by its own pictures; the limits, the Sun
                                and the skyline are checked here first (--sim takes several targets)
+    ./ty ekosmount focus       focusing by ear: Ekos says how large the stars are, smaller as they
+                               sharpen; --guide the guide scope's camera, --sweep the motor
+                               through focus and back
     ./ty ekosmount bolts --sim (home --sim)   the same on a pretend mount, camera and sky:
                                EQMod in its own simulation, in ekospolar.py's sealed network
 
@@ -107,7 +110,7 @@ def set_profile(path, camera, camera_label, scope):
         db.close()
 
 
-def prepare(site, home, sim, centring=False):
+def prepare(site, home, sim, centring=False, guide=False):
     """KStars's own home for this: settings, star indexes, the profile."""
     app = home / ".var/app" / ekospolar.APP
     stars = app / "data/kstars/astrometry"
@@ -130,6 +133,10 @@ def prepare(site, home, sim, centring=False):
         skylineexport.into_kstars(book, skylineexport.surveys())
     if sim:
         set_profile(book, "CCD Simulator", "CCD Simulator", ("Sample", "Guide", 50, 300))
+    elif guide:
+        import guider
+        import phd2
+        set_profile(book, phd2.GPCAM_DEVICE, "Altair", ("Orion", "Guide", 50, round(guider.FOCAL_MM)))
     else:
         import indicam
         set_profile(book, indicam.listed(), "Altair", (*SCOPE, round(config.focal_length())))
@@ -565,6 +572,81 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
     return over[0].startswith("Done") and bool(now) and max(float(now[1]), float(now[2])) < 0.15
 
 
+# Counts from where the focuser stands, out (+) first: the motor takes it in through focus. It ends going in, as Ekos does.
+SWEEP = (2400, 1600, 1000, 600, 300, 0, -300, -600)
+FROM_OUT = 400
+
+
+def by_ear(session, scope, site, skyline, args, say, pretend=None):
+    """Ekos frames and says how large the stars are, until stopped; or (--sweep) while the motor goes through focus and back."""
+    session.live.tell("focus_set_all_settings", focusSpeak=True, focusExposure=args.exposure,
+                      focusGain=400 if args.guide else args.gain)
+    time.sleep(1)
+    session.live.tell("focus_loop")
+    result, heard = {"at": time.time(), "guide": args.guide, "said": []}, []
+
+    def seen(line):
+        if got := re.search(r'Ekos says: "([^"]+)"', line):
+            heard.append(got[1])
+            result["said"].append((round(time.time(), 1), got[1]))
+            if not args.sweep:
+                say(f"  {got[1]}")
+    try:
+        if args.sweep:
+            return sweep(session, scope, seen, heard, result, say)
+        say("  Listen: smaller is sharper. Close KStars or stop this job when done.")
+        result["ended"] = follow(session, scope, args.minutes, seen)
+        return bool(heard)
+    finally:
+        if session.kstars.poll() is None:
+            session.live.tell("focus_stop")
+            time.sleep(1)
+        keep(session.home / "last-focus-by-ear.json", result)
+
+
+def sweep(session, scope, seen, heard, result, say):
+    import filters
+    import focuser
+    began = ekos.indi_count()
+    if began is None:
+        raise RuntimeError("the motor focuser is not answering: ./ty bg myfp2 --kind service -- ./ty myfp2 serve")
+    wheel = filters.wheel_in_train()
+    before = filters.focus_moving("a sweep to hear the spoken focus") if wheel else None
+    result.update(began=began, places=[])
+    try:
+        for away in SWEEP:
+            if not ekos.indi_go(began + away):
+                raise RuntimeError(f"the focuser did not reach {began + away}")
+            follow(session, scope, 0.05, seen)          # what was being taken as it moved is no judge of the place
+            heard.clear()
+            follow(session, scope, 0.75, seen, lambda: len(heard) >= 2)
+            result["places"].append((began + away, heard[-1] if heard else None))
+            say(f"  {away:+5d} from the start: {', '.join(heard) or 'nothing said'}")
+    finally:
+        back = ekos.indi_go(began + FROM_OUT) and ekos.indi_go(began)
+        result["back"] = back
+        if not back:
+            focuser.forget_position()
+        elif wheel:
+            filters.focus_back(before)
+        say(f"  the focuser is {'back at' if back else 'NOT confirmed back at'} {began}")
+    good = falls_and_rises([words for _, words in result["places"]])
+    say("the spoken numbers fall to focus and rise past it" if good else "the spoken numbers do NOT lead to focus")
+    return good and back
+
+
+def falls_and_rises(words):
+    """Whether the sizes said on the way in lead to one smallest, with larger ones both sides. Far out Ekos may
+    measure nothing: those places come first or not at all."""
+    sizes = [float(w) if re.fullmatch(r"[\d.]+", w or "") else None for w in words]
+    while sizes and sizes[0] is None:
+        sizes.pop(0)
+    if len(sizes) < 4 or None in sizes:
+        return False
+    best = sizes.index(min(sizes))
+    return 0 < best < len(sizes) - 1 and sizes[0] > 1.5 * sizes[best] and sizes[-1] > sizes[best]
+
+
 CENTRED = 120           # arcseconds from the middle that Ekos accepts: as our own centring (at 60 the RA slack kept it correcting)
 SLEW_S, CENTRE_S, START_S = 300, 300, 10
 ALIGN, MOUNT = "Align", "Mount"
@@ -710,9 +792,9 @@ def keep(path, result):
 class Session(ekospolar.Kstars):
     """KStars on the mount and camera: EQMod joined to the camera's INDI server for as long as it runs."""
 
-    def __init__(self, site, home, fifo, sim, say, centring=False):
-        self.home, self.fifo, self.log = home, fifo, None
-        prepare(site, home, sim, centring)
+    def __init__(self, site, home, fifo, sim, say, centring=False, guide=False):
+        self.home, self.fifo, self.log, self.guide = home, fifo, None, guide
+        prepare(site, home, sim, centring, guide)
         self.full_size = bigwindows.keep(("Ekos -", "Bolt Guide"))      # read from beside the telescope
         self._mount("start")
         try:
@@ -722,7 +804,7 @@ class Session(ekospolar.Kstars):
             raise
         self.log = open(home / "kstars.log", encoding="utf-8", errors="replace")
         try:
-            self._ready("CCD Simulator" if sim else "Altair")
+            self._ready("CCD Simulator" if sim else "Altair GPCAM" if guide else "Altair")
         except BaseException:
             self.close()
             raise
@@ -748,6 +830,9 @@ class Session(ekospolar.Kstars):
     def _mount(self, action):
         with open(self.fifo, "w") as pipe:
             pipe.write(f'{action} "{EQMOD}"@localhost:{MOUNT_PORT}\n')
+            if self.guide:              # served beside the mount (indimount.py)
+                import phd2
+                pipe.write(f'{action} "{phd2.GPCAM_DEVICE}"@localhost:{MOUNT_PORT}\n')
 
     def close(self):
         super().close()
@@ -757,14 +842,14 @@ class Session(ekospolar.Kstars):
             self._mount("stop")
 
 
-JOBS = {"bolts": bolts, "home": true_home, "goto": goto}
+JOBS = {"bolts": bolts, "home": true_home, "goto": goto, "focus": by_ear}
 DOING = {"bolts": "Polar alignment with Ekos's bolt guide", "home": "Finding true home with Ekos",
-         "goto": "Slewing and centring with Ekos"}
+         "goto": "Slewing and centring with Ekos", "focus": "Focusing by ear with Ekos"}
 
 
 def work(args, site, skyline, scope, fifo, say, pretend=None):
     """One job from KStars's start to its end; the mount stopped if it fails."""
-    session = Session(site, home_folder(bool(pretend)), fifo, bool(pretend), say, args.command == "goto")
+    session = Session(site, home_folder(bool(pretend)), fifo, bool(pretend), say, args.command == "goto", args.guide)
     try:
         with scope.stopped_if_it_fails():
             return JOBS[args.command](session, scope, site, skyline, args, say, pretend)
@@ -813,6 +898,13 @@ def real(args, say):
     def run(say=say):
         good.append(work(args, site, skyline, scope, myfp2.here() / "indi.fifo", say))
         return {}
+    if args.guide:                      # the main camera stays with its keeper
+        if ekos.indi_count() is None:
+            sys.exit("KStars's INDI server is not up: ./ty bg myfp2 --kind service -- ./ty myfp2 serve")
+        if ekos.running():
+            sys.exit("KStars is open: close it first")
+        run()
+        return 0 if good[0] else 1
     # As our own centring: L for the pictures (Ha showed Ekos too few stars on 26 December 2026), then the filter
     # that was in goes back.
     restore = mount.narrowband_in_path() if args.command == "goto" else None
@@ -847,7 +939,13 @@ def main():
     parser.add_argument("--gain", type=float, default=1500)
     parser.add_argument("--dec", type=float, default=40, help="home: the declination of its places")
     parser.add_argument("--measure", action="store_true", help="home: measure only; home stays as it is")
+    parser.add_argument("--guide", action="store_true", help="focus: the guide scope's camera, focused by hand")
+    parser.add_argument("--sweep", action="store_true", help="focus: the motor goes out, in through focus and back")
     args = parser.parse_args()
+    if (args.guide or args.sweep) and args.command != "focus" or args.guide and args.sweep:
+        parser.error("--guide and --sweep are focus's, one at a time: the motor is on the main telescope")
+    if args.command == "focus" and args.sim:
+        parser.error("the pretend one is ./ty boltsim --focus")
     if (args.command == "goto") != bool(args.target) or (len(args.target) > 1 and not args.sim):
         parser.error("goto takes one target (several with --sim), the others none")
 

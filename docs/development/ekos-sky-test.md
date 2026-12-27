@@ -9,9 +9,10 @@ its figures, pass or not.
 - [ ] `ours` brought up to date: the voice, the bolt guide, the drift fix with the plate solver's angle, True home with both its corrections.
 - [ ] `ours` through the pretend sky: `./ty ekosmount bolts --learn --sim` and `./ty ekosmount home --sim`. A piece that fails here
       is not tested outside.
-- [ ] The driver: "set home" in EQMod 1.7, on EQMod's own simulator. Until it passes, True home runs on the driver that worked on
-      26 December, and that is said beside its result.
-- [ ] `./ty ekosmount` able to start the spoken focus on the real camera.
+- [x] The driver: "set home" in EQMod 1.7 (`eqmod-1.7-set-home.patch`), on EQMod's own simulator, with its authors' two tests (27 December).
+      It is built against KStars's INDI 2.2.6. The telescope's server is INDI 1.9.9, so True home outside runs on the driver of
+      26 December, and that is said beside its result, until the telescope's INDI is brought up to date.
+- [x] `./ty ekosmount focus` starts the spoken focus on the real cameras: `--sweep` for test 1, `--guide` for test 2. Not yet run on them.
 
 ## On the sky, in this order
 

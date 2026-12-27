@@ -254,6 +254,42 @@ def test_the_real_goto_checks_the_place_before_the_camera_changes_hands(monkeypa
         ekosmount.real(types.SimpleNamespace(command="goto", target=["M52"]), print)
 
 
+@pytest.mark.parametrize("stuck", [False, True])
+def test_a_sweep_by_ear_goes_through_focus_and_ends_where_it_began_going_in(monkeypatch, stuck):
+    import filters
+    import focuser
+    places, kept, heard, forgotten = [], {}, [], []
+
+    def go(place):
+        places.append(place)
+        return not (stuck and place < 12000)
+    monkeypatch.setattr(ekosmount.ekos, "indi_count", lambda: 12000)
+    monkeypatch.setattr(ekosmount.ekos, "indi_go", go)
+    monkeypatch.setattr(filters, "wheel_in_train", lambda: False)
+    monkeypatch.setattr(focuser, "forget_position", lambda: forgotten.append(1))
+
+    def follow(session, scope, minutes, seen, done=None):
+        for _ in range(2):
+            heard.append(f"{3 + abs(places[-1] - 12000) / 50:.1f}")
+    monkeypatch.setattr(ekosmount, "follow", follow)
+
+    def run():
+        return ekosmount.sweep(None, None, None, heard, kept, lambda text: None)
+    if stuck:
+        with pytest.raises(RuntimeError, match="did not reach"):
+            run()
+    else:
+        assert run()
+    assert places[0] > 12000 and places[-2:] == [12000 + ekosmount.FROM_OUT, 12000] and kept["back"] and not forgotten
+
+
+@pytest.mark.parametrize("words, good", [
+    (["no stars", "40", "20", "3.1", "9"], True), (["40", "20", "10", "3"], False), (["40", None, "3", "9"], False),
+    (["3", "3.1", "3", "3.1"], False), ([], False)])
+def test_spoken_sizes_lead_to_focus_only_with_larger_ones_both_sides(words, good):
+    assert ekosmount.falls_and_rises(words) is good
+
+
 def test_a_pretend_picture_turns_as_the_axis_moves():
     turn = ekosmount.picture_turn
     assert abs(turn(30, 58, 0, 0, 51)) < 1e-9               # a perfect axis: north is up

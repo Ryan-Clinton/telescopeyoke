@@ -306,6 +306,9 @@ altitude, hour-angle, Sun and skyline limits are checked here before the camera 
 all the way. A narrowband filter is changed for L while it centres, then put back. Ekos corrects by a second slew, never by a sync, so the home EQMod holds is not moved. `--sim` tries it, with
 several targets, and compares where the pretend tube really ended. What Ekos said is in `last-goto.json`.
 
+`ekosmount.py focus` has Ekos say how large the stars are as they are focused: the main camera (handed over and back), or with
+`--guide` the guide scope's; `--sweep` moves the motor focuser out, in through focus and back to where it was. It does not slew.
+
 `ekosmount.py bolts` and `ekosmount.py home` run our own KStars's bolt guide and True home on the real mount
 and camera: both move the mount, and `home` changes where it counts from. `--sim` tries either on a pretend
 mount, camera and sky, and can reach no real device. `bolts --learn` runs the guide's learning program first;
