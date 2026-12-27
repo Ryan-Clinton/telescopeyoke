@@ -10,7 +10,7 @@ its figures, pass or not.
 - [x] `ours` through the pretend sky, after 143 of KStars's own tests: `./ty ekosmount bolts --learn --sim` (both pairs learned as given,
       lined up to 0.6' and 0.9' in 15 turns; bolts then put at 9' and 12' read as 8.1' and 12') and `./ty ekosmount home --sim`
       (home 2.81° and 2.40° out, 0.00° after).
-- [x] The driver: "set home" in EQMod 1.7 (`eqmod-1.7-set-home.patch`), on EQMod's own simulator, with its authors' two tests (27 December).
+- [x] The driver: "set home" in EQMod, version 1.8 as offered to INDI (`eqmod-1.8-set-home.patch`), on EQMod's own simulator, with its authors' two tests (27 December).
       INDI on the laptop is 2.2.6 since that day, so it runs as any driver does, and is the one in config.toml. It passes all 16 checks
       of `./ty indimount sim`, as the driver of 26 December does.
 - [ ] The updated INDI on the kit, at the start of the next setup, before anything else: `./ty indimount serve` with the mount switched

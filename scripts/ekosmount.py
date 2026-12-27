@@ -57,7 +57,7 @@ PRETEND = (-3.2, 2.4, 0.5, -0.4)
 PICTURE_WAY = 1                         # which way INDI's camera simulator counts its rotation
 # The last thing True home says, whichever way it ends.
 ENDS = re.compile(r"Done\.|Stopped|Not measured|Measured only|No mount|This mount|The mount|The place at|"
-                  r"The declination|That is|Not tried|Two places")
+                  r"The declination|That is|It works only|The Align|Two places")
 
 
 def home_folder(sim):
@@ -549,6 +549,12 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
             result["said"].append(got[1])
             if ENDS.match(got[1]):
                 over.append(got[1])
+    parks = ()
+    if pretend and args.measure:        # a park position of someone's own has to be there after it
+        now = pretend.indi.props[(EQMOD, "TELESCOPE_PARK_POSITION")]["items"]
+        parks = tuple(float(now[axis]) + 100000 for axis in ("PARK_RA", "PARK_DEC"))
+        pretend.indi.set(EQMOD, "TELESCOPE_PARK_POSITION", PARK_RA=parks[0], PARK_DEC=parks[1])
+        pretend.indi.pump(1)
     session.live.tell("true_home_start", hours=hours, checkHours=check, dec=args.dec, measureOnly=args.measure)
     try:
         why = follow(session, scope, 40, seen, lambda: bool(over))
@@ -565,7 +571,13 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
         scope.stop()
         return False
     if args.measure:
-        return over[0].startswith("Measured only")
+        kept = True
+        if parks:
+            pretend.indi.pump(2)
+            now = pretend.indi.props[(EQMOD, "TELESCOPE_PARK_POSITION")]["items"]
+            kept = all(abs(float(now[axis]) - was) < 2 for axis, was in zip(("PARK_RA", "PARK_DEC"), parks))
+            say(f"  {'ok  ' if kept else 'FAIL'} the park position is as it was before")
+        return over[0].startswith("Measured only") and kept
     if any(said.startswith("Home is set") for said in result["said"]) and not pretend:
         mount.forget_pointing()         # the errors kept were the old home's
     now = re.search(r"is now ([\d.]+)° and ([\d.]+)°", " ".join(result["said"]))
