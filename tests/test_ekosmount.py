@@ -123,7 +123,7 @@ def test_a_failed_picture_begins_the_three_again_from_the_first_place(monkeypatc
     monkeypatch.setattr("mount.true_sidereal", lambda site: 0.0)
     monkeypatch.setattr(polaralign, "ra_only", turned)
     monkeypatch.setattr(ekospolar, "measure", measure)
-    monkeypatch.setattr(ekosmount, "Guide", lambda *a: Box(at=0, look=lambda: None, errors=[(n, 1.0, 1.0, 1.4) for n in range(5)], asked=[]))
+    monkeypatch.setattr(ekosmount, "Guide", lambda *a: Box(at=0, look=lambda: None, errors=[(n, 1.0, 1.0, 1.4) for n in range(5)], asked=[], lost=[], slips=[]))
     monkeypatch.setattr(ekosmount, "follow", lambda *a, **k: "stopped")
     monkeypatch.setattr(ekosmount, "learned", lambda *a, **k: [])
     monkeypatch.setattr(ekosmount.time, "sleep", lambda s: None)
@@ -361,13 +361,33 @@ def test_figures_that_do_not_cover_the_time_asked_for_are_not_a_pass(times, good
     assert ekosmount.sat_still([(when, 12.0, -4.0, 12.6) for when in times], lambda text: None, 10) is good
 
 
-@pytest.mark.parametrize("ran_off, good", [(0.2, True), (46.0, False)])
-def test_a_mount_that_stops_tracking_is_not_a_turned_bolt_and_tracks_again_after(monkeypatch, ran_off, good):
+def test_one_picture_far_out_is_seen():
+    errors = [(n * 10, 12.0 + (3 if n == 30 else 0), -4.0, 12.6) for n in range(61)]
+    assert not ekosmount.sat_still(errors, lambda text: None, 10)
+
+
+def test_what_was_known_comes_back_when_nothing_was_learned(tmp_path):
+    mine = ekosmount.own_list(tmp_path)
+    mine.parent.mkdir(parents=True)
+    aside = mine.with_name("aside.json")
+    aside.write_text("{}")
+    ekosmount.put_back(aside, tmp_path, "EQ3", lambda text: None)
+    assert mine.read_text() == "{}" and not aside.exists()
+    aside.write_text("old")
+    mine.write_text(json.dumps({"mounts": [{"name": "EQ3", "azimuth": {"degreesPerTurn": 1.5}}]}))
+    ekosmount.put_back(aside, tmp_path, "EQ3", lambda text: None)
+    assert aside.read_text() == "old" and "1.5" in mine.read_text()
+
+
+# (how far the figures ran off, how far the pictures say the mount fell behind)
+@pytest.mark.parametrize("ran_off, fell, good", [(0.2, 15.3, True), (46.0, 15.3, False), (0.0, 0.1, False)])
+def test_a_mount_that_stops_tracking_is_not_a_turned_bolt_and_tracks_again_after(monkeypatch, ran_off, fell, good):
     from types import SimpleNamespace
-    told, guide = [], SimpleNamespace(errors=[], look=lambda: None)
+    told, guide = [], SimpleNamespace(errors=[], slips=[], look=lambda: None)
 
     def follow(session, scope, minutes, seen, done):
         guide.errors += [(0, -12.0 + (ran_off if told else 0), 1.0, 12.0)] * 5
+        guide.slips += [(0, fell if told else 0.1)] * 5
     monkeypatch.setattr(ekosmount, "follow", follow)
     assert ekosmount.stood_still(None, SimpleNamespace(tracking=told.append), guide, None, lambda text: None) is good
     assert told == [False, True]

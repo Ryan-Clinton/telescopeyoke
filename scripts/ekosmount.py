@@ -307,6 +307,7 @@ class Guide:
         self.session, self.say, self.at, self.last, self.words = session, say, len(session.live.said), None, ""
         self.errors, self.asked = [], []        # (when, azimuth, altitude, in all: arcminutes), (when, words)
         self.lost = []                          # when a picture gave no figures
+        self.slips = []                         # (when, how far the mount itself has moved in RA, arcminutes), as KStars logs it
         (session.home / "orders").write_text("")
         self.orders = open(session.home / "orders", encoding="utf-8")
 
@@ -363,8 +364,9 @@ def sat_still(errors, say, minutes=0, lost=0):
         return False
     began = [middle(errors[:5], n) for n in (1, 2)]
     moved = [max((middle(errors[i:i + 5], n) - was for i in range(len(errors) - 4)), key=abs) for n, was in zip((1, 2), began)]
-    good = max(map(abs, moved)) <= 1
     worst = [max((e[n] - was for e in errors), key=abs) for n, was in zip((1, 2), began)]
+    # A motorised corrector acts on single pictures, so one far out counts too: a camera's own scatter gives about 0.4'.
+    good = max(map(abs, moved)) <= 1 and max(map(abs, worst)) <= 2
     say(f"  {'ok  ' if good else 'FAIL'} bolts left alone for {span / 60:.1f} min: the figures moved by {moved[0]:+.1f}' in azimuth, "
         f"{moved[1]:+.1f}' in altitude at most (single pictures {worst[0]:+.1f}', {worst[1]:+.1f}'; {len(errors)} of them, {lost} without figures)")
     return good
@@ -379,19 +381,26 @@ def stood_still(session, scope, guide, seen, say, minutes=1):
         follow(session, scope, 2, seen, lambda: guide.look() or len(guide.errors) >= since + 5)
         return [middle(guide.errors[since:], n) for n in (1, 2)] if len(guide.errors) >= since + 5 else None
     before = figures()
+    was = middle(guide.slips[-5:], 1) if guide.slips else None
+    since = len(guide.errors)
     scope.tracking(False)
     try:
         why = follow(session, scope, minutes, seen, lambda: guide.look())
     finally:
         scope.tracking(True)
+    began, stopped = len(guide.slips), len(guide.errors) - since
     after = figures()
-    if not before or not after or why == "KStars was closed":
-        say("  FAIL not tracking for a minute: too few pictures gave figures to say")
+    if not before or not after or not stopped or why == "KStars was closed":
+        say(f"  FAIL not tracking for a minute: too few pictures gave figures to say ({stopped} while it was stopped)")
+        return False
+    slip = abs(middle(guide.slips[began:], 1) - was) if guide.slips[began:] and was is not None else 0
+    if not 12 * minutes <= slip <= 18 * minutes:        # Ekos's own measure, so that an order that did nothing is no pass
+        say(f"  FAIL not tracking for a minute: by the pictures the mount fell {slip:.1f}' behind, not {15 * minutes:g}'. Nothing was tested")
         return False
     crept = [b - a for a, b in zip(before, after)]
     good = max(map(abs, crept)) <= 1
-    say(f"  {'ok  ' if good else 'FAIL'} not tracking for {minutes:g} min ({minutes * 15:g}'), bolts untouched: "
-        f"the figures moved by {crept[0]:+.1f}' and {crept[1]:+.1f}'")
+    say(f"  {'ok  ' if good else 'FAIL'} not tracking for {minutes:g} min ({slip:.1f}' behind by the pictures, {stopped} of them meanwhile), "
+        f"bolts untouched: the figures moved by {crept[0]:+.1f}' and {crept[1]:+.1f}'")
     return good
 
 
@@ -458,6 +467,13 @@ def judge(result, guide, home, args, say):
                 check(any(t["as_said"] for t in mine), f"a {name} turn did what the guide said, within a quarter")
     result["passed"] = all(good)
     return all(good)
+
+
+def put_back(aside, home, mount, say):
+    """--fresh put what was known of the mount aside; a run that learned nothing in its place gives it back."""
+    if aside and not learned(home, mount):
+        aside.replace(own_list(home))
+        say("  Nothing new was learned: what was known of the mount is back")
 
 
 def learned(home, mount, listed=None):
@@ -573,6 +589,8 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
     session.live.tell("polar_refresh", value=args.exposure)
 
     def seen(line):
+        if slip := re.search(r"the mount itself has moved (-?[\d.]+)' in RA", line):
+            guide.slips.append((round(time.time(), 1), float(slip[1])))
         if "Bolt guide: learned" in line or "Bolt Guide:" in line:
             result["guide"].append(line.strip())
         if "Ekos says" in line:
@@ -586,15 +604,20 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
             follow(session, scope, args.still + 2, seen, lambda: guide.look() or guide.errors and
                    guide.errors[-1][0] - guide.errors[0][0] >= args.still * 60)
             result["still"] = sat_still(guide.errors, say, args.still, len(guide.lost))
-            result["stood_still"] = stood_still(session, scope, guide, seen, say)
-        if args.learn and ordered:
+            result["stood_still"] = result["still"] and stood_still(session, scope, guide, seen, say)
+            if not result["stood_still"]:
+                result["ended"] = "the figures did not hold with the bolts left alone"
+                say(f"  Stopped: {result['ended']}. Nothing is learned by them; what was known of the mount stays as it was.")
+                return False
+        if args.learn and not built_with("pAHBoltMount"):
+            say("  This KStars has no Bolt Guide: nothing to learn with")
+        elif args.learn and ordered:
             session.live.wait(boltsim.asked, 90, 0 if args.still else guide.at, "its first instruction")
             order(session.home, "learn")
         elif args.learn:
             say("  This KStars has only its own buttons: press Learn my mount in the Bolt Guide, and I have turned it after each turn.")
         if pretend and args.learn:
-            return check_learning(session, scope, pretend, guide, args, result, seen, say) and False not in (
-                result["still"], result.get("stood_still"))
+            return check_learning(session, scope, pretend, guide, args, result, seen, say)
         if pretend:
             return check_bolts(session, scope, pretend, guide, error, result, seen, say)
         say("  Following the bolts: the numbers are the way to go, in arcminutes. Close KStars or stop this job when done.")
@@ -603,16 +626,18 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
         for line in learned(session.home, args.mount):
             say("  " + line)
         guide.look()
-        if not pretend:                 # here, as the run is ended by closing KStars or stopping the job
+        if not pretend and built_with("pAHBoltMount"):      # here, as the run is ended by closing KStars or stopping the job
             judge(result, guide, session.home, args, say)
-        result.update(errors=guide.errors, lost=guide.lost, asked=guide.asked, known_after=read(own_list(session.home)))
+        elif not pretend:               # Drift alone has no Bolt Guide to judge
+            result["passed"] = bool(result["still"] and result.get("stood_still"))
+        result.update(errors=guide.errors, lost=guide.lost, slips=guide.slips, asked=guide.asked, known_after=read(own_list(session.home)))
         if session.kstars.poll() is None:
             session.live.tell("polar_stop")
             time.sleep(2)
         keep(session.home / "last-bolts.json", result)
         if not pretend:                 # every one kept: the evidence for the request to KStars
             keep(session.home / "bolt-runs" / time.strftime("%Y%m%d-%H%M%S.json", time.localtime(result["at"])), result)
-    return result["passed"] and result["still"] is not False and result.get("stood_still") is not False
+    return result["passed"]
 
 
 def check_bolts(session, scope, pretend, guide, error, result, seen, say):
@@ -1183,13 +1208,18 @@ def main():
 
     def say(text):
         print(text, flush=True)
+    aside = None
     if args.fresh and args.command == "bolts" and not args.sim and own_list(home_folder(False)).exists():
         mine = own_list(home_folder(False))
-        mine.rename(mine.with_name(time.strftime("mypolaralignbolts-%Y%m%d-%H%M%S.json")))
+        aside = mine.rename(mine.with_name(time.strftime("mypolaralignbolts-%Y%m%d-%H%M%S.json")))
     if args.command in ORDERS:
         sys.exit(order(home_folder(args.sim), args.command))
     if not args.sim:
-        sys.exit(real(args, say))
+        try:
+            code = real(args, say)
+        finally:
+            put_back(aside, home_folder(False), args.mount, say)
+        sys.exit(code)
     if os.environ.get("TY_POLAR_SEALED") == "1":
         sys.exit(simulate(args, say))
     if args.try_it:
