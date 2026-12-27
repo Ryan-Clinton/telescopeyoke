@@ -20,6 +20,8 @@ def test_the_plan_becomes_pieces_and_cards():
     assert found[2][2].startswith("Cloud watch was on between 23:18 and 23:23.")
     plan["pieces"][2]["card"] = ["A", "B"]
     assert recut.parts(plan)[2] == ("card", "A", "B")
+    plan["pieces"][2]["card"] = False
+    assert [p[0] for p in recut.parts(plan)] == ["piece"] * 3
     assert recut.clock_at([[0, 10], [100, 200]], 150) == 250
 
 

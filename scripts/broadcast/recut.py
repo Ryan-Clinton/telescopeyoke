@@ -12,7 +12,8 @@ Beside the recording, in seconds of it:
      "clock": [[0, 73700]],          the picture's clock: at this second it read this many seconds past midnight
      "ticker": [[2160, 2215]]}       when the old streams' news line rolled along the bottom
 
-A badge by the clock says the speed. A ticker is covered, with the clock still
+`"card": false` leaves a gap without one, where the conversation around it says
+enough. A badge by the clock says the speed. A ticker is covered, with the clock still
 running over it: rolling words cannot be read sped up (the owner, 27 December
 2026). Patches kept by `overwrite` go on by themselves. The recording is never
 changed; the edit is `edit.mp4` beside the plan.
@@ -74,7 +75,7 @@ def parts(plan):
     cards = {g["from"]: g for g in cutlist.gaps(found) if g["card"]}
     for p, speed in zip(found, cutlist.speeds(found)):
         if speed is None:
-            if p["from"] in cards:
+            if p["from"] in cards and p.get("card") is not False:
                 g = cards[p["from"]]
                 words = p.get("card")
                 if not words:
