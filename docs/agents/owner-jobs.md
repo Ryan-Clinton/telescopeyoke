@@ -607,17 +607,17 @@ and `./ty focus --auto` run in it (job 33).
 
 ## Deferred or legacy
 
-### The channel's old streams, edited and put up again (starts only when the owner says; 27 December 2026)
+### The channel's old streams, edited and put up again (under way, 27 December 2026)
 
-The owner: "you probably need to pull them all, cut out any nonsense, speed them up and re-upload them. but not yet".
-94 public videos that day, 126 hours: 45 over 30 minutes hold 118.6 of them, 32 are under 10 minutes. The way is the edit
-of the 26 December stream: the layouts sorted from the picture (streams from before `cache/stream-log.jsonl` have no log),
-the conversation 4x, someone at the telescope 1x, quiet imaging 8x and faster the longer it lasts (`cutlist.speeds`), cloud waits cut, a speed badge by the stream's clock
-([streaming.md](../streaming.md#editing-the-recording-afterwards)). Its scripts are the trial ones in
-`cache/recording/9Km37Fpvo58/`, to be made a command first; older streams had other layouts, so each kind is looked at
-before it is sorted. The uploads, and making the old videos private (never deleted), are the owner's word when it comes.
-One video a night, a split night joined (the owner, the same day): the 93 streams are 26 nights, 13 of them split
-(`./ty stream edit` with a plan of plans). Begun with 20 December; done so far: 26 December.
+The owner's routine, a night at a time, working backwards: "download edit get approval upload delete working files make
+long video private". So: fetch the night's streams to `cache/recording/ID/`; make one video of them (`./ty stream edit`,
+a split night joined); read any conversation in it for leaks and look at every card; copy the edit, and nothing else, to
+the desktop's `D:` for the owner to watch; on their approval upload it, make it public and check it plays; delete the
+night's working files from the laptop; make its original streams private, never deleted.
+How the edit is made: [streaming.md](../streaming.md#editing-the-recording-afterwards). Streams from before
+`cache/stream-log.jsonl` have no log, so they are sorted from the picture with the small scripts in `cache/recording/`
+(`look.sh`, `dig.py`, `talk.py`, `unread.py`); its `nights.json` lists the 93 streams by night, 26 nights in all.
+Done: 26, 20 and 16 December. Next: 5 December, then further back.
 
 ### Deferred until January 2027: Dec, the end plug a tiny step tighter (from 11 December 2026)
 
