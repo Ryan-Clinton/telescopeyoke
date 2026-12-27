@@ -18,6 +18,9 @@ def test_the_owners_rules():
     assert do(youtube="no-ingest", lively=True) == "cut"
     assert do(on=False) == "cut"
     assert do() == "quiet"
+    assert do(mode="cloud") == "cut"                          # the setup card, and nobody there
+    assert do(mode="cloud", view="conversation", lively=True) == "talk"
+    assert do(mode="focus") == "talk"
 
 
 def play(log, start, seconds, **k):
@@ -85,3 +88,41 @@ def test_times_on_the_clock_run_past_midnight():
     began = time.mktime((2026, 12, 26, 22, 11, 0, 0, 0, -1))
     a, b = cutlist.clock_span("23:59:30-00:10", began)
     assert (a - began, b - a) == (6510, 630)
+
+
+def cut_list(*parts):
+    out, t = [], 1798322400.0
+    for do, minutes, why in parts:
+        out.append({"from": t, "to": t + minutes * 60, "do": do, "why": why})
+        t += minutes * 60
+    return out
+
+
+def test_only_a_long_gap_in_the_middle_has_a_card():
+    found = cutlist.gaps(cut_list(
+        ("cut", 120, "the setup card"), ("talk", 10, ""), ("cut", 30, "waiting for cloud"), ("cut", 40, "off air"),
+        ("cut", 5, "waiting for cloud"), ("talk", 5, ""), ("cut", 1, "waiting for cloud"), ("talk", 5, ""),
+        ("cut", 60, "off air")))
+    assert [(g["place"], g["why"], g["card"]) for g in found] == [
+        ("start", "the setup card", False), ("middle", "waiting for cloud", True),
+        ("middle", "waiting for cloud", False), ("end", "off air", False)]
+
+
+def test_the_card_says_only_what_is_known(tmp_path):
+    import json
+    import time
+    a = time.mktime((2026, 12, 26, 22, 30, 0, 0, 0, -1))
+    gap = {"from": a, "to": a + 2700, "why": "waiting for cloud"}
+    assert cutlist.card_words(gap) == ("CLOUD WATCH", "Cloud watch was on between 22:30 and 23:15.")
+    sent = tmp_path / "sent.jsonl"
+    sent.write_text(json.dumps({"time": a + 60, "text": "Rain due"}) + "\n"
+                    + json.dumps({"time": a + 1800, "text": "The sky has cleared to the west: 14 stars"}) + "\n")
+    clear = cutlist.cleared(gap["from"], gap["to"], sent)
+    assert cutlist.card_words(gap, clear)[1].endswith("The skies cleared again at 23:00.")
+    assert cutlist.cleared(a, a + 60, sent) is None
+    assert cutlist.card("CLOUD WATCH", "x").size == (1920, 1080)
+
+
+def test_a_stream_of_nothing_is_not_worth_putting_up():
+    assert not cutlist.worth(cut_list(("cut", 200, "the setup card"), ("quiet", 30, ""), ("talk", 1, "")))
+    assert cutlist.worth(cut_list(("cut", 200, "the setup card"), ("talk", 3, "")))

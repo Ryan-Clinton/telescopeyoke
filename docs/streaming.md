@@ -449,9 +449,14 @@ While on air, what is on the picture is logged each time it changes
 (`cache/stream-log.jsonl`, `broadcast/cutlist.py`). `./ty stream cuts` (or
 `./ty stream cuts 2026-12-28`, the evening's date) reads it as a list for
 editing: the security camera with someone at the telescope, or the
-telescope moving, at 1x; the conversation, focusing, polar alignment and
-setting up at 2x; quiet imaging at 8x; waiting for cloud, and any time the
-stream froze, was off or was not reaching YouTube, cut. The log holds what
+telescope moving, at 1x; the conversation, focusing and polar alignment at
+4x; quiet imaging at 8x; waiting for cloud, a setup card with nobody talking
+or there, and any time the stream froze, was off or was not reaching YouTube,
+cut. A cut at the start or the end is a trim. One of two minutes or more in the
+middle has a card for six seconds saying what happened and when ("Cloud watch
+was on between 22:49 and 00:05. The skies cleared again at 23:27."), from the
+log and the alerts sent, never guessed. A stream with under two minutes of
+anything but quiet imaging is said to be not worth putting up. The log holds what
 was seen, not the speeds, so the rules (`treatment`, `SPEEDS`) can change
 afterwards. What should not have been shown is cut out whole, never blurred:
 the log keeps the words on the screen, so anything the conversation's filter

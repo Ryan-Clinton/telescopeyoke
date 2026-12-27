@@ -8,8 +8,12 @@
 While on air stream.py notes what is on the picture each time it changes
 (cache/stream-log.jsonl), as facts; `treatment` is worked out from them when
 the list is read, so the rules can change without losing a night. The owner's
-rules (27 December 2026): the conversation at 2x, the security camera showing
-them at 1x, waiting for cloud and a stream that was not arriving cut out.
+rules (27 December 2026): the conversation at 4x, the security camera showing
+them at 1x; waiting for cloud, a stream that was not arriving and a setup card
+left up with nothing happening cut out. A cut at the start or the end is only a
+trim; a long one in the middle has a card for a few seconds saying what
+happened and when (`gaps`, `card_words`); a stream with next to nothing left is
+not worth putting up (`worth`).
 Times are the clock's: the picture has a clock with seconds on it, which is
 how a list is laid against YouTube's recording.
 
@@ -29,7 +33,10 @@ STALL_S = 5                # no picture handed over for this long: viewers had a
 NIGHT_GAP_S = 4 * 3600     # off air for longer than this: another night's stream
 SHORT_S = 15               # a sped-up or cut piece shorter than this is not worth the jump
 LEAK_BEFORE_S, LEAK_AFTER_S = 2, 6     # cut either side of a leak: a page is drawn, and faded, a few seconds late
-SPEEDS = {"normal": 1, "talk": 2, "quiet": 8, "cut": None}
+SPEEDS = {"normal": 1, "talk": 4, "quiet": 8, "cut": None}
+CARD_FROM_S = 120          # a gap in the middle at least this long is explained by a card
+CARD_S = 6                 # the card is up this long
+WORTH_S = 120              # less than this of anything but quiet imaging, as recorded: not worth putting up
 NOT_ARRIVING = ("open", "restart", "no-ingest")      # youtube.diagnose: nothing for viewers to see
 
 
@@ -94,15 +101,17 @@ def treatment(f):
         return "talk", "conversation"
     if f["cloud"] or f["bagged"]:
         return "cut", "waiting for cloud"
-    if f["shown"] in ("focus", "polar") or f["setup"]:
-        return "talk", {"focus": "focusing", "polar": "polar aligning"}.get(f["shown"], "setting up")
+    if f["shown"] in ("focus", "polar"):
+        return "talk", {"focus": "focusing", "polar": "polar aligning"}[f["shown"]]
+    if f["setup"]:
+        return "cut", "the setup card"         # nobody talking, nobody there, nothing moving
     return "quiet", " ".join(str(w) for w in (f.get("activity"), f.get("target")) if w) or "quiet"
 
 
-def read(path=None):
+def _lines(path):
     out = []
     try:
-        lines = (path or LOG).read_text(encoding="utf-8").splitlines()
+        lines = path.read_text(encoding="utf-8").splitlines()
     except OSError:
         return out
     for line in lines:
@@ -110,9 +119,13 @@ def read(path=None):
             r = json.loads(line)
         except ValueError:
             continue
-        if isinstance(r, dict) and "at" in r:
+        if isinstance(r, dict):
             out.append(r)
     return out
+
+
+def read(path=None):
+    return [r for r in _lines(path or LOG) if "at" in r]
 
 
 def nights(records):
@@ -209,6 +222,70 @@ def _join(found):
     return out
 
 
+def gaps(found):
+    """Each run of cut pieces: {"from", "to", "why", "place", "card"}. `why` is
+    what most of it was, `place` "start", "middle" or "end"; `card` whether it
+    is to be explained."""
+    out = []
+    for n, p in enumerate(found):
+        if p["do"] != "cut":
+            continue
+        if n and found[n - 1]["do"] == "cut":
+            out[-1]["to"], out[-1]["last"] = p["to"], n
+        else:
+            out.append({"from": p["from"], "to": p["to"], "first": n, "last": n, "spent": {}})
+        spent = out[-1]["spent"]
+        spent[p["why"]] = spent.get(p["why"], 0) + p["to"] - p["from"]
+    done = []
+    for g in out:
+        place = "start" if g["first"] == 0 else "end" if g["last"] == len(found) - 1 else "middle"
+        # Off air is said only when nothing else was: a restart inside a cloud wait is still the cloud wait.
+        why = max(g["spent"], key=lambda w: (w != "off air", g["spent"][w]))
+        done.append({"from": g["from"], "to": g["to"], "why": why, "place": place,
+                     "card": place == "middle" and g["to"] - g["from"] >= CARD_FROM_S})
+    return done
+
+
+def cleared(a, b, path=None):
+    """When the owner's phone was first told between `a` and `b` that the sky had cleared, or None."""
+    for r in _lines(path or config.DATA / "cache" / "sent.jsonl"):
+        if a <= (r.get("time") or 0) <= b and str(r.get("text", "")).startswith("The sky has cleared"):
+            return r["time"]
+    return None
+
+
+def card_words(gap, clear_at=None):
+    """(title, words) of the card for a gap: what happened and when, only what is known."""
+    def clock(t):
+        return time.strftime("%H:%M", time.localtime(t))
+    between = f"between {clock(gap['from'])} and {clock(gap['to'])}"
+    if gap["why"] == "waiting for cloud":
+        return "CLOUD WATCH", f"Cloud watch was on {between}." + (
+            f" The skies cleared again at {clock(clear_at)}." if clear_at else "")
+    return {"the setup card": ("NOTHING TO SEE", f"The setup screen was left up {between} with nothing happening."),
+            "taken out": ("LEFT OUT", f"The part {between} has been left out."),
+            "off air": ("OFF AIR", f"The stream was off {between}."),
+            }.get(gap["why"], ("STREAM TROUBLE", f"The stream was not getting through {between}."))
+
+
+def card(title, words):
+    """The card as the stream would draw it, 1920x1080."""
+    from broadcast import streamlook as look
+    c = look.Canvas()
+    x, y, w, h = 360, 380, 1200, 320
+    c.box((x, y, x + w, y + h), "panel", radius=14)
+    c.box((x, y, x + 10, y + h), "accent", radius=5)
+    top = c.wrap((x + 60, y + 54), title, "bold", 52, w - 120, "accent", on="panel") + 14
+    c.wrap((x + 60, top), words, "sans", 40, w - 120, "text", on="panel")
+    c.text((x + 60, y + h - 50), "Cut from this video", "sans", 24, "secondary", on="panel")
+    return c.image.convert("RGB")
+
+
+def worth(found):
+    """Whether there is enough in it to put up: more than quiet imaging."""
+    return sum(p["to"] - p["from"] for p in found if p["do"] in ("normal", "talk")) >= WORTH_S
+
+
 def _length(seconds):
     seconds = round(seconds)
     return f"{seconds // 3600}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}"
@@ -221,7 +298,13 @@ def report(found):
     lines = [f"{clock(p['from'])} to {clock(p['to'])}  {_length(p['to'] - p['from'])}  "
              f"{label[p['do']]:<4} {p['why']}" for p in found]
     whole = sum(p["to"] - p["from"] for p in found)
-    after = sum((p["to"] - p["from"]) / SPEEDS[p["do"]] for p in found if SPEEDS[p["do"]])
+    cards = [g for g in gaps(found) if g["card"]]
+    after = sum((p["to"] - p["from"]) / SPEEDS[p["do"]] for p in found if SPEEDS[p["do"]]) + CARD_S * len(cards)
+    if cards:
+        lines += ["", "Cards:"] + [f"  {clock(g['from'])}  " + ": ".join(card_words(g, cleared(g["from"], g["to"])))
+                                   for g in cards]
+    if not worth(found):
+        lines += ["", "Next to nothing in it: not worth putting up."]
     return "\n".join([time.strftime("Stream of %d %B %Y", time.localtime(found[0]["from"])), "", *lines, "",
                       f"{_length(whole)} in all; {_length(after)} once edited"])
 
