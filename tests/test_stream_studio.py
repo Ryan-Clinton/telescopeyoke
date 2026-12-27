@@ -432,3 +432,17 @@ def test_frames_of_those_planned_with_the_dropped_on_their_own_line():
     assert streamlook.figures_for(dict(run, kept=19))[0] == ("22 / 34", "FRAMES", "DROPPED FRAMES 3")
     assert streamlook.figures_for(dict(run, planned=None))[0][0] == "22"
     assert streamlook.figures_for({"kept": None, "captured": 0}) == []
+
+
+def test_the_bottom_line_stays_put_all_night():
+    """Nothing rolls along the footer: recordings are sped up (the owner, 27 December 2026)."""
+    import numpy as np
+    from broadcast import streamlook, streamstory
+    story, state = streamstory.Story(), streamlook.examples()["patrol"]
+    footer = slice(streamlook.HEIGHT - streamlook.MARGIN_Y - 34, streamlook.HEIGHT)
+    seen = []
+    for after in (0, 310, 610, 640, 1210):           # the ticker's old times among them
+        plan = streamstory.plan(state, {}, state["now"] + after, story)
+        assert set(plan) == {"chapter", "card", "line", "explainer"}
+        seen.append(np.asarray(streamlook.compose(dict(state, story=plan)).image)[footer])
+    assert all((s == seen[0]).all() for s in seen)

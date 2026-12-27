@@ -25,7 +25,8 @@ status page's own data:
   broadcast clock: NOW, SCIENCE, HOW IT WORKS, TONIGHT and COMING UP; a LOOK
   CLOSELY or TELESCOPEYOKE line across the picture now and then; a larger
   explainer every five minutes (stacking, a transit, a nova and how the
-  search works); and a slow crawl every ten;
+  search works); nothing rolls along the bottom, as moving text cannot be
+  read once a recording is sped up;
 - while the telescope focuses, the focus look: the focus curve as it is
   measured (star size against focuser position, the best so far ringed, the
   usual best as a line, the fitted focus once there is one), one star

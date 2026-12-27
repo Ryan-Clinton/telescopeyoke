@@ -180,7 +180,6 @@ class Canvas:
         self.written = []                       # (words, box, colour, background)
         self.camera_box = None                  # where the telescope's camera is, for stream.py to keep it moving
         self.log_top = None        # the row Ekos's log starts at: the live camera stays above it
-        self.crawl = None                       # a slow line for stream.py to run along the bottom
 
     def text(self, xy, words, kind, size, colour="text", on="background", anchor="la"):
         f = font(kind, size)
@@ -1142,34 +1141,6 @@ def cloud_card(c, s):
     c.text((x, HEIGHT - MARGIN_Y - 60), "TELESCOPEYOKE", "bold", 26, "accent")
 
 
-CRAWL_BOX = (MARGIN_X, HEIGHT - MARGIN_Y - 34, WIDTH - MARGIN_X, HEIGHT - MARGIN_Y + 4)   # over the footer
-CRAWL_SPEED = 70           # pixels a second: slow enough to read
-
-
-def crawl_strip(text):
-    """The crawl's line drawn once, wide enough to run in from the right
-    and out at the left, as an array for stream.py to slide along."""
-    x0, y0, x1, y1 = CRAWL_BOX
-    width = x1 - x0
-    f = font("mono", 21)
-    length = int(ImageDraw.Draw(Image.new("RGB", (1, 1))).textlength(text, font=f))
-    strip = Image.new("RGB", (length + 2 * width, y1 - y0), COLOURS["background"])
-    ImageDraw.Draw(strip).text((width, 8), text, font=f, fill=COLOURS["secondary"])
-    return np.asarray(strip)
-
-
-def crawled(picture, strip, seconds):
-    """The picture as an array with the crawl `seconds` along, or None once
-    it has run out at the left."""
-    x0, y0, x1, y1 = CRAWL_BOX
-    offset = int(seconds * CRAWL_SPEED)
-    if offset + (x1 - x0) > strip.shape[1]:
-        return None
-    out = picture.copy()
-    out[y0:y1, x0:x1] = strip[:, offset:offset + (x1 - x0)]
-    return out
-
-
 # --- focusing and polar alignment -------------------------------------------------
 
 LEFT = (MARGIN_X, MARGIN_Y + 50, 1274, 870)        # the area the stack has while imaging
@@ -1509,7 +1480,6 @@ def _compose(state, stack=None, single=None):
     side_panel(c, state)
     footer(c, state)
     headline_band(c, state)
-    c.crawl = (state.get("story") or {}).get("crawl")
     return c
 
 
@@ -1646,18 +1616,16 @@ def examples(now=None):
               "patrol": {"field": "Andromeda", "panels": m31, "possible": 0}}
     science = dict(patrol, story={"chapter": "SCIENCE", "card": ("SCIENCE", [
         "A nova is a white dwarf star pulling gas from a companion until the gas ignites: for a few days it "
-        "shines thousands of times brighter."]), "line": None, "explainer": None, "crawl": None})
+        "shines thousands of times brighter."]), "line": None, "explainer": None})
     coming = dict(patrol, story={"chapter": "COMING UP", "card": ("COMING UP IN ~12 MIN", [
         "WASP-12 b transit", "A star with a giant planet so close that it circles in just over a day."]),
         "line": "LOOK CLOSELY · Almost every sharp star in this picture is in our own galaxy, in front of Andromeda.",
-        "explainer": None, "crawl": "TONIGHT   ·   M31 nova patrol   ·   5 of 8 M31 fields searched   ·   "
-                                    "next: WASP-12 b transit"})
+        "explainer": None})
     return {
         "patrol": patrol,
         "science": science,
         "coming-up": coming,
-        **{f"explain-{k}": dict(patrol, story={"chapter": "NOW", "card": None, "line": None, "explainer": k,
-                                               "crawl": None})
+        **{f"explain-{k}": dict(patrol, story={"chapter": "NOW", "card": None, "line": None, "explainer": k})
            for k in ("stacking", "subtraction", "nova", "transit")},
         "transit": {"kind": "transit", "target": "WASP-12", "now": now, "exposure": 4, "last_age": 2,
                     "combined": 980, "kept": 975, "captured": 980, "integration_s": 3900, "fwhm_arcsec": 4.9,
@@ -1817,9 +1785,6 @@ def preview(out, web=None, say=print):
         started = time.perf_counter()
         canvas = compose(state, stack, single)
         picture = canvas.image
-        if canvas.crawl:                                    # the crawl part-way along, as stream.py runs it
-            moved = crawled(np.asarray(picture), crawl_strip(canvas.crawl), 14)
-            picture = Image.fromarray(moved) if moved is not None else picture
         took = 1000 * (time.perf_counter() - started)
         picture.save(out / f"{name}.png")
         picture.resize(PHONE, Image.LANCZOS).save(out / f"{name}-phone.png")

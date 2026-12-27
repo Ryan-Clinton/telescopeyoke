@@ -11,8 +11,10 @@ story").
   and RAW → RESULT (once something has been made) in turn, each for about
   half a minute between spells of NOW;
 - a LOOK CLOSELY or TELESCOPEYOKE line across the picture, between chapters;
-- a larger explainer drawn over the picture, every EXPLAINER_EVERY;
-- a slow crawl along the bottom, every CRAWL_EVERY.
+- a larger explainer drawn over the picture, every EXPLAINER_EVERY.
+
+Nothing rolls along the bottom: the recordings are sped up afterwards, and
+moving text cannot be read then (the owner, 27 December 2026).
 
 Every word is curated (stream-targets.toml) or made from the night's own
 measurements; nothing is generated or guessed, and a number that is not
@@ -29,7 +31,6 @@ CLOCK = [("NOW", 45), ("SCIENCE", 25), ("NOW", 45), ("HOW IT WORKS", 25), ("NOW"
 CYCLE = sum(s for _, s in CLOCK)
 LINE_EVERY, LINE_S = 90, 10           # a LOOK CLOSELY / TELESCOPEYOKE line, during NOW
 EXPLAINER_EVERY, EXPLAINER_S = 300, 12
-CRAWL_EVERY, CRAWL_S = 600, 45
 NAKED_EYE = 6.0                       # the faintest stars an eye sees under a dark sky (magnitude)
 FULLISH = 90                          # % lit from which the Moon is told as near full (short shadows)
 # While the telescope focuses or is polar aligned: the card's title, its
@@ -176,25 +177,6 @@ def moon_notices(entry, m):
     return entry.get("notice_full" if full else "notice_terminator", []) + entry.get("notice", [])
 
 
-def crawl_text(s, live, now, targets):
-    parts = ["TONIGHT"]
-    if s.get("kind") == "moon":
-        parts.append(moon_line(s.get("moon") or {}) or "imaging the Moon")
-    elif s.get("kind") == "patrol":
-        parts.append(f"{s.get('target')} nova patrol")
-    elif s.get("kind") == "transit":
-        parts.append(f"{s['transit']['planet']} transit")
-    elif s.get("kind") == "watch":
-        parts.append(f"{s['watch']['star']}: is it dimming tonight?")
-    else:
-        parts.append(f"imaging {s.get('target')}")
-    parts += tonight_lines(s, live)[:2]
-    nxt = coming_up((live.get("schedule") or {}).get("steps") or [], now, targets)
-    if nxt:
-        parts.append("next: " + nxt[1][0])
-    return "   ·   ".join(parts)
-
-
 def host_line(s):
     """The machine's own status, said as a presenter would."""
     name = s.get("target")
@@ -221,7 +203,7 @@ def plan(s, live, now=None, story=None, targets=None):
     if targets is None:
         from broadcast import streamlook
         targets = streamlook.targets()
-    out = {"chapter": "NOW", "card": None, "line": None, "explainer": None, "crawl": None}
+    out = {"chapter": "NOW", "card": None, "line": None, "explainer": None}
     if s.get("kind") in SEGMENTS:
         # Focusing or polar alignment: one card at a time from its own pool,
         # each held SEGMENT_S, beside the live graphics.
@@ -288,6 +270,4 @@ def plan(s, live, now=None, story=None, targets=None):
     # No explainer drawn over the picture: what the telescope sees is never
     # covered (30 October 2026: "I don't see the point in broadcasting 'we
     # are stacking' when the scope is seeing stuff"). The side panel tells it.
-    if elapsed % CRAWL_EVERY < CRAWL_S and elapsed >= CRAWL_EVERY / 2:
-        out["crawl"] = crawl_text(s, live, now, targets)
     return out

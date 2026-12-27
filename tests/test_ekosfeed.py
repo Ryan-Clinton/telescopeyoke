@@ -41,7 +41,7 @@ def test_the_live_camera_does_not_cover_the_log():
     c = streamlook.Canvas()
     streamlook.ekos_log(c, [("21:46:31", "IC 405: centred by Ekos in 71 s")])
     feed = stream.Composer.__new__(stream.Composer)
-    feed.lock, feed.ready, feed.strip, feed.crawl = threading.Lock(), [], None, None
+    feed.lock, feed.ready = threading.Lock(), []
     feed.base, feed.camera_box, feed.log_top = np.asarray(c.image), streamlook.STACK_BOX, c.log_top
     x, y, w, h = streamlook.STACK_BOX
     feed.camera = type("Camera", (), {"picture": lambda self: np.full((h, w, 3), 200, np.uint8)})()

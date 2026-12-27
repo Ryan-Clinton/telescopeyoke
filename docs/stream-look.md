@@ -377,7 +377,7 @@ neither greyed nor called paused. The Moon's state comes from
 `stream-targets.toml`. Its LOOK CLOSELY lines follow the phase
 (`streamstory.moon_notices`): from 90 % lit, short shadows, rays and maria;
 otherwise the terminator. A line "THE MOON · 97% illuminated · altitude 31° ·
-371,200 km away" joins them and leads the crawl. The story never says star
+371,200 km away" joins them. The story never says star
 size or search depth for the Moon. Where the Moon is in the frame is not
 measured, so features are never named at a place in the picture. A Moon
 step on tonight's plan adds "TONIGHT: THE MOON" to the night-opens card.
@@ -629,15 +629,10 @@ would say it. It never pretends to think.
 
 Which explainers come depends on the programme. They are taken in turn.
 
-**The crawl, 45 s every 10 minutes**: one slow line along the bottom, over
-the footer, for example "TONIGHT · M31 nova patrol · 5 of 8 M31 fields
-searched · next: WASP-12 b transit". It is drawn once
-(`streamlook.crawl_strip`) and slid along at 70 px a second by
-`stream.Composer` between the pictures it draws. It is never constant: it
-runs and then it is gone.
-
 **Rules.**
 
+- Nothing rolls along the bottom: the recordings are sped up afterwards, and
+  moving text cannot be read then (27 December 2026).
 - Someone arriving sees a chapter, a line or an explainer within a minute.
   A test checks that the longest gap is 60 s.
 - A card shown is not shown again until the rest of its pool has been
@@ -646,7 +641,7 @@ runs and then it is gone.
   measurement. A number not measured is left out, never filled in. A test
   checks that a state with nothing measured gets no measured cards.
 - A candidate's follow-up or a paused run takes the screen to itself, with
-  no chapters, lines, explainers or crawl (PRIORITY below).
+  no chapters, lines or explainers (PRIORITY below).
 
 **Not every idea was a fact.** Some suggested lines were not true of this
 project, so they are not used:

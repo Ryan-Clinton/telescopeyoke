@@ -828,7 +828,6 @@ def frame(st, now=None, mode="imaging"):
         state = observing_state(st, now)
     canvas = streamlook.compose(dict(state, ekos=ekosfeed.now_said(now)), stack, single)
     canvas.image.info["camera_box"], canvas.image.info["log_top"] = canvas.camera_box, canvas.log_top
-    canvas.image.info["crawl"] = canvas.crawl          # run along the bottom by Composer, not drawn in
     return canvas.image
 
 
@@ -1221,7 +1220,7 @@ class Composer:
         import threading
         self.draw, self.every = draw or frame, every
         self.view, self.ready, self.lock = None, [], threading.Lock()
-        self.base, self.strip, self.crawl, self.crawl_from = None, None, None, 0.0
+        self.base = None
         self.camera, self.camera_box = None, None      # scopecam.ScopeCam, and where its picture goes
         self.log_top = None                            # Ekos's log over its foot starts here
         self.stopped = threading.Event()
@@ -1239,17 +1238,11 @@ class Composer:
                     out = [Image.blend(last, new, (i + 1) / (FADE + 1)).tobytes() for i in range(FADE)] \
                         if last is not None and last.size == new.size else []
                     out.append(new.tobytes())
-                    crawl = new.info.get("crawl")
                     box = new.info.get("camera_box")
                     with self.lock:
                         self.ready = out
-                        self.base = np.asarray(new) if crawl or box else None
+                        self.base = np.asarray(new) if box else None
                         self.camera_box, self.log_top = box, new.info.get("log_top")
-                        if crawl and crawl != self.crawl:
-                            from broadcast import streamlook
-                            self.strip, self.crawl, self.crawl_from = streamlook.crawl_strip(crawl), crawl, time.time()
-                        elif not crawl:
-                            self.strip, self.crawl = None, None
                     last = new
                 except Exception as error:          # one bad picture never ends the stream
                     if str(error) != said:              # said once, not every 3 s
@@ -1259,16 +1252,11 @@ class Composer:
 
     def next(self, current):
         """The next picture's bytes: the next of a fade, else the newest with
-        the crawl moved along, else `current`."""
+        the live camera's picture in it, else `current`."""
         from broadcast import streamlook
         with self.lock:
             if len(self.ready) > 1:
                 return self.ready.pop(0)
-            if self.strip is not None and self.base is not None:
-                moved = streamlook.crawled(self.base, self.strip, time.time() - self.crawl_from)
-                if moved is not None:
-                    return moved.tobytes()
-                self.strip = None                       # it has run out at the left
             if self.camera_box and self.base is not None and self.camera is not None:
                 live = self.camera.picture()
                 if live is not None:                    # the telescope moves between drawings
