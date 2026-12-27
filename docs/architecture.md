@@ -268,6 +268,8 @@ a missed one fails only when that line runs.
 | [`ekoscapture.py`](../scripts/ekoscapture.py) | Ekos Capture run by us over D-Bus as the only program that exposes; being tried, not in a night's run |
 | [`ekospolar.py`](../scripts/ekospolar.py) | Ekos's polar alignment with the moves made by us, over the link of Ekos's own remote app; on the real mount since 26 December 2026, through `ekosmount.py` |
 | [`bigwindows.py`](../scripts/bigwindows.py) | Ekos and the Bolt Guide opened full size (used by `ekosmount.py`) |
+| [`ekoshome.py`](../scripts/ekoshome.py) | True home in our KStars: run, judged and kept (used by `ekosmount.py`) |
+| [`kstarswindow.py`](../scripts/kstarswindow.py) | A pretend run's KStars on a display nobody sees: buttons pressed, pictures taken (used by `ekoshome.py`) |
 | [`kstarsdev.py`](../scripts/kstarsdev.py) | Builds and tests our own copy of KStars (`~/kstars-dev`) inside KDE's SDK, for changes meant for KStars |
 | [`ekosmount.py`](../scripts/ekosmount.py) | Ekos's slew and centring, and our own KStars's bolt guide and True home, on the real mount, or on a pretend one (`--sim`) |
 | [`boltsim.py`](../scripts/boltsim.py) | Our own KStars's bolt guide on simulators: aligns a pretend mount, its bolts slack, by doing what the guide says |

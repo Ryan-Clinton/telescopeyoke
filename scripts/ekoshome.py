@@ -1,0 +1,198 @@
+"""True home in our own KStars, run and judged: `./ty ekosmount home` (ekosmount.py has KStars, the mount and the pretend ones).
+
+It is started over the link to Ekos, or (`--window`) by its own button, which is the way for the branch offered to KStars: that
+has no command of ours. Every run on the real mount is kept in cache/ekosmount/home-runs/, with what was tested and what came of it."""
+import re
+import time
+
+import config
+import kstarsdev
+
+# The last thing True home says, for a KStars built before 28 December 2026: since then its log has a line of its own for the end.
+ENDED = "True home ended:"
+ENDS = re.compile(r"Done\.|Stopped|Not measured|Measured only|No mount|This mount|The mount|The place at|The telescope did not|"
+                  r"The declination|That is|It works only|The Align|Two places")
+TITLE = "True Home"
+# Degrees that may be left on either axis. Ekos calls home done under 0.15; the pretend mount has no slack, and has to do better.
+LEFT, LEFT_SIM = 0.15, 0.05
+
+
+def night_site(site):
+    """The same latitude where it is midnight now: the pretend run is by night at any hour, as True home refuses by day."""
+    now = time.gmtime()
+    east = -15 * (now.tm_hour + now.tm_min / 60)
+    return dict(site, longitude=round((east + 180) % 360 - 180, 3))
+
+
+def heard(line, said):
+    """A line of KStars's log: what True home says goes into `said`; its last words once it has ended, else None."""
+    if ENDED in line:
+        return said[-1] if said else line.split(ENDED)[1].strip()
+    if got := re.search(r'True home: "(.*)"', line):
+        said.append(got[1])
+        return got[1] if ENDS.match(got[1]) else None
+    return None
+
+
+def passed(said, limit):
+    """Whether home was set, checked and left within `limit` degrees on both axes."""
+    now = re.search(r"is now ([\d.]+)° and ([\d.]+)°", " ".join(said))
+    return bool(said) and said[-1].startswith("Done") and bool(now) and max(float(now[1]), float(now[2])) <= limit
+
+
+def home_moved(said):
+    """Whether home is, or may be, somewhere else than it was: every error kept was measured against the old one."""
+    return any(text.startswith(("Home is set", "Home was set")) or "Home is set" in text or "may have been set" in text for text in said)
+
+
+def mount_now(client):
+    """The motor counts and the park position, asked of EQMod."""
+    import indimount
+    client.pump(1)
+    items = (client.props.get((indimount.DEVICE, "TELESCOPE_PARK_POSITION")) or {}).get("items") or {}
+    return {"counts": indimount.counts_of(client), "park": [float(items[axis]) for axis in ("PARK_RA", "PARK_DEC") if axis in items]}
+
+
+def tested():
+    """What ran: the KStars and the driver, by commit and checksum, as versions alone do not say."""
+    import indimount
+    driver = config.hardware().get("mount", {}).get("eqmod_driver") or "indi_eqmod_telescope"
+    return {"kstars": kstarsdev.installed(), "kstars_app": str(kstarsdev.APP),
+            "kstars_program": indimount.build_of(str(kstarsdev.APP / "files/bin/kstars")), "driver": indimount.build_of(driver)}
+
+
+class Runs:
+    """True home started and stopped, over the link or by its window."""
+
+    def __init__(self, session, args, pretend, say):
+        self.session, self.args, self.say = session, args, say
+        self.window, self.pressed = args.window, bool(args.window and pretend)
+        self.pictures = session.home / "pictures"
+
+    def start(self, hours, check):
+        if not self.window:
+            self.session.live.tell("true_home_start", hours=hours, checkHours=check, dec=self.args.dec, measureOnly=self.args.measure)
+        elif not self.pressed:
+            self.say("  Ready. In Ekos's Align tab press True Home, " + ("tick Measure only, " if self.args.measure else "") +
+                     "read the window and press Start. This follows it from there.")
+        else:
+            import kstarswindow as kw
+            kw.press(TITLE, "push button" if self._role("push button") else "button")
+            window = kw.find(TITLE, "dialog")
+            time.sleep(1)
+            self.picture("1-before")
+            if self.args.measure:
+                kw.press("Measure only", under=window)
+            kw.press("Start", under=window)
+
+    def _role(self, role):
+        import kstarswindow as kw
+        try:
+            return kw.find(TITLE, role, timeout=5)
+        except TimeoutError:
+            return None
+
+    def stop(self):
+        if not self.window:
+            self.session.live.tell("true_home_stop")
+        elif self.pressed:
+            import kstarswindow as kw
+            kw.press("Stop", under=kw.find(TITLE, "dialog"))
+
+    def picture(self, name):
+        if self.pressed:
+            import kstarswindow as kw
+            self.say(f"  picture: {kw.picture(TITLE, self.pictures / f'true-home-{name}.png')}")
+
+
+def true_home(session, scope, site, skyline, args, say, pretend=None):
+    import indi
+    import indimount
+    import mount
+    from ekosmount import MOUNT_PORT, camera_settings, follow, keep
+    hours, notes = mount.plan_survey(site, mount.SURVEY_HOURS, args.dec, skyline, for_home=True)
+    check, _ = mount.plan_survey(site, mount.CHECK_HOURS, args.dec, skyline, for_home=True, check=True)
+    if args.window and len(hours) < len(mount.SURVEY_HOURS):
+        say("  The window has places of its own, all eight, and will refuse: some are out of sight from here.")
+    for note in notes:
+        say("  " + note)
+    client = pretend.indi if pretend else indi.Indi(port=MOUNT_PORT)
+    client.wait_for(indimount.DEVICE, "CURRENTSTEPPERS", 10)
+    if pretend and (args.measure or args.window):        # a park position of someone's own has to be there after it
+        park = mount_now(client)["park"]
+        client.set(indimount.DEVICE, "TELESCOPE_PARK_POSITION", PARK_RA=park[0] + 100000, PARK_DEC=park[1] + 100000)
+    result = {"at": time.time(), "tested": tested(), "site_latitude": site["latitude"], "dec": args.dec, "measure_only": args.measure,
+              "by_window": args.window, "before": mount_now(client), "said": []}
+    session.live.tell("align_set_all_settings", **({"alignExposure": 2} if pretend else camera_settings(args, pretend)))
+    time.sleep(2)
+    runs, over = Runs(session, args, pretend, say), []
+
+    def seen(line):
+        before = len(result["said"])
+        last = heard(line, result["said"])
+        for text in result["said"][before:]:
+            say("  " + text)
+        if last and not over:
+            over.append(last)
+
+    def kept():
+        good = all(abs(a - b) < 2 for a, b in zip(mount_now(client)["park"], result["before"]["park"]))
+        say(f"  {'ok  ' if good else 'FAIL'} the park position is as it was before")
+        return good
+
+    def places(n):
+        return sum("in hour angle" in text for text in result["said"]) >= n
+    good, why = True, None
+    try:
+        if runs.pressed and not args.measure:       # stopped by its own button first, and started again
+            runs.start(hours, check)
+            why = follow(session, scope, 10, seen, lambda: bool(over) or places(2))
+            if not why:
+                runs.stop()
+                why = follow(session, scope, 1, seen, lambda: bool(over))
+            stopped = bool(over) and over[0].startswith("Stopped") and not home_moved(result["said"])
+            say(f"  {'ok  ' if stopped else 'FAIL'} its Stop ends it, with home as it was")
+            good = kept() and stopped
+            runs.picture("4-stopped")
+            result["stopped"] = result.pop("said")
+            result["said"] = []
+            over.clear()
+        if not why:
+            runs.start(hours, check)
+            why = follow(session, scope, 40, seen, lambda: bool(over) or runs.pressed and places(3))
+            if runs.pressed and not over and not why:
+                runs.picture("2-measuring")
+                why = follow(session, scope, 40, seen, lambda: bool(over))
+            time.sleep(1)
+            runs.picture("5-measured-only" if args.measure else "3-done")
+    except BaseException:
+        runs.stop()
+        time.sleep(1)
+        raise
+    finally:
+        moved = home_moved(result["said"])
+        if moved and not pretend:
+            mount.forget_pointing()
+        try:
+            result.update(ended=time.time(), after=mount_now(client), why=why)
+        except (OSError, indi.IndiError) as error:
+            result.update(ended=time.time(), after=None, why=why or str(error))
+        result["passed"] = bool(good and not why and (passed(result["said"], LEFT_SIM if pretend else LEFT) if not args.measure else
+                                                      bool(over) and over[0].startswith("Measured only") and not moved))
+        keep(session.home / "last-home.json", result)
+        if not pretend:
+            keep(session.home / "home-runs" / time.strftime("%Y%m%d-%H%M%S.json", time.localtime(result["at"])), result)
+            client.close()
+    if why:
+        if session.kstars.poll() is None and not over:
+            runs.stop()
+        say(f"  Stopped: {why}")
+        scope.stop()
+        return False
+    if args.measure:
+        return kept() and result["passed"]
+    if pretend:
+        say(f"  {'ok  ' if result['passed'] else 'FAIL'} home left within {LEFT_SIM}° on both axes")
+    return result["passed"]
+
+

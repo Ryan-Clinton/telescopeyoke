@@ -315,7 +315,9 @@ and camera: both move the mount, and `home` changes where it counts from. `--sim
 mount, camera and sky, and can reach no real device. `bolts --learn` runs the guide's learning program first;
 while it runs, `turned` says a turn is made, `voice` and `quiet` switch the spoken numbers, `learn` learns again:
 these four move nothing themselves. A picture that does not solve (cloud) is waited for by our KStars for about 3.5 minutes, the others kept; then the three begin again, until
-`--minutes`. Ekos and the guide open full size. `bolts --sim --cloud 70` tries that wait.
+`--minutes`. `home --window` is for a KStars without our commands: a person presses True Home and Start, and it is
+followed from there; with `--sim` it presses them itself on a display nobody sees, stops it once, starts it again and keeps
+pictures in `cache/ekosmount-sim*/pictures/`. Ekos and the guide open full size. `bolts --sim --cloud 70` tries that wait.
 Leave `--step` at its 30°: shorter turns measure worse. What is proven: `docs/development/bolt-guide.md`.
 
 `focuser.py test` and `move` turn the focuser's motor, never the mount.

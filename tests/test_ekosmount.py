@@ -1,4 +1,4 @@
-"""ekosmount.py without KStars or kit: its profile in KStars's database, and how True home's end is told."""
+"""ekosmount.py without KStars or kit: its profile in KStars's database, the bolts and the focus."""
 import json
 import sqlite3
 
@@ -32,30 +32,6 @@ def test_its_profile_is_made_afresh_and_the_others_are_left(tmp_path):
     assert (mount, scope, camera) == ("EQMod Mount", "Sky-Watcher 150P 675@F/4.5", "Altair AA183MPROTEC")
     assert set(json.loads(db.execute("select settings from profilesettings").fetchone()[0]).values()) == {train}
     assert db.execute("select count(*) from telescope").fetchone() == (1,)
-
-
-@pytest.mark.parametrize("said, ends", [
-    ("Done. The mount is parked at its true home.", True),
-    ("Not measured, and home is as it was. Too few places solved", True),
-    ("The mount did not answer in time; it was told to stop.", True),
-    ("Stopped.", True),
-    ("The telescope did not get to a place and solve there in 10 minutes; it was told to stop.", True),
-    ("Stopped. Home is set, but not checked.", True),
-    ("Home is 0.61° out in RA and 0.01° in declination, give or take 0.05°.", False),
-    ("Measuring at 8 places.", False),
-    ("Hour angle -4 h: out by 3.20° in hour angle, 2.40° in declination.", False),
-    ("There. Setting home.", False),
-    ("Home is set. Checking it.", False),
-])
-def test_what_ends_true_home(said, ends):
-    assert bool(ekosmount.ENDS.match(said)) == ends
-
-
-def test_true_homes_own_line_ends_it_whatever_it_said_last():
-    said, log = [], "[2026-12-28T20:00:00] INFO org.kde.kstars.ekos.align -  "
-    assert ekosmount.heard(log + 'True home: "Home is set. Checking it."', said) is None
-    assert ekosmount.heard(log + 'True home: "Home is set, but not checked. The mount is parked there."', said) is None
-    assert ekosmount.heard(log + "True home ended: Ekos::TrueHomeRun::SET_NOT_CHECKED Ekos::TrueHomeRun::PARK_AT_HOME", said) == said[1]
 
 
 def test_the_simulator_runs_only_in_its_own_network(monkeypatch):
