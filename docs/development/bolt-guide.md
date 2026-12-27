@@ -40,7 +40,7 @@ owner's own turns by feel on 1 November, before the dials. It was taken out: the
 | What | Pretend mount | Real mount, 26 December 2026 |
 |---|---|---|
 | Learning the up-down bolts | yes | **Worked**: 2.02° a turn up, 2.23° down, by hand with no dials. An M8 pushing about 35 mm from the pivot would do that; not measured with a ruler |
-| Learning the left-right bolts | yes | **Not learned**: half turns moved it 14' to 48', too uneven to save |
+| Learning the left-right bolts | yes | **Not learned, by a fault in the guide**: see below |
 | Turns by amount | yes | Partly: followed for the large up-down error, not to the end |
 | Spoken numbers | yes | **Worked**, two rounds, with some help over the chat about which bolt: to 0.6' and 0.1', then about 2' on both, by the guide's own reading |
 | The same, by `polaralign` | not compared | 6.3' and 5.7' after the first round; 4.5' and 3.9' after the second. **Under 3' has not been shown** |
@@ -72,6 +72,7 @@ After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' w
 | The live reading takes the mount's own movement in RA for a bolt turn | The picture's rotation separates the two. Passes its test; not tried on the sky |
 | Turns that ended going east left the gears' slack to come out after the picture | Our moves, and True home's, end going west |
 | True home's first run refused to set home for that reason (19:10) | It passed at 19:37 |
+| Left-right learning ended with nothing. Half turns west 14', 48', 43', back east 21', 25', 48'; the first each way takes up slack, so east was judged on 25' and 48', which disagreed, and it stopped there without a word | It asks for another half turn, up to five each way, and leaves out one that did less when the rest agree closely (27 December, `38e5b28`). Given these turns and one more like the last, it learns 1.5 to 1.6° a turn. Not tried on the mount |
 | "D" sounds like "E", and "W" ends in "U" | It says up, down, east, west, with a pause before the number |
 | The first window was too small to read and flickered | Its own window, full size |
 | One lost picture ended the measurement | It is waited for |

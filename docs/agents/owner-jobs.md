@@ -107,7 +107,7 @@ Needs clear sky, the kit out, and nobody touching the bolts:
 - The creep fix: leave the guide following for 10 minutes with the bolts alone. The left-right figure crept 0.18' a minute before it.
 - Time from the start to the first spoken number (2 min 22 s before the cooler's watch was moved beside KStars starting).
 
-Needs the owner at the bolts: learning the left-right bolts by the dials, whole half turns with the other bolt well out.
+Needs the owner at the bolts: learning the left-right bolts by the dials (not learned on the 26th by the guide's own fault, mended on the 27th: it now asks for another turn when they disagree).
 A ruler on the up-down bolt (about 35 mm from the pivot if it is an M8) and the left-right (about 37 mm if an M6).
 
 Code: when both are good, the guide should take three fresh pictures before it says so.

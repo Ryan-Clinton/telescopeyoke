@@ -602,7 +602,7 @@ not a detection says so, and why.
   the measurement put it and is not an independent one. `./ty mount findhome`, our separate measurement, eight places from 19:44,
   then said +0.03° and -0.01° (±0.03° each).
 - **Limits:** one mount, one evening, one True home success. An earlier run refused to set home: the first place on each side was reached
-  across the slack in RA (fixed the same evening). The left-right turns varied too much (14' to 48' a half turn) for the guide to save a rate. The live reading
+  across the slack in RA (fixed the same evening). The left-right bolts were not learned: one of the six half turns did half what the others did, and the guide ended there instead of asking for another (mended 27 December, not yet tried on the mount). The live reading
   crept 0.18' a minute with the bolts believed untouched, the mount's own movement being read as a bolt's; a fix passes its tests and has not
   been tried on the sky. Three pictures over 40° cannot promise arcminutes: by calculation a quarter of an arcminute of tube shift at one of them
   moves the azimuth by up to 5'. That such a shift explains the two tools' difference (about 6.5') fits the figures and is not proven.
