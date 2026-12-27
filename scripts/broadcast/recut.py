@@ -121,9 +121,10 @@ def make(plan, video, folder, n, part):
                 "-vf", f"fade=in:0:9,fade=out:{end - 9}:9"]
     else:
         _, start, end, speed = part
-        extra, chain = overwrite.chain(video, start, end, out="clean", first=2)
+        extra, chain = overwrite.chain(video, start, end, into="full", out="clean", first=2)
         hide = cover(plan, start, end)
-        graph = (f"{chain};[clean]{hide + ',' if hide else ''}setpts=(PTS-STARTPTS)/{speed},fps={FPS}[s];"
+        # A stream sent in 720p, as when the upload fell behind, is brought up to the size everything is drawn at.
+        graph = (f"[0:v]scale={look.WIDTH}:{look.HEIGHT}[full];{chain};[clean]{hide + ',' if hide else ''}setpts=(PTS-STARTPTS)/{speed},fps={FPS}[s];"
                  f"[s][1:v]overlay={BADGE[0]}:{BADGE[1]}[o]")
         args = ["-threads", "2", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", "-i", str(video),
                 "-i", str(folder / f"badge{speed}.png"), *extra, "-filter_complex", graph, "-map", "[o]", "-an",

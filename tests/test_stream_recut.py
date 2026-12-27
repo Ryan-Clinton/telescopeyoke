@@ -29,7 +29,7 @@ def test_it_is_made_and_the_ticker_is_covered(tmp_path):
     if subprocess.run(["which", "ffmpeg"], capture_output=True).returncode:
         pytest.skip("no ffmpeg")
     # White all over: the ticker's row must come out dark where it is covered, and stay white where it is not.
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=white:1920x1080:r=5:d=16",
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=white:1280x720:r=5:d=16",
                     "-preset", "ultrafast", str(tmp_path / "a.mkv")], check=True)
     (tmp_path / "p.json").write_text(json.dumps({"recording": "a.mkv", "clock": [[0, 0]], "ticker": [[8, 16]], "pieces": [
         {"from": 0, "to": 16, "do": "talk", "why": ""}]}))
@@ -40,6 +40,7 @@ def test_it_is_made_and_the_ticker_is_covered(tmp_path):
                         "-frames:v", "1", str(tmp_path / "x.png")], check=True)
         return Image.open(tmp_path / "x.png").convert("L").getpixel((300, 1015))
     assert row(1) > 200 and row(3) < 40
+    assert Image.open(tmp_path / "x.png").size == (1920, 1080)       # from a 720p recording
     assert cutlist.SPEEDS["talk"] == 4
 
 
