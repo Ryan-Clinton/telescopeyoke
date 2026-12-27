@@ -68,6 +68,6 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 |---|---|
 | Spoken | 27 December 2026. Left: pictures of both boxes, the results of the full tests, the owner's own try of it |
 | Driver "this is home" | 27 December 2026, against [INDI's list](offering-to-indi.md). Left: its test on the mount |
-| True home | 27 December 2026, again that night after its steps were made testable. Left: a picture of its window, the full tests and a run on the simulators, and S7 on the owner's mount. After the driver |
+| True home | 27 December 2026, again that night after its steps were made testable. Left: A2a, A2e, A2f and A3 of [the outstanding tests](ekos-sky-test.md) (the full build and its tests, runs on the simulators, pictures of its window), S7 on the owner's mount, its third commit folded into the second. After the driver |
 | Drift | 27 December 2026. Left: the full tests, a run on the simulators, and S4 on the owner's mount |
 | Learned bolts | 27 December 2026. Left: the full tests, a run on the simulators, and S4, S3 and S3b on the owner's mount. After Drift |

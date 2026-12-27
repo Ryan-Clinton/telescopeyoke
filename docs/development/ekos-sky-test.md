@@ -8,7 +8,7 @@ test comes off this list.
 |---|---|---|
 | Spoken | A1, A3, B1 | S1, S2, S5, and S6 beside it |
 | Driver "this is home" | C1, C2, C3 | S7, S8 |
-| True home | A2, A3 | S7 |
+| True home | A2a, A2e, A2f, A3 | S7 |
 | Drift | A1 | S4, and S6 beside it |
 | Learned bolts | A1, A3, B2 | S3, S6 |
 | The updated software | A4, C1 | S0, S8 |
@@ -28,22 +28,22 @@ True home and the night itself run in `ours`, all five together; what is offered
 |---|---|---|---|
 | A1 | **Each branch built whole, with KStars's own tests**: `ours`, Learned bolts, Drift, Spoken. Then `ours` on the pretend sky (`./ty ekosmount bolts --learn --sim`, `bolts --sim`, `./ty boltsim --kept`) and Spoken on its own (`./ty boltsim --focus`, which also stops the speech service and starts it again, and `--spoken`). Last, Spoken built as on a computer without Qt's speech (`./ty kstarsdev build --without Qt6TextToSpeech`) | No failure and no new warning, skipped tests counted apart; both pairs learned as given; the failed speech said once and back within 35 s; without speech it builds and both boxes stay off; style and manual checks pass. The bolts pass or fail by Ekos's own figures: the voice has a line of its own. Kept with it: the commit of KStars and of the branch, the compiler, Qt, the counts | `ours` passed on 27 December: 285 tests in 10 programs, none failed or skipped. `bolts --learn --sim` learned and aligned as given; its last step, by voice, is run again with a speech service, which that simulator had lacked. The rest is queued, one after another (`~/kstars-dev/queue.sh`), then the bolts on Drift |
 | A1b | **What can go wrong with the bolts**, in `testboltguide` and `testbolttuner`, never tried on a clear night: closed while learning (`learningStoppedHalfWay`); stopped after one pair, or learning that fails later (`aPairIsKeptOnceItIsLearned`, `turnsThatContradictWhatWasKnown`: what was saved holds); a picture lost after a turn (`afterALostImageTwoNewOnesMustAgree`); a restart (`tuningLearnsAndIsKept`, `boltsim --kept`); 900 made-up mounts (`someoneAtManyMounts`). A motorised corrector switched on while the guide is open closes it (`./ty boltsim --corrector`, INDI's pretend one) | no failure | Runs with A1 |
-| A2 | **True home, alone and in `ours`**: the seven parts under this table. A2a to A2e are the branch offered to KStars (`true-home-to-send`) with nothing else of ours; A2f is `ours`, which the telescope runs. A pass of one is not a pass of the other | every part, each kept with its commit | A2b to A2d passed at `2cf609e` in two test programs built apart from KStars. **The way A2e is done was tried on 27 December on the installed `ours`, not the branch**: Stop, then a whole run by the window's own buttons, home left at 0.00°; and put out by +0.50° and -0.50° it found just that. The branch alone is queued (`~/kstars-dev/queue.sh`, then `alone-window` and `alone-measure`); A2f follows when `ours` is built again with the new Drift |
-| A3 | **Pictures for the requests**: both Speak boxes; True Home before Start, while measuring, done, and refusing (`ekosmount home --sim --window` takes them as it runs); the Bolt Guide with an instruction and after learning | readable, taken from the very build offered | After A1 and A2 |
+| A2 | **True home, alone and in `ours`**: the seven parts under this table. A2a to A2e are the branch offered to KStars (`true-home-to-send`) with nothing else of ours; A2f is `ours`, which the telescope runs. A pass of one is not a pass of the other | every part, each kept with its commit | A2b, A2c, A2d and A2g passed; A2a, A2e and A2f are owed. Each is marked in the table below. The branch alone is queued (`~/kstars-dev/queue.sh`, then the jobs `alone-window` and `alone-measure`) |
+| A3 | **Pictures for the requests**: both Speak boxes; True Home before Start, while measuring, done, and stopped part way (`ekosmount home --sim --window` takes all four as it runs, into `cache/ekosmount-sim*/pictures/`); the Bolt Guide with an instruction and after learning | readable, taken from the very build offered | None yet: the four of True Home come with A2e, the rest after A1 |
 | A4 | **Siril 1.4.6 on the desktop**: one existing stack finished with it, then `scripts/stitch.py` and `run-picture.sh` pointed at it | the same picture as with the version before | Waits for the owner to install it there, as it asks for their password: `sudo add-apt-repository -y ppa:lock042/siril && sudo apt install -y siril` |
 
 **A2, part by part.** The pretend mount's home is 3.2° and 2.4° out, its tube 0.5° out of square, its polar axis off the pole. Its site is
 where it is midnight now, so it runs at any hour.
 
-| | What | It passes when |
-|---|---|---|
-| A2a | The branch alone, the whole of KStars built, with the Align tests it had | it builds with no new warning; formatting checked; no failure, skipped tests counted apart |
-| A2b | `testhomefit` | errors of home, cone and polar axis given to it come back; places that cannot settle home, or do not agree, are refused |
-| A2c | `testtruehomerun`, and the same with each of 27 safeguards taken out | no failure; every one taken out is noticed |
-| A2d | `test_indihomeswitch` | a driver that can only set home gets its Set, and its answer |
-| A2e | **The branch alone, start to finish, by its own window**: `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --sim --window`, then the same with `--measure`. The first presses Stop during the measuring, then Start again | Stop: home and park position as they were. Then home set, checked and left within **0.05°** on both axes, mount parked. Measure only: home and the park position as they were |
-| A2f | `ours`: `./ty ekosmount home --sim`, `--sim --measure`, `--sim --put-out 0.5 -0.5` | the same limits; put out on purpose, it finds within 0.05° what the counts say |
-| A2g | Refusals, in A2c's tests: the Sun up, no home to set, a mount in use, parked by something else, gone | it says why; nothing moves or home is as it was |
+| | What | It passes when | State |
+|---|---|---|---|
+| A2a | The branch alone, the whole of KStars built, with the Align tests it had | it builds with no new warning; formatting checked; no failure, skipped tests counted apart | Not yet: queued |
+| A2b | `testhomefit` | errors of home, cone and polar axis given to it come back; places that cannot settle home, or do not agree, are refused | **Passed** 27 December, at `2cf609e`: 18, none failed (built apart from KStars; run again in it with A2a) |
+| A2c | `testtruehomerun`, and the same with each of 27 safeguards taken out | no failure; every one taken out is noticed | **Passed** 27 December, at `2cf609e`: 80, none failed; 27 of 27 noticed (the same) |
+| A2d | `test_indihomeswitch` | a driver that can only set home gets its Set, and its answer | **Passed** 27 December, at `2cf609e`: 10, none failed; it fails with the old lookup (the same) |
+| A2e | **The branch alone, start to finish, by its own window**: `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --sim --window`, then the same with `--measure`. The first presses Stop during the measuring, then Start again | Stop: home and park position as they were. Then home set, checked and left within **0.05°** on both axes, mount parked. Measure only: home and the park position as they were | Not yet: queued. The way of doing it works: a whole run on the older `ours`, home left at 0.00° |
+| A2f | `ours`: `./ty ekosmount home --sim`, `--sim --measure`, `--sim --put-out 0.5 -0.5` | the same limits; put out on purpose, it finds within 0.05° what the counts say | Not yet, on this version: waits for `ours` with the new Drift. `--put-out` works on the older `ours`: it found just what was put out, and left 0.00° |
+| A2g | Refusals, in A2c's tests: the Sun up, no home to set, a mount in use, parked by something else, gone | it says why; nothing moves or home is as it was | **Passed** with A2c |
 
 True Home itself says "Done" within **0.15°**: that is its limit on a real mount, whose gears have slack. The pretend one has none, so it is asked for
 0.05°. `ekoshome.py` holds both figures.
@@ -94,7 +94,7 @@ every night, up to focus. S1, S2 and S5 run in the Spoken build, S4 and S3 in th
 
 **S7, run by run.** Before it: C2 passed on the named driver, polar aligned, the counts at home. Each run is one command, then the whole
 `findhome` at another declination than True Home's 40°:
-`./ty mount findhome --dec 30` (`--dry-run` first, for the skyline; another if that one is hidden).
+`./ty mount findhome --dec 50`, where all eight places clear the skyline (looked at 27 December; at 30° two are hidden). `--dry-run` first.
 
 | Run | Command | It passes when |
 |---|---|---|
@@ -170,4 +170,6 @@ given, lined up to 0.6' and 0.9' in 15 turns; bolts then put at 9' and 12' read 
 
 The driver, that night, at commit `ec33793` (computer only, no mount): five drivers built with no warnings; `set_home.py`, 29 checks on each of the
 five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
-of `./ty indimount sim`; the picture for the manual. How to run them: [offering-to-indi.md](offering-to-indi.md).
+of `./ty indimount sim` (18); the picture for the manual. **Nothing of it has run on the mount yet**: C1 to C3, S7 and S8. How to run them: [offering-to-indi.md](offering-to-indi.md).
+
+True home, that night, at commit `2cf609e` (computer only): A2b, A2c, A2d and A2g, above. The mount runs of 26 December were an earlier version.

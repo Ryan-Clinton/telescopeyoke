@@ -104,6 +104,10 @@ repository without the owner's word.
 
 **[The outstanding tests](../development/ekos-sky-test.md)**, split by what needs stars and what doesn't, with what each has to show.
 
+Code, no hands: INDI's EQMod may start tracking again when it is stopped in the middle of a guide pulse; written down in
+[offering to INDI](../development/offering-to-indi.md), to be shown by a test and mended after "this is home" is in.
+Before True home is sent: its third commit (`2cf609e`, a test) is folded into the second, and the request's [square brackets] filled from A2, A3 and S7.
+
 With the owner: the diagrams drawn again (they dislike the old ones; their drawing code is in the KStars clones at tag `before-20261227b/bolt-guide-only`); the drafts of the page
 and of the emails to the developers (`~/ryanclinton.uk/notes/2026-12-26/`), to read.
 
@@ -349,13 +353,6 @@ the commands are in that README.
   way back to EQMod 1.2 run on that. Until EQMod 1.8 has run on the mount: after any disconnect with a GoTo under way,
   `./ty mount stop` before anything else, and PHD2 stopped before a park.
 
-- `./ty focus --check` calls every good focus soft: on 26 December HFR 1.93 and 1.85 just after Ekos focused, "against 1.13 usually", and the
-  same after the 19:43 focus (1.82 against 1.12). `usual_best()` takes Ekos's figures (`best_arcsec`, 1.64" that evening), but the check
-  measures the same stars at about 2.7" (`checked_arcsec`): two different measures. The usual should come from checks made after a good
-  focus. Not mended that night, as another session was focusing.
-
-- A test failure seen on 22 December 2026, not from the guider work: `test_steer::test_steering_holds_the_mount_against_other_movers` (failed in a batch, passes alone: timing). (The landmark map one is fixed: map_place took near-zero matches as votes.).
-- The security camera's calibration after the 21 December sweep: `./ty skycam calibrate --sky` under a clear sky (a plain picture works meanwhile).
 - Nightly setup as one resumable command (21 December 2026, `docs/nights/2026-12-21/setup-review.md`): readiness now holds science until polar and home are measured since the kit went out, but the steps are still sequenced by the agent. Build `setup.py` (run by the `nightly-setup` skill): each step's state, times and figures kept per deployment, what invalidates it (tripod moved, home reset), resuming after any session change; tried on the pretend mount with the daytime-skyline handover first. Then a measured row in `setup-times.md` each night, aiming at about 10 minutes.
 - The procedure hook guards only `settime` (guard.py): with the runtime hold in schedule.py it matters less; decide whether to remove the skill-read check or extend it.
 
@@ -385,7 +382,6 @@ the commands are in that README.
   been put to the auditor, no answer yet.
 - The cold camera session, not yet seen on the real camera: a change of temperature between jobs, a damaged dark left out, the
   warm-up after dawn flats (`docs/camera-session.md`).
-- Unrelated, found on 18 December: `tests/test_landmark_map.py::test_blank_and_foreign_looks_placed_nowhere` fails with or without the Ekos work; look at it in daylight.
 
 ### The rest
 
@@ -397,7 +393,6 @@ the commands are in that README.
 - `sxwheel.py status` answers (0, 0) since 8 December (on 4 December it gave the position and 7); the wheel spins and the light path is open. Find why against a day it worked.
 - `landmark.py scan --light` ends "done" when no light was found: make it fail, so nothing queued after it runs on an empty scene.
 
-- `tests/test_landmark_lash.py::test_slack_found` fails (8 December 2026, before and after that day's `across_arcsec` change): the pretend light is refused as 275 px from the frame's edge. Mend in daylight.
 - Focus investigation of 7 December 2026 (`docs/nights/2026-12-07/focus-investigation.md`), owed:
   - The owner, once: `./ty onboard --confirm motor-focuser`, so plain `./ty focus` refuses on this rig and names `--auto` (their answer; never given for them).
   - Every frame's FITS header to carry `FOCUSPOS` (the focuser counter) and the focuser's temperature: a focus that moved cannot be traced today.
@@ -656,6 +651,11 @@ investigated and fixed in PHD2 (its Guide Assistant, calibration review and logs
 
 ## Waiting on the owner (asked; not to be asked again)
 
+- **Five raw Moon videos** (30 October and 2 November, about 43 GB, here in `/mnt/storage/telescopeyoke/frames/lucky/` and again on the
+  desktop's D:): delete them, with their dead links and backup rows? The owner said on 26 December they need not be kept; the exact five were put to them and not answered.
+  Kept whatever they say: the finished pictures, the stacks, and `Moon-20261102-060017.ser`. Then tell common's session what was freed.
+- **Siril 1.4.6 on the desktop** asks for their password: A4 of [the outstanding tests](../development/ekos-sky-test.md).
+- Ubuntu's waiting updates on the laptop, which want a restart: once the builds are through.
 - Delete `polaris.py` (daytime Polaris, 1,052 lines, its screens and docs)? Recommended, as Polaris is behind the house from
   ralphie-side. Put to the owner on 19 and 20 December 2026, no answer; it stays, unused, until they say.
 - `./ty indicam replug` needs their hands on the camera's USB lead, at a time that suits them.
@@ -667,7 +667,3 @@ investigated and fixed in PHD2 (its Guide Assistant, calibration review and logs
 - Restacking kept data for a change of finish, or comparing processing tools.
 - A pretend focuser for `--auto` in the demo (job 16): it refuses there instead (`DEMO_UNSUPPORTED`).
 - The ST4 cable (the owner, 17 December 2026: `owner-rig.md`).
-
-## From 21 December 2026, the focuser night (code, daylight)
-
-- findhome's resume (kept places, 21 Dec): proven on the sky that night (findhome18 resumed its 3 kept places and fitted). findhome has no demo (it needs the real camera), so no pretend-mount run is owed.

@@ -183,7 +183,8 @@ found one fault nobody had seen: with home several degrees out, the correction f
 east, which lets the gears' slack back in. New: it waits for each answer of the driver and reads the result back; the park position is put back after the
 mount has stopped, and it says so if it could not be; it gives way to the guider, the Scheduler, captures and the other alignment tools; it runs only with the Sun
 6° below the horizon; closing its window stops it; "Done" is said only of a home that was checked; and it has "Measure only". On
-mounts made of solid parts, turned by matrices and not by the fit's own sums, home is found to 0.06°. Not yet run on the simulators or the real mount.
+mounts made of solid parts, turned by matrices and not by the fit's own sums, home is found to 0.06°. This version has not yet run whole
+in KStars, on the simulators or on the real mount; what has passed and what is owed is A2 and S7 of [the outstanding tests](ekos-sky-test.md).
 
 **True home by its own window, and home put out on purpose (27 December 2026, late).** Until then every pretend run was started by a command only `ours`
 has, so the branch offered to KStars had never been run from end to end. `./ty ekosmount home --sim --window` presses its own buttons on a display

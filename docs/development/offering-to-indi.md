@@ -41,7 +41,8 @@ rules and they change: read them again before offering anything (<https://github
 
 ## Where the driver piece stands
 "This is home" (`set-home` in `~/kstars-dev/eqmod/up`), 27 December 2026: checked against this list. The request, with the test on the mount
-as a table, is `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. Left: that test, on the owner's mount.
+as a table, is `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. It stands at commit `ec33793`, and the telescope runs that very build (`candidate-ec33793`).
+Left: that test, on the owner's mount (C1 to C3, S7 and S8 of [the outstanding tests](ekos-sky-test.md)), then the owner's go.
 
 Put right that evening: pressed just as a move began, the first version set RA's home and not Dec's, as the driver's "standing still" was an
 earlier reading; both motors are asked now, a reply cut short counts as none, and one axis failing puts both back. If that can't be done, goto
@@ -58,3 +59,8 @@ counts from the new home or the old one, so it points no worse than before Set w
     ./candidate.sh                     the committed build copied to where the telescope runs it, with BUILD.txt
     ./ty indimount sim --driver FILE   TelescopeYoke's own checks of that copy, all ok, 2 minutes
     python3 shot.py                    the manual's picture: the driver in our KStars, on a display and network of its own
+
+**Found beside it, in INDI's own code, neither mended nor offered** (read in the source on 27 December 2026, not tried): `EQMod::Abort()` stops the motors but leaves
+a guide pulse's timer running, and the pulse's end starts RA tracking again. So a mount stopped in the middle of a pulse may go on tracking. Set home already refuses while a
+pulse is to end. It is a change of its own, after this one: a test on the fake mount that fails first, then the fix.
+Also not explained: INDI's `reconnect_no_motion.py` failed once on a busy computer, then passed 12 loaded runs on INDI's unchanged driver.
