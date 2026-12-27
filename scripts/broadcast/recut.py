@@ -33,7 +33,7 @@ from broadcast import streamlook as look
 
 AT_ONCE = 4                # ffmpegs, two threads each
 CHUNK_S = 240              # a long stretch is made in parts of this much recording, side by side
-BADGE = (1066, 994)
+BADGE = (728, 994)         # left of the clock: "coming up", on its right, can be long enough to reach it
 FPS = 30
 
 
