@@ -35,6 +35,9 @@ MOUNT = "Sky-Watcher EQ3 / EQ3-2 / EQ3 Pro"
 BOLTS = {"right bolt": ("az", 1), "left bolt": ("az", -1), "rear bolt": ("alt", 1), "front bolt": ("alt", -1)}
 PARTS = {"": 0, "⅛": 1 / 8, "¼": 1 / 4, "⅜": 3 / 8, "½": 1 / 2, "⅝": 5 / 8, "¾": 3 / 4, "⅞": 7 / 8}
 MOST_TURNS = 40
+# Stars of about second magnitude round the sky, for the spoken focus: RA in hours, Dec.
+BRIGHT = ((0.68, 56.5), (2.06, 42.3), (3.41, 49.9), (5.99, 44.9), (8.99, 48.0), (11.06, 56.4), (13.79, 49.3), (15.58, 26.7), (17.94, 51.5),
+          (20.37, 40.3), (22.72, 30.2))
 
 
 def kstars(aloud=False, window=False):
@@ -168,6 +171,10 @@ def focusing(voice, say=print):
         best = 36700
         ekos.indi.set(ekospolar.CAMERA, "SIM_FOCUSING", SIM_FOCUS_POSITION=best, SIM_FOCUS_MAX=30000, SIM_SEEING=12)
         ekos.live.tell("focus_set_all_settings", focusExposure=1, focusSpeak=True, **({"ekosVoice": voice} if voice else {}))
+        # At a bright star near the meridian: where the pretend mount happens to point there may be none bright enough to show
+        # once its light is spread over a wide disc (27 December 2026: "no stars" far out, in one run of two).
+        turning = (18.697374558 + 24.06570982441908 * (time.time() / 86400 - 10957.5)) % 24      # at Greenwich, the simulator's site
+        ekos.goto(*min(BRIGHT, key=lambda star: abs((star[0] - turning + 12) % 24 - 12)))
         log, began, heard_at = open(HOME / "kstars.log", encoding="utf-8", errors="replace"), False, []
         for away in (30000, 20000, 12000, 6000, 0, -6000):
             ekos.indi.set(focuser, place, FOCUS_ABSOLUTE_POSITION=best + away)

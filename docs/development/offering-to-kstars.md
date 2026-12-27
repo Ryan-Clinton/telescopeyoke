@@ -32,7 +32,9 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 - [ ] Commit subject short, imperative, sentence case, no full stop; the body says why. Never `GIT_SILENT`.
 - [ ] The description has a summary, the changes per file, notes, how to test (with the simulators), and pictures of anything new
       on screen. What was tested, where and when, is stated as it was.
-- [ ] AI help is said: theirs carry `Co-Authored-By: Claude` lines too. Our `Claude-Session` link comes out.
+- [ ] No `Co-Authored-By` or other line for an AI in a commit: KDE's [commit policy](https://community.kde.org/Policies/Commit_Policy)
+      says "Authorship is for humans, not tools" (KStars's own history has such lines all the same). AI help is said in the email and the
+      description instead. Our private branches keep both lines; the commits made to be sent have neither.
 - [ ] **Not opened until the owner has tested that version themselves**, and only on the owner's go.
 
 ## Where each piece stands
