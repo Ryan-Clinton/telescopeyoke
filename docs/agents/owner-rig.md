@@ -247,7 +247,8 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   `./ty calibrate flat --filters B G R L --twilight` in the background.
 - The night's diary entry: written from the running notes and published
   through the inbox (`~/ryanclinton.uk/POSTING.md`) at the end of every
-  night, with that night's stacks, without being asked.
+  night, with that night's stacks, without being asked. The night's end keeps it owed (`diary-DATE` in `./ty jobs --left`)
+  until its page is live (`[diary]` in config.toml).
 - The dew shields come off and the lens caps go back on, after the dawn
   flats are done.
 - The status page (`ty-serve`, port 8080) runs only while the kit is out: `./ty kitwatch --out` starts it and

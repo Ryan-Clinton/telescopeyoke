@@ -295,6 +295,7 @@ a missed one fails only when that line runs.
 | [`compendium.py`](../scripts/compendium.py) | Gary Imm's ratings |
 | [`build_catalogue.py`](../scripts/build_catalogue.py) | Builds the target catalogue |
 | [`schedule.py`](../scripts/schedule.py) | Runs the agreed steps |
+| [`nightafter.py`](../scripts/nightafter.py) | What follows a night, queued by its end: pictures, stacks, search, scores, backup, the diary owed |
 | [`dispatch.py`](../scripts/dispatch.py) | Chooses the next step |
 | [`planning/programmeplan.py`](../scripts/planning/programmeplan.py) | The discovery fields tonight |
 | [`nightplan.py`](../scripts/nightplan.py) | `ty plan`: gathers the evening's facts and publishes the written briefing |

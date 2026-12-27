@@ -1562,13 +1562,13 @@ def left(sid, now=None):
     for j in listing:
         owner = owner_of(j)
         gone = owner not in (None, sid) and session_ended(owner)
-        if owner is None or (owner != sid and not gone):
+        if (owner is None and not (j["name"].startswith("night-") and j["kind"] != "routine")) or (owner not in (None, sid) and not gone):
             continue            # the house's, or a live session's own to answer for
         whose = f", its session ({owner[:8]}) has ended" if gone else ""
         if j["phase"] in LIVE:
             add(f"job:{j['id']}", f"{j['name']} is {j['phase']}{whose}",
                 f"./ty jobs --adopt {owner[:8]}, or --stop it" if gone else
-                f"stop it, or whoever needs it runs ./ty jobs --adopt {owner[:8]}", j["id"])
+                f"stop it, or whoever needs it runs ./ty jobs --adopt {owner[:8]}" if owner else "it ends by itself: act on what it says", j["id"])
         for e in wake_events(j, now):
             if e["id"] in acked or (j["phase"] in LIVE and gone):
                 continue
@@ -1579,6 +1579,10 @@ def left(sid, now=None):
         if j["phase"] == "blocked" and f"{j['id']}:end" in acked:
             add(f"job:{j['id']}", f"{j['name']} can never start{whose}: {j.get('blocked')}",
                 f"./ty jobs --clear {j['id']} WHY", j["id"], True)
+    for o in owed():        # the night's diary entry among them (nightafter.py): everyone's until it is done
+        if o["session"] in (None, sid) or o["name"].startswith("diary-") or session_ended(o["session"]):
+            add(f"owed:{o['name']}", f"owed, {o['state']}: {o['why']}",
+                f"do it, then ./ty jobs --start-owed {o['name']} (or --drop-owed {o['name']} WHY)")
     if sid and busy(sid):
         add("busy-until", f"still busy {until_words(busy(sid))}: {busy(sid).get('why')}", "./ty jobs --busy-until off WORDS")
     import objective

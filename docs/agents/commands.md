@@ -332,6 +332,8 @@ not ready, `next`: the one thing the person has to do.
 
 `./ty schedule coming-in HH:MM "why"` (or `all-night`) keeps when the person will bring the scope in tonight: with a time, `schedule.py end` takes no dawn flats and warms the camera at once.
 
+`./ty schedule end` is the whole night end, in any state (bagged, in or unplugged too): stop, warm, park when the mount is connected, stop the watches (all of them once the kit is bagged or in), then queue what follows (`./ty nightafter`: pictures, stacks, search, scores, backup, the diary owed). `./ty kitwatch --in` runs it for a night nobody ended, and the guard finishes any night recorded as ended.
+
 Tonight's plan is `./ty schedule` (on the console, run in order by `./ty schedule run`). It changes while it runs: `./ty schedule next` ends the running step gracefully, `skip N`, `move N POS` and `add ... --at POS` reshape what is queued, with no restart. A step whose target is behind something at its start, middle or end, or is checked with no skyline measured, has a "!" line under it, and `./ty schedule fill` offers the discovery programme that fills a lost step, as one command. Why: [`docs/flexible-plans.md`](../flexible-plans.md).
 
 Room on the disk is `./ty storage` (free space here and on the storage disk set as `[storage] archive`); `--tidy` moves Moon videos whose pictures are made there, leaving links. `./ty moon` and each schedule step do it by themselves when the laptop has under 20 GB free, and `./ty schedule` warns when it is that low. `--processed` does the same for sessions already stacked, unless the camera or mount is in use; `--processed --install` runs it hourly (`ty-archive.timer`).

@@ -1,6 +1,6 @@
 ---
 name: end-of-night
-description: Wrap up a night's observing. Use when the person says they are packing up, done for the night, or going to bed. Not from the time alone: at dawn the run stops itself and the night-end timer parks, takes flats and warms the camera.
+description: Wrap up a night's observing. Use when the person says they are packing up, done for the night, or going to bed. One command does all of it in any state, `./ty schedule end`. Not from the time alone: at dawn the night-end timer runs it.
 compatibility: telescopeyoke on the computer at the telescope; the desktop reachable by ssh for the restack
 allowed-tools: Bash(./ty onboard *) Bash(./ty session *) Bash(./ty watch-run --once) Bash(./ty status *)
 ---
@@ -12,64 +12,57 @@ camera, filters) and on what the person has set up round it; on the
 owner's rig, `docs/agents/owner-rig.md` ("The night's end") has its
 services and flats.
 
-There are two ways a night ends. **The person ends it**: the steps below, in
-order. **It ends by itself at dawn**: the last section; this skill then only
-tidies up, from step 4.
+**The night's end is one command, `./ty schedule end`, and it does all of it**
+(the owner, 27 December 2026: "the night end should be as automatic as the
+night start routine"). This page describes it; nothing here is a list to
+remember. It works whatever state the kit is in: out, bagged, in, unplugged.
 
 ## When the person ends the night
 
-Nothing else (code, the diary, site checks, a wait) comes between steps 1
-to 4 (20 December 2026: a run stopped before the schedule let it slew to the
-next target, and other work held up the report).
+However they put it ("nah leave it", "that's us done"), run
+`./ty bg night-end -- ./ty schedule end` at once, before any reply or other
+work. Not `./ty run stop` first (the schedule would go on to the next target),
+and not `./ty mount home` alone (the camera is left cold). Nothing owed holds it.
 
-1. **Stop, warm and park, with one command, at once:**
-   `./ty bg night-end -- ./ty schedule end`. It lets no further step start,
-   stops the step running and the guiding, starts the camera's warm-up, then
-   parks the mount. It takes no dawn flats. Say it is parking in the same
-   reply.
-   - Not `./ty run stop` first (the schedule would go on to the next
-     target), and not `./ty mount home` alone (the camera is left cold).
-   - If an observing process could not be stopped it does **not** park, as
-     that process may still move the mount; it says so and tells the phone.
-     Act on that first.
-   - Nothing owed holds it, cold-camera work included: that stays owed for
-     another night.
-2. **Say when it is parked, and when the camera is warm.** The rain watch,
-   the security camera's watch and the live view stay on: the kit is still
-   outside. Bagged with the night over, they are stopped too (`./ty jobs --stop`):
-   it is covered and nobody is waiting on it (27 December 2026: rain messages
-   until 08:24 after a night called off at 02:34).
-3. **When the person says it is in:** `./ty kitwatch --in`, at once. It
-   records it and stops those three. Where the kit is, is the person's word
-   alone (the owner, 18 December 2026): read `./ty kitwatch --status` before
-   saying anything about it, and never infer it from USB, a park, the
-   warm-up or the session ending.
-4. **Leave nothing running for the night.** Stop your own loops and
-   Monitors first (TaskStop each; a loop would start its watcher again),
-   then `./ty schedule tidy`, then `./ty jobs --left`, worked through until it says nothing is left
-   (its own words say how; what must wait gets a named owner). Services installed to run always stay. Then one
-   reply: it is shut down, and what the night got (frames kept, total time,
-   anything the patrol found). The full summary is `morning-summary`,
-   tomorrow. Give no steps for the next setup: how they put the kit out is
-   theirs, and anything the software must put right first goes in the jobs
-   owed as yours (27 December 2026: "so basically the normal setup?").
+What it does, in order:
 
-## After that, not before
+1. No further step starts; the step running and the guiding are stopped.
+2. The camera's warm-up starts, where a camera is kept cold.
+3. The mount parks, where it is connected and the kit is not in. If an
+   observing process could not be stopped it does **not** park, as that
+   process may still move the mount; it says so and tells the phone: act on
+   that first.
+4. The night's watches stop. With the kit out, the rain watch, the security
+   camera's watch and the live view stay until it is in; bagged or in, those
+   stop too, with the mount's and focuser's servers and the stream.
+5. What follows is queued, each behind the last (`./ty nightafter` shows it):
+   the pictures, a stack of each session on the other computer (here when that
+   cannot be reached), `patrol.py --sweep`, the cloud scores, the backup, and
+   the diary entry, owed until its page is live.
+6. The person's phone is told what the night got and where the scope is.
 
-5. **Stack each session**, each as a job:
-   `./ty bg restack-NAME -- ./ty restack SESSION --on HOST` (SESSION is the
-   folder, `frames/OBJECT/DATE-TIME`; HOST the person's other computer).
-   Where that computer cannot, leave out `--on HOST` and do it here: never
-   left undone.
-6. `./ty patrol --sweep`, for any field with a reference.
-7. `./ty clouds --scores 1 --keep`, only when the night ended some way other
-   than `./ty schedule end`, which starts it itself.
-8. `programmes/pictures/aims.toml`, only when the person said something new
-   about what a picture wants, in the form they said it. Commit and push it.
-9. **The diary, last**, where the person keeps one (`CLAUDE.local.md` says
-   where): written from the running notes and posted without being asked,
-   once the night's stacks and measurements are done, so that it carries the
-   results. However the night ended. Check the page is live.
+Dawn flats are taken only when the night ends by itself with the kit out.
+
+It also runs without anyone saying so: the guard (every 10 minutes) ends a
+night in the morning, and finishes any night recorded as ended whose
+follow-on work was not queued; `./ty kitwatch --in` ends one nobody has ended.
+
+## What is left for the agent
+
+- Say when it is parked, when the camera is warm, and what the night got, in
+  one reply. The full summary is `morning-summary`. Give no steps for the next
+  setup: how they put the kit out is theirs, and anything the software must
+  put right first goes in the jobs owed as yours.
+- **When they say it is in:** `./ty kitwatch --in`, at once. Where the kit is,
+  is the person's word alone (18 December 2026): never inferred from USB, a
+  park, the warm-up or the session ending.
+- Stop your own loops and Monitors (TaskStop each), and work through
+  `./ty jobs --left`. The night's jobs stay on it until they are done.
+- **The diary**, when `night-diary-ready` ends: look at the stacks, write the
+  entry from the running notes (`CLAUDE.local.md` says where) and post it
+  without being asked. `diary-DATE` closes by itself once the page is live.
+- `programmes/pictures/aims.toml`, only when the person said something new
+  about what a picture wants, in the form they said it. Commit and push it.
 
 ## When the night ends by itself at dawn
 

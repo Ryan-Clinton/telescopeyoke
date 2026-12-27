@@ -32,6 +32,19 @@ PARK = re.compile(r"\bpark (it|the (tele)?scope|the mount|now)\b|^\W*(emergency 
 NOT_PARK = re.compile(r"\b(why|did|don.?t|do not|never|when|if|should|before)\b", re.I)
 
 
+# The night called off, in the owner's words (27 December 2026: "Nah leave it too rainy", and nothing was ended).
+OVER = re.compile(r"\b(call(ing)? it (a|the) night|(that'?s|the) night'?s? (is )?(over|done)|night is over|"
+                  r"done for (the night|tonight)|(nah|no),? leave it|leave it (for )?(tonight|too)|pack(ing)? (it )?up|"
+                  r"(going|off) to bed)\b", re.I)
+
+
+def outside():
+    try:
+        return json.loads((PROJECT / "cache" / "kit.json").read_text(encoding="utf-8")).get("state") in ("out", "bagged")
+    except (OSError, ValueError):
+        return False
+
+
 def main():
     try:
         payload = json.loads(sys.stdin.read() or "{}")
@@ -42,6 +55,9 @@ def main():
         print("PARK IT NOW: your very next action is `./ty emergency-park`, alone and in the foreground, before any reply, "
               "look-up or other command. It stops whatever is running, starts the camera warming and sends the scope home. "
               "If it says NOT parked, tell the owner in one line at once: they are standing at the telescope.")
+    elif len(said) < 200 and OVER.search(said) and not NOT_PARK.search(said) and outside():
+        print("If this calls the night off, run `./ty bg night-end -- ./ty schedule end` now, before replying: it works bagged "
+              "or unplugged too, and queues the stacks, the search and the diary by itself.")
     if KEEP_GOING.search(str(payload.get("prompt") or "")):
         print("The owner is asking for work to go on until it is all done. Record it: ./ty jobs --busy-until "
               "HH:MM \"their words\" (the Stop hook then sends you back whenever nothing runs or is queued), "

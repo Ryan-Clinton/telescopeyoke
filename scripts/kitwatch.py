@@ -92,11 +92,17 @@ def main(argv=None):
         print(f"kit recorded {rec['state']}")
         if not args.bagged:         # covered outside: the page stays as it is
             page(args.out)
+        import schedule
+        if args.brought_in and before.get("state") in ("out", "bagged") and schedule.unended():
+            # The night's frames are in and nobody has ended it: bringing the
+            # kit in does (27 December 2026: "as automatic as the night start").
+            schedule.end(asked=True)
+        elif args.bagged and schedule.ended_at():
+            schedule.tidy(say=print, indoors=True)      # covered with the night over: nothing left to watch
         if args.brought_in:
             # Only now, on the person's word that it is in, what was kept
             # running for the kit outside stops: the rain watch, the security
             # camera's watch and the live view (22 December 2026).
-            import schedule
             schedule.tidy(say=print, indoors=True)
         return 0
     if args.status:

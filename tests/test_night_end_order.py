@@ -48,9 +48,6 @@ def test_the_person_is_told_when_the_warm_up_is_done(monkeypatch):
     launched = []
     monkeypatch.setattr(keeper, "running", lambda: True)
     monkeypatch.setattr(jobs, "launch", lambda name, cmd, after=(), **k: launched.append((name, after)) or name + "-id")
-    monkeypatch.setattr(schedule, "keep_sky_scores", lambda: None)
-    monkeypatch.setattr(schedule, "make_pictures", lambda: None)
-    monkeypatch.setattr(schedule, "start_backup", lambda: None)
     monkeypatch.setattr(schedule, "keeper_stop", lambda: ["true"])
     monkeypatch.setattr(kitwatch, "status", lambda: {"state": "out"})
     schedule.release_camera()
@@ -62,7 +59,7 @@ def test_the_person_is_told_when_the_warm_up_is_done(monkeypatch):
 
 
 def _night(monkeypatch, tmp_path, order, at_home=False, sessions=("M31",), parks=True, warms=True,
-           left=(), guiding="stopped"):
+           left=(), guiding="stopped", kit="out"):
     """end() with every device and service stood in for, each logging itself."""
     monkeypatch.setattr(schedule, "ENDED", tmp_path / "night.ended")
     monkeypatch.setattr(schedule, "stop_observing", lambda say=None: order.append("stop steps") or list(left))
@@ -78,7 +75,9 @@ def _night(monkeypatch, tmp_path, order, at_home=False, sessions=("M31",), parks
     monkeypatch.setattr(schedule, "dawn_flats", lambda: order.append("flats") or "Dawn flats started.")
     monkeypatch.setattr(schedule, "rain_due", lambda: None)
     monkeypatch.setattr(schedule, "coming_in_tonight", lambda now=None: None)
-    monkeypatch.setattr(schedule, "tidy", lambda say=None: order.append("tidy"))
+    monkeypatch.setattr(schedule, "tidy", lambda say=None, indoors=False: order.append("tidy indoors" if indoors else "tidy"))
+    monkeypatch.setattr(schedule, "after_the_night", lambda at, say=None: order.append("follow"))
+    monkeypatch.setattr(schedule, "kit_state", lambda: kit)
     monkeypatch.setattr(schedule, "rain_guard", lambda say=None: order.append("rain watch"))
     monkeypatch.setattr(schedule, "tonight", lambda now=None: list(sessions))
     monkeypatch.setattr(schedule, "summary", lambda s: order.append("summary") or "M31, 40 frames")

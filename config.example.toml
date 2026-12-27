@@ -257,3 +257,11 @@ archive = ""
 
 [pictures]
 # host = "desktop"   # an SSH host with Siril 1.4 (docs/picture-workflow.md): picture.py --tonight --on HOST at the night's end
+
+[diary]
+# A diary of your nights, if you keep one: its entries (DATE-*.md), the running notes (DATE.md) and the address an
+# entry has once it is live ({name} is its file's name). The night's end then keeps each entry owed until its page is
+# there (nightafter.py). Left out: no diary is asked for.
+# entries = "~/diary/entries"
+# notes = "~/diary/notes"
+# page = "https://example.org/diary/{name}/"

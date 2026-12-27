@@ -1673,8 +1673,6 @@ def dawn_flats(popen=subprocess.Popen):
                            after=[f"{last}:ended"], why=f"flats at gain {gain}, as tonight's frames were taken", cwd=config.ROOT)
     jobs.launch("keeper-stop", [*keeper_stop(), "--after-job", last], after=[f"{last}:ended"],
                 why="the night's one slow warm-up, after the flats", cwd=config.ROOT)
-    keep_sky_scores()
-    make_pictures(after=[f"{last}:ended"])
     supervisor = (jobs.look(flats_job).get("supervisor"))
     if supervisor:
         FLATS_PID.write_text(str(supervisor), encoding="utf-8")
@@ -1703,7 +1701,7 @@ def ready_to_come_in():
 def release_camera(popen=subprocess.Popen, night=True):
     """The camera keeper, if it holds the camera, told to warm the sensor
     slowly and let it go (in the background: the warm-up takes minutes).
-    `night` False: the night's scores and pictures were already started."""
+    `night` False: the night ended before, and the person was told then."""
     import keeper
     if not keeper.running() and not keeper.recovering():
         return False
@@ -1719,10 +1717,6 @@ def release_camera(popen=subprocess.Popen, night=True):
         jobs.launch("ready-to-come-in", [sys.executable, str(Path(__file__).resolve()), "come-in-check",
                                                   "--since", f"{asked:.0f}"],
                     after=(f"{warm}:ended",), why="tell the person whether the kit can come in", cwd=config.ROOT)
-    if night:
-        keep_sky_scores()
-        start_backup()
-        make_pictures()
     return True
 
 
@@ -1755,48 +1749,6 @@ def come_in_check(since=0, send=None, run=subprocess.run):
     (send or notify.send)(words)
     print(words)
     return words.startswith("Parked")
-
-
-def start_backup():
-    """backup.py as its own job: the night's frames copied to the other computer whatever becomes of the
-    pictures (20 December 2026: six pictures failed; the frames must not wait on them). Never holds the
-    night's end."""
-    if not config.load().get("backup", {}).get("host"):
-        return None
-    try:
-        import jobs
-        return jobs.launch("backup", [sys.executable, str(Path(__file__).with_name("backup.py"))],
-                           why="the night's frames to the backup disk", cwd=config.ROOT)
-    except Exception:                       # noqa: BLE001
-        return None
-
-
-def make_pictures(after=()):
-    """The night's pictures (picture.py --tonight) made on the computer named in config.toml's
-    [pictures] host, after the dawn flats when there are any, so no picture waits for a person to start
-    it. Without a host set, nothing. A failure to start it never holds the night's end."""
-    import jobs
-    host = config.load().get("pictures", {}).get("host")
-    if not host:
-        return
-    try:
-        jobs.launch("pictures", [sys.executable, str(Path(__file__).with_name("picture.py")), "--tonight", "--on", host],
-                    after=list(after), why="the night's pictures, made on " + host, cwd=config.ROOT)
-    except Exception as problem:
-        print(f"The night's pictures were not started: {problem}", file=sys.stderr)
-
-
-def keep_sky_scores():
-    """The night's forecasts scored against what was seen (the camera's
-    stars, the satellite, the radar), kept dated with the scoring code
-    (clouds.py --scores 1 --keep), as the camera is warmed: the night's end.
-    Reads and writes files only; a failure to start it never holds the warm-up."""
-    import jobs
-    try:
-        jobs.launch("sky-scores", [sys.executable, str(Path(__file__).with_name("clouds.py")), "--scores", "1", "--keep"],
-                    why="the night's cloud forecasts against what was seen", cwd=config.ROOT)
-    except Exception as problem:   # never in the way of the warm-up
-        print(f"The night's cloud scores were not kept: {problem}", file=sys.stderr)
 
 
 # What watches the sky or the guide star for a night and has no business
@@ -1873,7 +1825,8 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None, 
     # Out by the record the setup makes (kitwatch.py --out), not by USB:
     # darks and mount work indoors are plugged in too. `present` stays for
     # tests and is no longer the trigger.
-    if kitwatch.status().get("state") != "out":
+    # Nor in the demo: a pretend night end left a real watch running for days (found 27 December 2026).
+    if config.DEMO or kitwatch.status().get("state") != "out":
         return None
     running = [pid for pid, line in processes()
                if any(Path(w.strip('"')).name == "rain.py" for w in line) and "--wake" in line]
@@ -1941,7 +1894,9 @@ def keep_rain_watch(say=print, send=None, processes=None, beat=None):
     return None
 
 
-WATCHERS = ("skywatch.py", "skycam.py", "rain.py", "mountprobe.py", "runwatch.py", "liveview.py")
+WATCHERS = ("skywatch.py", "skycam.py", "rain.py", "mountprobe.py", "runwatch.py", "liveview.py", "brokers.py")
+# The night's servers and the stream: nothing to serve or show once the kit is bagged with the night over, or in.
+SERVERS = {"indimount.py": "serve", "myfp2.py": "serve", "stream.py": "watch"}
 
 
 # Outdoor monitoring and the streams: they stay until the person says the
@@ -1977,8 +1932,11 @@ def tidy(say=print, wait_s=20, indoors=False):
         if not indoors and any(n in OUTDOOR for n in names):
             tell(f"{next(n for n in names if n in OUTDOOR)} (process {pid}): left running, until the telescope is in")
             continue
-        if any(n in WATCHERS for n in names) and pid != os.getpid():
-            found.append((pid, next(n for n in names if n in WATCHERS)))
+        name = next((n for n in names if n in WATCHERS or indoors and SERVERS.get(n) in line), None)
+        if name == "brokers.py" and "--watch" not in line:
+            continue                    # a question asked of the brokers, not the night's watch of them
+        if name and pid != os.getpid():
+            found.append((pid, name))
     for pid, name in found:
         try:
             host.interrupt(pid)
@@ -1999,6 +1957,48 @@ def tidy(say=print, wait_s=20, indoors=False):
                 time.sleep(0.5)
         tell(f"{name} (process {pid}): " + ("NOT confirmed stopped" if alive(pid) else "stopped"))
     return said
+
+
+PUT_AWAY = ("bagged", "in")
+
+
+def kit_state():
+    """Where the kit is by the person's word: "out", "bagged", "in", or None."""
+    try:
+        import kitwatch
+        return kitwatch.status().get("state")
+    except Exception:                       # noqa: BLE001 - never holds the night's end
+        return None
+
+
+def ended_at(now=None):
+    """When the night now over was ended, whoever recorded it; None when it
+    has not been, or went on after it (frames kept since)."""
+    now = now or time.time()
+    try:
+        at = float(ENDED.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None
+    if now - at >= NIGHT_HOURS * 3600 or any(newest > at + 600 for _, frames, newest in tonight(now) if frames):
+        return None
+    return at
+
+
+def unended(now=None):
+    """Whether tonight has kept frames and has not been ended since."""
+    return any(frames for _, frames, _ in tonight(now)) and ended_at(now) is None
+
+
+def after_the_night(at, say=print):
+    """What follows the night ended at `at` (nightafter.py: pictures, stacks,
+    search, scores, backup, diary), queued once each. Why it could not be, or None."""
+    try:
+        import nightafter
+        nightafter.follow(say=say, now=at)
+        return None
+    except (Exception, SystemExit) as problem:      # noqa: BLE001 - never holds the night's end; the guard tries again
+        say(f"what follows the night was NOT queued: {problem}")
+        return f"the stacks and the rest were not queued ({problem})"
 
 
 def night_ended_since(t):
@@ -2063,12 +2063,17 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
        mount: said, and left for a person), and its arrival checked;
     5. only then the night's own watchers tidied (the outdoor ones, the rain
        watch, the security camera and the live view, stay until the person
-       says the kit is in: `kitwatch --in`), the night summed up and the
-       person told.
+       says the kit is in: `kitwatch --in`, or they have already bagged it:
+       then those, the servers and the stream stop here), what follows the
+       night queued (nightafter.py), the night summed up and the person told.
+    It works whatever state the kit is in (27 December 2026: a night called
+    off with the kit bagged and unplugged was never ended, and its stacks
+    and diary were forgotten): recorded in, nothing is moved; a mount not
+    connected is not asked to park, and bagged, that is no fault.
     `asked`: the person ended the night (`schedule.py end`, on their word):
     never dawn flats. Ended by itself at dawn (the guard, the runner): dawn
     flats after the park, unless the scope is being brought in or rain is
-    due. Returns whether it is parked."""
+    due. Returns whether it is parked, or put away with no mount to park."""
     import notify
     send = send or notify.send
     now = now or time.time()
@@ -2111,8 +2116,9 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     elif guiding and guiding != "not running":
         problems.append(f"PHD2: {guiding}")
         mark(f"guiding NOT confirmed stopped: {guiding}")
+    kit = kit_state()
     said = coming_in_tonight(now)
-    bringing_in = asked or bool(said and said.get("when") != "all-night")
+    bringing_in = asked or kit in PUT_AWAY or bool(said and said.get("when") != "all-night")
     sessions = tonight(now)
     # No flats waiting out the night with rain on the radar (17 December
     # 2026: flats were queued with a shower 8 km off and the kit out).
@@ -2128,9 +2134,10 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
         mark("park NOT asked: " + ("an observing process is still running and may command the mount" if left else
                                    "PHD2 is still guiding and would pulse the mount during it"))
     else:
-        state = mount_state(run)
+        state = mount_state(run) if kit != "in" else None
         if state is None:
-            mark("the mount did not answer: not parked")
+            mark("the kit is in: nothing to park" if kit == "in" else "bagged, and the mount is not connected: nothing to park"
+                 if kit == "bagged" else "the mount did not answer: not parked")
             parked = False
         else:
             if not state.get("at_home"):
@@ -2165,13 +2172,18 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
             warming = warm_up(mark, problems)
     # What can wait for the park and the warm-up: the night's own watchers
     # (the outdoor ones stay until the kit is in).
-    tidy(say=say)
+    tidy(say=say, indoors=kit in PUT_AWAY)
     try:
         rain_guard(say=say)
     except Exception as problem:            # noqa: BLE001
         say(f"the rain watch could not be started: {problem}")
+    unqueued = after_the_night(now, say)
+    if unqueued:
+        problems.append(unqueued)
     got = summary(tonight(now))
-    if state is None:
+    if state is None and kit in PUT_AWAY:
+        words = f"Observation is over. Tonight: {got}. The telescope is {kit}."
+    elif state is None:
         words = f"Observation is over. Tonight: {got}. The mount did not answer, so it may not be parked: please check it."
     elif parked:
         words = f"Observation is over. Tonight: {got}. The telescope is parked at home (by its axis readouts)."
@@ -2194,7 +2206,7 @@ def end(say=print, send=None, run=subprocess.run, now=None, home=None, start_fla
     say(words)
     send(words, say=say)
     mark("the person told")
-    return parked
+    return parked or (state is None and kit in PUT_AWAY)
 
 
 def warm_up(mark, problems):
@@ -2331,6 +2343,16 @@ def unmoved(state, now):
     return 0 < gap <= STILL[2] and min(ra, 24 - ra) <= STILL[0] and abs(state["dec_deg"] - last["dec"]) <= STILL[1]
 
 
+def in_the_dark(when):
+    """Whether the Sun was more than 6 degrees down at `when`; yes where the site is not known."""
+    try:
+        import sky
+        from astropy.time import Time
+        return sky.sun_now(config.load()["site"], Time(when, format="unix"))[0] < -6
+    except (Exception, SystemExit):         # noqa: BLE001
+        return True
+
+
 def last_activity():
     """When the telescope was last used for anything that is not a kept
     frame: the guider's heartbeat and logs, a mount probe, the cloud watch's
@@ -2338,8 +2360,7 @@ def last_activity():
     ended a night of guide-scope tests in a clear spell (calibration at
     03:49, guiding at 04:02), parked the mount and warmed the camera, since
     none of that kept a frame."""
-    places = [filepaths.GUIDE, filepaths.GUIDE_RUN_LOG,
-              filepaths.SKY_SEEN, config.DATA / "web" / "latest.jpg"]
+    places = [filepaths.GUIDE, filepaths.GUIDE_RUN_LOG, config.DATA / "web" / "latest.jpg"]
     places += list((config.DATA / "frames" / "guide").glob("*"))
     times = []
     for place in places:
@@ -2347,6 +2368,17 @@ def last_activity():
             times.append(place.stat().st_mtime)
         except OSError:
             pass
+    # The sky's record only by its cameras: the radar's looks go into it too,
+    # every few minutes day and night, and for as long as they counted the
+    # guard never ended a night (found 27 December 2026).
+    try:
+        with open(filepaths.SKY_SEEN, encoding="utf-8") as f:
+            rows = f.readlines()[-300:]
+        seen = [json.loads(row)["t"] for row in rows if '"camera"' in row]
+        if seen and in_the_dark(max(seen)):     # one still watching after dawn holds nothing up
+            times.append(max(seen))
+    except (OSError, ValueError, KeyError):
+        pass
     return max(times, default=0.0)
 
 
@@ -2367,6 +2399,18 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
     except Exception as problem:            # noqa: BLE001 - said; the guard goes on
         say(f"the rain watch could not be started: {problem}")
     now = now or time.time()
+    # A night recorded as ended, by whatever ended it, at any hour: what
+    # follows it is queued if it has not been, and a kit put away has nothing
+    # left watching it.
+    at = ended_at(now)
+    try:
+        going = alive(RUNNER.read_text(encoding="utf-8").strip())
+    except OSError:
+        going = False
+    if at and not going and not (running or busy)():
+        after_the_night(at, say)
+        if kit_state() in PUT_AWAY:
+            tidy(say=say, indoors=True)
     hour = datetime.fromtimestamp(now).hour
     if not MORNING[0] <= hour < MORNING[1]:
         return "not morning"
@@ -2382,17 +2426,11 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
         return "still imaging"
     if now - last_activity() < IDLE_MINUTES * 60:
         return "the telescope was in use within the last half hour"
-    try:
-        ended = now - float(ENDED.read_text(encoding="utf-8")) < NIGHT_HOURS * 3600
-    except (OSError, ValueError):
-        ended = False
+    ended = at is not None
     if ended and not keeper.running():
         return "already ended"
-    try:
-        if alive(RUNNER.read_text(encoding="utf-8").strip()):
-            return "the schedule is running"
-    except OSError:
-        pass
+    if going:
+        return "the schedule is running"
     if (running or busy)():
         return "something is driving the mount or camera"
     # The keeper knows its users; the list of names above only backs it up.
@@ -2407,32 +2445,14 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
         # Its own warm-up was put off (the flats stopped, another job at the camera) and nothing has used it since.
         release_camera(night=False)
         return "already ended; the camera is being warmed and let go"
-    if kit.get("state") == "in":
-        # Brought in (18 December 2026: parked 01:26, in at 01:30, and at
-        # 03:04 the guard alerted that it could not reach the unplugged mount).
-        let_go = release_camera()
-        return "the kit is recorded in" + ("; the camera is being warmed and let go" if let_go else "")
-    state = mount_state(run)
+    # Every other state goes through the one night end, which copes with a kit
+    # brought in or bagged (18 December 2026: parked 01:26, in at 01:30, and
+    # at 03:04 an alert that the unplugged mount could not be reached), one
+    # already home, and a mount that does not answer (said once, never moved).
+    state = mount_state(run) if kit.get("state") not in PUT_AWAY else None
     if state is None or state.get("at_home"):
-        # Parked already (by hand, or a person ended the night), or a mount
-        # that does not answer: nothing to move, but a camera still kept
-        # cold all morning is warmed and let go.
-        let_go = release_camera()
-        why = "the mount did not answer" if state is None else "already at home"
-        if state is None:
-            # Said to the person once (the night then counts as ended, so the
-            # next look says nothing more): never a move, which may not be safe.
-            import notify
-            words = ("The morning guard could not reach the mount: whether the telescope is parked is not known. "
-                     "Please check it." + (" The camera is being warmed slowly, then let go." if let_go else ""))
-            say(words)
-            (send or notify.send)(words, say=say)
-            try:
-                ENDED.parent.mkdir(parents=True, exist_ok=True)
-                ENDED.write_text(str(now), encoding="utf-8")
-            except OSError:
-                pass
-        return why + ("; the camera is being warmed and let go" if let_go else "")
+        end(say=say, send=send, run=run, now=now)
+        return "ended"
     if not unmoved(state, now):
         return "not yet seen tracking unmoved"
     end(say=say, send=send, run=run, now=now)

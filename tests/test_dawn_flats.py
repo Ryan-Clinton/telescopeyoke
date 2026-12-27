@@ -19,8 +19,6 @@ def test_flats_at_the_photometry_gain_come_before_the_warm_up(monkeypatch, tmp_p
     monkeypatch.setattr(schedule, "FLATS_LOG", tmp_path / "log")
     monkeypatch.setattr(schedule, "dawn_filters", lambda: ["B", "G", "R", "L", "Ha"])
     monkeypatch.setattr(schedule, "keeper_stop", lambda: ["keeper"])
-    monkeypatch.setattr(schedule, "keep_sky_scores", lambda: None)
-    monkeypatch.setattr(schedule, "make_pictures", lambda after: None)
     monkeypatch.setattr(schedule, "flats_at_other_gains", lambda: {400: ["L"]})
     schedule.dawn_flats()
     assert [n for n, _, _ in sent] == ["dawn-flats", "dawn-flats-gain400", "keeper-stop"]
