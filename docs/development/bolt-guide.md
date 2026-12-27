@@ -80,6 +80,12 @@ computer's language, eSpeak's nine plain accents before their 936 speakers, a sa
 the same day: "very usefull when the focus is very far out or when focusing the guidescope"): "Speak" there says the stars' HFR after every framing picture,
 with any camera and no focuser needed. Ekos's own star finding loses a ring from about 40 pixels across, or calls it a small star, so with fewer than ten
 stars found the brightest ring is measured as `focus.py` does (`ringsize.cpp`): right on made-up rings 20 to 320 pixels across, quiet on empty skies.
+
+**What goes with it when it is offered** (checked against KStars's own `AGENTS.md` and README, 27 December 2026): two commits, one a feature; the words as
+whole translatable phrases; the ring measured off the screen's thread (0.25 s on 20 megapixels); Qt's speech named in the README and the Debian list; two passages for
+their online manual (branch `ekos-speak` in `~/kstars-dev/docs`, a clone of `kstars-docs-kde-org`); the email and the merge request
+(`~/ryanclinton.uk/notes/2026-12-26/kstars-voice-draft.md`, `kstars-voice-merge-request.md`). Still to do before a merge request: pictures of both boxes, and
+the owner trying this version, as their rules want it tested by its author first. The style check is `~/kstars-dev/astyle-env`. The other four pieces have not had this check.
 On about 150 real pictures in focus some bright stars with haloes read as rings; Ekos finds many stars in such pictures, and then its own figure is said.
 No real picture from far out of focus was kept to try it on. `./ty boltsim --focus`: 19, 10, 4.3, 2.5, 1.5 coming in, 2.5 past it. This branch has not been on the real mount. One build tree serves every branch: `git switch` and build
 before `./ty kstarsdev install`. Nothing is sent without the owner's word.
