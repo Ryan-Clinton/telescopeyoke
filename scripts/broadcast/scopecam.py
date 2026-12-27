@@ -2,11 +2,8 @@
 
 Shown only once [stream] camera_crop in config.toml says which part of the
 picture is the telescope: [left, top, right, bottom] as shares of the
-picture once it is turned (camera_turn, 0 or 180). Everything outside it (the
-house's doors and windows) is cut off as the feed is read, so it never
-reaches the stream. A window left inside the crop is painted black as the
-feed is read: camera_hide, a list of [left, top, right, bottom] as shares of
-the cropped picture.
+picture once it is turned (camera_turn, 0 or 180). The whole picture
+is [0, 0, 1, 1]. Nothing in it is hidden (the owner, 27 December 2026).
 
 One ffmpeg reads the feed on its own thread, without sound. Nothing waits for
 it, and it never touches the camera's lights: a picture too dark to show the
@@ -41,19 +38,17 @@ def settings():
     if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
         return None
     return {"crop": (left, top, right, bottom), "turn": int(found.get("camera_turn", 0)),
-            "hide": [tuple(float(v) for v in box) for box in found.get("camera_hide", [])],
             "feed": "sub" if found.get("camera_feed") == "sub" else "main"}
 
 
 WAITING = config.DATA / "cache" / "stream-waiting.json"
-WINDOW, WINDOWS = 150, 0.0005   # a lit window: more than this share of the picture above this level of 255
-TURNED, SETTLE_S = 10, 8        # a patch of sky this many levels from its average: the camera turning; held back so long
+TURNED = 10                 # a patch of the picture this many levels from its average: the camera is turning
 
 
 def waiting():
     """The sky by this camera while the stream waits for it to clear, as settings() gives a view, or None: asked for
     with ./ty stream waiting (the owner, 26 December 2026: "broadcast the security cam and say waiting for the sky
-    to clear"). Its crop holds sky alone, on the camera's "sky" framing. Only while the kit is recorded bagged: once it
+    to clear"). Only while the kit is recorded bagged: once it
     is out again the telescope has the stream."""
     import kitwatch
     found = records.read(WAITING, None) if WAITING.exists() and kitwatch.status().get("state") == "bagged" else None
@@ -64,9 +59,7 @@ def filters(s, size=SIZE, fps=FPS):
     left, top, right, bottom = s["crop"]
     turn = "hflip,vflip," if s["turn"] == 180 else ""
     return (f"fps={fps},{turn}crop=iw*{right - left:.4f}:ih*{bottom - top:.4f}:iw*{left:.4f}:ih*{top:.4f},"
-            f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]}"
-            + "".join(f",drawbox=x={round(a * size[0])}:y={round(b * size[1])}:w={round((c - a) * size[0])}"
-                      f":h={round((d - b) * size[1])}:color=black:t=fill" for a, b, c, d in s.get("hide", ())))
+            f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]}")
 
 
 def command(source, s, size=SIZE, one=False):
@@ -88,8 +81,6 @@ def _source(feed):
 
 
 class ScopeCam:
-    hides = False           # a picture that is not useful is never kept (SkyView)
-
     """The newest picture of the telescope while `wanted`. `picture(now)` is
     it, or None when there is none worth showing."""
 
@@ -139,8 +130,6 @@ class ScopeCam:
                 if self.useful(picture):
                     self.lit_at, self.told = now, None
                     self.newest, self.at = self.shown(picture), now
-                elif self.hides:
-                    self.newest = None
                 else:
                     self.newest, self.at = picture, now
                 if now - max(began, self.lit_at) > DARK_S:
@@ -225,24 +214,19 @@ def patches(picture, n=58):
 
 
 class SkyView(ScopeCam):
-    """The night sky for the waiting screen: the last seconds averaged, so faint stars stand out of the grain, and
-    brightened. A picture with a lit window in it, or unlike the last ones, is withheld at once and until SETTLE_S
-    after: the camera is being turned (26 December 2026: a window's edge was on air for two seconds)."""
-    hides = True
+    """The waiting screen's picture: the last seconds averaged, so faint stars stand out of the grain, and
+    brightened. The average starts afresh when the view changes (the camera turning), so nothing smears."""
 
     def __init__(self, s, **more):
         super().__init__(s, **more)
-        self.mean, self.turned_at = None, 0.0
-        self.useful, self.shown = self.dark_sky, self.brightened
-
-    def dark_sky(self, picture):
-        lit = float((picture[::4, ::4].max(axis=2) > WINDOW).mean()) > WINDOWS
-        if lit or (self.mean is not None and np.abs(patches(picture) - patches(self.mean)).max() > TURNED):
-            self.mean, self.turned_at = None, time.time()
-        return time.time() - self.turned_at > SETTLE_S
+        self.mean = None
+        self.useful, self.shown = (lambda picture: True), self.brightened
 
     def brightened(self, picture):
-        self.mean = picture.astype(np.float32) if self.mean is None else self.mean + 0.1 * (picture - self.mean)
+        if self.mean is None or np.abs(patches(picture) - patches(self.mean)).max() > TURNED:
+            self.mean = picture.astype(np.float32)
+        else:
+            self.mean = self.mean + 0.1 * (picture - self.mean)
         return np.clip((self.mean - np.median(self.mean[::8, ::8])) * 3 + 55, 0, 255).astype(np.uint8)
 
 

@@ -35,29 +35,17 @@ def test_the_director_waits_whatever_ran_last(asked, monkeypatch):
     assert director.update({}, 1)["programme"] == "nebula"
 
 
-def test_a_lit_window_is_never_kept():
+def test_nothing_in_view_is_hidden_and_a_turn_does_not_smear():
     view = scopecam.SkyView({"crop": (0, 0, 1, 1), "turn": 180, "feed": "main"})
     night = np.full((870, 1274, 3), 12, np.uint8)
-    assert view.dark_sky(night) and view.brightened(night).mean() > 40
     window = night.copy()
-    window[400:480, 600:660] = 250
-    assert not view.dark_sky(window) and view.hides
-    assert not view.dark_sky(night)             # not at once either: the camera may still be turning
-
-
-def test_the_camera_starting_to_turn_is_held_back_and_a_star_is_not():
-    view = scopecam.SkyView({"crop": (0, 0, 1, 1), "turn": 180, "feed": "main"})
-    night = np.full((870, 1274, 3), 12, np.uint8)
+    window[200:600, 600:900] = 250
     view.brightened(night)
-    star = night.copy()
-    star[300:304, 300:304] = 140
-    assert view.dark_sky(star)
-    glow = night.copy()
-    glow[300:500, 1200:] = 60
-    assert not view.dark_sky(glow) and view.mean is None
+    assert view.useful(window) and view.brightened(window)[400, 700, 0] == 255      # shown at once
+    assert view.brightened(night)[400, 700, 0] == 55                                # and gone at once
 
 
-@pytest.mark.parametrize("crop", [None, "0,0,2,1", "0.5,0,0.4,1", "a,b,c,d"])
+@pytest.mark.parametrize("crop", ["0,0,2,1", "0.5,0,0.4,1", "a,b,c,d"])
 def test_a_bad_crop_is_refused(crop):
     with pytest.raises(SystemExit):
         stream.waiting_screen("on", crop)

@@ -1831,7 +1831,7 @@ def youtube_end(say=print, st=None, end=None):
 
 
 def waiting_screen(word, crop=None, say=print):
-    """./ty stream waiting on --crop L,T,R,B | off: the sky by the security camera while the stream waits for it to
+    """./ty stream waiting on [--crop L,T,R,B] | off: the sky by the security camera while the stream waits for it to
     clear (scopecam.SkyView). It starts and stops no stream: a running one takes it up within seconds."""
     from broadcast import scopecam
     if word == "off":
@@ -1839,12 +1839,12 @@ def waiting_screen(word, crop=None, say=print):
         say("the waiting screen is off")
         return 0
     try:
-        left, top, right, bottom = (float(v) for v in (crop or "").split(","))
+        left, top, right, bottom = (float(v) for v in (crop or "0,0,1,1").split(","))
         good = 0 <= left < right <= 1 and 0 <= top < bottom <= 1
     except ValueError:
         good = False
     if word != "on" or not good:
-        raise SystemExit("./ty stream waiting on --crop LEFT,TOP,RIGHT,BOTTOM (shares of the picture), or off")
+        raise SystemExit("./ty stream waiting on [--crop LEFT,TOP,RIGHT,BOTTOM] (shares of the picture), or off")
     import records
     records.write(scopecam.WAITING, {"crop": [left, top, right, bottom], "turn": 180, "since": time.time()})
     say("the waiting screen is on: the sky by the security camera, whenever the stream runs")
@@ -1858,7 +1858,7 @@ def main(argv=None):
                              "youtube-login", "youtube-end", "conversation", "waiting"])
     ap.add_argument("service", nargs="?", help="with key: whose key it is; with conversation: this, a session's ID, "
                     "hide, show or off; with waiting: on or off")
-    ap.add_argument("--crop", help="with waiting on: the part of the security camera's sky view that is sky alone, "
+    ap.add_argument("--crop", help="with waiting on: the part of the security camera's picture to show (all of it), "
                     "left,top,right,bottom as shares of the picture the right way up")
     ap.add_argument("--to", help="with watch: stream into this file instead, to try it")
     ap.add_argument("--tonight", action="store_true",
