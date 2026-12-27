@@ -611,7 +611,7 @@ and `./ty focus --auto` run in it (job 33).
 
 ## Deferred or legacy
 
-### The channel's old streams, edited and put up again (under way, 27 December 2026)
+### The channel's streams, edited and put up again (under way, 27 December 2026)
 
 The owner's routine, a night at a time, working backwards: "download edit get approval upload delete working files make
 long video private". So: fetch the night's streams to `cache/recording/ID/`; make one video of them (`./ty stream edit`,
@@ -623,8 +623,11 @@ How the edit is made: [streaming.md](../streaming.md#editing-the-recording-after
 (`look.sh`, `dig.py`, `talk.py`, `unread.py`); its `nights.json` lists the 93 streams by night, 26 nights in all.
 Good pictures only: no setting up, focusing, alignment or test screens, and no second run of the same target (the owner
 of 1 December's first cut: "a lot of nonsense in that one").
-Done: 26, 20, 16, 5 and 1 December, 28, 22, 21, 20, 19, 4 and 3 November; 3 and 2 December, 18, 17, 16, 15, 8 and 7 November had nothing worth keeping, so they were scrapped (made private).
-Next: 2 November, then further back. `finish.sh` there does the steps after approval, `get.sh` fetches and sorts a night, `scrap.sh` puts away one with nothing in it.
+The old streams are all done (27 December 2026): 93 streams over 26 nights, all private; 16 nights have an edit up, and
+10 had nothing worth keeping. What is left is each new night's stream, by the same routine, cut from its log
+(`cache/stream-log.jsonl`): the first one also shows whether the log, and the stream without its rolling line, work as
+meant. `finish.sh` does the steps after approval, `get.sh` fetches and sorts a night, `scrap.sh` puts away one with
+nothing in it.
 
 ### Deferred until January 2027: Dec, the end plug a tiny step tighter (from 11 December 2026)
 
