@@ -8,6 +8,9 @@ rules and they change: read them again before offering anything (<https://github
 - [ ] One logical change on their newest master, following the driver's own patterns.
 - [ ] Every command to a device comes from the maker's protocol or a real log, named in the pull request; never a guess.
 - [ ] Nothing moves or powers up on connecting, loading settings or polling. Failure, abort and timeout are handled.
+- [ ] A change made in several writes says what happens when one of them fails: put back and read back, or the user told what to do. A lost
+      reply does not mean the command was not carried out.
+- [ ] A safety check asks the device now. A driver's own "is it moving" may be an earlier reading (EQMod's: up to half a second).
 - [ ] Properties are never removed, renamed or given another meaning. INDI's standard ones first.
 - [ ] **The driver's version goes up with any change in behaviour**, the same in the driver and its XML.
 - [ ] No warnings; every driver that shares the code still builds.
@@ -16,10 +19,14 @@ rules and they change: read them again before offering anything (<https://github
 - [ ] A licence line in every new file, with its real author.
 
 ## Tests
-- [ ] An automated test without the device, seen to fail without the change; a private server, port and settings folder.
+- [ ] An automated test without the device, seen to fail without the change and with each safeguard taken out; a private server, port and
+      settings folder, `DEVICE_AUTO_SEARCH` off, and no fixed waits.
+- [ ] It runs on a fake device that records the commands, and asserts on those sent and those that must not be. A driver's own simulator
+      can't fail, so it can't show what a failure does.
 - [ ] **A person's test on the real device, that version, before the pull request is opened**, for anything that changes what is sent to it.
       A simulator does not count. Never "tested on hardware" unless a person did it and said so.
-- [ ] The request states: model, firmware, connection, computer, INDI version, what was done and seen, and what was **not** tested.
+- [ ] The request states: model, firmware, connection, computer, INDI version, what was done and seen, and what was **not** tested, every driver
+      that shares the code by name. The exact build, test and style commands are kept with their results.
 
 ## Documentation
 - [ ] A request to `indilib/drivers-docs` (our clone: `~/kstars-dev/drivers-docs`) for anything a user sees, with the page's `version`, and the
@@ -33,3 +40,13 @@ rules and they change: read them again before offering anything (<https://github
 ## Where the driver piece stands
 "This is home" (`set-home` in `~/kstars-dev/eqmod/up`), 27 December 2026: checked against this list. The request, with the test on the mount
 as a table, is `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. Left: that test, on the owner's mount.
+
+Put right that evening: pressed just as a move began, the first version set RA's home and not Dec's, as the driver's "standing still" was an
+earlier reading; both motors are asked now, and one axis failing puts both back. Old syncs and alignment points are cleared rather than
+warned about. Built and tried with (from `~/kstars-dev/eqmod`, all exit 0):
+
+    ./build18.sh                                                        four drivers, no warnings; AHP GT apart, in build-ahp
+    python3 up/indi-eqmod/test/set_home.py build18/indi_eqmod_telescope 19 checks, 20 s; also reconnect_no_motion.py, park_guide_pulse.py
+    ./mutants.sh                                                        the test fails with each of eight safeguards taken out
+    check-codestyle.sh FILE origin/master                               the four C++ files
+    ./ty indimount sim                                                  TelescopeYoke's own checks of that build, all ok
