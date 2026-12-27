@@ -14,10 +14,12 @@ It runs shut off from the real INDI server and Ekos's settings (ekospolar.py's
 seal), in a home folder of its own. No mount, no camera.
 """
 import argparse
+import contextlib
 import json
 import math
 import os
 import re
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -163,7 +165,10 @@ def align(pretend, learn, east=False, spoken=False, aloud=False, voice=None, win
         live.tell("polar_refresh", value=2)
         if window:
             say("KStars is open at the live numbers, Speak not ticked. Close it to end")
-            return ekos.kstars.wait()
+            started_by = os.getppid()       # the job stopped: another parent, and KStars is closed below
+            while ekos.kstars.poll() is None and os.getppid() == started_by:
+                time.sleep(1)
+            return 0
         if not spoken:          # the numbers alone need no bolt guide
             at, (text, ask) = live.wait(asked, 60, at, "its first instruction")
         if learn:
@@ -239,6 +244,12 @@ def main():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
     ekospolar.prepare(config.example()["site"], HOME)
+    book = HOME / ".var/app" / ekospolar.APP / "data/kstars/userdb.sqlite"
+    if args.window and book.exists():       # with only one profile Ekos opens a welcome wizard over everything
+        with contextlib.closing(sqlite3.connect(book)) as db, db:
+            if db.execute("select count(*) from profile").fetchone()[0] == 1:
+                db.execute("insert into profile (name, host, port, autoconnect, guidertype, indihub, portselector, driversource) "
+                           "values ('No wizard', 'localhost', 7624, 0, 0, 0, 0, 'system')")
     failed = ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME)
     if args.voice and not args.spoken:
         failed = failed or ekospolar.sealed([*sys.argv[1:], "--again"], Path(__file__).resolve(), HOME)
