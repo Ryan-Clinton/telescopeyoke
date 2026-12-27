@@ -77,6 +77,8 @@ def frames_of(name, band):
     when one is asked for."""
     groups = {}
     for session in sorted((config.DATA / "frames" / stacking.folder_name(name)).glob("2*")):
+        if (session / "not-for-pictures").exists():
+            continue                                 # its text is the reason (stitch.py honours it too)
         bad = turned_down(session)
         for light in sorted(p for p in session.glob("light-*.fits") if p.name not in bad):
             head = fits.getheader(light, 1)

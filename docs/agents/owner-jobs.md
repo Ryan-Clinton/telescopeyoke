@@ -19,7 +19,9 @@ In order of use: [the next clear night](#the-next-clear-night), [by day with the
 ## The next clear night
 
 - **IC 405 (the Flaming Star), gain 800, 120 s, guided** (called off for rain, 27 December 2026): SII 15 frames kept (30 of 150 min),
-  Ha 39 kept (78 of 150 min). Then flats at gain 800 in Ha and SII, not yet taken.
+  Ha 39 kept (78 of 150 min). With 8 min of 16 December, Ha is 86 min. OIII at gain 800: none that can be used
+  (17 December's 30 min was aimed 26' east of the nebula, marked `not-for-pictures`), so OIII starts from nothing, moonless.
+  The gain-800 picture so far: `./ty picture IC405 --gain 800 --palette SHH --sky 1 --on desktop` (sent to the owner, 27 December). Then flats at gain 800 in Ha and SII, not yet taken.
 - **The mount's old count** (the session's job, nothing for the owner): the tube was put home by hand on 27 December.
   Read `./ty mount status` before any move, then polar and true home as in every setup.
 - **`./ty emergency-park` on the real mount**, once, with a run going: proven only in the demo so far.
