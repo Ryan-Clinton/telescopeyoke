@@ -24,8 +24,10 @@ import sqlite3
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import config
+import ekosmount
 import ekospolar
 import kstarsdev
 import skylineexport
@@ -191,10 +193,14 @@ def focusing(voice, say=print):
                 elif said := re.search(r'Ekos says: "([^"]+)"', line):
                     got.append(said[1])
             heard_at.append(got[-1] if got else None)
+            if away == 12000:       # as the sweep on the real focuser keeps one at each place
+                kept = ekosmount.keep_picture(SimpleNamespace(home=HOME, live=ekos.live), best + away, {"at": time.time()},
+                                              folder=HOME / "sweep-pictures")
+                say(f"  a picture kept: {kept}")
             say(f"  {away:+6d} from the best place: {', '.join(got) or 'nothing said'}")
         ekos.live.tell("focus_stop")
         sizes = [float(words) if re.fullmatch(r"[\d.]+", words or "") else None for words in heard_at]
-        good = None not in sizes and sizes[:5] == sorted(sizes[:5], reverse=True) and sizes[5] > sizes[4]
+        good = kept and None not in sizes and sizes[:5] == sorted(sizes[:5], reverse=True) and sizes[5] > sizes[4]
         say("focus by ear works" if good else "focus by ear does NOT work")
         return 0 if good else 1
     finally:

@@ -272,6 +272,7 @@ def test_a_sweep_by_ear_goes_through_focus_and_ends_where_it_began_going_in(monk
         for _ in range(2):
             heard.append(f"{3 + abs(places[-1] - 12000) / 50:.1f}")
     monkeypatch.setattr(ekosmount, "follow", follow)
+    monkeypatch.setattr(ekosmount, "keep_picture", lambda *a: "kept")
 
     def run():
         return ekosmount.sweep(None, None, None, heard, kept, lambda text: None)
@@ -281,6 +282,29 @@ def test_a_sweep_by_ear_goes_through_focus_and_ends_where_it_began_going_in(monk
     else:
         assert run()
     assert places[0] > 12000 and places[-2:] == [12000 + ekosmount.FROM_OUT, 12000] and kept["back"] and not forgotten
+
+
+@pytest.mark.parametrize("comes", [True, False])
+def test_a_sweep_keeps_a_picture_at_each_place(monkeypatch, tmp_path, comes):
+    from types import SimpleNamespace
+    folder = tmp_path / ".var/app" / ekosmount.ekospolar.APP / "data/kstars/autofocus/2026-12-27"
+    folder.mkdir(parents=True)
+    (folder / "old.fits").write_text("an older one")
+    told = []
+
+    def tell(command, **settings):
+        told.append(command)
+        if comes and command == "focus_capture":
+            (folder / "new.fits").write_text("a picture")
+    monkeypatch.setattr(ekosmount.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(ekosmount.config, "DATA", tmp_path / "data")
+    session, result = SimpleNamespace(home=tmp_path, live=SimpleNamespace(tell=tell)), {"at": 1798000000.0}
+    kept = ekosmount.keep_picture(session, 14400, result, seconds=0.2)
+    assert told == ["focus_stop", "focus_capture", "focus_loop"] and (folder / "old.fits").exists()
+    if comes:
+        assert kept.name == "1798000000-14400.fits" and kept.read_text() == "a picture" and result["pictures"] == [(14400, str(kept))]
+    else:
+        assert kept is None and "pictures" not in result
 
 
 @pytest.mark.parametrize("words, good", [

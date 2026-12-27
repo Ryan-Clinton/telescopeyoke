@@ -42,6 +42,9 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 - [ ] Nothing tells a hand what to do while a motorized corrector is at work.
 - [ ] Stop and abort end what is said, shown and awaited; a result that comes late is dropped.
 - [ ] A device that goes away half way, and a number that is not one, end it safely, with a test.
+- [ ] What failed costs nothing more: no work is done for a voice, a device or a file that is gone, and it is tried again.
+- [ ] A thing measured on one star is tried with several in the image, and with one cut off by its edge.
+- [ ] Where the optional part is missing (built without it, KStars's Flatpak), a test says it stays off, and the description says so.
 - [ ] What fails is told in the module's log, not only the debug log: no voice, a file not saved.
 - [ ] What belongs to all of Ekos is not taken from each optical train's own settings.
 - [ ] The manual's passage and the description are where a reviewer can read them (`NAME-papers` in the private review repository).

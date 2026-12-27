@@ -648,7 +648,8 @@ def sweep(session, scope, seen, heard, result, say):
             heard.clear()
             follow(session, scope, 0.75, seen, lambda: len(heard) >= 2)
             result["places"].append((began + away, heard[-1] if heard else None))
-            say(f"  {away:+5d} from the start: {', '.join(heard) or 'nothing said'}")
+            picture = keep_picture(session, began + away, result)
+            say(f"  {away:+5d} from the start: {', '.join(heard) or 'nothing said'}" + ("" if picture else "; no picture kept"))
     finally:
         back = ekos.indi_go(began + FROM_OUT) and ekos.indi_go(began)
         result["back"] = back
@@ -660,6 +661,32 @@ def sweep(session, scope, seen, heard, result, say):
     good = falls_and_rises([words for _, words in result["places"]])
     say("the spoken numbers fall to focus and rise past it" if good else "the spoken numbers do NOT lead to focus")
     return good and back
+
+
+def keep_picture(session, place, result, seconds=60, folder=None):
+    """One picture at this place of the focuser, kept with its count: real stars from far out to try the ring measure on. Ekos
+    keeps none while it loops, so it stops for a single one, and goes on."""
+    taken = session.home / ".var/app" / ekospolar.APP / "data/kstars/autofocus"
+    before, end = set(taken.rglob("*.fits")), time.monotonic() + seconds
+    session.live.tell("focus_stop")
+    time.sleep(1)
+    session.live.tell("focus_capture")
+    new, size = None, -1
+    while time.monotonic() < end:
+        time.sleep(0.5)
+        new = next(iter(set(taken.rglob("*.fits")) - before), None)
+        if new and new.stat().st_size == size:          # written to its end
+            break
+        size = new.stat().st_size if new else -1
+    session.live.tell("focus_loop")
+    if not new:
+        return None
+    kept = (folder or config.DATA / "frames/focus-sweeps") / time.strftime("%Y%m%d", time.localtime(result["at"])) / \
+        f"{int(result['at'])}-{place:05.0f}.fits"
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(new, kept)
+    result.setdefault("pictures", []).append((place, str(kept)))
+    return kept
 
 
 def falls_and_rises(words):

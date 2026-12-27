@@ -27,7 +27,7 @@ A short gap takes them from the top; what is left waits for the next. Setup is a
 
 | | Test | Hands | It passes when |
 |---|---|---|---|
-| 1 | **Spoken focus, main telescope.** The motor takes the focuser out in steps and back through focus while Ekos speaks | none, listen | The numbers fall going in and rise past focus, it speaks from as far out as it can measure (note the count), and its smallest is where Ekos's own focus lands |
+| 1 | **Spoken focus, main telescope.** The motor takes the focuser out in steps and back through focus while Ekos speaks | none, listen | The numbers fall going in and rise past focus, it speaks from as far out as it can measure (note the count), and its smallest is where Ekos's own focus lands. A picture is kept at each place, with the focuser's count, in `frames/focus-sweeps/`: they are the real stars the ring measure is tried on. Run twice, to see that it repeats |
 | 2 | **Spoken focus, guide scope.** Focused by ear from well out | the guide scope's focus | PHD2's star width after is no worse than before |
 | 3 | **Learned bolts.** Three pictures, then half turns by the printed dials, the left-right pair first: it has never been learned. Then turns by amount | the bolts | It gives a figure for both pairs, and the first turn it asks for afterwards lands within a quarter of what it said |
 | 4 | **Drift.** Three new pictures, away from the pole, then the guide left following at once for 10 minutes. Its log says how far the mount itself moved | none: hands off from the third picture | Neither figure moves by more than 1' (without the fix the left-right one crept 0.18' a minute, and once ran 46' in the first two minutes) |
