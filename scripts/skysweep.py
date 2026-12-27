@@ -205,7 +205,7 @@ def sweep(args, folder):
                             say(f"{path.name} did not arrive ({problem}): asked again")
                     fresh.replace(path)
                     before = folder / (have(row)[-2] if col else have(row - 1)[-1]) if col or row else None
-                    if before and np.abs(grey(path) - grey(before)).mean() < SAME:
+                    if before and same_view(before, path):
                         path.unlink()
                         if not col:                   # a row snakes back from where the last ended: the tilt went nowhere
                             say(f"tilt's end reached after {row} rows")
@@ -228,6 +228,15 @@ def sweep(args, folder):
             for left in folder.glob("*.part"):
                 left.unlink()
             cam.logout()
+
+
+def same_view(a, b):
+    """Whether the camera has not turned between two pictures. The things in the view say so: moving cloud alone
+    changes the greys by more than SAME (27 December 2026: 3.3 to 3.9 at the end of the travel, six pictures over)."""
+    if np.abs(grey(a) - grey(b)).mean() < SAME:
+        return True
+    moved = shift(a, b)
+    return moved is not None and max(map(abs, moved)) < 0.03
 
 
 def place_in_row(name):

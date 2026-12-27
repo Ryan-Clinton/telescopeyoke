@@ -44,6 +44,7 @@ def views(folder, monkeypatch, drops):
     monkeypatch.setattr(reolink, "Camera", Cam)
     monkeypatch.setattr(reolink, "PTZ_LOCK", folder.parent / "steer.lock")
     monkeypatch.setattr(skysweep.time, "sleep", lambda s: None)
+    monkeypatch.setattr(skysweep, "shift", lambda a, b: None)      # flat pictures: their grey says which view
     Cam.pan = Cam.tilt = Cam.calls = 0
     Cam.drops = drops
     folder.mkdir()
@@ -68,3 +69,11 @@ def test_a_sweep_that_stopped_goes_on_from_its_last_picture(tmp_path, monkeypatc
         (folder / name).unlink()
     monkeypatch.setattr(type(folder), "mkdir", lambda *a, **k: None)
     assert views(folder, monkeypatch, ()) == whole
+
+
+def test_moving_cloud_at_the_travels_end_is_still_the_same_view(tmp_path, monkeypatch):
+    for name, level in (("a", 100), ("b", 104)):
+        Image.fromarray(np.full((120, 160), level, np.uint8)).save(tmp_path / name, "JPEG")
+    for moved, same in (((0.0, 0.01), True), ((0.42, -0.1), False), (None, False)):
+        monkeypatch.setattr(skysweep, "shift", lambda a, b, moved=moved: moved)
+        assert skysweep.same_view(tmp_path / "a", tmp_path / "b") is same
