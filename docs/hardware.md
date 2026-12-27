@@ -129,7 +129,7 @@ found. Something showing on USB is only "seen".
 | Python 3.11 to 3.14 | ✅ Runs on Ubuntu |
 | Windows 10 and 11 | ⚠️ The demo runs with no hardware. The camera has taken frames on Windows 11, indoors. No mount has been driven from Windows, and camera and mount have not been used together there. |
 | SynScan Wi-Fi adapter (no handset) | ✅ on the author's EQ3 Pro, on the home router: plate-solved GoTos, home found, whole nights (19 November to early December 2026). Other mounts untried |
-| EQDIR lead (no handset) | ✅ on the author's EQ3 Pro since 9 December 2026, through the project's own link: polar alignment, home, GoTos and patrols on 14 and 16 December. ⚠️ Through INDI's EQMod: one guided run with PHD2, 17-18 December. Other mounts and leads untried |
+| EQDIR lead (no handset) | ✅ on the author's EQ3 Pro since 9 December 2026, through the project's own link: polar alignment, home, GoTos and patrols on 14 and 16 December. ⚠️ Through INDI's EQMod: guided by PHD2 on 17-18 and 26 December. Other mounts and leads untried |
 | EQ5, HEQ5, EQ6 with a SynScan handset | ⚠️ Untested. Likely: same serial protocol. |
 | Other INDI cameras | ⚠️ Untested. Likely for mono or RGGB colour sensors: set the driver and sensor size in `config.toml`. |
 | Other telescopes | Set the focal length in `config.toml`. |

@@ -69,7 +69,8 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 ### PHD2 guiding
 
-- PHD2 guiding, next clear night (from 17 December's log, `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-17_233024.txt`): RA was 6.4" RMS over 193 settled frames (4.2" without six early outliers), against 1.22" RMS from the native guider on 1-2 December, at the same 4.77"/px. Dec was 3.6" RMS, with 99 south and 18 north pulses under Dec mode Auto. Before any mechanical change, in this order: (1) PHD2's Guide Assistant, which measures RA periodic error and drift unguided, plus Dec backlash; (2) RA guided with Dec off; (3) Dec one way only (south or north, by the drift the Guide Assistant measures). Separate mechanics from settings, calibration and cloud first.
+- PHD2 guiding, next clear night. Newest figures: 26 December, RA 1.3 to 2.2" at the 2 s exposure, 3.4 to 4.2" before it
+  ([record](../nights/2026-12-26/guiding.md)). What follows is from the first night (17 December's log, `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-17_233024.txt`): RA was 6.4" RMS over 193 settled frames (4.2" without six early outliers), against 1.22" RMS from the native guider on 1-2 December, at the same 4.77"/px. Dec was 3.6" RMS, with 99 south and 18 north pulses under Dec mode Auto. Before any mechanical change, in this order: (1) PHD2's Guide Assistant, which measures RA periodic error and drift unguided, plus Dec backlash; (2) RA guided with Dec off; (3) Dec one way only (south or north, by the drift the Guide Assistant measures). Separate mechanics from settings, calibration and cloud first.
 
 - `shoot.py`'s stage history calls the guider "native" when `[guider] backend` is unset, though PHD2 is the only guider and
   nothing else reads that setting (22 December 2026). One line in `record` of a run's stages; needs the qualification finished, as code is held for it.
@@ -351,6 +352,13 @@ going down about 3 GB a day). It stops everything in WSL, so it is done when the
 the commands are in that README.
 
 ### Faults in what is in use now
+
+- **EQMod from 1.2 to 1.7** (27 December 2026): ours can restart an interrupted GoTo by itself at the next connect, and can say parked
+  with Dec stopped short by a guide pulse ([why](../roadmap.md#handing-work-to-established-software)). "Set home" goes into
+  `ExecuteHomeAction`. The session with the KStars changes already has the 1.7 source in `~/kstars-dev/eqmod/up`: ask it before starting.
+  Its simulator first, then the mount powered at home. Until then: after any disconnect with a GoTo under way, `./ty mount stop` before
+  anything else, and PHD2 stopped before a park.
+- **INDI from 1.9.9 to 2.2.6** for the server, the focuser and the guide camera's shim, after EQMod: each tried by day before a night.
 
 - `./ty focus --check` calls every good focus soft: on 26 December HFR 1.93 and 1.85 just after Ekos focused, "against 1.13 usually", and the
   same after the 19:43 focus (1.82 against 1.12). `usual_best()` takes Ekos's figures (`best_arcsec`, 1.64" that evening), but the check

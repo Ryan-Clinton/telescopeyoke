@@ -12,7 +12,7 @@ as not yet done):
   house measured by the telescope ([Skyline](skyline.md)).
 - Filter focus offsets measured by Ekos and made readable here (nothing reads them
   yet), so the narrowband filters can be used without "focus as is".
-- PHD2's guiding understood and improved (RA 6.4" RMS on its first night), then a whole night of it, then in normal use, tuned with its own tools ([Autoguiding](autoguiding.md)).
+- PHD2's guiding understood and improved (RA 6.4" RMS on its first night; 1.3 to 2.2" in the last stretch measured on 26 December), then a whole night of it, then in normal use, tuned with its own tools ([Autoguiding](autoguiding.md)).
 - An imaging run refocusing itself through Ekos, the camera cold throughout (a focus between runs did it on 20 December 2026).
 - A known nova recovered from this rig's own frames; a transit timed
   against its prediction, with `shoot.py --hold` on the real mount.
@@ -36,11 +36,13 @@ point 4): what is owed is finished on the setup that works before a trial puts i
 
 | Part | Goes to | Can be tried now | Switched over when | Then removed |
 |---|---|---|---|---|
-| Guiding, focus | PHD2, Ekos | PHD2 in use since 22 Dec 2026; the native guider retired | whole nights guided (the focus handover: proven 20 December 2026) | the native guider (retired) |
-| Camera kept cold, exposures | INDI's driver, Ekos the only one to expose | on hold: INDI has not cooled the 183M gently once (below); Ekos Capture passed warm | a newer driver cools it gently, the bench check passes and a whole night has run on it | `keeper.py`, the handover in `ekos.py`; `altair.py` last |
+| Guiding, focus | PHD2, Ekos | both in use; PHD2 guided about 2 h 45 min on 26 December 2026, in stretches | whole nights guided (the focus handover: proven 20 December 2026) | the native guider: gone since 22 December |
+| Camera kept cold, exposures | INDI's driver, Ekos the only one to expose | KStars's newer driver (2.2.6) has held the camera cold through Ekos's focuses since 20 December; cooling from warm with it is not tried. INDI 1.9.9 never cooled gently (below). Ekos Capture passed warm | a newer driver cools it gently, the bench check passes and a whole night has run on it | `keeper.py`, the handover in `ekos.py`; `altair.py` last |
 | An ordinary filter run | Ekos Capture | indoors, with the camera and wheel | guiding, focus and camera above are switched | the exposure, filter, refocus and dither code in `shoot.py`, `filters.py`, `refocus.py`, `sxwheel.py` |
-| Polar alignment's measuring | Ekos's Polar Alignment Assistant | on INDI's simulators | it has aligned the real mount once, agreeing with a plate-solved check | the three-picture measuring in `polaralign.py` |
-| Centring, meridian flips, limits | Ekos and EQMod, if the gaps below close | on INDI's simulators | every limit below is shown held | to be settled by the trial |
+| Polar alignment's measuring | Ekos's Polar Alignment Assistant | on the sky since 26 December 2026; it and `polaralign.py` still differ by 5 to 10' | it has aligned the real mount once, agreeing with a plate-solved check | the three-picture measuring in `polaralign.py` |
+| Centring, meridian flips, limits | Ekos and EQMod, if the gaps below close | centring: once on the sky, 26 December 2026 (`ekosmount goto`), a short slew; flips and limits on INDI's simulators | every limit below is shown held | to be settled by the trial |
+| Imaging steps of the schedule | Ekos Scheduler, with the measured skyline it already reads; choosing targets, patrols and the science stay ours. Its weather control stays off: on an alert it parks, which the owner has ruled out for rain | on simulators, once Ekos runs the camera | to be settled by the trial | the imaging steps in `schedule.py` |
+| The Moon held in view during a video | Ekos's stream tracker (KStars 3.8.6, INDI 2.2.6) | needs the newer camera driver | it has held the Moon through one video | the holding in `moon.py` |
 | Live stack, previews | Siril on the laptop | on kept frames | it keeps up with a night's frames | the live stack, `process.py` |
 | Star brightness | Photutils | `photometry.py`, tried on Tabby's kept nights ([20 December](nights/2026-12-20/photometry.md)); `starwatch.py` still to move onto it | before Tabby's January windows | our aperture sums, `starwatch.py` first |
 | Stacks for the science | CCDProc (calibrate, combine), reproject (line up) | on one kept field | the search runs on them, planted stars found as before | `restack.py`, the stacking in `stacking.py` |
@@ -93,10 +95,11 @@ before they go:
   runaway: 22 s cannot say. The driver's log has one set point sent in that run, 22.9 °C: the 19.9
   never reached the camera, as 1.9.9 drops, saying nothing, a request within 0.25 °C of the reading,
   and our first step asks for the reading. It also turns the cooler on before it sends the set point
-  (`ToupBase::SetTemperature`), as the newest source still does when cooling.
+  (`ToupBase::SetTemperature`), as the newest source still does when cooling (read again on 27 December 2026, after its change of the 26th,
+  [#1454](https://github.com/indilib/indi-3rdparty/pull/1454), which mends a cooler "off" that was not sent).
 - **So INDI is never asked to cool the 183M from warm.** `altair.py` and the keeper do that. For a focus Ekos has the
   camera cold, at the target the keeper gave it (`ekos.with_camera`, [shown on the camera](camera-session.md#the-exception-indi-and-ekos)
-  on 20 December 2026); an imaging run does not refocus itself yet, and the service's watch turns off a cooler
+  on 20 December 2026); an imaging run can refocus itself the same way since that day, not yet triggered on the sky, and the service's watch turns off a cooler
   that no command of ours started. Only `indicam.py bench` cools through INDI, as a test.
 - **A newer driver first, before any more code of ours.** KStars's own package has one already
   (`indi_altaircam_ccd`, INDI 2.2.6, Altair's library 60; ours is 1.9.9 with 53). Its source reads the sensor
@@ -141,6 +144,22 @@ before they go:
 
 `indi.py` grows no further: if something needs more of INDI than it does, PyIndi is
 looked at first.
+
+**The INDI in use is old** (looked at on 27 December 2026). The server, EQMod and the focuser's driver are Ubuntu's 1.9.9, of
+November 2022; INDI's newest release is 2.2.6.1 (9 December 2026), and KStars's own package carries 2.2.6. Our EQMod, the
+distro's with "set home" added, is version 1.2; the newest is 1.7. Two of the faults mended since are in ours, by its source:
+- **An interrupted GoTo starts again by itself at the next connect** (mended in 1.6, 20 December 2026): `Disconnect()` stops the
+  motors but leaves the GoTo marked as going.
+- **A guide pulse ending during a park can stop Dec short, and the mount still says parked** (mended in 1.7, 25 December 2026).
+  Ours asks only whether both motors have stopped, not where they stopped. The night's end stops PHD2 before it parks.
+
+So EQMod moves to 1.7, "set home" put into INDI's own hook for it (`ExecuteHomeAction`; 1.7 has only "find home", for mounts with
+home sensors), tried on its simulator first, then on the mount. Then the server and the other drivers. What 1.9.9 was measured
+doing, here and in the other pages, is not evidence about 2.2.6.
+
+**KStars's MCP server** (in 3.8.6, off unless switched on) could take over most of what `ekos.py` asks over D-Bus: focus, align,
+capture and scheduler. It has nothing for polar alignment or guiding, and its `mount_*` tools would go round
+`mount.py`'s limits, so they are disabled by name before it is used.
 
 **Polar alignment** (the owner agreed this, 19 December 2026): replace the
 measuring, keep the rest. Ekos takes and solves the three pictures, works out

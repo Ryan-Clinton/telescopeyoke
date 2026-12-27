@@ -14,12 +14,11 @@ what it did.
 
 **Status:** PHD2 is the guider (22 December 2026; the owner asked for the move
 on 17 December). The project's own guider is retired: `guider.supervisor()`
-gives PHD2 only; `guidecam.py`'s guide, calibrate, dectest, pulse, status and tell are gone. One guided,
-dithered run on the sky so far; guiding is tuned with PHD2's own tools. What is proven is kept in one place,
+gives PHD2 only; `guidecam.py`'s guide, calibrate, dectest, pulse, status and tell are gone. It has guided two nights: one short run on
+17-18 December and about 2 h 45 min, in stretches, on [26 December](nights/2026-12-26/guiding.md). Guiding is tuned with PHD2's own tools. What is proven is kept in one place,
 [Validation](validation.md) ("Guiding by PHD2"); what is owed,
 [owner-jobs](agents/owner-jobs.md) ("PHD2 guiding", and "Faults in what is in use now"). The route was
-settled by the owner on 17 December 2026. The native guider gets no further
-development unless PHD2 cannot be used.
+settled by the owner on 17 December 2026. The native guider's code is gone (in git before 22 December).
 
 ## Running it
 

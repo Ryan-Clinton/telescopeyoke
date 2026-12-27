@@ -543,6 +543,17 @@ not a detection says so, and why.
 - **Record:** `docs/development/phd2-plan.md`, "First guiding on the sky"
   and "The guided run on M45".
 
+## PHD2 guiding 120 s frames: 26 December 2026
+
+- **Question:** can PHD2 guide 16 s and 120 s frames through EQMod for a night?
+- **How:** Tabby's Star in L and IC 405 in Ha and SII, `./ty shoot --guide`, PHD2 2.6.14.
+- **Result:** about 2 h 45 min guided, in stretches; 84 frames marked guided, 48 of them of 120 s. RMS from 00:21 to
+  00:41 UT: RA 1.3 to 2.2", Dec 0.5 to 1.7". From 21:07 to 21:35, RA 3.4 to 4.2".
+- **Limits:** not a whole night. One calibration failed; the guide camera stalled at 20:06, 20:37 and 21:00, until its driver
+  was changed to stream; cloud ended two stretches. The better figures came with a 2 s guide exposure and in another part of the sky,
+  so which of the two helped is not known. Jumps of over 8" remain unexplained.
+- **Record:** [the night's guiding](nights/2026-12-26/guiding.md).
+
 ## The guide camera through INDI, and PHD2 on it: 17 December 2026
 
 - **Question:** can the GPCAM, which only the legacy Altair library opens,

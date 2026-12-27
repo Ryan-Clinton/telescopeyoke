@@ -167,9 +167,9 @@ Each with its method and limits in [Results](docs/results.md):
 
 Guiding needs a word. The longest guided nights (180 s frames, 1.22″ RMS in
 RA over five hours, 1-2 December) were by **the project's own guider, since
-removed**. PHD2 is the only guider now, and under real stars it has guided one short
-run so far (17-18 December), more roughly: RA 6.4″ RMS by its own log, not
-yet tuned.
+removed**. PHD2 is the only guider now, and under real stars it has guided two
+nights: a short run on 17-18 December at RA 6.4″ RMS, and about 2 h 45 min in
+stretches on 26 December, 1.3 to 2.2″ at its best. It is not yet tuned.
 
 Also: a night run start to finish by another AI agent (28 November), and a
 [report with a DOI](https://doi.org/10.5281/zenodo.24587435) on free

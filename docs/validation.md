@@ -47,7 +47,7 @@ are the evidence.
 | Through the SynScan handset | ✅ Sky | every night to mid-November; its serial lead has been broken since 8 December |
 | Without a handset, SynScan Wi-Fi adapter | ✅ Sky | home found (19 and 22 November) and whole nights run (1-2 December) |
 | Without a handset, EQDIR lead, our own link | ✅ Sky | polar alignment, home, GoTos and patrols on 14 and 16 December |
-| Through INDI's EQMod on the EQDIR lead | ⚠️ Partly | one guided run on M45 (17-18 December). The rig's normal link since 22 December; no whole night on it yet |
+| Through INDI's EQMod on the EQDIR lead | ⚠️ Partly | guided on M45 (17-18 December) and through the night of 26 December. The rig's normal link since 22 December; no whole night without a stop yet. Our EQMod is version 1.2, and two faults mended in 1.6 and 1.7 are in it ([roadmap](roadmap.md#handing-work-to-established-software)) |
 | Checking that the telescope really turned | ⚠️ Partly | it caught one real fault; 109 looks on a working mount stopped none wrongly |
 | Landmark found again and centred | ⚠️ Partly | ✅ hardware, by day: three of three on 6 December, 0.1-0.5′ off ([below](#the-morning-of-6-december-2026-a-landmark-found-and-centred-unaided)); one landmark 23 m away, starts within 2.2°, the tripod not moved |
 | Azimuth recovered from a landmark after the tripod moves | 🧪 Simulated | |
@@ -66,7 +66,7 @@ are the evidence.
 | Measuring the stars, focusing by hand | ✅ Sky | HFR 2.0 on the 183M |
 | Click, tone and focus levels | 🧪 Simulated | |
 | Filter focus offsets | ⚠️ Partly | measured by the old engine: all seven filters within HFR 1.3-1.6 unrefocused (9 November), L, R, G and B one set, SII, Ha and OIII another (21 November), Ha +4 and SII +16 half-steps from L (22 November). To be measured again by Ekos, in the new controller's counts |
-| **Guiding by PHD2**, the only guider since 22 December | ⚠️ Partly | calibrated and guided through EQMod on 17-18 December; one 20-minute run on M45 with six dithers, 11 of 21 frames kept, the rest cloud ([result](results.md#phd2-guiding-through-eqmod-on-the-sky-17-to-18-december-2026)). By PHD2's own log RA was 6.4″ RMS and Dec 3.6″ over 193 settled frames: rougher than the old guider's best night, the cause not yet separated. Not yet: tuning, a whole night, long exposures, recovery from a camera stall |
+| **Guiding by PHD2**, the only guider since 22 December | ⚠️ Partly | guided about 2 h 45 min in stretches on 26 December: 84 guided frames of 16 and 120 s, RA 1.3 to 2.2″ and Dec 0.5 to 1.7″ RMS from 00:21 to 00:41, 3.4 to 4.2″ in RA earlier; the camera stalled three times before its driver streamed ([record](nights/2026-12-26/guiding.md)). First, on 17-18 December: one 20-minute run on M45 with six dithers, 11 of 21 frames kept, the rest cloud ([result](results.md#phd2-guiding-through-eqmod-on-the-sky-17-to-18-december-2026)). By PHD2's own log RA was 6.4″ RMS and Dec 3.6″ over 193 settled frames: rougher than the old guider's best night, the cause not yet separated. Not yet: tuning, a whole night, recovery from a camera stall by itself |
 | Guiding by the project's own guider, **removed 22 December** | history | its results stand as its own: 120 s frames (10 November), 300 s (13 November), 180 s RA only for five hours at 1.22″ RMS in RA (1-2 December), restarts by itself (5 December). None of them is PHD2's |
 
 **The cameras and pictures**

@@ -1,5 +1,8 @@
 # Focusing with established software: what was found (17 December 2026)
 
+**A dated record, superseded:** Ekos has done the focusing since 18 December 2026, from KStars 3.8.6 (KDE's Flatpak), not the 3.6.2
+tried here. How it works now: [Focus](../focus.md).
+
 The question (AGENTS.md, "Established solutions first"): can established software do the
 autofocus that `focus.py` does now, keeping our camera, focuser and nightly automation?
 
