@@ -319,7 +319,7 @@ def watch(every, until, room=None, say=print, wake=False):
                                                          day=datetime.now().day)
         if end < datetime.now():
             end += timedelta(days=1)
-    last, paced, failed, undecided = None, None, 0, 0
+    last, paced, failed, undecided, bagged = None, None, 0, 0, False
     try:        # a beat at the start: a watch hung before its first look is then seen
         import records
         records.write(WATCH_BEAT, {"t": time.time(), "radar_ok": False, "failed_looks": 0, "started": True},
@@ -328,6 +328,13 @@ def watch(every, until, room=None, say=print, wake=False):
         pass
     while True:
         kit = kitwatch.status().get("state")    # once a look: "in" ends a watch till in; "bagged" quiets it
+        # Bagged (kitwatch.py --bagged, the owner's word): covered, so nothing goes to
+        # the phone or the lights, only the log (the owner, 27 December 2026: "why would i
+        # need rain alerts for a bagged telescope?"; on the 21st the wake rang for two
+        # hours over a bag). Off again: judged afresh, so rain already due rings.
+        if bagged and kit != "bagged":
+            last, undecided = None, 0
+        bagged = kit == "bagged"
         if (kit == "in") if till_in else datetime.now() >= end:
             break
         if till_in:
@@ -356,7 +363,7 @@ def watch(every, until, room=None, say=print, wake=False):
         ended = bool(kept and time.time() >= kept["until"])     # what still stands rings again, once
         if ended:
             SILENCE.unlink(missing_ok=True)
-        if wake and (undecided == 3 or (ended and undecided > 3 and last not in ("here", "due"))) \
+        if wake and not bagged and (undecided == 3 or (ended and undecided > 3 and last not in ("here", "due"))) \
                 and not silenced("blind"):
             _ring(("The rain radar cannot be read" if failed else "Whether rain is coming cannot be told") +
                   ": rain is not being watched. Check the sky or cover the telescope.", "blind", say)
@@ -376,16 +383,6 @@ def watch(every, until, room=None, say=print, wake=False):
                 if alarm or last is not None:
                     say(f"{datetime.now():%H:%M} " + (f"RAIN WARNING ({why}): " if alarm else "rain warning over: ")
                         + "; ".join(a.get("lines") or [why or "radar clear"]))
-                # Bagged (kitwatch.py --bagged, the owner's word): covered, so one
-                # plain notice, never the wake nor the light (21 December 2026:
-                # the wake rang on for two hours while the owner drove and shopped).
-                bagged = kit == "bagged"
-                if alarm and bagged:
-                    try:
-                        import notify
-                        notify.send(f"Rain {'here' if state == 'here' else 'due'}; the telescope is recorded bagged.")
-                    except Exception:       # noqa: BLE001 - said in the log either way
-                        pass
                 quiet = silenced("rain")
                 if alarm and quiet:
                     say("  not rung: silenced from the phone")

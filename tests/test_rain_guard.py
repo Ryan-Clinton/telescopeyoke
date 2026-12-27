@@ -189,7 +189,7 @@ def test_pace_never_slower_than_asked_nor_past_the_hung_check():
     assert rain.CALM_EVERY_MIN < 30
 
 
-def _run_watch(monkeypatch, tmp_path, answers, pressed=None, step=0):
+def _run_watch(monkeypatch, tmp_path, answers, pressed=None, step=0, bagged=0):
     """The whole watch, as it runs: each answer one look; the phone and the
     lights recorded, not sent; the kit recorded in after the last look.
     `pressed` gives the button's minutes for each ring; the clock goes on
@@ -214,7 +214,7 @@ def _run_watch(monkeypatch, tmp_path, answers, pressed=None, step=0):
 
     def status():
         left[0] -= 1
-        return {"state": "out" if left[0] >= 0 else "in"}
+        return {"state": "in" if left[0] < 0 else "bagged" if len(answers) - left[0] <= bagged else "out"}
     monkeypatch.setattr(kitwatch, "status", status)
     monkeypatch.setattr(alert, "wake", ring)
     monkeypatch.setattr(alert, "flash", lambda room, colour: lit.append(room))
@@ -301,6 +301,19 @@ def test_the_phones_buttons_are_read_by_their_own_alert(monkeypatch):
     sent.append("0 rain")
     assert alert.answered("t", 0, ("rain",)) == 0
     assert all(alert._buttons("t", "rain", alert.SILENCES[i:i + 3]).count("http, ") <= 3 for i in (0, 3))
+
+
+def test_a_bagged_kit_sends_nothing_and_rings_once_uncovered(monkeypatch, tmp_path):
+    # The owner, 27 December 2026: "why would i need rain alerts for a bagged telescope?"
+    import notify
+    sent = []
+    monkeypatch.setattr(notify, "send", lambda text, **k: sent.append(text))
+    wet, down = {"rain_here": True, "series": [1.0], "lines": ["x"]}, {"error": "down"}
+    for looks in ([wet] * 3, [down] * 5):
+        rang, lit, _ = _run_watch(monkeypatch, tmp_path, looks, bagged=len(looks))
+        assert not rang and not lit and not sent
+    rang, lit, _ = _run_watch(monkeypatch, tmp_path, [wet] * 4, bagged=2)      # the bag off, the rain still there
+    assert len(rang) == 1 and lit == ["bedroom"] and not sent
 
 
 def test_the_guard_starts_no_wake_for_a_bagged_kit(monkeypatch, tmp_path):
