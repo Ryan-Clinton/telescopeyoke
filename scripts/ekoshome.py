@@ -13,7 +13,7 @@ from interface import Refusal
 # The last thing True home says, for a KStars built before 28 December 2026: since then its log has a line of its own for the end.
 ENDED = "True home ended:"
 ENDS = re.compile(r"Done\.|Stopped|Not measured|Measured only|No mount|This mount|The mount|The place at|The telescope did not|"
-                  r"The declination|That is|It works only|The Align|Two places")
+                  r"The declination|The polar alignment|That is|It works only|The Align|Two places")
 TITLE = "True Home"
 # Degrees that may be left on either axis. Ekos calls home done under 0.15; the pretend mount has no slack, and has to do better.
 LEFT, LEFT_SIM = 0.15, 0.05
@@ -175,7 +175,8 @@ class Runs:
             kw.press(TITLE, "push button" if self._role("push button") else "button")
             window = kw.find(TITLE, "dialog")
             time.sleep(1)
-            self.picture("1-before")
+            if not (self.pictures / "true-home-1-before.png").exists():     # started again, it shows the last one's end
+                self.picture("1-before")
             if self.args.measure:
                 kw.press("Measure only", under=window)
             kw.press("Start", under=window)
@@ -257,19 +258,38 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
         return sum("in hour angle" in text for text in result["said"]) >= n
     good, why = True, None
     try:
-        if runs.pressed and not args.measure:       # stopped by its own button first, and started again
-            runs.start(hours, check)
-            why = follow(session, scope, 10, seen, lambda: bool(over) or places(2))
+        if runs.pressed and not args.measure:       # broken off twice first, and started again
+            def broken_off(what, name, by, words):
+                runs.start(hours, check)
+                cut = follow(session, scope, 10, seen, lambda: bool(over) or places(2))
+                if not cut:
+                    by()
+                    cut = follow(session, scope, 1, seen, lambda: bool(over))
+                ended = bool(over) and over[0].startswith("Stopped") and words in over[0] and not home_moved(result["said"])
+                say(f"  {'ok  ' if ended else 'FAIL'} {what} ends it, with home as it was")
+                ended = kept() and ended
+                runs.picture(name)
+                result.setdefault("broken_off", []).append(result.pop("said"))
+                result["said"] = []
+                over.clear()
+                return ended, cut
+            good, why = broken_off("its Stop", "4-stopped", runs.stop, "")
             if not why:
-                runs.stop()
-                why = follow(session, scope, 1, seen, lambda: bool(over))
-            stopped = bool(over) and over[0].startswith("Stopped") and not home_moved(result["said"])
-            say(f"  {'ok  ' if stopped else 'FAIL'} its Stop ends it, with home as it was")
-            good = kept() and stopped
-            runs.picture("4-stopped")
-            result["stopped"] = result.pop("said")
-            result["said"] = []
-            over.clear()
+                try:
+                    gave_way, why = broken_off("the polar alignment assistant, started beside it,", "6-gave-way",
+                                               lambda: session.live.tell("polar_start"), "polar alignment assistant")
+                    if not why:                     # and the other way round: not started while that is going
+                        runs.start(hours, check)
+                        why = follow(session, scope, 1, seen, lambda: bool(over))
+                        refused = bool(over) and not places(1) and over[0].startswith(("The polar alignment", "The Align"))
+                        say(f"  {'ok  ' if refused else 'FAIL'} it does not start while that is running: {over[0] if over else 'nothing said'}")
+                        good = good and gave_way and refused
+                        runs.picture("7-refused")
+                finally:
+                    session.live.tell("polar_stop")
+                time.sleep(5)
+                result["said"] = []
+                over.clear()
         if not why:
             runs.start(hours, check)
             why = follow(session, scope, 40, seen, lambda: bool(over) or runs.pressed and places(3))
