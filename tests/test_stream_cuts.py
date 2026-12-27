@@ -126,3 +126,13 @@ def test_the_card_says_only_what_is_known(tmp_path):
 def test_a_stream_of_nothing_is_not_worth_putting_up():
     assert not cutlist.worth(cut_list(("cut", 200, "the setup card"), ("quiet", 30, ""), ("talk", 1, "")))
     assert cutlist.worth(cut_list(("cut", 200, "the setup card"), ("talk", 3, "")))
+
+
+def test_the_longer_it_is_quiet_the_faster_it_goes():
+    def speed(minutes):
+        return cutlist.speeds(cut_list(("quiet", minutes, "")))[0]
+    assert [speed(m) for m in (1, 5, 8, 10, 15, 20, 32, 40, 180)] == [8, 8, 12, 16, 24, 32, 48, 64, 64]
+    # Two targets with nothing between them are one stretch; talk and cuts keep their own speeds.
+    assert cutlist.speeds(cut_list(("quiet", 10, "M31"), ("quiet", 10, "M33"), ("talk", 60, ""), ("cut", 60, ""),
+                                   ("normal", 60, ""), ("quiet", 2, ""))) == [32, 32, 4, None, 1, 8]
+    assert "32x" in cutlist.report(cut_list(("quiet", 20, "imaging M31"), ("talk", 5, "")))

@@ -34,6 +34,9 @@ NIGHT_GAP_S = 4 * 3600     # off air for longer than this: another night's strea
 SHORT_S = 15               # a sped-up or cut piece shorter than this is not worth the jump
 LEAK_BEFORE_S, LEAK_AFTER_S = 2, 6     # cut either side of a leak: a page is drawn, and faded, a few seconds late
 SPEEDS = {"normal": 1, "talk": 4, "quiet": 8, "cut": None}
+# The longer a quiet stretch, the faster it goes (the owner, 27 December 2026):
+# the slowest of these that has it over in QUIET_S, and the last for anything longer.
+QUIET_SPEEDS, QUIET_S = (8, 12, 16, 24, 32, 48, 64), 40
 CARD_FROM_S = 120          # a gap in the middle at least this long is explained by a card
 CARD_S = 6                 # the card is up this long
 WORTH_S = 120              # less than this of anything but quiet imaging, as recorded: not worth putting up
@@ -222,6 +225,24 @@ def _join(found):
     return out
 
 
+def speeds(found):
+    """The speed of each piece, None where it is cut. Quiet pieces that follow
+    one another (one target to the next) are one stretch, at one speed."""
+    out, n = [], 0
+    while n < len(found):
+        end = n + 1
+        if found[n]["do"] == "quiet":
+            while end < len(found) and found[end]["do"] == "quiet":
+                end += 1
+            long = found[end - 1]["to"] - found[n]["from"]
+            speed = next((x for x in QUIET_SPEEDS if long / x <= QUIET_S), QUIET_SPEEDS[-1])
+        else:
+            speed = SPEEDS[found[n]["do"]]
+        out += [speed] * (end - n)
+        n = end
+    return out
+
+
 def gaps(found):
     """Each run of cut pieces: {"from", "to", "why", "place", "card"}. `why` is
     what most of it was, `place` "start", "middle" or "end"; `card` whether it
@@ -294,12 +315,12 @@ def _length(seconds):
 def report(found):
     def clock(t):
         return time.strftime("%H:%M:%S", time.localtime(t))
-    label = {do: f"{n}x" if n else "cut" for do, n in SPEEDS.items()}
+    fast = speeds(found)
     lines = [f"{clock(p['from'])} to {clock(p['to'])}  {_length(p['to'] - p['from'])}  "
-             f"{label[p['do']]:<4} {p['why']}" for p in found]
+             f"{f'{x}x' if x else 'cut':<4} {p['why']}" for p, x in zip(found, fast)]
     whole = sum(p["to"] - p["from"] for p in found)
     cards = [g for g in gaps(found) if g["card"]]
-    after = sum((p["to"] - p["from"]) / SPEEDS[p["do"]] for p in found if SPEEDS[p["do"]]) + CARD_S * len(cards)
+    after = sum((p["to"] - p["from"]) / x for p, x in zip(found, fast) if x) + CARD_S * len(cards)
     if cards:
         lines += ["", "Cards:"] + [f"  {clock(g['from'])}  " + ": ".join(card_words(g, cleared(g["from"], g["to"])))
                                    for g in cards]
