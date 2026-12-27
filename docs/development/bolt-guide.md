@@ -87,7 +87,8 @@ After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' w
 "Spoken" box is gone from it. **Five pieces, each apart** (the owner, the same day: "5 distinct things"). Branches in `~/kstars-dev/kstars`, each a snapshot in the private
 review repository under the second name: `paa-spoken-error` / `voice`, `true-home` / `true-home`, `paa-drift` / `drift`,
 `bolt-guide-only` / `bolts`; the fifth is the driver's "set home", `~/kstars-dev/eqmod-patch/eqmod-1.8-set-home.patch`. `ours` / `all-five` has
-the four together and is what `./ty ekosmount` runs. Each builds and passes its tests alone. None is with KStars or INDI yet.
+the four together and is what `./ty ekosmount` runs. `bolts-on-drift` is the bolts on top of Drift, as they would stand in KStars: their tests
+on the mount run in it (`~/kstars-dev/app-bolts`). Each builds and passes its tests alone. None is with KStars or INDI yet.
 
 **The voice goes to KStars first**: a "Speak" box beside Refresh. Branch `paa-spoken-error` in `~/kstars-dev/kstars` (a snapshot of it is `voice` in the private review repository), installed apart in `~/kstars-dev/app-voice`
 (`KSTARS_APP=~/kstars-dev/app-voice ./ty boltsim --spoken`). Going by the voice alone the pretend mount went from 42' and 24' out to 1.8' and

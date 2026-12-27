@@ -70,4 +70,4 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 | Driver "this is home" | 27 December 2026, against [INDI's list](offering-to-indi.md). Left: its test on the mount |
 | True home | 27 December 2026, again that night after its steps were made testable. Left: a picture of its window, the full tests and a run on the simulators, and S7 on the owner's mount. After the driver |
 | Drift | 27 December 2026. Left: the full tests, a run on the simulators, and S4 on the owner's mount |
-| Learned bolts | 27 December 2026. Left: the full tests, a run on the simulators, and S3 on the owner's mount. After Drift |
+| Learned bolts | 27 December 2026. Left: the full tests, a run on the simulators, and S4, S3 and S3b on the owner's mount. After Drift |

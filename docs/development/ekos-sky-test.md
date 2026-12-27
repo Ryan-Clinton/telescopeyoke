@@ -9,13 +9,16 @@ test comes off this list.
 | Spoken | A1, A3, B1 | S1, S2, S5, and S6 beside it |
 | Driver "this is home" | C1, C2, C3 | S7, S8 |
 | True home | A2, A3 | S7 |
-| Drift | A1 | S4, S6 |
+| Drift | A1 | S4, and S6 beside it |
 | Learned bolts | A1, A3, B2 | S3, S6 |
 | The updated software | A4, C1 | S0, S8 |
 
 **Spoken is offered on its own, so it is tested on its own**: every Spoken test here runs in the build that has nothing else of ours
-(`KSTARS_APP=~/kstars-dev/app-voice`), and does not wait for the other pieces. The other pieces' sky tests run in `ours`, all five
-together; what is offered of each is built and tested alone in A1 and A2.
+(`KSTARS_APP=~/kstars-dev/app-voice`), and does not wait for the other pieces.
+
+**Learned bolts and Drift are tested as they would stand in KStars**: the bolts on top of Drift and nothing else of ours, in
+`~/kstars-dev/app-bolts` (branch `bolts-on-drift`), by the guide's own buttons, as it has no voice and none of our private orders.
+True home and the night itself run in `ours`, all five together; what is offered of True home is built and tested alone in A2.
 
 ## Does not need stars
 
@@ -23,17 +26,34 @@ together; what is offered of each is built and tested alone in A1 and A2.
 
 | | Test | It passes when | State |
 |---|---|---|---|
-| A1 | **Each branch built whole, with KStars's own tests**: `ours`, Learned bolts, Drift, Spoken. Then `ours` on the pretend sky (`./ty ekosmount bolts --learn --sim`, `bolts --sim`, `./ty boltsim --kept`) and Spoken on its own (`./ty boltsim --focus`, which also stops the speech service and starts it again, and `--spoken`). Last, Spoken built as on a computer without Qt's speech (`./ty kstarsdev build --without Qt6TextToSpeech`) | No failure and no new warning, skipped tests counted apart; both pairs learned as given; the failed speech said once and back within 35 s; without speech it builds and both boxes stay off; style and manual checks pass. Kept with it: the commit of KStars and of the branch, the compiler, Qt, the counts | `ours` passed on 27 December: 285 tests in 10 programs, none failed or skipped. `bolts --learn --sim` learned and aligned as given; its last step, by voice, is run again with a speech service, which that simulator had lacked. The rest is queued, one after another (`~/kstars-dev/queue.sh`) |
-| A2 | **True home as changed that evening**, on its own and in `ours`, then `./ty ekosmount home --sim` and `--sim --measure` | the same; home left within 0.05° | Queued behind A1 (`~/kstars-dev/queue-home.sh`). It refuses while the Sun is higher than 6° below the horizon, so by day it is run again after dark |
-| A3 | **Pictures for the requests**: both Speak boxes, the True Home window at the end of a run, the Bolt Guide with an instruction and after learning | readable, in the current version | After A1 and A2 |
+| A1 | **Each branch built whole, with KStars's own tests**: `ours`, Learned bolts, Drift, Spoken. Then `ours` on the pretend sky (`./ty ekosmount bolts --learn --sim`, `bolts --sim`, `./ty boltsim --kept`) and Spoken on its own (`./ty boltsim --focus`, which also stops the speech service and starts it again, and `--spoken`). Last, Spoken built as on a computer without Qt's speech (`./ty kstarsdev build --without Qt6TextToSpeech`) | No failure and no new warning, skipped tests counted apart; both pairs learned as given; the failed speech said once and back within 35 s; without speech it builds and both boxes stay off; style and manual checks pass. The bolts pass or fail by Ekos's own figures: the voice has a line of its own. Kept with it: the commit of KStars and of the branch, the compiler, Qt, the counts | `ours` passed on 27 December: 285 tests in 10 programs, none failed or skipped. `bolts --learn --sim` learned and aligned as given; its last step, by voice, is run again with a speech service, which that simulator had lacked. The rest is queued, one after another (`~/kstars-dev/queue.sh`), then the bolts on Drift |
+| A1b | **What can go wrong with the bolts**, in `testboltguide` and `testbolttuner`, never tried on a clear night: closed while learning (`learningStoppedHalfWay`); stopped after one pair, or learning that fails later (`aPairIsKeptOnceItIsLearned`, `turnsThatContradictWhatWasKnown`: what was saved holds); a picture lost after a turn (`afterALostImageTwoNewOnesMustAgree`); a restart (`tuningLearnsAndIsKept`, `boltsim --kept`); 900 made-up mounts (`someoneAtManyMounts`). A motorised corrector switched on while the guide is open closes it (`./ty boltsim --corrector`, INDI's pretend one) | no failure | Runs with A1 |
+| A2 | **True home, alone and in `ours`**: the seven parts under this table. A2a to A2e are the branch offered to KStars (`true-home-to-send`) with nothing else of ours; A2f is `ours`, which the telescope runs. A pass of one is not a pass of the other | every part, each kept with its commit | A2b to A2d passed at `2cf609e` in two test programs built apart from KStars; in KStars itself all seven are queued (`~/kstars-dev/queue-home.sh`), the branch alone installed in `~/kstars-dev/app-home` |
+| A3 | **Pictures for the requests**: both Speak boxes; True Home before Start, while measuring, done, and refusing (`ekosmount home --sim --window` takes them as it runs); the Bolt Guide with an instruction and after learning | readable, taken from the very build offered | After A1 and A2 |
 | A4 | **Siril 1.4.6 on the desktop**: one existing stack finished with it, then `scripts/stitch.py` and `run-picture.sh` pointed at it | the same picture as with the version before | Waits for the owner to install it there, as it asks for their password: `sudo add-apt-repository -y ppa:lock042/siril && sudo apt install -y siril` |
+
+**A2, part by part.** The pretend mount's home is 3.2° and 2.4° out, its tube 0.5° out of square, its polar axis off the pole. Its site is
+where it is midnight now, so it runs at any hour.
+
+| | What | It passes when |
+|---|---|---|
+| A2a | The branch alone, the whole of KStars built, with the Align tests it had | it builds with no new warning; formatting checked; no failure, skipped tests counted apart |
+| A2b | `testhomefit` | errors of home, cone and polar axis given to it come back; places that cannot settle home, or do not agree, are refused |
+| A2c | `testtruehomerun`, and the same with each of 27 safeguards taken out | no failure; every one taken out is noticed |
+| A2d | `test_indihomeswitch` | a driver that can only set home gets its Set, and its answer |
+| A2e | **The branch alone, start to finish, by its own window**: `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --sim --window`, then the same with `--measure`. The first presses Stop during the measuring, then Start again | Stop: home and park position as they were. Then home set, checked and left within **0.05°** on both axes, mount parked. Measure only: home and the park position as they were |
+| A2f | `ours`: `./ty ekosmount home --sim`, `--sim --measure`, `--sim --put-out 0.5 -0.5` | the same limits; put out on purpose, it finds within 0.05° what the counts say |
+| A2g | Refusals, in A2c's tests: the Sun up, no home to set, a mount in use, parked by something else, gone | it says why; nothing moves or home is as it was |
+
+True Home itself says "Done" within **0.15°**: that is its limit on a real mount, whose gears have slack. The pretend one has none, so it is asked for
+0.05°. `ekoshome.py` holds both figures.
 
 ### B. The owner's hands or ears, no telescope outside
 
 | | Test | It passes when |
 |---|---|---|
 | B1 | **Hear it and try it**: `KSTARS_APP=~/kstars-dev/app-voice ./ty boltsim --window`. By ear, as a line in the log is no proof of a sound: tick Speak; choose another voice; untick it part way through a number; Speak ticked in Focus and in Align at once; both boxes reached and ticked from the keyboard. Then `./ty boltsim --lose-voice on`, and `off` (this KStars uses a speech service of its own: stopping the computer's does nothing to it) | the words and the voice are right to the owner; a new voice gives a sample; unticked, it stops at once; never two voices together; without the service the log says so once, and it is heard again within 35 s. The rest is tested without ears: the boxes and voice after a restart (`boltsim --voice`), one voice for every optical train and nothing said late after a stop (`testvoice`, `testfocus`) |
-| B2 | **A ruler on the bolts**: from the pivot to where each pushes. Up-down about 35 mm if it is an M8, left-right about 37 mm if an M6 | the thread the guide names is the one that is there |
+| B2 | **What the bolts are**, for comparing, not a pass or fail: across each bolt's thread, and from the pivot to where it pushes, both pairs. Nothing is loosened or taken off for it. The list has M8 for up-down and no thread for left-right, as the sources differ | written beside what S3 learns: a turn should move the mount by the angle whose tangent is pitch over distance (an M8's pitch is 1.25 mm, an M6's 1.0). If they differ, that is the finding |
 | B3 | **A new sweep of the skyline by day** from the ralphie side, the security camera between the washers. The 21 December one has a bad join at bearings 225 to 283°. The night frames since cannot settle it: no target went lower than 5° above the line there (looked at 27 December) | one skyline with no doubled window, sent on to KStars by itself |
 
 ### C. The kit plugged in and switched on, by day or under cloud
@@ -55,7 +75,8 @@ that is `ec33793`. C2, C3, S7 and S8 count for INDI only on that build: not on t
 ## Needs stars
 
 In the order of the table (the numbers are only names). A short gap takes them from the top; what is left waits for the next. Setup is as
-every night, up to focus. S1, S2 and S5 run in the Spoken build, the rest in `ours` (`~/kstars-dev/app`), each once its part of A1 and A2 has passed.
+every night, up to focus. S1, S2 and S5 run in the Spoken build, S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-bolts`), the rest in
+`ours` (`~/kstars-dev/app`), each once its part of A1 and A2 has passed.
 
 | | Test | Hands | It passes when |
 |---|---|---|---|
@@ -63,18 +84,59 @@ every night, up to focus. S1, S2 and S5 run in the Spoken build, the rest in `ou
 | S1 | **Spoken focus, main telescope** (`./ty ekosmount focus --sweep`), within three hours of S0. The motor takes the focuser 2400 counts out, in through focus to 1000 past it, and back, stopping at 11 places while Ekos speaks | none, listen | The command judges it: the numbers fall to one smallest and rise from it, none more than a fifth larger than the one before on the way there (the air); the smallest is within 150 counts (0.12 mm) of S0's focus; a picture is kept at every place; the focuser is back where it began. Twice, both passing. Kept in `frames/focus-sweeps/`: the pictures, each taken just after its number at the same place, and the numbers with their times, counts and settings. From them: how far out it can measure, and which numbers were star detection's and which the ring measure's |
 | S2 | **Spoken focus, guide scope** (`./ty ekosmount focus --guide`), a whole disc with no hole, unlike the main telescope's. PHD2's star width first, over 20 looks. Then focused by ear alone, the screen not looked at, once from well out and once from well in | the guide scope's focus | Each time, the median width of the same star at the same exposure and gain is within a tenth of the first, or better |
 | S5 | **Spoken polar**, straight from the night's own setup, before anything else has aligned the mount. By ear alone from the first live number, the screen not looked at and no help over the chat. If either axis starts less than 10' out, its bolt is turned half a turn off first | the bolts | Both within 2' by its own numbers. Kept from the log: the errors at the start and the end, and the minutes |
-| S6 | **The outside check**, the bolts not touched since: `./ty polaralign --step 25`, then `--step 20`, at once. After S5, and again after S4 | none | Two results, kept apart, each axis and both readings written down (how far they differ is the check's own scatter). **Agreement:** both within 2' of Ekos on each axis. This is KStars's measurement, not the voice's. It also settles the disagreement of the 26th, as the pictures are now 30° apart, not 20°: if they still differ by more, the short turn was not the cause. **Alignment:** the pole within 3' in all by our own reading, which has not been shown yet |
-| S3 | **Learned bolts** (`./ty ekosmount bolts --learn`). Three pictures, then half turns by the printed dials, the left-right pair first: it has never been learned. Then turns by amount | the bolts | It gives a figure for both pairs, from at least two turns past the slack each way, and the first turn it asks for afterwards lands within a quarter of what it said |
-| S4 | **Drift.** Aligned by the learned guide first. Then three new pictures, away from the pole, then the guide left following at once for 10 minutes. Its log says how far the mount itself moved | none: hands off from the third picture | Neither figure moves by more than 1' (without the fix the left-right one crept 0.18' a minute, and once ran 46' in the first two minutes) |
-| S7 | **True home**, with `./ty mount findhome` after it. Then again twice, from a home put out on purpose: half a degree on both axes, then half a degree the other way in RA only (`./ty mount jog`, then Set there). The counts before each Set say how far it was put out | none | Each time: Set answered OK, the counts read home, and `findhome` has it within 0.05° on both axes, written with its own margin (0.03° on 26 December, so nothing closer is claimed). The two put out on purpose are first measured within 0.1° of what the counts say. The table to fill in is in the request |
+| S6 | **The outside check**, the bolts not touched since: `./ty polaralign --step 25`, then `--step 20`, at once. After S5, and again after S3 | none | Two results, kept apart, each axis and both readings written down. How far our two differ is the check's own scatter: more than 2' on an axis and it is inconclusive, taken again, and no fault of what is being checked. **Agreement:** both within 2' of Ekos on each axis. This is KStars's measurement, not the voice's. It also settles the disagreement of the 26th, as Ekos's own pictures are now 30° apart, not 20° (ours are 25° and 20°): if they still differ by more, the short turn was not the cause. **Alignment:** the pole within 3' in all by our own reading, which has not been shown yet |
+| S4 | **Drift, before anything is learned by its figures**: `KSTARS_APP=~/kstars-dev/app-bolts ./ty ekosmount bolts --still 10 --learn --fresh`. Three new pictures, away from the pole, then ten minutes with the bolts left alone | none: hands off from the third picture | The command judges it: neither figure moves by more than 1' (without the fix the left-right one crept 0.18' a minute, and once ran 46' in the first two minutes). If it fails, stop: rates learned on it would be wrong |
+| S3 | **Learned bolts**, going straight on in the same run. Learn my mount, then half turns, left-right first (never learned yet) with **Dials** ticked and the printed dials; then up-down with **Dials** unticked, as those bolts have none. The number the dial really stopped at is what is entered. Then its turns by amount until it says both are good, and the bolts tightened | the bolts | The command judges it by Ekos's figures: both pairs learned in this run, each way; on each pair a turn by amount moved the mount by what the guide said, within a quarter, slack allowed for; at the end, after tightening, within 3' in all. Then S6 at once |
+| S3b | **What it learned, used again**: the next night the mount is set up, its ordinary polar alignment, `./ty ekosmount bolts` in the same build | the bolts | It has the mount and what it learned without being told, asks for no learning, and ends within 3' |
+| S3c | **Learned a second time**, on another night, `--learn --fresh`, from wherever the mount then is | the bolts | Both pairs again within a quarter of the first time. More than that is looked into before the software is blamed |
+| S7 | **True home**, four runs, each followed by `findhome`: "S7, run by run" below | none; the owner starts and watches the first, in the window of the branch offered | as written there |
 | S8 | **A real session** on the new software, about 30 minutes of the night's own work: GoTo, one sync, tracking, 15 minutes guided by PHD2 from apt (2.6.14, tried on its simulator only), park, connect again. Step 13 of C2's table | none | The figures in that step: each has its own limit |
 
-S5 before S3: a mount the guide has already aligned would leave the voice nothing to show. Spoken alone has no Drift in it, so its figures may
+**S7, run by run.** Before it: C2 passed on the named driver, polar aligned, the counts at home. Each run is one command, then the whole
+`findhome` at another declination than True Home's 40°:
+`./ty mount findhome --dec 30` (`--dry-run` first, for the skyline; another if that one is hidden).
+
+| Run | Command | It passes when |
+|---|---|---|
+| 1, as found | `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --window`: the owner presses True Home and Start, and watches it to the end. KStars takes no feature its maintainer has not tried, so this one is theirs. The others need nobody | "Done", parked, and `findhome` as below |
+| 2 | `./ty ekosmount home --put-out 0.5 0.5` | also: before setting, it found the put-out within 0.1° on each axis |
+| 3 | `./ty ekosmount home --put-out -0.5 -0.5` | the same |
+| 4, measure only | `./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
+
+- **Putting home out** (`--put-out`): from home, by the motor counts. RA goes a degree too far east and comes back, so it ends turning west with its
+  slack taken up. Then home is set there. The counts say how far the motor turned, never where the tube points, so what
+  True Home should find is the put-out **plus what the last `findhome` left**. The record has both, with their signs. A run that
+  ends before home is right again is followed by one without `--put-out`.
+- **`findhome` counts only** as a whole one (not `--check`, which borrows the earlier fit), its fit accepted, every place solved
+  after home was set. Places kept from one broken off before are dropped as home is set.
+- **Two figures, never one**: what `findhome` measured, and its margin. It passes at 0.05° or less measured on each axis with a margin
+  of 0.03° or less, and is reported as "0.04° ± 0.03°". "Within 0.05°" is claimed only where the two together are under it. A larger margin makes it
+  inconclusive, and `findhome` is run again. Its pictures are its own, but it fits the same five errors as True Home, so a
+  fault in that idea would show in neither.
+- **The tripod must not move between the runs.** How well it is polar aligned does not matter, as both fit the polar axis's error along with home:
+  each `findhome` gives it, and the four have to agree within their margins. If they do not, S7 is inconclusive.
+- **Kept without anyone writing it down**, in `cache/ekosmount/home-runs/`: start and end (UTC), the commit of KStars and the driver's checksum, by window or command, the
+  counts and park position before and after, the put-out, all it said, passed or not. `findhome` keeps its places and fit in `cache/findhome/`.
+
+| Broken off (cloud, a lead, Stop) | Then |
+|---|---|
+| before "Setting home" | home is as it was: the run again from the start |
+| between "Setting home" and "Home is set" | unknown: `./ty mount status`, the counts read with the tube seen by the camera, then `findhome` before anything relies on home |
+| after "Home is set", before "Done" | home is new but unchecked: `findhome` says what it is, and the run is done again for the count |
+| during `findhome` | True Home's part stands; `findhome` is finished in the next gap if home has not been set since and the kit not moved |
+
+A run broken off never counts as a pass. After the last `findhome` the mount goes home (`./ty mount home`), and `./ty mount status` has to say so.
+
+S4 before S3: the bolts are learned by the figures Drift steadies. S5 before both: a mount the guide has already aligned would leave the voice nothing to show. Spoken alone has no Drift in it, so its figures may
 creep as KStars's own do (0.18' a minute on the 26th): done in ten minutes that is under 2', and S6 says what it came to. S6 straight after,
 before the mount goes anywhere else. S7 after them: home is measured on an aligned mount.
 
-**Cloud part way:** S1, S2 and S7 each stand alone. S5 with its S6 is one sitting, S3 and S4 with theirs another: broken off, the guide's three pictures are taken again. What was
+**Cloud part way:** S1, S2 and S7 each stand alone. S5 with its S6 is one sitting, S4 and S3 with theirs another: broken off, the guide's three pictures are taken again. What was
 learned about the bolts is kept.
+
+**Kept of every run on the bolts** (`cache/ekosmount/bolt-runs/`), without anyone writing it down: the build's commit, the mount and latitude,
+every figure Ekos gave and every turn the guide asked for with its time, what each turn did, the rates and slack, why anything was not
+learned, and the guide's file before and after. KStars's own log is kept beside it.
 
 **Watched for beside them, nothing to set up:**
 - the time from the start of the guide to the first spoken number (it was 2 min 22 s; 45 s of that has been taken out since);
@@ -93,6 +155,10 @@ Owed on the telescope but not part of these pieces, in [the owner's jobs](../age
 
 A result goes into its request with who did it, the build and the log. What was got on the fallback driver is a night's work, not a test of the
 new one.
+
+**True home is ready to offer** when A2 and A3 have passed on the commit to be sent, S7's four runs on that commit or one whose True Home files are the
+same (`git diff` empty), the driver's change is accepted by INDI or its maintainers have agreed to it, its figures are in the request, and the owner has
+said to send it.
 
 A piece that passed is ready to offer in the order agreed (Spoken, driver, True home, Drift, Learned bolts), each on the owner's word. One
 that failed goes back to the pretend sky with its log.

@@ -299,7 +299,7 @@ def gives_way(live, say):
     """A motorised corrector (INDI's pretend one) switched on while the guide asks for a turn: the guide has to close, so that its
     motors and a hand on the bolts do not work against each other."""
     since = len(live.said)
-    live.tell("option_set", options=[{"name": "PAHAutoPACCorrection", "value": True}])      # its box in the settings, applied
+    live.tell("option_set", options=[{"name": "pAHAutoPACCorrection", "value": True}])      # its box in the settings, applied
     live.wait(lambda kind, payload: True if kind == "new_polar_state" and payload.get("message") and not told(payload["message"])
               else None, 60, since, "anything but a turn")
     since = len(live.said)
@@ -329,14 +329,14 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
         ekos.goto(ra, 50)
         say(f"  the pretend mount: {pretend}; its bolts have {pretend.slack} turn of slack")
         settings = {"pAHExposure": 2, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                    "pAHBoltMount": MOUNT, "pAHBoltHandsFree": spoken, "pAHSpeak": spoken,
+                    "pAHBoltMount": MOUNT, "pAHBoltHandsFree": spoken, "pAHBoltDials": False, "pAHSpeak": spoken,
                     **({"ekosVoice": voice} if voice else {}),
                     "pAHDirection": "East" if east else "West"}
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
         at = len(live.said)
         if corrector:           # KStars has it on from the start
-            live.tell("option_set", options=[{"name": "PAHAutoPACCorrection", "value": False}])
+            live.tell("option_set", options=[{"name": "pAHAutoPACCorrection", "value": False}])
             time.sleep(1)
         live.tell("polar_refresh", value=2)
         if window:
@@ -346,7 +346,11 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
                 time.sleep(1)
             return 0
         if not spoken:          # the numbers alone need no bolt guide
-            at, (text, ask) = live.wait(asked, 60, at, "its first instruction")
+            try:
+                at, (text, ask) = live.wait(asked, 60, at, "its first instruction")
+            except TimeoutError:
+                say("  what it said instead: " + repr([p["message"] for kind, p in live.said[at:] if kind == "new_polar_state" and p.get("message")][-4:]))
+                raise
         if corrector:
             return 0 if gives_way(live, say) else 1
         if learn:
