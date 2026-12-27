@@ -10,12 +10,12 @@ its figures, pass or not.
 - [ ] `ours` through the pretend sky: `./ty ekosmount bolts --learn --sim` and `./ty ekosmount home --sim`. A piece that fails here
       is not tested outside.
 - [x] The driver: "set home" in EQMod 1.7 (`eqmod-1.7-set-home.patch`), on EQMod's own simulator, with its authors' two tests (27 December).
-      `drivers/indi_eqmod_17` runs it from inside KStars's Flatpak (INDI 2.2.6) under our 1.9.9 server, as the camera's driver runs;
-      `./ty indimount sim --driver "$PWD/drivers/indi_eqmod_17"` passes all 16 checks, as the driver of 26 December does.
-- [ ] The same driver on the mount, at the start of the next setup, before anything else: `[mount] eqmod_driver` in config.toml set to
-      its full path, the mount switched on at home, `./ty indimount serve`, `./ty mount status`, then the setup's first GoTo and a park.
-      If any of it is wrong, `./ty mount stop`, the setting back to `~/kstars-dev/eqmod/build/indi_eqmod_telescope` (full path), the
-      mount off and on at home, and the night goes on with that.
+      INDI on the laptop is 2.2.6 since that day, so it runs as any driver does, and is the one in config.toml. It passes all 16 checks
+      of `./ty indimount sim`, as the driver of 26 December does.
+- [ ] The updated INDI on the kit, at the start of the next setup, before anything else: `./ty indimount serve` with the mount switched
+      on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the setup's first GoTo and
+      a park. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in
+      config.toml, the mount off and on at home, and the night goes on with that.
 - [x] `./ty ekosmount focus` starts the spoken focus on the real cameras: `--sweep` for test 1, `--guide` for test 2. Not yet run on them.
 
 ## On the sky, in this order

@@ -69,6 +69,9 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 ### PHD2 guiding
 
+- First clear night after 27 December (needs stars and the real mount): multi-star guiding and the corrected Dec rate, against 26 December's
+  figures (jumps over 8", RMS, any Dec overshoot); then a fresh Dec calibration with north taken up by a north GoTo first
+  ([why](../dec-investigation.md)). The guide camera's own restart and `./ty emergency-park` have not yet run on the real kit.
 - PHD2 guiding, next clear night. Newest figures: 26 December, RA 1.3 to 2.2" at the 2 s exposure, 3.4 to 4.2" before it
   ([record](../nights/2026-12-26/guiding.md)). What follows is from the first night (17 December's log, `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-17_233024.txt`): RA was 6.4" RMS over 193 settled frames (4.2" without six early outliers), against 1.22" RMS from the native guider on 1-2 December, at the same 4.77"/px. Dec was 3.6" RMS, with 99 south and 18 north pulses under Dec mode Auto. Before any mechanical change, in this order: (1) PHD2's Guide Assistant, which measures RA periodic error and drift unguided, plus Dec backlash; (2) RA guided with Dec off; (3) Dec one way only (south or north, by the drift the Guide Assistant measures). Separate mechanics from settings, calibration and cloud first.
 
@@ -356,16 +359,12 @@ the commands are in that README.
 
 ### Faults in what is in use now
 
-- **EQMod from 1.2 to 1.7** (27 December 2026): ours can restart an interrupted GoTo by itself at the next connect, and can say parked
-  with Dec stopped short by a guide pulse ([why](../roadmap.md#handing-work-to-established-software)). 1.7 with "set home" is built and
-  passes our checks and its own on the simulator (`drivers/indi_eqmod_17`). Left: the mount itself, first thing at the next setup, as
-  [the test plan](../development/ekos-sky-test.md) says. Until then: after any disconnect with a GoTo under way, `./ty mount stop`
-  before anything else, and PHD2 stopped before a park.
-- **INDI from 1.9.9 to 2.2.6** for the server, the focuser and the guide camera's shim, after EQMod: each tried by day before a night.
-  INDI's own apt repository has it for Ubuntu 26.04 (`ppa:mutlaqja/ppa`: INDI 2.2.6, KStars 3.8.6, and every third-party driver in one
-  package, `indi-3rdparty-drivers`; looked at 27 December 2026, not added). It removes the old libraries (`libindidriver.so.1`), so the
-  EQMod of 26 December stops working the moment it goes in: only after 1.7 has run on the mount. Build the guide camera's driver again
-  first if it needs them. Adding it is the owner's go.
+- **INDI 2.2.6 and EQMod 1.7 on the kit** (put on the laptop 27 December 2026, from INDI's own apt repository `ppa:mutlaqja/ppa`; its
+  packages are held, `apt-mark unhold` to update). Tried on simulators only: the mount, the focuser and the guide camera are owed a try
+  first thing at the next setup, as [the test plan](../development/ekos-sky-test.md) says. What was replaced is kept in
+  `~/kstars-dev/indi-1.9.9`: its packages, and `old`, which runs a driver built for it. The guide camera's driver (the shim's) and the
+  way back to EQMod 1.2 run on that. Until EQMod 1.7 has run on the mount: after any disconnect with a GoTo under way,
+  `./ty mount stop` before anything else, and PHD2 stopped before a park.
 
 - `./ty focus --check` calls every good focus soft: on 26 December HFR 1.93 and 1.85 just after Ekos focused, "against 1.13 usually", and the
   same after the 19:43 focus (1.82 against 1.12). `usual_best()` takes Ekos's figures (`best_arcsec`, 1.64" that evening), but the check

@@ -906,7 +906,7 @@ def _warm_camera(client, say, frames=6):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["sim", "serve"])
-    ap.add_argument("--driver", default="indi_eqmod_telescope", help="sim: another build of EQMod to try (drivers/indi_eqmod_17)")
+    ap.add_argument("--driver", default="indi_eqmod_telescope", help="sim: another build of EQMod to try")
     args = ap.parse_args(argv)
     if args.command == "serve":
         sys.exit(serve())

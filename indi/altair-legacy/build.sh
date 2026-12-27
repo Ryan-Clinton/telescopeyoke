@@ -26,7 +26,11 @@ ln -sf "$legacy" "$b/lib/libaltaircam.so"
 ln -sf "$legacy" "$b/lib/libaltaircam.so.1"
 
 # Every Altaircam_ call the driver imports must be in the legacy library or the shim.
-drv=$(command -v indi_altair_ccd)
+# INDI 1.9.9's driver, the one shim.c is written for and proven with. Where the system's INDI is newer (27 December 2026),
+# the copy kept from it, with its library.
+kept="$HOME/kstars-dev/indi-1.9.9"
+if [ -x "$kept/bin/indi_altair_ccd" ]; then drv="$kept/bin/indi_altair_ccd"; libs="$b/lib:$kept/lib"
+else drv=$(command -v indi_altair_ccd); libs="$b/lib"; fi
 need=$(nm -D --undefined-only "$drv" | awk '/Altaircam_/{print $2}' | sort -u)
 have=$( (nm -D --defined-only "$legacy"; nm -D --defined-only "$b/lib/libaltairshim.so") | awk '/Altaircam_/{print $3}' | sort -u)
 printf '%s\n' "$have" > "$b/have.txt"
@@ -37,7 +41,7 @@ echo "driver: all $(printf '%s\n' "$need" | wc -l) Altaircam_ calls it imports a
 cat > "$b/bin/indi_altair_legacy_ccd" <<W
 #!/bin/sh
 # The GPCAM through INDI's own Altair driver (made by indi/altair-legacy/build.sh).
-LD_LIBRARY_PATH="$b/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}" LD_PRELOAD="$b/lib/libaltairshim.so" exec "$drv" "\$@"
+LD_LIBRARY_PATH="$libs\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}" LD_PRELOAD="$b/lib/libaltairshim.so" exec "$drv" "\$@"
 W
 chmod +x "$b/bin/indi_altair_legacy_ccd"
 echo "wrapper: $b/bin/indi_altair_legacy_ccd"

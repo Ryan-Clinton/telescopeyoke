@@ -145,7 +145,8 @@ before they go:
 `indi.py` grows no further: if something needs more of INDI than it does, PyIndi is
 looked at first.
 
-**The INDI in use is old** (looked at on 27 December 2026). The server, EQMod and the focuser's driver are Ubuntu's 1.9.9, of
+**INDI was updated on 27 December 2026**, to 2.2.6 with EQMod 1.7, tried on simulators and not yet on the kit
+([what is owed](agents/owner-jobs.md)). Why: the server, EQMod and the focuser's driver were Ubuntu's 1.9.9, of
 November 2022; INDI's newest release is 2.2.6.1 (9 December 2026), and KStars's own package carries 2.2.6. Our EQMod, the
 distro's with "set home" added, is version 1.2; the newest is 1.7. Two of the faults mended since are in ours, by its source:
 - **An interrupted GoTo starts again by itself at the next connect** (mended in 1.6, 20 December 2026): `Disconnect()` stops the
@@ -153,8 +154,7 @@ distro's with "set home" added, is version 1.2; the newest is 1.7. Two of the fa
 - **A guide pulse ending during a park can stop Dec short, and the mount still says parked** (mended in 1.7, 25 December 2026).
   Ours asks only whether both motors have stopped, not where they stopped. The night's end stops PHD2 before it parks.
 
-So EQMod moves to 1.7, "set home" put into INDI's own hook for it (`ExecuteHomeAction`; 1.7 has only "find home", for mounts with
-home sensors), tried on its simulator first, then on the mount. Then the server and the other drivers. What 1.9.9 was measured
+What 1.9.9 was measured
 doing, here and in the other pages, is not evidence about 2.2.6.
 
 **KStars's MCP server** (in 3.8.6, off unless switched on) could take over most of what `ekos.py` asks over D-Bus: focus, align,

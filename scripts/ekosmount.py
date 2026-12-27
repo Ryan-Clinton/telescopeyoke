@@ -50,7 +50,7 @@ EQMOD = "EQMod Mount"
 PROFILE = "TY mount"
 MOUNT_PORT, PORT = 7624, 7625           # indimount serve's server; the focuser's, which the camera joins
 SCOPE = ("Sky-Watcher", "150P", 150)
-SIM_DRIVER = kstarsdev.HOME / "eqmod/simbuild/indi_eqmod_telescope"
+SIM_DRIVER = kstarsdev.HOME / "indi-1.9.9/indi_eqmod_pretend"     # EQMod 1.2 on the libraries kept from INDI 1.9.9
 INDEXES = range(4107, 4113)             # for the 183M's 67' x 45' field: quads from 22'
 # What the pretend mount is out by: home on each axis, then the polar axis east of the pole and too high, degrees.
 PRETEND = (-3.2, 2.4, 0.5, -0.4)
