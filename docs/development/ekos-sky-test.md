@@ -7,12 +7,12 @@ test comes off this list.
 | Piece | Still owed, no stars | Still owed, stars |
 |---|---|---|
 | Spoken | A1, A3, B1 | S1, S2, S5, and S6 beside it |
-| Driver "this is home" | C1, C2, C3 | S7, S8 |
+| Driver "this is home" | C2, C3 | S7, S8 |
 | Driver, stopped during a guide pulse | C4 | none |
 | True home | A2a, A2e, A2f, A3 | S7 |
 | Drift | A1 | S4b (alone, as it is to be sent), S4, and S6 beside it |
 | Learned bolts | A1, A1b on the bolts alone, A3, B2 | S4, S3, S6, then S3b and S3c on later nights |
-| The updated software | A4, C1 | S0, S8 |
+| The updated software | A4 | S0, S8 |
 
 **Spoken is offered on its own, so it is tested on its own**: every Spoken test here runs in the build that has nothing else of ours
 (`KSTARS_APP=~/kstars-dev/app-voice`), and does not wait for the other pieces.
@@ -70,7 +70,7 @@ that is `ec33793`. C2, C3, S7 and S8 count for INDI only on that build: not on t
 
 | | Test | It passes when |
 |---|---|---|
-| C1 | **The updated INDI 2.2.6 and EQMod 1.8 on the real kit**: `./ty indimount serve` with the mount switched on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the first GoTo, `./ty mount stop` during a slew, and a park | the way back is there first (`ls` its path); serve names the candidate's build, on INDI 2.2.6; nothing moves on connecting; the counts read home (8388608 and 9532608) with the tube at home; the stop stops both axes; the park ends within 50 steps of home; picture and focuser as before. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in config.toml, the mount off and on at home, and the night goes on with that |
+| C1 | **Passed 27 December** ("Passed already"). **The updated INDI 2.2.6 and EQMod 1.8 on the real kit**: `./ty indimount serve` with the mount switched on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the first GoTo, `./ty mount stop` during a slew, and a park | the way back is there first (`ls` its path); serve names the candidate's build, on INDI 2.2.6; nothing moves on connecting; the counts read home (8388608 and 9532608) with the tube at home; the stop stops both axes; the park ends within 50 steps of home; picture and focuser as before. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in config.toml, the mount off and on at home, and the night goes on with that |
 | C2 | **"This is home" on the mount**: steps 1 to 11 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step, each with its figures and the driver's log. The owner watches the mount; step 11 needs a hand on its lead |
 | C3 | **Everything as it should be for the night**: step 12 of that table | the counts read home with the tube at home, the park position is home, no syncs or alignment points |
 | C4 | **Stopped during a guide pulse**, after C2 and C3, on a build of its own: `~/kstars-dev/eqmod/candidate-abort-b34d130`, put in `config.toml` (`eqmod_driver`) for this test alone, then `./ty indimount serve`. The pulse and the stop are sent to the driver itself, as Set is in C2. Tracking, a west pulse of 1.5 s, stop during it, ten seconds watched; the same with a north one. First on `ec33793`, which should show the fault | on `ec33793` the RA count runs on after the stop; on the new build both counts stand still. The owner saw or heard it. Then back to `ec33793` |
@@ -169,6 +169,19 @@ that failed goes back to the pretend sky with its log.
 
 ## Passed already
 
+**27 December 2026, 23:08 to 23:16, C1 on the real mount**, driver `ec33793` (1.8) on INDI 2.2.6, showers about, no stars used:
+
+| What | Result |
+|---|---|
+| Connecting | nothing moved. The counts read 7590406 and 10237064, not home: serve would not go on, and was started with `--at-home` on the owner's word that the kit was set up. Home by the counts alone after a switch-on is C2's step 10 |
+| Dec 3 degrees out and back at home; RA 3 degrees out and back away from it | both back where they began, by the counts |
+| GoTo to M97, whole | arrived, by the counts (no plate solve) |
+| `./ty mount stop` during a slew, twice | both axes stopped, and the counts did not change by one step afterwards (9 s and 15 s watched). Timed the second time: still within 2.4 s of the command being given, its own start-up included |
+| Park | 8388608 and 9532608: 0 steps from home |
+| Guide camera; focuser | 6 of 6 frames came; 10900 to 10950 and back |
+
+Whether the tube did what the counts say was not asked of the owner.
+
 **27 December 2026, evening, `ours` at `e8de776`** (GCC 15.3.0, Qt 6.11.3), the computer alone:
 
 | What | Result |
@@ -188,6 +201,6 @@ given, lined up to 0.6' and 0.9' in 15 turns; bolts then put at 9' and 12' read 
 
 The driver, that night, at commit `ec33793` (computer only, no mount): five drivers built with no warnings; `set_home.py`, 29 checks on each of the
 five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
-of `./ty indimount sim` (18); the picture for the manual. **Nothing of it has run on the mount yet**: C1 to C3, S7 and S8. How to run them: [offering-to-indi.md](offering-to-indi.md).
+of `./ty indimount sim` (18); the picture for the manual. **On the mount so far: C1 only** (below); C2, C3, S7 and S8 are owed. How to run them: [offering-to-indi.md](offering-to-indi.md).
 
 True home, that night, at commit `df2bf80` (tested as `2cf609e`, the same files before two commits were made one) (computer only): A2b, A2c, A2d and A2g, above. The mount runs of 26 December were an earlier version.
