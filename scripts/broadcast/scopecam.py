@@ -176,7 +176,8 @@ def lifted(picture):
 
 MOVE_SIZE = 80, 60          # the whole view this small, twice a second, is looked at for movement
 MOVED, CELLS = 5, 60        # someone there: this many cells changed by more than this many levels of 255, twice running
-#                             (27 December 2026: 17 at most in the empty garden, 500 and more with the owner in it)
+#                             in a second (27 December 2026: hundreds with the owner there. The Moon coming out from
+#                             cloud lights the whole wall, 1,000 cells, but over several seconds: under 20 in any one)
 
 
 class Visitor:
@@ -186,7 +187,7 @@ class Visitor:
     def __init__(self, source=_source, run=subprocess.Popen):
         self.source, self.popen, self.process = source, run, None
         self.wanted, self.seen_at = False, 0.0
-        self.usual, self.moving = None, 0
+        self.before, self.moving = [], 0
         self.stopped = threading.Event()
 
     def start(self):
@@ -197,12 +198,10 @@ class Visitor:
         return (now or time.time()) - self.seen_at < SEEN_S
 
     def look(self, small, now=None):
-        """One small grey picture against the usual one, which follows slowly."""
+        """One small grey picture against the one a second before."""
         small = np.asarray(small, np.float32)
-        if self.usual is None:
-            self.usual = small
-        change = small - self.usual
-        self.usual = self.usual + 0.05 * change
+        self.before = [*self.before[-2:], small]
+        change = small - self.before[0]
         cells = int((np.abs(change - np.median(change)) > MOVED).sum())     # less a change of the whole exposure
         self.moving = self.moving + 1 if cells >= CELLS else 0
         if self.moving >= 2:
@@ -221,7 +220,7 @@ class Visitor:
         address, _ = self.source("sub")
         w, h = MOVE_SIZE
         rtsp = ["-rtsp_transport", "tcp", "-timeout", "10000000"] if address.startswith("rtsp") else []
-        self.usual, self.moving = None, 0
+        self.before, self.moving = [], 0
         self.process = self.popen(
             ["ffmpeg", "-loglevel", "error", *rtsp, "-i", address, "-an", "-vf",
              f"fps=2,scale={w}:{h}:flags=area:in_range=full:out_range=full,format=gray", "-f", "rawvideo", "-"],

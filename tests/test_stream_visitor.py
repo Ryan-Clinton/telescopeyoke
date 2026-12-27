@@ -42,3 +42,12 @@ def test_someone_walking_in_is_seen_and_grain_or_a_brighter_exposure_is_not():
         picture[20:40, 30 + t:40 + t] = 22
         v.look(picture, 1020.0 + t / 2)
     assert v.seen_at == 1020.5
+
+
+def test_the_moon_coming_out_on_the_wall_is_not_someone():
+    v = scopecam.Visitor()
+    for t in range(40):
+        picture = np.full((60, 80), 8.0)
+        picture[:30, 30:] += min(t, 20)         # 20 levels in ten seconds, over 1,500 cells
+        v.look(picture, 1000.0 + t / 2)
+    assert not v.seen_at
