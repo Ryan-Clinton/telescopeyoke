@@ -77,6 +77,7 @@ def kstars(home, sim):
     return ["flatpak", "build", "--die-with-parent", "--share=network", "--share=ipc", "--socket=session-bus", *show,
             f"--filesystem={kstarsdev.HOME}", f"--filesystem={home}", "--env=LD_LIBRARY_PATH=/app/lib",
             f"--env=HOME={home}", f"--env=XDG_CONFIG_HOME={app / 'config'}", f"--env=XDG_DATA_HOME={app / 'data'}",
+            *([f"--env=SPEECHD_ADDRESS={os.environ['SPEECHD_ADDRESS']}"] if sim and "SPEECHD_ADDRESS" in os.environ else []),
             f"--env=XDG_CACHE_HOME={app / 'cache'}", str(kstarsdev.APP), "kstars"]
 
 
@@ -611,17 +612,21 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
 
 
 # Counts from where the focuser stands, out (+) first: the motor takes it in through focus. It ends going in, as Ekos does.
-SWEEP = (2400, 1600, 1000, 600, 300, 0, -300, -600)
+SWEEP = (2400, 1600, 1000, 600, 300, 150, 0, -150, -300, -600, -1000)
 FROM_OUT = 400
+# How far from Ekos's own focus the smallest number may be: the distance between the places round it. 150 counts, about 0.12 mm, make a
+# star some 9 pixels wider (20 December 2026: 135 pixels across, and 171 at 600 counts further out).
+AGREES = 150
+AIR = 1.2               # how many times the number before it one may be on the way to focus, for the air alone
 
 
 def by_ear(session, scope, site, skyline, args, say, pretend=None):
     """Ekos frames and says how large the stars are, until stopped; or (--sweep) while the motor goes through focus and back."""
-    session.live.tell("focus_set_all_settings", focusSpeak=True, focusExposure=args.exposure,
-                      focusGain=400 if args.guide else args.gain)
+    settings = {"focusExposure": args.exposure, "focusGain": 400 if args.guide else args.gain}
+    session.live.tell("focus_set_all_settings", focusSpeak=True, **settings)
     time.sleep(1)
     session.live.tell("focus_loop")
-    result, heard = {"at": time.time(), "guide": args.guide, "said": []}, []
+    result, heard = {"at": time.time(), "guide": args.guide, "settings": settings, "said": []}, []
 
     def seen(line):
         if got := re.search(r'Ekos says: "([^"]+)"', line):
@@ -640,6 +645,8 @@ def by_ear(session, scope, site, skyline, args, say, pretend=None):
             session.live.tell("focus_stop")
             time.sleep(1)
         keep(session.home / "last-focus-by-ear.json", result)
+        if result.get("pictures"):      # beside them too: the next sweep replaces the other
+            keep(Path(result["pictures"][0][1]).parent / f"{int(result['at'])}.json", result)
 
 
 def sweep(session, scope, seen, heard, result, say):
@@ -659,6 +666,7 @@ def sweep(session, scope, seen, heard, result, say):
             heard.clear()
             follow(session, scope, 0.75, seen, lambda: len(heard) >= 2)
             result["places"].append((began + away, heard[-1] if heard else None))
+            # Taken just after, at the same place: not the very picture the number came from, which Ekos does not keep.
             picture = keep_picture(session, began + away, result)
             say(f"  {away:+5d} from the start: {', '.join(heard) or 'nothing said'}" + ("" if picture else "; no picture kept"))
     finally:
@@ -671,7 +679,28 @@ def sweep(session, scope, seen, heard, result, say):
         say(f"  the focuser is {'back at' if back else 'NOT confirmed back at'} {began}")
     good = falls_and_rises([words for _, words in result["places"]])
     say("the spoken numbers fall to focus and rise past it" if good else "the spoken numbers do NOT lead to focus")
-    return good and back
+    agrees = good and lands_with_ekos(result, say)
+    missing = len(SWEEP) - len(result.get("pictures", []))
+    if missing:
+        say(f"NO picture kept at {missing} of the {len(SWEEP)} places")
+    result.update(good=good, agrees=agrees, missing=missing)
+    return good and agrees and back and not missing
+
+
+def lands_with_ekos(result, say):
+    """Whether the smallest number was said where Ekos's own focus of the last three hours had landed."""
+    import focus
+    size, best = min((float(words), place) for place, words in result["places"] if re.fullmatch(r"[\d.]+", words or ""))
+    own = focus.last_star_focus() or {}
+    place = own.get("indi_position")
+    if place is None or not 0 <= result["at"] - own["time"] < 3 * 3600:
+        say("there is NO focus of Ekos's own from the last three hours to compare with: ./ty focus --auto, then this again")
+        return False
+    good = abs(best - place) <= AGREES
+    result.update(best=best, best_size=size, ekos_focus=place, ekos_hfr=own.get("ended_hfr"), off=best - place)
+    say(f"the smallest, {size:g}, at {best}; Ekos's own focus at {place} with {own.get('ended_hfr')}: {best - place:+d} counts, "
+        + ("the same place" if good else "NOT the same place"))
+    return good
 
 
 def keep_picture(session, place, result, seconds=60, folder=None):
@@ -702,15 +731,17 @@ def keep_picture(session, place, result, seconds=60, folder=None):
 
 
 def falls_and_rises(words):
-    """Whether the sizes said on the way in lead to one smallest, with larger ones both sides. Far out Ekos may
-    measure nothing: those places come first or not at all."""
+    """Whether the sizes said on the way in fall to one smallest and rise from it, but for what the air does. Far out Ekos
+    may measure nothing: those places come first or not at all."""
     sizes = [float(w) if re.fullmatch(r"[\d.]+", w or "") else None for w in words]
     while sizes and sizes[0] is None:
         sizes.pop(0)
     if len(sizes) < 4 or None in sizes:
         return False
     best = sizes.index(min(sizes))
-    return 0 < best < len(sizes) - 1 and sizes[0] > 1.5 * sizes[best] and sizes[-1] > sizes[best]
+    return 0 < best < len(sizes) - 1 and all(
+        leg[0] > 1.5 * leg[-1] and all(nearer <= AIR * further for further, nearer in zip(leg, leg[1:]))
+        for leg in (sizes[:best + 1], sizes[:best - 1:-1]))
 
 
 CENTRED = 120           # arcseconds from the middle that Ekos accepts: as our own centring (at 60 the RA slack kept it correcting)
@@ -1029,7 +1060,10 @@ def main():
     home.mkdir(parents=True, exist_ok=True)
     prepare(config.example()["site"], home, True)       # what it fetches needs the network
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)      # its home folder is another inside
-    sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), home))
+    import boltsim
+    with boltsim.speech(bool(args.try_it), home):       # words that no service takes are not in the log either
+        failed = ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), home)
+    sys.exit(failed)
 
 
 if __name__ == "__main__":

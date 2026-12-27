@@ -308,7 +308,7 @@ all the way. A narrowband filter is changed for L while it centres, then put bac
 several targets, and compares where the pretend tube really ended. What Ekos said is in `last-goto.json`.
 
 `ekosmount.py focus` has Ekos say how large the stars are as they are focused: the main camera (handed over and back), or with
-`--guide` the guide scope's; `--sweep` moves the motor focuser out, in through focus and back to where it was. It does not slew.
+`--guide` the guide scope's; `--sweep` moves the motor focuser out, in through focus and back to where it was, and passes only if the numbers fall and rise, the smallest is where Ekos's own focus of the last three hours landed, and every place has its picture. It does not slew.
 
 `ekosmount.py bolts` and `ekosmount.py home` run our own KStars's bolt guide and True home on the real mount
 and camera: both move the mount, and `home` changes where it counts from. `--sim` tries either on a pretend

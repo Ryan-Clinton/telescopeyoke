@@ -26,7 +26,9 @@ TREE = "build-testing"          # the only tree KStars's own notes let an agent 
 TARGETS = ["kstars", "testbolttuner", "testboltmounts", "testboltguide", "testpaccorrectionplanner", "test_polaralign"]
 CORES = 5                       # of 8: the telescope's own work comes first
 CONFIGURE = ["cmake", "-B", TREE, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Debug", "-DBUILD_WITH_QT6=ON", "-DBUILD_TESTING=ON",
-             "-DCMAKE_PREFIX_PATH=/app", "-DCMAKE_INSTALL_PREFIX=/app"]
+             "-DCMAKE_PREFIX_PATH=/app", "-DCMAKE_INSTALL_PREFIX=/app",
+             # Linking one of these programs takes over 2 GB: five at once stood still at the memory limit (27 December 2026).
+             "-DCMAKE_JOB_POOLS=link=2", "-DCMAKE_JOB_POOL_LINK=link"]
 
 
 def inside(*argv):
@@ -48,7 +50,7 @@ def run(argv, seen):
         sys.exit(f"{argv[0]} failed with exit code {going.returncode}")
 
 
-def build(targets):
+def build(targets, without=()):
     TMP.mkdir(exist_ok=True)
     with activity.job("kstars-build", steps=["configuring", "compiling"]) as job, open(TMP / "build.lock", "w") as alone:
         # One build at a time, whoever asks: CORES is what the laptop has the memory for.
@@ -63,8 +65,10 @@ def build(targets):
         job.step(1)
         # Once only: each configuring stamps a new time into KStars's version.h, and 170 files
         # are compiled again for it (25 December 2026). Ninja does it itself when a CMakeLists changes.
-        if not (SOURCE / TREE / "build.ninja").exists():
-            run(CONFIGURE, seen)
+        if not (SOURCE / TREE / "build.ninja").exists() or "JOB_POOL_LINK" not in (SOURCE / TREE / "CMakeCache.txt").read_text():
+            # The one that lacks a library is only to see that it builds and passes: no debug data, a tree of 14 GB otherwise.
+            lacking = [f"-DCMAKE_DISABLE_FIND_PACKAGE_{name}=ON" for name in without]
+            run([*CONFIGURE, *lacking, *(["-DCMAKE_CXX_FLAGS_DEBUG=-O0"] if without else [])], seen)
         job.step(2, " ".join(targets))
         run(["ninja", "-C", TREE, f"-j{CORES}", *targets], seen)
         job.result(f"built {', '.join(targets)}" + (f"; {len(warnings)} warnings in our files" if warnings else ""))
@@ -81,11 +85,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["build", "install", "test"])
     parser.add_argument("names", nargs="*")
+    parser.add_argument("--without", action="append", default=[], metavar="PACKAGE",
+                        help="as on a computer that lacks this optional library (Qt6TextToSpeech): needs a --source of its own")
+    parser.add_argument("--source", type=Path, help="another checkout of KStars under ~/kstars-dev, built in a tree of its own")
     args = parser.parse_args()
+    global SOURCE
+    if args.without and not args.source:
+        parser.error("--without needs --source: the usual tree is built with everything")
+    SOURCE = args.source.resolve() if args.source else SOURCE
     if not SOURCE.exists():
         sys.exit(f"no copy of KStars in {SOURCE}")
     if args.command == "build":
-        build(args.names or TARGETS)
+        build(args.names or TARGETS, args.without)
     elif args.command == "install":
         sys.exit(subprocess.run(inside("cmake", "--install", TREE), cwd=SOURCE, stdout=subprocess.DEVNULL).returncode)
     elif not args.names:

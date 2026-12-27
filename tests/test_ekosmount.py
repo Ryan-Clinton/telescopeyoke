@@ -267,8 +267,11 @@ def test_the_real_goto_checks_the_place_before_the_camera_changes_hands(monkeypa
 @pytest.mark.parametrize("stuck", [False, True])
 def test_a_sweep_by_ear_goes_through_focus_and_ends_where_it_began_going_in(monkeypatch, stuck):
     import filters
+    import focus
     import focuser
-    places, kept, heard, forgotten = [], {}, [], []
+    places, kept, heard, forgotten = [], {"at": 20000}, [], []
+    own = {"indi_position": 12100, "ended_hfr": 2.1, "time": 15000}
+    monkeypatch.setattr(focus, "last_star_focus", lambda: own)
 
     def go(place):
         places.append(place)
@@ -282,15 +285,22 @@ def test_a_sweep_by_ear_goes_through_focus_and_ends_where_it_began_going_in(monk
         for _ in range(2):
             heard.append(f"{3 + abs(places[-1] - 12000) / 50:.1f}")
     monkeypatch.setattr(ekosmount, "follow", follow)
-    monkeypatch.setattr(ekosmount, "keep_picture", lambda *a: "kept")
+    monkeypatch.setattr(ekosmount, "keep_picture", lambda session, place, result: result.setdefault("pictures", []).append(place) or "kept")
 
     def run():
+        kept.pop("pictures", None)
         return ekosmount.sweep(None, None, None, heard, kept, lambda text: None)
     if stuck:
         with pytest.raises(RuntimeError, match="did not reach"):
             run()
     else:
-        assert run()
+        assert run() and kept["off"] == -100
+        for other in ({"indi_position": 12200}, {"indi_position": None}, {"time": 5000}):     # elsewhere, unknown, too long ago
+            monkeypatch.setattr(focus, "last_star_focus", lambda other=other: {**own, **other})
+            assert not run() and kept["good"]
+        monkeypatch.setattr(focus, "last_star_focus", lambda: own)
+        monkeypatch.setattr(ekosmount, "keep_picture", lambda *a: None)
+        assert not run() and kept["agrees"] and kept["missing"] == len(ekosmount.SWEEP)
     assert places[0] > 12000 and places[-2:] == [12000 + ekosmount.FROM_OUT, 12000] and kept["back"] and not forgotten
 
 
@@ -319,7 +329,8 @@ def test_a_sweep_keeps_a_picture_at_each_place(monkeypatch, tmp_path, comes):
 
 @pytest.mark.parametrize("words, good", [
     (["no stars", "40", "20", "3.1", "9"], True), (["40", "20", "10", "3"], False), (["40", None, "3", "9"], False),
-    (["3", "3.1", "3", "3.1"], False), ([], False)])
+    (["3", "3.1", "3", "3.1"], False), ([], False), (["40", "20", "3.1", "3.4", "3", "9"], True),       # the air
+    (["40", "6", "35", "3", "30", "8", "20"], False), (["40", "20", "3", "3.2"], False)])
 def test_spoken_sizes_lead_to_focus_only_with_larger_ones_both_sides(words, good):
     assert ekosmount.falls_and_rises(words) is good
 

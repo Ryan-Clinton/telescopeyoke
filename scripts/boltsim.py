@@ -8,6 +8,7 @@ aligned by doing only what the guide says, as someone at the bolts would.
     ./ty boltsim --spoken             by its spoken numbers alone, "U 1.2 E 2.3" (--aloud to hear them)
     ./ty boltsim --voice "English (Scotland)"   only whether KStars still has that voice chosen after a restart
     ./ty boltsim --focus              the pretend focuser turned while Ekos says how large the stars are
+    ./ty boltsim --lose-voice on      stop the speech service of the run that is going (its KStars uses no other); off starts it again
     ./ty boltsim --window            KStars on this screen at the live numbers, to try its voices by hand until it is closed
     ./ty boltsim --rates -1.2 0.8     bolts that turn it otherwise than the list says
 
@@ -26,6 +27,7 @@ import signal
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -38,6 +40,7 @@ import skylineexport
 
 HOME = ekospolar.HOME.with_name("boltsim")
 LIBC = ctypes.CDLL(None)
+LOST = "lost"           # in the speech service's folder: the service is stopped while it is there
 MOUNT = "Sky-Watcher EQ3 / EQ3-2 / EQ3 Pro"
 BOLTS = {"right bolt": ("az", 1), "left bolt": ("az", -1), "rear bolt": ("alt", 1), "front bolt": ("alt", -1)}
 PARTS = {"": 0, "⅛": 1 / 8, "¼": 1 / 4, "⅜": 3 / 8, "½": 1 / 2, "⅝": 5 / 8, "¾": 3 / 4, "⅞": 7 / 8}
@@ -48,32 +51,82 @@ BRIGHT = ((0.68, 56.5), (2.06, 42.3), (3.41, 49.9), (5.99, 44.9), (8.99, 48.0), 
 
 
 @contextlib.contextmanager
-def speech(heard):
+def speech(heard, home=None):
     """A speech service of the run's own, silent unless `heard`: the seal hides this computer's (until 27 December 2026
     KStars reached none in here, and a run passed on words that were only in its log)."""
-    folder = HOME / "speech"
+    folder = (home or HOME) / "speech"
     shutil.rmtree(folder, ignore_errors=True)
     shutil.copytree("/etc/speech-dispatcher", folder / "conf")
     if not heard:
         with open(folder / "conf/speechd.conf", "a") as conf:
             conf.write('\nAudioOutputMethod "alsa"\nAudioALSADevice "null"\n')
-    socket = folder / "s.sock"
-    with open(folder / "said.txt", "w") as out:
-        service = subprocess.Popen(["speech-dispatcher", "-s", "-t", "0", "-c", "unix_socket", "-S", socket, "-P", folder / "pid",
-                                    "-C", folder / "conf", "-L", folder], stdout=out, stderr=out,
-                                   env=dict(os.environ, **({} if heard else {"PULSE_SERVER": "unix:/nonexistent"})),
-                                   preexec_fn=lambda: LIBC.prctl(1, signal.SIGTERM))
+    socket, lost, over = folder / "s.sock", folder / LOST, threading.Event()
+
+    def start():
+        with open(folder / "said.txt", "a") as out:
+            return subprocess.Popen(["speech-dispatcher", "-s", "-t", "0", "-c", "unix_socket", "-S", socket, "-P", folder / "pid",
+                                     "-C", folder / "conf", "-L", folder], stdout=out, stderr=out,
+                                    env=dict(os.environ, **({} if heard else {"PULSE_SERVER": "unix:/nonexistent"})),
+                                    preexec_fn=lambda: LIBC.prctl(1, signal.SIGTERM))
+
+    def tend():
+        """The service, stopped for as long as the file `lost` is there. In one thread from start to end: it ends with the thread
+        that started it."""
+        service = start()
+        while not over.wait(0.2):
+            if service and lost.exists():
+                service.terminate()
+                service.wait(10)
+                service = None
+                socket.unlink(missing_ok=True)
+            elif not service and not lost.exists():
+                service = start()
+        if service:
+            service.terminate()
+            service.wait(10)
+    tending = threading.Thread(target=tend, daemon=True)
+    tending.start()
     try:
         end = time.monotonic() + 15
         while not socket.exists():
-            if service.poll() is not None or time.monotonic() > end:
+            if time.monotonic() > end:
                 sys.exit(f"the run's own speech service did not start: see {folder / 'said.txt'}")
             time.sleep(0.1)
         os.environ["SPEECHD_ADDRESS"] = f"unix_socket:{socket}"
         yield
     finally:
-        service.terminate()
-        service.wait(10)
+        over.set()
+        tending.join(15)
+
+
+def loses_voice(log, say):
+    """The speech service stopped while Ekos speaks, and started again: said once in the log, and speaking again soon after."""
+    lost = HOME / "speech" / LOST
+
+    def lines(seconds, wanted=None):
+        """KStars's log for this long, or until a line has `wanted`."""
+        end, got = time.monotonic() + seconds, []
+        while time.monotonic() < end and not (wanted and got and wanted in got[-1]):
+            line = log.readline()
+            if line.endswith("\n"):
+                got.append(line)
+            else:
+                time.sleep(0.1)
+        return got
+    log.seek(0, 2)
+    lost.touch()
+    try:        # past the half minute after which it tries again: that failure is not to be said
+        gone = sum("Text to speech failed" in line for line in lines(45))
+    finally:
+        lost.unlink()
+    began = time.monotonic()
+    log.seek(0, 2)
+    back = any("Ekos says" in line for line in lines(45, "Ekos says"))
+    took = time.monotonic() - began
+    good = gone == 1 and back and took < 35         # half a minute, and a picture
+    say(f"  {'ok  ' if good else 'FAIL'} the speech service stopped: its failure said {gone} times; started again: "
+        + (f"speaking after {took:.0f} s" if back else "still silent after 45 s"))
+    return good
 
 
 def kstars(window=False):
@@ -231,9 +284,10 @@ def focusing(voice, say=print):
                                               folder=HOME / "sweep-pictures")
                 say(f"  a picture kept: {kept}")
             say(f"  {away:+6d} from the best place: {', '.join(got) or 'nothing said'}")
+        voiced = loses_voice(log, say)
         ekos.live.tell("focus_stop")
         sizes = [float(words) if re.fullmatch(r"[\d.]+", words or "") else None for words in heard_at]
-        good = kept and None not in sizes and sizes[:5] == sorted(sizes[:5], reverse=True) and sizes[5] > sizes[4]
+        good = kept and voiced and None not in sizes and sizes[:5] == sorted(sizes[:5], reverse=True) and sizes[5] > sizes[4]
         say("focus by ear works" if good else "focus by ear does NOT work")
         return 0 if good else 1
     finally:
@@ -341,7 +395,13 @@ def main():
     parser.add_argument("--skyline", action="store_true", help="whether KStars takes the measured skyline from ./ty skylineexport --kstars")
     parser.add_argument("--kept", action="store_true", help="only see that KStars remembers the bolt guide's mount and boxes after a restart")
     parser.add_argument("--again", action="store_true", help=argparse.SUPPRESS)      # the second start of --voice and --kept
+    parser.add_argument("--lose-voice", choices=["on", "off"], help="stop, or start again, the speech service of the run that is going")
     args = parser.parse_args()
+    if args.lose_voice:
+        lost = HOME / "speech" / LOST
+        if not (HOME / "speech/s.sock").exists() and not lost.exists():
+            sys.exit("no run is going: ./ty boltsim --window")
+        sys.exit(lost.touch() if args.lose_voice == "on" else lost.unlink(missing_ok=True))
     if os.environ.get("TY_POLAR_SEALED") == "1":
         if args.skyline:
             sys.exit(skyline_there(lambda text: print(text, flush=True)))
