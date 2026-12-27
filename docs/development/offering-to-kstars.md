@@ -37,6 +37,15 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
       description instead. Our private branches keep both lines; the commits made to be sent have neither.
 - [ ] **Not opened until the owner has tested that version themselves**, and only on the owner's go.
 
+## Faults found in our own pieces, to look for in the next (27 December 2026)
+- [ ] After a restart, with its box already ticked in the settings, everything it enables is enabled.
+- [ ] Nothing tells a hand what to do while a motorized corrector is at work.
+- [ ] Stop and abort end what is said, shown and awaited; a result that comes late is dropped.
+- [ ] A device that goes away half way, and a number that is not one, end it safely, with a test.
+- [ ] What fails is told in the module's log, not only the debug log: no voice, a file not saved.
+- [ ] What belongs to all of Ekos is not taken from each optical train's own settings.
+- [ ] The manual's passage and the description are where a reviewer can read them (`NAME-papers` in the private review repository).
+
 ## Where each piece stands
 | Piece | Checked against this list |
 |---|---|
