@@ -362,7 +362,7 @@ def sat_still(errors, say):
 
 def turns_made(guide, rates):
     """The turns asked for by amount once learning was over: what each should have moved the axis by (arcminutes: least, as when slack
-    came first, and most) and what it did, by the middle of three pictures before and after."""
+    came first, and most) and what it did, by the picture each instruction was given on: the guide waits for two that agree."""
     import boltsim
     made, last = [], {}
     for n, (when, text) in enumerate(guide.asked):
@@ -375,8 +375,8 @@ def turns_made(guide, rates):
         hands_off = next((at for at, words in rest if "Hands off" in words), rest[0][0] if rest else math.inf)
         ended = next((at for at, words in rest if at > hands_off), math.inf)
         column = 1 if axis == "az" else 2
-        before = [e for e in guide.errors if e[0] <= hands_off and e[0] <= when + 3 or e[0] <= when][-3:]
-        after = [e for e in guide.errors if hands_off < e[0] <= ended + 1][-3:]
+        before = [e for e in guide.errors if e[0] <= when + 0.5][-1:]
+        after = [e for e in guide.errors if hands_off < e[0] <= ended + 0.5][-1:]
         if text.startswith("Learning") or much is None or axis not in rates or not before or not after:
             continue
         rate, slack = rates[axis]
@@ -623,7 +623,7 @@ def voice_agrees(guide, result, say):
         return False
     at, up, over = result["numbers"][-1]
     _, az, alt, _ = min(guide.errors, key=lambda e: abs(e[0] - at))
-    good = abs(up + alt) < 0.3 and abs(over + az) < 0.3
+    good = abs(up + alt) < 0.7 and abs(over + az) < 0.7     # from 10' it says whole ones
     say(f"  {'ok  ' if good else 'FAIL'} the voice: up {up:+.1f}, east {over:+.1f} for Ekos's {alt:+.1f}' and {az:+.1f}'")
     return good
 
@@ -673,7 +673,9 @@ def check_learning(session, scope, pretend, guide, args, result, seen, say):
     found = [float(re.search(r": ([\d.]+)° a turn", line)[1]) for line in lines]
     good.append(len(found) == 2 and abs(found[0] - rates["alt"]) < 0.1 and abs(found[1] - rates["az"]) < 0.1)
     say(f"  {'ok  ' if good[-1] else 'FAIL'} given {rates['alt']}° and {rates['az']}° a turn, 0.2 of slack")
-    good.append(judge(result, guide, session.home, args, say))      # as a real run is judged
+    since = len(guide.errors)           # as a real one goes on for a while after the last turn
+    follow(session, scope, 1, seen, lambda: guide.look() or len(guide.errors) >= since + 5)
+    good.append(judge(result, guide, session.home, args, say))
     if args.try_it:
         follow(session, scope, args.minutes, seen, lambda: guide.look())      # theirs until they close KStars
         return all(good)

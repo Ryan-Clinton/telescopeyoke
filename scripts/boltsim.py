@@ -8,6 +8,7 @@ aligned by doing only what the guide says, as someone at the bolts would.
     ./ty boltsim --spoken             by its spoken numbers alone, "U 1.2 E 2.3" (--aloud to hear them)
     ./ty boltsim --voice "English (Scotland)"   only whether KStars still has that voice chosen after a restart
     ./ty boltsim --focus              the pretend focuser turned while Ekos says how large the stars are
+    ./ty boltsim --corrector          whether the guide closes when a motorised corrector is switched on
     ./ty boltsim --lose-voice on      stop the speech service of the run that is going (its KStars uses no other); off starts it again
     ./ty boltsim --window            KStars on this screen at the live numbers, to try its voices by hand until it is closed
     ./ty boltsim --rates -1.2 0.8     bolts that turn it otherwise than the list says
@@ -294,7 +295,21 @@ def focusing(voice, say=print):
         ekos.close()
 
 
-def align(pretend, learn, east=False, spoken=False, voice=None, window=False, say=print):
+def gives_way(live, say):
+    """A motorised corrector (INDI's pretend one) switched on while the guide asks for a turn: the guide has to close, so that its
+    motors and a hand on the bolts do not work against each other."""
+    since = len(live.said)
+    live.tell("option_set", options=[{"name": "PAHAutoPACCorrection", "value": True}])      # its box in the settings, applied
+    live.wait(lambda kind, payload: True if kind == "new_polar_state" and payload.get("message") and not told(payload["message"])
+              else None, 60, since, "anything but a turn")
+    since = len(live.said)
+    time.sleep(20)
+    still = [payload["message"] for kind, payload in live.said[since:] if kind == "new_polar_state" and told(payload.get("message") or "")]
+    say(f"  {'FAIL' if still else 'ok  '} the corrector switched on: {f'the guide still says {still[-1]!r}' if still else 'the guide closed, no more turns asked for'}")
+    return not still
+
+
+def align(pretend, learn, east=False, spoken=False, voice=None, window=False, corrector=False, say=print):
     import mount
     site = config.example()["site"]
     began = time.monotonic()
@@ -320,6 +335,9 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, sa
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
         at = len(live.said)
+        if corrector:           # KStars has it on from the start
+            live.tell("option_set", options=[{"name": "PAHAutoPACCorrection", "value": False}])
+            time.sleep(1)
         live.tell("polar_refresh", value=2)
         if window:
             say("KStars is open at the live numbers, Speak not ticked. Close it to end")
@@ -329,6 +347,8 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, sa
             return 0
         if not spoken:          # the numbers alone need no bolt guide
             at, (text, ask) = live.wait(asked, 60, at, "its first instruction")
+        if corrector:
+            return 0 if gives_way(live, say) else 1
         if learn:
             at = len(live.said)
             live.tell("polar_bolt_tune", value=True)
@@ -395,6 +415,7 @@ def main():
     parser.add_argument("--skyline", action="store_true", help="whether KStars takes the measured skyline from ./ty skylineexport --kstars")
     parser.add_argument("--kept", action="store_true", help="only see that KStars remembers the bolt guide's mount and boxes after a restart")
     parser.add_argument("--again", action="store_true", help=argparse.SUPPRESS)      # the second start of --voice and --kept
+    parser.add_argument("--corrector", action="store_true", help="only whether the guide closes when a motorised corrector is switched on")
     parser.add_argument("--lose-voice", choices=["on", "off"], help="stop, or start again, the speech service of the run that is going")
     args = parser.parse_args()
     if args.lose_voice:
@@ -413,7 +434,7 @@ def main():
             sys.exit(remembers({"pAHBoltMount": MOUNT, "pAHBoltHandsFree": True, "pAHBoltDials": True}, args.again,
                                say=lambda text: print(text, flush=True)))
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
-        sys.exit(align(pretend, args.learn, args.east, args.spoken, args.voice, args.window, lambda text: print(text, flush=True)))
+        sys.exit(align(pretend, args.learn, args.east, args.spoken, args.voice, args.window, args.corrector, lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
@@ -424,6 +445,14 @@ def main():
             if db.execute("select count(*) from profile").fetchone()[0] == 1:
                 db.execute("insert into profile (name, host, port, autoconnect, guidertype, indihub, portselector, driversource) "
                            "values ('No wizard', 'localhost', 7624, 0, 0, 0, 0, 'system')")
+    with contextlib.closing(sqlite3.connect(book)) if book.exists() else contextlib.nullcontext() as db:
+        if db:
+            with db:
+                db.execute("delete from driver where label='Alignment Correction Simulator'")
+                if args.corrector:
+                    db.execute("insert into driver (label, role, profile) select 'Alignment Correction Simulator', 'Aux1', id from profile where name='Simulators'")
+        elif args.corrector:
+            sys.exit("run ./ty boltsim once first: KStars makes its profile then")
     if args.skyline:
         every = skylineexport.surveys() or sys.exit("no skyline has been measured")
         for _ in range(2):                  # the first is replaced
