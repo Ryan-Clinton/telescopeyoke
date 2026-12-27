@@ -71,6 +71,29 @@ def test_places_and_ordinary_talk_are_shown():
         assert talk.safe(text, set()), text
 
 
+def test_talk_of_the_streams_accounts_is_left_out():
+    said_ = ("Both streams are live:\n• YouTube: https://www.youtube.com/watch?v=9Km37Fpvo58\n"
+             "• Twitch: https://www.twitch.tv/someone\nYouTube's sign-in had expired. The laptop is keeping up.\n"
+             "• Guiding is no worse.")
+    assert talk.without_accounts(said_) == "The laptop is keeping up.\n• Guiding is no worse."
+    assert talk.without_accounts("• Banner: http://192.168.1.126:8080/banner.jpg") == ""
+    assert talk.without_accounts("Fair point. Both are here:\n• http://192.168.1.126:8080/a.jpg\nI'd use both.") \
+        == "Fair point.\nI'd use both."
+    assert talk.without_accounts("Two left:\n• go to YouTube Studio\n• the banner") == "Two left:\n• the banner"
+    assert talk.without_accounts("Open google.com/device and enter MBNV-XWHR.") == ""
+    for fine in ("There's no sign in tonight's picture.", "The log in the folder says so.", "A deep-seat fault.",
+                 "The YouTube video carries on.", "See https://ryanclinton.uk/projects/telescopeyoke/."):
+        assert talk.without_accounts(fine) == fine
+
+
+def test_a_message_only_about_an_account_never_goes_up():
+    c = talk.Conversation(proof=None, say=lambda *_: None)
+    c.known_at = T
+    c.take({"at": T, "who": "claude", "text": "YouTube's sign-in has expired."}, T)
+    c.take({"at": T, "who": "claude", "text": "Focus is good. Log into YouTube again."}, T)
+    assert [m["text"] for m in c.waiting] == ["Focus is good."]
+
+
 def test_secrets_are_found(tmp_path):
     (tmp_path / ".env").write_text("CAM_PASSWORD='opensesame'\nCAM_HOST=192.168.1.5\n")
     (tmp_path / "stream-key-youtube").write_text("aaaa-bbbb\n")

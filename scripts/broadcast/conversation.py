@@ -204,6 +204,40 @@ def safe(text, known=()):
     return not SHAPES.search(text) and not any(s in text for s in known)
 
 
+# The stream's own accounts, and pages only this house can open (the owner, 27 December 2026: links to the channels,
+# an expired sign-in and the channel picture's home-network address were read out on the stream).
+ACCOUNT = re.compile(
+    r"(?:https?://|www\.)\S*(?:youtube|youtu\.be|twitch|google)\S*|\b(?:youtu\.be|google\.com|twitch\.tv|youtube\.com)/\S+"
+    r"|(?:https?://)?(?:192\.168\.\d+|10\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+|127\.0\.0)\.\d+\S*|https?://localhost\S*"
+    r"|\bsign-ins?\b|\bsign(?:ed|ing) (?:back )?in\b|\bsign (?:back )?in (?:to|with|again|from|at|on)\b"
+    r"|\blog-?ins?\b|\blogg(?:ed|ing) in(?:to)?\b|\blog in(?:to| to| with| again)\b|\byoutube studio\b"
+    r"|\b(?:youtube|twitch|google|channel|stream)(?:'s)? accounts?\b|(?-i:\b[A-Z]{4}-[A-Z]{4}\b)", re.I)
+
+
+def without_accounts(text):
+    """`text` less the sentences about the stream's accounts or with a link to them; "" when that was all of it."""
+    out, led = [], False                 # led: the last line kept led up to something since dropped
+
+    def unled():
+        """Its last sentence was only about what was dropped."""
+        rest = " ".join(re.split(r"(?<=[.!?])\s+", out.pop())[:-1])
+        if rest:
+            out.append(rest)
+    for line in text.splitlines():
+        left = line if not ACCOUNT.search(line) else " ".join(
+            p for p in re.split(r"(?<=[.!?])\s+", line) if not ACCOUNT.search(p)).strip()
+        if not left.strip("• "):
+            led = led or bool(out) and out[-1].endswith(":")
+            continue
+        if led and not left.startswith("•"):
+            unled()
+        led = False
+        out.append(left)
+    if led:
+        unled()
+    return "\n".join(out).strip()
+
+
 # --- the spelling -------------------------------------------------------------------
 
 PROOF = ("You proofread one message for subtitles: mend its spelling, start its sentences with capitals, and put in "
@@ -377,6 +411,9 @@ class Conversation:
             self.known, self.known_at = secrets(), now
         if not safe(m["text"], self.known):
             self.say("conversation: a message with a password or key in it was left out")
+            return
+        m = dict(m, text=without_accounts(m["text"]))
+        if not m["text"]:
             return
         if m["who"] == "typed":
             # One typed while Claude worked can be written down twice.

@@ -76,7 +76,8 @@ on recordings; in use from 17 December 2026 (first on air 20 December), started 
   starts again halfway through a night shows the last three messages, not the night. The owner's spelling is tidied by a small model
   (`claude -p --model haiku`, one call a message), and shown as typed if that
   fails; after 4 s it goes up as typed and is mended in place. A message holding a password, key or token is left
-  out. `[stream] owner` ("Your name on the stream" in Settings) is the name shown.
+  out. Sentences about the stream's own accounts (signing in, YouTube Studio, links to YouTube, Twitch or Google) or
+  with an address on the home network are dropped and the rest of the message shown (27 December 2026). `[stream] owner` ("Your name on the stream" in Settings) is the name shown.
 - **The sky while waiting for it to clear** (`./ty stream waiting on [--crop
   L,T,R,B]`, `off`; the owner, 26 December 2026): with the kit recorded
   bagged, the security camera's "sky" framing, averaged and brightened,
