@@ -68,7 +68,7 @@ After the first round the guide said 0.2' and 0.6', and `polaralign` about 11' w
 **The voice and the bolt guide are separate changes** (the owner, 27 December 2026: "seperation"); neither needs the other. The guide's own
 "Spoken" box is gone from it. **Five pieces, each apart** (the owner, the same day: "5 distinct things"). Branches in `~/kstars-dev/kstars`, each a snapshot in the private
 review repository under the second name: `paa-spoken-error` / `voice`, `true-home` / `true-home`, `paa-drift` / `drift`,
-`bolt-guide-only` / `bolts`; the fifth is the driver's "set home", `~/kstars-dev/eqmod-patch/eqmod-1.7-set-home.patch`. `ours` / `all-five` has
+`bolt-guide-only` / `bolts`; the fifth is the driver's "set home", `~/kstars-dev/eqmod-patch/eqmod-1.8-set-home.patch`. `ours` / `all-five` has
 the four together and is what `./ty ekosmount` runs. Each builds and passes its tests alone. None is with KStars or INDI yet.
 
 **The voice goes to KStars first**: a "Speak" box beside Refresh. Branch `paa-spoken-error` in `~/kstars-dev/kstars` (a snapshot of it is `voice` in the private review repository), installed apart in `~/kstars-dev/app-voice`

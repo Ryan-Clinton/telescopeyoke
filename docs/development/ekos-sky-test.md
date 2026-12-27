@@ -17,6 +17,8 @@ its figures, pass or not.
       on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the setup's first GoTo and
       a park. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in
       config.toml, the mount off and on at home, and the night goes on with that.
+- [ ] "This is home" on the mount, by day or under cloud: the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`.
+      INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)). Its last row is test 7 below, with the night itself.
 - [x] `./ty ekosmount focus` starts the spoken focus on the real cameras: `--sweep` for test 1, `--guide` for test 2. Not yet run on them.
 
 ## On the sky, in this order
