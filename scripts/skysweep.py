@@ -159,39 +159,85 @@ def sweep(args, folder):
     pan_s = args.pan_step or (HFOV * (1 - OVERLAP) / rate["Right"] if rate.get("Right") else 2.0)
     tilt_s = args.tilt_step or (HFOV * 0.75 * (1 - OVERLAP) / rate["Up"] if rate.get("Up") else 1.5)
     say(f"steps: {pan_s:.2f} s of pan, {tilt_s:.2f} s of tilt, at speed {args.speed}")
-    with reolink.Steering("skysweep.py run"), reolink.Camera() as cam:
-        lights = cam.lights()
-        if lights["spotlight"] or lights["ir"] != "Off":
-            cam.set_lights(spotlight=False, ir="Off")
-        cam.move("ZoomDec", 6.0)
-        cam.move("Down", 20.0, 64)
-        cam.move("Left", 40.0, 64)
-        time.sleep(4)
-        row, last_row_start = 0, None
-        while row < args.max_rows:
-            right = row % 2 == 0
-            col, last = 0, None
-            while col < args.max_cols:
-                path = folder / f"{args.prefix}r{row}c{col:02d}.jpg"
-                time.sleep(args.settle)           # it refocuses after each move
+    with reolink.Steering("skysweep.py run"):
+        cam = reached()
+        try:
+            lights = cam.lights()
+            if lights["spotlight"] or lights["ir"] != "Off":
+                cam.set_lights(spotlight=False, ir="Off")
+            row, last_row_start, lost = 0, None, True
+            while row < args.max_rows:
+                right = row % 2 == 0
+                try:
+                    if lost:                          # the start, or the link dropped in a move: where it points is not known
+                        cam.move("ZoomDec", 6.0)
+                        cam.move("Down", 20.0, 64)
+                        cam.move("Left" if right else "Right", 40.0, 64)
+                        for _ in range(row):
+                            cam.move("Up", tilt_s, args.speed)
+                        time.sleep(4)
+                        lost = False
+                    last = sweep_row(cam, args, folder, row, right, pan_s, last_row_start)
+                    if last is None:
+                        say(f"tilt's end reached after {row} rows")
+                        return
+                    cam.move("Up", tilt_s, args.speed)
+                except OSError as problem:
+                    say(f"the camera's link dropped ({problem}): row {row + 1} again once it answers")
+                    cam, lost = reached(), True
+                    for path in folder.glob(f"{args.prefix}r{row}c*.jpg"):
+                        path.unlink()
+                    continue
+                last_row_start = last              # the view the next row starts from, but for the tilt
+                row += 1
+            say(f"stopped at {args.max_rows} rows (--max-rows)")
+        finally:
+            cam.logout()
+
+
+def reached(minutes=10):
+    """The camera, logged in and standing still, waited for while its Wi-Fi is away: a lost Stop leaves it turning."""
+    import reolink
+    until = time.time() + 60 * minutes
+    while True:
+        try:
+            cam = reolink.Camera()
+            cam._call("PtzCtrl", {"channel": 0, "op": "Stop"})
+            return cam
+        except (OSError, SystemExit) as problem:
+            if time.time() > until:
+                raise
+            say(f"no answer from the camera yet ({problem})")
+            time.sleep(5)
+
+
+def sweep_row(cam, args, folder, row, right, pan_s, before):
+    """One row's pictures. The last one's path, or None when the tilt went nowhere (the first is the view `before`)."""
+    col, last = 0, None
+    while col < args.max_cols:
+        path = folder / f"{args.prefix}r{row}c{col:02d}.jpg"
+        time.sleep(args.settle)           # it refocuses after each move
+        for again in (2, 1, 0):           # it stands still: a picture lost on the way is asked for again
+            try:
                 snap(cam, path, args.flip)
-                if last is not None and np.abs(grey(path) - grey(last)).mean() < SAME:
-                    path.unlink()                 # the end of the pan's travel
-                    break
-                # A row snakes back from where the last one ended: the same view
-                # again means the tilt went nowhere.
-                if col == 0 and last_row_start is not None and np.abs(grey(path) - grey(last_row_start)).mean() < SAME:
-                    path.unlink()                 # the end of the tilt's travel
-                    say(f"tilt's end reached after {row} rows")
-                    return
-                say(f"row {row + 1}, picture {col + 1}: {path.name}")
-                last = path
-                cam.move("Right" if right else "Left", pan_s, args.speed)
-                col += 1
-            last_row_start = last              # the view the next row starts from, but for the tilt
-            cam.move("Up", tilt_s, args.speed)
-            row += 1
-        say(f"stopped at {args.max_rows} rows (--max-rows)")
+                break
+            except OSError as problem:
+                if not again:
+                    raise
+                say(f"{path.name} did not arrive ({problem}): asked again")
+        if last is not None and np.abs(grey(path) - grey(last)).mean() < SAME:
+            path.unlink()                 # the end of the pan's travel
+            break
+        # A row snakes back from where the last one ended: the same view
+        # again means the tilt went nowhere.
+        if col == 0 and before is not None and np.abs(grey(path) - grey(before)).mean() < SAME:
+            path.unlink()                 # the end of the tilt's travel
+            return None
+        say(f"row {row + 1}, picture {col + 1}: {path.name}")
+        last = path
+        cam.move("Right" if right else "Left", pan_s, args.speed)
+        col += 1
+    return last
 
 
 def put_back():
