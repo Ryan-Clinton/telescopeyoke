@@ -225,7 +225,7 @@ size, and the driver was at speed 4. PHD2 logged the same alert 7 times on 18 De
 
 **The fix, 20:46 UT:** `indi/altair-legacy/shim.c` sets USB speed 0 and the 2 x 2 size as the driver opens the camera, before any
 frame is asked for, so every start of the driver has them. Direct probe: 11 frames in 12 s, no gap over 1.2 s; through the driver,
-5 of 5; PHD2 guiding on it from 20:50. How it lasts over hours is not known yet. The driver still reports the unbinned pixel, so
+5 of 5; PHD2 guiding on it from 20:50. It stalled again within minutes, and streaming (below) is what held. The driver still reports the unbinned pixel, so
 `phd2.rig_profile` says the doubled scale (9.55"/px) as half the focal length.
 
 A driver hung on a stalled camera does not always come back by being ended: ending it, `usbreset 16d0:0b2a` (this camera alone),
@@ -233,10 +233,8 @@ then connecting it did ([the night](nights/2026-12-26/guiding.md)).
 
 ## Still to do
 
-1. **The guider on the sky.** Since 79a2f2d `star`, `calibrate` and
-   `guide` open the camera this way (`GUIDE_SIZE` 1, `GUIDE_SPEED` 0 in
-   `guidecam.py`), at 9.55"/px, and calibrations record their binning.
-   Built, not yet run.
+1. **A whole night under PHD2** with the streaming shim, and the driver's own restart on this camera
+   (`indimount.restart_guide_camera`).
 2. ~~With the filter wheel plugged in~~ **Passed:** guide camera on the laptop's own port and the filter wheel on the 183M's hub: 299 of 300 2 s guide frames (640 x 480, speed 0) in 10 minutes, no gap over 2.08 s, no library error, while the wheel made 37 of 37 turns through all 7 filters, the slowest 1.0 s (`./ty guidecam wheeltest`, 6 November 2026, about 21:35 to 21:45).
 3. **A whole night passed:** 14,399 of 14,400 2 s frames in 8 hours (6 November about 23:10 to 7 November 07:10), gaps up to 2.08 s, none over 4 s, no library error or timeout (`./ty guidecam probe --exposures 2 --window 28800 --size 1 --speed 0`, on the laptop's own port, with the 183M on the same laptop taking its 120 s and 300 s darks for the first 2 hours).
 
@@ -276,7 +274,8 @@ GPCAM fails, indoors first, with the same pass as here.
 Ten minutes of guiding, then no frame again. What still differed from our own guider, which ran whole nights, was the way a
 picture is asked for: INDI's driver sets software trigger mode and asks for each, ours let the camera stream. `shim.c` now refuses
 trigger mode and gives the driver the first streamed frame whose whole exposure came after it asked. Five of five test pictures
-came; hours under PHD2 are the test, and are not in yet.
+came. PHD2 has no stall in its log after it: guiding 21:07 to 22:38 (1 s exposures, 2 s from 21:47) and 00:21 to 01:09,
+about 2 hours 15 minutes in all, ended by cloud and rain. A whole night under PHD2 has not been seen yet.
 
 ### The filter wheel is a separate question
 

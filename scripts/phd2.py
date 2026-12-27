@@ -727,6 +727,9 @@ def sim(say=print):
     own home folder: never the person's PHD2 settings, never the mount (the
     Dec creep, which Supervisor turns off on the real mount, is left alone)."""
     import random
+    import signal
+    # Stopped from outside, it still ends its PHD2 and hidden display (27 December 2026: a display left running twice).
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
     app, port = _hidden_phd2(SIM_INSTANCE, SIM_PROFILE, "phd2-sim-home")
     steps = []
 

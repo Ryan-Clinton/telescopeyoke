@@ -18,6 +18,13 @@ def aims(path=None):
     return [p for p in found if p.get("status", "active") != "finished"]
 
 
+def sky_of(target):
+    """Siril's background model for this picture (`sky` in its aim), or its usual one."""
+    import stacking
+    return next((str(p["sky"]) for p in aims() if "sky" in p
+                 and stacking.folder_name(p["target"]) == stacking.folder_name(target)), "rbf")
+
+
 def _band(session):
     """The filter a session was taken in, from its first frame's header."""
     from astropy.io import fits
@@ -43,7 +50,7 @@ def kept_since(target, since, data=None):
             began = datetime.strptime(s.name, "%Y%m%d-%H%M%S")
         except ValueError:
             continue
-        if since and began.date() <= since:
+        if (since and began.date() <= since) or (s / "not-for-pictures").exists():
             continue
         stack = (outcome._json(s / "restack.json") or {}).get("summary") or {}
         seconds = stack.get("total_exposure_s")

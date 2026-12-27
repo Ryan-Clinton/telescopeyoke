@@ -223,9 +223,8 @@ def acquisition(rows):
                 before = st[name]
         if "first_kept" in st:
             total.append(st["first_kept"] - st["asked"])
-    backend = config.hardware().get("guider", {}).get("backend") or "native"
     return {"stages": {name: spread(v) for name, v in out.items()}, "asked_to_first_kept_s": spread(total),
-            "to_first_exposure_s": to_first_exposure(rows, backend)}
+            "to_first_exposure_s": to_first_exposure(rows, "phd2")}
 
 
 def rejections(rows):

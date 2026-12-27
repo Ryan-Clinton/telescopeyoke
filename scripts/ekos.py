@@ -578,13 +578,13 @@ def _with_camera(say, run):
 
 def history(result):
     """Into the focus history the rest of TelescopeYoke reads (readiness,
-    usual_best, last_focused, last_star_focus), with focus.py's own fields.
+    last_focused, last_star_focus), with focus.py's own fields.
     The place is the controller's own count, `indi_position`: never written as
     `position`, which is the old half-step count the landmark work reads, so
     nothing takes it for an old count and the LED work finds no star focus to
     work from until it uses the controller's counts (its travel unproven)."""
     import focus
-    hfr = round(result["hfr"], 2)       # in Ekos's 1x1 pixels; best_arcsec is what compares
+    hfr = round(result["hfr"], 2)       # in Ekos's 1x1 pixels; comparable with other Ekos runs only
     arcsec = round(result["hfr"] * config.scale(config.hardware(), 1), 2)
     now = time.time()
     for path, line in ((focus.RUNS_FILE, {"saved": now, "hfr": hfr, "best_arcsec": arcsec}),

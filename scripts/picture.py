@@ -38,6 +38,7 @@ from astropy.io import fits
 import config
 import records
 import stacking
+from planning import pictures
 
 # Each palette's red, green and blue filters (Siril's RGB composition tutorial); one filter is a mono picture.
 PALETTES = {"OSC": ("OSC",), "Ha": ("Ha",), "L": ("L",),
@@ -47,7 +48,8 @@ PALETTES = {"OSC": ("OSC",), "Ha": ("Ha",), "L": ("L",),
 CFA = " -cfa -equalize_cfa -debayer"   # Siril's OSC_Preprocessing script
 RESTACK = False                        # --restack passed on to the other computer
 GAIN = None                            # --gain: only the frames at this gain, the picture named for it
-SKY = "rbf"                            # --sky: how subsky models the background
+SKY = None                             # --sky: how subsky models the background, when asked for
+AIM_SKY = "rbf"                        # and when not: `sky` in the picture's aim (aims.toml), else rbf
 CENTRE = None                          # "RA,DEC" in degrees, for the plate solve PCC needs
 
 
@@ -69,7 +71,7 @@ def turned_down(session):
 def stem_of(name, palette):
     """The picture's file name in web/, without its ending."""
     return (f"{stacking.folder_name(name)}-{palette}" + (f"-g{GAIN}" if GAIN else "")
-            + (f"-sky{SKY}" if SKY != "rbf" else ""))
+            + (f"-sky{SKY}" if SKY else ""))
 
 
 def frames_of(name, band):
@@ -266,7 +268,7 @@ def finish(palette, stacks, work, say):
     # The scale from the camera: restack.py's stacks are 2x2 blocks (config.scale), Siril's own are not.
     cam = config.hardware()["camera"]
     block = 2 if fits.getheader(next(iter(stacks.values())))["NAXIS1"] < 0.75 * cam["width"] else 1
-    lines += [f"subsky {'-rbf' if SKY == 'rbf' else SKY}",   # Siril's gradient tutorial: RBF for a stacked image's gradients
+    lines += [f"subsky {'-rbf' if (SKY or AIM_SKY) == 'rbf' else SKY or AIM_SKY}",   # Siril's gradient tutorial: RBF for a stacked image's gradients
               f"platesolve {CENTRE + ' ' if CENTRE else ''}-focal={config.focal_length(config.hardware()):.0f} "
               f"-pixelsize={cam['pixel_size_um'] * block:g} -catalog=localgaia"]
     if palette in ("OSC", "RGB", "LRGB"):
@@ -372,7 +374,7 @@ def on_host(host, name, palette, say=print, resume=None):
                            f"TY_PIPE={code_folder} TY_CODE_COMMIT={sha} "
                            f"{HOST_FOLDER}/run-picture.sh {shlex.quote(name)} --palette {palette}{centre_arg(name)}"
                            + (" --restack" if RESTACK else "") + (f" --gain {GAIN}" if GAIN else "")
-                           + (f" --sky {SKY}" if SKY != "rbf" else "") + (f" --resume {shlex.quote(resume)}" if resume else "")],
+                           + (f" --sky {SKY}" if SKY else "") + (f" --resume {shlex.quote(resume)}" if resume else "")],
                           stdin=subprocess.DEVNULL)
     if done.returncode:
         raise SystemExit(f"{name}: the picture failed on {host}")
@@ -395,8 +397,8 @@ def main(argv=None):
                     help="stack from the raw frames, even where stacks already exist (new frames, or a stack shown "
                          "to be faulty); --tonight does, for the night's new frames")
     ap.add_argument("--gain", type=int, help="only the frames taken at this gain, stacked from the raw frames")
-    ap.add_argument("--sky", default="rbf", choices=("rbf", "1", "2", "3", "4"),
-                    help="Siril's background model: rbf (the default), or a polynomial's degree, which cannot take a "
+    ap.add_argument("--sky", choices=("rbf", "1", "2", "3", "4"),
+                    help="Siril's background model: rbf (used unless the picture's aim says otherwise), or a polynomial's degree, which cannot take a "
                          "nebula that fills the frame for sky")
     ap.add_argument("--plan", action="store_true", help="say the frames and masters, run nothing")
     ap.add_argument("--resume", metavar="WORK", help="a work folder of an earlier run: its stacks used again")
@@ -421,6 +423,7 @@ def main(argv=None):
         return 1 if failed else 0
     if not args.name:
         ap.error("name an object, or --tonight")
+    globals()["AIM_SKY"] = pictures.sky_of(args.name)
     if args.palette == "auto":
         args.palette = palette_for(args.name) or ap.error(f"{args.name}: no frames a picture can be made from")
     bands = list(dict.fromkeys(PALETTES[args.palette] + (("L",) if args.palette == "LRGB" else ())))

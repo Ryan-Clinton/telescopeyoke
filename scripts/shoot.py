@@ -1805,8 +1805,7 @@ def held(args):
         args.supervisor.science_s = exposure
 
     session = Session(args.name, exposure, args.gain, save=not args.no_save, frames=args.frames or None,
-                      stages=stages, guider=(config.hardware().get("guider", {}).get("backend") or "native")
-                      if getattr(args, "guide", False) else None)
+                      stages=stages, guider="phd2" if getattr(args, "guide", False) else None)
     session.size_check = bool(args.light_path and args.light_path["changed"] and args.light_path["name"]
                               != filters.DEFAULT)
     session.filter_name = args.light_path["name"] if args.light_path else None

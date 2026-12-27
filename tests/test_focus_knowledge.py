@@ -57,3 +57,19 @@ def test_plain_focus_is_the_aid_without_a_motor(monkeypatch):
     for has in (False, None):
         monkeypatch.setattr(onboard, "kit", lambda has=has: {"motor_focuser": has})
         focus.hand_aid_refusal(args())
+
+
+def test_the_usual_is_what_our_own_check_reads_after_a_good_focus(tmp_path, monkeypatch):
+    """26 December 2026: Ekos's 1.5" for stars the check reads at 2.7" made every good focus soft."""
+    import json
+    runs = tmp_path / "runs.jsonl"
+    monkeypatch.setattr(focus, "RUNS_FILE", runs)
+    ekos = [{"saved": 1, "engine": "ekos", "best_arcsec": 1.5}]
+    runs.write_text("\n".join(map(json.dumps, ekos)) + "\n")
+    assert focus.usual_best() == focus.USUAL_BEST
+    runs.write_text("\n".join(map(json.dumps, ekos + [{"saved": 2, "best_arcsec": 2.2}])) + "\n")
+    assert focus.usual_best() == 2.2
+    focus.seen_good(1.9, 1.4, after_focus=True)
+    focus.seen_good(3.0, 1.4)                       # an ordinary check does not move it
+    assert focus.usual_best() == 2.66
+    assert focus.verdict(1.9 * 1.19, 1.9).startswith("good") and focus.verdict(1.9 * 1.21, 1.9).startswith("soft")

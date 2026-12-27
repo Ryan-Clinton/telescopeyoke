@@ -18,16 +18,15 @@ In order of use: [the next clear night](#the-next-clear-night), [by day with the
 
 ## The next clear night
 
-- **IC 405 (the Flaming Star), gain 800, 120 s, guided** (called off for rain, 27 December 2026): SII 15 frames kept (30 of 150 min),
-  Ha 39 kept (78 of 150 min). With 8 min of 16 December, Ha is 86 min. OIII at gain 800: none that can be used
+- **IC 405 (the Flaming Star), gain 800, 120 s, guided** (called off for rain, 27 December 2026): in the stacks, SII 26 of 150 min
+  and Ha 76 of 150 min (68 of 26 December, 8 of the 16th). OIII at gain 800: none that can be used
   (17 December's 30 min was aimed 26' east of the nebula, marked `not-for-pictures`), so OIII starts from nothing, moonless.
   The gain-800 picture so far: `./ty picture IC405 --gain 800 --palette SHH --sky 1 --on desktop` (sent to the owner, 27 December). Then flats at gain 800 in Ha and SII, not yet taken.
 - **The mount's old count** (the session's job, nothing for the owner): the tube was put home by hand on 27 December.
   Read `./ty mount status` before any move, then polar and true home as in every setup.
 - **`./ty emergency-park` on the real mount**, once, with a run going: proven only in the demo so far.
-- **EQMod after a hand-set home with the mount left on**: `indimount serve` refuses ("switch it off and on"), which hands the
-  owner a job. Have it set the board's counts to the pole home itself, on the owner's word that it is at home; the pretend
-  mount first, then the real one. Needs the mount powered.
+- **`./ty indimount serve --at-home` on the real mount** (needs it powered): after a tube put home by hand with the mount left on,
+  the counts set to home without a power cycle. Passed on EQMod's simulator, 27 December 2026.
 
 Ekos first, as everything else needs focus; then the polar alignment (job 48); then PHD2.
 
@@ -41,10 +40,6 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   widths before and after, the sensor temperature in the frames either side. On since 20 December 2026; a focus that fails stops the run.
 - Why focus was about 2,090 counts further in on 20 December (12283) than on the 18th (14371): not known. Note the count and the
   air temperature at each night's first focus; nothing more until it happens again.
-- **What PHD2's settling costs**: each guided frame now says the seconds it waited (`GUIDWAIT`) beside whether it had
-  settled (`GUIDESET`). After a whole PHD2 night: the waits, dither to settled, frames begun unsettled, and their
-  star width and roundness against the settled ones. The one run so far (M45, 18 December, 30 s frames): 19 of 21
-  settled, 10 s between frames in the middle, 139 s at most.
 - Donut Buster from a far defocus: with the start scan it did not find focus from 2,090 counts out (20 December 2026). Start near
   focus (the focus skill says how to find which way it lies).
 - One filter change by a kept offset after an Ekos focus, the HFR checked after it: `filters.change` ends
@@ -71,14 +66,14 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 - First clear night after 27 December (needs stars and the real mount): multi-star guiding and the corrected Dec rate, against 26 December's
   figures (jumps over 8", RMS, any Dec overshoot); then a fresh Dec calibration with north taken up by a north GoTo first
-  ([why](../dec-investigation.md)). The guide camera's own restart and `./ty emergency-park` have not yet run on the real kit.
+  ([why](../dec-investigation.md)). The guide camera's own restart has not yet run on the real kit.
 - PHD2 guiding, next clear night. Newest figures: 26 December, RA 1.3 to 2.2" at the 2 s exposure, 3.4 to 4.2" before it
   ([record](../nights/2026-12-26/guiding.md)). What follows is from the first night (17 December's log, `cache/phd2-home/PHD2/PHD2_GuideLog_2026-12-17_233024.txt`): RA was 6.4" RMS over 193 settled frames (4.2" without six early outliers), against 1.22" RMS from the native guider on 1-2 December, at the same 4.77"/px. Dec was 3.6" RMS, with 99 south and 18 north pulses under Dec mode Auto. Before any mechanical change, in this order: (1) PHD2's Guide Assistant, which measures RA periodic error and drift unguided, plus Dec backlash; (2) RA guided with Dec off; (3) Dec one way only (south or north, by the drift the Guide Assistant measures). Separate mechanics from settings, calibration and cloud first.
 
-- `shoot.py`'s stage history calls the guider "native" when `[guider] backend` is unset, though PHD2 is the only guider and
-  nothing else reads that setting (22 December 2026). One line in `record` of a run's stages; needs the qualification finished, as code is held for it.
 - PHD2's dithers, compared by its own log: random against spiral, and RA only (Dec is slow to reverse here), each with the
-  seconds to settle that `shoot.py` now prints. Ours have settled in 8 to 23 s, some hitting the 50 s limit on 14 December.
+  seconds to settle that `shoot.py` now prints. On 26 December (1 s guide exposures, 2 s from 21:47; PHD2's log): 12 dithers took 11 to 12 s in seven, 27 to 61 s in three
+  and 166 s in one (one more was cut off), 6 minutes in all; settling after each of 9 starts took 10 to 23 s, and 107 of 110 frames began settled.
+  Each frame's own wait is in its header (`GUIDWAIT`) from 27 December: until then the card was written but not kept.
   Choose by the seconds lost and the pattern left in the stack; no dither code of our own.
 - Where a guided run's start goes: `./ty history` has the guider taking about 4 minutes to start (native guider, 59 runs),
   most of its start. Read PHD2's own start the same way after its first whole night.
@@ -162,8 +157,8 @@ its job comes off this list.
     First triggered on 22 November at 20:40 (the focuser 1 °C cooler), when
     cloud took the stars part way and it went back where it started, so it
     has not yet been seen to improve focus. Through Ekos with the camera cold since 20 December, not yet triggered. The next clear run will: read its `focusing again` and `focus:` lines, check the stars
-    after it, and record the result in `docs/validation.md`. Its 1.25 width
-    trigger is a first estimate.
+    after it, and record the result in `docs/validation.md`. It triggers at
+    1.2 times the width (the owner agreed 20%, 27 December 2026).
 37. **The Moon's filter advice** (`filters.for_moon`): it changes where the
     Moon doubles the sky, from one moonlit L run. Measure it by band as
     moonlit runs come in.
@@ -323,7 +318,8 @@ The frames that came were near black (level about 3 of 255), as this camera's sh
 
 - **Email City of Derry Airport (EGAE)** to ask whether its weather reports could keep running while the airport is
   closed, and to tell them someone uses them (the owner, 27 December 2026: "they might be pleased to find out someone
-  is using it"). Needs: their contact address found, a draft, and the owner's go before it is sent. For the draft: it is
+  is using it"). Drafted 27 December (`cache/derry-email-draft.txt`, to info@cityofderryairport.com, the address
+  on their site); needs the owner's go before it is sent. Behind it: it is
   the reporting airport to our west, where our weather comes from. 20 to 26 December 2026: first report about 06:20
   (08:20 on Sunday 20th), last about 21:20 to 21:50, 17:20 on Christmas Eve, none on Christmas Day, 18:20 on Boxing
   Day. Belfast International, Belfast City and Prestwick report through the night, marked AUTO; Derry's last one was not
@@ -344,11 +340,6 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
   side is right from the night frames near it (`./ty skylinecheck`), or a new sweep from that spot.
 - **`skysweep`'s north for a new spot**: `compass()` fits the skyline in use, which another spot does not share (garden hedge side, 27
   December 2026: 24° wrong). Landmarks seen from both spots, by bearing and height, gave 186.5; it should refuse to guess instead.
-
-### Archiving: see the daily run happen
-
-The backup covers all the data and has its own daily timer since 26 December 2026 (docs/storage.md). Delete this once
-`./ty backup status` shows nothing waiting and a run at 12:15 by itself (first due 27 December).
 
 ### Disk management: one job left
 
@@ -378,8 +369,6 @@ the commands are in that README.
 
 - The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.
 - Guiding performance from PHD2's own guide log and its tools (Guide Assistant, calibration review: Dec calibration varied 1.7 to 3.2 px/s), not our own measurements.
-- GPCAM stalls at full size through INDI (`docs/guide-camera-fault.md`): INDI and PHD2 settings first (USB speed, subframes).
-- Recovery after a guide-camera fault under PHD2: unproven until a stall happens during a run.
 - `./ty phd2 sim` did not pass cleanly on 18 December (a settle timeout on the older code, "guided False" on a 20 s frame on the newer): find why in daylight.
 
 - schedule.py add: a patrol step given fewer minutes than the patrol's own estimate (45 for 47, 85 for 87) is silently skipped at its start (16 December, twice): warn at add time with the minutes it needs.
@@ -586,12 +575,13 @@ nothing restacked; sent to the owner's phone:
 
 | Picture | State |
 |---|---|
-| IC 405 SHO (`web/IC405-SHO.jpg`) | Good detail; magenta stars; `subsky -rbf` cuts dark holes in the frame-filling nebula (`subsky 1` left brown corners instead) |
+| IC 405 SHO (`web/IC405-SHO.jpg`) | Good detail; magenta stars; from the old gain-1500 light. The one to go on is gain 800 (`web/IC405-SHH-g800-sky1.jpg`, 27 December), its background by `sky = "1"` in `aims.toml`, as the usual model cuts dark holes in it |
 | NGC 2174 SHO (`web/NGC2174-SHO.jpg`) | Good; even background with RBF; magenta stars |
 | NGC 2403 Ha (`web/NGC2403-Ha.jpg`) | Mono, grainy; colour needs L, R, G, B |
 | M33 | L with the old colour camera's colour under it, every night (`web/M33-mosaic-LRGB.jpg`, `./ty stitch M33`, 20 December). The 5 December L brightens over its right-hand quarter (30 to 60 ADU a frame, that night only, cause not found): kept in, as its 62 minutes are over half of M33's L; a `not-for-pictures` file in `frames/M33/20261205-214533` takes it out once other nights have an hour more |
 | M31 | Every night: the colour over the whole galaxy (`web/M31-mosaic-OSC.jpg`) and with L where there is any (`-LRGB.jpg`). The colour is banded by the old camera and thin at the P1 and P5 end (14 min each), with a gap 78 pixels square between P7 and P8 that no session reached; P1, P2 and P5 have no L yet, so the L picture cuts the galaxy short; `frames/M31/20261019-235336` is two pointings stacked as one (stars matched to 7.1 px), left out until its frames are restacked by pointing |
-| NGC 281, M81-M82 | No kept stacks |
+| NGC 281 HOO (`web/NGC281-HOO.jpg`) | Made 27 December from its stacks |
+| M81-M82 | No kept stacks |
 
 After the next M31 or M33 patrol (no night of its own): the patrol's session should be under `used` in
 `web/NAME-mosaic.json`, with nothing run by hand. The job is `stitch-NAME`, queued behind `finish-*`. Not

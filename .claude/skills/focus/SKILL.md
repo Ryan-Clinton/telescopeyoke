@@ -67,7 +67,7 @@ way (17 October 2026: HFR 1.86 at the start, 3.52 after a stopped run).
    **Before the focuser is moved at all**, a real gap and not a fluke (the owner, 26 December 2026): the security camera
    (`./ty skycam look`: read the picture; cloud shows as blotches, and several looks averaged show more in the dark) and the
    telescope's own stars in two checks a minute apart, with the person's word where they are watching. One clear frame is not a gap.
-3. **Good** (within 10% of the usual best): say so and move on. Do not
+3. **Good** (within 20% of the usual best, the same 20% a run refocuses at): say so and move on. Do not
    focus unless the person asks.
 4. **Soft**, or asked: with the motor focuser, `./ty focus --auto` below; without
    one, the hand aid below.

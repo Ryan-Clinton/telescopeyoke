@@ -147,6 +147,24 @@ def test_a_filter_never_shot_shows_nothing_and_what_is_wanted(tmp_path):
     assert rows["Ha"]["wanted"] == "more, no amount set" and rows["Ha"]["state"] == "wanted"
 
 
+def test_colours_are_a_step_each_and_a_run_marked_out_does_not_count(ctx, tmp_path, monkeypatch):
+    from datetime import date
+    from planning import pictures
+    aim = {"target": "IC 405", "aim": "RGB", "since": date(2026, 12, 15), "sky": "1", "filters": {"RGB": {"add_minutes": 60}}}
+    monkeypatch.setattr(pictures, "aims", lambda: [aim])
+    rows = nightreport.pictures_wanted(ctx)
+    assert [r["name"] for r in rows] == ["IC 405 in R", "IC 405 in G", "IC 405 in B"]
+    assert all("--blocks" not in r["command"] and "--minutes 20" in r["command"] for r in rows)
+    assert pictures.sky_of("IC405") == "1" and pictures.sky_of("M31") == "rbf"
+    run = tmp_path / "frames" / "IC405" / "20261217-000825"
+    run.mkdir(parents=True)
+    monkeypatch.setattr(pictures, "_band", lambda s: "OIII")
+    (run / "restack.json").write_text(json.dumps({"summary": {"total_exposure_s": 1800}}))
+    assert pictures.kept_since("IC 405", aim["since"], tmp_path) == {"OIII": 30}
+    (run / "not-for-pictures").write_text("aimed 26' east")
+    assert pictures.kept_since("IC 405", aim["since"], tmp_path) == {}
+
+
 # --- the briefing ---
 
 def test_targets_that_fit_only_without_their_overheads_are_refused(ctx):

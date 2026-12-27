@@ -154,15 +154,22 @@ def last_focused():
 
 
 def usual_best():
-    """The HFR, in arcseconds, that focusing on this telescope ends at: the
-    middle one of the last five runs that reached "Focus good", or the
-    starting figure when there has been none."""
-    reached = []
+    """The HFR, in arcseconds, that good focus reads on our own check: the
+    middle one of the last five checks made straight after Ekos focused; with
+    none, of the last five hand runs that reached "Focus good"; else the
+    starting figure. Never Ekos's own figures, which it measures another way:
+    the same stars read 1.5" to it and 2.7" to the check, so every good focus
+    was called soft (26 December 2026)."""
+    after, by_hand = [], []
     for run in records.lines(RUNS_FILE):
         try:
-            reached.append(float(run["best_arcsec"]))
+            if run.get("after_focus"):
+                after.append(float(run["checked_arcsec"]))
+            elif run.get("engine") != "ekos":
+                by_hand.append(float(run["best_arcsec"]))
         except (ValueError, KeyError, TypeError):
             pass
+    reached = after or by_hand
     return float(np.median(reached[-5:])) if reached else USUAL_BEST
 
 
@@ -843,7 +850,8 @@ def last_star_focus(path=None):
     return None
 
 
-GOOD_ENOUGH = 1.1    # within this of the usual best, focus is left as it is
+GOOD_ENOUGH = 1.2    # within this of the usual best, focus is left as it is: readings of one focus differ by up to
+                     # 17% (Ekos's five runs to 26 December 2026), and a run refocuses at the same 20% (refocus.WIDER)
 # Past this many times the usual best, or no star measured at all, focus is
 # not there whatever reported it: Ekos's "focused" at 16:55 on 21 December
 # 2026 (HFR 1.45 on noise) was doughnuts 25 times the usual to our check.
@@ -862,15 +870,17 @@ def verdict(hfr, usual, doughnut=None):
     return f"soft: HFR {hfr:.2f}, against {usual:.2f} usually ({hfr / usual:.1f} times): worth focusing"
 
 
-def seen_good(hfr, scale):
+def seen_good(hfr, scale, after_focus=False):
     """Note that focus was measured good just now, without being changed,
-    so the patrol's readiness counts it. Kept apart from the runs' best, so
-    it does not move what usual_best() says good focus is."""
+    so the patrol's readiness counts it. `after_focus`: it was made straight
+    after a focus Ekos verified, so it is what usual_best() goes by; any
+    other check does not move that."""
     try:
         RUNS_FILE.parent.mkdir(parents=True, exist_ok=True)
         with RUNS_FILE.open("a", encoding="utf-8") as log:
             log.write(json.dumps({"saved": time.time(), "checked_hfr": round(hfr, 2),
-                                  "checked_arcsec": round(hfr * scale, 2), **took()}) + "\n")
+                                  "checked_arcsec": round(hfr * scale, 2),
+                                  **({"after_focus": True} if after_focus else {}), **took()}) + "\n")
     except OSError:     # a note lost is not worth a check failing over
         pass
 
@@ -1094,6 +1104,7 @@ def run_ekos(args):
         raise interface.Refusal("FOCUS_UNKNOWN", f"Ekos reported focus at {result['end']} (HFR {result['hfr']:.2f}), "
                                 f"but the check frame after it measured {seen} against {check['usual_hfr']} "
                                 "usually: not focus. Look at the frame (web/latest.jpg) before running Ekos again.")
+    seen_good(check["hfr"], arcsec_per_pixel(), after_focus=True)
     return {"kept": True, "engine": "ekos", "position": result["end"], "start_position": result.get("start"),
             "ended_hfr": round(result["hfr"], 2), "filter": in_filter}
 

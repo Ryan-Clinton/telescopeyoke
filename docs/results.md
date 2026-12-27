@@ -19,6 +19,17 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Can Ekos do the telescope's slewing and centring? 26 December 2026
+
+- **Evidence:** real-sky observation.
+- **Question:** can Ekos, driven by TelescopeYoke, slew to a target and centre it, in place of our own code?
+- **Done with:** `./ty ekosmount goto`, the 150P on the EQ3 Pro through INDI's EQMod, the 183M, 2 s pictures in L.
+- **Result:** IC 405 from 19' out to 2" in 71 s by Ekos's own figure; 0.5' and 1.1' off by our own plate solve
+  afterwards. It corrects by a second slew, never a sync, so the mount's home was kept.
+- **Limits:** one success, over a short distance. A slew of over 2° is shown only on the simulator (0.1' and 0.7'
+  out). A try through Ha failed: too few stars in 2 s. Imaging runs still centre with our own code.
+- **Record:** [Validation](validation.md), "Slewing and centring by Ekos".
+
 ## How cold should a 183M run? 24 November 2026
 
 - **Evidence:** instrument characterisation.

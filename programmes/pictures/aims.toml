@@ -12,15 +12,19 @@ target = "IC 405"
 name = "Flaming Star"
 aim = "SHO, with the blue reflection nebula round AE Aur"
 status = "active"          # active, paused or finished
-since = 2026-12-02
+since = 2026-12-15         # the gain-800 light only (the owner, 26 December 2026: the light taken at the wrong gain replaced)
+sky = "1"                  # a plane: Siril's usual background model cuts dark holes in a nebula that fills the frame
+[picture.filters.Ha]
+add_minutes = 150          # the plan of 26 December, as told to the owner
+first = true
+[picture.filters.SII]
+add_minutes = 150
+first = true
 [picture.filters.OIII]
 add_minutes = [180, 240]   # "3-4 h"
-first = true
 moon = "down"
 [picture.filters.RGB]
 add_minutes = 60           # "about 1 h of RGB (or B)"
-[picture.filters.Ha]
-enough = true
 
 [[picture]]
 target = "NGC 2174"

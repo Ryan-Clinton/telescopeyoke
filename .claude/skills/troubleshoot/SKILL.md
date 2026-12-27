@@ -48,7 +48,7 @@ and put it right without them:
 | What disagrees | What you do |
 |---|---|
 | No home recorded, or it was cleared | Handset-free links (`eqdir`, `wifi`): `./ty mount sethome`, on their word that it is set up. EQMod (`indi`) sets home as it starts; no `sethome` there |
-| The tube was put home by hand | Read `./ty mount status` before any move, then polar and true home as in every setup |
+| The tube was put home by hand | EQMod: `./ty indimount serve --at-home` makes it count from there, nothing for them to do. Read `./ty mount status` before any move, then polar and true home as in every setup |
 | A device is not on USB | Look again a minute later (`./ty newhardware`). All of it gone together is the lead out, as when it is bagged: record what they said, and wait |
 | "Its 12 V lead may be out" | The figures: a sensor at its set point needs no power, and one that got colder had it |
 | A picture is blank or strange | Focus, pointing, the skyline, exposure and filter, cloud (the `focus` skill, "No stars"), then the security camera |

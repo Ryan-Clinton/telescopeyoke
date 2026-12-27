@@ -130,6 +130,7 @@ project's commands refuse what is unsafe.
 
 1. With `[mount] link = "indi"` (PHD2 guides through it; the owner's rig every night), first of all, the mount
    switched on at home: `./ty bg eqmod --kind service -- ./ty indimount serve`,
+   (`--at-home` too when the tube was put home by hand with the mount left on: their "outside and plugged in" is the word for it),
    then `./ty jobs eqmod --tail 5` until it says set up from home. EQMod has the
    EQDIR lead from then on; no `sethome` or `directions` on this link. Then
    `./ty mount settime`, as on any link: once the handset is at its main menu, or, with

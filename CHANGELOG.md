@@ -4,6 +4,24 @@ What each release changed, in short, with a link to where it is explained.
 This is history: how to use a feature is in the guides, and what has been
 proven is `docs/validation.md` ("Current conclusions").
 
+## Not yet released
+
+Work since 0.5.0, to 27 December 2026. How far each is proven is in [Validation](docs/validation.md#current-conclusions).
+
+- **"Park it" is one command**, `./ty emergency-park`: the run stopped, the camera warming and the mount sent home at
+  once, whatever the schedule is doing.
+- **The schedule** takes one filter to a step and nothing combined, and eight faults of the night of 26 December are
+  mended ([the night](docs/nights/2026-12-26/schedule.md)).
+- **Guiding:** PHD2 uses many stars and the mount's true Dec rate; a stalled guide camera's driver is restarted by
+  itself. The old GPCAM streams binned, which is what PHD2 needed ([the fault](docs/guide-camera-fault.md)).
+- **Ekos slews and centres** (`./ty ekosmount goto`), and its own log is on the status page and the stream.
+- **A tube put home by hand** with the mount left on: `./ty indimount serve --at-home`, with our build of EQMod 1.7.
+- **Focus** is called good against what our own check reads after a good focus, within 20%.
+- **Pictures:** one gain's frames alone (`--gain`), frames a run turned down left out, and the background model a
+  picture needs kept with its aims (`sky` in `aims.toml`).
+- **The stream:** one YouTube video a night, the security camera on the telescope as it slews and on anyone at it.
+- **Rain alerts** only for a telescope recorded outside and not bagged.
+
 ## 0.5.0: guiding by PHD2, focus by Ekos, and the mount tested without stars
 
 23 December 2026. **Upgrading: commands are now `./ty NAME`** (Windows:

@@ -20,7 +20,8 @@
 | `phd2.py status` | PHD2's state, its equipment and pixel scale, through its server | reads only |
 | `phd2.py guide [--minutes M]` | PHD2 guiding where the mount points, no imaging: each minute's figures | **Moves the mount** by PHD2's pulses, and holds it meanwhile (others get `MOUNT_IN_USE`) |
 | `phd2.py sim`, `phd2.py gpcam` | PHD2 on its own simulator; PHD2 looping on the real guide camera with no mount | no mount; `gpcam` uses the guide camera |
-| `indimount.py serve` | EQMod and the guide camera's driver on INDI port 7624, for `[mount] link = "indi"` (run with `./ty bg`) | Hardware: takes the EQDIR port and forgets the native home. Refused unless the mount was switched on at home, and under the motion lock |
+| `phd2.py strength ra|dec VALUE` | how hard PHD2 pushes on one axis (0.2 to 1), changed while it guides | changes PHD2's setting |
+| `indimount.py serve [--at-home]` | EQMod and the guide camera's driver on INDI port 7624, for `[mount] link = "indi"` (run with `./ty bg`) | Hardware: takes the EQDIR port and forgets the native home. Refused unless the mount was switched on at home (`--at-home`, on the owner's word that it is there: put home by hand and left on, it is told to count from home), and under the motion lock |
 | `indimount.py sim` | the INDI link tried on EQMod's own simulation | no mount, no port |
 | `alpaca.py find`, `alpaca.py status` | the Alpaca servers on the network and their devices; what the configured Alpaca telescope says | reads only |
 | `doctor.py --need mount,imaging` | the same check; succeeds only if every part named is ready (`planner`, `mount`, `goto`, `camera`, `imaging`; default `planner`; `camera` is the camera alone, `imaging` adds the plate solver; `goto` is the mount answering with nothing in its setting-up refusing a GoTo). With `--json`, `ok`, the exit code and `data.needed` agree: a part not ready is a `NOT_READY` error | the mount part fails on the example site |

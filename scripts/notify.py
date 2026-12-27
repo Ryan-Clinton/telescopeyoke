@@ -176,7 +176,9 @@ def keep(text, pictures, animations, sent):
 
 def candidate_alert(name, session, vetted, followed, pictures, reports):
     """The text for the patrol's unexplained candidates, one paragraph each."""
-    lines = [f"{name}: {len(vetted)} unexplained candidate{'s' if len(vetted) != 1 else ''} in {Path(session).name}"]
+    many = len(vetted) != 1
+    lines = [f"{len(vetted)} faint spot{'s' if many else ''} in the picture of {name} that no catalogue explains, not "
+             f"looked at yet. Most turn out to be noise. ({Path(session).name})"]
     for n, c in enumerate(vetted, 1):
         import candidates
         book = next((f for f in followed if candidates.arcsec((f["ra"], f["dec"]), (c["ra"], c["dec"])) < 3.6), None)

@@ -618,20 +618,20 @@ def pictures_wanted(ctx):
         done = runs([p["target"]])
         last = next((r for r in done if r["exposure"]), {})
         rows = pictures.progress(p)
-        for r in rows:
-            band = "R" if r["filter"] == "RGB" else r["filter"]
+        # The three colours are a step each: nothing combined on the schedule (the owner, 26 December 2026).
+        for r, band in [(r, b) for r in rows for b in (pictures.RGB if r["filter"] == "RGB" else (r["filter"],))]:
             left = (r["most"] - r["added"]) if r["most"] else NO_AMOUNT
+            if r["filter"] == "RGB":
+                left = round(left / 3)
             state = "done" if r["state"] != "wanted" else None
             limits = ["paused"] if p.get("status") == "paused" else []
-            light = max(LEAST_PICTURE, left)
+            least = LEAST_PICTURE // 3 if r["filter"] == "RGB" else LEAST_PICTURE     # the three share one GoTo
+            light = max(least, left)
             command = shoot(ctx, p["target"], band, light, last.get("exposure"), last.get("gain"))
-            if r["filter"] == "RGB":       # the three in turn, in one run
-                each = max(1, round(light / 3))
-                command = command.replace(f" --filter {band}", "").replace(f" --minutes {light:g}", f" --blocks R:{each},G:{each},B:{each}")
             out.append(candidate(
-                ctx, id=slug("picture", p["target"], r["filter"]), name=f"{p['target']} in {r['filter']}", kind="picture in progress",
+                ctx, id=slug("picture", p["target"], band), name=f"{p['target']} in {band}", kind="picture in progress",
                 source="programmes/pictures/aims.toml", question=p["aim"], ra=found["ra"], dec=found["dec"],
-                minutes=light, least=LEAST_PICTURE, band=band, moon_down=r["moon"] == "down", done=done,
+                minutes=light, least=least, band=band, moon_down=r["moon"] == "down", done=done,
                 missing=r["wanted"] + (f", {r['added']} min kept since {p['since']:%d %b}" if p.get("since") else ""),
                 limits=limits, state="not ready" if limits and not state else state, command=command,
                 settings={"exposure_s": last.get("exposure"), "gain": last.get("gain")},

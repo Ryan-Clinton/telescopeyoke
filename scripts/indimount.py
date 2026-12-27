@@ -551,6 +551,22 @@ def sim(say=print, driver="indi_eqmod_telescope"):
                 step(label, refusal.code_name == code, refusal.code_name)
         step("mount.py's stop", not hand._slewing())
         native_limits(client, hand, m, mount, site, step)
+        if client.get(DEVICE, "TELESCOPE_HOME", "SET") is not None:     # our build of EQMod
+            was = counts_of(client)
+            hand._rate(DEC, 1.0)
+            client.pump(1)
+            step("home not set while an axis turns", not home_set_here(client, say))
+            hand._rate(DEC, 0)
+            hand._stop()
+            client.set(DEVICE, "TELESCOPE_TRACK_STATE", TRACK_OFF="On")
+            client.pump(2)
+            step("put home by hand, the mount left on: home set where it stands", not at_pole_home(was)
+                 and home_set_here(client, say), f"counts {was[0]:.0f}, {was[1]:.0f} before, "
+                 "{:.0f}, {:.0f} after".format(*counts_of(client)))
+            hand._rate(DEC, 1.0)
+            client.pump(2)
+            hand._rate(DEC, 0)
+            client.pump(1)
         hand.go_home(timeout=120)
         step("park", hand.parked())
         try:
@@ -668,7 +684,33 @@ POWER_ON = 0x800000         # the board's counts when switched on
 STEPS_360 = 4576000         # this rig's EQ3 Pro (EQMod's STEPPERS, 17 December 2026)
 
 
-def serve(port=7624, say=print):
+def counts_of(client):
+    return (float(client.get(DEVICE, "CURRENTSTEPPERS", "RAStepsCurrent") or -1),
+            float(client.get(DEVICE, "CURRENTSTEPPERS", "DEStepsCurrent") or -1))
+
+
+def at_pole_home(counts, turn=STEPS_360):
+    """Whether these counts are the pole home; `turn`: the Dec axis's counts for a full turn."""
+    return all(abs(a - b) <= 50 for a, b in zip(counts, (POWER_ON, POWER_ON + turn / 4)))
+
+
+def home_set_here(client, say):
+    """The mount counts from its pole home where it stands: for a tube put home by hand with the mount left on, whose
+    counts are still those of where it was. EQMod's own "set home" (our build of 1.7): nothing turns. True once the
+    counts read home; False with a build that cannot, or that refused (it does while the mount moves or tracks)."""
+    if client.get(DEVICE, "TELESCOPE_HOME", "SET") is None:
+        return False
+    turn = float(client.get(DEVICE, "STEPPERS", "DESteps360") or STEPS_360)     # the mount's own gears
+    client.set(DEVICE, "TELESCOPE_HOME", SET="On")
+    for _ in range(10):
+        client.pump(0.5)
+        if at_pole_home(counts_of(client), turn):
+            say("EQMod counts from home where the mount stands: it was put home by hand")
+            return True
+    return False
+
+
+def serve(port=7624, say=print, at_home=False):
     """EQMod on the real mount, the one way it is started (runs until
     stopped; start it with ./ty bg). Before EQMod opens the port:
     direct.py's recorded home is forgotten, since EQMod may rewrite the Dec
@@ -678,7 +720,9 @@ def serve(port=7624, say=print):
     park counts into the board as it connects. The port is found as mount.py
     finds the EQDIR lead (serial_match). EQMod sets up a board freshly
     switched on with its own Dec convention, so start this with the mount
-    switched on at home and nothing else having talked to it."""
+    switched on at home and nothing else having talked to it. `at_home`: the
+    owner has said the tube is at home, so counts that read somewhere else
+    (put home by hand, the mount left on) are set to home (home_set_here)."""
     import config
     import direct
     import host
@@ -782,14 +826,17 @@ def serve(port=7624, say=print):
         # other program set up, EQMod's Dec then 90 degrees out) disconnects.
         client.wait_for(DEVICE, "CURRENTSTEPPERS", 10)
         client.pump(1.0)
-        counts = (float(client.get(DEVICE, "CURRENTSTEPPERS", "RAStepsCurrent") or -1),
-                  float(client.get(DEVICE, "CURRENTSTEPPERS", "DEStepsCurrent") or -1))
-        home = (POWER_ON, POWER_ON + STEPS_360 / 4)
-        if any(abs(a - b) > 50 for a, b in zip(counts, home)):
+        counts, home = counts_of(client), (POWER_ON, POWER_ON + STEPS_360 / 4)
+        if not at_pole_home(counts) and at_home and home_set_here(client, say):
+            counts = counts_of(client)
+        if not at_pole_home(counts):
             client.set(DEVICE, "CONNECTION", DISCONNECT="On")
             raise Refusal("HANDSET_NOT_SET_UP", f"EQMod reads counts {counts[0]:.0f}, {counts[1]:.0f}, not its "
-                          f"pole home {home[0]:.0f}, {home[1]:.0f}: it did not set the board up itself at home. "
-                          "Disconnected. With the mount at home, switch it off and on, then start this again.")
+                          f"pole home {home[0]:.0f}, {home[1]:.0f}: it did not set the board up itself at home. Disconnected. "
+                          + ("It would not take home where it stands either: with the mount at home, switch it off and on, "
+                             "then start this again." if at_home else "The tube put home by hand with the mount left on: "
+                             "start this again with --at-home, on the owner's word that it is at home (\"outside and "
+                             "plugged in\" says so). Nothing for them to do."))
         say(f"EQMod on {lead}, INDI port {port}, set up from home (counts {counts[0]:.0f}, {counts[1]:.0f})")
         try:
             kept_floor(client, mount.MIN_ALTITUDE)
@@ -908,9 +955,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["sim", "serve"])
     ap.add_argument("--driver", default="indi_eqmod_telescope", help="sim: another build of EQMod to try")
+    ap.add_argument("--at-home", action="store_true", help="serve: the owner has said the tube is at home, so the mount "
+                    "counts from there whatever it reads (put home by hand, left switched on)")
     args = ap.parse_args(argv)
     if args.command == "serve":
-        sys.exit(serve())
+        sys.exit(serve(at_home=args.at_home))
     if args.command == "sim":
         os.environ.setdefault("TY_NO_WATCH", "1")
         sys.exit(0 if sim(driver=args.driver) else 1)
