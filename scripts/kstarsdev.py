@@ -11,6 +11,7 @@ of the system's (its INDI is older than KStars needs) is used or changed.
 """
 import argparse
 import fcntl
+import json
 import os
 import re
 import subprocess
@@ -74,6 +75,23 @@ def build(targets, without=()):
         job.result(f"built {', '.join(targets)}" + (f"; {len(warnings)} warnings in our files" if warnings else ""))
 
 
+def install():
+    """What is built into APP, with the commit it was built from beside it, as a test has to say what it tested."""
+    done = subprocess.run(inside("cmake", "--install", TREE), cwd=SOURCE, stdout=subprocess.DEVNULL).returncode
+    if not done:
+        def git(*argv):
+            return subprocess.run(["git", *argv], cwd=SOURCE, capture_output=True, text=True).stdout.strip()
+        (APP / "installed.json").write_text(json.dumps({"commit": git("rev-parse", "HEAD"), "branch": git("branch", "--show-current"),
+                                                        "changed": bool(git("status", "--porcelain", "-uno"))}))
+    return done
+
+
+def installed():
+    """The branch and commit in APP, or None for one put there before 27 December 2026."""
+    path = APP / "installed.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
 def test(name):
     found = sorted((SOURCE / TREE / "Tests").rglob(name))
     if not found:
@@ -98,7 +116,7 @@ def main():
     if args.command == "build":
         build(args.names or TARGETS, args.without)
     elif args.command == "install":
-        sys.exit(subprocess.run(inside("cmake", "--install", TREE), cwd=SOURCE, stdout=subprocess.DEVNULL).returncode)
+        sys.exit(install())
     elif not args.names:
         parser.error("name the test to run")
     else:

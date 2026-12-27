@@ -96,6 +96,7 @@ def test_orders_reach_the_guide_and_its_words_are_said_once(tmp_path):
     guide = ekosmount.Guide(Session, said.append)
     ekosmount.order(tmp_path, "turned")
     for figure in ("24.0'", "23.8'"):
+        Session.live.said.append(("new_polar_state", {"updatedError": 0.4, "updatedAZError": 0.0, "updatedALTError": -0.4}))
         Session.live.said.append(("new_polar_state", {"message": f"Up-down: {figure} to go.\nTurn the rear bolt clockwise, ½ turn."}))
     guide.look()
     guide.look()
@@ -146,11 +147,11 @@ def test_a_failed_picture_begins_the_three_again_from_the_first_place(monkeypatc
     monkeypatch.setattr("mount.true_sidereal", lambda site: 0.0)
     monkeypatch.setattr(polaralign, "ra_only", turned)
     monkeypatch.setattr(ekospolar, "measure", measure)
-    monkeypatch.setattr(ekosmount, "Guide", lambda *a: Box(at=0, look=lambda: None))
+    monkeypatch.setattr(ekosmount, "Guide", lambda *a: Box(at=0, look=lambda: None, errors=[(n, 1.0, 1.0, 1.4) for n in range(5)], asked=[]))
     monkeypatch.setattr(ekosmount, "follow", lambda *a, **k: "stopped")
     monkeypatch.setattr(ekosmount, "learned", lambda *a, **k: [])
     monkeypatch.setattr(ekosmount.time, "sleep", lambda s: None)
-    args = argparse.Namespace(step=20, exposure=2, gain=1500, mount="x", learn=False, minutes=1, cloud=None)
+    args = argparse.Namespace(step=20, exposure=2, gain=1500, mount="x", learn=False, minutes=1, cloud=None, still=0)
     ekosmount.bolts(session, scope, {}, None, args, lambda t: None)
     east = [-21, 1, -21, 1]             # past each place and back, so the slack is taken up the way it tracks
     assert ways == [*east, 20, 20, *east] and tries == [-9.0, -9.0]
@@ -342,3 +343,33 @@ def test_a_pretend_picture_turns_as_the_axis_moves():
     # Swung round, on the meridian: cos(latitude) / cos(declination) of the swing.
     assert abs(turn(0, 60, 0.5, 0, 51)) == pytest.approx(0.5 * 0.6293 / 0.5, rel=0.02)
     assert turn(30, 58, 0.5, 0, 51) * turn(30, 58, -0.5, 0, 51) < 0
+
+
+def test_a_run_on_the_bolts_is_judged_by_ekos_and_not_by_the_voice(tmp_path):
+    from types import SimpleNamespace
+    mine = ekosmount.own_list(tmp_path)
+    mine.parent.mkdir(parents=True)
+    rate = {"degreesPerTurn": 1.0, "degreesPerTurnEachWay": [1.0, 1.1], "slackTurns": 0.2}
+    mine.write_text(json.dumps({"mounts": [{"name": "EQ3", "azimuth": rate, "altitude": rate}]}))
+    args = SimpleNamespace(learn=True, mount="EQ3")
+
+    def run(moved=30.0, end=1.0, lines=("azimuth", "altitude")):
+        """The right bolt is asked in by half a turn, 60' a turn, which moves the azimuth by `moved`."""
+        guide = SimpleNamespace(
+            errors=[(n, 31.0, 0.5, 31.0) for n in range(5)] + [(n, 31.0 - moved, 0.5, end) for n in range(10, 16)],
+            asked=[(2, "Left-right: 31' to go.\nEase the left bolt out.\nTurn the right bolt clockwise, ½ turn."), (6, "Hands off: measuring."),
+                   (14, "Both are good.")])
+        result = {"numbers": [], "guide": [f'Bolt guide: learned "EQ3" {axis} 1 degrees a turn, slack 0.2 of a turn' for axis in lines]}
+        return ekosmount.judge(result, guide, tmp_path, args, lambda text: None), result
+    good, result = run()
+    assert good and result["turns"] == [{"axis": "az", "turn": 0.5, "least": 18.0, "most": 30.0, "moved": 30.0, "as_said": True}]
+    assert not run(moved=5)[0] and not run(end=3.5)[0] and not run(lines=["altitude"])[0]
+    args.learn = False
+    assert run(lines=[])[0]
+    assert not ekosmount.judge({"guide": []}, SimpleNamespace(errors=[], asked=[]), tmp_path, args, lambda text: None)
+
+
+@pytest.mark.parametrize("creep, pictures, good", [(0.0, 60, True), (0.5, 60, True), (1.8, 60, False), (0.0, 6, False)])
+def test_figures_that_creep_with_the_bolts_left_alone_are_seen(creep, pictures, good):
+    errors = [(n * 10, 12 + creep * n / pictures + (n % 2) * 0.3, -4.0, 12.6) for n in range(pictures)]
+    assert ekosmount.sat_still(errors, lambda text: None) is good
