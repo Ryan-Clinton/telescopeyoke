@@ -71,7 +71,12 @@ Refresh. Branch `paa-spoken-error` in `~/kstars-dev/kstars` (a snapshot of it is
 1.2' in 8 turns. A list beside the box chooses the voice (the owner: "we should probably let people choose"): every installed voice of the
 computer's language, eSpeak's nine plain accents before their 936 speakers, a sample when one is picked, kept after a restart
 (`./ty boltsim --voice NAME`; `--window` to try them by hand). Left alone, Qt takes the first listed, on the owner's laptop
-"English (Caribbean)". If the end of a sentence is never reported (the sound failed) it speaks again after ten seconds. This branch has not been on the real mount. The source and its build are on it now: before `./ty kstarsdev install` for the bolt
+"English (Caribbean)". If the end of a sentence is never reported (the sound failed) it speaks again after ten seconds. The Focus tab speaks too (the owner,
+the same day: "very usefull when the focus is very far out or when focusing the guidescope"): "Speak" there says the stars' HFR after every framing picture,
+with any camera and no focuser needed. Ekos's own star finding loses a ring from about 40 pixels across, or calls it a small star, so with fewer than ten
+stars found the brightest ring is measured as `focus.py` does (`ringsize.cpp`): right on made-up rings 20 to 320 pixels across, quiet on empty skies.
+On about 150 real pictures in focus some bright stars with haloes read as rings; Ekos finds many stars in such pictures, and then its own figure is said.
+No real picture from far out of focus was kept to try it on. `./ty boltsim --focus`: 19, 10, 4.3, 2.5, 1.5 coming in, 2.5 past it. This branch has not been on the real mount. The source and its build are on it now: before `./ty kstarsdev install` for the bolt
 guide, `git switch polar-bolt-guide` and build. Nothing is sent without the owner's word.
 
 **What others report** (searched 27 December 2026; forum posts, so reports and not measurements of ours):

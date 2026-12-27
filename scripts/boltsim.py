@@ -7,7 +7,8 @@ aligned by doing only what the guide says, as someone at the bolts would.
     ./ty boltsim --learn              its learning program first
     ./ty boltsim --spoken             by its spoken numbers alone, "U 1.2 E 2.3" (--aloud to hear them)
     ./ty boltsim --voice "English (Scotland)"   only whether KStars still has that voice chosen after a restart
-    ./ty boltsim --window             KStars on this screen at the live numbers, to try its voices by hand until it is closed
+    ./ty boltsim --focus              the pretend focuser turned while Ekos says how large the stars are
+    ./ty boltsim --window            KStars on this screen at the live numbers, to try its voices by hand until it is closed
     ./ty boltsim --rates -1.2 0.8     bolts that turn it otherwise than the list says
 
 It runs shut off from the real INDI server and Ekos's settings (ekospolar.py's
@@ -125,13 +126,51 @@ def remembers(voice, again, say=print):
     ekos = ekospolar.Simulated(say, HOME, kstars(True))
     try:
         if not again:
-            ekos.live.tell("align_set_all_settings", pAHSpeak=True, pAHVoice=voice)
+            ekos.live.tell("align_set_all_settings", pAHSpeak=True, ekosVoice=voice)
         at = len(ekos.live.said)
         ekos.live.tell("align_get_all_settings")
-        _, got = ekos.live.wait(lambda kind, payload: payload["pAHVoice"] if isinstance(payload, dict) and "pAHVoice" in payload else None,
+        _, got = ekos.live.wait(lambda kind, payload: payload["ekosVoice"] if isinstance(payload, dict) and "ekosVoice" in payload else None,
                                 20, at, "its settings")
         say(f"{'after a restart' if again else 'chosen'}: {got!r}")
         return 0 if got == voice else 1
+    finally:
+        ekos.close()
+
+
+def focusing(voice, say=print):
+    """Turn the pretend focuser in from far out and through the best place while Ekos frames, and hear
+    how large it says the stars are at each: smallest at the best place, and larger the further from it."""
+    ekos = ekospolar.Simulated(say, HOME, kstars(True))
+    try:
+        focuser, place = "Focuser Simulator", "ABS_FOCUS_POSITION"
+        ekos.indi.wait_for(focuser, place, 20)
+        # As it comes the simulator's stars are 3.5" across on pixels of 3.6", too small for Ekos to find once sharp.
+        # Here 12" at best and 240" at 30000 steps from it: 3 pixels and 65.
+        best = 36700
+        ekos.indi.set(ekospolar.CAMERA, "SIM_FOCUSING", SIM_FOCUS_POSITION=best, SIM_FOCUS_MAX=30000, SIM_SEEING=12)
+        ekos.live.tell("focus_set_all_settings", focusExposure=1, focusSpeak=True, **({"ekosVoice": voice} if voice else {}))
+        log, began, heard_at = open(HOME / "kstars.log", encoding="utf-8", errors="replace"), False, []
+        for away in (30000, 20000, 12000, 6000, 0, -6000):
+            ekos.indi.set(focuser, place, FOCUS_ABSOLUTE_POSITION=best + away)
+            ekos.indi.wait(lambda: ekos.indi.props[(focuser, place)]["state"] == "Ok", 60, "the focuser")
+            if not began:
+                ekos.live.tell("focus_loop")
+                began = True
+            log.seek(0, 2)
+            end, got = time.monotonic() + 45, []
+            while len(got) < 2 and time.monotonic() < end:      # the first picture may be from while it moved
+                line = log.readline()
+                if not line.endswith("\n"):
+                    time.sleep(0.1)
+                elif said := re.search(r'Ekos says: "([^"]+)"', line):
+                    got.append(said[1])
+            heard_at.append(got[-1] if got else None)
+            say(f"  {away:+6d} from the best place: {', '.join(got) or 'nothing said'}")
+        ekos.live.tell("focus_stop")
+        sizes = [float(words) if re.fullmatch(r"[\d.]+", words or "") else None for words in heard_at]
+        good = None not in sizes and sizes[:5] == sorted(sizes[:5], reverse=True) and sizes[5] > sizes[4]
+        say("focus by ear works" if good else "focus by ear does NOT work")
+        return 0 if good else 1
     finally:
         ekos.close()
 
@@ -157,7 +196,7 @@ def align(pretend, learn, east=False, spoken=False, aloud=False, voice=None, win
         say(f"  the pretend mount: {pretend}; its bolts have {pretend.slack} turn of slack")
         settings = {"pAHExposure": 2, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
                     "boltMount": MOUNT, "boltSpeak": spoken, "pAHSpeak": spoken,
-                    **({"pAHVoice": voice} if voice else {}),
+                    **({"ekosVoice": voice} if voice else {}),
                     "pAHDirection": "East" if east else "West"}
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
@@ -233,9 +272,12 @@ def main():
     parser.add_argument("--aloud", action="store_true", help="with --spoken: let this computer be heard saying it")
     parser.add_argument("--voice", metavar="NAME", help="the voice to choose; without --spoken, only see that KStars remembers it")
     parser.add_argument("--window", action="store_true", help="show KStars on this screen, able to speak, and leave it to be tried by hand")
+    parser.add_argument("--focus", action="store_true", help="the pretend focuser turned by hand, and how large Ekos says the stars are")
     parser.add_argument("--again", action="store_true", help=argparse.SUPPRESS)      # --voice's own second start
     args = parser.parse_args()
     if os.environ.get("TY_POLAR_SEALED") == "1":
+        if args.focus:
+            sys.exit(focusing(args.voice, lambda text: print(text, flush=True)))
         if args.voice and not args.spoken:
             sys.exit(remembers(args.voice, args.again, lambda text: print(text, flush=True)))
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
@@ -251,7 +293,7 @@ def main():
                 db.execute("insert into profile (name, host, port, autoconnect, guidertype, indihub, portselector, driversource) "
                            "values ('No wizard', 'localhost', 7624, 0, 0, 0, 0, 'system')")
     failed = ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), HOME)
-    if args.voice and not args.spoken:
+    if args.voice and not args.spoken and not args.focus:
         failed = failed or ekospolar.sealed([*sys.argv[1:], "--again"], Path(__file__).resolve(), HOME)
     sys.exit(failed)
 
