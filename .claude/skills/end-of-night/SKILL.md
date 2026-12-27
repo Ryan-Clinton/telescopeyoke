@@ -36,7 +36,9 @@ next target, and other work held up the report).
      another night.
 2. **Say when it is parked, and when the camera is warm.** The rain watch,
    the security camera's watch and the live view stay on: the kit is still
-   outside.
+   outside. Bagged with the night over, they are stopped too (`./ty jobs --stop`):
+   it is covered and nobody is waiting on it (27 December 2026: rain messages
+   until 08:24 after a night called off at 02:34).
 3. **When the person says it is in:** `./ty kitwatch --in`, at once. It
    records it and stops those three. Where the kit is, is the person's word
    alone (the owner, 18 December 2026): read `./ty kitwatch --status` before
