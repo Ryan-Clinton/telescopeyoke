@@ -2,6 +2,8 @@
 
     ./ty stream cuts              the last stream's list: what to keep, speed up and cut
     ./ty stream cuts 2026-12-28   the stream that began that evening
+    ./ty stream cuts --without "profile picture"      and cut whenever those words were on the screen
+    ./ty stream cuts --remove 22:31:10-22:33:00       and cut between two times on the picture's clock
 
 While on air stream.py notes what is on the picture each time it changes
 (cache/stream-log.jsonl), as facts; `treatment` is worked out from them when
@@ -10,6 +12,11 @@ rules (27 December 2026): the conversation at 2x, the security camera showing
 them at 1x, waiting for cloud and a stream that was not arriving cut out.
 Times are the clock's: the picture has a clock with seconds on it, which is
 how a list is laid against YouTube's recording.
+
+What should not have been shown is cut out whole, never blurred (the owner,
+27 December 2026). The log keeps the words on the screen, so anything the
+conversation's filter would stop now is found and cut without being asked,
+from before it went up until it had scrolled off.
 """
 import json
 import time
@@ -21,6 +28,7 @@ BEAT_S = 60                # a line at least this often, so a watcher that was k
 STALL_S = 5                # no picture handed over for this long: viewers had a frozen picture or the circle
 NIGHT_GAP_S = 4 * 3600     # off air for longer than this: another night's stream
 SHORT_S = 15               # a sped-up or cut piece shorter than this is not worth the jump
+LEAK_BEFORE_S, LEAK_AFTER_S = 2, 6     # cut either side of a leak: a page is drawn, and faded, a few seconds late
 SPEEDS = {"normal": 1, "talk": 2, "quiet": 8, "cut": None}
 NOT_ARRIVING = ("open", "restart", "no-ingest")      # youtube.diagnose: nothing for viewers to see
 
@@ -29,11 +37,24 @@ def facts(on, mode, directed, sources, youtube=None):
     """What is on the picture now, from the watch loop's own answers."""
     from broadcast import director
     talk = sources.get("talk") or {}
-    return {"on": bool(on), "shown": mode if mode in ("focus", "polar") else sources.get("view") or "sky",
+    return {"words": _words(talk) if talk.get("recent") or sources.get("view") == "conversation" else [],
+            "on": bool(on), "shown": mode if mode in ("focus", "polar") else sources.get("view") or "sky",
             "person": bool(sources.get("person")), "moving": bool(sources.get("moving")),
             "talking": bool(talk.get("lively")), "cloud": directed.get("programme") == director.CLOUD,
             "bagged": bool(sources.get("bagged")), "setup": mode == "cloud",
             "target": directed.get("target"), "activity": directed.get("activity"), "youtube": youtube}
+
+
+_SEEN = [None, []]         # the last pages asked about and what was on show, as this is asked ten times a second
+
+
+def _words(talk):
+    from broadcast import studio
+    entries = talk.get("entries") or []
+    key = [(e["at"], e["part"], e["text"]) for e in entries]
+    if key != _SEEN[0]:
+        _SEEN[:] = key, [e["text"] for e in studio.on_show(entries)] if entries else []
+    return _SEEN[1]
 
 
 class Log:
@@ -105,6 +126,56 @@ def nights(records):
     return [n for n in out if any(r["on"] for r in n)]
 
 
+def leaks(records, words=()):
+    """[(from, to)] of when something not for showing was on the screen: what
+    the conversation's filter stops today, or any of `words`."""
+    from broadcast import conversation
+    known = conversation.secrets()
+    wanted = [" ".join(w.lower().split()) for w in words if w.strip()]
+    out = []
+    for r, after in zip(records, [*records[1:], None]):
+        shown = " ".join(" ".join(r.get("words") or []).split())
+        if not shown or not (conversation.ACCOUNT.search(shown) or not conversation.safe(shown, known)
+                             or any(w in shown.lower() for w in wanted)):
+            continue
+        a, b = r["at"] - LEAK_BEFORE_S, (after or r)["at"] + LEAK_AFTER_S
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], b)
+        else:
+            out.append((a, b))
+    return out
+
+
+def take_out(found, spans):
+    """The pieces with each (from, to) of `spans` cut out of them."""
+    out = [(p["from"], p["to"], p["do"], p["why"]) for p in found]
+    for a, b in spans:
+        now = []
+        for f, t, do, why in out:
+            if do == "cut" or t <= a or f >= b:
+                now.append((f, t, do, why))
+                continue
+            now += [x for x in ((f, a, do, why), (max(f, a), min(t, b), "cut", "taken out"), (b, t, do, why)) if x[1] > x[0]]
+        out = now
+    return [{"from": a, "to": b, "do": do, "why": why} for a, b, do, why in _join(out)]
+
+
+def clock_span(text, began):
+    """(from, to) of "22:31:10-22:33:00" on the night that began at `began`."""
+    def at(word):
+        h, m, *s = (int(x) for x in word.split(":"))
+        day = time.localtime(began)
+        t = time.mktime((*day[:3], h, m, s[0] if s else 0, 0, 0, -1))
+        return t if t >= began - 3600 else time.mktime((*day[:2], day[2] + 1, h, m, s[0] if s else 0, 0, 0, -1))
+    try:
+        a, b = (at(w.strip()) for w in text.split("-"))
+    except (ValueError, TypeError):
+        raise SystemExit(f"--remove needs two times, 22:31:10-22:33:00, not {text!r}") from None
+    if b <= a:
+        raise SystemExit(f"--remove {text}: the second time is not after the first")
+    return a, b
+
+
 def pieces(records):
     """[{"from", "to", "do", "why"}] for one night: each stretch until the
     next, a silence past the beat cut (the watcher was gone), and pieces too
@@ -155,7 +226,7 @@ def report(found):
                       f"{_length(whole)} in all; {_length(after)} once edited"])
 
 
-def main(day=None, say=print, path=None):
+def main(day=None, say=print, path=None, without=(), remove=()):
     """`./ty stream cuts [DATE]`: 0 when there was a stream to list."""
     found = nights(read(path))
     if day:
@@ -165,5 +236,10 @@ def main(day=None, say=print, path=None):
     if not listed:
         say(f"No stream logged{' for ' + day if day else ' yet'}: the log is kept from the next time on air.")
         return 1
-    say(report(listed))
+    began = found[-1][0]["at"]
+    for words in without:
+        if not any(" ".join(words.lower().split()) in " ".join(" ".join(r.get("words") or []).split()).lower()
+                   for r in found[-1]):
+            say(f"Never on the screen: {words!r}. Nothing was cut for it.")
+    say(report(take_out(listed, leaks(found[-1], without) + [clock_span(x, began) for x in remove])))
     return 0

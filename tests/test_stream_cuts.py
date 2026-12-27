@@ -54,3 +54,34 @@ def test_a_killed_watcher_is_a_gap_and_another_night_is_apart(tmp_path):
     assert [p["do"] for p in cutlist.pieces(nights[0])] == ["quiet", "cut", "quiet"]
     said = []
     assert cutlist.main(say=said.append, path=path) == 0 and "once edited" in said[0]
+
+
+def test_what_leaked_is_cut_until_it_has_scrolled_off(tmp_path):
+    path = tmp_path / "log.jsonl"
+    log, t = cutlist.Log(path), 1798322400.0
+    began = t
+
+    def page(text, n):
+        return {"at": n, "part": 1, "text": text}
+    first, leak, last = page("Guiding is steady.", 1), page("Now go to YouTube Studio.", 2), page("word " * 400, 3)
+    for entries, seconds in (([first], 60), ([first, leak], 30), ([first, leak, last], 60)):
+        for _ in range(seconds):
+            log.note(cutlist.facts(True, "imaging", {}, {"view": "conversation", "talk": {
+                "lively": True, "recent": True, "entries": entries}}), t)
+            t += 1
+    log.close(t)
+    records = cutlist.nights(cutlist.read(path))[-1]
+    assert cutlist.leaks(records) == [(began + 58, began + 96)]
+    assert cutlist.leaks(records, ["guiding  IS steady"]) == [(began - 2, began + 96)]
+    left = cutlist.take_out(cutlist.pieces(records), cutlist.leaks(records))
+    assert [(p["do"], p["to"] - p["from"]) for p in left] == [("talk", 58), ("cut", 38), ("talk", 54)]
+    said = []
+    cutlist.main(say=said.append, path=path, without=["never said"])
+    assert "Never on the screen" in said[0] and "taken out" in said[1]
+
+
+def test_times_on_the_clock_run_past_midnight():
+    import time
+    began = time.mktime((2026, 12, 26, 22, 11, 0, 0, 0, -1))
+    a, b = cutlist.clock_span("23:59:30-00:10", began)
+    assert (a - began, b - a) == (6510, 630)

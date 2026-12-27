@@ -1875,6 +1875,10 @@ def main(argv=None):
                     help="with frame: write the director's answer over the picture (kept here, never sent)")
     ap.add_argument("--client", help="with youtube-login: the OAuth client JSON from Google Cloud")
     ap.add_argument("--clear", action="store_true", help="with director: forget the target last aimed at")
+    ap.add_argument("--without", action="append", default=[], metavar="WORDS",
+                    help="with cuts: cut out whenever these words of the conversation were on the screen")
+    ap.add_argument("--remove", action="append", default=[], metavar="FROM-TO",
+                    help="with cuts: cut out between two times on the picture's clock, 22:31:10-22:33:00")
     ap.add_argument("--vertical", action="store_true",
                     help="with frame: the 9:16 picture for phones, as cache/stream-vertical.jpg")
     args = ap.parse_args(argv)
@@ -1898,7 +1902,7 @@ def main(argv=None):
         return conversation.main(args.service)
     if args.action == "cuts":
         from broadcast import cutlist
-        return cutlist.main(args.service)
+        return cutlist.main(args.service, without=args.without, remove=args.remove)
     if args.action == "waiting":
         return waiting_screen(args.service, args.crop)
     if args.service and (args.action != "key" or args.service not in NAMES):

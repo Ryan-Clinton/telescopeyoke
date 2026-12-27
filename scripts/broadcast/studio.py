@@ -57,6 +57,19 @@ def fits(entries):
                    for i, e in enumerate(entries)) <= h for w, h, size in PLACES)
 
 
+def on_show(entries):
+    """The newest messages that could be on the 16:9 picture: as many as go in the roomier of its two places."""
+    most = 1
+    for w, h, size in PLACES[:2]:
+        room = h
+        for i, e in enumerate(reversed(entries)):
+            room -= high_of(_rows(e["text"], size, w), size, i == 0)
+            if room < 0 and i:
+                break
+            most = max(most, i + 1)
+    return list(entries[-most:])
+
+
 def transcript(c, talk, rect, size, on="panel"):
     """The conversation in `rect`, the newest page at the foot and as much of
     what came before as there is room for above it."""

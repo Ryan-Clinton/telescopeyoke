@@ -453,7 +453,11 @@ telescope moving, at 1x; the conversation, focusing, polar alignment and
 setting up at 2x; quiet imaging at 8x; waiting for cloud, and any time the
 stream froze, was off or was not reaching YouTube, cut. The log holds what
 was seen, not the speeds, so the rules (`treatment`, `SPEEDS`) can change
-afterwards. The clock on the picture is what lines the list up with
+afterwards. What should not have been shown is cut out whole, never blurred:
+the log keeps the words on the screen, so anything the conversation's filter
+stops now is cut by itself, until it had scrolled off; `--without "WORDS"`
+cuts any other words, and `--remove 22:31:10-22:33:00` anything else, a
+picture included. The clock on the picture is what lines the list up with
 YouTube's recording. Nothing is edited or uploaded by it. Kept from the
 first stream after 27 December 2026; not yet used on a real one.
 
