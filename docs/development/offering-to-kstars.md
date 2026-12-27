@@ -54,6 +54,10 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 - [ ] What failed costs nothing more: no work is done for a voice, a device or a file that is gone, and it is tried again.
 - [ ] A thing measured on one star is tried with several in the image, and with one cut off by its edge.
 - [ ] Where the optional part is missing (built without it, KStars's Flatpak), a test says it stays off, and the description says so.
+- [ ] What the manual says about stopping, failing and trying again is what the code does, with a test for each.
+- [ ] A test's limits are close to what it reaches, and the description gives the limits as well as the figures.
+- [ ] Closing a window ends what it was doing; minimizing it does not.
+- [ ] A saved list is refused for anything wrong in it, and nothing is saved that would be refused.
 - [ ] What fails is told in the module's log, not only the debug log: no voice, a file not saved.
 - [ ] What belongs to all of Ekos is not taken from each optical train's own settings.
 - [ ] The manual's passage and the description are where a reviewer can read them (`NAME-papers` in the private review repository).
