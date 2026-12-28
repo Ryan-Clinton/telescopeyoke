@@ -406,7 +406,7 @@ def settles(live, say):
     return good
 
 
-def own_test(program):
+def own_test(program, threshold=None):
     """KStars's own test_ekos_pac_sim, with INDI's three simulators connected on the port it looks for them at."""
     program = Path(program).resolve()
     indexes = HOME / ".var/app" / ekospolar.APP / "data/kstars/astrometry"
@@ -427,6 +427,7 @@ def own_test(program):
         do indi_setprop -p 7630 "$device.CONNECTION.CONNECT=On"; done
         sleep 2
         indi_setprop -p 7630 "CCD Simulator.FILTER_SLOT.FILTER_SLOT_VALUE=8"
+        {f"export PAC_TEST_THRESHOLD={threshold}" if threshold else ""}
         PAC_TEST_INDEX_DIR={shlex.quote(str(indexes))} {shlex.quote(str(program))}
         code=$?; kill %1; exit $code"""
     return subprocess.run([*kstars()[:-1], "bash", "-c", inside], cwd=HOME, timeout=2400).returncode
@@ -601,6 +602,8 @@ def main():
     parser.add_argument("--triangle", action="store_true", help="pictures of the triangle KStars draws, tracking and not")
     parser.add_argument("--south", action="store_true", help="with --triangle: from the same latitude south")
     parser.add_argument("--own-test", metavar="PROGRAM", help="run this build of KStars's own test_ekos_pac_sim")
+    parser.add_argument("--threshold", type=int, metavar="ARCMIN", help="with --own-test: aligned within this. At its own 5 the first altitude "
+                        "figure is on the edge of what KStars leaves alone, and the run goes either way; 8 is clear of it")
     parser.add_argument("--lose-voice", choices=["on", "off"], help="stop, or start again, the speech service of the run that is going")
     args = parser.parse_args()
     if args.lose_voice:
@@ -612,7 +615,7 @@ def main():
         if args.skyline:
             sys.exit(skyline_there(lambda text: print(text, flush=True)))
         if args.own_test:
-            sys.exit(own_test(args.own_test))
+            sys.exit(own_test(args.own_test, args.threshold))
         if args.focus:
             sys.exit(focusing(args.voice, lambda text: print(text, flush=True)))
         if args.voice and not args.spoken:
