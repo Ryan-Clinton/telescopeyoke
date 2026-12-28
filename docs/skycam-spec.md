@@ -57,6 +57,8 @@ The message and the cooling are settings (`[skycam]` in `config.toml`, or the ap
 | `obscured` | Keep taking frames or wait, as the run was told. **Never park, home or warm the camera for cloud** |
 | `unknown` | Nothing: the other evidence is used, as if there were no camera |
 
+The cooling is an example for other people's rigs. On the owner's it stays off: the camera is cooled at the start of the night and warmed at the end (28 December 2026).
+
 The motion lock, limits, dry runs and the rain watch stand as they are. A clear sky permits no move that they refuse. A roof, on a rig that has one, needs its own rain sensor
 and interlocks; SkyCam may only say that the sky is clear.
 
