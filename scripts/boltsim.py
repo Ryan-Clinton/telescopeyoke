@@ -507,7 +507,7 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
                 return payload if kind == "new_polar_state" and "updatedError" in payload else None
             where = "south" if dec < 0 else "north"
             live.wait(figures, 60, len(live.said), "its first figures")
-            for _ in range(3):          # the triangle is as long as the error: 49' of a 76' picture
+            for _ in range(6):          # the triangle is as long as the error: 49' of a 76' picture
                 live.tell("polar_set_zoom", scale=0.5)
             for name in ("tracking", "not-tracking"):
                 if name == "not-tracking":
@@ -652,7 +652,8 @@ def main():
     site = config.example()["site"]
     if not (args.focus or args.skyline):
         last = 10 + 2 * ekospolar.STEP              # from the meridian to the third picture, which is then in Cassiopeia
-        site = ekospolar.sky_at(site, -last if args.east else last)
+        there = 150 if args.south else 0            # at dec -50 the stars are thick in Vela, 10h, and too few to solve at 0h
+        site = ekospolar.sky_at(site, there + (-last if args.east else last))
         if args.south:
             site["latitude"] *= -1
         os.environ.update(TY_SIM_LONGITUDE=str(site["longitude"]), TY_SIM_LATITUDE=str(site["latitude"]))
