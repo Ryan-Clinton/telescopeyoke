@@ -17,8 +17,9 @@ by git, and the only place the agent can read):
   prove true;
 - `reports/`: the open **and closed** issues and pull requests that name the
   component, with their comments;
-- `FILES.txt`: every file in the folder (`find . -name .git -prune -o -type f -print`). The hunter cannot
-  list a folder: on 28 December 2026 it read 4 of 40 reports, and gave as new one that was among them;
+- `FILES.txt`: every file in the folder (`find . -name .git -prune -o -type f -print`). On 28 December
+  2026 the hunter, with no way to list or search, read 4 of 40 reports and gave as new one that was among
+  them. It now has `./ty bughunt find FOLDER 'PATTERN'`, and its answer says how many reports it opened;
 - in the request: the component, the versions, the platform, and the hardware
   here that could prove a finding. Check that hardware is really opened by that
   software first.
@@ -43,6 +44,8 @@ things: worth it for the ones that matter, not for all.
    Say which of these was done; "read" is not "reproduced". Memory and thread
    faults are run under AddressSanitizer or ThreadSanitizer, which settle them;
    an ordinary fault needs a test that says what should have happened.
+   What should have happened comes from outside the finding (ERFA, a published example, the protocol's
+   document): a test that carries the finding's own formula agrees with its mistake.
 4. The owner chooses what is taken further. What a project expects of a fix is in
    [offering-to-indi.md](../development/offering-to-indi.md) and
    [offering-to-kstars.md](../development/offering-to-kstars.md).

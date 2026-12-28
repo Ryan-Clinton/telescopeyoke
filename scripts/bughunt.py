@@ -5,6 +5,7 @@
     cp -r /src/3p/indi-asi . && g++ -fsanitize=address ... && ./try
     END
     ./ty bughunt check                 try to get out of the lab, and over each limit
+    ./ty bughunt find cache/upstream-hunt/zwo 'SetTemp *\\('    search it; --names lists files
     ./ty bughunt note < entries.json   keep what a hunt found, and what it gave up
     ./ty bughunt mark B7 reproduced --by lab --run RUN
     ./ty bughunt list [--all] [--private]      ./ty bughunt show B7
@@ -311,6 +312,27 @@ def wait_for_telescope(steady=STEADY_S, every=20):
         time.sleep(every)
 
 
+def find(tree, pattern, names=False, most=400):
+    """Lines (or file names) in a hunt's folder that match: only reads, so it works while the telescope has the lab
+    shut. The agents have no other search (28 December 2026: "no caller seen" by one that could not look)."""
+    tree = Path(tree).resolve()
+    if HUNT.resolve() not in tree.parents or not tree.is_dir():
+        raise Refused(f"the source must be a folder in {HUNT}")
+    if names:
+        line = ["find", ".", "-name", ".git", "-prune", "-o", "-type", "f", "-regextype", "posix-extended",
+                "-regex", f".*({pattern}).*", "-print"]
+    else:       # -r follows no link inside the folder
+        line = ["grep", "-rnIE", "--exclude-dir=.git", "-e", pattern, "."]
+    try:
+        got = subprocess.run(line, cwd=tree, capture_output=True, text=True, errors="replace", timeout=30)
+    except subprocess.TimeoutExpired:
+        raise Refused("that search took over 30 s: make it narrower") from None
+    if got.returncode > 1 or (names and got.returncode):
+        raise Refused(got.stderr.strip()[:300])
+    hits = sorted(got.stdout.splitlines())
+    return [h[:300] for h in hits[:most]], len(hits)
+
+
 def cited():
     """The runs a finding names, and those they were made from."""
     names = {Path(x["run"]).name for book in (LEDGER, PRIVATE) for x in lines(book) if x.get("run")}
@@ -494,6 +516,10 @@ def main():
     p.add_argument("--seed", type=int, default=1, help="LAB_SEED in the lab")
     p.add_argument("--from", dest="came_from", metavar="RUN", help="an earlier run's /work/out, unpacked in /work")
     sub.add_parser("check", help="try to get out of the lab and over its limits")
+    p = sub.add_parser("find", help="search a hunt's folder; reads only")
+    p.add_argument("tree")
+    p.add_argument("pattern", help="an extended regular expression")
+    p.add_argument("--names", action="store_true", help="match file names, not lines")
     p = sub.add_parser("note", help="keep findings: a JSON list on standard input")
     p.add_argument("tree", help="the source they were read in")
     p.add_argument("--private", action="store_true")
@@ -524,6 +550,10 @@ def main():
             if not fails:
                 print("the lab holds: no way out found, and each limit stops what goes over it")
             return bool(fails)
+        elif args.what == "find":
+            hits, n = find(args.tree, args.pattern, args.names)
+            print("\n".join(hits))
+            print(f"--- {n} found" + (f", the first {len(hits)} shown: make it narrower" if n > len(hits) else ""))
         elif args.what == "note":
             for x in note(json.load(sys.stdin), args.tree, args.private):
                 print(f"{x['id']} {x['status']}: {x['title']}")

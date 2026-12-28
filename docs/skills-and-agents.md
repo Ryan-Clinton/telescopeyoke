@@ -342,7 +342,7 @@ any `hardware` or `external` command from a subagent, whatever its tools.
   (a hook refuses any other path).
 - **`astro-bug-hunter`** and **`bug-checker`** may read only
   `cache/upstream-hunt/` and `docs/agents/bug-hunting.md`, and their shell runs
-  only `./ty bughunt lab`, a box with no network, device or home folder (hooks
+  only `./ty bughunt find`, a search of that folder, and `./ty bughunt lab`, a box with no network, device or home folder (hooks
   refuse anything else): they read strangers' code, and what they report may be
   published. The main session prepares the folder, checks the reports and keeps
   the ledger, as that page says.

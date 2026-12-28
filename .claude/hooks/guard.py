@@ -25,7 +25,8 @@ starting, a timeout). The rules (docs/skills-and-agents.md):
   unless policy.py calls it read-only (docs/job-reporting-spec.md).
 - lab-only: the bug hunter's shell and the bug checker's: one ./ty bughunt
   lab on a folder in cache/upstream-hunt/, its script in a quoted
-  here-document, and nothing else on the line. The script runs in a sealed
+  here-document, or one ./ty bughunt find there, its pattern in single
+  quotes, and nothing else on the line. The script runs in a sealed
   box (scripts/bughunt.py), so no-motion does not read its words as commands.
 - small-focus: no focus.py sweep (--motor, --sweep, --measure-step).
   --measure-backlash is allowed from 19 November 2026, on the person's go:
@@ -244,6 +245,15 @@ LAB = re.compile(r"\./ty bughunt lab (?P<tree>" + re.escape(UPSTREAM) + r"/[\w./
                  r" <<'(?P<word>[A-Z_]+)'\n(?P<script>.*?)\n(?P=word)\s*", re.S)
 
 
+FIND = re.compile(r"\./ty bughunt find (?P<tree>" + re.escape(UPSTREAM) + r"/[\w./-]+)( --names)? '[^'\n]+'\s*")
+
+
+def lab_search(command):
+    """Whether the whole command is one search of a hunt's folder: in single quotes the shell reads nothing."""
+    m = FIND.fullmatch(command.strip())
+    return bool(m) and ".." not in m["tree"]
+
+
 def lab_run(command):
     """Whether the whole command is one run in the sealed lab."""
     m = LAB.fullmatch(command.strip())
@@ -254,8 +264,10 @@ def lab_only(payload):
     if payload.get("tool_name") not in SHELL_TOOLS:
         return
     data = payload.get("tool_input") or {}
-    if data.get("run_in_background") or not lab_run(data.get("command", "")):
-        raise Refused(f"This agent's shell runs one thing: ./ty bughunt lab {UPSTREAM}/FOLDER --why \"the question\" <<'END', "
+    command = data.get("command", "")
+    if data.get("run_in_background") or not (lab_run(command) or lab_search(command)):
+        raise Refused(f"This agent's shell runs two things: ./ty bughunt find {UPSTREAM}/FOLDER 'PATTERN' (--names before the "
+                      f"pattern for file names), and ./ty bughunt lab {UPSTREAM}/FOLDER --why \"the question\" <<'END', "
                       f"the script, END on its own line. Not in the background, nothing before or after it.")
 
 

@@ -138,5 +138,34 @@ def test_nothing_else_does(command):
         assert shell("no-motion", command)
 
 
+FIND = "./ty bughunt find cache/upstream-hunt/zwo {}"
+
+
+@pytest.mark.parametrize("rest", ["'SetTemp *[(]'", "--names 'cpp$'", "'$(id); ls ~'"])
+def test_a_search_goes_through(rest):
+    assert shell("lab-only", FIND.format(rest)) is None
+
+
+@pytest.mark.parametrize("command", [
+    FIND.format('"$(id)"'), FIND.format("'a' ; id"), FIND.format("'a'\nid"), FIND.format("'a''b' ~/x"), FIND.format("'a' > x"),
+    FIND.format("'a'").replace("zwo", "../.."), FIND.format("--files 'a'")])
+def test_no_other_search_does(command):
+    assert shell("lab-only", command)
+
+
+def test_find_reads_only_the_hunts_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(bughunt, "HUNT", tmp_path / "hunt")
+    tree = tmp_path / "hunt" / "x"
+    tree.mkdir(parents=True)
+    (tree / "a.cpp").write_text("Park();\n-e me\n")
+    (tmp_path / "secret.txt").write_text("Park();")
+    (tree / "link.txt").symlink_to(tmp_path / "secret.txt")
+    assert bughunt.find(tree, "Park") == (["./a.cpp:1:Park();"], 1)
+    assert bughunt.find(tree, "-e me")[1] == 1 and bughunt.find(tree, "none") == ([], 0)
+    assert bughunt.find(tree, "cpp$", names=True) == (["./a.cpp"], 1)
+    with pytest.raises(bughunt.Refused):
+        bughunt.find(tmp_path, "Park")
+
+
 def test_not_in_the_background():
     assert shell("lab-only", RUN.format("true"), run_in_background=True)
