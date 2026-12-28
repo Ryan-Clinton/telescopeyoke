@@ -223,6 +223,7 @@ def until_clear(session, say, wait=time.sleep):
     import records
     import skycam
     say("  Ready, waiting for the security camera to see stars. It starts by itself.")
+    said = time.time()
     while True:
         if session.kstars.poll() is not None:
             return "KStars was closed"
@@ -230,6 +231,9 @@ def until_clear(session, say, wait=time.sleep):
         if look.get("sky") in ("clear", "patchy") and time.time() - look.get("t", 0) < 180:
             say(f"  {look['words']}: starting.")
             return None
+        if time.time() - said > 300:            # silent for ten minutes it is taken for stalled
+            said = time.time()
+            say(f"  still waiting: {look.get('words', 'the security camera has given no look')}")
         wait(3)
 
 
