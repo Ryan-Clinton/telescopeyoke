@@ -79,7 +79,7 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   most of its start. Read PHD2's own start the same way after its first whole night.
 
 - Guiding is tuned with PHD2's own Guide Assistant, calibration review and logs, in normal operation.
-- The stop, the motion lock and the park through EQMod, on the real mount: indoors with the mount powered at home (no sky needed), first chance.
+- The motion lock through EQMod, on the real mount: indoors with the mount powered at home (no sky needed), first chance. The stop and the park passed on 27 December 2026 (C1).
 
 ### Setup and calibration
 
@@ -345,12 +345,10 @@ the commands are in that README.
 
 ### Faults in what is in use now
 
-- **INDI 2.2.6 and EQMod 1.8 on the kit** (put on the laptop 27 December 2026, from INDI's own apt repository `ppa:mutlaqja/ppa`; its
-  packages are held, `apt-mark unhold` to update). Tried on simulators only: the mount, the focuser and the guide camera are owed a try
-  first thing at the next setup, as [the test plan](../development/ekos-sky-test.md) says. What was replaced is kept in
-  `~/kstars-dev/indi-1.9.9`: its packages, and `old`, which runs a driver built for it. The guide camera's driver (the shim's) and the
-  way back to EQMod 1.2 run on that. Until EQMod 1.8 has run on the mount: after any disconnect with a GoTo under way,
-  `./ty mount stop` before anything else, and PHD2 stopped before a park.
+- **INDI 2.2.6 and EQMod 1.8 on the kit**: tried on the mount, the focuser and the guide camera on 27 December 2026 (C1 of [the test plan](../development/ekos-sky-test.md));
+  a real session with guiding is owed (S8). INDI is from its own apt repository `ppa:mutlaqja/ppa`, its packages held (`apt-mark unhold` to update). What was
+  replaced is kept in `~/kstars-dev/indi-1.9.9`: its packages, and `old`, which runs a driver built for it. The guide camera's driver (the shim's) and the
+  way back to EQMod 1.2 run on that.
 
 - Nightly setup as one resumable command (21 December 2026, `docs/nights/2026-12-21/setup-review.md`): readiness now holds science until polar and home are measured since the kit went out, but the steps are still sequenced by the agent. Build `setup.py` (run by the `nightly-setup` skill): each step's state, times and figures kept per deployment, what invalidates it (tripod moved, home reset), resuming after any session change; tried on the pretend mount with the daytime-skyline handover first. Then a measured row in `setup-times.md` each night, aiming at about 10 minutes.
 - The procedure hook guards only `settime` (guard.py): with the runtime hold in schedule.py it matters less; decide whether to remove the skill-read check or extend it.
