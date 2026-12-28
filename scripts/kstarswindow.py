@@ -115,10 +115,10 @@ def show(name):
         time.sleep(0.5)
 
 
-def picture(name, path, role="dialog"):
+def picture(name, path):
     """The window of this name, as it looks now."""
     atspi = _atspi()
-    box = find(name, role).get_component_iface().get_extents(atspi.CoordType.SCREEN)
+    box = find(name, "dialog").get_component_iface().get_extents(atspi.CoordType.SCREEN)
     width, height = min(box.width, SIZE[0] - box.x) // 2 * 2, min(box.height, SIZE[1] - box.y) // 2 * 2
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size", f"{width}x{height}", "-i",

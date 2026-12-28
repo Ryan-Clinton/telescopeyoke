@@ -152,6 +152,7 @@ def kstars(window=False):
             "--env=LD_LIBRARY_PATH=/app/lib", "--env=GSCDAT=/app/share/GSC", f"--env=HOME={HOME}", f"--env=XDG_CONFIG_HOME={app / 'config'}",
             f"--env=SPEECHD_ADDRESS={os.environ['SPEECHD_ADDRESS']}",
             f"--env=XDG_DATA_HOME={app / 'data'}", f"--env=XDG_CACHE_HOME={app / 'cache'}", *kstarswindow.environment(),
+            *(["--env=KDE_FULL_SESSION=true"] if kstarswindow.environment() else []),      # else Ekos opens at its smallest
             str(kstarsdev.APP), "kstars"]
 
 
@@ -326,8 +327,8 @@ GIVES_UP_S = 60         # longer than gives_way() takes, so that the correction 
 
 
 def gives_up(ekos, live, ra, say):
-    """The corrector at work, and then pictures that solve but can't tell the error, the mount being swung 25 degrees off: the correction
-    has to stop when its time is up, not go on for as long as such pictures come."""
+    """The corrector at work, and then pictures that give no error (they can't be solved, or can't tell), the mount being swung 25
+    degrees off: the correction has to stop when its time is up, not go on for as long as such pictures come."""
     log = HOME / "kstars.log"
     since = len(log.read_text(errors="replace"))
     ekos.goto(ra + 25 / 15, 50)
@@ -335,18 +336,20 @@ def gives_up(ekos, live, ra, say):
     while time.monotonic() < until and "PAC: Correction timeout" not in log.read_text(errors="replace")[since:]:
         time.sleep(1)
     said = log.read_text(errors="replace")[since:]
-    useless, stopped = said.count("Could not estimate mount rotation"), "PAC: Correction timeout" in said
-    good = useless > 0 and stopped
-    say(f"  {'ok  ' if good else 'FAIL'} {useless} pictures that could not tell the error: the correction "
+    unsolved, unclear = said.count("Refresh solver failed"), said.count("Could not estimate mount rotation")
+    stopped = "PAC: Correction timeout" in said
+    good = unsolved + unclear > 0 and stopped
+    say(f"  {'ok  ' if good else 'FAIL'} {unsolved} pictures not solved and {unclear} that could not tell the error: the correction "
         f"{'stopped when its time was up' if stopped else 'did not stop'} ({GIVES_UP_S} s)")
     return good
 
 
-def speak_box(name, path, say):
-    """The tab this Speak box is in, brought to the front, and Ekos's window as it is then."""
+def speak_box(tabs, path, say):
+    """The tabs this Speak box is in, brought to the front one inside the other, and Ekos's window as it is then."""
     try:
-        kstarswindow.show(name)
-        say(f"  picture: {kstarswindow.picture('Ekos', path, 'frame')}")
+        for name in tabs:
+            kstarswindow.show(name)
+        say(f"  picture: {kstarswindow.picture('Ekos - Simulators Profile', path)}")
     except Exception:
         kstarswindow.screen(path.with_name("failed.png"))
         raise
@@ -384,13 +387,13 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
         live.tell("polar_refresh", value=2)
         if pictures:
             live.wait(lambda kind, payload: payload if kind == "new_polar_state" and "updatedError" in payload else None, 60, at, "its first figures")
-            speak_box("Polar Alignment", HOME / "pictures/speak-align.png", say)
+            speak_box(("Align", "Polar Alignment"), HOME / "pictures/speak-align.png", say)
             live.tell("polar_stop")
             time.sleep(3)
             live.tell("focus_set_all_settings", focusExposure=1, focusSpeak=True)
             live.tell("focus_loop")
             time.sleep(8)
-            speak_box("Focus", HOME / "pictures/speak-focus.png", say)
+            speak_box(("Focus",), HOME / "pictures/speak-focus.png", say)
             return 0
         if window:
             say("KStars is open at the live numbers, Speak not ticked. Close it to end")
@@ -507,6 +510,9 @@ def main():
         site = ekospolar.sky_at(site, -last if args.east else last)
         os.environ["TY_SIM_LONGITUDE"] = str(site["longitude"])
     ekospolar.prepare(site, HOME)
+    if args.pictures:       # wide enough for the whole row the box is in
+        with open(HOME / ".var/app" / ekospolar.APP / "config/kstarsrc", "a") as settings:
+            settings.write("\n[Ekos]\nEkosWindowWidth=1000\nEkosWindowHeight=850\n")
     book = HOME / ".var/app" / ekospolar.APP / "data/kstars/userdb.sqlite"
     if (args.window or args.pictures) and book.exists():       # with only one profile Ekos opens a welcome wizard over everything
         with contextlib.closing(sqlite3.connect(book)) as db, db:
