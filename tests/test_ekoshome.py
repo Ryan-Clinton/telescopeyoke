@@ -80,7 +80,7 @@ def run(monkeypatch, tmp_path):
         monkeypatch.setattr(ekosmount, "follow", follow)
         session = SimpleNamespace(home=tmp_path, live=SimpleNamespace(tell=lambda kind, **k: told.append(kind)),
                                   kstars=SimpleNamespace(poll=lambda: None))
-        args = SimpleNamespace(dec=40, window=window, put_out=put_out, measure=measure, gain=1, exposure=2)
+        args = SimpleNamespace(dec=40, window=window, put_out=put_out, measure=measure, cloud=None, gain=1, exposure=2)
         good = ekoshome.true_home(session, SimpleNamespace(stop=lambda: None), {"latitude": 51}, None, args, lambda text: None)
         return good, kept["home-runs"], forgotten, told
     return go
@@ -156,6 +156,14 @@ def test_home_is_left_alone_when_it_cannot_be_put_out_as_asked():
         with pytest.raises(Refusal):
             ekoshome.put_out(client, SCOPE, {"latitude": 51}, *by, lambda text: None)
         assert not client.went and not client.homes
+
+
+@pytest.mark.parametrize("said, good", [
+    (["Hour angle 1 h: no plate solve.", "Going back to the 1 place that was missed."], True),
+    (["Hour angle 1 h: no plate solve.", "Going back to the 1 place that was missed.", "1 place is left out."], False),
+    (["Hour angle 1 h: no plate solve."], False), ([], False)])
+def test_a_clouded_run_has_to_go_back_and_leave_nothing_out(said, good):
+    assert ekoshome.went_back(said, lambda text: None) is good
 
 
 def test_a_refusal_to_park_ends_it_at_once():

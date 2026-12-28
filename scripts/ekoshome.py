@@ -217,6 +217,15 @@ class Runs:
             self.say(f"  picture: {kw.picture(TITLE, self.pictures / f'true-home-{name}.png')}")
 
 
+def went_back(said, say):
+    """Whether places were lost to the cloud, gone back to, and none left out."""
+    lost = sum("no plate solve" in text for text in said)
+    back = any("Going back to" in text for text in said)
+    good = bool(lost) and back and not any("left out" in text for text in said)
+    say(f"  {'ok  ' if good else 'FAIL'} {lost} pictures lost to cloud, {'gone' if back else 'NOT gone'} back to, every place measured in the end")
+    return good
+
+
 def true_home(session, scope, site, skyline, args, say, pretend=None):
     import indi
     import indimount
@@ -308,9 +317,11 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
             if silent and silent.endswith("minutes were up"):
                 # The branch offered to KStars has no such command: it was waited for in silence (28 December 2026).
                 raise Refusal("INVALID_REQUEST", f"{kstarsdev.APP} did not answer: its True home may only start from its window (--window)")
-            why = silent or follow(session, scope, 40, seen, lambda: bool(over) or runs.pressed and places(3))
-            if runs.pressed and not over and not why:
+            why = silent or follow(session, scope, 40, seen, lambda: bool(over) or (runs.pressed or args.cloud) and places(3))
+            if (runs.pressed or args.cloud) and not over and not why:
                 runs.picture("2-measuring")
+                if args.cloud:
+                    pretend.cloud(args.cloud, say)
                 why = follow(session, scope, 40, seen, lambda: bool(over))
             time.sleep(1)
             runs.picture("5-measured-only" if args.measure else "3-done")
@@ -329,7 +340,8 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
         result["found"], agrees = found_out(result["said"]), True
         if put:
             agrees = as_put_out(result, FOUND_SIM if pretend else FOUND, say)
-        result["passed"] = bool(good and agrees and not why and (passed(result["said"], LEFT_SIM if pretend else LEFT) if not args.measure else
+        back = went_back(result["said"], say) if args.cloud else True
+        result["passed"] = bool(good and agrees and back and not why and (passed(result["said"], LEFT_SIM if pretend else LEFT) if not args.measure else
                                                       bool(over) and over[0].startswith("Measured only") and not moved))
         keep(session.home / "last-home.json", result)
         if not pretend:

@@ -328,7 +328,7 @@ in `cache/ekosmount/bolt-runs/`. A picture that does not solve (cloud) is waited
 `--minutes`. `home --window` is for a KStars without our commands: a person presses True Home and Start, and it is
 followed from there; with `--sim` it presses them itself on a display nobody sees, stops it once, starts it again and keeps
 pictures in `cache/ekosmount-sim*/pictures/`. `home --put-out RA DEC` (degrees, at most 1)
-first drives off home and sets it there, wrong on purpose, for True home to find; it needs a `findhome` still in force. Ekos and the guide open full size. `bolts --sim --cloud 70` tries that wait.
+first drives off home and sets it there, wrong on purpose, for True home to find; it needs a `findhome` still in force. Ekos and the guide open full size. `bolts --sim --cloud 70` tries that wait. `home --sim --cloud 60` clouds its fourth place on: it has to go back to what was hidden and leave none out.
 Leave `--step` at its 30°: shorter turns measure worse. What is proven: `docs/development/bolt-guide.md`.
 
 `focuser.py test` and `move` turn the focuser's motor, never the mount.

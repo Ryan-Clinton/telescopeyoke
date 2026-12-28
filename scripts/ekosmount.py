@@ -1219,7 +1219,7 @@ def main():
     parser.add_argument("--try-it", action="store_true", help="bolts --learn --sim, in a window on this screen: the "
                         "pretend bolts are turned as it asks, and the person presses its buttons")
     parser.add_argument("--cloud", type=float, metavar="SECONDS", help="bolts --sim: cloud over the third picture for this "
-                        "long, and stop once the three are measured")
+                        "long, and stop once the three are measured; home --sim: once three places are measured, and it has to go back to those it hid")
     parser.add_argument("--mount", default="Sky-Watcher EQ3 / EQ3-2 / EQ3 Pro", help="bolts: the mount in the guide's list")
     parser.add_argument("--learn", action="store_true", help="bolts: its learning program first, silent until `voice`")
     parser.add_argument("--still", type=float, default=0, metavar="MINUTES", help="bolts: first this long with the bolts left alone, then a minute "
@@ -1246,6 +1246,8 @@ def main():
         parser.error("--guide and --sweep are focus's, one at a time: the motor is on the main telescope")
     if args.out and (args.command != "focus" or args.guide or args.sweep or not 0 < args.out <= 2400):
         parser.error("--out is focus's, on the main telescope, 2400 counts at most")
+    if args.cloud and (not args.sim or args.command not in ("bolts", "home")):
+        parser.error("--cloud is for bolts --sim and home --sim: the real sky brings its own")
     if args.command == "focus" and args.sim:
         parser.error("the pretend one is ./ty boltsim --focus")
     if (args.command == "goto") != bool(args.target) or (len(args.target) > 1 and not args.sim):
