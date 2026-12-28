@@ -29,13 +29,16 @@ CORES = 5                       # of 8: the telescope's own work comes first
 CONFIGURE = ["cmake", "-B", TREE, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Debug", "-DBUILD_WITH_QT6=ON", "-DBUILD_TESTING=ON",
              "-DCMAKE_PREFIX_PATH=/app", "-DCMAKE_INSTALL_PREFIX=/app",
              # Linking one of these programs takes over 2 GB: five at once stood still at the memory limit (27 December 2026).
-             "-DCMAKE_JOB_POOLS=link=2", "-DCMAKE_JOB_POOL_LINK=link"]
+             "-DCMAKE_JOB_POOLS=link=2", "-DCMAKE_JOB_POOL_LINK=link",
+             # One tree serves every branch, and each has its own Options.h, which nearly every file includes.
+             "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"]
 
 
 def inside(*argv):
     """The command that runs `argv` in the SDK, among the libraries built for it. It ends with whatever started it: on 27 December
     2026 builds that had been stopped left their compilers running, 20 at once, and the laptop ran out of memory."""
-    return ["flatpak", "build", "--die-with-parent", f"--filesystem={HOME}", f"--env=TMPDIR={TMP}", "--env=LD_LIBRARY_PATH=/app/lib",
+    return ["flatpak", "build", "--die-with-parent", f"--filesystem={HOME}", f"--env=TMPDIR={TMP}",
+            f"--env=CCACHE_DIR={HOME / 'ccache'}", "--env=CCACHE_MAXSIZE=5G", "--env=LD_LIBRARY_PATH=/app/lib",
             "--env=PKG_CONFIG_PATH=/app/lib/pkgconfig:/app/share/pkgconfig", str(APP), *argv]
 
 
@@ -51,12 +54,21 @@ def run(argv, seen):
         sys.exit(f"{argv[0]} failed with exit code {going.returncode}")
 
 
+def git(*argv):
+    return subprocess.run(["git", *argv], cwd=SOURCE, capture_output=True, text=True).stdout.strip()
+
+
+def code():
+    """The commit and every change to it, to see that neither moves during a build."""
+    return git("rev-parse", "HEAD"), git("diff", "HEAD")
+
+
 def build(targets, without=()):
     TMP.mkdir(exist_ok=True)
     with activity.job("kstars-build", steps=["configuring", "compiling"]) as job, open(TMP / "build.lock", "w") as alone:
         # One build at a time, whoever asks: CORES is what the laptop has the memory for.
         fcntl.flock(alone, fcntl.LOCK_EX)
-        warnings = []
+        warnings, before = [], code()
 
         def seen(line):
             if at := re.match(r"\[(\d+)/(\d+)\]", line):
@@ -66,12 +78,15 @@ def build(targets, without=()):
         job.step(1)
         # Once only: each configuring stamps a new time into KStars's version.h, and 170 files
         # are compiled again for it (25 December 2026). Ninja does it itself when a CMakeLists changes.
-        if not (SOURCE / TREE / "build.ninja").exists() or "JOB_POOL_LINK" not in (SOURCE / TREE / "CMakeCache.txt").read_text():
+        if not (SOURCE / TREE / "build.ninja").exists() or "COMPILER_LAUNCHER" not in (SOURCE / TREE / "CMakeCache.txt").read_text():
             # The one that lacks a library is only to see that it builds and passes: no debug data, a tree of 14 GB otherwise.
             lacking = [f"-DCMAKE_DISABLE_FIND_PACKAGE_{name}=ON" for name in without]
             run([*CONFIGURE, *lacking, *(["-DCMAKE_CXX_FLAGS_DEBUG=-O0"] if without else [])], seen)
         job.step(2, " ".join(targets))
         run(["ninja", "-C", TREE, f"-j{CORES}", *targets], seen)
+        # 28 December 2026: files put back as a build began left one object of the old code in it, and a test crashed.
+        if code() != before:
+            sys.exit("The code changed while it was being built: part of it may be the old code. Build it again.")
         job.result(f"built {', '.join(targets)}" + (f"; {len(warnings)} warnings in our files" if warnings else ""))
 
 
@@ -79,8 +94,6 @@ def install():
     """What is built into APP, with the commit it was built from beside it, as a test has to say what it tested."""
     done = subprocess.run(inside("cmake", "--install", TREE), cwd=SOURCE, stdout=subprocess.DEVNULL).returncode
     if not done:
-        def git(*argv):
-            return subprocess.run(["git", *argv], cwd=SOURCE, capture_output=True, text=True).stdout.strip()
         (APP / "installed.json").write_text(json.dumps({"commit": git("rev-parse", "HEAD"), "branch": git("branch", "--show-current"),
                                                         "changed": bool(git("status", "--porcelain", "-uno"))}))
     return done
