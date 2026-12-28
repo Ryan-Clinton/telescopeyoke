@@ -108,7 +108,7 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 | 4, measure only | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
 
 - **Which KStars.** Run 1 is on `app-home`, the branch to be sent, by its window: it has no other way in. Runs 2 to 4 are by command, which only
-  `ours` has, so they are on `app-next`: `ours` at `07df69b`, whose True home files are the same as the branch's
+  `ours` has, so they are on `app-next`: `ours` at `6bc21a9`, whose True home files are the same as the branch's
   (`d7ce84f`, compared 28 December). Ready once `~/kstars-dev/app-next/installed.json` names that commit and its pretend runs have passed; `app`, which the telescope runs, is left alone. The `ours` of 27 December (`e8de776`) has the older True home: good for putting home right, not for these runs.
 - **Putting home out** (`--put-out`): from home, by the motor counts. RA goes a degree too far east and comes back, so it ends turning west with its
   slack taken up. Then home is set there. The counts say how far the motor turned, never where the tube points, so what
