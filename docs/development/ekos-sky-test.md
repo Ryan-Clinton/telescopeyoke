@@ -172,6 +172,11 @@ A piece that passed is ready to offer in the order recommended on 27 December: S
 that failed goes back to the pretend sky with its log.
 
 ## Passed already
+**28 December 2026, S7 so far, none counted.** Run 1 (04:44): home set, its own check lost to cloud; `findhome` after it, all eight places, left -0.01° ± 0.04° RA and
+-0.02° ± 0.03° Dec, so RA's margin is just over what is allowed. Run 2 twice void: at 05:22 True Home was started from its window while `--put-out` was moving the mount (it refused, home untouched);
+at 05:32 the put-out worked, cloud hid the first four places, and rain ended the night at 05:36 with home still put out by 0.5° on both axes and the leads out before the mount was home.
+**Next time:** home as every night (switched on at home, `findhome`), then runs 1 to 4 from the start, then Drift (S4).
+
 **28 December 2026, 05:04 to 05:21, S8 on the real mount**, driver `6ee08b9`:
 | What | Result |
 |---|---|
