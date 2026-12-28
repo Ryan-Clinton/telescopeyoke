@@ -10,6 +10,7 @@ aligned by doing only what the guide says, as someone at the bolts would.
     ./ty boltsim --focus              the pretend focuser turned while Ekos says how large the stars are
     ./ty boltsim --corrector          whether the guide closes when a motorised corrector is switched on
     ./ty boltsim --lose-voice on      stop the speech service of the run that is going (its KStars uses no other); off starts it again
+    ./ty boltsim --pictures          the two Speak boxes as they look, for the request to KStars, on a display nobody sees
     ./ty boltsim --window            KStars on this screen at the live numbers, to try its voices by hand until it is closed
     ./ty boltsim --rates -1.2 0.8     bolts that turn it otherwise than the list says
 
@@ -37,6 +38,7 @@ import config
 import ekosmount
 import ekospolar
 import kstarsdev
+import kstarswindow
 import skylineexport
 
 HOME = ekospolar.HOME.with_name("boltsim")
@@ -149,7 +151,7 @@ def kstars(window=False):
             *(["--env=QT_QPA_PLATFORM=xcb", "--socket=x11"] if window else ["--env=QT_QPA_PLATFORM=offscreen"]),
             "--env=LD_LIBRARY_PATH=/app/lib", "--env=GSCDAT=/app/share/GSC", f"--env=HOME={HOME}", f"--env=XDG_CONFIG_HOME={app / 'config'}",
             f"--env=SPEECHD_ADDRESS={os.environ['SPEECHD_ADDRESS']}",
-            f"--env=XDG_DATA_HOME={app / 'data'}", f"--env=XDG_CACHE_HOME={app / 'cache'}",
+            f"--env=XDG_DATA_HOME={app / 'data'}", f"--env=XDG_CACHE_HOME={app / 'cache'}", *kstarswindow.environment(),
             str(kstarsdev.APP), "kstars"]
 
 
@@ -340,9 +342,28 @@ def gives_up(ekos, live, ra, say):
     return good
 
 
-def align(pretend, learn, east=False, spoken=False, voice=None, window=False, corrector=False, say=print):
+def speak_box(name, path, say):
+    """The tab this Speak box is in, brought to the front, and Ekos's window as it is then."""
+    try:
+        kstarswindow.show(name)
+        say(f"  picture: {kstarswindow.picture('Ekos', path, 'frame')}")
+    except Exception:
+        kstarswindow.screen(path.with_name("failed.png"))
+        raise
+
+
+def same_sky(site, east):
+    """The same latitude where the last of the three pictures, and the watching after it, is at RA 0h, dec 50 (Cassiopeia) at any
+    hour. By this site's own sky the field went with the hour: none of 23 pictures failed to solve at RA 0h, and 16 of 24 at 6.4h
+    (28 December 2026)."""
+    turning = (18.697374558 + 24.06570982441908 * (time.time() / 86400 - 10957.5)) % 24 * 15       # at Greenwich, degrees
+    wanted = -(10 + 2 * ekospolar.STEP) if east else 10 + 2 * ekospolar.STEP
+    return dict(site, longitude=round((wanted - turning + 180) % 360 - 180, 3))
+
+
+def align(pretend, learn, east=False, spoken=False, voice=None, window=False, corrector=False, pictures=False, say=print):
     import mount
-    site = config.example()["site"]
+    site = dict(config.example()["site"], longitude=float(os.environ["TY_SIM_LONGITUDE"]))      # as KStars was given it
     began = time.monotonic()
     ekos = ekospolar.Simulated(say, HOME, kstars(window))
     live = ekos.live
@@ -370,6 +391,16 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
             live.tell("option_set", options=[{"name": "pAHAutoPACCorrection", "value": False}])
             time.sleep(1)
         live.tell("polar_refresh", value=2)
+        if pictures:
+            live.wait(lambda kind, payload: payload if kind == "new_polar_state" and "updatedError" in payload else None, 60, at, "its first figures")
+            speak_box("Polar Alignment", HOME / "pictures/speak-align.png", say)
+            live.tell("polar_stop")
+            time.sleep(3)
+            live.tell("focus_set_all_settings", focusExposure=1, focusSpeak=True)
+            live.tell("focus_loop")
+            time.sleep(8)
+            speak_box("Focus", HOME / "pictures/speak-focus.png", say)
+            return 0
         if window:
             say("KStars is open at the live numbers, Speak not ticked. Close it to end")
             started_by = os.getppid()       # the job stopped: another parent, and KStars is closed below
@@ -449,6 +480,7 @@ def main():
     parser.add_argument("--aloud", action="store_true", help="with --spoken: let this computer be heard saying it")
     parser.add_argument("--voice", metavar="NAME", help="the voice to choose; without --spoken, only see that KStars remembers it")
     parser.add_argument("--window", action="store_true", help="show KStars on this screen, able to speak, and leave it to be tried by hand")
+    parser.add_argument("--pictures", action="store_true", help="only take pictures of the two Speak boxes")
     parser.add_argument("--focus", action="store_true", help="the pretend focuser turned by hand, and how large Ekos says the stars are")
     parser.add_argument("--skyline", action="store_true", help="whether KStars takes the measured skyline from ./ty skylineexport --kstars")
     parser.add_argument("--kept", action="store_true", help="only see that KStars remembers the bolt guide's mount and boxes after a restart")
@@ -472,13 +504,19 @@ def main():
             sys.exit(remembers({"pAHBoltMount": MOUNT, "pAHBoltHandsFree": True, "pAHBoltDials": True}, args.again,
                                say=lambda text: print(text, flush=True)))
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
-        sys.exit(align(pretend, args.learn, args.east, args.spoken, args.voice, args.window, args.corrector, lambda text: print(text, flush=True)))
+        with kstarswindow.private(HOME) if args.pictures else contextlib.nullcontext():
+            sys.exit(align(pretend, args.learn, args.east, args.spoken or args.pictures, args.voice, args.window or args.pictures,
+                           args.corrector, args.pictures, lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
-    ekospolar.prepare(config.example()["site"], HOME)
+    site = config.example()["site"]
+    if not (args.focus or args.skyline):
+        site = same_sky(site, args.east)
+        os.environ["TY_SIM_LONGITUDE"] = str(site["longitude"])
+    ekospolar.prepare(site, HOME)
     book = HOME / ".var/app" / ekospolar.APP / "data/kstars/userdb.sqlite"
-    if args.window and book.exists():       # with only one profile Ekos opens a welcome wizard over everything
+    if (args.window or args.pictures) and book.exists():       # with only one profile Ekos opens a welcome wizard over everything
         with contextlib.closing(sqlite3.connect(book)) as db, db:
             if db.execute("select count(*) from profile").fetchone()[0] == 1:
                 db.execute("insert into profile (name, host, port, autoconnect, guidertype, indihub, portselector, driversource) "

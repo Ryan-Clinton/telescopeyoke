@@ -100,10 +100,25 @@ def press(name, role=None, under=None):
     return node
 
 
-def picture(name, path):
+def show(name):
+    """The tab of this name brought to the front; Ekos's own have only a picture and a hint."""
+    end = time.monotonic() + 15
+    while True:
+        tabs = [node for node in _below(_atspi().get_desktop(0)) if node.get_role_name() == "page tab"]
+        for node in tabs:
+            if name in (node.get_name(), node.get_description()):
+                node.get_parent().get_selection_iface().select_child(node.get_index_in_parent())
+                time.sleep(2)
+                return node
+        if time.monotonic() > end:
+            raise TimeoutError(f"no tab {name!r}: {[(t.get_name(), t.get_description()) for t in tabs]}; windows: {windows()}")
+        time.sleep(0.5)
+
+
+def picture(name, path, role="dialog"):
     """The window of this name, as it looks now."""
     atspi = _atspi()
-    box = find(name, "dialog").get_component_iface().get_extents(atspi.CoordType.SCREEN)
+    box = find(name, role).get_component_iface().get_extents(atspi.CoordType.SCREEN)
     width, height = min(box.width, SIZE[0] - box.x) // 2 * 2, min(box.height, SIZE[1] - box.y) // 2 * 2
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size", f"{width}x{height}", "-i",
