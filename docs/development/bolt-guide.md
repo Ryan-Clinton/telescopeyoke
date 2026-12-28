@@ -110,12 +110,12 @@ build the box stays off (tested in such a build). Only the light joined to the b
 whole translatable phrases; the ring measured off the screen's thread (0.12 s on 20 megapixels, 0.4 s on 61, i7-7700HQ); Qt's speech named in the README and the Debian list; two passages for
 their online manual (branch `ekos-speak` in `~/kstars-dev/docs`, a clone of `kstars-docs-kde-org`); the email and the merge request
 (`~/ryanclinton.uk/notes/2026-12-26/kstars-voice-draft.md`, `kstars-voice-merge-request.md`). Still to do before a merge request: pictures of both boxes, and
-the owner trying this version, as their rules want it tested by its author first. The style check is `~/kstars-dev/astyle-env`. The other four have had it since.
+the owner hearing the voice as mended since (B1 there), as their rules want it tested by its author first. The style check is `~/kstars-dev/astyle-env`. The other four have had it since.
 On about 150 real pictures in focus some bright stars with haloes read as rings; Ekos finds many stars in such pictures, and then its own figure is said.
 An earlier line here said that no real picture from far out was kept: wrong. The single pictures in `frames/` hold 42 of a star out of
 focus, 56 to 364 px across, from 13 dates (6 October to 26 December). The measure is within 15% of a second method on 38, steadily about 11% low, worst 21%; six pictures of
 cloud, glow or daylight read as stars. The table and eight crops are in the private review repository, branch `voice-papers`. `./ty boltsim --focus`: 19, 10, 4.3, 2.5, 1.5 coming in, 2.5 past it; since then it points at a bright star first, as where
-the pretend mount pointed by chance there was none bright enough far out ("no stars", 27 December). This branch has not been on the real mount. One build tree serves every branch: `git switch` and build
+the pretend mount pointed by chance there was none bright enough far out ("no stars", 27 December). This branch was used on the real mount on 28 December, for polar alignment and for focus ([the outstanding tests](ekos-sky-test.md), "Passed already"). One build tree serves every branch: `git switch` and build
 before `./ty kstarsdev install`. Nothing is sent without the owner's word.
 
 **What others report** (searched 27 December 2026; forum posts, so reports and not measurements of ours):
