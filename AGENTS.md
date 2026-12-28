@@ -218,6 +218,9 @@ a motor's creep rate. `mount.py stop` is always allowed.
   image-processing problem with new processing code unless the community has no suitable solution and
   the owner authorises the work. Stop only your own job (`./ty jobs --stop JOB`), never by pattern
   (`pkill`) on a machine others share.
+- **What is meant for another project is written to that project's rules from its first line** (28 December 2026),
+  not reworked for them at the end: `docs/development/offering-to-kstars.md`, `offering-to-indi.md`. Evidence still
+  owed holds up offering it and what may be claimed for it, never writing it.
 - **Small and specific.** Automation for ordinary SynScan gear, not a general
   observatory suite.
 - **Small enough to understand.** One person can read the lot. Prefer a few

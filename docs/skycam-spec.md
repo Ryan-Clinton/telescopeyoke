@@ -2,7 +2,7 @@
 
 [All docs](README.md) · [Weather](weather.md) · [Compared with other software](development/skycam-comparison.md) · [AI-operated night](ai-operated-night.md)
 
-Status: written 28 December 2026. Phases 1 to 4 were built that evening and tested on kept looks and made-up skies; **none has been through a night** ("Order of work" says what each still owes). Phases 5 and 6 are not built.
+Status: written 28 December 2026. Phases 1 to 4 were built that evening and tested on kept looks and made-up skies; **none has been through a night** ("Order of work" says what each still owes). Phase 5 is not built; phase 6 has its first piece written.
 
 ## Purpose
 
@@ -125,19 +125,21 @@ Each phase is used only once it is proven. The cracked lens and the short record
    focus: no real focus loss may be put down to cloud. All but the quicker wait needs the map calibrated again through the cracked lens.
 5. **Another camera**, from the webcam's trial. Under cloud on 28 December at 22:50 it ran as meant: stills of 0.8 s at 640 by 480, open sky in view, no stars, and a level of only 2 in 255,
    so faint stars may be lost to rounding. Owed: the same under a clear sky.
-6. **Offering it to KStars/Ekos and INDI**, once 3 has worked on real nights.
+6. **The same for KStars/Ekos and INDI.** Written now, beside the rest, on recorded pictures, simulators and our own kit. Only *offering* it waits: for the owner to have used it, and for their go.
 
-## What could be offered upstream
+## The pieces for Ekos
 
-**Watching whether the sky is usable, and recovering when it is**, in parts that each work alone:
+Each is a change of its own that is useful alone, off by default, and written to KStars's rules from its first line ([the list](development/offering-to-kstars.md)). They are made in a copy apart from the live
+KStars and from the other pieces (`~/kstars-dev/sky`).
 
-- the main camera's star count as a reason to wait and to resume. Ekos already records a count for each picture (`cameraprocess.cpp`); no use of it for cloud was found in its capture or scheduler source;
-- Ekos's own guiding reports, used as they are;
-- an outside camera, for those who have one, as the early sign.
-
-**A sky-clearing trigger** was not found in Ekos either: an event that starts the preparation the astronomer chose. From its source (KStars 07a1f4a), Ekos's scheduler already waits out bad weather and resumes when it is
-good. What to establish first is whether it can prepare on `clearing`, before the weather is good, and from idle; only what is missing is proposed.
+1. **A refocus waits while the stars are gone** (branch `refocus-wait-for-stars`; written 28 December 2026). Ekos starts an autofocus that is due whatever the sky does, and one that fails aborts the capture. It
+   counts the stars in each picture already and uses them for nothing. With this, a refocus waits while a light frame has fewer than half the stars usual for the same target, filter and exposure, and goes with
+   the first frame that has them back, or after 20 minutes without them: frames badly out of focus lose their stars too. A refocus the user asks for never waits. The rule on our own kept runs (167 runs, 12,237
+   frames, our own star counts): 7% of the frames had lost their stars, and 103 of the 178 spells were one frame long, which would put a refocus off by one frame.
+2. **Capture that waits for the stars**: what to do with the frames themselves, on the same count. To be worked out: whether frames without stars count towards the job, and how it stands beside the guiding limits.
+3. **An outside camera's word**: a reading that says clearing, clear or clouded, which can prepare a scheduler that is idle or waiting. Ekos's scheduler already waits out bad weather and resumes when it is good
+   (KStars 07a1f4a), but through a shutdown that parks the mount. What it cannot do is prepare before the weather is good, and wait for cloud without parking.
 
 INDI's Weather Watcher already reads a cloud figure from a file or the web, so the plain state may need no new driver. It has no place for an event or a direction: that is a question for INDI's developers.
 On this rig Ekos's weather control stays off, because it can park on an alert ([Roadmap](roadmap.md)). Nothing is offered or sent without the owner's go, and trials run on simulators, sealed from the live
-observatory and its settings.
+observatory, its settings, its display and its D-Bus, with crash reports off.

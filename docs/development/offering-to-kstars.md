@@ -5,6 +5,8 @@ are the rules and they change: read them again before offering anything (`~/ksta
 <https://invent.kde.org/education/kstars>). This page is the short list, for each of our pieces (`bolt-guide.md`). It covers KStars
 only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md)).
 
+**These hold from the first line of a piece, not from the day it is offered** (28 December 2026), and so do [INDI's](offering-to-indi.md) for a driver. Writing a piece never waits for the evidence that offering it needs.
+
 ## The change
 - [ ] One logical change to a merge request, on their newest master; no reformatting or tidying mixed in.
 - [ ] Builds with no new warnings, and without the optional libraries (`HAVE_*` guards).
@@ -78,5 +80,6 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 | True home | 27 December 2026, again that night after its steps were made testable. Left: A2a, A2e, A2f and A3 of [the outstanding tests](ekos-sky-test.md) (the full build and its tests, runs on the simulators, pictures of its window), S7 on the owner's mount, its third commit folded into the second. After the driver |
 | The southern triangle (a fault of KStars's own, found testing Drift) | 27 December 2026. Full build (259 tests) and a run at a southern site on the simulators passed on the 28th. Ready for the owner's word. Before Drift, whose test needs it |
 | The correction's timeout (KStars's own fault too: not checked after a failed solve) | 28 December 2026. Full build (257 tests) and its run on the simulators passed. Ready for the owner's word |
+| A refocus waits for the stars ([SkyCam](../skycam-spec.md)) | 28 December 2026, written on their master `34915ba` in `~/kstars-dev/sky`, branch `refocus-wait-for-stars`. Left: its tests, the capture tests on the simulators, a picture of its settings, a night of the owner's with it on. Alone: needs none of the others |
 | Drift | 28 December 2026. Full build (286 tests) and the simulators passed; KStars's own correction test goes the same way with it and without. Left: S4 and S4b on the owner's mount |
 | Learned bolts | 27 December 2026. Its full build and 393 tests passed that evening. Left: the same on top of Drift, with a run on the simulators, and S4, S3 and S3b on the owner's mount. After Drift |
