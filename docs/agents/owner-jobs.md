@@ -51,7 +51,8 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 - `skycam.py` against the telescope's own frames: after a night with both going through patchy cloud, compare `cache/skycam.jsonl`
   with the frames' star counts when the target was inside the camera's view (bearing 170-270°, `toward`). Until then it is evidence
-  only: it starts, stops and scores nothing. Seen right by eye: broken cloud (20 December 2026, 17:22) and its view clouding over whole (18:43 to 18:48, 42 of 49 stars to none). Against the telescope the same evening, which looked at another part of the sky: the camera had 7 of 49 stars covered at
+  only, with one use: a step of the schedule that failed is put down to cloud on its word, ahead of the satellite (`schedule.lost_to_cloud`).
+  First, since the fall of 27-28 December cracked its lens: a calibration under a clear sky, and whether it still sees as many stars as before (43 to 58 judged, nearly all seen, on 26-27 December). Seen right by eye: broken cloud (20 December 2026, 17:22) and its view clouding over whole (18:43 to 18:48, 42 of 49 stars to none). Against the telescope the same evening, which looked at another part of the sky: the camera had 7 of 49 stars covered at
   18:43 and all at 18:48, the telescope's frames went at 18:49; stars came back in both at 19:42 to 19:43; a one-minute gap the
   telescope saw at 19:23 was cloud to the camera. One evening, so not yet a figure for how early it warns. With the Moon 85% lit and 55° up (20:54-20:59) it still read clear and patchy right, judging fewer stars (27 against about 50) as the noise rose a fifth and its stars set; with fewer than 8 judged it says unknown. Not yet seen: dew on its window.
 

@@ -210,6 +210,25 @@ yet found anything new.
 - **Record:** [The garden's skyline](skyline.md). The pictures show the
   garden and are not published.
 
+## Cloud mapped by a security camera's stars: 20 and 26-27 December 2026
+
+- **Evidence:** instrument characterisation, at night.
+- **Question:** can an ordinary garden security camera say where the sky is
+  clear?
+- **How:** `./ty skycam watch`: a Reolink's stills stacked 24 at a time, and
+  each catalogue star that should show looked for in its place.
+- **Result:** stars to about magnitude 4.5. On 20 December it followed broken
+  cloud, and the view clouding over from 42 of 49 stars to none in five
+  minutes. On 26-27 December it said clear on all six looks from 23:41 to
+  00:06, cloud on all 14 from 01:24 to 02:27 with showers on the radar, and
+  clear again at 02:32 with 58 of 58 stars.
+- **Limits:** one camera, one garden, its own view only. Not compared with the
+  telescope's frames over a night, so there is no figure for how often it is
+  right. Its lens cracked the following night, and the map has not been tried
+  since.
+- **Record:** [The weather](weather.md#the-security-camera-star-by-star). The
+  pictures show the garden and are not published.
+
 ## Warning of rain: a seven-day replay, December 2026
 
 - **Evidence:** archive analysis: recorded radar replayed.

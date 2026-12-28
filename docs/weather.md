@@ -63,10 +63,32 @@ camera points, every catalogue star has its place in the picture: a star
 that is there is a clear line of sight, one that is missing is cloud. That
 maps patchy cloud in the camera's own view, not the whole sky.
 
-It followed cloud on 20 December 2026, and that night the schedule took its
-word before the satellite's when waiting for clear sky. It has not been
-compared with the telescope's frames over a night, and moving the camera
-means calibrating it again.
+How it works: 24 stills over about 35 seconds, the camera's fixed bright
+pixels taken out by their staying put while the sky turns, each still turned
+with the sky before they are added, and each catalogue star's brightness set
+against what a clear sky gives at its height. `./ty skycam calibrate` finds
+where the camera points, once, from a clear sky; `./ty skycam watch` then
+says clear, patchy (and which parts) or cloud every five minutes.
+
+It followed cloud on 20 and 26-27 December 2026
+([Validation](validation.md)), and when a step of the schedule fails its
+"cloud" is believed before the satellite's word. It has not been compared
+with the telescope's frames over a night. Its limits:
+
+- a star can be missing for want of a clean lens, not only for cloud: dew, a
+  crack or glare look the same to it;
+- it knows nothing outside its own view, and gives no warning of rain;
+- moving the camera means calibrating it again;
+- one camera has been tried, a Reolink that pans and tilts.
+
+Finding cloud by missing stars is not new. For a camera kept for the sky, or
+another make of network camera,
+[indi-allsky](https://github.com/aaronwmorris/indi-allsky) counts stars and
+stacks, and its guide has a Reolink example;
+[AllClear](https://github.com/zgazak/allclear) maps cloud star by star from an
+all-sky picture, JPEGs included. This one is for a security camera that is
+already in the garden for something else, whose single pictures show too few
+stars.
 
 ## Scoring itself
 

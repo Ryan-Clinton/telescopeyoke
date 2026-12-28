@@ -18,8 +18,11 @@ pixels are told from stars by their staying put between looks while the sky
 turns.
 
 What it says is only about its own view, not the whole sky. It is kept in
-cache/skycam.jsonl and does not start, stop or score anything: it has not yet
-been checked against the telescope's frames over a night.
+cache/skycam.jsonl. It never starts or stops the telescope itself, but when a
+step of the schedule fails, its "cloud" is taken as the reason, ahead of the
+satellite (schedule.lost_to_cloud). It has not yet been checked against the
+telescope's frames over a night, and stars can be missing for want of a clean
+lens as well as for cloud.
 
 Uses the Reolink's saved framings "sky" and "telescope" and puts it back on
 "telescope" at the end. Never its lights, never the mount.

@@ -117,9 +117,15 @@ Each is marked with how far it has been proven: **sky** (under real stars),
   planned nor pointed at; the line can be
   [used in other programs](#make-a-custom-horizon-for-your-own-software) too. [The skyline](docs/skyline.md). *Partly: one
   garden.*
+- **It turns a garden security camera into a cloud monitor.** It stacks two
+  dozen of the camera's stills, turned with the sky, until the stars show, and
+  maps the cloud in its view by which catalogue stars are missing.
+  [How, and its limits](docs/weather.md#the-security-camera-star-by-star).
+  *Partly: one Reolink, on two nights; not yet compared with the telescope's
+  frames over a night.*
 - **It reads the sky from several sides.** Met Office radar with a pySTEPS
-  nowcast, EUMETSAT's cloud mask, and a security camera that maps cloud star
-  by star; and it scores its own forecasts.
+  nowcast and EUMETSAT's cloud mask beside that camera; and it scores its own
+  forecasts.
   [The weather](docs/weather.md). *Partly: UK rain only, and arrival times
   are often wrong.*
 - **It reacts to time-critical events.** Target of Opportunity (ToO)
