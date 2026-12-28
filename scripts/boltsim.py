@@ -332,12 +332,13 @@ def gives_way(live, say):
 GIVES_UP_S = 60         # longer than gives_way() takes, so that the correction is still under way after it
 
 
-def gives_up(ekos, live, ra, say):
-    """The corrector at work, and then pictures that give no error (they can't be solved, or can't tell), the mount being swung 25
-    degrees off: the correction has to stop when its time is up, not go on for as long as such pictures come."""
+def gives_up(ekos, say):
+    """The corrector at work, and then pictures with no stars in them, as under cloud: the correction has to stop when its time is up,
+    not go on for as long as such pictures come. (Swinging the mount off instead gave pictures on the way that solved, as an error of
+    43 degrees, and KStars stopped for that: 28 December 2026.)"""
     log = HOME / "kstars.log"
     since = len(log.read_text(errors="replace"))
-    ekos.goto(ra + 25 / 15, 50)
+    ekos.indi.set(ekospolar.CAMERA, "SIMULATOR_SETTINGS", SIM_LIMITINGMAG=0)
     until = time.monotonic() + GIVES_UP_S + 60
     while time.monotonic() < until and "PAC: Correction timeout" not in log.read_text(errors="replace")[since:]:
         time.sleep(1)
@@ -476,7 +477,7 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
             until = time.monotonic() + 60       # its time runs from the first order
             while time.monotonic() < until and "PAC: Commanding corrector" not in (HOME / "kstars.log").read_text(errors="replace"):
                 time.sleep(1)
-            return 0 if gives_up(ekos, live, ra, say) else 1
+            return 0 if gives_up(ekos, say) else 1
         if pictures:
             live.wait(lambda kind, payload: payload if kind == "new_polar_state" and "updatedError" in payload else None, 60, at, "its first figures")
             speak_box(("Align", "Polar Alignment"), HOME / "pictures/speak-align.png", say)
@@ -503,7 +504,7 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
             # Aligned to KStars is within 30', which one correction reaches: it is to be kept at it.
             live.tell("option_set", options=[{"name": "pAHCorrectionTimeout", "value": GIVES_UP_S}, {"name": "pAHSuccessThreshold", "value": 0.1}])
             good = gives_way(live, say)
-            return 0 if gives_up(ekos, live, ra, say) and good else 1
+            return 0 if gives_up(ekos, say) and good else 1
         if learn:
             at = len(live.said)
             live.tell("polar_bolt_tune", value=True)
