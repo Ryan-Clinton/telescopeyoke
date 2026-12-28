@@ -15,6 +15,8 @@ aligned by doing only what the guide says, as someone at the bolts would.
     ./ty boltsim --corrector          whether the guide closes when a motorised corrector is switched on
     ./ty boltsim --lose-voice on      stop the speech service of the run that is going (its KStars uses no other); off starts it again
     ./ty boltsim --pictures          the two Speak boxes as they look, for the request to KStars, on a display nobody sees
+    ./ty boltsim --triangle [--south] the triangle KStars draws, first as it stands and then with the tracking stopped for a minute; from the same
+                                     latitude south, to see that it is the right way up there
     ./ty boltsim --window            KStars on this screen at the live numbers, to try its voices by hand until it is closed
     ./ty boltsim --rates -1.2 0.8     bolts that turn it otherwise than the list says
 
@@ -413,6 +415,12 @@ def own_test(program):
     clean = HOME / "own-test"
     shutil.rmtree(clean, ignore_errors=True)
     clean.mkdir(parents=True)
+    # It points at the meridian at dec 80, so its stars go with the hour: at 12.8h there were too few for the indexes the other
+    # runs use, and every picture failed; the next finer one is added.
+    kept, indexes = indexes, clean / "astrometry"
+    indexes.mkdir()
+    for index in [*kept.glob("index-*.fits"), config.DATA / "cache/index-4107.fits"]:
+        os.link(index, indexes / index.name)
     inside = f"""HOME={shlex.quote(str(clean))} indiserver -p 7630 indi_simulator_telescope indi_simulator_ccd indi_simulator_pac 2>/dev/null &
         sleep 3
         for device in "Telescope Simulator" "CCD Simulator" "Alignment Correction Simulator"
@@ -435,9 +443,10 @@ def speak_box(tabs, path, say):
         raise
 
 
-def align(pretend, learn, east=False, spoken=False, voice=None, window=False, corrector=False, pictures=False, settle=None, say=print):
+def align(pretend, learn, east=False, spoken=False, voice=None, window=False, corrector=False, pictures=False, settle=None, triangle=False, say=print):
     import mount
-    site = dict(config.example()["site"], longitude=float(os.environ["TY_SIM_LONGITUDE"]))      # as KStars was given it
+    site = dict(config.example()["site"], longitude=float(os.environ["TY_SIM_LONGITUDE"]), latitude=float(os.environ["TY_SIM_LATITUDE"]))   # as KStars was given it
+    dec = math.copysign(50, site["latitude"])
     began = time.monotonic()
     ekos = ekospolar.Simulated(say, HOME, kstars(window))
     live = ekos.live
@@ -453,7 +462,7 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
         way = 1 if east else -1
         ra = (mount.true_sidereal(site) + way * 10) / 15
         first = place()
-        ekos.goto(ra, 50)
+        ekos.goto(ra, dec)
         say(f"  the pretend mount: {pretend}; its bolts have {pretend.slack} turn of slack")
         settings = {"pAHExposure": 2, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
                     "pAHBoltMount": MOUNT, "pAHBoltHandsFree": spoken, "pAHBoltDials": False, "pAHSpeak": spoken,
@@ -461,7 +470,7 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
                     "pAHDirection": "East" if east else "West"}
         if settle == "turned":
             threading.Thread(target=as_a_real_mount, args=(site, ending), daemon=True).start()
-        _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
+        _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, dec), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
         at = len(live.said)
         if corrector or settle:         # KStars has it on from the start
@@ -487,6 +496,18 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
             live.tell("focus_loop")
             time.sleep(8)
             speak_box(("Focus",), HOME / "pictures/speak-focus.png", say)
+            return 0
+        if triangle:
+            def figures(kind, payload):
+                return payload if kind == "new_polar_state" and "updatedError" in payload else None
+            where = "south" if dec < 0 else "north"
+            for name in ("tracking", "not-tracking"):
+                if name == "not-tracking":
+                    ekos.indi.set(ekospolar.MOUNT, "TELESCOPE_TRACK_STATE", TRACK_OFF="On")
+                    time.sleep(60)
+                _, now = live.wait(figures, 60, len(live.said), "its figures")
+                say(f"  {name}: Ekos has azimuth {now['updatedAZError'] * 60:+.1f}', altitude {now['updatedALTError'] * 60:+.1f}'")
+                speak_box(("Align", "Polar Alignment"), HOME / f"pictures/triangle-{where}-{name}.png", say)
             return 0
         if window:
             say("KStars is open at the live numbers, Speak not ticked. Close it to end")
@@ -577,6 +598,8 @@ def main():
     parser.add_argument("--settle", action="store_true", help="whether a motorised corrector brings the axis to the pole and stops there")
     parser.add_argument("--unturned", action="store_true", help="with --settle: INDI's simulators as they come")
     parser.add_argument("--time-limit", action="store_true", help="only whether a correction stops at its time limit")
+    parser.add_argument("--triangle", action="store_true", help="pictures of the triangle KStars draws, tracking and not")
+    parser.add_argument("--south", action="store_true", help="with --triangle: from the same latitude south")
     parser.add_argument("--own-test", metavar="PROGRAM", help="run this build of KStars's own test_ekos_pac_sim")
     parser.add_argument("--lose-voice", choices=["on", "off"], help="stop, or start again, the speech service of the run that is going")
     args = parser.parse_args()
@@ -598,9 +621,9 @@ def main():
             sys.exit(remembers({"pAHBoltMount": MOUNT, "pAHBoltHandsFree": True, "pAHBoltDials": True}, args.again,
                                say=lambda text: print(text, flush=True)))
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
-        with kstarswindow.private(HOME) if args.pictures else contextlib.nullcontext():
-            sys.exit(align(pretend, args.learn, args.east, args.spoken or args.pictures, args.voice, args.window or args.pictures,
-                           args.corrector, args.pictures, "time limit" if args.time_limit else args.settle and ("unturned" if args.unturned else "turned"),
+        with kstarswindow.private(HOME) if args.pictures or args.triangle else contextlib.nullcontext():
+            sys.exit(align(pretend, args.learn, args.east, args.spoken or args.pictures, args.voice, args.window or args.pictures or args.triangle,
+                           args.corrector, args.pictures, "time limit" if args.time_limit else args.settle and ("unturned" if args.unturned else "turned"), args.triangle,
                            lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
@@ -616,13 +639,15 @@ def main():
     if not (args.focus or args.skyline):
         last = 10 + 2 * ekospolar.STEP              # from the meridian to the third picture, which is then in Cassiopeia
         site = ekospolar.sky_at(site, -last if args.east else last)
-        os.environ["TY_SIM_LONGITUDE"] = str(site["longitude"])
+        if args.south:
+            site["latitude"] *= -1
+        os.environ.update(TY_SIM_LONGITUDE=str(site["longitude"]), TY_SIM_LATITUDE=str(site["latitude"]))
     ekospolar.prepare(site, HOME)
-    if args.pictures:       # wide enough for the whole row the box is in
+    if args.pictures or args.triangle:       # wide enough for the whole row the box is in
         with open(HOME / ".var/app" / ekospolar.APP / "config/kstarsrc", "a") as settings:
             settings.write("\n[Ekos]\nEkosWindowWidth=1000\nEkosWindowHeight=850\n")
     book = HOME / ".var/app" / ekospolar.APP / "data/kstars/userdb.sqlite"
-    if (args.window or args.pictures) and book.exists():       # with only one profile Ekos opens a welcome wizard over everything
+    if (args.window or args.pictures or args.triangle) and book.exists():       # with only one profile Ekos opens a welcome wizard over everything
         with contextlib.closing(sqlite3.connect(book)) as db, db:
             if db.execute("select count(*) from profile").fetchone()[0] == 1:
                 db.execute("insert into profile (name, host, port, autoconnect, guidertype, indihub, portselector, driversource) "
