@@ -65,6 +65,6 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 **Found beside it in INDI's own code, and mended** (27 December 2026), each a branch of its own on their master, neither sent. The drafts are
 `~/ryanclinton.uk/notes/2026-12-26/eqmod-abort-pulse-pull-requests.md`.
 - `abort-guide-pulse` (`b34d130`): a mount stopped in the middle of a guide pulse started tracking again when the pulse would have ended, and was
-  reported as not tracking. Seen on their simulator without the change and gone with it. Left: C4 of [the outstanding tests](ekos-sky-test.md), then the owner's go.
+  reported as not tracking. Seen on their simulator without the change and gone with it. Passed on the real mount, 28 December (C4 of [the outstanding tests](ekos-sky-test.md)). Left: the owner's go.
 - `tests-wait-for-simulation` (`e9b940b`): why `reconnect_no_motion.py` failed once. It and `park_guide_pulse.py` read a setting before the driver has
   sent it; with that made to come late both fail, and with the change both pass. No driver code. Left: the owner's go.

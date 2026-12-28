@@ -94,6 +94,7 @@ COMMANDS = {
     "landmark.py": ("hardware", {"list": "read_only", "map": "local_write"}, DRY),
     "voice.py": ("external", {}, {}),            # speaks through the laptop
     "hometest.py": ("hardware", {}, {"--check": "read_only"}),   # a few degrees from home and back; --sim: the pretend one
+    "pulsetest.py": ("hardware", {}, {"--check": "read_only"}),  # stopped during a guide pulse, at home; --sim: the pretend one
     "leadtest.py": ("hardware", {}, {"--check": "read_only"}),   # a few degrees from home and back; --sim: a fake mount
     "sessiontest.py": ("hardware", {}, {}),   # a sync made and cleared, or the driver disconnected and connected; moves nothing
     "seccam.py": ("hardware", {"status": "read_only", "look": "local_write"}, {}),   # the security camera: films, lights, framings; never the mount

@@ -70,6 +70,7 @@ class Test:
     proved = ["✓ Pressed about 4° from home: both counts read home, and no motor was started",
               "✓ Refused all six times it should: parked, tracking, and as each axis turns or starts",
               "✓ Driven back to where it began, and home set again there"]
+    driver = None                   # of the pretend mount: another build than config.toml's
     owed = "• Still to test: the mount switched off and on, its lead pulled, and a night under the stars"
 
     def __init__(self, sim, volume=1.0):
@@ -84,7 +85,7 @@ class Test:
         """The mount, its handset and the client: self.m, .h and .c."""
         if self.sim:
             site = config.example()["site"]
-            driver = config.load()["mount"].get("eqmod_driver") or "indi_eqmod_telescope"
+            driver = self.driver or config.load()["mount"].get("eqmod_driver") or "indi_eqmod_telescope"
             self.server, self.c = indimount.simulated(say=self.say, driver=driver)
             self.h = indimount.IndiHandset(self.c, lambda: mount.true_sidereal(site), site=(site["latitude"], site["longitude"]))
             self.h.simulation_ok = True

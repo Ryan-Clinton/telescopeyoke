@@ -231,6 +231,7 @@ a missed one fails only when that line runs.
 | [`gearcam.py`](../scripts/gearcam.py) | The phone on USB (scrcpy) or the Reolink filming the mount's gears, frame times kept; finds the printed markers |
 | [`seccam.py`](../scripts/seccam.py) | The security camera: films with sound, pictures, lights, framings, its card |
 | [`hometest.py`](../scripts/hometest.py) | The test of EQMod's "this is home", in one go, said aloud and filmed |
+| [`pulsetest.py`](../scripts/pulsetest.py) | EQMod stopped during a guide pulse: does the mount stay stopped |
 | [`leadtest.py`](../scripts/leadtest.py) | Its second part: the mount switched off, its lead pulled out, the driver restarted |
 | [`sessiontest.py`](../scripts/sessiontest.py) | A real session's sync, and disconnecting and connecting again, measured |
 | [`voice.py`](../scripts/voice.py) | The laptop's natural voice for tests and films (Piper) |

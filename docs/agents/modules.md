@@ -14,6 +14,7 @@ The one full list of modules is [docs/architecture.md](../architecture.md); this
 | `broadcast/filmtalk.py` | `./ty stream film PLAN.json`: a filmed test made into a video with the conversation beside it ([docs/streaming.md](../streaming.md), "A film of a test"); film it with `seccam.py record` |
 | `seccam.py` | The security camera for all a person asks of it: `status`, `look`, `point NAME`, `lights`, `record NAME` (with sound, or it does not start), `card`. Never an ffmpeg or an API call made up for the moment |
 | `hometest.py` | C2 steps 2 to 6 in one take: `--check`, then `--film NAME`; rehearse a change with `--sim --film NAME --volume 0.05` |
+| `pulsetest.py` | C4, stopped during a guide pulse: `--fault` on the driver without the mend, then plain on the mended one; `--sim --driver FILE` first |
 | `leadtest.py` | C2 steps 1 and 7 to 12, made of `hometest.Test`; `--sim` uses the fake motor controller of the driver's own tests, whose lead can be pulled |
 | `sessiontest.py` | S8: a sync made, read back and cleared, and a reconnect, on `leadtest.LeadTest`; moves nothing |
 | `voice.py` | `voice.say(words)`, `voice.ready(phrases)` to make them beforehand; the voice and speed are the owner's choice |
