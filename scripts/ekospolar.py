@@ -22,6 +22,7 @@ import hashlib
 import json
 import math
 import os
+import shlex
 import shutil
 import signal
 import socketserver
@@ -250,7 +251,12 @@ def sealed(argv, script=Path(__file__).resolve(), home=HOME):
     """This command (or `script`) again, with a network of its own (loopback only), its own D-Bus and home."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_") or k == "XDG_RUNTIME_DIR"}
     env.update(FLATPAK_USER_DIR=str(Path.home() / ".local/share/flatpak"), HOME=str(home), TY_POLAR_SEALED="1")
-    inside = 'ip link set lo up && exec dbus-run-session -- "$@"'
+    # The bus goes with the seal too: a stopped run left its dbus-daemon, and what that had started (28 December 2026).
+    bus = home / "bus-daemon"
+    home.mkdir(parents=True, exist_ok=True)
+    bus.write_text('#!/bin/sh\nexec setpriv --pdeathsig KILL dbus-daemon "$@"\n')
+    bus.chmod(0o755)
+    inside = f'ip link set lo up && exec dbus-run-session --dbus-daemon={shlex.quote(str(bus))} -- "$@"'
     # A job is stopped by a signal to this process alone: PR_SET_PDEATHSIG takes the seal with it, and
     # what is inside sets the same to close its KStars and servers (they outlived every stop until 26 December 2026).
     libc = ctypes.CDLL(None)
