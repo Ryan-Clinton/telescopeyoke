@@ -65,6 +65,7 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 - [ ] What belongs to all of Ekos is not taken from each optical train's own settings.
 - [ ] A result got a second, worse way is never passed on as if it were the first: what acts on it (a motor, learning) is told, or given nothing.
 - [ ] What is drawn agrees with the numbers beside it, after every change to how the numbers are made.
+- [ ] KStars's own tests of the same part, those not run automatically too (`Tests/kstars_ui`), are read and run: `testAutoCorrection` would have failed with Drift.
 - [ ] What depends on the hemisphere is tested in both, and in the code beside ours too.
 - [ ] Every test of a fix is run with the fix taken out, and the description says what it then showed.
 - [ ] The manual's passage and the description are where a reviewer can read them (`NAME-papers` in the private review repository).
@@ -76,5 +77,6 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 | Driver "this is home" | 27 December 2026, against [INDI's list](offering-to-indi.md). Left: its test on the mount |
 | True home | 27 December 2026, again that night after its steps were made testable. Left: A2a, A2e, A2f and A3 of [the outstanding tests](ekos-sky-test.md) (the full build and its tests, runs on the simulators, pictures of its window), S7 on the owner's mount, its third commit folded into the second. After the driver |
 | The southern triangle (a fault of KStars's own, found testing Drift) | 27 December 2026. Left: the full tests and a run on the simulators at a southern site. Before Drift, whose test needs it |
+| The correction's timeout (KStars's own fault too: not checked after a failed solve) | 28 December 2026. Left: its own full build, and `boltsim --corrector` on it |
 | Drift | 27 December 2026. Left: the full tests, a run on the simulators, and S4 on the owner's mount |
 | Learned bolts | 27 December 2026. Its full build and 393 tests passed that evening. Left: the same on top of Drift, with a run on the simulators, and S4, S3 and S3b on the owner's mount. After Drift |
