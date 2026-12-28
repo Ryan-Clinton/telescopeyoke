@@ -26,6 +26,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+
 import config
 import indimount
 import mount
@@ -62,10 +64,26 @@ class Failed(Exception):
 
 
 class Test:
+    words = SAY
+    title = "“This is home”: a new button in INDI's EQMod driver"
+    opening = ["“THIS IS HOME”", "A mount only knows where it points by counting from home. This new button tells it: home is where you are now.",
+               "Pressed away from home, the numbers must change and the telescope must not move."]
+    proved = ["✓ Pressed about 4° from home: both counts read home, and no motor was started",
+              "✓ Refused all six times it should: parked, tracking, and as each axis turns or starts",
+              "✓ Driven back to where it began, and home set again there"]
+    owed = "• Still to test: the mount switched off and on, its lead pulled, and a night under the stars"
+
     def __init__(self, sim, volume=1.0):
         self.sim, self.volume, self.server = sim, volume, None
-        self.said, self.voice, self.results = [], [], []
-        if sim:
+        self.said, self.voice, self.results, self.notes = [], [], [], []
+        self.link()
+        self.c.pump(1)
+        self.turn = int(float(self.c.wait_for(D, "STEPPERS")["items"]["DESteps360"]))
+        self.home = (8388608, 8388608 + self.turn // 4)
+
+    def link(self):
+        """The mount, its handset and the client: self.m, .h and .c."""
+        if self.sim:
             site = config.example()["site"]
             driver = config.load()["mount"].get("eqmod_driver") or "indi_eqmod_telescope"
             self.server, self.c = indimount.simulated(say=self.say, driver=driver)
@@ -76,21 +94,23 @@ class Test:
         else:
             self.m = mount.Mount(watch=False)
             self.h, self.c = self.m.s, self.m.s.c
-        self.c.pump(1)
-        self.turn = int(float(self.c.wait_for(D, "STEPPERS")["items"]["DESteps360"]))
-        self.home = (8388608, 8388608 + self.turn // 4)
 
     def say(self, words):
         self.said.append([time.time(), words])
         print(time.strftime("%H:%M:%S"), words, flush=True)
 
     def aloud(self, key):
-        self.say(f"ALOUD: {SAY[key]}")
-        self.voice.append([time.time(), SAY[key]])
-        voice.say(SAY[key], self.volume)
+        self.say(f"ALOUD: {self.words[key]}")
+        self.voice.append([time.time(), self.words[key]])
+        voice.say(self.words[key], self.volume)
 
-    def step(self, title, good, detail):
-        """A check: kept, and the end of the test when it fails."""
+    def note(self, words):
+        """A line of the test's own in the video's panel, beside the conversation (the owner, 28 December 2026: it was empty)."""
+        self.notes.append([time.time(), words])
+
+    def step(self, title, good, detail, plain=None):
+        """A check: kept, and the end of the test when it fails. `plain`: what the video's panel says of it, for the title."""
+        self.note((plain or title + ".") if good else f"FAILED: {title}.")
         self.say(f"  {'ok  ' if good else 'FAIL'} {title}: {detail}")
         self.results.append([time.time(), title, bool(good)])
         if not good:
@@ -204,6 +224,7 @@ class Test:
     def run(self):
         c, home = self.c, self.home
         self.aloud("hello")
+        self.note(f"Counts now: {self.counts()[0]} and {self.counts()[1]}. That is home.")
         self.aloud("parked")
         a = self.counts()
         state, n = self.press()
@@ -212,16 +233,19 @@ class Test:
         self.parked(False)
         self.track(False)
 
+        self.note("Turning the first axis 3° away from home.")
         self.aloud("ra")
         self.slew(RA, 3)
         self.m.stop()
         self.still("First axis stopped, 3° from home")
+        self.note("Turning the second axis 3°.")
         self.aloud("dec")
         self.slew(DEC, 3)
         self.m.stop()
         away = self.still("Second axis stopped, 3° from home")
         self.track(False)
 
+        self.note("About to press the button here, away from home.")
         self.aloud("watch")
         before = self.counts(0.2)
         state, n = self.press()
@@ -233,6 +257,7 @@ class Test:
         began = tuple(2 * h - w for h, w in zip(home, away))        # where it stood at first, in the new counts
 
         self.aloud("next")
+        self.note("Tracking on.")
         self.aloud("tracking")
         self.track(True)
         a = self.counts(1)
@@ -241,12 +266,14 @@ class Test:
         self.refuses("Pressed while tracking: refused, tracking goes on", state, n, a[0] != b[0] != d[0], f"{a[0]} {b[0]} {d[0]}")
         self.track(False)
         for axis, key, name in ((RA, "ra", "first"), (DEC, "dec", "second")):
+            self.note(f"The {name} axis turning.")
             self.aloud(f"slew {key}")
             self.slew(axis, 0.6, -1.0)
             state, n = self.press()
             self.m.stop()
             self.refuses(f"Pressed as the {name} axis turns: refused", state, n)
             self.track(False)
+            self.note("The button and the motor's start sent together.")
             self.aloud(f"starting {key}")
             self.m.may_move()
             n = len(c.messages)
@@ -263,6 +290,7 @@ class Test:
                          "Starting" in log and "Home can only be set while" in log)
             self.track(False)
 
+        self.note("Driving back to where it began.")
         self.aloud("back")
         self.go(began)
         a = self.counts()
@@ -327,6 +355,29 @@ class Film:
         return self.run.returncode == 0
 
 
+def film_late(film, laptop, laptop_began, asked, spoken):
+    """Seconds from asking the camera for its film to the film's first moment, by the laptop's voice in both: where each phrase it played
+    is heard in the film. 0.94 on 28 December 2026, the figure used when the camera heard too little to tell."""
+    def loudness(path):
+        raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "fatal", "-i", str(path), "-vn", "-f", "s16le", "-ac", "1", "-ar", "8000", "-"],
+                             capture_output=True).stdout
+        x = np.frombuffer(raw[:len(raw) // 160 * 160], dtype=np.int16).astype(float).reshape(-1, 80)
+        return np.sqrt((x ** 2).mean(axis=1))                               # 100 a second
+
+    def level(x):
+        return (x - x.mean()) / (x.std() + 1e-9)
+    heard, played, found = loudness(film), loudness(laptop), []
+    for t, _, lasts in spoken:
+        i, n, j = int((t - laptop_began) * 100), int(lasts * 100), int((t - asked) * 100)
+        if lasts < 2 or i < 0 or i + n > len(played):
+            continue
+        a = level(played[i:i + n])
+        fits = [(float(a @ level(heard[j - k:j - k + n])) / n, k / 100) for k in range(-50, 301, 2) if 0 <= j - k and j - k + n <= len(heard)]
+        if fits and max(fits)[0] > 0.7:
+            found.append(max(fits)[1])
+    return round(float(np.median(found)), 2) if len(found) >= 3 else 0.94
+
+
 def plan(test, folder, name, good):
     """The plan of the video, for ./ty stream film: the whole take, nothing cut."""
     where = config.DATA / "gearcam" / name
@@ -335,40 +386,37 @@ def plan(test, folder, name, good):
 
     def clock(t):
         return datetime.fromtimestamp(t).strftime("%H:%M:%S.%f")[:-3]
+    lasting = [[t, words, voice.length(words)] for t, words in test.voice]
+    began, length = first["asked"], first["video"]
+    if film.get("laptop"):
+        began += film_late(where / first["file"], where / "laptop.wav", film["laptop"]["started"], first["asked"], lasting)
     build = Path(config.load()["mount"].get("eqmod_driver") or "").parent.name.rpartition("-")[2]      # .../candidate-COMMIT/
     exact = (f"INDI EQMod {about['driver']}{f', our commit {build}' if build else ''}, on {'a PRETEND mount' if test.sim else 'a Sky-Watcher ' + str(about['mount'])}. "
              f"{datetime.now():%d %B %Y}.")
-    out = {"film": str(where / first["file"]), "date": f"{datetime.fromtimestamp(first['asked']):%Y-%m-%d}", "starts": clock(first["asked"]),
-           "turn": 180, "title": "“This is home”: a new button in INDI's EQMod driver", "session": os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
-           "pieces": [{"card": ["“THIS IS HOME”",
-                                "A mount only knows where it points by counting from home. This new button tells it: home is where you are now.",
-                                "Pressed away from home, the numbers must change and the telescope must not move.", exact], "seconds": 10},
-                      {"from": clock(first["asked"] + 3), "to": clock(first["asked"] + first["video"] - 1)},
-                      {"card": ["EVERY CHECK PASSED" if good else "IT DID NOT PASS",
-                                *(["✓ Pressed about 4° from home: both counts read home, and no motor was started",
-                                   "✓ Refused all six times it should: parked, tracking, and as each axis turns or starts",
-                                   "✓ Driven back to where it began, and home set again there"] if good else []),
-                                *[f"• Failed: {title}" for _, title, ok in test.results if not ok],
-                                "• Still to test: the mount switched off and on, its lead pulled, and a night under the stars", exact],
-                       "seconds": 14}],
-           "spoken": [[clock(t), words, round(voice.length(words), 2)] for t, words in test.voice],
+    out = {"film": str(where / first["file"]), "date": f"{datetime.fromtimestamp(first['asked']):%Y-%m-%d}", "starts": clock(began),
+           "turn": 180, "title": test.title, "session": os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
+           "pieces": [{"card": [*test.opening, exact], "seconds": 10},
+                      {"from": clock(began + 2), "to": clock(began + length - 1)},
+                      {"card": ["EVERY CHECK PASSED" if good else "IT DID NOT PASS", *(test.proved if good else []),
+                                *[f"• Failed: {title}" for _, title, ok in test.results if not ok], test.owed, exact], "seconds": 14}],
+           "log": [[clock(t), words] for t, words in test.notes],
+           "spoken": [[clock(t), words, round(lasts, 2)] for t, words, lasts in lasting],
            "results": [[clock(t), title] for t, title, ok in test.results if ok]}
-    if film.get("laptop"):
-        out["laptop"] = [str(where / "laptop.wav"), clock(film["laptop"]["started"])]
+    # The camera's own sound only: it heard the laptop, and the two together are an echo (the owner, 28 December 2026).
     records.write(folder / "plan.json", out)
     return folder / "plan.json"
 
 
-def main(argv=None):
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(argv=None, kind=Test, about=__doc__):
+    p = argparse.ArgumentParser(description=about, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--sim", action="store_true")
     p.add_argument("--check", action="store_true")
     p.add_argument("--film", metavar="NAME")
     p.add_argument("--volume", type=float, default=1.0, help="of the voice, 0 to 1")
     args = p.parse_args(argv)
-    if not voice.ready(SAY.values()):
+    if not voice.ready(kind.words.values()):
         raise SystemExit("the voice is not installed (scripts/voice.py)")
-    test, film, good, filmed = Test(args.sim, args.volume), None, False, None
+    test, film, good, filmed = kind(args.sim, args.volume), None, False, None
     folder = config.DATA / "cache" / "hometest" / (time.strftime("%Y%m%d-%H%M%S") + ("-sim" if args.sim else ""))
     try:
         if args.sim:                            # the pretend one starts elsewhere
@@ -381,6 +429,7 @@ def main(argv=None):
             return 1 if wrong else 0
         test.log_commands()
         folder.mkdir(parents=True)
+        test.folder = folder
         if args.film:
             film = Film(args.film)
             test.say("filming")

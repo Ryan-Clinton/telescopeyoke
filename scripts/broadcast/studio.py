@@ -10,7 +10,7 @@ from PIL import Image
 from broadcast import streamlook as look
 from broadcast.streamlook import COLOURS, MARGIN_X, MARGIN_Y, PANEL_BOX, STACK_BOX, WIDTH
 
-NAMES = {"typed": "attention", "claude": "accent"}
+NAMES = {"typed": "attention", "claude": "accent", "log": "live"}
 # What the stream calls readiness.py's checks, in the order the night does them.
 CHECKS = {"outside": "Telescope outside", "rain watch": "Rain watch", "clock": "Clock set",
           "camera": "Camera cooled", "focus": "Focus", "polar": "Polar alignment",

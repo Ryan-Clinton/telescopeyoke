@@ -8,9 +8,14 @@ at its first frame, read off the camera's own clock:
      "title": "...", "session": "ID", "hide": ["words of a message not to show"], "say_instead": {"as typed": "as shown"},
      "pieces": [{"from": "23:26:10", "to": "23:26:50"}, {"card": ["TITLE", "line", "line"], "seconds": 8},
                 {"from": "23:32:00", "to": "23:33:20", "speed": 2}],
-     "laptop": ["../laptop.wav", "23:25:56"],                        what the laptop played, and when that file began (seccam.py keeps it)
+     "laptop": ["../laptop.wav", "23:25:56"],                        what the laptop played, and when that file began (seccam.py keeps it): only
+                                                                     where the film did not hear it, or it echoes
+     "sound": ["../phone.m4a", "02:07:18.1"],                        a clearer recording of the same (a phone's), and when it began: heard in place
+                                                                     of the film's own wherever it runs
+     "own": [["02:12:03", "What the owner said.", 4]],               the owner's words from the recording, as a subtitle in their colour
      "spoken": [["23:27:15.2", "What it said.", 3.1]],                subtitles only, and how long each lasts: the sound has it
      "voice": [["23:27:15.2", "What the laptop said aloud."]],       remade by the same voice where the film has no sound
+     "log": [["23:27:55", "Pressed. It refused."]],                  the test's own lines, among the conversation under the name "Test log"
      "results": [["23:27:55", "Set: both counts home"]]}             put on the picture for a few seconds
 
 What the owner said is also a subtitle of its own on the picture, in their colour, at the moment they sent it and not when it was read
@@ -118,11 +123,21 @@ def talk_of(plan, found, tidy):
                 when = next((p["start"] for p in found if "from" in p and p["from"] >= m["at"]), None)
             if text and when is not None:
                 messages.append((when, m, text))
+    for t, text in plan.get("log", []):
+        when = placed(found, at(plan, t))
+        if when is not None:
+            messages.append((when, {"who": "log", "at": at(plan, t)}, text))
+    messages.sort(key=lambda x: x[0])
     own = []
     for when, m, text in messages:
         if m["who"] == "typed" and placed(found, m["at"]) is not None:
             took = len(text.split()) / SAID_S
             own.append((max(0, when - took), took + 3.5, f"{owner}: “{text}”"))
+    for t, text, lasts in plan.get("own", []):
+        when = placed(found, at(plan, t))
+        if when is not None:
+            own.append((when, lasts, f"{owner}: “{text}”"))
+    own.sort()
     shown, out = [], []
     for i, (when, m, text) in enumerate(messages):
         until = messages[i + 1][0] if i + 1 < len(messages) else 1e9
@@ -130,7 +145,7 @@ def talk_of(plan, found, tidy):
         for n, page in enumerate(parts, 1):
             if n > 1 and when >= until:
                 break
-            shown.append({"who": m["who"], "name": owner if m["who"] == "typed" else "Claude", "at": m["at"], "text": page, "part": n,
+            shown.append({"who": m["who"], "name": {"typed": owner, "log": "Test log"}.get(m["who"], "Claude"), "at": m["at"], "text": page, "part": n,
                           "parts": len(parts), "lively": True})
             out.append((when, list(shown[-8:])))
             when += conversation.reading_s(page)
@@ -183,7 +198,7 @@ def picture(plan, clock, entries, result, voice, own, speed):
     if own:
         plate(own, "bold", 42, "background", x + 30, y + h - (190 if voice else 70), w - 60, on="attention")
     if result:
-        plate(f"✓ {result}", "bold", 30, "live", x + 20, y + 80, w - 330)
+        plate(f"✓ {result}", "bold", 30, "live", x + 20, y + 80, w - 40)
     return whole
 
 
@@ -279,6 +294,16 @@ def main(path, say=print):
             heard, first = array.array("h", got[:len(got) // 2 * 2]), int(p["start"] * RATE)
             for k, v in enumerate(heard[:max(0, len(sound) - first)]):
                 sound[first + k] = max(-32768, min(32767, sound[first + k] + v))
+    if plan.get("sound"):
+        kept, began = path.parent / plan["sound"][0], at(plan, plan["sound"][1])
+        for p in (p for p in found if p.get("speed") == 1):
+            late = max(0.0, began - p["from"])          # the part of the piece before it began keeps the film's own
+            got = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-ss", f"{p['from'] + late - began:.3f}", "-t",
+                                  f"{max(0.0, p['length'] - late):.3f}", "-i", str(kept), "-vn", "-f", "s16le", "-ac", "1", "-ar", str(RATE), "-"],
+                                 capture_output=True).stdout
+            heard, first = array.array("h", got[:len(got) // 2 * 2]), int((p["start"] + late) * RATE)
+            for k, v in enumerate(heard[:max(0, len(sound) - first)]):
+                sound[first + k] = v
     with wave.open(str(folder / "sound.wav"), "wb") as f:
         f.setparams((1, 2, RATE, 0, "NONE", ""))
         f.writeframes(sound.tobytes())
