@@ -187,7 +187,8 @@ that failed goes back to the pretend sky with its log.
 | `6ee08b9`, without the mend (`cache/hometest/20261228-181309`) | **RA ran on**, 477 counts over the ten readings (about the tracking rate), while the driver said it was not tracking | stood still |
 | `b34d130`, with it (`cache/hometest/20261228-181625`) | 0 counts on both axes | 0 counts on both axes |
 
-Only a pulse in RA shows the fault; a north one stops either way. Both again at 18:37 and 18:38 (`20261228-183710`, `20261228-183844`), and from 18:44
+Only a pulse in RA shows the fault; a north one stops either way. `6ee08b9` is "this is home", whose code for pulses and abort is INDI's own, unaltered. The commit to be sent is `93c9411`: `b34d130` with the
+search for serial ports turned off in its test. By a pretend mount with PPEC, on all five drivers: east pulses show the fault too, and with the mend no motor is started after the stop. Both again at 18:37 and 18:38 (`20261228-183710`, `20261228-183844`), and from 18:44
 to 18:47 on the owner's go, at the mount (`20261228-184452`, `20261228-184622`): the same each time, 477 or 478 counts and 0. A last time from
 19:05 to 19:09 (`20261228-190526`, `20261228-190758`), what is happening said aloud and the owner's phone recording at the RA motor: 477 and 0. **The recording says the
 same** (`20261228-190526/ra-motor-phone.m4a`, drawn in `ra-motor-sound.png` by `ra-motor-sound.py`): the motor's tones are 53.09 Hz apart, and tracking on this mount is 53.11
