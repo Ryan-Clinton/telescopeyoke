@@ -77,6 +77,6 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 | Driver "this is home" | 27 December 2026, against [INDI's list](offering-to-indi.md). Left: its test on the mount |
 | True home | 27 December 2026, again that night after its steps were made testable. Left: A2a, A2e, A2f and A3 of [the outstanding tests](ekos-sky-test.md) (the full build and its tests, runs on the simulators, pictures of its window), S7 on the owner's mount, its third commit folded into the second. After the driver |
 | The southern triangle (a fault of KStars's own, found testing Drift) | 27 December 2026. Full build passed on the 28th (259 tests). Left: a run on the simulators at a southern site. Before Drift, whose test needs it |
-| The correction's timeout (KStars's own fault too: not checked after a failed solve) | 28 December 2026. Full build passed (257 tests). Left: a run on the simulators that reaches the limit |
-| Drift | 28 December 2026. Full build (286 tests), the simulators and KStars's own correction test passed. Left: S4 and S4b on the owner's mount, and a picture of the triangle |
+| The correction's timeout (KStars's own fault too: not checked after a failed solve) | 28 December 2026. Full build (257 tests) and its run on the simulators passed. Ready for the owner's word |
+| Drift | 28 December 2026. Full build (286 tests) and the simulators passed; KStars's own correction test passes or fails by itself, without Drift too. Left: more runs of that, S4 and S4b on the owner's mount, and a picture of the triangle |
 | Learned bolts | 27 December 2026. Its full build and 393 tests passed that evening. Left: the same on top of Drift, with a run on the simulators, and S4, S3 and S3b on the owner's mount. After Drift |
