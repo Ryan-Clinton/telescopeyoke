@@ -60,6 +60,9 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   `toward` at the target foretell its stars better than the whole view's word? If so, the schedule can use it for choosing where to look; if not, it keeps the one word.
   Both are in the record already (`cache/skycam.jsonl` keeps every star's direction, the frames their pointing).
 
+- The map in KStars, then the webcam: steps 1 to 3 of [what comes next](../development/skycam-next.md). Steps 1 and 2 need no sky, but wait until no session has KStars on the
+  mount; step 3 needs a clear dark sky and the guide camera idle.
+
 ### A new transient, from the list to a measurement
 
 - `./ty brokers --follow NAME` has never run on the sky. On the next clear night, follow whichever new transient on `./ty night`'s list
