@@ -506,7 +506,8 @@ Tests of the pieces for KStars and INDI are filmed and put up as edited videos, 
    it, the subtitle is it: no `session`, `log` or `results` in the plan, and the film has the whole width.
 5. Waiting is cut. A failure and how it was put right stay in, on a card. The first and last cards name the exact build tested, and the last says
    what is not tested yet. A sound made again afterwards is said to be so.
-6. The film as it was taken is kept. The video is put up only on the owner's word, as above.
+6. The film as it was taken is kept. The video is put up only on the owner's word, as above. Its address, title and description go in
+   [youtube-videos.md](youtube-videos.md).
 
 ## The phones' picture (9:16)
 

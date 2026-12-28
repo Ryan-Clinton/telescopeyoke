@@ -159,7 +159,7 @@ COMMANDS = {
     # watch sends video to a public service while a run images; frame and the
     # default view send nothing.
     "stream.py": ("read_only", {"watch": "external", "frame": "local_write", "preview": "local_write", "key": "local_write", "conversation": "local_write", "waiting": "local_write", "overwrite": "local_write", "edit": "local_write", "film": "local_write", "twitch-login": "external"}, {"--to": "local_write"}),
-    "youtube.py": ("external", {"status": "external", "open": "external", "upload": "external", "privacy": "external"}, {}),
+    "youtube.py": ("external", {"status": "external", "open": "external", "upload": "external", "details": "external", "privacy": "external"}, {}),
     "schedule.py": ("read_only", {"run": "hardware", "add": "local_write", "wait": "local_write",
                                   "clear": "local_write", "end": "hardware", "guard": "hardware",
                                   # live controls: they change the night's record and leave

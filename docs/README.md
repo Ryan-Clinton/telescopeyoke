@@ -85,6 +85,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | Page | Kind | What is in it |
 |---|---|---|
 | [The live stream](streaming.md) | guide | Running the YouTube and Twitch broadcast: what viewers see, the presenter, the chat's commands. |
+| [The videos on YouTube](youtube-videos.md) | record | The films of tests on the channel: address, title and description of each. |
 | [The public live page](live-page.md) | reference | What is public while the telescope works, and what it reads. |
 | [The stream's design record](stream-look.md) | specification | Why the broadcast looks as it does. |
 | [Alerts](alerts.md) | guide | The house's lights and speaker, the phone, and calling the person. |

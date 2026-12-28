@@ -181,6 +181,8 @@ that failed goes back to the pretend sky with its log.
 | S6 straight after, bolts not touched | `--step 25`: 0.3' west, 0.3' high. `--step 20`: 1.5' east, 0.2' high. Our two differ by 1.8' in azimuth, inside the 2' allowed; each is within 2' of Ekos on each axis, and the pole within 3' |
 | **What it found** | the default voice was not English. To list the voices Qt goes through every language and puts back only the voice's name, so the speech service read the numbers in the last language of the list, another at each start. Mended in `ee13780`: the old voice read them as Hawaiian, Hebrew, Hindi and more on a silent copy of the service, the mended one as English every time. `./ty boltsim --focus` checks it now |
 
+The films, public since 28 December: [focus by ear](https://youtu.be/vDUNKJdxB9c), [polar by ear](https://youtu.be/p2TGYgYq55w) (titles and descriptions: `docs/youtube-videos.md`).
+
 Not known: whether the screen was looked at during the focus, and whether the bolts were tightened before the last numbers.
 
 **27 December 2026, 23:08 to 23:16, C1 on the real mount**, driver `ec33793` (1.8) on INDI 2.2.6, showers about, no stars used:

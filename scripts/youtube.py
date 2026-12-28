@@ -556,13 +556,32 @@ def set_privacy(video, privacy, say=print, get=requests.get, put=requests.put, p
     return after == privacy
 
 
+def set_details(video, title, description, tags=(), say=print, get=requests.get, put=requests.put, post=requests.post):
+    """The title, description and tags of a video already up: read back from YouTube, True when they are so."""
+    auth = {"Authorization": f"Bearer {_access(post)}"}
+
+    def now():
+        items = get(f"{API}/videos", params={"part": "snippet", "id": video}, headers=auth, timeout=30).json().get("items")
+        return items[0]["snippet"] if items else None
+    if now() is None:
+        say(f"{video} is not on this channel.")
+        return False
+    want = {"title": title[:TITLE_MOST], "description": description[:DESCRIPTION_MOST], "tags": list(tags)}
+    reply = put(f"{API}/videos", params={"part": "snippet"}, headers=auth, timeout=30,
+                json={"id": video, "snippet": dict(want, categoryId=SCIENCE, defaultLanguage="en")})
+    after = now() or {}
+    done = after.get("title") == want["title"] and after.get("description") == want["description"]
+    say(f"{video} is now {after.get('title')!r}" + ("" if done else f": YouTube did not take it all ({reply.status_code} {reply.text[:200]})"))
+    return done
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(description="What YouTube sees of the channel's live stream; a recording put up.")
-    ap.add_argument("action", choices=["status", "open", "upload", "privacy"])
-    ap.add_argument("what", nargs="?", help="upload: the video file; privacy: the video's ID")
+    ap.add_argument("action", choices=["status", "open", "upload", "details", "privacy"])
+    ap.add_argument("what", nargs="?", help="upload: the video file; details and privacy: the video's ID")
     ap.add_argument("privacy", nargs="?", choices=["public", "unlisted", "private"], help="with privacy")
-    ap.add_argument("--details", help="with upload: a JSON file with title, description, tags and thumbnail")
+    ap.add_argument("--details", help="with upload and details: a JSON file with title, description, tags and thumbnail")
     args = ap.parse_args(argv)
     if args.action == "upload":
         if not args.what or not args.details:
@@ -571,6 +590,11 @@ def main(argv=None):
         upload(args.what, d["title"], d["description"], d.get("tags", ()), thumbnail=d.get("thumbnail"),
                say=lambda words: print(words, flush=True))
         return 0
+    if args.action == "details":
+        if not args.what or not args.details:
+            ap.error("details ID --details FILE.json")
+        d = json.loads(Path(args.details).read_text(encoding="utf-8"))
+        return 0 if set_details(args.what, d["title"], d["description"], d.get("tags", ())) else 1
     if args.action == "privacy":
         if not args.what or not args.privacy:
             ap.error("privacy ID public|unlisted|private")

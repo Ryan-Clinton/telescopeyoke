@@ -244,7 +244,7 @@ Reporting a dip is a person's.
 
 `stream.py overwrite RECORDING "WORDS" --with "OTHERS"` finds words of the conversation in a recording and keeps patches beside it for the edit.
 
-`youtube.py upload FILE --details FILE.json` puts a finished recording on the channel, private; `youtube.py privacy ID public | unlisted | private` changes who sees one. Both on the owner's word only.
+`youtube.py upload FILE --details FILE.json` puts a finished recording on the channel, private; `youtube.py details ID --details FILE.json` changes the title, description and tags of one already up; `youtube.py privacy ID public | unlisted | private` changes who sees one. All on the owner's word only.
 
 `stream.py cuts [DATE]` lists what to keep, speed up and cut from a stream's recording, by the clock on the picture; it only reads.
 
