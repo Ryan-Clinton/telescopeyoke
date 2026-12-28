@@ -111,8 +111,14 @@ def put_out(client, scope, site, ra, dec, say, timeout=180):
             client.pump(0.5)
 
     def parked(is_so):
+        was = client.props[(device, "TELESCOPE_PARK")].get("updates", 0)
         client.set(device, "TELESCOPE_PARK", **{"PARK" if is_so else "UNPARK": "On"})
         client.pump(1)
+        now = client.props[(device, "TELESCOPE_PARK")]
+        if now["state"] == "Alert" and now.get("updates", 0) > was:
+            # 28 December 2026: True Home had been started at its window meanwhile, and this waited three minutes for nothing.
+            raise Refusal("GOTO_REFUSED", "EQMod refused to " + ("park" if is_so else "unpark") + ": is something else moving the mount "
+                          "(True Home started at its own window)? Home is as it was")
         wait("Parking" if is_so else "Unparking", lambda: client.props[(device, "TELESCOPE_PARK")]["state"] != "Busy" and
              client.get(device, "TELESCOPE_PARK", "PARK" if is_so else "UNPARK") == "On")
 

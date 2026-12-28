@@ -158,6 +158,21 @@ def test_home_is_left_alone_when_it_cannot_be_put_out_as_asked():
         assert not client.went and not client.homes
 
 
+def test_a_refusal_to_park_ends_it_at_once():
+    """Something else is slewing: no waiting for a park that will not come, and the park position is given back."""
+    client = Eqmod()
+    done = client.set
+
+    def refuses(device, name, **items):
+        done(device, name, **items)
+        if "PARK" in items:
+            client.props[device, name].update(state="Alert", updates=1, items={"PARK": "Off", "UNPARK": "On"})
+    client.set = refuses
+    with pytest.raises(Refusal, match="refused to park"):
+        ekoshome.put_out(client, SCOPE, {"latitude": 51}, 0.5, 0.5, lambda text: None, timeout=5)
+    assert not client.homes and client.props["EQMod Mount", "TELESCOPE_PARK_POSITION"]["items"] == {"PARK_RA": 1.0, "PARK_DEC": 2.0}
+
+
 def test_what_it_found_is_read_with_its_signs():
     assert ekoshome.found_out(["Home is -0.61° out in RA and 0.01° in declination, give or take 0.03°."]) == [-0.61, 0.01, 0.03]
     assert ekoshome.found_out(["Measuring at 8 places."]) is None
