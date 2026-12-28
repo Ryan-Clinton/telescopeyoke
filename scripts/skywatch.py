@@ -38,6 +38,7 @@ GO_NOW = ("Gaps in the cloud can be small. In live observation (anything past se
           "the handset) start the next step now: do not wait for the person to say go.")
 
 
+OPENING_S = 10       # between frames for the few minutes after the security camera sees it start to clear
 BLURRED_ENOUGH = 3   # out-of-focus stars, in two frames running: the sky is clear
 
 
@@ -249,10 +250,23 @@ def _watch(end, every, exposure, guide_check):
                 print(f"STARS VISIBLE: frame saved as {save(mosaic, header)}", flush=True)
                 print(GO_NOW, flush=True)       # the filter goes back in as watch() returns
                 return True
-            time.sleep(max(0, every - (time.monotonic() - started)))
+            _pause(started, every)
     print("No clear sky before the deadline.", flush=True)
     cloud_data(stars)
     return False
+
+
+def _pause(started, every, sleep=time.sleep, clock=time.monotonic):
+    """Until the next frame is due: sooner while the security camera sees the sky opening. It only hurries the look;
+    the telescope's own stars still decide."""
+    while (left := every - (clock() - started)) > 0:
+        try:
+            import skycam
+            if clock() - started >= OPENING_S and skycam.opening():
+                return
+        except Exception:      # noqa: BLE001 - extra evidence only
+            pass
+        sleep(min(left, 5))
 
 
 def cloud_data(stars=None, guide=None):

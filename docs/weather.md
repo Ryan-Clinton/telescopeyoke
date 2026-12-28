@@ -68,7 +68,7 @@ pixels taken out by their staying put while the sky turns, each still turned
 with the sky before they are added, and each catalogue star's brightness set
 against what a clear sky gives at its height. `./ty skycam calibrate` finds
 where the camera points, once, from a clear sky; `./ty skycam watch` then
-says clear, patchy (and which parts) or cloud every five minutes.
+says clear, patchy (and which parts) or cloud every minute.
 
 It followed cloud on 20 and 26-27 December 2026
 ([Validation](validation.md)), and when a step of the schedule fails its

@@ -2,11 +2,12 @@
 """The security camera as a cloud watch: where in its view the sky is clear.
 
     ./ty skycam look                  one look now: a stacked picture and the cloud map
-    ./ty skycam watch [--every 5] [--until HH:MM]   a look every few minutes, said as it changes
+    ./ty skycam watch [--every 1] [--until HH:MM]   a look a minute, said as it changes
     ./ty skycam watch --sky "x,y x,y ..."   the same before it is calibrated: stars counted, no map
     ./ty skycam at ALT AZ             the newest look's word on one direction
     ./ty skycam stack [--secs 300]    a deep picture, every frame turned with the sky
     ./ty skycam calibrate --sky "x,y x,y ..."   where the camera's "sky" framing points
+    ./ty skycam webcam                whether this computer's own webcam, pointed up, sees stars: a trial of three minutes
     ./ty skycam --show                the last looks, from the record
 
 One picture from a Reolink shows hardly a star; two dozen averaged show
@@ -62,7 +63,9 @@ TREND_S = (8 * 60, 30 * 60)   # the trend is against the newest look at least th
                               # 2026: against the oldest, a gap closing again was called clearing)
 MIN_ALT = 10
 STALE_S = 20 * 60       # an older look is not the sky now
-GAP_S = 200             # the least between two looks of a watch: a star count takes nearly three minutes
+GAP_S = 100             # the least counted between two looks of a watch, for when three are missed
+PAIR_S = 100, 240       # two bursts compared for a star count: this far apart (90 s between them, as first proven, is about 125 s)
+PICTURE_S = 300         # a picture is kept this often, or when the sky changes: one a minute would be half a gigabyte a night
 
 
 # ------------------------------------------------------------ where a star falls in the picture
@@ -459,21 +462,99 @@ def newest(now=None):
     kept = [a for a in answers() if now <= a["good_until"]]
     # A watch started before answers were kept writes only its count (28 December 2026).
     plain = records.read(PLAIN_LOOK, None) or {}
-    if plain.get("sky") and 0 <= now - plain["t"] <= 3 * GAP_S and (not kept or plain["t"] > kept[-1]["t"] + 1):
+    if plain.get("sky") and 0 <= now - plain["t"] <= 600 and (not kept or plain["t"] > kept[-1]["t"] + 1):
         return {"t": plain["t"], "state": plain["sky"], "method": "count", "framing": plain.get("framing", "sky"),
                 "seen": plain.get("stars"), "words": plain["words"]}
     return kept[-1] if kept else None
 
 
+CLEARING_TOLD = config.DATA / "cache" / "skycam-clearing-told.json"
+CLEARING_AGAIN_S = 30 * 60      # broken cloud clears over and over: one message for it
+
+
+def get_ready(said, say=print):
+    """What the person chose to have done as the sky starts to clear ([skycam] in config.toml, all off by default).
+    Calling them once it is clear is alert.cleared's. Never the mount, and a failure here never stops the watch."""
+    if said["event"] not in ("clearing", "clear"):
+        return
+    chosen = config.hardware().get("skycam", {})
+    if chosen.get("clearing_message"):
+        try:
+            told = records.read(CLEARING_TOLD, {}) or {}
+            if said["t"] - told.get("t", 0) >= CLEARING_AGAIN_S:
+                import notify
+                records.write(CLEARING_TOLD, {"t": said["t"]})
+                notify.send(f"The sky is clearing, by the security camera ({said['state']}).")
+        except Exception as problem:      # noqa: BLE001
+            say(f"  sky clearing: no message sent ({problem})")
+    if chosen.get("clearing_cool"):
+        try:
+            why = not_cooled()
+            if why:
+                say(f"  sky clearing: the camera is not cooled ({why})")
+            else:
+                import keeper
+                keeper.bring_up(say)
+        except (Exception, SystemExit) as problem:      # noqa: BLE001
+            say(f"  sky clearing: the camera is not cooled ({problem})")
+
+
+def not_cooled():
+    """Why a clearing sky does not cool the camera, or None: only with the kit out and a night's work waiting for it."""
+    import cameralock
+    import keeper
+    import kitwatch
+    import schedule
+    if config.DEMO:
+        return "the demo has no camera to cool"
+    if kitwatch.status().get("state") != "out":
+        return "the kit is not recorded outside and uncovered"
+    if keeper.running():
+        return "it is held cold already"
+    holder = cameralock.holder()
+    if holder and schedule.alive(holder[0]):
+        return "another program has it"
+    try:
+        going = schedule.alive(int(schedule.RUNNER.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        going = False
+    if not going:
+        return "no schedule is running"
+    if not any(s.get("status") in ("queued", "running") and schedule.is_sky_step(s) for s in schedule.load()["steps"]):
+        return "the schedule has nothing left under the sky"
+    return None
+
+
+def opening(within=180):
+    """Whether the camera saw the sky start to clear in the last few minutes, for a wait to look more often."""
+    said = newest()
+    return bool(said and said["state"] in ("clear", "patchy") and said.get("event") != "clouding over"
+                and time.time() - said.get("since", 0) <= within)
+
+
+def over(ra, dec, site):
+    """The map's word on one place in the sky now (degrees): clear, patchy, cloud or unknown. Always unknown from a star count."""
+    said, kept = newest(), looks(STALE_S)
+    if not said or said["method"] != "map" or not kept or abs(kept[-1]["t"] - said["t"]) > 1:
+        return "unknown"
+    alt, az = altaz(directions(np.array([float(ra)]), np.array([float(dec)]), time.time(), site))
+    return toward(kept[-1], float(alt[0]), float(az[0])).split(":")[0]
+
+
 def _last_bumps():
     """The look before's bumps and time, to tell fixed pixels from stars; None when too old or too new."""
-    try:
-        with np.load(LAST) as kept:
-            if APART_S <= time.time() - float(kept["t"]) < 3600:
-                return kept["bumps"].astype(np.float32)
-    except (OSError, ValueError, KeyError):
-        pass
+    for path in (LAST, _older()):       # a minute apart, the last look is too new and the one before it serves
+        try:
+            with np.load(path) as kept:
+                if APART_S <= time.time() - float(kept["t"]) < 3600:
+                    return kept["bumps"].astype(np.float32)
+        except (OSError, ValueError, KeyError):
+            pass
     return None
+
+
+def _older():
+    return LAST.with_name("skycam-before.npz")
 
 
 def look(cal, site, say=print, camera=None, every=5, was=None):
@@ -507,13 +588,16 @@ def look(cal, site, say=print, camera=None, every=5, was=None):
         log.write(json.dumps(found) + "\n")
     spare = LAST.with_name("skycam-last.part.npz")
     np.savez_compressed(spare, bumps=here.astype(np.float16), t=t)
+    if LAST.exists():
+        os.replace(LAST, _older())
     os.replace(spare, LAST)
-    picture(stack.mean, found, PICTURES / f"{datetime.fromtimestamp(t):%Y%m%d-%H%M%S}.jpg")
+    if not kept or kept[-1].get("state") != found["state"] or t // PICTURE_S != kept[-1]["t"] // PICTURE_S:
+        picture(stack.mean, found, PICTURES / f"{datetime.fromtimestamp(t):%Y%m%d-%H%M%S}.jpg")
     picture(stack.mean, found, NEWEST)
     for line in lines(found):
         say(line)
-    answer(t, settled(found, was), "map", "sky", lines(found)[0], sum(s["seen"] is True for s in found["stars"]),
-           len(found["stars"]), every)
+    get_ready(answer(t, settled(found, was), "map", "sky", lines(found)[0], sum(s["seen"] is True for s in found["stars"]),
+                     len(found["stars"]), every), say)
     return found
 
 
@@ -628,6 +712,60 @@ def watch(cal, site, every, until=None, say=print, call=None):
             time.sleep(max(5, every * 60 - (time.time() - began)))
 
 
+# ------------------------------------------------------------ another camera: this computer's webcam
+
+def webcam_stills(n, number=0, longest=8000):
+    """`n` stills from the webcam at its longest exposure (0.8 s on the HP HD Camera, in its own units of 0.1 ms), and the exposure
+    it says it took: [(frame, time)], seconds. Left on automatic again."""
+    import cv2
+    cam = cv2.VideoCapture(number, cv2.CAP_V4L2)
+    if not cam.isOpened():
+        raise SystemExit(f"no webcam at /dev/video{number}, or something else has it")
+    try:
+        cam.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"YUYV"))      # not squeezed: JPEG smooths faint stars away
+        cam.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+        cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+        cam.set(cv2.CAP_PROP_AUTO_EXPOSURE, 1)          # by hand
+        cam.set(cv2.CAP_PROP_EXPOSURE, longest)
+        out = []
+        for i in range(n + 3):          # the first few are at the exposure before
+            good, frame = cam.read()
+            if good and i >= 3:
+                out.append((cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), time.time()))
+        return out, cam.get(cv2.CAP_PROP_EXPOSURE) / 10000
+    finally:
+        cam.set(cv2.CAP_PROP_AUTO_EXPOSURE, 3)
+        cam.release()
+
+
+def try_webcam(say=print, wait=90, number=0):
+    """Two bursts, and how many stars moved between them: whether this camera is worth fitting in (docs/skycam-spec.md, "Other
+    cameras"). Refused while guiding: it shares a USB controller with the guide camera."""
+    import cv2
+    import guider
+    if guider.owner():
+        raise SystemExit("the guide camera is in use, on the same USB controller: try when nothing is guiding")
+    stacks = []
+    for last in (False, True):
+        began = time.time()
+        stills, exposure = webcam_stills(FRAMES, number)
+        if len(stills) < FRAMES // 2:
+            raise SystemExit(f"the webcam gave {len(stills)} of {FRAMES} stills")
+        stacks.append(np.mean([f for f, _ in stills], axis=0))
+        say(f"{len(stills)} stills of {exposure:g} s in {time.time() - began:.0f} s, level {np.median(stacks[-1]):.1f} of 255")
+        if not last:
+            time.sleep(wait)
+    one, two = map(bumps, stacks)
+    n = len(drifting(one, two, np.ones(two.shape, bool)))
+    PICTURES.mkdir(parents=True, exist_ok=True)
+    path = PICTURES / f"webcam-{datetime.now():%Y%m%d-%H%M%S}"
+    np.savez_compressed(f"{path}.npz", one=stacks[0].astype(np.float32), two=stacks[1].astype(np.float32))
+    low, high = np.percentile(stacks[1], (1, 99.9))
+    cv2.imwrite(f"{path}.jpg", np.clip((stacks[1] - low) * 255 / max(high - low, 1), 0, 255).astype(np.uint8))
+    say(f"webcam: {n} stars moving across its view. Look at it before believing it: {path}.jpg")
+    return n
+
+
 # ------------------------------------------------------------ where the camera points
 
 PLAIN = 10, 4           # moving stars with no map to judge by: clear at the first, cloud under the second
@@ -654,13 +792,11 @@ def watch_plain(outline, site, every, until=None, say=print, call=None, framing=
     import activity
     import alert
     with activity.job("skycam", kind="service") as job, OnTheSky(framing):
-        was, failed, asked = None, 0, time.time()
+        was, failed, asked, recent = None, 0, time.time(), []
         while until is None or datetime.now() < until:
             began = time.time()
             try:
-                first = list(capture())
-                time.sleep(90)
-                bursts = first, list(capture())
+                bursts = pair_up(recent)
                 failed = 0
             except (OSError, RuntimeError, ValueError) as problem:
                 failed += 1
@@ -685,7 +821,7 @@ def watch_plain(outline, site, every, until=None, say=print, call=None, framing=
                 words = f"security camera {datetime.now():%H:%M}: {now}, {n} stars moving across its view (no map yet)"
                 say(words)
                 records.write(PLAIN_LOOK, {"t": time.time(), "words": words, "sky": now, "stars": n, "framing": framing})
-                answer(time.time(), now, "count", framing, words, n, every=every)
+                get_ready(answer(time.time(), now, "count", framing, words, n, every=every), say)
                 if now != was:
                     job.milestone(words)
                     was = now
@@ -696,6 +832,21 @@ def watch_plain(outline, site, every, until=None, say=print, call=None, framing=
                         say(f"  the map not found yet: {problem}")
             time.sleep(max(5, every * 60 - (time.time() - began)))
     return None
+
+
+def pair_up(recent, wait=90):
+    """A burst now and an earlier one far enough back for the stars to have moved: one of `recent` (kept by the watch,
+    changed here), so a look a minute costs one burst; or, with none, one taken now and another after `wait`."""
+    burst = list(capture())
+    recent.append((time.time(), burst))
+    earlier = [b for t, b in recent[:-1] if PAIR_S[0] <= recent[-1][0] - t <= PAIR_S[1]]
+    if not earlier:
+        time.sleep(wait)
+        earlier = [burst]
+        burst = list(capture())
+        recent.append((time.time(), burst))
+    del recent[:-3]
+    return earlier[-1], burst
 
 
 def drifting(now, later, mask, least=2, most=40):
@@ -851,7 +1002,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("look", help="one look now")
     w = sub.add_parser("watch", help="a look every few minutes")
-    w.add_argument("--every", type=float, default=5, metavar="MINUTES")
+    w.add_argument("--every", type=float, default=1, metavar="MINUTES")
     w.add_argument("--until", metavar="HH:MM")
     w.add_argument("--call", metavar="ROOM", help="when it clears, call the owner by this room's lights (the Hue app's "
                    "name), a message and the phone's alarm, whether or not the telescope is recorded bagged")
@@ -866,6 +1017,7 @@ def main(argv=None):
     a.add_argument("az", type=float)
     s = sub.add_parser("stack", help="a deep picture of the sky")
     s.add_argument("--secs", type=float, default=300)
+    sub.add_parser("webcam", help="whether this computer's own webcam sees stars")
     c = sub.add_parser("calibrate", help="where the sky framing points")
     c.add_argument("--sky", required=True, help='the corners of the sky in the picture the right way up: "x,y x,y ..."')
     args = ap.parse_args(argv)
@@ -888,6 +1040,9 @@ def main(argv=None):
         print(f"{datetime.fromtimestamp(kept[-1]['t']):%H:%M} {toward(kept[-1], args.alt, args.az)}")
         return 0
     os.nice(10)             # imaging comes first on this computer
+    if args.cmd == "webcam":
+        try_webcam()
+        return 0
     site = config.load()["site"]
     if args.cmd == "calibrate":
         calibrate([[int(p) for p in pair.split(",")] for pair in args.sky.split()], site)

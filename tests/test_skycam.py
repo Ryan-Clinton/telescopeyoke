@@ -239,3 +239,138 @@ def test_a_watch_from_before_answers_were_kept_is_still_heard(monkeypatch, tmp_p
     monkeypatch.setattr(skycam, "PLAIN_LOOK", tmp_path / "plain.json")
     skycam.records.write(skycam.PLAIN_LOOK, {"t": time.time(), "words": "cloud, 0 stars", "sky": "cloud", "stars": 0, "framing": "west"})
     assert schedule._camera_sky() == ("cloud", False)
+
+
+def test_a_look_a_minute_is_set_against_the_burst_two_minutes_back(monkeypatch):
+    clock, taken = [0.0], []
+
+    def capture():
+        clock[0] += 35
+        taken.append(clock[0])
+        return [clock[0]]
+    monkeypatch.setattr(skycam, "capture", capture)
+    monkeypatch.setattr(skycam.time, "time", lambda: clock[0])
+    monkeypatch.setattr(skycam.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    recent, apart = [], []
+    for _ in range(8):
+        began = clock[0]
+        one, two = skycam.pair_up(recent)
+        apart.append(two[0] - one[0])
+        clock[0] = max(clock[0], began + 60)
+    assert all(skycam.PAIR_S[0] <= a <= skycam.PAIR_S[1] for a in apart)
+    assert len(taken) == 9 and len(recent) == 3         # one burst a look once going
+
+
+@pytest.fixture
+def ready(monkeypatch, tmp_path):
+    import os
+    import cameralock
+    import keeper
+    import kitwatch
+    import notify
+    import schedule
+    did, now = [], {"kit": "out", "runner": os.getpid(), "cold": False,
+                    "steps": [{"status": "queued", "command": ["./scripts/shoot.py", "M31"]}],
+                    "chosen": {"clearing_message": True, "clearing_cool": True}}
+    runner = tmp_path / "runner.pid"
+    runner.write_text(str(os.getpid()))
+    monkeypatch.setattr(schedule, "RUNNER", runner)
+    monkeypatch.setattr(schedule, "load", lambda: {"steps": now["steps"]})
+    monkeypatch.setattr(schedule, "alive", lambda pid: bool(now["runner"]))
+    monkeypatch.setattr(skycam, "CLEARING_TOLD", tmp_path / "told.json")
+    monkeypatch.setattr(config, "hardware", lambda *a: {"skycam": now["chosen"]})
+    monkeypatch.setattr(kitwatch, "status", lambda *a: {"state": now["kit"]})
+    monkeypatch.setattr(cameralock, "holder", lambda *a: None)
+    monkeypatch.setattr(keeper, "running", lambda: now["cold"])
+    monkeypatch.setattr(keeper, "bring_up", lambda *a: did.append("cool"))
+    monkeypatch.setattr(notify, "send", lambda *a, **k: did.append("message"))
+    return did, now
+
+
+def test_a_clearing_sky_does_only_what_was_chosen_and_is_told_once(ready):
+    did, now = ready
+    clearing = {"event": "clearing", "t": 1e6, "state": "patchy"}
+    skycam.get_ready(clearing)
+    assert did == ["message", "cool"]
+    skycam.get_ready(dict(clearing, t=1e6 + 600))
+    assert did == ["message", "cool", "cool"]           # broken cloud: no second message
+    did.clear()
+    for event in (None, "clouding over", "obscured", "unknown"):
+        skycam.get_ready(dict(clearing, event=event, t=2e6))
+    now["chosen"] = {}
+    skycam.get_ready(dict(clearing, t=3e6))
+    assert did == []
+
+
+@pytest.mark.parametrize("change", [{"kit": "in"}, {"kit": "bagged"}, {"runner": None}, {"steps": []}, {"cold": True}])
+def test_the_camera_is_cooled_only_with_the_kit_out_and_work_waiting(ready, change):
+    did, now = ready
+    now.update(change, chosen={"clearing_cool": True})
+    skycam.get_ready({"event": "clear", "t": 1e6, "state": "clear"})
+    assert did == []
+
+
+def test_the_telescopes_star_watch_looks_sooner_as_the_sky_opens():
+    clock = [0.0]
+
+    def waited():
+        clock[0] = 0.0
+        skywatch._pause(0.0, 60, sleep=lambda s: clock.__setitem__(0, clock[0] + s), clock=lambda: clock[0])
+        return clock[0]
+    assert waited() == 60
+    skycam.answer(time.time() - 60, "cloud", "count", "west", "cloud")
+    assert waited() == 60
+    skycam.answer(time.time(), "patchy", "count", "west", "patchy")
+    assert waited() == skywatch.OPENING_S
+
+
+def test_a_focus_due_waits_for_cloud_over_the_target_but_never_for_long(monkeypatch):
+    import refocus
+    monkeypatch.setattr(refocus, "last_focus", lambda *a: (0.0, 5.0))
+    monkeypatch.setattr(refocus, "widened", lambda log: "wider")
+    now, sky = [5000.0], ["cloud"]
+    watch = refocus.Watch(read=lambda: None, clock=lambda: now[0])
+    watch.over = lambda: sky[0]
+    assert not watch.due([])
+    now[0] += refocus.CLOUD_WAIT_S - 1
+    assert not watch.due([])
+    now[0] += 2
+    assert watch.due([])                                # a dirty lens never keeps a run out of focus
+    for word in ("unknown", "patchy", "clear"):
+        watch.why, watch.held, sky[0] = None, None, word
+        assert watch.due([])
+
+
+def test_only_the_map_says_anything_of_the_targets_own_sky(monkeypatch, tmp_path):
+    monkeypatch.setattr(skycam, "RECORD", tmp_path / "looks.jsonl")
+    t = time.time()
+    v = skycam.directions(np.array([83.8]), np.array([-5.4]), t, SITE)
+    alt, az = (float(a[0]) for a in skycam.altaz(v))
+    near = [{"alt": alt, "az": az + d, "seen": False} for d in (-2, 0, 2)]
+    skycam.RECORD.write_text(skycam.json.dumps({"t": t, "stars": near, "placed_by": "stars"}) + "\n")
+    skycam.answer(t, "cloud", "count", "west", "cloud")
+    assert skycam.over(83.8, -5.4, SITE) == "unknown"
+    skycam.answer(t, "cloud", "map", "sky", "cloud")
+    assert skycam.over(83.8, -5.4, SITE) == "cloud"
+    assert skycam.over(263.8, 5.4, SITE) == "unknown"   # the other side of the sky
+
+
+def test_the_diagnosis_blames_the_sky_only_where_the_map_covers_the_telescope(monkeypatch):
+    import diagnose
+    blank = {"median": 100, "spread": 10, "brightest_above_median": 5}
+    stars = dict(blank, brightest_above_median=900)
+
+    def said(main, guide, towards, by="map", state="cloud"):
+        return " ".join(diagnose.leads(main, guide, None, {"where the telescope points": towards, "by": by, "state": state}))
+    assert "wait for it to pass" in said(blank, blank, "cloud")
+    assert "the kit before the sky" in said(blank, stars, "clear")
+    assert "guide camera or its focus" in said(stars, blank, "clear")
+    assert "not proven" in said(blank, blank, "unknown", by="count")
+    assert "security camera" not in said(stars, stars, "cloud")
+    asked = []
+    monkeypatch.setattr(config, "load", lambda *a: {"site": SITE})
+    monkeypatch.setattr(skycam, "over", lambda ra, dec, site: asked.append((round(ra, 1), dec)) or "clear")
+    skycam.answer(time.time(), "clear", "map", "sky", "clear")
+    assert diagnose.sky_seen("tracking: RA 23.4000 h, Dec +58.00°")["where the telescope points"] == "clear"
+    assert asked == [(351.0, 58.0)]
+    assert diagnose.sky_seen("held by process 12: focus")["where the telescope points"] == "unknown"

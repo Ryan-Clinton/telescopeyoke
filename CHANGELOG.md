@@ -10,6 +10,8 @@ Work since 0.5.0, to 27 December 2026. How far each is proven is in [Validation]
 
 - **"Park it" is one command**, `./ty emergency-park`: the run stopped, the camera warming and the mount sent home at
   once, whatever the schedule is doing.
+- **The security camera says when the sky is clearing** ([spec](docs/skycam-spec.md)): a look a minute, the schedule
+  hears it, and it can message you and start the camera cooling. Not yet through a night.
 - **The schedule** takes one filter to a step and nothing combined, and eight faults of the night of 26 December are
   mended ([the night](docs/nights/2026-12-26/schedule.md)).
 - **Guiding:** PHD2 uses many stars and the mount's true Dec rate; a stalled guide camera's driver is restarted by

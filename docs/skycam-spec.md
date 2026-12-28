@@ -2,7 +2,7 @@
 
 [All docs](README.md) · [Weather](weather.md) · [Compared with other software](development/skycam-comparison.md) · [AI-operated night](ai-operated-night.md)
 
-Status: written 28 December 2026. Phase 1 was built that evening and tried on kept looks only, not yet through a night (see "Order of work"). The rest is not built.
+Status: written 28 December 2026. Phases 1 to 4 were built that evening and tested on kept looks and made-up skies; **none has been through a night** ("Order of work" says what each still owes). Phases 5 and 6 are not built.
 
 ## Purpose
 
@@ -19,7 +19,7 @@ horizon, which is for things that stay put and is saved to its database; forecas
 
 ## Today, and what is missing
 
-| Job | Today | Missing |
+| Job | Before it was built | What was missing |
 |---|---|---|
 | Readiness | `skycam.py watch` calls `alert.cleared`: lights, Telegram and the phone's alarm, once a clear spell, when the kit is bagged or a room was asked for | Nothing gets the kit itself ready. It acts only on `clear`, never on `clearing` |
 | Monitoring | A look every 5 minutes by default. With the map, about 35 s of stills; without it, a star count from two bursts 90 s apart, nearly 3 minutes | Looks a minute apart. On 20 December the view went from clear to cloud between two looks 5 minutes apart |
@@ -47,12 +47,12 @@ Rules:
 
 ## What the observatory does with it
 
-Each action is a setting, off for a new install. Every one goes through the command that does it now, with that command's own checks.
+The message and the cooling are settings (`[skycam]` in `config.toml`, or the application's Settings), off until chosen; the lights and alarm are `skycam watch --call ROOM`. Every one goes through the command that does it now, with that command's own checks.
 
 | Event | Actions a person can choose |
 |---|---|
-| `clearing` | Message the phone; start cooling the camera, by its usual ramp, if the kit is recorded outside and the schedule has work queued |
-| `clear` | Flash the lights, sound the phone's alarm; let the schedule go on to its next step |
+| `clearing` | Message the phone; start cooling the camera, by its usual ramp, if the kit is recorded outside and uncovered and a schedule is running with work left |
+| `clear` | Flash the lights, sound the phone's alarm; the schedule's wait for stars looks every 10 s instead of every minute for three minutes, so it goes on sooner; the telescope's own stars still decide. The same on `clearing` |
 | `clouding over` | Note it beside the run |
 | `obscured` | Keep taking frames or wait, as the run was told. **Never park, home or warm the camera for cloud** |
 | `unknown` | Nothing: the other evidence is used, as if there were no camera |
@@ -79,7 +79,8 @@ How much proof is needed depends on what is decided:
 
 ## The sky or the kit?
 
-The camera is asked before a run refocuses, calls guiding faulty, tries a failed plate solve again or asks for hands.
+The camera is asked in three places: before a run refocuses (held up to 20 minutes while the map has cloud over the target, since a focus into cloud fails and stops the run); when a step of the schedule
+fails, whatever failed in it; and by `./ty diagnose`, which is run before asking for hands.
 
 | The telescope | The camera, towards the target | Look first at |
 |---|---|---|
@@ -97,16 +98,16 @@ These say where to look first; they are not verdicts. "Towards the target" needs
 ## A look a minute
 
 - **With the map**: 35 s of stills leaves about 25 s to work it out.
-- **By count**: compare each burst with the one before it, instead of taking a fresh pair every time. The bursts would be about 60 s apart, not 90, which has to be shown to be enough.
-- **The cost**: the same camera watches the telescope and feeds the stream, and it cannot look at the sky while it does. The watch gives it up when asked (`diagnose`, the stream)
-  and says `unknown` until it has it back.
+- **By count**: each burst is compared with the one two minutes back, instead of a fresh pair every time. That keeps the spacing the count was first proven with, at one burst a look.
+- **The cost**: the same camera watches the telescope and feeds the stream, and it cannot do that while it looks at the sky. The watch does not start while the stream
+  shows the telescope through it, and stopping it (`./ty jobs --stop skycam`) turns the camera back; its last answer then lapses to nothing within five minutes.
 
 ## Other cameras
 
 The engine needs grey pictures and their times. Tied to the Reolink in `skycam.py`: the picture turned upside down (`capture`), the steering (`OnTheSky`), the range of lens lengths
 (`find_pointing`), the brightness curve (`clear_signal`), the label's place (`picture`), and one set of file names. Each becomes a property of the camera; a fixed camera skips the steering.
 
-The laptop's webcam is first; the owner has offered to point it up (28 December). Its longest exposure is 0.8 s, so one burst under a clear dark sky, looked at offline, comes before any code for it. It shares a USB controller with the
+The laptop's webcam is first; the owner has offered to point it up (28 December). Its longest exposure is 0.8 s, so `./ty skycam webcam` first asks whether it sees stars at all: two bursts under a clear dark sky, and what moved between them. It shares a USB controller with the
 guide camera, so that burst waits until guiding is idle.
 
 ## Order of work
@@ -116,11 +117,12 @@ Each phase is used only once it is proven. The cracked lens and the short record
 1. **One answer, replayed. Built 28 December 2026.** One record for both methods, the events, and the schedule reading it. The 190 looks kept from 20 to 28 December gave 27 events, none said twice
    running. Only 20 December has the telescope's stars beside a clearing: the camera said `clearing` at 19:43, as the telescope went from 6 stars (19:41) to 25 (19:42). It missed a
    gap of about a minute at 20:15. That is too little to count false calls or minutes gained: **owed**, from nights with both cameras watching, and so is a night with the schedule using it.
-2. **A look a minute.** Proven by a night's watch: the time between looks, those missed, and the count at 60 s against 90 s on the same bursts.
-3. **Readiness.** The settings and actions above. Proven first in the demo with a pretend sky, then on one real clearing: the time from the first stars to the first good frame, against a night without it.
-4. **Diagnosis and recovery.** Refocusing, guiding and solving ask the camera; the wait after cloud uses it beside the telescope's own stars. Proven by replaying runs that cloud spoiled and runs that lost
-   focus: no real focus loss may be put down to cloud. Needs the map calibrated again through the cracked lens.
-5. **Another camera**, from the webcam's one burst.
+2. **A look a minute. Built.** Owed: a night's watch, for the time between looks and those missed.
+3. **Readiness. Built**, tested on made-up events with nothing real switched on. Owed: one real clearing: the time from the first stars to the first good frame, against a night without it.
+4. **Diagnosis and recovery. Built.** Owed: replaying runs that cloud spoiled and runs that lost
+   focus: no real focus loss may be put down to cloud. All but the quicker wait needs the map calibrated again through the cracked lens.
+5. **Another camera**, from the webcam's trial. Under cloud on 28 December at 22:50 it ran as meant: stills of 0.8 s at 640 by 480, open sky in view, no stars, and a level of only 2 in 255,
+   so faint stars may be lost to rounding. Owed: the same under a clear sky.
 6. **Offering it to KStars/Ekos and INDI**, once 3 has worked on real nights.
 
 ## What could be offered upstream

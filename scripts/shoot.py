@@ -936,6 +936,14 @@ def night_over(name, site, when=None):
     return past_limit(name, site, when)
 
 
+def sky_over(name):
+    """The security camera's word on this target's own part of the sky, "unknown" without its map."""
+    import mount
+    import skycam
+    target = mount.find_target(name)
+    return skycam.over(target["ra"], target["dec"], config.load()["site"])
+
+
 def past_limit(name, site, when=None):
     """Why the mount must not follow `name` any longer, or None. Asked in every
     run that moves the mount, however its end was set: until 19 December 2026
@@ -1891,6 +1899,8 @@ def image(args, session, exposure, moving, holding, tracker):
     waiting = deque()   # (future, time taken) for frames being processed, oldest first
     import refocus
     focus_watch = refocus.start(args)   # focusing again part way through, or None
+    if focus_watch:
+        focus_watch.over = lambda: sky_over(args.name)
 
     def more():
         """Whether to take another frame. With no fixed number, carry on

@@ -5,7 +5,8 @@ trip out to the telescope, kept with what was found there.
   ./ty diagnose                  USB, the mount, the focuser, the jobs and both
                                  cameras at once (a fresh frame from a camera
                                  nobody holds; the newest saved one otherwise),
-                                 the cooler's last figures, the security camera,
+                                 the cooler's last figures, the security camera and
+                                 what it says of the sky,
                                  then the past trips out that match
   ./ty diagnose --no-frames      the same without opening either camera
   ./ty diagnose trip "why" --checked "what the diagnosis showed"
@@ -173,6 +174,19 @@ def security_camera():
     return {"look at": str(jpg), **gearcam.look(jpg), "lights": lights}
 
 
+def sky_seen(pointing=""):
+    """What the security camera's watch says of the sky now, and of the part the telescope points at (its map only),
+    by the mount's status already read: `pointing`, its words. A held or silent mount leaves that part unknown."""
+    import re
+    import skycam
+    said = skycam.newest()
+    if not said:
+        return "no look at the sky in the last few minutes (./ty skycam watch)"
+    at = re.search(r"RA ([\d.]+) h, Dec ([+-]?[\d.]+)", str(pointing))
+    towards = skycam.over(float(at[1]) * 15, float(at[2]), config.load()["site"]) if at else "unknown"
+    return {"says": said["words"], "state": said["state"], "by": said["method"], "where the telescope points": towards}
+
+
 def cooler():
     """The cooler's kept fault and the keeper's last figures, as written down."""
     import altair
@@ -217,7 +231,7 @@ def last_good():
     return None
 
 
-def leads(main, guide, good=None):
+def leads(main, guide, good=None, sky=None):
     """Where to look first, from the two cameras together: leads, not causes."""
     said = []
     if "median" not in main and "median" in guide:
@@ -266,6 +280,18 @@ def leads(main, guide, good=None):
     elif flat.get("main") and flat.get("guide"):
         said.append("neither camera sees anything above its noise: the sky, the hour or both caps, "
                     "before either camera")
+    # The security camera beside them (docs/skycam-spec.md, "The sky or the kit?"). Only its map can clear or
+    # blame the telescope's own part of the sky; a star count is of another view.
+    towards = (sky or {}).get("where the telescope points")
+    if towards == "cloud" and (flat.get("main") or flat.get("guide")):
+        said.append("the security camera has cloud where the telescope points: wait for it to pass before focus, guiding or the optics")
+    elif towards == "clear" and flat.get("main"):
+        said.append("the security camera has clear sky where the telescope points: the kit before the sky (focus, pointing, "
+                    "the filter, dew" + (", the camera itself" if flat.get("guide") is False else "") + ")")
+    elif towards == "clear" and flat.get("guide"):
+        said.append("the security camera has clear sky where the telescope points: the guide camera or its focus before the sky")
+    elif sky and sky.get("by") == "count" and sky["state"] == "cloud" and flat.get("main") and flat.get("guide"):
+        said.append("the security camera counts no stars in its own view either: likely cloud, not proven where the telescope points")
     for name, c in (("main", main), ("guide", guide)):
         if c.get("age_s", 0) > 3600 and c.get("state") == "saved":
             said.append(f"the {name} camera's newest frame is {c['age_s'] // 60} min old: not the scene now")
@@ -306,9 +332,14 @@ def diagnose(fresh=True, exposure=0.5):
         got["last good"] = last_good()
     except Exception as e:            # an unreadable old run never stops the diagnosis
         got["last good"] = f"failed: {e}"
+    try:
+        got["sky"] = sky_seen(got["mount"])
+    except Exception as e:            # extra evidence: never stops the diagnosis
+        got["sky"] = f"failed: {e}"
     got["leads"] = leads(got["main camera"] if isinstance(got["main camera"], dict) else {},
                          got["guide camera"] if isinstance(got["guide camera"], dict) else {},
-                         got["last good"] if isinstance(got["last good"], dict) else None)
+                         got["last good"] if isinstance(got["last good"], dict) else None,
+                         got["sky"] if isinstance(got["sky"], dict) else None)
     got["past trips"] = past()
     got["seconds"] = round(time.monotonic() - began, 1)
     return got

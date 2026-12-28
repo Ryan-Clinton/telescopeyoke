@@ -57,6 +57,7 @@ COOLER_C = 3.0
 AT_MOST_S = 1200        # never two in-run focuses closer than this
 TEMPERATURE_S = 600     # how often the thermistor is read, between frames
 LOG_FRESH_S = 6 * 3600  # a focus logged this recently is the one the temperature counts from
+CLOUD_WAIT_S = 1200     # a focus due is held at most this long while the security camera's map has cloud over the target
 TIMEOUT_S = 1500        # Ekos: KStars up (2-4 min), its run (at most 15), the hand-overs
 TERM_WAIT_S = 60        # and killed if it has not ended this long after
 
@@ -220,6 +221,8 @@ class Watch:
         self.read_at = 0.0
         self.last_c = None          # the newest reading, which each frame's header carries (FOCTEMP)
         self.why = None
+        self.over = None            # over(): the security camera's word on the target's own sky (skycam.over)
+        self.held = None            # since when a focus due has waited for cloud to pass
         if self.focused is None:
             self.focused = clock()  # no focus logged lately: the run's start is the first chance to judge from
 
@@ -249,14 +252,31 @@ class Watch:
             if degrees is not None:
                 self.focused_c = degrees
             return False
+        if why and self.clouded(why, now):
+            return False
         self.why = why
         return bool(why)
+
+    def clouded(self, why, now):
+        """Whether to wait: a focus into cloud fails, and one that fails stops the run. The focus is still owed: it
+        goes when the cloud has passed, or after CLOUD_WAIT_S whatever the camera says (a dirty lens looks like cloud)."""
+        try:
+            cloud = self.over is not None and self.over() == "cloud"
+        except Exception:      # noqa: BLE001 - extra evidence only
+            cloud = False
+        if not cloud:
+            self.held = None
+            return False
+        if self.held is None:
+            self.held = now
+            print(f"  focus due ({why}), held while the security camera has cloud over the target", flush=True)
+        return now - self.held < CLOUD_WAIT_S
 
     def done(self, log):
         """After a focus: judged afresh from the next frames and from the
         temperature now. One that found nothing better counts too, so a soft
         night or a focus already good is not tried again every AT_MOST_S."""
-        self.why, self.since, self.focused = None, len(log), self.clock()
+        self.why, self.held, self.since, self.focused = None, None, len(log), self.clock()
         degrees = self.read()
         if degrees is not None:
             self.focused_c = self.last_c = degrees

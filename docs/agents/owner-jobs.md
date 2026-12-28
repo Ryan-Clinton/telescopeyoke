@@ -61,9 +61,9 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   `toward` at the target foretell its stars better than the whole view's word? If so, the schedule can use it for choosing where to look; if not, it keeps the one word.
   Both are in the record already (`cache/skycam.jsonl` keeps every star's direction, the frames their pointing).
 
-- The webcam's one burst ([SkyCam spec](../skycam-spec.md), "Other cameras"): needs a clear dark sky and the guide camera idle; the owner points it up when asked (28 December).
+- The webcam's trial, `./ty skycam webcam` ([SkyCam spec](../skycam-spec.md), "Other cameras"): needs a clear dark sky and the guide camera idle; the owner points it up when asked (28 December).
 - SkyCam phase 1's proof: from nights with the security camera and `skywatch.py` both watching, clearings caught, false ones and minutes gained (`cache/skycam-answers.jsonl` against
-  `sky_seen.jsonl`). A watch started before 28 December 22:40 keeps only its count. Phase 2, a look a minute, is next to build.
+  `sky_seen.jsonl`). A watch started before 28 December 22:40 keeps only its count. What phases 2 to 4 owe is in the spec's "Order of work".
 
 ### A new transient, from the list to a measurement
 

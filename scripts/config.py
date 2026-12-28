@@ -552,6 +552,10 @@ SETTINGS = (
      "On Windows, the camera's name as ffmpeg lists it. Linux finds one by itself.", {"optional": True}),
     ("webcam", "built_in", "Use the laptop's own webcam", "yesno",
      "Off: only a webcam plugged in watches the telescope, and the laptop's camera light stays off.", {}),
+    ("skycam", "clearing_message", "Message when the sky starts to clear", "yesno",
+     "To your phone, at most every half hour, from the security camera's watch (./ty skycam watch).", {}),
+    ("skycam", "clearing_cool", "Cool the camera when the sky starts to clear", "yesno",
+     "By its usual slow ramp, and only with the telescope recorded outside and a schedule running with work left.", {}),
     ("plan", "goals", "Captures keep going to their goal", "yesno",
      "A capture keeps going until it has the frames its programme wants accepted, up to a time cap for camera "
      "stalls and a frame cap for rejections, counted apart (goals.py). Off: frames and minutes as given.", {}),

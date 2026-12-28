@@ -221,6 +221,11 @@ manage_server = false
 # token = "123456:ABC..."
 # chat = "123456789"
 
+# What the security camera's watch sets off as the sky starts to clear (docs/skycam-spec.md).
+# [skycam]
+# clearing_message = true    # a message to your phone, at most every half hour
+# clearing_cool = true       # start cooling the camera: only with the kit recorded outside and a schedule running
+
 # How a night's plan chooses and runs its steps (docs/observing-plan-spec.md).
 # Each phase is switched on here and can be switched off again; off, the
 # plan runs as before. goals: a capture keeps going until its desired
