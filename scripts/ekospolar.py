@@ -354,6 +354,14 @@ class Simulated(Kstars):
         self.indi.wait(lambda: self.indi.props[(MOUNT, "EQUATORIAL_EOD_COORD")]["state"] == "Ok", 120, "the move")
 
 
+def sky_at(site, sidereal):
+    """The same latitude where the sidereal time is this many degrees now: a pretend run has the same stars at any hour. By the site's
+    own sky the field went with the hour (28 December 2026): none of 23 pictures failed to solve at RA 0h, dec 50, and 16 of 24 at
+    6.4h; and at dec 60 the angle solved for scattered by 0.02 degrees at 16h, for 0.002 at 15.3h."""
+    turning = (18.697374558 + 24.06570982441908 * (time.time() / 86400 - 10957.5)) % 24 * 15       # at Greenwich
+    return dict(site, longitude=round((sidereal - turning + 180) % 360 - 180, 3))
+
+
 def base_turn(was, now, latitude):
     """The hour-angle term that goes with the axis moving from `was` to `now` (arcminutes
     west of the pole, on the sky) when the base is turned.

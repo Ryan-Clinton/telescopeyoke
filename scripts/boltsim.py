@@ -352,15 +352,6 @@ def speak_box(name, path, say):
         raise
 
 
-def same_sky(site, east):
-    """The same latitude where the last of the three pictures, and the watching after it, is at RA 0h, dec 50 (Cassiopeia) at any
-    hour. By this site's own sky the field went with the hour: none of 23 pictures failed to solve at RA 0h, and 16 of 24 at 6.4h
-    (28 December 2026)."""
-    turning = (18.697374558 + 24.06570982441908 * (time.time() / 86400 - 10957.5)) % 24 * 15       # at Greenwich, degrees
-    wanted = -(10 + 2 * ekospolar.STEP) if east else 10 + 2 * ekospolar.STEP
-    return dict(site, longitude=round((wanted - turning + 180) % 360 - 180, 3))
-
-
 def align(pretend, learn, east=False, spoken=False, voice=None, window=False, corrector=False, pictures=False, say=print):
     import mount
     site = dict(config.example()["site"], longitude=float(os.environ["TY_SIM_LONGITUDE"]))      # as KStars was given it
@@ -512,7 +503,8 @@ def main():
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
     site = config.example()["site"]
     if not (args.focus or args.skyline):
-        site = same_sky(site, args.east)
+        last = 10 + 2 * ekospolar.STEP              # from the meridian to the third picture, which is then in Cassiopeia
+        site = ekospolar.sky_at(site, -last if args.east else last)
         os.environ["TY_SIM_LONGITUDE"] = str(site["longitude"])
     ekospolar.prepare(site, HOME)
     book = HOME / ".var/app" / ekospolar.APP / "data/kstars/userdb.sqlite"

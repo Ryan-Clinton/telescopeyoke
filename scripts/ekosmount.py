@@ -1142,6 +1142,8 @@ def simulate(args, say):
     site = config.example()["site"]
     if args.command == "home":
         site = ekoshome.night_site(site)
+    elif args.command == "bolts":
+        site = ekospolar.sky_at(site, 292)      # its third picture, 68 degrees on, is in Cassiopeia
     mount.stop_on_termination()         # stopped as a job, it still closes KStars and the servers
     import ctypes
     ctypes.CDLL(None).prctl(1, signal.SIGTERM)      # PR_SET_PDEATHSIG: the stop ends the seal round us, not us
@@ -1150,7 +1152,7 @@ def simulate(args, say):
     try:
         pretend.stars()
         if args.command == "bolts":
-            pretend.scope.goto((mount.true_sidereal(site) + 8) % 360, 58, catch_up=False)     # the Milky Way
+            pretend.scope.goto((mount.true_sidereal(site) + 8) % 360, 58, catch_up=False)
         with kstarswindow.private(home_folder(True)) if args.window else contextlib.nullcontext():
             good = work(args, site, None, pretend.scope, pretend.fifo, say, pretend)
     finally:
