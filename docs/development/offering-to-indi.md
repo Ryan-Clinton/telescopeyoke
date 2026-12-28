@@ -62,9 +62,9 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
     ./ty indimount sim --driver FILE   TelescopeYoke's own checks of that copy, all ok, 2 minutes
     python3 shot.py                    the manual's picture: the driver in our KStars, on a display and network of its own
 
-**Found beside it in INDI's own code, and mended** (27 December 2026), each a branch of its own on their master, neither sent. The drafts are
+**Found beside it in INDI's own code, and mended** (27 December 2026), each a branch of its own on their master, both sent on 28 December 2026 on the owner's go. The drafts are
 `~/ryanclinton.uk/notes/2026-12-26/eqmod-abort-pulse-pull-requests.md`.
 - `abort-guide-pulse` (`93c9411`; `b34d130` as tried on the mount, the driver's own files the same): a mount stopped in the middle of a guide pulse started tracking again when the pulse would have ended, and was
-  reported as not tracking. Seen on their simulator without the change and gone with it. Passed on the real mount, 28 December (C4 of [the outstanding tests](ekos-sky-test.md)). Left: the owner's go.
+  reported as not tracking. Seen on their simulator without the change and gone with it. Passed on the real mount, 28 December (C4 of [the outstanding tests](ekos-sky-test.md)). [Request 1455](https://github.com/indilib/indi-3rdparty/pull/1455), waiting for INDI.
 - `tests-wait-for-simulation` (`e9b940b`): why `reconnect_no_motion.py` failed once. It and `park_guide_pulse.py` read a setting before the driver has
-  sent it; with that made to come late both fail, and with the change both pass. No driver code. Left: the owner's go.
+  sent it; with that made to come late both fail, and with the change both pass. No driver code. [Request 1456](https://github.com/indilib/indi-3rdparty/pull/1456), waiting for INDI.

@@ -8,7 +8,7 @@ test comes off this list.
 |---|---|---|
 | Spoken | nothing: **both requests to KStars are open since 28 December**, the program's [!1935](https://invent.kde.org/education/kstars/-/merge_requests/1935) and the manual's [!38](https://invent.kde.org/documentation/kstars-docs-kde-org/-/merge_requests/38) | **Done 28 December** ("Passed already"): focus and polar by ear, and S6 after it |
 | Driver "this is home" | C5, on the commit that is sent | nothing: S8 is closed, and True home's runs (S7) are not the driver's |
-| Driver, stopped during a guide pulse | **nothing: C4 passed 28 December** | none |
+| Driver, stopped during a guide pulse | **nothing: C4 passed 28 December**, sent to INDI that day ([1455](https://github.com/indilib/indi-3rdparty/pull/1455)) | none |
 | True home | nothing | S7, then C3 |
 | Drift | A1 | S4b (alone, as it is to be sent), S4, and S6 beside it |
 | Learned bolts | A1, A1b on the bolts alone, A3, B2 | S4, S3, S6, then S3b and S3c on later nights |
