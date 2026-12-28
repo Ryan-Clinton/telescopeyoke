@@ -502,9 +502,11 @@ Tests of the pieces for KStars and INDI are filmed and put up as edited videos, 
 2. Afterwards `./ty stream film PLAN.json` (`broadcast/filmtalk.py`, whose first lines say what the plan holds). The time at the film's first
    frame is read off the camera's own clock, and everything else goes by the clock: what was said, what the laptop said aloud, the results.
 3. The owner talks to the session, and it can be busy: their words are a subtitle of their own at the moment they were sent.
-4. Waiting is cut. A failure and how it was put right stay in, on a card. The first and last cards name the exact build tested, and the last says
+4. Each thing is on the picture once (the owner, 28 December 2026: "the same information is on the screen 3 times"). Where the laptop says
+   it, the subtitle is it: no `session`, `log` or `results` in the plan, and the film has the whole width.
+5. Waiting is cut. A failure and how it was put right stay in, on a card. The first and last cards name the exact build tested, and the last says
    what is not tested yet. A sound made again afterwards is said to be so.
-5. The film as it was taken is kept. The video is put up only on the owner's word, as above.
+6. The film as it was taken is kept. The video is put up only on the owner's word, as above.
 
 ## The phones' picture (9:16)
 

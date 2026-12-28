@@ -16,7 +16,9 @@ at its first frame, read off the camera's own clock:
      "spoken": [["23:27:15.2", "What it said.", 3.1]],                subtitles only, and how long each lasts: the sound has it
      "voice": [["23:27:15.2", "What the laptop said aloud."]],       remade by the same voice where the film has no sound
      "log": [["23:27:55", "Pressed. It refused."]],                  the test's own lines, among the conversation under the name "Test log"
-                                                                     ("log_name" for another); with no "session", all the panel has
+                                                                     ("log_name" for another); with no "session", all the panel has.
+                                                                     With neither there is no panel and the film is larger. Words
+                                                                     that are subtitles already do not go here or in "results" too
      "results": [["23:27:55", "Set: both counts home"]]}             put on the picture for a few seconds
 
 What the owner said is also a subtitle of its own on the picture, in their colour, at the moment they sent it and not when it was read
@@ -44,6 +46,7 @@ RATE = 48000
 RUNNING = []                    # the ffmpegs at work, ended with this
 VIDEO = (look.MARGIN_X, 104, 1160, 870)                          # x, y, width, height: the camera's 4:3
 TALK = (VIDEO[0] + VIDEO[2] + 24, 104, look.WIDTH - 2 * look.MARGIN_X - VIDEO[2] - 24, 870)
+ALONE = ((look.WIDTH - 1248) // 2, 104, 1248, 936)               # the same with nothing beside it
 SIZE = 25                       # the conversation's letters
 SAID_S = 2.5                    # words a second, spoken: a message is sent as its last word is said
 RESULT_S = 6                    # a result stays this long
@@ -64,6 +67,11 @@ def stopped(number, frame):
         if run.poll() is None:
             run.kill()
     os._exit(143)
+
+
+def video_of(plan):
+    """Where the film goes: with nothing to say beside it, in the middle and larger (the owner, 28 December 2026)."""
+    return VIDEO if plan.get("session") or plan.get("log") else ALONE
 
 
 def rate_of(film):
@@ -178,9 +186,10 @@ def card(lines):
 def picture(plan, clock, entries, result, voice, own, speed):
     """Everything but the film, with a hole where it goes."""
     c = look.Canvas()
-    x, y, w, h = VIDEO
+    x, y, w, h = video_of(plan)
     c.text((x, 40), plan["title"], "bold", 34, "text")
-    c.box((TALK[0], TALK[1], TALK[0] + TALK[2], TALK[1] + TALK[3]), "panel", radius=10)
+    if video_of(plan) == VIDEO:
+        c.box((TALK[0], TALK[1], TALK[0] + TALK[2], TALK[1] + TALK[3]), "panel", radius=10)
     if entries:
         room = (TALK[0] + 24, TALK[1] + 24, TALK[2] - 48, TALK[3] - 48)
         studio.transcript(c, {"entries": entries}, room, SIZE)
@@ -194,7 +203,7 @@ def picture(plan, clock, entries, result, voice, own, speed):
         whole.paste(under.image.crop((0, 0, width, end)).convert("RGBA"), (left, bottom - end))
     # Over the camera's own clock, which is upside down when the camera is.
     said = clock + (f"   {speed}x speed" if speed != 1 else "")
-    plate(said, "bold", 26, "attention" if speed != 1 else "text", x + 395, y + h - 2, 370)
+    plate(said, "bold", 26, "attention" if speed != 1 else "text", x + 395 * w // VIDEO[2], y + h - 2, 370 * w // VIDEO[2])
     if voice:
         plate(f"Laptop: “{voice}”", "sans", 34, "text", x + 60, y + h - 70, w - 120)
     if own:
@@ -232,7 +241,7 @@ def make(fps, plan, film, folder, n, p, talk, own, voices, results):
             held += STEP_S
         lines += [f"duration {held:.3f}", lines[-1]]        # the last one is named twice, or its duration is dropped
         (folder / f"{n:03d}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        x, y, w, h = VIDEO
+        x, y, w, h = video_of(plan)
         turned = "hflip,vflip," if plan.get("turn") == 180 else ""
         graph = (f"[0:v]{turned}setpts=(PTS-STARTPTS)/{p['speed']},fps={fps},scale={w}:{h}:flags=lanczos,"
                  f"pad={look.WIDTH}:{look.HEIGHT}:{x}:{y}[f];[1:v]fps={fps},format=rgba[o];[f][o]overlay=eof_action=repeat[v]")

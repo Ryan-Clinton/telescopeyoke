@@ -17,7 +17,6 @@ In DATA/cache/hometest/TIME/: log.json, every figure and all the driver said; wi
 """
 import argparse
 import json
-import os
 import re
 import signal
 import subprocess
@@ -394,14 +393,12 @@ def plan(test, folder, name, good):
     exact = (f"INDI EQMod {about['driver']}{f', our commit {build}' if build else ''}, on {'a PRETEND mount' if test.sim else 'a Sky-Watcher ' + str(about['mount'])}. "
              f"{datetime.now():%d %B %Y}.")
     out = {"film": str(where / first["file"]), "date": f"{datetime.fromtimestamp(first['asked']):%Y-%m-%d}", "starts": clock(began),
-           "turn": 180, "title": test.title, "session": os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
+           "turn": 180, "title": test.title,
            "pieces": [{"card": [*test.opening, exact], "seconds": 10},
                       {"from": clock(began + 2), "to": clock(began + length - 1)},
                       {"card": ["EVERY CHECK PASSED" if good else "IT DID NOT PASS", *(test.proved if good else []),
                                 *[f"• Failed: {title}" for _, title, ok in test.results if not ok], test.owed, exact], "seconds": 14}],
-           "log": [[clock(t), words] for t, words in test.notes],
-           "spoken": [[clock(t), words, round(lasts, 2)] for t, words, lasts in lasting],
-           "results": [[clock(t), title] for t, title, ok in test.results if ok]}
+           "spoken": [[clock(t), words, round(lasts, 2)] for t, words, lasts in lasting]}   # what is said aloud is the subtitles: once on the picture (the owner, 28 December 2026)
     # The camera's own sound only: it heard the laptop, and the two together are an echo (the owner, 28 December 2026).
     records.write(folder / "plan.json", out)
     return folder / "plan.json"
