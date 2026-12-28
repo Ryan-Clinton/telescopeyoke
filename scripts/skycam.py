@@ -596,8 +596,8 @@ def watch_plain(outline, site, every, until=None, say=print, call=None, framing=
             except (OSError, RuntimeError, ValueError) as problem:
                 failed += 1
                 say(f"{datetime.now():%H:%M} security camera: no look ({problem})")
-                if failed >= 6:
-                    raise SystemExit("the security camera has given no look six times running") from None
+                if failed == 6:         # its Wi-Fi comes and goes in the garden (28 December 2026): said once, and kept at
+                    job.milestone("the security camera has given no look six times running: still trying")
             else:
                 means = [np.mean([f for f, _ in b], axis=0) for b in bursts]
                 one, two = map(bumps, means)

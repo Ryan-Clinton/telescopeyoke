@@ -158,7 +158,7 @@ def test_a_failed_sweep_still_puts_the_camera_back(monkeypatch, tmp_path):
     back = []
     monkeypatch.setattr(skysweep, "put_back", lambda: back.append(1))
     monkeypatch.setattr(skysweep, "sweep", lambda *a: (_ for _ in ()).throw(RuntimeError("stopped")))
-    args = types.SimpleNamespace(add=None, dry_run=False, in_place=False)
+    args = types.SimpleNamespace(add=None, dry_run=False, in_place=False, resume=None)
     with pytest.raises(RuntimeError):
         skysweep.run(args)
     assert back == [1] and skycam.MOVED.exists()

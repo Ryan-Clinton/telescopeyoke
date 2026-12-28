@@ -29,14 +29,53 @@ Raw frames came to 205 GB in 31 nights since October, about 80 GB a month, and e
 at that rate alone it reaches its 100 GB reserve in about six months. December, at 24 GB, was far lighter, so this is a range
 and not a date.
 
+## Each disk on its own
+
+Room freed on one disk is not room on another, so each is forecast and reclaimed by itself.
+
+| Disk | Free | Reserve | At 80 GB a month | What a first pass frees on it |
+|---|---:|---:|---|---|
+| Laptop, internal | 61 GB | 50 GB | a staging disk: emptied every hour | KStars builds, up to about 10 GB |
+| Laptop, storage | about 430 GB | 100 GB | about 4 months: **the first to fill** | cloudy rejects 32 GB, single frames compressed 13 GB, demo and working files 10 to 20 GB |
+| Desktop D: | about 570 GB once today's copy is in | 100 GB | about 6 months, and shared | Moon videos 40, Dec captures up to 35, the November dump up to 57, cloudy rejects 32, compression about 20 |
+| Desktop Linux disk (on C:) | about 330 GB | 100 GB | not used by the archive | old research about 200, Dec captures up to 35 |
+
+So the 350 to 450 GB is not four to six more months of observing: over half of it is on the desktop's Linux disk, which holds no
+archive. On the disks that fill, the first pass buys about one month on the laptop's storage disk and about two on D:. The rest
+of the gain has to come from keeping less of each night, and from one copy where two are not earned.
+
+**The forecast** is not one average. Of 40 observing dates the middle one made 3 GB, one in five made over 10 GB, and the largest 37 GB; October and
+November made 86 and 96 GB, December 24. So it uses the kind of night planned (a transit in 4 s frames, a patrol, a picture), the
+nights usable in that month, both copies, and what is already condemned but still in the holding folder, counted as used until it goes.
+It gives a range, and is scored against what the disks did.
+
+## Compression, measured on our own files (28 December 2026)
+
+Lossless only; each sample was read back and matched exactly.
+
+| Files | Now | Compressed | Worth doing |
+|---|---|---|---|
+| Raw session frames, 205 GB | already lossless (Rice) | 100% | no: nothing left to gain |
+| Single frames, 17.7 GB, saved plain | 16-bit | 23% (8 files, 6 to 57%) | **yes: about 13 GB on each disk that holds them**, and save new ones compressed |
+| Stacks, finished pictures and mosaics, about 28 GB | 32-bit | 66 to 76% | yes, once finished: about 8 GB a copy; the tools that open them checked first |
+| Dark masters | 32-bit | 46% (FITS), 35% (zstd) | small, and read every night: left |
+| Dec captures, 70 GB | plain arrays | 34 to 42% | yes for the runs that are kept |
+| Research arrays (`freetools/stars`) | already packed | 83% | no: a question of keeping, not packing |
+| Text logs, 21 MB | | | no: too small to matter |
+
+About 40 to 50 GB across every copy, besides the Dec captures. It helps, and it does not solve it: nine tenths of the frames are already packed.
+
 ## The classes
 
-Each kind of data belongs to one class. The class decides copies and life; age alone never does.
+Each set of data (a session, a run, a video) belongs to one class, by what it is worth and not by its folder or file type. The class decides
+copies and life; age alone never does. The same target can fall in two: M31 frames are the nova search's evidence, while a night of a nebula
+taken for a picture is class 2, and a session shot to test the camera is class 4.
 
 | Class | What | Copies | Life |
 |---|---|---:|---|
 | **1 Irreplaceable** | accepted frames of the programmes (M31, M33, Tabby, SignalSearch, transits); anything a published result, a deposit or a candidate rests on; every record, log of a result and photometry | 2 | for good |
-| **2 Valuable** | accepted frames of picture targets; finished stacks, mosaics and pictures; calibration masters that a kept session used; published film and its source | 2 | for good, looked at again only if a disk is short |
+| **2 Valuable** | finished stacks, mosaics and pictures; calibration masters that a kept session used; published film and its source | 2 | for good |
+| **2b Pictures' frames** | accepted frames of picture targets | 2, then 1 when a disk is short | one copy for good; the second goes first from targets whose picture is finished and not being added to |
 | **3 Bulky source** | raw Moon and planet videos; frames of a transit already measured | 1 | video: 90 days after its picture is accepted, then the best frames as a stack only; transit frames: kept |
 | **4 Evidence** | gear-camera film, diagnostic captures, test runs | 1 | until its conclusion is written, then 90 days; clips named in a doc or post become class 2 |
 | **5 Rejected** | frames the quality check refused | 1 | 30 days, then removed under the rule below; their figures stay |
@@ -57,17 +96,42 @@ a session keeps it. Text logs are small (21 MB): compressed after 30 days.
    clear night (`stacking.judge`), so old verdicts are not proof. Only cloud is removed ("too few stars", "stars down",
    "brightness down"); frames that would not line up, trailed or were deferred stay. A session with nothing accepted
    (16, 5 GB) is looked at before any of it goes.
-6. **Two steps.** It goes to a holding folder on the same disk for 14 days, then is removed. Each removal is a line saying
-   what, why, which rule and what was kept.
+6. **Two steps.** It goes to a holding folder on the same disk for 14 days, then is removed. Held data still takes its room, and the
+   forecast says so. Proved duplicates and reproducible files skip the hold, as there is nothing to regret. With a disk under its
+   reserve the oldest held data goes early, after 3 days at least; if that is not enough the owner is told, and no higher class is touched.
+   Each removal is a line saying what, why, which rule and what was kept.
 
 ## How it runs, in daylight
 
-- **Assess**: each morning, what was made since yesterday is classed. The command that makes a new kind of data declares its
-  class; without one it is class 7 and shows up.
-- **Forecast**: for each disk, the days left at the last 30 days' rate, and what tonight's plan will need.
-- **Reclaim**: when a disk has under 90 days left, the cheapest class first: 6, 5, 4, 3. Classes 1 and 2 are never touched.
-- **Report**: one line in the evening's briefing. The owner is asked only when classes 3 to 6 are spent and it is still short.
-- **Make less**: the plan counts a run's gigabytes beside its minutes; short-exposure transits are the largest cost.
+A subsystem of its own (`lifecycle.py` and its table), beside the mover and the backup and telling them what to do: they carry data, it decides.
+
+- **Assess.** Each morning every set made or changed since the last look gets a record: what made it, for what purpose, whether that purpose is met
+  (stacked, measured, published, written up), what holds it, its size on each disk, its class and the day it is judged again. What the program can
+  read (the session's plan, its results, mentions) it fills in; **what it cannot, the agent judges and signs with its reason.** A purpose met, or a new use for old
+  data, changes the class: the record is judged again when either happens, not only by date.
+- **New kinds.** A command that makes files declares their purpose and class. Data with none is class 7: kept, shown, and judged within a week, so
+  a new capability cannot fill a disk unseen.
+- **Forecast** each disk, as above.
+- **Reclaim** when a disk has under 90 days left: classes 6, 5, 4, 3, then the second copies of 2b. Classes 1 and 2 are never touched.
+- **Prove what is kept.** The backup already reads a thirtieth of its library each day against its checksums. Added: a sample is opened and used, a frame calibrated and
+  a stack loaded, from the archive's copy, each month. A matching checksum says it is unchanged, not that it can be used.
+- **Make less.** The night's plan counts gigabytes beside minutes. A run's cloudy frames are judged the next day, while the reason is fresh.
+- **Report** one line in the evening's briefing. The owner is asked only when everything allowed has been done and a disk is still short.
+
+## How we will know it works
+
+| Measure | Aim |
+|---|---|
+| Days left on each disk | over 90, on every disk |
+| Data with no class after a week | none |
+| Messages asking the owner about room | none in a month |
+| Kept per night against made | falls from two full copies: at most 1.6 times what was accepted |
+| Forecast a month ahead against what happened | within a quarter |
+| Archive samples that open and can be used | all |
+| Classes 1 and 2 removed | none, ever: tested by trying to |
+
+Tests run on a made-up archive: a held file, a published one, the last copy, a changed duplicate, a running job's files and an unknown kind must each survive a full
+reclaim on an empty disk budget.
 
 Other projects' data on D: and C: is theirs: `diskkeep.py` reports it to them.
 
@@ -88,10 +152,11 @@ disk's file is compacted, which already holds about 330 GB to give back.
 
 ## Order of building
 
-1. The classes as one table in code, with every present folder in it, and a report that deletes nothing.
-2. The holds, and the holding folder with its log.
-3. Reclaiming classes 6 and proved duplicates; then 5; then 4 and 3.
-4. The forecast, and the line in the briefing.
+1. The records and classes for everything that exists now, the forecast for each disk, and a report. It deletes nothing.
+2. Compression of single frames and finished stacks, old copy removed only once the new one has been read back the same.
+3. The holds, the holding folder and its log, with the tests above.
+4. Reclaiming proved duplicates and class 6; then 5; then 4 and 3; then second copies of 2b.
+5. The line in the briefing, and the measures.
 
 ## Open points
 
