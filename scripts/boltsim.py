@@ -634,6 +634,10 @@ def main():
     except BlockingIOError:
         print("another pretend run is going: this one starts when it ends", flush=True)
         fcntl.flock(alone, fcntl.LOCK_EX)
+    # KStars has the simulators keep their settings, so one run's were the next one's: a camera with its stars hidden gave two runs
+    # an empty sky (28 December 2026). Each run starts from the simulators' own.
+    for kept in (HOME / ".indi").glob("*Simulator_config.xml*"):
+        kept.unlink()
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
     site = config.example()["site"]
     if not (args.focus or args.skyline):
