@@ -52,7 +52,7 @@ there is a working picture to show them.
 
 ## Order
 
-1. The kept looks drawn in a sealed KStars, by day (`boltsim.py`'s seal: it has its own D-Bus with nothing on it that can start the installed KStars). A first
+1. The kept looks drawn in a sealed KStars, by day (inside `ekospolar.sealed`: a home folder and a network of its own, so nothing started there reaches the real settings or the internet). A first
    try on 28 December, on a plain `dbus-run-session`, started the installed one instead, on the real settings, and it crashed five times; the settings and
    the live session came to no harm.
 2. The same looks as a raised horizon in Ekos's scheduler, on its simulators.
