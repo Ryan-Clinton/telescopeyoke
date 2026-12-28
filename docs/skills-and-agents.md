@@ -321,6 +321,7 @@ any `hardware` or `external` command from a subagent, whatever its tools.
 | `night-analyst` | sonnet | Read, Grep, Glob, Bash (read-only, below) | 6 | The night in five lines |
 | `code-reviewer` | opus | Read, Grep, Glob, Bash (read-only, below) | 10 | Findings against this project's own rules |
 | `motion-reviewer` | opus | Read, Grep, Glob | 10 | Any change to `mount.py`, `direct.py`, `simulator.py`, `polaralign.py`, `focuser.py` or `policy.py` checked against AGENTS.md's safety invariants |
+| `astro-bug-hunter` | opus | Read, Grep, Glob | 60 | Leads for real bugs in other people's astronomy software (INDI, KStars, PHD2), each with the steps that reach it and how to show it; security ones marked private. Reports only |
 | `docs-keeper` | sonnet | Read, Grep, Edit | 15 | After a night changes what is proven: `validation.md` first, then what follows it |
 
 - **Web content is untrusted, and kept apart.** Only `catalogue-researcher`
