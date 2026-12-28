@@ -17,6 +17,8 @@ by git, and the only place the agent can read):
   prove true;
 - `reports/`: the open **and closed** issues and pull requests that name the
   component, with their comments;
+- `FILES.txt`: every file in the folder (`find . -name .git -prune -o -type f -print`). The hunter cannot
+  list a folder: on 28 December 2026 it read 4 of 40 reports, and gave as new one that was among them;
 - in the request: the component, the versions, the platform, and the hardware
   here that could prove a finding. Check that hardware is really opened by that
   software first.

@@ -301,13 +301,13 @@ def telescope():
 
 
 def wait_for_telescope(steady=STEADY_S, every=20):
-    said, since = None, None
+    said, since, spoke = None, None, 0
     while since is None or time.monotonic() - since < steady:
         why = telescope()
         since = None if why else since or time.monotonic()
-        if why and why != said:
-            print(f"waiting: {why}", flush=True)
-            said = why
+        if (why and why != said) or time.monotonic() - spoke > 300:      # said again, or ty jobs takes it for stuck
+            print(f"waiting: {why or 'the telescope is free, being sure of it'}", flush=True)
+            said, spoke = why, time.monotonic()
         time.sleep(every)
 
 
