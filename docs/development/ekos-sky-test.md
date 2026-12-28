@@ -71,8 +71,8 @@ that is `ec33793`. C2, C3, S7 and S8 count for INDI only on that build: not on t
 | | Test | It passes when |
 |---|---|---|
 | C1 | **Passed 27 December** ("Passed already"). **The updated INDI 2.2.6 and EQMod 1.8 on the real kit**: `./ty indimount serve` with the mount switched on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the first GoTo, `./ty mount stop` during a slew, and a park | the way back is there first (`ls` its path); serve names the candidate's build, on INDI 2.2.6; nothing moves on connecting; the counts read home (8388608 and 9532608) with the tube at home; the stop stops both axes; the park ends within 50 steps of home; picture and focuser as before. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in config.toml, the mount off and on at home, and the night goes on with that |
-| C2 | **Steps 2 to 6 passed 27 December ("Passed already"); 1 and 7 to 12 are owed.** The owner wants 2 to 6 filmed again properly (28 December): kit out and set up, `./ty indimount serve`, `./ty seccam point telescope` and a look at the picture, `./ty hometest --check`, then at their word `./ty hometest --film NAME`; rehearsed whole on the pretend mount, all 13 checks passed. **"This is home" on the mount**: steps 1 to 11 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step, each with its figures and the driver's log. The owner watches the mount; step 11 needs a hand on its lead |
-| C3 | **Everything as it should be for the night**: step 12 of that table | the counts read home with the tube at home, the park position is home, no syncs or alignment points |
+| C2 | **Passed 28 December, steps 1 to 11, at `ec33793`** ("Passed already"). **"This is home" on the mount**: steps 1 to 11 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step, each with its figures and the driver's log. The owner watches the mount; step 11 needs a hand on its lead |
+| C3 | **Owed: last, once S7 is done**, as its second run left home set half a degree out on purpose. **Everything as it should be for the night**: step 12 of that table | the counts read home with the tube at home, the park position is home, no syncs or alignment points |
 | C4 | **Stopped during a guide pulse**, after C2 and C3, on a build of its own: `~/kstars-dev/eqmod/candidate-abort-b34d130`, put in `config.toml` (`eqmod_driver`) for this test alone, then `./ty indimount serve`. The pulse and the stop are sent to the driver itself, as Set is in C2. Tracking, a west pulse of 1.5 s, stop during it, ten seconds watched; the same with a north one. First on `ec33793`, which should show the fault | on `ec33793` the RA count runs on after the stop; on the new build both counts stand still. The owner saw or heard it. Then back to `ec33793` |
 
 ## Needs stars
@@ -83,7 +83,7 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 
 | | Test | Hands | It passes when |
 |---|---|---|---|
-| S0 | **The night's first focus** (`./ty focus --auto`), which is also the first with the new focuser driver and the new ASTAP solving for real. If the camera is still cooling, start it anyway | none | Focus as usual: where it lands is what S1 is held against. A part-cooled camera is handed over at the temperature it has reached and taken back without warming (mended 26 December, not yet met for real) |
+| S0 | **Passed 28 December** ("Passed already"). **The night's first focus** (`./ty focus --auto`), which is also the first with the new focuser driver and the new ASTAP solving for real. If the camera is still cooling, start it anyway | none | Focus as usual: where it lands is what S1 is held against. A part-cooled camera is handed over at the temperature it has reached and taken back without warming (mended 26 December, not yet met for real) |
 | S1 | **Spoken focus by the motor** (`./ty ekosmount focus --sweep`) | none | **Dropped, 28 December, not passed**: the owner could not see what it was for, and they are right. The voice is for a person at the knob, and the number is KStars's own. The part of ours a sweep would try, the ring measure far out, was gone through by hand that night |
 | S2 | **Spoken focus, guide scope** (`./ty ekosmount focus --guide`) | the guide scope's focus | **Dropped, 28 December, not run**: the owner leaves the guide scope's focus alone. The request to KStars says it was not tried there |
 | S5 | **Spoken polar**, by the numbers said aloud | the bolts | **Passed 28 December** ("Passed already") |
@@ -93,7 +93,7 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 | S3 | **Learned bolts**, going straight on in the same run. Learn my mount, then half turns, left-right first (never learned yet) with **Dials** ticked and the printed dials; then up-down with **Dials** unticked, as those bolts have none. The number the dial really stopped at is what is entered. Then its turns by amount until it says both are good, and the bolts tightened | the bolts | The command judges it by Ekos's figures: both pairs learned in this run, each way; on each pair a turn by amount moved the mount by what the guide said, within a quarter, slack allowed for; at the end, after tightening, within 3' in all. Then S6 at once |
 | S3b | **What it learned, used again**: the next night the mount is set up, its ordinary polar alignment, `./ty ekosmount bolts` in the same build | the bolts | It has the mount and what it learned without being told, asks for no learning, and ends within 3' |
 | S3c | **Learned a second time**, on another night, `--learn --fresh`, from wherever the mount then is | the bolts | Both pairs again within a quarter of the first time. More than that is looked into before the software is blamed |
-| S7 | **True home**, four runs, each followed by `findhome`: "S7, run by run" below | none; the owner starts and watches the first, in the window of the branch offered | as written there |
+| S7 | **Begun 28 December, none counted yet** ("Passed already" says where it stands). **True home**, four runs, each followed by `findhome`: "S7, run by run" below | none; the owner starts and watches the first, in the window of the branch offered | as written there |
 | S8 | **A real session** on the new software, about 30 minutes of the night's own work: GoTo, one sync, tracking, 15 minutes guided by PHD2 from apt (2.6.14, tried on its simulator only), park, connect again. Step 13 of C2's table | none | The figures in that step: each has its own limit |
 
 **S7, run by run.** Before it: C2 passed on the named driver, polar aligned, the counts at home. Each run is one command, then the whole
@@ -219,6 +219,22 @@ the refusal both times; the script was put right, not the driver. Rain ended it 
 | `./ty boltsim --kept` | the mount and both boxes remembered after a restart |
 | `./ty boltsim --corrector` | the guide closes when a motorised corrector is switched on |
 
+28 December 2026, on the kit, between showers and in gusts:
+
+- **C2, "This is home", steps 1 to 11, at `ec33793`** (EQ3, controller 0107). Steps 2 to 6 again and on film, 01:15 to 01:18: all 13 checks passed
+  (`./ty hometest`). Steps 1 and 7 to 11, 03:00 to 03:06, the owner's hands on the switch and the lead: all 13 passed (`./ty leadtest`). Switched off,
+  it would not connect, and the driver gives no reason why; back on, the counts read home. The lead out: "tty read failed, check connection", and the same
+  counts once back. Set pressed with the lead out: refused, "Home was not set: the mount did not answer as it should", nothing changed. Set away from
+  home (81,191 and 51,778 steps): both counts home, no alignment points left, the old file renamed, park at the new home; still so after the driver was restarted. For the first
+  1 min 30 s of the lead test the lead was out at the mount's end only, which leaves the adapter on USB: the words said which lead and not which end.
+- **S0:** Ekos ended at 10656 (HFR 2.69) at 01:46, in gusts, and our check read 2.40. After the focus by ear the counts had moved, and Ekos ended at 11975 (2.56); our check there at
+  02:30, in a quieter minute, read 1.97 against the usual 1.93.
+- **S7, run 1 as found, 02:37 to 02:44**, by command and in `ours` (`e8de776`), so not the owner's own run by its button: home 1.08° out in RA and 1.24° in declination,
+  give or take 0.09°; set; 0.00° and 0.01° by its own check; parked. `findhome` after it, 03:09: +0.03° ± 0.04° and -0.01° ± 0.03°, eight places. **Inconclusive by the
+  rule:** the RA margin is over 0.03°, and four of the eight places were taken before cloud and the lead test, four after, with home set again twice between.
+- **S7, run 2, 03:13 to 03:17: broken off by cloud**, three places solved of eight. Home was left set 0.5° out on each axis, as put. Next: `./ty mount home`, a run without
+  `--put-out`, its `findhome` whole, then runs 2 to 4, each from home (`./ty mount home` before it, or it refuses).
+
 Earlier:
 
 27 December 2026, before the evening's changes: `ours` through the pretend sky after 143 of KStars's own tests (both pairs learned as
@@ -226,6 +242,6 @@ given, lined up to 0.6' and 0.9' in 15 turns; bolts then put at 9' and 12' read 
 
 The driver, that night, at commit `ec33793` (computer only, no mount): five drivers built with no warnings; `set_home.py`, 29 checks on each of the
 five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
-of `./ty indimount sim` (18); the picture for the manual. **On the mount so far: C1, and C2's steps 2 to 6** (above); the rest of C2, C3, S7 and S8 are owed. How to run them: [offering-to-indi.md](offering-to-indi.md).
+of `./ty indimount sim` (18); the picture for the manual. **On the mount so far: C1 and C2** (above); C3, S7 and S8 are owed. How to run them: [offering-to-indi.md](offering-to-indi.md).
 
 True home, 27 and 28 December (computer only): A2b, A2c, A2d and A2g, above. The commit is `78318a5` since the 28th: `df2bf80` with four lines of its tests changed, nothing of True home itself. KStars's full build had failed on three of them and the fourth would have stopped its test, as the quick build had lacked KStars's string settings; it has them now. The mount runs of 26 December were an earlier version.

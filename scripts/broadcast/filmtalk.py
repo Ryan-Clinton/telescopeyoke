@@ -16,6 +16,7 @@ at its first frame, read off the camera's own clock:
      "spoken": [["23:27:15.2", "What it said.", 3.1]],                subtitles only, and how long each lasts: the sound has it
      "voice": [["23:27:15.2", "What the laptop said aloud."]],       remade by the same voice where the film has no sound
      "log": [["23:27:55", "Pressed. It refused."]],                  the test's own lines, among the conversation under the name "Test log"
+                                                                     ("log_name" for another); with no "session", all the panel has
      "results": [["23:27:55", "Set: both counts home"]]}             put on the picture for a few seconds
 
 What the owner said is also a subtitle of its own on the picture, in their colour, at the moment they sent it and not when it was read
@@ -105,7 +106,8 @@ def placed(found, when):
 def talk_of(plan, found, tidy):
     """([(video second, entries on show)], [(video second, how long, the owner's own words)]): said when it was said, its pages turned at reading speed, all it had been before above it. What
     was said in a stretch that was cut goes up at the next one."""
-    path = conversation.session_file(plan["session"])
+    # No "session": the panel has the log alone (the owner, 28 December 2026: the talk beside a film of hands at work is irrelevant).
+    path = conversation.session_file(plan["session"]) if plan.get("session") else os.devnull
     if not path:
         raise SystemExit("no such session")
     owner = config.hardware().get("stream", {}).get("owner") or "Owner"
@@ -145,7 +147,7 @@ def talk_of(plan, found, tidy):
         for n, page in enumerate(parts, 1):
             if n > 1 and when >= until:
                 break
-            shown.append({"who": m["who"], "name": {"typed": owner, "log": "Test log"}.get(m["who"], "Claude"), "at": m["at"], "text": page, "part": n,
+            shown.append({"who": m["who"], "name": {"typed": owner, "log": plan.get("log_name", "Test log")}.get(m["who"], "Claude"), "at": m["at"], "text": page, "part": n,
                           "parts": len(parts), "lively": True})
             out.append((when, list(shown[-8:])))
             when += conversation.reading_s(page)

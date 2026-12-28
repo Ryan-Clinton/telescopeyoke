@@ -629,3 +629,16 @@ not a detection says so, and why.
   been tried on the sky. Three pictures over 40° cannot promise arcminutes: by calculation a quarter of an arcminute of tube shift at one of them
   moves the azimuth by up to 5'. That such a shift explains the two tools' difference (about 6.5') fits the figures and is not proven.
 - **Record:** [the whole account](development/bolt-guide.md); the run logs, private, under 2026-12-26 with the night's logs; the KStars changes are in a private repository, not yet offered to its developers.
+
+## "This is home" in EQMod, on the mount: 28 December 2026
+
+- **Evidence:** real mount, no stars needed.
+- **Question:** does our change to INDI's EQMod driver set home where the mount stands, without moving it, and does it hold when the power or the lead goes?
+- **How:** the driver at our commit `ec33793` (EQMod 1.8) on the EQ3 Pro over the EQDIR lead; `./ty hometest` (01:15 to 01:18) and `./ty leadtest`
+  (03:00 to 03:06), filmed, each rehearsed first on a pretend mount. The owner switched the mount off and on and pulled its lead out twice.
+- **Result:** 13 of 13 checks in each. Home set about 4° away with no motor started; refused while parked, tracking or slewing. Switched off and on, and with the lead
+  out and in, the counts read as before and nothing moved. Pressed with the lead out it was refused and changed nothing. The old alignment was cleared, the mount parked at the
+  new home, and a restarted driver remembered both.
+- **Limits:** one mount, one evening. The driver gives no reason when it cannot connect because the mount is off. Not tested: a stop during a guide pulse, a whole
+  session under the stars, another mount.
+- **Record:** [the test list](development/ekos-sky-test.md); the logs and films are kept on the owner's computer.
