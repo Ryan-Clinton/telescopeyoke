@@ -58,7 +58,8 @@ def blurred_stars(lum, bin_by=16):
     small = ndimage.gaussian_filter(small - ndimage.median_filter(small, size=61), 4)
     spread = np.median(np.abs(small - np.median(small))) * 1.4826 or 1.0
     peaks = (small == ndimage.maximum_filter(small, size=15)) & (small > np.median(small) + 5 * spread)
-    return int(peaks.sum())
+    # Not at the edges: a sky brightening to one side leaves a row of false ones there (28 December 2026: the lights flashed for cloud).
+    return int(peaks[4:-4, 4:-4].sum())
 
 
 class SkyCamera:
