@@ -9,7 +9,7 @@ test comes off this list.
 | Spoken | nothing: **both requests to KStars are open since 28 December**, the program's [!1935](https://invent.kde.org/education/kstars/-/merge_requests/1935) and the manual's [!38](https://invent.kde.org/documentation/kstars-docs-kde-org/-/merge_requests/38) | **Done 28 December** ("Passed already"): focus and polar by ear, and S6 after it |
 | Driver "this is home" | C5, on the commit that is sent | nothing: S8 is closed, and True home's runs (S7) are not the driver's |
 | Driver, stopped during a guide pulse | **nothing: C4 passed 28 December**, sent to INDI that day ([1455](https://github.com/indilib/indi-3rdparty/pull/1455)) | none |
-| True home | nothing | S7, then C3 |
+| True home | A2a again, at `c46f5b6` | S7, then C3 |
 | Drift | A1 | S4b (alone, as it is to be sent), S4, and S6 beside it |
 | Learned bolts | A1, A1b on the bolts alone, A3, B2 | S4, S3, S6, then S3b and S3c on later nights |
 | The updated software | none | S0, S8 |
@@ -38,7 +38,7 @@ where it is midnight now, so it runs at any hour.
 
 | | What | It passes when | State |
 |---|---|---|---|
-| A2a | The branch alone, the whole of KStars built, with the Align tests it had | it builds with no new warning; formatting checked; no failure, skipped tests counted apart | **Passed** 28 December, at `78318a5`: built; no warning from its files; the 15 changed source files in KStars's style; 11 test programs, 365 tests, none failed, none skipped. Again at `d7ce84f`: 366, none failed or skipped. **And at `e0cbff5`**, the version to be sent: built; 11 programs, 376 tests, none failed or skipped |
+| A2a | The branch alone, the whole of KStars built, with the Align tests it had | it builds with no new warning; formatting checked; no failure, skipped tests counted apart | **Passed** 28 December, at `78318a5`: built; no warning from its files; the 15 changed source files in KStars's style; 11 test programs, 365 tests, none failed, none skipped. Again at `d7ce84f`: 366, none failed or skipped. **And at `e0cbff5`**, the version to be sent: built; 11 programs, 376 tests, none failed or skipped. **Owed again at `c46f5b6`**, which waits for clouds: queued for the night of 28 December |
 | A2b | `testhomefit` | errors of home, cone and polar axis given to it come back; places that cannot settle home, or do not agree, are refused | **Passed** 28 December, at `78318a5`: 18, none failed, in KStars's own build |
 | A2c | `testtruehomerun`, and the same with each of 28 safeguards taken out | no failure; every one taken out is noticed | **Passed** 28 December, at `78318a5`: 80, none failed, in KStars's own build. At `d7ce84f`, built apart: 81, none failed, and 28 of 28 noticed |
 | A2d | `test_indihomeswitch` | a driver that can only set home gets its Set, and its answer | **Passed** 28 December, at `78318a5`: 10, none failed; it fails with the old lookup |
@@ -127,9 +127,8 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
   got three of eight, and the next gap began from none. Now, with too few places, it keeps them, looks at one missed place every two minutes, and measures the
   rest when that one solves (two hours at most, and the same for its check; Stop ends it). Mended the same night: `7088460` and `554e21c` took a place
   the mount had not reached for a clouded one, and would have sent a stuck mount there every two minutes for two hours. Now it does not wait then, and the two hours count the looks too:
-  **`c46f5b6`** on the branch to be sent (103 tests in `testtruehomerun`, 38 safeguards each caught by one), and the same True home files on `ours`.
-  **No run on these counts as one of the four**: they try the waiting and put home right. A mount that did not reach a place was waited with like a cloud, for up to two
-  hours, and the two hours left out the slews and solves between. Mended in **`c46f5b6`** on `true-home-to-send` and **`2267648`** on `ours`, the same True home files: the four runs are done on `2267648`, in `app-next`. Places are kept within a run, never from one run to the next: between them the mount could have been moved or switched off.
+  **`c46f5b6`** on the branch to be sent (103 tests in `testtruehomerun`, 38 safeguards each caught by one), and the same True home files on `ours`
+  (`2267648`). No run before these counts as one of the four, **which are done on them**. Places are kept within a run, never from one run to the next: between them the mount could have been moved or switched off.
 - **Putting home out** (`--put-out`): from home, by the motor counts. RA goes a degree too far east and comes back, so it ends turning west with its
   slack taken up. Then home is set there. The counts say how far the motor turned, never where the tube points, so what
   True Home should find is the put-out **plus what the last `findhome` left**. The record has both, with their signs. A run that
