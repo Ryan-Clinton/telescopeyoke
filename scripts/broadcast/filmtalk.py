@@ -23,8 +23,8 @@ at its first frame, read off the camera's own clock:
 
 What the owner said is also a subtitle of its own on the picture, in their colour, at the moment they sent it and not when it was read
 (they talk to it, and Claude can be busy: the owner, 27 December 2026). The words come from the session's file through the stream's own filter (conversation.py: no passwords, keys or accounts). A message goes
-up when it was said and turns its pages at reading speed; the next one said takes its place. Beside the plan: `film.mp4`, its subtitles
-as `film.srt` for YouTube, too. The film itself is never changed.
+up when it was said and turns its pages at reading speed; the next one said takes its place. Beside the plan: `film.mp4`. No
+subtitle file with it: a player lays it over the subtitles in the picture, and everything is there twice (the owner, 28 December 2026). The film itself is never changed.
 """
 import array
 import datetime
@@ -251,11 +251,6 @@ def make(fps, plan, film, folder, n, p, talk, own, voices, results):
     return out
 
 
-def stamp(t):
-    ms = round(t * 1000)
-    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
-
-
 def main(path, say=print):
     path = Path(path or "")
     if not path.is_file():
@@ -272,7 +267,7 @@ def main(path, say=print):
     say(f"{len(found)} parts, {int(length) // 60} min {int(length) % 60} s")
     talk, own = talk_of(plan, found, conversation.proofread)
     results = [(placed(found, at(plan, t)), words) for t, words in plan.get("results", []) if placed(found, at(plan, t)) is not None]
-    sound, voices, subtitles = array.array("h", bytes(2 * int(length * RATE))), [], []
+    sound, voices = array.array("h", bytes(2 * int(length * RATE))), []
     for t, words in plan.get("voice", []):
         when = placed(found, at(plan, t))
         if when is None:
@@ -282,17 +277,11 @@ def main(path, say=print):
         for k, v in enumerate(samples[:max(0, len(sound) - first)]):
             sound[first + k] = v
         voices.append((when, len(samples) / RATE, words))
-        subtitles.append((when, len(samples) / RATE + 0.8, f"Laptop: {words}"))
         say(f"  voice at {when:.1f} s, {len(samples) / RATE:.1f} s: {words}")
     for t, words, lasts in plan.get("spoken", []):          # in the film's own sound already
         when = placed(found, at(plan, t))
         if when is not None:
             voices.append((when, lasts, words))
-            subtitles.append((when, lasts + 0.8, f"Laptop: {words}"))
-    lines = sorted(subtitles + own)
-    lines = [(a, min(long, max(0.5, after[0] - a)), words) for (a, long, words), after in zip(lines, [*lines[1:], (1e9,)])]   # one at a time
-    (path.parent / "film.srt").write_text("\n".join(
-        f"{n}\n{stamp(a)} --> {stamp(a + long)}\n{words}\n" for n, (a, long, words) in enumerate(lines, 1)), encoding="utf-8")
     heard_in = [(film, at(plan, plan["starts"]))]
     if plan.get("laptop"):
         heard_in.append((path.parent / plan["laptop"][0], at(plan, plan["laptop"][1])))

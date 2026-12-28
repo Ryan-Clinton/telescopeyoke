@@ -237,7 +237,7 @@ Reporting a dip is a person's.
 `testmode.py on [--hours 6] [--why TEXT] | off | status` keeps the stream off air, with no YouTube sign-in codes or alerts: run `on` before any indoor or daytime test that takes camera frames. It always ends by itself. `calibrate.py` and `darktest.py` hold it for as long as they run.
 
 `stream.py edit PLAN.json` makes the edited video (`edit.mp4`) beside its plan; the recording is not changed. What the plan holds: the top of `broadcast/recut.py`.
-`stream.py film PLAN.json` makes `film.mp4` and `film.srt` beside its plan from a film of a test and a session's words; the film is not changed. What the plan holds: the top of `broadcast/filmtalk.py`.
+`stream.py film PLAN.json` makes `film.mp4` beside its plan from a film of a test and a session's words; the film is not changed. What the plan holds: the top of `broadcast/filmtalk.py`.
 `seccam.py record NAME` films with the security camera and its sound, the laptop's own beside it (`./ty bg ... --kind service`); `status` and `card` only read; `point` and `lights` change that camera and nothing on the telescope.
 `hometest.py --film NAME` MOVES THE MOUNT (3 degrees on each axis from home, and back, then parks); `--sim` uses EQMod's pretend mount, `--check` only looks. It writes `plan.json` for `stream.py film`. `voice.py "WORDS"` speaks through the laptop.
 `leadtest.py --film NAME` MOVES THE MOUNT too (4 degrees at most), and needs the owner's hands for the mount's switch and its USB lead; same options.
