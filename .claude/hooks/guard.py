@@ -23,6 +23,10 @@ starting, a timeout). The rules (docs/skills-and-agents.md):
 - tracked-jobs: a project command left running in the background (run in
   the background, nohup, setsid, a trailing &) goes through ./ty bg,
   unless policy.py calls it read-only (docs/job-reporting-spec.md).
+- lab-only: the bug hunter's shell and the bug checker's: one ./ty bughunt
+  lab on a folder in cache/upstream-hunt/, its script in a quoted
+  here-document, and nothing else on the line. The script runs in a sealed
+  box (scripts/bughunt.py), so no-motion does not read its words as commands.
 - small-focus: no focus.py sweep (--motor, --sweep, --measure-step).
   --measure-backlash is allowed from 19 November 2026, on the person's go:
   sized for the NEMA 17, 8 half-steps at a time, 512 at most, within
@@ -234,9 +238,32 @@ def no_inline_hardware(payload):
                       "mount, focuser or camera). Use or write a command, with its test.")
 
 
+# One lab run and nothing round it. The word is quoted, so the shell outside
+# expands nothing in the script.
+LAB = re.compile(r"\./ty bughunt lab (?P<tree>" + re.escape(UPSTREAM) + r"/[\w./-]+)(?P<rest>( --[a-z-]+ ([\w.-]+|\"[\w ,.:;?()/'-]*\"))*)"
+                 r" <<'(?P<word>[A-Z_]+)'\n(?P<script>.*?)\n(?P=word)\s*", re.S)
+
+
+def lab_run(command):
+    """Whether the whole command is one run in the sealed lab."""
+    m = LAB.fullmatch(command.strip())
+    return bool(m) and ".." not in m["tree"] and m["word"] not in m["script"].split("\n")
+
+
+def lab_only(payload):
+    if payload.get("tool_name") not in SHELL_TOOLS:
+        return
+    data = payload.get("tool_input") or {}
+    if data.get("run_in_background") or not lab_run(data.get("command", "")):
+        raise Refused(f"This agent's shell runs one thing: ./ty bughunt lab {UPSTREAM}/FOLDER --why \"the question\" <<'END', "
+                      f"the script, END on its own line. Not in the background, nothing before or after it.")
+
+
 def no_motion(payload):
     if not payload.get("agent_id") or payload.get("tool_name") not in SHELL_TOOLS:
         return
+    if lab_run(payload.get("tool_input", {}).get("command", "")):
+        return          # its script's words are not commands of this computer
     kind = policy.classify_text(payload.get("tool_input", {}).get("command", ""))
     if kind in ("hardware", "external"):
         raise Refused(f"A subagent never starts a physical action or reaches outside ({kind}): "
@@ -561,10 +588,10 @@ def procedure_first(payload):
 
 RULES = {"motion-lock": motion_lock, "no-inline-hardware": no_inline_hardware, "no-motion": no_motion,
          "no-self-kill": no_self_kill, "no-secrets-out": no_secrets_out, "small-focus": small_focus,
-         "read-only-bash": read_only_bash, "docs-only": docs_only, "upstream-only": upstream_only,
+         "read-only-bash": read_only_bash, "docs-only": docs_only, "upstream-only": upstream_only, "lab-only": lab_only,
          "tracked-jobs": tracked_jobs,
          "unfiltered-hardware-output": unfiltered_hardware_output, "procedure-first": procedure_first}
-AGENT_RULES = {"read-only-bash", "docs-only", "upstream-only"}
+AGENT_RULES = {"read-only-bash", "docs-only", "upstream-only", "lab-only"}
 
 
 EVERY_SESSION = ("motion-lock", "no-inline-hardware", "no-motion", "no-self-kill", "no-secrets-out", "small-focus",

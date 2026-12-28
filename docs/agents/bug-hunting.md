@@ -1,6 +1,9 @@
 # Looking for bugs in other people's astronomy software
 
-For the main session and for `astro-bug-hunter`, which reads the second part.
+For the main session, and for `astro-bug-hunter` and `bug-checker`, which read
+from "Where a hunt starts" on. The main session prepares the source, chooses
+the area and the starting question, and keeps the ledger; the hunter reads and
+tests; a fresh checker tries to prove each finding wrong; the owner decides.
 
 ## The main session's part
 
@@ -26,14 +29,14 @@ things: worth it for the ones that matter, not for all.
 
 **After.** The report is a set of leads. For each one:
 
-1. A fresh agent that has not seen the hunt gets the finding and the source, and
-   is asked whether it is real and whether it matters, and to say what would
-   make it false. Then read the lines yourself, and look for it upstream again,
-   by its symptom.
+1. Keep it in the ledger at once, the ideas given up too (below).
+   `bug-checker`, which has not seen the hunt, gets the finding and the source.
+   One checker: five votes were hardly better than one in KNighter (below). Then
+   read the lines yourself, and look for it upstream again, by its symptom.
 2. Anything marked PRIVATE goes only to the project's private channel (its
    `SECURITY.md`), on the owner's go. This repository is public: it is not
    written in a commit, a doc, an issue, the site or a shared log.
-3. Reproduce it: a fake device, a stub of the SDK, the simulators, or a
+3. Reproduce it, in the lab where it can be: a fake device, a stub of the SDK, the simulators, or a
    picture with known values. Then the real device where it depends on one.
    Say which of these was done; "read" is not "reproduced". Memory and thread
    faults are run under AddressSanitizer or ThreadSanitizer, which settle them;
@@ -42,17 +45,113 @@ things: worth it for the ones that matter, not for all.
    [offering-to-indi.md](../development/offering-to-indi.md) and
    [offering-to-kstars.md](../development/offering-to-kstars.md).
 
-Findings stay in `cache/upstream-hunt/` until they are reported.
+**How long.** Tokens, lab minutes and the number of looks are set for each hunt
+and said at its start; none is a limit on findings. Go on while a look brings
+new evidence or leaves a question that can be tested. Stop when the question is
+answered, when something named blocks it, or when looks add nothing. Out of
+budget is "unfinished", never "clean". A hunt costs a lot (250,000 to 350,000
+tokens each on 28 December 2026): several at once, or a benchmark, is the
+owner's to agree first.
 
-The ranking, one area to a run, the second agent and running the code to settle
-it are Anthropic's published way of working for security bugs
-(<https://www.anthropic.com/research/mythos-preview>, 7 April 2026). Theirs took
-hundreds to a thousand runs a project with a model that is not generally
-available, so its results are not to be expected here.
+## The lab
+
+`./ty bughunt lab FOLDER --why "..."` runs a script on the source in a box with
+no network, no device, no home folder and no other process (bubblewrap), under
+caps on memory, processor, processes, disk and time (systemd). `./ty bughunt
+check` tries to get out and over each cap; no run starts until it has passed for
+this version of the lab, bwrap, systemd and the kernel, nor while something
+drives the mount or camera. Each run is kept in `cache/bug-lab/RUN`: script,
+output, source commit and hash, compiler, seed, limits, exit code. A shared
+kernel is still shared: it keeps faulty code away from the telescope and the
+owner's files, and is not for running known malware.
+
+KStars whole has not been built in it. INDI's drivers build against the
+installed libindi, or against its source if that is in the folder.
+
+## The ledger
+
+`cache/bug-ledger/ledger.jsonl`, one line for each thing said, never changed or
+taken out. Make `cache/bug-ledger` a link into a private repository to have it
+backed up. What an attacker could use goes in `cache/bug-ledger-private` only
+(`note --private`), a different repository.
+
+    ./ty bughunt note cache/upstream-hunt/NAME < entries.json
+    ./ty bughunt mark B7 agrees --by checker --why "..."
+    ./ty bughunt list    ./ty bughunt show B7
+    ./ty bughunt stale PROJECT cache/upstream-hunt/NEWER
+
+An entry has `title`, `project`, `commit`, `status`, `why` and `files` (each file
+the reasoning needs, base classes and headers too), and as wanted `mode`, `where`,
+`rests_on`, `depends` (an SDK version, a standard), `security`. `stale` compares
+those files with a newer source and marks what moved "recheck", rejected ideas
+too: a reason for giving up may have gone. Keep the same folder layout.
+
+| Who | May say |
+|---|---|
+| hunter | idea, supported, rejected |
+| lab | reproduced, not reproduced (with its run) |
+| checker | agrees, disagrees, unsure |
+| main session | duplicate, blocked, recheck, unfinished |
+| owner | pursue, park, send (in the owner's words) |
+| upstream | accepted, declined |
+
+Reproduced on a fake device is not proven on the real one: say which.
+
+## Where the method comes from
+
+| What | From | Its limits |
+|---|---|---|
+| Reading, and running its own tests: 11 of 21 old logic bugs with no hint, fuzzing with generated checks and symbolic execution none; 20 to 21 when told the rule that was broken | [Anthropic, 2 December 2026](https://www.anthropic.com/research/finding-logic-bugs) | another model, general software |
+| A sealed container, files ranked, one area to a run, a last agent asked whether it is real | [Anthropic, Mythos](https://www.anthropic.com/research/mythos-preview) | mostly memory bugs; hundreds of runs a project |
+| Starting from a past fix | [Big Sleep](https://projectzero.google/2024/10/from-naptime-to-big-sleep.html) | one published success |
+| A pattern tried on the code before and after its fix; five votes no better than one | [KNighter](https://arxiv.org/abs/2503.09002) | 32% false alarms left |
+| Rules taken from what the code or its documents claim | [Property-based testing](https://arxiv.org/abs/2510.09907) | Python; 56% of 50 reports valid |
+| Several separate looks | [Naptime](https://projectzero.google/2024/06/project-naptime.html) | older models, made-up puzzles |
+| Small areas | [Heelan](https://sean.heelan.io/2025/05/22/how-i-used-o3-to-find-cve-2025-37899-a-remote-zeroday-vulnerability-in-the-linux-kernels-smb-implementation/) | one bug |
+
+Our own, and not shown to help yet: the sky's rules below, fake devices, tracing
+between programs, reopening by files, the reasons to go on or stop.
 
 **Checking the agent.** Give it a component as it was just before a fix, with
 nothing later than that in the folder, and see whether it finds what was fixed;
 then the same component after the fix. The results are at the end of this page.
+
+## Where a hunt starts
+
+One of these, given with the component. It is a place to begin, not a fence.
+
+- **Discovery.** One thing a user does (expose, cool, park), followed whole.
+- **Variant.** One past fix. Say the mistake in a sentence that would find it
+  elsewhere; check that sentence against the code before the fix (it must
+  match) and after (it must not); then look for it in the siblings.
+- **Invariant.** One rule from the next section, or one the code, its header or
+  its manual claims. Where is it broken?
+- **Cross-component.** One value or state that passes between two programs: its
+  unit, frame, time, and who believes what when one restarts.
+- **Regression.** The recent changes: what did each assume that is not so?
+- **Neglected.** Old code with no test that is still used: old mounts, rare
+  cameras, the southern sky.
+- **Data integrity.** One saved value, against what really happened.
+
+## Rules the software must keep
+
+A rule finds bugs only if it is true. Before it counts against anyone's code,
+write down its source, when it applies, and its tolerance with the reason for
+that number; then show that a trusted reference keeps it (ERFA for the sky) and
+that a fault put in on purpose breaks it. A rule the code never claimed is a
+question for its authors, not a bug.
+
+| Rule | Holds when | Compare by |
+|---|---|---|
+| There and back again gives the same place | same time, site, frame and weather; refraction near the horizon is undone only roughly | angle on the sky, never RA (it means little near the pole) |
+| Two stars keep their separation | the change is a rotation (precession, nutation, the Earth turning); not across aberration, refraction or proper motion | the reference's own accuracy |
+| Going direct equals going by way of a third frame | both ways name the same frame, equator and time | as above |
+| Sidereal time gains 236.555 s a day on the clock | UT1 days; UTC steps at a leap second | the code's claimed accuracy |
+| Adding 360° or 24 h changes nothing | every angle, hour angle and average of angles | exact, but for rounding |
+| What is read back is what was written | FITS integers with BZERO and BSCALE; not lossy compression | exact |
+| The header says what the camera did | after a refused, changed or aborted setting too | exact, or the camera's own step |
+| Ok means the device has done it | every property that goes Busy | the device's reported state |
+| Doing it twice is doing it once | stop, abort, park, disconnect | the same end state |
 
 ## Faults this software really has
 

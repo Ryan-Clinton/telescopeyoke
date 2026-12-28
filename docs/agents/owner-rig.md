@@ -341,3 +341,9 @@ motor turned and the knob did not, so focus was by hand with the spoken aid.
   of the frame (the focus run of 20 November): for Gary.
 - **Stacking**: the desktop has no Python for `restack.py --on desktop`
   yet: stack on the laptop.
+
+## The bug hunt's ledgers
+
+`cache/bug-ledger` is a link to `~/telescopeyoke-logs/bug-hunting`, and
+`cache/bug-ledger-private` to `~/bug-ledger-private`: both private repositories,
+committed and pushed after each change (`docs/agents/bug-hunting.md`).

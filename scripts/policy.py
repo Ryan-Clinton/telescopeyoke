@@ -130,6 +130,7 @@ COMMANDS = {
     "kstarswindow.py": ("read_only", {}, {}),   # no command: presses the buttons of a pretend run's KStars
     "kstarsdev.py": ("local_write", {}, {}),     # builds our own copy of KStars in ~/kstars-dev; no device
     "ekosmount.py": ("hardware", {"--sim": "local_write"}, {}),   # Ekos's slew and centring, our own KStars's bolt guide and True home on the real mount (--sim: none)
+    "bughunt.py": ("local_write", {}, {}),       # the bug hunt's sealed lab (no device, no network in it) and its ledger
     "boltsim.py": ("local_write", {}, {}),       # our own KStars's bolt guide on simulators, in ekospolar.py's sealed network
     "companion.py": ("read_only", {"watch": "local_write"}, {}),   # reads another program's frames; touches no device
     "newhardware.py": ("read_only", {"--probe": "hardware", "--known": "local_write", "--watch": "local_write"}, {}),
