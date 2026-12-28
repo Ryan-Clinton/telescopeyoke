@@ -38,7 +38,7 @@ def inside(*argv):
     """The command that runs `argv` in the SDK, among the libraries built for it. It ends with whatever started it: on 27 December
     2026 builds that had been stopped left their compilers running, 20 at once, and the laptop ran out of memory."""
     return ["flatpak", "build", "--die-with-parent", f"--filesystem={HOME}", f"--env=TMPDIR={TMP}",
-            f"--env=CCACHE_DIR={HOME / 'ccache'}", "--env=CCACHE_MAXSIZE=5G", "--env=LD_LIBRARY_PATH=/app/lib",
+            f"--env=CCACHE_DIR={HOME / 'ccache'}", "--env=CCACHE_MAXSIZE=3G", "--env=LD_LIBRARY_PATH=/app/lib",
             "--env=PKG_CONFIG_PATH=/app/lib/pkgconfig:/app/share/pkgconfig", str(APP), *argv]
 
 
