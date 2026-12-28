@@ -103,10 +103,12 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 | Run | Command | It passes when |
 |---|---|---|
 | 1, as found | `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --window`: the owner presses True Home and Start, and watches it to the end. KStars takes no feature its maintainer has not tried, so this one is theirs. The others need nobody | "Done", parked, and `findhome` as below |
-| 2 | `./ty ekosmount home --put-out 0.5 0.5` | also: before setting, it found the put-out within 0.1° on each axis |
-| 3 | `./ty ekosmount home --put-out -0.5 -0.5` | the same |
-| 4, measure only | `./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
+| 2 | `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --put-out 0.5 0.5` | also: before setting, it found the put-out within 0.1° on each axis |
+| 3 | `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --put-out -0.5 -0.5` | the same |
+| 4, measure only | `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
 
+- **All four on `app-home`**, which is the branch to be sent (`78318a5`). The KStars the telescope runs (`~/kstars-dev/app`, `e8de776`) has
+  True home as it was before its steps were given a class of their own, so what it does says nothing of the version offered.
 - **Putting home out** (`--put-out`): from home, by the motor counts. RA goes a degree too far east and comes back, so it ends turning west with its
   slack taken up. Then home is set there. The counts say how far the motor turned, never where the tube points, so what
   True Home should find is the put-out **plus what the last `findhome` left**. The record has both, with their signs. A run that
@@ -230,10 +232,10 @@ the refusal both times; the script was put right, not the driver. Rain ended it 
 - **S0:** Ekos ended at 10656 (HFR 2.69) at 01:46, in gusts, and our check read 2.40. After the focus by ear the counts had moved, and Ekos ended at 11975 (2.56); our check there at
   02:30, in a quieter minute, read 1.97 against the usual 1.93.
 - **S7, run 1 as found, 02:37 to 02:44**, by command and in `ours` (`e8de776`), so not the owner's own run by its button: home 1.08° out in RA and 1.24° in declination,
-  give or take 0.09°; set; 0.00° and 0.01° by its own check; parked. `findhome` after it, 03:09: +0.03° ± 0.04° and -0.01° ± 0.03°, eight places. **Inconclusive by the
-  rule:** the RA margin is over 0.03°, and four of the eight places were taken before cloud and the lead test, four after, with home set again twice between.
+  give or take 0.09°; set; 0.00° and 0.01° by its own check; parked. `findhome` after it, 03:09: +0.03° ± 0.04° and -0.01° ± 0.03°, eight places. **It cannot count for the version offered**, as
+  that build has the older True home, and it is inconclusive by the rule too: the RA margin is over 0.03°, and four of the eight places were taken before cloud and the lead test, four after, with home set again twice between.
 - **S7, run 2, 03:13 to 03:17: broken off by cloud**, three places solved of eight. Home was left set 0.5° out on each axis, as put. Next: `./ty mount home`, a run without
-  `--put-out`, its `findhome` whole, then runs 2 to 4, each from home (`./ty mount home` before it, or it refuses).
+  `--put-out` on `app-home`, its `findhome` whole, then runs 1 to 4, each from home (`./ty mount home` before it, or it refuses).
 
 Earlier:
 
