@@ -17,6 +17,7 @@ that night has not had yet, so calling it again is harmless.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -91,7 +92,11 @@ def posted(date, fetch=None):
         with urllib.request.urlopen(asked, timeout=20) as answer:
             return answer.status == 200
     kept = diary()
-    for f in sorted(Path(kept["entries"]).expanduser().glob(f"{date}-*.md")) if kept else []:
+    # Named by its night, or by the day after with the night in its header (`night = 2026-12-27`).
+    said = re.compile(rf"^night\s*[=:]\s*[\"']?{re.escape(date)}\b", re.M)
+    for f in sorted(Path(kept["entries"]).expanduser().glob("*.md")) if kept else []:
+        if not f.name.startswith(f"{date}-") and not said.search(f.read_text(encoding="utf-8")[:4000]):
+            continue
         url = kept["page"].replace("{name}", f.stem)
         try:
             if (fetch or get)(url):
