@@ -28,6 +28,8 @@ import signal
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
 from datetime import datetime
 
 import config
@@ -117,6 +119,37 @@ def card(cam):
     return out
 
 
+def card_format(cam):
+    """Erases the card, for good, and waits for the camera to take it back into use."""
+    disk = cam._call("GetHddInfo", {})["value"]["HddInfo"][0]
+    say(f"formatting the memory card, {disk['size']} of {disk['capacity']} MB free before")
+    try:
+        cam._call("Format", {"HddInfo": {"id": [disk["number"]]}})
+    except OSError as e:                        # it may answer only when it is done
+        say(f"no answer yet: {cam.safe(e)}")
+    for _ in range(18):
+        time.sleep(5)
+        try:
+            disk = cam._call("GetHddInfo", {})["value"]["HddInfo"][0]
+        except (OSError, RuntimeError, IndexError):
+            continue
+        if disk.get("format") and disk.get("mount") and disk["size"] > 0.9 * disk["capacity"]:
+            say(f"formatted: {disk['size']} of {disk['capacity']} MB free")
+            return True
+    say(f"NOT formatted after 90 s: {disk}")
+    return False
+
+
+def fetch(cam, name):
+    """A film copied off the card to DATA/gearcam/card/."""
+    path = config.DATA / "gearcam" / "card" / name.replace("/", "_")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    query = urllib.parse.urlencode({"cmd": "Download", "source": name, "output": path.name, "token": cam.token})
+    with urllib.request.urlopen(f"https://{cam.host}/cgi-bin/api.cgi?{query}", context=reolink._CTX, timeout=30) as answer, path.open("wb") as f:
+        shutil.copyfileobj(answer, f)
+    return path
+
+
 def card_test(cam, secs=40):
     """Has the camera record to its card for `secs`, puts its settings back, and looks for the film. True when it is there."""
     rec = cam._call("GetRecV20", {"channel": 0})["value"]["Rec"]
@@ -144,8 +177,19 @@ def card_test(cam, secs=40):
     say(f"films listed for today: {len(files)}; free space {free} MB before, {now} MB after")
     for f in files:
         say(f"  {f.get('name')}  {int(f.get('size', 0)) / 1e6:.1f} MB")
-    say("the card WORKS" if files else "the card does NOT work: nothing was kept")
-    return bool(files)
+    if not files:
+        say("the card does NOT work: nothing was kept")
+        return False
+    try:
+        path = fetch(cam, files[-1]["name"])
+        got = streams(path)
+        say(f"copied off it: {path}, picture {got['video']} s, sound {got['audio']} s")
+        good = got["video"] > 0
+    except OSError as e:
+        say(f"it is listed but could not be copied: {cam.safe(e)}")
+        good = False
+    say("the card WORKS" if good else "the card keeps films, but this one could not be played")
+    return good
 
 
 def film(cam, out, secs, light=False, stream="main", laptop=True):
@@ -255,6 +299,7 @@ def main(argv=None):
     for name in ("status", "look"):
         sub.add_parser(name)
     sub.add_parser("card").add_argument("--test", action="store_true", help="record to it for 40 s and look for the film")
+    sub.choices["card"].add_argument("--format", action="store_true", help="ERASE it, on the owner's word only; then --test")
     sub.add_parser("point").add_argument("where", help="a framing's name, or enough of it")
     sub.add_parser("lights").add_argument("to", choices=("on", "off", "lock", "unlock"))
     r = sub.add_parser("record")
@@ -273,7 +318,9 @@ def main(argv=None):
     with reolink.Camera() as cam:
         if args.cmd == "look":
             say(str(picture(cam)))
-        elif args.cmd == "card" and args.test:
+        elif args.cmd == "card" and (args.test or args.format):
+            if args.format and not card_format(cam):
+                return 1
             return 0 if card_test(cam) else 1
         elif args.cmd == "card":
             say("\n".join(card(cam)))
