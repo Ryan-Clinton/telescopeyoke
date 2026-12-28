@@ -8,6 +8,7 @@ at its first frame, read off the camera's own clock:
      "title": "...", "session": "ID", "hide": ["words of a message not to show"], "say_instead": {"as typed": "as shown"},
      "pieces": [{"from": "23:26:10", "to": "23:26:50"}, {"card": ["TITLE", "line", "line"], "seconds": 8},
                 {"from": "23:32:00", "to": "23:33:20", "speed": 2}],
+     "laptop": ["../laptop.wav", "23:25:56"],                        what the laptop played, and when that file began (seccam.py keeps it)
      "voice": [["23:27:15.2", "What the laptop said aloud."]],       remade by the same voice where the film has no sound
      "results": [["23:27:55", "Set: both counts home"]]}             put on the picture for a few seconds
 
@@ -278,11 +279,14 @@ def main(path, say=print):
         say(f"  voice at {when:.1f} s, {len(samples) / RATE:.1f} s: {words}")
     (path.parent / "film.srt").write_text("\n".join(
         f"{n}\n{stamp(a)} --> {stamp(a + long)}\n{words}\n" for n, (a, long, words) in enumerate(sorted(subtitles + own), 1)), encoding="utf-8")
-    for p in found:
-        # The film's own sound, where it has any and it is not sped up.
+    heard_in = [(film, at(plan, plan["starts"]))]
+    if plan.get("laptop"):
+        heard_in.append((path.parent / plan["laptop"][0], at(plan, plan["laptop"][1])))
+    # The film's own sound and the laptop's, where there is any and it is not sped up.
+    for p, (kept, began) in ((p, h) for p in found for h in heard_in):
         if p.get("speed") == 1:
-            got = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-ss", f"{p['from'] - at(plan, plan['starts']):.3f}", "-t",
-                                  f"{p['length']:.3f}", "-i", str(film), "-vn", "-f", "s16le", "-ac", "1", "-ar", str(RATE), "-"],
+            got = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-ss", f"{p['from'] - began:.3f}", "-t",
+                                  f"{p['length']:.3f}", "-i", str(kept), "-vn", "-f", "s16le", "-ac", "1", "-ar", str(RATE), "-"],
                                  capture_output=True).stdout
             heard, first = array.array("h", got[:len(got) // 2 * 2]), int(p["start"] * RATE)
             for k, v in enumerate(heard[:max(0, len(sound) - first)]):
