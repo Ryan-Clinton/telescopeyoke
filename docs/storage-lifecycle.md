@@ -37,7 +37,7 @@ Room freed on one disk is not room on another, so each is forecast and reclaimed
 |---|---:|---:|---|---|
 | Laptop, internal | 61 GB | 50 GB | a staging disk: emptied every hour | KStars builds, up to about 10 GB |
 | Laptop, storage | about 430 GB | 100 GB | about 4 months: **the first to fill** | cloudy rejects 32 GB, single frames compressed 13 GB, demo and working files 10 to 20 GB |
-| Desktop D: | about 570 GB once today's copy is in | 100 GB | about 6 months, and shared | Moon videos 40, Dec captures up to 35, the November dump up to 45, cloudy rejects 32, compression about 20 |
+| Desktop D: | about 570 GB once today's copy is in | 100 GB | about 6 months, and shared | Moon videos 40, Dec captures up to 35, the November dump up to 45, cloudy rejects 32, compression about 13 |
 | Desktop Linux disk (on C:) | about 330 GB | 100 GB | not used by the archive | old research about 200, Dec captures up to 35 |
 
 So the 340 to 440 GB is not four to six more months of observing: over half of it is on the desktop's Linux disk, which holds no
@@ -57,13 +57,33 @@ Lossless only; each sample was read back and matched exactly.
 |---|---|---|---|
 | Raw session frames, 205 GB | already lossless (Rice) | 100% | no: nothing left to gain |
 | Single frames, 17.7 GB, saved plain | 16-bit | 23% (8 files, 6 to 57%) | **yes: about 13 GB on each disk that holds them**, and save new ones compressed |
-| Stacks, finished pictures and mosaics, about 28 GB | 32-bit | 66 to 76% | yes, once finished: about 8 GB a copy; the tools that open them checked first |
+| Stacks, finished pictures and mosaics, about 28 GB | 32-bit | 66 to 76% | **not for now**: about 8 GB a copy, against 26 places in the code that would read a packed stack's header as empty (below) |
 | Dark masters | 32-bit | 46% (FITS), 35% (zstd) | small, and read every night: left |
 | Dec captures, 70 GB | plain arrays | 34 to 42% | yes for the runs that are kept |
 | Research arrays (`freetools/stars`) | already packed | 83% | no: a question of keeping, not packing |
 | Text logs, 21 MB | | | no: too small to matter |
 
-About 40 to 50 GB across every copy, besides the Dec captures. It helps, and it does not solve it: nine tenths of the frames are already packed.
+About 25 to 30 GB across every copy, besides the Dec captures. It helps, and it does not solve it.
+
+**It does not change the forecast.** The 80 GB a month is raw session frames, and those are packed as they are saved (`stacking.save_light`): all 137
+of the 14,664 on the laptop whose headers were read, at random, were packed. The 61 to 94% saved on single frames applies to about 7 GB a month, so packing them gives
+about 5 GB a month and 13 GB once: one to two weeks more on the laptop's storage disk, not a doubling. Room comes from keeping less.
+
+**What packing does to a file** (one single frame and two stacks; settings `-r` for 16-bit, `-g2 -q 0` for 32-bit. Without `-q 0`, 32-bit packing is lossy):
+
+| Check | Result |
+|---|---|
+| Pixels, packed and unpacked | the same, bit for bit |
+| Keywords, history and comments | all kept. The unpacked file is not byte-identical, so a manifest needs the packed file's own checksum |
+| Astropy, pixels | the same, with no change to the code |
+| Astropy, header | **`getheader(file)` returns an empty header and no error**: the image is in extension 1. 26 calls do this, among them the filter of a stack in the nova search. This is why stacks stay plain |
+| Siril 1.4.5 | opens both; the pixels it saves are the same |
+| ASTAP's command line | **does not read them.** Our solver is unaffected: `solve.py` hands it a plain temporary copy |
+| Photometry, stacking | unaffected: they read session frames, which have always been in this format |
+| Killed part way (three times) | the source is whole, but a broken file is left under the output name; `funpack -t` refuses it |
+
+So a single frame is packed under a temporary name, read back against the original, and only then renamed over it, as `save_light` does. fpack's own
+replace-in-place options (`-F`, `-D`) are not used.
 
 ## The classes
 
@@ -116,6 +136,9 @@ A subsystem of its own (`lifecycle.py` and its table), beside the mover and the 
 - **Prove what is kept.** The backup already reads a thirtieth of its library each day against its checksums. Added: a sample is opened and used, a frame calibrated and
   a stack loaded, from the archive's copy, each month. A matching checksum says it is unchanged, not that it can be used.
 - **Make less.** The night's plan counts gigabytes beside minutes. A run's cloudy frames are judged the next day, while the reason is fresh.
+- **Send less.** The daily copy takes every large file, by rule, so class 6 goes to the desktop too: of 104 GB in its library, `demo` is 4 GB and
+  `cache` 17 GB, some of it evidence. Once sets have classes, the copy asks the class and leaves class 6 behind.
+- **Check the result.** Each reclaim says what it expected to free and what the disk shows afterwards; a difference over a tenth is a fault to look into.
 - **Report** one line in the evening's briefing. The owner is asked only when everything allowed has been done and a disk is still short.
 
 ## How we will know it works
@@ -160,7 +183,7 @@ and checking is `sha256sum`'s; the lines are the rules and the order of steps.
 
 | Tool | Licence | Found | Decision |
 |---|---|---|---|
-| **fpack** (cfitsio) | free, packaged; already on the laptop | Single frames 6 to 39%, stacks 73 to 75% (`-g2 -q 0`; plain `-g` 84 to 85%), all read back the same. `-O` keeps the `.fits` name, so nothing that looks for `*.fits` changes. Raw frames are already in this format | **use it** for all the compression |
+| **fpack** (cfitsio) | free, packaged; already on the laptop | Single frames 6 to 39%, stacks 73 to 75% (`-g2 -q 0`; plain `-g` 84 to 85%), all read back the same. `-O` keeps the `.fits` name, so nothing that looks for `*.fits` changes. Raw frames are already in this format | **use it** for single frames, old and new |
 | **rmlint** | GPL-3, packaged | Right on one session of the dump (44 duplicates, 0.63 GB). It reports and writes a script, and removes nothing itself. It reads both sides, 32 MB/s on D:, so about 75 minutes for the dump | **use it to report**, where no checksums exist (old research, Dec captures, renamed copies). Where the backup's manifests exist, `diskkeep.py` needs only the one side to find a twin. Removal stays with `diskkeep.py`, which reads both again |
 | **rsync, `sha256sum`** | in use | | **keep.** rclone would replace them with the same thing, and gains only if a cloud copy is ever wanted |
 | **git-annex** | AGPL-3, packaged | It refused to drop a frame with too few copies, as claimed. But a frame moved to the storage disk **no longer opens at its path** (a dead link; or, unlocked, a small text file in its place), where today's link does. Each disk is its own repository, so every reader would have to fetch first. Adding on D: ran at 13 MB/s, about 6 hours for what is there, and turned frames that the picture pipeline shares read-only | **no.** Its one gain here is the copy count before a removal, which `diskkeep.py` already proves by reading both files. Looked at again if there is a third place for the data |
@@ -183,7 +206,7 @@ rsync and `diskkeep.py`'s proved removal, and has no compressor, duplicate finde
 ## Order of building
 
 1. The records and classes for everything that exists now, the forecast for each disk, and a report. It deletes nothing.
-2. Compression (fpack) of single frames and finished stacks, old copy removed only once the new one has been read back the same.
+2. Compression (fpack) of single frames, old ones by day and new ones as they are saved; the plain copy replaced only once the packed one has been read back the same.
 3. The holds, the holding folder and its log, with the tests above.
 4. Reclaiming proved duplicates and class 6; then 5; then 4 and 3; then second copies of 2b.
 5. The line in the briefing, and the measures.
