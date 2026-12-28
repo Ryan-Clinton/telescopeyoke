@@ -185,6 +185,11 @@ def link(to=None):
     return 0
 
 
+class Held(Refusal):
+    """MOUNT_IN_USE from claim(): another command is moving the mount and this
+    one never did, so its own clean-up has nothing to stop (Mount.stop)."""
+
+
 def claim(what=None):
     """Hold the mount for this process and its children, or refuse with
     MOUNT_IN_USE when another process holds it."""
@@ -195,9 +200,9 @@ def claim(what=None):
             return
         if held:
             since = time.strftime("%H:%M", time.localtime(held.get("since", 0)))
-            raise Refusal("MOUNT_IN_USE", f"The mount is being commanded by {held.get('what', 'another command')} "
-                          f"(process {held['pid']}, since {since}): let it finish or stop it first. "
-                          "./ty mount stop always works.")
+            raise Held("MOUNT_IN_USE", f"The mount is being commanded by {held.get('what', 'another command')} "
+                       f"(process {held['pid']}, since {since}): let it finish or stop it first. "
+                       "./ty mount stop always works.")
         what = what or " ".join([Path(sys.argv[0]).name, *sys.argv[1:]])
         records.write(OWNER_FILE, {"pid": os.getpid(), "argv": _command_of(os.getpid()),
                                    "what": what, "since": time.time()}, indent=None)
@@ -692,7 +697,15 @@ class Mount:
     def stop(self):
         """Every way the mount can be moving, stopped. Each part is tried
         whichever of the others fails, and the first failure is raised after
-        all of them, so one refused command never leaves a motor running."""
+        all of them, so one refused command never leaves a motor running.
+
+        Called to clean up after this command was itself refused the mount
+        (Held), it sends nothing: what is moving is the other command's. 28
+        December 2026: a queued `mount home`, refused during the emergency
+        park, stopped the park. A stop somebody asks for is never inside
+        that refusal, so it always goes out."""
+        if isinstance(sys.exc_info()[1], Held):
+            return
         # The Dec creep is the handset's other kind of rate (mode 3): whether
         # a fixed rate of 0 also ends it is not known, so it is ended itself,
         # as home() does before a seek. Tracking goes off too, as without a
@@ -1307,6 +1320,7 @@ class Mount:
 
     @activity.during("Parking", "at home")
     def home(self):
+        self.may_move()     # first: tracking off and creep off reach a mount another command is moving
         self.tracking(False)
         self.dec_creep(0)   # a drift correction left running would fight the seek
         with self.watching(), self.stopped_if_it_fails():

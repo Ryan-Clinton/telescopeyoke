@@ -125,6 +125,19 @@ def test_parked_mount_refused_not_unparked():
     assert hand.sent == []
 
 
+def test_a_park_stopped_by_something_else_is_said_at_once(monkeypatch):
+    monkeypatch.setattr(indimount, "PARK_LOST_S", 0.1)
+    p = props()
+    hand = handset(p)
+    hand._set = lambda name, **items: p[(DEV, "TELESCOPE_PARK")].update(state="Busy")
+    looks = iter([None] * 5)
+    hand.c.pump = lambda s: next(looks, 0) is None or p[(DEV, "TELESCOPE_PARK")].update(state="Idle")
+    began = time.monotonic()
+    with pytest.raises(Refusal, match="stopped before the mount was home"):
+        hand.go_home(timeout=30)
+    assert time.monotonic() - began < 2
+
+
 class LimitsDriver(FakeClient):
     """EQMod's list of limits as scope-limits.cpp keeps it, or forgetting a point."""
 

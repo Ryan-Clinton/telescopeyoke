@@ -78,6 +78,45 @@ def test_a_move_home_that_fails_is_tried_once_more_then_said(monkeypatch):
     assert len(tries) == 2 and "NOT parked" in sent[0]
 
 
+@pytest.mark.parametrize("asked_for,stopped", [(False, []), (True, ["M"])])
+def test_a_command_refused_the_mount_never_stops_the_one_that_has_it(monkeypatch, tmp_path, asked_for, stopped):
+    """28 December 2026, 05:36: a queued `mount home`, refused, stopped the emergency park."""
+    monkeypatch.setattr(mount, "OWNER_FILE", tmp_path / "owner.json")
+    monkeypatch.delenv(mount.OWNER_ENV, raising=False)
+    holder = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        records.write(tmp_path / "owner.json", {"pid": holder.pid, "what": "mount.py home", "since": time.time()}, indent=None)
+        scope, sent = object.__new__(mount.Mount), []
+        scope.may_move = mount.claim
+        scope.ask = lambda command: sent.append(command[:1].decode()) or b"#"
+        scope.tracking = scope.dec_creep = lambda *a: sent.append("off")
+        scope.rate = lambda *a: None
+        scope.slewing = lambda: False
+        with pytest.raises(mount.Held):
+            try:
+                scope.home()
+            except BaseException:
+                scope.stop()            # as every command cleans up
+                raise
+        assert sent == []
+        if asked_for:                   # a stop somebody asks for always goes out
+            scope.stop()
+        assert sent[:1] == stopped
+    finally:
+        holder.kill()
+
+
+def test_only_queued_jobs_that_move_the_mount_are_taken_off(monkeypatch):
+    import jobs
+    rows = [("a", "queued", "./ty mount home"), ("b", "queued", "env KSTARS_APP=*** ./ty ekosmount home --put-out 0.5 0.5"),
+            ("c", "queued", "./ty kstarsdev build kstars"), ("d", "queued", "./ty ekosmount home --sim"),
+            ("e", "blocked", "./ty mount home"), ("f", "running", "./ty keeper start")]
+    monkeypatch.setattr(jobs, "look_all", lambda: [{"id": i, "name": i, "phase": p, "command": c} for i, p, c in rows])
+    off = []
+    monkeypatch.setattr(jobs, "stop", lambda job, force=False: off.append(job))
+    assert emergencypark.drop_queued_moves(lambda words: None) == off == ["a", "b"]
+
+
 @pytest.mark.parametrize("said,wanted", [
     ("ok park it", True), ("park it that cloud looks evil", True), ("PARK THE SCOPE", True), ("emergency park", True),
     ("why did you not park it", False), ("on rainy nights when I say park it you park it", False),

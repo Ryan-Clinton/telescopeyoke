@@ -640,6 +640,16 @@ not a detection says so, and why.
   out and in, the counts read as before and nothing moved. Pressed with the lead out it was refused and changed nothing. The old alignment was cleared, the mount parked at the
   new home, and a restarted driver remembered both. `./ty hometest` passed again, 13 of 13, on the final build `6ee08b9` (04:55 to 04:58), which reads the alignment
   file's name more safely; the power and lead checks were not repeated on it.
-- **Limits:** one mount, one evening. The driver gives no reason when it cannot connect because the mount is off. Not tested: a stop during a guide pulse, a whole
-  session under the stars, another mount.
+- **Under the stars, 05:04 to 05:21 on `6ee08b9`:** GoTo M51 4.1' and 3.1' out, centred to 0.0'; a sync read back and cleared to 0.00'; parked home by the counts; the same counts after a reconnect.
+  Guided 15 minutes: RA 2.9", Dec 2.2" RMS, over the usual (1.3 to 2.2", 0.5 to 1.7"), with knocks of 10 to 20" about 20 an hour, the same rate as on 26 December with the older driver. Their cause is not known.
+- **Limits:** one mount, one evening. The driver gives no reason when it cannot connect because the mount is off. Not tested: a stop during a guide pulse, another mount.
 - **Record:** [the test list](development/ekos-sky-test.md); the logs and films are kept on the owner's computer.
+
+## Focus and polar alignment by ear: 28 December 2026
+
+- **Evidence:** real-sky operation, filmed.
+- **Question:** can a telescope be focused, and its polar bolts turned, from the numbers our own KStars speaks?
+- **How:** the 150P on the EQ3 Pro, our KStars at `539f841`. The motor put the focus 1,600 counts out and the owner brought it in by hand (02:07 to 02:13); then the owner turned the bolts (02:21 to 02:23) and `polaralign` measured twice with them untouched.
+- **Result:** star size (HFR) 28 at the start, 53 the wrong way, 3.5 within a minute of starting, 2.4 at the lowest, 2.7 at the end; our own check straight after, 3.76 against a usual 1.93. Polar: 6.1' out to 0.5' by its own reading; `polaralign` 0.3' and 0.3', then 1.5' sideways and 0.2' in height.
+- **Limits:** one person, one gusty night; the wind and the focus are not told apart, and whether the screen was looked at during the focus is not known. The two outside checks differ by 1.8' sideways. The voice first read the numbers in another language; mended since (`ee13780`), and the mended one has not been used at the telescope.
+- **Record:** [the test list](development/ekos-sky-test.md), "Passed already"; the films, [focus](https://youtu.be/vDUNKJdxB9c) and [polar](https://youtu.be/p2TGYgYq55w).

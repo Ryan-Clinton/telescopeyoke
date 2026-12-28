@@ -38,6 +38,7 @@ RA, DEC = 1, 2                  # as direct.py
 SIDEREAL = 15.041 / 3600        # degrees a second
 RATES = {0: 0, 1: 0.002, 2: 0.004, 3: 0.008, 4: 0.07, 5: 0.13, 6: 0.27, 7: 1.0, 8: 2.5, 9: 3.4}
 SITE_TOLERANCE = 0.01           # degrees
+PARK_LOST_S = 3                 # neither parking nor parked for this long: something stopped it
 
 
 class Unknown:
@@ -336,8 +337,15 @@ class IndiHandset:
         """EQMod's park position, waited for."""
         self._set("TELESCOPE_PARK", PARK="On")
         end = time.monotonic() + timeout
+        parking = time.monotonic()      # when EQMod last said it was
         while self._state("TELESCOPE_PARK") == "Busy" or self._get("TELESCOPE_PARK", "PARK") != "On":
             self.still_allowed()        # the motion lock, made after the move began
+            if self._state("TELESCOPE_PARK") == "Busy":
+                parking = time.monotonic()
+            elif time.monotonic() - parking > PARK_LOST_S:
+                # Stopped by something else, or the driver gone: said now, so the emergency park tries again at
+                # once (28 December 2026: it waited out the 150 s with the owner standing in the rain).
+                raise Refusal("SLEW_TIMED_OUT", "The park was stopped before the mount was home.")
             if time.monotonic() > end:
                 self._stop()
                 raise Refusal("SLEW_TIMED_OUT", "The INDI driver did not say it had parked in time; stopped.")

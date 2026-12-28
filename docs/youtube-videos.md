@@ -63,7 +63,7 @@ The films of tests put on the channel [@TelescopeYoke](https://www.youtube.com/@
 >
 > TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
 >
-> Equipment: Sky-Watcher 150P Newtonian on an EQ3 Pro mount, with INDI on a Linux laptop. Filmed by a night vision security camera on 28 December 2026, with the sound from a phone.
+> Equipment: Sky-Watcher 150P Newtonian on an EQ3 Pro mount, with INDI on a Linux laptop. Filmed by a night vision security camera on 28 December 2026, with its own sound.
 
 ## This is home, part 2: the leads
 

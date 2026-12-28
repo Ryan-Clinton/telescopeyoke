@@ -24,7 +24,8 @@ In order of use: [the next clear night](#the-next-clear-night), [by day with the
   The gain-800 picture so far: `./ty picture IC405 --gain 800 --palette SHH --sky 1 --on desktop` (sent to the owner, 27 December). Then flats at gain 800 in Ha and SII, not yet taken.
 - **The mount's old count** (the session's job, nothing for the owner): the tube was put home by hand on 27 December.
   Read `./ty mount status` before any move, then polar and true home as in every setup.
-- **`./ty emergency-park` on the real mount**, once, with a run going: proven only in the demo so far. The same for "rain" typed by the owner, which starts it (28 December): tested without the kit only, Ekos holding the camera included.
+- **`./ty emergency-park` on the real mount**, to the end, with a run going and another job queued behind it. Its first real use (28 December, 05:36, "rain again. park it") started the moment the owner said it, and 15 s into the drive a queued `mount home`, refused as the mount was in use, sent its own clean-up stop and stopped the park, which waited on without noticing; the leads came out 32 s later. Mended the same morning (`mount.Held`, `indimount.PARK_LOST_S`, `emergencypark.drop_queued_moves`): tests only so far, not the mount.
+- **The emergency park's warm-up while KStars has the camera** (needs the camera plugged in, no sky). On 28 December the run was ended by force, so it never gave the camera back, no keeper took it, and no warm-up was started. `warm_when_back` also waits only after a park that succeeds. Wanted: the camera taken back and warmed whatever became of the run and the move.
 - **`./ty indimount serve --at-home` on the real mount** (needs it powered): after a tube put home by hand with the mount left on,
   the counts set to home without a power cycle. Passed on EQMod's simulator, 27 December 2026.
 

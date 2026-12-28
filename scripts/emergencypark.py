@@ -21,8 +21,9 @@ if the kit is outside"): on_their_word(), which .claude/hooks/sky.py calls
 before the agent has read the message. A radar or a forecast never does:
 those only warn.
 
-Not the night's end (`./ty schedule end`): what is queued stays queued, for
-`./ty schedule run` when it clears.
+Not the night's end (`./ty schedule end`): the schedule's steps stay queued, for
+`./ty schedule run` when it clears. Jobs queued to move the mount (`./ty bg`)
+are taken off, as they would start by themselves.
 """
 import argparse
 import os
@@ -166,6 +167,32 @@ def clear_the_mount(say):
     return left[0] if left else None
 
 
+MOVES = {"mount.py", "shoot.py", "patrol.py", "polaralign.py", "polaris.py", "landmark.py", "horizon.py", "moon.py", "planet.py",
+         "ekosmount.py", "hometest.py", "leadtest.py", "sessiontest.py", "phd2.py", "focus.py", "schedule.py", "starwatch.py"}
+
+
+def drop_queued_moves(say):
+    """The jobs queued to move the mount taken off the queue: one waiting for the run just stopped starts by itself the
+    moment it ends (28 December 2026: `mount home` did, during the park), and none may move a tube somebody is bagging."""
+    import shlex
+    import jobs
+    import policy
+    dropped = []
+    try:
+        for j in jobs.look_all():
+            if j["phase"] != "queued":
+                continue
+            words = shlex.split(j.get("command") or "")
+            if policy.script_run(words) in MOVES and policy.classify(words) == "hardware":
+                jobs.stop(j["id"], force=True)
+                dropped.append(j["name"])
+    except (Exception, SystemExit) as problem:      # noqa: BLE001 - never holds up the move
+        say(f"the queued jobs could not all be stopped: {problem}")
+    if dropped:
+        say("taken off the queue: " + ", ".join(dropped))
+    return dropped
+
+
 def no_way_to_the_mount():
     """Why the mount cannot be reached at all, or None: its lead gone from USB."""
     if config.DEMO or host.WINDOWS or config.load()["mount"].get("link", "handset") not in ("indi", "eqdir", "handset"):
@@ -203,7 +230,8 @@ def park(say=print, send=None, home=drive_home, unreachable=no_way_to_the_mount,
     parts = [threading.Thread(target=lambda: got.update(camera=warm(mark)), daemon=True),
              threading.Thread(target=lambda: got.update(left=clear_the_mount(mark)), daemon=True),
              threading.Thread(target=lambda: got.update(guiding=schedule.stop_guiding(say=mark, wait_s=STOP_S)),
-                              daemon=True)]
+                              daemon=True),
+             threading.Thread(target=drop_queued_moves, args=(mark,), daemon=True)]
     for part in parts:
         part.start()
     why = unreachable()
