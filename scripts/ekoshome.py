@@ -259,13 +259,13 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
     good, why = True, None
     try:
         if runs.pressed and not args.measure:       # broken off twice first, and started again
-            def broken_off(what, name, by, words):
+            def broken_off(what, name, by, starts, words=""):
                 runs.start(hours, check)
                 cut = follow(session, scope, 10, seen, lambda: bool(over) or places(2))
                 if not cut:
                     by()
                     cut = follow(session, scope, 1, seen, lambda: bool(over))
-                ended = bool(over) and over[0].startswith("Stopped") and words in over[0] and not home_moved(result["said"])
+                ended = bool(over) and over[0].startswith(starts) and words in over[0] and not home_moved(result["said"])
                 say(f"  {'ok  ' if ended else 'FAIL'} {what} ends it, with home as it was")
                 ended = kept() and ended
                 runs.picture(name)
@@ -273,12 +273,18 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
                 result["said"] = []
                 over.clear()
                 return ended, cut
-            good, why = broken_off("its Stop", "4-stopped", runs.stop, "")
+            good, why = broken_off("its Stop", "4-stopped", runs.stop, "Stopped")
             if not why:
                 try:
                     gave_way, why = broken_off("the polar alignment assistant, started beside it,", "6-gave-way",
-                                               lambda: session.live.tell("polar_start"), "polar alignment assistant")
-                    if not why:                     # and the other way round: not started while that is going
+                                               lambda: session.live.tell("polar_start"), "The polar alignment", "start it again")
+                    if not why:
+                        # And the other way round: not started while that is going. Ending the run stopped it, so it is started
+                        # again; it may ask about the meridian first, and goes on by itself after 15 seconds.
+                        at = len(session.live.said)
+                        session.live.tell("polar_start")
+                        session.live.wait(lambda kind, said: kind == "new_polar_state" and said.get("stage") not in (None, "Idle") or None,
+                                          40, at, "the polar alignment assistant going")
                         runs.start(hours, check)
                         why = follow(session, scope, 1, seen, lambda: bool(over))
                         refused = bool(over) and not places(1) and over[0].startswith(("The polar alignment", "The Align"))
