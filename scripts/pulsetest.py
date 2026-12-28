@@ -27,7 +27,7 @@ class Pulse(hometest.Test):
     opening = ["STOPPED DURING A GUIDE PULSE", "Told to stop part way through a guide pulse, the mount has to stay stopped."]
     proved = ["✓ Stopped during a west pulse and a north one: both counts stood still for ten seconds"]
     owed = "• Not tested: other mounts"
-    words = {"hello": "The mount tracks, and is told to stop during a guide pulse. Watch that it stays stopped.",
+    words = {"hello": "This is the mended driver. Listen to the motors. Told to stop during a guide pulse, they should go quiet and stay quiet.",
              "west": "A west pulse, and stop.", "north": "A north pulse, and stop.",
              "done": "That is the end. The mount is parked.", "failed": "That did not go as it should. The mount is stopped."}
 
@@ -72,6 +72,8 @@ class Pulse(hometest.Test):
 def main(argv):
     if "--fault" in argv:
         Pulse.fault = True
+        Pulse.words = {**Pulse.words, "hello": "This is the old driver. Listen to the first motor. After the west pulse it is told to stop, "
+                                               "and it should wrongly run on for ten seconds."}
         argv.remove("--fault")
     if "--driver" in argv:
         i = argv.index("--driver")
