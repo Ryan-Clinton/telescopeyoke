@@ -68,6 +68,8 @@ says what each script does.
 | `skywatch.py` | Photographs the sky every minute and stops when stars appear. |
 | `skycam.py` | Maps the cloud in a Reolink security camera's view, star by star, from its stacked stills ([Weather](weather.md#the-security-camera-star-by-star)). |
 | `seccam.py` | `./ty seccam`: the Reolink security camera: `record NAME` with sound, `look`, `point`, `lights`, `status`, `card`. |
+| `hometest.py` | `./ty hometest --film NAME`: the "this is home" test on the mount, a few degrees from home and back, filmed; `--sim` on the pretend one, `--check` looks only. |
+| `voice.py` | `./ty voice "WORDS"`: says them in the laptop's natural voice. |
 | `skysweep.py` | The skyline from that camera by day, with no mount: a sweep, stitched by Hugin, set aside until a person has checked it ([Skyline](skyline.md)). |
 | `skylinecheck.py` | A recorded night's frames set against the skyline in use: which were taken under it, and how many were kept. |
 | `skylineexport.py` | The skyline in use as files for N.I.N.A., KStars, Cartes du Ciel and Stellarium ([Skyline](skyline.md#make-a-horizon-file-for-another-program)). |

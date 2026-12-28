@@ -9,6 +9,7 @@ at its first frame, read off the camera's own clock:
      "pieces": [{"from": "23:26:10", "to": "23:26:50"}, {"card": ["TITLE", "line", "line"], "seconds": 8},
                 {"from": "23:32:00", "to": "23:33:20", "speed": 2}],
      "laptop": ["../laptop.wav", "23:25:56"],                        what the laptop played, and when that file began (seccam.py keeps it)
+     "spoken": [["23:27:15.2", "What it said.", 3.1]],                subtitles only, and how long each lasts: the sound has it
      "voice": [["23:27:15.2", "What the laptop said aloud."]],       remade by the same voice where the film has no sound
      "results": [["23:27:55", "Set: both counts home"]]}             put on the picture for a few seconds
 
@@ -18,7 +19,6 @@ up when it was said and turns its pages at reading speed; the next one said take
 as `film.srt` for YouTube, too. The film itself is never changed.
 """
 import array
-import ctypes
 import datetime
 import json
 import os
@@ -29,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import config
+import voice
 
 from broadcast import conversation, studio
 from broadcast import streamlook as look
@@ -136,30 +137,11 @@ def talk_of(plan, found, tidy):
     return out, own
 
 
-def spoken(words, rate=0):
-    """The laptop's voice (espeak-ng, what speech-dispatcher uses here) saying `words`: 16-bit samples at RATE."""
-    lib = ctypes.CDLL("libespeak-ng.so.1")
-    got = array.array("h")
-    CALL = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.POINTER(ctypes.c_short), ctypes.c_int, ctypes.c_void_p)
-
-    def take(samples, count, _):
-        if samples and count:
-            got.extend(samples[:count])
-        return 0
-    call = CALL(take)
-    own = lib.espeak_Initialize(1, 200, None, 0)            # the samples given back, nothing played
-    if own <= 0:
-        raise SystemExit("espeak-ng would not start")
-    lib.espeak_SetSynthCallback(call)
-    lib.espeak_SetVoiceByName(b"en")
-    if rate:
-        lib.espeak_SetParameter(1, rate, 0)
-    text = words.encode()
-    lib.espeak_Synth(text, ctypes.c_size_t(len(text) + 1), 0, 0, 0, 1, None, None)
-    lib.espeak_Synchronize()
-    lib.espeak_Terminate()
-    count = int(len(got) * RATE / own)
-    return array.array("h", (got[min(len(got) - 1, int(k * own / RATE))] for k in range(count)))
+def spoken(words):
+    """The laptop's voice (voice.py) saying `words`: samples at RATE."""
+    got = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(voice.file(words)), "-f", "s16le", "-ac", "1", "-ar", str(RATE), "-"],
+                         capture_output=True, check=True).stdout
+    return array.array("h", got)
 
 
 def card(lines):
@@ -269,16 +251,22 @@ def main(path, say=print):
         when = placed(found, at(plan, t))
         if when is None:
             continue
-        samples = spoken(words, plan.get("voice_rate", 0))
+        samples = spoken(words)
         first = int(when * RATE)
         for k, v in enumerate(samples[:max(0, len(sound) - first)]):
             sound[first + k] = v
-        words = words.replace("R A ", "RA ")        # spelt for the voice, not for reading
         voices.append((when, len(samples) / RATE, words))
         subtitles.append((when, len(samples) / RATE + 0.8, f"Laptop: {words}"))
         say(f"  voice at {when:.1f} s, {len(samples) / RATE:.1f} s: {words}")
+    for t, words, lasts in plan.get("spoken", []):          # in the film's own sound already
+        when = placed(found, at(plan, t))
+        if when is not None:
+            voices.append((when, lasts, words))
+            subtitles.append((when, lasts + 0.8, f"Laptop: {words}"))
+    lines = sorted(subtitles + own)
+    lines = [(a, min(long, max(0.5, after[0] - a)), words) for (a, long, words), after in zip(lines, [*lines[1:], (1e9,)])]   # one at a time
     (path.parent / "film.srt").write_text("\n".join(
-        f"{n}\n{stamp(a)} --> {stamp(a + long)}\n{words}\n" for n, (a, long, words) in enumerate(sorted(subtitles + own), 1)), encoding="utf-8")
+        f"{n}\n{stamp(a)} --> {stamp(a + long)}\n{words}\n" for n, (a, long, words) in enumerate(lines, 1)), encoding="utf-8")
     heard_in = [(film, at(plan, plan["starts"]))]
     if plan.get("laptop"):
         heard_in.append((path.parent / plan["laptop"][0], at(plan, plan["laptop"][1])))

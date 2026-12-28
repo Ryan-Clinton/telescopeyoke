@@ -495,9 +495,10 @@ they are the owner's word each time.
 
 Tests of the pieces for KStars and INDI are filmed and put up as edited videos, not streamed (the owner, 27 December 2026).
 
-1. Before the test, the recorder: `./ty bg film --kind service -- ./ty seccam record NAME` (`./ty seccam lights unlock` first). It will not start
-   without the camera's sound, keeps the laptop's own sound beside it, puts the light back on when the camera switches it off after three
-   minutes, and takes the best picture the Wi-Fi carries. Never an ffmpeg of one's own: on 27 December 2026 one was told to leave the sound out, and the light went off part way.
+1. Before the test, the recorder: `./ty bg film --kind service -- ./ty seccam record NAME` (`./ty seccam lights unlock` first). It will not
+   start without the camera's sound, keeps the laptop's own sound beside it, films by night vision (the owner finds the spotlight washed
+   out) and takes the best picture the Wi-Fi carries. A test with a command of its own (`./ty hometest --film NAME`) does all of this itself.
+   Never an ffmpeg of one's own: on 27 December 2026 one was told to leave the sound out.
 2. Afterwards `./ty stream film PLAN.json` (`broadcast/filmtalk.py`, whose first lines say what the plan holds). The time at the film's first
    frame is read off the camera's own clock, and everything else goes by the clock: what was said, what the laptop said aloud, the results.
 3. The owner talks to the session, and it can be busy: their words are a subtitle of their own at the moment they were sent.

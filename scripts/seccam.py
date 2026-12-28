@@ -10,8 +10,8 @@ night (the owner, 28 December 2026: a test had been filmed with the sound left o
     ./ty seccam card [--test]           what its memory card holds; --test records to it for 40 s and looks for the film
 
 `record` tries the camera first and will not start without sound (--silent to film without). It takes the full picture when the
-Wi-Fi carries it and the small one (640x480, same sound) when not, keeps what the laptop plays in laptop.wav beside the film, puts the
-light back on when the camera switches it off (after 3 minutes), and goes on in a new file when the link drops. Ended by its time or by
+Wi-Fi carries it and the small one (640x480, same sound) when not, keeps what the laptop plays in laptop.wav beside the film, films by
+night vision (--light: the spotlight, put back on when the camera switches it off after 3 minutes), and goes on in a new file when the link drops. Ended by its time or by
 ./ty jobs --stop, which closes the files properly. In DATA/gearcam/NAME/: original.mkv as the camera sent it, laptop.wav, film.json.
 
 The film itself is ffmpeg's work, and the camera's settings reolink.py's. Looked at before this was written: Reolink's own reolink-cli
@@ -277,9 +277,11 @@ def record(args):
             raise SystemExit("the picture comes with NO SOUND, so nothing was filmed: turn on Record Audio in the Reolink app, or --silent")
         out.mkdir(parents=True, exist_ok=True)
         say(f"filming to {out}, the {'full' if stream == 'main' else 'small'} picture, " + ("with sound" if got["sound"] is not None else "WITHOUT sound"))
-        light = not args.no_light and not reolink.LOCK.exists()
-        if reolink.LOCK.exists() and not args.no_light:
-            say("the light stays OFF: it is locked for imaging (./ty seccam lights unlock)")
+        light = args.light and not reolink.LOCK.exists()
+        if not light and not reolink.LOCK.exists():
+            cam.set_lights(spotlight=False, ir="Auto")      # night vision: less washed out than the spotlight (the owner, 28 December 2026)
+        if reolink.LOCK.exists():
+            say("its light and night vision stay OFF: locked for imaging (./ty seccam lights unlock)")
         kept = film(cam, out, args.minutes * 60, light=light, stream=stream)
         if light:
             cam.set_lights(spotlight=False)
@@ -306,7 +308,7 @@ def main(argv=None):
     r.add_argument("name")
     r.add_argument("--minutes", type=float, default=120)
     r.add_argument("--stream", choices=("auto", "main", "sub"), default="auto")
-    r.add_argument("--no-light", action="store_true")
+    r.add_argument("--light", action="store_true", help="the spotlight, held on; without it, night vision")
     r.add_argument("--silent", action="store_true", help="film even when no sound arrives")
     args = p.parse_args(argv)
     if args.cmd == "record":

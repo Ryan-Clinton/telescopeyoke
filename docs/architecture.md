@@ -230,6 +230,8 @@ a missed one fails only when that line runs.
 | [`landmark.py`](../scripts/landmark.py) | Azimuth by a landmark; the Dec drive tested on a fixed light |
 | [`gearcam.py`](../scripts/gearcam.py) | The phone on USB (scrcpy) or the Reolink filming the mount's gears, frame times kept; finds the printed markers |
 | [`seccam.py`](../scripts/seccam.py) | The security camera: films with sound, pictures, lights, framings, its card |
+| [`hometest.py`](../scripts/hometest.py) | The test of EQMod's "this is home", in one go, said aloud and filmed |
+| [`voice.py`](../scripts/voice.py) | The laptop's natural voice for tests and films (Piper) |
 | [`reolink.py`](../scripts/reolink.py) | The Reolink security camera: its API (presets, lights, stills) and RTSP feed |
 | [`horizon.py`](../scripts/horizon.py) | The skyline, measured |
 | [`tylib/skyline.py`](../scripts/tylib/skyline.py) | Reads the measured skyline |
