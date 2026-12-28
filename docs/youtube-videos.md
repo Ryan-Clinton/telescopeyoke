@@ -89,3 +89,26 @@ The films of tests put on the channel [@TelescopeYoke](https://www.youtube.com/@
 > TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
 >
 > Equipment: Sky-Watcher 150P Newtonian on an EQ3 Pro mount, with INDI on a Linux laptop. Filmed by a night vision security camera on 28 December 2026, with the sound from a phone.
+
+## Told to stop, it started again: the motor's sound
+
+- Address: https://youtu.be/GeO_vk3t9R8
+- Public since: 28 December 2026
+- Title: Telescope Mount Won't Stay Stopped: INDI EQMod Guide Pulse Bug, Heard at the Motor
+- Tags: INDI EQMod, EQMod, INDI, Sky-Watcher EQ3 Pro, telescope mount, autoguiding, guide pulse, RA motor sound, equatorial mount, EQDIR cable, KStars, Ekos, astrophotography, TelescopeYoke
+- The test it shows: [ekos-sky-test.md](development/ekos-sky-test.md), C4
+- Description:
+
+> A telescope mount is told to stop, goes quiet, and then starts its motor again by itself. This is the sound of a fault we found in INDI's EQMod driver, and of the same test with it mended, on a real Sky-Watcher EQ3 Pro.
+>
+> A mount follows the stars with one motor, and guiding nudges it with short pulses. If the mount was told to stop during a west pulse, the pulse's timer carried on, and when it ran out the driver started the motor again, while saying tracking was off.
+>
+> What happens: with the driver as it was, the motor goes quiet for 0.9 seconds, then runs on for 20 more until it is stopped again. With the mend it goes quiet and stays quiet. A north pulse does not bring the fault out with either.
+>
+> There is no film: a phone was held to the RA motor, and the picture is drawn from its sound. The panel is the mount's own log. The motor's tones are 53.09 Hz apart, and following the stars this mount turns 53.11 counts a second. The low rumble in places is heating boilers nearby. The sound was turned up by the same amount all the way through, with only the loudest peaks held down.
+>
+> Not tested: other mounts. The mend is our own change to INDI's EQMod driver 1.8 (our commit b34d130; before it, 6ee08b9). It is not in the released version.
+>
+> TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
+>
+> Equipment: Sky-Watcher EQ3 Pro mount on an EQDIR lead, with INDI on a Linux laptop. Recorded on 28 December 2026.

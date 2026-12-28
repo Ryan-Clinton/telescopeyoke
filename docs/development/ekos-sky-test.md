@@ -193,7 +193,7 @@ to 18:47 on the owner's go, at the mount (`20261228-184452`, `20261228-184622`):
 same** (`20261228-190526/ra-motor-phone.m4a`, drawn in `ra-motor-sound.png` by `ra-motor-sound.py`): the motor's tones are 53.09 Hz apart, and tracking on this mount is 53.11
 counts a second. Above the gaps between the tones, in dB: old driver 11.3 tracking, 11.6 after a west stop, -0.1 after a north one; mended 12.3 tracking, 0.0 after a
 west stop, 0.3 after a north one; nothing running, 0.3. After the old driver's west stop it went quiet for 0.9 s, then ran for another 20 s, until it was stopped again.
-The owner, who held the phone: "the motor noise is clear and rhythmic". Parked at home after each,
+The owner, who held the phone: "the motor noise is clear and rhythmic". The recording as a video: https://youtu.be/GeO_vk3t9R8. Parked at home after each,
 8388608 and 9532608. The same on EQMod's own pretend mount first.
 
 **28 December 2026, S7 so far, none counted.** Run 1 (04:44): home set, its own check lost to cloud; `findhome` after it, all eight places, left -0.01° ± 0.04° RA and
