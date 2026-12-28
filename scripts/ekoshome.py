@@ -258,7 +258,7 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
         return sum("in hour angle" in text for text in result["said"]) >= n
     good, why = True, None
     try:
-        if runs.pressed and not args.measure:       # broken off twice first, and started again
+        if runs.pressed and not args.measure and not put:       # broken off twice first, and started again
             def broken_off(what, name, by, starts, words=""):
                 runs.start(hours, check)
                 cut = follow(session, scope, 10, seen, lambda: bool(over) or places(2))
@@ -298,7 +298,11 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
                 over.clear()
         if not why:
             runs.start(hours, check)
-            why = follow(session, scope, 40, seen, lambda: bool(over) or runs.pressed and places(3))
+            silent = None if runs.window else follow(session, scope, 0.5, seen, lambda: bool(result["said"]))
+            if silent and silent.endswith("minutes were up"):
+                # The branch offered to KStars has no such command: it was waited for in silence (28 December 2026).
+                raise Refusal("INVALID_REQUEST", f"{kstarsdev.APP} did not answer: its True home may only start from its window (--window)")
+            why = silent or follow(session, scope, 40, seen, lambda: bool(over) or runs.pressed and places(3))
             if runs.pressed and not over and not why:
                 runs.picture("2-measuring")
                 why = follow(session, scope, 40, seen, lambda: bool(over))
