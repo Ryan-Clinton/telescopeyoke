@@ -172,7 +172,8 @@ and none was more than 0.11° off. Drift: 300 made-up setups over the whole sky 
 Drift keeps to one way of calculating for a whole refresh: a picture whose rotation can't be used gives no figure, where it used to go back to the
 centre alone without a word, and a motorized corrector or the bolts' learning could have acted on that. The correction triangle moves with the mount
 (it had gone on pointing where the numbers no longer did). It also allows for tracking around the misaligned axis, as the
-numbers do. Pictures that give no figure no longer let an automatic correction run past its timeout. Testing the triangle in both hemispheres found a fault KStars has
+numbers do. The timeout of an automatic correction is checked after every
+picture: until 28 December one whose solve failed was missed, as `boltsim --corrector` found (by its code KStars has that gap too). Testing the triangle in both hemispheres found a fault KStars has
 today: at southern sites its altitude leg points the wrong way, and following it doubles the altitude error. That is a commit of its own under Drift (branch
 `paa-south-triangle`, `south-triangle` in the review repository), to be offered before it. The solver's rotation is in KStars's log now, so a night's pictures can be worked through again
 with and without the fix; the pictures of 26 December, which have none, are a test with a still tube's rotation put in.
