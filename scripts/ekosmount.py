@@ -300,6 +300,20 @@ def order(home, word):
         orders.write(word + "\n")
 
 
+def by_button(home, word):
+    """The same as an order, or for a KStars that takes none (the guide as it is offered) its own button, pressed."""
+    if built_with(ORDERS[word][0]):
+        return order(home, word)
+    for name in ("Align", "Polar Alignment"):
+        kstarswindow.show(name)
+    try:
+        kstarswindow.press({"learn": "Learn my mount", "turned": "I have turned it"}[word])
+    except Exception as error:      # noqa: BLE001
+        # The press that ends it all is done but never answered. Whether it was is seen from what the guide says next, which is waited for.
+        if "No such object path" not in str(error):
+            raise
+
+
 class Guide:
     """The guide's words as they change, and the orders left for it by another command."""
 
@@ -615,9 +629,9 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
             return True
         if args.learn and not built_with("pAHBoltMount"):
             say("  This KStars has no Bolt Guide: nothing to learn with")
-        elif args.learn and ordered:
+        elif args.learn and (ordered or args.window):
             session.live.wait(boltsim.asked, 90, 0 if args.still else guide.at, "its first instruction")
-            order(session.home, "learn")
+            by_button(session.home, "learn")
         elif args.learn:
             say("  This KStars has only its own buttons: press Learn my mount in the Bolt Guide, and I have turned it after each turn.")
         if pretend and args.learn:
@@ -740,7 +754,7 @@ def check_learning(session, scope, pretend, guide, args, result, seen, say):
             continue
         time.sleep(4)                   # the picture being taken as the bolt turned is no judge of it
         guide.look()                    # what it said before is not its answer
-        order(session.home, "turned")
+        by_button(session.home, "turned")
         guide.last = None
     good = [max(map(abs, made.error.values())) * 60 <= 4]
     say(f"  {'ok  ' if good[-1] else 'FAIL'} aligned by its turns in {turns}: really {made}")
@@ -1152,6 +1166,8 @@ def simulate(args, say):
     import ctypes
     ctypes.CDLL(None).prctl(1, signal.SIGTERM)      # PR_SET_PDEATHSIG: the stop ends the seal round us, not us
     (home_folder(True) / ".var/app" / ekospolar.APP / "data/kstars/mypolaralignbolts.json").unlink(missing_ok=True)
+    if args.command == "bolts" and args.learn and not args.try_it and not built_with(ORDERS["learn"][0]):
+        args.window = True              # its buttons are pressed, on a display nobody sees
     pretend = Pretend(home_folder(True), site, say)
     try:
         pretend.stars()

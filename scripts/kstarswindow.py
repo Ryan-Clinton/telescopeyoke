@@ -57,6 +57,13 @@ def _below(node, deep=40):
                 yield from _below(child, deep - 1)
 
 
+def _desktop():
+    """All there is, asked for afresh: what was remembered of a button kept coming back after the button had another number."""
+    desktop = _atspi().get_desktop(0)
+    desktop.clear_cache()
+    return desktop
+
+
 def windows():
     """What is open, as role and name: said when something is not found."""
     atspi, seen = _atspi(), []
@@ -77,10 +84,10 @@ def screen(path):
 
 def find(name, role=None, under=None, timeout=15):
     """The first thing of this name (and role, as "push button"); what has just closed is passed over."""
-    atspi, end = _atspi(), time.monotonic() + timeout
+    end = time.monotonic() + timeout
     while True:
         try:
-            for node in _below(under or atspi.get_desktop(0)):
+            for node in _below(under or _desktop()):
                 # A window's title has the program's name after it.
                 if (node.get_name() or "").replace("&", "").removesuffix(" — KStars") == name and (role is None or node.get_role_name() == role):
                     return node
@@ -102,16 +109,20 @@ def press(name, role=None, under=None):
 
 def show(name):
     """The tab of this name brought to the front; Ekos's own have only a picture and a hint."""
-    end = time.monotonic() + 15
+    end, tabs, last = time.monotonic() + 15, [], None
     while True:
-        tabs = [node for node in _below(_atspi().get_desktop(0)) if node.get_role_name() == "page tab"]
-        for node in tabs:
-            if name in (node.get_name(), node.get_description()):
-                node.get_parent().get_selection_iface().select_child(node.get_index_in_parent())
-                time.sleep(2)
-                return node
+        try:
+            tabs = [node for node in _below(_desktop()) if node.get_role_name() == "page tab"]
+            for node in tabs:
+                if name in (node.get_name(), node.get_description()):
+                    node.get_parent().get_selection_iface().select_child(node.get_index_in_parent())
+                    time.sleep(2)
+                    return node
+            seen = [(t.get_name(), t.get_description()) for t in tabs]
+        except Exception as error:      # noqa: BLE001  something in the window went while it was looked through
+            seen, last = [], error
         if time.monotonic() > end:
-            raise TimeoutError(f"no tab {name!r}: {[(t.get_name(), t.get_description()) for t in tabs]}; windows: {windows()}")
+            raise TimeoutError(f"no tab {name!r}: {seen}; windows: {windows()}" + (f" ({last})" if last else ""))
         time.sleep(0.5)
 
 
