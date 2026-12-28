@@ -1314,6 +1314,13 @@ def after_ok(after):
         if other is None:
             return f"no job {word}"
         o = look(other)
+        for _ in range(3):
+            # Ended a moment ago, its launcher may be writing that down: what is said here is final, so it is looked at again
+            # (28 December 2026: a branch switched in half a second was "vanished", and the build behind it was dropped).
+            if o["phase"] != "vanished":
+                break
+            time.sleep(1)
+            o = look(other)
         if o["phase"] == "vanished":
             # Lost with a restart and queued again (--requeue): its replacement
             # stands in for it, so a chain rebuilt job by job carries on.
