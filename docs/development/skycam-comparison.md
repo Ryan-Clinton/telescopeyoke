@@ -16,17 +16,18 @@ same pictures from the same Reolink, not compared by its feature list.
 indi-allsky at commit 7d9fce7 (its star finders, stacking and lens solver called directly, not the whole program installed), AllClear
 0.3.0. "Right" below means agreeing with `skycam.py`: there is no independent truth for these minutes.
 
-## Counting stars: indi-allsky does it, and more simply
+## Counting stars: enough for cloud or no cloud, not for clear or broken
 
-Its SEP star finder, default settings, the middle of one still, no stacking:
+indi-allsky's SEP star finder, default settings, the middle of each still, no stacking, every still counted:
 
 | | Clear | Broken | Cloud |
 |---|---|---|---|
-| Stars counted | 32 to 37 | 20 to 24 | 0 to 2 |
+| Stars counted, least to most | 21 to 40 | 11 to 32 | 0 to 5 |
+| Median | 29 | 23 | 1 |
 
-About half of what it counts in the clear and broken sets is not at a catalogue star (the camera's fixed bright pixels, mostly), yet the count
-still separates the three. Three stills under cloud on 26 December gave 2 to 3. Our own count without a map (`watch_plain`) needs two bursts 90 s apart.
-The older template finder counts hundreds of false stars on this camera and is no use here.
+So one still tells cloud from stars every time here, but not clear from broken cloud: they overlap. (This page first said it told all three apart, from
+three or four stills of each set.) About half of what it counts in the clear and broken sets is not at a catalogue star: the camera's fixed bright
+pixels, mostly. The older template finder counts hundreds of false stars on this camera and is no use here.
 
 ## Finding where the camera points: neither managed it
 
@@ -63,11 +64,14 @@ indi-allsky's aligned stacking lined up 4 of the 24 stills, and 1 of 16 in broke
 
 ## What follows
 
-- **Rebuilt for nothing: the star count.** A SEP count on one still should replace `watch_plain`'s two bursts.
-- **Not available ready-made: the map.** AllClear could take over the judging of each star, about 40 lines, and would need our pointing, re-centring, brightness
-  scaling and bright-star filter round it. Not worth the swap.
-- **Is the map needed at all?** The schedule uses only its one word, clear, patchy or cloud, which the count may give as well. If it does over a whole
-  night, the map, its calibration and its stacking can be retired and most of `skycam.py` with them. That is the test to run, not more work on the map.
+- **The map stays.** On these pictures nothing ready-made says which part of the sky is clear, or tells clear from broken cloud as surely.
+- **Neither program is added.** AllClear could take over the judging of each star, about 40 lines, and would need our pointing, re-centring, brightness
+  scaling and bright-star filter round it. A second count beside ours would be one more thing to disagree with it.
+- **What the map has yet to earn is its directions.** The schedule uses only its one word, clear, patchy or cloud. The whole-night check asks whether
+  the map's word on the target's own direction foretells the telescope's stars better than the word for the whole view. If so, the schedule can use it; until
+  then it does not.
+- **Nothing to offer INDI or KStars yet.** INDI's Weather Watcher would take a cloud figure from us today, but one number for the whole sky, so not the directions;
+  and on a weather alert Ekos's scheduler parks. An offer waits for the whole-night check and a second camera.
 
-Limits: three short sets, one camera, the cloudy one on another framing. The count moves with the Moon, the exposure and what is in view, none of it tried. The
+Limits: three short sets, one camera, the cloudy one on another framing and through the cracked lens, so its count is not strictly comparable. The Moon, dew and a changed exposure were not tried. The
 scripts and pictures are on the laptop (`cache/skycam-compare`); the pictures show the garden and are not published.

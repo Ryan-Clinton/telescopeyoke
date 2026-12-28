@@ -87,7 +87,7 @@ another make of network camera,
 stacks, and its guide has a Reolink example;
 [AllClear](https://github.com/zgazak/allclear) maps cloud star by star from an
 all-sky picture, JPEGs included. Tried on this camera's own pictures,
-indi-allsky's star count told clear, broken and cloudy apart from one still;
+indi-allsky's star count told cloud from stars, but not clear from broken cloud;
 neither found where the camera points, and AllClear's map called cloud clear
 ([The comparison](development/skycam-comparison.md)).
 

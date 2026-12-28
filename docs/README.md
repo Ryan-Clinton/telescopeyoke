@@ -180,7 +180,7 @@ Work on other people's free software. Each page opens with its own status.
 | [Research index](research/INDEX.md) | record | Every investigation, its question and where its answer is. |
 | [Discovery: design](discovery/design.md), [reporting](discovery/reporting.md) | specification | The discovery station's detail. |
 | [Weather evaluation](development/weather-evaluation.md) | record | Each weather product tried, kept or turned down. |
-| [Security camera cloud map compared](development/skycam-comparison.md) | record | `skycam.py`, indi-allsky and AllClear on the same pictures: what we rebuilt, and what is not ready-made. |
+| [Security camera cloud map compared](development/skycam-comparison.md) | record | `skycam.py`, indi-allsky and AllClear on the same pictures: why the map stays, and what it has yet to show. |
 | [The bolt guide and True home](development/bolt-guide.md) | record | Two additions to our own copy of Ekos: which polar bolt to turn, said aloud, and the mount's home found and set. What the real mount showed. |
 | [Qualification, 22 December 2026](development/qualification-2026-12-22.md) | record | The software checked gate by gate; still going on. |
 | [The eighteen audits](audits/telescopeyokeaudits.md) | record | November 2026's reviews, each point with its verdict. |

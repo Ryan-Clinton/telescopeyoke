@@ -56,8 +56,9 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   18:43 and all at 18:48, the telescope's frames went at 18:49; stars came back in both at 19:42 to 19:43; a one-minute gap the
   telescope saw at 19:23 was cloud to the camera. One evening, so not yet a figure for how early it warns. With the Moon 85% lit and 55° up (20:54-20:59) it still read clear and patchy right, judging fewer stars (27 against about 50) as the noise rose a fifth and its stars set; with fewer than 8 judged it says unknown. Not yet seen: dew on its window.
 
-- Whether the map is needed at all ([the comparison](../development/skycam-comparison.md)): over a night with clear, broken and cloudy sky, a SEP star count of
-  one still beside the map's word and the telescope's frames. If the count does as well, it replaces the count without a map and the map is retired. No more work on the map until then.
+- In that same comparison, what the map's directions are worth ([why](../development/skycam-comparison.md)): for each frame with the target in the camera's view, does
+  `toward` at the target foretell its stars better than the whole view's word? If so, the schedule can use it for choosing where to look; if not, it keeps the one word.
+  Both are in the record already (`cache/skycam.jsonl` keeps every star's direction, the frames their pointing).
 
 ### A new transient, from the list to a measurement
 
