@@ -18,7 +18,7 @@ Moving and copying decide where data is; nothing yet decides whether it should s
 | Raw Moon videos (5) | 43 GB | 40 GB of the same | the source of finished pictures |
 | Image-processing research (`freetools`, `training`, `igaps`, `cliptest`, `siril-2004`) | | about 230 GB | that work ended on 11 December ("Established solutions first"); its conclusions are written up |
 | Dec backlash captures (`dec-lash`) | 0.1 GB | 35 GB on C:, 35 GB on D: | measurements are in the docs; different runs on each disk |
-| Hand-moved dump of 21 November | | 70 GB | frames and videos, probably copies of the above: to be proved |
+| Hand-moved dump of 21 November | | 70 GB | about 45 GB has a twin in the archive by name and size, still to be proved; **about 24 GB has none: 989 Moon frames and a 5 GB Moon video of 24 October, taken as only copies** |
 | Picture pipeline (`site-siril`, `work`) | | 154 GB counted, most of it second names for the backup's files; 28 GB | reproducible from the frames |
 | Star catalogues | | 22 GB | in use; can be downloaded again |
 | Working files (`cache`, `demo`) | about 21 GB | being copied now | mostly reproducible, not yet assessed |
@@ -37,10 +37,10 @@ Room freed on one disk is not room on another, so each is forecast and reclaimed
 |---|---:|---:|---|---|
 | Laptop, internal | 61 GB | 50 GB | a staging disk: emptied every hour | KStars builds, up to about 10 GB |
 | Laptop, storage | about 430 GB | 100 GB | about 4 months: **the first to fill** | cloudy rejects 32 GB, single frames compressed 13 GB, demo and working files 10 to 20 GB |
-| Desktop D: | about 570 GB once today's copy is in | 100 GB | about 6 months, and shared | Moon videos 40, Dec captures up to 35, the November dump up to 57, cloudy rejects 32, compression about 20 |
+| Desktop D: | about 570 GB once today's copy is in | 100 GB | about 6 months, and shared | Moon videos 40, Dec captures up to 35, the November dump up to 45, cloudy rejects 32, compression about 20 |
 | Desktop Linux disk (on C:) | about 330 GB | 100 GB | not used by the archive | old research about 200, Dec captures up to 35 |
 
-So the 350 to 450 GB is not four to six more months of observing: over half of it is on the desktop's Linux disk, which holds no
+So the 340 to 440 GB is not four to six more months of observing: over half of it is on the desktop's Linux disk, which holds no
 archive. On the disks that fill, the first pass buys about one month on the laptop's storage disk and about two on D:. The rest
 of the gain has to come from keeping less of each night, and from one copy where two are not earned.
 
@@ -142,18 +142,48 @@ Other projects' data on D: and C: is theirs: `diskkeep.py` reports it to them.
 | Image-processing research on the desktop, after its write-ups are checked | 200 GB |
 | Second copy of the Moon videos | 40 GB |
 | Dec captures on both desktop disks, keeping the runs the docs rest on | 50 to 65 GB |
-| The November dump, as far as it is proved to be copies | up to 57 GB |
+| The November dump, as far as it is proved to be copies (its 24 October Moon data has no twin and stays) | up to 45 GB |
 | Cloudy rejected frames, both copies | up to 64 GB |
 | Demo and working files | 10 to 20 GB |
-| **Total** | **roughly 350 to 450 GB** |
+| **Total** | **roughly 340 to 440 GB** |
 
 An estimate from folder sizes, not from proved duplicates. Space cleared in the desktop's Linux disk helps C: only once that
 disk's file is compacted, which already holds about 330 GB to give back.
 
+## Reused, and written here (assessed 28 December 2026)
+
+Tried on copies of real frames, on both computers. The rule: storage mechanics come from established tools; what is written here is
+only what they cannot know, which is what a set of data is for and whether that is finished.
+
+**What exists already** is 1,454 lines, tests apart: `storage.py`, `planning/disk.py` and `backup.py` here (888) and `diskkeep.py` in common (566). Copying is rsync's
+and checking is `sha256sum`'s; the lines are the rules and the order of steps.
+
+| Tool | Licence | Found | Decision |
+|---|---|---|---|
+| **fpack** (cfitsio) | free, packaged; already on the laptop | Single frames 6 to 39%, stacks 73 to 75% (`-g2 -q 0`; plain `-g` 84 to 85%), all read back the same. `-O` keeps the `.fits` name, so nothing that looks for `*.fits` changes. Raw frames are already in this format | **use it** for all the compression |
+| **rmlint** | GPL-3, packaged | Right on one session of the dump (44 duplicates, 0.63 GB). It reports and writes a script, and removes nothing itself. It reads both sides, 32 MB/s on D:, so about 75 minutes for the dump | **use it to report**, where no checksums exist (old research, Dec captures, renamed copies). Where the backup's manifests exist, `diskkeep.py` needs only the one side to find a twin. Removal stays with `diskkeep.py`, which reads both again |
+| **rsync, `sha256sum`** | in use | | **keep.** rclone would replace them with the same thing, and gains only if a cloud copy is ever wanted |
+| **git-annex** | AGPL-3, packaged | It refused to drop a frame with too few copies, as claimed. But a frame moved to the storage disk **no longer opens at its path** (a dead link; or, unlocked, a small text file in its place), where today's link does. Each disk is its own repository, so every reader would have to fetch first. Adding on D: ran at 13 MB/s, about 6 hours for what is there, and turned frames that the picture pipeline shares read-only | **no.** Its one gain here is the copy count before a removal, which `diskkeep.py` already proves by reading both files. Looked at again if there is a third place for the data |
+| **DataLad** | free | git-annex underneath, for sharing versioned datasets | no, for the same reason |
+| **iRODS** | BSD-3 | a server and a database that every program must go through | no: for institutions |
+| **Robinhood** | free | made for very large (Lustre) file systems, with a database of its own | no |
+| **Diskover** | Apache-2 | needs Elasticsearch, a web server and PHP to list folders `diskkeep.py` lists already | no |
+| **organize** | MIT | rules by name, age and type, with a simulation. It cannot say whether a stack exists or a doc names the file, except in Python we would write anyway | no |
+
+iRODS, Robinhood, Diskover, DataLad, organize and rclone were judged from their documentation, not run.
+
+**What observatories do.** Rubin's [retention plan](https://rtn-054.lsst.io) keeps raw images at least 100 years in two copies, and derived data at least 10
+years with what is needed to make it again. LOFAR [keeps final products for good, intermediate ones about 18 months, and most raw data not at
+all](https://www.lofar.eu/wp-content/uploads/2023/06/Data_Management_Capabilities.pdf). They differ because LOFAR's raw data is too large to keep. The classes above follow Rubin for the programmes' frames (class 1)
+and LOFAR for bulky sources whose product is finished (classes 3 and 6).
+
+**So what is written** is the table of classes and purposes, the search for holds, the forecast and the holding folder. It calls fpack, rmlint,
+rsync and `diskkeep.py`'s proved removal, and has no compressor, duplicate finder or copier of its own.
+
 ## Order of building
 
 1. The records and classes for everything that exists now, the forecast for each disk, and a report. It deletes nothing.
-2. Compression of single frames and finished stacks, old copy removed only once the new one has been read back the same.
+2. Compression (fpack) of single frames and finished stacks, old copy removed only once the new one has been read back the same.
 3. The holds, the holding folder and its log, with the tests above.
 4. Reclaiming proved duplicates and class 6; then 5; then 4 and 3; then second copies of 2b.
 5. The line in the briefing, and the measures.
