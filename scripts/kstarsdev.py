@@ -14,6 +14,7 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -88,6 +89,12 @@ def build(targets, without=()):
             # The one that lacks a library is only to see that it builds and passes: no debug data, a tree of 14 GB otherwise.
             lacking = [f"-DCMAKE_DISABLE_FIND_PACKAGE_{name}=ON" for name in without]
             run([*CONFIGURE, *lacking, *(["-DCMAKE_CXX_FLAGS_DEBUG=-O0"] if without else [])], seen)
+        # A test program is 0.6 GB: those this build is not asked for go, or the disk fills (28 December 2026: 3.5 GB left, the kit outside).
+        for old in (SOURCE / TREE / "Tests").rglob("test*"):
+            if old.is_file() and os.access(old, os.X_OK) and not old.suffix and old.name not in targets:
+                old.unlink()
+        if (free := shutil.disk_usage(SOURCE).free / 1e9) < 5:
+            sys.exit(f"{free:.1f} GB of disk left, and a build needs 5: nothing is built")
         job.step(2, " ".join(targets))
         run(["ninja", "-C", TREE, f"-j{CORES}", *targets], seen)
         # 28 December 2026: files put back as a build began left one object of the old code in it, and a test crashed.
