@@ -551,7 +551,8 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
                                        args.step + TAKE_UP / 2, skyline)      # or refuses; the last a take-up further
         way = math.copysign(args.step, planned[1][0] - planned[0][0])
         settings = {"pAHExposure": args.exposure, "pAHRefreshAlgorithm": "Plate Solve", "kcfg_PAHAutoPACCorrection": False,
-                    "kcfg_PAHAutoPark": False, "pAHBoltMount": args.mount, "pAHBoltHandsFree": not args.learn, "pAHSpeak": not args.learn,
+                    "kcfg_PAHAutoPark": False, "pAHBoltMount": args.mount, "pAHBoltHandsFree": not (args.learn or args.hands_off),
+                    "pAHSpeak": not (args.learn or args.hands_off),
                     "pAHDirection": "West" if way > 0 else "East", **camera_settings(args, pretend)}
         turned = []
 
@@ -609,6 +610,9 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
                 result["ended"] = "the figures did not hold with the bolts left alone"
                 say(f"  Stopped: {result['ended']}. Nothing is learned by them; what was known of the mount stays as it was.")
                 return False
+        if args.hands_off:
+            result["ended"] = "hands off: the bolts are for another time"
+            return True
         if args.learn and not built_with("pAHBoltMount"):
             say("  This KStars has no Bolt Guide: nothing to learn with")
         elif args.learn and ordered:
@@ -626,9 +630,9 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
         for line in learned(session.home, args.mount):
             say("  " + line)
         guide.look()
-        if not pretend and built_with("pAHBoltMount"):      # here, as the run is ended by closing KStars or stopping the job
+        if not pretend and built_with("pAHBoltMount") and not args.hands_off:      # here, as the run is ended by closing KStars or stopping the job
             judge(result, guide, session.home, args, say)
-        elif not pretend:               # Drift alone has no Bolt Guide to judge
+        elif not pretend or args.hands_off:     # Drift alone has no Bolt Guide to judge
             result["passed"] = bool(result["still"] and result.get("stood_still"))
         result.update(errors=guide.errors, lost=guide.lost, slips=guide.slips, asked=guide.asked, known_after=read(own_list(session.home)))
         if session.kstars.poll() is None:
@@ -1220,6 +1224,7 @@ def main():
     parser.add_argument("--learn", action="store_true", help="bolts: its learning program first, silent until `voice`")
     parser.add_argument("--still", type=float, default=0, metavar="MINUTES", help="bolts: first this long with the bolts left alone, then a minute "
                         "with the mount not tracking; the figures must hold")
+    parser.add_argument("--hands-off", action="store_true", help="bolts --still: only that, silent; it ends there, nothing learned or turned")
     parser.add_argument("--fresh", action="store_true", help="bolts --learn: what is known of the mount from before is put aside first")
     parser.add_argument("--step", type=float, default=30, help="bolts: degrees of RA between the pictures")
     parser.add_argument("--minutes", type=float, default=45, help="bolts: the longest it follows them")
@@ -1235,6 +1240,8 @@ def main():
     parser.add_argument("--sweep", action="store_true", help="focus: the motor goes out, in through focus and back")
     parser.add_argument("--out", type=int, default=0, metavar="COUNTS", help="focus: the motor first goes this far out, for a hand to bring it in")
     args = parser.parse_args()
+    if args.hands_off and (args.command != "bolts" or not args.still or args.learn):
+        parser.error("--hands-off goes with bolts --still MINUTES, without --learn")
     if (args.guide or args.sweep) and args.command != "focus" or args.guide and args.sweep:
         parser.error("--guide and --sweep are focus's, one at a time: the motor is on the main telescope")
     if args.out and (args.command != "focus" or args.guide or args.sweep or not 0 < args.out <= 2400):
