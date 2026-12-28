@@ -52,6 +52,7 @@ sys.path.insert(0, str(PROJECT / "scripts" if (PROJECT / "scripts" / "policy.py"
 import policy  # noqa: E402
 
 LOCK = "MOTION_LOCKED"
+UPSTREAM, HUNTING = "cache/upstream-hunt", "docs/agents/bug-hunting.md"    # what astro-bug-hunter may read
 # The lock as a file in code (a quoted name, a path, mount's LOCK_FILE), not the word in a note.
 LOCK_AS_FILE = re.compile(r"""['"/\\]""" + LOCK + "|" + LOCK + r"""['"]|LOCK_FILE""")
 SHELL_TOOLS = ("Bash", "PowerShell")
@@ -491,6 +492,29 @@ def docs_only(payload):
         raise Refused(f"docs-keeper edits docs/, README.md and CHANGELOG.md only, not {target.name}.")
 
 
+def upstream_only(payload):
+    """astro-bug-hunter's eyes: the upstream source under cache/upstream-hunt/
+    and its own reference page. It reads strangers' code, and its report may
+    be published, so config.toml, logs and other projects are out of reach."""
+    tool = payload.get("tool_name")
+    if tool not in ("Read", "Grep", "Glob"):
+        return
+    data = payload.get("tool_input") or {}
+    cwd = payload.get("cwd") or str(PROJECT)
+    asked = [data.get("file_path") if tool == "Read" else data.get("path") or cwd]
+    if tool == "Glob":      # its pattern may itself be a path
+        pattern = data.get("pattern") or ""
+        if ".." in pattern or "{" in pattern.split("/")[0]:
+            raise Refused("a Glob pattern here has no .. and does not start with a { }.")
+        if pattern.startswith(("/", "~")):
+            asked = [re.split(r"[*?\[{]", pattern)[0]]
+    root = PROJECT.resolve()
+    for path in asked:
+        target = resolved(path or "", cwd)
+        if not (target == root / UPSTREAM or root / UPSTREAM in target.parents or target == root / HUNTING):
+            raise Refused(f"astro-bug-hunter reads {UPSTREAM}/ and {HUNTING} only: name a path inside them.")
+
+
 # The command, and the procedure that says how to run it. Not for a dry
 # run, --help, or polaralign's --where, which only say.
 RUN = r"(^|[\s'\"(])(\./(\S*/)?|python3?\s+(\S*/)?)"   # ./x.py, ./scripts/x.py, python3 dir/x.py
@@ -537,9 +561,10 @@ def procedure_first(payload):
 
 RULES = {"motion-lock": motion_lock, "no-inline-hardware": no_inline_hardware, "no-motion": no_motion,
          "no-self-kill": no_self_kill, "no-secrets-out": no_secrets_out, "small-focus": small_focus,
-         "read-only-bash": read_only_bash, "docs-only": docs_only, "tracked-jobs": tracked_jobs,
+         "read-only-bash": read_only_bash, "docs-only": docs_only, "upstream-only": upstream_only,
+         "tracked-jobs": tracked_jobs,
          "unfiltered-hardware-output": unfiltered_hardware_output, "procedure-first": procedure_first}
-AGENT_RULES = {"read-only-bash", "docs-only"}
+AGENT_RULES = {"read-only-bash", "docs-only", "upstream-only"}
 
 
 EVERY_SESSION = ("motion-lock", "no-inline-hardware", "no-motion", "no-self-kill", "no-secrets-out", "small-focus",

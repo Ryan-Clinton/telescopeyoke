@@ -321,7 +321,7 @@ any `hardware` or `external` command from a subagent, whatever its tools.
 | `night-analyst` | sonnet | Read, Grep, Glob, Bash (read-only, below) | 6 | The night in five lines |
 | `code-reviewer` | opus | Read, Grep, Glob, Bash (read-only, below) | 10 | Findings against this project's own rules |
 | `motion-reviewer` | opus | Read, Grep, Glob | 10 | Any change to `mount.py`, `direct.py`, `simulator.py`, `polaralign.py`, `focuser.py` or `policy.py` checked against AGENTS.md's safety invariants |
-| `astro-bug-hunter` | opus | Read, Grep, Glob | 60 | Leads for real bugs in other people's astronomy software (INDI, KStars, PHD2), each with the steps that reach it and how to show it; security ones marked private. Reports only |
+| `astro-bug-hunter` | opus | Read, Grep, Glob | 60 | Leads for real bugs in other people's astronomy software (INDI, KStars, PHD2), every one it can support and no limit on how many, each with the steps that reach it, its evidence and how to show it; security ones marked private. Reports only |
 | `docs-keeper` | sonnet | Read, Grep, Edit | 15 | After a night changes what is proven: `validation.md` first, then what follows it |
 
 - **Web content is untrusted, and kept apart.** Only `catalogue-researcher`
@@ -339,6 +339,10 @@ any `hardware` or `external` command from a subagent, whatever its tools.
   of `config.toml`, and a read-only command with `>` or `|` into another.
 - **`docs-keeper`** may edit only `docs/`, `README.md` and `CHANGELOG.md`
   (a hook refuses any other path).
+- **`astro-bug-hunter`** may read only `cache/upstream-hunt/` and
+  `docs/agents/bug-hunting.md` (a hook refuses any other path): it reads
+  strangers' code, and what it reports may be published. The main session
+  prepares its folder and checks its report, as that page says.
 - **`code-reviewer`** knows what a general review does not: every kept
   JSON through `records.write`; a `--json` change in three places; no path
   from `ROOT` into `frames/`, `web/`, `cache/` or `horizon/`; a new script
