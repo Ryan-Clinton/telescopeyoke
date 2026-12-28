@@ -252,6 +252,12 @@ The driver, that night, at commit `ec33793` (computer only, no mount): five driv
 five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
 of `./ty indimount sim` (18); the picture for the manual. **On the mount so far: C1 and C2** (above); C3, S7 and S8 are owed. How to run them: [offering-to-indi.md](offering-to-indi.md).
 
+**True home going back to places it missed** (the owner's idea during S7's run 1, 28 December 2026). In that run cloud hid one place of eight, and three of
+the check's four, so home was set and not checked. `true-home-go-back`, one commit on `d7ce84f`: when a round ends with places missed, only those are visited
+again, reached turning the same way as the rest, for as long as each round measures something more. Its tests pass (91, and 31 safeguards) without KStars.
+Owed: a build of `ours` with it, a pretend run by command, and one under passing cloud. It is not in what S7 tests or in the branch for KStars; it follows as a change
+of its own, so that the tested commit stays as tested.
+
 At `6ee08b9`, 28 December (computer only): five drivers with no warnings, and once more from an empty folder; `set_home.py`, now 32 checks, on each of the
 five; its authors' two tests; 18 safeguards; the 18 checks of `./ty indimount sim`. `ec33793` fails the new three: with an empty name for the alignment file the driver stops.
 
