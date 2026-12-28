@@ -2067,6 +2067,8 @@ def tidy(say=print, wait_s=20, indoors=False):
         if not indoors and any(n in OUTDOOR for n in names):
             tell(f"{next(n for n in names if n in OUTDOOR)} (process {pid}): left running, until the telescope is in")
             continue
+        if "skycam.py" in names and "--stay" in line:
+            continue                    # asked for with the kit in (28 December 2026: stopped 8 s after it began)
         name = next((n for n in names if n in WATCHERS or indoors and SERVERS.get(n) in line), None)
         if name == "brokers.py" and "--watch" not in line:
             continue                    # a question asked of the brokers, not the night's watch of them

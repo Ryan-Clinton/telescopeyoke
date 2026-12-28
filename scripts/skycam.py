@@ -779,6 +779,8 @@ def main(argv=None):
                    "name), a message and the phone's alarm, whether or not the telescope is recorded bagged")
     w.add_argument("--sky", help="with no calibration: the corners of the sky, as calibrate takes them; stars are "
                                  "counted there until a clear look finds where the camera points")
+    w.add_argument("--stay", action="store_true", help="asked for with the telescope indoors: the night's end leaves it "
+                                                        "running (./ty jobs --stop skycam, or --until, ends it)")
     w.add_argument("--framing", default="sky", help="another of the camera's saved framings (./ty gearcam preset save), "
                    "with --sky: stars are counted there, with no map")
     a = sub.add_parser("at", help="the newest look's word on one direction")

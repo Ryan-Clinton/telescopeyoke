@@ -179,3 +179,17 @@ def test_with_no_map_stars_are_counted_until_a_clear_look_finds_it(cam, monkeypa
     assert skycam.watch_plain([[0, 0], [59, 0], [59, 39]], {}, 5, say=said.append) == {"q": 1}
     assert [w for w in ("cloud", "patchy", "clear") if any(f": {w}," in s for s in said)] == ["cloud", "patchy", "clear"]
     assert cam.went == [5, 4]           # back on the telescope at the end
+
+
+def test_a_watch_asked_for_with_the_kit_in_is_left_by_the_night_end(monkeypatch):
+    # 28 December 2026: the night-end guard stopped it eight seconds after it began.
+    import host
+    import schedule
+    stopped = []
+    monkeypatch.setattr(schedule, "stop_guiding", lambda **k: "not running")
+    monkeypatch.setattr(schedule, "alive", lambda pid: False)
+    monkeypatch.setattr(host, "interrupt", stopped.append)
+    monkeypatch.setattr(host, "ours", lambda: [(11, ["python3", "scripts/skycam.py", "watch", "--stay"]),
+                                               (12, ["python3", "scripts/skycam.py", "watch"])])
+    schedule.tidy(say=lambda x: None, indoors=True)
+    assert stopped == [12]
