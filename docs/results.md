@@ -638,7 +638,8 @@ not a detection says so, and why.
   (03:00 to 03:06), filmed, each rehearsed first on a pretend mount. The owner switched the mount off and on and pulled its lead out twice.
 - **Result:** 13 of 13 checks in each. Home set about 4° away with no motor started; refused while parked, tracking or slewing. Switched off and on, and with the lead
   out and in, the counts read as before and nothing moved. Pressed with the lead out it was refused and changed nothing. The old alignment was cleared, the mount parked at the
-  new home, and a restarted driver remembered both.
+  new home, and a restarted driver remembered both. `./ty hometest` passed again, 13 of 13, on the final build `6ee08b9` (04:55 to 04:58), which reads the alignment
+  file's name more safely; the power and lead checks were not repeated on it.
 - **Limits:** one mount, one evening. The driver gives no reason when it cannot connect because the mount is off. Not tested: a stop during a guide pulse, a whole
   session under the stars, another mount.
 - **Record:** [the test list](development/ekos-sky-test.md); the logs and films are kept on the owner's computer.

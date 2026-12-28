@@ -42,7 +42,7 @@ rules and they change: read them again before offering anything (<https://github
 ## Where the driver piece stands
 "This is home" (`set-home` in `~/kstars-dev/eqmod/up`), 27 December 2026: checked against this list. The request, with the test on the mount
 as a table, is `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. It stands at commit `6ee08b9`, and the telescope runs that very build (`candidate-6ee08b9`).
-Left: that test, on the owner's mount (C1 and C2 passed on 27 and 28 December at `ec33793` and are written in the request; C2's steps 2 to 6 once more on `6ee08b9`, C3, S7 and S8 of [the outstanding tests](ekos-sky-test.md) are not done), then the owner's go.
+Left: that test, on the owner's mount (C1 and C2 passed on 27 and 28 December at `ec33793` and are written in the request, C2's steps 2 to 6 again on `6ee08b9`; C3, S7 and S8 of [the outstanding tests](ekos-sky-test.md) are not done), then the owner's go.
 
 Put right that evening: pressed just as a move began, the first version set RA's home and not Dec's, as the driver's "standing still" was an
 earlier reading; both motors are asked now, a reply cut short counts as none, and one axis failing puts both back. If that can't be done, goto
