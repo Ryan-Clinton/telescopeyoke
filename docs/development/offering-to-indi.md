@@ -41,20 +41,21 @@ rules and they change: read them again before offering anything (<https://github
 
 ## Where the driver piece stands
 "This is home" (`set-home` in `~/kstars-dev/eqmod/up`), 27 December 2026: checked against this list. The request, with the test on the mount
-as a table, is `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. It stands at commit `ec33793`, and the telescope runs that very build (`candidate-ec33793`).
-Left: that test, on the owner's mount (C1 and C2 passed on 27 and 28 December and are written in the request; C3, S7 and S8 of [the outstanding tests](ekos-sky-test.md) are not done), then the owner's go.
+as a table, is `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. It stands at commit `6ee08b9`, and the telescope runs that very build (`candidate-6ee08b9`).
+Left: that test, on the owner's mount (C1 and C2 passed on 27 and 28 December at `ec33793` and are written in the request; C2's steps 2 to 6 once more on `6ee08b9`, C3, S7 and S8 of [the outstanding tests](ekos-sky-test.md) are not done), then the owner's go.
 
 Put right that evening: pressed just as a move began, the first version set RA's home and not Dec's, as the driver's "standing still" was an
 earlier reading; both motors are asked now, a reply cut short counts as none, and one axis failing puts both back. If that can't be done, goto
 and park are refused until home is set again. Old syncs and alignment points are cleared, the saved alignment file is renamed, and a Set
 at home already changes nothing. Later that night: a park position or alignment file that could not be saved or renamed is tried again by the
 next Set, which used to answer "nothing is changed". A restart of the driver forgets the refusal of goto and park, on purpose: each axis then
-counts from the new home or the old one, so it points no worse than before Set was pressed. Built and tried with (from `~/kstars-dev/eqmod`, all exit 0):
+counts from the new home or the old one, so it points no worse than before Set was pressed. On the 28th: an empty name for the alignment
+file stopped the driver, and a command in the name was run, as in INDI's own loader; now neither. Built and tried with (from `~/kstars-dev/eqmod`, all exit 0):
 
     ./build-all.sh                     the five drivers, no warnings; and four without the alignment options
-    ctest --test-dir build18 -j3       set_home.py (29 checks) and INDI's own two, 45 s (INDI's CI does not run them)
+    ctest --test-dir build18 -j3       set_home.py (32 checks) and INDI's own two, 45 s (INDI's CI does not run them)
     ./five.sh                          set_home.py on all five drivers, 10 s
-    python3 mutants.py                 the test fails with each of sixteen safeguards taken out, about a minute
+    python3 mutants.py                 the test fails with each of eighteen safeguards taken out, about a minute
     check-codestyle.sh FILE origin/master   the six C++ files
     ./candidate.sh                     the committed build copied to where the telescope runs it, with BUILD.txt
     ./ty indimount sim --driver FILE   TelescopeYoke's own checks of that copy, all ok, 2 minutes

@@ -64,16 +64,18 @@ Best before dusk, or on any dull day, so that no clear sky is spent on them. At 
 already clear and dark, only C1 is done, and C2 and C3 wait for the next dull hour.
 
 **One build is tested, and it is named.** The telescope runs a copy of the driver that later builds do not touch (`candidate.sh` in
-`~/kstars-dev/eqmod` makes it, with `BUILD.txt` beside it), and `./ty indimount serve` prints its path, checksum and commit as it starts. On 27 December
-that is `ec33793`. C2, C3, S7 and S8 count for INDI only on that build: not on the fallback, and not after another change to the driver's code.
+`~/kstars-dev/eqmod` makes it, with `BUILD.txt` beside it), and `./ty indimount serve` prints its path, checksum and commit as it starts. Since 28 December
+that is `6ee08b9`: `ec33793`, which passed C1 and C2, with one thing changed, how the alignment file's name is read when home is set (an empty name
+stopped the driver, and a command in the name was run). Nothing sent to the mount changed, so C1 and C2's steps 1 and 7 to 11 stand; C2's steps 2 to 6
+are repeated on it, as they press Set. C3, S7 and S8 count for INDI only on `6ee08b9`: not on the fallback, and not after another change to the driver's code.
 
 
 | | Test | It passes when |
 |---|---|---|
 | C1 | **Passed 27 December** ("Passed already"). **The updated INDI 2.2.6 and EQMod 1.8 on the real kit**: `./ty indimount serve` with the mount switched on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the first GoTo, `./ty mount stop` during a slew, and a park | the way back is there first (`ls` its path); serve names the candidate's build, on INDI 2.2.6; nothing moves on connecting; the counts read home (8388608 and 9532608) with the tube at home; the stop stops both axes; the park ends within 50 steps of home; picture and focuser as before. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in config.toml, the mount off and on at home, and the night goes on with that |
-| C2 | **Passed 28 December, steps 1 to 11, at `ec33793`** ("Passed already"). **"This is home" on the mount**: steps 1 to 11 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step, each with its figures and the driver's log. The owner watches the mount; step 11 needs a hand on its lead |
+| C2 | **Passed 28 December, steps 1 to 11, at `ec33793`** ("Passed already"). **Owed: steps 2 to 6 once more on `6ee08b9`**, before S7: `./ty indimount serve`, `./ty hometest`, 3 minutes, no hands needed. **"This is home" on the mount**: steps 1 to 11 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step, each with its figures and the driver's log. The owner watches the mount; step 11 needs a hand on its lead |
 | C3 | **Owed: last, once S7 is done**, as its second run left home set half a degree out on purpose. **Everything as it should be for the night**: step 12 of that table | the counts read home with the tube at home, the park position is home, no syncs or alignment points |
-| C4 | **Stopped during a guide pulse**, after C2 and C3, on a build of its own: `~/kstars-dev/eqmod/candidate-abort-b34d130`, put in `config.toml` (`eqmod_driver`) for this test alone, then `./ty indimount serve`. The pulse and the stop are sent to the driver itself, as Set is in C2. Tracking, a west pulse of 1.5 s, stop during it, ten seconds watched; the same with a north one. First on `ec33793`, which should show the fault | on `ec33793` the RA count runs on after the stop; on the new build both counts stand still. The owner saw or heard it. Then back to `ec33793` |
+| C4 | **Stopped during a guide pulse**, after C2 and C3, on a build of its own: `~/kstars-dev/eqmod/candidate-abort-b34d130`, put in `config.toml` (`eqmod_driver`) for this test alone, then `./ty indimount serve`. The pulse and the stop are sent to the driver itself, as Set is in C2. Tracking, a west pulse of 1.5 s, stop during it, ten seconds watched; the same with a north one. First on `6ee08b9`, which should show the fault | on `6ee08b9` the RA count runs on after the stop; on the new build both counts stand still. The owner saw or heard it. Then back to `6ee08b9` |
 
 ## Needs stars
 
@@ -249,6 +251,9 @@ given, lined up to 0.6' and 0.9' in 15 turns; bolts then put at 9' and 12' read 
 The driver, that night, at commit `ec33793` (computer only, no mount): five drivers built with no warnings; `set_home.py`, 29 checks on each of the
 five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
 of `./ty indimount sim` (18); the picture for the manual. **On the mount so far: C1 and C2** (above); C3, S7 and S8 are owed. How to run them: [offering-to-indi.md](offering-to-indi.md).
+
+At `6ee08b9`, 28 December (computer only): five drivers with no warnings, and once more from an empty folder; `set_home.py`, now 32 checks, on each of the
+five; its authors' two tests; 18 safeguards; the 18 checks of `./ty indimount sim`. `ec33793` fails the new three: with an empty name for the alignment file the driver stops.
 
 True home, 27 and 28 December (computer only): A2b, A2c, A2d and A2g, above. The commit is `78318a5` since the 28th: `df2bf80` with four lines of its tests changed, nothing of True home itself. `d7ce84f`, the same night, mends two faults that A2e found in how it
 shares Align with the polar alignment assistant: started beside a run, the assistant was stopped along with it and True home did not say so; and after the assistant
