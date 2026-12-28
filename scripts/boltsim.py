@@ -8,6 +8,8 @@ aligned by doing only what the guide says, as someone at the bolts would.
     ./ty boltsim --spoken             by its spoken numbers alone, "U 1.2 E 2.3" (--aloud to hear them)
     ./ty boltsim --voice "English (Scotland)"   only whether KStars still has that voice chosen after a restart
     ./ty boltsim --focus              the pretend focuser turned while Ekos says how large the stars are
+    ./ty boltsim --settle             whether a motorised corrector brings the axis to the pole and stops there (--unturned: on
+                                     INDI's pictures as they come, which do not turn with the axis as a real camera's do)
     ./ty boltsim --corrector          whether the guide closes when a motorised corrector is switched on
     ./ty boltsim --lose-voice on      stop the speech service of the run that is going (its KStars uses no other); off starts it again
     ./ty boltsim --pictures          the two Speak boxes as they look, for the request to KStars, on a display nobody sees
@@ -344,6 +346,53 @@ def gives_up(ekos, live, ra, say):
     return good
 
 
+def pictures_turned(site, ending):
+    """The camera's pictures turned as the corrector moves the axis: INDI's camera simulator turns them only for an alt-az mount."""
+    import indi
+    import mount
+    camera, scope, given = indi.Indi(), indi.Indi(), None
+    try:
+        while not ending.is_set():
+            scope.pump(0.2)
+            west, low = (scope.get(ekospolar.MOUNT, "MOUNT_MODEL", name) for name in ("MM_MA", "MM_ME"))
+            ra, dec = (scope.get(ekospolar.MOUNT, "EQUATORIAL_PE", name) for name in ("RA_PE", "DEC_PE"))
+            if None in (west, low, ra, dec):
+                continue
+            east = -float(west) / 60 / math.cos(math.radians(site["latitude"]))
+            turn = ekosmount.picture_turn(mount.true_sidereal(site) - float(ra) * 15, float(dec), east, -float(low) / 60, site["latitude"])
+            if given is None or abs(turn - given) > 0.003:
+                camera.set(ekospolar.CAMERA, "SIMULATOR_SETTINGS", SIM_ROTATION=ekosmount.PICTURE_WAY * turn)
+                given = turn
+            camera.pump(0.05)
+    except (OSError, indi.IndiError):
+        pass                        # the servers have been stopped
+    finally:
+        camera.close()
+        scope.close()
+
+
+SETTLED = 2             # arcminutes: what KStars is told to call aligned
+
+
+def settles(ekos, live, say):
+    """A motorised corrector left to work: KStars has to say it is aligned, and the pretend mount's own axis has to be there."""
+    log = HOME / "kstars.log"
+    since = len(log.read_text(errors="replace"))
+    live.tell("option_set", options=[{"name": "pAHCorrectionTimeout", "value": 150}, {"name": "pAHSuccessThreshold", "value": SETTLED},
+                                     {"name": "pAHAutoPACCorrection", "value": True}])
+    until, said = time.monotonic() + 180, ""
+    while time.monotonic() < until and not re.search("PAC: (Polar alignment successful|Correction timeout)", said):
+        time.sleep(1)
+        said = log.read_text(errors="replace")[since:]
+    for old_ma, ma, old_me, me in re.findall(r"Applied PAC correction: MA (\S+) -> (\S+), ME (\S+) -> (\S+)", said):
+        say(f"  a correction: the axis was {math.hypot(float(old_ma), float(old_me)):.1f}' from the pole, and is {math.hypot(float(ma), float(me)):.1f}'")
+    left = math.hypot(*(float(ekos.indi.get(ekospolar.MOUNT, "MOUNT_MODEL", name)) for name in ("MM_MA", "MM_ME")))
+    reached = "PAC: Polar alignment successful" in said
+    good = reached and left <= SETTLED + 1
+    say(f"  {'ok  ' if good else 'FAIL'} the correction {'ended aligned, by KStars' if reached else 'did not settle'}; the axis is really {left:.1f}' from the pole")
+    return good
+
+
 def speak_box(tabs, path, say):
     """The tabs this Speak box is in, brought to the front one inside the other, and Ekos's window as it is then."""
     try:
@@ -355,7 +404,7 @@ def speak_box(tabs, path, say):
         raise
 
 
-def align(pretend, learn, east=False, spoken=False, voice=None, window=False, corrector=False, pictures=False, say=print):
+def align(pretend, learn, east=False, spoken=False, voice=None, window=False, corrector=False, pictures=False, settle=None, say=print):
     import mount
     site = dict(config.example()["site"], longitude=float(os.environ["TY_SIM_LONGITUDE"]))      # as KStars was given it
     began = time.monotonic()
@@ -367,6 +416,7 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
         zero = 0.0 if first is None else ekospolar.base_turn(first, west, site["latitude"])
         ekos.axis(west, -pretend.error["alt"] * 60, zero)
         return west
+    ending = threading.Event()
     try:
         # As ekospolar.sim(): 10° from the meridian and away from it, so no step crosses it.
         way = 1 if east else -1
@@ -378,13 +428,18 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
                     "pAHBoltMount": MOUNT, "pAHBoltHandsFree": spoken, "pAHBoltDials": False, "pAHSpeak": spoken,
                     **({"ekosVoice": voice} if voice else {}),
                     "pAHDirection": "East" if east else "West"}
+        if settle == "turned":
+            threading.Thread(target=pictures_turned, args=(site, ending), daemon=True).start()
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
         at = len(live.said)
-        if corrector:           # KStars has it on from the start
+        if corrector or settle:         # KStars has it on from the start
             live.tell("option_set", options=[{"name": "pAHAutoPACCorrection", "value": False}])
             time.sleep(1)
         live.tell("polar_refresh", value=2)
+        if settle:
+            live.wait(lambda kind, payload: payload if kind == "new_polar_state" and "updatedError" in payload else None, 60, at, "its first figures")
+            return 0 if settles(ekos, live, say) else 1
         if pictures:
             live.wait(lambda kind, payload: payload if kind == "new_polar_state" and "updatedError" in payload else None, 60, at, "its first figures")
             speak_box(("Align", "Polar Alignment"), HOME / "pictures/speak-align.png", say)
@@ -458,6 +513,7 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
         say(f"{'aligned' if good else 'NOT aligned'} in {turns} turns, {time.monotonic() - began:.0f} s: {pretend}")
         return 0 if good else 1
     finally:
+        ending.set()
         (HOME / "said.json").write_text(json.dumps([m for m in live.said if m[0] == "new_polar_state"], indent=1))
         ekos.close()
 
@@ -480,6 +536,8 @@ def main():
     parser.add_argument("--kept", action="store_true", help="only see that KStars remembers the bolt guide's mount and boxes after a restart")
     parser.add_argument("--again", action="store_true", help=argparse.SUPPRESS)      # the second start of --voice and --kept
     parser.add_argument("--corrector", action="store_true", help="only whether the guide closes when a motorised corrector is switched on")
+    parser.add_argument("--settle", action="store_true", help="whether a motorised corrector brings the axis to the pole and stops there")
+    parser.add_argument("--unturned", action="store_true", help="with --settle: INDI's pictures as they come")
     parser.add_argument("--lose-voice", choices=["on", "off"], help="stop, or start again, the speech service of the run that is going")
     args = parser.parse_args()
     if args.lose_voice:
@@ -500,7 +558,8 @@ def main():
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
         with kstarswindow.private(HOME) if args.pictures else contextlib.nullcontext():
             sys.exit(align(pretend, args.learn, args.east, args.spoken or args.pictures, args.voice, args.window or args.pictures,
-                           args.corrector, args.pictures, lambda text: print(text, flush=True)))
+                           args.corrector, args.pictures, args.settle and ("unturned" if args.unturned else "turned"),
+                           lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
@@ -523,9 +582,9 @@ def main():
         if db:
             with db:
                 db.execute("delete from driver where label='Alignment Correction Simulator'")
-                if args.corrector:
+                if args.corrector or args.settle:
                     db.execute("insert into driver (label, role, profile) select 'Alignment Correction Simulator', 'Aux1', id from profile where name='Simulators'")
-        elif args.corrector:
+        elif args.corrector or args.settle:
             sys.exit("run ./ty boltsim once first: KStars makes its profile then")
     if args.skyline:
         every = skylineexport.surveys() or sys.exit("no skyline has been measured")
