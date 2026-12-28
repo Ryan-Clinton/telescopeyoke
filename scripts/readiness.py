@@ -151,12 +151,18 @@ def waive(step, words, now=None, kit=None):
     return kept["waived"][step]
 
 
+def _polar_command():
+    """Ekos's, where our own KStars is installed (28 December 2026); else ours."""
+    import kstarsdev
+    return "./ty ekosmount bolts --hands-off" if (kstarsdev.APP / "files/bin/kstars").exists() else "./ty polaralign --step 20"
+
+
 def check_polar(now, kit=None):
     began = deployed(now, kit)
     t, p = _record("polar.json", "measured")
     tried, _ = _record("polar_tried.json", "measured")
     if tried and tried >= began and tried > (t or 0):
-        return _ok("polar", "NOT", "this deployment's last measurement was only rough: ./ty polaralign --step 20 again")
+        return _ok("polar", "NOT", f"this deployment's last measurement was only rough: {_polar_command()}")
     if t and t >= began:
         import polaralign
         sizes = polaralign.out_by(p.get("azimuth_deg", float("nan")), p.get("altitude_deg", float("nan")),
@@ -165,8 +171,8 @@ def check_polar(now, kit=None):
         if not (az_over or alt_over) and az == az and alt == alt:    # each axis on its own (nan is never ok)
             return _ok("polar", "ok", f"azimuth {az:.0f}', altitude {alt:.0f}', measured since the kit went out")
         return _ok("polar", "NOT", f"azimuth {az:.0f}', altitude {alt:.0f}' measured since the kit went out: over "
-                   f"{polaralign.TARGET_ARCMIN:g}' on an axis: the bolts, then ./ty polaralign --turned")
-    return _ok("polar", "NOT", "not measured since the kit went out: ./ty polaralign --step 20")
+                   f"{polaralign.TARGET_ARCMIN:g}' on an axis: the bolts (the polar-align skill)")
+    return _ok("polar", "NOT", f"not measured since the kit went out: {_polar_command()}")
 
 
 def last_home_fit():

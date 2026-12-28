@@ -46,6 +46,9 @@ a degree is plenty. There is no software for this and none is planned.
 
 ## 2. Polar alignment
 
+Where our own KStars is installed, Ekos measures it and guides the bolts (`./ty ekosmount bolts`; the `polar-align` skill), and
+`./ty polaralign`, described here, is the outside check. On any other rig it is the way to do it.
+
 `./ty polaralign` measures where the RA axis points from three plate solves
 and says which way to turn each bolt ([how](tracking.md)). On the real mount
 six rounds took the axis from 3.3° to 0.1° (13 October 2026), once the

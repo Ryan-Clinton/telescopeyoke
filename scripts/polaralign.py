@@ -716,6 +716,22 @@ def out_by(azimuth, altitude, latitude):
     return {axis: (round(size, 1), size > TARGET_ARCMIN) for axis, size in sizes.items()}
 
 
+def keep_ekos(scope, site, error):
+    """Ekos's own measurement (ekosmount.py bolts; arcminutes, azimuth as the turn of the base, + east and + too high)
+    kept as ours is, so readiness, the drift model and the stream have it whichever measured it."""
+    azimuth, altitude = error["az"] / 60, error["alt"] / 60
+    total = math.hypot(azimuth * math.cos(math.radians(site["latitude"])), altitude)
+    kept = {"azimuth_deg": round(azimuth, 3), "altitude_deg": round(altitude, 3), "total_deg": round(total, 3),
+            "east_of_north": azimuth > 0, "too_high": altitude > 0, "measured": time.time(), "trusted": True,
+            "drift_arcsec_min": round(total * 60 * DRIFT_PER_ARCMIN, 1), "by": "ekos"}
+    scope.drift_model(site).set_polar(azimuth, altitude)
+    mount.forget_home_measurement()         # a home measured before this may be of a mount since turned
+    TRIED_FILE.parent.mkdir(parents=True, exist_ok=True)
+    for path in (TRIED_FILE, POLAR_FILE):
+        records.write(path, kept, indent=None)
+    return kept
+
+
 def stream_advice(guidance):
     """What to do, for people watching who are not standing behind the
     mount: turns said as clockwise or anticlockwise seen from above, or

@@ -546,7 +546,7 @@ def upstream_only(payload):
 # run, --help, or polaralign's --where, which only say.
 RUN = r"(^|[\s'\"(])(\./(\S*/)?|python3?\s+(\S*/)?)"   # ./x.py, ./scripts/x.py, python3 dir/x.py
 PROCEDURES = (("focus", re.compile(RUN + r"focus\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?focus(?![\w.-])")),
-              ("polar-align", re.compile(RUN + r"polaralign\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?polaralign(?![\w.-])")),
+              ("polar-align", re.compile(RUN + r"polaralign\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?polaralign(?![\w.-])|ekosmount(\.py)?\s+bolts(?!.*--sim)")),
               ("imaging-run", re.compile(RUN + r"shoot\.py(?![\w.-])|(^|[\s/])ty(\.cmd)?\s(.*\s)?shoot(?![\w.-])")),
               # settime is the outdoor setup's first command to the mount: the
               # setup procedure (rain watch first) is read before it (17

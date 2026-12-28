@@ -1132,6 +1132,9 @@ class Mount:
         be marked. The handset still believes its old home until it is
         switched off and on with the mount on those marks."""
         plan = plan_true_home()          # refuses here, before anything moves
+        if hasattr(self.s, "parked"):
+            # EQMod parks itself at home, refuses the last small step, and takes no home from here (28 December 2026).
+            raise Refusal("INVALID_REQUEST", "On EQMod home is set by True home in our own KStars: ./ty ekosmount home. Nothing moved.")
         target = plan["ra_axis_deg"], plan["dec_axis_deg"]
         # Home first, as ./ty mount home goes, then the small step from there:
         # every later setting of home by the marks is then approached the same way.

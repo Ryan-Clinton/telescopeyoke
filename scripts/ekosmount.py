@@ -5,6 +5,7 @@ built into its Ekos: the bolt guide and True home.
     ./ty ekosmount bolts       polar alignment: three pictures, our moves between them, then the
                                guide follows the bolts live and says each picture's numbers aloud,
                                "up 1.2 east 2.3"; until it is stopped, or --minutes
+    ./ty ekosmount bolts --hands-off   the measurement alone: the night's polar check, kept for ./ty readiness
     ./ty ekosmount bolts --learn   first its learning program (half turns, which show how far a turn
                                moves this mount), then turns by amount; `./ty ekosmount turned` after
                                each one, `voice` and `quiet` for the spoken numbers, `learn` to learn again
@@ -596,6 +597,8 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
                 polaralign.ra_only(scope, -back)
             time.sleep(3)
     say(f"  Ekos measures the axis: {ekospolar.words(error)} (+ is east, + is too high)")
+    if not pretend:
+        polaralign.keep_ekos(scope, site, error)
     if pretend and args.cloud:
         return pretend.cloud_waited_out(session, error, say)
     result = {"at": time.time(), "kstars": kstarsdev.installed(), "mount": args.mount, "latitude": site.get("latitude"), "measured": error,
@@ -644,6 +647,8 @@ def bolts(session, scope, site, skyline, args, say, pretend=None):
         for line in learned(session.home, args.mount):
             say("  " + line)
         guide.look()
+        if not pretend and guide.errors:        # where the bolts were left: the middle of the last five pictures
+            polaralign.keep_ekos(scope, site, {"az": middle(guide.errors[-5:], 1), "alt": middle(guide.errors[-5:], 2)})
         if not pretend and built_with("pAHBoltMount") and not args.hands_off:      # here, as the run is ended by closing KStars or stopping the job
             judge(result, guide, session.home, args, say)
         elif not pretend or args.hands_off:     # Drift alone has no Bolt Guide to judge
@@ -1240,7 +1245,7 @@ def main():
     parser.add_argument("--learn", action="store_true", help="bolts: its learning program first, silent until `voice`")
     parser.add_argument("--still", type=float, default=0, metavar="MINUTES", help="bolts: first this long with the bolts left alone, then a minute "
                         "with the mount not tracking; the figures must hold")
-    parser.add_argument("--hands-off", action="store_true", help="bolts --still: only that, silent; it ends there, nothing learned or turned")
+    parser.add_argument("--hands-off", action="store_true", help="bolts: the measurement alone, silent (--still: and that); it ends there, nothing learned or turned")
     parser.add_argument("--fresh", action="store_true", help="bolts --learn: what is known of the mount from before is put aside first")
     parser.add_argument("--step", type=float, default=30, help="bolts: degrees of RA between the pictures")
     parser.add_argument("--minutes", type=float, default=45, help="bolts: the longest it follows them")
@@ -1256,8 +1261,8 @@ def main():
     parser.add_argument("--sweep", action="store_true", help="focus: the motor goes out, in through focus and back")
     parser.add_argument("--out", type=int, default=0, metavar="COUNTS", help="focus: the motor first goes this far out, for a hand to bring it in")
     args = parser.parse_args()
-    if args.hands_off and (args.command != "bolts" or not args.still or args.learn):
-        parser.error("--hands-off goes with bolts --still MINUTES, without --learn")
+    if args.hands_off and (args.command != "bolts" or args.learn):
+        parser.error("--hands-off goes with bolts, without --learn")
     if (args.guide or args.sweep) and args.command != "focus" or args.guide and args.sweep:
         parser.error("--guide and --sweep are focus's, one at a time: the motor is on the main telescope")
     if args.out and (args.command != "focus" or args.guide or args.sweep or not 0 < args.out <= 2400):

@@ -176,7 +176,7 @@ project's commands refuse what is unsafe.
    soft or the person asks. No stars: the skill's "No stars", before any
    question to the person.
 5. Polar alignment, every deployment (the tripod was carried out): the
-   `polar-align` skill. Then true home: `./ty mount findhome`, and
+   `polar-align` skill (Ekos's, where our own KStars is installed). Then true home: `./ty mount findhome`, and
    `./ty mount truehome` when it is out by more than 0.3°
    (`docs/agents/setup-routine.md` 5b). Polar first, home second.
 6. Darks for tonight: `./ty readiness`'s calibration line says whether

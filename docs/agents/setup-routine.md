@@ -242,7 +242,10 @@ bright star in a part of the sky they said is clear (Vega in autumn
 evenings), which also measures the pointing:
 
     ./ty mount goto Vega --solve
-    ./ty polaralign --step 20      (12 only where 20 is blocked; then rough)
+    ./ty ekosmount bolts --hands-off     (where our own KStars is installed: Ekos measures)
+    ./ty polaralign --step 20            (any other rig; 12 only where 20 is blocked, then rough)
+
+Which one, and the bolts by Ekos's spoken numbers: the `polar-align` skill. What follows is `polaralign`'s.
 
 Measure at once, without waiting for the person; ask them to centre the two
 azimuth bolts only if a turn needs more room than the bolts have. After each
@@ -253,6 +256,10 @@ The altitude bolts are hard to turn: under half a degree on altitude, give the
 figure and the turn, and do not ask for it. Imaging never waits for either. A house or tree in the way of the third picture: a smaller `--step`.
 
 ## 5b. True home (every deployment, after step 5)
+
+**With `[mount] link = "indi"`** (the owner's rig) home is put right by True home in our own KStars, `./ty ekosmount home`: it measures, goes there,
+sets home and checks it. `./ty mount truehome` refuses there: EQMod parks at the old home and takes no new one from it. `findhome` is still how
+home is measured before and after.
 
 The polar axis first, then home: `findhome` models the mount's geometry,
 polar error included, so a home measured before the polar check is measured

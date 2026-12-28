@@ -391,3 +391,27 @@ def test_a_mount_that_stops_tracking_is_not_a_turned_bolt_and_tracks_again_after
     monkeypatch.setattr(ekosmount, "follow", follow)
     assert ekosmount.stood_still(None, SimpleNamespace(tracking=told.append), guide, None, lambda text: None) is good
     assert told == [False, True]
+
+
+def test_ekos_polar_result_is_the_one_readiness_reads(tmp_path, monkeypatch):
+    """28 December 2026: Ekos measured the axis and readiness still said "not measured"."""
+    import json
+    import polaralign
+    given = []
+
+    class Scope:
+        def drift_model(self, site):
+            return self
+
+        def set_polar(self, azimuth, altitude):
+            given.append((azimuth, altitude))
+    monkeypatch.setattr(polaralign, "TRIED_FILE", tmp_path / "polar_tried.json")
+    monkeypatch.setattr(polaralign, "POLAR_FILE", tmp_path / "polar.json")
+    monkeypatch.setattr(polaralign.mount, "forget_home_measurement", lambda: given.append("home set aside"))
+    polaralign.keep_ekos(Scope(), {"latitude": 55.0}, {"az": 12.0, "alt": -6.0, "total": 9.1})
+    kept = json.loads((tmp_path / "polar.json").read_text())
+    assert (kept["azimuth_deg"], kept["altitude_deg"], kept["trusted"], kept["by"]) == (0.2, -0.1, True, "ekos")
+    assert kept == json.loads((tmp_path / "polar_tried.json").read_text())
+    assert given == [(0.2, -0.1), "home set aside"]
+    sizes = polaralign.out_by(kept["azimuth_deg"], kept["altitude_deg"], 55.0)
+    assert sizes == {"azimuth": (6.9, False), "altitude": (6.0, False)}
