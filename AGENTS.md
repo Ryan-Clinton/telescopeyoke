@@ -184,6 +184,7 @@ a motor's creep rate. `mount.py stop` is always allowed.
   without the owner asking for it.
 - **Rain is a warning, never a stop** (the owner, 26 December 2026). Tell the person rain may be coming; never
   park, home or stop a run for it, as a parked telescope gets just as wet and the gap is lost.
+  That is about the agent deciding, from a radar or a forecast. The owner saying it is raining, with the kit outside, is their decision: `./ty emergency-park` at once, which parks it and warms the camera (the hook starts it), and one line in reply (28 December 2026).
 - **The duty astronomer's charter** (`docs/charter.md`) is how the agent works with the kit, indoors and by day as well as at night: the owner sets the objective, the agent owns the plan and revises it. Read it before giving the kit to anything long, choosing between jobs owed, or explaining a fault; investigations follow the `investigate` skill. Where an older page has the owner agreeing each step, the charter wins.
 - **The agent decides, Python executes.** The agent running the night is its
   scientific and operational decision-maker: what to observe, how long,
