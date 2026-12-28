@@ -518,7 +518,7 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
                 speak_box(("Align", "Polar Alignment"), HOME / f"pictures/triangle-{where}-{name}.png", say)
             return 0
         if window:
-            say("KStars is open at the live numbers, Speak not ticked. Close it to end")
+            say(f"KStars is open at the live numbers, Speak {'on' if spoken else 'not ticked'}. Close it to end")
             started_by = os.getppid()       # the job stopped: another parent, and KStars is closed below
             while ekos.kstars.poll() is None and os.getppid() == started_by:
                 time.sleep(1)
