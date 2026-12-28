@@ -254,7 +254,11 @@ back to where it began, to the step, and set there; pressed again, nothing chang
 renamed `AlignData.xml.20261228-045639` at the first Set, and the driver said "The alignment file is kept as ..., and is no longer loaded."
 
 **S7's run 1**, 28 December, from 04:44, `app-home` (`78318a5`) by its window, the owner pressing it: home 0.70° out in RA and 0.49° in Dec, give or take 0.09°, from 7 places of
-8, and set. Its own check lost 3 of its 4 places to cloud, so **not a pass**: home was set and not checked. `findhome` after it is owed, and the run once more, after S8.
+8, and set. Its own check lost 3 of its 4 places to cloud, so **not a pass**: home was set and not checked. `findhome` after it (04:59 to 05:02, 8 places of 8) puts home out by -0.01° ± 0.04° in RA and -0.02° ± 0.03° in Dec: well inside
+0.05°, with RA's margin a little over the 0.03° asked for. C2's Set was pressed between the two, back at the same counts to the step. The run is owed once more, after S8.
+
+**S8's GoTo**, 28 December, 05:04, `6ee08b9`: M51, ended OK, 4.1' out in hour angle and 3.1' in Dec before centring (30' allowed), 0.0' after. Guiding from 05:05; the sync, park
+and reconnection follow.
 
 The driver, that night, at commit `ec33793` (computer only, no mount): five drivers built with no warnings; `set_home.py`, 29 checks on each of the
 five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
