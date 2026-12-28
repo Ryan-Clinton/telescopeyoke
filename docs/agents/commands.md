@@ -320,7 +320,7 @@ several targets, and compares where the pretend tube really ended. What Ekos sai
 and camera: both move the mount, and `home` changes where it counts from. `--sim` tries either on a pretend
 mount, camera and sky, and can reach no real device. `bolts --learn` runs the guide's learning program first;
 while it runs, `turned` says a turn is made, `voice` and `quiet` switch the spoken numbers, `learn` learns again:
-these four move nothing themselves. In a build that is a piece as it would be sent (`KSTARS_APP=~/kstars-dev/app-bolts`), which has no
+these four move nothing themselves. In a build that is a piece as it would be sent (`KSTARS_APP=~/kstars-dev/app-bolts-next`), which has no
 such orders, the person presses the guide's own Learn my mount and I have turned it. `--still MINUTES` leaves the bolts alone first, then a minute more with the mount not tracking (it stops and
 starts tracking itself), and the figures must stay within 1' and cover the whole time, or the run stops before anything is learned; with `--hands-off` it ends there, silent and with nothing learned (the drift test; needs `--still`, never `--learn`); `--fresh` puts aside what is known of the mount, and back if nothing new was learned. It passes by Ekos's own figures: both pairs learned in this run
 (with `--learn`), a turn by amount on each within a quarter of what was said, 3' in all at the end. The voice has a line of its own. Every run is kept
