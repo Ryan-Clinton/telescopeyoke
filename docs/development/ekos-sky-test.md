@@ -7,9 +7,9 @@ test comes off this list.
 | Piece | Still owed, no stars | Still owed, stars |
 |---|---|---|
 | Spoken | nothing: **both requests to KStars are open since 28 December**, the program's [!1935](https://invent.kde.org/education/kstars/-/merge_requests/1935) and the manual's [!38](https://invent.kde.org/documentation/kstars-docs-kde-org/-/merge_requests/38) | **Done 28 December** ("Passed already"): focus and polar by ear, and S6 after it |
-| Driver "this is home" | C2, C3 | S7, S8 |
+| Driver "this is home" | C5, on the commit that is sent | nothing: S8 is closed, and True home's runs (S7) are not the driver's |
 | Driver, stopped during a guide pulse | C4 | none |
-| True home | A2a, A2e, A2f, A3 | S7 |
+| True home | nothing | S7, then C3 |
 | Drift | A1 | S4b (alone, as it is to be sent), S4, and S6 beside it |
 | Learned bolts | A1, A1b on the bolts alone, A3, B2 | S4, S3, S6, then S3b and S3c on later nights |
 | The updated software | none | S0, S8 |
@@ -66,15 +66,19 @@ already clear and dark, only C1 is done, and C2 and C3 wait for the next dull ho
 `~/kstars-dev/eqmod` makes it, with `BUILD.txt` beside it), and `./ty indimount serve` prints its path, checksum and commit as it starts. Since 28 December
 that is `6ee08b9`: `ec33793`, which passed C1 and C2, with one thing changed, how the alignment file's name is read when home is set (an empty name
 stopped the driver). Nothing sent to the mount changed, so C1 and C2's steps 1 and 7 to 11 stand; C2's steps 2 to 6
-are repeated on it, as they press Set. C3, S7 and S8 count for INDI only on `6ee08b9`: not on the fallback, and not after another change to the driver's code.
+are repeated on it, as they press Set. What was passed counts for as long as the code that talks to the mount stays the same, by `git diff`; C5 is for what is around it.
+
+**The driver does not wait for the others** (28 December): True home needs the driver, never the other way round, and Drift, Learned bolts and C4 are requests of their
+own. The telescope runs `6ee08b9` for them meanwhile.
 
 
 | | Test | It passes when |
 |---|---|---|
 | C1 | **Passed 27 December** ("Passed already"). **The updated INDI 2.2.6 and EQMod 1.8 on the real kit**: `./ty indimount serve` with the mount switched on at home, `./ty mount status`, the guide camera's picture, the focuser's count and a small move, then the first GoTo, `./ty mount stop` during a slew, and a park | the way back is there first (`ls` its path); serve names the candidate's build, on INDI 2.2.6; nothing moves on connecting; the counts read home (8388608 and 9532608) with the tube at home; the stop stops both axes; the park ends within 50 steps of home; picture and focuser as before. If the mount is wrong in any of it: `./ty mount stop`, `[mount] eqmod_driver` to the way back named beside it in config.toml, the mount off and on at home, and the night goes on with that |
 | C2 | **Passed 28 December, steps 1 to 11, at `ec33793`** ("Passed already"). **Steps 2 to 6 passed again on `6ee08b9`, 28 December, 04:55 to 04:58**, with an alignment file put away. **"This is home" on the mount**: steps 1 to 11 of the table at the end of `~/ryanclinton.uk/notes/2026-12-26/eqmod-set-home-pull-request.md`. INDI takes no change to a driver without it ([offering-to-indi.md](offering-to-indi.md)) | as that table says, step by step, each with its figures and the driver's log. The owner watches the mount; step 11 needs a hand on its lead |
-| C3 | **Owed: last, once S7 is done**, as its second run left home set half a degree out on purpose. **Everything as it should be for the night**: step 12 of that table | the counts read home with the tube at home, the park position is home, no syncs or alignment points |
-| C4 | **Stopped during a guide pulse**, after C2 and C3, on a build of its own: `~/kstars-dev/eqmod/candidate-abort-b34d130`, put in `config.toml` (`eqmod_driver`) for this test alone, then `./ty indimount serve`. The pulse and the stop are sent to the driver itself, as Set is in C2. Tracking, a west pulse of 1.5 s, stop during it, ten seconds watched; the same with a north one. First on `6ee08b9`, which should show the fault | on `6ee08b9` the RA count runs on after the stop; on the new build both counts stand still. The owner saw or heard it. Then back to `6ee08b9` |
+| C3 | **Owed, twice**: at the next setup before anything relies on home, as S7's last run was broken off with home set half a degree out on purpose (switched on at home, `./ty mount status`, then the whole `findhome`), and again when S7 is done. It is for the mount's own good and holds no request back. **Everything as it should be for the night**: step 12 of that table | the counts read home with the tube at home, the park position is home, no syncs or alignment points |
+| C4 | **Stopped during a guide pulse**, any time the mount is out and not wanted, cloud or not, on a build of its own: `~/kstars-dev/eqmod/candidate-abort-b34d130`, put in `config.toml` (`eqmod_driver`) for this test alone, then `./ty indimount serve`. The pulse and the stop are sent to the driver itself, as Set is in C2. Tracking, a west pulse of 1.5 s, stop during it, ten seconds watched; the same with a north one. First on `6ee08b9`, which should show the fault | on `6ee08b9` the RA count runs on after the stop; on the new build both counts stand still. The owner saw or heard it. Then back to `6ee08b9` |
+| C5 | **Owed, once: the driver as it is sent.** When the commit to be sent is settled (on INDI's newest master, with the version number that is next then), its build goes on the telescope and `./ty hometest` is run: C2's steps 2 to 6, about 3 minutes, no stars, the owner watching. INDI wants the very version tried, and theirs will have moved on | first, on the computer: all five drivers build with no warnings, `set_home.py` and INDI's own tests pass, and the files that talk to the mount are those of `6ee08b9` (`git diff` empty). Then 13 checks of 13, and the mount did not move at Set |
 
 ## Needs stars
 
@@ -163,6 +167,9 @@ Owed on the telescope but not part of these pieces, in [the owner's jobs](../age
 
 A result goes into its request with who did it, the build and the log. What was got on the fallback driver is a night's work, not a test of the
 new one.
+
+**The driver is ready to offer** when C5 has passed, its commit and figures are in the request, INDI's maintainers have been asked when they would like it, and the owner has said
+to send it, with its manual page. Its guiding figures stand as they are: over our own limit, the knocks as frequent with the older driver, not repeated.
 
 **True home is ready to offer** when A2 and A3 have passed on the commit to be sent, S7's four runs on that commit or one whose True Home files are the
 same (`git diff` empty), the driver's change is accepted by INDI or its maintainers have agreed to it, its figures are in the request, and the owner has
