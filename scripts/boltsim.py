@@ -61,6 +61,8 @@ def speech(heard, home=None):
     if not heard:
         with open(folder / "conf/speechd.conf", "a") as conf:
             conf.write('\nAudioOutputMethod "alsa"\nAudioALSADevice "null"\n')
+    with open(folder / "conf/modules/espeak-ng.conf", "a") as conf:
+        conf.write("\nDebug 1\n")          # for languages()
     socket, lost, over = folder / "s.sock", folder / LOST, threading.Event()
 
     def start():
@@ -98,6 +100,15 @@ def speech(heard, home=None):
     finally:
         over.set()
         tending.join(15)
+
+
+def languages(say):
+    """Whether what Ekos said was read as English: the words in its log are right in any language. On 28 December 2026 it read the
+    numbers to the owner in another one at each start."""
+    told = re.findall(r'Successfully set voice to "([^"]+)"', (HOME / "speech/espeak-ng.log").read_text(errors="replace"))
+    good = bool(told) and all(language.startswith("en") for language in told)
+    say(f"  {'ok  ' if good else 'FAIL'} read aloud as {', '.join(sorted(set(told))) or 'nothing the speech service noted'}")
+    return good
 
 
 def loses_voice(log, say):
@@ -285,7 +296,7 @@ def focusing(voice, say=print):
                                               folder=HOME / "sweep-pictures")
                 say(f"  a picture kept: {kept}")
             say(f"  {away:+6d} from the best place: {', '.join(got) or 'nothing said'}")
-        voiced = loses_voice(log, say)
+        voiced = languages(say) and loses_voice(log, say)
         ekos.live.tell("focus_stop")
         sizes = [float(words) if re.fullmatch(r"[\d.]+", words or "") else None for words in heard_at]
         good = kept and voiced and None not in sizes and sizes[:5] == sorted(sizes[:5], reverse=True) and sizes[5] > sizes[4]
