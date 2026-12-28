@@ -19,6 +19,12 @@ def no_real_call(monkeypatch):
     import alert
     monkeypatch.setattr(alert, "cleared", lambda *a, **k: None)
 
+
+@pytest.fixture(autouse=True)
+def answers_apart(monkeypatch, tmp_path):
+    monkeypatch.setattr(skycam, "ANSWERS", tmp_path / "answers.jsonl")
+    monkeypatch.setattr(skycam, "PLAIN_LOOK", tmp_path / "plain.json")
+
 SITE = {"latitude": 51.4779, "longitude": -0.0015}
 SIZE = [1280, 960]
 T = 1797790000.0        # 20 December 2026, 18:06 UT
@@ -203,3 +209,33 @@ def test_a_watch_asked_for_with_the_kit_in_is_left_by_the_night_end(monkeypatch)
                                                (12, ["python3", "scripts/skycam.py", "watch"])])
     schedule.tidy(say=lambda x: None, indoors=True)
     assert stopped == [12]
+
+
+def test_each_change_of_sky_is_one_event_and_a_gap_or_another_view_is_none():
+    def says(t, now, framing="west"):
+        return skycam.answer(t, now, "count", framing, now)["event"]
+    sky = ["cloud", "cloud", "patchy", "clear", "clear", "patchy", "cloud", "unknown", "patchy", "clear"]
+    assert [says(1000 + 300 * i, s) for i, s in enumerate(sky)] == [
+        None, None, "clearing", "clear", None, "clouding over", "obscured", "unknown", None, "clear"]
+    assert says(3800, "cloud", "sky") is None           # another view, not a change of sky
+    assert says(3800 + 7200, "clear", "sky") is None    # two hours unseen
+    assert skycam.newest(3800 + 7200 + 60)["state"] == "clear"
+    assert skycam.newest(3800 + 7200 + 901) is None     # three looks missed
+
+
+@pytest.mark.parametrize("method, satellite, cloud", [
+    ("map", "clear", True), ("count", "clear", False), ("count", None, True), ("count", "cloud", True)])
+def test_a_star_count_explains_a_failed_step_only_where_the_satellite_is_not_clear(monkeypatch, tmp_path, method, satellite, cloud):
+    import clouds
+    import schedule
+    monkeypatch.setattr(skycam, "PLAIN_LOOK", tmp_path / "plain.json")
+    monkeypatch.setattr(clouds, "evidence", lambda *a, **k: {"satellite": satellite})
+    skycam.answer(time.time(), "cloud", method, "west", "cloud")
+    assert bool(schedule.lost_to_cloud()) is cloud
+
+
+def test_a_watch_from_before_answers_were_kept_is_still_heard(monkeypatch, tmp_path):
+    import schedule
+    monkeypatch.setattr(skycam, "PLAIN_LOOK", tmp_path / "plain.json")
+    skycam.records.write(skycam.PLAIN_LOOK, {"t": time.time(), "words": "cloud, 0 stars", "sky": "cloud", "stars": 0, "framing": "west"})
+    assert schedule._camera_sky() == ("cloud", False)

@@ -18,9 +18,11 @@ pixels are told from stars by their staying put between looks while the sky
 turns.
 
 What it says is only about its own view, not the whole sky. It is kept in
-cache/skycam.jsonl. It never starts or stops the telescope itself, but when a
-step of the schedule fails, its "cloud" is taken as the reason, ahead of the
-satellite (schedule.lost_to_cloud). It has not yet been checked against the
+cache/skycam.jsonl, and each look's one answer, with the map or without, in
+cache/skycam-answers.jsonl (newest()). It never starts or stops the telescope
+itself, but when a step of the schedule fails, the map's "cloud" is taken as
+the reason, ahead of the satellite, and a star count's only where the satellite
+does not call it clear (schedule.lost_to_cloud). It has not yet been checked against the
 telescope's frames over a night, and stars can be missing for want of a clean
 lens as well as for cloud.
 
@@ -43,6 +45,7 @@ import records
 CALIBRATION = config.DATA / "calibration" / "skycam.json"
 RECORD = config.DATA / "cache" / "skycam.jsonl"
 PLAIN_LOOK = config.DATA / "cache" / "skycam-plain.json"     # the last look of watch_plain, which has no map
+ANSWERS = config.DATA / "cache" / "skycam-answers.jsonl"     # each look's one answer, map or count (docs/skycam-spec.md)
 LAST = config.DATA / "cache" / "skycam-last.npz"
 PICTURES = config.DATA / "gearcam" / "sky"
 NEWEST = PICTURES / "skycam.jpg"
@@ -59,6 +62,7 @@ TREND_S = (8 * 60, 30 * 60)   # the trend is against the newest look at least th
                               # 2026: against the oldest, a gap closing again was called clearing)
 MIN_ALT = 10
 STALE_S = 20 * 60       # an older look is not the sky now
+GAP_S = 200             # the least between two looks of a watch: a star count takes nearly three minutes
 
 
 # ------------------------------------------------------------ where a star falls in the picture
@@ -414,6 +418,53 @@ def looks(since_s=12 * 3600):
         return []
 
 
+EVENTS = {"clear": "clear", "cloud": "obscured", "unknown": "unknown"}
+
+
+def event(was, now):
+    """What a change of state is called, None when it is none. Out of `unknown` into patchy nothing is known to have changed."""
+    if was in (None, now):
+        return None
+    if now == "patchy":
+        return {"cloud": "clearing", "clear": "clouding over"}.get(was)
+    return EVENTS[now]
+
+
+def answer(t, now, method, framing, words, seen=None, judged=None, every=5):
+    """Keep one look's answer, with the event it makes. The look before counts only from the same view by the same method, and
+    while it was still good: across a gap, nobody saw the sky change."""
+    before = next(iter(reversed(answers())), None)
+    if before and not (before["method"] == method and before["framing"] == framing and before["t"] <= t <= before["good_until"]):
+        before = None
+    was = before["state"] if before else None
+    kept = {"t": t, "state": now, "event": event(was, now), "since": before["since"] if was == now else t, "method": method,
+            "framing": framing, "seen": seen, "judged": judged, "good_until": t + 3 * max(every * 60, GAP_S), "words": words}
+    records.check(kept, "skycam")
+    ANSWERS.parent.mkdir(parents=True, exist_ok=True)
+    with ANSWERS.open("a", encoding="utf-8") as log:
+        log.write(json.dumps(kept) + "\n")
+    return kept
+
+
+def answers(last=1):
+    try:
+        return records.lines(ANSWERS, last)
+    except (OSError, ValueError):
+        return []
+
+
+def newest(now=None):
+    """The camera's newest answer while it is still the sky now, or None: {state, method, words, t, ...}."""
+    now = now or time.time()
+    kept = [a for a in answers() if now <= a["good_until"]]
+    # A watch started before answers were kept writes only its count (28 December 2026).
+    plain = records.read(PLAIN_LOOK, None) or {}
+    if plain.get("sky") and 0 <= now - plain["t"] <= 3 * GAP_S and (not kept or plain["t"] > kept[-1]["t"] + 1):
+        return {"t": plain["t"], "state": plain["sky"], "method": "count", "framing": plain.get("framing", "sky"),
+                "seen": plain.get("stars"), "words": plain["words"]}
+    return kept[-1] if kept else None
+
+
 def _last_bumps():
     """The look before's bumps and time, to tell fixed pixels from stars; None when too old or too new."""
     try:
@@ -425,7 +476,7 @@ def _last_bumps():
     return None
 
 
-def look(cal, site, say=print, camera=None):
+def look(cal, site, say=print, camera=None, every=5, was=None):
     """One look: a burst, its stack, the map, the record and the picture.
     With no look in the last hour a second burst follows a minute after the
     first, since the fixed pixels are only told apart by the stars moving."""
@@ -461,6 +512,8 @@ def look(cal, site, say=print, camera=None):
     picture(stack.mean, found, NEWEST)
     for line in lines(found):
         say(line)
+    answer(t, settled(found, was), "map", "sky", lines(found)[0], sum(s["seen"] is True for s in found["stars"]),
+           len(found["stars"]), every)
     return found
 
 
@@ -557,7 +610,7 @@ def watch(cal, site, every, until=None, say=print, call=None):
         while until is None or datetime.now() < until:
             began = time.time()
             try:
-                found = look(cal, site, say)
+                found = look(cal, site, say, every=every, was=was)
                 failed = 0
             except (OSError, RuntimeError, ValueError, SystemExit) as problem:
                 if isinstance(problem, SystemExit) and problem.code == 143:
@@ -623,6 +676,7 @@ def watch_plain(outline, site, every, until=None, say=print, call=None, framing=
                     if was is None:
                         say(f"security camera {datetime.now():%H:%M}: a picture taken, too light yet to count stars")
                         was = "light"
+                    answer(time.time(), "unknown", "count", framing, "too light yet to count stars", every=every)
                     time.sleep(max(5, every * 60 - (time.time() - began)))
                     continue
                 n = len(drifting(one, two, sky_mask(here)))
@@ -631,6 +685,7 @@ def watch_plain(outline, site, every, until=None, say=print, call=None, framing=
                 words = f"security camera {datetime.now():%H:%M}: {now}, {n} stars moving across its view (no map yet)"
                 say(words)
                 records.write(PLAIN_LOOK, {"t": time.time(), "words": words, "sky": now, "stars": n, "framing": framing})
+                answer(time.time(), now, "count", framing, words, n, every=every)
                 if now != was:
                     job.milestone(words)
                     was = now
@@ -820,7 +875,10 @@ def main(argv=None):
     if args.show or args.cmd is None:
         for one in kept[-12:]:
             print("\n".join(lines(one)))
-        if not kept:
+        now = newest()
+        if now and now["method"] == "count":
+            print(now["words"])
+        if not kept and not now:
             print("no looks in the last 12 hours")
         return 0
     if args.cmd == "at":

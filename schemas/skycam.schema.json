@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/skycam.schema.json",
+  "title": "Security camera's answer",
+  "description": "One line of cache/skycam-answers.jsonl: what the security camera said of its own view of the sky at one look, whether by the map or by counting stars.",
+  "type": "object",
+  "required": ["t", "state", "event", "since", "method", "framing", "seen", "judged", "good_until", "words"],
+  "additionalProperties": false,
+  "properties": {
+    "t": {"type": "number", "description": "When it looked (Unix seconds)."},
+    "state": {"enum": ["clear", "patchy", "cloud", "unknown"]},
+    "event": {"enum": ["clearing", "clear", "clouding over", "obscured", "unknown", null], "description": "Only on the look that changed the state; null otherwise, and on a watch's first look."},
+    "since": {"type": "number", "description": "When this state was first seen."},
+    "method": {"enum": ["map", "count"], "description": "map: each catalogue star looked for in its place. count: moving stars only, no directions."},
+    "framing": {"type": "string", "description": "The camera's saved view it looked through."},
+    "seen": {"type": ["integer", "null"], "description": "Stars seen; null when none could be looked for."},
+    "judged": {"type": ["integer", "null"], "description": "Stars that should have shown (map only)."},
+    "good_until": {"type": "number", "description": "After this it is not the sky now: three looks missed."},
+    "words": {"type": "string"}
+  }
+}

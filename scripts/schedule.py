@@ -1479,8 +1479,10 @@ def lost_to_cloud(since=None):
     try:
         import clouds
         seen = clouds.evidence().get("satellite")
-        here = _camera_sky()
-        if here in ("cloud", "patchy") and (lost or here == "cloud"):
+        here, mapped = _camera_sky()
+        # A star count is of one view with no directions: cloud in the west must not explain away a
+        # fault under a clear sky elsewhere, so against a clear satellite picture it settles nothing.
+        if here in ("cloud", "patchy") and (lost or here == "cloud") and (mapped or seen != "clear"):
             # The sky over the site itself outranks the satellite (20 December
             # 2026: low cloud it called clear rang the house at 20:09).
             return why.rstrip(".") if lost else "the security camera sees cloud"
@@ -1495,18 +1497,17 @@ def lost_to_cloud(since=None):
     return why.rstrip(".") if lost else None
 
 
-CAMERA_SKY_S = 15 * 60     # a security camera look older than this is not the sky now
 CLOUD_LEAST_S = 15 * 60    # with less than this left before its end, a target lost to cloud is not waited for
 
 
 def _camera_sky():
-    """The security camera's newest word on the sky (skycam.state), or None."""
+    """(the security camera's newest word on the sky, whether it has the map); (None, False) with none still good."""
     try:
         import skycam
-        kept = skycam.looks(CAMERA_SKY_S)
-        return skycam.state(kept[-1]) if kept else None
+        said = skycam.newest()
+        return (said["state"], said["method"] == "map") if said else (None, False)
     except Exception:      # noqa: BLE001 - extra evidence only
-        return None
+        return None, False
 
 
 def watched_out(step, code, now=None):
