@@ -1,4 +1,5 @@
-"""The bug hunt's lab (it holds, and its check notices each safeguard taken out), its ledger, and the hook on its shell."""
+"""The bug hunt's lab (it holds, and its check notices each safeguard taken out), its ledger, and the hook on its shell.
+The lab's box cannot be made inside the tests' seal: TY_TESTS_UNSEALED=1 runs its tests too."""
 import shutil
 import sys
 from pathlib import Path
@@ -6,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import bughunt
+import conftest
 
 HOOKS = str(Path(__file__).resolve().parent.parent / ".claude" / "hooks")
 sys.path.insert(0, HOOKS)
@@ -13,8 +15,8 @@ import guard  # noqa: E402
 
 sys.path.remove(HOOKS)
 
-boxed = pytest.mark.skipif(sys.platform != "linux" or not shutil.which("bwrap") or not shutil.which("systemd-run"),
-                           reason="needs bubblewrap and systemd")
+boxed = pytest.mark.skipif(conftest.SEALED or sys.platform != "linux" or not shutil.which("bwrap") or not shutil.which("systemd-run"),
+                           reason="needs bubblewrap, systemd and TY_TESTS_UNSEALED=1")
 
 
 @boxed
@@ -51,6 +53,15 @@ def test_results_come_out_and_go_into_the_next(tmp_path):
     (tmp_path / "s2").write_text("cat out/copy")
     got = bughunt.run_box(tmp_path, tmp_path / "s2", came_from=tmp_path / "out.tar", memory=2 ** 28, disk=2 ** 24)
     assert "LAB_SEED" in got["output"]
+
+
+@boxed
+def test_a_run_gives_way_to_the_telescope(tmp_path):
+    (tmp_path / "s").write_text("(sleep 20; echo LATE) & echo began; wait")
+    asked = iter([None, "a step has begun"])
+    got = bughunt.run_box(tmp_path, tmp_path / "s", memory=2 ** 28, disk=2 ** 24, needed=lambda: next(asked))
+    assert got["ended"] == "gave way to the telescope: a step has begun"
+    assert got["seconds"] < 5 and got["output"] == "began\n"
 
 
 @pytest.fixture

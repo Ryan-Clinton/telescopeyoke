@@ -16,8 +16,15 @@ network, no device, no home folder, no setting, no other process. In it are
 when it ends. What the script leaves in /work/out is kept as out.tar and never
 unpacked outside a lab; --from RUN gives it to a later one. Each run is kept
 whole in cache/bug-lab/RUN: script, output, source, versions, seed, limits,
-exit code. It touches no equipment, and does not start while something
-drives the mount or the camera.
+exit code. It touches no equipment, and gives way to the telescope: it does not
+start while anything has the mount or the camera or the night's schedule is
+running a step, and a run going when that begins is ended there and then.
+--wait starts it once the telescope has been free for ten minutes.
+
+Scripts, outputs and records are small and kept for good. An out.tar goes after
+30 days, or sooner when they pass 5 GB together (the oldest first), unless a
+finding in the ledger names its run or a run that was made from it; its hash
+stays, and the script makes it again.
 """
 import argparse
 import concurrent.futures
@@ -42,6 +49,8 @@ RUNS = config.DATA / "cache" / "bug-lab"
 LEDGER = config.DATA / "cache" / "bug-ledger" / "ledger.jsonl"
 PRIVATE = config.DATA / "cache" / "bug-ledger-private" / "ledger.jsonl"     # what an attacker could use
 OUTPUT_MAX = 2_000_000                              # bytes of a run's output kept
+KEEP_DAYS, KEEP_GB, FREE_GB = 30, 5, 10             # archives kept, and the disk always left to the telescope
+STEADY_S = 600                                      # --wait: free this long is free, not a gap between two steps
 GB = 1024 ** 3
 
 # The box. Every line is a safeguard: tests/test_bughunt.py takes each out and `check` must notice.
@@ -89,8 +98,10 @@ def _pump(pipe, keep, most, on_more=None):
         on_more()
 
 
-def run_box(source, script, seconds=120, memory=3 * GB, cores=2, disk=GB, seed=0, came_from=None, out_tar=None, tasks=256):
-    """Run a script in the box. Returns {exit, ended, seconds, output, output_cut}."""
+def run_box(source, script, seconds=120, memory=3 * GB, cores=2, disk=GB, seed=0, came_from=None, out_tar=None, tasks=256,
+            needed=lambda: None):
+    """Run a script in the box. Returns {exit, ended, seconds, output, output_cut}. needed() is asked every second:
+    what it says is a reason to end the run at once."""
     unit = f"ty-lab-{os.getpid()}-{time.time_ns()}"
     take, give = os.pipe()
     began, said, cut = time.monotonic(), bytearray(), []
@@ -105,13 +116,19 @@ def run_box(source, script, seconds=120, memory=3 * GB, cores=2, disk=GB, seed=0
         for r in readers:
             r.start()
         ended = "finished"
-        try:
-            proc.wait(seconds)
-        except subprocess.TimeoutExpired:
-            ended = "out of time"
+        while True:
+            try:
+                proc.wait(1)
+                break
+            except subprocess.TimeoutExpired:
+                late, why = time.monotonic() - began > seconds, needed()
+                if not (late or why):
+                    continue
+            ended = f"gave way to the telescope: {why}" if why else "out of time"
             subprocess.run(["systemctl", "--user", "kill", "--signal=KILL", f"{unit}.scope"], capture_output=True)
             proc.kill()
             proc.wait()
+            break
         for r in readers:
             r.join(10)
     code = proc.returncode
@@ -268,15 +285,72 @@ def commits(tree):
     return out
 
 
+def telescope():
+    """What the telescope is being used for, or None. The mount's own record of who holds it comes first: the list of
+    programs that move it (schedule.busy) lacked one that did (28 December 2026)."""
+    import keeper
+    import mount
+    import schedule
+    held = mount.owner()
+    if held:
+        return f"{held.get('what', 'a command')} has the mount"
+    step = schedule.running_step()
+    if step:
+        return f"the night's schedule is running {step.get('name', 'a step')}"
+    return keeper.in_use() or ("a program is driving the mount or the camera" if schedule.busy() else None)
+
+
+def wait_for_telescope(steady=STEADY_S, every=20):
+    said, since = None, None
+    while since is None or time.monotonic() - since < steady:
+        why = telescope()
+        since = None if why else since or time.monotonic()
+        if why and why != said:
+            print(f"waiting: {why}", flush=True)
+            said = why
+        time.sleep(every)
+
+
+def cited():
+    """The runs a finding names, and those they were made from."""
+    names = {Path(x["run"]).name for book in (LEDGER, PRIVATE) for x in lines(book) if x.get("run")}
+    todo = list(names)
+    while todo:
+        came = (records.read(RUNS / todo.pop() / "record.json", empty=None) or {}).get("from")
+        if came and came not in names:
+            names.add(came)
+            todo.append(came)
+    return names
+
+
+def tidy():
+    """Take out old archives, never a script, an output or a record, nor what a finding rests on. Returns the runs."""
+    keep, gone = cited(), []
+    tars = sorted(RUNS.glob("*/out.tar"), key=lambda p: p.stat().st_mtime)
+    total = sum(p.stat().st_size for p in tars)
+    for p in tars:
+        size, age = p.stat().st_size, time.time() - p.stat().st_mtime
+        if p.parent.name not in keep and (age > KEEP_DAYS * 86400 or total > KEEP_GB * GB):
+            p.unlink()
+            total -= size
+            gone.append(p.parent.name)
+    return gone
+
+
 def lab(args, script):
     tree = Path(args.tree).resolve()
     if HUNT.resolve() not in tree.parents or not tree.is_dir():
         raise Refused(f"the source must be a folder in {HUNT}")
     if not script.strip():
         raise Refused("give the script on standard input (<<'END' ... END)")
-    import schedule
-    if schedule.busy():
-        raise Refused("something is driving the mount or the camera: the lab waits until it is done")
+    if args.wait:
+        wait_for_telescope()
+    why = telescope()
+    if why:
+        raise Refused(f"the telescope comes first: {why}")
+    RUNS.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(RUNS).free < FREE_GB * GB:
+        raise Refused(f"under {FREE_GB} GB is free on this disk, and that is the telescope's")
     sealed()
     came_from = None
     if args.came_from:
@@ -293,9 +367,12 @@ def lab(args, script):
               "script_sha": file_sha(folder / "script.sh"), "from": args.came_from, "seed": args.seed, "limits": limits,
               "compiler": subprocess.run(["g++", "-dumpfullversion"], capture_output=True, text=True).stdout.strip()
               if shutil.which("g++") else None, "kernel": os.uname().release}
-    got = run_box(tree, folder / "script.sh", seed=args.seed, came_from=came_from, out_tar=folder / "out.tar", **limits)
+    got = run_box(tree, folder / "script.sh", seed=args.seed, came_from=came_from, out_tar=folder / "out.tar", needed=telescope,
+                  **limits)
+    record["out_sha"] = file_sha(folder / "out.tar")
     (folder / "output.txt").write_text(got.pop("output"), encoding="utf-8")
     records.write(folder / "record.json", {**record, **got})
+    tidy()
     return folder, {**record, **got}
 
 
@@ -413,6 +490,7 @@ def main():
     p.add_argument("--memory-gb", type=float, default=3)
     p.add_argument("--disk-gb", type=float, default=1, help="/work, which is in memory")
     p.add_argument("--cores", type=float, default=2)
+    p.add_argument("--wait", action="store_true", help="start once the telescope has been free for ten minutes")
     p.add_argument("--seed", type=int, default=1, help="LAB_SEED in the lab")
     p.add_argument("--from", dest="came_from", metavar="RUN", help="an earlier run's /work/out, unpacked in /work")
     sub.add_parser("check", help="try to get out of the lab and over its limits")

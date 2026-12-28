@@ -325,6 +325,10 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 ## Code, no hands needed
 
+- **`schedule.busy()` does not know `ekosmount.py`** (found 28 December 2026, while it held the mount): its list of programs
+  (`IMAGING`) lacks it, and the night's end, storage and backups ask it. Have it ask `mount.owner()` first, as
+  `bughunt.telescope()` does. Needs: no observing going on, as it changes when a night is ended.
+
 - **The ralphie-side sweep of 21 December has a bad join on the neighbour's house** (bearings about 225 to 283°; seen 27 December 2026):
   its lower window shows twice, about 8° apart in height and 6° in bearing, so the skyline in use may be out by that much there. Settle which
   side is right with a new sweep from that spot: the night frames since cannot, as no target went lower than 5° above the line there.

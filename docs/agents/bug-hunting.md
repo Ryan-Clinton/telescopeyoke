@@ -59,9 +59,13 @@ owner's to agree first.
 no network, no device, no home folder and no other process (bubblewrap), under
 caps on memory, processor, processes, disk and time (systemd). `./ty bughunt
 check` tries to get out and over each cap; no run starts until it has passed for
-this version of the lab, bwrap, systemd and the kernel, nor while something
-drives the mount or camera. Each run is kept in `cache/bug-lab/RUN`: script,
-output, source commit and hash, compiler, seed, limits, exit code. A shared
+this version of the lab, bwrap, systemd and the kernel. The telescope comes
+first: no run starts while anything has the mount or camera, one going when that
+begins is ended within seconds (run it again), and `--wait` starts it once they
+have been free for ten minutes. Each run is kept in `cache/bug-lab/RUN`: script,
+output, source commit and hash, compiler, seed, limits, exit code. Those are kept for good; what a run built
+(`out.tar`) goes after 30 days or past 5 GB in all, unless a finding rests on
+it. A shared
 kernel is still shared: it keeps faulty code away from the telescope and the
 owner's files, and is not for running known malware.
 
