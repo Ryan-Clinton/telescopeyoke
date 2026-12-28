@@ -242,6 +242,8 @@ Reporting a dip is a person's.
 `hometest.py --film NAME` MOVES THE MOUNT (3 degrees on each axis from home, and back, then parks); `--sim` uses EQMod's pretend mount, `--check` only looks. It writes `plan.json` for `stream.py film`. `voice.py "WORDS"` speaks through the laptop.
 `leadtest.py --film NAME` MOVES THE MOUNT too (4 degrees at most), and needs the owner's hands for the mount's switch and its USB lead; same options.
 
+`sessiontest.py sync` (tracking on stars) and `reconnect` (parked) measure a new mount driver. They move nothing, but for some seconds change what the driver reports, or its connection.
+
 `stream.py overwrite RECORDING "WORDS" --with "OTHERS"` finds words of the conversation in a recording and keeps patches beside it for the edit.
 
 `youtube.py upload FILE --details FILE.json` puts a finished recording on the channel, private; `youtube.py details ID --details FILE.json` changes the title, description and tags of one already up; `youtube.py privacy ID public | unlisted | private` changes who sees one. All on the owner's word only.

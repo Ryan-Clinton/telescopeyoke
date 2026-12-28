@@ -70,6 +70,7 @@ says what each script does.
 | `seccam.py` | `./ty seccam`: the Reolink security camera: `record NAME` with sound, `look`, `point`, `lights`, `status`, `card`. |
 | `hometest.py` | `./ty hometest --film NAME`: the "this is home" test on the mount, a few degrees from home and back, filmed; `--sim` on the pretend one, `--check` looks only. |
 | `leadtest.py` | `./ty leadtest --film NAME`: the second part, asking aloud for the mount's switch and lead; `--sim` on a fake mount, `--check` looks only. |
+| `sessiontest.py` | `./ty sessiontest sync`, `./ty sessiontest reconnect`: a new mount driver's sync and connection, measured in a real session. |
 | `voice.py` | `./ty voice "WORDS"`: says them in the laptop's natural voice. |
 | `skysweep.py` | The skyline from that camera by day, with no mount: a sweep, stitched by Hugin, set aside until a person has checked it ([Skyline](skyline.md)). |
 | `skylinecheck.py` | A recorded night's frames set against the skyline in use: which were taken under it, and how many were kept. |

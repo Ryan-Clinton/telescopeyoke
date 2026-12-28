@@ -232,6 +232,7 @@ a missed one fails only when that line runs.
 | [`seccam.py`](../scripts/seccam.py) | The security camera: films with sound, pictures, lights, framings, its card |
 | [`hometest.py`](../scripts/hometest.py) | The test of EQMod's "this is home", in one go, said aloud and filmed |
 | [`leadtest.py`](../scripts/leadtest.py) | Its second part: the mount switched off, its lead pulled out, the driver restarted |
+| [`sessiontest.py`](../scripts/sessiontest.py) | A real session's sync, and disconnecting and connecting again, measured |
 | [`voice.py`](../scripts/voice.py) | The laptop's natural voice for tests and films (Piper) |
 | [`reolink.py`](../scripts/reolink.py) | The Reolink security camera: its API (presets, lights, stills) and RTSP feed |
 | [`horizon.py`](../scripts/horizon.py) | The skyline, measured |

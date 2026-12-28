@@ -15,6 +15,7 @@ The one full list of modules is [docs/architecture.md](../architecture.md); this
 | `seccam.py` | The security camera for all a person asks of it: `status`, `look`, `point NAME`, `lights`, `record NAME` (with sound, or it does not start), `card`. Never an ffmpeg or an API call made up for the moment |
 | `hometest.py` | C2 steps 2 to 6 in one take: `--check`, then `--film NAME`; rehearse a change with `--sim --film NAME --volume 0.05` |
 | `leadtest.py` | C2 steps 1 and 7 to 12, made of `hometest.Test`; `--sim` uses the fake motor controller of the driver's own tests, whose lead can be pulled |
+| `sessiontest.py` | S8: a sync made, read back and cleared, and a reconnect, on `leadtest.LeadTest`; moves nothing |
 | `voice.py` | `voice.say(words)`, `voice.ready(phrases)` to make them beforehand; the voice and speed are the owner's choice |
 | `reolink.py` | The Reolink E1 Outdoor's HTTPS API and RTSP feed, its login from `.env`, the password kept out of every record |
 | `skycam.py` | Cloud map of the security camera's own view: two dozen stills stacked, each catalogue star to about magnitude 4.5 looked for in its place (seen, dimmed or missing), so `clear`, `patchy` (which parts) or `cloud`, and `clearing` or `clouding over` against a look 8 to 30 minutes before. `watch` (a job; `--framing NAME --sky "x,y ..."` counts stars on another saved view), `look`, `at ALT AZ`, `stack --secs N` (a deep picture), `--show`; `calibrate --sky` once per framing. Evidence, not a decision; it knows nothing outside its view; `unknown` when the stars never placed the view |
