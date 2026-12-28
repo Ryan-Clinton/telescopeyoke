@@ -374,7 +374,7 @@ def pictures_turned(site, ending):
 SETTLED = 2             # arcminutes: what KStars is told to call aligned
 
 
-def settles(ekos, live, say):
+def settles(live, say):
     """A motorised corrector left to work: KStars has to say it is aligned, and the pretend mount's own axis has to be there."""
     log = HOME / "kstars.log"
     since = len(log.read_text(errors="replace"))
@@ -384,9 +384,9 @@ def settles(ekos, live, say):
     while time.monotonic() < until and not re.search("PAC: (Polar alignment successful|Correction timeout)", said):
         time.sleep(1)
         said = log.read_text(errors="replace")[since:]
+    left = math.inf
     for old_ma, ma, old_me, me in re.findall(r"Applied PAC correction: MA (\S+) -> (\S+), ME (\S+) -> (\S+)", said):
-        say(f"  a correction: the axis was {math.hypot(float(old_ma), float(old_me)):.1f}' from the pole, and is {math.hypot(float(ma), float(me)):.1f}'")
-    left = math.hypot(*(float(ekos.indi.get(ekospolar.MOUNT, "MOUNT_MODEL", name)) for name in ("MM_MA", "MM_ME")))
+        say(f"  a correction: the axis was {math.hypot(float(old_ma), float(old_me)):.1f}' from the pole, and is {(left := math.hypot(float(ma), float(me))):.1f}'")
     reached = "PAC: Polar alignment successful" in said
     good = reached and left <= SETTLED + 1
     say(f"  {'ok  ' if good else 'FAIL'} the correction {'ended aligned, by KStars' if reached else 'did not settle'}; the axis is really {left:.1f}' from the pole")
@@ -439,7 +439,7 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
         live.tell("polar_refresh", value=2)
         if settle:
             live.wait(lambda kind, payload: payload if kind == "new_polar_state" and "updatedError" in payload else None, 60, at, "its first figures")
-            return 0 if settles(ekos, live, say) else 1
+            return 0 if settles(live, say) else 1
         if pictures:
             live.wait(lambda kind, payload: payload if kind == "new_polar_state" and "updatedError" in payload else None, 60, at, "its first figures")
             speak_box(("Align", "Polar Alignment"), HOME / "pictures/speak-align.png", say)
