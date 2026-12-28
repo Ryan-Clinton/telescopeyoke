@@ -165,6 +165,7 @@ def test_a_failed_sweep_still_puts_the_camera_back(monkeypatch, tmp_path):
 
 
 def test_with_no_map_stars_are_counted_until_a_clear_look_finds_it(cam, monkeypatch):
+    monkeypatch.setattr(skycam, "calibrate_sun", lambda: -30)
     counts, said = iter([0, 6, 15, 20]), []
     monkeypatch.setattr(skycam, "capture", lambda: [(np.zeros((40, 60), np.uint8), 0.0)])
     monkeypatch.setattr(skycam, "drifting", lambda *a: [0] * next(counts))

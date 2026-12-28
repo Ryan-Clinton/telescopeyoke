@@ -576,6 +576,14 @@ def by_count(n):
     return "clear" if n >= PLAIN[0] else "patchy" if n >= PLAIN[1] else "cloud"
 
 
+DARK_ENOUGH = -8        # the sun this far down before stars are counted (28 December 2026: 40 "stars" in twilight)
+
+
+def calibrate_sun():
+    from calibrate import sun_altitude
+    return sun_altitude()
+
+
 def watch_plain(outline, site, every, until=None, say=print, call=None, framing="sky"):
     """The watch while where the camera points is not known (it was taken off its stand): how many stars drift across
     the part of the picture that is sky. The first clear look finds the pointing again; that is returned, for
@@ -602,8 +610,14 @@ def watch_plain(outline, site, every, until=None, say=print, call=None, framing=
                 means = [np.mean([f for f, _ in b], axis=0) for b in bursts]
                 one, two = map(bumps, means)
                 here = {"size": list(means[0].shape[::-1]), "sky": outline}
-                n = len(drifting(one, two, sky_mask(here)))
                 picture(means[1], None, NEWEST, here)       # for judging by eye
+                if calibrate_sun() > DARK_ENOUGH:           # no stars yet: twigs and cloud would be counted for them
+                    if was is None:
+                        say(f"security camera {datetime.now():%H:%M}: a picture taken, too light yet to count stars")
+                        was = "light"
+                    time.sleep(max(5, every * 60 - (time.time() - began)))
+                    continue
+                n = len(drifting(one, two, sky_mask(here)))
                 now = by_count(n)
                 alert.cleared(now, say, room=call, since=asked)
                 words = f"security camera {datetime.now():%H:%M}: {now}, {n} stars moving across its view (no map yet)"
