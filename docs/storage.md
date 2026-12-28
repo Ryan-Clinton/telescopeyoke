@@ -1,5 +1,7 @@
 # Storage: where the data lives, and how it should be managed
 
+What is worth keeping, and for how long, is proposed in [storage-lifecycle.md](storage-lifecycle.md).
+
 The findings were measured on 21 December 2026 and are dated history; the disks as they are now are
 `python3 ~/common/storage/diskkeep.py status`, on each computer. The design below them is built, and what is not
 is under "Deferred".
