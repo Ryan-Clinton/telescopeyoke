@@ -33,7 +33,7 @@ def test_a_running_watch_must_be_looking():
 
 def test_any_not_stops_ready(monkeypatch):
     ok = {"state": "ok"}
-    for name in ("outside", "rain", "clock", "camera", "focus", "polar", "home", "calibration", "schedule", "guider", "services"):
+    for name in ("outside", "rain", "clock", "camera", "focus", "polar", "home", "calibration", "schedule", "storage", "guider", "services"):
         monkeypatch.setattr(readiness, f"check_{name}", lambda *a, n=name, **k: {**ok, "check": n})
     monkeypatch.setattr(readiness, "check_imaging", lambda *a, **k: {**ok, "check": "imaging"})
     monkeypatch.setattr(readiness, "check_streams", lambda *a, **k: {"state": "NOT", "check": "streams"})

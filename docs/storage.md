@@ -128,6 +128,24 @@ only from folders whose owner has gone and that nothing has touched for six hour
 only what was really removed. `--plan` removes nothing. The desktop receives the code with
 every picture run (`git archive HEAD`); checked by checksum on 21 December after 5388856.
 
+### Ready for a night, without the owner (28 December 2026)
+
+Why it kept failing: every rule named what it covered, so whatever was not named stayed (about 50 GB of stacks, film,
+test data and working files); each part reported that it had run, not that there was room; and the disk keeper's
+warnings went to the owner's phone with nothing set to act on them. The laptop's disk reached 95%.
+
+- **Covered unless named.** The hourly mover (`storage.py --processed`) takes every data file of 1 MB or more that
+  nothing has written for three days, in any folder, new ones included. What stays is a list: `STAY_IN` and `STAY_KINDS`
+  in `planning/disk.py` (programs, records, live databases, the calibration masters and the skyline). The daily copy to the
+  desktop takes the same files, so none has one copy only; raw videos (`.ser`) are still the exception.
+- **It acts on low space.** Under 60 GB free it takes files a day old, then two hours old, before anyone is told.
+- **It judges the outcome.** Each hour, after moving, `ready()` asks whether there is 50 GB for a night, both disks are
+  there, the desktop's copy is under 30 hours old and the mover itself has been finishing. A late copy is made there and then.
+  `./ty storage --ready` says it, and `./ty readiness` has it as a line.
+- **The phone is told only what it could not put right**, once, in the three hours before sunset; at once under 20 GB.
+
+Not covered: what is outside this project's folder (the KStars builds, Steam, music), which `diskkeep.py` lists.
+
 ### Deferred
 
 - **Removing originals from the laptop.** Not until an independent backup exists: D: and the
@@ -173,6 +191,7 @@ desktop's Linux disk: 84 to 66% full.
 | the picture pipeline's frame copies | `picture.py --on` | D: `site-siril/frames` | hard links to the backup's files, made daily |
 | restack copies | `restack.py --on desktop` | desktop `remote/data` | dropped after three days, once proven in the backup |
 | raw Moon and lucky videos (`.ser`) | `lucky.py`, `moon.py` | laptop, then its storage disk | this copy only: not backed up since 26 December 2026; their stacks and pictures are |
-| caches, research leftovers | various | laptop `cache/`, desktop `freetools/`, `training/`, `dec-lash/`, `igaps/` | kept while there is room (26 December 2026); looked at again if their disk passes 80% |
+| gear-camera film, mosaics | `gearcam.py`, `mosaic.py` | laptop, its storage disk after three days | kept; copied to D: by `backup.py` |
+| caches, research leftovers | various | laptop `cache/` (large files on its storage disk after three days), desktop `freetools/`, `training/`, `dec-lash/`, `igaps/` | kept while there is room (26 December 2026); looked at again if their disk passes 80% |
 
 D: also holds about 1.8 TB that is not TelescopeYoke's; forecasts of D:'s space count it.

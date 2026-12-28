@@ -23,7 +23,8 @@ The calibration library (`calibration/`) is kept the same way as dated snapshots
 any master has changed, so every master a session was measured with stays.
 
 The rest (`rest()`: Moon and planet stacks but not their raw videos, single frames, target stacks, finished pictures, the skyline,
-the other camera's calibration, the records in cache/) goes file by file into `library/`, new and changed
+the other camera's calibration, the gear camera's film, the records in cache/, and every other
+large file the hourly mover takes) goes file by file into `library/`, new and changed
 ones only, each checked by SHA-256 on the archive and listed in `library.jsonl`. A file that changed has
 its former copy kept in `library-versions/DATE/` for VERSIONS_DAYS. A file gone from here stays there.
 """
@@ -55,8 +56,8 @@ def where():
     return a["host"], a["path"].rstrip("/")
 
 
-def sh(host, command, check=True):
-    done = subprocess.run(["ssh", "-o", "BatchMode=yes", host, command], capture_output=True, text=True)
+def sh(host, command, check=True, timeout=None):
+    done = subprocess.run(["ssh", "-o", "BatchMode=yes", host, command], capture_output=True, text=True, timeout=timeout)
     if check and done.returncode:
         raise RuntimeError(f"{host}: {command.split()[0]} failed: {(done.stderr or done.stdout).strip()[-300:]}")
     return done
@@ -126,7 +127,7 @@ def store(folder, dest, host, root, say=print):
 def rest(now=None):
     """What is worth keeping outside the sessions and calibration/: {path in the library: file here}.
     Not raw videos (.ser, gigabytes each): their stacks and pictures are kept, the video stays on this computer only."""
-    from planning.disk import archive
+    from planning.disk import BULKY, BULKY_S, archive, movable, tracked
     now, data, out = now or time.time(), config.DATA, {}
     keep = archive()
 
@@ -138,16 +139,21 @@ def rest(now=None):
             for n in names:
                 f = Path(folder) / n
                 name = (rel / n).as_posix()
-                if n.startswith(".") or n.endswith((".lock", ".partial", ".ts", ".m3u8", ".key", ".ser")) or not wanted(name):
+                if n.startswith(".") or n.endswith((".lock", ".partial", ".ts", ".m3u8", ".key", ".ser")):
                     continue
                 try:
-                    if now - f.stat().st_mtime >= QUIET_S:
+                    if wanted(name) and now - f.stat().st_mtime >= QUIET_S:
                         out.setdefault(name, f)
                 except OSError:
                     pass                    # a link to a disk that is not there, or gone as it was read
     # A target's sessions are archived whole by store(): os.walk leaves them (frames/TARGET/2...), as above.
-    for top in ("frames", "web", "horizon", "183m"):
+    for top in ("frames", "web", "horizon", "183m", "gearcam"):
         take(data, top)
+    # Everything else the mover takes, a kind nobody has thought of yet included: no large file has one copy only.
+    ours = tracked(data)
+    for top in sorted(d.name for d in data.iterdir() if d.is_dir() and not d.name.startswith(".")) if data.exists() else ():
+        take(data, top, lambda n: movable(n) and n not in ours and (data / n).stat().st_size >= BULKY
+             and now - (data / n).stat().st_mtime >= BULKY_S)
     take(data, "cache", lambda n: fnmatch.fnmatch(n, "*.json*") and n.count("/") == 1 or n.startswith("cache/dec-lash/"))
     if keep and keep.exists():
         take(keep, "frames/lucky")          # moved there whole, with no links left here
@@ -301,13 +307,16 @@ def run(say=print, daily=False):
             return True
         host, root = where()
         # Off, or the disk not there: an unread inventory must not pass for an empty archive.
-        there = sh(host, f"test -d {shlex.quote(root)}/observations", check=False).returncode == 0
+        try:
+            there = sh(host, f"test -d {shlex.quote(root)}/observations", check=False, timeout=45).returncode == 0
+        except subprocess.TimeoutExpired:       # it took the connection and said nothing (28 December 2026)
+            there = False
         ok = there and archive_all(say, check=True)
         if not there:
             say(f"{host}: the archive is not there")
         f, had = state()
         records.write(f, {**had, "ok": time.time(), "problem": ""} if ok else
-                      {"ok": time.time(), **had, "problem": "" if there else f"{host} did not answer."})
+                      {"ok": time.time(), **had, "problem": "some of it failed, the job's log says what." if there else f"{host} did not answer."})
     return ok
 
 

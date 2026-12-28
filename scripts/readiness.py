@@ -20,7 +20,7 @@ from pathlib import Path
 
 import config
 
-ORDER = ("outside", "rain watch", "clock", "camera", "focus", "polar", "home", "calibration", "schedule",
+ORDER = ("outside", "rain watch", "clock", "camera", "focus", "polar", "home", "calibration", "schedule", "storage",
          "imaging", "streams")
 
 # What must be done since the kit last went out before science imaging may
@@ -237,6 +237,15 @@ def check_schedule(plan=None, runner=None):
     return _ok("schedule", "ok", f"runner going, {len(left)} step(s) left, next: {left[0].get('label', '?')}")
 
 
+def check_storage(problems=None):
+    """Room for the night. Only what would stop imaging is a NOT; the rest is said, and the hourly mover works on it."""
+    import storage
+    problems = storage.ready() if problems is None else problems
+    if any(urgent for urgent, _ in problems):
+        return _ok("storage", "NOT", "; ".join(w for _, w in problems))
+    return _ok("storage", "ok", "; ".join(w for _, w in problems) or "room for a long night, and the desktop's copy is made")
+
+
 def newest_frame(now):
     """When the newest frame a run kept was taken, from the runs' own logs:
     a picture stacked from old frames is a new file and no imaging."""
@@ -347,7 +356,7 @@ def check_services(look=None, ended=None, focuser=None, mount_link=None):
 def report(now=None):
     now = now or time.time()
     out = [check_outside(now), check_rain(), check_clock(now), check_camera(), check_focus(now), check_polar(now),
-           check_home(now), check_calibration(), check_schedule(), check_guider(), check_services()]
+           check_home(now), check_calibration(), check_schedule(), check_storage(), check_guider(), check_services()]
     for c in out:
         w = waivers(now).get(c["check"])
         if w and c["state"] != "ok":

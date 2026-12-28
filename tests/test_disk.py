@@ -2,6 +2,7 @@
 import os
 import time
 
+import storage
 from planning import disk
 
 
@@ -25,3 +26,65 @@ def test_single_frames_are_moved_after_a_week_and_still_open(tmp_path):
     assert disk.tidy(store, data, say=lambda x: None) == 0
     assert disk.tidy(store, data, say=lambda x: None, now=time.time() + 8 * 86400) == 5
     assert f.is_symlink() and f.read_bytes() == b"frame"
+
+
+
+def lay(data, *names, size=None):
+    for name in names:
+        (data / name).parent.mkdir(parents=True, exist_ok=True)
+        (data / name).write_bytes(b"x" * int(size or disk.BULKY))
+
+
+def test_every_large_file_is_moved_but_what_is_named_as_staying(tmp_path, monkeypatch):
+    data, store = tmp_path / "data", tmp_path / "store"
+    store.mkdir()
+    monkeypatch.setattr(disk, "free", lambda *a: 1e12)
+    goes = {"gearcam/a/film.mkv", "frames/M31/2026/final.fits", "a-new-folder/a-new-kind.xyz"}
+    lay(data, *goes, "cache/weather-venv/lib.npy", "cache/state.json", "cache/user.sqlite", "calibration/dark.fits",
+        "cache/.var/app.bin", "loose.fits")
+    lay(data, "cache/small.fits", size=5)
+    later = time.time() + 4 * 86400
+    quiet = {"say": lambda x: None}
+    assert disk.tidy(store, data, stacked=True, **quiet) == 0                  # just written
+    assert disk.tidy(store, data, now=later, **quiet) == 0                     # a night's step leaves them
+    assert disk.tidy(store, data, now=later, stacked=True, **quiet) == 3 * disk.BULKY
+    assert {p.relative_to(data).as_posix() for p in data.rglob("*") if p.is_symlink()} == goes
+    assert len((data / "gearcam/a/film.mkv").read_bytes()) == disk.BULKY
+
+
+def test_short_of_room_it_takes_newer_files_too_but_never_one_just_written(tmp_path, monkeypatch):
+    data, store = tmp_path / "data", tmp_path / "store"
+    store.mkdir()
+    lay(data, "web/a.fits")
+    monkeypatch.setattr(disk, "free", lambda *a: 1e9)
+    quiet = {"say": lambda x: None, "stacked": True}
+    assert disk.tidy(store, data, now=time.time() + 3600, **quiet) == 0
+    assert disk.tidy(store, data, now=time.time() + 3 * 3600, **quiet) == disk.BULKY
+
+
+def test_the_night_is_judged_by_room_and_copies_not_by_jobs_having_run(tmp_path):
+    good = {"now": 1e6, "room": 1e12, "store": tmp_path, "backed": {"ok": 1e6 - 3600}, "had": {"ran": 1e6 - 3600}}
+    storage.STORE_LEAST, keep = 0, storage.STORE_LEAST
+    try:
+        assert storage.ready(**good) == []
+        assert storage.ready(**{**good, "room": 40e9})[0][0] is False
+        assert storage.ready(**{**good, "room": 10e9})[0][0] is True
+        assert storage.ready(**{**good, "store": tmp_path / "gone"})
+        assert storage.ready(**{**good, "backed": {"ok": 1e6 - 40 * 3600}})
+        assert storage.ready(**{**good, "backed": {"ok": 1e6 - 3600, "problem": "desktop did not answer."}})
+        assert storage.ready(**{**good, "had": {"ran": 1e6 - 30 * 3600}})
+    finally:
+        storage.STORE_LEAST = keep
+
+
+def test_the_phone_is_told_once_before_sunset_or_at_once_when_nearly_full():
+    sent = []
+    send = lambda text: sent.append(text) or 1
+    late, full = [(False, "the copy is late")], [(True, "10 GB free")]
+    assert storage.tell(late, 1e6, 1e6 + 6 * 3600, {}, send) == 0 and not sent      # still hours to put it right
+    assert storage.tell(late, 1e6, 1e6 + 3600, {}, send) == 1e6 and len(sent) == 1
+    storage.tell(late, 1e6 + 3600, 1e6 + 3700, {"said": 1e6}, send)
+    storage.tell([], 1e6, 1e6 + 3600, {}, send)
+    assert len(sent) == 1
+    storage.tell(full, 1e6, 1e6 + 9 * 3600, {}, send)
+    assert len(sent) == 2

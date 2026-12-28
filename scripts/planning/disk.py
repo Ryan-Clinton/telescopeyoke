@@ -4,6 +4,7 @@ storage.py is the command, and says why.
 """
 import os
 import shutil
+import subprocess
 import time
 from pathlib import Path
 
@@ -16,6 +17,14 @@ LOOSE_S = 7 * 86400             # a frame taken on its own is moved after this l
 UNSTACKED_S = 3 * 86400         # and one never stacked is moved after this long all the same (25 December 2026:
                                 # 28 of them had stayed on the laptop's full disk for good)
 
+BULKY = 1e6                     # any other data file this large goes too, whatever made it (28 December 2026: 50 GB of
+BULKY_S = 3 * 86400             # stacks, film and working files were in no rule and filled the disk), once settled
+PRESSED_S = (86400, 2 * 3600)   # and sooner, a step at a time, while there is less than ROOMY free
+ROOMY = 60e9                    # room for a long night: a five-hour transit takes about 50 GB
+# What stays, named: everything not here moves, so a new kind of data is covered from its first day.
+STAY_IN = {"calibration", "horizon", "rigs", "logs", "dist", "vendor", "node_modules", "__pycache__"}
+STAY_KINDS = {"", ".json", ".jsonl", ".db", ".sqlite", ".sqlite3", ".log", ".lock", ".partial", ".toml", ".key", ".py",
+              ".so", ".a", ".o", ".dll", ".dylib", ".exe", ".pack", ".idx", ".ts", ".m3u8"}
 
 def archive(settings=None):
     """The storage disk's folder for this data, or None when none is set."""
@@ -107,6 +116,43 @@ def single_frames(data=None, now=None):
             if not f.is_symlink() and now - f.stat().st_mtime >= LOOSE_S]
 
 
+def movable(name):
+    """Whether a data file at this path (under the data folder) may live on the storage disk behind a link: all but
+    programs, live databases and records, and what the night needs with that disk gone."""
+    parts = Path(name).parts
+    return (len(parts) > 1 and not any(p.startswith(".") or p.endswith("venv") or p in STAY_IN for p in parts)
+            and Path(name).suffix.lower() not in STAY_KINDS and ".so." not in parts[-1])
+
+
+def tracked(data):
+    """What git holds in the data folder: the program's own files, never moved."""
+    done = subprocess.run(["git", "-C", str(data), "ls-files", "-z"], capture_output=True, text=True)
+    return set(done.stdout.split("\0")) if not done.returncode else set()
+
+
+def bulky(data=None, now=None, settled=BULKY_S):
+    """{top folder: [files]}: every other large data file, once unwritten for `settled`. Raw frames keep their own
+    rules above."""
+    data, out = Path(data or config.DATA), {}
+    now, ours = time.time() if now is None else now, tracked(data)
+    for folder, dirs, names in os.walk(data):
+        rel = Path(folder).relative_to(data)
+        dirs[:] = [d for d in dirs if movable((rel / d / "x.fits").as_posix()) and not (Path(folder) / d / ".git").exists()]
+        for n in sorted(names):
+            f, name = Path(folder) / n, (rel / n).as_posix()
+            if not movable(name) or name in ours or f.is_symlink():
+                continue
+            if rel.parts[:1] == ("frames",) and (n.startswith("light-") or n.endswith(".ser") or len(rel.parts) == 1):
+                continue
+            try:
+                st = f.stat()
+            except OSError:
+                continue                # gone as it was read
+            if st.st_size >= BULKY and now - max(st.st_mtime, st.st_ctime) >= settled:
+                out.setdefault(rel.parts[0], []).append(f)
+    return out
+
+
 def tidy(store=None, data=None, say=print, dry_run=False, now=None, stacked=False):
     """Every finished Moon video and old session's raw frames moved to the
     storage disk (with `stacked`, those without their picture after three days).
@@ -155,6 +201,29 @@ def _tidy(store, data, say, dry_run, now, stacked):
         moved += size
         say(f"{'would move' if dry_run else 'moved'} {session.parent.name}/{session.name}: "
             f"{len(lights)} frames ({size / 1e9:.1f} GB)")
+    for settled in (BULKY_S, *PRESSED_S) if stacked else ():     # the hourly mover's only: never in a night's step
+        if settled != BULKY_S and free(data) >= ROOMY:
+            break
+        moved += _large(bulky(data, now, settled), store, data, say, dry_run)
+        if dry_run:
+            break
+    return moved
+
+
+def _large(found, store, data, say, dry_run):
+    moved = 0
+    for top, files in found.items():
+        size = 0
+        for f in files:
+            try:
+                n = f.stat().st_size
+                if not dry_run:
+                    move(f, store, data)
+                size += n
+            except FileNotFoundError:
+                continue                # its own program took it away meanwhile
+        moved += size
+        say(f"{'would move' if dry_run else 'moved'} {len(files)} large files of {top}/ ({size / 1e9:.1f} GB)")
     return moved
 
 

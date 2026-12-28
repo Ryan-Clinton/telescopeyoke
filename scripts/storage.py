@@ -4,8 +4,10 @@
     ./ty storage                 free space here and on the storage disk
     ./ty storage --tidy          move finished Moon videos and old raw frames there now
     ./ty storage --tidy --dry-run   what would be moved
-    ./ty storage --processed     the same, a session never stacked after three days, unless
+    ./ty storage --processed     the same, a session never stacked after three days, and every other
+                                 large data file (stacks, film, working files) three days old, unless
                                  the camera or mount is in use
+    ./ty storage --ready         is the storage ready for a night: room, both disks, the desktop's copy
     ./ty storage --processed --install   do that every hour (a systemd user timer)
 
 Raw frames are already Rice-compressed by shoot.py, which is lossless: about
@@ -32,22 +34,90 @@ from pathlib import Path
 import config
 from planning.disk import LOW, archive, finished_frames, finished_videos, free, tidy, words  # noqa: F401
 
-def processed(say=print):
-    """Stacked sessions moved to the storage disk, when it is there and
-    nothing is using the camera or mount. An unmounted disk is left alone:
-    making its folder would put the archive on the laptop."""
-    import keeper
-    import schedule
+NIGHT = 50e9            # free here before a night: a five-hour transit at 4 s takes about this
+STORE_LEAST = 100e9     # free on the storage disk
+COPY_S = 30 * 3600      # the desktop's copy, made daily at 12:15, is late after this
+RETRY_S = 24 * 3600     # and the hourly mover makes it itself from here on
+MOVER_S = 24 * 3600     # the mover, hourly but never while the kit is in use, has stopped after this
+BEFORE_SUNSET_S = 3 * 3600
+
+
+def state():
+    import records
+    return config.DATA / "cache" / "storage-state.json", records.read(config.DATA / "cache" / "storage-state.json", {}) or {}
+
+
+def ready(now=None, room=None, store=None, backed=None, had=None):
+    """What stands between the storage and a night, as (urgent, words); empty when it is ready. The outcome is
+    judged, not whether the jobs ran: the arguments are for tests."""
+    import time
+
     import backup
-    backup.overdue()
+    now, out = now or time.time(), []
+    room = free() if room is None else room
+    store = archive() if store is None else store
+    if room < NIGHT:
+        out.append((room < LOW, f"the laptop has {room / 1e9:.0f} GB free, a long night needs {NIGHT / 1e9:.0f}"))
+    if not store or not Path(store).exists():
+        out.append((True, "the storage disk is not there"))
+    elif free(store) < STORE_LEAST:
+        out.append((False, f"the storage disk has {free(store) / 1e9:.0f} GB free"))
+    backed = backup.state()[1] if backed is None else backed
+    if now - backed.get("ok", 0) > COPY_S or backed.get("problem"):
+        out.append((False, "the desktop's copy is not up to date" + (f": {backed['problem']}" if backed.get("problem") else "")))
+    had = state()[1] if had is None else had
+    if had and now - had.get("ran", 0) > MOVER_S:
+        out.append((False, f"the hourly mover last finished {(now - had['ran']) / 3600:.0f} h ago"))
+    return out
+
+
+def tell(problems, now, sunset, had, send):
+    """The phone told what the machines could not put right themselves: once a day, in the hours before sunset, or
+    at once when the laptop is nearly full. Returns when it was last said."""
+    due = 0 <= sunset - now <= BEFORE_SUNSET_S or any(urgent for urgent, _ in problems)
+    if not problems or not due or now - had.get("said", 0) < 20 * 3600:
+        return had.get("said", 0)
+    return now if send("Storage is not ready for tonight, after trying: " + "; ".join(w for _, w in problems)) else had.get("said", 0)
+
+
+def processed(say=print):
+    """Everything finished moved to the storage disk, when nothing is using the camera or mount; the desktop's
+    copy made if today's did not happen; then the outcome judged. An unmounted disk is left alone:
+    making its folder would put the archive on the laptop."""
+    import time
+    from datetime import date
+
+    import backup
+    import keeper
+    import notify
+    import presence
+    import records
+    import schedule
     store = archive()
-    if not store or not store.exists():
+    moved, there = 0, bool(store and store.exists())
+    if not there:
         say(f"storage disk {store or '(none set)'} is not there: nothing moved")
-        return 0
-    if schedule.busy() or keeper.SOCKET.exists():     # the keeper holds the camera from setup to the night's end
+    elif schedule.busy() or keeper.SOCKET.exists():     # the keeper holds the camera from setup to the night's end
         say("the camera or mount is in use: nothing moved")
         return 0
-    return tidy(store, say=say, stacked=True)
+    else:
+        moved = tidy(store, say=say, stacked=True)
+    backed = backup.state()[1]
+    if config.load().get("backup", {}).get("host") and (backed.get("problem") or time.time() - backed.get("ok", 0) > RETRY_S):
+        say("the desktop's copy is late: making it now")
+        try:
+            backup.run(say, daily=True)
+        except Exception as problem:        # noqa: BLE001 - said below as not up to date, and tried again next hour
+            say(f"the copy failed: {problem}")
+    where, had = state()
+    now = time.time()
+    had = {**had, "ran": now} if there else had
+    problems = ready(now, had=had)
+    had["said"] = tell(problems, now, presence.sunset_for(date.today()), had, notify.send)
+    had["problems"] = [w for _, w in problems]
+    records.write(where, had)
+    say("ready for a night" if not problems else "NOT ready for a night: " + "; ".join(had["problems"]))
+    return moved
 
 
 def install(say=print):
@@ -76,11 +146,18 @@ def main(argv=None):
     ap.add_argument("--processed", action="store_true",
                     help="move sessions already stacked, unless the camera or mount is in use")
     ap.add_argument("--install", action="store_true", help="with --processed: do it every hour (a systemd user timer)")
+    ap.add_argument("--ready", action="store_true", help="whether the storage is ready for a night")
     args = ap.parse_args(argv)
+    if args.ready:
+        problems = ready()
+        print("\n".join("NOT " + w for _, w in problems) or "Storage is ready for a night.")
+        return 1 if problems else 0
     if args.processed and args.install:
-        return install()
+        install()
+        return 0
     if args.processed and not args.dry_run:
-        return processed()
+        processed()
+        return 0
     store = archive()
     print(f"laptop: {free() / 1e9:.0f} GB free"
           + (f"; storage disk {store}: {free(store) / 1e9:.0f} GB free" if store else "; no storage disk set"))
@@ -89,4 +166,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main() or 0)
