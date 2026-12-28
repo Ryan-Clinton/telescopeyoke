@@ -5,7 +5,7 @@ night (the owner, 28 December 2026: a test had been filmed with the sound left o
     ./ty seccam status                  the camera, its card, lights and framings, and whether picture and sound arrive
     ./ty seccam look                    a picture now, the right way up
     ./ty seccam point scope             to a framing saved in it, by name; then a picture
-    ./ty seccam lights on|off|lock|unlock    read back; locked, they stay off (imaging)
+    ./ty seccam lights on|off|night|lock|unlock    night: night vision, no spotlight. Read back; locked, they stay off (imaging)
     ./ty seccam record NAME [--minutes N]    films with sound: ./ty bg film --kind service -- ./ty seccam record NAME
     ./ty seccam card [--test]           what its memory card holds; --test records to it for 40 s and looks for the film
     ./ty seccam restart                 after its card is changed: it looks for one only as it starts
@@ -329,7 +329,7 @@ def main(argv=None):
     sub.add_parser("card").add_argument("--test", action="store_true", help="record to it for 40 s and look for the film")
     sub.choices["card"].add_argument("--format", action="store_true", help="ERASE it, on the owner's word only; then --test")
     sub.add_parser("point").add_argument("where", help="a framing's name, or enough of it")
-    sub.add_parser("lights").add_argument("to", choices=("on", "off", "lock", "unlock"))
+    sub.add_parser("lights").add_argument("to", choices=("on", "off", "night", "lock", "unlock"))
     r = sub.add_parser("record")
     r.add_argument("name")
     r.add_argument("--minutes", type=float, default=120)
@@ -356,6 +356,7 @@ def main(argv=None):
             say("\n".join(card(cam)))
         elif args.cmd == "lights":
             now = cam.set_lights(spotlight=False, ir="Off") if args.to == "lock" else cam.lights() if args.to == "unlock" \
+                else cam.set_lights(spotlight=False, ir="Auto") if args.to == "night" \
                 else cam.set_lights(spotlight=args.to == "on")
             say(json.dumps(now))
         elif args.cmd == "point":
