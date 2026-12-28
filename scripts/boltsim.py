@@ -8,8 +8,8 @@ aligned by doing only what the guide says, as someone at the bolts would.
     ./ty boltsim --spoken             by its spoken numbers alone, "U 1.2 E 2.3" (--aloud to hear them)
     ./ty boltsim --voice "English (Scotland)"   only whether KStars still has that voice chosen after a restart
     ./ty boltsim --focus              the pretend focuser turned while Ekos says how large the stars are
-    ./ty boltsim --settle             whether a motorised corrector brings the axis to the pole and stops there (--unturned: on
-                                     INDI's pictures as they come, which do not turn with the axis as a real camera's do)
+    ./ty boltsim --settle             whether a motorised corrector brings the axis to the pole and stops there (--unturned: by
+                                     INDI's simulators as they come, which move neither the tube nor the picture as a real mount does)
     ./ty boltsim --time-limit         only whether a correction stops at its time limit, for a KStars without the bolt guide
     ./ty boltsim --own-test PROGRAM   KStars's own test of a motorised correction (its test_ekos_pac_sim, as built from one branch)
     ./ty boltsim --corrector          whether the guide closes when a motorised corrector is switched on
@@ -349,18 +349,24 @@ def gives_up(ekos, live, ra, say):
     return good
 
 
-def pictures_turned(site, ending):
-    """The camera's pictures turned as the corrector moves the axis: INDI's camera simulator turns them only for an alt-az mount."""
+def as_a_real_mount(site, ending):
+    """What INDI's simulators leave out as the corrector moves the axis: turning the base swings the tube in hour angle too (base_turn), and
+    the camera's pictures turn. Without the first KStars, before any change of ours, took a mount 0.6' from the pole for 49' off, and
+    ordered it away (28 December 2026, at dec 50, 70 degrees from the meridian)."""
     import indi
     import mount
-    camera, scope, given = indi.Indi(), indi.Indi(), None
+    camera, scope, given, first, swung = indi.Indi(), indi.Indi(), None, None, None
     try:
         while not ending.is_set():
-            scope.pump(0.2)
+            scope.pump(0.1)
             west, low = (scope.get(ekospolar.MOUNT, "MOUNT_MODEL", name) for name in ("MM_MA", "MM_ME"))
             ra, dec = (scope.get(ekospolar.MOUNT, "EQUATORIAL_PE", name) for name in ("RA_PE", "DEC_PE"))
             if None in (west, low, ra, dec):
                 continue
+            first = float(west) if first is None else first
+            if swung != float(west):
+                swung = float(west)
+                scope.set(ekospolar.MOUNT, "MOUNT_MODEL", MM_IH=ekospolar.base_turn(first, swung, site["latitude"]), MM_MA=swung, MM_ME=float(low))
             east = -float(west) / 60 / math.cos(math.radians(site["latitude"]))
             turn = ekosmount.picture_turn(mount.true_sidereal(site) - float(ra) * 15, float(dec), east, -float(low) / 60, site["latitude"])
             if given is None or abs(turn - given) > 0.003:
@@ -445,7 +451,7 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
                     **({"ekosVoice": voice} if voice else {}),
                     "pAHDirection": "East" if east else "West"}
         if settle == "turned":
-            threading.Thread(target=pictures_turned, args=(site, ending), daemon=True).start()
+            threading.Thread(target=as_a_real_mount, args=(site, ending), daemon=True).start()
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, 50), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
         at = len(live.said)
@@ -560,7 +566,7 @@ def main():
     parser.add_argument("--again", action="store_true", help=argparse.SUPPRESS)      # the second start of --voice and --kept
     parser.add_argument("--corrector", action="store_true", help="only whether the guide closes when a motorised corrector is switched on")
     parser.add_argument("--settle", action="store_true", help="whether a motorised corrector brings the axis to the pole and stops there")
-    parser.add_argument("--unturned", action="store_true", help="with --settle: INDI's pictures as they come")
+    parser.add_argument("--unturned", action="store_true", help="with --settle: INDI's simulators as they come")
     parser.add_argument("--time-limit", action="store_true", help="only whether a correction stops at its time limit")
     parser.add_argument("--own-test", metavar="PROGRAM", help="run this build of KStars's own test_ekos_pac_sim")
     parser.add_argument("--lose-voice", choices=["on", "off"], help="stop, or start again, the speech service of the run that is going")
