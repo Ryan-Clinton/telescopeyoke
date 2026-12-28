@@ -126,8 +126,9 @@ Each phase is used only once it is proven. The cracked lens and the short record
 5. **Another camera**, from the webcam's trial. Under cloud on 28 December at 22:50 it ran as meant: stills of 0.8 s at 640 by 480, open sky in view, no stars, and a level of only 2 in 255,
    so faint stars may be lost to rounding. Owed: the same under a clear sky.
    Tried again under a patchy sky from 23:07 to 23:21: no stars in either two-burst look, nor in ten minutes of stills added along every path stars could take (real order and shuffled order gave the same number of
-   bright points). It has no gain control, and more brightness, gamma or contrast showed no more. The security camera had 4 to 8 stars at 23:06 to 23:08 and none by 23:21, so this is not yet the clear sky the
-   webcam is to be judged under; one more look under a clear sky settles it.
+   bright points). It has no gain control, and more brightness, gamma or contrast showed no more. The security camera had 4 to 8 stars at 23:06 to 23:08 and none by 23:21, so that was no fair test.
+   A third run began at 23:46, as the security camera counted 11 stars and called it clear: still none, in the first minute or in five (cloud was back by 23:51). It is not worth fitting in on this showing. The
+   minute-or-so of clear sky is all that is behind that; a camera with a longer exposure or a gain setting is what would be tried next.
 6. **The same for KStars/Ekos and INDI.** Written now, beside the rest, on recorded pictures, simulators and our own kit. Only *offering* it waits: for the owner to have used it, and for their go.
 
 ## The pieces for Ekos
