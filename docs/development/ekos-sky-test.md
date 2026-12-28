@@ -115,6 +115,11 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 - **Which KStars.** Run 1 is on `app-home-next`, the branch to be sent, by its window: it has no other way in. Runs 2 to 4 are by command, which only
   `ours` has, so they are on `app-next`. Since 28 December's rain all four runs start again, so they are done on the branch as it is now, **`e0cbff5`**, which goes back to the
   places a cloud hid; `ours` has the same True home files from `cb5d5e8` on (compared). **Both are ready** (28 December): `app-home-next` is `e0cbff5` and `app-next` is `ours` at `cb5d5e8`, and both have passed their pretend runs; `app`, which the telescope runs, is left alone. The `ours` of 27 December (`e8de776`) has the older True home: good for putting home right, not for these runs.
+- **28 December, 22:00, the first try under the sky, on `e0cbff5`: ended by a fault of its own**, home as it was. Three places measured (hour angle
+  -4, -3 and -2 h: out by -2.11/-2.23/-2.25° and 7.83/7.81/7.82°, where `findhome` had said -2.58 and 7.98), then cloud hid the other five. On the way back
+  to them it said "The mount did not answer in time". The mount had: `tick()` counts what the last place took, slew and solve, until the next
+  one starts, so a tick between the two was over the 30 s allowed for an answer. Mended in **`a1b8f1a`** (`placeDone` starts the count again; the test
+  `slowSolves` fails with those words without it). All four runs are done on it, and `ours` needs it before runs 2 to 4.
 - **Putting home out** (`--put-out`): from home, by the motor counts. RA goes a degree too far east and comes back, so it ends turning west with its
   slack taken up. Then home is set there. The counts say how far the motor turned, never where the tube points, so what
   True Home should find is the put-out **plus what the last `findhome` left**. The record has both, with their signs. A run that
