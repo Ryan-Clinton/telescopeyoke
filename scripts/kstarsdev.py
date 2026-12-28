@@ -63,12 +63,18 @@ def code():
     return git("rev-parse", "HEAD"), git("diff", "HEAD")
 
 
+def unfinished():
+    """There from a build's start until it has succeeded."""
+    return TMP / f"unfinished-{SOURCE.name}"
+
+
 def build(targets, without=()):
     TMP.mkdir(exist_ok=True)
     with activity.job("kstars-build", steps=["configuring", "compiling"]) as job, open(TMP / "build.lock", "w") as alone:
         # One build at a time, whoever asks: CORES is what the laptop has the memory for.
         fcntl.flock(alone, fcntl.LOCK_EX)
         warnings, before = [], code()
+        unfinished().touch()
 
         def seen(line):
             if at := re.match(r"\[(\d+)/(\d+)\]", line):
@@ -87,11 +93,15 @@ def build(targets, without=()):
         # 28 December 2026: files put back as a build began left one object of the old code in it, and a test crashed.
         if code() != before:
             sys.exit("The code changed while it was being built: part of it may be the old code. Build it again.")
+        unfinished().unlink()
         job.result(f"built {', '.join(targets)}" + (f"; {len(warnings)} warnings in our files" if warnings else ""))
 
 
 def install():
     """What is built into APP, with the commit it was built from beside it, as a test has to say what it tested."""
+    # 28 December 2026: after a build that failed, the KStars of the branch before it was installed under this one's name.
+    if unfinished().exists():
+        sys.exit("The last build did not finish, so what is there may be another branch's: nothing is installed.")
     done = subprocess.run(inside("cmake", "--install", TREE), cwd=SOURCE, stdout=subprocess.DEVNULL).returncode
     if not done:
         (APP / "installed.json").write_text(json.dumps({"commit": git("rev-parse", "HEAD"), "branch": git("branch", "--show-current"),
