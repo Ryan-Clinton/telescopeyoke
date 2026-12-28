@@ -48,9 +48,9 @@ Put right that evening: pressed just as a move began, the first version set RA's
 earlier reading; both motors are asked now, a reply cut short counts as none, and one axis failing puts both back. If that can't be done, goto
 and park are refused until home is set again. Old syncs and alignment points are cleared, the saved alignment file is renamed, and a Set
 at home already changes nothing. Later that night: a park position or alignment file that could not be saved or renamed is tried again by the
-next Set, which used to answer "nothing is changed". A restart of the driver forgets the refusal of goto and park, on purpose: each axis then
-counts from the new home or the old one, so it points no worse than before Set was pressed. On the 28th: an empty name for the alignment
-file stopped the driver, and a command in the name was run, as in INDI's own loader; now neither. Built and tried with (from `~/kstars-dev/eqmod`, all exit 0):
+next Set, which used to answer "nothing is changed". A restart of the driver forgets the refusal of goto and park. The mount can then
+point wrongly until home is set again, and worse than before Set, as the alignment that made up for the old home is gone: the request says so and
+asks INDI whether the refusal should be kept through a restart. On the 28th: an empty name for the alignment file stopped the driver; now it does not. Built and tried with (from `~/kstars-dev/eqmod`, all exit 0):
 
     ./build-all.sh                     the five drivers, no warnings; and four without the alignment options
     ctest --test-dir build18 -j3       set_home.py (32 checks) and INDI's own two, 45 s (INDI's CI does not run them)
