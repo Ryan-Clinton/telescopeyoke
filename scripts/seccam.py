@@ -7,7 +7,7 @@ night (the owner, 28 December 2026: a test had been filmed with the sound left o
     ./ty seccam point scope             to a framing saved in it, by name; then a picture
     ./ty seccam lights on|off|lock|unlock    read back; locked, they stay off (imaging)
     ./ty seccam record NAME [--minutes N]    films with sound: ./ty bg film --kind service -- ./ty seccam record NAME
-    ./ty seccam card                    what its memory card holds, as far as the camera will say
+    ./ty seccam card [--test]           what its memory card holds; --test records to it for 40 s and looks for the film
 
 `record` tries the camera first and will not start without sound (--silent to film without). It takes the full picture when the
 Wi-Fi carries it and the small one (640x480, same sound) when not, keeps what the laptop plays in laptop.wav beside the film, puts the
@@ -117,6 +117,37 @@ def card(cam):
     return out
 
 
+def card_test(cam, secs=40):
+    """Has the camera record to its card for `secs`, puts its settings back, and looks for the film. True when it is there."""
+    rec = cam._call("GetRecV20", {"channel": 0})["value"]["Rec"]
+    table = rec["schedule"]["table"]
+    keep = config.DATA / "cache" / "seccam-rec-before.json"
+    records.write(keep, rec)                    # the way back, should this be cut off
+    free = cam._call("GetHddInfo", {})["value"]["HddInfo"][0]["size"]
+    began = datetime.now()
+    say(f"recording to the card for {secs} s ({'all the time' if 'TIMING' in table else 'no setting for it here'})")
+    try:
+        cam._call("SetRecV20", {"Rec": {"enable": 1, "schedule": {"enable": 1, "channel": 0, "table": dict(table, TIMING="1" * 168)}}})
+        time.sleep(secs)
+    finally:
+        cam._call("SetRecV20", {"Rec": {"enable": rec.get("enable", 1), "schedule": {
+            "enable": rec["schedule"].get("enable", 1), "channel": 0, "table": table}}})
+    back = cam._call("GetRecV20", {"channel": 0})["value"]["Rec"]["schedule"]["table"] == table
+    say("the camera's own settings are back as they were" if back else f"its settings are NOT back: they are kept in {keep}")
+    time.sleep(8)                               # to close its file
+
+    def moment(d, h, m, s):
+        return {"year": d.year, "mon": d.month, "day": d.day, "hour": h, "min": m, "sec": s}
+    files = cam._call("Search", {"Search": {"channel": 0, "onlyStatus": 0, "streamType": "main", "StartTime": moment(began, 0, 0, 0),
+                                            "EndTime": moment(began, 23, 59, 59)}})["value"].get("SearchResult", {}).get("File", [])
+    now = cam._call("GetHddInfo", {})["value"]["HddInfo"][0]["size"]
+    say(f"films listed for today: {len(files)}; free space {free} MB before, {now} MB after")
+    for f in files:
+        say(f"  {f.get('name')}  {int(f.get('size', 0)) / 1e6:.1f} MB")
+    say("the card WORKS" if files else "the card does NOT work: nothing was kept")
+    return bool(files)
+
+
 def film(cam, out, secs, light=False, stream="main", laptop=True):
     """Films into `out` until `secs` are up or it is told to stop. {"files", "started", "stopped", "stream", "log"}."""
     state = {"stop": False}
@@ -221,8 +252,9 @@ def record(args):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("status", "look", "card"):
+    for name in ("status", "look"):
         sub.add_parser(name)
+    sub.add_parser("card").add_argument("--test", action="store_true", help="record to it for 40 s and look for the film")
     sub.add_parser("point").add_argument("where", help="a framing's name, or enough of it")
     sub.add_parser("lights").add_argument("to", choices=("on", "off", "lock", "unlock"))
     r = sub.add_parser("record")
@@ -241,6 +273,8 @@ def main(argv=None):
     with reolink.Camera() as cam:
         if args.cmd == "look":
             say(str(picture(cam)))
+        elif args.cmd == "card" and args.test:
+            return 0 if card_test(cam) else 1
         elif args.cmd == "card":
             say("\n".join(card(cam)))
         elif args.cmd == "lights":

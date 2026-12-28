@@ -92,7 +92,7 @@ COMMANDS = {
     "outcome.py": ("read_only", {}, {}),          # what each session got, from its records
     "horizon.py": ("hardware", {"--show": "read_only", "--forget": "local_write", "--use-aside": "local_write"}, DRY),
     "landmark.py": ("hardware", {"list": "read_only", "map": "local_write"}, DRY),
-    "seccam.py": ("hardware", {"status": "read_only", "card": "read_only", "look": "local_write"}, {}),   # the security camera: films, lights, framings; never the mount
+    "seccam.py": ("hardware", {"status": "read_only", "look": "local_write"}, {}),   # the security camera: films, lights, framings; never the mount
     "gearcam.py": ("hardware", {"modes": "read_only"}, {}),   # the phone or the Reolink (its pan, tilt, lights); never the mount
     "literature.py": ("local_write", {}, {}),   # keeps arXiv's answers in cache/
     "liveview.py": ("hardware", {}, {}),
