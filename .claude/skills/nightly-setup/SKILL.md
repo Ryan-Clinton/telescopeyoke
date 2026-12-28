@@ -78,7 +78,9 @@ this skill nor setup-routine.md said to start one.
 ## How to talk to them
 
 - One short line at a time, only what needs their hands or their eyes.
-- Rain is warned of, once and plainly, and never a reason to park, home or stop a run: a parked telescope gets just as
+- **They say it is raining, the kit outside**: the emergency park and the camera's warm-up start by themselves (the hook;
+  `./ty emergency-park` if it did not say so). Reply in one line: parked, warming, when it is safe to unplug (the owner, 28 December 2026).
+- Rain on the radar or in a forecast is warned of, once and plainly, and never a reason to park, home or stop a run: a parked telescope gets just as
   wet. What to do about it is theirs (the owner, 26 December 2026).
 - Never hand them a command to type: run it yourself.
 - Never ask what they have already said. Reread before asking.

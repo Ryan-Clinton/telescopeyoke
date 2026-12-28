@@ -5,9 +5,9 @@ The owner asked for this (27 December 2026), on the pattern of
 i was not trusted with the equipment." One file for each time, named by its
 date and time (UT), in `kit-questions/`; this page is the index.
 
-**40 times in 27 days (1 to 27 December 2026). In 31 nothing was wrong with
+**41 times in 28 days (1 to 28 December 2026). In 32 nothing was wrong with
 the owner's setup. In 5 there was a real fault on the kit, and in 4 it was
-never settled.** The causes in the 31 were ours: pointing, focus, stale
+never settled.** The causes in the 32 were ours: pointing, focus, stale
 notes, a stock message, a check that never read what the owner had said.
 
 - 18 times the owner was asked about their own setup (is it at home, is it
@@ -16,6 +16,7 @@ notes, a stock message, a check that never read what the owner had said.
 - 5 times their word was not used: they had said it, and the session or the
   software carried on as if they had not.
 - 2 times they were given their own setup routine as instructions.
+- Once they were given permission for their own kit, and a choice to make, as it rained.
 
 The 5 real faults: the mount's power lead (2 and 3 December), the RA clutch
 (3 December), the handset's lead (8 December) and the ST4 wire (14 December).
@@ -91,3 +92,4 @@ so there were probably more.
 | [2026-12-26 18:14](kit-questions/2026-12-26-1814.md) | were you leaning on the mount | asked about the owner's setup | Slack left by our own move | nothing wrong |
 | [2026-12-27 01:12](kit-questions/2026-12-27-0112.md) | check that lead and the hub's power, is it bagged | sent the owner to check or do something | Our park was never sent | nothing wrong |
 | [2026-12-27 01:26](kit-questions/2026-12-27-0126.md) | make sure the tube is at home before you switch on | told the owner how to do their own setup | The owner's own routine, given as a special instruction | nothing wrong |
+| [2026-12-28 03:19](kit-questions/2026-12-28-0319.md) | you can bag it now; to bring it in instead, just say so | gave the owner permission and a choice | "Rain" answered with an essay, the camera not warmed | nothing wrong |

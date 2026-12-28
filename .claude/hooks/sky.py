@@ -193,6 +193,17 @@ def main():
         cache = config.DATA / "cache"
     except Exception:      # noqa: BLE001 - never blocks
         cache = root / "cache"
+    # The owner saying it is raining, the kit outside, is not a question about the sky: parked and warming before the
+    # reply is written, and no forecast added (28 December 2026: told "Rain", the reply was three paragraphs and a choice).
+    try:
+        import emergencypark
+        raining = emergencypark.on_their_word(prompt)
+    except Exception as problem:      # noqa: BLE001 - said, as they may be standing in the rain waiting for it
+        raining = (f"The check for the owner saying rain FAILED ({problem}). If they have just said it is raining and the kit is "
+                   "outside: ./ty emergency-park at once, before any reply.") if "rain" in prompt.lower() else None
+    if raining:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": raining}}))
+        return
     lines = _kept(cache / "cloud_approach.json", "satellite", "clouds.py", ["--approach"], root, "picture")
     lines += _airports(cache / "cloud_approach.json")
     camera = _camera(cache / "sky_seen.jsonl")

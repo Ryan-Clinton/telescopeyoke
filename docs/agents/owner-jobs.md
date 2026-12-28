@@ -24,7 +24,7 @@ In order of use: [the next clear night](#the-next-clear-night), [by day with the
   The gain-800 picture so far: `./ty picture IC405 --gain 800 --palette SHH --sky 1 --on desktop` (sent to the owner, 27 December). Then flats at gain 800 in Ha and SII, not yet taken.
 - **The mount's old count** (the session's job, nothing for the owner): the tube was put home by hand on 27 December.
   Read `./ty mount status` before any move, then polar and true home as in every setup.
-- **`./ty emergency-park` on the real mount**, once, with a run going: proven only in the demo so far.
+- **`./ty emergency-park` on the real mount**, once, with a run going: proven only in the demo so far. The same for "rain" typed by the owner, which starts it (28 December): tested without the kit only, Ekos holding the camera included.
 - **`./ty indimount serve --at-home` on the real mount** (needs it powered): after a tube put home by hand with the mount left on,
   the counts set to home without a power cycle. Passed on EQMod's simulator, 27 December 2026.
 
