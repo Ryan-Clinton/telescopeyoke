@@ -70,7 +70,7 @@ indi-allsky's aligned stacking lined up 4 of the 24 stills, and 1 of 16 in broke
 - **What the map has yet to earn is its directions.** The schedule uses only its one word, clear, patchy or cloud. The whole-night check asks whether
   the map's word on the target's own direction foretells the telescope's stars better than the word for the whole view. If so, the schedule can use it; until
   then it does not.
-- **Other cameras, INDI and KStars:** [what comes next](skycam-next.md).
+- **What it is for and what comes next:** [the SkyCam spec](../skycam-spec.md).
 
 Limits: three short sets, one camera, the cloudy one on another framing and through the cracked lens, so its count is not strictly comparable. The Moon, dew and a changed exposure were not tried. The
 scripts and pictures are on the laptop (`cache/skycam-compare`); the pictures show the garden and are not published.
