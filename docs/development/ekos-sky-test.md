@@ -120,6 +120,9 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
   to them it said "The mount did not answer in time". The mount had: `tick()` counts what the last place took, slew and solve, until the next
   one starts, so a tick between the two was over the 30 s allowed for an answer. Mended in **`a1b8f1a`** (`placeDone` starts the count again; the test
   `slowSolves` fails with those words without it). All four runs are done on it, and `ours` needs it before runs 2 to 4.
+- **No more button for the owner** (28 December: pressed twice, on two builds, and it works). Run 1 goes on by command like the others, on `app-next` (`07a1f4a`,
+  its True home files the same as `a1b8f1a`'s): `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --when-clear`, which opens KStars, waits
+  for the security camera to see stars, and starts.
 - **Putting home out** (`--put-out`): from home, by the motor counts. RA goes a degree too far east and comes back, so it ends turning west with its
   slack taken up. Then home is set there. The counts say how far the motor turned, never where the tube points, so what
   True Home should find is the put-out **plus what the last `findhome` left**. The record has both, with their signs. A run that

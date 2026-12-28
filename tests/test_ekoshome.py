@@ -102,6 +102,21 @@ def test_a_person_starts_it_in_the_window(run):
     assert good and not forgotten and "true_home_start" not in told
 
 
+def test_it_waits_for_a_fresh_look_with_stars(monkeypatch, tmp_path):
+    import skycam
+    monkeypatch.setattr(skycam, "PLAIN_LOOK", tmp_path / "look.json")
+    now, open_ = ekoshome.time.time(), SimpleNamespace(kstars=SimpleNamespace(poll=lambda: None))
+    looks = iter([("cloud", now), ("clear", now - 3600), ("patchy", now)])
+    waited = []
+
+    def wait(_):
+        sky, at = next(looks)
+        waited.append(sky)
+        skycam.records.write(skycam.PLAIN_LOOK, {"t": at, "sky": sky, "words": sky})
+    assert ekoshome.until_clear(open_, lambda text: None, wait) is None and waited == ["cloud", "clear", "patchy"]
+    assert "closed" in ekoshome.until_clear(SimpleNamespace(kstars=SimpleNamespace(poll=lambda: 0)), lambda text: None, wait)
+
+
 class Eqmod:
     """EQMod's park, park position and home, in counts; `misses`: how far from the place asked for a park ends."""
 

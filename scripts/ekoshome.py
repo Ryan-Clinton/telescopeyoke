@@ -217,6 +217,22 @@ class Runs:
             self.say(f"  picture: {kw.picture(TITLE, self.pictures / f'true-home-{name}.png')}")
 
 
+def until_clear(session, say, wait=time.sleep):
+    """KStars kept open and the mount still until the security camera's watch (`skycam watch`) sees stars: a gap can be three
+    minutes long, and KStars takes most of one to open. Its few stars are enough to try: a place lost to cloud is gone back to."""
+    import records
+    import skycam
+    say("  Ready, waiting for the security camera to see stars. It starts by itself.")
+    while True:
+        if session.kstars.poll() is not None:
+            return "KStars was closed"
+        look = records.read(skycam.PLAIN_LOOK, {}) or {}
+        if look.get("sky") in ("clear", "patchy") and time.time() - look.get("t", 0) < 180:
+            say(f"  {look['words']}: starting.")
+            return None
+        wait(3)
+
+
 def went_back(said, say):
     """Whether places were lost to the cloud, gone back to, and none left out."""
     lost = sum("no plate solve" in text for text in said)
@@ -311,6 +327,8 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
                 time.sleep(5)
                 result["said"] = []
                 over.clear()
+        if getattr(args, "when_clear", False) and not why:
+            why = until_clear(session, say)
         if not why:
             runs.start(hours, check)
             silent = None if runs.window else follow(session, scope, 0.5, seen, lambda: bool(result["said"]))
