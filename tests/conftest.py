@@ -57,15 +57,57 @@ def _snapshot():
     return seen
 
 
+# Files the telescope's own programs keep rewriting while they run (the keeper,
+# a polar alignment, the sky camera): seen changing under a test run that could
+# not write there at all (28 December 2026). A change to one of these that this
+# process did not make is said and does not fail the run.
+_LIVE = ("cache/keeper.json", "cache/last_solve.json", "cache/mount-owner.json", "cache/mount_moved.json",
+         "cache/moved_log.jsonl", "cache/pointing.json", "cache/polar_stream.json", "cache/skycam-compare/",
+         "web/latest.jpg", "web/latest.json")
+_WROTE = set()          # what this process itself opened to write, moved or removed in the real install
+
+
+def _audit(event, args):
+    if event == "open":
+        path, mode, flags = args
+        if not (isinstance(mode, str) and set(mode) & set("wax+") or
+                isinstance(flags, int) and flags & (_os.O_WRONLY | _os.O_RDWR | _os.O_CREAT | _os.O_TRUNC)):
+            return
+        paths = (path,)
+    elif event in ("os.rename", "os.link", "os.symlink"):
+        paths = args[:2]
+    elif event in ("os.remove", "os.truncate", "os.utime"):
+        paths = args[:1]
+    else:
+        return
+    for path in paths:
+        if isinstance(path, (str, bytes, _os.PathLike)):
+            full = _os.path.realpath(_os.fsdecode(path))
+            if full.startswith(str(_REAL) + _os.sep):
+                _WROTE.add(_os.path.relpath(full, _REAL))
+
+
 _BEFORE = _snapshot()
+_sys.addaudithook(_audit)
+
+
+def _blame(changed, wrote):
+    """(changes that fail the run, changes other programs made): a live file fails it only when this process wrote it."""
+    ours = [k for k in changed if k in wrote or not k.startswith(_LIVE)]
+    return ours, [k for k in changed if k not in ours]
 
 
 def pytest_sessionfinish(session, exitstatus):
     after = _snapshot()
     changed = sorted(k for k in set(_BEFORE) | set(after) if _BEFORE.get(k) != after.get(k))
-    if changed:
+    ours, live = _blame(changed, _WROTE)
+    if ours:
         session.exitstatus = 1
-        print(f"\nTESTS CHANGED THE REAL INSTALL ({len(changed)} files): " + ", ".join(changed[:20]))
+        print(f"\nTESTS CHANGED THE REAL INSTALL ({len(ours)} files): " +
+              ", ".join(k + (" (this process)" if k in _WROTE else " (not this process: a child of it, or another program)")
+                        for k in ours[:20]))
+    if live:
+        print(f"\nchanged by the telescope's running programs, not by these tests: {', '.join(live[:20])}")
 
 import time
 
