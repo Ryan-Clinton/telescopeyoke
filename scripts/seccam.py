@@ -8,6 +8,7 @@ night (the owner, 28 December 2026: a test had been filmed with the sound left o
     ./ty seccam lights on|off|lock|unlock    read back; locked, they stay off (imaging)
     ./ty seccam record NAME [--minutes N]    films with sound: ./ty bg film --kind service -- ./ty seccam record NAME
     ./ty seccam card [--test]           what its memory card holds; --test records to it for 40 s and looks for the film
+    ./ty seccam restart                 after its card is changed: it looks for one only as it starts
 
 `record` tries the camera first and will not start without sound (--silent to film without). It takes the full picture when the
 Wi-Fi carries it and the small one (640x480, same sound) when not, keeps what the laptop plays in laptop.wav beside the film, films by
@@ -99,14 +100,19 @@ def card(cam):
     now, out = datetime.now(), []
     for d in disks:
         out.append(f"memory card: {d['capacity'] / 1024:.0f} GB, {d['size'] / 1024:.1f} GB free, "
-                   f"{'in use' if d.get('mount') and d.get('format') else 'NOT usable: it needs formatting in the Reolink app'}")
+                   f"{'in use' if d.get('mount') and d.get('format') else 'NOT usable'} (formatted: {'yes' if d.get('format') else 'no'}, "
+                   f"mounted: {'yes' if d.get('mount') else 'no'})")
 
     def search(day):
         def moment(h, m, s):
             return {"year": now.year, "mon": now.month, "day": day, "hour": h, "min": m, "sec": s}
         return cam._call("Search", {"Search": {"channel": 0, "onlyStatus": 0, "streamType": "main", "StartTime": moment(0, 0, 0),
                                                "EndTime": moment(23, 59, 59)}})["value"].get("SearchResult", {})
-    days = [k + 1 for s in search(now.day).get("Status", []) for k, on in enumerate(s["table"]) if on == "1"]
+    try:
+        marked = search(now.day)
+    except RuntimeError as e:                   # no usable card: it has nothing to search
+        return [*out, f"the camera cannot look for films on it ({cam.safe(e)})"]
+    days = [k + 1 for s in marked.get("Status", []) for k, on in enumerate(s["table"]) if on == "1"]
     if not days:
         return [*out, "no films on it this month"]
     files = search(days[-1]).get("File", [])
@@ -117,6 +123,26 @@ def card(cam):
     if not files:       # 27 December 2026: Reolink's own reolink-cli found none either
         out.append("NOT recording to it, as far as can be seen: a day is marked but there is no film. Do not count on it")
     return out
+
+
+def restart():
+    """Restarts the camera, which looks for its card only then, and waits until it answers. Its figures for the card are the old one's
+    until it does (28 December 2026)."""
+    with reolink.Camera() as cam:
+        cam._call("Reboot", {})
+    say("restarting the camera")
+    time.sleep(25)
+    end = time.monotonic() + 150
+    while time.monotonic() < end:
+        try:
+            with reolink.Camera() as cam:
+                say("it is back")
+                say("\n".join(card(cam)))
+                return True
+        except (OSError, RuntimeError, SystemExit, KeyError):
+            time.sleep(5)
+    say("the camera has NOT come back after 3 minutes")
+    return False
 
 
 def card_format(cam):
@@ -298,7 +324,7 @@ def record(args):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("status", "look"):
+    for name in ("status", "look", "restart"):
         sub.add_parser(name)
     sub.add_parser("card").add_argument("--test", action="store_true", help="record to it for 40 s and look for the film")
     sub.choices["card"].add_argument("--format", action="store_true", help="ERASE it, on the owner's word only; then --test")
@@ -313,6 +339,8 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.cmd == "record":
         return record(args)
+    if args.cmd == "restart":
+        return 0 if restart() else 1
     if args.cmd == "lights" and args.to == "unlock":
         reolink.LOCK.unlink(missing_ok=True)
     if args.cmd == "lights" and args.to == "lock":
