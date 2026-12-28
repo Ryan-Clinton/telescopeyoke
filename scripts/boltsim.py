@@ -10,6 +10,8 @@ aligned by doing only what the guide says, as someone at the bolts would.
     ./ty boltsim --focus              the pretend focuser turned while Ekos says how large the stars are
     ./ty boltsim --settle             whether a motorised corrector brings the axis to the pole and stops there (--unturned: on
                                      INDI's pictures as they come, which do not turn with the axis as a real camera's do)
+    ./ty boltsim --time-limit         only whether a correction stops at its time limit, for a KStars without the bolt guide
+    ./ty boltsim --own-test PROGRAM   KStars's own test of a motorised correction (its test_ekos_pac_sim, as built from one branch)
     ./ty boltsim --corrector          whether the guide closes when a motorised corrector is switched on
     ./ty boltsim --lose-voice on      stop the speech service of the run that is going (its KStars uses no other); off starts it again
     ./ty boltsim --pictures          the two Speak boxes as they look, for the request to KStars, on a display nobody sees
@@ -26,6 +28,7 @@ import json
 import math
 import os
 import re
+import shlex
 import shutil
 import signal
 import sqlite3
@@ -393,6 +396,19 @@ def settles(live, say):
     return good
 
 
+def own_test(program):
+    """KStars's own test_ekos_pac_sim, with INDI's three simulators connected on the port it looks for them at."""
+    program = Path(program).resolve()
+    indexes = HOME / ".var/app" / ekospolar.APP / "data/kstars/astrometry"
+    inside = f"""indiserver -p 7630 indi_simulator_telescope indi_simulator_ccd indi_simulator_pac 2>/dev/null &
+        sleep 3
+        for device in "Telescope Simulator" "CCD Simulator" "Alignment Correction Simulator"
+        do indi_setprop -p 7630 "$device.CONNECTION.CONNECT=On"; done
+        PAC_TEST_INDEX_DIR={shlex.quote(str(indexes))} {shlex.quote(str(program))}
+        code=$?; kill %1; exit $code"""
+    return subprocess.run([*kstars()[:-1], "bash", "-c", inside], cwd=HOME, timeout=2400).returncode
+
+
 def speak_box(tabs, path, say):
     """The tabs this Speak box is in, brought to the front one inside the other, and Ekos's window as it is then."""
     try:
@@ -439,7 +455,14 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
         live.tell("polar_refresh", value=2)
         if settle:
             live.wait(lambda kind, payload: payload if kind == "new_polar_state" and "updatedError" in payload else None, 60, at, "its first figures")
-            return 0 if settles(live, say) else 1
+            if settle != "time limit":
+                return 0 if settles(live, say) else 1
+            live.tell("option_set", options=[{"name": "pAHCorrectionTimeout", "value": GIVES_UP_S}, {"name": "pAHSuccessThreshold", "value": 0.1},
+                                             {"name": "pAHAutoPACCorrection", "value": True}])
+            until = time.monotonic() + 60       # its time runs from the first order
+            while time.monotonic() < until and "PAC: Commanding corrector" not in (HOME / "kstars.log").read_text(errors="replace"):
+                time.sleep(1)
+            return 0 if gives_up(ekos, live, ra, say) else 1
         if pictures:
             live.wait(lambda kind, payload: payload if kind == "new_polar_state" and "updatedError" in payload else None, 60, at, "its first figures")
             speak_box(("Align", "Polar Alignment"), HOME / "pictures/speak-align.png", say)
@@ -538,6 +561,8 @@ def main():
     parser.add_argument("--corrector", action="store_true", help="only whether the guide closes when a motorised corrector is switched on")
     parser.add_argument("--settle", action="store_true", help="whether a motorised corrector brings the axis to the pole and stops there")
     parser.add_argument("--unturned", action="store_true", help="with --settle: INDI's pictures as they come")
+    parser.add_argument("--time-limit", action="store_true", help="only whether a correction stops at its time limit")
+    parser.add_argument("--own-test", metavar="PROGRAM", help="run this build of KStars's own test_ekos_pac_sim")
     parser.add_argument("--lose-voice", choices=["on", "off"], help="stop, or start again, the speech service of the run that is going")
     args = parser.parse_args()
     if args.lose_voice:
@@ -548,6 +573,8 @@ def main():
     if os.environ.get("TY_POLAR_SEALED") == "1":
         if args.skyline:
             sys.exit(skyline_there(lambda text: print(text, flush=True)))
+        if args.own_test:
+            sys.exit(own_test(args.own_test))
         if args.focus:
             sys.exit(focusing(args.voice, lambda text: print(text, flush=True)))
         if args.voice and not args.spoken:
@@ -558,7 +585,7 @@ def main():
         pretend = Bolts(args.azimuth / 60, args.altitude / 60, *args.rates)
         with kstarswindow.private(HOME) if args.pictures else contextlib.nullcontext():
             sys.exit(align(pretend, args.learn, args.east, args.spoken or args.pictures, args.voice, args.window or args.pictures,
-                           args.corrector, args.pictures, args.settle and ("unturned" if args.unturned else "turned"),
+                           args.corrector, args.pictures, "time limit" if args.time_limit else args.settle and ("unturned" if args.unturned else "turned"),
                            lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
@@ -582,9 +609,9 @@ def main():
         if db:
             with db:
                 db.execute("delete from driver where label='Alignment Correction Simulator'")
-                if args.corrector or args.settle:
+                if args.corrector or args.settle or args.time_limit:
                     db.execute("insert into driver (label, role, profile) select 'Alignment Correction Simulator', 'Aux1', id from profile where name='Simulators'")
-        elif args.corrector or args.settle:
+        elif args.corrector or args.settle or args.time_limit:
             sys.exit("run ./ty boltsim once first: KStars makes its profile then")
     if args.skyline:
         every = skylineexport.surveys() or sys.exit("no skyline has been measured")
