@@ -266,8 +266,10 @@ renamed `AlignData.xml.20261228-045639` at the first Set, and the driver said "T
 8, and set. Its own check lost 3 of its 4 places to cloud, so **not a pass**: home was set and not checked. `findhome` after it (04:59 to 05:02, 8 places of 8) puts home out by -0.01° ± 0.04° in RA and -0.02° ± 0.03° in Dec: well inside
 0.05°, with RA's margin a little over the 0.03° asked for. C2's Set was pressed between the two, back at the same counts to the step. The run is owed once more, after S8.
 
-**S8's GoTo**, 28 December, 05:04, `6ee08b9`: M51, ended OK, 4.1' out in hour angle and 3.1' in Dec before centring (30' allowed), 0.0' after. Guiding from 05:05; the sync, park
-and reconnection follow.
+**The knocks in S8's guiding, looked into** (28 December, from PHD2's own logs). Five of 10" and more in 15 minutes, 20 an hour; on 26 December, with the older driver, 53 in
+156 minutes, also 20 an hour, and its runs came to 1.9 to 4.2" in RA and 1.6 to 3.1" in Dec. PHD2's pulses end when they should on both nights (0.06 s over as a rule, 0.13 s at worst). In four of tonight's five no Dec pulse
+had been sent just before, and in three Dec moved too. Our change to the driver has nothing in the guiding or the tracking. So the change is not a likely cause; wind or something loose
+fits better, and neither is shown. What would tell is whether the motors' counts moved at a knock: they are being written down through the repeat (`cache/steps-20261228.txt`).
 
 The driver, that night, at commit `ec33793` (computer only, no mount): five drivers built with no warnings; `set_home.py`, 29 checks on each of the
 five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
