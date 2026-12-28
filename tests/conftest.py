@@ -11,8 +11,8 @@ from pathlib import Path as _Path
 # over the real nights' copies in cache/schedules). Set before any of the
 # project is imported, as paths are fixed at import: a fresh home with no
 # config.toml (so the example's site and equipment, where nothing may move),
-# and every kept file under it. The real install is checked unchanged at the
-# end (pytest_sessionfinish).
+# and every kept file under it. The real install itself is
+# read only while they run (_seal).
 _REAL = _Path(__file__).resolve().parents[1]
 _HOME = _Path(_tempfile.mkdtemp(prefix="ty-tests-"))
 _os.environ["TY_HOME"] = str(_HOME)
@@ -57,57 +57,58 @@ def _snapshot():
     return seen
 
 
-# Files the telescope's own programs keep rewriting while they run (the keeper,
-# a polar alignment, the sky camera): seen changing under a test run that could
-# not write there at all (28 December 2026). A change to one of these that this
-# process did not make is said and does not fail the run.
-_LIVE = ("cache/keeper.json", "cache/last_solve.json", "cache/mount-owner.json", "cache/mount_moved.json",
-         "cache/moved_log.jsonl", "cache/pointing.json", "cache/polar_stream.json", "cache/skycam-compare/",
-         "web/latest.jpg", "web/latest.json")
-_WROTE = set()          # what this process itself opened to write, moved or removed in the real install
+# The run is started again with the checkout read only, for it and for every
+# process it starts, so no test can change the real install (28 December 2026:
+# comparing files afterwards blamed the tests for what the telescope's programs
+# wrote meanwhile, and would have found a real change only once it was made).
+# /run/user is hidden with it: by that way a test could reach the real keeper,
+# or have systemd start something outside. TY_TESTS_UNSEALED=1 leaves it out,
+# for tests that need a box of their own (test_bughunt.py), which cannot be
+# made inside another. Where bubblewrap is missing, and then, files are
+# compared as before.
+SEALED = _os.environ.get("TY_TESTS_SEALED") == "1"
 
 
-def _audit(event, args):
-    if event == "open":
-        path, mode, flags = args
-        if not (isinstance(mode, str) and set(mode) & set("wax+") or
-                isinstance(flags, int) and flags & (_os.O_WRONLY | _os.O_RDWR | _os.O_CREAT | _os.O_TRUNC)):
-            return
-        paths = (path,)
-    elif event in ("os.rename", "os.link", "os.symlink"):
-        paths = args[:2]
-    elif event in ("os.remove", "os.truncate", "os.utime"):
-        paths = args[:1]
-    else:
+def _seal():
+    line = ["bwrap", "--dev-bind", "/", "/", "--ro-bind", str(_REAL), str(_REAL)]
+    # what the install keeps elsewhere through a link (a ledger, another disk)
+    for link in {p for name in _GUARDED for p in (_REAL / name, *(_REAL / name).glob("*")) if p.is_symlink() and p.exists()}:
+        line += ["--ro-bind", str(link.resolve()), str(link.resolve())]
+    if _Path("/run/user").is_dir():
+        line += ["--tmpfs", "/run/user"]
+    return line
+
+
+def pytest_configure(config):
+    if SEALED or _os.environ.get("TY_TESTS_UNSEALED") == "1" or not _sys.platform.startswith("linux"):
         return
-    for path in paths:
-        if isinstance(path, (str, bytes, _os.PathLike)):
-            full = _os.path.realpath(_os.fsdecode(path))
-            if full.startswith(str(_REAL) + _os.sep):
-                _WROTE.add(_os.path.relpath(full, _REAL))
+    import shutil
+    import subprocess
+    if not shutil.which("bwrap") or subprocess.run([*_seal(), "true"], capture_output=True).returncode:
+        return
+    shutil.rmtree(_HOME, ignore_errors=True)       # the run inside makes its own
+    capture = config.pluginmanager.getplugin("capturemanager")
+    if capture:
+        capture.suspend_global_capture(in_=True)
+    env = {**_os.environ, "TY_TESTS_SEALED": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    for name in ("TY_HOME", "TY_DATA", "JOBS_MACHINE", "DBUS_SESSION_BUS_ADDRESS"):
+        env.pop(name, None)
+    _os.execvpe("bwrap", [*_seal(), "--die-with-parent", "--chdir", _os.getcwd(), _sys.executable, "-m", "pytest",
+                          "-p", "no:cacheprovider", *map(str, config.invocation_params.args)], env)
 
 
-_BEFORE = _snapshot()
-_sys.addaudithook(_audit)
-
-
-def _blame(changed, wrote):
-    """(changes that fail the run, changes other programs made): a live file fails it only when this process wrote it."""
-    ours = [k for k in changed if k in wrote or not k.startswith(_LIVE)]
-    return ours, [k for k in changed if k not in ours]
+_BEFORE = {} if SEALED else _snapshot()
 
 
 def pytest_sessionfinish(session, exitstatus):
+    if SEALED:
+        return
     after = _snapshot()
     changed = sorted(k for k in set(_BEFORE) | set(after) if _BEFORE.get(k) != after.get(k))
-    ours, live = _blame(changed, _WROTE)
-    if ours:
+    if changed:
         session.exitstatus = 1
-        print(f"\nTESTS CHANGED THE REAL INSTALL ({len(ours)} files): " +
-              ", ".join(k + (" (this process)" if k in _WROTE else " (not this process: a child of it, or another program)")
-                        for k in ours[:20]))
-    if live:
-        print(f"\nchanged by the telescope's running programs, not by these tests: {', '.join(live[:20])}")
+        print(f"\nTHE REAL INSTALL CHANGED DURING THE TESTS, which ran without the seal ({len(changed)} files), by them or by "
+              "the telescope's own programs: " + ", ".join(changed[:20]))
 
 import time
 
