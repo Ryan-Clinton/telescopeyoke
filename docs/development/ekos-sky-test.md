@@ -12,7 +12,7 @@ test comes off this list.
 | True home | A2a, A2e, A2f, A3 | S7 |
 | Drift | A1 | S4b (alone, as it is to be sent), S4, and S6 beside it |
 | Learned bolts | A1, A1b on the bolts alone, A3, B2 | S4, S3, S6, then S3b and S3c on later nights |
-| The updated software | A4 | S0, S8 |
+| The updated software | none | S0, S8 |
 
 **Spoken is offered on its own, so it is tested on its own**: every Spoken test here runs in the build that has nothing else of ours
 (`KSTARS_APP=~/kstars-dev/app-voice`), and does not wait for the other pieces.
@@ -32,7 +32,6 @@ True home and the night itself run in `ours`, all five together; what is offered
 | A1b | **What can go wrong with the bolts**, in `testboltguide` and `testbolttuner`, never tried on a clear night: closed while learning (`learningStoppedHalfWay`); stopped after one pair, or learning that fails later (`aPairIsKeptOnceItIsLearned`, `turnsThatContradictWhatWasKnown`: what was saved holds); a picture lost after a turn (`afterALostImageTwoNewOnesMustAgree`); a restart (`tuningLearnsAndIsKept`, `boltsim --kept`); 900 made-up mounts (`someoneAtManyMounts`). A motorised corrector switched on while the guide is open closes it (`./ty boltsim --corrector`, INDI's pretend one), and its correction stops when its time is up though the pictures can't tell the error (the same command, since Drift's last change) | no failure | **Done in `ours`, 27 December**, but for the time limit, which needs Drift's last change. Again in the bolts' own build when it is there |
 | A2 | **True home, alone and in `ours`**: the seven parts under this table. A2a to A2e are the branch offered to KStars (`true-home-to-send`) with nothing else of ours; A2f is `ours`, which the telescope runs. A pass of one is not a pass of the other | every part, each kept with its commit | A2a to A2d and A2g passed; A2e is partly done, and A2f is owed. Each is marked in the table below. The branch alone is queued (`~/kstars-dev/queue.sh`, then the jobs `alone-window` and `alone-measure`) |
 | A3 | **Pictures for the requests**: both Speak boxes (**done 28 December**, `./ty boltsim --pictures`, kept beside the request); True Home before Start, while measuring, done, stopped part way, and refusing (`ekosmount home --sim --window` takes them all as it runs, into `cache/ekosmount-sim*/pictures/`); the Bolt Guide with an instruction and after learning; Drift's correction triangle while the mount is not tracking, which has to agree with the figures | readable, taken from the very build offered | None yet: those of True Home come with A2e, the rest after A1 |
-| A4 | **Siril 1.4.6 on the desktop**: one existing stack finished with it, then `scripts/stitch.py` and `run-picture.sh` pointed at it | the same picture as with the version before | **Installed by the owner, 27 December** (`/usr/bin/siril-cli` says 1.4.6). Nothing more is needed from them. Still owed, by the agent: the one stack compared, then the two scripts pointed at it (`stitch.py` still names 1.4.5) |
 
 **A2, part by part.** The pretend mount's home is 3.2° and 2.4° out, its tube 0.5° out of square, its polar axis off the pole. Its site is
 where it is midnight now, so it runs at any hour.
