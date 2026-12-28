@@ -96,7 +96,13 @@ def build(targets, without=()):
         if (free := shutil.disk_usage(SOURCE).free / 1e9) < 5:
             sys.exit(f"{free:.1f} GB of disk left, and a build needs 5: nothing is built")
         job.step(2, " ".join(targets))
-        run(["ninja", "-C", TREE, f"-j{CORES}", *targets], seen)
+        # KStars's own tests of its windows take 1.5 GB a file to compile: five at once with two links went over
+        # the build's memory and it stood still (28 December 2026). So they come last, two at a time.
+        heavy = [name for name in targets if name.startswith("test_ekos_")]
+        if light := [name for name in targets if name not in heavy]:
+            run(["ninja", "-C", TREE, f"-j{CORES}", *light], seen)
+        if heavy:
+            run(["ninja", "-C", TREE, "-j2", *heavy], seen)
         # 28 December 2026: files put back as a build began left one object of the old code in it, and a test crashed.
         if code() != before:
             sys.exit("The code changed while it was being built: part of it may be the old code. Build it again.")
