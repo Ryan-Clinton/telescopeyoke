@@ -12,6 +12,7 @@ mount has to be served by the build under test (./ty indimount serve, `eqmod_dri
 About a minute. Kept in DATA/cache/hometest/TIME/log.json, as hometest.py's.
 """
 import sys
+from datetime import datetime
 
 import hometest
 from hometest import D
@@ -27,10 +28,23 @@ class Pulse(hometest.Test):
     opening = ["STOPPED DURING A GUIDE PULSE", "Told to stop part way through a guide pulse, the mount has to stay stopped."]
     proved = ["✓ Stopped during a west pulse and a north one: both counts stood still for ten seconds"]
     owed = "• Not tested: other mounts"
-    words = {"hello": "This is the mended driver. Listen to the motors. Told to stop during a guide pulse, when you hear the word stop, they should go quiet and stay quiet.",
-             "west": "West pulse. The motor is starting. Listen.", "north": "North pulse. The motor is starting. Listen.",
-             "stop": "Stop.", "over": "That one is over.",
-             "done": "That is the end of the whole test. The mount is parked. You can go in.", "failed": "That did not go as it should. The mount is stopped."}
+    words = {                       # made to be recorded: a listener who knows nothing of it can tell what is happening
+        "hello": "Hold the phone to the R A motor. This is part two of two, with the mended driver. It is the same test. "
+                 "When you hear the word stop, the motor should go quiet, and stay quiet.",
+        "west": "Test one, a west guide pulse. The R A motor starts tracking after this. Quiet, please.",
+        "north": "Test two, a north guide pulse. The R A motor starts tracking again, and the other motor will give one short nudge. Quiet, please.",
+        "stop": "Stop.",
+        "ran on": "The mount was told to stop, but its counts show that the R A motor is still running. That is the fault. I am stopping it properly now.",
+        "stayed": "The mount's counts show that both motors stopped, and have stayed stopped.",
+        "done": "That is the end of the whole test. The mount is parked at home. You can stop recording, and go in.",
+        "failed": "That did not go as it should. The mount is being stopped. The test is over."}
+    old = {
+        "hello": f"Hold the phone to the R A motor. This is a test of INDI's E Q Mod driver, on a Sky-Watcher E Q 3 mount, on {datetime.now():%-d %B %Y}. "
+                 "The R A motor is the one that follows the stars. It will be tracking, a short guide pulse is sent, and during that pulse the mount is told "
+                 "to stop. The motor should then stay stopped. This is part one of two, with the driver as it was, before it was mended. "
+                 "In the first test, the motor is expected to run on after the word stop.",
+        "done": "Part one is done, and the mount is parked at home. Keep recording, and stay there. I am changing to the mended driver. "
+                "Part two starts in about half a minute."}
 
     def ready(self):
         return [w for w in super().ready() if "no button" not in w]
@@ -49,9 +63,9 @@ class Pulse(hometest.Test):
         self.aloud("stop")                                  # as it is sent; the motors slow to a stop while it is said
         seen = [self.counts(1) for _ in range(WATCH)]
         moved = [max(x) - min(x) for x in zip(*seen)]
-        self.m.stop()
-        self.aloud("over")
         said = self.c.get(D, "TELESCOPE_TRACK_STATE", "TRACK_ON")
+        self.aloud("ran on" if moved[0] > CREEP else "stayed" if moved == [0, 0] else "failed")     # by the counts, whichever driver it is
+        self.m.stop()
         detail = f"RA {moved[0]} and Dec {moved[1]} counts in {WATCH} s, tracking said to be {said}: {seen}"
         if self.fault and key == "north":       # only RA's own pulses have the timer that starts it again
             self.step("After the north pulse, without the mend", True, detail)
@@ -74,9 +88,7 @@ class Pulse(hometest.Test):
 def main(argv):
     if "--fault" in argv:
         Pulse.fault = True
-        Pulse.words = {**Pulse.words, "hello": "This is the old driver, part one of two. Listen to the first motor. In the west pulse, "
-                                               "when you hear the word stop, it should wrongly run on.",
-                       "done": "Part one is done. Stay there. Part two, the mended driver, starts in about a minute."}
+        Pulse.words = {**Pulse.words, **Pulse.old}
         argv.remove("--fault")
     if "--driver" in argv:
         i = argv.index("--driver")
