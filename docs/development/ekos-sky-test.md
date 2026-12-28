@@ -103,13 +103,13 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 | Run | Command | It passes when |
 |---|---|---|
 | 1, as found | `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --window`: the owner presses True Home and Start, and watches it to the end. KStars takes no feature its maintainer has not tried, so this one is theirs. The others need nobody | "Done", parked, and `findhome` as below |
-| 2 | `./ty ekosmount home --put-out 0.5 0.5` | also: before setting, it found the put-out within 0.1° on each axis |
-| 3 | `./ty ekosmount home --put-out -0.5 -0.5` | the same |
-| 4, measure only | `./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
+| 2 | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --put-out 0.5 0.5` | also: before setting, it found the put-out within 0.1° on each axis |
+| 3 | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --put-out -0.5 -0.5` | the same |
+| 4, measure only | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
 
 - **Which KStars.** Run 1 is on `app-home`, the branch to be sent, by its window: it has no other way in. Runs 2 to 4 are by command, which only
-  `ours` has, so they wait for `ours` to be built with the same True home files (`ours3-install` in the queue; `git diff d7ce84f COMMIT -- 'kstars/ekos/align/truehome*'
-  'kstars/ekos/align/homefit*' kstars/indi/indihomeswitch.h` has to be empty). The `ours` of 27 December (`e8de776`) has the older True home: good for putting home right, not for these runs.
+  `ours` has, so they are on `app-next`: `ours` at `07df69b`, whose True home files are the same as the branch's
+  (`d7ce84f`, compared 28 December). Ready once `~/kstars-dev/app-next/installed.json` names that commit and its pretend runs have passed; `app`, which the telescope runs, is left alone. The `ours` of 27 December (`e8de776`) has the older True home: good for putting home right, not for these runs.
 - **Putting home out** (`--put-out`): from home, by the motor counts. RA goes a degree too far east and comes back, so it ends turning west with its
   slack taken up. Then home is set there. The counts say how far the motor turned, never where the tube points, so what
   True Home should find is the put-out **plus what the last `findhome` left**. The record has both, with their signs. A run that
