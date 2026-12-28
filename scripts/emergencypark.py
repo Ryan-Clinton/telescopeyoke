@@ -46,7 +46,7 @@ AGAIN_S = 300           # said twice in this long is one emergency
 RAIN = re.compile(r"\b(?:rain|rains|raining)\b", re.I)
 # Talk about rain, not a call: a question, rain that is not here or is over, a time to come, the alert and the radar.
 TALK = re.compile(
-    r"\?|\brain[,.]?py\b|^\W*(?:why|what|where|when|how|does|do|did|is|are|any|can you|check)\b"
+    r"\?|\brain[,.]?py\b|^\W*(?:why|what|where|when|how|does|do|did|is|are|any|can you|check|look (?:up|at|for))\b|\brain is an? \w+"
     r"|\b(?:no|not|isn'?t|without|don'?t|if|unless|until|when|before|after|risk of|an eye|word|gap in) (?:\w+[ ']+){0,4}rain"
     r"|\brain\w* (?:has |is |will |have |to )*(?:stop|pass|clear|gone|over\b|off\b|eas|end|finish|alert|alarm|watch|warning|radar"
     r"|forecast|due|risk|chance|check|rule|code|thing|response|from \d|at \d|later|tomorrow|tonight|today)"
@@ -57,6 +57,7 @@ NOT_TYPED = ("<", "[", "Another Claude session", "This session is being continue
 def called(message):
     """Whether the owner's words say it is raining. Another session's message, a paste and a notice are not theirs."""
     words = re.sub(r"<(pasted_content|system-reminder)\b.*?</\1>", " ", message or "", flags=re.S).strip()
+    words = re.sub(r"[\"“][^\"”\n]*[\"”]", " ", words)        # what they quote is not what they say (28 December 2026: the rule itself, quoted)
     if words.startswith(NOT_TYPED):
         return False
     return any(RAIN.search(part) and not TALK.search(part) for part in re.findall(r"[^.!?\n]+[.!?]*", words))

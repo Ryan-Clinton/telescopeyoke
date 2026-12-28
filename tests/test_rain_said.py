@@ -15,6 +15,7 @@ TALK = ["any rain due?", "hows cloud / rain?", "ill keep an eye out for rain how
         "i dont see the rain getting here until 2am chaeck your calculations", "looks like rain from 1 -3",
         "rain,py got updated make sure watch is running the new version", "yeah i dont need a rain alert when the scope is indoors",
         "Ok let's call it a night before the rain arrives. Park it and warm the c.am", "the rain has stopped", "no rain now",
+        'look up what i said when "Rain is a warning, never a stop", which contradicts this was added', "rain is a warning not a stop",
         "Nah leave it too rainy", "the word rain should trigger an emergency response"]
 NOT_THEIRS = ["Another Claude session sent a message:\nRain", "<task-notification>rain</task-notification>",
               "[claude-link] From hub. Rain", '<pasted_content id="1">Rain</pasted_content> look at this']
