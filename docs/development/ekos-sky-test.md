@@ -41,7 +41,7 @@ where it is midnight now, so it runs at any hour.
 |---|---|---|---|
 | A2a | The branch alone, the whole of KStars built, with the Align tests it had | it builds with no new warning; formatting checked; no failure, skipped tests counted apart | **Passed** 28 December, at `78318a5`: built; no warning from its files; the 15 changed source files in KStars's style; 11 test programs, 365 tests, none failed, none skipped |
 | A2b | `testhomefit` | errors of home, cone and polar axis given to it come back; places that cannot settle home, or do not agree, are refused | **Passed** 28 December, at `78318a5`: 18, none failed, in KStars's own build |
-| A2c | `testtruehomerun`, and the same with each of 28 safeguards taken out | no failure; every one taken out is noticed | **Passed** 28 December, at `78318a5`: 80, none failed, in KStars's own build. At `bffc83d`, built apart: 81, none failed, and 28 of 28 noticed |
+| A2c | `testtruehomerun`, and the same with each of 28 safeguards taken out | no failure; every one taken out is noticed | **Passed** 28 December, at `78318a5`: 80, none failed, in KStars's own build. At `d7ce84f`, built apart: 81, none failed, and 28 of 28 noticed |
 | A2d | `test_indihomeswitch` | a driver that can only set home gets its Set, and its answer | **Passed** 28 December, at `78318a5`: 10, none failed; it fails with the old lookup |
 | A2e | **The branch alone, start to finish, by its own window**: `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --sim --window`, then the same with `--measure`. The first presses Stop during the measuring; starts again, and has KStars's real polar alignment assistant started beside it; presses Start while that is going; then runs to the end | Stop, and the assistant starting: the run ends, home and park position as they were. It does not start while the assistant is going. Then home set, checked and left within **0.05°** on both axes, mount parked. Measure only: home and the park position as they were | Not yet: queued. The way of doing it works: a whole run on the older `ours`, home left at 0.00° |
 | A2f | `ours`: `./ty ekosmount home --sim`, `--sim --measure`, `--sim --put-out 0.5 -0.5` | the same limits; put out on purpose, it finds within 0.05° what the counts say | Not yet, on this version: waits for `ours` with the new Drift. `--put-out` works on the older `ours`: it found just what was put out, and left 0.00° |
@@ -107,8 +107,8 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 | 3 | `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --put-out -0.5 -0.5` | the same |
 | 4, measure only | `KSTARS_APP=~/kstars-dev/app-home ./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
 
-- **All four on `app-home`**, the branch to be sent: `78318a5` now, `bffc83d` once that is built. The two differ only in what happens when
-  something else takes the mount during a run, so a run counts on either; the record says which it was. The KStars the telescope runs (`~/kstars-dev/app`, `e8de776`) has
+- **All four on `app-home`**, the branch to be sent: `78318a5` now, `d7ce84f` once that is built. The two differ only in what happens when
+  something else takes the mount, or has just had it, so a run counts on either; the record says which it was. The KStars the telescope runs (`~/kstars-dev/app`, `e8de776`) has
   True home as it was before its steps were given a class of their own, so what it does says nothing of the version offered.
 - **Putting home out** (`--put-out`): from home, by the motor counts. RA goes a degree too far east and comes back, so it ends turning west with its
   slack taken up. Then home is set there. The counts say how far the motor turned, never where the tube points, so what
@@ -247,5 +247,6 @@ The driver, that night, at commit `ec33793` (computer only, no mount): five driv
 five against the fake motor controller; its authors' two tests; Home > Find as before; the test fails with each of 16 safeguards taken out; every check
 of `./ty indimount sim` (18); the picture for the manual. **On the mount so far: C1 and C2** (above); C3, S7 and S8 are owed. How to run them: [offering-to-indi.md](offering-to-indi.md).
 
-True home, 27 and 28 December (computer only): A2b, A2c, A2d and A2g, above. The commit is `78318a5` since the 28th: `df2bf80` with four lines of its tests changed, nothing of True home itself. `bffc83d`, the same night, is one change on it: started beside a run, the polar alignment
-assistant was stopped along with it and True home did not say so; now it does. KStars's full build had failed on three of them and the fourth would have stopped its test, as the quick build had lacked KStars's string settings; it has them now. The mount runs of 26 December were an earlier version.
+True home, 27 and 28 December (computer only): A2b, A2c, A2d and A2g, above. The commit is `78318a5` since the 28th: `df2bf80` with four lines of its tests changed, nothing of True home itself. `d7ce84f`, the same night, mends two faults that A2e found in how it
+shares Align with the polar alignment assistant: started beside a run, the assistant was stopped along with it and True home did not say so; and after the assistant
+had been stopped part way, True home took Align for busy until Align's own Stop was pressed. KStars's full build had failed on three of them and the fourth would have stopped its test, as the quick build had lacked KStars's string settings; it has them now. The mount runs of 26 December were an earlier version.
