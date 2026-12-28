@@ -507,8 +507,8 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
                 return payload if kind == "new_polar_state" and "updatedError" in payload else None
             where = "south" if dec < 0 else "north"
             live.wait(figures, 60, len(live.said), "its first figures")
-            kstarswindow.show("Align")
-            kstarswindow.press_seen("Zoom to Fit")      # the triangle is as long as the error: 49' of a 76' picture
+            for _ in range(3):          # the triangle is as long as the error: 49' of a 76' picture
+                live.tell("polar_set_zoom", scale=0.5)
             for name in ("tracking", "not-tracking"):
                 if name == "not-tracking":
                     ekos.indi.set(ekospolar.MOUNT, "TELESCOPE_TRACK_STATE", TRACK_OFF="On")

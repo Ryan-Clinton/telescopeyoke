@@ -100,17 +100,6 @@ def press(name, role=None, under=None):
     return node
 
 
-def press_seen(name):
-    """The button of this name on the tab in front: each of Ekos's image views has the same ones."""
-    atspi = _atspi()
-    for node in _below(atspi.get_desktop(0)):
-        if node.get_name() == name and node.get_state_set().contains(atspi.StateType.SHOWING) and node.get_action_iface():
-            node.get_action_iface().do_action(0)
-            time.sleep(1)
-            return node
-    raise RuntimeError(f"no {name!r} on the tab in front")
-
-
 def show(name):
     """The tab of this name brought to the front; Ekos's own have only a picture and a hint."""
     end = time.monotonic() + 15
