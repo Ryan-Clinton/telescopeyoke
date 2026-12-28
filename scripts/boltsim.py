@@ -24,6 +24,7 @@ seal), in a home folder of its own. No mount, no camera.
 import argparse
 import contextlib
 import ctypes
+import fcntl
 import json
 import math
 import os
@@ -406,10 +407,17 @@ def own_test(program):
     """KStars's own test_ekos_pac_sim, with INDI's three simulators connected on the port it looks for them at."""
     program = Path(program).resolve()
     indexes = HOME / ".var/app" / ekospolar.APP / "data/kstars/astrometry"
-    inside = f"""indiserver -p 7630 indi_simulator_telescope indi_simulator_ccd indi_simulator_pac 2>/dev/null &
+    # The simulators get a home with nothing kept in it, and start on the filter the test asks for: from ours the camera
+    # went back to its first filter as KStars connected, and the test stopped there (28 December 2026).
+    clean = HOME / "own-test"
+    shutil.rmtree(clean, ignore_errors=True)
+    clean.mkdir(parents=True)
+    inside = f"""HOME={shlex.quote(str(clean))} indiserver -p 7630 indi_simulator_telescope indi_simulator_ccd indi_simulator_pac 2>/dev/null &
         sleep 3
         for device in "Telescope Simulator" "CCD Simulator" "Alignment Correction Simulator"
         do indi_setprop -p 7630 "$device.CONNECTION.CONNECT=On"; done
+        sleep 2
+        indi_setprop -p 7630 "CCD Simulator.FILTER_SLOT.FILTER_SLOT_VALUE=8"
         PAC_TEST_INDEX_DIR={shlex.quote(str(indexes))} {shlex.quote(str(program))}
         code=$?; kill %1; exit $code"""
     return subprocess.run([*kstars()[:-1], "bash", "-c", inside], cwd=HOME, timeout=2400).returncode
@@ -595,6 +603,13 @@ def main():
                            lambda text: print(text, flush=True)))
     if not (kstarsdev.APP / "files/bin/kstars").exists():
         sys.exit("our own KStars is not there yet: ./ty kstarsdev build, then ./ty kstarsdev install")
+    HOME.mkdir(parents=True, exist_ok=True)
+    alone = open(HOME / "run.lock", "w")        # the runs share this home: one at a time, held until this one ends
+    try:
+        fcntl.flock(alone, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("another pretend run is going: this one starts when it ends", flush=True)
+        fcntl.flock(alone, fcntl.LOCK_EX)
     os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)          # the sealed run has a home of its own
     site = config.example()["site"]
     if not (args.focus or args.skyline):
