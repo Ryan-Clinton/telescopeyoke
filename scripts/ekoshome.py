@@ -218,6 +218,7 @@ class Runs:
 
 
 CLOUDED = "Too few places solved"
+LONGEST = 280         # minutes: it waits up to two hours for a cloud as it measures, and two more as it checks
 
 
 def until_clear(session, say, wait=time.sleep, since=0):
@@ -345,12 +346,12 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
             if silent and silent.endswith("minutes were up"):
                 # The branch offered to KStars has no such command: it was waited for in silence (28 December 2026).
                 raise Refusal("INVALID_REQUEST", f"{kstarsdev.APP} did not answer: its True home may only start from its window (--window)")
-            why = silent or follow(session, scope, 40, seen, lambda: bool(over) or (runs.pressed or args.cloud) and places(3))
+            why = silent or follow(session, scope, LONGEST, seen, lambda: bool(over) or (runs.pressed or args.cloud) and places(3))
             if (runs.pressed or args.cloud) and not over and not why:
                 runs.picture("2-measuring")
                 if args.cloud:
                     pretend.cloud(args.cloud, say)
-                why = follow(session, scope, 40, seen, lambda: bool(over))
+                why = follow(session, scope, LONGEST, seen, lambda: bool(over))
             time.sleep(1)
             runs.picture("5-measured-only" if args.measure else "3-done")
             if why or not waits or not (over and CLOUDED in over[0]) or home_moved(result["said"]):
