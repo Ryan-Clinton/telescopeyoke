@@ -17,7 +17,9 @@ and on the phone, so nobody stands waiting for it.
 
 The owner saying it is raining, with the kit recorded outside, starts it by
 itself (28 December 2026: "the word rain should trigger an emergency response
-if the kit is outside"): on_their_word(), which .claude/hooks/sky.py calls
+if the kit is outside"), when that is their whole message, one to three words
+(the same night a pasted review with the word in it parked a mount about to
+be used): on_their_word(), which .claude/hooks/sky.py calls
 before the agent has read the message. A radar or a forecast never does:
 those only warn.
 
@@ -42,6 +44,7 @@ STOP_S = 4          # a run is given this long to close by itself, then is made 
 HOME_S = 200        # longer than any drive home (EQMod's own wait is 150 s)
 BAG_IT = "Bag it as it stands, with the mount switched off."
 CAMERA_BACK_S = 120     # Ekos stopped part way gives the camera back to the keeper, which would cool it again
+CALL_WORDS = 3          # standing in it they type one to three words, so rain inside anything longer is never the call (the owner, 28 December 2026)
 AGAIN_S = 300           # said twice in this long is one emergency
 
 RAIN = re.compile(r"\b(?:rain|rains|raining)\b", re.I)
@@ -57,7 +60,9 @@ NOT_TYPED = ("<", "[", "Another Claude session", "This session is being continue
 
 def called(message):
     """Whether the owner's words say it is raining. Another session's message, a paste and a notice are not theirs."""
-    words = re.sub(r"<(pasted_content|system-reminder)\b.*?</\1>", " ", message or "", flags=re.S).strip()
+    words = re.sub(r"<system-reminder>.*?</system-reminder>", " ", message or "", flags=re.S).strip()
+    if len(words.split()) > CALL_WORDS:
+        return False
     words = re.sub(r"[\"“][^\"”\n]*[\"”]", " ", words)        # what they quote is not what they say (28 December 2026: the rule itself, quoted)
     if words.startswith(NOT_TYPED):
         return False

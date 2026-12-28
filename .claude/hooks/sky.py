@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 WORDS = re.compile(r"\b(cloud(?:s|y|ed|ing)?|gaps? in|clear(?:s|ing|er|est)?(?! (?:the|out|that|this|it|them)\b)|overcast|rain\w*|showers?|forecast|met office|"
-                   r"sky|skies|haze|hazy|stars?)\b", re.I)
+                   r"sky|skies|haze|hazy|stars?|security cam(?:era)?|sky ?cam)\b", re.I)
 
 
 FRESH_MIN = {"satellite": 15, "radar": 15}     # an answer older than this is said as old, and a new look started

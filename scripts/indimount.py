@@ -335,6 +335,9 @@ class IndiHandset:
 
     def go_home(self, timeout=150):
         """EQMod's park position, waited for."""
+        if self.parked() and self.at_home():
+            # It refuses to park twice: the emergency park then said NOT parked of a scope that was (28 December 2026).
+            return
         self._set("TELESCOPE_PARK", PARK="On")
         end = time.monotonic() + timeout
         parking = time.monotonic()      # when EQMod last said it was

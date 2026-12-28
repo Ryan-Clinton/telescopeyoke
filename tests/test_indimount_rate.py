@@ -125,6 +125,13 @@ def test_parked_mount_refused_not_unparked():
     assert hand.sent == []
 
 
+def test_home_when_parked_there_already_asks_the_driver_for_nothing(monkeypatch):
+    hand = handset(props(parked=True))
+    monkeypatch.setattr(hand, "axes", lambda: (0.0, 90.0), raising=False)
+    hand.go_home(timeout=1)
+    assert hand.sent == []
+
+
 def test_a_park_stopped_by_something_else_is_said_at_once(monkeypatch):
     monkeypatch.setattr(indimount, "PARK_LOST_S", 0.1)
     p = props()

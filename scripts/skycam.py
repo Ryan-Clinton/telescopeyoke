@@ -42,6 +42,7 @@ import records
 
 CALIBRATION = config.DATA / "calibration" / "skycam.json"
 RECORD = config.DATA / "cache" / "skycam.jsonl"
+PLAIN_LOOK = config.DATA / "cache" / "skycam-plain.json"     # the last look of watch_plain, which has no map
 LAST = config.DATA / "cache" / "skycam-last.npz"
 PICTURES = config.DATA / "gearcam" / "sky"
 NEWEST = PICTURES / "skycam.jpg"
@@ -466,7 +467,11 @@ def look(cal, site, say=print, camera=None):
 def newest_lines(now=None):
     """The last look in words for a briefing, or [] when it is not the sky now."""
     kept = looks(STALE_S)
-    return [line.strip() for line in lines(kept[-1])] if kept else []
+    if kept:
+        return [line.strip() for line in lines(kept[-1])]
+    # Counting stars with no map (watch_plain) keeps its looks apart: they say nothing of directions.
+    last = records.read(PLAIN_LOOK, None) or {}
+    return [last["words"]] if (now or time.time()) - last.get("t", 0) < STALE_S else []
 
 
 class OnTheSky:
@@ -625,6 +630,7 @@ def watch_plain(outline, site, every, until=None, say=print, call=None, framing=
                 alert.cleared(now, say, room=call, since=asked)
                 words = f"security camera {datetime.now():%H:%M}: {now}, {n} stars moving across its view (no map yet)"
                 say(words)
+                records.write(PLAIN_LOOK, {"t": time.time(), "words": words, "sky": now, "stars": n, "framing": framing})
                 if now != was:
                     job.milestone(words)
                     was = now

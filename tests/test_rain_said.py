@@ -6,8 +6,9 @@ import kitwatch
 import pytest
 
 # The owner's own messages, and what each was.
-CALLS = ["Rain", "RAIN", "its raining", "rain park it", "rain park nit", "looks like rain", "its started raining heavy",
-         "Rain. Get the camera warm", "fuck its raining", "I can feel rain", "ok. rain!"]
+CALLS = ["Rain", "RAIN", "its raining", "rain park it", "rain park nit", "looks like rain", "fuck its raining", "ok. rain!", "Rain!!"]
+# Real rain, but more than three words: the owner's limit (28 December 2026). The agent parks for these; the hook does not.
+LONGER = ["its started raining heavy", "Rain. Get the camera warm", "I can feel rain", "i cant have the word rain setting that off. rain"]
 TALK = ["any rain due?", "hows cloud / rain?", "ill keep an eye out for rain hows it going?", "im keeping an eye for rain",
         "ok you are hooked up i will keep an eye for rain", "drift is next after find home is finished if the rain clears",
         "your testing is next if ther rain passes and the sky clears", "check the cloud and rain forecast",
@@ -18,12 +19,14 @@ TALK = ["any rain due?", "hows cloud / rain?", "ill keep an eye out for rain how
         'look up what i said when "Rain is a warning, never a stop", which contradicts this was added', "rain is a warning not a stop",
         "Nah leave it too rainy", "the word rain should trigger an emergency response"]
 NOT_THEIRS = ["Another Claude session sent a message:\nRain", "<task-notification>rain</task-notification>",
-              "[claude-link] From hub. Rain", '<pasted_content id="1">Rain</pasted_content> look at this']
+              "[claude-link] From hub. Rain", '<pasted_content id="1">Rain</pasted_content> look at this',
+              'why? chatgpt >> "\n<pasted_content id="8bb8">\nsky\n</pasted_content id="8bb8">\n\n<pasted_content id="8bb8">\n- Monitor rain\n- Rain\n'
+              '</pasted_content id="8bb8">\n"', "that was stupid chatgpt >> It is raining. Rain"]
 
 
 def test_the_word_is_a_call_and_talk_about_it_is_not():
     assert [m for m in CALLS if not emergencypark.called(m)] == []
-    assert [m for m in TALK + NOT_THEIRS if emergencypark.called(m)] == []
+    assert [m for m in TALK + NOT_THEIRS + LONGER if emergencypark.called(m)] == []
 
 
 @pytest.fixture
