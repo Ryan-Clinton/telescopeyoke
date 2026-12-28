@@ -437,7 +437,11 @@ def speak_box(tabs, path, say):
     """The tabs this Speak box is in, brought to the front one inside the other, and Ekos's window as it is then."""
     try:
         for name in tabs:
-            kstarswindow.show(name)
+            try:
+                kstarswindow.show(name)
+            except Exception:           # noqa: BLE001  no answer, as when a build has the laptop: once more
+                time.sleep(10)
+                kstarswindow.show(name)
         say(f"  picture: {kstarswindow.picture('Ekos - Simulators Profile', path)}")
     except Exception:
         kstarswindow.screen(path.with_name("failed.png"))
@@ -502,6 +506,9 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
             def figures(kind, payload):
                 return payload if kind == "new_polar_state" and "updatedError" in payload else None
             where = "south" if dec < 0 else "north"
+            live.wait(figures, 60, len(live.said), "its first figures")
+            kstarswindow.show("Align")
+            kstarswindow.press_seen("Zoom to Fit")      # the triangle is as long as the error: 49' of a 76' picture
             for name in ("tracking", "not-tracking"):
                 if name == "not-tracking":
                     ekos.indi.set(ekospolar.MOUNT, "TELESCOPE_TRACK_STATE", TRACK_OFF="On")
@@ -652,7 +659,7 @@ def main():
     ekospolar.prepare(site, HOME)
     if args.pictures or args.triangle:       # wide enough for the whole row the box is in
         with open(HOME / ".var/app" / ekospolar.APP / "config/kstarsrc", "a") as settings:
-            settings.write("\n[Ekos]\nEkosWindowWidth=1000\nEkosWindowHeight=850\n")
+            settings.write("\n[Ekos]\nEkosWindowWidth={}\nEkosWindowHeight={}\n".format(*((1400, 1250) if args.triangle else (1000, 850))))
     book = HOME / ".var/app" / ekospolar.APP / "data/kstars/userdb.sqlite"
     if (args.window or args.pictures or args.triangle) and book.exists():       # with only one profile Ekos opens a welcome wizard over everything
         with contextlib.closing(sqlite3.connect(book)) as db, db:
