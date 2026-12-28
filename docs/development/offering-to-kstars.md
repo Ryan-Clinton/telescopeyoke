@@ -35,6 +35,7 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 - [ ] No `Co-Authored-By` or other line for an AI in a commit: KDE's [commit policy](https://community.kde.org/Policies/Commit_Policy)
       says "Authorship is for humans, not tools" (KStars's own history has such lines all the same). AI help is said in the email and the
       description instead. Our private branches keep both lines; the commits made to be sent have neither.
+- [ ] The commits carry `ryan@ryanclinton.uk`: KDE's server refuses its own private addresses (`users.noreply.invent.kde.org`, "invalid domain"). Pushed with the key `~/.ssh/kde_invent`.
 - [ ] **Not opened until the owner has tested that version themselves**, and only on the owner's go.
 
 ## Faults found in our own pieces, to look for in the next (27 December 2026)
@@ -71,7 +72,7 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 ## Where each piece stands
 | Piece | Checked against this list |
 |---|---|
-| Spoken | 27 December 2026, and again on the 28th at `ee13780`: formatting clean, and the manual builds with no warning of ours (with `~/kstars-dev/docs-env8`: the manual's own theme fails on Sphinx 9, with or without our text). Used on the owner's telescope on 28 December. Left, all indoors: the full tests and the run without Qt's speech at `ee13780`, the owner hearing the mended voice (B1), pictures of both boxes (A3). The owner approved the email on 28 December, with the two films, and a public copy of the clean branch on KDE Invent before it goes: that waits for their KDE account and the final tests |
+| Spoken | 27 December 2026, and again on the 28th at `ee13780`: formatting clean, and the manual builds with no warning of ours (with `~/kstars-dev/docs-env8`: the manual's own theme fails on Sphinx 9, with or without our text). Used on the owner's telescope on 28 December. Left, all indoors: the full tests and the run without Qt's speech at `ee13780`, the owner hearing the mended voice (B1), pictures of both boxes (A3). The owner approved the email on 28 December, with the two films, and had it sent that night through the ryanclinton.uk session (handed over 28 December; its answer is awaited). The clean branch is public: <https://invent.kde.org/ryanclinton/kstars/-/tree/ekos-speak> (`df45b05`, the same files as `ee13780`). It went up before the full tests of `ee13780` and before B1, so a fault found by either is mended there too |
 | Driver "this is home" | 27 December 2026, against [INDI's list](offering-to-indi.md). Left: its test on the mount |
 | True home | 27 December 2026, again that night after its steps were made testable. Left: A2a, A2e, A2f and A3 of [the outstanding tests](ekos-sky-test.md) (the full build and its tests, runs on the simulators, pictures of its window), S7 on the owner's mount, its third commit folded into the second. After the driver |
 | The southern triangle (a fault of KStars's own, found testing Drift) | 27 December 2026. Left: the full tests and a run on the simulators at a southern site. Before Drift, whose test needs it |
