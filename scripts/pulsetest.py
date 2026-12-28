@@ -27,9 +27,10 @@ class Pulse(hometest.Test):
     opening = ["STOPPED DURING A GUIDE PULSE", "Told to stop part way through a guide pulse, the mount has to stay stopped."]
     proved = ["✓ Stopped during a west pulse and a north one: both counts stood still for ten seconds"]
     owed = "• Not tested: other mounts"
-    words = {"hello": "This is the mended driver. Listen to the motors. Told to stop during a guide pulse, they should go quiet and stay quiet.",
-             "west": "A west pulse, and stop.", "north": "A north pulse, and stop.",
-             "done": "That is the end. The mount is parked.", "failed": "That did not go as it should. The mount is stopped."}
+    words = {"hello": "This is the mended driver. Listen to the motors. Told to stop during a guide pulse, when you hear the word stop, they should go quiet and stay quiet.",
+             "west": "West pulse. The motor is starting. Listen.", "north": "North pulse. The motor is starting. Listen.",
+             "stop": "Stop.", "over": "That one is over.",
+             "done": "That is the end of the whole test. The mount is parked. You can go in.", "failed": "That did not go as it should. The mount is stopped."}
 
     def ready(self):
         return [w for w in super().ready() if "no button" not in w]
@@ -37,7 +38,7 @@ class Pulse(hometest.Test):
     def pulse(self, key, name, way, other):
         self.aloud(key)
         self.track(True)
-        a, b = self.counts(1), self.counts(1)
+        a, b = self.counts(1), self.counts(3)               # long enough for an ear to know the sound
         self.step(f"Tracking before the {key} pulse", a[0] != b[0], f"{a} {b}")
         self.m.may_move()
         self.c.set(D, name, **{way: PULSE_MS, other: 0})
@@ -45,10 +46,11 @@ class Pulse(hometest.Test):
         busy = self.c.props[(D, name)]["state"]
         self.c.set(D, "TELESCOPE_ABORT_MOTION", ABORT="On")
         self.step(f"Stop sent during the {key} pulse", busy == "Busy", busy)
-        self.counts(1)                                      # the motors slowing to a stop
+        self.aloud("stop")                                  # as it is sent; the motors slow to a stop while it is said
         seen = [self.counts(1) for _ in range(WATCH)]
         moved = [max(x) - min(x) for x in zip(*seen)]
         self.m.stop()
+        self.aloud("over")
         said = self.c.get(D, "TELESCOPE_TRACK_STATE", "TRACK_ON")
         detail = f"RA {moved[0]} and Dec {moved[1]} counts in {WATCH} s, tracking said to be {said}: {seen}"
         if self.fault and key == "north":       # only RA's own pulses have the timer that starts it again
@@ -72,8 +74,9 @@ class Pulse(hometest.Test):
 def main(argv):
     if "--fault" in argv:
         Pulse.fault = True
-        Pulse.words = {**Pulse.words, "hello": "This is the old driver. Listen to the first motor. After the west pulse it is told to stop, "
-                                               "and it should wrongly run on for ten seconds."}
+        Pulse.words = {**Pulse.words, "hello": "This is the old driver, part one of two. Listen to the first motor. In the west pulse, "
+                                               "when you hear the word stop, it should wrongly run on.",
+                       "done": "Part one is done. Stay there. Part two, the mended driver, starts in about a minute."}
         argv.remove("--fault")
     if "--driver" in argv:
         i = argv.index("--driver")
