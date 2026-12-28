@@ -72,15 +72,17 @@ def run(monkeypatch, tmp_path):
     monkeypatch.setattr(ekosmount, "keep", lambda path, result: kept.update({path.parent.name: dict(result)}))
     monkeypatch.setattr(ekoshome.time, "sleep", lambda s: None)
 
-    def go(said, why=None, window=False, measure=False, put_out=None):
+    def go(said, why=None, window=False, measure=False, put_out=None, when_clear=False):
         def follow(session, scope, minutes, seen, done):
-            for text in said:
+            if when_clear and done():
+                return why
+            for text in next(said) if when_clear else said:
                 seen(f'True home: "{text}"')
             return why
         monkeypatch.setattr(ekosmount, "follow", follow)
         session = SimpleNamespace(home=tmp_path, live=SimpleNamespace(tell=lambda kind, **k: told.append(kind)),
                                   kstars=SimpleNamespace(poll=lambda: None))
-        args = SimpleNamespace(dec=40, window=window, put_out=put_out, measure=measure, cloud=None, gain=1, exposure=2)
+        args = SimpleNamespace(dec=40, window=window, put_out=put_out, measure=measure, when_clear=when_clear, cloud=None, gain=1, exposure=2)
         good = ekoshome.true_home(session, SimpleNamespace(stop=lambda: None), {"latitude": 51}, None, args, lambda text: None)
         return good, kept["home-runs"], forgotten, told
     return go
@@ -115,6 +117,16 @@ def test_it_waits_for_a_fresh_look_with_stars(monkeypatch, tmp_path):
         skycam.records.write(skycam.PLAIN_LOOK, {"t": at, "sky": sky, "words": sky})
     assert ekoshome.until_clear(open_, lambda text: None, wait) is None and waited == ["cloud", "clear", "patchy"]
     assert "closed" in ekoshome.until_clear(SimpleNamespace(kstars=SimpleNamespace(poll=lambda: 0)), lambda text: None, wait)
+
+
+def test_clouded_out_it_waits_and_tries_again_with_kstars_open(run, monkeypatch):
+    since = []
+    monkeypatch.setattr(ekoshome, "until_clear", lambda session, say, since=0, seen=since: seen.append(since))
+    tries = iter([["Not measured, and home is as it was. Too few places solved: 2 on the east side"],
+                  ["Home is set. Checking it.", CHECKED.format("0.02", "0.01"), DONE]])
+    good, record, _, told = run(tries, when_clear=True)
+    assert good and told.count("true_home_start") == 2 and since[0] == 0 < since[1]
+    assert len(record["clouded"]) == 1 and "Too few" not in " ".join(record["said"])
 
 
 class Eqmod:

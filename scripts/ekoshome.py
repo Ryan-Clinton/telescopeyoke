@@ -217,7 +217,10 @@ class Runs:
             self.say(f"  picture: {kw.picture(TITLE, self.pictures / f'true-home-{name}.png')}")
 
 
-def until_clear(session, say, wait=time.sleep):
+CLOUDED = "Too few places solved"
+
+
+def until_clear(session, say, wait=time.sleep, since=0):
     """KStars kept open and the mount still until the security camera's watch (`skycam watch`) sees stars: a gap can be three
     minutes long, and KStars takes most of one to open. Its few stars are enough to try: a place lost to cloud is gone back to."""
     import records
@@ -228,7 +231,7 @@ def until_clear(session, say, wait=time.sleep):
         if session.kstars.poll() is not None:
             return "KStars was closed"
         look = records.read(skycam.PLAIN_LOOK, {}) or {}
-        if look.get("sky") in ("clear", "patchy") and time.time() - look.get("t", 0) < 180:
+        if look.get("sky") in ("clear", "patchy") and look.get("t", 0) > max(since, time.time() - 180):
             say(f"  {look['words']}: starting.")
             return None
         if time.time() - said > 300:            # silent for ten minutes it is taken for stalled
@@ -331,9 +334,12 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
                 time.sleep(5)
                 result["said"] = []
                 over.clear()
-        if getattr(args, "when_clear", False) and not why:
-            why = until_clear(session, say)
-        if not why:
+        waits, since = getattr(args, "when_clear", False), 0
+        while not why:
+            if waits:
+                why = until_clear(session, say, since=since)
+                if why:
+                    break
             runs.start(hours, check)
             silent = None if runs.window else follow(session, scope, 0.5, seen, lambda: bool(result["said"]))
             if silent and silent.endswith("minutes were up"):
@@ -347,6 +353,12 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
                 why = follow(session, scope, 40, seen, lambda: bool(over))
             time.sleep(1)
             runs.picture("5-measured-only" if args.measure else "3-done")
+            if why or not waits or not (over and CLOUDED in over[0]) or home_moved(result["said"]):
+                break
+            # The cloud came over: KStars kept open for the next stars, seen after this.
+            result.setdefault("clouded", []).append(result["said"])
+            result["said"], since = [], time.time()
+            over.clear()
     except BaseException:
         runs.failed()
         time.sleep(1)
