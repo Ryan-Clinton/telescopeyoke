@@ -232,6 +232,7 @@ the refusal both times; the script was put right, not the driver. Rain ended it 
   counts once back. Set pressed with the lead out: refused, "Home was not set: the mount did not answer as it should", nothing changed. Set away from
   home (81,191 and 51,778 steps): both counts home, no alignment points left, the old file renamed, park at the new home; still so after the driver was restarted. For the first
   1 min 30 s of the lead test the lead was out at the mount's end only, which leaves the adapter on USB: the words said which lead and not which end.
+  The films, public since 28 December: [part 1](https://youtu.be/KvZlCx4VVfI), [part 2, the leads](https://youtu.be/ju8cFz9dDsk) (titles and descriptions: `docs/youtube-videos.md`).
 - **S0:** Ekos ended at 10656 (HFR 2.69) at 01:46, in gusts, and our check read 2.40. After the focus by ear the counts had moved, and Ekos ended at 11975 (2.56); our check there at
   02:30, in a quieter minute, read 1.97 against the usual 1.93.
 - **S7, run 1 as found, 02:37 to 02:44**, by command and in `ours` (`e8de776`), so not the owner's own run by its button: home 1.08° out in RA and 1.24° in declination,

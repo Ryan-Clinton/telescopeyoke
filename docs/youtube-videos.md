@@ -39,3 +39,53 @@ The films of tests put on the channel [@TelescopeYoke](https://www.youtube.com/@
 > TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
 >
 > Equipment: Sky-Watcher 150P Newtonian on an EQ3 Pro mount, with KStars, Ekos and INDI on a Linux laptop. Filmed by a night vision security camera on 28 December 2026, with the sound from a phone.
+
+## This is home, part 1 (the retake)
+
+- Address: https://youtu.be/KvZlCx4VVfI
+- Public since: 28 December 2026
+- Title: New Set Home Button for INDI EQMod, Tested on a Real Sky-Watcher EQ3 Mount
+- Tags: INDI EQMod, EQMod, INDI, Sky-Watcher EQ3 Pro, telescope mount home position, set home position, EQDIR cable, equatorial mount, KStars, Ekos, astrophotography, TelescopeYoke
+- The test it shows: [ekos-sky-test.md](development/ekos-sky-test.md), C2
+- Description:
+
+> A telescope mount only knows where it points by counting from its home position. This is a test of a new "This is home" button for INDI's EQMod driver, which tells the mount: home is where you are now.
+>
+> Pressed away from home, the numbers must change and the telescope must not move. Pressed while the mount is parked, tracking or turning, the button must refuse.
+>
+> What happens: all 13 checks passed. About 4 degrees from home, both counts were set to home and no motor was started. The button refused all six times it should. The mount was then driven back to where it began, and home was set again there.
+>
+> Part 2, the mount switched off and its USB lead pulled out: https://youtu.be/ju8cFz9dDsk
+>
+> Still to test: a stop during a guide pulse, and a night under the stars.
+>
+> The button is our own addition to INDI's EQMod driver 1.8 (our commit ec33793), being tested here. It is not in the released version.
+>
+> TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
+>
+> Equipment: Sky-Watcher 150P Newtonian on an EQ3 Pro mount, with INDI on a Linux laptop. Filmed by a night vision security camera on 28 December 2026, with the sound from a phone.
+
+## This is home, part 2: the leads
+
+- Address: https://youtu.be/ju8cFz9dDsk
+- Public since: 28 December 2026
+- Title: INDI EQMod Set Home Test: Mount Power Cut & USB Cable Pulled (Sky-Watcher EQ3)
+- Tags: INDI EQMod, EQMod, INDI, Sky-Watcher EQ3 Pro, telescope mount home position, set home position, EQDIR cable, equatorial mount, KStars, Ekos, astrophotography, TelescopeYoke
+- The test it shows: [ekos-sky-test.md](development/ekos-sky-test.md), C2
+- Description:
+
+> What happens when a telescope mount loses power, or its USB lead comes out, while INDI's EQMod driver is running? This is part 2 of the test of a new "This is home" button, on a real Sky-Watcher EQ3 mount.
+>
+> The button tells the mount that where it points now is home. Here the mount is switched off and on, and its lead is pulled out twice, once as the button is pressed. The driver must notice, come back knowing where the mount is, and never move it by itself.
+>
+> What happens: all 13 checks passed. With the power off it could not connect, then came back at home. With the lead out it said so and kept its place, and the button refused. An old star alignment was cleared, the mount parked at the new home, and home was remembered after a restart.
+>
+> Part 1, the button itself: https://youtu.be/KvZlCx4VVfI
+>
+> Still to test: a stop during a guide pulse, and a night under the stars.
+>
+> The button is our own addition to INDI's EQMod driver 1.8 (our commit ec33793), being tested here. It is not in the released version.
+>
+> TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
+>
+> Equipment: Sky-Watcher 150P Newtonian on an EQ3 Pro mount, with INDI on a Linux laptop. Filmed by a night vision security camera on 28 December 2026, with the sound from a phone.
