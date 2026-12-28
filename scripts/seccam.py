@@ -8,6 +8,7 @@ night (the owner, 28 December 2026: a test had been filmed with the sound left o
     ./ty seccam lights on|off|night|lock|unlock    night: night vision, no spotlight. Read back; locked, they stay off (imaging)
     ./ty seccam record NAME [--minutes N]    films with sound: ./ty bg film --kind service -- ./ty seccam record NAME
     ./ty seccam card [--test]           what its memory card holds; --test records to it for 40 s and looks for the film
+    ./ty seccam focus [PLACE]           the lens held there (30, the scope from where the camera stands), not hunting in the dark
     ./ty seccam restart                 after its card is changed: it looks for one only as it starts
 
 `record` tries the camera first and will not start without sound (--silent to film without). It takes the full picture when the
@@ -324,6 +325,7 @@ def record(args):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("focus").add_argument("place", type=int, nargs="?", default=30)
     for name in ("status", "look", "restart"):
         sub.add_parser(name)
     sub.add_parser("card").add_argument("--test", action="store_true", help="record to it for 40 s and look for the film")
@@ -339,6 +341,12 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.cmd == "record":
         return record(args)
+    if args.cmd == "focus":
+        with reolink.Camera() as cam:
+            cam.focus_at(args.place)
+            time.sleep(4)
+            say(json.dumps(cam.zoom_focus()))
+        return 0
     if args.cmd == "restart":
         return 0 if restart() else 1
     if args.cmd == "lights" and args.to == "unlock":

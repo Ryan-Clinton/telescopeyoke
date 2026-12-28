@@ -291,7 +291,7 @@ class Pretend:
 
 GOAL = 3.0              # arcminutes in all: what the guide itself calls good
 ORDERS = {"learn": ("polar_bolt_tune", {"value": True}), "turned": ("polar_bolt_turned", {}),
-          "voice": ("align_set_all_settings", {"pAHSpeak": True}), "quiet": ("align_set_all_settings", {"pAHSpeak": False})}
+          "voice": ("align_set_all_settings", {"pAHSpeak": True, "ekosVoice": "English (Great Britain)"}), "quiet": ("align_set_all_settings", {"pAHSpeak": False})}
 
 
 def order(home, word):
@@ -762,6 +762,7 @@ def check_learning(session, scope, pretend, guide, args, result, seen, say):
 
 
 # Counts from where the focuser stands, out (+) first: the motor takes it in through focus. It ends going in, as Ekos does.
+VOICE = "English (Great Britain)"       # named, or Ekos takes the first in the list, which is not English (28 December 2026)
 SWEEP = (2400, 1600, 1000, 600, 300, 150, 0, -150, -300, -600, -1000)
 FROM_OUT = 400
 # How far from Ekos's own focus the smallest number may be: the distance between the places round it. 150 counts, about 0.12 mm, make a
@@ -774,6 +775,8 @@ def by_ear(session, scope, site, skyline, args, say, pretend=None):
     """Ekos frames and says how large the stars are, until stopped; or (--sweep) while the motor goes through focus and back."""
     settings = {"focusExposure": args.exposure, "focusGain": 400 if args.guide else args.gain}
     session.live.tell("focus_set_all_settings", focusSpeak=True, **settings)
+    time.sleep(2)                           # its list of voices is made once it is told to speak: a voice named before that is lost
+    session.live.tell("focus_set_all_settings", ekosVoice=VOICE)
     time.sleep(1)
     session.live.tell("focus_loop")
     result, heard = {"at": time.time(), "guide": args.guide, "settings": settings, "said": []}, []
@@ -787,6 +790,8 @@ def by_ear(session, scope, site, skyline, args, say, pretend=None):
     try:
         if args.sweep:
             return sweep(session, scope, seen, heard, result, say)
+        if args.out:
+            put_out(args.out, session, scope, seen, heard, result, say)
         say("  Listen: smaller is sharper. Close KStars or stop this job when done.")
         result["ended"] = follow(session, scope, args.minutes, seen)
         return bool(heard)
@@ -797,6 +802,34 @@ def by_ear(session, scope, site, skyline, args, say, pretend=None):
         keep(session.home / "last-focus-by-ear.json", result)
         if result.get("pictures"):      # beside them too: the next sweep replaces the other
             keep(Path(result["pictures"][0][1]).parent / f"{int(result['at'])}.json", result)
+
+
+def put_out(away, session, scope, seen, heard, result, say):
+    """The motor focuser `away` counts out, for a hand to bring back in by ear (the owner, 28 December 2026); nearer by 400 at a time where
+    Ekos can say nothing. A hand on the knob makes the motor's count mean nothing, so the kept one is forgotten."""
+    import filters
+    import focuser
+    began = ekos.indi_count()
+    if began is None:
+        raise RuntimeError("the motor focuser is not answering: ./ty bg myfp2 --kind service -- ./ty myfp2 serve")
+    if filters.wheel_in_train():
+        filters.focus_moving("put out, for a hand to focus by ear")
+    focuser.forget_position()
+    result["began"] = began
+    say(f"  the focuser was at {began}")
+    while away > 0:
+        if not ekos.indi_go(began + away):
+            raise RuntimeError(f"the focuser did not reach {began + away}")
+        follow(session, scope, 0.05, seen)          # what was being taken as it moved is no judge of the place
+        heard.clear()
+        follow(session, scope, 0.75, seen, lambda: len(heard) >= 2)
+        if heard:
+            result["out"] = away
+            say(f"  {away} counts out, and it says {heard[-1]}. The knob is yours")
+            return
+        say(f"  {away} counts out: nothing it can measure; nearer")
+        away -= 400
+    raise RuntimeError("Ekos said nothing at any distance: cloud?")
 
 
 def sweep(session, scope, seen, heard, result, say):
@@ -1198,9 +1231,12 @@ def main():
                         "by itself, with pictures of it: for a KStars without our commands")
     parser.add_argument("--guide", action="store_true", help="focus: the guide scope's camera, focused by hand")
     parser.add_argument("--sweep", action="store_true", help="focus: the motor goes out, in through focus and back")
+    parser.add_argument("--out", type=int, default=0, metavar="COUNTS", help="focus: the motor first goes this far out, for a hand to bring it in")
     args = parser.parse_args()
     if (args.guide or args.sweep) and args.command != "focus" or args.guide and args.sweep:
         parser.error("--guide and --sweep are focus's, one at a time: the motor is on the main telescope")
+    if args.out and (args.command != "focus" or args.guide or args.sweep or not 0 < args.out <= 2400):
+        parser.error("--out is focus's, on the main telescope, 2400 counts at most")
     if args.command == "focus" and args.sim:
         parser.error("the pretend one is ./ty boltsim --focus")
     if (args.command == "goto") != bool(args.target) or (len(args.target) > 1 and not args.sim):

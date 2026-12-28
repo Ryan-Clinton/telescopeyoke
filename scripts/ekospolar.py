@@ -274,6 +274,14 @@ def keep_log(home, most=10):
         old.unlink()
 
 
+def on_the_bus():
+    """Whether a KStars has its name on the bus. Asked before anything is said to it: a call to a name nobody has makes D-Bus start the
+    installed KStars, and ours, coming up a moment later, finds that one and leaves (28 December 2026, twice)."""
+    said = subprocess.run(["gdbus", "call", "--session", "-d", "org.freedesktop.DBus", "-o", "/org/freedesktop/DBus", "-m",
+                           "org.freedesktop.DBus.NameHasOwner", APP], capture_output=True, text=True, timeout=10).stdout
+    return said.strip() == "(true,)"
+
+
 class Kstars:
     """KStars started by `command`, its Ekos on `profile`, signed in to a Live."""
 
@@ -283,6 +291,7 @@ class Kstars:
         with open(home / "kstars.log", "w") as log:
             self.kstars = subprocess.Popen(command, stdout=log, stderr=log)
         try:
+            self._until(lambda: on_the_bus() or None, 60, "KStars")
             # It answers (false,) from the first second, before it has the action.
             self._until(lambda: call("/KStars", "org.kde.KMainWindow.activateAction", "show_ekos") == "(true,)" or None,
                         60, "KStars")
@@ -298,7 +307,8 @@ class Kstars:
             raise
 
     def close(self):
-        call("/KStars", "org.kde.KMainWindow.activateAction", "quit")
+        if on_the_bus():
+            call("/KStars", "org.kde.KMainWindow.activateAction", "quit")
         try:
             self.kstars.wait(15)
         except subprocess.TimeoutExpired:

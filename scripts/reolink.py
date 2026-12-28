@@ -131,6 +131,11 @@ class Camera:
         finally:
             self._call("PtzCtrl", {"channel": 0, "op": "Stop"})
 
+    def focus_at(self, place):
+        """The lens's focus put at `place` and left there: by itself it hunts in the dark (28 December 2026: 30 sharp, 50 a blur)."""
+        self._call("SetAutoFocus", {"AutoFocus": {"channel": 0, "disable": 1}})
+        self._call("StartZoomFocus", {"ZoomFocus": {"channel": 0, "op": "FocusPos", "pos": int(place)}})
+
     def zoom_focus(self):
         z = self._call("GetZoomFocus", {"channel": 0})["value"]["ZoomFocus"]
         return {"zoom": z["zoom"]["pos"], "focus": z["focus"]["pos"]}
