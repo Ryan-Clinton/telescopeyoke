@@ -94,7 +94,7 @@ are the evidence.
 | Skyline from a phone panorama | ⚠️ Partly | found in real panoramas, never tied to the compass on one; on a made-up panorama, from a fresh clone, heights a median 1° high and wall edges up to 6° wide (22 December) |
 | Rain: Met Office radar, pySTEPS nowcast, IMPROVER | ⚠️ Partly | in use since 18 December. In a seven-day replay it warned of 26 of 26 showers, 16% of warnings false; the rule was chosen on those same showers. On its first scored day, 21 December, 23 of 58 judged forecasts had the arrival on time ([Weather](weather.md#rain)) |
 | Cloud: EUMETSAT's cloud mask | ⚠️ Partly | in use since 18 December; right on 16 of 27 looks against the camera, the same as what it replaced |
-| Cloud: the security camera, star by star (`skycam.py`) | ⚠️ Partly | followed cloud on 20 December; not yet compared with the telescope's frames over a night. Needs calibrating again since the skyline sweep |
+| Cloud: the security camera, star by star (`skycam.py`) | ⚠️ Partly | followed cloud on 20 December. One gap on 28 December, stars only counted, no map: clear from 04:58 to 05:24, while home was checked and 15 minutes guided; 7 stars at 05:26, when the telescope's own frame had 2; none at 05:29. Not yet compared over a whole night. Needs calibrating again since the skyline sweep |
 | Lights, speaker and phone alerts | ✅ Hardware | the call that woke the author when a run stopped (20 October) |
 
 **Science**
