@@ -127,6 +127,13 @@ def kept_aim(cam):
     return kept.get("target_c") if ours else None
 
 
+def coldest_due(cam):
+    """The coldest the sensor should be with that target: the target, or in a
+    warm-up where it began."""
+    kept = records.read(AIM_FILE, empty=None) or {}
+    return kept.get("coldest_due_c", kept.get("target_c"))
+
+
 CONNECT_FILE = config.DATA / "cache" / "indi-connect.json"      # the first seconds of the last connection
 CONNECT_WATCH_S = 20.0
 
@@ -247,11 +254,16 @@ def take_cold(target, clock=time.monotonic, held=lambda: None):
 
 
 def aimed(client, cam, degrees):
-    """Kept for the service's watch: what this process has the cooler at."""
+    """Kept for the service's watch: what this process has the cooler at, and
+    where the sensor was then. In a warm-up the sensor is far below its target
+    from the start, so a runaway is judged from the colder of the two (29
+    December 2026: a good warm-up from -4.8 °C, set to 24.2, was shut off)."""
     pid = os.getpid()
-    records.write(AIM_FILE, {"camera": cam, "target_c": degrees, "at": time.time(), "pid": pid,
+    now = client.get(cam, "CCD_TEMPERATURE", "CCD_TEMPERATURE_VALUE")
+    began = degrees if now is None else min(degrees, float(now))
+    records.write(AIM_FILE, {"camera": cam, "target_c": degrees, "coldest_due_c": began, "at": time.time(), "pid": pid,
                              "pid_start": jobs.started_at(pid), "boot": jobs.boot_id()})
-    client.aimed = degrees
+    client.aimed, client.coldest_due = degrees, began
 
 
 def aim(client, cam, degrees):
@@ -373,7 +385,8 @@ class Guard:
         self.coldest = now if self.coldest is None else min(self.coldest, now)
         low = TEC_LOWEST - RAMP_LEAD_C
         if aimed is not None:
-            low = max(low, aimed - RUNAWAY_BELOW_C)
+            due = coldest_due(self.cam) if self.service else getattr(self.client, "coldest_due", None)
+            low = max(low, (aimed if due is None else due) - RUNAWAY_BELOW_C)
         self.below = self.below + 1 if now < low else 0
         if self.below >= 2:
             self.refuse(f"the sensor is at {now:.1f} °C through INDI, set to "

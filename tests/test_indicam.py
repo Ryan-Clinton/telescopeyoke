@@ -345,6 +345,22 @@ def test_the_services_watch_knows_the_target_our_command_set(latched):
     assert not indicam.AIM_FILE.exists()
 
 
+@pytest.mark.parametrize("service", [True, False])
+def test_a_warm_up_is_judged_from_where_it_began(latched, service):
+    """29 December 2026: -4.8 with the target at 24.2 was taken for a runaway and the cooler shut off."""
+    d = Watched()
+    d.now = -4.8
+    indicam.aim(d, CAM, 24.2)
+    guard = indicam.Guard(d, CAM, clock=lambda: d.t, service=service)
+    for d.now in (-4.8, -5.1, -4.0, -2.0, 3.0):
+        d.look(guard)
+    assert not latched
+    d.now = -10.5           # driven down instead of up: still stopped
+    d.look(guard)
+    with pytest.raises(interface.Refusal, match="set to 24.2"):
+        d.look(guard)
+
+
 def test_a_cooler_nobody_of_ours_started_is_turned_off(latched):
     d = Watched()
     guard = indicam.Guard(d, CAM, clock=lambda: d.t, service=True)
