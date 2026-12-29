@@ -8,6 +8,8 @@
     ./ty pulsetest --track-off [--fault]    THE MOUNT MOVES: the same, with tracking turned off during the pulse in place of a stop;
                                             then two west pulses, the second before the first has ended, and a stop
     ./ty pulsetest --parking [--fault]      THE MOUNT MOVES: tracking turned on while it parks, from 3° away on both axes; it has to park all the same
+    ./ty pulsetest --reconnect [--fault]    THE MOUNT MOVES: two west pulses, the second before the first has ended, and a stop; then the driver
+                                            disconnected during a west pulse and connected again (C4d)
 
 From home, twice: tracking, a guide pulse of 1.5 s, the driver's own stop sent during it, ten seconds of counts. A west pulse first, then
 a north one. Then parked. In the driver without the mend the pulse's timer goes on after the stop, and starts RA again when it ends. The
@@ -15,6 +17,7 @@ mount has to be served by the build under test (./ty indimount serve, `eqmod_dri
 About a minute. Kept in DATA/cache/hometest/TIME/log.json, as hometest.py's.
 """
 import sys
+import time
 from datetime import datetime
 
 import hometest
@@ -109,6 +112,73 @@ class Pulse(hometest.Test):
         self.aloud("done")
 
 
+class Reconnect(Pulse):
+    title = "Two overlapping guide pulses, and a new connection during one: a mend in INDI's EQMod driver"
+    opening = ["A GUIDE PULSE THAT OUTLIVES ITS END", "Stopped after two pulses that overlap, or connected again during one, the mount has to stay stopped."]
+    proved = ["✓ Stopped after two overlapping west pulses, and connected again during one: both counts stood still for ten seconds"]
+    LONG_MS = 20000                 # the driver has to be connected again before the pulse would have ended
+    words = {
+        **Pulse.words, "ran on two": Pulse.off["ran on two"], "stop two": Pulse.off["stop two"],
+        "hello": "Listen to the R A motor. This is part two of two, with the mended driver. It is the same test. "
+                 "The motor should go quiet after the word stop, and again when the driver is disconnected, and stay quiet.",
+        "two": "Test one, two west guide pulses, the second before the first has ended, and then a stop. The R A motor starts tracking after this. Quiet, please.",
+        "again": "Test two, one long west guide pulse. During it the driver is disconnected, and connected again. The R A motor starts tracking after this. Quiet, please.",
+        "off": "Disconnected.",
+        "ran on again": "The driver was only connected again, but the mount's counts show that the R A motor has started. That is the fault. I am stopping it properly now.",
+        "done": "That is the end of the whole test. The mount is parked at home."}
+    old = {
+        "hello": "Listen to the R A motor, the one that follows the stars. This is part one of two, with INDI's E Q Mod driver as it is now. "
+                 "First two guide pulses overlap, and the mount is told to stop. Then the driver is disconnected during a guide pulse, and connected again. "
+                 "Both times the motor should go quiet and stay quiet. With this driver it is expected to start again by itself.",
+        "done": "Part one is done, and the mount is parked at home. I am changing to the mended driver. Part two starts in about a minute."}
+
+    def connection(self, on):
+        self.c.set(D, "CONNECTION", **{"CONNECT" if on else "DISCONNECT": "On"})
+        self.c.wait(lambda: (self.c.props.get((D, "CURRENTSTEPPERS")) is not None) == on, 15,
+                    "the driver to connect" if on else "the driver to disconnect")
+
+    def again(self):
+        """Disconnected during a west pulse and connected again before it would have ended: nothing may start by itself."""
+        self.aloud("again")
+        self.track(True)
+        a, b = self.counts(1), self.counts(3)
+        self.step("Tracking before the long west pulse", a[0] != b[0], f"{a} {b}")
+        self.m.may_move()
+        began = time.monotonic()
+        self.c.set(D, "TELESCOPE_TIMED_GUIDE_WE", TIMED_GUIDE_W=self.LONG_MS, TIMED_GUIDE_E=0)
+        self.c.pump(0.7)
+        busy = self.c.props[(D, "TELESCOPE_TIMED_GUIDE_WE")]["state"]
+        self.connection(False)
+        self.aloud("off")
+        self.connection(True)
+        took = time.monotonic() - began
+        self.step("Connected again during the pulse", busy == "Busy" and took < self.LONG_MS / 1000 - 3, f"{busy}, {took:.1f} s after it began")
+        since = len(self.c.messages)
+        still = [self.counts(1.2) for _ in range(3)][1:]            # the first may come with the definition
+        self.step("Standing still once connected", len(set(still)) == 1, str(still))
+        self.c.pump(max(0, self.LONG_MS / 1000 - (time.monotonic() - began)) + 1)
+        seen = [self.counts(1) for _ in range(WATCH)]
+        moved, said = [max(x) - min(x) for x in zip(*seen)], self.c.get(D, "TELESCOPE_TRACK_STATE", "TRACK_ON")
+        starts = [x.split('"')[1] for x in self.sent(since, "J")]
+        self.aloud("ran on again" if moved[0] > CREEP else "stayed" if moved == [0, 0] else "failed")
+        self.m.stop()
+        detail = f"RA {moved[0]} and Dec {moved[1]} counts in {WATCH} s, motor starts sent {starts}, tracking said to be {said}: {seen}"
+        if self.fault:
+            self.step("The fault: RA started by itself after the new connection", moved[0] > CREEP and bool(starts), detail)
+        else:
+            self.step("Stayed stopped after the new connection", moved == [0, 0] and still[-1] == seen[0] and not starts and said != "On", detail)
+
+    def run(self):
+        self.aloud("hello")
+        self.parked(False)
+        self.pulse("two", "TELESCOPE_TIMED_GUIDE_WE", "TIMED_GUIDE_W", "TIMED_GUIDE_E", twice=True)
+        self.again()
+        self.parked(True)
+        at = self.counts(1)
+        self.step("Parked at home", self.near(at, self.home), str(at))
+        self.aloud("done")
+
+
 class Parking(Pulse):
     title = "Tracking turned on while parking: a mend in INDI's EQMod driver"
     opening = ["TRACKING TURNED ON WHILE PARKING", "Asked to track on its way home, the mount has to park all the same."]
@@ -159,12 +229,16 @@ class Parking(Pulse):
 
 def main(argv):
     kind = Pulse
+    if "--reconnect" in argv:
+        kind = Reconnect
+        argv.remove("--reconnect")
     if "--parking" in argv:
         kind = Parking
         argv.remove("--parking")
     if "--fault" in argv:
         Pulse.fault = True
-        Pulse.words, Parking.words = {**Pulse.words, **Pulse.old}, {**Parking.words, **Parking.old}
+        for each in (Pulse, Parking, Reconnect):
+            each.words = {**each.words, **each.old}
         argv.remove("--fault")
     if "--track-off" in argv:
         Pulse.track_off = True
