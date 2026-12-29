@@ -196,7 +196,7 @@ its job comes off this list.
   The first step of [the move to Ekos](../roadmap.md#handing-work-to-established-software): INDI cooling the camera itself.
   The driver with the target set first is written and built (29 December 2026, [what it is](../development/offering-to-indi.md#the-altair-driver-the-cooler)).
   Needs the 183M free, indoors, cap on, its 12 V and USB in, no hands, about 1.1 h a start; after any science waiting for the camera.
-  1. `config.toml`, `[camera]`: `indi_driver = "/home/facepipe/kstars-dev/toupbase-build/candidate-9ccbca3/indi_altaircam_ccd"`, taken out again afterwards.
+  1. `config.toml`, `[cameras.183m]` (under `[camera]` it is not read): `indi_driver = "/home/facepipe/kstars-dev/toupbase-build/candidate-9ccbca3/indi_altaircam_ccd"`, taken out again afterwards.
   2. `./ty keeper reset` (its USB power cut), `./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera`, then as a job
      `./ty indicam bench --hold 3`. It cools by the driver's own ramp and ends at once at more than 2.5 °C in a minute.
   3. The same twice more, each after a `keeper reset`. Passes when no start goes more than 2 °C below its set point (ours: 1.2 and 0.8).
