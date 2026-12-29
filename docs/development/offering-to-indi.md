@@ -72,7 +72,8 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 ## The Altair driver: the cooler
 
 `indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (29 December 2026). Two changes, each a branch on their
-master `381aa43`, in `~/kstars-dev/toupbase`; built and tested from `~/kstars-dev/toupbase-build`. **Nothing offered: the camera's own test comes first, then the owner's go.**
+master `381aa43`, in `~/kstars-dev/toupbase`; built and tested from `~/kstars-dev/toupbase-build`;
+the driver's folder with both is `toupbase-cooler` in the private review repository. **Nothing offered: the camera's own test comes first, then the owner's go.**
 
 | Branch | What was wrong | Now |
 |---|---|---|
