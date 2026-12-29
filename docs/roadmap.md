@@ -41,9 +41,11 @@ point 4): what is owed is finished on the setup that works before a trial puts i
    then two hours of Ekos itself taking the pictures (C6 to C8 in [the outstanding tests](development/ekos-sky-test.md)).
 2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
    or Ekos; what is this observatory's own stays here.
-3. *Ekos Capture*: sequences with filter changes, dithers and a refocus, none of which our trials of it have done
-   (`ekoscapture.py`: one job, no filter), on simulators first. We ask for a number of frames, judge what comes, and ask for more.
 4. *Ekos Scheduler*, for the imaging steps only.
+3. *Ekos Capture*, developed on simulators now and not waiting for 1; only switching the night over waits. A pretend night
+   (`./ty ekoscapture night`, 29 December 2026) has Ekos slew, solve, focus, guide through PHD2, change filters, dither, refocus and
+   take darks, bias and flats; we judge each finished file and ask for as many more as were turned down
+   ([what it showed](#ekos-capture-on-simulators)). Next: `shoot.py`'s runs through it, then [everyone who borrows the camera](#who-borrows-the-camera).
 5. *A whole night on it*, an interruption and the night's end included; then our own code for each goes.
 
 No more is built into `keeper.py`, `altair.py` or `shoot.py`'s exposing than keeping them safe and working until then.
@@ -52,7 +54,7 @@ No more is built into `keeper.py`, `altair.py` or `shoot.py`'s exposing than kee
 |---|---|---|---|---|
 | Guiding, focus | PHD2, Ekos | both in use; PHD2 guided about 2 h 45 min on 26 December 2026, in stretches | whole nights guided (the focus handover: proven 20 December 2026) | the native guider: gone since 22 December |
 | Camera kept cold, exposures | INDI's driver, Ekos the only one to expose | KStars's newer driver (2.2.6) has held the camera cold through Ekos's focuses since 20 December; cooling from warm with it is not tried. INDI 1.9.9 never cooled gently (below). Ekos Capture passed warm | a newer driver cools it gently, the bench check passes and a whole night has run on it | `keeper.py`, the handover in `ekos.py`; `altair.py` last |
-| An ordinary filter run | Ekos Capture | indoors, with the camera and wheel | guiding, focus and camera above are switched | the exposure, filter, refocus and dither code in `shoot.py`, `filters.py`, `refocus.py`, `sxwheel.py` |
+| An ordinary filter run | Ekos Capture | on simulators, passed 29 December 2026 ([below](#ekos-capture-on-simulators)); then indoors, with the camera and wheel | guiding, focus and camera above are switched | the exposure, filter, refocus and dither code in `shoot.py`, `filters.py`, `refocus.py`, `sxwheel.py` |
 | Polar alignment's measuring | Ekos's Polar Alignment Assistant | on the sky since 26 December 2026, when it and `polaralign.py` differed by 5 to 10'; on 28 December it aligned the mount to 0.5' by its own figure, and `polaralign.py` then read 0.3'/0.3' and 1.5'/0.2' ([result](results.md#focus-and-polar-alignment-by-ear-28-december-2026)): one night, not yet switched over | it has aligned the real mount on two nights, each agreeing with a plate-solved check (28 December was the first) | the three-picture measuring in `polaralign.py` |
 | Centring, meridian flips, limits | Ekos and EQMod, if the gaps below close | centring: once on the sky, 26 December 2026 (`ekosmount goto`), a short slew; flips and limits on INDI's simulators | every limit below is shown held | to be settled by the trial |
 | Imaging steps of the schedule | Ekos Scheduler, with the measured skyline it already reads; choosing targets, patrols and the science stay ours. Its weather control stays off: on an alert it parks, which the owner has ruled out for rain | on simulators, once Ekos runs the camera | to be settled by the trial | the imaging steps in `schedule.py` |
@@ -132,8 +134,9 @@ before they go:
   load. Tried warm only, its cooler already off: not yet shown with the sensor cold. An Ekos focus with the cold camera handed over
   (`ekos.with_camera`) went through the same load.
 - **No windows nobody can see.** KStars runs without a screen, and for a Dark frame Ekos asks
-  in a window whether the camera has a shutter, and waits for good. Darks stay with
-  `calibrate.py`. `ekos.stop` stops Ekos, asks KStars to quit, then ends the one it started.
+  in a window whether the camera has a shutter, and waits for good. Named beforehand in KStars's own list
+  (`shutterlessCCDs`, under `[DarkLibrary]`) the camera is not asked about: shown on the simulator, 29 December 2026. So Ekos can take
+  the darks once INDI has the camera; until then they stay with `calibrate.py`. `ekos.stop` stops Ekos, asks KStars to quit, then ends the one it started.
 - **What the frames say.** Darks are matched by exposure, gain, offset, binning,
   readout speed and set temperature; timing rests on when the exposure began. The bench
   keeps three of INDI's own files. They are compared with the native driver's at
@@ -146,10 +149,8 @@ before they go:
   has not been looked at. Until gain, offset, readout speed, level, read noise (from pairs), dark current
   and hot and row patterns are shown the same at one sensor temperature, science refuses INDI's
   frames on native masters (`stacking.require_frames`); if they differ, INDI gets its own masters.
-- **Everyone who borrows the camera**: `schedule.py` (release, flats), `readiness.py`,
-  `shoot.py`, `skywatch.py`, `solve.py`, `liveview.py`, `calibrate.py`, `mount.py`,
-  `landmark.py`, `gearcam.py`. Each is moved to finished frames, to a request, or to time
-  of its own.
+- **Everyone who borrows the camera**: each is moved to finished frames, to a request, or to time
+  of its own ([which](#who-borrows-the-camera)).
 - **A stop that stays stopped**: an Ekos sequence suspended for rain must not go on by
   itself; safety stops abort it. On the simulators (`./ty ekoscapture sim`, 20 December
   2026) an aborted sequence stayed stopped, kept no broken frame, and started again took only the
@@ -227,9 +228,16 @@ polar error at 20° steps, so guiding and Dec creep are off while it measures.
 |---|---|
 | 20° least altitude | EQMod's own floor, set and read back by `indimount.py serve`; Ekos Mount's altitude limit |
 | The measured skyline | not EQMod's: home is behind the house, and it would stop the mount there (below) |
-| 7.5 h from the meridian, either side | Ekos's hour-angle limit stops tracking past the meridian; whether it refuses a GoTo is to be tried |
-| 40° from the Sun | none found |
-| The lock file; one command at a time; home recorded; pointing in doubt | none found |
+| 7.5 h from the meridian, either side | not held. Ekos's hour-angle limit, set to 2 h, let a GoTo to 4 h west go and tracked on there, and one to 5 h east (simulator, 29 December 2026): it is about a tube that should have flipped, and has no east side. EQMod has none |
+| 40° from the Sun | none, by INDI's and KStars's source (29 December 2026). KStars warns in a window, only when the Sun itself is picked on its map |
+| The lock file; one command at a time; home recorded; pointing in doubt | none, by the same source |
+| Tracking on after the program that asked for it has died | INDI's Watchdog driver parks the mount when its client falls silent, and KStars already sends it the heartbeat. To be tried on simulators: it parks past `mount.py`, and must be off before KStars is closed on purpose |
+
+Ekos's altitude limit does refuse a GoTo below it (20° asked for, a place 13° up refused, the same simulator run).
+
+What that leaves to be written, and where: *an hour-angle limit each side of the meridian* that refuses the GoTo and stops tracking, in EQMod beside its
+horizon limits, as it holds whichever program asks; and *a distance from the Sun*, which any mount could use, in INDI's own telescope class. Both are
+written to [INDI's rules](development/offering-to-indi.md) from the first line. The lock file and home in doubt are this observatory's own.
 
 EQMod's horizon limits were tried on its simulator (`./ty indimount sim`, 19
 December 2026), asked past `mount.py` as Ekos or PHD2 would: it refused a GoTo
@@ -348,3 +356,35 @@ Already have an observatory that works? [The companion](companion.md) watches it
 Not planned: ASCOM's Windows-only COM interface (Alpaca reaches the same drivers: a mount, camera, focuser and filter wheel through Alpaca are built and tried on simulators only, [Mounts](mounts.md), [Hardware](hardware.md)), mobile apps, a React front end, cloud services, Docker images, plugin systems, a sequencing language. Bigger
 projects (NINA, KStars/Ekos) do those well; this one stays small, readable,
 and aimed at ordinary SynScan gear.
+
+## Who borrows the camera
+
+From the code, 29 December 2026: every script that opens the imaging camera itself. (`gearcam.py` was listed here by mistake: its camera is the
+security camera.)
+
+| Script | What it wants a frame for | Goes to |
+|---|---|---|
+| `shoot.py` | the night's frames | a request: `ekoscapture.take` |
+| `calibrate.py` | darks, bias, flats | a request: `ekoscapture.calibration`. Its check of each flat's level and its masters stay |
+| `mount.py` (centring), `solve.py` | one frame to solve | Ekos's Align. During a run, the last finished frame |
+| `focus.py`, `refocus.py` | focusing | Ekos's Focus, already; the by-hand aid is time of its own |
+| `skywatch.py` | are there stars yet | with the guide camera, PHD2's word, already. With the main camera: a one-frame request, judged from its file |
+| `liveview.py`, `snap.py` | a look | the last finished frame; with nothing running, a one-frame request |
+| `readiness.py`, `emergencypark.py`, `schedule.py` | no frame: the sensor's temperature, and the warm-up | INDI's figures; the warm-up as `indicam.py` does it |
+| `lucky.py`, `moon.py`, `planet.py` | video | time of its own |
+| `landmark.py`, `horizon.py`, `steer.py`, `polaris.py`, `collimation.py`, `corners.py`, `camera_test.py`, `camera_setup.py`, `darktest.py` | terrestrial views, mechanical and camera tests | time of its own |
+
+## Ekos Capture, on simulators
+
+KStars 3.8.6, INDI's simulators and PHD2's own, 29 December 2026. Nothing of ours asks the camera for a picture. The pretend sky and PHD2's pretend
+star are not joined, so a dither is shown asked for and settled, not seen in the pictures.
+
+- **Frames turned down are taken again.** Under a pretend cloud three of 13 were turned down by `shoot.py`'s own rule (`stacking.judge`), and
+  exactly three more were asked for.
+- **Ekos does not count what is on disk** when a sequence is loaded over D-Bus; only its Scheduler does that. We ask for what is owed.
+- **Ekos says it is idle for a moment between two jobs** of one sequence: the end is that and no job left.
+- **A refocus that falls due under cloud ends the sequence**: Ekos finds no stars, tries three times and aborts. A person's stop looks the same
+  from outside, so an aborted sequence stays stopped unless the caller says to go on. The cure in Ekos is
+  [a refocus that waits for the stars](development/ekos-sky-test.md).
+- **KStars asked to quit during a sequence stayed**, and outlived its run: Ekos is stopped first.
+- Not in it: lining each frame up with the first, re-centring on a drift, our cards in the header, a meridian flip, the cooler.

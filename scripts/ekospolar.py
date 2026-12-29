@@ -331,7 +331,9 @@ class Simulated(Kstars):
         import indi
         if os.environ.get("TY_POLAR_SEALED") != "1" or Path(os.environ["HOME"]) != home:
             sys.exit("only inside its own network: ./ty ekospolar sim")
-        super().__init__(command or ["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", f"--filesystem={home}", APP],
+        # No sound: its alerts came out of the laptop at night (29 December 2026).
+        super().__init__(command or ["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", "--nosocket=pulseaudio", "--nodevice=all",
+                                     f"--filesystem={home}", APP],
                          home, "Simulators", say)
         try:
             self.indi = indi.Indi()

@@ -5,6 +5,8 @@ stopped, gone on with, and its files read. Nothing here asks a camera for a fram
 
   ./ty ekoscapture sim      on KStars's and INDI's simulators, in a network of
                             their own (ekospolar.py's): no camera
+  ./ty ekoscapture night    a pretend night on the same simulators and PHD2's: every
+                            picture asked of Ekos, none of a camera
   ./ty ekoscapture bench    on the 183M, indoors with the cap on, the INDI
                             service running (./ty myfp2 serve --camera): four
                             short frames, warm, the cooler left off
@@ -30,9 +32,11 @@ IDLE, CAPTURING, SUSPENDED, ABORTED, COMPLETE = 0, 2, 5, 6, 19
 STOPPED = (IDLE, ABORTED, COMPLETE)
 
 
-def sequence(jobs, folder):
+def sequence(jobs, folder, refocus=0):
     """An Ekos sequence file's text. A job: {"exposure", "count", "type" (Light), "filter",
-    "gain", "offset"}. The frames go straight into `folder`, numbered by Ekos.
+    "gain", "offset", "dither" (frames between dithers)}. The frames go straight into `folder`,
+    numbered on from those already there; `count` is how many to take now, whatever is there.
+    `refocus`: Ekos focuses again after this many minutes.
 
     It never holds a temperature: Ekos would set the cooler itself, past the slow
     cooling and the -5 °C floor (indicam.py)."""
@@ -46,15 +50,15 @@ def sequence(jobs, folder):
         return (f"<Job><Exposure>{job['exposure']:g}</Exposure><Encoding>FITS</Encoding>"
                 f"<Binning><X>1</X><Y>1</Y></Binning><Frame><X>0</X><Y>0</Y><W>0</W><H>0</H></Frame>{wheel}"
                 f"<Type>{escape(job.get('type', 'Light'))}</Type><Count>{job['count']}</Count><Delay>0</Delay>"
-                f"<GuideDitherPerJob>-1</GuideDitherPerJob><FITSDirectory>{escape(str(folder))}</FITSDirectory>"
-                "<PlaceholderFormat>/%T_%e_%D</PlaceholderFormat><PlaceholderSuffix>3</PlaceholderSuffix>"
+                f"<GuideDitherPerJob>{job.get('dither', -1)}</GuideDitherPerJob><FITSDirectory>{escape(str(folder))}</FITSDirectory>"
+                f"<PlaceholderFormat>/%T_{'%F_' if wheel else ''}%e_%D</PlaceholderFormat><PlaceholderSuffix>3</PlaceholderSuffix>"
                 f"<UploadMode>0</UploadMode><Properties>{properties}</Properties>"
                 "<Calibration><PreAction><Type>0</Type></PreAction><FlatDuration dark='false'><Type>Manual</Type>"
                 "</FlatDuration></Calibration></Job>")
     return ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<SequenceQueue version='2.6'>"
             "<GuideDeviation enabled='false'>2</GuideDeviation><HFRCheck enabled='false'></HFRCheck>"
             "<RefocusOnTemperatureDelta enabled='false'>1</RefocusOnTemperatureDelta>"
-            "<RefocusEveryN enabled='false'>60</RefocusEveryN><RefocusOnMeridianFlip enabled='false'/>"
+            f"<RefocusEveryN enabled='{'true' if refocus else 'false'}'>{refocus or 60}</RefocusEveryN><RefocusOnMeridianFlip enabled='false'/>"
             + "".join(map(one, jobs)) + "</SequenceQueue>\n")
 
 
@@ -84,6 +88,13 @@ def load(path):
     call("clearSequenceQueue")
     if "true" not in call("loadSequenceQueue", str(path), *(ekos.TRAIN or ("",)), "true", ""):
         raise RuntimeError(f"Ekos would not load {path}: {log_text()[:300]}")
+
+
+def ended():
+    """The whole sequence over. Between two of its jobs Ekos says for a moment that it is idle, so the jobs
+    left are asked for too (29 December 2026: the flats after a set of bias were not waited for)."""
+    now = status()
+    return now == ABORTED or now in STOPPED and not any(c in "123456789" for c in call("getPendingJobCount"))
 
 
 def start():
@@ -161,6 +172,269 @@ def sim():
         made.close()
 
 
+# --- a pretend night: what the night's imaging needs of Ekos, on simulators ---
+
+PARTS = ("frames", "moves", "calibration")
+
+
+def night_home(part=None):
+    """A part has a home of its own, so that the parts can run side by side."""
+    return config.DATA / "cache" / f"ekosnight-sim{'-' + part if part else ''}"
+
+
+CAMERA, WHEEL_L, WHEEL_R = "CCD Simulator", "Luminance", "Red"
+GUIDING, FOCUSED = 12, 1                # Ekos::GuideState, Ekos::FocusState
+ROUNDS = 4                              # times more frames are asked for before a target is given up
+
+
+def whole(path):
+    """(header, pixels) of a file Ekos has finished writing, or None: it makes the file empty first."""
+    from astropy.io import fits
+    try:
+        with fits.open(path, memmap=False) as f:
+            return f[0].header.copy(), f[0].data.copy()
+    except (OSError, ValueError, TypeError, IndexError):
+        return None
+
+
+class Judge:
+    """Our own word on each finished file, by the rule an imaging run uses (stacking.judge)."""
+
+    def __init__(self):
+        self.accepted, self.said = {}, []
+
+    def __call__(self, path, header, pixels):
+        import stacking
+        band = header.get("FILTER")
+        kept = self.accepted.setdefault(band, [])
+        found = stacking.quick_quality(pixels, stacking.Calibration(header["EXPTIME"], int(header.get("GAIN", 0)), header))
+        good, why = stacking.judge(found, kept[-30:])
+        if good:
+            kept.append(found)
+        self.said.append((path.name, band, good, why, found["stars"], found["fwhm"]))
+        return good
+
+
+def take(wanted, folder, judge, seen=lambda path, good: None, refocus=0, go_on=lambda: False, say=print, quiet=240):
+    """Frames asked of Ekos until `wanted` ({"filter", "exposure", "accepted", ...}) are accepted: each
+    finished file judged, and as many more asked for as were turned down. {filter: accepted}.
+
+    A sequence that was aborted stays so unless `go_on` says otherwise: a person's stop and Ekos's own
+    (a refocus that found no stars, under cloud, ends it: 29 December 2026) look the same from here."""
+    folder.mkdir(parents=True, exist_ok=True)
+    quiet += max(job["exposure"] for job in wanted)
+    judged, good = set(), {job["filter"]: 0 for job in wanted}
+
+    def look():
+        for path in frames(folder):
+            if path not in judged and (read := whole(path)):
+                judged.add(path)
+                kept, band = judge(path, *read), read[0]["FILTER"]
+                good[band] += kept
+                seen(path, kept)
+
+    for n in range(ROUNDS):
+        look()
+        short = [dict(job, count=job["accepted"] - good[job["filter"]])
+                 for job in wanted if good[job["filter"]] < job["accepted"]]
+        if not short:
+            break
+        say(f"  asked of Ekos{', more' if n else ''}: " + ", ".join(
+            f"{job['count']} x {job['exposure']:g} s {job['filter']}" for job in short))
+        asked = folder.parent / f"{folder.name}.esq"
+        asked.write_text(sequence(short, folder, refocus))
+        load(asked)
+        start()
+        until(lambda: status() not in STOPPED, 30, "the sequence to begin")
+        last, had = time.monotonic(), len(judged)
+        while not ended():
+            look()
+            if len(judged) > had:
+                last, had = time.monotonic(), len(judged)
+            if time.monotonic() - last > quiet:
+                stop()
+                raise TimeoutError(f"no frame from Ekos in {quiet} s: {log_text()[:400]}")
+            time.sleep(0.3)
+        time.sleep(1)
+        look()
+        if status() == ABORTED:
+            say("  the sequence was aborted")
+            if not go_on():
+                break
+    return good
+
+
+def night(part=None, say=print):
+    """A night's imaging, or one part of it, with Ekos the only program that asks for a picture: [what went wrong]."""
+    import ekosmount
+    import ekospolar
+    import phd2
+    from ekosmount import ask, prop
+    home, parts = night_home(part), (part,) if part else PARTS
+    wrong, began = [], time.monotonic()
+
+    def step(what, ok, detail=""):
+        if not ok:
+            wrong.append(what)
+        say(f"{(time.monotonic() - began) / 60:5.1f} min  {'ok  ' if ok else 'FAIL'} {what}{': ' + str(detail) if detail else ''}")
+
+    def number(text):
+        return ekosmount.align_state(text)
+
+    made = guider = None
+    try:
+        if part != "calibration":       # an instance each: its display is everybody's
+            guider, _ = phd2._hidden_phd2(phd2.SIM_INSTANCE + (part == "moves"), phd2.SIM_PROFILE, f"phd2-night-{part or 'all'}")
+        made = ekospolar.Simulated(say, home=home)
+        sky = made.indi                 # the pretend sky and mount; never a picture
+        # Stars as bright and as wide as our own star finder is used to: at its defaults it saw two in a frame.
+        sky.set(CAMERA, "SIM_FOCUSING", SIM_SEEING=18)
+        sky.set(CAMERA, "SIMULATOR_SETTINGS", SIM_SATURATION=6)
+        clear = sky.get(CAMERA, "SIMULATOR_SETTINGS", "SIM_LIMITINGMAG")
+        shutil.rmtree(home / "night", ignore_errors=True)
+        judge = Judge()
+
+        def focus():
+            ekos_focus = "/KStars/Ekos/Focus", "org.kde.kstars.Ekos.Focus"
+            if "true" not in ekos.call(ekos_focus[0], f"{ekos_focus[1]}.start", "Primary"):
+                raise RuntimeError("Ekos would not start its focus")
+            time.sleep(2)
+            return until(lambda: (now := number(ekos.call(ekos_focus[0], f"{ekos_focus[1]}.status", "Primary"))) in (1, 2, 3)
+                         and now, 300, "Ekos's focus", 1)
+
+        def guide_state():
+            return number(prop("Guide", "status"))
+
+        def there(name, ra_hours, dec):
+            """Ekos's slew and its own centring."""
+            if ask("Mount", "slew", ra_hours, dec) != "(true,)":
+                raise RuntimeError("Ekos would not slew")
+            time.sleep(2)
+            sky.wait(lambda: sky.props[(ekospolar.MOUNT, "EQUATORIAL_EOD_COORD")]["state"] == "Ok", 180, "the slew")
+            ask("Align", "setSolverAction", 2)      # solved and nothing done: the pretend mount goes where it is sent
+            if ask("Align", "captureAndSolve") != "(true,)":
+                raise RuntimeError("Ekos would not take the picture to solve")
+            ended = until(lambda: (now := number(prop("Align", "status"))) in (1, 2, 3) and now, 180, "the plate solve", 1)
+            step(f"{name}: slewed to and solved by Ekos", ended == ekosmount.COMPLETE)
+
+        def guide():
+            ask("Guide", "guide")
+            until(lambda: guide_state() == GUIDING, 400, "guiding", 1)
+
+        import mount
+        sidereal = mount.true_sidereal(config.example()["site"]) / 15
+
+        def begin():
+            there("first target", sidereal - 1, 50)
+            step("focused by Ekos", focus() == FOCUSED)
+            ask("Guide", "setGuiderType", 1)
+            ask("Guide", "connectGuider")
+            time.sleep(3)
+            guide()
+            step("guiding: PHD2, asked by Ekos", guide_state() == GUIDING)
+
+        turned_down, covered = [], []
+
+        def cloud(path, good):
+            """Over from the fourth frame, until three have been turned down."""
+            if not covered and len(judge.said) == 4:
+                covered.append(len(judge.said))
+                sky.set(CAMERA, "SIMULATOR_SETTINGS", SIM_LIMITINGMAG=4)
+                say("            the pretend cloud is over")
+            elif covered and not good:
+                turned_down.append(path.name)
+                if len(turned_down) == 3:
+                    sky.set(CAMERA, "SIMULATOR_SETTINGS", SIM_LIMITINGMAG=clear)
+                    say("            the pretend cloud is gone")
+
+        if guider:
+            begin()
+        if "frames" in parts:
+            already = (home / "kstars.log").read_text(errors="replace")
+            wanted = {WHEEL_L: 8, WHEEL_R: 5}
+            got = take([{"filter": band, "exposure": 4, "accepted": n, "dither": 2} for band, n in wanted.items()],
+                       home / "night" / "first", judge, cloud, refocus=1, go_on=lambda: True, say=say)
+            step("two filters, each with the frames asked for accepted", got == wanted, got)
+            step("frames under cloud turned down and taken again", len(turned_down) >= 3, f"{len(turned_down)} turned down")
+            said = (home / "kstars.log").read_text(errors="replace")[len(already):]
+            for what, words in (("dithered through PHD2 between frames", "PHD2: Dithering started"),
+                                ("focused again by itself, in the sequence", 'Reason:  "Time"')):
+                step(what, said.count(words) >= 1, f"{said.count(words)} times")
+        if "moves" in parts:            # stopped in mid exposure, the mount moved on, and only then more
+            second = home / "night" / "second"
+            second.mkdir(parents=True)
+            asked = second.parent / "second.esq"
+            asked.write_text(sequence([{"filter": WHEEL_L, "exposure": 8, "count": 4}], second))
+            load(asked)
+            start()
+            until(lambda: status() == CAPTURING, 60, "the exposure")
+            time.sleep(3)
+            stop()
+            time.sleep(12)
+            step("stopped in mid exposure and stayed stopped", not frames(second) and status() in STOPPED)
+            ask("Guide", "abort")
+            there("second target", sidereal - 2, 40)
+            guide()
+            got = take([{"filter": WHEEL_L, "exposure": 4, "accepted": 4, "dither": 2}], second, Judge(), say=say)
+            step("the second target has its frames", got == {WHEEL_L: 4}, got)
+            ask("Guide", "abort")
+        if "calibration" in parts:
+            got = calibration(home / "night" / "darks", [
+                {"type": "Dark", "exposure": 4, "count": 3}, {"type": "Bias", "exposure": 0.1, "count": 3},
+                {"type": "Flat", "exposure": 1, "count": 3, "filter": WHEEL_L}])
+            step("darks, bias and flats, with no window asking about a shutter", got == {"Dark": 3, "Bias": 3, "Flat": 3}, got)
+        if part != "frames":
+            ask("Mount", "park")
+            sky.wait(lambda: sky.get(ekospolar.MOUNT, "TELESCOPE_PARK", "PARK") == "On"
+                     and sky.props[(ekospolar.MOUNT, "TELESCOPE_PARK")]["state"] == "Ok", 180, "the park")
+            step("parked by Ekos", True)
+        for row in judge.said:
+            say(f"            {row}")
+    finally:
+        if made:
+            # Ekos first: asked to quit while a sequence ran, KStars stayed, and outlived the run (29 December 2026).
+            ekospolar.call("/KStars/Ekos/Capture", f"{FACE}.abort", "Primary")
+            ekospolar.call("/KStars/Ekos", "org.kde.kstars.Ekos.stop")
+            time.sleep(3)
+            made.close()
+        if guider:
+            phd2._end(guider)
+    return wrong
+
+
+def calibration(folder, jobs):
+    """{type: files} of frames nothing is judged in."""
+    folder.mkdir(parents=True, exist_ok=True)
+    asked = folder.parent / f"{folder.name}.esq"
+    asked.write_text(sequence(jobs, folder))
+    load(asked)
+    start()
+    until(lambda: status() not in STOPPED, 30, "the sequence to begin")
+    until(ended, sum(j["count"] * (j["exposure"] + 15) for j in jobs) + 60, "the calibration frames")
+    time.sleep(1)
+    kinds = [whole(path)[0]["IMAGETYP"].split()[0].title() for path in frames(folder)]
+    return {kind: kinds.count(kind) for kind in dict.fromkeys(kinds)}
+
+
+def prepare_night(site, home, instance):
+    """KStars's own home for the night, the star indexes shared with the other pretend runs."""
+    import ekospolar
+    inside = f".var/app/{ekospolar.APP}"
+    stars = home / inside / "data/kstars/astrometry"
+    stars.mkdir(parents=True, exist_ok=True)
+    for n in ekospolar.INDEXES:
+        kept, path = (at / inside / f"data/kstars/astrometry/index-{n}.fits" for at in (ekospolar.HOME, home))
+        if kept.exists() and not path.exists():
+            os.link(kept, path)
+    # The simulators keep their settings: one night's cloud, never lifted, was over the whole of the next (29 December 2026).
+    shutil.rmtree(home / ".indi", ignore_errors=True)
+    ekospolar.prepare(site, home)
+    with open(home / inside / "config/kstarsrc", "a", encoding="utf-8") as settings:
+        settings.write(f"\n[Guide]\nPHD2Port={4399 + instance}\nDitherEnabled=true\nDitherPixels=2\nDitherThreshold=2\nDitherTimeout=120\n"
+                       # Without it Ekos asks in a window nobody can see whether the camera has a shutter, before a dark.
+                       f"\n[DarkLibrary]\nshutterlessCCDs={CAMERA}\n")
+
+
 def bench(args):
     """The 183M warm, its cooler off before and after."""
     import indicam
@@ -203,19 +477,26 @@ def bench(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["sim", "bench"])
+    parser.add_argument("command", choices=["sim", "night", "bench"])
     parser.add_argument("--exposure", type=float, default=10)
     parser.add_argument("--gain", type=int, default=800)
     parser.add_argument("--offset", type=int, default=50)
+    parser.add_argument("--part", choices=PARTS, help="night: this part alone; the parts can run side by side")
     args = parser.parse_args()
-    if args.command == "sim" and os.environ.get("TY_POLAR_SEALED") != "1":
+    if args.command != "bench" and os.environ.get("TY_POLAR_SEALED") != "1":
         import ekospolar
-        ekospolar.prepare(config.example()["site"])
-        sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve()))
+        import phd2
+        site, home = config.example()["site"], ekospolar.HOME
+        if args.command == "night":
+            home = night_home(args.part)
+            prepare_night(site, home, phd2.SIM_INSTANCE + (args.part == "moves"))
+        else:
+            ekospolar.prepare(site)
+        sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), home))
     from interface import Refusal
     try:
-        wrong = sim() if args.command == "sim" else bench(args)
-    except (Refusal, RuntimeError, TimeoutError, subprocess.TimeoutExpired) as why:
+        wrong = sim() if args.command == "sim" else night(args.part) if args.command == "night" else bench(args)
+    except (Refusal, RuntimeError, TimeoutError, subprocess.TimeoutExpired, OSError) as why:
         sys.exit(f"FAILED: {getattr(why, 'message', why)}")
     print("PASSED" if not wrong else f"NOT PASSED: {'; '.join(wrong)}", flush=True)
     sys.exit(1 if wrong else 0)

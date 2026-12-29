@@ -305,6 +305,9 @@ and keeps them (`cache/indi-connect.json`); a cooler on, or a sensor falling, an
 
 `ekoscapture.py sim` runs an Ekos sequence on simulators, stops it and goes on with it (under a minute);
 `bench` does the same on the 183M indoors, cap on, the INDI service running. Neither moves anything.
+`ekoscapture.py night` is a pretend night with Ekos the only one to ask for a picture (about 8 minutes): two targets, two filters, cloud, dithers through
+a PHD2 of its own, a refocus, a stop, darks, bias and flats, the park. `--part frames`, `moves` or `calibration` runs one part (3 to 5 minutes);
+the parts can run side by side. It can reach no real device.
 
 `ekospolar.py sim [--west 24 --low 15]` tries Ekos's polar alignment on simulators (about 2 minutes;
 it fetches 85 MB of star indexes the first time). It moves nothing and can reach no real device.
