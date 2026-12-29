@@ -34,12 +34,24 @@ when no science is waiting for the same kit or the same conditions (the [charter
 point 4): what is owed is finished on the setup that works before a trial puts it at risk.
 *Switching the night over* waits for the proof named here.
 
+**The order:**
+1. *The camera held by INDI all session*, no handover. It holds up most of the rest. Without the kit: the cooler given
+   its target before it is switched on, written in INDI's own driver and tested there. With it, indoors: the bench checks below.
+2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
+   or Ekos; what is this observatory's own stays here.
+3. *Ekos Capture*: sequences with filter changes, dithers and a refocus, none of which our trials of it have done
+   (`ekoscapture.py`: one job, no filter), on simulators first. We ask for a number of frames, judge what comes, and ask for more.
+4. *Ekos Scheduler*, for the imaging steps only.
+5. *A whole night on it*, an interruption and the night's end included; then our own code for each goes.
+
+No more is built into `keeper.py`, `altair.py` or `shoot.py`'s exposing than keeping them safe and working until then.
+
 | Part | Goes to | Can be tried now | Switched over when | Then removed |
 |---|---|---|---|---|
 | Guiding, focus | PHD2, Ekos | both in use; PHD2 guided about 2 h 45 min on 26 December 2026, in stretches | whole nights guided (the focus handover: proven 20 December 2026) | the native guider: gone since 22 December |
 | Camera kept cold, exposures | INDI's driver, Ekos the only one to expose | KStars's newer driver (2.2.6) has held the camera cold through Ekos's focuses since 20 December; cooling from warm with it is not tried. INDI 1.9.9 never cooled gently (below). Ekos Capture passed warm | a newer driver cools it gently, the bench check passes and a whole night has run on it | `keeper.py`, the handover in `ekos.py`; `altair.py` last |
 | An ordinary filter run | Ekos Capture | indoors, with the camera and wheel | guiding, focus and camera above are switched | the exposure, filter, refocus and dither code in `shoot.py`, `filters.py`, `refocus.py`, `sxwheel.py` |
-| Polar alignment's measuring | Ekos's Polar Alignment Assistant | on the sky since 26 December 2026, when it and `polaralign.py` differed by 5 to 10'; on 28 December it aligned the mount to 0.5' by its own figure, and `polaralign.py` then read 0.3'/0.3' and 1.5'/0.2' ([result](results.md#focus-and-polar-alignment-by-ear-28-december-2026)): one night, not yet switched over | it has aligned the real mount once, agreeing with a plate-solved check | the three-picture measuring in `polaralign.py` |
+| Polar alignment's measuring | Ekos's Polar Alignment Assistant | on the sky since 26 December 2026, when it and `polaralign.py` differed by 5 to 10'; on 28 December it aligned the mount to 0.5' by its own figure, and `polaralign.py` then read 0.3'/0.3' and 1.5'/0.2' ([result](results.md#focus-and-polar-alignment-by-ear-28-december-2026)): one night, not yet switched over | it has aligned the real mount on two nights, each agreeing with a plate-solved check (28 December was the first) | the three-picture measuring in `polaralign.py` |
 | Centring, meridian flips, limits | Ekos and EQMod, if the gaps below close | centring: once on the sky, 26 December 2026 (`ekosmount goto`), a short slew; flips and limits on INDI's simulators | every limit below is shown held | to be settled by the trial |
 | Imaging steps of the schedule | Ekos Scheduler, with the measured skyline it already reads; choosing targets, patrols and the science stay ours. Its weather control stays off: on an alert it parks, which the owner has ruled out for rain | on simulators, once Ekos runs the camera | to be settled by the trial | the imaging steps in `schedule.py` |
 | The Moon held in view during a video | Ekos's stream tracker (KStars 3.8.6, INDI 2.2.6) | needs the newer camera driver | it has held the Moon through one video | the holding in `moon.py` |

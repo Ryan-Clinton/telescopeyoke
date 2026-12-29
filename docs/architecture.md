@@ -113,13 +113,14 @@ What KStars or INDI lack for this is
    implementation of each job.
 2. `mount.py` finds the target and checks the altitude, the Sun and the hour
    angle (`check_target`). `--dry-run` stops here.
-3. Every movement passes `Mount.may_move`: the motion lock, a suspected stall,
+3. Every movement asked for through TelescopeYoke's own commands passes
+   `Mount.may_move` (PHD2, Ekos and other INDI clients do not): the motion lock, a suspected stall,
    the claim on the mount (`MOUNT_IN_USE` for anyone else) and a real site.
    A suspected stall refuses a scheduled move (`TY_SCHEDULED` set); a move
    without it, taken as a person's, clears the mark and goes on to the other
    checks. Stopping never passes through it.
 4. The order goes to the handset by serial line, or to `direct.py` (no
-   handset) or `alpaca.py` (an ASCOM driver), which answer as the handset
+   handset), `indimount.py` (INDI's EQMod) or `alpaca.py` (an ASCOM driver), which answer as the handset
    does, or to `simulator.py` in the demo.
 5. Where a camera can check that the telescope turned, `moved.py` judges it.
 
@@ -180,7 +181,9 @@ JSON records are written whole or not at all by `records.py`. The shapes of
 ## Where the safety boundaries are
 
 - **The mount's limits** are in `mount.py`, in the plan every aimed move
-  passes and in `Mount.may_move`, not in whatever calls it. They judge the
+  passes and in `Mount.may_move`, not in whatever calls it. They cover our own
+  commands, not another program's; EQMod's 20° floor covers those in part
+  ([what it holds](roadmap.md#handing-work-to-established-software)). They judge the
   destination: nothing models the whole path of a slew.
 - **The camera's cooling** (the floor, the slow ramp, the warm-up) is kept by
   the camera layer and `keeper.py`, the one owner of the camera's cold session

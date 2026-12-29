@@ -207,7 +207,8 @@ TelescopeYoke's own code (`shoot.py`, `schedule.py`):
 |---|---|
 | Slewing and centring | *Partly:* one target centred on the sky, a short slew (26 December); not yet how a night does it |
 | Polar alignment | *Partly:* the mount aligned by Ekos's figures on 28 December, two checks by our own plate solving within 1.5'; one night |
-| Exposures and filters | *Hardware:* four short frames, camera warm, indoors; no night's imaging |
+| Exposures | *Hardware:* four short frames, camera warm, indoors; no night's imaging |
+| Changing filters in a sequence | not tried |
 | Meridian flips | *Simulated* |
 | Running the imaging steps (Ekos Scheduler) | not started |
 
@@ -235,7 +236,7 @@ their code, to their rules, tested here, and offered to them when it is ready. *
 | "This is home" button | INDI's EQMod | tried on the mount; not yet offered |
 | Which polar bolt to turn, and how far, learned from the mount | KStars | up-down bolts learned once, left-right not yet |
 | Polar alignment not misled by the mount's own creep | KStars | simulated |
-| Autofocus that waits for cloud to pass | KStars | written; not yet tried |
+| Autofocus that waits for cloud to pass | KStars | written, its unit tests pass; not yet tried on the sky |
 | Two faults of KStars's own: the southern correction triangle, and a correction that never times out | KStars | mended, tested on simulators |
 
 [What each does and has shown](docs/development/bolt-guide.md) ·
