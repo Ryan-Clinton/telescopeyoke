@@ -44,6 +44,7 @@ PORT = 7625             # myfp2.py's server
 SLOPE = 1.0             # °C a minute, altair.py's own pace
 FASTEST = 2.5           # °C lost in a minute: the driver's ramp is not working
 ON_TARGET = 0.5
+STEADY_S, STEADY_LIMIT_S = 120.0, 900.0      # steady(): that long within ON_TARGET before the first frame, and the longest wait for it
 STEP_C, STEP_S = 0.5, 30.0      # the warm-up's own steps, where the driver's ramp did not hold
 FIRST_STEP_C = 0.5      # settle(): altair.py's own first step
 STALL_S, STALL_C = 300.0, 0.3   # no colder than this in this long, well short of the target: it will not get there
@@ -466,6 +467,27 @@ def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=
                             f"after {limit_s / 60:.0f} min")
 
 
+def steady(client, cam, target, note, clock=time.monotonic, guard=None):
+    """Waits until the sensor has stayed within ON_TARGET of `target` for STEADY_S: go() ends as it comes into that band, still
+    falling, and it goes a little past (29 December 2026: the first of 120 frames at -5.6, the rest -5.3 to -4.9). The seconds it
+    took and how far the sensor went, for the record; refused when it has not steadied in STEADY_LIMIT_S."""
+    began = inside = clock()
+    seen = []
+    while clock() - began < STEADY_LIMIT_S:
+        client.pump(5)
+        now = temperature(client, cam)
+        seen.append(now)
+        note(now)
+        if guard:
+            guard()
+        if abs(now - target) > ON_TARGET:
+            inside = clock()
+        elif clock() - inside >= STEADY_S:
+            return {"after_s": round(clock() - began), "sensor_c": [min(seen), max(seen)]}
+    raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the sensor did not steady within {ON_TARGET:g} °C of {target:g} in "
+                            f"{STEADY_LIMIT_S / 60:.0f} min: {min(seen):.1f} to {max(seen):.1f} °C")
+
+
 def settle(client, cam, seconds, note, clock=time.monotonic, guard=None):
     """The cooler started FIRST_STEP_C below the sensor and left there for `seconds`,
     as altair.cool begins, before any ramp: INDI's own first step is a whole degree
@@ -754,6 +776,8 @@ def bench(args):
             say(f"started {FIRST_STEP_C:g} °C below the sensor and held {args.settle:g} s: {temperature(client, cam):.1f} °C")
         go(client, cam, args.target, say, note, guard=guard)
         say(f"at {args.target:g} °C after {(time.monotonic() - began) / 60:.0f} min, by the driver's ramp")
+        kept["steadied"] = steady(client, cam, args.target, note, guard=guard)
+        say("steady after {after_s} s more, the sensor {sensor_c[0]:.1f} to {sensor_c[1]:.1f} °C in them".format(**kept["steadied"]))
         return True
 
     with activity.job("indicam bench", steps=["cooling", "frames and Ekos", "warming"]) as job:

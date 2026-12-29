@@ -130,6 +130,18 @@ def test_the_drivers_ramp_is_used_where_it_holds():
     assert indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t) and d.aims == [-5]
 
 
+def test_the_first_frame_waits_for_a_sensor_that_goes_a_little_past():
+    d = Driver(rate=0)
+    d.goal = -99
+    after = lambda t: -5.6 if 20 < t < 100 else -5.0           # as on 29 December 2026
+    d.get = lambda device, name, element=None: str(after(d.t))
+    got = indicam.steady(d, CAM, -5, lambda t: None, clock=lambda: d.t)
+    assert 215 <= got["after_s"] <= 225 and got["sensor_c"] == [-5.6, -5.0]
+    d.get = lambda device, name, element=None: "-5.8"
+    with pytest.raises(interface.Refusal, match="did not steady"):
+        indicam.steady(d, CAM, -5, lambda t: None, clock=lambda: d.t)
+
+
 def test_a_ramp_that_does_not_hold_ends_the_check():
     d = Driver(rate=20.0)
     with pytest.raises(interface.Refusal, match="did not hold"):
