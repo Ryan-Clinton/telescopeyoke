@@ -647,7 +647,7 @@ not a detection says so, and why.
   crept 0.18' a minute with the bolts believed untouched, the mount's own movement being read as a bolt's; a fix passes its tests and has not
   been tried on the sky. Three pictures over 40° cannot promise arcminutes: by calculation a quarter of an arcminute of tube shift at one of them
   moves the azimuth by up to 5'. That such a shift explains the two tools' difference (about 6.5') fits the figures and is not proven.
-- **Record:** [the whole account](development/bolt-guide.md); the run logs, private, under 2026-12-26 with the night's logs; the KStars changes are in a private repository, not yet offered to its developers.
+- **Record:** [the whole account](development/bolt-guide.md); the run logs, private, under 2026-12-26 with the night's logs; the KStars changes are in a private repository. The spoken numbers were offered to KStars on 28 December ([request 1935](https://invent.kde.org/education/kstars/-/merge_requests/1935)); the bolt guide and True home not yet.
 
 ## "This is home" in EQMod, on the mount: 28 December 2026
 

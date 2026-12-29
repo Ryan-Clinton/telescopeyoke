@@ -3,7 +3,8 @@
 [All docs](../README.md) · [Results](../results.md#a-bolt-guide-and-true-home-inside-ekos-26-december-2026) · [Validation](../validation.md) · [Calibration](../calibration.md)
 
 A record of 25 and 26 December 2026: two additions to Ekos (the observatory part of KStars), made in a private copy, meant to be
-offered to its developers. **Nothing has been offered or shown to them yet; that takes the owner's word.**
+offered to its developers. The spoken numbers were offered on 28 December 2026, on the owner's word ([request 1935](https://invent.kde.org/education/kstars/-/merge_requests/1935)); **the bolt
+guide and True home have not been**. Where every piece stands: [the README's table](../../README.md#kstars-and-indi).
 
 ## What they are
 

@@ -27,8 +27,9 @@ site, not in this repository.
 
 ## GitHub
 
-The repository's description names the SynScan observatory and the
-read-only companion for NINA and PHD2 nights. Its 20 topics include
+The repository's description names the SynScan observatory, the established
+programs it works with (KStars/Ekos, INDI, PHD2, Siril) and the read-only
+companion for NINA and PHD2 nights. Its 20 topics include
 `astrophotography`, `synscan`, `skywatcher`, `eq3`, `telescope-mount`,
 `plate-solving`, `observatory-automation`, `astronomy-software`, `indi`,
 `nina`, `phd2`, `ascom-alpaca`, `autoguiding`, `claude-code` and

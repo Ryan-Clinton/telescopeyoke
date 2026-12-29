@@ -14,7 +14,7 @@ scripts' folder is `config.SRC`). A command kept in the schedule or a job is
 stored as `./scripts/NAME.py`, the form its checks read (`policy.canonical`).
 **The list of modules [at the end](#every-module) is the one full inventory.**
 
-## The shape of it
+## The shape of it: today
 
 ```mermaid
 flowchart TD
@@ -32,15 +32,53 @@ flowchart TD
     night --> mount["mount.py: limits, lock, one owner"]
     night --> camera["camera.py: one frame"]
     mount --> links["handset, direct.py, alpaca.py, or simulator.py"]
+    mount --> eqmod["indimount.py: INDI's EQMod"]
+    night --> guide["phd2.py: PHD2 guides"] --> eqmod
+    night --> focus["focus.py, ekos.py: Ekos focuses"] --> indidev["INDI: focuser, and the camera while it focuses"]
     camera --> backends["altair.py, indi.py, alpaca.py, keeper.py, or simulator.py"]
     camera --> frames["frames/ raw files"]
     frames --> stacking["stacking.py: calibrate, judge, align, stack"]
-    stacking --> pictures["restack.py, process.py; picture.py on the desktop"]
+    stacking --> pictures["restack.py, process.py; picture.py (Siril) on the desktop"]
     stacking --> science["depth.py, difference.py, vet.py, candidates.py"]
     science --> tell["notify.py, report.py: a person decides"]
 ```
 
-A picture of the main routes, not of every import.
+A picture of the main routes, not of every import. Ekos's slewing, polar
+alignment and capture (`ekosmount.py`, `ekospolar.py`, `ekoscapture.py`) are
+left out, as a night does not run on them yet.
+
+## The shape of it: where it is going
+
+**Intended, not built.** What has moved, what each move waits for and what
+is removed after it are in the
+[roadmap](roadmap.md#handing-work-to-established-software), which is the one
+list; how far each has been shown is in [Validation](validation.md).
+
+```mermaid
+flowchart TD
+    who["Person or AI agent: the objective"] --> ty
+    subgraph ty["TelescopeYoke"]
+        plan["what to observe, and when to change it"]
+        safe["limits, motion lock, one mover"]
+        watch["sky, rain, quality of the frames"]
+        science["patrols, photometry, vetting, records"]
+    end
+    plan --> safe --> ekos["KStars/Ekos: slew, centre, align, focus,<br>capture, filters, imaging steps"]
+    ekos --> indi["INDI: one driver for each device, all night"]
+    phd2["PHD2: guiding"] --> indi
+    ekos --> phd2
+    ekos --> frames["finished frames"]
+    frames --> watch --> plan
+    frames --> science
+    frames --> siril["Siril: pictures"]
+```
+
+The open question is the mount. PHD2, Ekos and other INDI clients do not pass
+through `Mount.may_move`, so Ekos is not given the mount for the night until
+every limit is shown held whichever program asks
+([the limits, one by one](roadmap.md#handing-work-to-established-software)).
+What KStars or INDI lack for this is
+[written for them](../README.md#kstars-and-indi), not kept here.
 
 ## I want to understand...
 

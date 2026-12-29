@@ -17,6 +17,10 @@ alignment, a garden with a house in the way: each is **measured instead of
 assumed**, then corrected or planned around. An AI coding agent can run the
 night with it, while ordinary code, not the AI, decides what may move.
 
+It is not another KStars. PHD2 guides, Ekos focuses and Siril makes the
+pictures; more of the telescope's running is [moving to Ekos](#built-on-established-software),
+and what KStars and INDI lack is [written for them and offered to them](#kstars-and-indi).
+
 **In real use:** 10,025 frames kept, 51.4 hours of exposure, over 30 observing
 nights from 3 October to 20 December 2026 (`./ty stats`).
 
@@ -196,9 +200,47 @@ that already do a job well.
 | Rain nowcast | pySTEPS on Met Office radar | 18 December |
 | Skyline panorama | Hugin | 21 December |
 
+**Moving to Ekos, and not there yet.** A night's pictures are still taken by
+TelescopeYoke's own code (`shoot.py`, `schedule.py`):
+
+| Job | How far Ekos has got here |
+|---|---|
+| Slewing and centring | *Partly:* one target centred on the sky, a short slew (26 December); not yet how a night does it |
+| Polar alignment | *Partly:* the mount aligned by Ekos's figures on 28 December, two checks by our own plate solving within 1.5'; one night |
+| Exposures and filters | *Hardware:* four short frames, camera warm, indoors; no night's imaging |
+| Meridian flips | *Simulated* |
+| Running the imaging steps (Ekos Scheduler) | not started |
+
+Our code for each is removed once Ekos has done the job on this telescope, as
+our own guider and autofocus were.
+
 What is its own: deciding what to observe, the safety limits, the records,
 the measuring of the rig, and the search for new objects.
 [What goes to whom, and why](docs/roadmap.md#handing-work-to-established-software).
+
+<a id="kstars-and-indi"></a>
+
+### Written for KStars and INDI
+
+Where those programs lack something this telescope needed, it is written in
+their code, to their rules, tested here, and offered to them when it is ready. **None of it is in a released KStars or INDI yet.** As of
+29 December 2026:
+
+| What | For | Where it stands |
+|---|---|---|
+| Polar error and star size said aloud, for aligning and focusing by hand ([films and figures](docs/results.md#focus-and-polar-alignment-by-ear-28-december-2026)) | KStars | [offered](https://invent.kde.org/education/kstars/-/merge_requests/1935), with [its manual page](https://invent.kde.org/documentation/kstars-docs-kde-org/-/merge_requests/38); waiting for review |
+| A mount stopped during a guide pulse stays stopped | INDI's EQMod | [offered](https://github.com/indilib/indi-3rdparty/pull/1455); waiting for review |
+| EQMod's own tests wait for the setting they read | INDI's EQMod | [offered](https://github.com/indilib/indi-3rdparty/pull/1456); waiting for review |
+| True Home: the mount's home found from the stars and set | KStars | tried on the sky; its last runs are owed |
+| "This is home" button | INDI's EQMod | tried on the mount; not yet offered |
+| Which polar bolt to turn, and how far, learned from the mount | KStars | up-down bolts learned once, left-right not yet |
+| Polar alignment not misled by the mount's own creep | KStars | simulated |
+| Autofocus that waits for cloud to pass | KStars | written; not yet tried |
+| Two faults of KStars's own: the southern correction triangle, and a correction that never times out | KStars | mended, tested on simulators |
+
+[What each does and has shown](docs/development/bolt-guide.md) ·
+[what is still to be tested](docs/development/ekos-sky-test.md) ·
+[how a piece is made ready](docs/development/offering-to-kstars.md)
 
 <a id="quick-start"></a>
 
