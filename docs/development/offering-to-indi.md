@@ -7,6 +7,8 @@ rules and they change: read them again before offering anything (<https://github
 ## Before anything is offered
 - [ ] **Their open requests and issues for the same files, read on the day the work starts and again on the day it is sent.** On 29 December
       INDI's own request 1458 had two of our four guide pulse faults mended before we began, and we found it only at the end.
+- [ ] **A driver's change is also built and tested on INDI's core from master**, as their automatic checks do, and INDI's own driver on it still shows the fault. Their core's
+      requests and issues (`indi`) are read as well as the driver's (`indi-3rdparty`).
 - [ ] A table of every rule in their documents against the change: PASS, FAIL, NOT APPLICABLE or UNVERIFIED, each with its evidence, and nothing missing
       counted as a pass. Kept with the text, patches, runs and device logs in the private review repository, `indi-requests/DATE/`
       (`compliance.md` of 29 December is the pattern).
@@ -82,10 +84,13 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
   master of that day, local, **not sent**:
   - `end-guide-pulses` (`19300dfe`): a pulse's timer outlives tracking turned off, a second pulse on its axis, or a new connection, and RA starts again, reported as not tracking; in a goto it stops Dec on its
     way (11 s in place of 7). C4b passed on the real mount, 29 December: RA ran on 477 counts in ten seconds on INDI's own, 0 with the change. The owner heard the same. **INDI's own open request
-    [1458](https://github.com/indilib/indi-3rdparty/pull/1458) had tracking off and the goto first**, so what is offered is `overlapping-guide-pulses` (`92d6cedb`): the second pulse and the new
+    [1458](https://github.com/indilib/indi-3rdparty/pull/1458) had tracking off and the goto first**, so what is offered is `overlapping-guide-pulses` (`669c9e8f`; `92d6cedb` and the serial port search turned off in two older tests, the same build): the second pulse and the new
     connection only. Both fail on INDI's code and on 1458, and pass with it; five drivers, no warnings. A pulse under 100 ms has no timer, and changes nothing: tried in nine orders, PPEC on. Owed: C4d of [the outstanding tests](ekos-sky-test.md), then the owner's go.
-  - `tracking-while-parking` (`573b43ea`): tracking turned on while parking gives up the parking, says it tracks and stands still. While finding home, that or a press of a direction button gives up the search, and an axis
-    slewing to its sensor goes on until an abort. Both refused now. A direction button let go while parking also gave the park up, though its press was refused, and so did tracking turned off just after Park or its rate changed on a short way home: all mended by `573b43ea`, and owed on the mount (C4e). Finding home has a test of its own, on a fake controller. Finding home is not tried on a real mount: this one has no home sensors. C4c of [the outstanding tests](ekos-sky-test.md) passed on the mount, 29 December; five drivers build without a warning. It, `overlapping-guide-pulses` and 1458 merge cleanly, and all five tests pass on the three together. Owed: the owner's go.
+  - `tracking-while-parking` (`573b43ea`): **dropped, 29 December, not needed.** On INDI 2.2.6 tracking turned on or off, a change of rate, or a direction button let go gives up a park. INDI's core has refused
+    them all while parking since 25 December (`067a24102`, not in a release yet), and INDI's own driver built on that core parks in all eight of our cases. We found it only at the end: the day's look at their
+    requests was in `indi-3rdparty`, and this was in `indi`. C4c had passed on the mount by then.
+  - `find-home-interrupted` (`940edc73`): what the core does not cover. Tracking turned on, or a direction button, while finding home gives up the search, and an axis slewing to its sensor goes on until an abort.
+    Tried on a fake controller only: this mount has no home sensors, so it is to be a report to INDI and not a change, on the owner's go.
   - Left alone: a hand move on Dec that began during a Dec pulse stops when the pulse ends (press again). A goto or a change of tracking rate during another movement ends where it should. A pulse can not start unless the mount tracks.
 
 "This is home" is on that master too, for when its turn comes: `set-home-next` (`b400094b`, 1.9), all four tests pass.
