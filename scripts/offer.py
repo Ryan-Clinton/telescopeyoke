@@ -6,6 +6,7 @@
     ./ty offer matrix NAME [--fill < answers.json]     the project's checklist, each line to be answered with its evidence
     ./ty offer proof NAME tests --says "..." FILE...   also: rules, without, hardware, video, review
     ./ty offer proof NAME hardware --not-needed "why"
+    ./ty offer proof NAME dependencies --on indilib/indi@COMMIT --says "still at fault there without ours" FILE
     ./ty offer others NAME                 their requests, open or merged of late, that touch the same files
     ./ty offer others NAME --answer 1458 --says "what it covers, what of ours is left, how it is credited"
     ./ty offer check NAME                  what still stops it; nothing is sent
@@ -15,7 +16,8 @@
     ./ty offer outcome NAME merged --url URL --why "..."      ./ty offer list [--markdown]
 
 `send` searches their requests again by itself, and stops at one that has not
-been answered or has changed since it was.
+been answered or has changed since it was. So it does at what the projects it
+builds on (`dependencies`) have added since the fault was last tried on them.
 
 Every proof is tied to the code it was made with: the tests to the commit, the
 rest to the change itself (git's patch-id, which a rebase alone does not alter).
@@ -49,9 +51,9 @@ GENERAL = "offering-upstream.md"
 OF_PROJECT = {"indilib": "offering-to-indi.md", "education/kstars": "offering-to-kstars.md",
               "documentation/kstars-docs-kde-org": "offering-to-kstars.md"}
 RULES = ("AGENTS.md", "CONTRIBUTING.md", ".github/PULL_REQUEST_TEMPLATE.md", ".github/pull_request_template.md")
-PROOFS = ("rules", "tests", "without", "hardware", "video", "review")
+PROOFS = ("rules", "tests", "without", "dependencies", "hardware", "video", "review")
 NEEDED = {"code": PROOFS, "docs": ("rules", "review"), "words": ()}
-MAY_BE_WAIVED = ("hardware", "video", "rules")
+MAY_BE_WAIVED = ("dependencies", "hardware", "video", "rules")
 ANSWERS = ("met", "not applicable", "excepted")
 OUTCOMES = ("sent", "changes asked", "merged", "released", "declined", "withdrawn")
 WINDOW = datetime.timedelta(minutes=30)
@@ -292,8 +294,36 @@ def fresh(state, at):
     return state in ("open", "opened") or now() - datetime.datetime.fromisoformat(at) < LATELY
 
 
+def since(repo, commit):
+    """(full number of `commit`, the newest on their main branch, titles of what came between), from GitHub."""
+    done = subprocess.run(["gh", "api", f"repos/{repo}/compare/{commit}...HEAD?per_page=100"], capture_output=True, text=True, timeout=60)
+    if done.returncode:
+        raise Refused(f"{repo} at {commit[:9]} could not be read: {done.stderr.strip()[:200]}")
+    d = json.loads(done.stdout)
+    if d["status"] not in ("ahead", "identical"):
+        raise Refused(f"{commit[:9]} is not on {repo}'s main branch: try the fault on theirs as it is, without our changes")
+    full = d["base_commit"]["sha"]
+    if d["status"] == "identical":
+        return full, full, []
+    if d["total_commits"] > len(d["commits"]):
+        raise Refused(f"{repo} has {d['total_commits']} commits since {commit[:9]}: too many to read through, try the fault on its newest")
+    return full, d["commits"][-1]["sha"], [f"{c['sha'][:9]} {c['commit']['message'].splitlines()[0]}" for c in d["commits"]]
+
+
+def beneath(offer):
+    """The projects this one builds on that have moved since the fault was tried on them: a mend there may be in any file."""
+    out = []
+    for repo, commit in offer.get("proofs", {}).get("dependencies", {}).get("on", {}).items():
+        _, newest, titles = since(repo, commit)
+        if titles:
+            out.append({"number": repo, "title": f"new since {commit[:9]}", "head": newest, "url": f"https://github.com/{repo}/compare/{commit}...{newest}",
+                        "who": repo.split("/")[0], "commits": titles})
+    return out
+
+
 def others(offer):
-    """Those of them that touch the files this offer changes, but for its own request and the lists everyone adds to."""
+    """Those of them that touch the files this offer changes, but for its own request and the lists everyone adds to;
+    then what is new in the projects it builds on."""
     commit = head(offer)
     files = set(git(offer, "diff", "--name-only", git(offer, "merge-base", base(offer), commit), commit).splitlines())
     files = {f for f in files if not SHARED.search(f)}
@@ -301,7 +331,7 @@ def others(offer):
     own = [m.lower() for m in owner()]
     return [{**r, "files": sorted(files & set(r["files"]))} for r in requests(offer["to"]) if files & set(r["files"]) and
             fresh(r["state"], r["at"]) and r["url"] not in sent and r["head"] != commit and
-            not (r["branch"] == offer["branch"] and r["who"].lower() in own)]
+            not (r["branch"] == offer["branch"] and r["who"].lower() in own)] + beneath(offer)
 
 
 def unanswered(offer, found):
@@ -310,6 +340,8 @@ def unanswered(offer, found):
 
 
 def told(r):
+    if "commits" in r:
+        return f"{r['number']}, which it builds on, {r['title']}  {r['url']}\n      " + "\n      ".join(r["commits"])
     return f"{r['number']} ({r['state']}, {r['who']}, {r['at'][:10]}): {r['title']}  {r['url']}\n      also changes {', '.join(r['files'][:4])}"
 
 
@@ -382,7 +414,7 @@ def send(name, words, browser):
     if offer["kind"] != "words":
         left = unanswered(offer, others(offer))
         if left:
-            raise Refused("not sent: others have worked on the same files. Read each, keep only what is still ours, credit theirs, then\n"
+            raise Refused("not sent: others have worked on the same files, or on what it builds on. Read each, keep only what is still ours, credit theirs, then\n"
                           f"./ty offer others {name} --answer NUMBER --says ...\n  - " + "\n  - ".join(map(told, left)))
     if browser:
         until = (now() + WINDOW).isoformat(timespec="seconds")
@@ -443,6 +475,7 @@ def main():
     p.add_argument("--by", help="review: who made it")
     p.add_argument("--tested", help="the commit it was made with, if not the branch as it is")
     p.add_argument("--differs", help="how that commit differs, and why it still counts")
+    p.add_argument("--on", action="append", metavar="OWNER/REPO@COMMIT", help="dependencies: what it builds on, and the commit of it the fault was tried on")
     p.add_argument("--not-needed", metavar="WHY")
     p = sub.add_parser("others", help="their requests on the same files")
     p.add_argument("name")
@@ -548,6 +581,11 @@ def run(a, command):
             if not a.by:
                 raise Refused("--by whom: never the session that wrote the change")
             proof.update(by=a.by, text=sha(offer["body"]))
+        if a.what == "dependencies" and not a.not_needed:
+            on = [re.fullmatch(r"([\w.-]+/[\w.-]+)@([0-9a-f]{7,40})", x) for x in a.on or []]
+            if not on or not all(on):
+                raise Refused("--on OWNER/REPO@COMMIT for each project on GitHub it builds on: the commit of theirs the fault was tried on")
+            proof["on"] = {m[1]: since(m[1], m[2])[0] for m in on}
         if a.what in ("tests", "without") and tested != now_is:
             raise Refused(f"run them on the branch as it is, {now_is[:9]}")
         if tested != now_is and patch(offer, tested) != patch(offer, now_is):

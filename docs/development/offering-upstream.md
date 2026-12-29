@@ -15,6 +15,8 @@ The lines here and on the project's page are the checklist `./ty offer matrix` a
       by the code it is in.
 - [ ] The same was searched again just before it goes out. What someone else has mended is taken out of ours, what is left stands by itself, with its
       own test, and their work is named in the text.
+- [ ] The projects the change builds on were searched too (for a driver, INDI's core; for KStars, INDI and StellarSolver), what is merged but not
+      released above all, and the fault was seen again on the newest of each, without our change.
 - [ ] The fault was reproduced on their code without the change, and the cause is shown, not supposed.
 - [ ] What a person saw or heard is given as theirs, with when; what an instrument or a log says is given as that; what is inferred is called so.
 - [ ] What was not tested is said, by name: models, platforms, conditions.
@@ -31,6 +33,7 @@ there is none, say why.
     ./ty offer new NAME --to indilib/indi-3rdparty --repo CLONE --branch B --title "..." --body FILE
     ./ty offer matrix NAME > cache/NAME.json        fill it in, then: ./ty offer matrix NAME --fill < cache/NAME.json
     ./ty offer proof NAME tests --says "..." FILE   and rules, without, hardware, video, review
+    ./ty offer proof NAME dependencies --on indilib/indi@COMMIT --says "..." FILE
     ./ty offer others NAME                          their requests on the same files; each is answered (--answer NUMBER --says "...")
     ./ty offer check NAME                           what still stops it
     ./ty offer go NAME --words "what the owner typed"
@@ -38,7 +41,7 @@ there is none, say why.
     ./ty offer send NAME -- gh pr create -R indilib/indi-3rdparty --head ACCOUNT:B --title "..." --body-file FILE
     ./ty offer outcome NAME sent --url ...          later: changes asked, merged, released, declined, withdrawn
 
-- `without` is the new test seen to fail with the change taken out. `rules`, `hardware` and `video` can be `--not-needed "why"`; the others can't.
+- `without` is the new test seen to fail with the change taken out. `dependencies`, `rules`, `hardware` and `video` can be `--not-needed "why"`; the others can't.
 - **Tests belong to a commit; the rest belong to the change.** A rebase alone asks for the tests again. An edit asks for everything again. A hardware
   test made with a slightly different build (a version number, say) counts only with `--tested COMMIT --differs "how, and why it still counts"`.
 - **The owner's go** is looked for in what they typed on this computer after the offer was begun. Text they pasted doesn't count, nor what another
@@ -48,6 +51,10 @@ there is none, say why.
   a file ours does, the lists every change adds a line to left out (`CMakeLists.txt`, `kstars.kcfg`). One not answered, or changed since it was, stops it. It can't see the same fault mended in another file, nor an issue: that
   is the search by symptom, on the checklist. On 29 December 2026 INDI's lead developer had, at 08:20 UT, offered two of the four mends in our
   `end-guide-pulses` ([1458](https://github.com/indilib/indi-3rdparty/pull/1458)), and nothing of ours said so.
+- **`dependencies` is the fault run once on the newest of each project ours builds on**, the commit named. A mend there can be in any file, so files are
+  not compared: `others` lists every commit since the one tried, `send` stops while there are any not answered (`--answer OWNER/REPO --says "..."`),
+  and a new one there asks again. On 29 December 2026 our `tracking-while-parking` for `indi-3rdparty` turned out to be mended already in INDI's
+  core (`067a24102`, 25 December, not in a release).
 - `--kind docs` needs the rules, the checklist and the review. `--kind words` (an issue, a comment, a listing) needs the go for those very words.
 - KStars's form is filled in the browser: `./ty offer send NAME --browser` runs the same check and opens it for 30 minutes.
 - An exception is `excepted` in the checklist, with the address where the project's maintainer agreed to it.
@@ -63,8 +70,9 @@ there is none, say why.
 | The project's new-request, new-issue, private-report and edit pages in Claude in Chrome | Refused until `--browser` has opened that project |
 | A checklist line unanswered, evidence missing or altered, tests on another commit, a review of other text, no go | Refused by `offer.py` |
 | Someone else's request on the same files, not answered or changed since | Refused by `offer.py` at sending |
+| Commits in a project it builds on, newer than the one the fault was tried on and not answered | Refused by `offer.py` at sending, for the projects named |
 | Another branch, title, text or project than was checked | Refused by `offer.py`, which asks the fork what it holds |
-| That the evidence is true, the reviewer independent, the go meant for this | Judgement. A record can be filled in falsely |
+| That every project it builds on was named, the evidence is true, the reviewer independent, the go meant for this | Judgement. A record can be filled in falsely |
 
 **It does not see:** what a script file or a Python program sends; email; a comment typed into a page that is already open, or a button pressed on one;
 a session started in another folder, which has none of this project's hooks; a person at the keyboard. GitHub can't close these: the sign-in

@@ -49,6 +49,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(offer, "PAGES", pages)
     monkeypatch.setattr(offer, "TRANSCRIPTS", tmp_path / "said")
     monkeypatch.setattr(offer, "requests", lambda to: [])
+    monkeypatch.setattr(offer, "since", lambda repo, commit: (commit.ljust(40, "0"), commit.ljust(40, "0"), []))
     monkeypatch.setattr(guard, "PROJECT", tmp_path)
     monkeypatch.chdir(ours)
     offer.BOOK.mkdir(parents=True)
@@ -87,7 +88,7 @@ def prove(world, run, without=()):
         assert run("matrix", "fix", "--fill", given=json.dumps(lines))[0] == 0
     for what in offer.PROOFS:
         if what not in without:
-            code, out = run("proof", "fix", what, log, "--says", "seen", *(["--by", "a checker"] if what == "review" else []))
+            code, out = run("proof", "fix", what, log, "--says", "seen", *{"review": ["--by", "a checker"], "dependencies": ["--on", "them/core@abcdef1"]}.get(what, []))
             assert code == 0, out
 
 
@@ -213,6 +214,37 @@ def test_anothers_work_on_the_same_file_stops_it_when_sent(world, run, monkeypat
         assert run("send", "fix", "--browser")[0] == 0, passes
     there[0] = theirs(state="merged", number=8)
     assert run("send", "fix", "--browser")[0] == 1
+
+
+def test_what_it_builds_on_moving_stops_it_when_sent(world, run, monkeypatch):
+    log = world / "log.txt"
+    for on in ([], ["--on", "them/core"], ["--on", "them/core@master"]):
+        assert run("proof", "fix", "dependencies", log, "--says", "seen", *on)[0] == 1
+    ready(world, run)
+    assert run("send", "fix", "--browser")[0] == 0
+    newest = ["b" * 40]
+    monkeypatch.setattr(offer, "since", lambda repo, commit: (commit, newest[0], ["bbbbbbbbb mended in another file"]))
+    code, out = run("send", "fix", "--browser")
+    assert code == 1 and "them/core, which it builds on" in out and "mended in another file" in out
+    assert run("others", "fix", "--answer", "them/core", "--says", "another fault")[0] == 0
+    assert run("send", "fix", "--browser")[0] == 0
+    newest[0] = "c" * 40
+    assert run("send", "fix", "--browser")[0] == 1
+    assert run("proof", "fix", "dependencies", "--not-needed", "it builds on nothing")[0] == 0
+    assert run("send", "fix", "--browser")[0] == 0
+
+
+def test_a_commit_that_is_not_theirs_is_no_dependency(monkeypatch):
+    def github(status, total=1):
+        said = json.dumps({"status": status, "total_commits": total, "base_commit": {"sha": "a" * 40},
+                           "commits": [{"sha": "b" * 40, "commit": {"message": "mend\n\nmore"}}]})
+        monkeypatch.setattr(offer.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, said, ""))
+    github("ahead")
+    assert offer.since("them/core", "aaaaaaa") == ("a" * 40, "b" * 40, ["bbbbbbbbb mend"])
+    for bad in (("diverged",), ("behind",), ("ahead", 300)):
+        github(*bad)
+        with pytest.raises(offer.Refused):
+            offer.since("them/core", "aaaaaaa")
 
 
 def test_words_need_a_go_for_those_words(world, run):
