@@ -42,11 +42,6 @@ def test_our_steps_become_jobs_and_what_is_not_ekos_work_stays_ours():
     assert jobs[0]["guide"] and jobs[0]["focus"] and not jobs[1]["guide"] and not jobs[1]["focus"]
 
 
-def test_values_as_gdbus_prints_them():
-    assert es.value("(<2>,)") == 2 and es.value("(<(2,)>,)") == (2,)
-    assert es.value("""(<'[{"name":"it\\'s"}]'>,)""") == '[{"name":"it\'s"}]' and es.value("(<@as []>,)") == []
-
-
 @pytest.fixture
 def ekos(monkeypatch):
     """The Scheduler as far as Night sees it."""
@@ -56,7 +51,7 @@ def ekos(monkeypatch):
         def call(self, method, *args):
             self.said.append(method)
             self.state = {"start": es.RUNNING, "stop": es.IDLE}.get(method, self.state)
-            return "(true,)"
+            return True
     fake = Fake()
     monkeypatch.setattr(es, "call", fake.call)
     monkeypatch.setattr(es, "status", lambda: fake.state)
@@ -191,3 +186,16 @@ def test_a_stop_that_comes_while_the_list_is_given_leaves_it_stopped(tmp_path, e
     monkeypatch.setattr(es, "call", call)
     assert not night.submit() and ekos.state == es.IDLE
     assert ("start" in ekos.said) == (when == "start")
+
+
+def test_a_night_is_stopped_by_command_with_no_kstars_open(tmp_path, monkeypatch, capsys):
+    """And none is opened for it: D-Bus would start one for a call to its name."""
+    (tmp_path / "night.json").write_text("{}")
+
+    def absent():
+        assert es.mark(tmp_path).exists()           # the word is kept before Ekos is asked
+        raise es.ekos.Absent("KStars is not open")
+    monkeypatch.setattr(es.ekos, "owner", absent)
+    monkeypatch.setattr(es.sys, "argv", ["ekosscheduler.py", "stop", str(tmp_path)])
+    es.main()
+    assert "stopped" in capsys.readouterr().out

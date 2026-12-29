@@ -93,7 +93,7 @@ class CameraLock:
     again inside one command keeps it, and so does opening a second
     camera object in the same command: the lock is between commands."""
 
-    def __init__(self, path=None, command=None):
+    def __init__(self, path=None, command=None, what="The camera"):
         self.path = path or PATH
         self.held = False
         shared = _HELD.get(self.path)
@@ -109,7 +109,7 @@ class CameraLock:
             who = (f"process {found[0]} ({found[1]})" if found and _alive(found[0])
                    else "another command")
             raise Refusal("CAMERA_BUSY",
-                          f"The camera is in use by {who}. Only one command can have it: "
+                          f"{what} is in use by {who}. Only one command can have it: "
                           "let that one finish, or stop it, then try again.")
         handle.seek(0)
         handle.truncate()

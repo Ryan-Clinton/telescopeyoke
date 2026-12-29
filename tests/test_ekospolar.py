@@ -89,3 +89,27 @@ def test_what_a_wrapper_started_is_found_and_told_from_a_number_used_again():
     assert len(found) == 2 and found[0][0] == shell.pid and all(ekospolar.started(pid) == began for pid, began in found)
     shell.wait()
     assert all(ekospolar.started(pid) is None for pid, _ in found)
+
+
+def test_a_kstars_that_is_not_ours_is_never_asked_to_quit(monkeypatch):
+    """Ours finds one open already and leaves: what is on the bus then is a person's."""
+    import subprocess
+    asked = []
+    monkeypatch.setattr(ekospolar.ekos, "close_ekos", lambda: asked.append(1))
+    for command, times in (("true", 0), ("sleep 1", 1)):
+        one = ekospolar.Kstars.__new__(ekospolar.Kstars)
+        one.kstars = subprocess.Popen(["sh", "-c", command])
+        if not times:
+            one.kstars.wait()
+        one.close()
+        assert len(asked) == times
+
+
+def test_the_seal_has_its_own_processes(monkeypatch, tmp_path):
+    """Ekos ends every indiserver it can see: on 29 December 2026, the real camera's, as it cooled."""
+    import types
+    asked = []
+    monkeypatch.setattr(ekospolar.subprocess, "run", lambda command, **k: asked.append(command) or types.SimpleNamespace(returncode=0))
+    ekospolar.sealed([], home=tmp_path)
+    before_the_shell = asked[0][:asked[0].index("sh")]
+    assert {"-rn", "--pid", "--fork", "--mount-proc", "--kill-child"} <= set(before_the_shell)

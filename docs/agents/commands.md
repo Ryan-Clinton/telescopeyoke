@@ -301,7 +301,7 @@ opens the Nano's own port, so only with the server stopped. `build`, `flash`
 and `setup` put myFocuserPro2 on a Nano: done once, not troubleshooting.
 `ekos.py focus` is the same hand-over and Ekos run as `focus.py --auto`, with Ekos's settings to choose
 (`--step`, `--exposure`...), and without keeping the filter's focus. Each hand-over watches the camera's first 20 s on INDI
-and keeps them (`cache/indi-connect.json`); a cooler on, or a sensor falling, and the camera is let go. `ekos.py stop` closes KStars.
+and keeps them (`cache/indi-connect.json`); a cooler on, or a sensor falling, and the camera is let go. `ekos.py stop` closes the KStars that focuses, whichever command has it; one command has it at a time, and another is refused and told which.
 
 `ekoscapture.py sim` runs an Ekos sequence on simulators, stops it and goes on with it (under a minute);
 `bench` does the same on the 183M indoors, cap on, the INDI service running. Neither moves anything.

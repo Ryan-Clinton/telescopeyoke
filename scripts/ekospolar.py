@@ -36,9 +36,9 @@ import urllib.request
 from pathlib import Path
 
 import config
+import ekos
 
-APP = "org.kde.kstars"
-BUS = ["gdbus", "call", "--session", "-d", APP]
+APP = ekos.APP
 PORT = 3000                     # KStars's own "offline server" address
 HOME = config.DATA / "cache" / "ekospolar-sim"
 INDEXES = range(4108, 4113)     # astrometry.net's, for the simulated 76' field
@@ -219,11 +219,6 @@ def measure(live, move, settings, say=print, timeout=180, step=STEP, meanwhile=N
 
 # --- the simulator --------------------------------------------------------
 
-def call(path, method, *args):
-    done = subprocess.run([*BUS, "-o", path, "-m", method, *args], capture_output=True, text=True, timeout=40)
-    return done.stdout.strip() if done.returncode == 0 else None
-
-
 def prepare(site, home=HOME):
     """The simulator's own home: KStars's settings, and the star indexes its solver needs."""
     app = home / ".var/app" / APP
@@ -249,7 +244,10 @@ def prepare(site, home=HOME):
 
 
 def sealed(argv, script=Path(__file__).resolve(), home=HOME):
-    """This command (or `script`) again, with a network of its own (loopback only), its own D-Bus and home."""
+    """This command (or `script`) again, with a network of its own (loopback only), its own processes, D-Bus and home.
+
+    Its own processes, as Ekos runs `pkill indiserver` when it starts a profile and finds one: a KStars that was not Flatpak's,
+    sealed in all but that, ended the real camera's server twice as it cooled (29 December 2026)."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_") or k == "XDG_RUNTIME_DIR"}
     env.update(FLATPAK_USER_DIR=str(Path.home() / ".local/share/flatpak"), HOME=str(home), TY_POLAR_SEALED="1")
     # The bus goes with the seal too: a stopped run left its dbus-daemon, and what that had started (28 December 2026).
@@ -261,7 +259,7 @@ def sealed(argv, script=Path(__file__).resolve(), home=HOME):
     # A job is stopped by a signal to this process alone: PR_SET_PDEATHSIG takes the seal with it, and
     # what is inside sets the same to close its KStars and servers (they outlived every stop until 26 December 2026).
     libc = ctypes.CDLL(None)
-    return subprocess.run(["unshare", "-rn", "--kill-child", "sh", "-c", inside, "sh", sys.executable,
+    return subprocess.run(["unshare", "-rn", "--pid", "--fork", "--mount-proc", "--kill-child", "sh", "-c", inside, "sh", sys.executable,
                            str(script), *argv], env=env, preexec_fn=lambda: libc.prctl(1, signal.SIGKILL)).returncode
 
 
@@ -273,14 +271,6 @@ def keep_log(home, most=10):
         log.rename(home / time.strftime("kstars-%Y%m%d-%H%M%S.log", time.localtime(log.stat().st_mtime)))
     for old in sorted(home.glob("kstars-*.log"))[:-most]:
         old.unlink()
-
-
-def on_the_bus():
-    """Whether a KStars has its name on the bus. Asked before anything is said to it: a call to a name nobody has makes D-Bus start the
-    installed KStars, and ours, coming up a moment later, finds that one and leaves (28 December 2026, twice)."""
-    said = subprocess.run(["gdbus", "call", "--session", "-d", "org.freedesktop.DBus", "-o", "/org/freedesktop/DBus", "-m",
-                           "org.freedesktop.DBus.NameHasOwner", APP], capture_output=True, text=True, timeout=10).stdout
-    return said.strip() == "(true,)"
 
 
 def started(pid):
@@ -313,16 +303,12 @@ class Kstars:
         with open(home / "kstars.log", "w") as log:
             self.kstars = subprocess.Popen(command, stdout=log, stderr=log)
         try:
-            self._until(lambda: on_the_bus() or None, 60, "KStars")
-            # It answers (false,) from the first second, before it has the action.
-            self._until(lambda: call("/KStars", "org.kde.KMainWindow.activateAction", "show_ekos") == "(true,)" or None,
-                        60, "KStars")
-            self._until(lambda: call("/KStars/Ekos", "org.kde.kstars.Ekos.setEkosLiveUser", "ty", "ty"), 20, "Ekos")
-            call("/KStars/Ekos", "org.kde.kstars.Ekos.setEkosLiveConnected", "true")
+            ekos.open_ekos(self.kstars)
+            ekos.ask("Ekos", "setEkosLiveUser", "ty", "ty")
+            ekos.ask("Ekos", "setEkosLiveConnected", "true")
             self.live.linked()
             say("  KStars is signed in to our server")
-            call("/KStars/Ekos", "org.kde.kstars.Ekos.setProfile", profile)
-            call("/KStars/Ekos", "org.kde.kstars.Ekos.start")
+            ekos.connect(profile)
             self.live.wait(polar("enabled"), 60, what="its polar alignment ready")
         except BaseException:
             self.close()
@@ -330,12 +316,10 @@ class Kstars:
 
     def close(self):
         ours = below(self.kstars.pid)   # before the first of them goes: the wrapper's end leaves KStars and its servers
-        try:
-            if on_the_bus():
-                call("/KStars", "org.kde.KMainWindow.activateAction", "quit")
-                self.kstars.wait(15)
-        except subprocess.TimeoutExpired:
-            pass
+        if self.kstars.poll() is None:  # ours gone, the one on the bus is somebody else's
+            ekos.close_ekos()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            self.kstars.wait(15)
         for how in (signal.SIGTERM, signal.SIGKILL):
             ours = [(pid, began) for pid, began in ours if started(pid) == began]
             for pid, _ in ours:
@@ -343,15 +327,6 @@ class Kstars:
                     os.kill(pid, how)
             if ours:
                 time.sleep(3)
-
-    def _until(self, test, timeout, what):
-        end = time.monotonic() + timeout
-        while test() is None:
-            if self.kstars.poll() is not None:
-                raise RuntimeError(f"KStars stopped by itself (exit code {self.kstars.returncode}): see its kstars.log")
-            if time.monotonic() > end:
-                raise TimeoutError(f"{what} did not come up in {timeout} s")
-            time.sleep(0.5)
 
 
 class Simulated(Kstars):

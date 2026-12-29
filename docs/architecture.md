@@ -119,6 +119,50 @@ every limit is shown held whichever program asks
 What KStars or INDI lack for this is
 [written for them](../README.md#kstars-and-indi), not kept here.
 
+## The way into Ekos
+
+**TelescopeYoke decides what should happen, Ekos carries it out, INDI speaks to the equipment, PHD2 guides.**
+Every script asks Ekos through `ekos.py`, and the modules above it each know one part of Ekos. Nothing else
+speaks to KStars over D-Bus (`tests/test_ekos.py` fails if a script does).
+
+| Asked of Ekos | Through | On the real telescope |
+|---|---|---|
+| Any method or property of a module, its log, its signals | `ekos.ask`, `get`, `log`, `heard`: Python's own values back, and an error for no answer, never a "no" or a zero | in use |
+| KStars opened, an equipment profile chosen, closed | `ekos.open_ekos`, `connect`, `close_ekos` | in use |
+| The session on the real devices, one command's at a time | `ekos.start`, `stop` | in use, for focusing |
+| The cooled camera handed over and taken back | `ekos.with_camera` | in use, for focusing |
+| Autofocus | `ekos.focus` | in use |
+| Slew and centring, polar alignment, true home | `ekosmount.py`, by the person or agent at the time | used, not by the night's schedule |
+| Frames, calibration frames, a sequence stopped and gone on with | `ekoscapture.py` | simulators; four warm frames on the 183M |
+| A night's targets: given, changed, stopped, taken up again | `ekosscheduler.py` | simulators only |
+
+Polar alignment is the one thing not on D-Bus in KStars, so `ekospolar.Live` answers as KStars's own remote app does.
+
+**What holds for every one of them:**
+- A closed KStars is never opened by asking it something. D-Bus starts the installed one for a call to its name, so
+  calls go to the address of the one that is open (`ekos.Absent` when none is).
+- One command has the real Ekos at a time (`cache/ekos/ekos.lock`, the camera's own kind of lock, gone with the command
+  however it ends). Another is refused, told who has it, and can neither take that KStars for its own nor close it.
+- A stop comes before going on. `./ty ekos stop` closes it whoever has it, and a focus then ends at once with the focuser's
+  place unknown; a sequence stopped in Ekos stays stopped (`ekoscapture.take`); a night stopped stays so, in every session,
+  until `clear` ([Scheduler](roadmap.md#ekos-scheduler-on-simulators)).
+- A pretend run has a network, D-Bus, home and processes of its own (`ekospolar.sealed`). Ekos ends every `indiserver` it can
+  see as it starts a profile, the real camera's with it (29 December 2026, twice, as it
+  cooled): a trial KStars is Flatpak's or runs in that seal, never the installed one beside a camera in use.
+- What the KStars that is open cannot do is said (`ekos.Unsupported`), as is a profile it has not got.
+- Nothing here sets the cooler, and none of the mount's limits have moved: see the open question above.
+
+**Which KStars:** focusing works with KDE's 3.8 package, or the distribution's 3.6.2 (`[focuser] ekos = "system"`). Capture,
+the Scheduler and PHD2 through them are tried on 3.8.6 as released. The bolt guide and true home need our own build, as they
+are offered to KStars and not in it yet; `ekosmount.py goto` runs in that build too, though it uses nothing of ours.
+Equipment profiles are KStars's own; the focusing one is `TY focus`, and guiding through Ekos needs PHD2 named in it.
+
+**Still straight to the equipment**, and why: the mount (`mount.py`: Ekos does not hold its limits), the night's frames
+(`altair.py` through the keeper: INDI does not yet cool the 183M gently; [who borrows it](roadmap.md#who-borrows-the-camera)), the filter
+wheel (`sxwheel.py`, until Capture takes the night's frames), the focuser's count and return (`ekos.indi_go`, INDI itself),
+and the checks and repairs of INDI's own drivers (`indicam.py`, `indimount.py`, `myfp2.py`), which stay. The first three go when
+[their rows](roadmap.md#handing-work-to-established-software) say so; until then no test forbids them.
+
 ## I want to understand...
 
 | ... | Start at |
@@ -350,7 +394,7 @@ a missed one fails only when that line runs.
 | [`sxwheel.py`](../scripts/sxwheel.py) | The filter wheel |
 | [`filters.py`](../scripts/filters.py) | Changing filter safely |
 | [`focuser.py`](../scripts/focuser.py) | The focuser's motor |
-| [`ekos.py`](../scripts/ekos.py) | Ekos's autofocus through INDI, started and followed over D-Bus: the focusing engine since 18 December 2026 |
+| [`ekos.py`](../scripts/ekos.py) | The one way into KStars/Ekos ([above](#the-way-into-ekos)), and Ekos's autofocus through INDI: the focusing engine since 18 December 2026 |
 | [`ekoscapture.py`](../scripts/ekoscapture.py) | Ekos Capture run by us over D-Bus as the only program that exposes; `EkosCamera` gives its frames to `camera.py` (`backend = "ekos"`). Shown on simulators, not in a night's run |
 | [`ekosscheduler.py`](../scripts/ekosscheduler.py) | A night's targets given to Ekos's own Scheduler, its frames judged by us, the plan changed as it runs; being tried on simulators, not in a night's run |
 | [`ekospolar.py`](../scripts/ekospolar.py) | Ekos's polar alignment with the moves made by us, over the link of Ekos's own remote app; on the real mount since 26 December 2026, through `ekosmount.py` |

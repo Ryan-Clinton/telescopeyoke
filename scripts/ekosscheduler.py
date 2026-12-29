@@ -17,7 +17,6 @@ It never parks, closes INDI, watches the weather or touches the cooler: those st
 Not used by a night yet: no command of this file starts anything on the real telescope; `stop` would stop its Ekos.
 """
 import argparse
-import ast
 import json
 import os
 import re
@@ -35,8 +34,6 @@ import ekos
 import ekoscapture
 import records
 
-PATH = "/KStars/Ekos/Scheduler"
-FACE = "org.kde.kstars.Ekos.Scheduler"
 IDLE, RUNNING, ABORTED = 0, 2, 5        # Ekos::SchedulerState (kstars/ekos/ekos.h, 3.8.6)
 BUSY, COMPLETE = 3, 7                   # Ekos::SchedulerJobStatus: the target being worked on; done, as Ekos counts
 MIN_ALTITUDE = 20                       # the mount's own floor here (mount.py)
@@ -159,21 +156,15 @@ def from_schedule(plan, find, now=None):
 # --- the Scheduler, over D-Bus ----------------------------------------------
 
 def call(method, *args):
-    return ekos.call(PATH, f"{FACE}.{method}", *args)
-
-
-def value(said):
-    """What a property holds: gdbus prints it as (<VALUE>,), text quoted as Python would."""
-    return ast.literal_eval(said[said.index("<") + 1:said.rindex(">")].removeprefix("@as ").strip())
+    return ekos.ask("Scheduler", method, *args)
 
 
 def prop(name):
-    return value(ekos.call(PATH, "org.freedesktop.DBus.Properties.Get", FACE, name))
+    return ekos.get("Scheduler", name)
 
 
 def status():
-    said = prop("status")
-    return said[0] if isinstance(said, tuple) else int(said)
+    return prop("status")
 
 
 def jobs_now():
@@ -291,7 +282,7 @@ class Night:
         for job in due:
             self.write_sequence(job)
         put(self.folder / "night.esl", schedule_list(due, self.folder, self.profile, horizon=self.horizon))
-        if "true" not in call("loadScheduler", self.folder / "night.esl"):
+        if call("loadScheduler", self.folder / "night.esl") is not True:
             raise RuntimeError(f"Ekos would not load the list: {prop('logText')[:3]}")
         # A stop may come while the list is prepared. Ekos ignores one while it is idle, so it is asked about again on both
         # sides of the start: whichever comes first, the start or the stop, the night ends stopped.
@@ -431,7 +422,7 @@ class Pretend:
         self.sky.set(ekoscapture.CAMERA, "SIM_FOCUSING", SIM_SEEING=18)
         self.sky.set(ekoscapture.CAMERA, "SIMULATOR_SETTINGS", SIM_SATURATION=6)
         self.clear = self.sky.get(ekoscapture.CAMERA, "SIMULATOR_SETTINGS", "SIM_LIMITINGMAG")
-        ekos.call("/KStars/Ekos/Guide", "org.kde.kstars.Ekos.Guide.setGuiderType", 1)
+        ekos.ask("Guide", "setGuiderType", 1)
 
     def cloud(self, over):
         self.say(f"            the pretend cloud is {'over' if over else 'gone'}")
@@ -601,8 +592,7 @@ def _faults(rig, night_of, target, order, check):
     again.clear()
     again.run(timeout=600)
     check("the stop taken back: it went on to its count", good(again, second) == 3, good(again, second))
-    import ekosmount
-    ekosmount.ask("Mount", "park")
+    ekos.ask("Mount", "park")
     rig.sky.wait(rig.parked, 180, "the park")
     check("then parked, on our word", rig.parked())
 
@@ -679,6 +669,8 @@ def main():
         put(mark(args.folder), "asked for by command\n")
         try:
             stop()                      # at once, and also when no session is following the night
+        except ekos.Absent:
+            pass                        # no KStars open: nothing of Ekos's is going
         except (RuntimeError, subprocess.TimeoutExpired) as why:
             sys.exit(f"the night is marked stopped, but Ekos did not answer: {why}")
         print("stopped; it stays so until: ./ty ekosscheduler clear FOLDER")

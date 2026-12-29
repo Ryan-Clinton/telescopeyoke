@@ -28,8 +28,6 @@ from xml.sax.saxutils import escape, quoteattr
 import config
 import ekos
 
-PATH = "/KStars/Ekos/Capture"
-FACE = "org.kde.kstars.Ekos.Capture"
 # Ekos::CaptureState (kstars/ekos/ekos.h, 3.8.6).
 IDLE, CAPTURING, SUSPENDED, ABORTED, COMPLETE = 0, 2, 5, 6, 19
 STOPPED = (IDLE, ABORTED, COMPLETE)
@@ -67,16 +65,16 @@ def sequence(jobs, folder, refocus=0):
 
 
 def call(method, *args):
-    return ekos.call(PATH, f"{FACE}.{method}", *args)
+    return ekos.ask("Capture", method, *args)
 
 
 def status():
-    said = ekos.call(PATH, "org.freedesktop.DBus.Properties.Get", FACE, "status")
-    return int("".join(c for c in said if c.isdigit()))
+    return ekos.get("Capture", "status")
 
 
 def log_text():
-    return ekos.call(PATH, "org.freedesktop.DBus.Properties.Get", FACE, "logText")
+    """What Capture has said, the newest line first."""
+    return "\n".join(ekos.get("Capture", "logText"))
 
 
 def until(test, timeout, what, every=0.3):
@@ -90,7 +88,7 @@ def until(test, timeout, what, every=0.3):
 
 def load(path):
     call("clearSequenceQueue")
-    if "true" not in call("loadSequenceQueue", str(path), *(ekos.TRAIN or ("",)), "true", ""):
+    if call("loadSequenceQueue", str(path), *(ekos.TRAIN or ("",)), "true", "") is not True:
         raise RuntimeError(f"Ekos would not load {path}: {log_text()[:300]}")
 
 
@@ -98,7 +96,7 @@ def ended():
     """The whole sequence over. Between two of its jobs Ekos says for a moment that it is idle, so the jobs
     left are asked for too (29 December 2026: the flats after a set of bias were not waited for)."""
     now = status()
-    return now == ABORTED or now in STOPPED and not any(c in "123456789" for c in call("getPendingJobCount"))
+    return now == ABORTED or now in STOPPED and not call("getPendingJobCount")
 
 
 def start():
@@ -132,7 +130,7 @@ def trial(folder, job, say=print, watch=lambda: None):
     asked = folder.parent / f"{folder.name}.esq"
     asked.write_text(sequence([job], folder))
     load(asked)
-    step("the sequence loaded", "1" in call("getJobCount"), f"{count} x {seconds:g} s")
+    step("the sequence loaded", call("getJobCount") == 1, f"{count} x {seconds:g} s")
     start()
     until(lambda: len(frames(folder)) >= 2, 2 * seconds + 90, "two frames")
     until(lambda: status() == CAPTURING, 30, "the third exposure")
@@ -188,7 +186,7 @@ def night_home(part=None):
 
 
 
-GUIDING, FOCUSED = 12, 1                # Ekos::GuideState, Ekos::FocusState
+GUIDING, FOCUSED, IN_PROGRESS = 12, 1, 5     # Ekos::GuideState, Ekos::FocusState
 STALLS = 2                              # times running a camera that sends nothing is asked again
 ROUNDS = 4                              # times more frames are asked for before a target is given up
 
@@ -226,8 +224,7 @@ def focus_heard(folder):
     """A file of what Ekos's Focus says meanwhile: it has no log to be asked for, only a signal for each line."""
     heard = folder.parent / f"{folder.name}.focus"
     with open(heard, "w", encoding="utf-8") as out:
-        ear = subprocess.Popen(["gdbus", "monitor", "--session", "-d", "org.kde.kstars", "-o", "/KStars/Ekos/Focus"],
-                               stdout=out, stderr=subprocess.DEVNULL)
+        ear = ekos.heard("Focus", out)
         try:
             yield heard
         finally:
@@ -377,8 +374,7 @@ class EkosCamera:
         self.many, self.asked, self.left = 1, None, 0
         self.folder = Path(folder or os.environ.get("TY_EKOS_FRAMES") or config.DATA / "cache" / "ekos-frames" / str(os.getpid()))
         try:
-            said = ekos.call(PATH, "org.freedesktop.DBus.Properties.Get", FACE, "camera")
-            self.name = said.strip("(<'\">,) \n")
+            self.name = ekos.get("Capture", "camera")
             busy = status() not in STOPPED
         except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as problem:
             raise Refusal("CAMERA_NOT_CONNECTED", f"Ekos does not answer: {str(problem)[:200]}") from None
@@ -467,7 +463,7 @@ def night(part=None, say=print):
     import ekosmount
     import ekospolar
     import phd2
-    from ekosmount import ask, prop
+    from ekos import ask, get
     home, parts = night_home(part), (part,) if part else PARTS
     wrong, began = [], time.monotonic()
 
@@ -475,9 +471,6 @@ def night(part=None, say=print):
         if not ok:
             wrong.append(what)
         say(f"{(time.monotonic() - began) / 60:5.1f} min  {'ok  ' if ok else 'FAIL'} {what}{': ' + str(detail) if detail else ''}")
-
-    def number(text):
-        return ekosmount.align_state(text)
 
     made = guider = None
     try:
@@ -493,26 +486,25 @@ def night(part=None, say=print):
         judge = Judge()
 
         def focus():
-            ekos_focus = "/KStars/Ekos/Focus", "org.kde.kstars.Ekos.Focus"
-            if "true" not in ekos.call(ekos_focus[0], f"{ekos_focus[1]}.start", "Primary"):
+            if ask("Focus", "start", "Primary") is not True:
                 raise RuntimeError("Ekos would not start its focus")
             time.sleep(2)
-            return until(lambda: (now := number(ekos.call(ekos_focus[0], f"{ekos_focus[1]}.status", "Primary"))) in (1, 2, 3)
+            return until(lambda: (now := ask("Focus", "status", "Primary")) in (1, 2, 3)
                          and now, 300, "Ekos's focus", 1)
 
         def guide_state():
-            return number(prop("Guide", "status"))
+            return get("Guide", "status")
 
         def there(name, ra_hours, dec):
             """Ekos's slew and its own centring."""
-            if ask("Mount", "slew", ra_hours, dec) != "(true,)":
+            if ask("Mount", "slew", ra_hours, dec) is not True:
                 raise RuntimeError("Ekos would not slew")
             time.sleep(2)
             sky.wait(lambda: sky.props[(ekospolar.MOUNT, "EQUATORIAL_EOD_COORD")]["state"] == "Ok", 180, "the slew")
             ask("Align", "setSolverAction", 2)      # solved and nothing done: the pretend mount goes where it is sent
-            if ask("Align", "captureAndSolve") != "(true,)":
+            if ask("Align", "captureAndSolve") is not True:
                 raise RuntimeError("Ekos would not take the picture to solve")
-            ended = until(lambda: (now := number(prop("Align", "status"))) in (1, 2, 3) and now, 180, "the plate solve", 1)
+            ended = until(lambda: (now := get("Align", "status")) in (1, 2, 3) and now, 180, "the plate solve", 1)
             step(f"{name}: slewed to and solved by Ekos", ended == ekosmount.COMPLETE)
 
         def guide():
@@ -594,10 +586,9 @@ def night(part=None, say=print):
             say(f"            {row}")
     finally:
         if made:
-            # Ekos first: asked to quit while a sequence ran, KStars stayed, and outlived the run (29 December 2026).
-            ekospolar.call("/KStars/Ekos/Capture", f"{FACE}.abort", "Primary")
-            ekospolar.call("/KStars/Ekos", "org.kde.kstars.Ekos.stop")
-            time.sleep(3)
+            # The sequence first: asked to quit while one ran, KStars stayed, and outlived the run (29 December 2026).
+            with contextlib.suppress(ekos.EkosError):
+                call("abort", "Primary")
             made.close()
         if guider:
             phd2._end(guider)
@@ -624,17 +615,13 @@ def stops(folder, sky, clear, step, say):
         step(what, why == "stopped" and status() in STOPPED and len(frames(folder / name)) == had, f"{had} frames, then {why}")
 
     def focusing():
-        return status() not in STOPPED and "PROGRESS" in focus_state()
-
-    def focus_state():
-        said = ekos.call("/KStars/Ekos/Focus", "org.kde.kstars.Ekos.Focus.status", "Primary")
-        return "PROGRESS" if "5" in "".join(c for c in said if c.isdigit()) else said
+        return status() not in STOPPED and ekos.ask("Focus", "status", "Primary") == IN_PROGRESS
 
     when(lambda: status() == CAPTURING and len(frames(folder / "button")) >= 2, lambda: call("toggleSequence"))
     stays("Ekos's own Stop, in mid exposure: it stays stopped", "button")
     when(focusing, lambda: call("toggleSequence"))
     stays("Ekos's own Stop, during a refocus: it stays stopped", "refocus", refocus=1)
-    when(focusing, lambda: ekos.call("/KStars/Ekos/Focus", "org.kde.kstars.Ekos.Focus.abort", "Primary"))
+    when(focusing, lambda: ekos.ask("Focus", "abort", "Primary"))
     stays("the Focus page's Stop, during a refocus: it stays stopped", "focus", refocus=1)
     stays("our own stop: it stays stopped", "ours", stopped=lambda: len(frames(folder / "ours")) >= 2)
 

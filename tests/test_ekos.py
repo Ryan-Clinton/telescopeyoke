@@ -20,6 +20,8 @@ def own_filter_record(monkeypatch, tmp_path):
     import filters
     monkeypatch.setattr(filters, "path", lambda cfg=None: tmp_path / "filter-focus.json")
     monkeypatch.setattr(filters, "wheel_in_train", lambda cfg=None: True)
+    monkeypatch.setattr(ekos, "owner", lambda: ":1.42")
+    monkeypatch.setattr(ekos, "here", lambda: tmp_path)
 
 
 def monitor(lines, close=True):
@@ -302,7 +304,7 @@ def test_ekos_is_stopped_then_kstars_asked_to_quit_then_ended(monkeypatch, tmp_p
     monkeypatch.setattr(ekos, "FLATPAK", True)
     monkeypatch.setattr(ekos, "here", lambda: tmp_path)
     monkeypatch.setattr(ekos, "running", lambda: not any(m[0] == "killed" for m in asked))
-    monkeypatch.setattr(ekos, "call", lambda path, method, *a: asked.append((method, *a)) or "(<0>,)")
+    monkeypatch.setattr(ekos, "call", lambda path, method, *a, **k: asked.append((method, *a)) or "(<0>,)")
     monkeypatch.setattr(ekos.os, "killpg", lambda group, how: asked.append(("killed", group)))
     monkeypatch.setattr(ekos.time, "sleep", lambda s: None)
     ekos.stop()
@@ -320,3 +322,108 @@ def test_what_ekos_says_is_on_the_status_page_and_goes_when_it_ends(monkeypatch,
     assert words == ["Focusing with Ekos: Capturing image... · HFR so far: 2.48 at 10850, 3.09 at 10750"]
     assert said[-1] == "[MyFocuserPro2] Capturing image..."     # the log keeps the line as Ekos said it
     assert ekos.activity.now() == []
+
+
+# --- the one way in -------------------------------------------------------
+
+def test_what_gdbus_prints_is_read_as_what_it_means():
+    for said, meant in (("(<2>,)", 2), ("(<(2,)>,)", 2), ("(true,)", True), ("(<@as []>,)", []), ("()", None), ("(uint32 7,)", 7),
+                        ("""(<'[{"name":"it\\'s <b> true"}]'>,)""", '[{"name":"it\'s <b> true"}]'), ("(<['b', \"it's\"]>,)", ["b", "it's"])):
+        assert ekos.value(said) == meant and type(ekos.value(said)) is type(meant)
+
+
+def gdbus(monkeypatch, *answers):
+    """Each command given to gdbus, answered in turn: text, or an error's."""
+    import types
+    monkeypatch.undo()
+    asked, answers = [], iter(answers)
+
+    def run(command, **k):
+        asked.append(command)
+        said = next(answers)
+        bad = said.startswith("Error")
+        return types.SimpleNamespace(returncode=int(bad), stdout="" if bad else said, stderr=said if bad else "")
+    monkeypatch.setattr(ekos.subprocess, "run", run)
+    return asked
+
+
+def test_a_closed_kstars_is_never_started_by_asking_it_something(monkeypatch):
+    """D-Bus starts the installed KStars for a call to its name, so none is ever sent there."""
+    asked = gdbus(monkeypatch, "Error: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: no such name")
+    with pytest.raises(ekos.Absent):
+        ekos.ask("Scheduler", "stop")
+    assert len(asked) == 1 and asked[0][asked[0].index("-d") + 1] == "org.freedesktop.DBus"
+    asked = gdbus(monkeypatch, "(':1.7',)", "(<(12,)>,)")
+    assert ekos.get("Guide", "status") == 12 and asked[1][asked[1].index("-d") + 1] == ":1.7"
+
+
+def test_a_kstars_without_the_call_says_so_and_silence_is_no_answer(monkeypatch):
+    gdbus(monkeypatch, "(':1.7',)", "Error: GDBus.Error:org.freedesktop.DBus.Error.UnknownMethod: No such method 'x'")
+    with pytest.raises(ekos.Unsupported, match="Focus.canAutoFocus"):
+        ekos.ask("Focus", "canAutoFocus")
+
+    def silent(command, timeout, **k):
+        raise ekos.subprocess.TimeoutExpired(command, timeout)
+    monkeypatch.setattr(ekos.subprocess, "run", silent)
+    with pytest.raises(ekos.EkosError, match="no answer"):
+        ekos.get("Capture", "status")
+
+
+def test_kstars_closed_in_mid_focus_ends_the_wait_at_once(monkeypatch):
+    monkeypatch.setattr(ekos.subprocess, "Popen", monitor([*LINES[:2], "The name :1.42 does not have an owner\n"], close=False))
+    monkeypatch.setattr(ekos.time, "sleep", lambda s: None)
+    state, points, lines = ekos.follow(lambda: None, 60, say=lambda s: None)
+    assert state is None and lines[-1] == "KStars closed"
+
+
+def test_an_equipment_profile_kstars_has_not_got_is_said(monkeypatch):
+    asked = []
+    monkeypatch.setattr(ekos, "call", lambda path, method, *a, **k: asked.append(method) or "(false,)")
+    with pytest.raises(ekos.EkosError, match="no equipment profile 'TY focus'"):
+        ekos.connect("TY focus")
+    assert len(asked) == 1              # not started on whichever profile was chosen before
+
+
+HOLDER = """
+import sys
+sys.path.insert(0, {scripts!r})
+import cameralock
+from pathlib import Path
+lock = cameralock.CameraLock(Path({lock!r}), command="focus.py --auto", what="Ekos")
+print("has it", flush=True)
+sys.stdin.read()
+"""
+
+
+def test_one_command_has_ekos_and_only_a_person_stops_anothers(monkeypatch, tmp_path):
+    import subprocess
+    import sys
+    from interface import Refusal
+    (tmp_path / "kstars.pid").write_text("1")
+    done = []
+    monkeypatch.setattr(ekos, "_stop", lambda: done.append("stopped"))
+    monkeypatch.setattr(ekos, "indi_count", lambda: 14000)
+    monkeypatch.setattr(ekos, "running", lambda: True)
+    monkeypatch.setattr(ekos, "focus_call", lambda *a: pytest.fail("another command's Ekos was taken for ours"))
+    with subprocess.Popen([sys.executable, "-c", HOLDER.format(scripts=str(ekos.config.SRC), lock=str(tmp_path / "ekos.lock"))],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as other:
+        assert other.stdout.readline() == "has it\n"
+        for refused in (ekos.start, ekos.stop):
+            with pytest.raises(Refusal, match="Ekos is in use by process .*focus.py --auto"):
+                refused()
+        said = ekos.with_camera(say=lambda s: None, run=lambda say: pytest.fail("run"))
+        assert not said["verified"] and "left alone" in said["why"] and not done
+        ekos.stop(anyone=True)
+        assert done == ["stopped"]
+        other.stdin.close()
+    ekos.stop()                         # that command over, however it ended: free
+    assert done == ["stopped"] * 2
+
+
+def test_only_ekos_py_speaks_to_kstars():
+    """A second way in is how its answers came to be read four ways, and a closed KStars to be opened by a stop."""
+    import re
+    other = re.compile(r"""["'](?:gdbus|qdbus6?|dbus-send|busctl)["']|import dbus|KStars/Ekos/""")
+    found = {p.name for p in ekos.config.SRC.rglob("*.py") if other.search(p.read_text(encoding="utf-8"))}
+    # kstarswindow.py presses a pretend KStars's buttons, on the accessibility bus.
+    assert found == {"ekos.py", "kstarswindow.py"}

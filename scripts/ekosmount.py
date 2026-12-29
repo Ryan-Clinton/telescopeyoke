@@ -28,7 +28,6 @@ True home needs our EQMod, which can set home: `[mount] eqmod_driver` in config.
 """
 import argparse
 import contextlib
-import ast
 import json
 import math
 import mmap
@@ -956,43 +955,16 @@ ALIGN, MOUNT = "Align", "Mount"
 COMPLETE, FAILED, ABORTED = 1, 2, 3     # Ekos::AlignState
 
 
-def ask(module, method, *args):
-    """One call to an Ekos module, or an error: no answer is never taken for a yes."""
-    said = ekospolar.call(f"/KStars/Ekos/{module}", f"org.kde.kstars.Ekos.{module}.{method}", *map(str, args))
-    if said is None:
-        raise RuntimeError(f"Ekos did not answer {module}.{method}")
-    return said
-
-
-def prop(module, name):
-    said = ekospolar.call(f"/KStars/Ekos/{module}", "org.freedesktop.DBus.Properties.Get",
-                          f"org.kde.kstars.Ekos.{module}", name)
-    if said is None:
-        raise RuntimeError(f"Ekos did not give its {module} {name}")
-    return said
-
-
-def log_lines(said):
-    """A module's logText as gdbus prints it, oldest line first (Ekos keeps the newest at the top)."""
-    inside = said[said.index("<") + 1:said.rindex(">")].removeprefix("@as ")
-    return [line for line in reversed(ast.literal_eval(inside)) if line]
-
-
-def align_state(said):
-    """The number in Ekos's align status, as gdbus prints it: (<(1,)>,) or (<1>,)."""
-    return int(re.search(r"\d+", said.replace("int32", ""))[0])
-
-
 class Told:
     """What Ekos's modules say from now on, each line once, passed on and kept."""
 
     def __init__(self, say):
         self.say, self.lines = say, []
-        self.seen = {module: len(log_lines(prop(module, "logText"))) for module in (ALIGN, MOUNT)}
+        self.seen = {module: len(ekos.log(module)) for module in (ALIGN, MOUNT)}
 
     def look(self):
         for module in self.seen:
-            lines = log_lines(prop(module, "logText"))
+            lines = ekos.log(module)
             for line in lines[self.seen[module]:]:
                 self.lines.append({"at": time.time(), "module": module, "said": line})
                 self.say(f"  Ekos {module.lower()}: {line}")
@@ -1026,7 +998,7 @@ def go_there(session, scope, site, target, args, say, pretend=None):
     try:
         hour_angle, dec, _ = mount.where(target, site)
         ra = (mount.true_sidereal(site) - hour_angle) % 360     # of today, as the mount counts
-        if ask(MOUNT, "slew", ra / 15, dec) != "(true,)":
+        if ekos.ask(MOUNT, "slew", ra / 15, dec) is not True:
             raise Refusal("GOTO_REFUSED", "Ekos refused the slew.")
         turning = time.monotonic()
 
@@ -1045,16 +1017,17 @@ def go_there(session, scope, site, target, args, say, pretend=None):
             raise Refusal("GOTO_NOT_ARRIVED", f"The mount stopped {off:.1f}° from where Ekos sent it; stopped.")
         result["slew_s"] = round(time.monotonic() - began)
         say(f"  there in {result['slew_s']} s; centring")
-        ask(ALIGN, "setTargetCoords", target["ra"] / 15, target["dec"])
-        ask(ALIGN, "setSolverAction", 1)        # slew to target
-        if ask(ALIGN, "captureAndSolve") != "(true,)":
+        ekos.ask(ALIGN, "setTargetCoords", target["ra"] / 15, target["dec"])
+        ekos.ask(ALIGN, "setSolverAction", 1)        # slew to target
+        if ekos.ask(ALIGN, "captureAndSolve") is not True:
             raise RuntimeError("Ekos would not start its centring")
-        ended = waiting(lambda: (now := align_state(prop(ALIGN, "status"))) in (COMPLETE, FAILED, ABORTED) and now,
+        ended = waiting(lambda: (now := ekos.get(ALIGN, "status")) in (COMPLETE, FAILED, ABORTED) and now,
                         CENTRE_S, "the centring")
         result["centred"] = ended == COMPLETE
     except BaseException:
         for module in (ALIGN, MOUNT):
-            ekospolar.call(f"/KStars/Ekos/{module}", f"org.kde.kstars.Ekos.{module}.abort")
+            with contextlib.suppress(ekos.EkosError):
+                ekos.ask(module, "abort")
         raise
     finally:
         result["seconds"] = round(time.monotonic() - began)
@@ -1213,7 +1186,11 @@ def real(args, say):
             sys.exit("KStars's INDI server is not up: ./ty bg myfp2 --kind service -- ./ty myfp2 serve")
         if ekos.running():
             sys.exit("KStars is open: close it first")
-        run()
+        mine = ekos.only_one()
+        try:
+            run()
+        finally:
+            mine.release()
         return 0 if good[0] else 1
     # As our own centring: L for the pictures (Ha showed Ekos too few stars on 26 December 2026), then the filter
     # that was in goes back.

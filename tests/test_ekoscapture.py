@@ -40,13 +40,13 @@ def test_a_filter_dither_and_refocus_are_in_the_sequence_when_asked_for():
 
 
 def test_idle_between_two_jobs_is_not_the_end(monkeypatch):
-    left = ["(1,)"]
+    left = [1]
     monkeypatch.setattr(ekoscapture, "call", lambda method, *args: left[0])
     monkeypatch.setattr(ekoscapture, "status", lambda: ekoscapture.IDLE)
     assert not ekoscapture.ended()
-    left[0] = "(0,)"
+    left[0] = 0
     assert ekoscapture.ended()
-    left[0] = "(1,)"
+    left[0] = 1
     monkeypatch.setattr(ekoscapture, "status", lambda: ekoscapture.ABORTED)
     assert ekoscapture.ended()
 
@@ -65,7 +65,7 @@ class Ekos:
         monkeypatch.setattr(ekoscapture, "start", lambda: None)
         monkeypatch.setattr(ekoscapture, "until", lambda *args: True)
         monkeypatch.setattr(ekoscapture, "status", lambda: self.state)
-        monkeypatch.setattr(ekoscapture, "call", lambda *args: "(0,)")
+        monkeypatch.setattr(ekoscapture, "call", lambda *args: 0)
         monkeypatch.setattr(ekoscapture, "log_text", str)
         monkeypatch.setattr(ekoscapture.time, "sleep", lambda s: None)
         monkeypatch.setattr(ekoscapture, "whole", lambda path: ({"FILTER": path.name[0]}, None))
@@ -149,7 +149,7 @@ def opened(monkeypatch, tmp_path, **more):
     import camerainfo
     monkeypatch.setattr(camerainfo, "identify", lambda header, **kw: None)
     folder = tmp_path / "ekos"
-    monkeypatch.setattr(ekoscapture.ekos, "call", lambda *args: "(<'CCD Simulator'>,)")
+    monkeypatch.setattr(ekoscapture.ekos, "call", lambda *args, **k: "(<'CCD Simulator'>,)")
     return Ekos(monkeypatch, folder, **more), ekoscapture.EkosCamera(gain=5, folder=folder)
 
 

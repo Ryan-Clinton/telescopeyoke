@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""Ekos's own autofocus on the owner's rig: the 183M and the myFocuserPro2
-focuser through INDI (./ty bg myfp2 --kind service -- ./ty myfp2 serve),
-driven over KStars's D-Bus. TelescopeYoke only starts it, sets it up from our
+"""The one way into KStars/Ekos, and Ekos's autofocus on the owner's rig.
+
+Every other script asks Ekos through here (docs/architecture.md, "The way into Ekos"):
+`ask`, `get`, `log` and `heard` are its D-Bus, `open_ekos`, `connect` and `close_ekos` its
+start and end, `start` and `stop` the real session, which one command has at a time, and
+`with_camera` the camera handed over and back.
+
+The autofocus: the 183M and the myFocuserPro2 focuser through INDI (./ty bg myfp2 --kind
+service -- ./ty myfp2 serve). TelescopeYoke only starts it, sets it up from our
 own focus history, follows it, and puts the focuser back where it began when
 a run fails (Ekos restarts a failed run by itself and has been seen to stop
 elsewhere: docs/development/focuser-myfp2.md).
@@ -12,6 +18,7 @@ elsewhere: docs/development/focuser-myfp2.md).
 Each run is kept in cache/ekos/last-focus.json.
 """
 import argparse
+import ast
 import json
 import os
 import re
@@ -26,6 +33,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import activity  # noqa: E402
+import cameralock  # noqa: E402
 import config  # noqa: E402
 
 ROOT = config.ROOT
@@ -49,8 +57,7 @@ KEEP_DRIVERS = {"neverLoadConfig": "true", "loadConfigOnConnection": "false", "l
 # Videos, and Ekos writes its frames where ekoscapture.py says.
 KSTARS = (["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", f"--filesystem={config.DATA}", "org.kde.kstars"]
           if FLATPAK else ["kstars"])
-BUS = ["gdbus", "call", "--session", "-d", "org.kde.kstars"]
-FOCUS = "/KStars/Ekos/Focus"
+APP = "org.kde.kstars"
 INDI_PORT = 7625
 FOCUSER = "MyFocuserPro2"
 
@@ -97,22 +104,146 @@ def here():
     return config.DATA / "cache" / "ekos"
 
 
-def call(path, method, *args):
-    done = subprocess.run(BUS + ["-o", path, "-m", method, *map(str, args)],
-                          capture_output=True, text=True, timeout=20)
+# --- Ekos over D-Bus --------------------------------------------------------
+
+class EkosError(RuntimeError):
+    """Ekos did not answer, or answered with an error."""
+
+
+class Absent(EkosError):
+    """No KStars is open."""
+
+
+class Unsupported(EkosError):
+    """The KStars that is open has no such call."""
+
+
+ANSWER_S = 60       # a busy KStars has said nothing for over 25 s, gdbus's own limit (29 December 2026)
+
+
+def _gdbus(*args, timeout=ANSWER_S):
+    try:
+        done = subprocess.run(["gdbus", "call", "--session", "-t", str(timeout), *args], capture_output=True, text=True,
+                              timeout=timeout + 5)
+    except subprocess.TimeoutExpired:
+        raise EkosError(f"no answer in {timeout} s to {args[-1]}") from None
     if done.returncode:
-        raise RuntimeError(done.stderr.strip())
+        raise EkosError(done.stderr.strip())
     return done.stdout.strip()
 
 
+def owner():
+    """The open KStars's own address on the bus. Everything is sent there and never to the name: D-Bus starts the
+    installed KStars for a call to the name when none is open (28 December 2026, twice)."""
+    try:
+        return value(_gdbus("-d", "org.freedesktop.DBus", "-o", "/org/freedesktop/DBus",
+                            "-m", "org.freedesktop.DBus.GetNameOwner", APP))
+    except EkosError as why:
+        if "NameHasNoOwner" in str(why):
+            raise Absent("KStars is not open") from None
+        raise
+
+
+def call(path, method, *args, timeout=ANSWER_S):
+    """What gdbus prints of one call's answer."""
+    try:
+        return _gdbus("-d", owner(), "-o", path, "-m", method, *map(str, args), timeout=timeout)
+    except EkosError as why:
+        if re.search(r"Unknown(Method|Property|Interface)|No such (method|property|interface)", str(why)):
+            raise Unsupported(f"this KStars has no {method} {' '.join(map(str, args))}".strip()) from None
+        raise
+
+
+def value(said):
+    """What gdbus prints, as Python's own: (<(1,)>,) is 1, (true,) is True, (<@as []>,) is []."""
+    words = {"true": "True", "false": "False"}
+    got = ast.literal_eval(re.sub(
+        r"""('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|@\S+ |\b(?:u?int(?:16|32|64)|byte|double|objectpath) |[<>]|\b(?:true|false)\b""",
+        lambda m: m[1] or words.get(m[0], ""), said))
+    while isinstance(got, tuple) and len(got) == 1:
+        got = got[0]
+    return None if got == () else got
+
+
+def _place(module):
+    """(path, interface) of one of Ekos's modules (Focus, Align, Mount, Capture, Guide, Scheduler), or of Ekos itself."""
+    return ("/KStars/Ekos", f"{APP}.Ekos") if module == "Ekos" else (f"/KStars/Ekos/{module}", f"{APP}.Ekos.{module}")
+
+
+def ask(module, method, *args, timeout=ANSWER_S):
+    """One of a module's methods called; its answer. No answer is an EkosError, never taken for a yes."""
+    path, face = _place(module)
+    return value(call(path, f"{face}.{method}", *args, timeout=timeout))
+
+
+def get(module, name):
+    """One of a module's properties."""
+    path, face = _place(module)
+    return value(call(path, "org.freedesktop.DBus.Properties.Get", face, name))
+
+
+def log(module):
+    """What a module has said, oldest line first (Ekos keeps the newest at the top)."""
+    return [line for line in reversed(get(module, "logText")) if line]
+
+
+def heard(module, out=subprocess.PIPE):
+    """gdbus following a module's signals, into `out`. It says "does not have an owner" when KStars goes."""
+    return subprocess.Popen(["gdbus", "monitor", "--session", "-d", owner(), "-o", _place(module)[0]],
+                            stdout=out, stderr=subprocess.DEVNULL)
+
+
+def open_ekos(process, timeout=120):
+    """Until the KStars just started as `process` has Ekos open and answering."""
+    end = time.monotonic() + timeout
+    while True:
+        try:
+            # It answers false from the first second, before it has the action.
+            if value(call("/KStars", "org.kde.KMainWindow.activateAction", "show_ekos")) is True:
+                get("Ekos", "ekosStatus")
+                return
+        except EkosError:
+            pass
+        if process.poll() is not None:
+            raise EkosError(f"KStars stopped by itself (exit code {process.returncode}): see its kstars.log")
+        if time.monotonic() > end:
+            raise TimeoutError(f"KStars did not come up on D-Bus in {timeout:g} s")
+        time.sleep(0.5)
+
+
+def connect(profile):
+    """Ekos started on one of KStars's equipment profiles."""
+    if ask("Ekos", "setProfile", profile) is not True:
+        raise EkosError(f"KStars has no equipment profile '{profile}'")
+    ask("Ekos", "start")
+
+
+def close_ekos():
+    """Ekos stopped, then KStars asked to quit; the caller sees that it has gone. In that order: asked to quit with
+    Ekos connected, KStars stayed up for an hour (20 December 2026); with Ekos stopped it is gone in a second."""
+    try:
+        ask("Ekos", "stop", timeout=20)
+        for _ in range(20):
+            if get("Ekos", "indiStatus") == 0:
+                break
+            time.sleep(0.5)
+    except EkosError:
+        pass
+    try:
+        call("/KStars", "org.kde.KMainWindow.activateAction", "quit", timeout=20)
+    except EkosError:
+        pass
+
+
 def focus_call(method, *args):
-    return call(FOCUS, "org.kde.kstars.Ekos.Focus." + method, *TRAIN, *args)
+    return ask("Focus", method, *TRAIN, *args)
 
 
 def prop(name):
-    if FLATPAK:
-        return focus_call(name)
-    return call(FOCUS, "org.freedesktop.DBus.Properties.Get", "org.kde.kstars.Ekos.Focus", name)
+    return focus_call(name) if FLATPAK else get("Focus", name)
+
+
+# --- the focuser, through INDI ----------------------------------------------
 
 
 def indi_count():
@@ -190,26 +321,33 @@ def running():
     return False
 
 
-def stop():
+SESSION = None      # this command's hold on the real Ekos, from start() to stop()
+
+
+def only_one():
+    """The real Ekos for this command alone, until release(); a Refusal naming the command that has it."""
+    return cameralock.CameraLock(here() / "ekos.lock", what="Ekos")
+
+
+def stop(anyone=False):
+    """KStars closed, if start() opened it. Another command's is left alone, unless `anyone`: a person's own stop."""
+    global SESSION
+    mine = None if anyone else only_one()
+    try:
+        _stop()
+    finally:
+        for held in (mine, SESSION):
+            if held:
+                held.release()
+        SESSION = None
+
+
+def _stop():
     pid_file = here() / "kstars.pid"
     if pid_file.exists():
         # The Flatpak's KStars outlives a signal to `flatpak run`: ask it to quit.
         if FLATPAK:
-            try:
-                # Ekos first: asked to quit with Ekos connected, KStars stayed up for an hour
-                # (20 December 2026); with Ekos stopped it is gone in a second.
-                call("/KStars/Ekos", "org.kde.kstars.Ekos.stop")
-                for _ in range(20):
-                    if "<0>" in call("/KStars/Ekos", "org.freedesktop.DBus.Properties.Get",
-                                     "org.kde.kstars.Ekos", "indiStatus"):
-                        break
-                    time.sleep(0.5)
-            except (RuntimeError, subprocess.TimeoutExpired):
-                pass
-            try:
-                call("/KStars", "org.kde.KMainWindow.activateAction", "quit")
-            except (RuntimeError, subprocess.TimeoutExpired):
-                pass
+            close_ekos()
         ours = int(pid_file.read_text())
         pid_file.unlink()
         # Asked first, then ended: a window nobody can see offscreen (Ekos's "Does it have a
@@ -232,41 +370,36 @@ def start():
     """KStars with our settings, Ekos on our profile, the camera and focuser online."""
     if indi_count() is None:
         sys.exit("No focuser on INDI port 7625: ./ty bg myfp2 --kind service -- ./ty myfp2 serve")
+    global SESSION
+    SESSION = SESSION or only_one()     # before one that is up is taken for ours
     kept = here() / "settings.json"
     if (here() / "kstars.pid").exists() and running() and kept.exists() and json.loads(kept.read_text()) == SETTINGS:
         try:
-            if "true" in focus_call("canAutoFocus"):
+            if focus_call("canAutoFocus") is True:
                 return              # ours, up, with these settings: no restart
-        except (RuntimeError, subprocess.TimeoutExpired):
+        except EkosError:
             pass
-    stop()
+    _stop()
     write_settings()
     here().mkdir(parents=True, exist_ok=True)
     kept.write_text(json.dumps(SETTINGS))
-    here().mkdir(parents=True, exist_ok=True)
-    log = open(here() / "kstars.log", "w")
+    out = open(here() / "kstars.log", "w")
     # No windows on the desktop: Qt draws offscreen, D-Bus works the same.
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
-    kstars = subprocess.Popen(KSTARS, stdout=log, stderr=log, start_new_session=True, env=env,
+    kstars = subprocess.Popen(KSTARS, stdout=out, stderr=out, start_new_session=True, env=env,
                               cwd=here())       # its crash reporter keeps a folder where it starts
     (here() / "kstars.pid").write_text(str(kstars.pid))
-    for _ in range(60):
-        time.sleep(2)
-        try:
-            call("/KStars", "org.kde.KMainWindow.activateAction", "show_ekos")
-            call("/KStars/Ekos", "org.kde.kstars.Ekos.setProfile", PROFILE)
-            call("/KStars/Ekos", "org.kde.kstars.Ekos.start")
-            break
-        except (RuntimeError, subprocess.TimeoutExpired):
-            continue
-    else:
-        sys.exit("KStars did not come up on D-Bus in 2 minutes")
+    try:
+        open_ekos(kstars)
+        connect(PROFILE)
+    except (EkosError, TimeoutError) as why:
+        sys.exit(str(why))
     for _ in range(45):
         time.sleep(2)
         try:
-            if "Altair" in prop("camera") and FOCUSER in prop("focuser") and "true" in focus_call("canAutoFocus"):
+            if "Altair" in prop("camera") and FOCUSER in prop("focuser") and focus_call("canAutoFocus") is True:
                 return
-        except (RuntimeError, subprocess.TimeoutExpired):
+        except EkosError:
             pass
     sys.exit("Ekos did not bring the camera and focuser online in 90 s")
 
@@ -296,8 +429,7 @@ def lines_until(pipe, end):
 
 def follow(begin, timeout, say=print, final=(COMPLETE, FAILED, ABORTED, WAITING)):
     """Start Ekos (begin), follow its signals until a final state; (state, [(hfr, count)], log)."""
-    monitor = subprocess.Popen(["gdbus", "monitor", "--session", "-d", "org.kde.kstars", "-o", FOCUS],
-                               stdout=subprocess.PIPE)
+    monitor = heard("Focus")
     points, lines, state = [], [], None
     end = time.monotonic() + timeout
     try:
@@ -305,6 +437,9 @@ def follow(begin, timeout, say=print, final=(COMPLETE, FAILED, ABORTED, WAITING)
         begin()
         for line in lines_until(monitor.stdout, end):
             if line is None:        # out of time, or the monitor itself ended
+                return None, points, lines
+            if "does not have an owner" in line:
+                lines.append("KStars closed")
                 return None, points, lines
             if "newHFR" in line:
                 # 3.6.2: (hfr, count); 3.8 adds whether the frame is in focus, and the train.
@@ -481,9 +616,17 @@ def shown(what, say):
 
 
 def with_camera(say=print, run=None, what="Focusing with Ekos"):
-    """_with_camera, with what it says also on the status page as `what`."""
-    with shown(what, say) as told:
-        return _with_camera(told, run)
+    """_with_camera, with what it says also on the status page as `what`, and Ekos this command's alone throughout."""
+    from interface import Refusal
+    try:
+        mine = only_one()
+    except Refusal as why:
+        return {"verified": False, "camera_back": None, "why": f"{why.message} The camera was left alone."}
+    try:
+        with shown(what, say) as told:
+            return _with_camera(told, run)
+    finally:
+        mine.release()
 
 
 def _with_camera(say, run):
@@ -616,7 +759,7 @@ def main():
             print(result["why"])
         sys.exit(0 if result["verified"] else 1)
     else:
-        stop()
+        stop(anyone=True)
 
 
 if __name__ == "__main__":

@@ -123,11 +123,12 @@ def test_a_failed_picture_begins_the_three_again_from_the_first_place(monkeypatc
     monkeypatch.setattr("mount.true_sidereal", lambda site: 0.0)
     monkeypatch.setattr(polaralign, "ra_only", turned)
     monkeypatch.setattr(ekospolar, "measure", measure)
+    monkeypatch.setattr(polaralign, "keep_ekos", lambda *a: None)
     monkeypatch.setattr(ekosmount, "Guide", lambda *a: Box(at=0, look=lambda: None, errors=[(n, 1.0, 1.0, 1.4) for n in range(5)], asked=[], lost=[], slips=[]))
     monkeypatch.setattr(ekosmount, "follow", lambda *a, **k: "stopped")
     monkeypatch.setattr(ekosmount, "learned", lambda *a, **k: [])
     monkeypatch.setattr(ekosmount.time, "sleep", lambda s: None)
-    args = argparse.Namespace(step=20, exposure=2, gain=1500, mount="x", learn=False, minutes=1, cloud=None, still=0)
+    args = argparse.Namespace(step=20, exposure=2, gain=1500, mount="x", learn=False, minutes=1, cloud=None, still=0, hands_off=False)
     ekosmount.bolts(session, scope, {}, None, args, lambda t: None)
     east = [-21, 1, -21, 1]             # past each place and back, so the slack is taken up the way it tracks
     assert ways == [*east, 20, 20, *east] and tries == [-9.0, -9.0]
@@ -161,7 +162,7 @@ class FakeEkos:
     def __init__(self, slew="(true,)", ends=1, arrives=True):
         self.slew, self.ends, self.arrives, self.asked, self.at, self.looks = slew, ends, arrives, [], (10.0, 10.0), 0
 
-    def call(self, path, method, *args):
+    def call(self, path, method, *args, timeout=None):
         name = method.split(".")[-1]
         if name == "Get":
             if args[1] == "status":
@@ -188,7 +189,7 @@ class FakeEkos:
 
 def go(monkeypatch, tmp_path, fake):
     import types
-    monkeypatch.setattr(ekosmount.ekospolar, "call", fake.call)
+    monkeypatch.setattr(ekosmount.ekos, "call", fake.call)
     monkeypatch.setattr(ekosmount, "keep_reading", lambda scope: None)
     monkeypatch.setattr(ekosmount, "START_S", 0.2)
     monkeypatch.setattr(ekosmount.time, "sleep", lambda s: __import__("threading").Event().wait(0.1))
@@ -207,7 +208,7 @@ def test_goto_waits_for_a_mount_slow_to_start_then_centres_without_a_sync(monkey
     good, said = go(monkeypatch, tmp_path, fake)
     assert good and fake.kept["centred"]
     assert [name for name, _ in fake.asked] == ["slew", "setTargetCoords", "setSolverAction", "captureAndSolve"]
-    assert dict(fake.asked)["setSolverAction"] == ("1",)
+    assert dict(fake.asked)["setSolverAction"] == (1,)
     assert [line["said"] for line in fake.kept["said"] if line["module"] == "Align"] == ["older", "newest"]
 
 
