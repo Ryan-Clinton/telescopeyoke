@@ -305,6 +305,12 @@ SETTLE_MOST = 26
 # 2026: the same places read 0.3° apart in hour angle by the way they were
 # reached, and the first after a reversal up to 0.7° out, with round stars.
 SLACK_LEAD = 1.5
+# Degrees nearer the pole to go first, so that every place is reached with the
+# Dec gears turning the same way. 29 December 2026: the aim was put right by a
+# few hundredths of a degree between places, inside the gears' slack (240 to
+# 327", 13 December), and the tube did not follow: RA home read 0.07° from
+# all the places and 0.12° without the first of each side.
+DEC_LEAD = 0.5
 # Median roundness of the stars below which a picture counts as trailed: a
 # first figure. The 183M's settled 2 s frames of 18 November 2026 read 0.81
 # to 0.94 in the middle of the frame, and one 4 s frame 0.56. A trail as
@@ -940,7 +946,6 @@ class Mount:
         if done:
             self.say("Kept from the last run: hour angles "
                      + ", ".join(f"{h:+g} h" for h in sorted(done)) + "; only the others are visited.")
-        led = set()
         # East to west whichever side the tube starts on: an extra swing over
         # the pole (25-30 s) buys every place reached the same way round.
         for hours_out in spots:
@@ -965,13 +970,14 @@ class Mount:
                     ha_aim -= ha_miss
                 dec_aim -= dec_miss
             began = time.monotonic()
-            if side not in led:
-                led.add(side)
-                short = ha_aim - SLACK_LEAD
-                import polaralign
-                height, _ = polaralign.to_altaz(polaralign.vector(short, dec_aim), site["latitude"])
-                if short * ha_aim > 0 and abs(short) > NEAR_MERIDIAN * 15 and height >= MIN_ALTITUDE:
-                    self.goto((true_sidereal(site) + offset - short) % 360, dec_aim, catch_up=False)
+            # Every place, not only a side's first: the Dec aim changes a
+            # little from place to place, and either way.
+            import polaralign
+            short, above = ha_aim - SLACK_LEAD, dec_aim + DEC_LEAD
+            height, _ = polaralign.to_altaz(polaralign.vector(short, above), site["latitude"])
+            if not (short * ha_aim > 0 and abs(short) > NEAR_MERIDIAN * 15 and height >= MIN_ALTITUDE):
+                short = ha_aim
+            self.goto((true_sidereal(site) + offset - short) % 360, above, catch_up=False)
             self.goto((true_sidereal(site) + offset - ha_aim) % 360, dec_aim, catch_up=False)
             slewed = time.monotonic() - began
             self.tracking(True)
