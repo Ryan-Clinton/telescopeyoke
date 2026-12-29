@@ -170,7 +170,7 @@ def test_the_target_is_set_before_the_cooler_goes_on(monkeypatch, tmp_path):
             did.append(("cooler", v))
 
         def get_Option(self, o):
-            return self.target
+            return 0 if o == Lib.ALTAIRCAM_OPTION_TEC else self.target
 
     cam = camera()
     cam.handle, cam.ambient = Held(), None
@@ -180,13 +180,44 @@ def test_the_target_is_set_before_the_cooler_goes_on(monkeypatch, tmp_path):
     assert did == [("target", 200), ("cooler", 1), ("target", int((20 - altair.RAMP_STEP_C) * 10))]
 
 
+def test_a_cooler_on_by_itself_as_it_opens_is_stopped_first():
+    """29 December 2026: after a power cut the 183M runs for its own 10 °C as it is opened."""
+    import pytest
+
+    class Running(Handle):
+        def __init__(self, held, stops=True):
+            super().__init__()
+            self.on, self.held, self.stops = 1, held, stops
+
+        def put_Option(self, o, v):
+            super().put_Option(o, v)
+            self.on = v if self.stops else self.on
+
+        def get_Option(self, o):
+            return {1: self.on, 2: self.held, 3: 20 * self.on, 4: 61}[o]
+
+    def opened(held, now, stops=True):
+        cam = camera()
+        cam.handle, cam.temperature = Running(held, stops), lambda: now
+        for name, number in (("TECTARGET", 2), ("TEC_VOLTAGE", 3), ("TEC_VOLTAGE_MAX", 4)):
+            setattr(cam.lib, f"ALTAIRCAM_OPTION_{name}", number)
+        cam._stop_chasing(sleep=lambda s: None)
+        return cam.handle.options
+
+    assert opened(100, 21.0) == [(1, 0)]
+    assert opened(100, 0.0) == [(1, 0)]             # the false 0.0 as it opens
+    assert opened(-50, -4.6) == []                  # handed over cold, at its target: left on
+    with pytest.raises(altair.CameraError, match="does not stop"):
+        opened(100, 21.0, stops=False)
+
+
 def test_the_cooler_stays_off_when_the_target_is_not_taken(monkeypatch, tmp_path):
     monkeypatch.setattr(altair, "OPENING_S", 1.0)
     import pytest
     monkeypatch.setattr(altair.config, "DATA", tmp_path)
     cam = camera()
     cam.lib.ALTAIRCAM_OPTION_TECTARGET = 2
-    cam.handle.get_Option = lambda o: -100          # whatever it is given
+    cam.handle.get_Option = lambda o: 0 if o == Lib.ALTAIRCAM_OPTION_TEC else -100      # whatever it is given
     cam.temperature = lambda: 20.0
     with pytest.raises(altair.CameraError, match="not turned on"):
         cam.cool(-5)

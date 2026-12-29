@@ -93,6 +93,10 @@ yet found anything new.
   giving it ours. With ours given first, three starts of three were gentle (at most 1.2 °C below the set point, against 7.4 and 8.6 °C).
 - **Does not show:** the cause for certain. The old order was seen to plunge once after a power cut and was not repeated, and INDI's
   plunge was not after one. One camera, two library versions.
+- **29 December: giving ours first is not enough.** The same start, target first, fell 7 °C below its set point (21.2 to 13.2 °C). The
+  camera runs its cooler for its own 10 °C by itself from the moment it is opened after a power cut (21% power within two seconds,
+  read through INDI with nobody asking it to cool). Switched off for 30 s before ours starts it, two starts of two were gentle (1.4
+  and 1.3 °C below, 3% power); off for only about 2 s, 3.1 and 2.7 °C. Why a start at 02:30 with no switching off was gentle is not known.
 - **Record:** [Validation](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault).
 
 ## A GoTo that finds its own way: M27, 3 October 2026

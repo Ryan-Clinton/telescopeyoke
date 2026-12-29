@@ -54,6 +54,7 @@ TEST_LOWEST = -10.0    # only darktest.py --colder, on the owner's word (24 Nove
 RAMP_STEP_C, RAMP_EVERY_S = 0.5, 30.0
 RAMP_LEAD_C = 2.0      # the set point never runs more than this below the sensor (10 November 2026)
 COOL_POLL_S = 5.0
+COOLER_REST_S = 30.0   # a cooler already running by itself is left off this long before ours starts it
 POWER_GONE_S = 15.0    # the cooler drawing nothing this long, with the air warmer than its target: no 12 V
 POWER_SETTLE_S = 60.0  # ...judged only once the cooler has been on this long (19 November 2026)
 RUNAWAY_BELOW_C = 5.0  # the sensor this far below the set point twice running: a runaway (19 November 2026)
@@ -597,6 +598,7 @@ class AltairCamera:
         # the model's default once its power has been cut) and may chase that
         # first. 20 December 2026: the first start after a power cut fell
         # 11 °C in a minute; the next, after a warm-up, did not.
+        self._stop_chasing()
         self._preset(self._true_temperature())
         if option is not None:
             handle.put_Option(option, 1)
@@ -621,6 +623,27 @@ class AltairCamera:
         self.target, self.level, self._stepped = degrees, level, clock()
         self.held_since = None
         return True
+
+    def _stop_chasing(self, sleep=time.sleep):
+        """The cooler off, and seen to draw nothing, where the camera has it on
+        by itself and far from the target it holds. After a power cut the 183M
+        runs for its own 10 °C from the moment it is opened: 29 December 2026,
+        21 % within two seconds, and a target given while it ran did not stop
+        the fall (21.2 to 13.2 °C with the set point at 20.3). A cooler at its
+        target, as in a camera handed over cold, is left on."""
+        on, held = (getattr(self.lib, f"ALTAIRCAM_OPTION_{name}", None) for name in ("TEC", "TECTARGET"))
+        if on is None or held is None or not self.handle.get_Option(on):
+            return
+        now = self.temperature()
+        if now and abs(now - self.handle.get_Option(held) / 10) <= RAMP_LEAD_C:    # 0.0 may be false as it opens
+            return
+        self.handle.put_Option(on, 0)
+        sleep(COOLER_REST_S)
+        power = self.tec_power()
+        if power and power[0]:
+            raise CameraError(f"the cooler was already on as the camera opened and does not stop: it draws {power[0]:g} V "
+                              f"{COOLER_REST_S:.0f} s after it was turned off")
+        print("camera: the cooler was already on by itself as the camera opened: turned off first", file=sys.stderr, flush=True)
 
     def _true_temperature(self, sleep=time.sleep):
         """The sensor's temperature once the camera says a real one: as it opens
@@ -649,7 +672,7 @@ class AltairCamera:
             self._set_point(degrees)
         except (CameraError, self.lib.HRESULTException) as problem:
             raise CameraError(f"the cooler is not turned on: it did not take a target while off ({problem})") from None
-        print(f"camera: the cooler, still off, held a target of {held}; now {degrees:g} °C, the sensor's own",
+        print(f"camera: the cooler held a target of {held}; now {degrees:g} °C, the sensor's own",
               file=sys.stderr, flush=True)
 
     def _set_point(self, degrees):

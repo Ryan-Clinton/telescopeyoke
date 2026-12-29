@@ -709,6 +709,20 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
 - **Likely, not shown:** that both plunges were the cooler chasing that 10 °C. The old order was run once after a power cut, not
   three times, and the INDI start was not after one. The 09:31 start was given 0 °C for an instant and was gentle, so a wrong
   target for an instant is not enough by itself: the first target given after the cooler goes on may not be taken.
+- **29 December 2026, the plunge again, and its cause nearer.** Our own starts, each after a USB power cut, the first minute:
+
+| start | the cooler before ours | power at first | furthest below the set point |
+|---|---|---|---|
+| 02:30 | not switched off | 2 to 3% | 0.4 °C |
+| 03:54, the same commands | not switched off | 33% | 7.1 °C, stopped by hand |
+| 03:59 | off, about 2 s | 13% | 3.1 °C |
+| 04:02 | given 35 °C until idle for 10 s, then off, about 2 s | 10% | 2.7 °C |
+| 04:06 | off 30 s | 3% | 1.4 °C |
+| 04:09, the same | off 30 s | 3% | 1.3 °C |
+
+  Shown: opened after a power cut, the camera cools for its own 10 °C by itself, 21% power within two seconds
+  (`cache/indicam/cooler-at-connect-20261229.txt`), so "the cooler, still off" was wrong. `altair.py` now switches it off for 30 s first
+  (not for a camera handed over cold). Not shown: whether the rest or the time since opening is what counts, and why 02:30 was gentle.
 - **Recovery after a runaway:** the kept fault of 02:13 was cleared with no hands (`./ty keeper start --after-fault`: the USB power
   cut for 8 s), and the sensor then cooled 1 °C a minute and held -5 °C through 40 darks. Once.
 - **The two flat-darks** (0.788 s and 3.68 s, 20 frames each, offset 80, -5 °C), taken by day with the telescope in its bag:
