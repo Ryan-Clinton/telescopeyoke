@@ -47,6 +47,7 @@ CALIBRATION = config.DATA / "calibration" / "skycam.json"
 RECORD = config.DATA / "cache" / "skycam.jsonl"
 PLAIN_LOOK = config.DATA / "cache" / "skycam-plain.json"     # the last look of watch_plain, which has no map
 ANSWERS = config.DATA / "cache" / "skycam-answers.jsonl"     # each look's one answer, map or count (docs/skycam-spec.md)
+WATCHER = config.DATA / "cache" / "skycam-weather.txt"      # the newest answer for INDI's Weather Watcher (docs/skycam-spec.md)
 LAST = config.DATA / "cache" / "skycam-last.npz"
 PICTURES = config.DATA / "gearcam" / "sky"
 NEWEST = PICTURES / "skycam.jpg"
@@ -446,7 +447,21 @@ def answer(t, now, method, framing, words, seen=None, judged=None, every=5):
     ANSWERS.parent.mkdir(parents=True, exist_ok=True)
     with ANSWERS.open("a", encoding="utf-8") as log:
         log.write(json.dumps(kept) + "\n")
+    for_the_watcher(t, now)
     return kept
+
+
+CLOUDS = {"clear": 0, "patchy": 50, "cloud": 100, "unknown": -1}
+
+
+def for_the_watcher(t, now):
+    """The state as INDI's Weather Watcher reads it. Unknown has its own line, so it is never told as cloud; -1 is no measurement.
+    The file's own time is the look's: a reader that knows a maximum age sees a watch that has died."""
+    new = WATCHER.with_suffix(f".{os.getpid()}")
+    new.write_text(f"clouds={CLOUDS[now]}\nunknown={int(now == 'unknown')}\n"
+                   f"time={datetime.fromtimestamp(t, timezone.utc):%Y-%m-%dT%H:%M:%SZ}\n", encoding="utf-8")
+    os.utime(new, (t, t))
+    new.replace(WATCHER)
 
 
 def answers(last=1):

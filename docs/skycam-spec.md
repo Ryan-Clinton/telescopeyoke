@@ -175,8 +175,17 @@ KStars and from the other pieces (`~/kstars-dev/sky`).
    in the night** waits as well (the same test, at `69631171a`): the first job finished during a warning, the second was not started for a minute, the mount stayed unparked, and it captured once the weather was good.
    **INDI's Weather Watcher can give our cloud as a warning that is never an alert**, tried on the driver itself with a file of ours, without Ekos: a line `clouds=N`, N from 0 to 100, with `WEATHER_CLOUDS` critical,
    its range 10 to 100 and its warning part 100%. Below 10 is good, 10 to 100 a warning; above 100 is good again, as its test for cloud is reversed, so nothing above 100 may be written. **It does not know an old
-   reading**: with the file gone or empty the last state stands, good included. So what writes the file must say cloud when the camera has nothing new, and a writer that dies on a clear reading leaves it clear.
-   What is left of the piece: that file written by our camera, and the two run together with Ekos; and Ekos says the weather is a warning but not that a job waits for it. "Clearing", to prepare early, has no place there and is worth little here, as the camera is cold all night.
+   reading**: with the file gone or empty the last state stands, good included. No writer can cover its own death, so that is the driver's to know (piece 4).
+   **Our camera writes the file** (`cache/skycam-weather.txt`, whole at each look, its own time the look's): `clouds=` 0 clear, 50 patchy, 100 cloud, and `unknown=` 0 or 1. Unknown is told as unknown, never as cloud:
+   `clouds=-1`, no measurement, and a second critical value (the driver's forecast one, its keyword `unknown`, range 0 to 2, warning part 75%) that gives a warning of its own. Tried on INDI's driver as it is, all four
+   states. It holds a job as a warning does, because **Ekos starts jobs when the weather is idle**: only a warning or an alert holds them, so an unknown given as idle would be taken for good.
+   What is left of the piece: the two run together with Ekos; and Ekos says the weather is a warning but not that a job waits for it. "Clearing", to prepare early, has no place there and is worth little here, as the camera is cold all night.
+
+4. **A maximum age for a weather reading**, in INDI's Weather Watcher (not KStars). As it is, a reading that stopped coming keeps its last state for ever, good included, whoever writes the file. A new option, off by default:
+   with it, a source that cannot be read, lacks a critical value, or was last changed too long ago (the file's own time, or a web page's `Last-Modified`) is a warning, said in the log, until there is a good reading.
+   Never an alert, so it parks nothing; an alert already there stays. With it on, the driver does not connect without a reading, as it would then have no state at all and Ekos would take that for good.
+   **Written and tried on 29 December** (branch `weather-watcher-max-age`, `a7c7295`, version 2.4 on their master `a08ee54`): seven tests of its own, and with our camera's file, a writer that stopped on `clear` became a
+   warning within the age set and good again when it came back, from a file and from a web page. None of it with Ekos or a weather station. For our camera an age of three looks suits, as its answers last that long.
 
 INDI's Weather Watcher already reads a cloud figure from a file or the web, so the plain state may need no new driver. It has no place for an event or a direction: that is a question for INDI's developers.
 On this rig Ekos's weather control stays off, because it can park on an alert ([Roadmap](roadmap.md)). Nothing is offered or sent without the owner's go, and trials run on simulators, sealed from the live

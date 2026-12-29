@@ -107,6 +107,16 @@ repository, `bug-hunting/2026-12-29-inbuilt-plugin`.
 - **The change**: the same two calls. Five new tests, all failing without it, four with either call alone; with it all nine pass, and so do the plugin and telescope simulator tests.
 - **Left**: the real mount (C10 of [the outstanding tests](ekos-sky-test.md)), for our own film; INDI does not ask for it. Request 2599, still open, adds tests at the same place.
 
+## Weather Watcher: how old a reading may be
+
+29 December 2026, branch `weather-watcher-max-age` (`a7c7295`, version 2.4) on their master `a08ee54`, in `~/kstars-dev/sky/indi`; built in `~/kstars-dev/sky/indi-build`. The patch, its manual page's and the changed files are
+in the private review repository, branch `weather-watcher-max-age` (`d3f2add`). **Nothing offered.** What it does and why: [SkyCam](../skycam-spec.md), piece 4.
+
+- **Upstream**: a search of INDI's requests and issues, and the driver on their master, showed nothing about old readings on 29 December.
+- **Tests**: seven of its own, and their four of the first client's settings, pass; no compiler warnings; style clean. Each safeguard taken out makes a test fail, but one: a source that cannot be read is also caught by its missing time.
+- **Not done**: the rest of INDI's tests, a run with Ekos, a real weather station. It sends nothing to a device, so INDI asks for no hardware test.
+- **Known**: with a reading too old the source is asked again every 5 seconds, as INDI does for any failed reading.
+
 ## The Altair driver: the cooler
 
 `indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (29 December 2026). Two changes, each a branch on their

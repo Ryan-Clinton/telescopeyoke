@@ -23,6 +23,7 @@ def no_real_call(monkeypatch):
 @pytest.fixture(autouse=True)
 def answers_apart(monkeypatch, tmp_path):
     monkeypatch.setattr(skycam, "ANSWERS", tmp_path / "answers.jsonl")
+    monkeypatch.setattr(skycam, "WATCHER", tmp_path / "weather.txt")
     monkeypatch.setattr(skycam, "PLAIN_LOOK", tmp_path / "plain.json")
 
 SITE = {"latitude": 51.4779, "longitude": -0.0015}
@@ -378,3 +379,13 @@ def test_the_diagnosis_blames_the_sky_only_where_the_map_covers_the_telescope(mo
     assert diagnose.sky_seen("tracking: RA 23.4000 h, Dec +58.00°")["where the telescope points"] == "clear"
     assert asked == [(351.0, 58.0)]
     assert diagnose.sky_seen("held by process 12: focus")["where the telescope points"] == "unknown"
+
+
+def test_the_weather_watcher_is_never_told_that_unknown_is_cloud():
+    t = time.time() - 30
+    for state, clouds, unknown in (("clear", "0", "0"), ("patchy", "50", "0"), ("cloud", "100", "0"), ("unknown", "-1", "1")):
+        skycam.answer(t, state, "count", "sky", state)
+        told = dict(line.split("=") for line in skycam.WATCHER.read_text().splitlines())
+        assert (told["clouds"], told["unknown"]) == (clouds, unknown)
+        assert abs(skycam.WATCHER.stat().st_mtime - t) < 0.01      # as old as the look, not as the writing
+    assert [p.name for p in skycam.WATCHER.parent.glob("weather*")] == ["weather.txt"]
