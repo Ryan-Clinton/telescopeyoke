@@ -252,7 +252,7 @@ their code, to their rules, tested here, and offered to them when it is ready. *
 | Which polar bolt to turn, and how far, learned from the mount | KStars | up-down bolts learned once, left-right not yet |
 | Polar alignment not misled by the mount's own creep | KStars | simulated |
 | Autofocus that waits for cloud to pass | KStars | waits and then refocuses on the simulators; not yet tried on the sky |
-| A camera's cooler given its target before it is switched on, and a failed reading not taken for 0 °C | INDI's Altair driver | passes on a fake camera; on the real one, two of three cold starts were still too fast, so it is not ready |
+| A camera's cooler started gently and taken down in even steps, and a failed reading not taken for 0 °C | INDI's Altair driver and INDI itself | cooled the real camera gently to -5 °C once (29 December 2026); three starts in a row on the finished version are still owed |
 | Two faults of KStars's own: the southern correction triangle, and a correction that never times out | KStars | mended, tested on simulators |
 
 [What each does and has shown](docs/development/bolt-guide.md) ·

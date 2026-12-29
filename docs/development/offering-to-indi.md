@@ -104,12 +104,17 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   **The ramp is INDI's own, not the driver's** (`libs/indibase/indiccd.cpp`, `checkTemperatureTarget`, the same in INDI's source of 28 December): each step is the sensor's reading
   less the slope. This camera's reading jumps up about 1 °C every minute or so, with `altair.py` as well, so the steps came out uneven (15.1, 14.4, 12.9 °C). `altair.py` steps from its last target.
   **Written**: each step from the last one given, and never more than two beyond the sensor (INDI core `7f2af4d`, on `ramp-from-last-step`; 6 tests). The real driver on the fake camera,
-  its reading made to jump, sent 19.0, 18.9 and 16.4 °C before the change and 19, 18 and 17 after it. The first cold start with it on the real camera began at 03:01; its result is not in this page yet.
-  Why the first start stuck at -0.9 °C is not known. A sensor that settles one step above its target would be given that same target for ever by this ramp, which would do it;
-  or the cooler was at its limit. The runs now keep the cooler's power and every target sent, which tells the two apart.
+  its reading made to jump, sent 19.0, 18.9 and 16.4 °C before the change and 19, 18 and 17 after it.
+  **On the real camera it cooled all the way**, 03:09, build `e2e79fd` with that core, from 24.2 °C (`20261229-030859`): -5 °C in 32 minutes, the targets 1.0 °C apart but for the last few,
+  at most 2.0 °C in a minute, straight through -0.9 °C with the cooler at about 31%, then -5.1 to -5.4 °C over three 60 s frames. One start, its cooler told off by our own watch as it connected.
+  The driver's ramp back up is not shown: our watch turned the cooler off as the warm-up began (our fault, since mended).
+  **Why it stuck at -0.9 °C**: most likely the same ramp. Near there the sensor runs up to 2 °C behind its target, and a target always 1 °C below the reading can never open that gap. The cooler was
+  not at its limit: it passed -0.9 °C at a third of its power. The runs that stuck did not keep their targets, so this is inferred.
 - **Two things told wrongly as it connects**, on the real camera (`cache/indicam/first-readings-20261229.txt`): 0 °C for about a second, which the library gives as the camera opens and the driver
   published as a reading; and the cooler's switch as ON, which was written in the driver and never asked of the camera. Both mended in `e2e79fd`, version 2.10, on `toupbase-true-at-connect`
-  (18 checks on the fake camera; 3 of them fail without it). Not yet on the real camera.
+  (18 checks on the fake camera; 3 of them fail without it). On the real camera the first reading was then a real 22.6 °C, once.
+- **Open: the camera says its cooler is on after a power cut**, at 0% power, and the gentle start runs only where it says off. Our own watch turns it off at each connect, which hid this. Whether it really
+  cools towards its own 10 °C by then is looked at next; the three starts that count are on the build with that answer.
 - **What caused the plunges of 20 December** is likely, not shown: the cooler chasing 10 °C. The old driver is not run cold to find out.
 - **Seen and left**: the cooler's own switch turned on with no temperature asked for still starts towards what the camera holds.
 - Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate.sh` for the build the telescope runs, `candidate-9ccbca3/`, with `BUILD.txt`.
