@@ -260,7 +260,9 @@ about 3 hours, nothing moves), with `./ty bg myfp2 --kind service -- ./ty myfp2 
 service watches the cooler for as long as a camera is on it, whoever is using it, and shuts it off if the sensor runs away
 or stops being read; with a fault kept nothing connects the camera or sets a temperature through INDI until
 `./ty keeper start --after-fault`. The check ends, warming slowly, if the driver's ramp loses more than 2.5 °C in a minute
-or Ekos leaves the camera disconnected or its cooler off: it never cools by steps of its own.
+or Ekos leaves the camera disconnected or its cooler off: it never cools by steps of its own. `replug` (warm, about a minute, a hand on the
+camera's USB lead) passes when INDI takes the camera away with the lead, finds it again by itself, and, connected again by this
+command, it has its cooler off and gives a frame.
 
 `calibrate.py dark --for-flats L R` makes the flat-darks still missing for the flats the science would use, and `--for-frames PATH` every
 dark those frames still need. What is missing, and at what settings, is said by the matcher that calibrates the science

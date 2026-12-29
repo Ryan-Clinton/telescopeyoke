@@ -483,3 +483,60 @@ def test_ekos_takes_the_hold_and_a_fast_fall_ends_it(monkeypatch, tmp_path, fall
         hold()
         assert kept["ekos"]["connected_after"] and len(kept["frames"]) == 4 and "error" in kept["frames"][-1]
     assert calls == ["start", "stop"] and sum("error" not in row for row in kept["frames"]) == came
+
+
+class Pulled:
+    """A camera whose lead is pulled at 5 s and put back at 15, as INDI's hot-plug has it: the device goes, then comes
+    back not connected. `silent`: a driver that never says so. `chases`: one whose cooler starts by itself."""
+
+    def __init__(self, silent=False, chases=False, returns=True):
+        self.t, self.silent, self.chases, self.returns, self.connected, self.did = 0.0, silent, chases, returns, True, []
+        self.props, self.back = {}, False
+
+    def pump(self, seconds):
+        self.t += seconds
+        if not self.silent and 5 <= self.t:
+            self.back = self.returns and self.t >= 15
+            if not self.back:
+                self.connected = False
+
+    def get(self, device, name, element=None):
+        if not self.silent and self.t >= 5 and not self.back:
+            return None
+        on = "On" if self.chases and self.back and self.connected else "Off"
+        said = {"CONNECTION": {"CONNECT": "On" if self.connected else "Off"}, "CCD_COOLER": {"COOLER_ON": on},
+                "CCD_COOLER_POWER": {"COOLER_POWER": "21" if on == "On" else "0"},
+                "CCD_TEMPERATURE": {"CCD_TEMPERATURE_VALUE": "21"}}.get(name)
+        return said if element is None or said is None else said.get(element)
+
+    def set(self, device, name, **items):
+        self.did.append((name, *items))
+
+    def connect(self, device):
+        self.connected = True
+
+    def ask_again(self, device):
+        pass
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize("how, wrong", [
+    ({}, None), ({"silent": True}, "never said the camera had gone"),
+    ({"returns": False}, "did not find the camera again"), ({"chases": True}, "cooler ran with nobody asking")])
+def test_a_camera_pulled_and_put_back(monkeypatch, tmp_path, how, wrong):
+    from types import SimpleNamespace
+    cam = Pulled(**how)
+    monkeypatch.setattr(indicam, "open_camera", lambda: (cam, CAM))
+    monkeypatch.setattr(indicam, "Guard", lambda *a: lambda: None)
+    monkeypatch.setattr(indicam.time, "monotonic", lambda: cam.t)
+    monkeypatch.setattr(indicam.config, "DATA", tmp_path)
+    monkeypatch.setattr(indicam, "frame", lambda *a, **k: {"took_s": 1.4})
+    if wrong:
+        with pytest.raises(SystemExit):
+            indicam.replug(SimpleNamespace(wait=1))
+    else:
+        indicam.replug(SimpleNamespace(wait=1))
+    kept = indicam.records.read(next((tmp_path / "cache" / "indicam").glob("replug-*.json")))
+    assert kept["passed"] == (wrong is None) and (wrong is None or wrong in kept["against"][0])

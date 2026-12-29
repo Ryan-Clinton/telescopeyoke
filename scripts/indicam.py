@@ -911,32 +911,89 @@ def handover(args):
     clocked("PASSED")
 
 
+REPLUG_LOOK_S = 15.0        # the cooler looked at this long once the camera is connected again
+
+
+def _replug(client, cam, args, guard, kept, say):
+    """replug()'s steps, ending at the first that cannot go on; what is wrong goes in kept["against"]."""
+    began = time.monotonic()
+
+    def until(test, what):
+        """Seconds from the start until test() held, or None once --wait is over."""
+        while not test():
+            if time.monotonic() - began > args.wait * 60:
+                kept["against"].append(what)
+                return None
+            guard()
+            client.pump(0.5)
+        return round(time.monotonic() - began, 1)
+
+    def there():
+        return client.get(cam, "CONNECTION") is not None
+
+    first = frame(client, cam, 1.0)
+    kept["before"] = first
+    if "error" in first:
+        kept["against"].append(f"no frame before the lead was touched: {first['error']}")
+        return
+    say(f"before: {first['took_s']} s a 1 s frame. Pull the camera's USB lead out, count to ten, put it back.")
+    kept["gone_s"] = until(lambda: not there(), "INDI never said the camera had gone")
+    if kept["gone_s"] is None:
+        return
+    say("gone: INDI took the camera away")
+    kept["found_s"] = until(there, "INDI did not find the camera again by itself")
+    if kept["found_s"] is None:
+        return
+    client.pump(2)
+    kept["connected_by_itself"] = client.get(cam, "CONNECTION", "CONNECT") == "On"
+    say(f"found again by itself {kept['found_s'] - kept['gone_s']:.0f} s later, "
+        + ("connected" if kept["connected_by_itself"] else "not connected: connecting it"))
+    no_fault("not connected")
+    client.connect(cam)             # its cooler not told anything: it must be off without us
+    kept["cooler"], end = [], time.monotonic() + REPLUG_LOOK_S
+    while time.monotonic() < end:
+        client.ask_again(cam)
+        client.pump(1)
+        guard()
+        kept["cooler"].append((client.get(cam, "CCD_COOLER", "COOLER_ON"), power(client, cam), temperature(client, cam)))
+    if any(on == "On" or drawn for on, drawn, _ in kept["cooler"]):
+        kept["against"].append("the cooler ran with nobody asking")
+        client.set(cam, "CCD_COOLER", COOLER_OFF="On")
+    after = frame(client, cam, 1.0, guard)
+    kept["after"] = after
+    if "error" in after:
+        kept["against"].append(f"no frame once it was back: {after['error']}")
+
+
 def replug(args):
+    """The camera's USB lead pulled and put back by hand, warm. INDI takes the
+    device away with the lead and finds it again by itself, but not connected:
+    a client connects it, here this one, and its cooler must stay off."""
     client, cam = open_camera()
-    client.set(cam, "CCD_COOLER", COOLER_OFF="On")      # connecting turned it on; this check is warm
+    client.set(cam, "CCD_COOLER", COOLER_OFF="On")      # connecting may have turned it on; this check is warm
     guard = Guard(client, cam)
+    path = config.DATA / "cache" / "indicam" / f"replug-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    kept = {"camera": cam, "against": []}
 
     def say(line):
         clocked(line, "%H:%M:%S")
-    say(f"before: {frame(client, cam, 1.0).get('took_s')} s a 1 s frame. Pull the camera's USB lead out, count to "
-        "ten, put it back.")
-    end, lost = time.monotonic() + args.wait * 60, False
-    while time.monotonic() < end:
-        try:
-            guard()             # plugged back in, the driver may start the cooler by itself
-            row = (frame(client, cam, 1.0, guard) if client.get(cam, "CONNECTION", "CONNECT") == "On"
-                   else {"error": "disconnected"})
-        except (OSError, indi.IndiError) as problem:
-            row = {"error": str(problem)}
-        if "error" in row and not lost:
-            lost = True
-            say(f"lost: {row['error']}")
-        elif lost and "error" not in row:
-            say("back by itself")
-            return
-        time.sleep(2)
-    say("it did not come back by itself" if lost else "the lead was never seen to go")
-    client.close()
+
+    try:
+        _replug(client, cam, args, guard, kept, say)
+    except (OSError, indi.IndiError) as problem:
+        kept["against"].append(str(problem))
+    except BaseException as ended:          # refused by the guard, or stopped: never kept as passed
+        kept["against"].append(str(ended) or type(ended).__name__)
+        raise
+    finally:
+        kept["passed"] = not kept["against"]
+        records.write(path, kept, stamp=True)
+        say(("PASSED: gone, found again, connected, its cooler off, and a frame taken" if kept["passed"]
+             else "NOT PASSED: " + "; ".join(kept["against"])) + f"; kept in {path}")
+        client.close()
+    if not kept["passed"]:
+        sys.exit(1)
 
 
 def look():
