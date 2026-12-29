@@ -715,13 +715,16 @@ def shoot(folder, sky, clear, step, say):
     step("stopped at Ekos's window, shoot.py ends and starts nothing", 2 <= len(rows) < 12 and "stopped in Ekos" in text
          and "opening it again" not in text and status() in STOPPED, f"{len(rows)} taken, exit {code}")
 
-    def gone():
-        sky.set(CAMERA, "CONNECTION", DISCONNECT="On")
-        time.sleep(30)
-        sky.set(CAMERA, "CONNECTION", CONNECT="On")
-    rows, text, code = run("EKOS-DROP", 7, gone)
-    step("the camera gone for half a minute: shoot.py opens it again and finishes", code == 0 and len(rows) == 7
-         and "opening it again" in text, f"{len(rows)} taken, exit {code}")
+    # Ekos mends the short one by itself; the other outlasts our wait for a frame.
+    for seconds, opened in ((30, False), (EkosCamera.SLOW + 15, True)):
+        def gone():
+            sky.set(CAMERA, "CONNECTION", DISCONNECT="On")
+            time.sleep(seconds)
+            sky.set(CAMERA, "CONNECTION", CONNECT="On")
+        rows, text, code = run("EKOS-DROP", 7, gone)
+        again = text.count("opening it again")
+        step(f"the camera gone for {seconds} s: shoot.py finishes" + (", opening it again" if opened else ""),
+             code == 0 and len(rows) == 7 and (again > 0 or not opened), f"{len(rows)} taken, opened again {again} times, exit {code}")
 
 
 def held(folder, sky, clear, step, say):
@@ -733,15 +736,19 @@ def held(folder, sky, clear, step, say):
     began = [indicam.gaps(row["header"], 3, None, None, asked=row["asked"]) for row in rows]
     step("each began when the one before had come", not any("DATE-OBS" in gap for gaps in began for gap in gaps), rows[1]["header"].get("DATE-OBS"))
 
+    came = []
+
     def trips():
-        if len(frames(folder / "guard")) >= 2:
+        if len(came) >= 2:              # not the files: each is deleted as it is read
             raise RuntimeError("the guard's word")
     try:
-        list(indicam.ekos_rows(folder / "guard", 3, 12, meanwhile=trips))
+        for row in indicam.ekos_rows(folder / "guard", 3, 12, meanwhile=trips):
+            came.append(row)
         why = "nothing was raised"
     except RuntimeError as problem:
         why = str(problem)
-    step("what the guard raises ends it, and Ekos is stopped", why == "the guard's word" and status() in STOPPED, why)
+    step("what the guard raises ends it, and Ekos is stopped", why == "the guard's word" and len(came) == 2 and status() in STOPPED,
+         f"{why}, after {len(came)} frames")
 
 
 def calibration(folder, jobs):

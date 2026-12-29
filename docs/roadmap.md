@@ -44,7 +44,7 @@ point 4): what is owed is finished on the setup that works before a trial puts i
 3. *Ekos Capture*, developed on simulators now and not waiting for 1; only switching the night over waits. A pretend night
    (`./ty ekoscapture night`, 29 December 2026) has Ekos slew, solve, focus, guide through PHD2, change filters, dither, refocus and
    take darks, bias and flats; we judge each finished file and ask for as many more as were turned down
-   ([what it showed](#ekos-capture-on-simulators)). `shoot.py` is being put on Ekos's frames there
+   ([what it showed](#ekos-capture-on-simulators)). `shoot.py` runs on Ekos's frames there
    (`backend = "ekos"`). Next: its guided runs, a drift taken back and a filter change on them, then [everyone who borrows the camera](#who-borrows-the-camera).
 4. *Ekos Scheduler*, for the imaging steps only, developed on simulators beside the rest (`./ty ekosscheduler`, 29 December 2026,
    [what it showed](#ekos-scheduler-on-simulators)). It waits for 1 to 3 before a real night.
@@ -365,7 +365,7 @@ From the code, 29 December 2026: every script that opens the imaging camera itse
 security camera.)
 
 With `backend = "ekos"` every script that opens `camera.Camera` gets Ekos's finished files with no change of its own, one frame asked for at a
-time. Being tried with `shoot.py` first; the rest are each tried before they are switched, and where the table names something better than that, it is still
+time. Shown for `shoot.py` only; the rest are each tried before they are switched, and where the table names something better than that, it is still
 the aim. It has no cooling and no binning of its own.
 
 | Script | What it wants a frame for | Goes to |
@@ -399,7 +399,9 @@ star are not joined, so a dither is shown asked for and settled, not seen in the
 - **PHD2 must be named in Ekos's profile** (`guidertype` in `userdb.sqlite`). `setGuiderType` over D-Bus is not saved, and Ekos then pauses PHD2
   for every download, as it does its own guider: 56 pauses and one dither that reached PHD2 in the first whole night, 3 and 14 since. The real
   install's profiles are for focusing and name none: to be set before Ekos images with PHD2 on the telescope.
-- **`shoot.py` on Ekos's frames**: not passed yet (29 December): Ekos's frames reach it, and its processing of the simulator's pictures fails. Being mended.
+- **`shoot.py` on Ekos's frames** (`--part shoot`, 29 December), unguided and with no re-centring: eight frames of eight; stopped at Ekos's window it
+  ended and started nothing; with the camera gone 30 s Ekos mended itself, and gone 75 s `shoot.py` opened it again, all seven frames taken both times.
+  Not shown: dithers and moves in the middle of such a run, a filter change, the real camera.
 - **KStars asked to quit during a sequence stayed**, and outlived its run: Ekos is stopped first.
 - Not in it: focus offsets between filters, re-centring on a drift, a meridian flip, the cooler.
 

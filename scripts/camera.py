@@ -42,7 +42,7 @@ TIMEOUT_FACTOR = 10
 WHITE = 2 ** SETTINGS["camera"]["bit_depth"] - 1  # brightest raw value
 
 
-BACKEND = SETTINGS["camera"]["backend"]   # "indi", "altair" for Altair's own library, or "alpaca"
+BACKEND = SETTINGS["camera"]["backend"]   # "indi", "altair" for Altair's own library, "alpaca", or "ekos"
 
 
 
@@ -209,12 +209,20 @@ class Camera:
         # With the SDK backend the caller gets altair.py's camera instead. It
         # is not a Camera, so the INDI set-up below never runs for it.
         if cls is Camera and config.DEMO:
+            if os.environ.get("TY_DEMO_CAMERA") == "ekos":
+                # Ekos on INDI's simulators, on a bus of its own (ekoscapture.py night --part shoot).
+                from ekoscapture import EkosCamera
+                return EkosCamera(gain=gain)
             # The demo's pretend camera and sky.
             from simulator import SimulatedCamera
             return SimulatedCamera(port, gain)
         if cls is Camera and BACKEND == "altair":
             from altair import AltairCamera
             return AltairCamera(gain=gain)
+        if cls is Camera and BACKEND == "ekos":
+            # Ekos exposes, and its finished files are the frames.
+            from ekoscapture import EkosCamera
+            return EkosCamera(gain=gain)
         if cls is Camera and BACKEND == "alpaca":
             # Any camera with an ASCOM driver, through Alpaca (alpaca.py).
             import alpaca

@@ -61,6 +61,7 @@ import sxwheel
 import filters
 from tylib import guidemath
 from camera import Camera, is_mono, stretch
+from ekoscapture import EkosCamera, StoppedInEkos
 from indi import IndiError as CameraError
 
 ROOT = config.ROOT
@@ -2100,6 +2101,12 @@ def image(args, session, exposure, moving, holding, tracker):
                     # wheel (the 183C's) is never asked, and its frames carry no
                     # FILTER, as before.
                     in_path = in_the_path(getattr(args, "light_path", None)) if wheel_in_train() else None
+                    # Ekos exposes one frame straight after another: it is told
+                    # how many are wanted, and to pause before anything moves.
+                    # (Asked by its class: the keeper's camera answers to any name.)
+                    pause = cam.pause if isinstance(cam, EkosCamera) else lambda: None
+                    if isinstance(cam, EkosCamera):
+                        cam.ahead(args.frames - index if args.frames else 500)
                     while go_on():
                         supervisor = getattr(args, "supervisor", None)
                         asked_at = time.time()
@@ -2115,6 +2122,11 @@ def image(args, session, exposure, moving, holding, tracker):
                                 header.setdefault(key, value)
                             if "XBINNING" in header:
                                 header.setdefault("YBINNING", header["XBINNING"])
+                        except StoppedInEkos as problem:
+                            # A person's stop, never a jam to open the camera again for.
+                            print(f"  {problem}: this run ends", flush=True)
+                            told["stop"] = True
+                            break
                         except CameraError as problem:
                             jammed = problem          # the camera is closed on the way out of this block
                             reopening = jams < JAM_REOPENS
@@ -2218,6 +2230,7 @@ def image(args, session, exposure, moving, holding, tracker):
                             # error the last plate solve measured, the camera left open
                             # so a cooled sensor stays cold (4 November 2026: each
                             # re-centre cost about 4 minutes of re-cooling).
+                            pause()
                             collect(everything=True)
                             print(f"  drifted {session.drift * 100:.0f}% of the frame; back with a plain GoTo, "
                                   "the camera kept open", flush=True)
@@ -2233,6 +2246,7 @@ def image(args, session, exposure, moving, holding, tracker):
                             # between frames with the camera left open: 4 November
                             # 2026, closing it for each dither stopped the 183M's
                             # cooler and cost about 4 minutes of slow re-cooling.
+                            pause()
                             collect(everything=True)
                             if getattr(args, "supervisor", None):
                                 # Guided: the guider's lock moves, no GoTo; the next
