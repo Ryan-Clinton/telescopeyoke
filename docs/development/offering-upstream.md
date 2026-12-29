@@ -41,7 +41,9 @@ What the test has to bring back is settled before it is run, by the session that
   what counts. The repeat that afternoon was begun without a look, and the owner had to stop it.
 - It lapses when the change, a build or the project's rules change. Settled again, the owner is told what is different and their go comes after that.
 - Evidence that is missing is looked for in the conversation, what the owner typed included, before anyone is said not to have been there.
-- A run with nobody there is still worth having for our own figures. It is said to be that before it starts.
+- The mount's tests (`hometest`, `pulsetest`, `leadtest`) ask for it: `--offer NAME --go "what the owner typed"` starts only when all this holds, their
+  go is less than an hour old, the build settled is the one running and, where it is filmed, a recording runs and `--shot` is a picture from it. `--check --offer NAME` says what is missing. A run with nobody there is still worth
+  having for our own figures: `--not-for-offer "why"` starts at once and can never be given as proof, and the owner is told so.
 
 On 29 December 2026 the owner asked whether to unbag the telescope and set the camera up for a test that INDI wants a person at. They were told no, asked what
 going to look at a bagged scope would prove, and were told it needed nobody; it ran without them and its proof was half missing. The instructions handed over
@@ -89,6 +91,7 @@ had said "the owner sees or hears it, as INDI asks for a person". So it is the c
 | A push to the project or to our public fork of it, a request, an issue, a comment, a `gh api` or `curl` write there | Refused by `guard.py`, whatever session or agent types it |
 | The project's new-request, new-issue, private-report and edit pages in Claude in Chrome | Refused until `--browser` has opened that project |
 | A checklist line unanswered, evidence missing or altered, tests on another commit, a review of other text, no go | Refused by `offer.py` |
+| A mount test for an offer with nothing settled, another change, build or rules than was settled, no go from the person it needs, or no film where one was settled | Refused by `hometest.py`, which `pulsetest` and `leadtest` run through. Other tests on the kit (`indicam`, `ekoscold`, a night with KStars) do not ask: their proof is stopped at the next line |
 | Proof from the kit with no words of the owner's on what they saw or heard, and no rule named by which none is needed; words out of a question of theirs | Refused by `offer.py` |
 | Someone else's request on the same files, not answered or changed since | Refused by `offer.py` at sending |
 | Commits in a project it builds on, newer than the one the fault was tried on and not answered | Refused by `offer.py` at sending, for the projects named |

@@ -11,6 +11,10 @@ The button is pressed about 4 degrees from home: both counts must become home's 
 must refuse (parked, tracking, during a slew of each axis, just as each starts). Then the mount is driven back to where it began, to the
 step, home set again there, and parked.
 
+A real run says what it is for: `--offer NAME --go "the owner's words"` for something offered to another project, which does not start until
+what it has to bring back is settled and the person it needs has said go (./ty offer test NAME); or `--not-for-offer "why"`, which starts at once
+and never counts as proof (docs/development/offering-upstream.md, "Before a test on the real kit"). So for pulsetest.py and leadtest.py.
+
 Everything that can be done beforehand is: the phrases made, the mount and the camera asked. Then the film starts, and nothing waits for
 anyone. The mount has to be served by the build under test (./ty indimount serve, `eqmod_driver` in config.toml) and stand parked at home.
 In DATA/cache/hometest/TIME/: log.json, every figure and all the driver said; with a film, plan.json for ./ty stream film.
@@ -30,6 +34,7 @@ import numpy as np
 import config
 import indimount
 import mount
+import offer
 import records
 import reolink
 import voice
@@ -410,10 +415,22 @@ def main(argv=None, kind=Test, about=__doc__):
     p.add_argument("--sim", action="store_true")
     p.add_argument("--check", action="store_true")
     p.add_argument("--film", metavar="NAME")
+    p.add_argument("--offer", metavar="NAME", help="what is offered to another project that this run is proof for")
+    p.add_argument("--go", metavar="WORDS", help="with --offer: what the owner typed, once told what the run has to bring back")
+    p.add_argument("--shot", metavar="PICTURE", help="with --offer, where it is filmed: what the camera sees now, looked at")
+    p.add_argument("--not-for-offer", metavar="WHY", help="a run for our own figures: it can never be given as proof")
     p.add_argument("--volume", type=float, default=1.0, help="of the voice, 0 to 1")
     args = p.parse_args(argv)
     if not voice.ready(kind.words.values()):
         raise SystemExit("the voice is not installed (scripts/voice.py)")
+    purpose = {}
+    if not args.sim and (args.offer or args.not_for_offer or not args.check):
+        try:
+            purpose = offer.for_what(args.offer, args.go, args.not_for_offer, config.load()["mount"].get("eqmod_driver") or "indi_eqmod_telescope", args.film, args.shot)
+        except offer.Refused as problem:
+            raise SystemExit(str(problem)) from problem
+        if "not_for_offer" in purpose:
+            print("NOT FOR AN OFFER: tell the owner, before it is over, that this run can't be used as proof.", flush=True)
     test, film, good, filmed = kind(args.sim, args.volume), None, False, None
     folder = config.DATA / "cache" / "hometest" / (time.strftime("%Y%m%d-%H%M%S") + ("-sim" if args.sim else ""))
     try:
@@ -445,7 +462,7 @@ def main(argv=None, kind=Test, about=__doc__):
             filmed = film.stop()
         test.close()
         if folder.exists():
-            (folder / "log.json").write_text(json.dumps({"passed": good, "said": test.said, "results": test.results,
+            (folder / "log.json").write_text(json.dumps({"passed": good, "for": purpose, "said": test.said, "results": test.results,
                                                          "driver_log": test.c.messages}, indent=0))
     test.say(f"{'ALL PASSED' if good else 'NOT PASSED'}: {sum(r[2] for r in test.results)} checks, kept in {folder}")
     if film:

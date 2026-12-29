@@ -68,7 +68,7 @@ says what each script does.
 | `skywatch.py` | Photographs the sky every minute and stops when stars appear. |
 | `skycam.py` | Maps the cloud in a Reolink security camera's view, star by star, from its stacked stills ([Weather](weather.md#the-security-camera-star-by-star)). |
 | `seccam.py` | `./ty seccam`: the Reolink security camera: `record NAME` with sound, `look`, `point`, `lights`, `status`, `card`. |
-| `hometest.py` | `./ty hometest --film NAME`: the "this is home" test on the mount, a few degrees from home and back, filmed; `--sim` on the pretend one, `--check` looks only. |
+| `hometest.py` | `./ty hometest --film NAME`: the "this is home" test on the mount, a few degrees from home and back, filmed; `--sim` on the pretend one, `--check` looks only. Where something is offered to another project it asks what the run is for: `--offer NAME --go WORDS` or `--not-for-offer WHY`. |
 | `leadtest.py` | `./ty leadtest --film NAME`: the second part, asking aloud for the mount's switch and lead; `--sim` on a fake mount, `--check` looks only. |
 | `sessiontest.py` | `./ty sessiontest sync`, `./ty sessiontest reconnect`: a new mount driver's sync and connection, measured in a real session. |
 | `voice.py` | `./ty voice "WORDS"`: says them in the laptop's natural voice. |
