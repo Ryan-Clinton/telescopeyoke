@@ -136,11 +136,16 @@ Each phase is used only once it is proven. The cracked lens and the short record
 Each is a change of its own that is useful alone, off by default, and written to KStars's rules from its first line ([the list](development/offering-to-kstars.md)). They are made in a copy apart from the live
 KStars and from the other pieces (`~/kstars-dev/sky`).
 
-1. **A refocus waits while the stars are gone** (branch `refocus-wait-for-stars`; written 28 December 2026, its 88 unit tests pass, not yet tried on the simulators or the sky). Ekos starts an autofocus that is due whatever the sky does, and one that fails aborts the capture. It
+1. **A refocus waits while the stars are gone** (branch `refocus-wait-for-stars`; written 28 December 2026, its tests and what is owed: [ekos-sky-test.md](development/ekos-sky-test.md), A4 to A6 and S9). Ekos starts an autofocus that is due whatever the sky does, and one that fails aborts the capture. It
    counts the stars in each picture already and uses them for nothing. With this, a refocus waits while a light frame has fewer than half the stars usual for the same target, filter and exposure, and goes with
-   the first frame that has them back, or after 20 minutes without them: frames badly out of focus lose their stars too. A refocus the user asks for never waits. The rule on our own kept runs (167 runs, 12,237
-   frames, our own star counts): 7% of the frames had lost their stars, and 103 of the 178 spells were one frame long, which would put a refocus off by one frame.
-2. **Capture that waits for the stars**: what to do with the frames themselves, on the same count. To be worked out: whether frames without stars count towards the job, and how it stands beside the guiding limits.
+   the first frame that has them back, or after 20 minutes without them: frames badly out of focus lose their stars too. A refocus the user asks for never waits. The usual number is the
+   best the last hour did (the median of three frames running), so cloud that thickens bit by bit does not become the usual sky; the first version followed it down. On our own kept runs (12,166 frames) that
+   finds 1,544 frames without their stars, 12.7%, in 259 spells, 117 of them one frame long; the first version found 840 of these. Of the ones it missed, M33 on 16 October (130 frames) had 16% of its starlight
+   left: cloud. Not all are: on Qatar-5 (441 frames, 10 to 21 stars left) the starlight was still 63 to 71%. **These are flagged frames, not a measure of how well cloud is told**, and our own count stops at 300,
+   where half of the frames stood. Ekos's own count is what decides, and has a ceiling too (about 250, from its star search's settings).
+2. **Capture that waits for the stars**: a light frame that lost its stars does not count towards the job, so the job goes on until it has the good frames it was asked for. What the source (`34915ba`) says it has to
+   deal with: a frame is counted before its stars are (`updateCompletedCaptureCountersAction`, then `updateImageMetadataAction`), and the scheduler counts the files on the disk, so a clouded frame that is
+   kept needs a place or a name the scheduler does not count. It must also end: with a limit, after which the job goes on as today.
 3. **An outside camera's word**: a reading that says clearing, clear or clouded, which can prepare a scheduler that is idle or waiting. Ekos's scheduler already waits out bad weather and resumes when it is good
    (KStars 07a1f4a), but through a shutdown that parks the mount. What it cannot do is prepare before the weather is good, and wait for cloud without parking.
 
