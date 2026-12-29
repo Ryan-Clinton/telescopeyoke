@@ -268,3 +268,19 @@ The first version stopped at six findings, and both runs gave exactly six. Three
 known Player One bugs were put aside, one under the heading "Real in the code,
 but below the six": the limit is gone since. One run each is a first look, not
 a rate. Findings beyond the known bugs were not marked as right or wrong.
+
+The first whole investigation, hunter then lab then checkers: INDI's sky-coordinate code at `d873401`
+(29 December 2026), no known answer to mark it against.
+
+| | |
+|---|---|
+| Reproduced on a fake mount or in the libraries, then agreed by a separate checker with its own test or reading | 14 |
+| Of those, already in hand upstream (an open pull request) | 1 |
+| Found only in the second look: one by the main session, one by a checker | 2 |
+| Rated a bug by the hunter, then found already reported / a design choice | 1 / 1 |
+| Disproved by a checker | 0 |
+| Cost | about 2.9 million tokens, a third of it the hunter's |
+
+No real mount was used. The checkers are the same model as the hunter, and none said no, so "agreed" is not
+yet a measure of false alarms: what upstream says of them will be. Nearly every finding was narrowed or
+corrected in its details by its checker, and two were found to be worse than reported.

@@ -83,6 +83,8 @@ Say what you expect before each run. Then:
   where the tube really points: the fake mount's own axis angles, turned into a
   place on the sky by ERFA, not what the driver reports.
 - Say what result would prove you wrong, and run the case most likely to give it.
+- Report every try of a test, those that came out the other way too: a fault seen
+  in two tries of four is a finding about when it happens.
 - If the lab refuses or cannot build it, say so and go on by reading.
 
 ## What counts
