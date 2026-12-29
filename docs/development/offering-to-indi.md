@@ -121,7 +121,11 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   3 °C of its target, held cold. 25 checks on the fake camera, 6 of them failing without it.
   **On the real camera**, once each after a power cut: left alone, power 0 for 15 s and the switch told as off (`cooler-at-connect-20261229-263c71f.txt`); given a target at 2 s, 1 °C below the sensor, at
   most 0.4 °C below it in 60 s with the cooler at 5% at most (`cooler-asked-at-once-20261229-263c71f.txt`). So it needs no rest before it starts; `altair.py`, which switches off later, does.
-  Most likely what counts is that the camera's own cooling never gets going, which is not shown. The first of three full cold starts began at 04:14.
+  Most likely what counts is that the camera's own cooling never gets going, which is not shown.
+  **The first of three full cold starts is clean**, 04:14, from 21.6 °C (`20261229-041448`, with core `7f2af4d`): at most 1.7 °C below where it began in the first minute, -5 °C in 28 minutes,
+  at most 2.0 °C in a minute, no stall, the cooler at 36% at most; three 60 s frames at -5.3 to -5.4 °C. **The driver's ramp back up, seen for the first time**: -5.3 to 21.0 °C in 29 minutes, at most
+  1.8 °C in a minute, the cooler off at the end. The bench itself still says not passed, for two headers INDI does not write (READSPD, SET-TEMP) and because KStars would not start here
+  (Flatpak's document folder is not mounted), so Ekos on the cold camera is still not shown. Two more starts are owed on this build.
 - **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
 - **The cooler's own switch**, turned on before any temperature is set, now holds the sensor where it is (`263c71f`); it used to make for whatever the camera held.
 - Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-263c71f-core-7f2af4d/`, with `BUILD.txt`.
