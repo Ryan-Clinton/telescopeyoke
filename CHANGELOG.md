@@ -6,7 +6,7 @@ proven is `docs/validation.md` ("Current conclusions").
 
 ## Not yet released
 
-Work since 0.5.0, to 28 December 2026. How far each is proven is in [Validation](docs/validation.md#current-conclusions).
+Work since 0.5.0, to 29 December 2026. How far each is proven is in [Validation](docs/validation.md#current-conclusions).
 
 - **"Park it" is one command**, `./ty emergency-park`: the run stopped, the camera warming and the mount sent home at
   once, whatever the schedule is doing.
@@ -16,9 +16,12 @@ Work since 0.5.0, to 28 December 2026. How far each is proven is in [Validation]
   mended ([the night](docs/nights/2026-12-26/schedule.md)).
 - **Guiding:** PHD2 uses many stars and the mount's true Dec rate; a stalled guide camera's driver is restarted by
   itself. The old GPCAM streams binned, which is what PHD2 needed ([the fault](docs/guide-camera-fault.md)).
+- **Ekos runs a pretend night**, on simulators only: its Capture takes the frames, spoilt ones again, with filters, dithers, a refocus and
+  calibration frames (`./ty ekoscapture night`), and its Scheduler runs the targets, with an interruption, cloud and a KStars
+  restart (`./ty ekosscheduler sim`). No real night uses either yet ([result](docs/results.md#can-ekos-run-a-whole-nights-imaging-for-telescopeyoke-on-simulators-29-december-2026)).
 - **Ekos slews and centres** (`./ty ekosmount goto`), and its own log is on the status page and the stream.
 - **Written for KStars and INDI**, and offered to them on 28 December: the polar error and star size said aloud, and
-  two mends to EQMod; more is being tested ([where each stands](README.md#kstars-and-indi)).
+  two mends to EQMod. More is being tested, among it a refocus that waits for cloud and a gentler start for Altair's coolers ([where each stands](README.md#kstars-and-indi)).
 - **A tube put home by hand** with the mount left on: `./ty indimount serve --at-home`, with our build of EQMod 1.7.
 - **Focus** is called good against what our own check reads after a good focus, within 20%.
 - **Pictures:** one gain's frames alone (`--gain`), frames a run turned down left out, and the background model a

@@ -13,7 +13,7 @@ tried, including figures later found to be wrong.
 
 ## Current conclusions
 
-As of 26 December 2026, on one rig: the author's EQ3 Pro and 150P, on Ubuntu.
+As of 29 December 2026, on one rig: the author's EQ3 Pro and 150P, on Ubuntu.
 This is the only summary of the present state. The tables it replaces, with
 their longer histories, are kept as they stood in
 [earlier summaries](validation/earlier-summaries.md); the dated nights below
@@ -123,6 +123,8 @@ are the evidence.
 | A night run by an AI agent | ✅ Sky | Claude Code on most nights; ChatGPT through Codex on 28 November ([below](#the-night-of-28-november-2026-run-by-chatgpt-not-claude)) |
 | Night's end, unattended | ✅ Sky | parked at home and told, 4 November, 05:23 UT |
 | Night's end, on the person's word | ⚠️ Partly | parked and warmed on several nights; today's order (warm-up started before the park) has passed its tests, not a night |
+| A night's imaging by Ekos Capture (`ekoscapture.py`) | 🧪 Simulated | 29 December, on KStars's, INDI's and PHD2's simulators, Ekos the only one to ask for a picture: two targets, L and R, 8 and 5 frames accepted, three spoilt by pretend cloud taken again, dithers through PHD2, one refocus in the sequence, darks, bias and flats, parked ([what it showed](roadmap.md#ekos-capture-on-simulators)). A refocus due under cloud ends the sequence. On the real camera only four short frames, warm, indoors; no night |
+| The imaging steps by Ekos's Scheduler (`ekosscheduler.py`) | 🧪 Simulated | 29 December, the same simulators, 4 s frames: a better target broke in and the first went on after it; cloud waited out, not parked; KStars killed, and the night taken up from its folder with no frame lost or taken twice ([what it showed, and what it left out](roadmap.md#ekos-scheduler-on-simulators)). The first science run got past a dither that never settled only because our watch gave the list again; run again with PHD2 named in KStars's own profile, it passed with no stall. What happens after a lost camera is still being tried. No real telescope: Ekos does not pass through the mount's limits |
 | The schedule waiting out cloud and going again | ⚠️ Partly | 20 December, one night, mended as it went |
 | The evening's briefing | ✅ In use | 20 and 21 December |
 | A recorded night replayed under other plans (`nightreplay.py`) | ⚠️ Partly | checked against one night, the one it was built on ([record](nights/2026-11-04/replay-check.md)) |

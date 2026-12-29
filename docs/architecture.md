@@ -43,13 +43,52 @@ flowchart TD
     science --> tell["notify.py, report.py: a person decides"]
 ```
 
-A picture of the main routes, not of every import. Ekos's slewing, polar
-alignment and capture (`ekosmount.py`, `ekospolar.py`, `ekoscapture.py`) are
-left out, as a night does not run on them yet.
+A picture of the main routes, not of every import: how a real night runs.
+Ekos's slewing, polar alignment, capture and Scheduler (`ekosmount.py`,
+`ekospolar.py`, `ekoscapture.py`, `ekosscheduler.py`) are left out, as a real
+night does not run on them yet.
+
+## The shape of it: working on simulators
+
+**Built, and shown on KStars's, INDI's and PHD2's simulators (29 December 2026);
+no real telescope has been driven this way.** TelescopeYoke says what to observe
+and judges what comes; Ekos does the observing.
+
+```mermaid
+flowchart TD
+    who["Person or AI agent: the objective"] --> choose
+    subgraph ty["TelescopeYoke"]
+        choose["targets, their order,<br>good frames owed to each"] --> files["ekosscheduler.py, ekoscapture.py:<br>Ekos's own files (.esl, .esq)"]
+        judge["each finished frame judged<br>(stacking.judge)"]
+        change["a better target, cloud,<br>frames turned down"] --> choose
+        judge --> change
+    end
+    files -->|"D-Bus: load, start, stop"| sched["Ekos Scheduler: order, waiting"]
+    subgraph kstars["KStars/Ekos"]
+        sched --> align["Align, Mount: slew, solve, centre"]
+        sched --> focus["Focus"]
+        sched --> capture["Capture: exposures, filters, refocus"]
+    end
+    align --> indi["INDI's simulators:<br>mount, camera, wheel, focuser"]
+    focus --> indi
+    capture --> indi
+    sched --> phd2["PHD2: guiding"]
+    capture -->|dither| phd2
+    phd2 --> indi
+    capture --> folder["the night's folder: FITS frames"]
+    folder --> judge
+```
+
+The night's folder is the record: a list loaded again goes on from the frames in
+it, after a change of plan, cloud or a KStars restart. What each trial showed, and
+what it left out: [Capture](roadmap.md#ekos-capture-on-simulators),
+[Scheduler](roadmap.md#ekos-scheduler-on-simulators). The mount's limits, the motion lock and
+the cooler's guard are not in this picture, because Ekos does not pass through them.
 
 ## The shape of it: where it is going
 
-**Intended, not built.** What has moved, what each move waits for and what
+**Intended.** The two pictures above joined on the real telescope, with the mount's limits held for every
+program and one INDI driver for each device all night. Not there yet. What has moved, what each move waits for and what
 is removed after it are in the
 [roadmap](roadmap.md#handing-work-to-established-software), which is the one
 list; how far each has been shown is in [Validation](validation.md).

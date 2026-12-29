@@ -19,6 +19,22 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Can Ekos run a whole night's imaging for TelescopeYoke? On simulators, 29 December 2026
+
+- **Evidence:** controlled software validation, on simulators. No telescope and no sky.
+- **Question:** can TelescopeYoke only choose the targets and judge the frames, and leave the observing to Ekos?
+- **Done with:** KStars 3.8.6, INDI's simulators and PHD2's own; `./ty ekoscapture night`, and `./ty ekosscheduler sim`, parts `science`, `cloud` and `faults`.
+  4 s frames, nights of up to about a quarter of an hour.
+- **Result, Capture:** Ekos slewed, solved, focused, had PHD2 guide, changed filters, dithered and refocused, and took darks, bias and flats. Two filters ended with the
+  8 and 5 good frames asked for; three spoilt by a pretend cloud were turned down by our rule and taken again.
+- **Result, Scheduler:** a better target broke in and the first went on after it. Under cloud everything stopped with the mount tracking and not parked, then went on to its count.
+  With KStars killed in mid target, a new KStars given only the night's folder went from 4 good frames to the 8 asked for, none lost or taken twice.
+- **Limits:** the first science run got past a dither that never settled only because our own watch gave Ekos the list again; repeated with PHD2 named as the guider in KStars's own
+  profile, it passed with no stall. What Ekos does after a lost camera, and a person's stop holding against our own loop, are still being tried. A refocus that falls due under cloud ends a
+  sequence. Not in it: a meridian flip, a real cooler, the measured skyline, the mount's limits, a long night. A real night still runs on our own code.
+- **Record:** the roadmap, [Capture](roadmap.md#ekos-capture-on-simulators) and [Scheduler](roadmap.md#ekos-scheduler-on-simulators);
+  [what is still to be tested](development/ekos-sky-test.md).
+
 ## Can Ekos do the telescope's slewing and centring? 26 December 2026
 
 - **Evidence:** real-sky observation.

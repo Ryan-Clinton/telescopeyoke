@@ -17,9 +17,20 @@ alignment, a garden with a house in the way: each is **measured instead of
 assumed**, then corrected or planned around. An AI coding agent can run the
 night with it, while ordinary code, not the AI, decides what may move.
 
-It is not another KStars. PHD2 guides, Ekos focuses and Siril makes the
-pictures; more of the telescope's running is [moving to Ekos](#built-on-established-software),
-and what KStars and INDI lack is [written for them and offered to them](#kstars-and-indi).
+**It is not another KStars: it is the layer above it.** TelescopeYoke decides what
+to observe and why, judges every frame, changes the plan and does the science.
+Running the telescope belongs to established software. PHD2 guides and Ekos
+focuses already; slewing, imaging and sequencing are
+[moving to Ekos](#built-on-established-software), and what KStars and INDI lack
+is [written for them and offered to them](#kstars-and-indi).
+
+> **29 December 2026: whole pretend nights run by Ekos.** On KStars's, INDI's and
+> PHD2's simulators, TelescopeYoke gave Ekos the targets and judged its frames, and
+> [Ekos Capture](docs/roadmap.md#ekos-capture-on-simulators) and [Ekos's Scheduler](docs/roadmap.md#ekos-scheduler-on-simulators)
+> did the rest: a better target breaking in, cloud waited out, spoilt frames taken again, and
+> a night taken up again after KStars was killed. **No real night has run this
+> way**: on the telescope, imaging is still TelescopeYoke's own code.
+> [What has to be shown first](docs/development/ekos-sky-test.md).
 
 **In real use:** 10,025 frames kept, 51.4 hours of exposure, over 30 observing
 nights from 3 October to 20 December 2026 (`./ty stats`).
@@ -200,24 +211,28 @@ that already do a job well.
 | Rain nowcast | pySTEPS on Met Office radar | 18 December |
 | Skyline panorama | Hugin | 21 December |
 
-**Moving to Ekos, and not there yet.** A night's pictures are still taken by
-TelescopeYoke's own code (`shoot.py`, `schedule.py`):
+**Moving to Ekos.** A real night's pictures are still taken by TelescopeYoke's own
+code (`shoot.py`, `schedule.py`). How far Ekos has got with each job, on the
+telescope and on simulators:
 
 | Job | How far Ekos has got here |
 |---|---|
 | Slewing and centring | *Partly:* one target centred on the sky, a short slew (26 December); not yet how a night does it |
 | Polar alignment | *Partly:* the mount aligned by Ekos's figures on 28 December, two checks by our own plate solving within 1.5'; one night |
-| Exposures | *Hardware:* four short frames, camera warm, indoors; no night's imaging |
-| Changing filters in a sequence | not tried |
+| Exposures ([`ekoscapture.py`](scripts/ekoscapture.py)) | *Simulated:* [a pretend night](docs/roadmap.md#ekos-capture-on-simulators) with Ekos the only one to ask for a picture, spoilt frames taken again, darks, bias and flats included. *Hardware:* four short frames, camera warm, indoors |
+| Filter changes, dithers and a refocus in a sequence | *Simulated*, in the same night |
+| Holding the cooled camera all session | the camera's cold starts through INDI are being tested; until they pass, TelescopeYoke cools it and lends it to Ekos to focus |
 | Meridian flips | *Simulated* |
-| Running the imaging steps (Ekos Scheduler) | not started |
+| Running the imaging steps (Ekos's Scheduler, [`ekosscheduler.py`](scripts/ekosscheduler.py)) | *Simulated:* [pretend nights](docs/roadmap.md#ekos-scheduler-on-simulators) of up to three targets and two filters, with an interruption, cloud and a KStars restart. It waits for the rows above before a real night |
+| The mount's limits, held whichever program moves it | not yet: Ekos and PHD2 do not pass through TelescopeYoke's checks. [Limit by limit](docs/roadmap.md#handing-work-to-established-software) |
 
 Our code for each is removed once Ekos has done the job on this telescope, as
 our own guider and autofocus were.
 
 What is its own: deciding what to observe, the safety limits, the records,
 the measuring of the rig, and the search for new objects.
-[What goes to whom, and why](docs/roadmap.md#handing-work-to-established-software).
+[What goes to whom, and why](docs/roadmap.md#handing-work-to-established-software) ·
+[the design, now and intended](docs/architecture.md#the-shape-of-it-today).
 
 <a id="kstars-and-indi"></a>
 
@@ -232,12 +247,12 @@ their code, to their rules, tested here, and offered to them when it is ready. *
 | Polar error and star size said aloud, for aligning and focusing by hand ([films and figures](docs/results.md#focus-and-polar-alignment-by-ear-28-december-2026)) | KStars | [offered](https://invent.kde.org/education/kstars/-/merge_requests/1935), with [its manual page](https://invent.kde.org/documentation/kstars-docs-kde-org/-/merge_requests/38); waiting for review |
 | A mount stopped during a guide pulse stays stopped | INDI's EQMod | [offered](https://github.com/indilib/indi-3rdparty/pull/1455); waiting for review |
 | EQMod's own tests wait for the setting they read | INDI's EQMod | [offered](https://github.com/indilib/indi-3rdparty/pull/1456); waiting for review |
-| True Home: the mount's home found from the stars and set | KStars | tried on the sky; its last runs are owed |
+| True Home: the mount's home found from the stars and set | KStars | worked on the sky; its last runs are under way |
 | "This is home" button | INDI's EQMod | tried on the mount; not yet offered |
 | Which polar bolt to turn, and how far, learned from the mount | KStars | up-down bolts learned once, left-right not yet |
 | Polar alignment not misled by the mount's own creep | KStars | simulated |
-| Autofocus that waits for cloud to pass | KStars | written, its unit tests pass; not yet tried on the sky |
-| A camera's cooler given its target before it is switched on, and a failed reading not taken for 0 °C | INDI's Altair driver | passes on a fake camera; the real one next |
+| Autofocus that waits for cloud to pass | KStars | waits and then refocuses on the simulators; not yet tried on the sky |
+| A camera's cooler given its target before it is switched on, and a failed reading not taken for 0 °C | INDI's Altair driver | passes on a fake camera; the real one is being tested |
 | Two faults of KStars's own: the southern correction triangle, and a correction that never times out | KStars | mended, tested on simulators |
 
 [What each does and has shown](docs/development/bolt-guide.md) ·
@@ -322,8 +337,8 @@ it needs no AI agent and, with a phone, no telescope.
 [The guide, start to finish](docs/skyline.md#make-a-horizon-file-for-another-program) ·
 [example files from a made-up garden](docs/examples/made-up-skyline/)
 
-*Files written from one real garden; not yet loaded
-in the other programs.*
+*Files written from one real garden. A real KStars held all 181 points (27 December);
+not yet loaded in the other three.*
 
 ### Test your mount without clear skies
 
