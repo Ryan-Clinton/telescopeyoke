@@ -35,8 +35,9 @@ point 4): what is owed is finished on the setup that works before a trial puts i
 *Switching the night over* waits for the proof named here.
 
 **The order:**
-1. *The camera held by INDI all session*, no handover. It holds up most of the rest. Without the kit: the cooler given
-   its target before it is switched on, written in INDI's own driver and tested there. With it, indoors: the bench checks below.
+1. *The camera held by INDI all session*, no handover. It holds up most of the rest. The cooler given
+   its target before it is switched on is written in INDI's own driver, and passes on a fake camera (29 December 2026,
+   [what it is](development/offering-to-indi.md#the-altair-driver-the-cooler)). Next, the camera indoors: that build's cold starts, then the bench checks below.
 2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
    or Ekos; what is this observatory's own stays here.
 3. *Ekos Capture*: sequences with filter changes, dithers and a refocus, none of which our trials of it have done

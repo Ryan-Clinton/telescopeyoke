@@ -68,3 +68,22 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
   reported as not tracking. Seen on their simulator without the change and gone with it. Passed on the real mount, 28 December (C4 of [the outstanding tests](ekos-sky-test.md)). [Request 1455](https://github.com/indilib/indi-3rdparty/pull/1455), waiting for INDI.
 - `tests-wait-for-simulation` (`e9b940b`): why `reconnect_no_motion.py` failed once. It and `park_guide_pulse.py` read a setting before the driver has
   sent it; with that made to come late both fail, and with the change both pass. No driver code. [Request 1456](https://github.com/indilib/indi-3rdparty/pull/1456), waiting for INDI.
+
+## The Altair driver: the cooler
+
+`indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (29 December 2026). Two changes, each a branch on their
+master `381aa43`, in `~/kstars-dev/toupbase`; built and tested from `~/kstars-dev/toupbase-build`. **Nothing offered: the camera's own test comes first, then the owner's go.**
+
+| Branch | What was wrong | Now |
+|---|---|---|
+| `toupbase-target-first` (`08e7c79`, version 2.7) | A temperature asked for switched the cooler on and only then sent the target, so it began towards whatever the camera held (10 °C after a power cut, [measured](../validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)). A target the camera refused left the cooler running | The target first; refused, the cooler stays off |
+| `toupbase-failed-reading` (`43534ce`, version 2.8), on top of it | A failed reading of the sensor was kept as 0 °C, and INDI's ramp steps from that figure: at 15 °C with 1 °C a minute, the next target was -1 °C, not 14. The same between connecting and the first reading. Afterwards the driver said the target was reached, which ended the ramp | The last real reading is kept, the sensor is read on connecting, and a ramp under way goes on |
+
+- **Source of the order**: our own starts on the 183M, target first, three of three gentle; and INDIGO's driver for the same makers' cameras, which sends
+  `put_Temperature` and then turns the cooler on (`ccd_temperature_handler`).
+- **Tested on a fake camera** (`tests/cooler.py`, `tests/fake_altaircam.cpp`: the real driver, the vendor's calls answered by ours and written down): nine
+  checks, 5 s. On their master four of the first six fail, on the first branch alone the three about readings. All eleven brands' camera drivers compile with no warning.
+- **Not tested**: any real camera. Whether the plunges of 20 December were the cooler chasing 10 °C is still likely, not shown; the camera's test
+  ([jobs owed](../agents/owner-jobs.md#by-day-with-the-kit-indoors-or-out)) settles it.
+- **Seen and left**: the cooler's own switch turned on with no temperature asked for still starts towards what the camera holds.
+- Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate.sh` for the build the telescope runs, `candidate-43534ce/`, with `BUILD.txt`.

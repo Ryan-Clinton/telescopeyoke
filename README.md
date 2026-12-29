@@ -237,6 +237,7 @@ their code, to their rules, tested here, and offered to them when it is ready. *
 | Which polar bolt to turn, and how far, learned from the mount | KStars | up-down bolts learned once, left-right not yet |
 | Polar alignment not misled by the mount's own creep | KStars | simulated |
 | Autofocus that waits for cloud to pass | KStars | written, its unit tests pass; not yet tried on the sky |
+| A camera's cooler given its target before it is switched on, and a failed reading not taken for 0 °C | INDI's Altair driver | passes on a fake camera; the real one next |
 | Two faults of KStars's own: the southern correction triangle, and a correction that never times out | KStars | mended, tested on simulators |
 
 [What each does and has shown](docs/development/bolt-guide.md) ·
