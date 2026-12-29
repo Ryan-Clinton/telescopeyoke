@@ -718,5 +718,5 @@ not a detection says so, and why.
 - **Result:** three of eight places measured, then cloud from 21:31 UT. It kept the three and from 21:37 looked at one missed place every 2.7 minutes, 15 times without a star. At 22:20 that place solved, and the other four
   within a minute and a half. Home was then worked out from all eight, 0.50° and 0.50° out, set, checked and the mount parked at 22:25, with nobody touching it. `./ty mount findhome` straight after, 14 places of 16: +0.03° and -0.01° (±0.01° each).
 - **Limits:** one mount, one night; earlier that evening another run had waited out a shorter gap, one place of eight left out. Its limit of two hours was not reached, no cloud came during the check after home was set, and it does nothing about rain.
-  Two of the four runs planned to judge how accurate True home is were still to be done.
+  How accurate True home is, is judged by four runs of their own, in the test list.
 - **Record:** [the test list](development/ekos-sky-test.md), "S7 on `app-dec`"; the run's record and Ekos's own log, private, with the night's logs.
