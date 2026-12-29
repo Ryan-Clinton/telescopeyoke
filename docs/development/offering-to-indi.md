@@ -73,7 +73,7 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 
 `indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (29 December 2026). Two changes, each a branch on their
 master `381aa43`, in `~/kstars-dev/toupbase`; built and tested from `~/kstars-dev/toupbase-build`;
-the driver's folder with both is `toupbase-cooler` in the private review repository (`3b0a193`). **Nothing offered: the camera's own test comes first, then the owner's go.**
+the driver's folder with both is `toupbase-cooler` in the private review repository (`f481315`). **Nothing offered: the camera's own test comes first, then the owner's go.**
 
 | Branch | What was wrong | Now |
 |---|---|---|
@@ -138,6 +138,10 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   closed camera a target and its cooler. Mended in `5544c18`, version 2.12, on `toupbase-camera-unplugged`: 28 checks on the fake camera, one failing on `263c71f` both times; all 11 brands compile. The cooling
   code is not touched. Found again, the camera is not connected: INDI leaves that to the client.
   **Our own candidates up to `263c71f` could not have shown it**: their INDI library was built without udev, so it stopped looking after a minute. Built with it now, and `candidate-ramp.sh` refuses one without.
+- **It goes for its own 10 °C each time it is opened, not only after a power cut** (07:46, `cache/indicam/handcold-20261229-073752.json`): our own software was holding it at 0 °C, let it go, and the driver found
+  it at 10 °C with its cooler on and the sensor at 1.9 °C. Seen once. Given 0 °C, it was at most 3.5 °C and back at 0 in about 40 s, and held -0.3 to -0.4 °C.
+  So `263c71f` was wrong to start a cooler again when the sensor was within 3 °C of its target: between 7 and 13 °C it would have started one nobody asked for (it does on the fake camera, at 9 °C). Taken
+  out in `2a5cde2`, version 2.13: off at every opening until a temperature is asked for. 32 checks on the fake camera; how the cooler starts and ramps is not changed.
 - **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
 - **The cooler's own switch**, turned on before any temperature is set, now holds the sensor where it is (`263c71f`); it used to make for whatever the camera held.
-- Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-5544c18-core-7f2af4d/`, with `BUILD.txt`.
+- Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-2a5cde2-core-7f2af4d/`, with `BUILD.txt`.
