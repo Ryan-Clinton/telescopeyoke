@@ -73,7 +73,7 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 
 `indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (29 December 2026). Two changes, each a branch on their
 master `381aa43`, in `~/kstars-dev/toupbase`; built and tested from `~/kstars-dev/toupbase-build`;
-the driver's folder with both is `toupbase-cooler` in the private review repository (`d439d79`). **Nothing offered: the camera's own test comes first, then the owner's go.**
+the driver's folder with both is `toupbase-cooler` in the private review repository (`3b0a193`). **Nothing offered: the camera's own test comes first, then the owner's go.**
 
 | Branch | What was wrong | Now |
 |---|---|---|
@@ -133,6 +133,11 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   the 2.5 °C in a minute at which our guard stops it; this camera's reading also jumps by up to about 1 °C, so part of it may be the reading.
   **So three starts of three were gentle**, none more than about 1.5 °C below its set point (the limit was 2), the set points 1.0 °C apart until the last few degrees. Still owed: Ekos opened on the cold
   camera, two hours cold, and Ekos taking the pictures (C6 to C8 in [the outstanding tests](ekos-sky-test.md)). One camera, one night, indoors.
+- **A camera unplugged** (found by reading, 29 December; not tried on the real camera). INDI's hot plug manager removes the device and finds it again; two faults in the driver as it goes, both
+  there before our changes (the restarting of the cooler is ours): it read memory it had already freed (AddressSanitizer, on the fake camera), and the removed device lived on until the next look, its timer telling properties already deleted and sending the
+  closed camera a target and its cooler. Mended in `5544c18`, version 2.12, on `toupbase-camera-unplugged`: 28 checks on the fake camera, one failing on `263c71f` both times; all 11 brands compile. The cooling
+  code is not touched. Found again, the camera is not connected: INDI leaves that to the client.
+  **Our own candidates up to `263c71f` could not have shown it**: their INDI library was built without udev, so it stopped looking after a minute. Built with it now, and `candidate-ramp.sh` refuses one without.
 - **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
 - **The cooler's own switch**, turned on before any temperature is set, now holds the sensor where it is (`263c71f`); it used to make for whatever the camera held.
-- Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-263c71f-core-7f2af4d/`, with `BUILD.txt`.
+- Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-5544c18-core-7f2af4d/`, with `BUILD.txt`.
