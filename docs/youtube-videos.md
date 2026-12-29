@@ -15,7 +15,7 @@ The films of tests put on the channel [@TelescopeYoke](https://www.youtube.com/@
 >
 > What happens: the numbers are arcminutes, sixtieths of a degree. The mount starts about 6 too high and 3 too far east, and ends about half an arcminute out both ways by KStars's own reading. A separate program checked it twice afterwards with the bolts untouched: 0.3 and 0.3, then 1.5 sideways and 0.2 up-down.
 >
-> The spoken directions are our own addition to KStars, being tested here. They are not in the released version.
+> The spoken directions are our own addition to KStars, being tested here. They are not in the released version. Offered to KStars on 28 December 2026, waiting for review: https://invent.kde.org/education/kstars/-/merge_requests/1935
 >
 > TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
 >
@@ -34,7 +34,7 @@ The films of tests put on the channel [@TelescopeYoke](https://www.youtube.com/@
 >
 > What happens: the focus was put well out on purpose. The spoken star size (HFR) starts at 28, climbs to 53 when the knob goes the wrong way, then comes down to about 3, with a lowest of 2.4, on a gusty night. Measured again afterwards the stars were still a little soft, at 3.8 where 1.9 is usual. How much of that was the wind isn't known.
 >
-> The spoken numbers are our own addition to KStars, being tested here. They are not in the released version.
+> The spoken numbers are our own addition to KStars, being tested here. They are not in the released version. Offered to KStars on 28 December 2026, waiting for review: https://invent.kde.org/education/kstars/-/merge_requests/1935
 >
 > TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
 >
