@@ -353,10 +353,12 @@ def gives_up(ekos, say):
     return good
 
 
-def as_a_real_mount(site, ending):
+def as_a_real_mount(site, ending, swings=True):
     """What INDI's simulators leave out as the corrector moves the axis: turning the base swings the tube in hour angle too (base_turn), and
     the camera's pictures turn. Without the first KStars, before any change of ours, took a mount 0.6' from the pole for 49' off, and
-    ordered it away (28 December 2026, at dec 50, 70 degrees from the meridian)."""
+    ordered it away (28 December 2026, at dec 50, 70 degrees from the meridian). `swings` False: only the pictures turn, for a caller that
+    swings the tube itself. KStars tells a bolt from the mount's own creep by that turn: without it a level turned 183' was
+    never followed (29 December 2026)."""
     import indi
     import mount
     camera, scope, given, first, swung = indi.Indi(), indi.Indi(), None, None, None
@@ -368,7 +370,7 @@ def as_a_real_mount(site, ending):
             if None in (west, low, ra, dec):
                 continue
             first = float(west) if first is None else first
-            if swung != float(west):
+            if swings and swung != float(west):
                 swung = float(west)
                 scope.set(ekospolar.MOUNT, "MOUNT_MODEL", MM_IH=ekospolar.base_turn(first, swung, site["latitude"]), MM_MA=swung, MM_ME=float(low))
             east = -float(west) / 60 / math.cos(math.radians(site["latitude"]))
@@ -473,8 +475,8 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
                     "pAHBoltMount": MOUNT, "pAHBoltHandsFree": spoken, "pAHBoltDials": False, "pAHSpeak": spoken,
                     **({"ekosVoice": voice} if voice else {}),
                     "pAHDirection": "East" if east else "West"}
-        if settle == "turned":
-            threading.Thread(target=as_a_real_mount, args=(site, ending), daemon=True).start()
+        if settle == "turned" or not settle:
+            threading.Thread(target=as_a_real_mount, args=(site, ending, settle == "turned"), daemon=True).start()
         _, error = ekospolar.measure(live, lambda n: ekos.goto(ra + way * n * ekospolar.STEP / 15, dec), settings, say)
         say(f"  Ekos measures {ekospolar.words(error)}")
         at = len(live.said)
@@ -574,6 +576,9 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
             time.sleep(4)               # the picture being taken as the bolt turned is no judge of it
             at = len(live.said)
             live.tell("polar_bolt_turned")
+            # A KStars built without the remote app's bolt orders keeps to its first instruction for ever (29 December 2026).
+            live.wait(lambda kind, p: kind == "new_polar_state" and "Hands off" in (p.get("message") or ""), 20, at,
+                      "word that a bolt was turned: this KStars may be built without the remote app's bolt orders")
             at, (text, ask) = live.wait(asked, 90, at, "what to do next")
         # 3' is the guide's own idea of good, 1' what its measuring may be out by.
         good = ask == "done" and max(map(abs, pretend.error.values())) * 60 <= 4
