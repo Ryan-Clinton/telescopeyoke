@@ -7,6 +7,7 @@
     ./ty pulsetest                          THE MOUNT MOVES: the mended driver, which should not
     ./ty pulsetest --track-off [--fault]    THE MOUNT MOVES: the same, with tracking turned off during the pulse in place of a stop;
                                             then two west pulses, the second before the first has ended, and a stop
+    ./ty pulsetest --parking [--fault]      THE MOUNT MOVES: tracking turned on while it parks, from 3° away on both axes; it has to park all the same
 
 From home, twice: tracking, a guide pulse of 1.5 s, the driver's own stop sent during it, ten seconds of counts. A west pulse first, then
 a north one. Then parked. In the driver without the mend the pulse's timer goes on after the stop, and starts RA again when it ends. The
@@ -108,10 +109,58 @@ class Pulse(hometest.Test):
         self.aloud("done")
 
 
+class Parking(Pulse):
+    title = "Tracking turned on while parking: a mend in INDI's EQMod driver"
+    opening = ["TRACKING TURNED ON WHILE PARKING", "Asked to track on its way home, the mount has to park all the same."]
+    proved = ["✓ Tracking turned on while parking: refused, and the mount parked at home"]
+    words = {
+        "hello": "This is a test of parking. Both axes turn three degrees away from home. Then the mount parks, and on the way it is told to track.",
+        "park": "Parking now.",
+        "given up": "The mount says it is tracking, but its counts stand still, and it never finished parking. That is the fault. I am parking it properly now.",
+        "went on": "The mount refused to track, and has parked at home.",
+        "done": "That is the end of the test. The mount is parked at home.",
+        "failed": "That did not go as it should. The mount is being stopped. The test is over."}
+
+    def run(self):
+        self.aloud("hello")
+        self.parked(False)
+        self.track(False)
+        for axis in (hometest.RA, hometest.DEC):
+            self.slew(axis, 3)
+            self.m.stop()
+        self.still("Standing 3° from home on both axes")
+        self.aloud("park")
+        self.m.may_move()
+        self.c.set(D, "TELESCOPE_PARK", PARK="On")
+        self.c.pump(0.7)
+        busy = self.c.props[(D, "TELESCOPE_PARK")]["state"]
+        self.c.set(D, "TELESCOPE_TRACK_STATE", TRACK_ON="On")
+        self.step("Tracking asked for while parking", busy == "Busy", busy)
+        self.c.pump(12)
+        a, b = self.counts(1), self.counts(3)
+        park, said = self.c.props[(D, "TELESCOPE_PARK")]["state"], self.c.get(D, "TELESCOPE_TRACK_STATE", "TRACK_ON")
+        detail = f"park {park}, tracking said to be {said}, counts {a} {b}"
+        if self.fault:
+            self.step("The fault: parking given up, said to track, standing still", park == "Busy" and said == "On" and a == b, detail)
+            self.aloud("given up")
+            self.m.stop()
+            self.parked(True)
+        else:
+            self.step("Parked all the same, and not said to track", park == "Ok" and said != "On" and a == b, detail)
+            self.aloud("went on")
+        at = self.counts(1)
+        self.step("Parked at home", self.near(at, self.home), str(at))
+        self.aloud("done")
+
+
 def main(argv):
+    kind = Pulse
+    if "--parking" in argv:
+        kind = Parking
+        argv.remove("--parking")
     if "--fault" in argv:
         Pulse.fault = True
-        Pulse.words = {**Pulse.words, **Pulse.old}
+        Pulse.words = {**Pulse.words, **Pulse.old}      # Parking has words of its own
         argv.remove("--fault")
     if "--track-off" in argv:
         Pulse.track_off = True
@@ -125,7 +174,7 @@ def main(argv):
             raise SystemExit("--driver FILE goes with --sim: the real mount's build is eqmod_driver in config.toml")
         Pulse.driver = argv[i + 1]
         del argv[i:i + 2]
-    return hometest.main(argv, kind=Pulse, about=__doc__)
+    return hometest.main(argv, kind=kind, about=__doc__)
 
 
 if __name__ == "__main__":
