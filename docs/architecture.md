@@ -150,7 +150,8 @@ Polar alignment is the one thing not on D-Bus in KStars, so `ekospolar.Live` ans
 - A stop comes before going on. `./ty ekos stop` closes it whoever has it, and a focus then ends at once with the focuser's
   place unknown; a sequence stopped in Ekos stays stopped (`ekoscapture.take`); a night stopped stays so, in every session,
   until `clear` ([Scheduler](roadmap.md#ekos-scheduler-on-simulators)).
-- A pretend run reaches nothing real, or does not start (`ekospolar.sealed`; [safety](agents/safety.md)). Its record and lock
+- A pretend run has its own processes, network and mounts, or does not start (`ekospolar.sealed`; what it still shares:
+  [safety](agents/safety.md)). Its record and lock
   are in its own home, so it neither waits for the real Ekos nor holds it up.
 - What the KStars that is open cannot do is said (`ekos.Unsupported`), as is a profile it has not got.
 - Nothing here sets the cooler, and none of the mount's limits have moved: see the open question above.
