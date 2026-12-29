@@ -8,6 +8,7 @@
     ./ty pulsetest --track-off [--fault]    THE MOUNT MOVES: the same, with tracking turned off during the pulse in place of a stop;
                                             then two west pulses, the second before the first has ended, and a stop
     ./ty pulsetest --parking [--fault]      THE MOUNT MOVES: tracking turned on while it parks, from 3° away on both axes; it has to park all the same
+    ./ty pulsetest --parking --button [--fault]    THE MOUNT MOVES: the same from 12°, with the north and west buttons pressed and let go in place of the request to track (C4e)
     ./ty pulsetest --reconnect [--fault]    THE MOUNT MOVES: two west pulses, the second before the first has ended, and a stop; then the driver
                                             disconnected during a west pulse and connected again (C4d)
 
@@ -194,33 +195,56 @@ class Parking(Pulse):
     old = {"hello": "This is a test of parking, on a Sky-Watcher E Q 3 mount. This is part one of two, with INDI's E Q Mod driver as it is now. "
                     "The telescope turns three degrees away from home on both axes. Then it parks, and on the way it is told to track.",
            "done": "Part one is done, and the mount is parked at home. I am changing to the mended driver. Part two starts in about a minute."}
+    away = 3            # degrees from home on both axes
+    button = False      # --button: a tap on north and on west on the way, in place of the request to track
+    tap = {"hello": "This is part two of two, with the mended driver. It is the same test. The telescope turns twelve degrees away from home on both axes. "
+                    "Then it parks, and on the way the north and west buttons are each pressed and let go. It should take no notice, and finish parking.",
+           "went on": "The mount took no notice of the buttons, and has parked at home."}
+    tap_old = {"hello": "This is a test of parking, on a Sky-Watcher E Q 3 mount. This is part one of two, with INDI's E Q Mod driver as it is now. "
+                        "The telescope turns twelve degrees away from home on both axes. Then it parks, and on the way the north and west buttons are each pressed and let go.",
+               "given up": "The mount has stopped short of home, and never finished parking. That is the fault. I am parking it properly now."}
+
+    def ask(self):
+        """What is asked of the mount on its way: to track, or a tap on two direction buttons."""
+        if not self.button:
+            self.c.set(D, "TELESCOPE_TRACK_STATE", TRACK_ON="On")
+            return "Tracking asked for while parking"
+        for name, key in (("TELESCOPE_MOTION_NS", "MOTION_NORTH"), ("TELESCOPE_MOTION_WE", "MOTION_WEST")):
+            self.c.set(D, name, **{key: "On"})      # held for the 0.3 s that set() waits
+            self.c.set(D, name, **{key: "Off"})
+        return "North and west pressed and let go while parking"
 
     def run(self):
         self.aloud("hello")
         self.parked(False)
         self.track(False)
         for axis in (hometest.RA, hometest.DEC):
-            self.slew(axis, 3)
+            self.slew(axis, self.away)
             self.m.stop()
-        self.still("Standing 3° from home on both axes")
+        self.still(f"Standing about {self.away}° from home on both axes")
         self.aloud("park")
         self.m.may_move()
         self.c.set(D, "TELESCOPE_PARK", PARK="On")
-        self.c.pump(0.7)
-        busy = self.c.props[(D, "TELESCOPE_PARK")]["state"]
-        self.c.set(D, "TELESCOPE_TRACK_STATE", TRACK_ON="On")
-        self.step("Tracking asked for while parking", busy == "Busy", busy)
+        self.c.pump(0.1 if self.button else 0.7)    # the pretend mount is home in about three seconds
+        park = lambda: self.c.props[(D, "TELESCOPE_PARK")]["state"]
+        busy = park()
+        asked = self.ask()
+        # A tap that ends once the mount is parked tests nothing.
+        self.step(asked, busy == "Busy" and (park() == "Busy" or not self.button), f"{busy}, then {park()}")
         self.c.pump(12)
         a, b = self.counts(1), self.counts(3)
-        park, said = self.c.props[(D, "TELESCOPE_PARK")]["state"], self.c.get(D, "TELESCOPE_TRACK_STATE", "TRACK_ON")
-        detail = f"park {park}, tracking said to be {said}, counts {a} {b}"
+        parked, said = park(), self.c.get(D, "TELESCOPE_TRACK_STATE", "TRACK_ON")
+        detail = f"park {parked}, tracking said to be {said}, counts {a} {b}"
         if self.fault:
-            self.step("The fault: parking given up, said to track, standing still", park == "Busy" and said == "On" and a == b, detail)
+            if self.button:
+                self.step("The fault: parking given up, standing still short of home", parked == "Busy" and a == b and not self.near(a, self.home), detail)
+            else:
+                self.step("The fault: parking given up, said to track, standing still", parked == "Busy" and said == "On" and a == b, detail)
             self.aloud("given up")
             self.m.stop()
             self.parked(True)
         else:
-            self.step("Parked all the same, and not said to track", park == "Ok" and said != "On" and a == b, detail)
+            self.step("Parked all the same, and not said to track", parked == "Ok" and said != "On" and a == b, detail)
             self.aloud("went on")
         at = self.counts(1)
         self.step("Parked at home", self.near(at, self.home), str(at))
@@ -240,6 +264,15 @@ def main(argv):
         for each in (Pulse, Parking, Reconnect):
             each.words = {**each.words, **each.old}
         argv.remove("--fault")
+    if "--button" in argv:
+        if kind is not Parking:
+            raise SystemExit("--button goes with --parking")
+        Parking.button, Parking.away = True, 12
+        Parking.words = {**Parking.words, **Parking.tap, **(Parking.tap_old if Pulse.fault else {})}
+        Parking.title = "A direction button pressed while parking: a mend in INDI's EQMod driver"
+        Parking.opening = ["A BUTTON PRESSED WHILE PARKING", "A tap on a direction button on its way home, and the mount has to park all the same."]
+        Parking.proved = ["✓ North and west pressed and let go while parking: refused, and the mount parked at home"]
+        argv.remove("--button")
     if "--track-off" in argv:
         Pulse.track_off = True
         Pulse.words = {**Pulse.words, **Pulse.off, **(Pulse.off_old if Pulse.fault else {})}
