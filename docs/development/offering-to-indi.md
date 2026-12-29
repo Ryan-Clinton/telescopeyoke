@@ -94,8 +94,11 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
 
   So the target sent first is not enough for a gentle start every time, and nor is a smaller first step. At 3 to 7% the cooler in the third start was not
   running flat out for the camera's own 10 °C. `altair.py`'s second start of 20 December dipped too, 1.2 °C below its set point at 5%, and came back.
-  Whether the third would have come back is not known, as it was stopped. Two differences are left to separate: `altair.py` gives the target again once the cooler is on, and its
-  starts were on another day. Next: `altair.py`'s own start under tonight's conditions, then the target given twice through INDI.
+  Whether the third would have come back is not known, as it was stopped.
+  **The control**, 02:30, `altair.py` after the same power cut, two minutes after the third start, from 22.6 °C: at most 0.4 °C below its set point in the first 80 s, the cooler
+  at 2 to 3% (`cache/jobs/20261229-023012-cold-control-31b21c`). Once each, so it points to INDI's driver and does not prove it. The difference: `altair.py` switches the cooler on
+  with the sensor's own temperature as its target and lowers it after that; the driver switched it on with the lower one already given.
+  **Now written so in the driver**: `79a0a93`, version 2.9, on `toupbase-start-at-sensor` (13 checks on the fake camera; all 11 brands compile). Not yet tried on the real camera.
   Why it sticks is not known: the cooler at its limit, or the ramp, which takes each step from the reading and not from its last target. The next run keeps the cooler's power and every target sent.
 - **What caused the plunges of 20 December** is likely, not shown: the cooler chasing 10 °C. The old driver is not run cold to find out.
 - **Seen and left**: the cooler's own switch turned on with no temperature asked for still starts towards what the camera holds.
