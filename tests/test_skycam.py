@@ -389,3 +389,29 @@ def test_the_weather_watcher_is_never_told_that_unknown_is_cloud():
         assert (told["clouds"], told["unknown"]) == (clouds, unknown)
         assert abs(skycam.WATCHER.stat().st_mtime - t) < 0.01      # as old as the look, not as the writing
     assert [p.name for p in skycam.WATCHER.parent.glob("weather*")] == ["weather.txt"]
+
+
+def test_a_few_late_stills_do_not_cost_the_look(monkeypatch):
+    """29 December 2026: one picture in 24 timing out threw the whole look away."""
+    import cv2
+
+    class Camera:
+        bad, asked = (), 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def snap(self, path):
+            self.asked += 1
+            if self.asked in self.bad:
+                raise TimeoutError("The read operation timed out")
+            cv2.imwrite(path, np.zeros((8, 8), np.uint8))
+
+    few, many = Camera(), Camera()
+    few.bad, many.bad = (2, 5, 9), (1, 2, 3, 4)
+    assert len(list(skycam.capture(12, lambda: few))) == 9
+    with pytest.raises(OSError):
+        list(skycam.capture(12, lambda: many))

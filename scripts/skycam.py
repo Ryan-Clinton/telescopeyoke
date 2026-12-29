@@ -54,6 +54,7 @@ NEWEST = PICTURES / "skycam.jpg"
 LOCK = config.DATA / "cache" / "skycam.lock"      # reolink.PTZ_LOCK: the one hold on its steering
 
 FRAMES = 24             # about 35 s of the camera's stills
+MISSED_MOST = 3         # stills that may fail to come in one capture
 APART_S = 60            # two looks this far apart: the stars have left the pixels they were on
 SEEN, MISSING = 5.5, 4.0    # a star's signal over the noise: there, not there, between dimmed
 PART = 0.35, 0.2        # and as a part of what a clear sky gives: a bright star much dimmed is cloud too
@@ -377,20 +378,27 @@ def calibration():
 
 
 def capture(n=FRAMES, camera=None, secs=None):
-    """The camera's stills, the right way up, each with its time: n of them, or for `secs`."""
+    """The camera's stills, the right way up, each with its time: n of them, or for `secs`. A few that do not come are
+    left out: one late picture used to throw the whole look away (29 December 2026, 25 looks of 51 lost in an evening)."""
     import cv2
     import reolink
     import tempfile
     with tempfile.TemporaryDirectory(dir=config.DATA / "cache") as spare, (camera or reolink.Camera)() as cam:
-        began, i = time.time(), 0
+        began, i, missed = time.time(), 0, 0
         while (time.time() - began < secs) if secs else i < n:
             path = os.path.join(spare, "now.jpg")
             before = time.time()
-            cam.snap(path)
+            i += 1
+            try:
+                cam.snap(path)
+            except OSError:
+                missed += 1
+                if missed > MISSED_MOST:
+                    raise
+                continue
             frame = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
             if frame is not None:
                 yield frame[::-1, ::-1], (before + time.time()) / 2
-            i += 1
 
 
 def picture(image, look, path, cal=None):
