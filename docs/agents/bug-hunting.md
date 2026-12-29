@@ -29,7 +29,8 @@ by git, and the only place the agent can read):
 **A big program** is not one hunt. List its files, rank them by how likely a
 fault is and what it would cost a night (hardware, threads, times, what is
 written to disk; old code that nobody has looked at counts as likely), and give
-each run one area, from the top. A second run of the same area finds different
+each run one area, from the top. Between areas otherwise alike, the one our own kit runs goes first ("What we can
+show", below). A second run of the same area finds different
 things: worth it for the ones that matter, not for all.
 
 **After.** The report is a set of leads. For each one:
@@ -51,6 +52,32 @@ things: worth it for the ones that matter, not for all.
 4. The owner chooses what is taken further. What a project expects of a fix is in
    [offering-to-indi.md](../development/offering-to-indi.md) and
    [offering-to-kstars.md](../development/offering-to-kstars.md).
+5. Say how it could be shown on our own kit (below), then go on: fix, a test that fails without it, the real
+   device, a film where it suits, and the offer upstream.
+
+**What we can show** (the owner, 29 December 2026). A fix seen working on a real telescope, checked by something
+other than the driver, is worth more to a project than one that is only argued. So between findings otherwise
+alike, the one our kit can show goes first. It is a tie-break, never a fence: how serious a finding is comes
+before it, nothing is dropped, marked down or left unlooked for because we have not got the hardware, and other
+drivers go on being hunted. The kit is "The reference rig now" in [hardware.md](../hardware.md) and, on the
+owner's rig, [owner-rig.md](owner-rig.md). Read the driver before saying our kit reaches a fault: on 29 December
+one driver turned out to refuse our mount as it connects, and another to reach the faulty code only with a setting
+that is off by default.
+
+    ./ty bughunt demo B7 < plan.json      ./ty bughunt list --demo
+
+| In the plan | Says |
+|---|---|
+| `can` | yes; after a check (say which, in `check`); screen only; no |
+| `sky` | indoors, or clear sky |
+| `before` | where the fault itself is shown: our kit, simulation only, or a screen. A fault that moves the mount wrongly, or could harm anything, is simulation only: on the kit, only the mended software runs |
+| `kit` | which of it, and the settings it needs |
+| `verify` | what checks it apart from the driver: a plate solve, the camera's figures, the motors' counts, ERFA |
+| `film` | the short film: the fault, the mended software on the kit, the check, then the test and the link upstream |
+
+Anything on the kit keeps to the telescope's own rules (AGENTS.md, "Safety invariants") and takes its turn with
+the night's work. Films are kept in [youtube-videos.md](../youtube-videos.md); each goes public on the owner's go,
+and none about a private finding before the project publishes it.
 
 **How long.** Tokens, lab minutes and the number of looks are set for each hunt
 and said at its start; none is a limit on findings. Go on while a look brings
@@ -88,6 +115,7 @@ backed up. What an attacker could use goes in `cache/bug-ledger-private` only
 
     ./ty bughunt note cache/upstream-hunt/NAME < entries.json
     ./ty bughunt mark B7 agrees --by checker --why "..."
+    ./ty bughunt mark B7 reproduced --by lab --run RUN --on simulator
     ./ty bughunt list    ./ty bughunt show B7
     ./ty bughunt stale PROJECT cache/upstream-hunt/NEWER
 
@@ -100,13 +128,14 @@ too: a reason for giving up may have gone. Keep the same folder layout.
 | Who | May say |
 |---|---|
 | hunter | idea, supported, rejected |
-| lab | reproduced, not reproduced (with its run) |
+| lab | reproduced, not reproduced (with its run, and `--on` software, simulator or fake device) |
+| kit | shown, not shown (our own hardware, with the file that shows it in `--run`) |
 | checker | agrees, disagrees, unsure |
-| main session | duplicate, blocked, recheck, unfinished |
+| main session | duplicate, blocked, recheck, unfinished, in hand (whose, so nobody does it twice) |
 | owner | pursue, park, send (in the owner's words) |
 | upstream | accepted, declined |
 
-Reproduced on a fake device is not proven on the real one: say which.
+Reproduced on software, a simulator or a fake device is not proven on the real one: only `kit` says that.
 
 ## Where the method comes from
 

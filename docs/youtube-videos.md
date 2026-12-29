@@ -2,6 +2,9 @@
 
 The films of tests put on the channel [@TelescopeYoke](https://www.youtube.com/@TelescopeYoke): the address, title and description of each, as they were given. A new one goes in here the day it is made public, and a change to one (`./ty youtube details ID --details FILE.json`) changes it here too. How a film is made: [streaming](streaming.md), "A film of a test, with the conversation".
 
+A film of a fix to other people's software is planned with the finding ([bug-hunting.md](agents/bug-hunting.md), "What we can show"): the fault, in
+simulation where it could move the mount wrongly; the mended software on the telescope; a check that is not the driver's own; the test and the link upstream.
+
 ## Polar aligning by ear
 
 - Address: https://youtu.be/p2TGYgYq55w

@@ -7,8 +7,9 @@
     ./ty bughunt check                 try to get out of the lab, and over each limit
     ./ty bughunt find cache/upstream-hunt/zwo 'SetTemp *\\('    search it; --names lists files
     ./ty bughunt note < entries.json   keep what a hunt found, and what it gave up
-    ./ty bughunt mark B7 reproduced --by lab --run RUN
-    ./ty bughunt list [--all] [--private]      ./ty bughunt show B7
+    ./ty bughunt mark B7 reproduced --by lab --run RUN --on simulator
+    ./ty bughunt demo B7 < plan.json   how it could be shown on our own telescope
+    ./ty bughunt list [--all] [--demo] [--private]      ./ty bughunt show B7
     ./ty bughunt stale indi-3rdparty NEWTREE   what an upstream change reopens
 
 The lab runs other people's code, so nothing of this computer is in it: no
@@ -402,8 +403,15 @@ def lab(args, script):
 
 # Who may say what of a finding. An entry is never changed or taken out: a new line is added.
 SAYS = {"hunter": ("idea", "supported", "rejected"), "lab": ("reproduced", "not reproduced"),
-        "checker": ("agrees", "disagrees", "unsure"), "main": ("duplicate", "blocked", "recheck", "unfinished"),
+        "checker": ("agrees", "disagrees", "unsure"), "main": ("duplicate", "blocked", "recheck", "unfinished", "in hand"),
+        "kit": ("shown", "not shown"),
         "owner": ("pursue", "park", "send"), "upstream": ("accepted", "declined")}
+# What a lab run stood on. None of them is the real thing: that is "kit", with the file that shows it.
+ON = ("software", "simulator", "fake device")
+# How a finding could be shown on our own telescope; "can" is in the order `list --demo` gives them.
+DEMO = {"can": ("yes", "after a check", "screen only", "no"), "sky": ("indoors", "clear sky"),
+        "before": ("our kit", "simulation only", "screen")}
+DEMO_TEXT = ("kit", "verify", "film")
 NEEDS = ("title", "project", "commit", "status", "why", "files")
 MODES = ("discovery", "variant", "invariant", "cross-component", "regression", "neglected", "data-integrity")
 
@@ -436,6 +444,8 @@ def findings(book):
     for x in lines(book):
         if "title" in x:
             out[x["id"]] = {**x, "said": [{"by": "hunter", "status": x["status"], "why": x["why"], "at": x["at"]}]}
+        elif x.get("id") in out and "demo" in x:
+            out[x["id"]]["demo"] = x["demo"]        # the newest; the earlier ones stay in the file
         elif x.get("id") in out:
             out[x["id"]]["said"].append(x)
     return out
@@ -471,11 +481,29 @@ def book_of(ident):
     return PRIVATE if ident.startswith("S") else LEDGER
 
 
-def mark(ident, status, by, why=None, run=None, words=None):
+def demo(ident, plan):
+    """Keep how a finding could be shown on our kit. It ranks findings that are otherwise alike, and shuts none out."""
+    wrong = [f"{k} is one of: {', '.join(v)}" for k, v in DEMO.items() if plan.get(k) not in v]
+    wrong += [f"{k} is wanted" for k in DEMO_TEXT if not plan.get(k)]
+    if wrong:
+        raise Refused("; ".join(wrong))
+
+    def line(so_far):
+        if not any(x.get("id") == ident and "title" in x for x in so_far):
+            raise Refused(f"no finding {ident}")
+        return [{"id": ident, "demo": plan}]
+    return add(book_of(ident), line)[0]
+
+
+def mark(ident, status, by, why=None, run=None, words=None, on=None):
     if status not in SAYS[by]:
         raise Refused(f"{by} says one of: {', '.join(SAYS[by])}")
     if by == "lab" and not (run and (RUNS / Path(run).name / "record.json").is_file()):
         raise Refused("what the lab showed needs its run (--run)")
+    if by == "lab" and on not in ON:
+        raise Refused(f"say what the run stood on (--on): {', '.join(ON)}")
+    if by == "kit" and not (run and (config.ROOT / run).exists()):
+        raise Refused("what our own kit showed needs the file or folder that shows it (--run)")
     if by == "owner" and not words:
         raise Refused("the owner's choice is kept with the owner's words (--words)")
     if by != "lab" and not (why or words):
@@ -484,7 +512,7 @@ def mark(ident, status, by, why=None, run=None, words=None):
     def line(so_far):
         if not any(x.get("id") == ident and "title" in x for x in so_far):
             raise Refused(f"no finding {ident}")
-        return [{k: v for k, v in {"id": ident, "by": by, "status": status, "why": why, "run": run, "words": words}.items() if v}]
+        return [{k: v for k, v in {"id": ident, "by": by, "status": status, "why": why, "run": run, "words": words, "on": on}.items() if v}]
     return add(book_of(ident), line)[0]
 
 
@@ -529,8 +557,12 @@ def main():
     p.add_argument("--by", required=True, choices=SAYS)
     for word in ("--why", "--run", "--words"):
         p.add_argument(word)
+    p.add_argument("--on", choices=ON, help="what a lab run stood on")
+    p = sub.add_parser("demo", help="keep how a finding could be shown on our kit: JSON on standard input")
+    p.add_argument("id")
     p = sub.add_parser("list", help="the findings and where each stands")
     p.add_argument("--all", action="store_true", help="the rejected ones too")
+    p.add_argument("--demo", action="store_true", help="how each could be shown on our kit, the easiest first")
     p.add_argument("--private", action="store_true")
     p = sub.add_parser("show", help="one finding, whole")
     p.add_argument("id")
@@ -558,14 +590,22 @@ def main():
             for x in note(json.load(sys.stdin), args.tree, args.private):
                 print(f"{x['id']} {x['status']}: {x['title']}")
         elif args.what == "mark":
-            print(json.dumps(mark(args.id, args.status, args.by, args.why, args.run, args.words), ensure_ascii=False))
+            print(json.dumps(mark(args.id, args.status, args.by, args.why, args.run, args.words, args.on), ensure_ascii=False))
+        elif args.what == "demo":
+            print(json.dumps(demo(args.id, json.load(sys.stdin)), ensure_ascii=False))
         elif args.what == "show":
             print(json.dumps(findings(book_of(args.id)).get(args.id) or f"no finding {args.id}", indent=1, ensure_ascii=False))
         elif args.what == "stale":
             for ident, moved in stale(args.project, args.tree):
                 print(f"{ident} needs another look: {', '.join(moved)}")
         else:
-            for ident, e in findings(PRIVATE if args.private else LEDGER).items():
+            kept = findings(PRIVATE if args.private else LEDGER)
+            if args.demo:
+                for ident, e in sorted(kept.items(), key=lambda x: DEMO["can"].index(x[1].get("demo", {}).get("can", "no"))):
+                    if (args.all or e["said"][-1]["status"] != "rejected") and (d := e.get("demo")):
+                        print(f"{ident} [{d['can']}; {d['sky']}; the fault: {d['before']}] {e['title']}\n    {d['kit']}. {d['film']}")
+                return 0
+            for ident, e in kept.items():
                 if args.all or e["said"][-1]["status"] != "rejected":
                     print(f"{ident} [{', '.join(s['by'] + ': ' + s['status'] for s in e['said'])}] {e['project']}: {e['title']}")
             if not args.private and (n := len(findings(PRIVATE))):

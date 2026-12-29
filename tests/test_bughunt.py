@@ -91,10 +91,33 @@ def test_everything_is_kept_and_nothing_overwritten(books):
 def test_who_may_say_what(books):
     bughunt.note([entry()], books)
     for ident, status, by, more in [("B1", "accepted", "checker", {"why": "x"}), ("B1", "reproduced", "lab", {}),
-                                    ("B1", "reproduced", "lab", {"run": "none"}), ("B1", "pursue", "owner", {"why": "x"}),
+                                    ("B1", "reproduced", "lab", {"run": "none", "on": "simulator"}), ("B1", "shown", "kit", {"run": "none"}), ("B1", "pursue", "owner", {"why": "x"}),
                                     ("B9", "agrees", "checker", {"why": "x"}), ("B1", "agrees", "checker", {})]:
         with pytest.raises(bughunt.Refused):
             bughunt.mark(ident, status, by, **more)
+
+
+def test_what_a_run_stood_on_is_said(books):
+    bughunt.note([entry()], books)
+    (bughunt.RUNS / "r").mkdir(parents=True)
+    (bughunt.RUNS / "r" / "record.json").write_text("{}")
+    with pytest.raises(bughunt.Refused):
+        bughunt.mark("B1", "reproduced", "lab", run="r")
+    assert bughunt.mark("B1", "reproduced", "lab", run="r", on="simulator")["on"] == "simulator"
+    assert bughunt.mark("B1", "shown", "kit", why="x", run="docs/validation.md")["by"] == "kit"
+
+
+def test_a_way_to_show_it_hides_no_finding_and_changes_no_verdict(books):
+    bughunt.note([entry(), entry(title="not ours")], books)
+    plan = {"can": "yes", "sky": "indoors", "before": "our kit", "kit": "k", "verify": "v", "film": "f"}
+    bughunt.demo("B1", plan)
+    bughunt.demo("B1", {**plan, "can": "no"})
+    got = bughunt.findings(bughunt.LEDGER)
+    assert got["B1"]["demo"]["can"] == "no" and [s["status"] for s in got["B1"]["said"]] == ["supported"]
+    assert "B2" in got and len(bughunt.lines(bughunt.LEDGER)) == 4
+    for bad in ({**plan, "can": "maybe"}, {**plan, "verify": ""}):
+        with pytest.raises(bughunt.Refused):
+            bughunt.demo("B1", bad)
 
 
 def test_a_changed_base_class_reopens_even_a_rejected_one(books):

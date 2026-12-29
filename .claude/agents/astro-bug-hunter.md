@@ -126,7 +126,9 @@ control of the software, mark it PRIVATE, and put it first.
       it matches, and what this adds
     TRIED TO DISPROVE: what was checked, and why it still stands
     SHOW IT: the test, and whether a fake device or simulator will do or
-      which hardware is needed
+      which hardware is needed; whether the kit named in your request could show
+      it, indoors or under the stars, and what apart from the driver would check
+      it. Having no hardware for it never lowers a finding or leaves it out
 
     POSSIBLE: the same fields, and the one thing that would settle it
 
