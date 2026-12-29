@@ -92,8 +92,8 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 
 ## The Inbuilt alignment plugin
 
-INDI's core library, `libs/alignment` (29 December 2026, B13 in the bug ledger). Branch `alignment-inbuilt-switch` (`b210b5918`) in `~/kstars-dev/indi-core/indi`, on their master
-`a08ee542`. **Not sent: the owner's go.** The draft is `~/ryanclinton.uk/notes/2026-12-29-indi-inbuilt-plugin-pull-request.md`; the patch and the runs are in the private logs
+INDI's core library, `libs/alignment` (29 December 2026, B13 in the bug ledger). Branch `alignment-inbuilt-switch` (`95a4eed54`) in `~/kstars-dev/indi-core/indi`, on their master
+`a08ee542`. **Not sent: the owner's go**, through `./ty offer` (`indi-inbuilt-plugin`, begun). The draft is `~/ryanclinton.uk/notes/2026-12-29-indi-inbuilt-plugin-pull-request.md`; the patch and the runs are in the private logs
 repository, `bug-hunting/2026-12-29-inbuilt-plugin`.
 
 - **What was wrong**: choosing the Inbuilt plugin gave it neither the mount's type nor the sync points, as every other plugin gets. In the installed EQMod's own simulation, with its Align Method on
