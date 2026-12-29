@@ -114,6 +114,9 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 **S7, run by run.** Before it: C2 passed on the named driver, polar aligned, the counts at home. Each run is one command, then the whole
 `findhome` at another declination than True Home's 40°:
 `./ty mount findhome --dec 50`, where all eight places clear the skyline (looked at 27 December; at 30° two are hidden). `--dry-run` first.
+**From 29 December at sixteen places**: `--hours -4 -3.5 -3 -2.5 -2 -1.5 -1 -0.75 0.75 1 1.5 2 2.5 3 3.5 4`. With eight at Dec 50° and the places' usual 0.03° of scatter, RA's margin
+comes out at 0.04° however often it is run (it has, every whole one so far), over the 0.03° allowed; with sixteen it is about 0.025°. The limits stay as they were. The scatter is partly
+the same from run to run (readings repeat to about 0.02°), so the margin is the fit's own figure, not a proof of what is common to every place.
 
 | Run | Command | It passes when |
 |---|---|---|
@@ -223,6 +226,9 @@ west stop, 0.3 after a north one; nothing running, 0.3. After the old driver's w
 The owner, who held the phone: "the motor noise is clear and rhythmic". The recording as a video: https://youtu.be/GeO_vk3t9R8. Parked at home after each,
 8388608 and 9532608. The same on EQMod's own pretend mount first.
 
+**29 December 2026, run 1 on `2267648`, 00:57 to 01:04: "Done", parked, all eight places and all four of its check** (`home-runs/20261229-005727.json`). Home as found: -0.01° RA, -0.07° Dec, ± 0.09°;
+after setting, 0.01° and 0.02° by its own check. `findhome` after it, 01:07, eight places of eight: -0.00° ± 0.04° RA, +0.01° ± 0.03° Dec: inside 0.05°, RA's margin over what is allowed, so **inconclusive yet**.
+Measured again at sixteen places from 01:08: cloud from 01:09, seven kept (-4, -3, -2.5, -2, -1, +3, +4 h), the rest at the next stars. Run 2 waits for it, as it moves home.
 **28 December 2026, 23:46, run 1 on `2267648`: home found and set, not counted.** Five of eight places in patchy cloud: -2.62° RA, 7.98° Dec, ± 0.12° (`findhome` at 21:38: -2.58°, 7.98°);
 set about 23:54. Its own check solved nothing by 00:42 and was ended by hand to free the mount, so run 1 is done again at the next stars, from the home it set.
 **28 December 2026, S7 so far, none counted.** Run 1 (04:44): home set, its own check lost to cloud; `findhome` after it, all eight places, left -0.01° ± 0.04° RA and
