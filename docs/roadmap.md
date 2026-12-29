@@ -430,10 +430,18 @@ or our session starting afresh. A frame turned down raises the number asked for 
   ten minutes lost for each start time given, so a time is given only to what needs one.
 - **A camera lost**, disconnected in INDI and connected again by nobody else: two minutes on it was still disconnected, Ekos on the target with no frame coming. With none for a set time (10 minutes and the exposure; 150 s in
   the trial) our watch gives the list again; Ekos then connected the camera as it started and the target went on. A camera really gone from USB is not shown by this (C9).
+  **The cause, in KStars's source:** on the loss its Scheduler goes through its startup again, but its INDI step still stands at "ready" from before and does not look, so the startup is over at once and begins
+  again, round and round, and no device is asked to connect. The connection-loss code it has is called only when D-Bus fails, and would disconnect every device and stop Ekos.
+  **Mended in KStars**, on a branch of its own, not offered yet ([where it stands](development/offering-to-kstars.md#where-each-piece-stands)). With it and our watch left out (`sim --part reconnect`): the camera connected
+  again in 3 s and the focuser, lost later, in 4 s, the camera staying connected meanwhile; 7 frames of 7, none twice; stopped as the camera went, nothing was connected or started. KStars 3.8.6 had not
+  connected the camera in 120 s.
 - **KStars killed** in mid target: a new KStars and a new session of ours, given only the folder, went on from the 4 good frames it had to the 8 asked for, none lost or taken twice.
 - **Stopped in KStars** with our loop still running: the loop ended and did not start it again, nor did a new session or a change of plan. With the stop taken back it went on to its count; then it parked, asked to.
 - **PHD2 must be the guider named in KStars's equipment profile**, not only chosen over D-Bus: at each start Ekos takes it from there, over what `kstarsrc` says. With "internal" there it pauses PHD2 for each
   download, as it would its own guider, and one dither of about 37 went to a paused PHD2 and never settled. This rig's own profiles (`TY focus`) say internal: to be changed before Ekos guides a night.
+- **Auto star must be on in Ekos's Guide.** In a fresh checkout, a profile's first use sent PHD2 to the middle of the picture as guiding began, and it lost its star: 187 of 207 guide frames, and 165 of 185 on a second
+  new profile; in a profile used before, none. The Scheduler asks for Auto star, but Ekos takes that only with its own guider. With it on, from a new clone by the written steps: 0 of 111. The part had passed all the
+  same, as Ekos says "guiding" and takes pictures on without a star, and does not dither: it now counts PHD2's lost frames. This rig's profiles have no setting for it, and KStars's default is off.
 - **Not in it**: a meridian flip, a real cooler, the measured skyline (left out, as the pretend sky is not ours), a refocus inside a sequence (Capture's trial has it), a night longer than a quarter of an hour.
 
 **A stop is a stop.** `./ty ekosscheduler stop FOLDER`, or the Scheduler stopped in KStars, ends the night's imaging until `clear FOLDER`: the word is kept in the night's
@@ -461,11 +469,11 @@ connect); an end it says nothing about is taken as a person's. Capture stopped a
 | Waiting without parking, as a choice of its own rather than a long lead time | KStars, if the lead time proves not enough on the real mount |
 | Why a sequence ended: a refocus that failed and a person's stop are both "aborted", told apart here by Ekos's English log | KStars: a reason with Capture's status. Not written yet |
 | Polar alignment asked for over D-Bus; it is only in the remote app's protocol | KStars, once the bolt guide's requests are answered |
-| Connecting a camera again that was lost while the Scheduler runs: it asks INDI to connect devices only as it starts | KStars; until then our watch for a target with no frame coming, which starts it again |
+| Connecting a camera again that was lost while the Scheduler runs: it asks INDI to connect devices only as it starts | KStars: written and tried on simulators, offered once C9 has passed on it; until it is in the KStars we run, our watch for a target with no frame coming, which starts it again |
 
 **Before it runs a real night**: the camera held by INDI all session (order, 1); every mount limit shown held, as Ekos does not pass through
 `mount.py` (2); `shoot.py`'s runs through Ekos Capture (3). And one of its own: on a lost device Ekos disconnects INDI's devices and connects them again, which
-on a cold camera must be shown not to end its cooling (C9 in [the outstanding tests](development/ekos-sky-test.md)); and PHD2 named as the guider in this rig's KStars profile.
+on a cold camera must be shown not to end its cooling (C9 in [the outstanding tests](development/ekos-sky-test.md)); and PHD2 named as the guider in this rig's KStars profile, with Auto star on.
 
 **What of `schedule.py` goes, and when.** Nothing yet: each goes, with its tests and docs, when its line is shown on the real kit.
 

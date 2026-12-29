@@ -31,6 +31,9 @@ yet found anything new.
   With KStars killed in mid target, a new KStars given only the night's folder went from 4 good frames to the 8 asked for, none lost or taken twice.
   With the camera disconnected and nobody connecting it again, Ekos had not done so two minutes on; our watch gave it the list again, it connected the camera as it started, and the target went on.
   The Scheduler stopped as a person would in KStars stayed stopped, against our running loop, a new session and a change of plan, until the stop was taken back.
+  From a new clone of GitHub, by the written steps, the science part passed again, PHD2 losing its star in 0 of 111 guide frames.
+- **Found on the way:** in a new KStars profile PHD2 lost its star in 187 of 207 guide frames, and the part passed all the same, as it only looked for guiding having begun. Ekos's Auto star is now on
+  there, and a lost star fails the part.
 - **Limits:** the first science run got past a dither that never settled only because our own watch gave Ekos the list again; repeated with PHD2 named as the guider in KStars's own
   profile, it passed with no stall. The lost camera was a disconnect in INDI, not a cable or its power. A refocus that falls due under cloud ends a
   sequence. Not in it: a meridian flip, a real cooler, the measured skyline, the mount's limits, a long night. A real night still runs on our own code.

@@ -392,7 +392,7 @@ class Night:
 
 # --- the simulators ----------------------------------------------------------
 
-PARTS = ("science", "cloud", "faults")
+PARTS = ("science", "cloud", "faults", "reconnect")
 INSTANCE = 5                            # PHD2's, one a part; the Capture trials (ekoscapture.py) have 2 and 3
 L, R = ekoscapture.WHEEL_L, ekoscapture.WHEEL_R
 
@@ -416,7 +416,12 @@ class Pretend:
 
     def open(self):
         import ekospolar
-        self.made = ekospolar.Simulated(self.say, home=self.home)
+        own = None
+        if os.environ.get("KSTARS_APP"):        # a KStars that kstarsdev.py built, to try a change meant for KStars
+            import ekosmount
+            own = ekosmount.kstars(self.home, sim=True)
+            own.insert(own.index("build") + 1, "--env=GSCDAT=/app/share/GSC")       # the pretend camera's stars
+        self.made = ekospolar.Simulated(self.say, home=self.home, command=own)
         self.mount, self.sky = ekospolar.MOUNT, self.made.indi
         # Stars as bright and as wide as our own star finder is used to (ekoscapture.night).
         self.sky.set(ekoscapture.CAMERA, "SIM_FOCUSING", SIM_SEEING=18)
@@ -606,6 +611,52 @@ def _faults(rig, night_of, target, order, check):
     check("then parked, on our word", rig.parked())
 
 
+def _reconnect(rig, night_of, target, order, check):
+    """What KStars does by itself about a lost device, our own watch for a stall left out: the camera gone, then the focuser, then
+    the camera again with the Scheduler stopped. The installed KStars (3.8.6) fails the first; with KSTARS_APP, the one built there."""
+    camera, focuser = ekoscapture.CAMERA, "Focuser Simulator"
+    first, second = target("first", 15, 50, {L: 7}, guide=False), target("second", 30, 40, {L: 4}, guide=False)
+    gone, back = {}, {}
+
+    def cut(device):
+        gone[device] = time.monotonic()
+        rig.say(f"            {device} is disconnected")
+        rig.sky.set(device, "CONNECTION", DISCONNECT="On")
+
+    def meanwhile(night):
+        good = night.tally(first)[key(L, 4)][0]
+        if camera not in gone and good >= 2:
+            cut(camera)
+        elif camera in back and focuser not in gone and good >= 4:
+            cut(focuser)
+        for device in gone.keys() - back.keys():
+            if time.monotonic() - gone[device] > 2 and rig.is_on_at(device, "CONNECTION", "CONNECT"):
+                back[device] = time.monotonic() - gone[device]
+                rig.say(f"            {device} is connected again, {back[device]:.0f} s after")
+        if any(device not in back and time.monotonic() - at > 120 for device, at in gone.items()):
+            raise Lost
+        if night.tally(second)[key(L, 4)][0] >= 1:
+            raise Lost                      # on to the last trial, by hand
+
+    night = night_of([first, second], stall=3600)
+    try:
+        night.run(meanwhile, timeout=900)
+    except Lost:
+        pass
+    for device in (camera, focuser):
+        check(f"{device} connected again by KStars itself", device in back,
+              f"{back[device]:.0f} s" if device in back else "not in 120 s" if device in gone else "not come to")
+    if len(back) < 2:
+        return
+    got = len(ekoscapture.frames(night.frames(first)))
+    check("the first target went on to its count, none lost or repeated", got == 7 and not night.stalls, f"{got} of 7 frames")
+    check("the camera stayed connected while the focuser was away", rig.connected())
+    cut(camera)
+    call("stop")
+    time.sleep(45)
+    check("stopped at that moment: nothing is connected or started", status() == IDLE and not rig.connected())
+
+
 def sim(part, say=print):
     """One part of a pretend night: [what went wrong]."""
     import mount
@@ -637,8 +688,8 @@ def sim(part, say=print):
     shutil.rmtree(folder, ignore_errors=True)
     rig = Pretend(part, say)
     try:
-        {"science": _science, "cloud": _cloud, "faults": _faults}[part](
-            rig, lambda jobs, **more: Night(folder, jobs, judging, horizon=False, stall=150, say=say, **more), target, order, check)
+        {"science": _science, "cloud": _cloud, "faults": _faults, "reconnect": _reconnect}[part](
+            rig, lambda jobs, **more: Night(folder, jobs, judging, horizon=False, say=say, **{"stall": 150, **more}), target, order, check)
     finally:
         rig.close()
     return wrong
