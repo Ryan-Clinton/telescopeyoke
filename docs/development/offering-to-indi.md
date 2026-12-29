@@ -127,7 +127,12 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   1.8 °C in a minute, the cooler off at the end. The bench itself still says not passed, for two headers INDI does not write (READSPD, SET-TEMP) and because KStars would not start here
   (Flatpak's document folder is not mounted), so Ekos on the cold camera is still not shown.
   **The second is clean too**, 05:17, from 22.0 °C (`20261229-051728`): at most 1.8 °C below where it began in the first minute, -5 °C in 30 minutes, at most 2.1 °C in a minute, no stall, the cooler at
-  36% at most; three frames at -5.2 to -5.4 °C; back to 21.1 °C in 29 minutes, at most 1.8 °C in a minute, the cooler off. The same three marks against it. One more start is owed on this build.
+  36% at most; three frames at -5.2 to -5.4 °C; back to 21.1 °C in 29 minutes, at most 1.8 °C in a minute, the cooler off. The same three marks against it.
+  **The third is clean too**, 06:20, from 22.4 °C (`20261229-062039`): lowest 20.0 °C, 42 s in, about 1.5 °C below its first set point of 21.5 °C, the cooler at 2% and then 0 as it came back; -5 °C in
+  29 minutes, held at -5.3 to -5.4 °C over three frames, back to 21.6 °C in 29 minutes, at most 1.8 °C in a minute, the cooler off. That dip was a fall of 2.4 °C from the first reading, close to
+  the 2.5 °C in a minute at which our guard stops it; this camera's reading also jumps by up to about 1 °C, so part of it may be the reading.
+  **So three starts of three were gentle**, none more than about 1.5 °C below its set point (the limit was 2), the set points 1.0 °C apart until the last few degrees. Still owed: Ekos opened on the cold
+  camera, two hours cold, and Ekos taking the pictures (C6 to C8 in [the outstanding tests](ekos-sky-test.md)). One camera, one night, indoors.
 - **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
 - **The cooler's own switch**, turned on before any temperature is set, now holds the sensor where it is (`263c71f`); it used to make for whatever the camera held.
 - Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-263c71f-core-7f2af4d/`, with `BUILD.txt`.

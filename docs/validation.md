@@ -75,7 +75,7 @@ are the evidence.
 | What | Where it stands | Evidence and limits |
 |---|---|---|
 | Cooled mono camera (183M) and filter wheel | ✅ Sky | held cold all session since 4-5 November; seven filters, each position confirmed; plate solves in 0.2-0.3 s |
-| Cooling at a cold start, and after a fault | ✅ Hardware | three gentle starts of three with the target given first ([below](#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)) |
+| Cooling at a cold start, and after a fault | ✅ Hardware | ours: three gentle starts of three on 20 December, but one of 29 December plunged, and it now rests the cooler 30 s first (two of two gentle); INDI's driver as mended here: three of three ([below](#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)) |
 | Darks and flats | ✅ Sky | darks at -5 °C and 0 °C; dawn flats in all seven filters (21 November), and flats by a light panel on 21 December at the gains now used |
 | Shutter time corrected (183C) | ✅ Sky | a 10 s frame was open 6.4 s, now 9.6 s |
 | Imaging and stacking | ✅ Sky | 10,025 frames kept, 51.4 h, over 30 nights (`./ty stats`, 20 December). Long stacks reach a noise floor |
@@ -723,6 +723,17 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
   Shown: opened after a power cut, the camera cools for its own 10 °C by itself, 21% power within two seconds
   (`cache/indicam/cooler-at-connect-20261229.txt`), so "the cooler, still off" was wrong. `altair.py` now switches it off for 30 s first
   (not for a camera handed over cold). Not shown: whether the rest or the time since opening is what counts, and why 02:30 was gentle.
+- **29 December 2026, INDI's driver mended, three starts of three gentle.** Our build of INDI's Altair driver (`263c71f`) with INDI's own ramp
+  mended (`7f2af4d`), neither yet offered to INDI; the USB power cut before each, the cap on, three 60 s frames cold:
+
+| start | furthest below the set point | to -5 °C | fastest fall in a minute | held | warm-up |
+|---|---|---|---|---|---|
+| 04:14, 21.6 °C | about 1.1 °C | 28 min | 2.0 °C | -5.3 to -5.4 °C | 29 min |
+| 05:17, 22.0 °C | about 0.9 °C | 30 min | 2.1 °C | -5.2 to -5.4 °C | 29 min |
+| 06:20, 22.4 °C | about 1.5 °C | 29 min | 2.4 °C (the guard stops at 2.5) | -5.3 to -5.4 °C | 29 min |
+
+  Records: `cache/indicam/20261229-041448.json`, `-051728`, `-062039`; the distance below is worked out from the set points sent, one a minute.
+  Not shown: Ekos on the cold camera (KStars would not start on this laptop), two hours cold, a whole night, or another camera.
 - **Recovery after a runaway:** the kept fault of 02:13 was cleared with no hands (`./ty keeper start --after-fault`: the USB power
   cut for 8 s), and the sensor then cooled 1 °C a minute and held -5 °C through 40 darks. Once.
 - **The two flat-darks** (0.788 s and 3.68 s, 20 frames each, offset 80, -5 °C), taken by day with the telescope in its bag:
