@@ -733,7 +733,14 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
 | 06:20, 22.4 °C | about 1.5 °C | 29 min | 2.4 °C (the guard stops at 2.5) | -5.3 to -5.4 °C | 29 min |
 
   Records: `cache/indicam/20261229-041448.json`, `-051728`, `-062039`; the distance below is worked out from the set points sent, one a minute.
-  Not shown: Ekos on the cold camera (KStars would not start on this laptop), two hours cold, a whole night, or another camera.
+  Not shown by these: Ekos on the cold camera (KStars would not start on this laptop), two hours cold (next), a whole night, or another camera.
+- **29 December 2026, INDI's driver mended, two hours cold: not a pass, by one frame.** Driver `2a5cde2`, the same ramp, 08:10 to 11:08, once.
+  From 21.9 °C to -5 °C in 29 min, at most 2.1 °C in a minute, the cooler at 34% at most on the way down. 120 of 120 frames of 60 s arrived, none late.
+  The first read -5.6 °C, outside the 0.5 °C limit; the other 119 read -5.3 to -4.9 °C. The bench began that first frame while the
+  sensor was still falling, and now waits for two steady minutes. Ekos was opened and closed half way: the camera stayed connected with its cooler
+  on, the sensor reading -5.0 °C before and -4.4 °C after, and -5.1 °C at the end of the next frame. Warmed to 21.1 °C in 27 min, cooler off.
+  Record: `cache/indicam/20261229-081021.json`. The frames are not darks: their level rose from 87 at 08:40 to full scale (4094) by 10:30,
+  most likely daylight getting in. Not shown: Ekos taking the frames, a whole night, or another camera.
 - **29 December 2026: it goes for its own 10 °C each time it is opened**, not only after a power cut: handed over at 0 °C with no cut, held
   there a second before, INDI's driver and ours each found it holding 10 °C.
 - **29 December 2026, a cold camera handed to INDI's mended driver and back**, by our own hand-over (`ekos.with_camera`), no KStars, 0 °C:

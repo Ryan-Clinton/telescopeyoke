@@ -154,8 +154,11 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   **The third is clean too**, 06:20, from 22.4 °C (`20261229-062039`): lowest 20.0 °C, 42 s in, about 1.5 °C below its first set point of 21.5 °C, the cooler at 2% and then 0 as it came back; -5 °C in
   29 minutes, held at -5.3 to -5.4 °C over three frames, back to 21.6 °C in 29 minutes, at most 1.8 °C in a minute, the cooler off. That dip was a fall of 2.4 °C from the first reading, close to
   the 2.5 °C in a minute at which our guard stops it; this camera's reading also jumps by up to about 1 °C, so part of it may be the reading.
-  **So three starts of three were gentle**, none more than about 1.5 °C below its set point (the limit was 2), the set points 1.0 °C apart until the last few degrees. Still owed: Ekos opened on the cold
-  camera, two hours cold, and Ekos taking the pictures (C6 to C8 in [the outstanding tests](ekos-sky-test.md)). One camera, one night, indoors.
+  **So three starts of three were gentle**, none more than about 1.5 °C below its set point (the limit was 2), the set points 1.0 °C apart until the last few degrees. One camera, one night, indoors.
+  **Two hours cold, on `2a5cde2`: not a pass, by one frame** (08:10 to 11:08, `20261229-081021`). -5 °C in 29 minutes, at most 2.1 °C in a minute; 120 of 120 frames of 60 s, none late.
+  The first read -5.6 °C, 0.1 outside the limit, as our bench began it while the sensor was still falling (it now waits for two steady minutes); the other 119 read -5.3 to -4.9 °C. Ekos opened and
+  closed half way left the camera connected and its cooler on; the sensor read -4.4 °C just after, 0.6 from its target, and -5.1 °C by the end of the next frame. Warmed in 27 minutes, cooler off.
+  Still owed: the USB lead pulled by hand, and Ekos taking the pictures (C7 and C8 in [the outstanding tests](ekos-sky-test.md)).
 - **A camera unplugged** (found by reading, 29 December). INDI's hot plug manager removes the device and finds it again; two faults in the driver as it goes, both
   there before our changes (the restarting of the cooler is ours): it read memory it had already freed (AddressSanitizer, on the fake camera), and the removed device lived on until the next look, its timer telling properties already deleted and sending the
   closed camera a target and its cooler. Mended in `5544c18`, version 2.12, on `toupbase-camera-unplugged`: 28 checks on the fake camera, one failing on `263c71f` both times; all 11 brands compile. The cooling

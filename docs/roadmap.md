@@ -38,8 +38,8 @@ point 4): what is owed is finished on the setup that works before a trial puts i
 1. *The camera held by INDI all session*, no handover. It holds up most of the rest. The cooler given
    its target before it is switched on is written in INDI's own driver, and passes on a fake camera (29 December 2026,
    [what it is](development/offering-to-indi.md#the-altair-driver-the-cooler)). On the camera that night it was not enough: two starts of three still fell too fast, and the other stuck at -0.9 °C. With the cooler switched on at the sensor's temperature, and INDI's ramp stepping from its last target, it went gently to -5 °C, once. The finished version also stops the cooling the camera
-   starts by itself after a power cut: three starts of three were gentle, down to -5 °C and back (29 December). Next are Ekos opened on the cold camera and two hours cold,
-   then two hours of Ekos itself taking the pictures (C6 to C8 in [the outstanding tests](development/ekos-sky-test.md)).
+   starts by itself after a power cut: three starts of three were gentle, down to -5 °C and back (29 December). Two hours cold, with Ekos opened and closed half way, came next: every frame arrived, but the first was 0.1 °C outside the limit, so it is not a pass.
+   Next are the USB lead pulled by hand, then two hours of Ekos itself taking the pictures (C7 and C8 in [the outstanding tests](development/ekos-sky-test.md)).
 2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
    or Ekos; what is this observatory's own stays here.
 3. *Ekos Capture*, developed on simulators now and not waiting for 1; only switching the night over waits. A pretend night

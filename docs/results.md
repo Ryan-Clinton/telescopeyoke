@@ -104,7 +104,10 @@ yet found anything new.
   on, not rested: given the 30 s rest it warmed from -0.4 to 8.9 °C, and without it was ready again in 13 s.
 - **29 December: INDI's driver, mended, three starts of three gentle.** Our build switches the cooler off as the camera is opened, starts it at the
   sensor's own temperature, and steps INDI's ramp from its last target. Each start followed a USB power cut: at most about 1.5 °C below the set
-  point, -5 °C in 28 to 30 minutes, back to room temperature in 29. Ekos on the cold camera and longer than a few minutes cold are not shown.
+  point, -5 °C in 28 to 30 minutes, back to room temperature in 29. Ekos on the cold camera and longer than a few minutes cold are not shown by these.
+- **29 December: two hours cold on INDI's mended driver, not a pass by one frame.** All 120 frames of 60 s arrived; the first read -5.6 °C against
+  a target of -5 °C and a limit of 0.5 °C, begun while the sensor was still falling, and the other 119 read -5.3 to -4.9 °C. Ekos, opened and closed half way,
+  left the camera connected and cold, the sensor reading -4.4 °C just after. Once; Ekos did not take the frames.
 - **Record:** [Validation](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault).
 
 ## A GoTo that finds its own way: M27, 3 October 2026
