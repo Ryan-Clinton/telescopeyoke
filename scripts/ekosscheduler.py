@@ -4,6 +4,7 @@ a good frame are ours; slewing, focus, centring, guiding, the order and the expo
 
   ./ty ekosscheduler write [FOLDER]   the imaging steps of our schedule as Ekos's own files (a .esl list and a .esq
                                       sequence a target), and the steps that stay ours
+  ./ty ekosscheduler stop FOLDER      that night stopped for good: no session starts it again until `clear FOLDER`
   ./ty ekosscheduler sim [--part P]   a night on KStars's, INDI's and PHD2's simulators, in a network of their own:
                                       science, cloud, faults
 
@@ -13,7 +14,7 @@ still short of good ones is given back at once. A change of plan is the list wri
 loaded, the Scheduler started: Ekos takes up each target where its folder says it was. A restart is the same.
 
 It never parks, closes INDI, watches the weather or touches the cooler: those stay as they are here.
-Not used by a night yet: no command of this file drives the real telescope.
+Not used by a night yet: no command of this file starts anything on the real telescope; `stop` would stop its Ekos.
 """
 import argparse
 import ast
@@ -187,6 +188,27 @@ def stop(timeout=60):
         ekoscapture.stop()
 
 
+# What Ekos says as its Scheduler ends by itself: the list done or nothing left to run, or devices it could not connect.
+OWN_END = ("No jobs left in the scheduler queue", "Shutdown complete", "Check INDI control panel")
+
+
+def ended_itself():
+    """Whether Ekos says the Scheduler's last run ended by itself. A stop by a person, in KStars or by any other
+    program, says nothing of the kind."""
+    for line in prop("logText"):            # the newest first
+        if any(words in line for words in OWN_END):
+            return True
+        if "Scheduler started." in line:
+            return False
+    return False
+
+
+def mark(folder):
+    """The file that says this night is stopped, with why. It outlives the session, and only `clear` takes it away."""
+    return Path(folder) / "stopped"
+
+
+
 class Night:
     """A night's targets in `folder`, given to Ekos and followed. `judge(name)` gives a target's judge: called with a
     finished file (path, header, pixels), it says whether the frame is good. `sky()` is "cloud", "clear" or None (not
@@ -237,8 +259,29 @@ class Night:
         asked = [dict(f, count=f["count"] + got[key(f.get("filter"), f["exposure"])][1]) for f in job["frames"]]
         put(sequence_file(self.folder, job), ekoscapture.sequence(asked, self.frames(job), job.get("refocus", 0)))
 
+    def stopped(self):
+        """Why the night is stopped, or None. Asked before everything that would start or go on."""
+        try:
+            return mark(self.folder).read_text(encoding="utf-8").strip() or "stopped"
+        except FileNotFoundError:
+            return None
+
+    def halt(self, why):
+        """Stopped for good: nothing here starts Ekos again, in this session or another, until `clear`."""
+        put(mark(self.folder), why + "\n")
+        stop()
+        self.say(f"  stopped: {why}")
+        return False
+
+    def clear(self):
+        """The stop taken back, on purpose."""
+        mark(self.folder).unlink(missing_ok=True)
+
+
     def submit(self):
         """The night as it now stands, given to Ekos: stopped, loaded, started. Whether there was anything to give."""
+        if self.stopped():
+            return False
         if status() not in (IDLE, ABORTED):
             stop()
         self.look()
@@ -287,6 +330,8 @@ class Night:
 
     def step(self):
         """One look and what follows from it; whether the night has more to do."""
+        if why := self.stopped():
+            return self.halt(why)
         self.look()
         cloud = self.sky() == "cloud"
         if cloud and not self.held:
@@ -314,7 +359,6 @@ class Night:
                 self.say(f"  no frame of {at_work[0]['name']} for {self.stall:g} s: given to Ekos again")
                 return self.again()
 
-
             # Ekos's count was met, ours is not: the target goes on before the lower ones. Once only without a good
             # frame since (`passes`), or a target under cloud of its own would keep the others from their turn.
             if not self.passes and any(states.get(j["name"]) == COMPLETE for j in self.due()):
@@ -322,6 +366,8 @@ class Night:
                 self.say("  frames were turned down: that target goes on")
                 return self.submit()
             return True
+        if not self.held and self.due() and not ended_itself():
+            return self.halt("the Scheduler was stopped in Ekos")
         return self.again()
 
     def again(self):
@@ -385,9 +431,15 @@ class Pretend:
         self.say(f"            the pretend cloud is {'over' if over else 'gone'}")
         self.sky.set(ekoscapture.CAMERA, "SIMULATOR_SETTINGS", SIM_LIMITINGMAG=4 if over else self.clear)
 
-    def is_on(self, name, element):
+    def is_on_at(self, device, name, element):
         self.sky.pump(0.3)
-        return self.sky.get(self.mount, name, element) == "On"
+        return self.sky.get(device, name, element) == "On"
+
+    def is_on(self, name, element):
+        return self.is_on_at(self.mount, name, element)
+
+    def connected(self):
+        return self.is_on_at(ekoscapture.CAMERA, "CONNECTION", "CONNECT")
 
     def parked(self):
         return self.is_on("TELESCOPE_PARK", "PARK")
@@ -489,7 +541,8 @@ def _cloud(rig, night_of, target, order, check):
 
 
 def _faults(rig, night_of, target, order, check):
-    """The camera gone and back; KStars killed and the night taken up from its folder; stopped, then parked."""
+    """The camera gone, and nobody connecting it again; KStars killed and the night taken up from its folder; the Scheduler
+    stopped as a person would in KStars, while our loop goes on; then parked."""
     first, second = target("first", 15, 50, {L: 8}, guide=False), target("second", 30, 40, {L: 3}, guide=False)
     did = {}
 
@@ -501,11 +554,10 @@ def _faults(rig, night_of, target, order, check):
             did["camera"] = time.monotonic()
             rig.say("            the camera is disconnected")
             rig.sky.set(ekoscapture.CAMERA, "CONNECTION", DISCONNECT="On")
-        elif "camera" in did and "back" not in did and time.monotonic() - did["camera"] > 30:
-            did["back"] = good(night, first)
-            rig.say(f"            the camera is connected again; Ekos's state was {status()}, its log {prop('logText')[:4]}")
-            rig.sky.set(ekoscapture.CAMERA, "CONNECTION", CONNECT="On")
-        elif "back" in did and good(night, first) >= did["back"] + 2:
+        elif "camera" in did and "alone" not in did and time.monotonic() - did["camera"] > 120:
+            did["alone"] = rig.connected()      # two minutes for Ekos to do it unasked
+            rig.say(f"            two minutes on, the camera is {'connected' if did['alone'] else 'still disconnected'}")
+        elif "alone" in did and good(night, first) >= 4:
             did["killed"] = good(night, first)
             rig.say("            KStars is killed")
             rig.lose()
@@ -515,28 +567,34 @@ def _faults(rig, night_of, target, order, check):
         night_of([first, second]).run(meanwhile, timeout=1200)
     except Lost:
         pass
-    check("the camera lost and back: the target went on", "killed" in did, did)
+    check("the camera lost, and connected by nobody else: Ekos connected it when given the list again, and the target went on",
+          "killed" in did, f"by itself in two minutes: {did.get('alone')}")
     if "killed" not in did:
         return
     rig.open()
     night = night_of(None)              # as a new session would: only the folder
     check("the night is known from its folder", good(night, first) >= did["killed"], good(night, first))
 
-    def until_second(night):
-        if good(night, second) >= 1:
-            stop()
-            time.sleep(1)
-            did["at"] = len(ekoscapture.frames(night.frames(second)))
-            time.sleep(15)
-            did["after"] = len(ekoscapture.frames(night.frames(second)))
-            did["idle"] = status() == IDLE
-            raise Lost
-    try:
-        night.run(until_second, timeout=1200)
-    except Lost:
-        pass
+    def stop_in_kstars(night):
+        if "stopped" not in did and good(night, second) >= 1:
+            did["stopped"] = True
+            rig.say("            the Scheduler is stopped in KStars; our loop is left to go on")
+            call("stop")
+
+    night.run(stop_in_kstars, timeout=1200)
     check("no good frame lost or taken twice over the restart", good(night, first) == 8, good(night, first))
-    check("told to stop, it stays stopped", did.get("idle") and did["at"] == did["after"] < 3, did)
+    had = len(ekoscapture.frames(night.frames(second)))
+    check("stopped in KStars: our loop ended and did not start it again", did.get("stopped") and status() == IDLE and night.owed(second),
+          f"{had} of 3 frames, {night.stopped()}")
+    again = night_of(None)              # another session, that asks for the night to go on
+    again.run(timeout=60)
+    again.put_first(second)
+    time.sleep(15)
+    check("a new session and a change of plan leave it stopped",
+          status() == IDLE and len(ekoscapture.frames(night.frames(second))) == had, again.stopped())
+    again.clear()
+    again.run(timeout=600)
+    check("the stop taken back: it went on to its count", good(again, second) == 3, good(again, second))
     import ekosmount
     ekosmount.ask("Mount", "park")
     rig.sky.wait(rig.parked, 180, "the park")
@@ -598,12 +656,26 @@ def write(folder, say=print):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["write", "sim"])
-    parser.add_argument("folder", nargs="?", type=Path, help="write: where (default cache/ekosscheduler/DATE-TIME)")
+    parser.add_argument("command", choices=["write", "stop", "clear", "sim"])
+    parser.add_argument("folder", nargs="?", type=Path, help="write: where (default cache/ekosscheduler/DATE-TIME); stop, clear: the night's")
     parser.add_argument("--part", choices=PARTS, default="science", help="sim: which part; they can run side by side")
     args = parser.parse_args()
     if args.command == "write":
         write((args.folder or config.DATA / "cache/ekosscheduler" / f"{datetime.now():%Y%m%d-%H%M%S}").resolve())
+        return
+    if args.command in ("stop", "clear"):
+        if not args.folder or not (args.folder / "night.json").exists():
+            parser.error("which night? Its folder, the one with night.json")
+        if args.command == "clear":
+            mark(args.folder).unlink(missing_ok=True)
+            print("the stop is taken back; nothing is started by this")
+            return
+        put(mark(args.folder), "asked for by command\n")
+        try:
+            stop()                      # at once, and also when no session is following the night
+        except (RuntimeError, subprocess.TimeoutExpired) as why:
+            sys.exit(f"the night is marked stopped, but Ekos did not answer: {why}")
+        print("stopped; it stays so until: ./ty ekosscheduler clear FOLDER")
         return
     if os.environ.get("TY_POLAR_SEALED") != "1":
         import ekospolar

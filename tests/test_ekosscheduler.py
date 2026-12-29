@@ -9,6 +9,7 @@ import ekoscapture
 import ekosscheduler as es
 
 NOW = 1_798_500_000
+ENDED = ["T Shutdown complete.", "T Scheduler started."]          # Ekos's own log, the newest first
 
 
 def job(name="M 33 / a", **more):
@@ -50,7 +51,7 @@ def test_values_as_gdbus_prints_them():
 def ekos(monkeypatch):
     """The Scheduler as far as Night sees it."""
     class Fake:
-        said, state = [], es.IDLE
+        said, state, log = [], es.IDLE, []
 
         def call(self, method, *args):
             self.said.append(method)
@@ -60,6 +61,7 @@ def ekos(monkeypatch):
     monkeypatch.setattr(es, "call", fake.call)
     monkeypatch.setattr(es, "status", lambda: fake.state)
     monkeypatch.setattr(es, "jobs_now", lambda: [])
+    monkeypatch.setattr(es, "prop", lambda name: fake.log)
     monkeypatch.setattr(ekoscapture, "status", lambda: ekoscapture.IDLE)
     return fake
 
@@ -87,7 +89,7 @@ def test_a_frame_turned_down_is_asked_for_again_and_a_new_session_knows_it(tmp_p
     again = night_of(tmp_path, None)
     assert again.owed(one) == {"L 4": 1} and again.look() == 0
     frame(night.frames(one), 3, 1)
-    ekos.state = es.IDLE
+    ekos.state, ekos.log = es.IDLE, ENDED
     assert not again.step() and not again.due()
 
 
@@ -115,9 +117,9 @@ def test_a_target_whose_time_is_over_is_left_out_and_nothing_good_ends_the_askin
     night = night_of(tmp_path / "b", [job()])
     night.submit()
     for _ in range(es.PASSES):
-        ekos.state = es.IDLE
+        ekos.state, ekos.log = es.IDLE, ENDED
         assert night.step()
-    ekos.state = es.IDLE
+    ekos.state, ekos.log = es.IDLE, ENDED
     assert not night.step()
 
 
@@ -142,3 +144,35 @@ def test_a_target_worked_on_with_no_frame_coming_is_given_again(tmp_path, ekos, 
         night.moved -= 5
         more = night.step()
     assert not more and ekos.state == es.IDLE
+
+
+def test_a_stop_in_ekos_is_a_persons_and_holds_for_every_session_until_it_is_cleared(tmp_path, ekos):
+    night = night_of(tmp_path, [job("a"), job("b")])
+    night.submit()
+    ekos.state, ekos.log = es.IDLE, ["T Job 'a' has not been processed upon scheduler stop, marking aborted.", "T Scheduler started.",
+                                     "T Shutdown complete."]            # the end of an earlier run is not this one's
+    ekos.said.clear()
+    assert not night.step() and "start" not in ekos.said
+    again = night_of(tmp_path, None)
+    assert not again.submit() and not again.put_first(job("nova")) and not again.step() and "start" not in ekos.said
+    assert "stopped in Ekos" in again.stopped()
+    again.clear()
+    assert again.submit() and ekos.said[-1] == "start"
+
+
+def test_a_stop_by_command_reaches_a_running_night_under_cloud_too(tmp_path, ekos):
+    night = night_of(tmp_path, [job()], sky=lambda: "cloud")
+    night.submit()
+    assert night.step() and night.held
+    es.mark(tmp_path).write_text("asked for by command\n")
+    night.sky = lambda: "clear"
+    ekos.said.clear()
+    assert not night.step() and "start" not in ekos.said
+
+
+def test_devices_ekos_could_not_connect_are_tried_again(tmp_path, ekos):
+    night = night_of(tmp_path, [job()])
+    night.submit()
+    ekos.state, ekos.log = es.IDLE, ["T Job 'a' has not been processed", "T One or more INDI devices timed out. Check INDI control panel for details.",
+                                     "T Scheduler started."]
+    assert night.step() and not night.stopped()

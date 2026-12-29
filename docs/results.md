@@ -29,8 +29,10 @@ yet found anything new.
   8 and 5 good frames asked for; three spoilt by a pretend cloud were turned down by our rule and taken again.
 - **Result, Scheduler:** a better target broke in and the first went on after it. Under cloud everything stopped with the mount tracking and not parked, then went on to its count.
   With KStars killed in mid target, a new KStars given only the night's folder went from 4 good frames to the 8 asked for, none lost or taken twice.
+  With the camera disconnected and nobody connecting it again, Ekos had not done so two minutes on; our watch gave it the list again, it connected the camera as it started, and the target went on.
+  The Scheduler stopped as a person would in KStars stayed stopped, against our running loop, a new session and a change of plan, until the stop was taken back.
 - **Limits:** the first science run got past a dither that never settled only because our own watch gave Ekos the list again; repeated with PHD2 named as the guider in KStars's own
-  profile, it passed with no stall. What Ekos does after a lost camera, and a person's stop holding against our own loop, are still being tried. A refocus that falls due under cloud ends a
+  profile, it passed with no stall. The lost camera was a disconnect in INDI, not a cable or its power. A refocus that falls due under cloud ends a
   sequence. Not in it: a meridian flip, a real cooler, the measured skyline, the mount's limits, a long night. A real night still runs on our own code.
 - **Record:** the roadmap, [Capture](roadmap.md#ekos-capture-on-simulators) and [Scheduler](roadmap.md#ekos-scheduler-on-simulators);
   [what is still to be tested](development/ekos-sky-test.md).

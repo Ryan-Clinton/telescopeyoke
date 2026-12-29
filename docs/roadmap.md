@@ -411,13 +411,17 @@ or our session starting afresh. A frame turned down raises the number asked for 
 - **Cloud.** On the sky's word the Scheduler and Capture stop, the mount tracking and not parked; after it the target went on to its count, nothing lost.
 - **A target for later** was waited for 5½ minutes without parking, its first frame 80 s after its time. Ekos starts nothing else in the ten minutes before one, even where it would fit: up to
   ten minutes lost for each start time given, so a time is given only to what needs one.
-- **A camera lost for 30 s and back**: Ekos connects it again and stays on the target, but no frame comes. With none for a set time (10 minutes and the exposure; 150 s in the trial) the list is given again, and the frames
-  came. Ekos's own way out is several timeouts of about 3 minutes, then the driver started again.
+- **A camera lost**, disconnected in INDI and connected again by nobody else: two minutes on it was still disconnected, Ekos on the target with no frame coming. With none for a set time (10 minutes and the exposure; 150 s in
+  the trial) our watch gives the list again; Ekos then connected the camera as it started and the target went on. A camera really gone from USB is not shown by this (C9).
 - **KStars killed** in mid target: a new KStars and a new session of ours, given only the folder, went on from the 4 good frames it had to the 8 asked for, none lost or taken twice.
-- **Told to stop**, it stayed stopped, and parked when asked.
+- **Stopped in KStars** with our loop still running: the loop ended and did not start it again, nor did a new session or a change of plan. With the stop taken back it went on to its count; then it parked, asked to.
 - **PHD2 must be the guider named in KStars's equipment profile**, not only chosen over D-Bus: at each start Ekos takes it from there, over what `kstarsrc` says. With "internal" there it pauses PHD2 for each
   download, as it would its own guider, and one dither of about 37 went to a paused PHD2 and never settled. This rig's own profiles (`TY focus`) say internal: to be changed before Ekos guides a night.
 - **Not in it**: a meridian flip, a real cooler, the measured skyline (left out, as the pretend sky is not ours), a refocus inside a sequence (Capture's trial has it), a night longer than a quarter of an hour.
+
+**A stop is a stop.** `./ty ekosscheduler stop FOLDER`, or the Scheduler stopped in KStars, ends the night's imaging until `clear FOLDER`: the word is kept in the night's
+folder, so neither the watch, the end of cloud, a change of plan nor another session starts it again. Ekos says in its log when it ends by itself (the list done, devices it could not
+connect); an end it says nothing about is taken as a person's. Capture stopped alone is not a stop: by its source, not tried, the Scheduler takes that as a failed target and tries again.
 
 **Ekos's settings that are not ours**, set in `ekosscheduler.SETTINGS` and in each list:
 
@@ -438,7 +442,7 @@ or our session starting afresh. A frame turned down raises the number asked for 
 | A target completed on frames that are no good | ours: what is good is this observatory's rule |
 | A start more than 500 s past drops the target for good | ours: a passed start is written "as soon as possible" |
 | Waiting without parking, as a choice of its own rather than a long lead time | KStars, if the lead time proves not enough on the real mount |
-| Going on after a camera is lost and comes back | KStars, once its cause is known; until then our watch for a target with no frame coming |
+| Connecting a camera again that was lost while the Scheduler runs: it asks INDI to connect devices only as it starts | KStars; until then our watch for a target with no frame coming, which starts it again |
 
 **Before it runs a real night**: the camera held by INDI all session (order, 1); every mount limit shown held, as Ekos does not pass through
 `mount.py` (2); `shoot.py`'s runs through Ekos Capture (3). And one of its own: on a lost device Ekos disconnects INDI's devices and connects them again, which
