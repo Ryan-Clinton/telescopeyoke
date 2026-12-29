@@ -70,7 +70,8 @@ def sequence_file(folder, job):
 
 def schedule_list(jobs, folder, profile, now=None, horizon=True):
     """An Ekos schedule file's text, the most wanted target first. A job: {"name", "ra", "dec" (J2000 degrees), "frames"
-    (ekoscapture.sequence's, "count" the good ones wanted), "start", "until" (unix seconds), "focus", "guide", "refocus"}.
+    (ekoscapture.sequence's, "count" the good ones wanted), "start", "until" (unix seconds), "focus", "guide", "refocus", "steps"
+    (Ekos's own names, in place of those; none: only the frames, and no mount is needed)}.
 
     A start that has passed becomes "as soon as possible": Ekos drops for good a job that is over 500 s late
     (SchedulerJob::getNextPossibleStartTime), which every list loaded again later in the night would be."""
@@ -80,7 +81,7 @@ def schedule_list(jobs, folder, profile, now=None, horizon=True):
         start = job.get("start")
         begin = (f"<Condition value='{datetime.fromtimestamp(start):%Y-%m-%dT%H:%M:%S}'>At</Condition>"
                  if start and start > now else "<Condition>ASAP</Condition>")
-        steps = ["Track", *(["Focus"] if job.get("focus", True) else []), "Align", *(["Guide"] if job.get("guide", True) else [])]
+        steps = job["steps"] if "steps" in job else ["Track", *(["Focus"] if job.get("focus", True) else []), "Align", *(["Guide"] if job.get("guide", True) else [])]
         return (f"<Job><JobType lead='true'/><Name>{escape(job['name'])}</Name><Group></Group>"
                 f"<Coordinates><J2000RA>{job['ra'] / 15:.7f}</J2000RA><J2000DE>{job['dec']:.7f}</J2000DE></Coordinates>"
                 f"<PositionAngle>-1</PositionAngle><Sequence>{escape(str(sequence_file(folder, job)))}</Sequence>"

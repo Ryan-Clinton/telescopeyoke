@@ -396,6 +396,7 @@ a missed one fails only when that line runs.
 | [`focuser.py`](../scripts/focuser.py) | The focuser's motor |
 | [`ekos.py`](../scripts/ekos.py) | The one way into KStars/Ekos ([above](#the-way-into-ekos)), and Ekos's autofocus through INDI: the focusing engine since 18 December 2026 |
 | [`ekoscapture.py`](../scripts/ekoscapture.py) | Ekos Capture run by us over D-Bus as the only program that exposes; `EkosCamera` gives its frames to `camera.py` (`backend = "ekos"`). Shown on simulators, not in a night's run |
+| [`ekoscold.py`](../scripts/ekoscold.py) | The Scheduler's list run on the cooled camera indoors, the camera lost and cooled again; its trial, not a night's work |
 | [`ekosscheduler.py`](../scripts/ekosscheduler.py) | A night's targets given to Ekos's own Scheduler, its frames judged by us, the plan changed as it runs; being tried on simulators, not in a night's run |
 | [`ekospolar.py`](../scripts/ekospolar.py) | Ekos's polar alignment with the moves made by us, over the link of Ekos's own remote app; on the real mount since 26 December 2026, through `ekosmount.py` |
 | [`bigwindows.py`](../scripts/bigwindows.py) | Ekos and the Bolt Guide opened full size (used by `ekosmount.py`) |

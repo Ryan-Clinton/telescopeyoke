@@ -317,6 +317,10 @@ ours and why; nothing is given to Ekos. `ekosscheduler.py sim --part science`, `
 minutes a part; they can run side by side). `--part reconnect` asks what KStars does by itself about a lost camera or focuser: with
 `KSTARS_APP=~/kstars-dev/app-reconnect` in front, on the KStars we changed for it. It can reach no real device. In a fresh checkout `ekoscapture.py sim` comes first, once: it makes the pretend
 KStars's profile.
+`ekoscold.py bench` runs a list by Ekos's Scheduler on the 183M cold, indoors, cap on (C9 in `docs/development/ekos-sky-test.md`): the camera lost twice on
+the KStars in use and twice on the one we changed, cooled again each time, warmed at the end; `--kstars installed` or `changed` runs one alone,
+`--dry-run` says what it would do. It cools the camera, cuts its USB power and turns the wheel; no mount or focuser is in its profile. It needs the INDI
+service up with the camera and no keeper. `ekoscold.py sim` is the same on simulators (about 10 minutes a KStars; alone, each can run beside the other).
 `ekosscheduler.py stop FOLDER` stops that night for good: Ekos now, and every session after, until `clear FOLDER`, which starts nothing.
 
 `ekospolar.py sim [--west 24 --low 15]` tries Ekos's polar alignment on simulators (about 2 minutes;

@@ -1,0 +1,534 @@
+#!/usr/bin/env python3
+"""A list run by Ekos's Scheduler on the cooled camera indoors, cap on (C9 in docs/development/ekos-sky-test.md).
+
+  ./ty ekoscold sim                 the same run on INDI's pretend camera and wheel, in a network of its own
+  ./ty ekoscold bench --dry-run     what the run on the real camera would do, and how long
+  ./ty ekoscold bench               on the 183M and the filter wheel, after C7 and C8
+
+The camera is cooled once, by INDI's own ramp (indicam.py), and a list with two filters is run twice:
+  installed   by the KStars in use. The camera is disconnected in INDI, then its USB power is cut and given back; our own watch
+              gives Ekos the list again. Then `ekosscheduler.py stop`, a new session, and `clear`.
+  changed     by the KStars changed to connect a lost device itself (--changed), our watch left out: the same two losses.
+After each loss the cooler may be off: the sensor is cooled again by the same ramp while Ekos goes on, and the frames taken warm are
+turned down and taken again. At the end it is warmed slowly before KStars is closed. Every reading is kept in cache/ekoscold/.
+
+KStars's profile here holds the camera and the wheel and no mount, so nothing in it can move the telescope, and the targets are
+only names: no slew, focus, centring or guiding. Bench needs the camera's INDI service and no keeper:
+    ./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera
+"""
+import argparse
+import contextlib
+import json
+import os
+import shutil
+import signal
+import sqlite3
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import altair
+import config
+import ekos
+import ekoscapture
+import ekosmount
+import ekospolar
+import ekosscheduler as es
+import indi
+import indicam
+import kstarsdev
+import records
+from interface import Refusal
+
+PROFILE = "TY indoors"
+KINDS = ("installed", "changed")
+LOSSES = ("INDI", "power")              # disconnected in INDI; its USB power cut
+COLD_C = 1.0                            # a frame this close to the target counts
+UNSAID_S = 40                           # the driver has not said the camera is gone: disconnected by us, before the guard's 60 s
+LONGEST_AWAY_S = 600                    # not back after this: the run ends
+# INDI's names of the camera (KStars's label) and the wheel, and the wheel's program.
+REAL = {"camera": "Altair", "wheel": "SX Wheel", "program": "indi_sx_wheel"}
+PRETEND = {"camera": "CCD Simulator", "wheel": "Filter Simulator", "program": "indi_simulator_wheel"}
+
+
+def here():
+    return config.DATA / "cache" / "ekoscold"
+
+
+def sim_home(kinds):
+    """One KStars alone has a home of its own, so the two can run side by side."""
+    return config.DATA / "cache" / "-".join(["ekoscold-sim", *(kinds if len(kinds) == 1 else [])])
+
+
+# --- KStars -------------------------------------------------------------------
+
+def set_profile(book, label, camera, wheel):
+    """The profile in KStars's database (KStars closed): the camera, the wheel, no mount and no focuser."""
+    with contextlib.closing(sqlite3.connect(book)) as db, db:
+        for (old,) in db.execute("select id from profile where name=?", (PROFILE,)).fetchall():
+            db.execute("delete from opticaltrainsettings where opticaltrain in (select id from opticaltrains where profile=?)", (old,))
+            for table, column in (("driver", "profile"), ("opticaltrains", "profile"), ("profilesettings", "profile"), ("profile", "id")):
+                db.execute(f"delete from {table} where {column}=?", (old,))
+        profile = db.execute("insert into profile (name, host, port, autoconnect, guidertype, indihub, portselector, driversource) "
+                             "values (?, 'localhost', ?, 1, 0, 0, 0, 'system')", (PROFILE, indicam.PORT)).lastrowid
+        for name, role in ((label, "CCD"), (wheel, "Filter")):
+            db.execute("insert into driver (label, role, profile) values (?, ?, ?)", (name, role, profile))
+        train = db.execute("insert into opticaltrains (profile, name, mount, dustcap, lightbox, scope, reducer, rotator, focuser, "
+                           "filterwheel, camera, guider) values (?, 'Primary', '--', '--', '--', 'Sample Guide 300@F/6.0', 1.0, '--', "
+                           "'--', ?, ?, '--')", (profile, wheel, camera)).lastrowid
+        db.execute("insert into profilesettings (profile, settings) values (?, ?)",
+                   (profile, json.dumps({str(n): train for n in range(7)}).encode()))
+
+
+def prepare(home, label, camera, wheel):
+    """KStars's own home for this, apart from the one a person uses."""
+    inside = home / ".var/app" / ekos.APP
+    stars = Path(".var/app") / ekos.APP / "data/kstars/astrometry"
+    (home / stars).mkdir(parents=True, exist_ok=True)
+    for kept in (ekospolar.HOME / stars).glob("index-*.fits"):     # not used here, but fetched where missing
+        if not (home / stars / kept.name).exists():
+            os.link(kept, home / stars / kept.name)
+    ekospolar.prepare(config.example()["site"], home)
+    ekos.keep_drivers(inside / "config/kstarsrc")
+    with open(inside / "config/kstarsrc", "a", encoding="utf-8") as kept:
+        kept.write(es.settings())
+    book = inside / "data/kstars/userdb.sqlite"
+    if not book.exists():
+        made = ekospolar.HOME / ".var/app" / ekos.APP / "data/kstars/userdb.sqlite"
+        if not made.exists():
+            raise Refusal("INVALID_REQUEST", "the pretend KStars has no profile yet: ./ty ekoscapture sim makes it, then this again")
+        shutil.copyfile(made, book)
+    set_profile(book, label, camera, wheel)
+
+
+class Kstars:
+    """The installed KStars or the changed one, on our profile; closed as ekospolar.Kstars is."""
+
+    def __init__(self, kind, home, say):
+        # As ekospolar.sealed gives it: a home of its own, and Flatpak's programs from the person's.
+        env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_") or k == "XDG_RUNTIME_DIR"}
+        env.setdefault("FLATPAK_USER_DIR", str(Path.home() / ".local/share/flatpak"))
+        env["HOME"] = str(home)
+        command = (ekosmount.kstars(home, sim=True) if kind == "changed" else
+                   ["flatpak", "run", "--no-documents-portal", "--env=QT_QPA_PLATFORM=offscreen", "--nosocket=pulseaudio",
+                    "--nodevice=all", f"--filesystem={home}", ekos.APP])
+        if kind == "changed":           # the list and its frames are outside its home
+            command.insert(command.index("build") + 1, f"--filesystem={config.DATA}")
+        else:
+            command.insert(-1, f"--filesystem={config.DATA}")
+        ekospolar.keep_log(home)
+        with open(home / "kstars.log", "w") as log:
+            self.kstars = subprocess.Popen(command, stdout=log, stderr=log, env=env, cwd=home)
+        try:
+            ekos.open_ekos(self.kstars)
+            ekos.connect(PROFILE)
+            ekoscapture.until(lambda: ekos.get("Ekos", "indiStatus") == 2, 90, "Ekos to have the camera and the wheel")
+            ekoscapture.until(lambda: ekos.get("Ekos", "ekosStatus") == 2, 60, "Ekos to be ready")
+        except BaseException:
+            self.close()
+            raise
+        say(f"the {kind} KStars is open on the camera and the wheel")
+
+    def close(self):
+        ekospolar.Kstars.close(self)
+
+
+# --- the camera ---------------------------------------------------------------
+
+class Rig:
+    """The camera on our INDI server, watched and cooled by us, whoever asks for its frames."""
+
+    def __init__(self, names, target, say, stop_driver=None):
+        self.names, self.target, self.say, self.kept = names, target, say, []
+        self.client, self.cam = indicam.open_camera()
+        self.guard = indicam.Guard(self.client, self.cam, stop_driver=stop_driver)
+        self.looked, self.start = 0.0, indicam.temperature(self.client, self.cam)
+
+    def connected(self):
+        return self.client.get(self.cam, "CONNECTION", "CONNECT") == "On"
+
+    def sensor(self):
+        said = self.client.get(self.cam, "CCD_TEMPERATURE", "CCD_TEMPERATURE_VALUE")
+        return None if said is None else float(said)
+
+    def note(self, *_):
+        self.kept.append((round(time.time(), 1), self.connected(), self.sensor(), indicam.power(self.client, self.cam)))
+
+    def look(self):
+        self.client.pump(0.3)
+        self.guard()
+        if time.monotonic() - self.looked >= 5:
+            self.looked = time.monotonic()
+            self.note()
+
+    def cool(self):
+        """To the target by INDI's own ramp, from wherever the sensor is; the camera connected first if nothing has it."""
+        if not self.connected():
+            indicam.join(self.client, self.cam)
+        self.client.wait_for(self.cam, "CCD_TEMPERATURE", 20)       # they come a moment after the connection
+        self.client.set(self.cam, "CCD_TEMP_RAMP", RAMP_SLOPE=indicam.SLOPE, RAMP_THRESHOLD=0.2)
+        began, was = time.monotonic(), indicam.temperature(self.client, self.cam)
+        indicam.go(self.client, self.cam, self.target, self.say, self.note, guard=self.guard)
+        self.say(f"at {self.target:g} °C, from {was:.1f}, after {(time.monotonic() - began) / 60:.0f} min")
+
+    def disconnect(self):
+        self.client.set(self.cam, "CONNECTION", DISCONNECT="On")
+
+    def warm(self):
+        return indicam.warm(self.client, self.cam, self.start, self.say, ramped=True, guard=self.guard)
+
+    def cut_power(self):
+        """The camera's USB power cut and given back while we go on watching; the thread that does it."""
+        import usbpower
+
+        def cut():
+            try:
+                usbpower.cycle(say=self.say)
+            except Exception as problem:        # noqa: BLE001 - said, and the camera then stays away
+                self.say(f"its USB power could not be cut: {problem}")
+        thread = threading.Thread(target=cut)
+        thread.start()
+        return thread
+
+    def fifo(self):
+        import myfp2
+        return myfp2.here() / "indi.fifo"
+
+    def wheel(self, action):
+        with open(self.fifo(), "w") as pipe:
+            pipe.write(f"{action} {self.names['program']}\n")
+
+    def name_filters(self, filters):
+        """The wheel connected, and told what its places hold: Ekos asks for a filter by name."""
+        wheel = self.names["wheel"]
+        self.client.wait_for(wheel, "CONNECTION", 20)
+        self.client.connect(wheel)
+        places = self.client.wait_for(wheel, "FILTER_NAME", 20)["items"]
+        said = {f"FILTER_SLOT_NAME_{n}": name or str(n) for n, name in enumerate(filters, 1)}
+        self.client.set(wheel, "FILTER_NAME", **{place: name for place, name in said.items() if place in places})
+
+
+class PretendRig(Rig):
+    """INDI's pretend camera. A power cut takes the device away from INDI and brings it back unconnected, its cooler off, as the real
+    driver does (2.12)."""
+
+    def fifo(self):
+        return Path(os.environ["HOME"]) / "indi.fifo"         # the seal's own home
+
+    def name_filters(self, filters):
+        self.client.wait_for(self.names["wheel"], "CONNECTION", 20)
+        self.client.connect(self.names["wheel"])        # it has names of its own
+
+    def cut_power(self):
+        def cut():
+            for action, wait in (("stop", 8), ("start", 0)):
+                with open(self.fifo(), "w") as pipe:
+                    pipe.write(f"{action} indi_simulator_ccd\n")
+                time.sleep(wait)
+        thread = threading.Thread(target=cut)
+        thread.start()
+        return thread
+
+
+# --- the run --------------------------------------------------------------------
+
+class Losses:
+    """The camera lost each way in turn while Ekos works, then connected again by whoever does that, and cooled again by us."""
+
+    def __init__(self, rig, target, clock=time.monotonic):
+        self.rig, self.target, self.clock, self.all = rig, target, clock, []
+
+    def __call__(self, night):
+        self.rig.look()
+        now = self.clock()
+        lost = self.all[-1] if self.all and "cold" not in self.all[-1] else None
+        if lost is None:
+            good = sum(n for n, _ in night.tally(self.target).values())
+            if len(self.all) < len(LOSSES) and good >= 2 * (len(self.all) + 1):
+                self.lose(LOSSES[len(self.all)], now)
+                self.all[-1]["stalls"] = night.stalls
+        elif "gone" not in lost:
+            if not self.rig.connected():
+                lost["gone"] = now
+            elif now - lost["at"] > UNSAID_S:
+                self.rig.say(f"INDI's driver has not said in {UNSAID_S} s that the camera is gone: disconnected by us")
+                lost.update(unsaid=True, gone=now)
+                self.rig.disconnect()
+        elif "back" not in lost:
+            if self.rig.connected():
+                lost.update(back=now, back_at=time.time(), by="our watch" if night.stalls > lost["stalls"] else "KStars itself")
+                self.rig.say(f"the camera is connected again, {now - lost['gone']:.0f} s after")
+                self.rig.cool()
+                lost["cold"] = True
+                night.moved = time.monotonic()      # nobody looked for frames while it cooled
+            elif now - lost["gone"] > LONGEST_AWAY_S:
+                raise es.Lost
+
+    def lose(self, how, now):
+        self.rig.say("the camera is disconnected in INDI" if how == "INDI" else "the camera's USB power is cut")
+        lost = {"how": how, "at": now}
+        self.all.append(lost)
+        if how == "INDI":
+            self.rig.disconnect()
+            lost["gone"] = now
+        else:
+            lost["thread"] = self.rig.cut_power()
+
+    def close(self):
+        for lost in self.all:
+            if lost.get("thread"):
+                lost["thread"].join()
+
+
+def judging(rig, say, bits):
+    """A frame is good when the sensor was at its target: with the cap on there is nothing else to judge. `bits`: each file's depth."""
+    def of(name):
+        def judge(path, header, pixels):
+            at, bits[path.name] = header.get("CCD-TEMP"), header.get("BITPIX")
+            good = at is not None and abs(float(at) - rig.target) <= COLD_C
+            say(f"  {name}: {path.name}, {header.get('FILTER')}, sensor {at} °C{'' if good else ': turned down'}")
+            return good
+        return judge
+    return of
+
+
+def agrees(night):
+    """Whether night.json and the files say the same: every file judged, none missing."""
+    return all({p.name for p in ekoscapture.frames(night.frames(job))} == set(night.judged.get(job["name"], {})) for job in night.jobs)
+
+
+def order(word, folder):
+    """`ekosscheduler.py stop` or `clear`, as a person or another session gives it."""
+    return subprocess.run([sys.executable, str(Path(es.__file__).resolve()), word, str(folder)], timeout=180).returncode == 0
+
+
+def part(kind, rig, folder, bands, args, check):
+    """One KStars and its list."""
+    def frames(counts):
+        return [{"filter": band, "exposure": args.exposure, "count": n, "gain": args.gain, "offset": args.offset} for band, n in counts]
+    # Close to the pole, so up at any hour; no step but the frames.
+    first, second, third = ({"name": name, "ra": 38, "dec": 89, "steps": [], "frames": frames(counts)} for name, counts in
+                            (("first", [(bands[0], 6), (bands[1], 3)]), ("second", [(bands[0], 4)]), ("third", [(bands[0], 4)])))
+    losses, bits = Losses(rig, first), {}
+
+    def session(jobs, folder=folder):
+        return es.Night(folder, jobs, judging(rig, rig.say, bits), PROFILE, horizon=False, say=rig.say,
+                        stall=150 if kind == "installed" else 7200)
+
+    night = session([first, second])
+    try:
+        got = night.run(losses, timeout=args.longest * 3600)
+    except es.Lost:
+        got = None
+    finally:
+        losses.close()
+    for how in LOSSES:
+        lost = next((one for one in losses.all if one["how"] == how), {})
+        after = [p for job in (first, second) for p in ekoscapture.frames(night.frames(job)) if p.stat().st_mtime > lost.get("back_at", 1e12)]
+        what = f"{kind}, {'disconnected in INDI' if how == 'INDI' else 'its power cut'}"
+        if how == "power":
+            check(f"{what}: INDI's driver said the camera was gone", lost and not lost.get("unsaid"))
+        check(f"{what}: connected again, cold again, and frames came", lost.get("cold") and after,
+              f"by {lost['by']} in {lost['back'] - lost['gone']:.0f} s, {len(after)} frames" if "back" in lost else "not back" if lost else "not come to")
+    if got is None:
+        return
+    if kind == "changed":
+        check("changed: our watch never gave the list again", not night.stalls, f"{night.stalls} times")
+    check(f"{kind}: every count met", not any(night.owed(job) for job in night.jobs), got)
+    check(f"{kind}: night.json and the files agree", agrees(night))
+    if kind == "installed":         # a list of its own: the other can be over by the time the camera is cold again
+        stopped(rig, lambda jobs: session(jobs, folder / "stop"), third, folder / "stop", args, check)
+    check(f"{kind}: every frame in 16 bits, after the losses too", set(bits.values()) == {16}, sorted(set(map(str, bits.values()))))
+
+
+def stopped(rig, session, target, folder, args, check):
+    """A list stopped by command part way, asked for again by a new session, then let go on by `clear`."""
+    did = []
+
+    def meanwhile(night):
+        rig.look()
+        if not did and any(good for good, _ in night.tally(target).values()):
+            did.append(order("stop", folder))
+    night = session([target])
+    night.run(meanwhile, timeout=1800)
+    had, end = len(ekoscapture.frames(night.frames(target))), time.monotonic() + args.exposure + 30
+    while time.monotonic() < end:
+        rig.look()
+    again = session(None)
+    again.run(lambda _: rig.look(), timeout=120)
+    now = len(ekoscapture.frames(night.frames(target)))
+    check("stopped by command: no frame came, nor by a new session", did == [True] and now == had and again.owed(target)
+          and again.stopped() and es.status() in (es.IDLE, es.ABORTED), f"{had} frames, then {now}; {again.stopped()}")
+    cleared = order("clear", folder)
+    night = session(None)
+    night.run(lambda _: rig.look(), timeout=1800)
+    check("cleared by command, it went on to its count", cleared and not night.owed(target) and agrees(night), night.tally(target))
+
+
+def fastest(kept):
+    """(fall, rise): the most °C the sensor changed within a minute, the camera connected all through it."""
+    fall = rise = 0.0
+    for n, (at, on, now, _) in enumerate(kept):
+        for then, was_on, was, _ in reversed(kept[:n]):
+            if at - then > 60 or not (on and was_on) or None in (now, was):
+                break
+            fall, rise = max(fall, was - now), max(rise, now - was)
+    return round(fall, 1), round(rise, 1)
+
+
+def run(rig, home, bands, args, say):
+    """The whole of it: [what went wrong]."""
+    wrong, results, began = [], [], time.monotonic()
+    out = here() / (time.strftime("%Y%m%d-%H%M%S") + ("-sim-" + "-".join(args.kstars) if args.command == "sim" else ""))
+    out.mkdir(parents=True, exist_ok=True)
+
+    def keep():
+        records.write(out / "record.json", {"camera": rig.cam, "target_c": rig.target, "start_c": rig.start, "checks": results,
+                                            "sensor": rig.kept, "driver_said": rig.client.messages[-60:]}, stamp=True)
+
+    def check(what, ok, detail=""):
+        results.append([what, bool(ok), str(detail)])
+        if not ok:
+            wrong.append(what)
+        say(f"{'ok  ' if ok else 'FAIL'} {what}{f': {detail}' if detail != '' else ''}")
+        keep()
+
+    kstars = None
+    rig.wheel("start")
+    try:
+        rig.name_filters(bands)
+        prepare(home, rig.names["camera"], rig.cam, rig.names["wheel"])
+        indicam.controls(rig.client, rig.cam, args.gain, args.offset)
+        first = indicam.frame(rig.client, rig.cam, 1.0, rig.guard)
+        if "error" in first:
+            raise Refusal("CAMERA_NOT_CONNECTED", f"no first frame: {first['error']}")
+        if first["level"] > 0.2 * indicam.WHITE:
+            raise Refusal("INVALID_REQUEST", "that frame is bright: this needs the cap on")
+        for kind in args.kstars:
+            rig.cool()
+            kstars = Kstars(kind, home, say)
+            part(kind, rig, out / kind, bands, args, check)
+            if kind != args.kstars[-1]:
+                kstars.close()
+                kstars = None
+                rig.look()
+                say(f"KStars closed: the camera is {'still connected' if rig.connected() else 'disconnected'}")
+    finally:
+        # Warmed before KStars is closed, as closing it can disconnect the camera.
+        try:
+            if kstars:
+                with contextlib.suppress(RuntimeError, TimeoutError, subprocess.TimeoutExpired):
+                    es.stop()
+            warmed = rig.warm()
+            if rig.kept:                # else it was never cooled
+                check("warmed slowly, the cooler off", warmed and warmed["reached"] and warmed["cooler_off"],
+                      f"{warmed['minutes']} min" if warmed else "")
+            fall, rise = fastest(rig.kept)
+            check(f"never more than {indicam.FASTEST:g} °C colder within a minute", fall <= indicam.FASTEST, f"{fall} °C")
+            say(f"the most it warmed within a minute, the losses included: {rise} °C")
+        finally:
+            if kstars:
+                kstars.close()
+            rig.wheel("stop")
+            keep()
+            rig.client.close()
+    say(f"{(time.monotonic() - began) / 60:.0f} minutes; kept in {out}")
+    return wrong
+
+
+def bench(args):
+    import activity
+    import keeper
+    import sxwheel
+    if keeper.running():
+        raise Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./ty keeper stop --session-goes-on first")
+    if not indicam.watched():
+        raise Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not up and watching its cooler: "
+                                              "./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
+    if ekos.running():
+        raise Refusal("CAMERA_NOT_CONNECTED", "KStars is open: close it first")
+    names = sxwheel.names()
+    if not {"L", "R"} <= set(names):
+        raise Refusal("INVALID_REQUEST", "the wheel's filters are not named in config.toml ([filterwheel] filters)")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))     # stopped as a job, it is still warmed slowly
+    mine = ekos.only_one()
+    try:
+        with activity.job("ekoscold bench", steps=["the list on the cooled camera"]) as job:
+            job.expect(args.longest * 3600, "the list on the cooled camera")
+
+            def say(line):
+                indicam.clocked(line)
+                job.reading(str(line))
+            return run(Rig(REAL, args.target, say), here() / "kstars-home", names, args, say)
+    finally:
+        mine.release()
+
+
+def sim(args):
+    """Inside the seal: a server on the same port as the real one, and none of the real camera's records touched."""
+    home = sim_home(args.kstars)
+    altair.FAULT_FILE = str(home / "cooler-fault.json")
+    indicam.AIM_FILE, indicam.WATCH_FILE = home / "indi-aim.json", home / "indi-cooler.json"
+    (home / "cooler-fault.json").unlink(missing_ok=True)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    fifo = home / "indi.fifo"
+    if not fifo.exists():
+        os.mkfifo(fifo)
+
+    def stop_driver():
+        with open(fifo, "w") as pipe:
+            pipe.write("stop indi_simulator_ccd\n")
+    with open(home / "indiserver.log", "w") as log:
+        server = subprocess.Popen(["indiserver", "-p", str(indicam.PORT), "-u", str(home / "indi.sock"), "-f", str(fifo),
+                                   "indi_simulator_ccd"], stderr=log)
+    try:
+        time.sleep(2)
+        rig = PretendRig(PRETEND, args.target, indicam.clocked, stop_driver)
+        return run(rig, home, [ekoscapture.WHEEL_L, ekoscapture.WHEEL_R], args, indicam.clocked)
+    finally:
+        server.terminate()
+        server.wait(10)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=["bench", "sim"])
+    parser.add_argument("--kstars", choices=KINDS, action="append", help="this KStars alone (default: both, one after the other)")
+    parser.add_argument("--changed", type=Path, default=Path(os.environ.get("KSTARS_APP") or kstarsdev.HOME / "app-reconnect"),
+                        help="where the changed KStars was put by kstarsdev.py install")
+    parser.add_argument("--exposure", type=float, help="seconds a frame (bench 30, sim 4)")
+    parser.add_argument("--gain", type=int, default=800)
+    parser.add_argument("--offset", type=int, default=50)
+    parser.add_argument("--target", type=float, help=f"°C (bench {altair.TEC_LOWEST:g}, sim -2)")
+    parser.add_argument("--longest", type=float, default=4, help="hours one list may take before it is given up")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    pretend = args.command == "sim"
+    args.kstars = list(dict.fromkeys(args.kstars or KINDS))
+    args.exposure = args.exposure or (4 if pretend else 30)
+    args.target = args.target if args.target is not None else -2 if pretend else altair.TEC_LOWEST
+    if args.target < altair.TEC_LOWEST:
+        parser.error(f"never below {altair.TEC_LOWEST:g} °C")
+    if "changed" in args.kstars and not (args.changed / "files").exists():
+        parser.error(f"no changed KStars in {args.changed}: ./ty kstarsdev install puts one there, or --kstars installed")
+    if args.dry_run:
+        print(f"Cap on. Cool to {args.target:g} °C at {indicam.SLOPE:g} °C a minute. KStars {', then '.join(args.kstars)}: 9 and 4 good frames "
+              f"of {args.exposure:g} s each in two filters, the camera lost twice in each and cooled again. Then a slow warm-up. "
+              "The wheel turns; no mount or focuser is in it.")
+        return
+    if pretend and os.environ.get("TY_POLAR_SEALED") != "1":
+        os.environ.update(KSTARS_DEV=str(kstarsdev.HOME), KSTARS_APP=str(args.changed))
+        sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), sim_home(args.kstars)))
+    kstarsdev.APP = args.changed
+    try:
+        wrong = sim(args) if pretend else bench(args)
+    except (Refusal, RuntimeError, TimeoutError, subprocess.TimeoutExpired, OSError, indi.IndiError) as why:
+        sys.exit(f"FAILED: {getattr(why, 'message', why)}")
+    print("PASSED" if not wrong else f"NOT PASSED: {'; '.join(wrong)}", flush=True)
+    sys.exit(1 if wrong else 0)
+
+
+if __name__ == "__main__":
+    main()
