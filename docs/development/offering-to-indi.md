@@ -2,7 +2,7 @@
 
 Read from `AGENTS.md`, `CONTRIBUTING.md` and `README.md` of INDI's `indi-3rdparty` (master 381aa43, 27 December 2026). Theirs are the
 rules and they change: read them again before offering anything (<https://github.com/indilib/indi-3rdparty>). For KStars see
-[offering-to-kstars.md](offering-to-kstars.md); the pieces are in [bolt-guide.md](bolt-guide.md).
+[offering-to-kstars.md](offering-to-kstars.md); for every project, and how it is sent, [offering-upstream.md](offering-upstream.md); the pieces are in [bolt-guide.md](bolt-guide.md).
 
 ## Before anything is offered
 - [ ] **Their open requests and issues for the same files, read on the day the work starts and again on the day it is sent.** On 29 December

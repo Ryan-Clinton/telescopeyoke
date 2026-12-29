@@ -220,7 +220,9 @@ a motor's creep rate. `mount.py stop` is always allowed.
   (`pkill`) on a machine others share.
 - **What is meant for another project is written to that project's rules from its first line** (28 December 2026),
   not reworked for them at the end: `docs/development/offering-to-kstars.md`, `offering-to-indi.md`. Evidence still
-  owed holds up offering it and what may be claimed for it, never writing it.
+  owed holds up offering it and what may be claimed for it, never writing it. It goes out only through `./ty offer`
+  (`docs/development/offering-upstream.md`): the checklist, evidence for that very code, a second reader and the owner's go.
+  Loosening that takes the owner's word.
 - **Small and specific.** Automation for ordinary SynScan gear, not a general
   observatory suite.
 - **Small enough to understand.** One person can read the lot. Prefer a few

@@ -43,7 +43,12 @@ starting, a timeout). The rules (docs/skills-and-agents.md):
   three summaries, plain ./ty focus was started where the focus skill says
   ./ty focus --auto, and over the 8 days before, 12 of 16 sessions that ran
   focus.py had not read the focus skill (docs/nights/2026-12-07/focus-investigation.md).
+- upstream-gate: nothing goes to another project (a push to it or to our
+  public fork, a request, an issue, a comment, its form in the browser) but
+  through ./ty offer, which checks it first. On where cache/offers/ is
+  (docs/development/offering-upstream.md, with what it can't see).
 """
+import datetime
 import fnmatch
 import json
 import os
@@ -598,16 +603,48 @@ def procedure_first(payload):
                               f"lost its context. Then run this again.")
 
 
+CHROME = "mcp__claude-in-chrome__"
+
+
+def upstream_gate(payload):
+    tool, data = payload.get("tool_name") or "", payload.get("tool_input") or {}
+    book = PROJECT / "cache" / "offers"
+    if not (book.is_symlink() or book.exists()):
+        return
+    if tool in SHELL_TOOLS:
+        command = data.get("command", "")
+        if not re.search(r"\bgh\b|\bpush\b|\b(curl|wget)\b", command):
+            return
+        mine = json.loads((book / "owner.json").read_text(encoding="utf-8"))["mine"]
+        for what, to in policy.abroad(command, payload.get("cwd") or str(PROJECT), mine):
+            raise Refused(f"{what} reaches {to}, another project (or our public fork of one): it goes through "
+                          f"./ty offer send NAME -- COMMAND, which checks the evidence and the owner's go first "
+                          f"(docs/development/offering-upstream.md).")
+    elif tool.startswith(CHROME):
+        pages = policy.COMPOSER.findall(json.dumps(data))
+        if not pages:
+            return
+        mine = [m.lower() for m in json.loads((book / "owner.json").read_text(encoding="utf-8"))["mine"]]
+        now = datetime.datetime.now(datetime.timezone.utc)
+        offers = [json.loads(p.read_text(encoding="utf-8")) for p in book.glob("*.json") if p.name != "owner.json"]
+        opened = {o["to"].split("/")[-1].lower() for o in offers if o.get("open") and datetime.datetime.fromisoformat(o["open"]) > now}
+        for host, who, name in pages:
+            if not (host == "github.com" and who.lower() in mine) and name.lower() not in opened:
+                raise Refused(f"that is {who}/{name}'s form for sending something: ./ty offer send NAME --browser first, "
+                              f"which checks the evidence and the owner's go (docs/development/offering-upstream.md).")
+
+
 RULES = {"motion-lock": motion_lock, "no-inline-hardware": no_inline_hardware, "no-motion": no_motion,
          "no-self-kill": no_self_kill, "no-secrets-out": no_secrets_out, "small-focus": small_focus,
          "read-only-bash": read_only_bash, "docs-only": docs_only, "upstream-only": upstream_only, "lab-only": lab_only,
          "tracked-jobs": tracked_jobs,
-         "unfiltered-hardware-output": unfiltered_hardware_output, "procedure-first": procedure_first}
+         "unfiltered-hardware-output": unfiltered_hardware_output, "procedure-first": procedure_first,
+         "upstream-gate": upstream_gate}
 AGENT_RULES = {"read-only-bash", "docs-only", "upstream-only", "lab-only"}
 
 
 EVERY_SESSION = ("motion-lock", "no-inline-hardware", "no-motion", "no-self-kill", "no-secrets-out", "small-focus",
-                 "tracked-jobs", "unfiltered-hardware-output", "procedure-first")
+                 "tracked-jobs", "unfiltered-hardware-output", "procedure-first", "upstream-gate")
 
 
 def check(rule, payload):

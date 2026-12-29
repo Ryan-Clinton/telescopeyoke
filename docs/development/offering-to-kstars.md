@@ -3,7 +3,7 @@
 Read from KStars's own `AGENTS.md` and `README.md` (master 6586dc2, 27 December 2026) and from their recent merge requests. Theirs
 are the rules and they change: read them again before offering anything (`~/kstars-dev/kstars/AGENTS.md`, or
 <https://invent.kde.org/education/kstars>). This page is the short list, for each of our pieces (`bolt-guide.md`). It covers KStars
-only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md)).
+only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md)). For every project, and how it is sent: [offering-upstream.md](offering-upstream.md).
 
 **These hold from the first line of a piece, not from the day it is offered** (28 December 2026), and so do [INDI's](offering-to-indi.md) for a driver. Writing a piece never waits for the evidence that offering it needs.
 

@@ -1,0 +1,27 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Something offered to another project (offer.py)",
+ "type": "object",
+ "required": ["name", "kind", "to", "title", "body", "made"],
+ "properties": {
+  "name": {"type": "string"},
+  "kind": {"enum": ["code", "docs", "words"]},
+  "to": {"type": "string", "pattern": "^[^/\\s]+/[^\\s]+$"},
+  "title": {"type": "string", "minLength": 1},
+  "body": {"type": "string"},
+  "made": {"type": "string"},
+  "repo": {"type": "string"},
+  "branch": {"type": "string"},
+  "base": {"type": "string"},
+  "remote": {"type": "string"},
+  "fault": {"type": "string"},
+  "cause": {"type": "string"},
+  "correction": {"type": "string"},
+  "matrix": {"type": "object", "additionalProperties": {"type": "object", "required": ["answer", "says", "evidence"]}},
+  "proofs": {"type": "object", "additionalProperties": {"type": "object", "required": ["at", "commit", "change"]}},
+  "go": {"type": "object", "required": ["words", "message", "at", "for", "relayed"]},
+  "open": {"type": "string"},
+  "sent": {"type": "array", "items": {"type": "object", "required": ["at", "command", "exit"]}},
+  "outcome": {"type": "array", "items": {"type": "object", "required": ["at", "status"]}}
+ }
+}

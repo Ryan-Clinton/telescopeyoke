@@ -32,7 +32,9 @@ Nothing here moves the mount or uses the camera.
 """
 import argparse
 import json
+import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -133,6 +135,7 @@ COMMANDS = {
     "kstarsdev.py": ("local_write", {}, {}),     # builds our own copy of KStars in ~/kstars-dev; no device
     "ekosmount.py": ("hardware", {"--sim": "local_write"}, {}),   # Ekos's slew and centring, our own KStars's bolt guide and True home on the real mount (--sim: none)
     "bughunt.py": ("local_write", {}, {}),       # the bug hunt's sealed lab (no device, no network in it) and its ledger
+    "offer.py": ("local_write", {"send": "external", "list": "read_only", "show": "read_only", "check": "read_only"}, {}),   # what goes to other people's projects
     "boltsim.py": ("local_write", {}, {}),       # our own KStars's bolt guide on simulators, in ekospolar.py's sealed network
     "companion.py": ("read_only", {"watch": "local_write"}, {}),   # reads another program's frames; touches no device
     "newhardware.py": ("read_only", {"--probe": "hardware", "--known": "local_write", "--watch": "local_write"}, {}),
@@ -412,6 +415,150 @@ def classify_text(command):
     if hidden and any(name in command for name in [*COMMANDS, "ty "]):
         found.append("hardware")
     return max(found, key=CLASSES.index) if found else None
+
+
+# What reaches another project ------------------------------------------------
+# guard.py refuses these and offer.py runs them, once its checks pass.
+
+GH_READS = {"list", "view", "status", "diff", "checks", "checkout", "download", "clone", "fork", "watch", "develop", "set-default", "sync"}
+GH_WRITES = {"pr", "issue", "release", "repo", "label", "workflow", "run", "secret", "variable"}
+GH_API_VALUED = {"-X", "--method", "-f", "--raw-field", "-F", "--field", "-H", "--header", "-q", "--jq", "--input", "-t",
+                 "--template", "--cache", "--hostname", "-p", "--preview"}
+REPO_URL = re.compile(r"(?:https?://(?:[^/@\s]+@)?|ssh://(?:[^/@\s]+@)?|[\w.-]+@)([\w.-]+)(?::\d+)?[:/]+([\w.-]+)/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$")
+COMPOSER = re.compile(r"(?<![\w.-])(?:www\.)?(github\.com|invent\.kde\.org)/([\w.-]+)/([\w.-]+)/(?:-/)?(?:merge_requests/new|merge_requests/\d+/edit|"
+                      r"issues/new|issues/\d+/edit|pull/new|security/advisories/new|compare/[^\s\"']*(?:expand=1|quick_pull=1))")
+
+
+def _git(cwd, *args):
+    try:
+        done = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def _abroad_url(url, cwd, mine):
+    """OWNER/REPO if that address is another project's, or the owner's public fork of one; else None."""
+    m = REPO_URL.match(url)
+    if not m:
+        return None if url.startswith(("/", ".", "~", "file:")) else url      # a folder here, or not understood
+    host, who, name = m.groups()
+    if host != "github.com" or who.lower() not in mine:
+        return f"{who}/{name}"
+    for line in _git(cwd, "remote", "-v").splitlines():
+        other = REPO_URL.match(line.split()[1])
+        if other and other[3].lower() == name.lower() and other[2].lower() not in mine:
+            return f"{who}/{name}"          # a fork: what is pushed there shows in an open request
+    return None
+
+
+def abroad_words(words, cwd, mine):
+    """[(what, OWNER/REPO)] that one command, as its words, would change at another project."""
+    mine = [m.lower() for m in mine]
+    words = list(words)
+    while words and (re.fullmatch(r"\w+=[^$]*", words[0]) or words[0] in ("(", "{", "!", "if", "then", "do", "else", "while", "until")):
+        words.pop(0)
+    if words and "$(" in words[0]:
+        words[0] = words[0].split("$(", 1)[1]
+    words = [w.lstrip("(") if i == 0 else w for i, w in enumerate(unwrapped(words))]
+    if not words:
+        return []
+    name, rest = Path(words[0]).name, words[1:]
+    if name == "git":
+        while rest and rest[0].startswith("-"):
+            o = rest.pop(0)
+            if o == "-C" and rest:
+                cwd = Path(cwd) / Path(rest.pop(0)).expanduser()
+            elif o in ("-c", "--git-dir", "--work-tree") and rest:
+                rest.pop(0)
+        if rest[:1] != ["push"] or "--dry-run" in rest or "-n" in rest:
+            return []
+        where, skip = None, False
+        for w in rest[1:]:
+            if skip:
+                skip = False
+            elif w in ("-o", "--push-option", "--receive-pack", "--exec"):
+                skip = True
+            elif w.startswith("--repo="):
+                where = where or w.split("=", 1)[1]
+            elif not w.startswith("-"):
+                where = where or w
+        branch = _git(cwd, "branch", "--show-current")
+        where = where or _git(cwd, "config", f"branch.{branch}.pushRemote") or _git(cwd, "config", "remote.pushDefault") or \
+            _git(cwd, "config", f"branch.{branch}.remote") or "origin"
+        url = _git(cwd, "remote", "get-url", "--push", where) or (where if re.search("[:/$]", where) else "")
+        to = _abroad_url(url, cwd, mine) if url else None
+        return [("git push", to)] if to else []
+    if name == "gh" and rest[:1] == ["api"]:
+        method, fields, path, i = None, False, "", 1
+        while i < len(rest):
+            w, _, value = rest[i].partition("=") if rest[i].startswith("--") else (rest[i], "", "")
+            if w in GH_API_VALUED and not value:
+                i += 1
+                value = rest[i] if i < len(rest) else ""
+            if w in ("-X", "--method"):
+                method = value.upper()
+            elif w.startswith("-X"):
+                method = w[2:].upper()
+            fields = fields or w in ("-f", "-F", "--field", "--raw-field", "--input")
+            if not w.startswith("-"):
+                path = path or rest[i]
+            i += 1
+        if (method or ("POST" if fields else "GET")) == "GET":
+            return []
+        if "graphql" in path:
+            return [("gh api", "?")] if any("mutation" in w for w in rest) or "--input" in rest else []
+        m = re.search(r"repos/([^/]+)/([^/?]+)", path)
+        return [("gh api", f"{m[1]}/{m[2]}")] if m and m[1].lower() not in mine else []
+    if name == "gh" and rest[:1] and rest[0] in GH_WRITES:
+        given = [w for w in rest if not w.startswith("-")]
+        if len(given) < 2 or given[1] in GH_READS or "--help" in rest:
+            return []
+        what, to = f"gh {given[0]} {given[1]}", None
+        for i, w in enumerate(rest):
+            if w in ("-R", "--repo") and i + 1 < len(rest):
+                to = rest[i + 1]
+            elif w.startswith("--repo=") or (w.startswith("-R") and len(w) > 2):
+                to = w.split("=", 1)[1] if "=" in w else w[2:]
+            elif REPO_URL.match(w) and not to and i == rest.index(given[1]) + 1:
+                to = "/".join(REPO_URL.match(w).groups()[1:])
+        if to:
+            to = "/".join(to.removesuffix(".git").split("/")[-2:])
+            return [(what, to)] if to.split("/")[0].lower() not in mine else []
+        found = [_abroad_url(line.split()[1], cwd, mine) for line in _git(cwd, "remote", "-v").splitlines()]
+        found = sorted((f for f in found if f), key=lambda f: f.split("/")[0].lower() in mine)     # the project before our fork of it
+        return [(what, found[0])] if found else []
+    if name in ("curl", "wget"):
+        line = " ".join(words)
+        m = re.search(r"api\.github\.com/repos/([^/\s]+)/([^/\s?]+)|(invent\.kde\.org)/api/", line)
+        writes = re.search(r"(^|\s)(-X\s*(POST|PUT|PATCH|DELETE)|--request[ =](POST|PUT|PATCH|DELETE)|-d|--data\S*|--json|-F|--form\S*|-T|--post-\S+)(\s|=|$)", line)
+        if m and writes and (m[1] or "").lower() not in mine:
+            return [(name, m[3] or f"{m[1]}/{m[2]}")]
+    return []
+
+
+def abroad(command, cwd, mine):
+    """The same for a whole shell line, a cd and bash -c "..." followed. What a script file or Python does is not seen."""
+    command = re.sub(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?\n\s*\2\s*(\n|$)", r"<< HEREDOC\3\n", command, flags=re.S)
+    try:
+        pieces = parts_of(command)
+    except ValueError:
+        return [("a line that cannot be read", "?")] if re.search(r"\bgh\s+(pr|issue|api|release)\b|\bgit\b[^\n;&|]*\bpush\b", command) else []
+    found = []
+    for words in pieces:
+        bare = unwrapped(words)
+        if bare[:1] == ["cd"] and len(bare) > 1:
+            cwd = Path(cwd) / Path(bare[1]).expanduser()
+            continue
+        found += abroad_words(words, cwd, mine)
+        if bare and Path(bare[0]).name in SHELLS and "-c" in bare[:-1]:
+            found += abroad(bare[bare.index("-c") + 1], cwd, mine)
+        elif bare and Path(bare[0]).name == "eval":
+            found += abroad(" ".join(bare[1:]), cwd, mine)
+        for w in words:
+            if " " in w and "$(" in w:
+                found += abroad(w.split("$(", 1)[1].rsplit(")", 1)[0], cwd, mine)
+    return found
 
 
 def main():
