@@ -142,7 +142,20 @@ KStars and from the other pieces (`~/kstars-dev/sky`).
    best the last hour did (the median of three frames running), so cloud that thickens bit by bit does not become the usual sky; the first version followed it down. On our own kept runs (12,166 frames) that
    finds 1,544 frames without their stars, 12.7%, in 259 spells, 117 of them one frame long; the first version found 840 of these. Of the ones it missed, M33 on 16 October (130 frames) had 16% of its starlight
    left: cloud. Not all are: on Qatar-5 (441 frames, 10 to 21 stars left) the starlight was still 63 to 71%. **These are flagged frames, not a measure of how well cloud is told**, and our own count stops at 300,
-   where half of the frames stood. Ekos's own count is what decides, and has a ceiling too (about 250, from its star search's settings).
+   where half of the frames stood. Ekos's own count decides:
+
+   **The threshold on Ekos's own count** (29 December, `24e05be8f`): its star search on 852 kept frames of six runs, against each frame's starlight (the mean brightness of its stars beside the best of the hour;
+   under 40% is taken as cloud, over 75% as clear, 237 between are left out, and so are frames the rule had no word on yet).
+
+   | Wait below | Cloud found (of 189) | Clear flagged (of 375) |
+   |---|---|---|
+   | 30% | 100 (53%) | 16 (4%) |
+   | **50%, the default** | **169 (89%)** | **38 (10%)** |
+   | 70% | 188 (99%) | 94 (25%) |
+
+   32 of the 38 are Qatar-5, where Ekos counts only about 25 stars in a clear frame; without it 6 of 213 (3%). These are for Ekos's own default, which counts in the middle quarter of the picture. Counting in the
+   whole picture is worse at half, 144 of 204 found, as that count stops at 250 and so hides the first losses. The starlight is from our own measurement of the same frames, so this is a check of the
+   threshold, not of the sky: that is S9.
 2. **Capture that waits for the stars**: a light frame that lost its stars does not count towards the job, so the job goes on until it has the good frames it was asked for. What the source (`34915ba`) says it has to
    deal with: a frame is counted before its stars are (`updateCompletedCaptureCountersAction`, then `updateImageMetadataAction`), and the scheduler counts the files on the disk, so a clouded frame that is
    kept needs a place or a name the scheduler does not count. It must also end: with a limit, after which the job goes on as today.
