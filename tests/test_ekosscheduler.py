@@ -176,3 +176,18 @@ def test_devices_ekos_could_not_connect_are_tried_again(tmp_path, ekos):
     ekos.state, ekos.log = es.IDLE, ["T Job 'a' has not been processed", "T One or more INDI devices timed out. Check INDI control panel for details.",
                                      "T Scheduler started."]
     assert night.step() and not night.stopped()
+
+
+@pytest.mark.parametrize("when", ["stop", "loadScheduler", "start"])
+def test_a_stop_that_comes_while_the_list_is_given_leaves_it_stopped(tmp_path, ekos, monkeypatch, when):
+    night = night_of(tmp_path, [job()])
+    night.submit()
+    ekos.said.clear()
+
+    def call(method, *args):
+        if method == when and not night.stopped():
+            es.mark(tmp_path).write_text("asked for by command\n")       # Ekos idle: its own stop does nothing
+        return ekos.call(method, *args)
+    monkeypatch.setattr(es, "call", call)
+    assert not night.submit() and ekos.state == es.IDLE
+    assert ("start" in ekos.said) == (when == "start")

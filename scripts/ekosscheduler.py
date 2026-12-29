@@ -293,9 +293,15 @@ class Night:
         put(self.folder / "night.esl", schedule_list(due, self.folder, self.profile, horizon=self.horizon))
         if "true" not in call("loadScheduler", self.folder / "night.esl"):
             raise RuntimeError(f"Ekos would not load the list: {prop('logText')[:3]}")
+        # A stop may come while the list is prepared. Ekos ignores one while it is idle, so it is asked about again on both
+        # sides of the start: whichever comes first, the start or the stop, the night ends stopped.
+        if self.stopped():
+            return False
         self.moved = time.monotonic()
         call("start")
         ekoscapture.until(lambda: status() not in (IDLE, ABORTED), 30, "the Scheduler to start")
+        if why := self.stopped():
+            return self.halt(why)
         self.say("  given to Ekos: " + "; ".join(f"{j['name']}, {', '.join(f'{n} x {k}' for k, n in self.owed(j).items())}"
                                                  for j in due))
         return True
