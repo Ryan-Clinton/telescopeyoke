@@ -16,7 +16,9 @@ by git, and the only place the agent can read):
   (`git log -60 -- PATH`). A message often says what was tried and did not
   prove true;
 - `reports/`: the open **and closed** issues and pull requests that name the
-  component, with their comments;
+  component, with their comments. Open pull requests too, as a fix may be on its way. When the hunt
+  goes into a file outside the component, fetch that file's history and pull requests before anything there
+  is called new (29 December 2026: two fixes to the driver, and an open one to a finding, were missing);
 - `FILES.txt`: every file in the folder (`find . -name .git -prune -o -type f -print`). On 28 December
   2026 the hunter, with no way to list or search, read 4 of 40 reports and gave as new one that was among
   them. It now has `./ty bughunt find FOLDER 'PATTERN'`, and its answer says how many reports it opened;
