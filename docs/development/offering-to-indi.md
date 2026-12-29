@@ -84,7 +84,15 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   `put_Temperature` and then turns the cooler on (`ccd_temperature_handler`).
 - **Tested on a fake camera** (`tests/cooler.py`, `tests/fake_altaircam.cpp`: the real driver, the vendor's calls answered by ours and written down): eleven
   checks, 5 s. On their master four of the first six fail, on the first branch alone those about readings. All eleven brands' camera drivers compile with no warning.
-- **Not tested**: any real camera. Whether the plunges of 20 December were the cooler chasing 10 °C is likely, not shown, and stays so: the camera's test
-  ([jobs owed](../agents/owner-jobs.md#by-day-with-the-kit-indoors-or-out)) shows whether this driver cools it gently, not what caused them. The old driver is not run cold to find out.
+- **On the real 183M, 29 December, build `9ccbca3`: not passed.** Two cold starts through INDI, its ramp at 1 °C a minute (`./ty indicam bench`, files in `cache/indicam/`):
+
+  | Start | What happened |
+  |---|---|
+  | 01:42, from 11.8 °C (`20261229-014152`) | gentle, 1.8 °C at most in a minute; then stuck at -0.9 °C for five minutes, short of -5 °C. A run on INDI 1.9.9 on 19 December stuck at the same figure |
+  | 02:22, from 17.9 °C, USB power cut just before (`20261229-022213`) | sent 17.7 °C first, then 17.8, 16.8 and 15.3 °C at 6, 11 and 16 s, the cooler at 13 to 15%: 2.4 °C below its set point (2 allowed) and still falling when the check stopped it |
+
+  So the target sent first is right but not enough for a gentle start every time. Being tried: a first step of half a degree, as `altair.py` takes (`--settle`), where INDI's is a whole one.
+  Why it sticks is not known: the cooler at its limit, or the ramp, which takes each step from the reading and not from its last target. The next run keeps the cooler's power and every target sent.
+- **What caused the plunges of 20 December** is likely, not shown: the cooler chasing 10 °C. The old driver is not run cold to find out.
 - **Seen and left**: the cooler's own switch turned on with no temperature asked for still starts towards what the camera holds.
 - Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate.sh` for the build the telescope runs, `candidate-9ccbca3/`, with `BUILD.txt`.

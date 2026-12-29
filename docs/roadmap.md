@@ -37,7 +37,7 @@ point 4): what is owed is finished on the setup that works before a trial puts i
 **The order:**
 1. *The camera held by INDI all session*, no handover. It holds up most of the rest. The cooler given
    its target before it is switched on is written in INDI's own driver, and passes on a fake camera (29 December 2026,
-   [what it is](development/offering-to-indi.md#the-altair-driver-the-cooler)). Next, the camera indoors: that build's cold starts, the bench checks below,
+   [what it is](development/offering-to-indi.md#the-altair-driver-the-cooler)). On the camera that night it was not enough: one start of two still fell too fast, and the other stuck at -0.9 °C. That is settled next, then the bench checks below,
    then two hours of Ekos itself taking the pictures (C6 to C8 in [the outstanding tests](development/ekos-sky-test.md)).
 2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
    or Ekos; what is this observatory's own stays here.
