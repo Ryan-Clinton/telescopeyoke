@@ -19,6 +19,7 @@
   "correction": {"type": "string"},
   "matrix": {"type": "object", "additionalProperties": {"type": "object", "required": ["answer", "says", "evidence"]}},
   "proofs": {"type": "object", "additionalProperties": {"type": "object", "required": ["at", "commit", "change"]}},
+  "others": {"type": "object", "additionalProperties": {"type": "object", "required": ["at", "says", "head", "url"]}},
   "go": {"type": "object", "required": ["words", "message", "at", "for", "relayed"]},
   "open": {"type": "string"},
   "sent": {"type": "array", "items": {"type": "object", "required": ["at", "command", "exit"]}},

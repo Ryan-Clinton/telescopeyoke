@@ -38,7 +38,8 @@ things: worth it for the ones that matter, not for all.
 1. Keep it in the ledger at once, the ideas given up too (below).
    `bug-checker`, which has not seen the hunt, gets the finding and the source.
    One checker: five votes were hardly better than one in KNighter (below). Then
-   read the lines yourself, and look for it upstream again, by its symptom.
+   read the lines yourself, and look for it upstream again, by its symptom. Again before the fix is begun
+   and just before it is offered: they work on the same code meanwhile.
 2. Anything marked PRIVATE goes only to the project's private channel (its
    `SECURITY.md`), on the owner's go. This repository is public: it is not
    written in a commit, a doc, an issue, the site or a shared log.

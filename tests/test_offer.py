@@ -48,6 +48,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(offer, "BOOK", tmp_path / "cache" / "offers")
     monkeypatch.setattr(offer, "PAGES", pages)
     monkeypatch.setattr(offer, "TRANSCRIPTS", tmp_path / "said")
+    monkeypatch.setattr(offer, "requests", lambda to: [])
     monkeypatch.setattr(guard, "PROJECT", tmp_path)
     monkeypatch.chdir(ours)
     offer.BOOK.mkdir(parents=True)
@@ -188,6 +189,30 @@ def test_only_what_was_checked_is_sent(world, run, monkeypatch):
                   ["gh", "pr", "comment", "1", "-R", "them/drivers", "--body-file", body], ["ls"]):
         with pytest.raises(offer.Refused):
             offer.fits(o, words)
+
+
+def test_anothers_work_on_the_same_file_stops_it_when_sent(world, run, monkeypatch):
+    ready(world, run)
+    today = offer.stamp()
+
+    def theirs(**more):
+        return {"number": 7, "title": "same", "state": "open", "at": today, "url": "https://x/7", "branch": "b", "head": "h1", "who": "them",
+                "files": ["a.cpp", "z"], **more}
+    there = [theirs()]
+    monkeypatch.setattr(offer, "requests", lambda to: there)
+    assert "7 (open, them" in run("others", "fix")[1]
+    code, out = run("send", "fix", "--browser")
+    assert code == 1 and "same files" in out and "open" not in offer.load("fix")
+    assert run("others", "fix", "--answer", "7", "--says", "half of it is theirs")[0] == 0
+    assert run("send", "fix", "--browser")[0] == 0
+    there[0] = theirs(head="h2")                # they changed it since
+    assert run("send", "fix", "--browser")[0] == 1
+    assert offer.SHARED.search("kstars/CMakeLists.txt") and offer.SHARED.search("kstars/kstars.kcfg") and not offer.SHARED.search("a.cpp")
+    for passes in (theirs(files=["z"]), theirs(state="merged", at="2020-01-01T00:00:00Z"), theirs(who="me", branch="fix")):
+        there[0] = passes
+        assert run("send", "fix", "--browser")[0] == 0, passes
+    there[0] = theirs(state="merged", number=8)
+    assert run("send", "fix", "--browser")[0] == 1
 
 
 def test_words_need_a_go_for_those_words(world, run):

@@ -6,11 +6,16 @@
     ./ty offer matrix NAME [--fill < answers.json]     the project's checklist, each line to be answered with its evidence
     ./ty offer proof NAME tests --says "..." FILE...   also: rules, without, hardware, video, review
     ./ty offer proof NAME hardware --not-needed "why"
+    ./ty offer others NAME                 their requests, open or merged of late, that touch the same files
+    ./ty offer others NAME --answer 1458 --says "what it covers, what of ours is left, how it is credited"
     ./ty offer check NAME                  what still stops it; nothing is sent
     ./ty offer go NAME --words "..."       the owner's go, looked up in what they typed
     ./ty offer send NAME -- gh pr create ...    the check again, then the command
     ./ty offer send NAME --browser         the same, and opens the project's form to the browser for 30 minutes
     ./ty offer outcome NAME merged --url URL --why "..."      ./ty offer list [--markdown]
+
+`send` searches their requests again by itself, and stops at one that has not
+been answered or has changed since it was.
 
 Every proof is tied to the code it was made with: the tests to the commit, the
 rest to the change itself (git's patch-id, which a rebase alone does not alter).
@@ -22,12 +27,15 @@ guard.py refuses the direct ways of sending. The records are in cache/offers/
 gate on.
 """
 import argparse
+import concurrent.futures
 import datetime
 import hashlib
 import json
 import re
 import subprocess
 import sys
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import config
@@ -47,6 +55,10 @@ MAY_BE_WAIVED = ("hardware", "video", "rules")
 ANSWERS = ("met", "not applicable", "excepted")
 OUTCOMES = ("sent", "changes asked", "merged", "released", "declined", "withdrawn")
 WINDOW = datetime.timedelta(minutes=30)
+KDE = ("education/kstars", "documentation/kstars-docs-kde-org")
+LATELY = datetime.timedelta(days=90)        # a merged or closed request older than this is in the history, which `moved` reads
+LOOK = {"open": 60, "merged": 40, "closed": 20}     # requests read of each, the newest first; GitHub fails on 100 at once
+SHARED = re.compile(r"(^|/)(CMakeLists\.txt|README[^/]*|ChangeLog|CHANGELOG[^/]*|[^/]+\.kcfg|[^/]+\.h\.cmake|drivers\.xml)$")   # lists that every change adds a line to
 
 
 class Refused(Exception):
@@ -203,7 +215,7 @@ def problems(offer, go=True):
             bad.append(f"their {offer['base']} has since changed the same files: {moved.splitlines()[0]}")
         if "Claude-Session" in log + text:
             bad.append("a Claude-Session link is in the commits or the text")
-        if offer["to"] in ("education/kstars", "documentation/kstars-docs-kde-org") and re.search(r"Co-Authored-By:.*Claude", log, re.I):
+        if offer["to"] in KDE and re.search(r"Co-Authored-By:.*Claude", log, re.I):
             bad.append("KDE wants no AI author line in a commit")
         answers = offer.get("matrix", {})
         for line in checklist(offer["to"]):
@@ -238,6 +250,67 @@ def problems(offer, go=True):
         elif not spoken(g["words"], offer["made"]):
             bad.append("the owner's words are not in any transcript here")
     return bad
+
+
+# Other people's work on the same thing --------------------------------------
+
+def requests(to):
+    """Their newest requests: number, title, state, who, url, branch, the commit it stands at, files."""
+    if to not in KDE:
+        def some(state):
+            for _ in range(2):
+                done = subprocess.run(["gh", "pr", "list", "-R", to, "--state", state, "--limit", str(LOOK[state]), "--json",
+                                       "number,title,state,updatedAt,url,headRefName,headRefOid,author,files"], capture_output=True, text=True, timeout=60)
+                if not done.returncode:
+                    return json.loads(done.stdout)
+            raise Refused(f"their requests could not be read: {done.stderr.strip()[:200]}")
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            got = {r["number"]: r for part in pool.map(some, LOOK) for r in part}.values()      # "closed" has the merged ones too
+        return [{"number": r["number"], "title": r["title"], "state": r["state"].lower(), "at": r["updatedAt"], "url": r["url"],
+                 "branch": r["headRefName"], "head": r["headRefOid"], "who": r["author"]["login"], "files": [f["path"] for f in r["files"]]}
+                for r in got]
+    api = f"https://invent.kde.org/api/v4/projects/{urllib.parse.quote(to, safe='')}/merge_requests"
+
+    def ask(url):
+        with urllib.request.urlopen(url, timeout=30) as answer:
+            return json.load(answer)
+
+    def files(r):
+        return [d["new_path"] for d in ask(f"{api}/{r['iid']}/diffs?per_page=100")]
+    try:
+        got = ask(f"{api}?state=all&order_by=updated_at&per_page=100")
+        got = [r for r in got if fresh(r["state"], r["updated_at"])]
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            changed = list(pool.map(files, got))
+    except (OSError, ValueError) as problem:
+        raise Refused(f"their requests could not be read: {problem}") from problem
+    return [{"number": r["iid"], "title": r["title"], "state": r["state"], "at": r["updated_at"], "url": r["web_url"], "branch": r["source_branch"],
+             "head": r["sha"], "who": r["author"]["username"], "files": f} for r, f in zip(got, changed)]
+
+
+def fresh(state, at):
+    return state in ("open", "opened") or now() - datetime.datetime.fromisoformat(at) < LATELY
+
+
+def others(offer):
+    """Those of them that touch the files this offer changes, but for its own request and the lists everyone adds to."""
+    commit = head(offer)
+    files = set(git(offer, "diff", "--name-only", git(offer, "merge-base", base(offer), commit), commit).splitlines())
+    files = {f for f in files if not SHARED.search(f)}
+    sent = {o.get("url") for o in offer.get("outcome", [])}
+    own = [m.lower() for m in owner()]
+    return [{**r, "files": sorted(files & set(r["files"]))} for r in requests(offer["to"]) if files & set(r["files"]) and
+            fresh(r["state"], r["at"]) and r["url"] not in sent and r["head"] != commit and
+            not (r["branch"] == offer["branch"] and r["who"].lower() in own)]
+
+
+def unanswered(offer, found):
+    answers = offer.get("others", {})
+    return [r for r in found if answers.get(str(r["number"]), {}).get("head") != r["head"]]
+
+
+def told(r):
+    return f"{r['number']} ({r['state']}, {r['who']}, {r['at'][:10]}): {r['title']}  {r['url']}\n      also changes {', '.join(r['files'][:4])}"
 
 
 # Sending --------------------------------------------------------------------
@@ -306,6 +379,11 @@ def send(name, words, browser):
     bad = problems(offer)
     if bad:
         raise Refused("not sent:\n  - " + "\n  - ".join(bad))
+    if offer["kind"] != "words":
+        left = unanswered(offer, others(offer))
+        if left:
+            raise Refused("not sent: others have worked on the same files. Read each, keep only what is still ours, credit theirs, then\n"
+                          f"./ty offer others {name} --answer NUMBER --says ...\n  - " + "\n  - ".join(map(told, left)))
     if browser:
         until = (now() + WINDOW).isoformat(timespec="seconds")
         keep(name, lambda o: o.update(open=until))
@@ -366,6 +444,10 @@ def main():
     p.add_argument("--tested", help="the commit it was made with, if not the branch as it is")
     p.add_argument("--differs", help="how that commit differs, and why it still counts")
     p.add_argument("--not-needed", metavar="WHY")
+    p = sub.add_parser("others", help="their requests on the same files")
+    p.add_argument("name")
+    p.add_argument("--answer", metavar="NUMBER")
+    p.add_argument("--says")
     p = sub.add_parser("check", help="what still stops it")
     p.add_argument("name")
     p = sub.add_parser("go", help="the owner's go")
@@ -417,6 +499,19 @@ def run(a, command):
         if bad:
             raise Refused(f"{a.name} may not be sent:\n  - " + "\n  - ".join(bad))
         return f"{a.name}: nothing stops it."
+    if a.do == "others":
+        if offer["kind"] == "words":
+            raise Refused("words change no files")
+        git(offer, "fetch", "-q", offer["remote"], offer["base"])
+        found = others(offer)
+        if a.answer:
+            that = next((r for r in found if str(r["number"]) == a.answer), None)
+            if not that or not a.says:
+                raise Refused("one of the numbers listed, with --says")
+            keep(a.name, lambda o: o.setdefault("others", {}).update({a.answer: {"at": stamp(), "says": a.says, **{k: that[k] for k in ("head", "url", "title", "who")}}}))
+            return f"{a.answer}: answered, as it stands at {that['head'][:9]}"
+        left = [r["number"] for r in unanswered(offer, found)]
+        return "\n".join(f"  - {'' if r['number'] in left else '(answered) '}{told(r)}" for r in found) or "none on the same files"
     if a.do == "matrix":
         lines = {key(x): x for x in checklist(offer["to"])}
         if not a.fill:
