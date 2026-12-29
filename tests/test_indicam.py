@@ -163,6 +163,10 @@ def test_the_frames_judged():
     said = indicam.judge(rows, 60, 800, 50)
     assert (said["asked"], said["arrived"], said["late"]) == (3, 2, 1)
     assert said["header_gaps"] == ["GAIN says 100.0, not 800", "no OFFSET"]
+    kept = {"target_c": -5, "ramp_held": True, "summary": said}
+    assert not any("light" in x for x in indicam.verdict(kept))
+    kept["summary"] = {**said, "level_adu": [87.0, float(indicam.WHITE)]}       # daylight past the cap, after a dark first frame
+    assert any("light on the sensor" in x for x in indicam.verdict(kept))
 
 
 def test_a_header_is_checked_against_the_sensor_and_the_clock():

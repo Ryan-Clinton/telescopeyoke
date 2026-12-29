@@ -547,6 +547,8 @@ def verdict(kept):
         out.append(f"{said['arrived']} of {said['asked']} frames arrived, {said['late']} late")
     if said["sensor_c"] and max(abs(c - kept["target_c"]) for c in said["sensor_c"]) > ON_TARGET:
         out.append(f"the sensor wandered {said['sensor_c'][0]:g} to {said['sensor_c'][1]:g} °C")
+    if said.get("level_adu") and said["level_adu"][1] > 0.2 * WHITE:       # by day it gets past the cap (29 December 2026)
+        out.append(f"light on the sensor: the frames' level went up to {said['level_adu'][1]:g}")
     out += [f"headers: {gap}" for gap in said["header_gaps"]]
     ekos = kept.get("ekos") or {}
     if not ekos.get("connected_after") or ekos.get("problem"):
