@@ -216,6 +216,8 @@ west stop, 0.3 after a north one; nothing running, 0.3. After the old driver's w
 The owner, who held the phone: "the motor noise is clear and rhythmic". The recording as a video: https://youtu.be/GeO_vk3t9R8. Parked at home after each,
 8388608 and 9532608. The same on EQMod's own pretend mount first.
 
+**28 December 2026, 23:46, run 1 on `2267648`: home found and set, not counted.** Five of eight places in patchy cloud: -2.62° RA, 7.98° Dec, ± 0.12° (`findhome` at 21:38: -2.58°, 7.98°);
+set about 23:54. Its own check solved nothing by 00:42 and was ended by hand to free the mount, so run 1 is done again at the next stars, from the home it set.
 **28 December 2026, S7 so far, none counted.** Run 1 (04:44): home set, its own check lost to cloud; `findhome` after it, all eight places, left -0.01° ± 0.04° RA and
 -0.02° ± 0.03° Dec, so RA's margin is just over what is allowed. Run 2 twice void: at 05:22 True Home was started from its window while `--put-out` was moving the mount (it refused, home untouched);
 at 05:32 the put-out worked, cloud hid the first four places, and rain ended the night at 05:36 with home still put out by 0.5° on both axes and the leads out before the mount was home.
