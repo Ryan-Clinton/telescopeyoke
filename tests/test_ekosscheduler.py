@@ -199,3 +199,10 @@ def test_a_night_is_stopped_by_command_with_no_kstars_open(tmp_path, monkeypatch
     monkeypatch.setattr(es.sys, "argv", ["ekosscheduler.py", "stop", str(tmp_path)])
     es.main()
     assert "stopped" in capsys.readouterr().out
+
+
+def test_guide_frames_with_the_star_lost_are_counted(tmp_path):
+    (tmp_path / "PHD2_GuideLog_5_2026-12-29_010000.txt").write_text('1,1.0,"DROP",,\n')
+    (tmp_path / "PHD2_GuideLog_5_2026-12-29_020000.txt").write_text(
+        'Frame,Time,mount\n1,1.0,"Mount",0.1\n2,2.0,"DROP",,,"Star lost - low mass"\nINFO: SET LOCK POSITION\n3,3.0,"Mount",0.1\n')
+    assert es.guide_frames(tmp_path) == (3, 1)

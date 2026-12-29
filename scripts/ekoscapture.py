@@ -777,7 +777,9 @@ def prepare_night(site, home, instance):
                           (4399 + instance,)).rowcount:
             sys.exit(f"no Simulators profile in {own}")
     with open(home / inside / "config/kstarsrc", "a", encoding="utf-8") as settings:
-        settings.write(f"\n[Guide]\nDitherEnabled=true\nDitherPixels=2\nDitherThreshold=2\nDitherTimeout=120\n"
+        # Without Auto star, a profile's first use sends PHD2 to the middle of the picture as it begins to guide, and it loses its
+        # star; the Scheduler's own asking for it is not taken with PHD2 (29 December 2026: 187 of 207 guide frames).
+        settings.write(f"\n[Guide]\nGuideAutoStar=true\nDitherEnabled=true\nDitherPixels=2\nDitherThreshold=2\nDitherTimeout=120\n"
                        # Without it Ekos asks in a window nobody can see whether the camera has a shutter, before a dark.
                        f"\n[DarkLibrary]\nshutterlessCCDs={CAMERA}\n")
 

@@ -312,7 +312,8 @@ frames) and `steady` (the long cold hold's frames, short). It can reach no real 
 
 `ekosscheduler.py write [FOLDER]` writes the queued imaging steps of our schedule as Ekos's own schedule and sequence files, and says which steps stay
 ours and why; nothing is given to Ekos. `ekosscheduler.py sim --part science`, `cloud` or `faults` runs a pretend night by Ekos's Scheduler (10 to 20
-minutes a part; they can run side by side). It can reach no real device.
+minutes a part; they can run side by side). It can reach no real device. In a fresh checkout `ekoscapture.py sim` comes first, once: it makes the pretend
+KStars's profile.
 `ekosscheduler.py stop FOLDER` stops that night for good: Ekos now, and every session after, until `clear FOLDER`, which starts nothing.
 
 `ekospolar.py sim [--west 24 --low 15]` tries Ekos's polar alignment on simulators (about 2 minutes;

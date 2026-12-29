@@ -507,7 +507,16 @@ def _science(rig, night_of, target, order, check):
     for what, words in (("solved and centred by Ekos", "alignment is complete"), ("focused by Ekos", "focusing train"),
                         ("PHD2 guiding for Ekos", "guiding is in progress"), ("dithered through PHD2", "Dithering succeeded")):
         check(what, words in said, f"{said.count(words)} times")
+    guided, lost = guide_frames(config.DATA / "cache/phd2-scheduler-science/PHD2")
+    check("PHD2 kept its star", guided and lost <= guided // 20, f"lost in {lost} of {guided} guide frames")
     check("at the end: not parked, Ekos still up", not rig.parked() and status() == IDLE)
+
+
+def guide_frames(folder):
+    """How many frames PHD2's newest guide log there has, and in how many the star was lost. Ekos says guiding is in progress as it
+    begins, and takes pictures on after the star has gone."""
+    rows = [line for line in max(folder.glob("PHD2_GuideLog*")).read_text(errors="replace").splitlines() if line[:1].isdigit()]
+    return len(rows), sum('"DROP"' in row for row in rows)
 
 
 def _cloud(rig, night_of, target, order, check):
