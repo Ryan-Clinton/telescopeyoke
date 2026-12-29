@@ -171,6 +171,16 @@ Nano on a laptop socket can turn the focuser inward but not lift the
 drawtube outward (`docs/focuser.md`, 30 October 2026); on 1 November its
 motor turned and the knob did not, so focus was by hand with the spoken aid.
 
+**The hub dropping off every half minute or so (29 December 2026; cause not settled).** The rig was unplugged from the mains and moved, the USB
+lead left in the laptop. From 11:18, when the hub went and came back, its USB 2 half dropped and returned about 3 seconds later some 20 times to
+11:35, at the end every 30 to 40 seconds: mount, guide camera, wheel and focuser together. The USB 3 half, with the 183M, stayed. There had been no
+such drop from 07:30 to 11:15. The box had its 12 V back by then, as the mount, powered through it, answered at 11:31. Our mount programs were not
+the cause (stopped, it dropped twice more in 80 s). The owner unplugged the lead and used another port at 11:36, and it then held. That changed three
+things at once, so two causes stand: the hub left in a bad state by losing its mains with the USB still in, or the lead jiggled in the move.
+**If it comes back**, note whether the scope had been powered down with the USB in, then unplug the lead and put it back in the same port: a cure
+there leaves both; to tell them apart, power the rig down with the USB in and nothing touched, when no one needs it, and see whether it starts.
+To look: `journalctl -k | grep 'USB disconnect'`.
+
 ## Setting up
 
 - With the 183M, `./ty bg keeper --kind service -- ./ty keeper start` at the settime
