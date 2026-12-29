@@ -549,6 +549,10 @@ def test_a_camera_pulled_and_put_back(monkeypatch, tmp_path, how, wrong):
     monkeypatch.setattr(indicam.time, "monotonic", lambda: cam.t)
     monkeypatch.setattr(indicam.config, "DATA", tmp_path)
     monkeypatch.setattr(indicam, "frame", lambda *a, **k: {"took_s": 1.4})
+    heard = []
+    monkeypatch.setattr(indicam, "aloud", lambda key: heard.append((key, cam.t)))
+    monkeypatch.setattr(indicam.voice, "ready", lambda phrases: True)
+    monkeypatch.setattr(indicam.voice, "say", lambda words: True)
     if wrong:
         with pytest.raises(SystemExit):
             indicam.replug(SimpleNamespace(wait=1))
@@ -556,3 +560,7 @@ def test_a_camera_pulled_and_put_back(monkeypatch, tmp_path, how, wrong):
         indicam.replug(SimpleNamespace(wait=1))
     kept = indicam.records.read(next((tmp_path / "cache" / "indicam").glob("replug-*.json")))
     assert kept["passed"] == (wrong is None) and (wrong is None or wrong in kept["against"][0])
+    said = dict(heard)
+    assert heard[0][0] == "pull" and heard[-1][0] == ("failed" if wrong else "passed")
+    if "back" in said:
+        assert said["back"] - said["gone"] >= indicam.LEAD_OUT_S

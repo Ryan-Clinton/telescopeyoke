@@ -26,6 +26,7 @@ import io
 import os
 import signal
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 
@@ -37,6 +38,7 @@ import indi
 import interface
 import jobs
 import records
+import voice
 from altair import COOL_POLL_S, OTHER, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, UNREAD, fault_latched, latch_fault
 from camera import WHITE
 
@@ -940,6 +942,21 @@ def handover(args):
 REPLUG_LOOK_S = 15.0        # the cooler looked at this long once the camera is connected again
 
 
+LEAD_OUT_S = 10.0
+ALOUD = {"ready": "Stand by at the camera's USB lead. I will tell you when to pull it.",
+         "pull": "Pull the U S B lead out now.",
+         "gone": "It has gone. Keep the lead out until I say.",
+         "back": "Put the lead back in now.",
+         "found": "The camera is found. Leave the lead alone, please.",
+         "passed": "That passed. You are finished with the lead.",
+         "failed": "That did not pass. Leave the lead in. The screen says why."}
+
+
+def aloud(key):
+    """Said while the check goes on listening to INDI: the person at the lead has no screen, and counts nothing (the owner, 29 December 2026)."""
+    threading.Thread(target=voice.say, args=(ALOUD[key],)).start()
+
+
 def _replug(client, cam, args, guard, kept, say):
     """replug()'s steps, ending at the first that cannot go on; what is wrong goes in kept["against"]."""
     began = time.monotonic()
@@ -962,14 +979,21 @@ def _replug(client, cam, args, guard, kept, say):
     if "error" in first:
         kept["against"].append(f"no frame before the lead was touched: {first['error']}")
         return
-    say(f"before: {first['took_s']} s a 1 s frame. Pull the camera's USB lead out, count to ten, put it back.")
+    say(f"before: {first['took_s']} s a 1 s frame. Said aloud: pull the camera's USB lead out")
+    aloud("pull")
     kept["gone_s"] = until(lambda: not there(), "INDI never said the camera had gone")
     if kept["gone_s"] is None:
         return
-    say("gone: INDI took the camera away")
+    say(f"gone: INDI took the camera away. {LEAD_OUT_S:.0f} s, then said aloud: put it back")
+    aloud("gone")
+    out = time.monotonic()
+    while time.monotonic() - out < LEAD_OUT_S:
+        client.pump(0.5)
+    aloud("back")
     kept["found_s"] = until(there, "INDI did not find the camera again by itself")
     if kept["found_s"] is None:
         return
+    aloud("found")
     client.pump(2)
     kept["connected_by_itself"] = client.get(cam, "CONNECTION", "CONNECT") == "On"
     say(f"found again by itself {kept['found_s'] - kept['gone_s']:.0f} s later, "
@@ -1001,6 +1025,8 @@ def replug(args):
     path = config.DATA / "cache" / "indicam" / f"replug-{time.strftime('%Y%m%d-%H%M%S')}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     kept = {"camera": cam, "against": []}
+    voice.ready(ALOUD.values())
+    voice.say(ALOUD["ready"])
 
     def say(line):
         clocked(line, "%H:%M:%S")
@@ -1017,6 +1043,7 @@ def replug(args):
         records.write(path, kept, stamp=True)
         say(("PASSED: gone, found again, connected, its cooler off, and a frame taken" if kept["passed"]
              else "NOT PASSED: " + "; ".join(kept["against"])) + f"; kept in {path}")
+        aloud("passed" if kept["passed"] else "failed")
         client.close()
     if not kept["passed"]:
         sys.exit(1)
