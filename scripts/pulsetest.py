@@ -5,6 +5,7 @@
     ./ty pulsetest --check                  what a real one needs, looked at; nothing moves
     ./ty pulsetest --fault                  THE MOUNT MOVES: the driver without the mend, which should run on after the stop
     ./ty pulsetest                          THE MOUNT MOVES: the mended driver, which should not
+    ./ty pulsetest --track-off [--fault]    THE MOUNT MOVES: the same, with tracking turned off during the pulse in place of a stop
 
 From home, twice: tracking, a guide pulse of 1.5 s, the driver's own stop sent during it, ten seconds of counts. A west pulse first, then
 a north one. Then parked. In the driver without the mend the pulse's timer goes on after the stop, and starts RA again when it ends. The
@@ -23,7 +24,7 @@ CREEP = 100                     # counts: more than this in the watch is RA runn
 
 
 class Pulse(hometest.Test):
-    fault = False
+    fault = track_off = False
     title = "Stopped during a guide pulse: a mend in INDI's EQMod driver"
     opening = ["STOPPED DURING A GUIDE PULSE", "Told to stop part way through a guide pulse, the mount has to stay stopped."]
     proved = ["✓ Stopped during a west pulse and a north one: both counts stood still for ten seconds"]
@@ -58,8 +59,11 @@ class Pulse(hometest.Test):
         self.c.set(D, name, **{way: PULSE_MS, other: 0})
         self.c.pump(0.4)
         busy = self.c.props[(D, name)]["state"]
-        self.c.set(D, "TELESCOPE_ABORT_MOTION", ABORT="On")
-        self.step(f"Stop sent during the {key} pulse", busy == "Busy", busy)
+        if self.track_off:
+            self.c.set(D, "TELESCOPE_TRACK_STATE", TRACK_OFF="On")
+        else:
+            self.c.set(D, "TELESCOPE_ABORT_MOTION", ABORT="On")
+        self.step(f"{'Tracking turned off' if self.track_off else 'Stop sent'} during the {key} pulse", busy == "Busy", busy)
         self.aloud("stop")                                  # as it is sent; the motors slow to a stop while it is said
         seen = [self.counts(1) for _ in range(WATCH)]
         moved = [max(x) - min(x) for x in zip(*seen)]
@@ -90,6 +94,11 @@ def main(argv):
         Pulse.fault = True
         Pulse.words = {**Pulse.words, **Pulse.old}
         argv.remove("--fault")
+    if "--track-off" in argv:
+        Pulse.track_off = True
+        Pulse.title = "Tracking turned off during a guide pulse: a mend in INDI's EQMod driver"
+        Pulse.opening = ["TRACKING TURNED OFF DURING A GUIDE PULSE", "Told to stop tracking part way through a guide pulse, the mount has to stay stopped."]
+        argv.remove("--track-off")
     if "--driver" in argv:
         i = argv.index("--driver")
         if "--sim" not in argv or i + 1 == len(argv):

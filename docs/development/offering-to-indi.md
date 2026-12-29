@@ -65,9 +65,16 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 **Found beside it in INDI's own code, and mended** (27 December 2026), each a branch of its own on their master, both sent on 28 December 2026 on the owner's go. The drafts are
 `~/ryanclinton.uk/notes/2026-12-26/eqmod-abort-pulse-pull-requests.md`.
 - `abort-guide-pulse` (`93c9411`; `b34d130` as tried on the mount, the driver's own files the same): a mount stopped in the middle of a guide pulse started tracking again when the pulse would have ended, and was
-  reported as not tracking. Seen on their simulator without the change and gone with it. Passed on the real mount, 28 December (C4 of [the outstanding tests](ekos-sky-test.md)). [Request 1455](https://github.com/indilib/indi-3rdparty/pull/1455), waiting for INDI.
+  reported as not tracking. Seen on their simulator without the change and gone with it. Passed on the real mount, 28 December (C4 of [the outstanding tests](ekos-sky-test.md)). [Request 1455](https://github.com/indilib/indi-3rdparty/pull/1455), **merged by INDI's lead developer, 29 December** (`99044ab`, driver 1.8).
 - `tests-wait-for-simulation` (`e9b940b`): why `reconnect_no_motion.py` failed once. It and `park_guide_pulse.py` read a setting before the driver has
-  sent it; with that made to come late both fail, and with the change both pass. No driver code. [Request 1456](https://github.com/indilib/indi-3rdparty/pull/1456), waiting for INDI.
+  sent it; with that made to come late both fail, and with the change both pass. No driver code. [Request 1456](https://github.com/indilib/indi-3rdparty/pull/1456), **merged by INDI's lead developer, 29 December** (`1de99f3`). INDI then
+  added the driver's tests, ours among them, to its own automatic checks (request 1459).
+- `end-guide-pulses` (`2b705c0c`, on INDI's master of 29 December, local, **not sent**): two more places where a guide pulse outlives what should end it, found reading the merged
+  code. Tracking turned off during a west pulse: RA starts again when the pulse ends, reported as not tracking. A goto started during a north pulse: Dec stops when the
+  pulse ends and goes on only when RA has arrived (11 s in place of 7 on the simulator). Both seen on their simulator without the change and gone with it; five drivers, no warnings; their three tests pass.
+  Owed before it is offered: `./ty pulsetest --track-off` on the real mount (C4b of [the outstanding tests](ekos-sky-test.md)), tried on the pretend mount with both drivers, then the owner's go.
+
+"This is home" is on that master too, for when its turn comes: `set-home-next` (`b400094b`, 1.9), all four tests pass.
 
 ## The Altair driver: the cooler
 
