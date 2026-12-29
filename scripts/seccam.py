@@ -179,6 +179,9 @@ def fetch(cam, name):
 
 def card_test(cam, secs=40):
     """Has the camera record to its card for `secs`, puts its settings back, and looks for the film. True when it is there."""
+    if not any(d.get("mount") and d.get("format") for d in cam._call("GetHddInfo", {})["value"]["HddInfo"]):
+        say("the card does NOT work: the camera has none it can use, so nothing was recorded to it")
+        return False
     rec = cam._call("GetRecV20", {"channel": 0})["value"]["Rec"]
     table = rec["schedule"]["table"]
     keep = config.DATA / "cache" / "seccam-rec-before.json"
