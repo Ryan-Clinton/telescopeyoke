@@ -46,6 +46,17 @@ class Pulse(hometest.Test):
                  "In the first test, the motor is expected to run on after the word stop.",
         "done": "Part one is done, and the mount is parked at home. Keep recording, and stay there. I am changing to the mended driver. "
                 "Part two starts in about half a minute."}
+    off = {                         # --track-off: what is said differently
+        "hello": "Listen to the R A motor. This is part two of two, with the mended driver. It is the same test. "
+                 "When you hear the words tracking off, the motor should go quiet, and stay quiet.",
+        "stop": "Tracking off.",
+        "ran on": "Tracking was turned off, but the mount's counts show that the R A motor is still running. That is the fault. I am stopping it properly now.",
+        "done": "That is the end of the whole test. The mount is parked at home. You can go."}
+    off_old = {
+        "hello": "Listen to the R A motor, the one that follows the stars. It will be tracking, a short guide pulse is sent, and during that pulse "
+                 "tracking is turned off. The motor should then stay stopped. This is part one of two, with the driver before it was mended. "
+                 "In the first test, the motor is expected to run on after the words tracking off.",
+        "done": "Part one is done, and the mount is parked at home. Stay there. I am changing to the mended driver. Part two starts in about a minute."}
 
     def ready(self):
         return [w for w in super().ready() if "no button" not in w]
@@ -96,6 +107,7 @@ def main(argv):
         argv.remove("--fault")
     if "--track-off" in argv:
         Pulse.track_off = True
+        Pulse.words = {**Pulse.words, **Pulse.off, **(Pulse.off_old if Pulse.fault else {})}
         Pulse.title = "Tracking turned off during a guide pulse: a mend in INDI's EQMod driver"
         Pulse.opening = ["TRACKING TURNED OFF DURING A GUIDE PULSE", "Told to stop tracking part way through a guide pulse, the mount has to stay stopped."]
         argv.remove("--track-off")
