@@ -37,14 +37,15 @@ point 4): what is owed is finished on the setup that works before a trial puts i
 **The order:**
 1. *The camera held by INDI all session*, no handover. It holds up most of the rest. The cooler given
    its target before it is switched on is written in INDI's own driver, and passes on a fake camera (29 December 2026,
-   [what it is](development/offering-to-indi.md#the-altair-driver-the-cooler)). On the camera that night it was not enough: one start of two still fell too fast, and the other stuck at -0.9 °C. That is settled next, then the bench checks below,
+   [what it is](development/offering-to-indi.md#the-altair-driver-the-cooler)). On the camera that night it was not enough: two starts of three still fell too fast, and the other stuck at -0.9 °C. That is settled next, then the bench checks below,
    then two hours of Ekos itself taking the pictures (C6 to C8 in [the outstanding tests](development/ekos-sky-test.md)).
 2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
    or Ekos; what is this observatory's own stays here.
 3. *Ekos Capture*, developed on simulators now and not waiting for 1; only switching the night over waits. A pretend night
    (`./ty ekoscapture night`, 29 December 2026) has Ekos slew, solve, focus, guide through PHD2, change filters, dither, refocus and
    take darks, bias and flats; we judge each finished file and ask for as many more as were turned down
-   ([what it showed](#ekos-capture-on-simulators)). Next: `shoot.py`'s runs through it, then [everyone who borrows the camera](#who-borrows-the-camera).
+   ([what it showed](#ekos-capture-on-simulators)). `shoot.py` runs on Ekos's frames there too
+   (`backend = "ekos"`). Next: its guided runs, a drift taken back and a filter change on them, then [everyone who borrows the camera](#who-borrows-the-camera).
 4. *Ekos Scheduler*, for the imaging steps only, developed on simulators beside the rest (`./ty ekosscheduler`, 29 December 2026,
    [what it showed](#ekos-scheduler-on-simulators)). It waits for 1 to 3 before a real night.
 5. *A whole night on it*, an interruption and the night's end included; then our own code for each goes.
@@ -363,9 +364,13 @@ and aimed at ordinary SynScan gear.
 From the code, 29 December 2026: every script that opens the imaging camera itself. (`gearcam.py` was listed here by mistake: its camera is the
 security camera.)
 
+With `backend = "ekos"` every script that opens `camera.Camera` gets Ekos's finished files with no change of its own, one frame asked for at a
+time. Shown for `shoot.py` only; the rest are each tried before they are switched, and where the table names something better than that, it is still
+the aim. It has no cooling and no binning of its own.
+
 | Script | What it wants a frame for | Goes to |
 |---|---|---|
-| `shoot.py` | the night's frames | a request: `ekoscapture.take` |
+| `shoot.py` | the night's frames | the same calls, answered by Ekos: `ekoscapture.EkosCamera`, chosen by `backend = "ekos"`. Its judging, stack, orders and log stay as they are |
 | `calibrate.py` | darks, bias, flats | a request: `ekoscapture.calibration`. Its check of each flat's level and its masters stay |
 | `mount.py` (centring), `solve.py` | one frame to solve | Ekos's Align. During a run, the last finished frame |
 | `focus.py`, `refocus.py` | focusing | Ekos's Focus, already; the by-hand aid is time of its own |
@@ -384,11 +389,19 @@ star are not joined, so a dither is shown asked for and settled, not seen in the
   exactly three more were asked for.
 - **Ekos does not count what is on disk** when a sequence is loaded over D-Bus; only its Scheduler does that. We ask for what is owed.
 - **Ekos says it is idle for a moment between two jobs** of one sequence: the end is that and no job left.
-- **A refocus that falls due under cloud ends the sequence**: Ekos finds no stars, tries three times and aborts. A person's stop looks the same
-  from outside, so an aborted sequence stays stopped unless the caller says to go on. The cure in Ekos is
+- **A refocus that falls due under cloud ends the sequence**: Ekos finds no stars, tries three times and aborts. The cure in Ekos is
   [a refocus that waits for the stars](development/ekos-sky-test.md).
+- **A stop comes before going on.** Ekos calls a failed refocus and a person's stop both "aborted". It is gone on with only when Capture says a focus
+  ended it and Focus, heard, never said it was told to stop; anything else stays stopped. Tried against a caller that always wants to go on:
+  Capture's Stop in mid exposure and during a refocus, Focus's own Stop, and our stop all held; a refocus that failed under cloud was gone on with.
+  The words are Ekos's English: in another language every end is a stop.
+- **The camera gone and back**: after 30 s Ekos went on by itself. After 95 s it had not; asked again twice by us, all the frames came.
+- **PHD2 must be named in Ekos's profile** (`guidertype` in `userdb.sqlite`). `setGuiderType` over D-Bus is not saved, and Ekos then pauses PHD2
+  for every download, as it does its own guider: 56 pauses and one dither that reached PHD2 in the first whole night, 3 and 14 since. The real
+  install's profiles are for focusing and name none: to be set before Ekos images with PHD2 on the telescope.
+- **`shoot.py` on Ekos's frames**: SHOOT_RESULT
 - **KStars asked to quit during a sequence stayed**, and outlived its run: Ekos is stopped first.
-- Not in it: lining each frame up with the first, re-centring on a drift, our cards in the header, a meridian flip, the cooler.
+- Not in it: focus offsets between filters, re-centring on a drift, a meridian flip, the cooler.
 
 ## Ekos Scheduler, on simulators
 

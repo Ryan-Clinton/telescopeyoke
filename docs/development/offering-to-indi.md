@@ -84,14 +84,18 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   `put_Temperature` and then turns the cooler on (`ccd_temperature_handler`).
 - **Tested on a fake camera** (`tests/cooler.py`, `tests/fake_altaircam.cpp`: the real driver, the vendor's calls answered by ours and written down): eleven
   checks, 5 s. On their master four of the first six fail, on the first branch alone those about readings. All eleven brands' camera drivers compile with no warning.
-- **On the real 183M, 29 December, build `9ccbca3`: not passed.** Two cold starts through INDI, its ramp at 1 °C a minute (`./ty indicam bench`, files in `cache/indicam/`):
+- **On the real 183M, 29 December, build `9ccbca3`: not passed.** Three cold starts through INDI, its ramp at 1 °C a minute (`./ty indicam bench`, files in `cache/indicam/`):
 
   | Start | What happened |
   |---|---|
   | 01:42, from 11.8 °C (`20261229-014152`) | gentle, 1.8 °C at most in a minute; then stuck at -0.9 °C for five minutes, short of -5 °C. A run on INDI 1.9.9 on 19 December stuck at the same figure |
   | 02:22, from 17.9 °C, USB power cut just before (`20261229-022213`) | sent 17.7 °C first, then 17.8, 16.8 and 15.3 °C at 6, 11 and 16 s, the cooler at 13 to 15%: 2.4 °C below its set point (2 allowed) and still falling when the check stopped it |
+  | 02:26, from 21.2 °C, USB power cut just before, a first step of half a degree held (`--settle 120`, `20261229-022622`) | sent 21.1 °C; 19.0 °C at 27 s, 2.1 °C below it, the fall slowing and the cooler at 7 down to 3%; the check stopped it at its 2.5 °C in a minute |
 
-  So the target sent first is right but not enough for a gentle start every time. Being tried: a first step of half a degree, as `altair.py` takes (`--settle`), where INDI's is a whole one.
+  So the target sent first is not enough for a gentle start every time, and nor is a smaller first step. At 3 to 7% the cooler in the third start was not
+  running flat out for the camera's own 10 °C. `altair.py`'s second start of 20 December dipped too, 1.2 °C below its set point at 5%, and came back.
+  Whether the third would have come back is not known, as it was stopped. Two differences are left to separate: `altair.py` gives the target again once the cooler is on, and its
+  starts were on another day. Next: `altair.py`'s own start under tonight's conditions, then the target given twice through INDI.
   Why it sticks is not known: the cooler at its limit, or the ramp, which takes each step from the reading and not from its last target. The next run keeps the cooler's power and every target sent.
 - **What caused the plunges of 20 December** is likely, not shown: the cooler chasing 10 °C. The old driver is not run cold to find out.
 - **Seen and left**: the cooler's own switch turned on with no temperature asked for still starts towards what the camera holds.
