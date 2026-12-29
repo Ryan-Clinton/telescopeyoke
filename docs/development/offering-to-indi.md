@@ -125,7 +125,9 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   **The first of three full cold starts is clean**, 04:14, from 21.6 °C (`20261229-041448`, with core `7f2af4d`): at most 1.7 °C below where it began in the first minute, -5 °C in 28 minutes,
   at most 2.0 °C in a minute, no stall, the cooler at 36% at most; three 60 s frames at -5.3 to -5.4 °C. **The driver's ramp back up, seen for the first time**: -5.3 to 21.0 °C in 29 minutes, at most
   1.8 °C in a minute, the cooler off at the end. The bench itself still says not passed, for two headers INDI does not write (READSPD, SET-TEMP) and because KStars would not start here
-  (Flatpak's document folder is not mounted), so Ekos on the cold camera is still not shown. Two more starts are owed on this build.
+  (Flatpak's document folder is not mounted), so Ekos on the cold camera is still not shown.
+  **The second is clean too**, 05:17, from 22.0 °C (`20261229-051728`): at most 1.8 °C below where it began in the first minute, -5 °C in 30 minutes, at most 2.1 °C in a minute, no stall, the cooler at
+  36% at most; three frames at -5.2 to -5.4 °C; back to 21.1 °C in 29 minutes, at most 1.8 °C in a minute, the cooler off. The same three marks against it. One more start is owed on this build.
 - **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
 - **The cooler's own switch**, turned on before any temperature is set, now holds the sensor where it is (`263c71f`); it used to make for whatever the camera held.
 - Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-263c71f-core-7f2af4d/`, with `BUILD.txt`.
