@@ -119,7 +119,7 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 | S3 | **For another night (the owner, 28 December).** **Learned bolts**, going straight on in the same run as S4. Learn my mount, then half turns, left-right first (never learned yet) with **Dials** ticked and the printed dials; then up-down with **Dials** unticked, as those bolts have none. The number the dial really stopped at is what is entered. Then its turns by amount until it says both are good, and the bolts tightened | the bolts | The command judges it by Ekos's figures: both pairs learned in this run, each way; on each pair a turn by amount moved the mount by what the guide said, within a quarter, slack allowed for; at the end, after tightening, within 3' in all. Then S6 at once |
 | S3b | **What it learned, used again**: the next night the mount is set up, its ordinary polar alignment, `./ty ekosmount bolts` in the same build | the bolts | It has the mount and what it learned without being told, asks for no learning, and ends within 3' |
 | S3c | **Learned a second time**, on another night, `--learn --fresh`, from wherever the mount then is | the bolts | Both pairs again within a quarter of the first time. More than that is looked into before the software is blamed |
-| S7 | **Run 1 of 4 passed, 29 December, 21:16; runs 2 to 4 owed**, all on the version of 29 December, 19:00 ("Passed already" says where it stands). **True home**, four runs, each followed by `findhome`: "S7, run by run" below | none | as written there |
+| S7 | **Runs 1 and 2 of 4 passed, 29 December; runs 3 and 4 owed**, all on the version of 29 December, 19:00 ("Passed already" says where it stands). **True home**, four runs, each followed by `findhome`: "S7, run by run" below | none | as written there |
 | S8 | **Closed 28 December: all passed but the guiding figures** ("Passed already"), which are not repeated (the owner): the same knocks came as often with the older driver, and this change has no guiding code. **A real session** on the new software, about 30 minutes of the night's own work: GoTo, one sync, tracking, 15 minutes guided by PHD2 from apt (2.6.14, tried on its simulator only), park, connect again. Step 13 of C2's table | none | The figures in that step: each has its own limit |
 | S9 | **A refocus waits for the stars**, on a night of broken cloud: Ekos's own Capture taking the pictures (our `shoot.py` does not go through it), a refocus every 15 minutes, the option on. Needs A4 to A6 first. It takes the camera from the night's work, so it is for cloud too broken to image through | none | A refocus that falls due in cloud waits and is done when the stars are back, with the sequence never aborted for it; in clear sky none waits. The star counts and what the security camera saw are kept beside it |
 | S10 | **The night's imaging steps by Ekos's Scheduler**, once 1 to 3 of [the roadmap's order](../roadmap.md#handing-work-to-established-software) are switched, C9 has passed, and PHD2 is named as the guider in this rig's own KStars profile with Auto star on (it says internal now, and has no word on Auto star). It takes the camera and the mount from the night's work, so not on a night science needs | none | every target reached its good frames or its end; none started early or was parked for; cloud and a change of plan lost no frame; the mount kept every limit. Then our own part of each goes |
@@ -265,15 +265,6 @@ Slack moved True Home's own answers by up to about 0.03°. A tube that bends, an
 **Done, 19:44 to 19:51 UT the same night, and it does** (`cache/findhome/20261229-194431`): 12 of the 16 places, four lost to thin cloud (-1.5, -1, +3.5 and +4 h). RA +0.033° ± 0.013°, Dec +0.043° ± 0.008°, scatter 0.010°.
 Like for like, the same places from each `findhome` of the evening:
 
-**S7 on `app-dec`, 29 December.** A first try at run 1, 19:54 to 20:06 UT, was ended by rain with the four east places measured, home and the park position as they were (`home-runs/20261229-195420`); not counted.
-
-| Run | True Home | `findhome` after it | Counts |
-|---|---|---|---|
-| 1, as found, 21:02 to 21:16 UT (`home-runs/20261229-210205`) | -0.02° RA, +0.03° Dec, give or take 0.05°, from 7 places of 8, waiting for gaps in the cloud; set; 0.01° and 0.01° by its own check (4 of 4); parked | +0.038° ± 0.011° RA, +0.005° ± 0.007° Dec, scatter 0.012°, 15 places of 16 (all but +1 h), in two passes with home not set between, 21:16 to 21:27 (`20261229-212513`) | **Passed** |
-
-The first pass alone had 10 places, too few for `findhome` to accept its fit; it said +0.039° and +0.001°, the same. **To watch in runs 2 to 4:** `findhome` has put RA about +0.04° out after this run and +0.033° before it, where True Home
-says 0.01° and 0.02°. It is inside the limit and the two margins, but if it keeps its sign and size it is a steady difference between the two methods, and is to be said as one, not averaged away.
-
 | `findhome` | Places | Scatter | RA, all of them | without each side's first | within 3 h | 2 h and beyond |
 |---|---|---|---|---|---|---|
 | before, after run 1 | 12 | 0.033° | +0.047° | +0.132° | +0.121° | -0.060° |
@@ -282,6 +273,22 @@ says 0.01° and 0.02°. It is inside the limit and the two margins, but if it ke
 
 So the slack was the cause, in `findhome`. It measured the home that run 3 set with the old True Home, so it is no test of the new one: that is runs 1 to 4, begun after it.
 Each run starts from home, and `findhome` ends on the sky: `./ty mount home` between them.
+
+**S7 on `app-dec`, 29 December.** A first try at run 1, 19:54 to 20:06 UT, was ended by rain with the four east places measured, home and the park position as they were (`home-runs/20261229-195420`); not counted.
+
+| Run | True Home | `findhome` after it | Counts |
+|---|---|---|---|
+| 1, as found, 21:02 to 21:16 UT (`home-runs/20261229-210205`) | -0.02° RA, +0.03° Dec, give or take 0.05°, from 7 places of 8, waiting for gaps in the cloud; set; 0.01° and 0.01° by its own check (4 of 4); parked | +0.038° ± 0.011° RA, +0.005° ± 0.007° Dec, scatter 0.012°, 15 places of 16 (all but +1 h), in two passes with home not set between, 21:16 to 21:27 (`20261229-212513`) | **Passed** |
+| 2, home put out by +0.500° and +0.500° on purpose, 21:29 to 22:25 UT (`home-runs/20261229-212950`) | +0.50° RA, +0.50° Dec, give or take 0.06°, all 8 places; asked for: the put-out plus what `findhome` had left, +0.54° and +0.51°, within 0.1°. Set; 0.00° and 0.00° by its own check (4 of 4); parked | +0.026° ± 0.011° RA, -0.005° ± 0.006° Dec, scatter 0.010°, 14 places of 16 (cloud over +3.5 and +4 h), 22:25 to 22:32 (`20261229-222519`) | **Passed** |
+
+Run 1's first pass of `findhome` alone had 10 places, too few for it to accept its fit; it said +0.039° and +0.001°, the same. **To watch in runs 3 and 4:** `findhome` has put RA out by +0.033° before run 1, +0.038° after it and
++0.026° after run 2, three times the same way, where True Home's own check says 0.02° or less. It is inside the limit and the two margins, but it looks like a steady difference of about 0.03° between the two methods, and is to be said as one, not averaged away.
+True Home's own check uses the account of the mount it has just measured, so its 0.00° says home was set where it was measured to be, not that it is right to 0.00°. `findhome` has its own pictures and declination, but the same camera and the same way of working home out.
+
+**Cloud, waited out and gone on from: passed on the sky, 29 December, a result of its own** whatever the accuracy runs say. What it should do was written down on 28 December ("True home waits for the cloud", above: keep the places, look every two minutes, measure
+the rest when one solves). In run 2 it had three places when cloud came (first miss 21:31). From 21:37 it looked at the same missed place every 2.7 minutes, 15 times without a star; at 22:20 the sixteenth solved, and the other four places in the next
+minute and a half. It then worked home out from the three places before the cloud and the five after, set it, checked it and parked, with nobody touching it: 43 minutes of waiting in a run of 55. Run 1 had done the same over a shorter gap, one place left out. **Not shown:** the two-hour
+limit, cloud coming during the check after home is set, rain (the first try at run 1 was stopped by us for it), or another night. The times are from Ekos's own log, kept with the run.
 
 **28 December 2026, S7 so far, none counted.** Run 1 (04:44): home set, its own check lost to cloud; `findhome` after it, all eight places, left -0.01° ± 0.04° RA and
 -0.02° ± 0.03° Dec, so RA's margin is just over what is allowed. Run 2 twice void: at 05:22 True Home was started from its window while `--put-out` was moving the mount (it refused, home untouched);

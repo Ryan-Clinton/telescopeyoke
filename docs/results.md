@@ -709,3 +709,14 @@ not a detection says so, and why.
 - **Result:** star size (HFR) 28 at the start, 53 the wrong way, 3.5 within a minute of starting, 2.4 at the lowest, 2.7 at the end; our own check straight after, 3.76 against a usual 1.93. Polar: 6.1' out to 0.5' by its own reading; `polaralign` 0.3' and 0.3', then 1.5' sideways and 0.2' in height.
 - **Limits:** one person, one gusty night; the wind and the focus are not told apart, and whether the screen was looked at during the focus is not known. The two outside checks differ by 1.8' sideways. The voice first read the numbers in another language; mended since (`ee13780`), and the mended one has not been used at the telescope.
 - **Record:** [the test list](development/ekos-sky-test.md), "Passed already"; the films, [focus](https://youtu.be/vDUNKJdxB9c) and [polar](https://youtu.be/p2TGYgYq55w).
+
+## True home waits out the cloud: 29 December 2026
+
+- **Evidence:** real-sky operation, under cloud that came by itself.
+- **Question:** when cloud covers the sky part way through finding the mount's home, does the measurement go on afterwards from what it has, or is it lost?
+- **How:** True home in our own KStars (`0ef1d43`), the 150P on the EQ3 Pro; `./ty ekosmount home --put-out 0.5 0.5`, home put half a degree out on each axis first. What it should do about cloud was written down the day before.
+- **Result:** three of eight places measured, then cloud from 21:31 UT. It kept the three and from 21:37 looked at one missed place every 2.7 minutes, 15 times without a star. At 22:20 that place solved, and the other four
+  within a minute and a half. Home was then worked out from all eight, 0.50° and 0.50° out, set, checked and the mount parked at 22:25, with nobody touching it. `./ty mount findhome` straight after, 14 places of 16: +0.03° and -0.01° (±0.01° each).
+- **Limits:** one mount, one night; earlier that evening another run had waited out a shorter gap, one place of eight left out. Its limit of two hours was not reached, no cloud came during the check after home was set, and it does nothing about rain.
+  Two of the four runs planned to judge how accurate True home is were still to be done.
+- **Record:** [the test list](development/ekos-sky-test.md), "S7 on `app-dec`"; the run's record and Ekos's own log, private, with the night's logs.
