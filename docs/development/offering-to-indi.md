@@ -120,5 +120,5 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   Now, in `263c71f`, version 2.11, on `toupbase-true-at-connect`: the cooler off as the camera is opened, and started again only by a temperature being set, or where the sensor was already within
   3 °C of its target, held cold. 25 checks on the fake camera, 6 of them failing without it. Not yet on the real camera.
 - **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
-- **Seen and left**: the cooler's own switch turned on with no temperature asked for still starts towards what the camera holds.
-- Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate.sh` for the build the telescope runs, `candidate-9ccbca3/`, with `BUILD.txt`.
+- **The cooler's own switch**, turned on before any temperature is set, now holds the sensor where it is (`263c71f`); it used to make for whatever the camera held.
+- Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-263c71f-core-7f2af4d/`, with `BUILD.txt`.
