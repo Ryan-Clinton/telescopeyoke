@@ -395,6 +395,8 @@ def main():
     ap.add_argument("command", choices=("build", "flash", "setup", "status", "serve"))
     ap.add_argument("--port")
     ap.add_argument("--camera", action="store_true", help="serve: the camera's INDI driver too, for Ekos")
+    ap.add_argument("--stay", action="store_true", help="serve: with the kit indoors after a night, so the night's end "
+                    "leaves it running (it holds the cooler's watch)")
     args = ap.parse_args()
     if args.command == "build":
         build()
