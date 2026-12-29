@@ -169,8 +169,11 @@ KStars and from the other pieces (`~/kstars-dev/sky`).
 3. **An outside camera's word**: a reading that says clearing, clear or clouded, which can prepare a scheduler that is idle or waiting. Ekos's scheduler already waits out bad weather and resumes when it is good
    (KStars 07a1f4a), but through a shutdown that parks the mount. What it cannot do is prepare before the weather is good, and wait for cloud without parking.
    **Read in the source on 29 December (`34915ba`), not tried**: only an *alert* shuts down and parks. On a *warning* a running job goes on, and one that is due is not started (`shouldSchedulerSleep`, where the
-   shutdown it calls does nothing short of an alert). So cloud given as a warning may already wait without parking, with the second piece repeating the frames the cloud took, and nothing new to write. KStars has no
-   test of a warning. First to do: a job that is due while INDI's weather simulator says warning, then good: it should start by itself, the mount never parked. Only what fails there is written.
+   shutdown it calls does nothing short of an alert). So cloud given as a warning may already wait without parking, with the second piece repeating the frames the cloud took, and nothing new to write. KStars had no
+   test of a warning, so one was written (branch `weather-warning-test`, `1899cf153`). **It passed the same day, on the simulators**: with the weather a warning the Scheduler started nothing for a minute; once it was
+   good it brought the observatory up and captured, with the mount not parked; a second warning, for 20 seconds, did not stop the job. So nothing is written for this in KStars now. What is left of the piece: a job
+   that falls due in cloud later in the night, the mount already unparked (not tested); Ekos says the weather is a warning but not that a job waits for it; and our camera's cloud given through INDI's Weather
+   Watcher as a warning that never becomes an alert, first with a file of ours on the simulators. "Clearing", to prepare early, has no place there and is worth little here, as the camera is cold all night.
 
 INDI's Weather Watcher already reads a cloud figure from a file or the web, so the plain state may need no new driver. It has no place for an event or a direction: that is a question for INDI's developers.
 On this rig Ekos's weather control stays off, because it can park on an alert ([Roadmap](roadmap.md)). Nothing is offered or sent without the owner's go, and trials run on simulators, sealed from the live
