@@ -119,7 +119,7 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 | S3 | **For another night (the owner, 28 December).** **Learned bolts**, going straight on in the same run as S4. Learn my mount, then half turns, left-right first (never learned yet) with **Dials** ticked and the printed dials; then up-down with **Dials** unticked, as those bolts have none. The number the dial really stopped at is what is entered. Then its turns by amount until it says both are good, and the bolts tightened | the bolts | The command judges it by Ekos's figures: both pairs learned in this run, each way; on each pair a turn by amount moved the mount by what the guide said, within a quarter, slack allowed for; at the end, after tightening, within 3' in all. Then S6 at once |
 | S3b | **What it learned, used again**: the next night the mount is set up, its ordinary polar alignment, `./ty ekosmount bolts` in the same build | the bolts | It has the mount and what it learned without being told, asks for no learning, and ends within 3' |
 | S3c | **Learned a second time**, on another night, `--learn --fresh`, from wherever the mount then is | the bolts | Both pairs again within a quarter of the first time. More than that is looked into before the software is blamed |
-| S7 | **Begun 28 December, none counted yet** ("Passed already" says where it stands). **True home**, four runs, each followed by `findhome`: "S7, run by run" below | none | as written there |
+| S7 | **Begun 28 December, none counted yet; all four from the start on the version of 29 December, 19:00** ("Passed already" says where it stands). **True home**, four runs, each followed by `findhome`: "S7, run by run" below | none | as written there |
 | S8 | **Closed 28 December: all passed but the guiding figures** ("Passed already"), which are not repeated (the owner): the same knocks came as often with the older driver, and this change has no guiding code. **A real session** on the new software, about 30 minutes of the night's own work: GoTo, one sync, tracking, 15 minutes guided by PHD2 from apt (2.6.14, tried on its simulator only), park, connect again. Step 13 of C2's table | none | The figures in that step: each has its own limit |
 | S9 | **A refocus waits for the stars**, on a night of broken cloud: Ekos's own Capture taking the pictures (our `shoot.py` does not go through it), a refocus every 15 minutes, the option on. Needs A4 to A6 first. It takes the camera from the night's work, so it is for cloud too broken to image through | none | A refocus that falls due in cloud waits and is done when the stars are back, with the sequence never aborted for it; in clear sky none waits. The star counts and what the security camera saw are kept beside it |
 | S10 | **The night's imaging steps by Ekos's Scheduler**, once 1 to 3 of [the roadmap's order](../roadmap.md#handing-work-to-established-software) are switched, C9 has passed, and PHD2 is named as the guider in this rig's own KStars profile with Auto star on (it says internal now, and has no word on Auto star). It takes the camera and the mount from the night's work, so not on a night science needs | none | every target reached its good frames or its end; none started early or was parked for; cloud and a change of plan lost no frame; the mount kept every limit. Then our own part of each goes |
@@ -133,12 +133,12 @@ the same from run to run (readings repeat to about 0.02°), so the margin is the
 
 | Run | Command | It passes when |
 |---|---|---|
-| 1, as found | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --when-clear`: waits for stars, then starts by itself. The owner has already started it from its window twice, so none of the four needs them | "Done", parked, and `findhome` as below |
-| 2 | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --put-out 0.5 0.5` | also: before setting, it found the put-out within 0.1° on each axis |
-| 3 | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --put-out -0.5 -0.5` | the same |
-| 4, measure only | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
+| 1, as found | `KSTARS_APP=~/kstars-dev/app-dec ./ty ekosmount home --when-clear`: waits for stars, then starts by itself. The owner has already started it from its window twice, so none of the four needs them | "Done", parked, and `findhome` as below |
+| 2 | `KSTARS_APP=~/kstars-dev/app-dec ./ty ekosmount home --put-out 0.5 0.5` | also: before setting, it found the put-out within 0.1° on each axis |
+| 3 | `KSTARS_APP=~/kstars-dev/app-dec ./ty ekosmount home --put-out -0.5 -0.5` | the same |
+| 4, measure only | `KSTARS_APP=~/kstars-dev/app-dec ./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
 
-- **Which KStars.** All four runs are by command, on `app-next`: `ours` at **`2267648`**, built 28 December, 23:37, with the True home of the branch to be
+- **Which KStars.** From 29 December, 19:00: `ours` at **`0ef1d43`**, in **`app-dec`**, for all four, from run 1 again. Until then `app-next`: `ours` at `2267648`, built 28 December, 23:37, with the True home of the branch to be
   sent (`c46f5b6`). `app-home-next` is an older build of that branch, from before it waited for cloud, and is not used for these runs; nor is the `ours` of
   27 December (`e8de776`). How it came to this is in the notes that follow. `app`, which the telescope runs, is left alone.
 - **28 December, 22:00, the first try under the sky, on `e0cbff5`: ended by a fault of its own**, home as it was. Three places measured (hour angle
@@ -161,6 +161,8 @@ the same from run to run (readings repeat to about 0.02°), so the margin is the
   ends before home is right again is followed by one without `--put-out`.
 - **`findhome` counts only** as a whole one (not `--check`, which borrows the earlier fit), its fit accepted, every place solved
   after home was set. Places kept from one broken off before are dropped as home is set.
+- **Where 0.05° comes from**: nowhere but this plan, written down on 27 December without a reason. What home is used for needs less: `findhome` calls 0.1° right (`mount.HOME_RIGHT`), a real run passes its own check at 0.15°, and a
+  plate solve takes off what is left at the first target. It stays for these four runs, as it was set before them, and the mended check should be able to judge it (± 0.01 to 0.02° on the pretend board). It is a test of the measuring, not what a user needs, and the request to KStars says what was measured, not that figure.
 - **Two figures, never one**: what `findhome` measured, and its margin. It passes at 0.05° or less measured on each axis with a margin
   of 0.03° or less, and is reported as "0.04° ± 0.03°". "Within 0.05°" is claimed only where the two together are under it. A larger margin makes it
   inconclusive, and `findhome` is run again. Its pictures are its own, but it fits the same five errors as True Home, so a
@@ -253,7 +255,12 @@ traded against the polar error in the fit. Fitted together, True Home's four che
 **It is slack in Dec** (found the same evening from the saved readings, by the EQMod session, and checked another way): both programs take the Dec error off the next aim, so
 Dec creeps back from place to place (50.34° to 50.23° in run 1's `findhome`) and the tube follows late. The hour angle readings alone, which Dec slack hardly touches, put RA home at 0.02° ± 0.01° after
 both runs, scattered by 0.009°. The limit stays as it is, and these are readings worked out afterwards, so neither run is counted. `findhome` at True Home's own places would settle nothing, as both share the fault:
-each has to come to every place from the same side in Dec, and S7's runs are done after that. Each run starts from home, and `findhome` ends on the sky: `./ty mount home` between them.
+each has to come to every place from the same side in Dec, and S7's runs are done after that.
+**Mended the same evening, neither tried on the sky yet**: `findhome` at `e58185ed`, True Home on `ours` at `0ef1d43` (the branch to be sent: `b0a74fa`; 110 tests, 41 safeguards each caught by one).
+What shows it is slack: with 0.09° of it in the account (0.067 to 0.091° measured on 13 December; the readings themselves ask for 0.10 to 0.12°) `findhome`'s scatter falls from 0.032° to 0.014° after both runs, and the polar
+error comes out at 0.43 to 0.46° from all seven sets of places, True Home's among them, where it was 0.31 to 0.49°. On the pretend motor board with that slack put in and home 0.030° out in RA, the old `findhome` said 0.016 to 0.072° by the places used and the new one 0.030 to 0.035°.
+Slack moved True Home's own answers by up to about 0.03°. A tube that bends, and refraction, fitted in its place, left RA where it was. What stays: home in Dec is itself only as definite as that slack.
+**First under the sky, before any run**: the new `findhome` at the same sixteen places at Dec 50°. Said beforehand: scatter 0.02° or less, and RA within 0.02° with and without the first place of each side (it moved by 0.05 to 0.06°). If not, slack is not the whole of it and S7 waits. Each run starts from home, and `findhome` ends on the sky: `./ty mount home` between them.
 
 **28 December 2026, S7 so far, none counted.** Run 1 (04:44): home set, its own check lost to cloud; `findhome` after it, all eight places, left -0.01° ± 0.04° RA and
 -0.02° ± 0.03° Dec, so RA's margin is just over what is allowed. Run 2 twice void: at 05:22 True Home was started from its window while `--put-out` was moving the mount (it refused, home untouched);
