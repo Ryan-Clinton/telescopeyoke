@@ -118,7 +118,10 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   fell from 21.2 to 13.2 °C, 7 °C below a set point the camera had read back as taken (`cache/jobs/20261229-035440-keeper-clear-794ef8`). So the control did not show that the fault was the
   driver's alone, and the starts at 02:22 and 02:26 may have been this. That a target given while it is already on is not followed is likely, not shown.
   Now, in `263c71f`, version 2.11, on `toupbase-true-at-connect`: the cooler off as the camera is opened, and started again only by a temperature being set, or where the sensor was already within
-  3 °C of its target, held cold. 25 checks on the fake camera, 6 of them failing without it. Not yet on the real camera.
+  3 °C of its target, held cold. 25 checks on the fake camera, 6 of them failing without it.
+  **On the real camera**, once each after a power cut: left alone, power 0 for 15 s and the switch told as off (`cooler-at-connect-20261229-263c71f.txt`); given a target at 2 s, 1 °C below the sensor, at
+  most 0.4 °C below it in 60 s with the cooler at 5% at most (`cooler-asked-at-once-20261229-263c71f.txt`). So it needs no rest before it starts; `altair.py`, which switches off later, does.
+  Most likely what counts is that the camera's own cooling never gets going, which is not shown. The first of three full cold starts began at 04:14.
 - **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
 - **The cooler's own switch**, turned on before any temperature is set, now holds the sensor where it is (`263c71f`); it used to make for whatever the camera held.
 - Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-263c71f-core-7f2af4d/`, with `BUILD.txt`.
