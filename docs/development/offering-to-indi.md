@@ -113,8 +113,12 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
 - **Two things told wrongly as it connects**, on the real camera (`cache/indicam/first-readings-20261229.txt`): 0 °C for about a second, which the library gives as the camera opens and the driver
   published as a reading; and the cooler's switch as ON, which was written in the driver and never asked of the camera. Both mended in `e2e79fd`, version 2.10, on `toupbase-true-at-connect`
   (18 checks on the fake camera; 3 of them fail without it). On the real camera the first reading was then a real 22.6 °C, once.
-- **Open: the camera says its cooler is on after a power cut**, at 0% power, and the gentle start runs only where it says off. Our own watch turns it off at each connect, which hid this. Whether it really
-  cools towards its own 10 °C by then is looked at next; the three starts that count are on the build with that answer.
-- **What caused the plunges of 20 December** is likely, not shown: the cooler chasing 10 °C. The old driver is not run cold to find out.
+- **The camera cools by itself after a power cut** (03:50, `cache/indicam/cooler-at-connect-20261229.txt`): opened by the driver with nothing asked of it, its cooler was on and at 21% two seconds
+  later, the sensor at 18.2 °C. It makes for its own 10 °C from the moment it is opened. `altair.py` is caught by it too: at 03:54, with the same commands as the gentle control of 02:30, the sensor
+  fell from 21.2 to 13.2 °C, 7 °C below a set point the camera had read back as taken (`cache/jobs/20261229-035440-keeper-clear-794ef8`). So the control did not show that the fault was the
+  driver's alone, and the starts at 02:22 and 02:26 may have been this. That a target given while it is already on is not followed is likely, not shown.
+  Now, in `263c71f`, version 2.11, on `toupbase-true-at-connect`: the cooler off as the camera is opened, and started again only by a temperature being set, or where the sensor was already within
+  3 °C of its target, held cold. 25 checks on the fake camera, 6 of them failing without it. Not yet on the real camera.
+- **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
 - **Seen and left**: the cooler's own switch turned on with no temperature asked for still starts towards what the camera holds.
 - Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate.sh` for the build the telescope runs, `candidate-9ccbca3/`, with `BUILD.txt`.
