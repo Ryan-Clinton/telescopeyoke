@@ -261,7 +261,18 @@ and left the same. That mount has no slack in it, so this shows nothing was brok
 What shows it is slack: with 0.09° of it in the account (0.067 to 0.091° measured on 13 December; the readings themselves ask for 0.10 to 0.12°) `findhome`'s scatter falls from 0.032° to 0.014° after both runs, and the polar
 error comes out at 0.43 to 0.46° from all seven sets of places, True Home's among them, where it was 0.31 to 0.49°. On the pretend motor board with that slack put in and home 0.030° out in RA, the old `findhome` said 0.016 to 0.072° by the places used and the new one 0.030 to 0.035°.
 Slack moved True Home's own answers by up to about 0.03°. A tube that bends, and refraction, fitted in its place, left RA where it was. What stays: home in Dec is itself only as definite as that slack.
-**First under the sky, before any run**: the new `findhome` at the same sixteen places at Dec 50°. Said beforehand: scatter 0.02° or less, and RA within 0.02° with and without the first place of each side (it moved by 0.05 to 0.06°). If not, slack is not the whole of it and S7 waits. Each run starts from home, and `findhome` ends on the sky: `./ty mount home` between them.
+**First under the sky, before any run**: the new `findhome` at the same sixteen places at Dec 50°. Said beforehand: scatter 0.02° or less, and RA within 0.02° with and without the first place of each side (it moved by 0.05 to 0.06°). If not, slack is not the whole of it and S7 waits. 
+**Done, 19:44 to 19:51 UT the same night, and it does** (`cache/findhome/20261229-194431`): 12 of the 16 places, four lost to thin cloud (-1.5, -1, +3.5 and +4 h). RA +0.033° ± 0.013°, Dec +0.043° ± 0.008°, scatter 0.010°.
+Like for like, the same places from each `findhome` of the evening:
+
+| `findhome` | Places | Scatter | RA, all of them | without each side's first | within 3 h | 2 h and beyond |
+|---|---|---|---|---|---|---|
+| before, after run 1 | 12 | 0.033° | +0.047° | +0.132° | +0.121° | -0.060° |
+| before, after run 2 | 10 | 0.034° | +0.050° | +0.131° | +0.116° | -0.041° |
+| **mended** | 12 | 0.010° | +0.033° | +0.033° | +0.045° | +0.023° |
+
+So the slack was the cause, in `findhome`. It measured the home that run 3 set with the old True Home, so it is no test of the new one: that is runs 1 to 4, begun after it.
+Each run starts from home, and `findhome` ends on the sky: `./ty mount home` between them.
 
 **28 December 2026, S7 so far, none counted.** Run 1 (04:44): home set, its own check lost to cloud; `findhome` after it, all eight places, left -0.01° ± 0.04° RA and
 -0.02° ± 0.03° Dec, so RA's margin is just over what is allowed. Run 2 twice void: at 05:22 True Home was started from its window while `--put-out` was moving the mount (it refused, home untouched);
