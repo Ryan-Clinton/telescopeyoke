@@ -468,9 +468,6 @@ def bench(args):
     import sxwheel
     if keeper.running():
         raise Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./ty keeper stop --session-goes-on first")
-    if not indicam.watched():
-        raise Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not up and watching its cooler: "
-                                              "./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
     if ekos.running():
         raise Refusal("CAMERA_NOT_CONNECTED", "KStars is open: close it first")
     names = sxwheel.names()
@@ -485,7 +482,14 @@ def bench(args):
             def say(line):
                 indicam.clocked(line)
                 job.reading(str(line))
-            return run(Rig(REAL, args.target, say), here() / "kstars-home", names, args, say)
+            rig = Rig(REAL, args.target, say)
+            # The service watches a cooler only once the camera is connected, so it is asked after that (29 December 2026).
+            if not indicam.watched():
+                rig.client.set(rig.cam, "CCD_COOLER", COOLER_OFF="On")
+                rig.client.close()
+                raise Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not watching its cooler: "
+                                                      "./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
+            return run(rig, here() / "kstars-home", names, args, say)
     finally:
         mine.release()
 

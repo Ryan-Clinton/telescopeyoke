@@ -8,6 +8,7 @@ night (the owner, 28 December 2026: a test had been filmed with the sound left o
     ./ty seccam lights on|off|night|lock|unlock    night: night vision, no spotlight. Read back; locked, they stay off (imaging)
     ./ty seccam record NAME [--minutes N]    films with sound: ./ty bg film --kind service -- ./ty seccam record NAME
     ./ty seccam card [--test]           what its memory card holds; --test records to it for 40 s and looks for the film
+    ./ty seccam card --fetch            the newest day's films copied off it
     ./ty seccam focus [PLACE]           the lens held there (30, the scope from where the camera stands), not hunting in the dark
     ./ty seccam restart                 after its card is changed: it looks for one only as it starts
 
@@ -177,6 +178,35 @@ def fetch(cam, name):
     return path
 
 
+def fetch_day(cam):
+    """Every film of the newest day on the card copied off it, those already here left alone. True when all of them are here, whole."""
+    now = datetime.now()
+
+    def search(day):
+        ends = [{"year": now.year, "mon": now.month, "day": day, "hour": h, "min": m, "sec": m} for h, m in ((0, 0), (23, 59))]
+        return cam._call("Search", {"Search": {"channel": 0, "onlyStatus": 0, "streamType": "main", "StartTime": ends[0],
+                                               "EndTime": ends[1]}})["value"].get("SearchResult", {})
+    days = [k + 1 for s in search(now.day).get("Status", []) for k, on in enumerate(s["table"]) if on == "1"]
+    files = search(days[-1]).get("File", []) if days else []
+    missed = 0
+    for n, f in enumerate(files, 1):
+        path = config.DATA / "gearcam" / "card" / f["name"].replace("/", "_")
+        if not (path.exists() and path.stat().st_size == int(f["size"])):
+            try:
+                path = fetch(cam, f["name"])
+            except OSError as e:
+                say(f"{n} of {len(files)}: {path.name} did not come: {cam.safe(e)}")
+                missed += 1
+                continue
+            if path.stat().st_size != int(f["size"]):
+                missed += 1
+                say(f"{n} of {len(files)}: {path.name} came short: {path.stat().st_size} of {f['size']} bytes")
+                continue
+        say(f"{n} of {len(files)}: {path.name}, {int(f['size']) / 1e6:.0f} MB")
+    say(f"{len(files) - missed} of {len(files)} films in {config.DATA / 'gearcam' / 'card'}")
+    return bool(files) and not missed
+
+
 def card_test(cam, secs=40):
     """Has the camera record to its card for `secs`, puts its settings back, and looks for the film. True when it is there."""
     if not any(d.get("mount") and d.get("format") for d in cam._call("GetHddInfo", {})["value"]["HddInfo"]):
@@ -333,6 +363,7 @@ def main(argv=None):
         sub.add_parser(name)
     sub.add_parser("card").add_argument("--test", action="store_true", help="record to it for 40 s and look for the film")
     sub.choices["card"].add_argument("--format", action="store_true", help="ERASE it, on the owner's word only; then --test")
+    sub.choices["card"].add_argument("--fetch", action="store_true", help="copy the newest day's films off it, to gearcam/card/")
     sub.add_parser("point").add_argument("where", help="a framing's name, or enough of it")
     sub.add_parser("lights").add_argument("to", choices=("on", "off", "night", "lock", "unlock"))
     r = sub.add_parser("record")
@@ -359,6 +390,8 @@ def main(argv=None):
     with reolink.Camera() as cam:
         if args.cmd == "look":
             say(str(picture(cam)))
+        elif args.cmd == "card" and args.fetch:
+            return 0 if fetch_day(cam) else 1
         elif args.cmd == "card" and (args.test or args.format):
             if args.format and not card_format(cam):
                 return 1
