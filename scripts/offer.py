@@ -5,7 +5,10 @@
     ./ty offer new NAME --kind words --to OWNER/REPO --title "..." --body FILE     an issue, a comment, a listing
     ./ty offer matrix NAME [--fill < answers.json]     the project's checklist, each line to be answered with its evidence
     ./ty offer proof NAME tests --says "..." FILE...   also: rules, without, hardware, video, review
+    ./ty offer proof NAME hardware --says "..." --person "what the owner typed of what they saw or heard" FILE     or --no-person "their rule"
     ./ty offer proof NAME hardware --not-needed "why"
+    ./ty offer test NAME --proves "..." --person "what they have to see or hear" --collect "..." [--film] --build FILE...
+                                           what a test on the real kit has to bring back, settled before it is run; alone: what is settled
     ./ty offer proof NAME dependencies --on indilib/indi@COMMIT --says "still at fault there without ours" FILE
     ./ty offer others NAME                 their requests, open or merged of late, that touch the same files
     ./ty offer others NAME --answer 1458 --says "what it covers, what of ours is left, how it is credited"
@@ -24,6 +27,9 @@ rest to the change itself (git's patch-id, which a rebase alone does not alter).
 Change the code and they lapse. It checks that evidence is there, belongs to
 this code and was answered line by line. Whether it is true, it cannot know.
 
+A test that moves the mount asks `may_test` first (hometest.py): it does not start
+until what it must bring back is settled and the person it needs has said go.
+
 guard.py refuses the direct ways of sending. The records are in cache/offers/
 (ignored by git); owner.json there names the owner's own accounts and turns the
 gate on.
@@ -36,6 +42,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -57,6 +64,8 @@ MAY_BE_WAIVED = ("dependencies", "hardware", "video", "rules")
 ANSWERS = ("met", "not applicable", "excepted")
 OUTCOMES = ("sent", "changes asked", "merged", "released", "declined", "withdrawn")
 WINDOW = datetime.timedelta(minutes=30)
+SITTING = datetime.timedelta(hours=1)       # how long the owner's go for a test on the kit holds
+BEFORE = datetime.timedelta(days=30)        # what they saw or heard may have been said before the offer was begun
 KDE = ("education/kstars", "documentation/kstars-docs-kde-org")
 LATELY = datetime.timedelta(days=90)        # a merged or closed request older than this is in the history, which `moved` reads
 LOOK = {"open": 60, "merged": 40, "closed": 20}     # requests read of each, the newest first; GitHub fails on 100 at once
@@ -164,6 +173,9 @@ def typed(line):
         d = json.loads(line)
     except ValueError:
         return None
+    late = d.get("attachment") or {}
+    if d.get("type") == "attachment" and late.get("type") == "queued_command":      # typed while the session was at work
+        d = {**late, "type": "user", "message": {"content": late.get("prompt")}}
     kind = (d.get("origin") or {}).get("kind")
     if d.get("type") != "user" or kind not in ("human", "peer"):
         return None
@@ -189,12 +201,109 @@ def spoken(words, since):
             continue
         with open(path, encoding="utf-8", errors="replace") as f:
             for line in f:
-                said = typed(line) if '"user"' in line else None
+                said = typed(line) if '"human"' in line or '"peer"' in line else None
                 if said and re.search(rf"(?<!\w){re.escape(want)}(?!\w)", said[0].lower()) and \
                         said[2] and datetime.datetime.fromisoformat(said[2]) >= datetime.datetime.fromisoformat(since) and \
                         (not found or said[2] > found["at"]):
                     found = {"message": said[0], "relayed": said[1], "at": said[2], "session": path.stem}
     return found
+
+
+def told_us(words, since):
+    """`spoken`, for what they say of a test: words out of a question are neither a go nor what they saw."""
+    said = spoken(words, since)
+    if not said:
+        raise Refused(f"those words are in nothing the owner has typed on this computer since {since[:16]}")
+    after = said["message"].lower().split(" ".join(words.split()).lower(), 1)[1]
+    if re.match(r"[^.!?]*\?", words[-1] + after):
+        raise Refused(f"that is a question of theirs: {said['message'][:300]!r}\nAnswer it from what the test has to bring back "
+                      "(./ty offer test NAME) before anything runs; it is not a go, nor what they saw")
+    return said
+
+
+# A test on the real kit, before it is run -----------------------------------
+
+def brief(test):
+    """What was settled, as whoever runs it has to know it and to tell the owner."""
+    who = f"A PERSON HAS TO: {test['person']}\n  Without one the run can't be offered, whatever its figures. An offer of theirs to be there, or to set up a camera, is taken." \
+        if "person" in test else f"no person needed: {test['no_person']}"
+    return "\n  ".join([f"it has to show: {test['proves']}", who, f"to bring back: {test['collect']}", "filmed" if test["film"] else "no film",
+                        *(f"build: {f} (sha256 {s[:12]})" for f, s in test["builds"].items())])
+
+
+def lapsed(offer):
+    """Why a test on the kit may not be run as it was settled; [] when it may."""
+    test = offer.get("test")
+    if not test:
+        return [f"what it has to bring back is not settled: ./ty offer test {offer['name']} --proves ... --person ... --collect ... --build ..."]
+    bad = []
+    if test["change"] != patch(offer, head(offer)):
+        bad.append("the change is another since the test was settled")
+    there = [r for r in RULES if git(offer, "ls-tree", "--name-only", base(offer), "--", r)]
+    if there and git(offer, "diff", "--name-only", test["rules"], base(offer), "--", *there):
+        bad.append("the project has changed its own rules since")
+    bad += [f"not the build that was settled: {f}" for f, s in test["builds"].items() if not Path(f).is_file() or sha(f) != s]
+    return bad + ([f"settle it again, and say to the owner what is different: ./ty offer test {offer['name']} ..."] if bad else [])
+
+
+def filming():
+    """Whether a camera of ours is recording now: a take may be begun before the test and hold two runs."""
+    return any(time.time() - f.stat().st_mtime < 20 for f in (config.DATA / "gearcam").glob("*/original*.mkv"))
+
+
+def may_test(name, words, driver, film, shot=None):
+    """Asked by a test before it moves the real mount for an offer. What is to be kept with its figures; Refused, with why, when it may not run."""
+    offer = load(name)
+    bad = lapsed(offer)
+    if bad:
+        raise Refused("\n  - ".join(["not started:", *bad]))
+    test = offer["test"]
+    if str(Path(driver).expanduser().resolve()) not in test["builds"]:
+        bad.append(f"the mount is served by {driver}, which is none of the builds settled")
+    if test["film"]:
+        if not film and not filming():
+            bad.append("it was to be filmed, and nothing is recording: --film NAME, or start the recording first")
+        if not shot or not Path(shot).is_file() or time.time() - Path(shot).stat().st_mtime > SITTING.total_seconds():
+            bad.append("what the camera sees has not been looked at: --shot PICTURE, taken from it within the hour; look at the framing, the colour and the light yourself")
+    said = None
+    if "person" in test:
+        try:
+            if not words:
+                raise Refused("the owner has not said they are there: --go \"their words\", once they have been told what is below")
+            said = told_us(words, max(test["at"], (now() - SITTING).isoformat(timespec="seconds")))
+        except Refused as problem:
+            bad.append(str(problem))
+    if bad:
+        raise Refused("\n  - ".join(["not started:", *bad]) + "\n  " + brief(test))
+    return {"offer": name, "settled": test["at"], **({"go": said} if said else {"no_person": test["no_person"]}),
+            **({"shot": str(Path(shot).resolve())} if test["film"] else {})}
+
+
+def running(driver):
+    """Whether that very file is a program running now: the setting may have been changed since the mount was served."""
+    want = str(Path(driver).expanduser().resolve())
+    for exe in Path("/proc").glob("[0-9]*/exe"):
+        try:
+            if str(exe.readlink()) == want:
+                return True
+        except OSError:         # gone meanwhile, or another user's
+            pass
+    return False
+
+
+def for_what(name, words, not_for_offer, driver, film, shot=None):
+    """What a run on the real mount is for, kept with its figures. Every run says so where anything is offered to other projects
+    (a fresh checkout has no such folder): one that is not for an offer goes at once, and never counts for one."""
+    if not (BOOK / "owner.json").exists():
+        return {}
+    if bool(name) == bool(not_for_offer):
+        raise Refused("not started: is this run for something offered to another project? --offer NAME --go \"the owner's words\", or "
+                      "--not-for-offer \"why\", which starts at once, needs nobody, and can never be given as proof")
+    if not_for_offer:
+        return {"not_for_offer": not_for_offer}
+    if not running(driver):
+        raise Refused(f"not started: {driver} is what config.toml names, and it is not running: serve the mount again")
+    return may_test(name, words, driver, film, shot)
 
 
 # The check ------------------------------------------------------------------
@@ -241,6 +350,8 @@ def problems(offer, go=True):
             bad.append(f"tests: they ran on {p['commit'][:9]}, and the branch is now {commit[:9]}")
         elif name != "tests" and p["change"] != change:
             bad.append(f"{name}: the code has changed since")
+        if name == "hardware" and not any(k in p for k in ("person", "no_person", "not_needed")):
+            bad.append("hardware: nobody is said to have seen or heard it, nor why their rules don't ask for it")
         if name == "review" and p["text"] != sha(body):
             bad.append("review: the text to send has changed since")
     if go:
@@ -477,6 +588,16 @@ def main():
     p.add_argument("--differs", help="how that commit differs, and why it still counts")
     p.add_argument("--on", action="append", metavar="OWNER/REPO@COMMIT", help="dependencies: what it builds on, and the commit of it the fault was tried on")
     p.add_argument("--not-needed", metavar="WHY")
+    p.add_argument("--person", metavar="WORDS", help="hardware: what the owner typed of what they saw or heard")
+    p.add_argument("--no-person", metavar="RULE", help="hardware: the project's own rule by which no person is needed")
+    p = sub.add_parser("test", help="what a test on the real kit has to bring back, before it is run")
+    p.add_argument("name")
+    p.add_argument("--proves")
+    p.add_argument("--person", metavar="WHAT", help="what a person has to see or hear")
+    p.add_argument("--no-person", metavar="RULE", help="the project's own rule by which none is needed")
+    p.add_argument("--collect", help="the figures, sound, film and logs it has to bring back, and how each is taken")
+    p.add_argument("--film", action="store_true", help="it is not started unless it is filmed, and the camera's picture was looked at first")
+    p.add_argument("--build", action="append", metavar="FILE", help="each driver it is run with, theirs and ours")
     p = sub.add_parser("others", help="their requests on the same files")
     p.add_argument("name")
     p.add_argument("--answer", metavar="NUMBER")
@@ -563,6 +684,24 @@ def run(a, command):
             ready[x["key"]] = {"answer": x["answer"], "says": x["says"], "evidence": files}
         keep(a.name, lambda o: o.setdefault("matrix", {}).update(ready))
         return f"{len(ready)} answers kept"
+    if a.do == "test":
+        if offer["kind"] != "code":
+            raise Refused("only code is tried on the kit")
+        given = (a.proves, a.person, a.no_person, a.collect, a.build)
+        if any(given):
+            if not (a.proves and a.collect and a.build) or bool(a.person) == bool(a.no_person):
+                raise Refused("--proves, --collect, --build, and one of --person and --no-person")
+            builds = {str(Path(f).expanduser().resolve()): f for f in a.build}
+            if missing := [f for f in builds if not Path(f).is_file()]:
+                raise Refused(f"no such build: {missing[0]}")
+            test = {"at": stamp(), "change": patch(offer, head(offer)), "rules": git(offer, "rev-parse", base(offer)), "proves": a.proves, "collect": a.collect,
+                    "film": a.film, "builds": {f: sha(f) for f in builds}, **({"person": a.person} if a.person else {"no_person": a.no_person})}
+            offer = keep(a.name, lambda o: o.update(test=test)) or load(a.name)
+        bad = lapsed(offer)
+        said = f"{a.name}, on the real kit:\n  {brief(offer['test'])}" if offer.get("test") else ""
+        if bad:
+            raise Refused("\n  - ".join([said or a.name, *bad]))
+        return said + "\nTell the owner all of this before asking for their go."
     if a.do == "proof":
         if offer["kind"] == "words":
             raise Refused("words need the owner's go and nothing else")
@@ -577,6 +716,15 @@ def run(a, command):
             raise Refused("--says what it showed, and the files or addresses that show it")
         else:
             proof.update(says=a.says, evidence=evidence(a.evidence))
+            if a.what == "hardware":
+                if bool(a.person) == bool(a.no_person):
+                    raise Refused("--person \"what the owner typed of what they saw or heard\", or --no-person \"the project's rule by which none is needed\"")
+                for e in proof["evidence"]:
+                    log = records.read(Path(e["file"])) if e.get("file", "").endswith(".json") else None
+                    if isinstance(log, dict) and "not_for_offer" in log.get("for", {}):
+                        raise Refused(f"{e['file']} was run as not for an offer")
+                early = (datetime.datetime.fromisoformat(offer["made"]) - BEFORE).isoformat(timespec="seconds")
+                proof.update({"person": told_us(a.person, early)} if a.person else {"no_person": a.no_person})
         if a.what == "review":
             if not a.by:
                 raise Refused("--by whom: never the session that wrote the change")

@@ -228,6 +228,7 @@ a motor's creep rate. `mount.py stop` is always allowed.
   not reworked for them at the end: `docs/development/offering-to-kstars.md`, `offering-to-indi.md`. Evidence still
   owed holds up offering it and what may be claimed for it, never writing it. It goes out only through `./ty offer`
   (`docs/development/offering-upstream.md`): the checklist, evidence for that very code, a second reader and the owner's go.
+  What a test on the kit for it has to bring back, a person seeing or hearing it included, is settled before it is run (`./ty offer test NAME`).
   Loosening that takes the owner's word.
 - **Small and specific.** Automation for ordinary SynScan gear, not a general
   observatory suite.

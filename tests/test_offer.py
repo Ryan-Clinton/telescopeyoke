@@ -88,7 +88,8 @@ def prove(world, run, without=()):
         assert run("matrix", "fix", "--fill", given=json.dumps(lines))[0] == 0
     for what in offer.PROOFS:
         if what not in without:
-            code, out = run("proof", "fix", what, log, "--says", "seen", *{"review": ["--by", "a checker"], "dependencies": ["--on", "them/core@abcdef1"]}.get(what, []))
+            code, out = run("proof", "fix", what, log, "--says", "seen", *{"review": ["--by", "a checker"], "dependencies": ["--on", "them/core@abcdef1"],
+                                                                                 "hardware": ["--no-person", "their rule 5"]}.get(what, []))
             assert code == 0, out
 
 
@@ -167,6 +168,102 @@ def test_whose_words_count(world):
     say(world, 'Owner says: "yes, go for it"', kind="peer")
     found = offer.spoken("go for it", since)
     assert found["relayed"] is True and found["message"] == "yes, go for it"
+
+
+# What the owner typed on 29 December 2026 before a test that INDI wants a person at, both while the session was at work. It ran without them.
+OFFERED = "do you want the scope unbagged and the camera set up again?"
+ASKED = "you are not making sense why do i have to go look at a bagged scope? whats that going to prove?"
+
+
+def late(world, text):
+    """As a message typed while the session is at work is kept."""
+    at = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=2)).isoformat()
+    with open(world / "said" / "p" / "s.jsonl", "a") as f:
+        f.write(json.dumps({"type": "attachment", "timestamp": at, "attachment": {
+            "type": "queued_command", "prompt": text, "origin": {"kind": "human"}, "timestamp": at}}) + "\n")
+
+
+@pytest.fixture
+def kit(world, run, monkeypatch):
+    for name in ("theirs-driver", "ours-driver"):
+        (world / name).write_text(name)
+    monkeypatch.setattr(offer, "running", lambda driver: True)
+
+    def settle(*more):
+        return run("test", "fix", "--proves", "RA stays stopped", "--collect", "counts, and a phone's sound at the motor",
+                   "--build", world / "theirs-driver", "--build", world / "ours-driver", *(more or ("--person", "hear RA start again, and not")))
+
+    def start(words=None, driver="ours-driver", film=None, name="fix", why=None, shot=world / "log.txt"):
+        return offer.for_what(name, words, why, world / driver, film, shot)
+    return settle, start
+
+
+def test_the_test_nobody_was_at_does_not_start(world, run, kit):
+    settle, start = kit
+    with pytest.raises(offer.Refused, match="not settled"):         # handed over in words alone, as it was
+        start("go")
+    code, out = settle()
+    assert code == 0 and "A PERSON HAS TO: hear RA start again" in out and "can't be offered" in out
+    with pytest.raises(offer.Refused, match="has not said they are there(.|\n)*A PERSON HAS TO"):
+        start()                                                     # how it was run
+    late(world, OFFERED)
+    late(world, ASKED)
+    for words in ("do you want the scope unbagged", "go look at a bagged scope", "go"):
+        with pytest.raises(offer.Refused, match="a question of theirs"):
+            start(words)
+    late(world, "go, im beside it")
+    assert start("go, im beside it")["go"]["message"] == "go, im beside it"
+
+
+def test_a_run_for_no_offer_starts_and_never_counts(world, run, kit):
+    _, start = kit
+    with pytest.raises(offer.Refused, match="is this run for something offered"):
+        start(name=None)
+    log = world / "log.json"
+    log.write_text(json.dumps({"for": start(name=None, why="our own figures")}))
+    code, out = run("proof", "fix", "hardware", log, "--says", "0 counts", "--no-person", "their rule 5")
+    assert code == 1 and "not for an offer" in out
+    (offer.BOOK / "owner.json").unlink()                            # a fresh checkout is asked nothing
+    assert start(name=None) == {}
+
+
+def test_what_changes_after_it_was_settled_stops_it(world, run, kit, monkeypatch):
+    settle, start = kit
+    say(world, "go now")
+    settle("--no-person", "their rule 5")
+    assert start()["no_person"] == "their rule 5"
+    settle("--person", "watch it", "--film")
+    late(world, "go again")
+    monkeypatch.setattr(offer, "filming", lambda: False)
+    with pytest.raises(offer.Refused, match="nothing is recording"):
+        start("go again")
+    with pytest.raises(offer.Refused, match="has not been looked at"):          # the repeat of 29 December, begun on boxes in black and white
+        start("go again", film="x", shot=None)
+    assert start("go again", film="x")
+    (world / "other").write_text("other")
+    with pytest.raises(offer.Refused, match="none of the builds"):
+        start("go again", film="x", driver="other")
+    offer.keep("fix", lambda o: o["test"].update(at="2099-01-01T00:00:00+00:00"))      # settled again after their go
+    with pytest.raises(offer.Refused, match="in nothing the owner has typed"):
+        start("go again", film="x")
+    settle()
+    (world / "ours-driver").write_text("built again")
+    commit(world / "ours", "a.cpp", "one\ntwo\nthree\n")
+    commit(world / "theirs", "AGENTS.md", "a person, twice\n")
+    git(world / "ours", "fetch", "-q", "origin")
+    out = run("test", "fix")[1]
+    assert "not the build that was settled" in out and "the change is another" in out and "changed its own rules" in out
+
+
+def test_proof_from_the_kit_says_who_was_there(world, run):
+    log = world / "log.txt"
+    assert "--person" in run("proof", "fix", "hardware", log, "--says", "0 counts")[1]
+    late(world, ASKED)
+    assert "a question of theirs" in run("proof", "fix", "hardware", log, "--says", "0", "--person", "look at a bagged scope")[1]
+    late(world, "yeah thats what i heard , could hear them from the next room")
+    assert run("proof", "fix", "hardware", log, "--says", "0", "--person", "thats what i heard")[0] == 0
+    offer.keep("fix", lambda o: o["proofs"]["hardware"].pop("person"))      # as one kept before this was asked
+    assert "nobody is said to have seen or heard it" in run("check", "fix")[1]
 
 
 def test_only_what_was_checked_is_sent(world, run, monkeypatch):

@@ -28,6 +28,25 @@ The lines here and on the project's page are the checklist `./ty offer matrix` a
 A film is worth making where our kit can show the change. It is never instead of the test, the log or the figures, and never a condition: where
 there is none, say why.
 
+## Before a test on the real kit
+What the test has to bring back is settled before it is run, by the session that hands it over, and read again by the one that runs it:
+
+    ./ty offer test NAME --proves "..." --person "what they have to see or hear" --collect "the counts, and a phone's sound at the motor" [--film] --build THEIRS --build OURS
+    ./ty offer test NAME                    what was settled, and whether it still holds: the first thing done with a test handed over
+
+- `--person` is what the project's rules ask a person to see or hear. Where they ask for none, `--no-person` names the rule. It is never an extra.
+- The owner is told all of it before they are asked for a go, and that without the person the run can't be offered. An offer of theirs to be there, to take
+  a bag off or to set up a camera is taken. A question of theirs about what the test will prove is answered from it, before anything runs.
+- Where it is filmed (`--film`), what the camera sees is looked at before the go is acted on: framing, colour, light, and that the motor can be heard if that is
+  what counts. The repeat that afternoon was begun without a look, and the owner had to stop it.
+- It lapses when the change, a build or the project's rules change. Settled again, the owner is told what is different and their go comes after that.
+- Evidence that is missing is looked for in the conversation, what the owner typed included, before anyone is said not to have been there.
+- A run with nobody there is still worth having for our own figures. It is said to be that before it starts.
+
+On 29 December 2026 the owner asked whether to unbag the telescope and set the camera up for a test that INDI wants a person at. They were told no, asked what
+going to look at a bagged scope would prove, and were told it needed nobody; it ran without them and its proof was half missing. The instructions handed over
+had said "the owner sees or hears it, as INDI asks for a person". So it is the commands that ask now, and not only this page.
+
 ## How it goes out
 
     ./ty offer new NAME --to indilib/indi-3rdparty --repo CLONE --branch B --title "..." --body FILE
@@ -42,9 +61,10 @@ there is none, say why.
     ./ty offer outcome NAME sent --url ...          later: changes asked, merged, released, declined, withdrawn
 
 - `without` is the new test seen to fail with the change taken out. `dependencies`, `rules`, `hardware` and `video` can be `--not-needed "why"`; the others can't.
+- `hardware` needs `--person` with what the owner typed of what they saw or heard, looked up as a go is, or `--no-person` with the rule by which none is needed.
 - **Tests belong to a commit; the rest belong to the change.** A rebase alone asks for the tests again. An edit asks for everything again. A hardware
   test made with a slightly different build (a version number, say) counts only with `--tested COMMIT --differs "how, and why it still counts"`.
-- **The owner's go** is looked for in what they typed on this computer after the offer was begun. Text they pasted doesn't count, nor what another
+- **The owner's go** is looked for in what they typed on this computer after the offer was begun. What they typed while a session was at work counts (it was not seen before 29 December). Text they pasted doesn't count, nor what another
   session says for itself; their own words passed on and marked as theirs do. The whole message is shown and kept: read it for a condition or
   a no. A go is not asked for twice when the change since is not a material one (`--unchanged "why"`).
 - **`send` looks for others' work again by itself**, every time: their requests, open or changed in the last 90 days (the newest hundred or so), that touch
@@ -69,10 +89,11 @@ there is none, say why.
 | A push to the project or to our public fork of it, a request, an issue, a comment, a `gh api` or `curl` write there | Refused by `guard.py`, whatever session or agent types it |
 | The project's new-request, new-issue, private-report and edit pages in Claude in Chrome | Refused until `--browser` has opened that project |
 | A checklist line unanswered, evidence missing or altered, tests on another commit, a review of other text, no go | Refused by `offer.py` |
+| Proof from the kit with no words of the owner's on what they saw or heard, and no rule named by which none is needed; words out of a question of theirs | Refused by `offer.py` |
 | Someone else's request on the same files, not answered or changed since | Refused by `offer.py` at sending |
 | Commits in a project it builds on, newer than the one the fault was tried on and not answered | Refused by `offer.py` at sending, for the projects named |
 | Another branch, title, text or project than was checked | Refused by `offer.py`, which asks the fork what it holds |
-| That every project it builds on was named, the evidence is true, the reviewer independent, the go meant for this | Judgement. A record can be filled in falsely |
+| That every project it builds on was named, the evidence is true, the reviewer independent, the go meant for this, what a test has to bring back rightly settled, the owner answered | Judgement. A record can be filled in falsely |
 
 **It does not see:** what a script file or a Python program sends; email; a comment typed into a page that is already open, or a button pressed on one;
 a session started in another folder, which has none of this project's hooks; a person at the keyboard. GitHub can't close these: the sign-in
