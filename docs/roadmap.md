@@ -41,11 +41,12 @@ point 4): what is owed is finished on the setup that works before a trial puts i
    then two hours of Ekos itself taking the pictures (C6 to C8 in [the outstanding tests](development/ekos-sky-test.md)).
 2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
    or Ekos; what is this observatory's own stays here.
-4. *Ekos Scheduler*, for the imaging steps only.
 3. *Ekos Capture*, developed on simulators now and not waiting for 1; only switching the night over waits. A pretend night
    (`./ty ekoscapture night`, 29 December 2026) has Ekos slew, solve, focus, guide through PHD2, change filters, dither, refocus and
    take darks, bias and flats; we judge each finished file and ask for as many more as were turned down
    ([what it showed](#ekos-capture-on-simulators)). Next: `shoot.py`'s runs through it, then [everyone who borrows the camera](#who-borrows-the-camera).
+4. *Ekos Scheduler*, for the imaging steps only, developed on simulators beside the rest (`./ty ekosscheduler`, 29 December 2026,
+   [what it showed](#ekos-scheduler-on-simulators)). It waits for 1 to 3 before a real night.
 5. *A whole night on it*, an interruption and the night's end included; then our own code for each goes.
 
 No more is built into `keeper.py`, `altair.py` or `shoot.py`'s exposing than keeping them safe and working until then.
@@ -57,7 +58,7 @@ No more is built into `keeper.py`, `altair.py` or `shoot.py`'s exposing than kee
 | An ordinary filter run | Ekos Capture | on simulators, passed 29 December 2026 ([below](#ekos-capture-on-simulators)); then indoors, with the camera and wheel | guiding, focus and camera above are switched | the exposure, filter, refocus and dither code in `shoot.py`, `filters.py`, `refocus.py`, `sxwheel.py` |
 | Polar alignment's measuring | Ekos's Polar Alignment Assistant | on the sky since 26 December 2026, when it and `polaralign.py` differed by 5 to 10'; on 28 December it aligned the mount to 0.5' by its own figure, and `polaralign.py` then read 0.3'/0.3' and 1.5'/0.2' ([result](results.md#focus-and-polar-alignment-by-ear-28-december-2026)): one night, not yet switched over | it has aligned the real mount on two nights, each agreeing with a plate-solved check (28 December was the first) | the three-picture measuring in `polaralign.py` |
 | Centring, meridian flips, limits | Ekos and EQMod, if the gaps below close | centring: once on the sky, 26 December 2026 (`ekosmount goto`), a short slew; flips and limits on INDI's simulators | every limit below is shown held | to be settled by the trial |
-| Imaging steps of the schedule | Ekos Scheduler, with the measured skyline it already reads; choosing targets, patrols and the science stay ours. Its weather control stays off: on an alert it parks, which the owner has ruled out for rain | on simulators, once Ekos runs the camera | to be settled by the trial | the imaging steps in `schedule.py` |
+| Imaging steps of the schedule | Ekos Scheduler, with the measured skyline it already reads; choosing targets, patrols and the science stay ours. Its weather control stays off: on an alert it parks, which the owner has ruled out for rain | on simulators since 29 December 2026 ([below](#ekos-scheduler-on-simulators)) | guiding, camera, limits and Ekos Capture are switched | the imaging steps in `schedule.py`, [part by part](#ekos-scheduler-on-simulators) |
 | The Moon held in view during a video | Ekos's stream tracker (KStars 3.8.6, INDI 2.2.6) | needs the newer camera driver | it has held the Moon through one video | the holding in `moon.py` |
 | Live stack, previews | Siril on the laptop | on kept frames | it keeps up with a night's frames | the live stack, `process.py` |
 | Star brightness | Photutils | `photometry.py`, tried on Tabby's kept nights ([20 December](nights/2026-12-20/photometry.md)); `starwatch.py` still to move onto it | before Tabby's January windows | our aperture sums, `starwatch.py` first |
@@ -388,3 +389,68 @@ star are not joined, so a dither is shown asked for and settled, not seen in the
   [a refocus that waits for the stars](development/ekos-sky-test.md).
 - **KStars asked to quit during a sequence stayed**, and outlived its run: Ekos is stopped first.
 - Not in it: lining each frame up with the first, re-centring on a drift, our cards in the header, a meridian flip, the cooler.
+
+## Ekos Scheduler, on simulators
+
+KStars 3.8.6, INDI's simulators and PHD2's own, 29 December 2026, through `ekosscheduler.py`. No real telescope has been driven by it.
+
+**Who does what.** TelescopeYoke decides the targets, their order, how many good frames each is owed and when a target's time is over; it judges
+every finished file, watches the sky, puts a better target first and says when to stop. Ekos's Scheduler does the slew, focus, centring, guiding, order,
+exposures and waiting. It is given its own files (`.esl`, `.esq`) over D-Bus and told to start or stop; KStars's MCP server offers the same
+three orders and no more. Patrols, star watches, focus checks and the sky watch are not imaging steps and stay in `schedule.py`.
+
+**The night's folder is the record.** Ekos counts the frames in it by filter and exposure, so a list loaded again goes on where it was: after a change of plan, cloud, or KStars
+or our session starting afresh. A frame turned down raises the number asked for by one.
+
+**What it showed** (4 s frames; a target's slew, focus, centring and guiding took Ekos about a minute):
+
+- **A better target breaks in.** Three frames into the first target a "nova" was put first. It had its three frames, and the first went on from its fourth, before the second.
+- **Two filters and their counts, with frames turned down.** Under a pretend cloud 4 frames were turned down and taken again: each target ended with exactly the good frames asked for,
+  7 L and 4 R, 4 L, 3 L. Ekos calls a target complete by its own count, so one short of good frames is given back at once, ahead of the lower ones. Under cloud nobody has
+  noticed, that is done once and then the others have their turn.
+- **Cloud.** On the sky's word the Scheduler and Capture stop, the mount tracking and not parked; after it the target went on to its count, nothing lost.
+- **A target for later** was waited for 5½ minutes without parking, its first frame 80 s after its time. Ekos starts nothing else in the ten minutes before one, even where it would fit: up to
+  ten minutes lost for each start time given, so a time is given only to what needs one.
+- **A camera lost for 30 s and back**: Ekos connects it again and stays on the target, but no frame comes. With none for a set time (10 minutes and the exposure; 150 s in the trial) the list is given again, and the frames
+  came. Ekos's own way out is several timeouts of about 3 minutes, then the driver started again.
+- **KStars killed** in mid target: a new KStars and a new session of ours, given only the folder, went on from the 4 good frames it had to the 8 asked for, none lost or taken twice.
+- **Told to stop**, it stayed stopped, and parked when asked.
+- **PHD2 must be the guider named in KStars's equipment profile**, not only chosen over D-Bus: at each start Ekos takes it from there, over what `kstarsrc` says. With "internal" there it pauses PHD2 for each
+  download, as it would its own guider, and one dither of about 37 went to a paused PHD2 and never settled. This rig's own profiles (`TY focus`) say internal: to be changed before Ekos guides a night.
+- **Not in it**: a meridian flip, a real cooler, the measured skyline (left out, as the pretend sky is not ours), a refocus inside a sequence (Capture's trial has it), a night longer than a quarter of an hour.
+
+**Ekos's settings that are not ours**, set in `ekosscheduler.SETTINGS` and in each list:
+
+| Ekos, as it comes | Here |
+|---|---|
+| parks on a weather alert | off: rain and cloud only warn (the owner, 26 December 2026) |
+| closes INDI at the list's end, with the camera cold | off: our night's end warms it first |
+| parks when the next target is over 5 minutes off | 24 hours: it waits, tracking. Its settings window allows 100 minutes at most and would write that back if it is opened and saved |
+| parks and closes down when the next target is hours off; start and end lists of its own | off |
+| forgets PHD2's calibration at a target | off |
+
+**What Ekos lacks for this, and where it belongs**
+
+| Missing | Belongs |
+|---|---|
+| Changing one target while the list runs: it is stopped, loaded and started, which costs the exposure in hand and a new focus and centring | ours, as it is; only the order to do so is needed |
+| A count of frames *and* a finish time: a target has one or the other | ours: `until` is watched here |
+| A target completed on frames that are no good | ours: what is good is this observatory's rule |
+| A start more than 500 s past drops the target for good | ours: a passed start is written "as soon as possible" |
+| Waiting without parking, as a choice of its own rather than a long lead time | KStars, if the lead time proves not enough on the real mount |
+| Going on after a camera is lost and comes back | KStars, once its cause is known; until then our watch for a target with no frame coming |
+
+**Before it runs a real night**: the camera held by INDI all session (order, 1); every mount limit shown held, as Ekos does not pass through
+`mount.py` (2); `shoot.py`'s runs through Ekos Capture (3). And one of its own: on a lost device Ekos disconnects INDI's devices and connects them again, which
+on a cold camera must be shown not to end its cooling (C9 in [the outstanding tests](development/ekos-sky-test.md)); and PHD2 named as the guider in this rig's KStars profile.
+
+**What of `schedule.py` goes, and when.** Nothing yet: each goes, with its tests and docs, when its line is shown on the real kit.
+
+| Ours | Goes when |
+|---|---|
+| Starting an imaging step, its wait and its time limit (`prepared`, `backstop`, in `run`, for `shoot.py` only) | one night's imaging steps run by the Scheduler, in order and on time |
+| `after_cloud`, `still_to_do` | an imaging target stopped by real cloud goes on to its count |
+| `add_blocks` | one target in two or more filters reaches its counts in one list |
+| `achieved`, `combine`, for imaging steps | the night's report and its stack are made from the Scheduler's folder |
+| `extend`, for imaging steps | a count raised in mid run is taken up |
+| `choose_step`, `fill`, `replan`, `defer` | they stay: they choose what to observe. What they give out becomes a list for Ekos |

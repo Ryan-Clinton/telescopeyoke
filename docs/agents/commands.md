@@ -309,6 +309,10 @@ and keeps them (`cache/indi-connect.json`); a cooler on, or a sensor falling, an
 a PHD2 of its own, a refocus, a stop, darks, bias and flats, the park. `--part frames`, `moves` or `calibration` runs one part (3 to 5 minutes);
 the parts can run side by side. It can reach no real device.
 
+`ekosscheduler.py write [FOLDER]` writes the queued imaging steps of our schedule as Ekos's own schedule and sequence files, and says which steps stay
+ours and why; nothing is given to Ekos. `ekosscheduler.py sim --part science`, `cloud` or `faults` runs a pretend night by Ekos's Scheduler (10 to 20
+minutes a part; they can run side by side). It can reach no real device.
+
 `ekospolar.py sim [--west 24 --low 15]` tries Ekos's polar alignment on simulators (about 2 minutes;
 it fetches 85 MB of star indexes the first time). It moves nothing and can reach no real device.
 
