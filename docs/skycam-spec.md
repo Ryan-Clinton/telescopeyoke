@@ -127,8 +127,9 @@ Each phase is used only once it is proven. The cracked lens and the short record
    so faint stars may be lost to rounding. Owed: the same under a clear sky.
    Tried again under a patchy sky from 23:07 to 23:21: no stars in either two-burst look, nor in ten minutes of stills added along every path stars could take (real order and shuffled order gave the same number of
    bright points). It has no gain control, and more brightness, gamma or contrast showed no more. A third run at 23:46, as the
-   security camera counted 11 stars, had none either. That settles nothing: the two cameras look at different parts of the sky, so a gap over one can be cloud over the other. The webcam is judged on its own
-   pictures only: it shoots on from midnight through the gaps due, and each three minutes is searched for stars.
+   security camera counted 11 stars, had none either. That settles nothing: the two cameras look at different parts of the sky, so a gap over one can be cloud over the other. Judged on its
+   own pictures only, it shot on from 23:57 to 01:17: in 31 stretches the search found 5,372 bright points, and 5,443 with the same pictures in shuffled order, so no stars. The open sky comes out as one flat level,
+   2 of 255, and light too faint to lift it to the next is not recorded at all. **Left there** (the owner, 29 December): the laptop stands with the telescope and cannot be turned to a better part of the sky.
 6. **The same for KStars/Ekos and INDI.** Written now, beside the rest, on recorded pictures, simulators and our own kit. Only *offering* it waits: for the owner to have used it, and for their go.
 
 ## The pieces for Ekos
