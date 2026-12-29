@@ -283,10 +283,11 @@ class Losses:
 
 
 def judging(rig, say, bits):
-    """A frame is good when the sensor was at its target: with the cap on there is nothing else to judge. `bits`: each file's depth."""
+    """A frame is good when the sensor was at its target: with the cap on there is nothing else to judge. `bits`: each file's depth, gain
+    and offset: a camera connected again comes back with its driver's own (29 December 2026: gain 100 where 800 was asked)."""
     def of(name):
         def judge(path, header, pixels):
-            at, bits[path.name] = header.get("CCD-TEMP"), header.get("BITPIX")
+            at, bits[path.name] = header.get("CCD-TEMP"), tuple(header.get(key) for key in ("BITPIX", "GAIN", "OFFSET"))
             good = at is not None and abs(float(at) - rig.target) <= COLD_C
             say(f"  {name}: {path.name}, {header.get('FILTER')}, sensor {at} °C{'' if good else ': turned down'}")
             return good
@@ -340,7 +341,11 @@ def part(kind, rig, folder, bands, args, check):
     check(f"{kind}: night.json and the files agree", agrees(night))
     if kind == "installed":         # a list of its own: the other can be over by the time the camera is cold again
         stopped(rig, lambda jobs: session(jobs, folder / "stop"), third, folder / "stop", args, check)
-    check(f"{kind}: every frame in 16 bits, after the losses too", set(bits.values()) == {16}, sorted(set(map(str, bits.values()))))
+    check(f"{kind}: every frame in 16 bits, after the losses too", {b for b, _, _ in bits.values()} == {16},
+          sorted({str(b) for b, _, _ in bits.values()}))
+    if args.command == "bench":     # the pretend camera has no such controls: its frames say 90, whatever is asked
+        check(f"{kind}: every frame at the gain and offset asked, after the losses too",
+              {(g, o) for _, g, o in bits.values()} == {(args.gain, args.offset)}, sorted({f"{g} and {o}" for _, g, o in bits.values()}))
 
 
 def stopped(rig, session, target, folder, args, check):
