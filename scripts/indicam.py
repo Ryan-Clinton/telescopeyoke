@@ -44,6 +44,7 @@ SLOPE = 1.0             # °C a minute, altair.py's own pace
 FASTEST = 2.5           # °C lost in a minute: the driver's ramp is not working
 ON_TARGET = 0.5
 STEP_C, STEP_S = 0.5, 30.0      # the warm-up's own steps, where the driver's ramp did not hold
+FIRST_STEP_C = 0.5      # settle(): altair.py's own first step
 STALL_S, STALL_C = 300.0, 0.3   # no colder than this in this long, well short of the target: it will not get there
 CLOCK_S = 5.0           # a frame's DATE-OBS this far from when it was asked for is wrong
 LATE_S = 15.0           # a frame this much over its exposure is late
@@ -451,6 +452,28 @@ def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=
                             f"after {limit_s / 60:.0f} min")
 
 
+def settle(client, cam, seconds, note, clock=time.monotonic, guard=None):
+    """The cooler started FIRST_STEP_C below the sensor and left there for `seconds`,
+    as altair.cool begins, before any ramp: INDI's own first step is a whole degree
+    (29 December 2026: 2.4 °C below its set point 16 s after one such start).
+    Ends at FASTEST as go() does."""
+    began, seen = clock(), [(clock(), temperature(client, cam))]
+    aim(client, cam, round(seen[0][1] - FIRST_STEP_C, 1))
+    while clock() - began < seconds:
+        client.pump(2)
+        now = temperature(client, cam)
+        seen.append((clock(), now))
+        note(now)
+        if guard:
+            guard()
+        fell = max(t for at, t in seen if at >= seen[-1][0] - 60) - now
+        if fell > FASTEST:
+            client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)
+            raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the start was not gentle: {fell:.1f} °C in a minute, at {now:.1f} °C")
+    if client.get(cam, "CCD_COOLER", "COOLER_ON") != "On":
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", "the cooler did not go on for the first small step")
+
+
 def gaps(header, seconds, gain, offset, sensor=None, asked=None):
     """What a frame's header lacks, or has wrong, of what altair.py writes and
     the darks and the timing rest on: against the sensor's own reading and the
@@ -645,7 +668,7 @@ def bench(args):
     guard = Guard(client, cam)
     say = clocked
     kept = {"camera": cam, "exposure_s": args.exposure, "gain": args.gain, "offset": args.offset,
-            "target_c": args.target, "cooler_at_connect": cooler, "frames": [], "cooling": []}
+            "target_c": args.target, "settle_s": args.settle, "cooler_at_connect": cooler, "frames": [], "cooling": []}
 
     def keep():
         records.write(path, kept, stamp=True)
@@ -654,8 +677,13 @@ def bench(args):
         client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=SLOPE, RAMP_THRESHOLD=0.2)
         job.expect(3600, words)
         began = time.monotonic()
-        go(client, cam, args.target, say,
-                  lambda t: kept["cooling"].append((round(time.monotonic() - began), t, power(client, cam))), guard=guard)
+
+        def note(t):
+            kept["cooling"].append((round(time.monotonic() - began), t, power(client, cam)))
+        if args.settle:
+            settle(client, cam, args.settle, note, guard=guard)
+            say(f"started {FIRST_STEP_C:g} °C below the sensor and held {args.settle:g} s: {temperature(client, cam):.1f} °C")
+        go(client, cam, args.target, say, note, guard=guard)
         say(f"at {args.target:g} °C after {(time.monotonic() - began) / 60:.0f} min, by the driver's ramp")
         return True
 
@@ -861,6 +889,8 @@ def main():
     ap.add_argument("--offset", type=int, default=50)
     ap.add_argument("--target", type=float, default=TEC_LOWEST)
     ap.add_argument("--wait", type=float, default=5, help="replug: minutes to wait for the lead; handover: with Ekos open")
+    ap.add_argument("--settle", type=float, default=0, help="bench: start the cooler half a degree below the sensor and "
+                    "hold it there this many seconds before the ramp")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     if args.target < TEC_LOWEST:

@@ -108,6 +108,22 @@ class Driver:
         self.aims.append(self.goal)
 
 
+def test_the_cooler_starts_half_a_degree_down_and_is_left_there():
+    d, seen = Cold(held=10.0, now=18.0), []
+    d.switch = False
+    indicam.settle(d, CAM, 60, seen.append, clock=lambda: d.t)
+    assert d.held == 17.5 and d.cooler and min(seen) >= 17.5 and len(seen) == 30
+
+
+def test_a_first_step_that_plunges_ends_the_check():
+    d = Cold(held=10.0, now=18.0)
+    d.switch = False
+    d.set = lambda device, name, **items: setattr(d, "cooler", True) if name == "CCD_TEMPERATURE" else None    # held stays 10
+    with pytest.raises(interface.Refusal, match="not gentle"):
+        indicam.settle(d, CAM, 60, lambda t: None, clock=lambda: d.t)
+    assert d.now > 14
+
+
 def test_the_drivers_ramp_is_used_where_it_holds():
     d = Driver(rate=1.0)
     assert indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t) and d.aims == [-5]
