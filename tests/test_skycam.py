@@ -185,7 +185,7 @@ def test_with_no_map_stars_are_counted_until_a_clear_look_finds_it(cam, monkeypa
     monkeypatch.setattr(skycam, "calibrate", calibrate)
     assert skycam.watch_plain([[0, 0], [59, 0], [59, 39]], {}, 5, say=said.append) == {"q": 1}
     assert [w for w in ("cloud", "patchy", "clear") if any(f": {w}," in s for s in said)] == ["cloud", "patchy", "clear"]
-    assert cam.went == [5, 4]           # back on the telescope at the end
+    assert cam.went == [5, 5, 5, 5, 4]  # on the sky again before each look (it follows people), the telescope at the end
 
 
 def test_a_look_with_no_map_reaches_a_briefing_until_it_is_old(monkeypatch, tmp_path):

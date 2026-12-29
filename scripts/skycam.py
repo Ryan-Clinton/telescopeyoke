@@ -643,9 +643,20 @@ class OnTheSky:
             if lights["spotlight"] or lights["ir"] != "Off":
                 cam.set_lights(spotlight=False, ir="Off")
             self.back = views.get("stream", views["telescope"])     # the stream's crop is for its own framing
-            cam.preset_goto(views[self.framing])
+            self.sky, self.fresh = views[self.framing], True
+            cam.preset_goto(self.sky)
         time.sleep(5)           # it arrives and refocuses
         return self
+
+    def again(self):
+        """Back on the sky before a look: the camera turns by itself to follow a person who comes into view, and stays there
+        (the owner, 29 December 2026, who likes that it does)."""
+        if not self.fresh:
+            import reolink
+            with reolink.Camera() as cam:
+                cam.preset_goto(self.sky)
+            time.sleep(5)
+        self.fresh = False
 
     def __exit__(self, *_):
         import reolink
@@ -689,11 +700,12 @@ def settled(look, was, margin=0.1):
 def watch(cal, site, every, until=None, say=print, call=None):
     import activity
     import alert
-    with activity.job("skycam", kind="service") as job, OnTheSky():
+    with activity.job("skycam", kind="service") as job, OnTheSky() as sky:
         was, failed, asked = None, 0, time.time()
         while until is None or datetime.now() < until:
             began = time.time()
             try:
+                sky.again()
                 found = look(cal, site, say, every=every, was=was)
                 failed = 0
             except (OSError, RuntimeError, ValueError, SystemExit) as problem:
@@ -791,11 +803,12 @@ def watch_plain(outline, site, every, until=None, say=print, call=None, framing=
     On another framing (27 December 2026, the west) it only counts: the map kept is the "sky" framing's."""
     import activity
     import alert
-    with activity.job("skycam", kind="service") as job, OnTheSky(framing):
+    with activity.job("skycam", kind="service") as job, OnTheSky(framing) as sky:
         was, failed, asked, recent = None, 0, time.time(), []
         while until is None or datetime.now() < until:
             began = time.time()
             try:
+                sky.again()
                 bursts = pair_up(recent)
                 failed = 0
             except (OSError, RuntimeError, ValueError) as problem:
