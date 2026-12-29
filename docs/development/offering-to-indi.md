@@ -4,6 +4,14 @@ Read from `AGENTS.md`, `CONTRIBUTING.md` and `README.md` of INDI's `indi-3rdpart
 rules and they change: read them again before offering anything (<https://github.com/indilib/indi-3rdparty>). For KStars see
 [offering-to-kstars.md](offering-to-kstars.md); the pieces are in [bolt-guide.md](bolt-guide.md).
 
+## Before anything is offered
+- [ ] **Their open requests and issues for the same files, read on the day the work starts and again on the day it is sent.** On 29 December
+      INDI's own request 1458 had two of our four guide pulse faults mended before we began, and we found it only at the end.
+- [ ] A table of every rule in their documents against the change: PASS, FAIL, NOT APPLICABLE or UNVERIFIED, each with its evidence, and nothing missing
+      counted as a pass. Kept with the text, patches, runs and device logs in the private review repository, `indi-requests/DATE/`
+      (`compliance.md` of 29 December is the pattern).
+- [ ] What the text says a person did or heard is checked against their own words.
+
 ## The change
 - [ ] One logical change on their newest master, following the driver's own patterns.
 - [ ] Every command to a device comes from the maker's protocol or a real log, named in the pull request; never a guess.
@@ -73,9 +81,11 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
   and finding home are run by one status loop. Each overlap was tried on our fake motor controller (`~/kstars-dev/eqmod/next/overlap.py`, `homing.py`). Two causes were found, each a branch on INDI's
   master of that day, local, **not sent**:
   - `end-guide-pulses` (`19300dfe`): a pulse's timer outlives tracking turned off, a second pulse on its axis, or a new connection, and RA starts again, reported as not tracking; in a goto it stops Dec on its
-    way (11 s in place of 7). Every case fails on INDI's code and passes with the change; five drivers, no warnings; their three tests pass. C4b passed on the real mount, 29 December: RA ran on 477 counts in ten seconds on INDI's own, 0 with the change. The owner heard the same at the motor. Owed: the owner's go.
+    way (11 s in place of 7). C4b passed on the real mount, 29 December: RA ran on 477 counts in ten seconds on INDI's own, 0 with the change. The owner heard the same. **INDI's own open request
+    [1458](https://github.com/indilib/indi-3rdparty/pull/1458) had tracking off and the goto first**, so what is offered is `overlapping-guide-pulses` (`92d6cedb`): the second pulse and the new
+    connection only. Both fail on INDI's code and on 1458, and pass with it; five drivers, no warnings. Owed: the owner's go.
   - `tracking-while-parking` (`8df8f0fe`): tracking turned on while parking gives up the parking, says it tracks and stands still. While finding home, that or a press of a direction button gives up the search, and an axis
-    slewing to its sensor goes on until an abort. Both refused now. Parking on INDI's simulator, finding home on our fake controller only: this mount has no home sensors. C4c of [the outstanding tests](ekos-sky-test.md) passed on the mount, 29 December; five drivers build without a warning. The two branches merge cleanly, and their three tests pass on the two together. Owed: the owner's go.
+    slewing to its sensor goes on until an abort. Both refused now (`c87a9d92` adds only a check of the commands to its test). Parking on INDI's simulator, finding home on our fake controller only: this mount has no home sensors. C4c of [the outstanding tests](ekos-sky-test.md) passed on the mount, 29 December; five drivers build without a warning. It, `overlapping-guide-pulses` and 1458 merge cleanly, and all four tests pass on the three together. Owed: the owner's go.
   - Left alone: a hand move on Dec that began during a Dec pulse stops when the pulse ends (press again). A goto or a change of tracking rate during another movement ends where it should. A pulse can not start unless the mount tracks.
 
 "This is home" is on that master too, for when its turn comes: `set-home-next` (`b400094b`, 1.9), all four tests pass.
