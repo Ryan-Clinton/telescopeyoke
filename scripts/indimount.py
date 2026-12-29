@@ -987,6 +987,8 @@ def main(argv=None):
     ap.add_argument("--driver", default="indi_eqmod_telescope", help="sim: another build of EQMod to try")
     ap.add_argument("--at-home", action="store_true", help="serve: the owner has said the tube is at home, so the mount "
                     "counts from there whatever it reads (put home by hand, left switched on)")
+    ap.add_argument("--stay", action="store_true", help="serve: for a test with the kit indoors, so the night's end (looked at "
+                    "every ten minutes) leaves it running; stop it yourself")
     args = ap.parse_args(argv)
     if args.command == "serve":
         sys.exit(serve(at_home=args.at_home))

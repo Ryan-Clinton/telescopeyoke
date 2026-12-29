@@ -208,9 +208,11 @@ def test_a_watch_asked_for_with_the_kit_in_is_left_by_the_night_end(monkeypatch)
     monkeypatch.setattr(host, "ours", lambda: [(11, ["python3", "scripts/skycam.py", "watch", "--stay"]),
                                                (12, ["python3", "scripts/skycam.py", "watch"]),
                                                (13, ["python3", "scripts/myfp2.py", "serve", "--camera", "--stay"]),
-                                               (14, ["python3", "scripts/myfp2.py", "serve", "--camera"])])
+                                               (14, ["python3", "scripts/myfp2.py", "serve", "--camera"]),
+                                               (15, ["python3", "scripts/indimount.py", "serve", "--stay"]),
+                                               (16, ["python3", "scripts/indimount.py", "serve"])])
     schedule.tidy(say=lambda x: None, indoors=True)
-    assert stopped == [12, 14]          # 29 December 2026: the camera's server, stopped twice before a cold test
+    assert stopped == [12, 14, 16]      # 29 December 2026: the camera's server, stopped twice before a cold test; the mount's, before C4b
 
 
 def test_each_change_of_sky_is_one_event_and_a_gap_or_another_view_is_none():

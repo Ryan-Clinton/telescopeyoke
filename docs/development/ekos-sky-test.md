@@ -75,7 +75,7 @@ Best before dusk, or on any dull day, so that no clear sky is spent on them. At 
 already clear and dark, only C1 is done, and C2 and C3 wait for the next dull hour.
 
 **One build is tested, and it is named.** The telescope runs a copy of the driver that later builds do not touch (`candidate.sh` in
-`~/kstars-dev/eqmod` makes it, with `BUILD.txt` beside it), and `./ty indimount serve` prints its path, checksum and commit as it starts. Since 28 December
+`~/kstars-dev/eqmod` makes it, with `BUILD.txt` beside it), and `./ty indimount serve` prints its path, checksum and commit as it starts (`--stay` with the kit indoors, or the night-end guard stops it within ten minutes). Since 28 December
 that is `6ee08b9`: `ec33793`, which passed C1 and C2, with one thing changed, how the alignment file's name is read when home is set (an empty name
 stopped the driver). Nothing sent to the mount changed, so C1 and C2's steps 1 and 7 to 11 stand; C2's steps 2 to 6
 are repeated on it, as they press Set. What was passed counts for as long as the code that talks to the mount stays the same, by `git diff`; C5 is for what is around it.
