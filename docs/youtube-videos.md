@@ -115,3 +115,55 @@ simulation where it could move the mount wrongly; the mended software on the tel
 > TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
 >
 > Equipment: Sky-Watcher EQ3 Pro mount on an EQDIR lead, with INDI on a Linux laptop. Recorded on 28 December 2026.
+
+## Tracking off, it started again: the motor's sound
+
+- Address: https://youtu.be/xbPmCLiQ9bA
+- Public since: 29 December 2026
+- Title: Tracking Off, But the Motor Starts Again: INDI EQMod Guide Pulse Bug, Heard at the Mount
+- Tags: INDI EQMod, EQMod, INDI, Sky-Watcher EQ3 Pro, telescope mount, autoguiding, guide pulse, RA motor sound, equatorial mount, EQDIR cable, KStars, Ekos, astrophotography, TelescopeYoke
+- The test it shows: [ekos-sky-test.md](development/ekos-sky-test.md), C4b
+- Description:
+
+> Tracking is turned off, the telescope mount goes quiet, and then its motor starts again by itself. This is the sound of a fault we found in INDI's EQMod driver, and of the same test with it mended, on a real Sky-Watcher EQ3 Pro.
+>
+> A mount follows the stars with one motor, and guiding nudges it with short pulses. If tracking is turned off during a west pulse, or the mount is stopped while two west pulses overlap, a pulse's timer carries on, and when it runs out the driver starts the motor again, while saying tracking is off.
+>
+> What happens: with INDI's driver as it is, the motor runs on after both west tests until it is stopped again. With the mend it goes quiet and stays quiet all three times. A north pulse does not bring the fault out with either.
+>
+> There is no film: a phone was held to the RA motor, indoors, and the picture is drawn from its sound. The panel is the mount's own log. Following the stars, the motor's tones are 53.09 Hz apart and this mount turns 53.11 counts a second. In a west pulse they are 79.65 Hz apart, one and a half times as fast. The sound was turned up by the same amount all the way through, with only the loudest peaks held down.
+>
+> Not tested: other mounts. Before: INDI's EQMod 1.8 as on their master, 4385e53. The mend is our own change, commit 19300dfe. It is not in INDI's driver yet.
+>
+> The first one of these, a stop during a single pulse: https://youtu.be/GeO_vk3t9R8
+>
+> TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
+>
+> Equipment: Sky-Watcher EQ3 Pro mount on an EQDIR lead, with INDI on a Linux laptop. Recorded on 29 December 2026.
+
+## Says it is tracking, it isn't: the parking test
+
+- Address: https://youtu.be/LipvLI6wpgM
+- Public since: 29 December 2026
+- Title: Says It's Tracking, But the Telescope Stands Still: INDI EQMod Parking Bug, Before and After
+- Tags: INDI EQMod, EQMod, INDI, Sky-Watcher EQ3 Pro, telescope mount, telescope parking, mount tracking, equatorial mount, EQDIR cable, KStars, Ekos, astrophotography, TelescopeYoke
+- The test it shows: [ekos-sky-test.md](development/ekos-sky-test.md), C4c
+- Description:
+
+> A telescope mount is told to park. On the way, something asks it to track. The driver then says it is tracking, but the mount is standing still, and the park never finishes. This is a fault we found in INDI's EQMod driver, filmed on a real Sky-Watcher EQ3 Pro, and then the same test with it mended.
+>
+> What to watch: in both halves the telescope turns three degrees away from home on both axes, then parks, and tracking is asked for just after the park begins. The telescope looks the same both times, as it swings back to about home. What differs is what the driver says.
+>
+> With INDI's driver as it is: the driver gives the park up and says tracking is on. Both motors stand still, 31 counts short of home, which is about a thousandth of a degree. The park is never finished until it is parked again.
+>
+> With the mend: the driver answers "Can not track while parking or finding home", and the mount parks at home.
+>
+> Why it matters: imaging software believes what the driver says. It would think the mount was following the stars when it was not moving.
+>
+> The voice is the laptop running the test, and the panel is the mount's own log. The film is from a security camera in the kitchen, cropped.
+>
+> Not tested: other mounts. Before: INDI's EQMod 1.8 as on their master, 4385e53. The mend is our own change, commit 8df8f0fe. It is not in INDI's driver yet.
+>
+> TelescopeYoke, open-source tools for an ordinary Sky-Watcher telescope: https://ryanclinton.uk/projects/telescopeyoke/
+>
+> Equipment: Sky-Watcher 150P on an EQ3 Pro mount, on an EQDIR lead, with INDI on a Linux laptop. Filmed on 29 December 2026.
