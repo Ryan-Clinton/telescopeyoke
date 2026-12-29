@@ -734,6 +734,17 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
 
   Records: `cache/indicam/20261229-041448.json`, `-051728`, `-062039`; the distance below is worked out from the set points sent, one a minute.
   Not shown: Ekos on the cold camera (KStars would not start on this laptop), two hours cold, a whole night, or another camera.
+- **29 December 2026: it goes for its own 10 °C each time it is opened**, not only after a power cut: handed over at 0 °C with no cut, held
+  there a second before, INDI's driver and ours each found it holding 10 °C.
+- **29 December 2026, a cold camera handed to INDI's mended driver and back**, by our own hand-over (`ekos.with_camera`), no KStars, 0 °C:
+
+| | to INDI: warmest, then held | back to ours: warmest | ready again |
+|---|---|---|---|
+| 07:46, driver `5544c18` | 3.5 °C, -0.4 °C | 8.9 °C: our 30 s rest was given to a cold camera too | not within 3 min |
+| 07:57, driver `2a5cde2`, ours mended | 3.5 °C, -0.4 °C | -0.5 °C | 13 s |
+
+  Records: `cache/indicam/handcold-20261229-073752.json`, `-075501`. `altair.py` now rests only a sensor warmer than the target the camera holds.
+  Once each. A sensor that reads exactly 0.0 as the driver opens it was not met.
 - **Recovery after a runaway:** the kept fault of 02:13 was cleared with no hands (`./ty keeper start --after-fault`: the USB power
   cut for 8 s), and the sensor then cooled 1 °C a minute and held -5 °C through 40 darks. Once.
 - **The two flat-darks** (0.788 s and 3.68 s, 20 frames each, offset 80, -5 °C), taken by day with the telescope in its bag:

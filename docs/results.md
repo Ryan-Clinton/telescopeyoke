@@ -100,6 +100,8 @@ yet found anything new.
   camera runs its cooler for its own 10 °C by itself from the moment it is opened after a power cut (21% power within two seconds,
   read through INDI with nobody asking it to cool). Switched off for 30 s before ours starts it, two starts of two were gentle (1.4
   and 1.3 °C below, 3% power); off for only about 2 s, 3.1 and 2.7 °C. Why a start at 02:30 with no switching off was gentle is not known.
+- **29 December: the camera goes back to that 10 °C each time it is opened**, not only after a power cut. A camera handed over cold is therefore left
+  on, not rested: given the 30 s rest it warmed from -0.4 to 8.9 °C, and without it was ready again in 13 s.
 - **29 December: INDI's driver, mended, three starts of three gentle.** Our build switches the cooler off as the camera is opened, starts it at the
   sensor's own temperature, and steps INDI's ramp from its last target. Each start followed a USB power cut: at most about 1.5 °C below the set
   point, -5 °C in 28 to 30 minutes, back to room temperature in 29. Ekos on the cold camera and longer than a few minutes cold are not shown.
